@@ -5392,6 +5392,20 @@ class FRExplodedPart(bpy.types.PropertyGroup):
                                             "when the view is shown at 100 %")
     keep: BoolProperty(name="Keep in place", default=False,
                        description="This piece stays where the CAD file has it, whatever Explode does")
+    # task 0480i (realistic take-apart): additions only
+    order_only: BoolProperty(name="Order only", default=False,
+                             description="This row only says how the piece leaves (together with others, its own "
+                                         "part of the slider); where it goes is still worked out by Explode")
+    together: StringProperty(name="Leaves together with", default="",
+                             description="The group this piece leaves with as one piece in a realistic take-apart "
+                                         "('' = on its own)")
+    win_set: BoolProperty(name="Own window", default=False,
+                          description="This piece moves in its own part of the Shown slider (From % … To %) instead "
+                                      "of the one the realistic take-apart gave it")
+    win_start: FloatProperty(name="From", default=0.0, min=0.0, max=100.0, subtype="PERCENTAGE",
+                             description="Where on the Shown slider this piece starts to leave")
+    win_end: FloatProperty(name="To", default=100.0, min=0.0, max=100.0, subtype="PERCENTAGE",
+                           description="Where on the Shown slider this piece has left")
 
 
 def _xv_clicked(self, context):

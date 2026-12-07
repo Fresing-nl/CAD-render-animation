@@ -4259,6 +4259,128 @@ def motion_exploded_views(ctx):
     return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
 
 
+@line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.389",
+      what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
+           "own free way and the order (the bolts and the nut first, head first along their axes, the housing stays), "
+           "each piece leaves in its own part of the Shown slider, Keep in place on the cover leaves what it holds in "
+           "with no way out (said in words), Leaves together with makes the nut leave with the pulley, saved and opened "
+           "again the same places; the test mill's take-apart worked out by 2 helper programs gives the same answer as "
+           "without them; rendered small (processor, draft): judge the spindle taken apart along its axis")
+def motion_realistic(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import cameras, freeways, render, xviews
+    from ..core import freeways_pool
+    scene = ctx.fresh(SEQUENCE)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b, keys=None):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in (keys or a))
+
+    def realistic(sc, target):
+        _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new exploded view could not be made")
+        v = sc.fresing.exploded_views[sc.fresing.exploded_views_index]
+        v.target, v.kind = target, "REALISTIC"
+        return v
+
+    cad = places()
+    unit = _ob(scene, "SPINDLE.UNIT")
+    v = realistic(scene, unit.get("fr_uid"))
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("work out + explode", ms, "ms")
+    st = dict(freeways.STATS)
+    _check(st.get("pieces") == 12 and st.get("out") == 11 and st.get("stays") == 0,
+           f"the spindle unit: {st.get('pieces')} pieces, {st.get('out')} with a way out, {st.get('stays')} stay "
+           "(expected 12, 11 and 0)")
+    res = freeways.result(scene, v)
+    meta = freeways._C["meta"]
+    by = {}
+    for a in res.answers:
+        by.setdefault(meta.names[a.uid], []).append(a)
+    bolts = [a for k, al in by.items() if k.startswith("ISO 4762") for a in al]
+    _check(len(bolts) == 4 and all(a.round == 0 and "head first" in a.text for a in bolts),
+           "the 4 cap screws do not leave first, head first along their axes")
+    _check(by["HOUSING"][0].status == "base", "the housing does not stay")
+    pul = _ob(scene, "PULLEY")
+    _check(0 < by["PULLEY"][0].round < by["SHAFT"][0].round, "the pulley does not leave before the shaft")
+    full = places()
+    xv = xviews.state()
+    xv.shown = bolts[0].window[1] * 100.0
+    now = places()
+    bolt = meta.members[bolts[0].uid][0]
+    _check(off(now, full, [bolt]) < 1e-5 and off(now, cad, [pul.get("fr_uid")]) < 1e-6,
+           "at the end of the screws' part of the slider the screws are not out, or the pulley has moved already")
+    xv.shown = 100.0
+    # Keep in place on the cover: what it holds in stays, and says why
+    cov = _ob(scene, "COVER")
+    xv.current = cov.get("fr_uid")
+    _check(bpy.ops.fresing.xv_keep() == {"FINISHED"}, "Keep in place did not run")
+    xviews.explode(scene, v)
+    stays = [a for a in freeways.result(scene, v).answers if a.status == "stays"]
+    _check(off(places(), cad, [cov.get("fr_uid")]) < 1e-6, "the cover kept in place moved")
+    _check(stays and all(a.blocked_by for a in stays), "with the cover kept in place nothing stays behind it")
+    a, name, blockers = freeways.answer_of(scene, v, meta.members[stays[0].uid][0])
+    said = freeways.words(a, name, blockers)
+    _check("no way out" in said, f"a piece that cannot leave says {said!r}")
+    bpy.ops.fresing.xv_keep()
+    # Leaves together with: the nut with the pulley
+    nut = _ob(scene, "SKF KM 5 Locknut M25x1.5")
+    freeways.set_together(scene, v, nut.get("fr_uid"), pul.get("fr_uid"))
+    xviews.explode(scene, v)
+    _check(xviews.window_of(scene, nut.get("fr_uid")) == xviews.window_of(scene, pul.get("fr_uid"))
+           and freeways.STATS.get("pieces") == 11, "the nut does not leave together with the pulley")
+    shown = places()
+    path = os.path.join(ctx.work, "PC check realistic take-apart.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    xviews.explode(scene, scene.fresing.exploded_views[0])
+    _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "realistic_take_apart.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "realistic_take_apart", "The spindle unit taken apart along its axis (processor, draft)",
+                model_check=False)
+    # the helpers: the test mill worked out by 2 helper programs = without them
+    scene = ctx.fresh(MILL)
+    v = realistic(scene, "")
+    alone = freeways.result(scene, v)
+    want = {a.uid: (a.status, a.round, a.text, round(a.distance, 7)) for a in alone.answers}
+    keep = (freeways_pool.MIN_PIECES, freeways_pool.WAIT)
+    freeways_pool.MIN_PIECES, freeways_pool.WAIT = 1, True
+    try:
+        freeways.forget()
+        t = time.perf_counter()
+        gen = freeways.steps(scene, v, helpers=2)
+        while True:
+            try:
+                next(gen)
+            except StopIteration as e:
+                res = e.value
+                break
+        ctx.metric("mill with 2 helpers", time.perf_counter() - t, "s")
+    finally:
+        freeways_pool.MIN_PIECES, freeways_pool.WAIT = keep
+    errs = res.stats.get("pool_errors") or []
+    _check(res.stats.get("by_helpers", 0) >= 1, "the helper programs did no work" + (f": {errs[0]}" if errs else ""))
+    got = {a.uid: (a.status, a.round, a.text, round(a.distance, 7)) for a in res.answers}
+    _check(got == want, f"with helpers {sum(got[k] != want.get(k) for k in got)} pieces got another answer")
+    c = res.counts()
+    return (f"spindle 12 pieces in {ms:.0f} ms, reopened the same; mill {c['out']} out, {c['stays']} stay, "
+            f"{res.stats.get('helpers', 0)} helpers; render {info['seconds']} s")
+
+
 @line("model.update", "Model update A → B keeps the work", "0.2.0",
       what="A new revision of the crane: joints, poses and hidden parts are kept")
 def model_update(ctx):

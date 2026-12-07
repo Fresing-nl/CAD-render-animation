@@ -543,6 +543,11 @@ fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in o
    tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
+fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out, in an order that works",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
+   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.389",
+   workspaces=("offshore", "product", "education"), short="Take apart",
+   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
 
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",

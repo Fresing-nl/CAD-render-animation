@@ -1150,6 +1150,8 @@ def _check_explode(scene):
 XV_CRANE = "Crane taken apart"           # task 0480c: the crane set's exploded view (the trolley lifted by hand)
 XV_SPINDLE = "Spindle along its shaft"    # task 0480c: the sequence set's (along the shared axis)
 XV_LIFT = 0.4                             # m the trolley is lifted above where Explode puts it
+XV_SPINDLE_REAL = "Spindle taken apart"   # task 0480i: the sequence set's realistic take-apart
+XV_MILL = "Mill taken apart"              # task 0480i: the mill lesson's (lessons/mill.TAKE_APART)
 
 
 def _xv_view(scene, name: str):
@@ -1180,6 +1182,64 @@ def _xv_make(scene, name: str, target=None):
     v.target = target.get("fr_uid", "") if target is not None else ""
     v.kind = xviews.guess_kind(scene, v.target)
     return v
+
+
+def _xv_show_at(name: str, shown: float):
+    """A stop's set-up (task 0480i): its exploded view worked out and shown at ``shown`` (0 … 1) of the slider."""
+    def setup(scene):
+        from . import xviews
+        _i, v = _xv_view(scene, name)
+        xviews.explode(scene, v)
+        xviews.state().shown = shown * 100.0
+    return setup
+
+
+def _realistic_answers(scene, name: str):
+    """(view, {name: [answers]}, meta) of a realistic take-apart (task 0480i)."""
+    from . import freeways
+    _i, v = _xv_view(scene, name)
+    _check(v.kind == "REALISTIC", f"the view '{name}' is '{v.kind}', not a realistic take-apart")
+    res = freeways.result(scene, v)
+    _check(res is not None, "the take-apart is not worked out")
+    meta = freeways._C["meta"]
+    by: dict = {}
+    for a in res.answers:
+        by.setdefault(meta.names.get(a.uid, a.uid), []).append(a)
+    return v, by, meta
+
+
+def _check_realistic_spindle(scene):
+    from . import freeways, xviews
+    _v, by, _meta = _realistic_answers(scene, XV_SPINDLE_REAL)
+    c = freeways.STATS
+    screws = [a for k, al in by.items() if k.startswith("ISO 4762") for a in al]
+    _check(len(screws) == 4 and all(a.round == 0 and "head first" in a.text for a in screws),
+           "the four cap screws do not leave first, head first")
+    _check(by["HOUSING"][0].status == "base", "the housing does not stay")
+    _check(by["PULLEY"][0].round < by["SHAFT"][0].round, "the pulley does not leave before the shaft")
+    out = sum(1 for al in by.values() for a in al if a.status == "out")
+    stays = sum(1 for al in by.values() for a in al if a.status == "stays")
+    _check(out == 11 and stays == 0, f"{out} pieces leave, {stays} stay (expected 11 and 0)")
+    _check(xviews.STATS.get("show_pieces", 0) >= 11, "the pieces are not shown taken apart")
+    return f"{out} pieces out in {c.get('rounds', 0)} rounds, 0 stay"
+
+
+def _check_realistic_mill(scene):
+    from . import xviews
+    _v, by, _meta = _realistic_answers(scene, XV_MILL)
+    out = [a for al in by.values() for a in al if a.status == "out"]
+    stays = [a for al in by.values() for a in al if a.status == "stays"]
+    _check(len(out) >= 20, f"only {len(out)} pieces of the mill found a way out")
+    rounds = sorted({a.round for a in out})
+    _check(len(rounds) >= 3, f"the mill comes apart in {len(rounds)} rounds (expected an order)")
+    first = [a for a in out if a.round == rounds[0]]
+    _check(first and all("head first" in a.text for a in first), "the screws do not leave first")
+    shown = xviews.state().shown / 100.0
+    moving = [a for a in out if a.window[0] < shown < a.window[1]]
+    still = [a for a in out if a.window[0] >= shown]
+    _check(still, "at the stop's slider every piece has left already (expected some still in place)")
+    return (f"{len(out)} pieces out in {len(rounds)} rounds, {len(stays)} stay; at {shown * 100:.0f} %: "
+            f"{len(moving)} on their way, {len(still)} still in place")
 
 
 def _check_xviews_crane(scene):
@@ -2140,7 +2200,7 @@ def _check_measure(scene):
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm, each within 0.01 mm"
 
 
-@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.303")
+@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.389")
 def build_mill(b: Build):
     """The mill lesson's steps (``lessons/mill.py``, task 0230): View, Show me and Build it yourself make the same
     project; the stops show what it made."""
@@ -2148,6 +2208,11 @@ def build_mill(b: Build):
     lesson.run(b.scene, "mill")
     mill_leads(b.scene)                          # task 0309: the table's two travels as lead motions
     b.scene.frame_set(b.scene.frame_start)
+    from . import build
+    cam = b.scene.camera                         # task 0480i: the whole mill for its take-apart, then the close-up back
+    _camera(b, "ISO", "Tour take-apart", points=_points_of(build.model_roots(b.scene)[0]))
+    _shot(b, "@realistic_mill")
+    b.scene.camera = cam
 
 
 def mill_leads(scene) -> None:
@@ -4093,7 +4158,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.380")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.389")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -4111,6 +4176,9 @@ def build_sequence(b: Build):
     _xv_make(sc, XV_SPINDLE, _ob(sc, SEQUENCE_UNIT))     # task 0480c: along the shaft (guessed)
     _camera(b, "ISO", "Tour exploded", points=_tall_view_points(sc))
     _shot(b, "@exploded_stack")
+    real = _xv_make(sc, XV_SPINDLE_REAL, _ob(sc, SEQUENCE_UNIT))    # task 0480i: the realistic take-apart
+    real.kind = "REALISTIC"
+    _shot(b, "@exploded_realistic")
 
 
 PRODUCT_ANIM = "Product video"
@@ -6810,6 +6878,14 @@ stop("exploded_stack", MOTION, "sequence", "Exploded view along a shaft",
      "chose 'Along the stack' by itself because the parts share one round axis.",
      where="Fresing > Exploded views…", setup=_xv_show(XV_SPINDLE), check=_check_xviews_spindle, since="0.2.380")
 
+stop("exploded_realistic", MOTION, "sequence", "Spindle taken apart, realistic",
+     "The spindle unit taken apart as a fitter would: first the four cap screws, each head first along its own axis, "
+     "and the lock nut, then the pulley, the shaft and the cover, then the bearings and the spacer one by one – each "
+     "along its own way out and in its own part of the Shown slider; the housing stays. Click a piece in the window: "
+     "its row says its way and its part of the slider.",
+     where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_SPINDLE_REAL, 1.0),
+     check=_check_realistic_spindle, since="0.2.389")
+
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "
      "spindle unit's joint swinging out and back with the camera watching it, then the unit taken apart part by part "
@@ -7216,6 +7292,12 @@ stop("toolpath", MACH, "toolpath", "Make a toolpath: rough + finish",
 stop("chips", MACH, "mill", "Chips fly",
      "While the bit cuts the slot, aluminium-coloured chips fly out and land on the table, the clamps and the block.",
      where="4 Motion > Milling > Chips", animation="Mill a slot", play=True, check=_check_chips, auto="clip", since="0.2.47", changed="0.2.205")
+stop("realistic_mill", MACH, "mill", "The mill taken apart, halfway",
+     "The test mill halfway through its realistic take-apart (Shown 50 %): the screws and the outer pieces have left "
+     "along their own ways, some pieces are on their way, the pieces deeper in still stand where they were. Drag Shown "
+     "in the Exploded views window to see the whole order; a piece with no way out stays and its row says what holds "
+     "it.", where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_MILL, 0.5),
+     check=_check_realistic_mill, since="0.2.389")
 stop("air", MACH, "air", "Air blast",
      "The bit cuts a pocket with air on (M7 … M9): chips are blown away from the cut; at the end the part is "
      "blown clean.", where="4 Motion > CNC machine > Air blast", animation="Pocket with air", at=0.6, play=True,

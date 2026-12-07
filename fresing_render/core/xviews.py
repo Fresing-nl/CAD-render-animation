@@ -16,6 +16,11 @@ gives the same places (0305's "cumulative Explode" is gone).
 **The kinds** (owner's pick K1): ``guess_kind`` – the whole model: By assembly level; one sub-assembly whose parts share
 a round axis: Along the stack; else Radial. Along X / Y / Z are in the list too. The enum numbers are frozen (Blender
 stores the number): a new kind only at the end (0480i appends Realistic).
+
+**Realistic take-apart** (task 0480i): its offsets come from the free ways (``core/freeways.py``, worked out on the
+pieces' triangles by ``blender/freeways.py``) and are handed to ``plan`` as ``given``; each piece also gets a window
+on the slider (``window_of``): its round's, or the one the user typed on its row. A row may carry only the order –
+"Leaves together with", a window – without a move of its own (``Row.order_only``).
 """
 
 from __future__ import annotations
@@ -37,6 +42,10 @@ KINDS = (
     ("X", "Along X", "Like Along the stack, along the model's X", 3),
     ("Y", "Along Y", "Like Along the stack, along the model's Y", 4),
     ("Z", "Along Z", "Like Along the stack, along the model's Z (up and down)", 5),
+    ("REALISTIC", "Realistic take-apart",
+     "Each piece leaves along its own free way, in an order that works: fasteners first, then what they held, outer "
+     "pieces before inner ones, each in its own part of the Shown slider; the biggest piece stays. A piece with no way "
+     "out stays where it is", 6),
 )
 KIND_IDS = tuple(k[0] for k in KINDS)
 LABELS = {k[0]: k[1] for k in KINDS}
@@ -282,16 +291,24 @@ def guess_kind(target: Node, whole_model: bool) -> str:
 
 @dataclass
 class Row:
-    """The user's choice for one piece (a saved row): an offset in its parent's frame (m), or kept in place."""
+    """The user's choice for one piece (a saved row): an offset in its parent's frame (m), or kept in place. Task 0480i:
+    ``together`` = the group it leaves with ('' = alone), ``window`` = its own (start, end) on the slider (0 … 1) or
+    None, ``order_only`` = the row carries only those (Explode / the free ways still place the piece)."""
     uid: str
     offset: tuple = (0.0, 0.0, 0.0)
     keep: bool = False
+    together: str = ""
+    window: tuple | None = None
+    order_only: bool = False
 
 
 def explode_offsets(target: Node, kind: str, spread: float, boxes: dict | None = None) -> dict:
-    """{uid: offset} that Explode gives the pieces under ``target`` (only pieces that move)."""
-    boxes = whole_boxes(target) if boxes is None else boxes
+    """{uid: offset} that Explode gives the pieces under ``target`` (only pieces that move). Realistic: none here (its
+    offsets need the triangles: ``plan``'s ``given``)."""
     out: dict = {}
+    if kind == "REALISTIC":
+        return out
+    boxes = whole_boxes(target) if boxes is None else boxes
 
     def spread_children(parent: Node, kind: str, spread: float, depth: int) -> None:
         kids, bx = [], []
@@ -317,16 +334,42 @@ def explode_offsets(target: Node, kind: str, spread: float, boxes: dict | None =
     return out
 
 
-def plan(target: Node, kind: str, spread: float, rows=(), boxes: dict | None = None, known=None) -> dict:
+def plan(target: Node, kind: str, spread: float, rows=(), boxes: dict | None = None, known=None,
+         given: dict | None = None) -> dict:
     """{uid: (offset, why)} – Explode's places, then the user's rows on top (pick E1). ``why`` is "explode", "moved"
     or "keep". A row whose uid is not in ``known`` (a set of the model's uids; None = every row counts) waits: a part
-    the model no longer has keeps its row and moves nothing."""
-    out = {uid: (o, "explode") for uid, o in explode_offsets(target, kind, spread, boxes).items()}
+    the model no longer has keeps its row and moves nothing. ``given`` (Realistic): {uid: offset} worked out from the
+    free ways, in place of Explode's."""
+    base = given if kind == "REALISTIC" else explode_offsets(target, kind, spread, boxes)
+    out = {uid: (np.asarray(o, float), "explode") for uid, o in (base or {}).items()}
     for r in rows:
         if known is not None and r.uid not in known:
             continue
-        out[r.uid] = (np.zeros(3), "keep") if r.keep else (np.asarray(r.offset, float), "moved")
+        if r.keep:
+            out[r.uid] = (np.zeros(3), "keep")
+        elif not r.order_only:
+            out[r.uid] = (np.asarray(r.offset, float), "moved")
     return out
+
+
+def window_of(uid: str, rows=(), given: dict | None = None):
+    """The piece's window on the slider (start, end as 0 … 1): its row's own, else the free ways' (``given``), else
+    None (the whole slider)."""
+    for r in rows:
+        if r.uid == uid and r.window is not None and not r.keep:
+            a, b = float(r.window[0]), float(r.window[1])
+            return (min(a, b), max(a, b))
+    return (given or {}).get(uid)
+
+
+def share_at(window, shown: float) -> float:
+    """How far a piece with ``window`` is along its way at the slider's ``shown`` (0 … 1)."""
+    if window is None:
+        return float(shown)
+    a, b = float(window[0]), float(window[1])
+    if b <= a + 1e-9:
+        return 1.0 if shown >= b else 0.0
+    return float(min(1.0, max(0.0, (shown - a) / (b - a))))
 
 
 def local_at(rest, offset, shown: float) -> np.ndarray:
@@ -337,8 +380,8 @@ def local_at(rest, offset, shown: float) -> np.ndarray:
 
 
 def counts(rows) -> tuple:
-    """(moved by you, kept in place) of a view's rows."""
-    moved = sum(1 for r in rows if not r.keep)
+    """(moved by you, kept in place) of a view's rows (a row that only sets the order or a window moves nothing)."""
+    moved = sum(1 for r in rows if not r.keep and not getattr(r, "order_only", False))
     return moved, sum(1 for r in rows if r.keep)
 
 

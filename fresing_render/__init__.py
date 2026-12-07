@@ -72,6 +72,7 @@ def _classes():
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
+    from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
@@ -112,7 +113,7 @@ def _classes():
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
-            + ops_xviews.CLASSES + ui_xviews.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES)
 

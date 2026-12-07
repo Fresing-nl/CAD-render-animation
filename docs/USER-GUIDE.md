@@ -4085,8 +4085,8 @@ sub-assembly: drag the trolley and its wheels go with it.
   back to the whole model).
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
   **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
-  gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**. **Spread** sets
-  how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+  gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**, and **Realistic
+  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
 - **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
 - **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
   rename it. Ctrl+Z undoes every change.
@@ -4097,6 +4097,33 @@ sub-assembly: drag the trolley and its wheels go with it.
   says so and offers **Import settings…** to take it apart at the next import.
 - On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you
   stop or let go.
+
+<a id="realistic-take-apart"></a>
+#### Realistic take-apart: each piece its own way out
+
+Pick **Realistic take-apart** in **Kind** and press **Explode**. The app takes the model (or the sub-assembly) apart the
+way a fitter would: it looks for each piece's **free way out** – the direction it can slide without running into a
+piece that is still in place – and works out an **order that works**: the screws, bolts and nuts first (each head first
+along its own axis), then what they held, outer pieces before inner ones. The biggest piece stays where it is.
+
+- **Each piece leaves in its own part of the Shown slider**: drag **Shown** from 0 % to 100 % and the pieces go one
+  round after another – at 0 % everything is together, at 100 % everything that can leave has left.
+- **Click a piece**: its row says its way and its part of the slider ("PULLEY: along its round axis, 316 mm, 17–33 % of
+  the slider"). **From** and **To** give it another part of the slider; **Reset this part** gives back the one the app
+  worked out.
+- **Leaves together with…** makes it leave with another piece, as one (type to find it in the list): a nut with its
+  bolt, a cover with its gasket. A clicked sub-assembly can **leave as one**. **On its own** undoes it.
+- **Keep in place** keeps a piece where the CAD file has it; what it holds in then has no way out.
+- When nothing can leave all the way any more, the pieces left may go **a short way** – about twice their own length –
+  where that is free (a nut on a long straight pipe line, whose way along the line meets the next flange metres
+  further on): its row says "…, a short way".
+- A piece with **no way out stays** where it is, and its row says what blocks it ("no way out – stays (blocked by …)").
+  A bolt drawn through a part that has no hole for it is held by that part: make them leave together, or keep one in
+  place.
+- **Spread** only changes the distances: the ways and the order stay.
+- On a big sub-assembly (several hundred pieces) the window shows **Working out the ways out … %** with **Cancel** while
+  helper programs share the work; the window stays usable meanwhile. Explode works it out again after the model
+  changed – the project keeps only your choices (kind, rows), never the ways themselves.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function

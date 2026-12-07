@@ -84,6 +84,11 @@ class FRESING_OT_xv_explode(bpy.types.Operator):
         if v is None:
             v = _new_view(scene)
             scene.fresing.exploded_views_index = len(xviews.views(scene)) - 1
+        if v.kind == "REALISTIC" and not bpy.app.background:      # task 0480i: a big one as a job (progress, Cancel)
+            from . import freeways
+            if not freeways.ready(scene, v) and freeways.big(scene, v):
+                bpy.ops.fresing.xv_realistic("INVOKE_DEFAULT")
+                return {"FINISHED"}
         n = xviews.explode(scene, v)
         xviews.STATS["explode_s"] = time.perf_counter() - t
         xviews.redraw()
@@ -127,6 +132,8 @@ class FRESING_OT_xv_duplicate(bpy.types.Operator):
         for p in v0.parts:
             q = v.parts.add()
             q.uid, q.offset, q.keep = p.uid, p.offset, p.keep
+            q.order_only, q.together, q.win_set = p.order_only, p.together, p.win_set      # task 0480i
+            q.win_start, q.win_end = p.win_start, p.win_end
         xviews.explode(scene, v)
         xviews.redraw()
         return {"FINISHED"}
@@ -256,7 +263,11 @@ class FRESING_OT_xv_reset_part(bpy.types.Operator):
         v, uid = _current(context)
         for i, p in enumerate(v.parts):
             if p.uid == uid:
-                v.parts.remove(i)
+                if p.together:                 # task 0480i: the group it leaves with stays, the rest is forgotten
+                    p.keep, p.win_set, p.order_only = False, False, True
+                    p.offset = (0.0, 0.0, 0.0)
+                else:
+                    v.parts.remove(i)
                 break
         xviews.show(context.scene)
         xviews.redraw()
@@ -278,10 +289,13 @@ class FRESING_OT_xv_keep(bpy.types.Operator):
         v, uid = _current(context)
         r = xviews.row_of(v, uid)
         if r is not None and r.keep:
-            v.parts.remove(list(v.parts).index(r))
+            if r.together or r.win_set:        # task 0480i: its group and window stay
+                r.keep, r.order_only = False, True
+            else:
+                v.parts.remove(list(v.parts).index(r))
         else:
             r = xviews.row_of(v, uid, make=True)
-            r.keep = True
+            r.keep, r.order_only = True, False
             r.offset = (0.0, 0.0, 0.0)
         xviews.show(context.scene)
         xviews.redraw()

@@ -76,6 +76,14 @@ def draw_page(layout, context) -> None:
     col.prop(v, "kind", text="Kind")
     col.prop(v, "spread", text="Spread", slider=True)
     ui.primary(box, "fresing.xv_explode", "Explode", "FULLSCREEN_EXIT")
+    if v.kind == "REALISTIC":                                   # task 0480i: one line, always drawn (panel stays still)
+        from . import freeways
+        row = box.row(align=True)
+        if freeways.running():
+            row.progress(factor=freeways.progress(), text=freeways.summary(scene, v))
+            row.operator("fresing.xv_realistic_cancel", text="", icon="CANCEL")
+        else:
+            row.label(text=freeways.summary(scene, v), icon="SORT_ASC")
     layout.prop(st, "shown", text="Shown", slider=True)
     moved, kept = X.counts(v.parts)
     ui.hint(layout, context, f"{plural(moved, 'piece')} moved by you · {kept} kept in place")
@@ -101,8 +109,11 @@ def draw_page(layout, context) -> None:
         box.label(text=f"{xviews.name_of(cur)}: {dist:.0f} mm, {xviews.why_of(scene, st.current)}",
                   icon="OBJECT_DATA")
         way_text, way = xviews.way_of(cur)
-        ui.hint(box, context, f"Moves along {way_text} (the yellow line)" if way is not None
-                else "Moves along the way Explode moved it; X / Y / Z pick another axis")
+        if v.kind == "REALISTIC":                               # task 0480i: its way out and its part of the slider
+            _realistic_rows(box, context, scene, v, st)
+        else:
+            ui.hint(box, context, f"Moves along {way_text} (the yellow line)" if way is not None
+                    else "Moves along the way Explode moved it; X / Y / Z pick another axis")
         ui.big(box, "fresing.xv_drag", "Drag in the view", "VIEW_PAN")
         row = box.row(align=True)
         row.prop(st, "x_mm", text="X mm")
@@ -126,6 +137,24 @@ def draw_page(layout, context) -> None:
         ui.hint(layout, context, f"{plural(len(gone), 'row')} of parts the model no longer has: they wait and move "
                                  "nothing.")
         layout.operator("fresing.xv_remove_gone", text="Remove rows of parts that are gone", icon="TRASH")
+
+
+def _realistic_rows(box, context, scene, v, st) -> None:
+    """The clicked piece in a realistic take-apart: its way out (or why it stays), its part of the slider, Leaves
+    together with…"""
+    from . import freeways
+    got = freeways.answer_of(scene, v, st.current)
+    if got is None:
+        text = ("Working out the ways out …" if freeways.running() else
+                "A sub-assembly: its parts leave one by one (Leaves together with… > As one keeps it whole)"
+                if freeways.ready(scene, v) else "Press Explode to work out its way out")
+    else:
+        text = freeways.words(*got)
+    ui.hint(box, context, text)
+    row = box.row(align=True)
+    row.prop(st, "win_from", text="From")
+    row.prop(st, "win_to", text="To")
+    box.operator("fresing.xv_together", text=freeways.together_text(scene, v, st.current), icon="LINKED")
 
 
 CLASSES = (FRESING_UL_xviews,)

@@ -4208,11 +4208,41 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRExplodedPart.order_only": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedPart.together": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRExplodedPart.uid": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRExplodedPart.win_end": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedPart.win_set": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedPart.win_start": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRExplodedView.kind": {
    "default": "LEVELS",
@@ -4220,6 +4250,7 @@
    "items": {
     "LEVELS": 2,
     "RADIAL": 1,
+    "REALISTIC": 6,
     "STACK": 0,
     "X": 3,
     "Y": 4,
