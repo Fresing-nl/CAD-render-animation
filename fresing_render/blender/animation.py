@@ -2186,9 +2186,10 @@ def _whole_start(scene, anim) -> bool:
 def _joints_only(scene, anim, light: bool) -> bool:
     """Does this Build read nothing but joint values (task 0551d, 0552 F3)? A light Build without a start scene whose
     switched-on steps all move a joint, in a project with no mechanism, cable, hose, drum or trail (each of those reads
-    places while it is built). Then nothing is read from the scene's evaluated places before Build's own last
-    ``frame_set(1)``: the update after the old keys came off (Build again) is left out – on a big model that update is
-    a whole relations rebuild (~2 s at 25k parts, ~4 s at 100k), and the one at the end does the same work once."""
+    places while it is built). Then nothing is read from the scene's evaluated places before the keys are written:
+    the update after the old keys came off (Build again) moves to the end – on a big model each such update is a whole
+    relations rebuild (~2 s at 25k parts, ~4 s at 100k), done there once instead of twice. The update at the end still
+    runs the scene's update handlers with the new keys (the clash check's "no longer fits", ``clash._on_depsgraph``)."""
     if not light or anim.start_shot:
         return False
     if any(b.kind != "JOINT" for b in anim.blocks if b.enabled):
@@ -2258,9 +2259,9 @@ def _bake(scene, anim) -> dict:
         if changes:
             warnings.append(states.start_scene_note(anim.start_shot, changes))
     states.remember_seen(scene)
-    if not _joints_only(scene, anim, light):
-        bpy.context.view_layer.update()  # (task 0551d: a Build of joint steps only reads no place: the frame_set(1)
-    #                                      at its end is the one update – Build again is one relations rebuild, not two)
+    late = _joints_only(scene, anim, light)  # task 0551d: a Build of joint steps only reads no place – its one
+    if not late:                             # update comes once its keys are written (Build again: one relations
+        bpy.context.view_layer.update()      # rebuild, not two)
     _fresh_blur(scene, anim)
 
     from . import gcode
@@ -2879,6 +2880,9 @@ def _bake(scene, anim) -> dict:
             f_end = int(math.ceil(last - 1e-6))
             scene.frame_end = f_end
             seconds = (f_end - 1) / fps
+    if late:
+        bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
+    #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
     fit_timeline(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}

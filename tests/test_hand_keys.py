@@ -421,7 +421,18 @@ def test_build_again_of_joint_steps_only_lands_where_a_build_after_stop_does(sce
             out[f] = {o.name: np.array(o.matrix_world) for o in sc.objects if o.get("fr_kind") == "part"}
         return out
 
-    animation.bake(sc, a)                          # Build again, the old keys still on
+    seen = []
+
+    def watch(scene, depsgraph=None):              # what an update handler sees (the clash check's watch)
+        seen.append(sorted(x.session_uid for x in bpy.data.actions if x.get(animation.TAG)))
+
+    bpy.app.handlers.depsgraph_update_post.append(watch)
+    try:
+        animation.bake(sc, a)                      # Build again, the old keys still on
+    finally:
+        bpy.app.handlers.depsgraph_update_post.remove(watch)
+    now = sorted(x.session_uid for x in bpy.data.actions if x.get(animation.TAG))
+    assert seen and seen[-1] == now, (seen, now)   # the handlers ran once the new keys were there
     again = places()
     animation.clear_keys(sc)
     animation.bake(sc, a)                          # Build after Stop
