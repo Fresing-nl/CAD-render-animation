@@ -683,7 +683,7 @@ def _face_looks(scene):
     return [g.name for g in scene.fresing.groups], out
 
 
-@line("faces.undo", "Painted faces: Ctrl+Z and Ctrl+Shift+Z", "0.2.407",
+@line("faces.undo", "Painted faces: Ctrl+Z and Ctrl+Shift+Z", "0.2.405",
       what="Three faces painted one click at a time – on a part with two copies, then a new group made while painting, "
            "then two more parts – each click its own undo step; then Undo four times and Redo four times: every step "
            "brings the looks of just before / after it back and Blender keeps running (task 0565: Ctrl+Z after Paint "
