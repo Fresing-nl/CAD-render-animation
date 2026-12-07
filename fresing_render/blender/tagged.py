@@ -37,9 +37,11 @@ def _stamped(kind: str, ob) -> bool:
 
 def _walk() -> dict:
     STATS["passes"] += 1
+    from . import air, gcode, people, tc_person
+    stamps = {people.ITEM_TAG, "fr_env", tc_person.TAG, tc_person.CARRY, tc_person.ON_TROLLEY, gcode.TAG, air.TAG}
     kinds: dict = {k: [] for k in KINDS}
     for ob in bpy.data.objects:
-        if not ob.keys():                                   # nothing stamped: the common case
+        if stamps.isdisjoint(ob.keys()):                    # a part has other keys, none of these: the common case
             continue
         for k in KINDS:
             if _stamped(k, ob):
