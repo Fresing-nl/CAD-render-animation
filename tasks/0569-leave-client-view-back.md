@@ -49,3 +49,26 @@ claim; merged; released.
   the Client view's keys, `apply`, `render_animation`) – you change only `FRESING_OT_client_unlock`; whoever merges
   later merges `main`.
 - `ops_workspace.py`: no running branch.
+
+---
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:** Claude Code on the web, 7 Dec 2026.
+
+**What changed:** `workspaces.switch` remembers the workspace a project leaves when it enters the Client view
+(`CAME_FROM`, this session only, keyed by file + scene, nothing stored in the project); `workspaces.came_from` gives the
+target: the remembered one, else the app's default (**All functions**, not Full access – a project opened in the Client
+view has no "before", and Full access would show Blender's own tabs and every key, which a client's PC should not get by
+one click); a remembered workspace that is gone or itself locks → the default, and the dialog adds "(The workspace you
+came from is gone.)". `FRESING_OT_client_unlock` names the target in its dialog and goes there. `pick(…, leave=True)`
+with a name (Full access) is unchanged. Tooltip, guide ("Leaving the Client view"), tour stop text, PC-check line
+`panel.client_unlock` and the test updated; function list `changed=` set at the version raise.
+
+**Tested:** `tests/test_client_view_4.py` (5 pass, incl. new test: from Sales and Animator back there; none → default;
+deleted → default), `test_functions`, `test_pccheck`, `test_tour_versions`. Not run: real-app group with a window.
+
+**Owner's check:** 1. Workspace > Sales. 2. Workspace > Client view. 3. Fresing > Unlock… > Leave it: the dialog says
+"Workspace Sales", and you are in Sales again.
+
+**Open points:** the first lane run failed only on the tour-versions record (fixed in the second push).
