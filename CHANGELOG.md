@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.398 – 7 Dec 2026 – The lifting-gear canvas, top-down (task 0545)
+
+- **Groundwork for the gear window (0546), nothing to open yet.** A lifting set – hook, shackles, master link, legs,
+  slings, spreaders down to the lift points – is drawn as a tree of nodes, top-down: each node shows the gear's
+  picture (52 px), its name and how much of its working load limit it uses, with a green, amber or red dot.
+- Add a piece by clicking it in the gear strip beside the canvas (it hangs under the selected node), or with Shift+A
+  and dropping it on a node: it snaps in, or the drop is refused with a plain reason (for example a full master
+  link). One Ctrl+Z takes back one snap.
+- A frame hung by two legs gets one spreader under both legs. The Client view shows the set without changing it.
+- Speed (4-core test machine): a drop draws in about 35 ms with 41 nodes and with 190 nodes.
+
 ## 0.2.397 – 7 Dec 2026 – The fine sea: Quality Medium / High with small sharp wavelets and white water (task 0404)
 
 - Sea > More > **Quality** now works. **Low** is the sea as before. **Medium** and **High** add the small wind waves
