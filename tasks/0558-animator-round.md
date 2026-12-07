@@ -1,7 +1,7 @@
 # 0558 – Animator round: Back puts the time line back, a clamped joint says so, a new joint's parts that stay behind
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0480d .401 and 0536g .393 merged) · **Branch:**
-`task/0558-animator-round`
+**Who:** worker · **Status:** running (7 Dec) · **Branch:**
+`claude/beautiful-bardeen-60i6qb`
 **Started by:** lead, 7 Dec 2026 (AI user tests 0550 **F4** = rows 7, 12, 14 + the A / E small rows; owner's pick **P6
 (b)**, 7 Dec 14:3x) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/ops_motion.py` (Show its keys ~1550, `SHOWN_KEYS` – 0551d changes `anim_build.invoke`
