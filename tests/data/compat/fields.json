@@ -297,7 +297,8 @@
     "SEQUENCE": 11,
     "SHOW": 3,
     "VESSEL": 14,
-    "WEATHER": 12
+    "WEATHER": 12,
+    "XVIEW": 16
    },
    "kind": "choice",
    "type": "ENUM"
@@ -559,6 +560,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRAnimBlock.seq_view": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.speed_mmin": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -782,6 +789,24 @@
   },
   "FRAnimBlock.wx_wind_from": {
    "default": 225.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.xview": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRAnimBlock.xview_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRAnimBlock.xview_to": {
+   "default": 100.0,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
@@ -5968,11 +5993,12 @@
    "type": "BOOLEAN"
   },
   "FRMeasureSettings.units": {
-   "default": "MM",
+   "default": "MINE",
    "file": "blender/measure.py",
    "items": {
     "INCH": 2,
     "M": 1,
+    "MINE": 3,
     "MM": 0
    },
    "kind": "choice",
@@ -8403,6 +8429,18 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRSceneSettings.turntable_xview": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSceneSettings.turntable_xview_shown": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRSceneSettings.unmatched": {
    "default": 0,
    "file": "blender/props.py",
@@ -8638,6 +8676,12 @@
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
+   "type": "STRING"
+  },
+  "FRSea.bake_project": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
    "type": "STRING"
   },
   "FRSea.beaufort": {
@@ -8886,6 +8930,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRShot.xview": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRShot.xview_shown": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRSpool.a_bot": {
    "default": 0.0,
@@ -12223,6 +12279,12 @@
    ],
    "kind": "derived"
   },
+  "fr_fine": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_finish": {
    "files": [
     "blender/faces.py",
@@ -12383,6 +12445,12 @@
    "kind": "derived"
   },
   "fr_foam": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_foam_fade": {
    "files": [
     "blender/surroundings.py"
    ],
@@ -12995,6 +13063,7 @@
    "files": [
     "blender/assets_scene.py",
     "blender/coolant.py",
+    "blender/sea_detail.py",
     "blender/surroundings.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
@@ -13009,6 +13078,7 @@
     "blender/fade.py",
     "blender/lock.py",
     "blender/place.py",
+    "blender/sea_detail.py",
     "blender/surroundings.py",
     "blender/tour.py",
     "blender/ui_flex.py",

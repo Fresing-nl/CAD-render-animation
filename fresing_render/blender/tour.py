@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.389")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.390")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -2200,7 +2200,7 @@ def _check_measure(scene):
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm, each within 0.01 mm"
 
 
-@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.389")
+@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.398")
 def build_mill(b: Build):
     """The mill lesson's steps (``lessons/mill.py``, task 0230): View, Show me and Build it yourself make the same
     project; the stops show what it made."""
@@ -4158,7 +4158,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.389")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.398")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -4202,7 +4202,7 @@ def check_product_video(scene) -> str:
     return f"{len(a.blocks)} steps, {len(close)} close-up, {animation.length_seconds(a):.0f} s without the cards"
 
 
-@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.213")
+@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.392")
 def build_productvideo(b: Build):
     from mathutils import Vector
 
@@ -4217,6 +4217,71 @@ def build_productvideo(b: Build):
     info = product_video.make(sc)
     a = info["animation"]
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+    play_view_animation(b, u)          # task 0480f: an exploded view played by a step, then Back to CAD
+
+
+XV_PLAY = "Spindle opened up"           # task 0480f: the product set's exploded view (along the shaft, guessed)
+XV_PLAY_ANIM = "Play an exploded view"
+
+
+def play_view_animation(b: Build, unit):
+    """Task 0480f: the spindle unit's exploded view played 0 → 100 % over 2 s, held 1 s, then Back to CAD."""
+    from . import xviews
+    sc = b.scene
+    v = _xv_make(sc, XV_PLAY, unit)
+    # the guessed stack sends the lower bearing and the spacer down through the housing and the base plate: kept in
+    # place (as a user would tick Keep in place), so the tour's animation has no clash (task 0067's rule)
+    # and the cover's four screws, guessed below the cover, go out above it (an offset typed in the view's row)
+    by = xviews.model(sc).by_uid
+    plan = xviews.plan_of(sc, v)
+    cover = next((off for uid, (off, _w) in plan.items() if uid in by and by[uid].get("fr_name") == "COVER"), None)
+    for uid, (off, _why) in plan.items():
+        if off.z < -1e-6:
+            row = v.parts.add()
+            row.uid, row.keep = uid, True
+        elif cover is not None and uid in by and str(by[uid].get("fr_name", "")).startswith("ISO 4762"):
+            row = v.parts.add()
+            row.uid, row.offset = uid, (cover.x, cover.y, cover.z + 0.06)
+    a = _animation(b, XV_PLAY_ANIM)
+    a.tail = 0.5
+    blk = a.blocks.add()
+    blk.kind, blk.xview, blk.start, blk.duration, blk.easing = "XVIEW", v.name, 0.0, 2.0, "SMOOTH"
+    back = a.blocks.add()
+    back.kind, back.start, back.duration = "CAD", 3.0, 1.5
+    return a
+
+
+def check_play_view(scene) -> str:
+    """At the end of Explode to view every piece stands where the view puts it at 100 %; only the view's pieces have
+    keys; Back to CAD brings them home; Build gives no warning."""
+    import numpy as np
+
+    from . import animation, xviews
+    a = next((x for x in scene.fresing.animations if x.name == XV_PLAY_ANIM), None)
+    _check(a is not None, f"no animation '{XV_PLAY_ANIM}'")
+    _i, v = _xv_view(scene, XV_PLAY)
+    if scene.fresing.anim_baked != a.name:
+        res = animation.bake(scene, a)
+        _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    p = xviews.plan_of(scene, v)
+    by_uid = xviews.model(scene).by_uid
+    moved = [by_uid[u] for u, (off, _w) in p.items() if u in by_uid and off.length > 1e-9]
+    _check(len(moved) >= 3, f"only {len(moved)} pieces in the view")
+    keep = scene.frame_current
+    try:
+        scene.frame_set(animation.frame_of(a, 2.0))
+        far = 0.0
+        for ob in moved:
+            want = xviews.world_at(ob, p[xviews.uid_of(ob)][0], 1.0)
+            far = max(far, float(np.abs(np.array(ob.matrix_world) - np.array(want)).max()))
+        scene.frame_set(scene.frame_end)
+        home = max(float(np.abs(np.array(ob.matrix_world) - np.array(xviews.world_at(ob, (0, 0, 0), 0.0))).max())
+                   for ob in moved)
+    finally:
+        scene.frame_set(keep)
+    _check(far < 1e-4, f"at the step's end a piece is {far * 1000:.2f} mm from the view's place")
+    _check(home < 1e-5, f"Back to CAD left a piece {home * 1000:.3f} mm from home")
+    return f"{len(moved)} pieces out to the view and home again (within {far * 1000:.3f} mm)"
 
 
 FRAME_ANIM = "Round the frame"
@@ -5280,6 +5345,61 @@ def _check_vessel(scene):
     for p in surroundings.props(scene):
         _check(p.constraints.get(vessel_motion.CON) is not None, f"the {p.name} does not ride on the vessel")
     return vessel_motion.words(scene) + "; a person and an IBC tank ride on the deck"
+
+
+# ----- the fine sea (task 0404) -----
+
+@tour_set("fine_sea", "The fine sea", "test_crane_a.step", added="0.2.397", changed="0.2.397")
+def build_fine_sea(b: Build):
+    """The crane on a North Sea at Quality Medium, the camera 8 m above the water close to it. The fine sea itself is
+    not made here (a few hundred MB): the stop asks the user to press Make the fine sea."""
+    from mathutils import Vector
+
+    from . import cameras, sea_settings, surroundings
+    sc, s = b.scene, b.s
+    _look("PRODUCT")
+    s.env_detail = "DETAILED"
+    s.background = "SEA"
+    s.sea_moving = s.sea_foam = True
+    sea_settings.apply_type(sc, "NORTH_SEA")
+    s.sea.quality = "MEDIUM"
+    _update()
+    level = surroundings.waterline(sc)
+    cam = cameras.add_camera(sc, "ISO", 35.0, "Tour: the fine sea")
+    eye, at = Vector((-30.0, -28.0, level + 8.0)), Vector((-12.0, -4.0, level + 2.0))
+    cam.matrix_world = (at - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = eye
+    sc.camera = cam
+    _shot(b, "@fine_sea")
+
+
+def _fine_sea_setup(scene):
+    """Task 0404: 5 Scene & Render open at the sea's More fold."""
+    from . import panels
+    try:
+        panels.open_to("FRESING_PT_scene")
+    except Exception:  # noqa: BLE001 - the stop still opens
+        pass
+
+
+def _check_fine_sea(scene):
+    """Task 0404: a North Sea at Medium asks for its fine sea (nothing made by itself) with its size and time first;
+    until it is made the sea is drawn as Low."""
+    from . import sea_detail, surroundings
+    from ..core import sea_detail as D
+    _check(scene.fresing.sea.type == "NORTH_SEA" and scene.fresing.sea.quality == "MEDIUM",
+           f"the sea is {scene.fresing.sea.type} at {scene.fresing.sea.quality}, not the North Sea at Medium")
+    p = sea_detail.plan_of(scene)
+    _check(p is not None and p.frames == round(D.LEVELS["MEDIUM"].loop * sea_detail.fps(scene)),
+           "the North Sea at Medium has no fine sea to make")
+    state, words = sea_detail.status(scene)
+    mb, secs = D.estimate(p)
+    if state == "made":
+        sea = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        _check(sea is not None and "fine" in sea.data.materials[0].name, "the fine sea is made but not drawn")
+        return f"{words}; the sea draws it"
+    _check(state == "missing" and f"{mb:,.0f} MB" in words, f"the Sea panel says '{words}'")
+    return f"not made yet: '{words}' ({p.n} x {p.n}, {p.frames} frames)"
 
 
 # ----- weather and time of day (task 0109) -----
@@ -6464,6 +6584,15 @@ stop("vessel", LOOK, "vessel", "Vessel motion at sea",
      "fall with the long waves while the boom goes up. The sea, the sky and the camera stay put.",
      where="5 Scene & Render > Vessel motion; Props for scale", since="0.2.65", animation=VESSEL_ANIM,
      at=0.5, play=True, check=_check_vessel, auto="clip", changed="0.2.196")
+stop("fine_sea", LOOK, "fine_sea", "The fine sea: Quality Medium",
+     "The crane on a grey-green North Sea, seen from 8 m above the water. In 5 Scene & Render > Background & "
+     "surroundings > More, Quality is Medium and the line under it says 'Fine sea not made for this shot – Make it "
+     "(~619 MB, ~23 s)': nothing is made by itself, and the sea is drawn as Low. Press Make the fine sea: it asks "
+     "first (about 600 MB, about 20–30 s), then a progress line runs and you can keep working. Then the line says "
+     "'Fine sea made for this shot', and a render (F12) close to the water shows short wind waves on the big ones and "
+     "white water where crests break. The bin next to the button deletes it again.",
+     where="5 Scene & Render > Background & surroundings > More > Quality", since="0.2.397", check=_check_fine_sea,
+     setup=_fine_sea_setup)
 stop("weather", LOOK, "weather", "Weather: grey North Sea",
      "The crane on the quay in grey North Sea weather: overcast, a strong breeze, drizzle slanting in the wind and "
      "haze in the distance; the crane and the quay look wet (darker, glossy, puddles on flat parts).",
@@ -6520,6 +6649,31 @@ stop("props", LOOK, "props", "Props for scale and people",
 stop("looks", LOOK, HUB_SET, "Light looks",
      "The Dark studio look: a dark background with rim lights. The other looks are one click each in 5 Scene & Render > Light look.",
      where="5 Scene & Render > Light look", check=_check_looks, since="0.2.47")
+
+def _check_own_material(scene):
+    """Task 0526: reads only – the app's materials never count as own, a made-up one does (made and removed here), and
+    the button is there."""
+    import bpy
+
+    from . import build, materials
+    _check(hasattr(bpy.ops.fresing, "let_group_set"), "the button Let Sort parts set it is missing")
+    own = [o.name for o in build.iter_parts(scene) if o.type == "MESH" and materials.own_material_of(o) is not None]
+    _check(not own, f"parts of the test project have a material counted as their own: {own[:3]}")
+    probe = bpy.data.materials.new("Tour own probe")
+    try:
+        _check(materials.is_own_material(probe), "a material made in Blender is not counted as own")
+    finally:
+        bpy.data.materials.remove(probe)
+    return "no part of the tour's project has an own material; a made-up one counts as own"
+
+
+stop("own_material", LOOK, HUB_SET, "Your own Blender material stays",
+     "A part you gave a material of your own in Blender (not one of the app's looks) is left alone by Sort parts into "
+     "groups: the line under the button says \"3 parts kept their own material\". Click such a part: its box in 3 Looks "
+     "says \"Own material: Red_cast (made in Blender)\" with the button Let Sort parts set it, which gives the "
+     "material up. The tour's own project has none, so here only the button is there.",
+     where="3 Looks > Sort parts (the line under it); the part box (click a part)", since="0.2.390", shot="Tour view",
+     check=_check_own_material)
 
 stop("import_again", LOOK, "import", "Import again and Up axis",
      "Two copies of the test crane. The left one was imported as usual; the right one came from 1 Import > Imported "
@@ -6884,7 +7038,7 @@ stop("exploded_realistic", MOTION, "sequence", "Spindle taken apart, realistic",
      "along its own way out and in its own part of the Shown slider; the housing stays. Click a piece in the window: "
      "its row says its way and its part of the slider.",
      where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_SPINDLE_REAL, 1.0),
-     check=_check_realistic_spindle, since="0.2.389")
+     check=_check_realistic_spindle, since="0.2.398")
 
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "
@@ -6893,6 +7047,14 @@ stop("productvideo", MOTION, "productvideo", "One-click product video",
      "and end card come at render time.", where="6 Animation > Make a product video",
      since="0.2.81", animation=PRODUCT_ANIM, at=0.5, play=True, check=lambda scene: check_product_video(scene),
      auto="clip", changed="0.2.102")
+
+stop("play_view", MOTION, "productvideo", "Play an exploded view",
+     "The step 'Explode to Spindle opened up' plays the spindle unit's exploded view: the shaft, the pulley, the "
+     "cover with its four screws above it, the nut and the upper bearing slide up out of the housing together and smoothly, over "
+     "two seconds, to where the view puts them – the housing, the lower bearing and the spacer stay (Keep in place); a "
+     "second later Back to CAD slides them home.",
+     where="6 Animation (Add step > Explode to view)", since="0.2.392", animation=XV_PLAY_ANIM, at=0.4, play=True,
+     check=lambda scene: check_play_view(scene), auto="clip")
 
 stop("sequenceframe", MOTION, "sequenceframe", "Sequence round a frame, a rider",
      "A slide unit stands under a yellow portal frame. The carriage slides 50 mm and the gripper on it lifts a little; "
@@ -7102,6 +7264,73 @@ stop("from_project", MOTION, "from_project", "Add model from project",
      select=("TEST.PATHS (2)",), check=_check_from_project)
 
 # ---------------------------------------------------------------------------
+# task 0524: Ctrl+C / Ctrl+V across projects – a Copy made in another project pasted here
+# ---------------------------------------------------------------------------
+
+PASTE_CLIP = "paste clipboard"                 # the tour's own clipboard folder (never the user's)
+
+
+@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.391")
+def build_paste_across(b: Build):
+    """The cable paths model with its wire rope read from CAD and the winch drum, copied with Copy as in the project
+    "winch project" (Copy writes the clipboard file, here in a folder of the tour's own), then pasted from that file as
+    Paste does in another project – with Paste here, 1 m beside the winch: a second winch with its own wire rope
+    "Wire rope (2)" and its own drum; the note says "Pasted 'TEST.PATHS' from project winch project"."""
+    from . import build, clip_file, copy, paths, place
+    sc = b.scene
+    paths.set_up_test_model(sc, winch=True)
+    _studio(b)
+    where = b.file(PASTE_CLIP)
+    root = build.model_roots(sc)[0]
+    why = clip_file.write(sc, [root], root.get(build.PROP_NAME, ""), where=where, project="winch project")
+    _check(not why, why)
+    lo, hi = place.bounds(sc, root)
+    at = ((lo.x + hi.x) / 2 + (hi.x - lo.x) + 1.0, (lo.y + hi.y) / 2, lo.z)
+    clip_file.paste(sc, clip_file.core.read_note(where), at=at, where=where)
+    sc.fresing.last_message = copy.NOTE[0]
+    import shutil
+    shutil.rmtree(where, ignore_errors=True)    # (the tour keeps no clipboard file)
+    _update()
+    _camera(b, "ISO", "Tour view")
+    _shot(b, "@paste_across")
+
+
+def _paste_setup(scene):
+    from . import panels
+    try:
+        panels.open_to("FRESING_PT_place")
+    except Exception:  # noqa: BLE001 - the stop still opens
+        pass
+
+
+def _check_paste_across(scene):
+    import bpy
+
+    from . import build, copy, paths, place
+    s = scene.fresing
+    roots = sorted(build.model_roots(scene), key=lambda r: r.matrix_world.translation.x)
+    _check(len(roots) == 2, f"expected the winch and the one pasted beside it, there are {len(roots)} models")
+    names = sorted(c.name for c in s.cables)
+    _check(names == ["Wire rope", "Wire rope (2)"], f"the cables are {names}")
+    broken = [paths.broken(scene, c) for c in s.cables]
+    _check(not any(broken), f"a cable is broken: {broken}")
+    _check(len(s.spools) == 2 and len({sp.cable for sp in s.spools}) == 2, "the pasted winch has no drum of its own")
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x, "the pasted winch stands in the first (Paste here was 1 m beside it)")
+    _check(not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)], "something of the clipboard file was left")
+    return f"2 winches {(lo2.x - hi1.x) * 1000:.0f} mm apart, cables {names}, {len(s.spools)} drums"
+
+
+stop("paste_across", MOTION, "paste_across", "Paste in another project",
+     "Two winches with their wire ropes: the right one was copied in the project \"winch project\" (Copy or Ctrl+C) "
+     "and pasted here (Paste or Ctrl+V – here with right-click > Paste here, beside the first). It came with its own "
+     "wire rope 'Wire rope (2)' (4 Motion > Cables and paths) and its own winch drum (4 Motion > Drums and "
+     "carousels): drag its Pay out and only its rope moves. A plain Paste puts it where it stood in its own project. "
+     "The copy lasts until the next Copy or until the app closes – also for a second app window.",
+     where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.391",
+     select=("TEST.PATHS (2)",), check=_check_paste_across, setup=_paste_setup)
+
+# ---------------------------------------------------------------------------
 # task 0304: Basics – how the app works, the lessons of the Learn window's first chapter on one crane
 # ---------------------------------------------------------------------------
 
@@ -7297,7 +7526,7 @@ stop("realistic_mill", MACH, "mill", "The mill taken apart, halfway",
      "along their own ways, some pieces are on their way, the pieces deeper in still stand where they were. Drag Shown "
      "in the Exploded views window to see the whole order; a piece with no way out stays and its row says what holds "
      "it.", where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_MILL, 0.5),
-     check=_check_realistic_mill, since="0.2.389")
+     check=_check_realistic_mill, since="0.2.398")
 stop("air", MACH, "air", "Air blast",
      "The bit cuts a pocket with air on (M7 … M9): chips are blown away from the cut; at the end the part is "
      "blown clean.", where="4 Motion > CNC machine > Air blast", animation="Pocket with air", at=0.6, play=True,

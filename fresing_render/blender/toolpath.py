@@ -20,6 +20,7 @@ import numpy as np
 
 from ..core import toolpath as core
 from . import gcode, machining, tools
+from ..core import units
 
 MM = 0.001
 STEP_TAG = "fr_toolpath"                 # on the step the app made
@@ -274,7 +275,8 @@ def result_lines(scene) -> list:
     r = result(scene)
     if not r:
         return []
-    out = [f"{r['moves']:,} moves, {r['feed_m']:.1f} m cutting + {r['rapid_m']:.1f} m in the air"]
+    out = [f"{r['moves']:,} moves, {units.show(r['feed_m'], 'distance', mdec=1)} cutting + "
+           f"{units.show(r['rapid_m'], 'distance', mdec=1)} in the air"]
     if r.get("machine_s"):
         out.append(f"On the machine {gcode.fmt_time(r['machine_s'])}; the step plays it in "
                    f"{gcode.fmt_time(r['video_s'])}")
@@ -285,7 +287,7 @@ def result_lines(scene) -> list:
     if r.get("levels"):
         out.append(f"Roughing in {r['levels']} levels")
     if r.get("lines"):
-        out.append(f"Finishing in {r['lines']} lines {r['stepover']:.2f} mm apart")
+        out.append(f"Finishing in {r['lines']} lines {units.show(r['stepover'], 'size', stored='mm', mdec=2)} apart")
     out.append(f"Made in {r['seconds']:.1f} s")
     return out
 

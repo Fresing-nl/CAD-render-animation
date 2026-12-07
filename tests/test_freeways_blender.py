@@ -250,3 +250,43 @@ def test_helpers_give_the_same_answer_and_cancel_ends_them(monkeypatch):
     for p in procs:
         p.wait(timeout=10)
         assert p.poll() is not None
+
+
+def test_a_step_plays_the_take_apart_round_by_round_also_when_another_view_is_shown():
+    """0480f's step Explode to <view> on a realistic view: each piece moves in the frames of its own part of the step
+    (the bolts first, the pulley after them), and the view does not have to be the one shown in the window."""
+    from fresing_render.blender import animation
+    sc = load()
+    cad = places(sc)
+    v = realistic(sc)
+    xviews.explode(sc, v)
+    full = places(sc)
+    by = pieces_by_name(sc, v)
+    meta = freeways._C["meta"]
+    bolt_uid = meta.members[[a for k, al in by.items() if k.startswith("ISO 4762") for a in al][0].uid][0]
+    pul = ob(sc, "PULLEY")["fr_uid"]
+    bolt_end = by["PULLEY"][0].window[0]                     # the bolts are out before the pulley starts
+    xviews.reset(sc)
+    other = sc.fresing.exploded_views.add()                  # another view is the one shown in the window
+    other.name, other.target, other.kind = "Stack", v.target, "STACK"
+    xviews._S["quiet"] = True
+    sc.fresing.exploded_views_index = len(sc.fresing.exploded_views) - 1
+    xviews._S["quiet"] = False
+    freeways.forget()
+    a = sc.fresing.animations.add()
+    a.name, a.tail = "Take apart", 0.0
+    sc.fresing.animations_index = len(sc.fresing.animations) - 1
+    b = a.blocks.add()
+    b.kind, b.start, b.duration, b.xview, b.easing = "XVIEW", 0.0, 4.0, v.name, "LINEAR"
+    res = animation.bake(sc, a)
+    assert not res["warnings"], res["warnings"]
+    f0, f1 = animation.frame_of(a, 0.0), animation.frame_of(a, 4.0)
+    sc.frame_set(f0)
+    assert not any(moved(places(sc), cad, u) for u in cad)
+    sc.frame_set(f0 + round(bolt_end * (f1 - f0)))           # the bolts' part is over: out; the pulley not yet
+    now = places(sc)
+    assert np.allclose(now[bolt_uid], full[bolt_uid], atol=1e-5)
+    assert not moved(now, cad, pul, 1e-5)
+    sc.frame_set(f1)
+    end = places(sc)
+    assert all(not moved(end, full, u, 1e-5) for u in full)

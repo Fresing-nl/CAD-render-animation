@@ -405,19 +405,27 @@ def plan(scene, view=None) -> dict:
         rows = rows_of(view)
         p = X.plan(node(target, mdl), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
         out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
-        if view.kind == "REALISTIC":
-            for uid in out:
-                w = X.window_of(uid, rows, given_w)
-                if w is not None:
-                    wins[uid] = w
-        else:
-            for r in rows:
-                if r.window is not None and r.uid in out:
-                    wins[r.uid] = X.window_of(r.uid, rows)
+        wins = _windows(view, out, rows, given_w if view.kind == "REALISTIC" else None)
     _S["plan"], _S["key"], _S["windows"] = out, key, wins
     STATS["plan_s"] = time.perf_counter() - t
     STATS["plan_pieces"] = len(out)
     return out
+
+
+def _windows(view, out: dict, rows, given_w) -> dict:
+    """{uid: (start, end)} of the pieces of ``out`` that have a part of the slider: a row's own, else the free ways'
+    (Realistic, ``given_w``)."""
+    wins: dict = {}
+    if view.kind == "REALISTIC":
+        for uid in out:
+            w = X.window_of(uid, rows, given_w)
+            if w is not None:
+                wins[uid] = w
+    else:
+        for r in rows:
+            if r.window is not None and r.uid in out:
+                wins[r.uid] = X.window_of(r.uid, rows)
+    return wins
 
 
 def window_of(scene, uid: str):
@@ -433,6 +441,63 @@ def share_of(scene, uid: str, shown: float) -> float:
     ``shown`` itself. Playing a view (an animation step, a still) keys each piece at this share."""
     plan(scene)
     return X.share_at(_S["windows"].get(uid), shown)
+
+
+def plan_of(scene, view, windows: dict | None = None) -> dict:
+    """Task 0480f: the plan of any view – the active one's kept plan, another's worked out without touching what the
+    window keeps (Build, a sequence that ends in a view). ``windows`` (a dict) gets each piece's part of the slider
+    (task 0480i: a realistic take-apart's pieces leave one round after another; a row's own From / To)."""
+    if view is None:
+        return {}
+    if view == active_view(scene):
+        p = plan(scene, view)
+        if windows is not None:
+            windows.update(_S["windows"])
+        return p
+    mdl = model(scene)
+    target = mdl.target(scene, view)
+    if target is None:
+        return {}
+    given = given_w = None
+    if view.kind == "REALISTIC":                # task 0480i: the free ways of that view, worked out now
+        from . import freeways
+        given, given_w = freeways.offsets(scene, view, compute=True)
+    rows = rows_of(view)
+    p = X.plan(node(target, mdl), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
+    out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
+    if windows is not None:
+        windows.update(_windows(view, out, rows, given_w))
+    return out
+
+
+def show_view(scene, view, shown: float) -> int:
+    """Task 0480f: a saved scene (or the turntable) shows ``view`` at ``shown`` (0 … 1): it becomes the active view and
+    the window's slider follows, so the window shows what stands."""
+    _S["quiet"] = True
+    try:
+        for i, v in enumerate(views(scene)):
+            if v == view and scene.fresing.exploded_views_index != i:
+                scene.fresing.exploded_views_index = i
+        try:
+            state().shown = shown * 100.0
+        except AttributeError:
+            pass
+    finally:
+        _S["quiet"] = False
+    _S["plan"] = None
+    _S["key"] = None
+    return show(scene, shown)
+
+
+def shown_view(scene):
+    """Task 0480f: (the view shown now, its share 0 … 1), or None – what saving a scene stores instead of the places."""
+    if not shown_now(scene):
+        return None
+    v = active_view(scene)
+    if v is None:
+        return None
+    st = _S["stand"]
+    return v, float(st["shown"] if st is not None else _S.get("shown", 1.0))
 
 
 def guess_kind(scene, target_uid: str = "") -> str:
@@ -500,6 +565,7 @@ def show(scene, shown: float | None = None) -> int:
                 pass
         _S["put"].pop(uid, None)
     _S["batch"]["key"] = None
+    _S["shown"] = shown                        # task 0480f: how far it stands (a saved scene keeps it)
     STATS["show_s"] = time.perf_counter() - t0
     STATS["show_pieces"] = len(now)
     return len(now)

@@ -199,12 +199,14 @@ CONTROLS = (
     Control("ripples", "Ripples", "More", "The small ripples near the camera, x this (a look: they move nothing)"),
     Control("foam_amount", "Foam amount", "More",
             "More or fewer white caps than the wind gives: 100 % = the share measured at sea for that wind"),
-    Control("foam_fade", "Foam fade", "More", "How many seconds foam stays after a crest breaks",
-            later="comes with the finer sea (task 0404)"),
+    Control("foam_fade", "Foam fade", "More",
+            "How many seconds foam stays after a crest breaks: the white water of the fine sea and the wake behind "
+            "the ship fade over this time"),
     Control("height_scale", "Height for the picture", "More",
             "A look only: every wave drawn x this (a drama shot). The numbers shown stay the real ones"),
     Control("quality", "Sea quality", "More",
-            "Low / Medium / High: how fine the waves near the camera are", later="comes with the finer sea (task 0404)"),
+            "Low / Medium / High: how fine the waves near the camera are. Medium and High are made once per shot "
+            "(Make the fine sea) and kept in the app's cache folder; until then the sea is drawn as Low"),
 )
 BY_KEY = {c.key: c for c in CONTROLS}
 SIMPLE = tuple(c.key for c in CONTROLS if c.where == "Simple")
@@ -220,7 +222,7 @@ DEFAULTS = {
     "sea_clarity": 10.0, "sea_depth": 30.0,
 }
 GROUP_KEYS = tuple(k for k in DEFAULTS if k not in SHARED)
-LOOK_ONLY = ("sea_moving", "sea_foam")              # never make a type "changed"
+LOOK_ONLY = ("sea_moving", "sea_foam", "quality")   # never make a type "changed" (quality: task 0404)
 INTS, BOOLS, ENUMS = ("seed",), ("bigger_wave",), {"quality": ("LOW", "MEDIUM", "HIGH")}
 
 
