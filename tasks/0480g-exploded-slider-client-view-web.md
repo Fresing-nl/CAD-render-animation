@@ -1,6 +1,6 @@
 # 0480g – An exploded view's slider in the Client view and on the 3D web page; the window can't change a locked project
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0480c .380, 0480f .392, 0480i .402, 0516 .400 merged)
+**Who:** worker · **Status:** running – branch `claude/zealous-mendel-b1alez` (7 Dec)
 · **Branch:** `task/0480g-xview-slider-client-web`
 **Started by:** lead, 7 Dec 2026 (owner's 0480 picks **P2 + P3**, 4 Dec 20:35; review 0551 "#### 0480c …" **#3**)
 · **Model:** Opus · effort High

@@ -1,6 +1,6 @@
 # 0551a – Queue safety: the PC's night queue never loses jobs, never renders the wrong project
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0516 merged 0.2.400) · **Branch:** `task/0551a-queue-safety`
+**Who:** worker · **Status:** running (7 Dec) · **Branch:** `claude/trusting-johnson-f2mnq8`
 **Started by:** lead, 7 Dec 2026 (review 0551 "#### 0515 …" + "#### 0514 …" #4; 0552 F7) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/queue_store.py`, `blender/queue.py`, `blender/ops_queue_pc.py`, the queue lines of
 `blender/lock.py` (0476a, 0508 and 0551e also change `lock.py` – your lines last; whoever merges second merges `main`

@@ -1,6 +1,6 @@
 # 0556 – A click keeps the part tree: no whole-model pass when the selection changes
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0350c merged 0.2.395) · **Branch:** `task/0556-tree-kept-on-click`
+**Who:** worker · **Status:** running (7 Dec; branch `claude/keen-cori-oo0i8d` – the session's branch) · **Branch:** `task/0556-tree-kept-on-click`
 **Started by:** lead, 7 Dec 2026 (big models 0552 **F5**) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/handlers.py` (`_keep_or_drop`), `logic.py` (`Tree`), `tree.py`, tests.
 **Not:** what a click picks (study 0553 – its builds T1–T4 come after the owner's picks and will touch these files:

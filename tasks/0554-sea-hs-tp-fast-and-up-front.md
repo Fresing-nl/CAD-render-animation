@@ -1,6 +1,6 @@
 # 0554 – The sea: typing Hs or Tp is instant on big models; Hs and Tp up front
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0404 .397 and 0350c .395 merged) · **Branch:**
+**Who:** worker · **Status:** running (7 Dec) · **Branch:**
 `task/0554-sea-fast-hs-tp`
 **Started by:** lead, 7 Dec 2026 (big models 0552 **F2**; AI user tests 0550 **row 11** + E's small row on two water
 depths) · **Model:** Opus · effort Medium
