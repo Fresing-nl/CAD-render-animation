@@ -1,0 +1,96 @@
+# 0552 profile of 'Build: one joint step (3 s)': wall 6.899 s, Python (profiled) 6.898 s, rest = Blender's own (C) work
+
+         1732207 function calls in 6.898 seconds
+
+   Ordered by: cumulative time
+   List reduced from 240 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.000    0.000    6.898    6.898 /home/user/CAD-render-animation/tasks/0552/everyday.py:387(<lambda>)
+        1    0.000    0.000    6.898    6.898 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:2008(bake)
+        1    4.652    4.652    6.898    6.898 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:2112(_bake)
+        1    0.000    0.000    1.404    1.404 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1679(clear_keys)
+  1730809    0.869    0.000    0.869    0.000 {method 'get' of 'bpy_struct' objects}
+        4    0.257    0.064    0.583    0.146 /root/fr_user/extensions/user_default/fresing_render/blender/people.py:68(items)
+        1    0.000    0.000    0.436    0.436 /root/fr_user/extensions/user_default/fresing_render/blender/people.py:648(after_clear)
+        1    0.000    0.000    0.363    0.363 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:487(after_clear)
+        3    0.000    0.000    0.363    0.121 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:121(thrusters)
+        1    0.000    0.000    0.317    0.317 /root/fr_user/extensions/user_default/fresing_render/blender/gcode.py:1203(prepare)
+        1    0.000    0.000    0.312    0.312 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:503(bake)
+        1    0.053    0.053    0.312    0.312 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:868(_hide_unused)
+        3    0.151    0.050    0.249    0.083 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:126(stored_layout)
+        2    0.000    0.000    0.243    0.121 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:201(command_now)
+        1    0.000    0.000    0.238    0.238 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:216(pose)
+       27    0.231    0.009    0.231    0.009 {method 'get' of 'bpy_prop_collection' objects}
+        1    0.000    0.000    0.227    0.227 /root/fr_user/extensions/user_default/fresing_render/blender/gcode.py:1874(after_clear)
+        2    0.107    0.053    0.206    0.103 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:73(operator)
+        2    0.109    0.054    0.176    0.088 /root/fr_user/extensions/user_default/fresing_render/blender/air.py:451(remove_cone)
+        1    0.000    0.000    0.174    0.174 /root/fr_user/extensions/user_default/fresing_render/blender/air.py:169(prepare)
+        1    0.000    0.000    0.147    0.147 /root/fr_user/extensions/user_default/fresing_render/blender/people.py:119(keep_moved)
+        1    0.000    0.000    0.146    0.146 /root/fr_user/extensions/user_default/fresing_render/blender/people.py:661(rest_state)
+        1    0.000    0.000    0.142    0.142 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:594(prepare)
+        1    0.000    0.000    0.127    0.127 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:802(remove)
+        1    0.000    0.000    0.125    0.125 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:205(sync)
+        1    0.063    0.063    0.117    0.117 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1512(_hide_graph_helpers)
+        1    0.061    0.061    0.114    0.114 /root/fr_user/extensions/user_default/fresing_render/blender/fade.py:276(after_clear)
+        3    0.000    0.000    0.114    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:90(layout)
+        9    0.000    0.000    0.113    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:146(root_object)
+        1    0.054    0.054    0.105    0.105 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:81(trolley)
+        1    0.000    0.000    0.102    0.102 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:915(after_clear)
+        1    0.056    0.056    0.091    0.091 /root/fr_user/extensions/user_default/fresing_render/blender/gcode.py:942(_remove_tool_copies)
+        2    0.088    0.044    0.088    0.044 /root/fr_user/extensions/user_default/fresing_render/blender/sequence.py:899(end_preview)
+        1    0.051    0.051    0.085    0.085 /root/fr_user/extensions/user_default/fresing_render/blender/air.py:459(_remove_cone_copies)
+        1    0.072    0.072    0.072    0.072 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:537(wet_parts)
+        1    0.000    0.000    0.049    0.049 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:787(clear)
+        3    0.000    0.000    0.042    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:73(_bow_sign)
+        3    0.000    0.000    0.042    0.014 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:2484(bow_az)
+        3    0.000    0.000    0.032    0.011 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:82(_root_xy)
+        2    0.000    0.000    0.032    0.016 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:73(root)
+        1    0.000    0.000    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:441(_write_record)
+       44    0.010    0.000    0.010    0.000 {built-in method builtins.len}
+        1    0.000    0.000    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:375(object_count)
+        1    0.010    0.010    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:284(_channelbag)
+        2    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1628(resolve_times)
+
+
+
+
+==== by own time ====
+         1732207 function calls in 6.898 seconds
+
+   Ordered by: internal time
+   List reduced from 240 to 30 due to restriction <30>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    4.652    4.652    6.898    6.898 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:2112(_bake)
+  1730809    0.869    0.000    0.869    0.000 {method 'get' of 'bpy_struct' objects}
+        4    0.257    0.064    0.583    0.146 /root/fr_user/extensions/user_default/fresing_render/blender/people.py:68(items)
+       27    0.231    0.009    0.231    0.009 {method 'get' of 'bpy_prop_collection' objects}
+        3    0.151    0.050    0.249    0.083 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:126(stored_layout)
+        2    0.109    0.054    0.176    0.088 /root/fr_user/extensions/user_default/fresing_render/blender/air.py:451(remove_cone)
+        2    0.107    0.053    0.206    0.103 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:73(operator)
+        2    0.088    0.044    0.088    0.044 /root/fr_user/extensions/user_default/fresing_render/blender/sequence.py:899(end_preview)
+        1    0.072    0.072    0.072    0.072 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:537(wet_parts)
+        1    0.063    0.063    0.117    0.117 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1512(_hide_graph_helpers)
+        1    0.061    0.061    0.114    0.114 /root/fr_user/extensions/user_default/fresing_render/blender/fade.py:276(after_clear)
+        1    0.056    0.056    0.091    0.091 /root/fr_user/extensions/user_default/fresing_render/blender/gcode.py:942(_remove_tool_copies)
+        1    0.054    0.054    0.105    0.105 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:81(trolley)
+        1    0.053    0.053    0.312    0.312 /root/fr_user/extensions/user_default/fresing_render/blender/tc_person.py:868(_hide_unused)
+        1    0.051    0.051    0.085    0.085 /root/fr_user/extensions/user_default/fresing_render/blender/air.py:459(_remove_cone_copies)
+       44    0.010    0.000    0.010    0.000 {built-in method builtins.len}
+        1    0.010    0.010    0.010    0.010 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:284(_channelbag)
+        3    0.000    0.000    0.114    0.038 /root/fr_user/extensions/user_default/fresing_render/blender/vessel_work.py:90(layout)
+        1    0.000    0.000    1.404    1.404 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:1679(clear_keys)
+        1    0.000    0.000    0.317    0.317 /root/fr_user/extensions/user_default/fresing_render/blender/gcode.py:1203(prepare)
+        3    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:717(_joint_ids)
+        1    0.000    0.000    0.127    0.127 /root/fr_user/extensions/user_default/fresing_render/blender/coolant.py:802(remove)
+       63    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:1398(_handle_fromlist)
+        3    0.000    0.000    0.000    0.000 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:382(_named)
+       61    0.000    0.000    0.000    0.000 {method 'rpartition' of 'str' objects}
+        1    0.000    0.000    6.898    6.898 /root/fr_user/extensions/user_default/fresing_render/blender/animation.py:2008(bake)
+       20    0.000    0.000    0.000    0.000 {built-in method builtins.round}
+        1    0.000    0.000    0.227    0.227 /root/fr_user/extensions/user_default/fresing_render/blender/gcode.py:1874(after_clear)
+       61    0.000    0.000    0.000    0.000 <frozen importlib._bootstrap>:645(parent)
+        9    0.000    0.000    0.113    0.013 /root/fr_user/extensions/user_default/fresing_render/blender/surroundings.py:146(root_object)
+
+

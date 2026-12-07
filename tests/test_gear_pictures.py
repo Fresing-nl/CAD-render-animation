@@ -230,7 +230,7 @@ def test_a_new_shapes_version_makes_pictures_again(GP, monkeypatch, tmp_path):
     assert not GP.ready("chain", {})
     GP.make_now("chain", {})
     assert draws[0] == 1
-    assert not old.exists() and (tmp_path / "gear_pictures" / f"v{LP.SHAPES_VERSION}").is_dir()
+    assert old.exists() and (tmp_path / "gear_pictures" / f"v{LP.SHAPES_VERSION}").is_dir()   # used lately: kept
 
 
 def test_a_folder_that_cannot_be_written_keeps_them_in_memory(GP, monkeypatch, capsys, tmp_path):
@@ -308,3 +308,84 @@ def test_own_item_that_cannot_be_read_keeps_the_kinds_picture(GP, tmp_path, caps
     assert not GP.ready("spreader", node)
     assert GP._want("spreader", node, None).startswith("spreader/")      # the kind's own picture stands in
     assert "Traceback" not in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0551f: the review's four findings
+
+def test_the_timer_survives_file_open(GP):
+    """1: Blender drops a non-persistent timer at File > Open; the flag must not be trusted."""
+    import bpy
+    GP.image("swivel", {})
+    assert bpy.app.timers.is_registered(GP._work)
+    bpy.app.timers.unregister(GP._work)                                  # what a File > Open does to a plain timer
+    GP._S["queue"].clear()
+    assert GP._S["timer"] is True
+    assert GP.image("hook", {"style": "eye_latch"}) is None
+    assert bpy.app.timers.is_registered(GP._work)                        # started again though the flag said True
+    GP.work_all()
+    assert GP.ready("hook", {"style": "eye_latch"})
+    GP.image("chain", {})
+    assert bpy.app.timers.is_registered(GP._work)
+    bpy.app.timers.unregister(GP._work)
+
+
+def test_a_fixed_model_is_read_again(GP, tmp_path):
+    """2: a failed own model is remembered by path + stamp; a fixed file (and forget()) tries again."""
+    path, model = _own_item(tmp_path)
+    good = open(model).read()
+    with open(model, "w") as fh:
+        fh.write("this is no model\n")
+    node = {"kind": "spreader", "ref": path}
+    GP.icon_id("spreader", node)
+    GP.work_all(timeout=120)
+    assert GP._S["own_failed"]
+    GP.forget(memory_only=True)
+    assert not GP._S["own_failed"]
+    GP.icon_id("spreader", node)
+    GP.work_all(timeout=120)
+    assert GP._S["own_failed"]
+    time.sleep(0.02)
+    with open(model, "w") as fh:
+        fh.write(good + "\n")                                            # fixed: another size and stamp
+    GP._S["failed"].clear()
+    GP.icon_id("spreader", node)
+    GP.work_all(timeout=120)
+    assert GP.ready("spreader", node), GP._S["failed"]
+
+
+def test_an_odd_eyed_frame_is_drawn_with_that_many_eyes():
+    """3: the frame has exactly n eyes (odd n: the extra one in the front row); even n as before."""
+    from fresing_render.core import lifting_shapes as S
+    for n in (2, 3, 4, 5, 6):
+        b = [[x, -0.6 if i % 2 else 0.6, 0] for i, x in enumerate(np.linspace(-1, 1, n))]
+        look = LP.look("spreader", {"bottom": b})
+        assert look["eyes"] == n and look["frame"]
+    seen = []
+    real = S.spreader
+    S.spreader = lambda bottom, *a, **k: (seen.append(len(bottom)), real(bottom, *a, **k))[1]
+    try:
+        for n in (2, 3, 4, 5, 6):
+            b = [[x, -0.6 if i % 2 else 0.6, 0] for i, x in enumerate(np.linspace(-1, 1, n))]
+            LP.parts_of("spreader", {"bottom": b})
+    finally:
+        S.spreader = real
+    assert seen == [2, 3, 4, 5, 6]
+
+
+def test_old_version_folders_go_only_when_unused_and_never_newer(GP, monkeypatch, tmp_path):
+    """4: two installs with other SHAPES_VERSIONs share the folder and must not delete each other's pictures."""
+    base = tmp_path / "gear_pictures"
+    cur = LP.SHAPES_VERSION
+    newer, lately, stale = base / f"v{cur + 5}", base / f"v{cur - 1}", base / f"v{cur - 2}"
+    for d in (newer, lately, stale):
+        d.mkdir(parents=True)
+        (d / "x_128.png").write_bytes(b"x")
+    old = time.time() - 40 * 86400
+    os.utime(stale, (old, old))
+    (stale / ".used").write_bytes(b"x")
+    os.utime(stale / ".used", (old, old))
+    GP.forget()
+    assert GP.folder()
+    assert newer.exists() and lately.exists() and not stale.exists()
+    assert (base / f"v{cur}" / ".used").is_file()

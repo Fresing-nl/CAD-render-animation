@@ -8,6 +8,7 @@ from ..core import waycover as core
 from ..core.words import plural
 from . import waycover
 from .ui import _has_model, _Panel, big, gap, header_status, list_rows, missing, split_props, steps, wrap
+from ..core import units
 
 
 class FRESING_UL_waycovers(bpy.types.UIList):
@@ -31,7 +32,7 @@ class FRESING_UL_waycover_sections(bpy.types.UIList):
         n = len(c.sections)
         share = waycover.shares(scene, c)[index] if index < n else 0.0
         mm = abs(share) * c.total * 1000.0
-        row.label(text="carriage" if item.carriage else (f"{mm:g} mm" if parts else "no parts"))
+        row.label(text="carriage" if item.carriage else (units.show(mm, "size", stored="mm", sig=5) if parts else "no parts"))
 
 
 class FRESING_PT_waycover(_Panel, bpy.types.Panel):

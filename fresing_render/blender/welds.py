@@ -41,6 +41,7 @@ from ..core import web3d_faces
 from ..core import welds as core
 from ..core.words import plural
 from . import build, logic
+from ..core import units_text as ut
 
 KIND = "weld"
 HEAT_KIND = "weld_heat"
@@ -366,7 +367,7 @@ def describe(item) -> str:
     on = [s for s in item.seams if s.enabled]
     total = sum(s.length for s in on)
     return (f"{part_name(item.part_a)} – {part_name(item.part_b)} · {plural(len(on), 'seam')} · "
-            f"{total * 1000:.0f} mm")
+            f"{ut.mm(total)}")
 
 
 # ---------------------------------------------------------------------------
@@ -875,7 +876,7 @@ def make(scene, part_a, faces_a, part_b, faces_b, whole: bool = False, ticks=Non
     seams, sa, sb = find_raw(part_a, None if whole else faces_a, part_b, None if whole else faces_b, gap)
     if not seams:
         raise ValueError(f"'{part_name(part_a)}' and '{part_name(part_b)}' do not meet there (not even with a gap "
-                         f"of {gap * 1000:.1f} mm): pick faces that touch")
+                         f"of {ut.mm(gap, 1)}): pick faces that touch")
     s = settings(scene)
     item = s.items.add()
     _BUSY[0] = True

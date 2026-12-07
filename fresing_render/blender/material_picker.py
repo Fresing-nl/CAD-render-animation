@@ -623,10 +623,10 @@ def _added(e) -> None:
 def blender_materials() -> list:
     """The project's own Blender materials a user may save (not the app's group materials "FR …", not ones made from
     an own material "FRM …", nothing linked from another file)."""
+    from . import materials          # task 0526: one definition of "the user's own" (materials.is_own_material)
     return [m for m in bpy.data.materials
-            if m.get("fr_material") is None and m.get("fr_own_key") is None and m.library is None
-            and m.node_tree is not None and not m.is_grease_pencil
-            and not m.name.startswith(("FR sheet", "FR picture", "FR sticker", "FR decal"))]
+            if materials.is_own_material(m) and m.library is None
+            and m.node_tree is not None and not m.is_grease_pencil]
 
 
 # ---------------------------------------------------------------------------------------------------------------------

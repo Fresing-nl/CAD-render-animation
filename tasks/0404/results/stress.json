@@ -1,0 +1,13 @@
+{
+ "make_s": 68.5,
+ "placed": 11228,
+ "import_s": 64.1,
+ "parts": 11228,
+ "low_ms_frame": 78.4,
+ "low_cycles_s": 25.3,
+ "bake_s": 20.1,
+ "bake_mb": 616,
+ "medium_ms_frame": 87.3,
+ "medium_cycles_s": 25.0,
+ "cycles_ratio": 0.99
+}
