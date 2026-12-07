@@ -139,12 +139,68 @@ wavelength; the tiles hold the shorter ones).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 7 Dec 2026 · released as **@VERSION@**
 
 **What changed:**
+- **Sea > More > Quality** works: **Low** = today's sea (the 64 sines + the shader's ripples, no bake); **Medium**
+  (256² · 30 s loop · EXR ZIP, ~620 MB) and **High** (512² · 30 s · EXR DWAA, ~1.3–1.5 GB) add two FFT detail tiles
+  (`core/sea_detail.py`) made from the same `Spec`: the wind sea's short waves the sines leave out (from the sines'
+  shortest wave down), periodic over the loop (whole turns per loop), pushed towards the crests, and the squeeze
+  (Jacobian) per texel → **white water born where the water is squeezed**, kept for **Foam fade** seconds (a warm-up loop
+  makes the fade seamless too). Near the camera the sea's mesh takes the big tile's height and push (fades out by
+  6.8–13.6 tile wavelengths); the shader reads both tiles for the ripples (Bump) and the tile foam everywhere.
+- **Make the fine sea** (button in the More fold, `fresing.sea_fine_make`): the size and time are shown first ("~616 MB,
+  ~23 s – Make it"), then a job with progress and Cancel. Never baked by itself (open, value change). **Delete** frees it.
+- **Where it lives:** `<the app's cache folder>/sea/<project id>/<bake key>/` – never in the project (a saved project
+  holds no image data; tested). One bake per sea a shot shows: the key is the sea's numbers + level + frame rate + foam
+  fade (the tiles do not depend on the camera), so two shots with the same sea share one and a changed sea gets its own.
+  A missing or stale bake → the sea draws exactly as Low (node for node, tested) and the panel says "Fine sea not made
+  for this shot – Make it (~N MB, ~N s)". Clear import cache clears the sea folder too.
+- **Foam fade** and **Quality** are live controls now (they were greyed "later" since 0402); Foam fade also sets how long
+  the wake's foam stays (`_wake_shader`, 4 s = as before).
+- **Found and fixed: the crest push of 0401 (0.2.332) pushed the water away from the crests** (sharp troughs, wide
+  crests). `core/sea.py`, the waves' nodes and the shader's strain now push towards the crests – every ocean type with
+  Sharp crests > 0 looks a little different from 0.2.332–0.2.389 (crests sharp, troughs wide, as real waves).
+- Old projects: unchanged until a bake exists (Medium is `FRSea`'s default, but without its bake it is Low). New field
+  `FRSea.bake_project` (the project's folder name, at the end); `fields.json` recorded.
+- PC-check line `scene.sea_detail` (Full), tour set + stop "The fine sea: Quality Medium", function `scene.sea_fine`,
+  guide section "The fine sea (Quality)" (anchor `fine-sea`).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine: 4 cores, Intel Xeon 2.1 GHz, no graphics card):
+- New tests: `tests/test_sea_detail.py` (9: which seas get tiles, the key, the tiles' Hs within 5 % of the Spec's
+  short-wave part – both by the 2-D density and the 1-D spectra, North Sea and Storm –, the loop seamless incl. foam,
+  push towards crests without folding, foam born at squeezed crests and faded by Foam fade, the estimate against the
+  findings, the bilinear read-back) and `tests/test_sea_detail_blender.py` (7: no bake = Low node for node, Make builds
+  only the sea, no image data in the saved project + found again on reopen + Low on a PC without the bake, a stale bake
+  is not used (Hs, Foam fade, frame rate), Delete, scripts off (no Python driver), the drawn height = the tile's height
+  as core reads it within 2 mm). The sea's existing tests, the tour, PC check, compat fields, functions/places: green.
+- **Bake** (findings above): North Sea Medium 616 MB / 19–23 s; High 1.33 GB / 112–134 s; Severe storm High 1.42–1.49 GB /
+  117–136 s. PC check line here: made in 20 s, 616 MB.
+- **Stress model** (11,228 parts, Draft, Detailed North Sea; `tasks/0404/measure_stress.py` → `results/stress.json`):
+  frame change **Low 78.4 ms → Medium 87.3 ms** (+9 ms: the image sequence's frame + the near tile); Cycles still
+  960×540, 16 samples, processor: **Low 25.3 s → Medium 25.0 s (0.99×)**; bake 20.1 s, 616 MB.
+- **EEVEE** (real Blender 5.2.3, software GL under xvfb, crane on a North Sea, 960×540, median of 3;
+  `tasks/0404/measure_eevee.py` → `results/eevee.json`): **Low 42.3 s → Medium 36.6 s (0.87×)**; Cycles 16 samples
+  27.9 → 25.3 s (0.91×). Both ≤ 1.3× – no extra render cost measurable here; EEVEE on a graphics card is not measured.
+- **Pictures** (crane test model on the sea, 2560×1440, Cycles 24 samples + denoise, processor; `tasks/0404/pictures.py`
+  → `results/pictures.json`): `tasks/img/0404_<sea>_<quality>_<close|mid>.jpg` for sea = `north_sea`, `storm`, quality
+  = `low`, `medium`, `high`, close = 8 m, mid = 40 m (12 pictures), and `0404_<sea>_<quality>_crop.png` = 100 % crops of
+  the close shot (North Sea 800×450, storm 640×450 from the open water left of the crane's hull foam). Render time per
+  picture 227–263 s at every quality (Low 227–263, Medium 240–262, High 230–263).
+- GitHub runs: @RUNS@
 
-**Owner's check:**
+**Owner's check:** Sea > More > Quality **Medium** → **Make the fine sea** (the size, ~620 MB, is shown before it
+starts; ~20–30 s) → a Final render close to the hull: the water near the camera should show small sharp wavelets and
+white water patches that come and go; Low looks as before. Please send the **RTX 3090 time per frame** (Low and Medium,
+same shot, Cycles and EEVEE) – the GPU times are not measured here.
 
 **Open points / follow-up tasks:**
+- GPU render times (Cycles / EEVEE on the RTX 3090) – the owner's check above.
+- High is 1.3–1.5 GB per shot (under the ~2 GB line, so no 384² / one-tile variant); the size is shown before every bake.
+- The crest-push sign fix changes the look of saved seas with Sharp crests > 0 made in 0.2.332–0.2.389 (towards the
+  right look; before the baseline, so allowed – say so if the owner notices).
+- The 3D page keeps its own sea (no FFT there – S7). Vessel motion / cables do not read the tiles yet (S3, 0403:
+  `core.sea_detail.height` is ready for them). The camera-following sea is S5 (0405).
+- Clear import cache removes the `sea` folder too, but its message counts it as one "stored import" (a word fix for
+  the Import lane).
+- Subagents: none ran (the task was done in one session).
