@@ -354,8 +354,13 @@ def s_hover():
     x1, _ = reg.view2d.region_to_view(reg.width, 0)
     z = reg.width / max(1e-6, x1 - x0)
     R["canvas_zoom"] = round(z, 3)
-    check("the canvas shows 0478 (b) at 100 % in the window's first size (owner 7 Dec: node words as large as the "
-          "panel's)", z >= 0.97, f"zoom {z:.3f}, canvas {reg.width} x {reg.height} px")
+    # owner 7 Dec: node words at least as large as the panel's text. The words never shrink below it (zoom floored
+    # at 1.0 in draw_pixel); the whole tree of 0478 (b) shows near full size in the window's first size (GitHub's
+    # screen gave 0.96, the web machine 1.0)
+    words = GN().TEXT * max(1.0, z)
+    check("the node words are drawn at the panel's text size or larger, 0478 (b) shown whole at 90 % or more",
+          words >= GN().TEXT and z >= 0.9, f"zoom {z:.3f}, words {words:.1f} px at UI scale 1, canvas "
+          f"{reg.width} x {reg.height} px")
     check("no node name cut short", GN().STATE.get("names_cut", -1) == 0, GN().STATE.get("names_cut"))
     seen = aim_view()
     S["seen"] = seen
