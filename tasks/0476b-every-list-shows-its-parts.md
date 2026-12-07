@@ -1,6 +1,6 @@
 # 0476b – Every list shows its parts on a click: paint groups, welds, cables, hoses, cuts, lifting, labels … (and the Structure tree's choice)
 
-**Who:** worker · **Status:** waits – after **0476a** (the drawing piece) and **0498** (`tree.py`) have merged; then can
+**Who:** worker · **Status:** running (7 Dec) – after **0476a** (the drawing piece) and **0498** (`tree.py`) have merged; then can
 start · **Branch:** `task/0476b-part-rows`
 **Started by:** lead, 4 Dec 2026 17:2x (study 0476; the owner's picks 17:20 – see `tasks/0476a-show-a-rows-parts.md`) ·
 **Model:** Opus · effort Medium

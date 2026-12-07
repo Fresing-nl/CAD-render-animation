@@ -5,6 +5,59 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
+
+- **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
+- 2 Structure's top row shows the model's name as 1 Import named it ("Crane A").
+- A new empty project says why tabs 2–8 are grey: "Import a model first – 1 Import".
+- **New project** and **Quit** with unsaved changes ask "Save changes before closing?": **Save** saves (a project with no file opens the save browser with the model's name) and then goes on; **Don't save** goes on; **Cancel** stays.
+
+## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
+
+- The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.
+- **Fresing Settings > General** has a **Text size** row with the same three buttons; the set-up now points there.
+- The first-start window is never smaller than its content, also at 125 / 150 %, and "Set up again" opens at the same size.
+
+## 0.2.407 – 7 Dec 2026 – A 3D web page never carries a full-size pack file (task 0364)
+
+- **Fresing assets pack items stay small in the 3D web page:** a 360° photo from the pack is sent at 2,048 px at most
+  and pack looks are baked at 1,024 px per 0.2 m at most, whatever Texture size or Quality you pick. Your own
+  pictures and CC0 ones are not capped. When something was lowered, the export window says so in one grey line.
+
+## 0.2.406 – 7 Dec 2026 – A click on a Structure row is instant on big models (task 0556)
+
+- **A click on a row in 2 Structure is instant on big models:** the app no longer works out the model's whole part
+  tree again after every click (a selection change keeps it). Measured on the 4-core test machine: 0.49 → 0.013 s at
+  99,000 parts, 0.13 → 0.004 s at 24,000, 0.066 → 0.002 s at 11,000. Only the first click after opening or changing the
+  model takes a moment.
+
+## 0.2.405 – 7 Dec 2026 – Labels in the camera view stay fast on big models; the e-mail clip asks first (task 0551e)
+
+- **Labels in the camera view no longer slow down a big model:** on a model of 11,000 parts a played frame took about
+  430 ms with labels on, now about 9 ms.
+- **Short clip for e-mail says how long it takes before it makes anything.** If you cancel at the question, your
+  project is exactly as it was.
+- **It works in the Client view too** – "Turn round the model", and your built film stays as it is. "Start of my film"
+  needs the full app and says so.
+
+## 0.2.404 – 7 Dec 2026 – A clicked list row shows its parts: five looks (task 0476a)
+
+- **Click a joint or a mechanism in 4 Motion and its parts light up in the 3D view** – a picture over the model, never
+  a selection: your own selection, G and Delete still act on what you picked yourself. Standard look: the parts
+  tinted in the highlight colour with their **edges** round them; where another part is in front, the edges show
+  through, fainter. For half a second the parts pulse brighter, so you find them in a big machine.
+- **A label at the top of the view** says what is shown: "Boom · 3 parts · 1 hidden".
+- **Esc** clears it, and so do a click in the view, playing the animation, a render and opening another project. It
+  never shows in a picture, a video or the web 3D page.
+- **Fresing > Settings… > Colours > Show a row's parts:** pick the look for each kind of list – Tint + edges, Edges only
+  (the paint stays exactly as it is), Tint only, See-through, Rest faded (everything else under a grey veil, as a lesson
+  points). Structure keeps selecting its parts. **Reset to standard** puts your standards back. The other lists (groups,
+  welds, cables, cuts …) get the same click in the next version.
+- **Very big rows** are drawn simpler, and the label says so: more than 300,000 edges → tint + boxes; more than 6 million
+  triangles → boxes.
+- PC check: a new line in Full and in Heavy (the big machine shown as one row in each look); the test tour's joint stop
+  shows it.
+
 ## 0.2.403 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
 
 - **Draw cable route** now draws a whole lay line with plain clicks: click the **top of the cable coil** in a carousel,

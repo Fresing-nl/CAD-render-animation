@@ -7,6 +7,18 @@
 `TASKS.md`, each with `[skip ci]`. No version, no claim, no `[full run]`.
 **Not:** any file outside `tasks/` – no code changes, also not to the driver in `tasks/0436/`.
 
+## Owner's picks (7 Dec 2026) – the missing features P1–P7
+
+| # | Asked | His pick | Where it goes |
+| --- | --- | --- | --- |
+| P1 | A parts list for Excel | **(a)** Make > Parts list (CSV): name, file, count, group, material, mass when known (box 19:1x) | **0568** |
+| P2 | Own textures and photos | **(a)** a downloaded texture folder becomes a material in one pick; no .jpg 360° photos for now (19:1x) | **0509** (Lead's addition: one maps-to-material maker for Poly Haven and + Add my own…) |
+| P3 | A camera path that closes | **(a)** a tick "Closed loop", on by itself for a curve made from an orbit (14:1x) | 0551d |
+| P4 | A quick film on a big model | **(a)** Quick look and From – to next to a long Time test result (14:1x) | 0559 |
+| P5 | Leaving the Client view | **(a)** back to the workspace before (19:1x) | **0569** |
+| P6 | Joint limits and machine travel | **(b)** "Clamped by the joint's limit …" + the CNC travel check named (14:1x) | 0558 |
+| P7 | The ship moves with the sea | **(a)** next in the Sea lane (19:1x) | **0403** (after 0405) |
+
 ## Do
 
 Run a block in the way of **0436's first wave** (read `tasks/0436-study-ai-user-tests.md` "How to run", "4. Rules that

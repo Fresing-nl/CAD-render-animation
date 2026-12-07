@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows",
+    "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -1184,6 +1184,14 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
    tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
+fn(id="settings.part_show", short="Row's parts look", title="Show a row's parts: how a clicked list row shows its "
+   "parts in the view, per kind of list – tint + edges, edges only, tint only, see-through, rest faded (Structure: "
+   "selection); Reset to standard", family="help", panel="TOPBAR_MT_fresing", button="fresing.settings",
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
+fn(id="view.part_show", short="Row's parts", title="A clicked list row shows its parts in the view – a picture, never "
+   "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
+   "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

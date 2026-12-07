@@ -73,3 +73,28 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report (worker, 7 Dec 2026)
+
+**What changed.** New `core/assets_caps.py` (pure: `pack_cap(is_pack, asked_px, kind)`, `lowered`, the grey line). A pack
+item = a datablock stamped `fr_asset`. `web3d_env.sky_block`: the background photo's width goes through `pack_cap`
+(≤ 2,048 px). `web3d.Job`: jobs of a pack material (`is_pack_material`: a pack group in its tree, or a stamped picture)
+are baked in atlases of their own at ≤ 1,024 px per 0.2 m (also pack decals and a pack marine look's own bake); the rest
+keeps the export's size. `web3d_env.caps_line` + `ui_web3d._caps_hint`: one grey line at the bottom of the export area,
+only when something is lowered. Guide: one sentence under Texture size. The light picture the page lights with is
+≤ 1,024 px wide already (`min(1024, …)`, 256 px after shrink), so it is below the cap.
+
+**Tests.** `tests/test_assets_caps.py` (8): the rule; a 4,096 px pack photo comes out 2,048 px wide at Best and Balanced,
+the same photo unstamped keeps 4,096 / 2,048; a crane with pack looks exported at Texture size 2,048: the baker was asked
+only ≤ 1,024 px for pack looks and no embedded picture equals a pack file byte for byte (sha256 over the whole test
+pack); without the pack the looks keep 2,048. Ran locally 8 passed; test_web3d_panel / env / looks-pack neighbours green.
+Page sizes before / after: not measured here (the test pack's photo is 2k, its looks are tiny); 0344's own figure was
+2.65 → 1.75 MB for the capped background.
+
+**Other outputs (checked, no change).** Stills and videos: renders, fine. Project copy for the customer (0516): a project,
+not an output; the pack's 2k copies are allowed there (0344 pick 2). Export mesh: writes geometry and the app's own
+colours, no pack picture. PC check: none needed – no visible change without the pack.
+
+**Open.** A tile key shared by a pack and a non-pack material is baked once, at the size of the first job that named it.
+**Owner's check:** none needed on your PC for this task (pack-only, nothing changes without the pack); with the pack
+installed, export a page at Texture size 2048: the grey line should appear under Export….

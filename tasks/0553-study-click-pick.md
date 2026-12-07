@@ -1,12 +1,37 @@
 # 0553 – Study: what one click in the 3D view picks – levels of sub-assemblies, never the part behind (findings + pick page)
 
-**Who:** worker · **Status:** done – findings, 7 Dec (pick page `tasks/0553_page/index.html`) · **Branch:** `claude/cad-render-task-0553-un1ni5`
+**Who:** worker · **Status:** done – findings, 7 Dec (pick page `tasks/0553_page/index.html`; **picked 7 Dec 15:37 – all ★** → 0553a–d) · **Branch:** `claude/cad-render-task-0553-un1ni5`
 **Started by:** lead, 6 Dec 2026 23:5x (owner 4 Dec 20:35: "not currently happy with how it works now" – the 0480 X1
 pick kept for now, an app-wide improvement later, a study first after 0480c; 0480c merged 0.2.380) · **Model:** Opus ·
 effort High
 **Area:** none in the app – findings, prototypes and a pick page. Pushes touch only `tasks/0553-study-click-pick.md`,
 `tasks/0553/` (prototype scripts, measurements, pictures), `tasks/0553_page/` and `TASKS.md`, each `[skip ci]`.
 **Not:** changing the app (the build tasks come after the owner's picks); the private repositories.
+
+## Owner's picks on the study page (7 Dec 2026 15:37) – read this first
+
+Pasted line: `0553 pick: q1=row, q2=deeper, q3=pgupdn, q4=yes, q5=altlist, q6=under, q7=user, q8=goes` – **every pick ★**. Page:
+https://claude.ai/artifact/2EersCaXLeShiKEndNKAR1 (private to the owner – this table is what you read).
+
+| # | Asked | Pick | In words | Task |
+| --- | --- | --- | --- | --- |
+| q1 | What a plain click picks | row ★ | the level chosen in a row in the 3D view's header – Part · Sub · 1 · 2 · 3 · Top (A); starts at 1 = today's sub-assembly | 0553b (row), 0553a (rule) |
+| q2 | A click again on the same spot | deeper ★ | one level deeper each time, down to the part, then back to the start level (B) – never a part behind | 0553a |
+| q3 | Keys for up / down | pgupdn ★ | Page Up / Page Down: one level up / down from what is selected (the row follows) – see the keys note below | 0553b |
+| q4 | The breadcrumb in the header | yes ★ | Model › Deck › Room › Cabinet › Door, each name a button | 0553b |
+| q5 | A part behind, on purpose | altlist ★ | Alt+click opens a small list: the levels and the parts behind, with their names (C) | 0553c |
+| q6 | Which part a click lands on | under ★ | the part under the pointer – the app's own ray, the same as the hover highlight | 0553a |
+| q7 | Where the level choice is kept | user ★ | with the user: every project, also after a restart (a project on a client's PC uses the client's) | 0553b |
+| q8 | 2 Structure's "Click selects" row | goes ★ | the header row takes over; 2 Structure follows what is picked | 0553b |
+
+**Keys note (lead chat, 7 Dec 15:3x):** the owner was on a small keyboard without Page Up / Page Down. Offered `[` /
+`]` (Blender's own select parent / child) or both pairs, he **kept Page Up / Page Down**. So: the two keys are Fresing's
+own keys in Settings > Keys (`core/keys.OWN`, task 0295) – a user can give them other keys there; the tooltip and the
+guide say "Fn + ↑ / ↓ on many compact and laptop keyboards". Do not swap them for `[` / `]` without asking him.
+
+**Lead's notes for the briefs:** the 0553a–d rows (T1–T4) are in TASKS.md; brief them after 0556 merges (same files).
+T3's list leaves out the per-row "N below" counts or counts once per tree. The 100k ship misses the 50 ms aim (ray
+129–190 ms) – 0553a profiles `hover.pick`, 0553d makes big selections cheap.
 
 ## The owner's words (6 Dec 2026 23:5x, in the lead chat – read them as the brief's centre)
 
