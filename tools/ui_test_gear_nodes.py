@@ -1,8 +1,8 @@
 """Real-app test, task 0545: the lifting-gear canvas, top-down (study 0503's checks that need no gear window).
 
 The main window's 3D view is made the gear canvas (``gear_nodes.canvas``) – the gear window itself comes with 0546.
-Simulated mouse and keys: Home (fit up to 100 %), the calm node look (no red title bars), dots and use % (one node amber,
-one red), Shift+A + type + carry + click → the snap mark mid-drag and the snap, Ctrl+Z / Ctrl+Shift+Z (one press per
+Simulated mouse and keys: Home (fit up to 100 %), the calm node look (no red title bars), 0544's pictures made and
+shown, 48–56 px on a node (owner 7 Dec) with no name or use % cut short, dots and use % (one node amber, one red), Shift+A + type + carry + click → the snap mark mid-drag and the snap, Ctrl+Z / Ctrl+Shift+Z (one press per
 snap, no empty step), a refused drop with a long message wrapped inside the canvas, a node dragged onto another with
 its branch, the gear strip (a click with a node selected, with nothing selected, hover, 100 % and 200 %), X in a chain /
 with a branch / on the start, Ctrl+C / Ctrl+V, the Client view (read-only), a click → ON_CLICK, a frame hung by two legs,
