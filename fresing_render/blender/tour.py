@@ -7770,9 +7770,10 @@ def _check_web3d(scene):
     _check(film and len(st.get("films") or []) == 1, "the page has no Film (the camera animation is built)")
     lead = st.get("lead") or {}                         # task 0310: the crane's lead motions as sliders
     want = [lm.name for lm in scene.fresing.lead_motions]
-    _check([m["name"] for m in lead.get("motions", [])] == want,
-           f"the page's Motions are {[m['name'] for m in lead.get('motions', [])]}, not {want}")
-    _check(len(lead.get("joints", [])) == 2, "the page has no clip for the boom and the trolley")
+    views = [v.name for v in scene.fresing.exploded_views]  # task 0480g: the exploded views as sliders after them
+    _check([m["name"] for m in lead.get("motions", [])] == want + views,
+           f"the page's Motions are {[m['name'] for m in lead.get('motions', [])]}, not {want + views}")
+    _check(len(lead.get("joints", [])) == 2 + len(views), "the page has no clip for the boom and the trolley")
     from ..core import web3d_faces as wf                # task 0135: the faces for measuring (the boom pin Ø100)
     faces = wf.read(data)
     _check(faces and out.get("face_bytes", 0) > 0, "the file has no faces for measuring")
