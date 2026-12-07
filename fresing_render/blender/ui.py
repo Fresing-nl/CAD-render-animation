@@ -467,6 +467,9 @@ class FRESING_UL_tree(bpy.types.UIList):
             if item.same > 1:
                 tag = f"×{item.same}"
         else:
+            if item.depth == 0 and ob.get("fr_model_name"):
+                from . import project_name         # task 0560 (0550 row 27): the model's name as Import named it
+                name = project_name.label(ob, context.scene)
             row.label(text=name, icon="OUTLINER_COLLECTION" if item.depth == 0 else "FILE_FOLDER")
         # few buttons per row, so long names fit; zoom and lock are under the list
         sub = row.row(align=True)

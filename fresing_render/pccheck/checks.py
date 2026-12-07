@@ -8059,6 +8059,8 @@ def video_email_clip(ctx):
            f"the crane reaches {info['fitted']} of the picture: it leaves it")
     _check(a.fin_title_on and a.fin_end_on and a.fin_logo != "NONE", "no title card, end card or logo on the clip")
     _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB is too big for an e-mail")
+    from ..blender import lock
+    _check(lock.allowed("fresing.email_clip"), "the e-mail clip is refused in the Client view")      # task 0551e
     s.finish_in_view, s.finish_card_view = True, "NONE"
     pic = finish_view.picture(scene)
     _check(pic is not None and pic.of("image"), "the camera view shows no logo")
@@ -8389,7 +8391,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

@@ -16,6 +16,7 @@ Nothing of this happens in a background run, with ``FRESING_NO_WELCOME`` or with
 
 from __future__ import annotations
 
+import json
 import os
 
 import bpy
@@ -26,7 +27,62 @@ from ..core import start as core
 ENV_WIDTH = "FRESING_SCREEN_WIDTH"        # tests: the screen's width in px instead of the main window's
 SIZES = [(f"{int(round(v * 100))}", f"{int(round(v * 100))} %", f"Blender's Resolution Scale {v:g}: text and buttons "
           f"{int(round(v * 100))} % as large") for v in core.TEXT_SIZES]
-_RUN = {"asked": False, "marked": False}
+_RUN = {"asked": False, "marked": False, "applied": False}
+
+# Task 0557 (0550 F3 row 4): Blender 5.2.3 does not keep Resolution Scale over a restart while the app template is on
+# (CLAUDE.md section 8, task 0278), so the text size lives in its own small file beside ``fresing_layout.json``:
+# ``<config>/fresing_text_size.json`` = {"scale": 1.25}. ``apply_kept`` puts it into the preferences at the start.
+STORE = "fresing_text_size.json"
+STORE_ENV = "FRESING_TEXT_SIZE_STORE"      # tests: another file (also in a background Blender)
+
+
+def store_path() -> str:
+    return os.environ.get(STORE_ENV) or os.path.join(bpy.utils.user_resource("CONFIG"), STORE)
+
+
+def _usable() -> bool:
+    return bool(os.environ.get(STORE_ENV)) or not bpy.app.background
+
+
+def kept():
+    """The text size the user chose (a number like 1.25), or None when none was kept or the file is broken."""
+    if not _usable():
+        return None
+    try:
+        with open(store_path(), encoding="utf-8") as fh:
+            v = json.load(fh).get("scale")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not 0.5 <= v <= 3.0:
+        return None
+    return float(v)
+
+
+def keep(scale: float) -> None:
+    """Write the text size (a temporary file first, so a crash never leaves half a file)."""
+    if not _usable():
+        return
+    path = store_path()
+    try:
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump({"scale": round(float(scale), 3)}, fh)
+        os.replace(tmp, path)
+    except OSError as exc:
+        print("Fresing Render: the text size was not kept:", exc)
+
+
+def apply_kept(force: bool = False) -> bool:
+    """At the start (before the first window is drawn) and once per session: Resolution Scale from the file. True when
+    it changed. A user who later changes Blender's own Resolution Scale keeps that until the next start."""
+    if _RUN["applied"] and not force:
+        return False
+    _RUN["applied"] = True
+    scale = kept()
+    if scale is None or abs(ui_scale() - scale) < 1e-4:
+        return False
+    return set_text_size(scale, save=False)
 
 
 def screen_width() -> int:
@@ -55,7 +111,8 @@ def ui_scale() -> float:
 
 
 def set_text_size(scale: float, save: bool = True) -> bool:
-    """Blender's Resolution Scale (text and buttons everywhere) to ``scale``; saved with Blender's preferences."""
+    """Blender's Resolution Scale (text and buttons everywhere) to ``scale``; kept in the app's own file (task 0557)
+    and, with ``save``, in Blender's preferences too."""
     v = bpy.context.preferences.view
     try:
         if abs(v.ui_scale - scale) > 1e-4:
@@ -64,6 +121,7 @@ def set_text_size(scale: float, save: bool = True) -> bool:
         print("Fresing Render: the text size was not set:", exc)
         return False
     if save:
+        keep(scale)
         from . import first_setup
         first_setup.save_prefs()
     return True
@@ -142,16 +200,17 @@ def _open_later():
     return None
 
 
-def draw_choice(layout, context) -> None:
-    """The three sizes as buttons (the one in use pressed) and what they do."""
+def draw_choice(layout, context, later: bool = True) -> None:
+    """The three sizes as buttons (the one in use pressed) and what they do; ``later``: the line saying where to
+    change it again (the set-up's; Settings itself is that place)."""
     from . import ui
     row = layout.row(align=True)
     row.scale_y = 1.3
     now = current_size()
     for key, title, _d in SIZES:
         row.operator("fresing.text_size_pick", text=title, depress=key == now).size = key
-    ui.hint(layout, context, "The Fresing panel changes at once: look at it and pick what reads well. Change it later "
-                             "in Blender's Preferences > Interface > Resolution Scale.")
+    ui.hint(layout, context, "The Fresing panel changes at once: look at it and pick what reads well."
+            + (" Change it later in Fresing > Settings > General > Text size." if later else " Kept for the next start."))
 
 
 class FRESING_OT_text_size_pick(bpy.types.Operator):
@@ -179,7 +238,7 @@ class FRESING_OT_text_size_pick(bpy.types.Operator):
 
 class FRESING_OT_text_size(bpy.types.Operator):
     """Asks for the size of text and buttons on a big screen: 100, 125 or 150 %. The side panel changes at once, so
-    you see how it reads. Blender's Preferences > Interface > Resolution Scale changes it later"""
+    you see how it reads. Fresing > Settings > General > Text size changes it later"""
 
     bl_idname = "fresing.text_size"
     bl_label = "Text size"

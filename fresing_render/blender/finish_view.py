@@ -17,7 +17,7 @@ from ..core import brand
 from ..core import finish_layout as FL
 
 _DRAW: list = [None]
-_CACHE: dict = {"key": None, "draws": [], "gen": 0}
+_CACHE: dict = {"key": None, "draws": [], "gen": 0, "boxes": None}
 _TEX: dict = {}                         # logo path -> (GPUTexture, (w, h))
 _FONTS: dict = {}
 RECORDING = [0]                         # > 0: the quick look records the view – it puts the finishing on itself
@@ -41,7 +41,7 @@ def finishing(scene):
     a = _anim(scene)
     if a is not None:
         return video.finishing_for_animation(scene, a), a
-    return video.finishing_for_still(scene), None
+    return video.finishing_for_still(scene, labels=False), None
 
 
 def logo_size(path: str):
@@ -57,6 +57,17 @@ def logo_size(path: str):
         return None
 
 
+def _boxes(scene):
+    """The parts' own boxes, read ONCE and kept (task 0551e: reading every object's box at each played frame cost
+    150–200 ms on 11,000 parts). Each frame then only reads the objects' places (``PartBoxes.world_corners``, two
+    ``foreach_get`` calls). They are read again only when objects came or went, or a mesh changed (``_changed``)."""
+    from . import callouts
+    boxes = _CACHE["boxes"]
+    if boxes is None or not boxes.valid(scene):
+        boxes = _CACHE["boxes"] = callouts.PartBoxes(scene)
+    return boxes
+
+
 def _labels(scene, size, a, fin) -> list:
     from . import callouts
     if not callouts.any_labels(scene):
@@ -67,7 +78,7 @@ def _labels(scene, size, a, fin) -> list:
     if _CACHE["key"] != key:
         built = a is not None and scene.fresing.anim_baked == a.name
         seconds = (scene.frame_current - 1) / max(1, int(a.fps)) if built else None
-        _CACHE["draws"] = callouts.draws_at(scene, size, seconds, a if built else None, fin.font)
+        _CACHE["draws"] = callouts.draws_at(scene, size, seconds, a if built else None, fin.font, _boxes(scene))
         _CACHE["key"] = key
     return _CACHE["draws"]
 
@@ -267,11 +278,14 @@ def _changed(scene, depsgraph) -> None:
     """Something in the scene changed: the labels' places are worked out again at the next draw."""
     if depsgraph.id_type_updated("OBJECT") or depsgraph.id_type_updated("SCENE"):
         _CACHE["gen"] += 1
+    if depsgraph.id_type_updated("MESH"):
+        _CACHE["boxes"] = None                   # a mesh changed (milling, a model update): read again
 
 
 @bpy.app.handlers.persistent
 def forget(*_args) -> None:
     _CACHE["key"] = None
+    _CACHE["boxes"] = None
     _TEX.clear()
 
 

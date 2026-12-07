@@ -495,7 +495,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 | Tab | What is there |
 | --- | --- |
-| **General** | The default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
+| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
@@ -1112,6 +1112,11 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - The backups of a project you never saved carry the same name (below). Blender's own auto-save (File > Recover >
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
+- **New project, Open or Quit with changes not saved** asks **Save changes before closing?**: **Save** saves (a project
+  that has no file yet opens the save browser with the model's name – never "Untitled.blend") and then goes on to what
+  you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
+- **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
+  Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
 
 <a id="backups"></a>
 ### Automatic backups – your work is saved every few minutes
@@ -1167,8 +1172,8 @@ in **Fresing > Settings…**.
 1. **Welcome** – what the app is for, and the **language**. Fresing Render's own buttons and texts are in English;
    Nederlands or Deutsch changes only Blender's own menus under them.
    <a id="text-size"></a>On a screen **wider than 2000 px** it also asks the **text size**: **100 %**, **125 %** or
-   **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale (change it
-   later in Blender's Preferences > Interface > Resolution Scale). If you had the app before, a small window asks this
+   **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale and keeps it for
+   the next start (change it later in **Fresing Settings > General > Text size**, which has the same three buttons). If you had the app before, a small window asks this
    once after the update – only on such a screen and only if you never changed the scale yourself.
 
    <img class="panel" src="img/first_setup_welcome.png" alt="Set up Fresing Render, step 1 Welcome: what the app is, the language, Back and Next">
@@ -5917,7 +5922,9 @@ the machine himself, or for your website.
 1. Show the machine the way it should look: hidden parts (2 Structure) stay out, the pose and paint scheme you see
    are the ones that go in.
 2. **Texture size**: how sharp the looks are close up. **1024** is right for most screens; **512** gives a smaller
-   file for phones and e-mail; **2048** is sharpest but makes the file bigger and the export slower.
+   file for phones and e-mail; **2048** is sharpest but makes the file bigger and the export slower. Looks and 360°
+   photos from the Fresing assets pack are never sent full size (the pack's licence): the page gets the photo at 2,048
+   px at most and the looks at 1,024 px at most; a grey line under Export… says so when it lowered something.
 3. **Hide part names** (on by default): the parts are called Part 1, Part 2 … in the file, so a customer does not
    see your part numbers. Switch it off to keep the names you see in the app.
    <a id="web3d-view-names"></a>**View names** (Camera names by default): what the page calls its saved views – one
@@ -7041,6 +7048,8 @@ and the logo in the bottom right corner. It says its time first, as every Make d
 (7 Render queue); the MP4 is in the Renders folder. It is an ordinary animation called **E-mail clip** in 6 Animation,
 with its camera **E-mail clip camera** and its saved scene **E-mail clip**: change it there if you like; the button
 makes it again from your model and film.
+The time comes first: nothing is made until you say Start. **It works in the Client view too**, with **Turn round the
+model** (your built film stays as it is); **Start of my film** needs the full app.
 
 <a id="time-first"></a>
 **The time first**
@@ -8211,7 +8220,7 @@ by …" box of 1 Import and, as a lock, beside the message line at the top of th
 says "Read-only – open by jan on PC-7 since 10:12": you can look, turn, render a picture in the view – but **Save**,
 automatic backups, the render queue and a model update are off, and Blender's own "Save changes?" cannot write over
 their file either, even after they closed it. **Save As…** still makes a project of your own to work on (then it is
-yours, and read-only ends). Opening another project ends it too.
+yours, and read-only ends: the red strip and the "Read-only" line go at once). Opening another project ends it too.
 
 <a id="self-test"></a>
 ### The self-test
