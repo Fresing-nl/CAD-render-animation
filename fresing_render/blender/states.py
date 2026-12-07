@@ -570,8 +570,12 @@ def save_shot(scene, name: str, scheme: str = CURRENT, pose: str = CURRENT, visi
 
     In a built animation the pose and visibility are those of the frame shown; the camera is the static one the
     animation started from (pass ``camera`` to store another, e.g. the queue's copy of the animation camera)."""
-    from . import sequence
+    from . import sequence, xviews
     sequence.end_preview(scene)          # an Assembly sequence preview's places are not stored (task 0140)
+    # task 0480f: an exploded view shown now is stored as its name and %, never as places (0480c open point 4)
+    xv = xviews.shown_view(scene)
+    if xv is not None:
+        xviews.reset(scene)
     s = scene.fresing
     shot = s.shots.get(name)
     if shot is None:
@@ -597,8 +601,33 @@ def save_shot(scene, name: str, scheme: str = CURRENT, pose: str = CURRENT, visi
     from . import section
     shot.cuts = section.capture(scene)              # which cuts are on (task 0086)
     shot.output = settings_json(s, OUTPUT_KEYS)
+    shot.xview, shot.xview_shown = (xv[0].name, xv[1] * 100.0) if xv is not None else ("", 100.0)
+    if xv is not None:
+        xviews.show_view(scene, xv[0], xv[1])          # (as it was: the saving changed nothing on screen)
     s.shots_index = list(s.shots).index(shot)
     return shot
+
+
+def show_shot_view(scene, shot) -> list[str]:
+    """Task 0480f: the exploded view a saved scene shows, at its % (worked out again from the view's choices, on top of
+    the scene's pose). Returns warnings: a view that is gone is said."""
+    from . import xviews
+    if not shot.xview:
+        return []
+    from ..core import xview_play
+    view = xviews.views(scene).get(shot.xview)
+    if view is None:
+        return [f"Scene '{shot.name}': " + xview_play.gone_words(shot.xview)]
+    xviews.show_view(scene, view, xview_play.share(shot.xview_shown))
+    return []
+
+
+def shot_view_words(shot) -> str:
+    """'Crane taken apart at 60 %' (task 0480f); '' when the scene shows no exploded view."""
+    if not shot.xview:
+        return ""
+    from ..core import xview_play
+    return xview_play.shown_words(shot.xview, shot.xview_shown)
 
 
 def shot_picture_words(shot) -> str:
@@ -682,6 +711,7 @@ def apply_shot(scene, name: str, output: bool = True) -> list[str]:
     elif shot.visibility:
         if not apply_visibility(scene, shot.visibility):
             warnings.append(f"Visibility set '{shot.visibility}' not found")
+    warnings += show_shot_view(scene, shot)
     # camera, background, size
     if shot.camera is not None and shot.camera.name in scene.objects:
         scene.camera = shot.camera

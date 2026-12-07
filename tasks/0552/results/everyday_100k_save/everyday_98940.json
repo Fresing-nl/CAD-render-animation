@@ -1,0 +1,67 @@
+{
+ "actions": {
+  "make the sheet's joints (once)": {
+   "runs": [
+    {
+     "s": 10.7778,
+     "peak MB": 7001,
+     "draw s": 0.9273,
+     "extra": 12
+    }
+   ],
+   "median s": 10.7778,
+   "median draw s": 0.9273,
+   "peak MB": 7001,
+   "note": "12 joints",
+   "limit s": null
+  },
+  "save (copy, in the window) without its thumbnail": {
+   "runs": [
+    {
+     "s": 2.1558,
+     "peak MB": 7310,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 2.0593,
+     "peak MB": 7339,
+     "extra": [
+      "FINISHED"
+     ]
+    },
+    {
+     "s": 2.0224,
+     "peak MB": 7341,
+     "extra": [
+      "FINISHED"
+     ]
+    }
+   ],
+   "median s": 2.0593,
+   "median draw s": null,
+   "peak MB": 7341,
+   "note": "",
+   "limit s": null
+  }
+ },
+ "notes": [
+  "file preview type was AUTO"
+ ],
+ "opts": {
+  "src": "/tmp/w/small/src.blend",
+  "only": "save_split"
+ },
+ "version": "0.2.389",
+ "parts": 98940,
+ "objects": 101782,
+ "blend": "/tmp/w/ev_project.blend",
+ "profiles": {
+  "save (copy, in the window)": {
+   "file": "prof_save__copy__in_the_window_.txt",
+   "wall s": 22.809,
+   "python s": 22.809
+  }
+ }
+}

@@ -849,6 +849,12 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
             wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
             from . import states                               # task 0452: Use sets these too – say so
+            row = col.row(align=True)                          # task 0480f: the exploded view it shows, and how far
+            row.prop_search(shot, "xview", s, "exploded_views", text="Exploded view", icon="FULLSCREEN_ENTER")
+            sub = row.row(align=True)
+            sub.active = bool(shot.xview)
+            sub.ui_units_x = 3.2
+            sub.prop(shot, "xview_shown", text="")
             picture = states.shot_picture_words(shot)
             if picture:
                 wrap(info, context, f"Picture: {picture}", inset=12)
@@ -922,7 +928,7 @@ _KIND_ICON = {"JOINT": "CON_PIVOT", "POSE": "ARMATURE_DATA", "CAMERA": "VIEW_CAM
               "HIDE": "HIDE_ON", "MOTOR": "FORCE_VORTEX", "CYLINDER": "CON_STRETCHTO", "MECHANISM": "SORT_DESC",
               "GCODE": "FILE_SCRIPT", "FADE_OUT": "MOD_OPACITY", "FADE_IN": "MATSHADERBALL",
               "SEQUENCE": "MOD_EXPLODE", "WEATHER": "OUTLINER_DATA_LIGHTPROBE", "CAD": "LOOP_BACK",
-              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION"}
+              "VESSEL": "MOD_OCEAN", "LEAD": "CON_ACTION", "XVIEW": "FULLSCREEN_ENTER"}
 
 
 def _beyond_limits(j, b) -> str:
@@ -1032,6 +1038,8 @@ def _draw_sequence(context, box, b) -> None:
     col.prop(b, "seq_part_time", text="Per part (s)")
     col.prop(b, "seq_overlap", text="Overlap", slider=True)
     col.prop(b, "seq_end", text="At the end")
+    col.prop_search(b, "seq_view", context.scene.fresing, "exploded_views", text="Ends in",       # task 0480f (S1)
+                    icon="FULLSCREEN_ENTER")
     box.prop(b, "seq_trails", text="Trail lines (one per part)")
     n = b.seq_count
     if b.target_uid:
@@ -1075,6 +1083,30 @@ def _draw_cad(context, box, b) -> None:
     if apart is not None:
         wrap(box, context, f"Right after '{animation.block_label(apart)}': plays it backwards first (last part out "
                            "first in), so no part flies through another", icon="LOOP_BACK", inset=12).active = False
+
+
+def _draw_xview(context, box, b) -> None:
+    """The settings of an Explode to view step (task 0480f): the view, From % → To %, and what it moves – always the
+    same rows (the panel stays still)."""
+    from ..core import xview_play
+    s = context.scene.fresing
+    col = split_props(box)
+    col.prop_search(b, "xview", s, "exploded_views", text="View", icon="FULLSCREEN_ENTER")
+    row = col.row(align=True)
+    row.prop(b, "xview_from", text="From", slider=True)
+    row.prop(b, "xview_to", text="To", slider=True)
+    view = s.exploded_views.get(b.xview) if b.xview else None
+    if view is not None:
+        text, icon, alert = (f"Moves the pieces of '{view.name}' (0 % = the CAD places, 100 % = the view); Back to "
+                             "CAD brings them back"), "INFO", False
+    elif b.xview:
+        text, icon, alert = xview_play.gone_words(b.xview)[:1].upper() + xview_play.gone_words(b.xview)[1:], \
+            "ERROR", True
+    elif len(s.exploded_views):
+        text, icon, alert = "Pick one of your exploded views", "ERROR", False
+    else:
+        text, icon, alert = "No exploded view yet: make one in Fresing > Exploded views…", "ERROR", False
+    wrap(box, context, text, icon=icon, alert=alert, inset=12)
 
 
 class FRESING_UL_anims(bpy.types.UIList):
@@ -1309,6 +1341,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                 _draw_vessel(context, box, scene, a, b)
             elif b.kind == "CAD":
                 _draw_cad(context, box, b)
+            elif b.kind == "XVIEW":
+                _draw_xview(context, box, b)
             else:
                 row = box.row(align=True)
                 row.label(text=b.target_name or "Nothing picked", icon="OBJECT_DATA")
