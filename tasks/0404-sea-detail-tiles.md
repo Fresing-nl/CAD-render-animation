@@ -1,7 +1,7 @@
 # 0404 – Sea S4: the finer sea – FFT detail tiles, Low / Medium / High, white caps from the squeezed water
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec; 0401 S1 merged .332, 0402 S2 merged .360) · **Branch:**
-`task/0404-sea-detail-tiles`
+**Who:** worker · **Status:** running (7 Dec; 0401 S1 merged .332, 0402 S2 merged .360) · **Branch:**
+`ccr-4de9444c-pql88b` (the web session's branch)
 **Started by:** lead, 7 Dec 2026 00:5x (study 0396 picked 29 Nov 22:07; S4 ★) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/sea.py` (the one description: the tiles are made from the same `Spec`), a new
 `fresing_render/core/sea_detail.py` (NumPy, no Blender: the FFT tiles, the squeeze / Jacobian, the loop), the water and
