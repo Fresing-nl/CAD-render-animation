@@ -1,6 +1,6 @@
 # 0561 – PC check `stress.hover` failed on the owner's PC: the app's hover ray and Blender's ray disagree on 1 of 40
 
-**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** `task/0561-stress-hover-ray`
+**Who:** worker · **Status:** done – 0.2.410 (7 Dec 2026) · **Branch:** `task/0561-stress-hover-ray`
 **Started by:** lead, 7 Dec 2026 (the owner's PC check Stress on 0.2.403, 15:35) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/pccheck/stress.py` (**`stress_hover` only**), `fresing_render/blender/hover.py` (only if a
 real miss is found – the box index / `_Index.ray`), `tests/test_stress.py`, a new pytest for the ray.
@@ -109,7 +109,7 @@ own 40 rays on Linux: 3 (both rays happened to pick the same part; on the owner'
 **Found besides:** nothing the index leaves out (no instance or hidden object Blender sees). On a part a micrometre from
 its edge far from the origin, the box ray can answer the same part's far face (float32 points; test allows it).
 
-**Runs:** see below. **Subagents:** none (a small change; no Windows code).
+**Runs:** 2 full runs, both green: the branch's `[full run]` (47851573421, 263 min – GitHub was crowded) and, after the claim, the merge of `main` + version (47933524840 – full, not a catch-up, because `main` brought `handlers.py` / `ui.py` / `__init__.py`). No lane run (the code was finished at the first push). ~2.5 h waiting for the version claim. **Subagents:** none (a small change; no Windows code).
 
 **Owner's check:** Fresing > PC check > Stress once more – `stress.hover` OK (if not: paste its line, it now names the
 parts and how far apart they are).
