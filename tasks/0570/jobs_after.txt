@@ -1,0 +1,13 @@
+--model crane --kind FACTORY --detail DETAILED --size 1280x720 --quality preview --fix hall_light --fix hall_floor --out tasks/0570/out/after_crane_FACTORY.png
+--model crane --kind ASSEMBLY --detail DETAILED --size 1280x720 --quality preview --fix hall_light --fix hall_floor --out tasks/0570/out/after_crane_ASSEMBLY.png
+--model crane --kind CNC --detail DETAILED --size 1280x720 --quality preview --fix hall_light --fix hall_floor --out tasks/0570/out/after_crane_CNC.png
+--model crane --kind WAREHOUSE --detail DETAILED --size 1280x720 --quality preview --fix hall_light --fix hall_floor --out tasks/0570/out/after_crane_WAREHOUSE.png
+--model crane --kind DECK --detail DETAILED --size 1280x720 --quality preview --fix deck_hull --out tasks/0570/out/after_crane_DECK.png
+--model crane --kind DECK --detail DETAILED --size 1280x720 --quality preview --view wide --fix deck_hull --out tasks/0570/out/after_crane_DECK_wide.png
+--model crane --kind DECK --detail DETAILED --size 1280x720 --quality preview --view wide --out tasks/0570/out/before_crane_DECK_wide.png
+--model crane --kind QUAY --detail DETAILED --size 1280x720 --quality preview --fix quay_life --out tasks/0570/out/after_crane_QUAY.png
+--model at100 --kind QUAY --detail DETAILED --size 1280x720 --quality preview --fix quay_life --out tasks/0570/out/after_at100_QUAY.png
+--model at100 --kind SKY --detail DETAILED --size 1280x720 --quality preview --fix sky_ground --out tasks/0570/out/after_at100_SKY.png
+--model crane --kind SKY --detail DETAILED --size 1280x720 --quality preview --fix sky_ground --out tasks/0570/out/after_crane_SKY.png
+--model at100 --kind ASSEMBLY --detail DETAILED --size 1280x720 --quality preview --fix hall_light --fix hall_floor --out tasks/0570/out/after_at100_ASSEMBLY.png
+--model at100 --kind DECK --detail DETAILED --size 1280x720 --quality preview --fix deck_hull --out tasks/0570/out/after_at100_DECK.png
