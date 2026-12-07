@@ -207,7 +207,10 @@ back), `panel_lesson_header.png` + `panel_lesson_button.png` (a lesson on a fold
 
 **Subagents:** none.
 
-**Runs:** (filled in at the end)
+**Runs:** `[full run]` 1 (47891409089) red: 7 pytest tests that draw a panel into a stand-in layout expected a closed
+fold's contents (the app's own fold row no longer goes through `layout.panel`); they now open the folds
+(`ui._OPEN_FOLDS`) or look for the fold's `fresing.fold_toggle`. Every real-app group, Windows and the PC check were
+green. `[full run]` 2: (below)
 
 **Owner's check** (on your PC after the update): at 2560 × 1440, 100 %: sharp bars, green line and arrows, no coloured
 dot left on any row; UI scale 125 % and 150 % – the green line on the frame's edge; the window on the second monitor;

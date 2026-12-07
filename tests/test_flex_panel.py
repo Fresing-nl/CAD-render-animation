@@ -488,10 +488,13 @@ def draw_panel():
     return texts, head, rows
 
 
-def test_the_panel_draws_empty_and_with_hoses_and_chains(hoses, folder):
+def test_the_panel_draws_empty_and_with_hoses_and_chains(hoses, folder, monkeypatch):
+    from fresing_render.blender import ui as _ui
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)      # task 0481a: the app's own folds – drawn only when open
     sc = hoses
     texts, head, rows = draw_panel()                                 # nothing added yet: the steps and the buttons
-    assert texts[0] == "How it works" and texts[1].startswith("1.  No hose in the CAD model?")   # task 0062: a fold
+    shown = [t for t in texts if t.strip()]                          # task 0481a: the fold row's blank filler
+    assert shown[0] == "How it works" and shown[1].startswith("1.  No hose in the CAD model?")   # task 0062: a fold
     assert head == ["none"] and rows == []                                                      # (0240: Draw first)
     for button in ("Draw hose", "Draw cable", "Draw drag chain", "Add hose", "Add cable", "Add drag chain",
                    "Find hoses and chains", "Find and add all"):

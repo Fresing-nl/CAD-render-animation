@@ -462,10 +462,13 @@ def draw_panel():
     return texts, head, rows, touched
 
 
-def test_the_panel_draws_empty_and_with_a_cable(model):
+def test_the_panel_draws_empty_and_with_a_cable(model, monkeypatch):
+    from fresing_render.blender import ui as _ui
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)      # task 0481a: the app's own folds – drawn only when open
     sc = model
     texts, head, rows, touched = draw_panel()                        # no cable yet: the steps and the buttons
-    assert texts[0] == "How it works" and texts[1].startswith("1.  No cable in the CAD model?")     # task 0062: a fold
+    shown = [t for t in texts if t.strip()]                          # task 0481a: the fold row's blank filler
+    assert shown[0] == "How it works" and shown[1].startswith("1.  No cable in the CAD model?")     # task 0062: a fold
     assert head == ["none"] and rows == [] == touched                                          # (0240: Draw first)
     assert "Add cable" in texts and "Draw cable route" in texts and "Add all 1 found by name" in texts and "What it touches" not in " ".join(texts)
 

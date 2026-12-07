@@ -551,13 +551,17 @@ def test_the_product_video_window_shows_its_settings_open(tmp_path):
             self.seen["errors"].append(f"a fold {idname}")
             return Fake(self.seen), None
 
+    def folds(fake):                                 # task 0481a: the app's own fold row is a fresing.fold_toggle
+        return [g.get("key") for _t, g, _k in buttons(fake.seen, "fresing.fold_toggle")]
+
     seen = NoFold()
     ui_motion._draw_product_video(seen, bpy.context, window=True)
     assert not seen.seen["errors"], seen.seen["errors"]
+    assert "fr_product_video" not in folds(seen)
     assert {"pv_seconds", "pv_sub", "pv_motions", "pv_captions"} <= set(seen.seen["props"])
     side = NoFold()                                  # the side panel keeps its fold
     ui_motion._draw_product_video(side, bpy.context)
-    assert any("fr_product_video" in e for e in side.seen["errors"])
+    assert "fr_product_video" in folds(side)
 
 
 def test_close_is_on_every_step_and_done_always_closes(tmp_path, monkeypatch):
