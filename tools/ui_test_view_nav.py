@@ -345,6 +345,13 @@ def s_double_check():
     share = share_of_view()
     check("A double-click of the middle mouse shows the whole crane, the sea left out", 0.3 < share < 1.05,
           f"share of the view {S['share0']:.3f} -> {share:.3f}")
+    lo, hi = model_box()
+    _w, area, region = view()
+    sp, dist, size = area.spaces.active, region.data.view_distance, (hi - lo).length
+    near_side = dist - size / 2
+    check("After Show the whole model the near / far clip fit the model (task 0564)",
+          near_side / 1000 - 1e-9 <= sp.clip_start <= near_side / 20 + 1e-9 and sp.clip_end >= dist + size,
+          f"clip {sp.clip_start:.4f} … {sp.clip_end:.0f} m, the model's near side {near_side:.2f} m away")
     return 0.2
 
 

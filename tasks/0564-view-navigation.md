@@ -210,7 +210,7 @@ the view's middle; Zoom to Mouse Position on (the app's default since 0519); the
   view. The model's size comes from the boxes (0.08 s on 100k; `frame_box` took 1.9 s). Not counted by the usage
   tracker. Nothing is stored in projects.
 - `blender/ui_header.py`: Show the whole model sets the near / far clip for the model (`core.clip_range`), its tooltip
-  names the double-click and Home. *(after 0557 – see "Clip" below)*
+  names the double-click and Home (after 0557 merged; numbers under "Clip" below).
 - Settings > Keys: the zoom / turn rows say "where the pointer is"; two rows for Show the whole model (double-click
   middle mouse; Home – Blender's Frame All in Full access); Home cannot be given to a function (`core/keys.FIXED`), the
   middle mouse with any click stays refused.
@@ -219,6 +219,17 @@ the view's middle; Zoom to Mouse Position on (the app's default since 0519); the
   first tick, turn start, how close the wheel got).
 - The app's own modal tools: Measure, Place and People pass the wheel and the middle mouse on (Measure tested in the
   real app); Decals' and Lifting's own wheel use stays theirs.
+
+### Clip (near / far after Show the whole model; real app, sea on)
+
+| | before (0.2.408) | after |
+| --- | --- | --- |
+| 100k ship (140 m, view 217 m away) | 0.14–0.23 … 28,610 m (what Home left) | 1.47 … 28,610 m |
+| crane (9.1 m, 14 m away) | 0.14 … 28,610 m | 0.14 … 28,610 m (already fits: kept) |
+| crane, after zooming in to 1 mm clip | 0.001 … 28,610 m | 0.096 … 28,610 m |
+
+The near clip is set only when it lies outside 1/1000 … 1/20 of the distance to the model's near side (then 1/100 of
+it); the far clip only grows. A near clip 1,000 times finer than needed is what made distant faces flicker.
 
 ### Owner's check (on your PC, after the update)
 
