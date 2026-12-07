@@ -1,6 +1,6 @@
 # 0563 – After a "reset" popup the app came back as plain Blender: the Fresing layout was missing
 
-**Who:** worker · **Status:** open – can start now (7 Dec 2026) · **Branch:** your own (`task/0563-…` or the session's)
+**Who:** worker · **Status:** running (7 Dec 2026, branch claude/confident-bell-z7bs4q) · **Branch:** your own (`task/0563-…` or the session's)
 **Started by:** lead, 7 Dec 2026 16:3x (the owner's screenshot, 0.2.403 / 0.2.404 notice) · **Model:** Opus · effort Medium
 **Area:** a new small module `fresing_render/blender/app_layout.py` (the check + the operator), one line in
 `ui_left.py`'s top (beside the update notice), `blender/quiet.py` **`template()` only** (after 0560 merges – see below),
