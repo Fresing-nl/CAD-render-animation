@@ -9,6 +9,24 @@ land is in the kit for later and makes no pictures now.
 
 What you need: Fresing Render installed (Install.bat). Nothing else.
 
+TUESDAY 8 DECEMBER - THE NIGHT RUN FOR THE PAGE AND THE PITCH (task 0574)
+------------------------------------------------------------------------
+Works with the Fresing Render you have now (0.2.403 or 0.2.404): no need to press Update now first.
+1. Download the new kit (step 1 below) and unzip it NEXT TO your earlier kit folders (step 2).
+   Use the new folder; the old one can stay.
+2. Double-click "Make site pictures.bat" in the new folder.
+3. In the start window the top row "Pitch + site - Tue 8 Dec" is ticked - leave it so. It makes
+   every picture and clip of the web page again with today's app (Thor, the brick press, the wind
+   turbine with the sea whole round its tower - no cut-out), plus the copies for the laptop.
+   Expected: about 3 1/2 hours on the RTX 3090 at 100 % load (the window shows the time; set
+   Quiet hours and When done as you like - at 70 % load it takes about 1.4 x as long).
+4. Click Start. Leave the PC on for the night.
+5. In the morning the "output" folder opens. Two things in it:
+   - site_pictures_<date>.zip: for the web page - upload it as in step 7 below.
+   - the folder "pitch": copy this whole folder onto the laptop for the pitch (a USB stick is
+     fine) and open the pictures from there in Fresing Showcase. In it: every picture at
+     2560 x 1440 (names ending in _2560.jpg) and every clip in better quality (_1080.mp4).
+
 Steps
 -----
 1. Download: on github.com (signed in), open the repository's Releases page, find the draft
@@ -45,11 +63,14 @@ The start window
   (for example 60 % and 70 C); outside them the load above. The expected time counts both.
 - Models: untick the ones you do not want this time. The time next to each is at full load.
   A model whose STEP file is missing is unticked and skipped.
-- Redo 21 Nov: Thor side, turbine (the top row of the list, the only one ticked when the window opens): makes only
-  the three pictures and clips asked for on 21 Nov - Thor's side picture again (thor_side.jpg,
-  same camera, light and background as the first one, from the corrected Thor), the offshore
-  turbine's "Whole turbine" picture and its 7.56 rpm clip, both without the cut-away in the sea.
-  About half an hour on the RTX 3090. Tick other models as well to make them too.
+- Pitch + site - Tue 8 Dec (the top row of the list, the only one ticked when the window opens):
+  makes every picture and clip the web page shows - Thor (low, from the left, the side picture,
+  its product video), the brick press (low, from the left, its product video) and the offshore
+  wind turbine (from the work boat, the whole turbine, its 7.56 rpm clip) - with the sea whole
+  round the monopile. Its pictures are made at 2560 x 1440: the web page's copies (2400 wide) go
+  into the zip, the 2560 copies and a better copy of each clip into output\pitch. About 3 1/2
+  hours on the RTX 3090. (It replaces the row "Redo 21 Nov": its three pictures are in it.)
+  Tick other models as well to make them too.
 - Start: Now, or At a time (the PC stays awake until then).
 - When done: Nothing, Sleep or Shut down. A 60-second countdown with Cancel comes first.
   After Stop nothing happens.
