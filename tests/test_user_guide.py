@@ -368,3 +368,13 @@ def test_the_report_never_fails():
     text = build_guide.report()
     assert "Sections behind their function" in text and "without a picture" in text
     assert build_guide.main(["--report"]) == 0
+
+
+def test_contents_rows_have_a_fixed_height(page):
+    """The folding contents' height must not depend on the PC's fonts: GitHub's Chrome drew "Start here" 17 px taller
+    than the web machine (1036 against 1019 px). Every row has a pixel line height, section rows never wrap."""
+    css = re.search(r"<style>(.*?)</style>", page, re.S).group(1)
+    row = re.search(r"\.toc\.fold li a \{([^}]*)\}", css).group(1)
+    sec = re.search(r"\.toc\.fold li\.toc3 a \{([^}]*)\}", css).group(1)
+    assert re.search(r"line-height: \d+px", row) and re.search(r"line-height: \d+px", sec)
+    assert "white-space: nowrap" in sec and "text-overflow: ellipsis" in sec
