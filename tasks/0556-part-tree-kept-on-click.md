@@ -1,6 +1,6 @@
 # 0556 – A click keeps the part tree: no whole-model pass when the selection changes
 
-**Who:** worker · **Status:** running (7 Dec; branch `claude/keen-cori-oo0i8d` – the session's branch) · **Branch:** `task/0556-tree-kept-on-click`
+**Who:** worker · **Status:** done (0.2.406, 7 Dec; branch `claude/keen-cori-oo0i8d` – the session's branch) · **Branch:** `task/0556-tree-kept-on-click`
 **Started by:** lead, 7 Dec 2026 (big models 0552 **F5**) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/handlers.py` (`_keep_or_drop`), `logic.py` (`Tree`), `tree.py`, tests.
 **Not:** what a click picks (study 0553 – its builds T1–T4 come after the owner's picks and will touch these files:
@@ -27,10 +27,10 @@ tree depends on parents and names only.
 
 ## Done when
 
-- [ ] the tests fail before (kept cases) / pass after; numbers in the report
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] the tests fail before (kept cases) / pass after; numbers in the report
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
       (the 100k ship: click five Structure rows one after another – each instant)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -61,3 +61,50 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**What changed.** `handlers._keep_or_drop` keeps the part tree through a **selection-only** update (`_only_selection`):
+measured in Blender 5.2.3, a select / deselect, a new active object or the eye (`hide_set`) updates the SCENE alone –
+exactly one update, without a flag, no collection, no object entry. Everything else keeps the old rule: a re-parent, a
+new / removed / linked object, `hide_viewport`, an import or model update update the collections too (dropped); a
+rename lists its object without a flag (dropped); a selection that arrives in the same update as anything else (two
+entries or more) is dropped too. No `u.id` read. `logic._TREE["gen"]` is **not** raised by a selection, so 0482's
+kept panel answers (model roots, the part count) stay as well (they do not depend on the selection). Undo / load
+drop as before (their own handlers). For 0553 (what a click picks): only this one test was added in front of the
+drop; the click handlers (`_on_active_changed`, `tree.on_index_changed`, `follow_view`) are unchanged.
+
+**Tests** (`tests/test_tree_kept_on_click.py`, 7, ~11 s): select / deselect / active / the eye, five rows clicked twice,
+a click in the view with pick mode Subassembly (the message bus's handler), a move → kept (move raises the counter,
+selection does not). Add (with the new object selected), rename, re-parent, delete, rename + select in one update, a
+model update (crane B), an undo → dropped, and the tree read afterwards equals a fresh one name for name. Before the
+change the three "kept" tests failed (3 failed / 4 passed), after it 7 passed. Neighbours: `test_callers_own_chain`,
+`test_panel_cache`, `test_joint_drag`, `test_tree_cache`, `test_tree_maps` – 45 passed.
+
+**Measured** (web machine, 4 cores, software drawing; real app under xvfb, `tasks/0552/everyday.py
+only=structure_click,click_view reps=5`, the same projects with the old and the new `handlers.py`; median of 5; the
+first new click builds the tree once – 0.08 / 0.16 / 0.58 s – and the others reuse it):
+
+| Model | Row click before | Row click after | View click before | View click after |
+| --- | --- | --- | --- | --- |
+| Stress model, 11,228 parts | 0.066 s | **0.002 s** | 0.53 s | 0.53 s |
+| 0465's ship, 23,843 parts | 0.134 s | **0.004 s** | 1.54 s | 1.67 s |
+| 0465's ship, 98,940 parts | 0.494 s | **0.013 s** | 3.59 s | 3.50 s |
+
+The view click is unchanged (within run-to-run noise): it never read the tree here – its time is Blender's own click
+and selection plus the window coming back, study 0553's part. The draw after a row click is Blender's (0.56 / 0.58 /
+1.34 s, software drawing). Raw results of the public stress model: `tasks/0556/everyday_stress_{old,new}.json` (the
+ship's are left out: the 0465 ship holds the private cable-lay spread – numbers only).
+
+**Big-model line:** the Stress check's `stress.lists` (Structure list) now also times five rows clicked twice and
+reports "a click on a Structure row, slowest of the last 5" in ms (small form on the web machine: 11.4 ms at 1,643
+parts in the bpy module). No new line, no count changed.
+
+**Owner's check:** open the 100k ship (or any big project), click five rows in 2 Structure one after another – each
+highlights at once (only the first click after opening or changing the model takes a moment).
+
+**Runs:** 2, both green and both full: the code push (a `handlers.py` edit always runs full; run 47839926151, 91 min with
+the queue) and the catch-up after merging `main` at 0.2.406 (main had brought core files: full, run 47861857419, 34 min).
+No lane run (none possible for this file). Branch: the session's `claude/keen-cori-oo0i8d` (not `task/0556-…`); the
+owner can delete it after the merge. For 0553a: the tree is now kept through clicks – its `chain_of` / `node_at` can
+rely on `logic.cached_tree` staying warm.

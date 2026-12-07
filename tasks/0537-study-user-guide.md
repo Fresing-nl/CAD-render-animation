@@ -7,6 +7,20 @@ page, pictures), a pick page `tasks/0537_page/` (index.html + img/, radios with 
 `fresing_render/`, `docs/` or `tools/`.
 **Not:** rewriting the guide; the build tasks (the lead briefs them after the owner's picks).
 
+## The owner's picks (7 Dec 2026 18:37 – page https://claude.ai/artifact/Be6CuM74pGvEZEm2XHUwhT)
+
+`0537 pick: 1 A-one-page · 2 full · 3 minisearch · 4 chapters-sections · 5 one-chapter · 6 folding · 7 full · note: own search must match or beat MiniSearch on every test search (MiniSearch only as test yardstick, not shipped); own synonyms list; typo help only when exact finds little`
+
+| # | Choice | Picked | Build |
+| --- | --- | --- | --- |
+| 1 | Search in the guide | A – today's one page + a search box + folding contents (★) | 0537a |
+| 2 | Search inside the app | full – Fresing menu + Learning hub, Go there · Show me · Guide (★) | 0537c |
+| 3 | The search engine | **his note replaces the ★: our own search, the same rules in the guide and the app; MiniSearch only as the test yardstick (never shipped) – ours at its place or better on every test question; own synonyms list; typo help only when exact finds little** | 0537a (rules in `core/guide_search.py`), 0537c reuses them |
+| 4 | Split the source | one file per chapter, 4 Motion and 5 Scene per section (★) | 0537b (quiet moment) |
+| 5 | "How do I …" | one short chapter, Sales / Engineers / Animators (★) | 0537d |
+| 6 | Contents column | folding, your section marked (★) | 0537a |
+| 7 | Checks | full: links, index, test questions top 3, size warning, a report of sections behind / without a picture (★) | 0537a |
+
 ## Owner's wish (4 Dec 2026 22:28)
 
 "Improve the user guide, with such as a search function" – a study first: how is the guide best made?
