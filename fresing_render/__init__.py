@@ -61,6 +61,7 @@ def _classes():
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
     from .blender import view_start                 # task 0519: text size on a big screen, zoom to the mouse
+    from .blender import view_nav                   # task 0564: zoom / turn where the pointer is, Home
     from .blender import place                      # task 0307: G / R / S say why something cannot move
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
@@ -120,7 +121,8 @@ def _classes():
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
-            + ops_camera_path.CLASSES)
+            + ops_camera_path.CLASSES
+            + view_nav.CLASSES)
 
 
 def _all_classes():
@@ -288,6 +290,8 @@ def register():
     from .blender import section
     section.register()                       # cutaways (task 0086): new materials of cut parts get wrapped
     hover.register()
+    from .blender import view_nav
+    view_nav.register()                      # task 0564: its keys in the 3D view (wheel, middle mouse, Home)
     from .blender import joint_show
     joint_show.register()                    # task 0290: a clicked joint shows its arrow and what it moves
     from .blender import part_show
@@ -386,6 +390,8 @@ def unregister():
     from .blender import finishes
     finishes.unregister()
     hover.unregister()
+    from .blender import view_nav
+    view_nav.unregister()
     from .blender import joint_show
     joint_show.unregister()
     from .blender import part_show

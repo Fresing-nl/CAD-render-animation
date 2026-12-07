@@ -93,7 +93,10 @@ NOT_COUNTED = {"fresing.presence", "fresing.panel_toggle", "fresing.panel_tab", 
                # task 0282: a function window's buttons – the function counted once, when its window opened
                "fresing.form_ok", "fresing.form_close", "fresing.form_key",
                # task 0307: G / R / S are Blender's move; only its check is the app's
-               "fresing.move_key", "fresing.ctx_unlock"}
+               "fresing.move_key", "fresing.ctx_unlock",
+               # task 0564: the wheel / middle mouse in the 3D view are moving the view, not a function's use (Home
+               # counts as the Show the whole model it runs)
+               "fresing.view_pivot", "fresing.view_turn", "fresing.view_home"}
 # Families never offered for hiding (there would be nothing to work with) and never on the bar (the panel's own
 # switches, menu lines).
 NEVER_ASK_FAMILIES = ("import", "help", "panel")

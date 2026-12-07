@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.404")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.410")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -8165,16 +8165,25 @@ def _check_whole_model(scene):
     lo, hi = ui_header.frame_box(objs)
     size = max(hi - lo)
     _check(0.5 < size < 200, f"the crane's box is {size:.1f} m")
-    return f"{len(objs)} parts framed, {size:.1f} m across"
+    # task 0564: the wheel zooms into the part under the pointer without stalling, a turn goes about it
+    from . import view_nav
+    try:
+        got = view_nav.check_on(scene)
+    except RuntimeError as exc:
+        _check(False, f"zoom / turn where the pointer is: {exc}")
+    return (f"{len(objs)} parts framed, {size:.1f} m across; the wheel reached {got['closest'] * 1000:.0f} mm from "
+            f"a part")
 
 
 stop("whole_model", OUT, HUB_SET, "Show the whole model",
-     "Turn and zoom the view far away from the crane, then click the button with the magnifier at the right end of "
-     "the 3D view's header (Show the whole model): the view looks at the whole crane again, filling the view – the "
-     "floor and props around it are left out. Zoom with the mouse wheel over the tip of the boom: the view zooms "
-     "towards where the mouse points (Zoom to Mouse Position, switched on once by the app).",
-     where="The 3D view's header, right end", since="0.2.368", shot="Tour view", check=_check_whole_model,
-     auto=lambda ctx, scene, st: "")
+     "Turn and zoom the view far away from the crane, then double-click the middle mouse button (or press Home, or "
+     "click the magnifier at the right end of the 3D view's header): the view looks at the whole crane again, "
+     "filling the view – the floor and props around it are left out. Put the mouse on the tip of the boom and roll "
+     "the wheel forward: the view zooms into the boom tip and keeps going in right up to it (it never stops in front "
+     "of it). Drag with the middle mouse button there: the view turns about the boom tip, which stays under the "
+     "mouse.",
+     where="The 3D view: the middle mouse button and the wheel; the header's right end", since="0.2.368",
+     changed="0.2.410", shot="Tour view", check=_check_whole_model, auto=lambda ctx, scene, st: "")
 
 
 def _check_start_here(scene):

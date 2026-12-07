@@ -1671,11 +1671,14 @@ a newer version. When there is one, **Update available** appears at the top of t
 
 | To | Mouse | Without a middle mouse button |
 | --- | --- | --- |
-| Turn the view | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
+| Turn the view (about the part under the pointer) | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
 | Slide the view | <kbd>Shift</kbd> + wheel button, drag | drag the hand icon under the axis ball |
-| Zoom | turn the wheel | drag the magnifier icon |
+| Zoom (into what the pointer is on) | turn the wheel | drag the magnifier icon |
 | Zoom to what is selected | numpad <kbd>.</kbd> | **Zoom to it** in 2 Structure |
-| Everything in view | <kbd>Home</kbd> | View menu > Frame All |
+| The whole model in view | double-click the wheel button, or <kbd>Home</kbd> | the four-corners button at the right end of the view's header |
+
+How the wheel and the drag follow the pointer: [Zoom and turn where the pointer is](#view-pointer). In Full access
+<kbd>Home</kbd> is Blender's View > Frame All (everything, the sea too).
 
 <a id="first-render"></a>
 ### Your first render
@@ -8357,7 +8360,31 @@ your PC.
 
 The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
 **the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
-props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd>) frames everything, the sea too.
+props for scale do not count. Two quicker ways do the same:
+
+- **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
+- Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own
+  **View > Frame All**, which frames everything, the sea too.
+
+Lost the model after zooming far into a part or far away? One double-click brings it back. The view's near and far
+limits are set to fit the model too, so a big model is not cut off at the back and a small part is not cut open at
+the front when you then zoom in.
+
+<a id="view-pointer"></a>
+### Zoom and turn where the pointer is
+
+- **The mouse wheel zooms into what the pointer is on** and keeps going: it does not stop in front of the part, and
+  close to a surface it moves on in small steps – also into an opening or past a surface.
+- **Dragging with the middle mouse button turns the view about the point under the pointer** when you start the drag:
+  the part you look at stays where it is on the screen. Start the drag on empty space and the view turns about the
+  last point.
+- <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
+  <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
+- Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
+  as in Blender.
+- On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the
+  way Blender does; once the view has stood still for a moment, it goes to the pointer again.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone

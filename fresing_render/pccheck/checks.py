@@ -10874,5 +10874,42 @@ def anim_bars(ctx):
            f"scrub held the camera; 30 bars {ms:.3f} ms"
 
 
+
+@line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.410",
+      what="Task 0564: the crane with the sea on, a view from the front right; the mouse wheel's work over a part (the "
+           "view's centre moved to the part's depth without moving the picture), 80 wheel ticks that must reach the "
+           "part (Blender's own zoom stops in front of it), a turn about the point under the mouse (it stays under "
+           "the mouse), the double-click of the middle mouse and Home in the app's keys, Show the whole model without "
+           "the sea; the time of the app's own work per wheel tick and per turn")
+def app_view_nav(ctx):
+    import bpy
+
+    from ..blender import ui_header, view_nav
+    scene = ctx.fresh(CRANE_A)
+    scene.fresing.background = "SEA"
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs) and not any(o.name.startswith("FR ") for o in objs),
+           "Show the whole model frames the sea with the crane")
+    try:
+        got = view_nav.check_on(scene)
+    except RuntimeError as exc:
+        raise RuntimeError(f"zoom / turn where the mouse is: {exc}") from None
+    ctx.metric("view_nav wheel tick", got["tick_ms"], "ms")
+    ctx.metric("view_nav turn start", got["turn_ms"], "ms")
+    ctx.metric("view_nav closest", got["closest"] * 1000, "mm")
+    _check(got["tick_ms"] < 20 and got["turn_ms"] < 20,
+           f"the app's work per wheel tick is {got['tick_ms']:.1f} ms, per turn {got['turn_ms']:.1f} ms")
+    keys = {(t[1], t[2], t[0]) for t in view_nav._ITEMS}
+    _check(("MIDDLEMOUSE", "DOUBLE_CLICK", "fresing.view_whole") in keys and
+           ("HOME", "PRESS", "fresing.view_home") in keys, "the double-click / Home keys are not in the app's list")
+    if not bpy.app.background:
+        kc = bpy.context.window_manager.keyconfigs.addon
+        km = kc.keymaps.get("3D View") if kc is not None else None
+        ops = {k.idname for k in km.keymap_items} if km is not None else set()
+        _check({"fresing.view_pivot", "fresing.view_turn", "fresing.view_whole"} <= ops,
+               "the app's mouse keys are not in the 3D view's keys")
+    return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
+            f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)
