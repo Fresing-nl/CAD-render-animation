@@ -150,8 +150,7 @@ highlight colour and its `rider` shade), `blender/merged.py` (the docstring: a m
 
 ## Report (filled in by the chat that did the task)
 
-**State (7 Dec 2026, 02:2x):** built and tested on branch `ccr-babb36bf-y4yq3b`; pictures pushed – **waiting for the
-owner's OK on the pictures** before the `[full run]` and the version claim.
+**State:** done – released in **0.2.404** (7 Dec 2026). The owner's OK on the pictures: "Pictures OK" (7 Dec 14:xx, through the lead).
 
 **What changed**
 - `core/part_show.py` (no Blender): `KINDS` (10 kinds, their lists' words, the owner's standards: Structure =
@@ -215,12 +214,19 @@ edges and Edges only; the mill's Y guides under the covers; the boom joint with 
 (tint + boxes) and accommodation block (boxes); `settings_part_show.png`. The two thin dark lines at the top of the
 window pictures are in the "nothing shown" picture too: the empty view's own, not the show.
 
-**Runs so far:** lane 1 red (4 fixes: a `since=` ahead of the version, the Esc operator on the Client-view allow
+**Runs (6):** lane 1 red (4 fixes: a `since=` ahead of the version, the Esc operator on the Client-view allow
 list, a GPU interface name read as a saved field, the guide picture over 250 kB); lane 2 and lane 3 red only on
-`ui_test_xviews.py`'s "one click on a wheel picks its sub-assembly" (current ''): only in the lane job that runs it
-right after the colours test, only on this branch (searched the failed runs); it passes locally alone (4 of 5 earlier)
-and in that job's exact order. Nothing in this change handles a left click; the 0480 lane owns that test (0480d, 0480i
-running), so it is not changed here – watch it in the full run.
+`ui_test_xviews.py`'s "one click on a wheel picks its sub-assembly" (current ''): only in the lane job that ran it right
+after the colours test, only on this branch; it passed locally alone and in that order, and after the merge of main
+(0480d / f / i) 3 of 3 times after the colours test and in both full runs – not changed here. `[full run]` after merging
+main (130 commits) red on two things: `test_idprops` (`out["nor"] = np.…` on a plain dict in `part_show.arrays`, read as
+an ID property – my lane runs never picked that test; now `out.update(...)`) and the PC check's `web3d.export` (the
+headless browser gave no answer in 90 s; 3 of 3 OK here in real Blender right after `view.part_show`, the known browser
+clock flake of CLAUDE.md section 8). After the claim (0.2.404) + merge of main + that fix: a full run (code changed)
+green, run 47838255322. Then two more merges of main that brought only task files; `main` fast-forwarded to it
+(6de8f32d), its docs run published the release (run 47846882910: publish, the Windows update check, offered).
+Settled at the merges: `MIN_LINES_FULL` 224 (main's 223 + this task's), `MIN_LINES_HEAVY` 26, `partshow` in the
+motion group beside `customer`, `anim_bars`, `layline`.
 
 **Open points:** Rest faded keeps world-space corners with normals and colours (3 x Tint's memory: 239 MB on 21,568
 fasteners); a part moved by hand rebuilds the whole row's arrays; `lifting_rig_out.picture` uses
