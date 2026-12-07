@@ -611,7 +611,7 @@ fn(id="paths.draw_cable", short="Draw a cable", title="Draw a cable route by cli
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.lay_line", short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
    family="offshore", panel="FRESING_PT_cables", button="fresing.cable_draw", guide="lay-line",
-   pccheck=("cables.lay_line",), since="0.2.390",
+   pccheck=("cables.lay_line",), since="0.2.389",
    manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
                                  "and keep the carousel, the arm and the cable in step through the lay"))
 fn(id="paths.cable_kinds", title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",

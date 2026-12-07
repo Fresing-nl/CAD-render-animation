@@ -2640,7 +2640,7 @@ def motion_sea_bends(ctx):
     return "; ".join(lines) + f"; {line}"
 
 
-@line("cables.lay_line", "A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea", "0.2.390",
+@line("cables.lay_line", "A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea", "0.2.389",
       what="The lay-line test model: the loading arm's slew joint, then Draw cable route clicked on the carousel's coil, "
            "the arm's guide sheave, the four tensioner rollers, two deck rollers and the stern chute, and Enter: one "
            "cable from the carousel's top layer (the carousel turns as a whole, the arm follows) over every station "
