@@ -715,6 +715,9 @@ def a_queue():
     with override():
         r = timed(lambda: sorted(bpy.ops.fresing.queue_start_later(seconds=3600)))
     record("night queue: Start later (with 3 jobs)", [r])
+    if OPTS.get("nostart") == "1":     # 100k: the renderer opens a second copy of the project (out of memory here)
+        R["notes"].append("queue: Start now left out (nostart=1)")
+        return
     def start_now():
         with override():
             return sorted(bpy.ops.fresing.queue_start())
@@ -793,7 +796,28 @@ def a_settings():
         with override():
             bpy.ops.fresing.settings_close("EXEC_DEFAULT")
         yield 1.0
-    record("Settings: open the window (until shown)", runs)
+    row = record("Settings: open the window (until shown)", runs, limit=1.0)
+    if (row["median s"] or 0) > 1.0:         # one more, profiled from the button until the window is there
+        pr = cProfile.Profile()
+        t0 = time.perf_counter()
+        pr.enable()
+        with override():
+            bpy.ops.fresing.settings("INVOKE_DEFAULT")
+        while len(ops_settings.settings_windows()) < 1 and time.perf_counter() - t0 < 60:
+            yield 0.0
+        pr.disable()
+        wall = time.perf_counter() - t0
+        out = io.StringIO()
+        st_ = pstats.Stats(pr, stream=out)
+        out.write(f"# Settings open, profiled across timer steps: wall {wall:.3f} s, profiled {st_.total_tt:.3f} s "
+                  "(the rest: Blender making and drawing the window between the steps)\n")
+        st_.sort_stats("cumulative").print_stats(40)
+        with open(os.path.join(OUT, "prof_Settings_open.txt"), "w") as fh:
+            fh.write(out.getvalue())
+        yield 0.5
+        with override():
+            bpy.ops.fresing.settings_close("EXEC_DEFAULT")
+        yield 1.0
 
 
 @action
