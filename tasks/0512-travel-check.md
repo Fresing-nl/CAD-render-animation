@@ -93,7 +93,7 @@ test_user_guide, test_project_name green. PC check `libraries.travel_check` OK (
 0.06 ms); Stress (small model, 1,754 objects) `stress.travel_check` 0.8 ms. bpy module: the walk over 20,000 objects
 with no stamp well under 0.5 s (~12 ms for 100,000 measured by hand). No subagents, no independent review (no
 Windows code, a contained change).
-GitHub runs: RUNS_PLACEHOLDER
+GitHub runs: full run 1 red (one test: the new function entry was shown in the Client view, where Save Copy is locked – now kept out of it), full run 2 green (47720765126, long – queued behind other tasks' merges); then the catch-up after the claim.
 
 **Owner's check:** 1. Open the test crane, 5 Scene & Render > Background: **+** (Add my own) one of your photos and use
 it. 2. Web 3D model: Surroundings **As in the project**, **Export…** – nothing is asked (your own photo). 3. With a
