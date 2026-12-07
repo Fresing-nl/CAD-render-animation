@@ -1443,8 +1443,8 @@ def grouped_model_rows(rows: list, limit: int | None = None) -> list:
 
 
 def mm(x: float) -> str:
-    v = x * 1000.0
-    return f"{v:.1f} mm" if abs(v) < 100 else f"{v:.0f} mm"
+    from . import units_text
+    return units_text.mm(x, 1 if abs(x) < 0.1 else 0)
 
 
 def frames_text(r: Row) -> str:
