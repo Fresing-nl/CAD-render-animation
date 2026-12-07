@@ -1051,12 +1051,13 @@ def do_model(pkg, m: dict, general: dict, models_dir: str, out: str, small: bool
         finally:
             set_crop(scene, None)
         took = time.time() - t1
+        page_w = max(1, round(info["size"][0] * width / big))      # the page's copy: as before, also from a pitch size
         if m.get("crop"):
             c = m["crop"]
             info["size"] = (round(info["size"][0] * (c[2] - c[0])), round(info["size"][1] * (c[3] - c[1])))
+            page_w = max(1, round(page_w * (c[2] - c[0])))       # 1000 of 2400 (also from 1067 of 2560)
         if clock is not None and quality in SAMPLES and SAMPLES[quality]:
             clock.setdefault("rates", []).append(took / (info["size"][0] * info["size"][1] / 1e6 * SAMPLES[quality]))
-        page_w = max(1, round(info["size"][0] * width / big))      # the page's copy: as before, also from a pitch size
         jpg_copy(png, jpg, page_w)
         if m.get("pitch"):
             pitch_copy(png, out, still_name(m, i), m["pitch"][0])
