@@ -1,6 +1,6 @@
 # 0480f – Play an exploded view: a step "Explode to <view>", a still / saved scene with a view, the turntable; a sequence ends in a view (0480 picks P1 + S1)
 
-**Who:** worker · **Status:** running (6 Dec) · **Branch:** `ccr-1c7b1b01-e5j3bc`
+**Who:** worker · **Status:** done (7 Dec, 0.2.392) · **Branch:** `ccr-1c7b1b01-e5j3bc`
 **Started by:** lead, 6 Dec 2026 23:5x (study 0480 picked 4 Dec 20:35 – all ★) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/animation.py` (a new step kind **`XVIEW` appended at the end** of `props.BLOCK_KINDS`
 with the next number, 16; its keys at Build), `blender/props.py` (FRAnimBlock additions: the view's name, from % → to %;
@@ -52,10 +52,10 @@ places, its order and times unchanged). The study's sketch ("Playing it", `tasks
 
 ## Done when
 
-- [ ] the step, the shot / saved scene, the turntable and S1 work and are tested (pure parts without Blender)
-- [ ] Build time measured on the stress model and a ship sub-assembly
-- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
-- [ ] TASKS.md: this row done; **0480h** (trail lines) and 0480e's "explode · hold · back" can be briefed (lead)
+- [x] the step, the shot / saved scene, the turntable and S1 work and are tested (pure parts without Blender)
+- [x] Build time measured on the stress model and a ship sub-assembly
+- [x] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] TASKS.md: this row done; **0480h** (trail lines) and 0480e's "explode · hold · back" can be briefed (lead)
 
 **Running beside it now (lead 6 Dec 23:5x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -83,7 +83,7 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web (worker), 6–7 Dec 2026 · released as **0.2.VVV**
+**Chat / date:** Claude Code on the web (worker), 6–7 Dec 2026 · released as **0.2.392**
 
 **What changed:**
 - **Explode to view** (`XVIEW`, number 16 at the end of `BLOCK_KINDS`): `FRAnimBlock.xview` (the view's name),
@@ -134,7 +134,16 @@ task that has merged frees its files):**
   On the ship most of the time is Blender's: each keyed object gets an action (a change of the scene's relations, ~1.7 s
   at 25k, ~7 s at 100k per batch – CLAUDE.md section 8), and the step's own work (the view's plan + the keys) is 1–4 s.
 
-**Runs:** RUNS
+**Runs:** 2 full runs, both green. 47715932859 = the branch's `[full run]` (87 min: it ran narrow while other tasks
+built). After the claim (0.2.392, 7 Dec 01:50) the merge of `main` needed two count conflicts settled by hand
+(`MIN_LINES_FULL`, `MIN_LINES_TOUR` / the tour's `MIN_CHECKS` – main had added a line and a stop too), so that push ran
+full: 47725264919 green (33 min). `main` had moved by task files only meanwhile: merged once more, fast-forwarded;
+`main`'s docs run 47729096164 published 0.2.392, the Windows update check passed, the release is offered to the apps.
+Lane runs: none – the task changes `props.py` / `animation.py` / `ui.py` edits, which always run full; local runs of the
+touched areas instead. Subagents: none (Medium task; no Windows code).
+
+0550's finding "a shown exploded view makes Build film it exploded" is fixed by this task (Build takes the view away
+first – `test_build_with_a_view_shown_starts_from_the_cad_places`).
 
 **Owner's check:** in the product video tour set, stop "Play an exploded view": Go and play – the spindle's parts slide
 up out of the housing together and come home. Then in your own project: 4 Motion > Exploded views, make a view; in
