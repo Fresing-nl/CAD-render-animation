@@ -946,7 +946,7 @@ fn(id="web.lead_motions", short="Web 3D Motions", title="Web 3D page: the lead m
    pccheck=("web3d.lead_motions",), since="0.2.238")
 fn(id="web.exploded_views", short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
-   pccheck=("web3d.explode",), since="0.2.404")      # task 0480g (P3)
+   pccheck=("web3d.explode",), since="0.2.403")      # task 0480g (P3)
 fn(id="web.tools", title="Web 3D page: part info, measure, slice (several, by a face or X/Y/Z), fade the rest",
    family="web", panel="FRESING_PT_web3d", prop="measure_faces", guide="web3d-tools", tour=("web3d",),
    pccheck=("web3d.export",), since="0.2.131", changed="0.2.296")
@@ -1006,7 +1006,7 @@ fn(id="motion.lead_motions", short="Lead motions", title="Lead motions: one slid
 # task 0480g (P2): the exploded views on the top bar's Lead motions – one slider each, in the Client view too
 fn(id="motion.xview_sliders", short="View sliders",
    title="Lead motions: a slider per exploded view, together to apart (the Client view too)", family="motion",
-   panel="TOPBAR_PT_fresing_lead", button="fresing.xv_slide", guide="client-exploded-views", since="0.2.404",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.xv_slide", guide="client-exploded-views", since="0.2.403",
    workspaces=_WORK + ("client",))
 # task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
 fn(id="view.measure", short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",

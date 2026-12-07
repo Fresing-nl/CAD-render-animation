@@ -5951,7 +5951,7 @@ def web3d_lead_motions(ctx):
     return f"{text}; the page at 50 % gives the app's joint values and places in {os.path.basename(browser)}"
 
 
-@line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.404",
+@line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.403",
       what="Task 0480g: the crane with an exploded view (Levels), saved as a web 3D model: the file holds one clip "
            "for the view (tracks only for the parts it moves, the view's name in its extras) and the page lists the "
            "view's slider among the Motions; at 50 % the page puts every part where the app's view at 50 % puts it "
