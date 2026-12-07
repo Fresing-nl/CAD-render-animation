@@ -12,6 +12,7 @@ import bpy
 from ..core import xviews as X
 from ..core.words import plural
 from . import build, ui, xviews
+from ..core import units_text as ut
 
 
 class FRESING_UL_xviews(bpy.types.UIList):
@@ -97,8 +98,8 @@ def draw_page(layout, context) -> None:
                 op = row.operator("fresing.xv_level", text=xviews.name_of(o)[:16], depress=(uid == st.current))
                 op.uid = uid
         off = xviews.current_offset(scene)
-        dist = off.length * 1000.0 if off is not None else 0.0
-        box.label(text=f"{xviews.name_of(cur)}: {dist:.0f} mm, {xviews.why_of(scene, st.current)}",
+        dist = off.length if off is not None else 0.0
+        box.label(text=f"{xviews.name_of(cur)}: {ut.mm(dist)}, {xviews.why_of(scene, st.current)}",
                   icon="OBJECT_DATA")
         way_text, way = xviews.way_of(cur)
         ui.hint(box, context, f"Moves along {way_text} (the yellow line)" if way is not None

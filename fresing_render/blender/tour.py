@@ -4134,7 +4134,7 @@ def check_product_video(scene) -> str:
     return f"{len(a.blocks)} steps, {len(close)} close-up, {animation.length_seconds(a):.0f} s without the cards"
 
 
-@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.213")
+@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.392")
 def build_productvideo(b: Build):
     from mathutils import Vector
 
@@ -4149,6 +4149,71 @@ def build_productvideo(b: Build):
     info = product_video.make(sc)
     a = info["animation"]
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+    play_view_animation(b, u)          # task 0480f: an exploded view played by a step, then Back to CAD
+
+
+XV_PLAY = "Spindle opened up"           # task 0480f: the product set's exploded view (along the shaft, guessed)
+XV_PLAY_ANIM = "Play an exploded view"
+
+
+def play_view_animation(b: Build, unit):
+    """Task 0480f: the spindle unit's exploded view played 0 → 100 % over 2 s, held 1 s, then Back to CAD."""
+    from . import xviews
+    sc = b.scene
+    v = _xv_make(sc, XV_PLAY, unit)
+    # the guessed stack sends the lower bearing and the spacer down through the housing and the base plate: kept in
+    # place (as a user would tick Keep in place), so the tour's animation has no clash (task 0067's rule)
+    # and the cover's four screws, guessed below the cover, go out above it (an offset typed in the view's row)
+    by = xviews.model(sc).by_uid
+    plan = xviews.plan_of(sc, v)
+    cover = next((off for uid, (off, _w) in plan.items() if uid in by and by[uid].get("fr_name") == "COVER"), None)
+    for uid, (off, _why) in plan.items():
+        if off.z < -1e-6:
+            row = v.parts.add()
+            row.uid, row.keep = uid, True
+        elif cover is not None and uid in by and str(by[uid].get("fr_name", "")).startswith("ISO 4762"):
+            row = v.parts.add()
+            row.uid, row.offset = uid, (cover.x, cover.y, cover.z + 0.06)
+    a = _animation(b, XV_PLAY_ANIM)
+    a.tail = 0.5
+    blk = a.blocks.add()
+    blk.kind, blk.xview, blk.start, blk.duration, blk.easing = "XVIEW", v.name, 0.0, 2.0, "SMOOTH"
+    back = a.blocks.add()
+    back.kind, back.start, back.duration = "CAD", 3.0, 1.5
+    return a
+
+
+def check_play_view(scene) -> str:
+    """At the end of Explode to view every piece stands where the view puts it at 100 %; only the view's pieces have
+    keys; Back to CAD brings them home; Build gives no warning."""
+    import numpy as np
+
+    from . import animation, xviews
+    a = next((x for x in scene.fresing.animations if x.name == XV_PLAY_ANIM), None)
+    _check(a is not None, f"no animation '{XV_PLAY_ANIM}'")
+    _i, v = _xv_view(scene, XV_PLAY)
+    if scene.fresing.anim_baked != a.name:
+        res = animation.bake(scene, a)
+        _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    p = xviews.plan_of(scene, v)
+    by_uid = xviews.model(scene).by_uid
+    moved = [by_uid[u] for u, (off, _w) in p.items() if u in by_uid and off.length > 1e-9]
+    _check(len(moved) >= 3, f"only {len(moved)} pieces in the view")
+    keep = scene.frame_current
+    try:
+        scene.frame_set(animation.frame_of(a, 2.0))
+        far = 0.0
+        for ob in moved:
+            want = xviews.world_at(ob, p[xviews.uid_of(ob)][0], 1.0)
+            far = max(far, float(np.abs(np.array(ob.matrix_world) - np.array(want)).max()))
+        scene.frame_set(scene.frame_end)
+        home = max(float(np.abs(np.array(ob.matrix_world) - np.array(xviews.world_at(ob, (0, 0, 0), 0.0))).max())
+                   for ob in moved)
+    finally:
+        scene.frame_set(keep)
+    _check(far < 1e-4, f"at the step's end a piece is {far * 1000:.2f} mm from the view's place")
+    _check(home < 1e-5, f"Back to CAD left a piece {home * 1000:.3f} mm from home")
+    return f"{len(moved)} pieces out to the view and home again (within {far * 1000:.3f} mm)"
 
 
 FRAME_ANIM = "Round the frame"
@@ -6843,6 +6908,14 @@ stop("productvideo", MOTION, "productvideo", "One-click product video",
      since="0.2.81", animation=PRODUCT_ANIM, at=0.5, play=True, check=lambda scene: check_product_video(scene),
      auto="clip", changed="0.2.102")
 
+stop("play_view", MOTION, "productvideo", "Play an exploded view",
+     "The step 'Explode to Spindle opened up' plays the spindle unit's exploded view: the shaft, the pulley, the "
+     "cover with its four screws above it, the nut and the upper bearing slide up out of the housing together and smoothly, over "
+     "two seconds, to where the view puts them – the housing, the lower bearing and the spacer stay (Keep in place); a "
+     "second later Back to CAD slides them home.",
+     where="6 Animation (Add step > Explode to view)", since="0.2.392", animation=XV_PLAY_ANIM, at=0.4, play=True,
+     check=lambda scene: check_play_view(scene), auto="clip")
+
 stop("sequenceframe", MOTION, "sequenceframe", "Sequence round a frame, a rider",
      "A slide unit stands under a yellow portal frame. The carriage slides 50 mm and the gripper on it lifts a little; "
      "then the unit comes apart 'Up': the two bolts go straight up past the beam, but every part under the beam goes "
@@ -7049,6 +7122,73 @@ stop("from_project", MOTION, "from_project", "Add model from project",
      "in its own project – modules of one ship line up that way.",
      where=places.where("FRESING_PT_import") + " > Add model from project…", since="0.2.382",
      select=("TEST.PATHS (2)",), check=_check_from_project)
+
+# ---------------------------------------------------------------------------
+# task 0524: Ctrl+C / Ctrl+V across projects – a Copy made in another project pasted here
+# ---------------------------------------------------------------------------
+
+PASTE_CLIP = "paste clipboard"                 # the tour's own clipboard folder (never the user's)
+
+
+@tour_set("paste_across", "Paste in another project", "test_paths_a.step", added="0.2.391", changed="0.2.391")
+def build_paste_across(b: Build):
+    """The cable paths model with its wire rope read from CAD and the winch drum, copied with Copy as in the project
+    "winch project" (Copy writes the clipboard file, here in a folder of the tour's own), then pasted from that file as
+    Paste does in another project – with Paste here, 1 m beside the winch: a second winch with its own wire rope
+    "Wire rope (2)" and its own drum; the note says "Pasted 'TEST.PATHS' from project winch project"."""
+    from . import build, clip_file, copy, paths, place
+    sc = b.scene
+    paths.set_up_test_model(sc, winch=True)
+    _studio(b)
+    where = b.file(PASTE_CLIP)
+    root = build.model_roots(sc)[0]
+    why = clip_file.write(sc, [root], root.get(build.PROP_NAME, ""), where=where, project="winch project")
+    _check(not why, why)
+    lo, hi = place.bounds(sc, root)
+    at = ((lo.x + hi.x) / 2 + (hi.x - lo.x) + 1.0, (lo.y + hi.y) / 2, lo.z)
+    clip_file.paste(sc, clip_file.core.read_note(where), at=at, where=where)
+    sc.fresing.last_message = copy.NOTE[0]
+    import shutil
+    shutil.rmtree(where, ignore_errors=True)    # (the tour keeps no clipboard file)
+    _update()
+    _camera(b, "ISO", "Tour view")
+    _shot(b, "@paste_across")
+
+
+def _paste_setup(scene):
+    from . import panels
+    try:
+        panels.open_to("FRESING_PT_place")
+    except Exception:  # noqa: BLE001 - the stop still opens
+        pass
+
+
+def _check_paste_across(scene):
+    import bpy
+
+    from . import build, copy, paths, place
+    s = scene.fresing
+    roots = sorted(build.model_roots(scene), key=lambda r: r.matrix_world.translation.x)
+    _check(len(roots) == 2, f"expected the winch and the one pasted beside it, there are {len(roots)} models")
+    names = sorted(c.name for c in s.cables)
+    _check(names == ["Wire rope", "Wire rope (2)"], f"the cables are {names}")
+    broken = [paths.broken(scene, c) for c in s.cables]
+    _check(not any(broken), f"a cable is broken: {broken}")
+    _check(len(s.spools) == 2 and len({sp.cable for sp in s.spools}) == 2, "the pasted winch has no drum of its own")
+    (lo1, hi1), (lo2, hi2) = place.bounds(scene, roots[0]), place.bounds(scene, roots[1])
+    _check(lo2.x > hi1.x, "the pasted winch stands in the first (Paste here was 1 m beside it)")
+    _check(not [o for o in bpy.data.objects if o.name.startswith(copy.TMP)], "something of the clipboard file was left")
+    return f"2 winches {(lo2.x - hi1.x) * 1000:.0f} mm apart, cables {names}, {len(s.spools)} drums"
+
+
+stop("paste_across", MOTION, "paste_across", "Paste in another project",
+     "Two winches with their wire ropes: the right one was copied in the project \"winch project\" (Copy or Ctrl+C) "
+     "and pasted here (Paste or Ctrl+V – here with right-click > Paste here, beside the first). It came with its own "
+     "wire rope 'Wire rope (2)' (4 Motion > Cables and paths) and its own winch drum (4 Motion > Drums and "
+     "carousels): drag its Pay out and only its rope moves. A plain Paste puts it where it stood in its own project. "
+     "The copy lasts until the next Copy or until the app closes – also for a second app window.",
+     where=places.where("FRESING_PT_place") + " > Copy / Paste", since="0.2.391",
+     select=("TEST.PATHS (2)",), check=_check_paste_across, setup=_paste_setup)
 
 # ---------------------------------------------------------------------------
 # task 0304: Basics – how the app works, the lessons of the Learn window's first chapter on one crane

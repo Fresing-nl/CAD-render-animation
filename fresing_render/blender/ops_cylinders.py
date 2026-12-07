@@ -8,6 +8,7 @@ from bpy.props import EnumProperty, IntProperty, StringProperty
 from ..core.words import plural
 from . import build, cylinders, hover, joints, logic, own_chain
 from .ops_motion import _redraw, over_panel, selected_movers
+from ..core import units
 
 
 def _active(context):
@@ -509,7 +510,8 @@ class FRESING_OT_cylinder_estimate(bpy.types.Operator):
         msg = cylinders.sync_limits(scene, c)
         how = ("measured from the piston, end cap and gland" if measured else
                "a rough guess (no piston or gland found): please type the data sheet's values")
-        _say(context, self, f"Closed {c.closed_length * 1000:.0f} mm, stroke {c.full_stroke * 1000:.0f} mm: {how}"
+        _say(context, self, f"Closed {units.show(c.closed_length, 'size', mdec=0)}, stroke "
+                          f"{units.show(c.full_stroke, 'size', mdec=0)}: {how}"
              + (f". {msg}" if msg else ""))
         return {"FINISHED"}
 
