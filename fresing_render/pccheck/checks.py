@@ -8391,7 +8391,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

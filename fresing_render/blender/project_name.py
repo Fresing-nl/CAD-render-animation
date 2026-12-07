@@ -22,7 +22,7 @@ import os
 
 import bpy
 from bpy.app.handlers import persistent
-from bpy.props import BoolProperty, StringProperty
+from bpy.props import BoolProperty, EnumProperty, StringProperty
 
 from ..core import project_name as core
 
@@ -708,12 +708,116 @@ class FRESING_OT_open_read_only(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_save, FRESING_OT_save_as, FRESING_OT_save_as_browse, FRESING_OT_model_rename,
+# ---------------------------------------------------------------------------
+# task 0560 (0550 D): "Save changes before closing?" goes on after Save
+# ---------------------------------------------------------------------------
+
+_PENDING = {"action": "", "filepath": ""}      # waiting for a save browser: what to do when the file is saved
+WENT = []                                      # what was done (tests): "NEW" / "OPEN" / "QUIT"
+_ACTIONS = (("NEW", "New project", "Starts a new empty project"),
+            ("OPEN", "Open", "Opens another project"),
+            ("QUIT", "Quit", "Closes Fresing Render"))
+
+
+def go_on(action: str, filepath: str = "") -> set:
+    """The thing the user asked for, without Blender's own question (it already was asked)."""
+    WENT.append(action)
+    if bpy.app.background and action == "QUIT":
+        return {"FINISHED"}                      # never quits a test
+    if action == "NEW":
+        from . import quiet
+        return bpy.ops.wm.read_homefile("EXEC_DEFAULT", app_template=quiet.template())
+    if action == "OPEN":
+        if filepath:
+            return bpy.ops.wm.open_mainfile("EXEC_DEFAULT", filepath=filepath)
+        return bpy.ops.wm.open_mainfile("INVOKE_DEFAULT")
+    return bpy.ops.wm.quit_blender("EXEC_DEFAULT")
+
+
+def save_then(action: str, filepath: str = "", op=None) -> set:
+    """Save, then go on. A saved project is saved at once; one never saved opens the save browser with the model's name
+    (never "Untitled.blend") and goes on when the file is written (``after_save``); a refused save stops here."""
+    if bpy.data.filepath:
+        from . import compat, project_lock
+        if compat.refuse_save(op) or project_lock.refuse_save(op):
+            return {"CANCELLED"}
+        if "FINISHED" not in bpy.ops.wm.save_mainfile("EXEC_DEFAULT"):
+            return {"CANCELLED"}
+        return go_on(action, filepath)
+    _PENDING.update(action=action, filepath=filepath)
+    res = _invoke_browser(proposed_path(bpy.context.scene))
+    if "CANCELLED" in res:
+        _PENDING.update(action="", filepath="")
+    return res
+
+
+@persistent
+def after_save(_dummy=None, *_args):
+    """The save browser's file was written: do what was asked (from a timer: not inside the save)."""
+    if not _PENDING["action"] or not bpy.data.filepath:
+        return
+    action, filepath = _PENDING["action"], _PENDING["filepath"]
+    _PENDING.update(action="", filepath="")
+
+    def later():
+        go_on(action, filepath)
+        return None
+    if bpy.app.background:
+        later()
+    else:
+        bpy.app.timers.register(later, first_interval=0.2)
+
+
+class FRESING_OT_close_go(bpy.types.Operator):
+    """Goes on without saving: the changes are lost"""
+
+    bl_idname = "fresing.close_go"
+    bl_label = "Don't save"
+    bl_options = {"INTERNAL"}
+
+    action: EnumProperty(items=_ACTIONS, default="NEW", options={"HIDDEN", "SKIP_SAVE"})
+    filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    def execute(self, context):
+        return go_on(self.action, self.filepath)
+
+
+class FRESING_OT_close_ask(bpy.types.Operator):
+    """New project, Open or Quit. With unsaved changes: Save changes before closing? – Save saves (asks for a name
+    when the project has none) and then goes on; Don't save goes on; Cancel stays"""
+
+    bl_idname = "fresing.close_ask"
+    bl_label = "New project"
+    bl_options = {"INTERNAL"}
+
+    action: EnumProperty(items=_ACTIONS, default="NEW", options={"HIDDEN", "SKIP_SAVE"})
+    filepath: StringProperty(options={"HIDDEN", "SKIP_SAVE"})
+
+    def invoke(self, context, event):
+        if not bpy.data.is_dirty:
+            return go_on(self.action, self.filepath)
+        return context.window_manager.invoke_props_dialog(self, width=360, title="Save changes before closing?",
+                                                          confirm_text="Save")
+
+    def draw(self, context):
+        col = self.layout.column()
+        name = os.path.basename(bpy.data.filepath) or "This project"
+        col.label(text=f"{name} has changes that are not saved.")
+        op = col.operator("fresing.close_go", text="Don't save", icon="TRASH")
+        op.action, op.filepath = self.action, self.filepath
+
+    def execute(self, context):
+        return save_then(self.action, self.filepath, self)
+
+
+CLASSES = (FRESING_OT_close_ask, FRESING_OT_close_go, FRESING_OT_save, FRESING_OT_save_as, FRESING_OT_save_as_browse, FRESING_OT_model_rename,
            FRESING_OT_open_read_only)
 
 
 def register() -> None:
     """The keys, the File menu and the browser handler (the classes are registered with the app's others)."""
+    if after_save not in bpy.app.handlers.save_post:
+        bpy.app.handlers.save_post.append(after_save)
     if bpy.app.background:
         return
     _add_keys()
@@ -725,6 +829,8 @@ def register() -> None:
 
 
 def unregister() -> None:
+    if after_save in bpy.app.handlers.save_post:
+        bpy.app.handlers.save_post.remove(after_save)
     if _forget in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_forget)
     if _S["handler"] is not None:

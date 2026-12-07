@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.407"
+__version__ = "0.2.410"
 
 _modules = []
 
@@ -215,6 +215,11 @@ def register():
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
+    try:                                     # task 0557: the kept text size, before the first window is drawn
+        from .blender import view_start as _text_size
+        _text_size.apply_kept()
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: the text size was not put back:", exc)
     from .blender import lock, ui_left, ui_top, workspaces
     from .blender import highlight
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)

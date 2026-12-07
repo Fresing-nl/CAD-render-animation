@@ -495,7 +495,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 
 | Tab | What is there |
 | --- | --- |
-| **General** | The default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
+| **General** | The **text size** (100 / 125 / 150 %, kept over a restart), the default template, the default rule set, the workspace for new projects, the highlight while you pick on the model; **Graphics**: which GPU draws the window and which renders ([below](#graphics-card)) |
 | **Locations** | The folders the app reads from – STEP models, materials, logos, stickers, 360° photos, templates, rule sets, workspaces, brand kits, lifting equipment – of your company, your department and your own; set-up files ([below](#locations)) |
 | **Exports** | Where pictures, videos and 3D pages go; the default place; also a copy to a second place ([below](#export-places)) |
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
@@ -1112,6 +1112,11 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - The backups of a project you never saved carry the same name (below). Blender's own auto-save (File > Recover >
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
+- **New project, Open or Quit with changes not saved** asks **Save changes before closing?**: **Save** saves (a project
+  that has no file yet opens the save browser with the model's name – never "Untitled.blend") and then goes on to what
+  you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
+- **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
+  Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
 
 <a id="backups"></a>
 ### Automatic backups – your work is saved every few minutes
@@ -1167,8 +1172,8 @@ in **Fresing > Settings…**.
 1. **Welcome** – what the app is for, and the **language**. Fresing Render's own buttons and texts are in English;
    Nederlands or Deutsch changes only Blender's own menus under them.
    <a id="text-size"></a>On a screen **wider than 2000 px** it also asks the **text size**: **100 %**, **125 %** or
-   **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale (change it
-   later in Blender's Preferences > Interface > Resolution Scale). If you had the app before, a small window asks this
+   **150 %**. The side panel changes at once, so you see how it reads; it sets Blender's Resolution Scale and keeps it for
+   the next start (change it later in **Fresing Settings > General > Text size**, which has the same three buttons). If you had the app before, a small window asks this
    once after the update – only on such a screen and only if you never changed the scale yourself.
 
    <img class="panel" src="img/first_setup_welcome.png" alt="Set up Fresing Render, step 1 Welcome: what the app is, the language, Back and Next">
@@ -8219,7 +8224,7 @@ by …" box of 1 Import and, as a lock, beside the message line at the top of th
 says "Read-only – open by jan on PC-7 since 10:12": you can look, turn, render a picture in the view – but **Save**,
 automatic backups, the render queue and a model update are off, and Blender's own "Save changes?" cannot write over
 their file either, even after they closed it. **Save As…** still makes a project of your own to work on (then it is
-yours, and read-only ends). Opening another project ends it too.
+yours, and read-only ends: the red strip and the "Read-only" line go at once). Opening another project ends it too.
 
 <a id="self-test"></a>
 ### The self-test
