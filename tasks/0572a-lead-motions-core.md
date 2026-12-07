@@ -1,6 +1,6 @@
 # 0572a – Lead motions L1: the core – a row may run another lead motion (the later-wins rule, loops and depth, warnings in words, the buttons' maths, stops, the way back, Record; a machine-free Sequence + events for 0573)
 
-**Who:** worker · **Status:** can start (7 Dec 2026) · **Branch:** your own (`task/0572a-lead-motions-core` or the
+**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** your own (`task/0572a-lead-motions-core` or the
 session's)
 **Started by:** lead, 7 Dec 2026 21:5x (study 0572 picked 21:46, all ★, no note) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/lead_motions.py`, `tests/test_lead_motions_core.py` (add to it, or a new
