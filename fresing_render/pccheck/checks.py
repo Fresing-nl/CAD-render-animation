@@ -10236,7 +10236,7 @@ def libraries_keep(ctx):
 
 
 
-@line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.391",
+@line("anim.bars", "Steps as bars on the time line: drag, stretch, scrub one step", "0.2.389",
       what="Task 0480d: the animation's steps as bars on the time line, packed into rows; the second step dragged "
            "later, the first made longer, both built again at once with your own key carried along; a G-code step's "
            "length refused in words; the scrub of the first step holds the camera step beside it still; 30 bars "
