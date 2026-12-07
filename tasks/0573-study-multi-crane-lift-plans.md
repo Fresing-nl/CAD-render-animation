@@ -1,6 +1,6 @@
 # 0573 – Study: multi-crane lift plans with the same easy set-up – one load on two or more hooks, one master slider (findings + prototype + pick page)
 
-**Who:** worker · **Status:** can start (7 Dec 2026 – 0572 picked 21:46, all ★; see "0572's picks" below) · **Branch:** the web session's own
+**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x: "study after 0572's picks") · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0573-study-multi-crane-lift-plans.md` (report), `tasks/0573/` (prototype scripts, tests,
 pictures, clips), a pick page `tasks/0573_page/`. Every push `[skip ci]`, touching only these and this TASKS.md row.
