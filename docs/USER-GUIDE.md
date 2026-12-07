@@ -579,6 +579,47 @@ them. The arrow stays yellow: yellow means "this moves".
 Without limits a slide joint's arrow points both ways round where it is now, and a rotate joint shows the curved
 arrow alone. The arrow is only drawn in the view: never in a render, a video or the web 3D page.
 
+<a id="part-show"></a>
+### A list row shows its parts
+
+**Click a row in a list and its parts light up in the view** – a picture drawn over the model, never a selection: a
+following click, <kbd>G</kbd> or Delete still acts on what you selected yourself. Today a joint or a mechanism in
+4 Motion does it; the other lists (groups, welds, lead motions, cables, cuts, lifting, visibility) follow in the next
+versions. At the top of the view a label says what is shown: **"Boom · 3 parts · 1 hidden"**. For half a second the
+parts pulse brighter, so you find them in a big model.
+
+**Fresing > Settings… > Colours > Show a row's parts** sets the look for each kind of list – kept for you like the
+colours (never in a project); a company's set-up file may bring them:
+
+| Look | What you see |
+| --- | --- |
+| **Tint + edges** | The parts tinted in the [highlight colour](#colours) with their edges round them; where a part is in front, the edges show through, fainter |
+| **Edges only** | Only the edges, the paint stays exactly as it is – for paint and look groups, where the colour is the point |
+| **Tint only** | The tint, no edges (as before this version) |
+| **See-through** | The parts tinted also where other parts are in front of them – for parts deep inside a machine |
+| **Rest faded** | Everything else under a grey veil, the parts in their own colours – the way a lesson points at a part |
+| **Selection** | Structure only: the row selects its parts, as always |
+
+At first: **Structure** = Selection, **groups** and **welds** = Edges only, every other list = Tint + edges.
+**Reset to standard** puts these back.
+
+<img class="small" src="img/settings_part_show.png" alt="Fresing Settings, Colours: Show a row's parts – one look per kind of list, Reset to standard">
+
+<img class="small" src="img/view_part_show_looks.png" alt="The test crane's orange boom and pedestal shown in the five looks: Tint + edges, Edges only, Tint only, See-through, Rest faded">
+
+Good to know:
+
+- **It ends** when you press <kbd>Esc</kbd> over the view, select something, fold the list's panel, press play, start
+  a render, open another project, or a lesson points at parts.
+- **Never in your outputs.** Renders, videos, the queue and the web 3D page never show it.
+- **A very big row is drawn simpler**, so the view stays quick: past about 300,000 edge pieces the edges become a box
+  round each part ("edges as boxes – too many to draw quickly" in the label), past about 6 million triangles the parts
+  are drawn as boxes only ("shown as boxes – …").
+- A part hidden while it shows is left out at once and counted in the label; a part you move takes the tint along.
+- On a model imported with "One object per sub-assembly", only the faces of the part you clicked light up, not the
+  whole sub-assembly object.
+- It works in the Client view too.
+
 <a id="function-windows"></a>
 ### Function windows: forms that stay open
 
@@ -2984,11 +3025,12 @@ longer).
 - **CAD (0)**, **Min** and **Max** jump to those positions. **Limits** keeps the joint between the two
   values next to it.
 - **Click a joint in the list** to see what it moves: its arrow shows in the view (also when the arrows are
-  switched off) and the parts it moves are tinted whole in the [highlight colour](#colours) (Fresing Green at first);
-  parts that also ride on another joint (a stack, a trolley on the boom) in a lighter shade. A part in front of them
-  stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
-  what you selected yourself. Hidden parts stay hidden: the box says "2 parts hidden". Clicking elsewhere in the
-  view ends it. A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
+  switched off) and the parts it moves are tinted whole in the [highlight colour](#colours) (Fresing Green at first)
+  with their edges drawn round them; parts that also ride on another joint (a stack, a trolley on the boom) in a
+  lighter shade. Where a part is in front of them, their edges show through it, fainter – the paint of the part in
+  front stays as it is. Nothing gets selected by it, so a following click or <kbd>G</kbd> still acts on
+  what you selected yourself. Hidden parts stay hidden: the label at the top of the view says "2 hidden". Clicking
+  elsewhere in the view or <kbd>Esc</kbd> ends it ([how a list row shows its parts](#part-show)). A click on a mechanism in 4 Motion > Mechanisms does the same for its moving links.
   **The arrow shows the range and where the joint is now** (at first – change it in
   [Joint arrows](#joint-arrows)): a rotate joint gets a ¾ curved arrow round its axis, its head the positive way, a
   small cross at the pivot, a see-through wedge from its lowest to its highest angle and a line at the angle now; a
@@ -6999,6 +7041,8 @@ and the logo in the bottom right corner. It says its time first, as every Make d
 (7 Render queue); the MP4 is in the Renders folder. It is an ordinary animation called **E-mail clip** in 6 Animation,
 with its camera **E-mail clip camera** and its saved scene **E-mail clip**: change it there if you like; the button
 makes it again from your model and film.
+The time comes first: nothing is made until you say Start. **It works in the Client view too**, with **Turn round the
+model** (your built film stays as it is); **Start of my film** needs the full app.
 
 <a id="time-first"></a>
 **The time first**

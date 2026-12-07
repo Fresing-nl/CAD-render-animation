@@ -2101,6 +2101,69 @@ def joint_arrows(ctx):
     return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
 
 
+@line("view.part_show", "A list row shows its parts in the 3D view", "0.2.404",
+      what="The test crane's orange group shown as a list row shows it, in each look of Settings > Colours > Show a "
+           "row's parts (tint + edges, edges only, tint only, see-through, rest faded): the tint and the edges lie on "
+           "the group's parts and nowhere else, the label reads '<row> · 2 parts', a very big row is drawn as boxes "
+           "and says so, the boom joint draws through it, and a render starting ends it")
+def part_show(ctx):
+    import time
+
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import part_show as PS
+    from ..core import part_show as P
+    from ..blender import logic
+    scene = ctx.fresh(CRANE_A)
+    group = "Welded frames & structures #F9A800"
+    parts = logic.parts_in_group(scene, group)
+    _check(len(parts) >= 2, f"the group '{group}' has {len(parts)} parts")
+    corners = np.array([tuple(p.matrix_world @ Vector(b)) for p in parts for b in p.bound_box])
+    lo, hi = corners.min(0) - 0.01, corners.max(0) + 0.01
+    times = {}
+    try:
+        for look in P.LOOK_KEYS:
+            t0 = time.perf_counter()
+            PS.show_group(scene, group, look=look)
+            times[look] = time.perf_counter() - t0
+            a = PS.active()
+            _check(a["kind"] == "groups" and a["look"] == look, f"{look}: the group is not shown ({a['kind']!r})")
+            _check(a["text"] == f"{group} · {len(parts)} parts", f"{look}: the label reads {a['text']!r}")
+            geo = PS._S["geo"]["main"]
+            for key in ("tint", "edges"):
+                pts = geo.get(key)
+                if pts is None or not len(pts):
+                    continue
+                pts = np.asarray(pts)
+                _check(bool(((pts >= lo) & (pts <= hi)).all()), f"{look}: the {key} reaches outside the group's parts")
+            want = P.plan(look, 1, 1)
+            _check(PS._S["plan"] == want, f"{look}: drawn as {PS._S['plan']}, not {want}")
+            drawn = geo.get("edges" if want.edges else "tint")
+            _check(drawn is not None and len(drawn) > 0, f"{look}: nothing to draw")
+        limits = P.EDGE_LIMIT, P.TRI_LIMIT
+        try:
+            P.TRI_LIMIT = 10
+            PS.show_group(scene, group, look=P.TINT_EDGES)
+            _check(PS._S["plan"].boxes and PS.active()["text"].endswith(P.TOO_MANY),
+                   f"a very big row: the label reads {PS.active()['text']!r}")
+        finally:
+            P.EDGE_LIMIT, P.TRI_LIMIT = limits
+        jb = _boom_joint(scene)
+        names = [j.name for j in scene.fresing.joints]
+        scene.fresing.joints_index = names.index(jb.name)              # as a click on the joint's row
+        a = PS.active()
+        _check(a["kind"] == "joints" and a["source"] == ("joint", jb.name),
+               f"the boom joint is not drawn through it ({a['kind']!r})")
+        PS.show_group(scene, group)
+        PS._on_render()
+        _check(PS.active()["kind"] == "", "a render starting did not end the show")
+    finally:
+        PS.clear()
+    ctx.metric("slowest show", max(times.values()) * 1000.0, "ms")
+    return f"{len(times)} looks, slowest show {max(times.values()) * 1000:.0f} ms; label '{group} · {len(parts)} parts'"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")
@@ -7996,6 +8059,8 @@ def video_email_clip(ctx):
            f"the crane reaches {info['fitted']} of the picture: it leaves it")
     _check(a.fin_title_on and a.fin_end_on and a.fin_logo != "NONE", "no title card, end card or logo on the clip")
     _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB is too big for an e-mail")
+    from ..blender import lock
+    _check(lock.allowed("fresing.email_clip"), "the e-mail clip is refused in the Client view")      # task 0551e
     s.finish_in_view, s.finish_card_view = True, "NONE"
     pic = finish_view.picture(scene)
     _check(pic is not None and pic.of("image"), "the camera view shows no logo")

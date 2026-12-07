@@ -294,7 +294,7 @@ class MemoryWatch:
 
 
 def stress_line(id: str, title: str, expected: int, limit: float, what: str, shows: str, not_shown: str,
-                requires=()):
+                requires=(), since: str = SINCE):
     """A Stress line: its peak memory is measured while it runs (also when it fails)."""
     def deco(fn):
         @functools.wraps(fn)
@@ -307,7 +307,7 @@ def stress_line(id: str, title: str, expected: int, limit: float, what: str, sho
                         w._sample()
                         for name, value, unit in w.metrics():
                             ctx.metric(name, value, unit)
-        return line(id, title, SINCE, (S,), requires=requires, what=what, expected=expected, shows=shows,
+        return line(id, title, since, (S,), requires=requires, what=what, expected=expected, shows=shows,
                     not_shown=not_shown, limit=limit)(run)
     return deco
 
@@ -1325,6 +1325,53 @@ def stress_joint_show(ctx):
     ctx.metric("per redraw", redraw, "ms")
     ctx.metric("merged picture, once", merge, "ms")
     return f"{parts} parts: overlay ready in {click:.0f} ms, {redraw:.1f} ms per redraw (merged picture {merge:.0f} ms, once)"
+
+
+@stress_line("stress.part_show", "Stress model: a list row shows its parts", 10, 30,
+             requires=("stress.import_normal",), since="0.2.404",
+             what="The biggest group (bolts, nuts and washers) shown as a list row in each look of Settings > Colours > "
+                  "Show a row's parts. Timed per look: the click until the drawing is ready, and what one redraw "
+                  "works out (the parts held, the label with its hidden count)",
+             shows="That a list row of thousands of parts answers at once and the view keeps turning smoothly; whether "
+                   "it falls back to boxes (the label says so)",
+             not_shown="The graphics card's own drawing time")
+def stress_part_show(ctx):
+    from ..blender import build
+    from ..blender import part_show as PS
+    from ..core import part_show as P
+    scene = ctx.scene_of("stress.import_normal")
+    by_group = {}
+    for ob in scene.objects:
+        g = ob.get(build.PROP_GROUP)
+        if g and ob.type == "MESH":
+            by_group.setdefault(g, []).append(ob)
+    _check(bool(by_group), "no groups in the Stress model")
+    group, parts = max(by_group.items(), key=lambda kv: len(kv[1]))
+    worst_click, worst_redraw, notes = 0.0, 0.0, set()
+    try:
+        for look in P.LOOK_KEYS:
+            t0 = time.perf_counter()
+            PS.show(scene, parts, kind="groups", label=group, look=look)
+            click = (time.perf_counter() - t0) * 1000.0
+            times = []
+            for _ in range(5):
+                t0 = time.perf_counter()
+                PS.settle()                     # what a redraw works out besides the graphics card's drawing
+                PS.label_text()
+                times.append((time.perf_counter() - t0) * 1000.0)
+            redraw = sum(times[1:]) / len(times[1:])
+            worst_click, worst_redraw = max(worst_click, click), max(worst_redraw, redraw)
+            ctx.metric(f"{P.TITLES[look].lower()}: click", click, "ms")
+            ctx.metric(f"{P.TITLES[look].lower()}: per redraw", redraw, "ms")
+            if PS._S["plan"].note:
+                notes.add(PS._S["plan"].note)
+            st = PS.stats()
+        ctx.metric("parts in the row", int(st.get("parts", 0)), "")
+        ctx.metric("triangles", int(st.get("tris", 0)), "")
+    finally:
+        PS.clear()
+    return (f"{len(parts)} parts of '{group}': drawing ready in {worst_click:.0f} ms at most, "
+            f"{worst_redraw:.2f} ms per redraw{'; ' + ', '.join(sorted(notes)) if notes else ''}")
 
 
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),
