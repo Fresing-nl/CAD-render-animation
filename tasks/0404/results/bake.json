@@ -1,0 +1,279 @@
+{
+ "rows": [
+  {
+   "type": "NORTH_SEA",
+   "level": "MEDIUM",
+   "codec": "ZIP",
+   "n": 256,
+   "tiles_m": [
+    22.704,
+    3.949
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 15.9,
+   "write_ms": 9.2,
+   "warmup_s": 5.2,
+   "init_s": 0.25,
+   "mb_frame": 0.856,
+   "loop_mb": 616,
+   "loop_s_one_core": 23,
+   "readback_rel_err_rgba": [
+    [
+     0.0003,
+     0.0004,
+     0.0004,
+     0.0002
+    ],
+    [
+     0.0004,
+     0.0004,
+     0.0003,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.0869
+  },
+  {
+   "type": "NORTH_SEA",
+   "level": "MEDIUM",
+   "codec": "DWAA",
+   "n": 256,
+   "tiles_m": [
+    22.704,
+    3.949
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 15.6,
+   "write_ms": 45.3,
+   "warmup_s": 4.4,
+   "init_s": 0.21,
+   "mb_frame": 0.52,
+   "loop_mb": 374,
+   "loop_s_one_core": 49,
+   "readback_rel_err_rgba": [
+    [
+     0.0451,
+     0.0354,
+     0.0609,
+     0.0002
+    ],
+    [
+     0.1354,
+     0.0846,
+     0.1337,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.0869
+  },
+  {
+   "type": "NORTH_SEA",
+   "level": "HIGH",
+   "codec": "DWAA",
+   "n": 512,
+   "tiles_m": [
+    22.704,
+    3.949
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 71.7,
+   "write_ms": 80.5,
+   "warmup_s": 23.7,
+   "init_s": 1.03,
+   "mb_frame": 1.845,
+   "loop_mb": 1328,
+   "loop_s_one_core": 134,
+   "readback_rel_err_rgba": [
+    [
+     0.0592,
+     0.0438,
+     0.0598,
+     0.0002
+    ],
+    [
+     0.2049,
+     0.1208,
+     0.1908,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.0888
+  },
+  {
+   "type": "NORTH_SEA",
+   "level": "HIGH",
+   "codec": "ZIP",
+   "n": 512,
+   "tiles_m": [
+    22.704,
+    3.949
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 68.1,
+   "write_ms": 28.1,
+   "warmup_s": 24.8,
+   "init_s": 1.12,
+   "mb_frame": 3.34,
+   "loop_mb": 2405,
+   "loop_s_one_core": 95,
+   "readback_rel_err_rgba": [
+    [
+     0.0004,
+     0.0004,
+     0.0004,
+     0.0002
+    ],
+    [
+     0.0004,
+     0.0004,
+     0.0003,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.0888
+  },
+  {
+   "type": "SEVERE_STORM",
+   "level": "MEDIUM",
+   "codec": "ZIP",
+   "n": 256,
+   "tiles_m": [
+    89.712,
+    15.602
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 13.7,
+   "write_ms": 7.5,
+   "warmup_s": 4.8,
+   "init_s": 0.24,
+   "mb_frame": 0.86,
+   "loop_mb": 619,
+   "loop_s_one_core": 20,
+   "readback_rel_err_rgba": [
+    [
+     0.0003,
+     0.0004,
+     0.0004,
+     0.0002
+    ],
+    [
+     0.0004,
+     0.0004,
+     0.0004,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.5238
+  },
+  {
+   "type": "SEVERE_STORM",
+   "level": "MEDIUM",
+   "codec": "DWAA",
+   "n": 256,
+   "tiles_m": [
+    89.712,
+    15.602
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 15.8,
+   "write_ms": 45.5,
+   "warmup_s": 4.8,
+   "init_s": 0.21,
+   "mb_frame": 0.58,
+   "loop_mb": 418,
+   "loop_s_one_core": 49,
+   "readback_rel_err_rgba": [
+    [
+     0.0247,
+     0.0203,
+     0.0267,
+     0.0002
+    ],
+    [
+     0.0649,
+     0.0476,
+     0.0521,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.5238
+  },
+  {
+   "type": "SEVERE_STORM",
+   "level": "HIGH",
+   "codec": "DWAA",
+   "n": 512,
+   "tiles_m": [
+    89.712,
+    15.602
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 69.1,
+   "write_ms": 83.5,
+   "warmup_s": 25.1,
+   "init_s": 1.17,
+   "mb_frame": 2.071,
+   "loop_mb": 1491,
+   "loop_s_one_core": 136,
+   "readback_rel_err_rgba": [
+    [
+     0.025,
+     0.0258,
+     0.0296,
+     0.0002
+    ],
+    [
+     0.0913,
+     0.0624,
+     0.0878,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.5356
+  },
+  {
+   "type": "SEVERE_STORM",
+   "level": "HIGH",
+   "codec": "ZIP",
+   "n": 512,
+   "tiles_m": [
+    89.712,
+    15.602
+   ],
+   "loop_s": 30.0,
+   "frames_in_loop": 720,
+   "fft_ms": 67.9,
+   "write_ms": 26.7,
+   "warmup_s": 24.1,
+   "init_s": 1.11,
+   "mb_frame": 3.346,
+   "loop_mb": 2409,
+   "loop_s_one_core": 93,
+   "readback_rel_err_rgba": [
+    [
+     0.0004,
+     0.0004,
+     0.0005,
+     0.0002
+    ],
+    [
+     0.0004,
+     0.0003,
+     0.0004,
+     0.0002
+    ]
+   ],
+   "tiles_hs": 0.5356
+  }
+ ],
+ "frames_baked": 72,
+ "machine": "web machine, 4 cores, x86_64",
+ "note": "one core; NumPy FFT + Blender's EXR writer (half float RGBA); the loop extrapolated from the frames baked; warm-up = the foam's first loop (FFT only)"
+}

@@ -105,6 +105,38 @@ task that has merged frees its files):**
 
 ---
 
+## Findings (step 1, 7 Dec – measured before the build)
+
+Web machine (4 cores, Intel Xeon @ 2.1 GHz, no graphics card), bpy module, ONE core: NumPy FFT + Blender's own EXR
+writer (half-float RGBA, the app's writer `blender/sea_detail.write_frame`); 72 frames baked and timed, the 30 s loop at
+24 fps (720 frames) extrapolated; the foam's warm-up loop (FFT only) measured whole. `tasks/0404/measure_bake.py` →
+`tasks/0404/results/bake.json`. Two tiles per frame (the mix: the 64 sines of S1 keep every wave down to 1/25 of the peak
+wavelength; the tiles hold the shorter ones).
+
+| Sea | Level | Codec | Tiles (m) | MB / frame | **Loop (30 s)** | **Bake, one core** | Read back: worst error / peak (height) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| North Sea (Hs 2.0 m) | Medium 256² | ZIP | 22.7 + 3.9 | 0.86 | **616 MB** | **23 s** | 0.04 % (lossless, half float) |
+| North Sea | Medium 256² | DWAA | | 0.52 | 374 MB | 49 s | 6 % / 13 % (tile 1 / 2) |
+| North Sea | **High 512²** | **DWAA** | 22.7 + 3.9 | 1.85 | **1.33 GB** | **134 s** | 6 % / 19 % |
+| North Sea | High 512² | ZIP | | 3.34 | 2.41 GB | 95 s | 0.04 % |
+| Severe storm (Hs 11.4 m) | Medium 256² | ZIP | 89.7 + 15.6 | 0.86 | **619 MB** | **20 s** | 0.04 % |
+| Severe storm | Medium 256² | DWAA | | 0.58 | 418 MB | 49 s | 3 % / 5 % |
+| Severe storm | **High 512²** | **DWAA** | 89.7 + 15.6 | 2.07 | **1.49 GB** | **136 s** | 3 % / 9 % |
+| Severe storm | High 512² | ZIP | | 3.35 | 2.41 GB | 93 s | 0.04 % |
+
+- **High (512² · 30 s · DWAA) is 1.3–1.5 GB per shot – under the ~2 GB line**: no need for (a) 384² or (b) one tile.
+  It is built as the owner picked; the size warning shows the plan's own number before every bake.
+- **Medium = ZIP** (picked): lossless, twice as fast as DWAA (DWAA's writer is the slow part: 45 ms a frame against
+  9 ms), and its heights are the ones S3 / 0312 will read through `core.sea_detail.height`; DWAA would save ~40 % of the
+  disk (~380 MB instead of ~620 MB) but moves the small tile's crests by up to 13 % of their height. DWAA's loss is in
+  the heights and pushes (high frequencies), never in the foam channel (0.02 %).
+- The foam's fade is exact over the loop because the bake runs the loop once before it keeps a frame (warm-up: 5 s at
+  Medium, 25 s at High).
+- **Found on the way – a sign error of task 0401:** "Sharp crests" pushed the water *away* from the crests: one wave at
+  full chop drew a crest 27 m wide and a trough 4.5 m wide (sharp troughs). `core/sea.py` `push` / `_strain`, the
+  Geometry Nodes and the shader's strain now push towards the crests (the no-fold limit's numbers are the same; every
+  S1 test stays green). Every ocean type with Sharp crests > 0 now has sharp crests and wide troughs, as real waves.
+
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:**
