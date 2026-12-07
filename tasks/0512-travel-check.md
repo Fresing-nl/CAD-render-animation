@@ -1,6 +1,6 @@
 # 0512 – Asset libraries 7: before a project, a 3D page or a Viewer file leaves the PC – what may not be passed on
 
-**Who:** worker · **Status:** running (6 Dec) · **Branch:** `claude/cad-render-task-0512-t4gzuj`
+**Who:** worker · **Status:** done (0.2.399, 7 Dec) · **Branch:** `claude/cad-render-task-0512-t4gzuj`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick travel-check) · **Model:** Opus · effort Medium
 **Area:** new `core/travel_check.py` (no Blender), new `blender/travel_check.py` (the walk + the window),
 `blender/ops_web3d.py` (one call before the export), the place(s) where a project is saved for sending / exported (find
@@ -33,11 +33,11 @@ passing it on. It protects the user and Fresing; it sits beside 0364, not instea
 
 ## Done when
 
-- [ ] The 3D page export and the project export ask when an item may not travel; nothing changes for projects without
+- [x] The 3D page export and the project export ask when an item may not travel; nothing changes for projects without
       outside assets
-- [ ] tests; **one `[full run]`** green; merged; released; report with an **"Owner's check"** line (a project with a
+- [x] tests; **one `[full run]`** green; merged; released; report with an **"Owner's check"** line (a project with a
       Blendkit item from 0511, if merged – else the test item: export a 3D page)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 4 Dec 21:0x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -93,7 +93,7 @@ test_user_guide, test_project_name green. PC check `libraries.travel_check` OK (
 0.06 ms); Stress (small model, 1,754 objects) `stress.travel_check` 0.8 ms. bpy module: the walk over 20,000 objects
 with no stamp well under 0.5 s (~12 ms for 100,000 measured by hand). No subagents, no independent review (no
 Windows code, a contained change).
-GitHub runs: full run 1 red (one test: the new function entry was shown in the Client view, where Save Copy is locked – now kept out of it), full run 2 green (47720765126, long – queued behind other tasks' merges); then the catch-up after the claim.
+GitHub runs: full run 1 red (one test: the new function entry was shown in the Client view, where Save Copy is locked – now kept out of it), full run 2 green (47720765126, long – queued behind other tasks' merges); after the claim (0.2.399, ~5 h of waiting for it) a full run again because `MIN_LINES_FULL` in `tools/ci_check_pccheck.py` was settled by hand (main 218 + 1 = 219), green (47783864222); a task-list merge of main on top, then the fast-forward. 0516 has not merged: it merges main for `ops_web3d.py` (6 small places of this task).
 
 **Owner's check:** 1. Open the test crane, 5 Scene & Render > Background: **+** (Add my own) one of your photos and use
 it. 2. Web 3D model: Surroundings **As in the project**, **Export…** – nothing is asked (your own photo). 3. With a
