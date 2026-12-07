@@ -345,3 +345,106 @@ def test_the_quick_look_gets_the_videos_finishing(crane):
     fin2, _ = quick_look._finishing(crane, a, 13, 36, frames, (960, 540))
     assert not fin2.title_on and fin2.logo_on, "a piece is a check: no cards (as Render animation)"
     assert min(fin2.label_track) >= 1
+
+
+# ---------------------------------------------------------------------------
+# task 0551e: the camera view's boxes, the question first, the Client view
+# ---------------------------------------------------------------------------
+
+def _built_film(sc):
+    film = _film_with_boom_up(sc)
+    animation.bake(sc, film)
+    return film
+
+
+def _keys(sc):
+    return sorted((ob.name, ob.animation_data.action.name, tuple(ob.animation_data.action.frame_range))
+                  for ob in sc.objects if ob.animation_data and ob.animation_data.action)
+
+
+def test_labels_in_the_camera_view_read_the_boxes_once(crane, monkeypatch):
+    """Played frames with labels on do not read every object's box again (150–200 ms on 11,000 parts)."""
+    from fresing_render.blender import callouts
+    _film_with_boom_up(crane)
+    crane.fresing.finish_in_view = True
+    _label(crane)
+    reads = [0]
+    real = callouts.PartBoxes.__init__
+
+    def counting(self, scene):
+        reads[0] += 1
+        real(self, scene)
+    monkeypatch.setattr(callouts.PartBoxes, "__init__", counting)
+    finish_view.forget()
+    for f in range(1, 9):                       # played: another frame each time, labels re-placed
+        crane.frame_set(f)
+        assert finish_view.picture(crane) is not None
+    assert reads[0] == 1, "the boxes are read once, then only the places"
+    finish_view.picture(crane)
+    for f in (3, 4):
+        crane.frame_set(f)
+        finish_view.picture(crane)
+    assert reads[0] == 1
+
+
+def test_a_cancel_at_the_question_leaves_the_project_alone(crane, monkeypatch):
+    from fresing_render.blender import estimate
+    _built_film(crane)
+    s = crane.fresing
+    before = (len(s.animations), [x.name for x in s.animations], len(s.shots), s.anim_baked, _keys(crane),
+              sorted(o.name for o in cameras.collection(crane).objects))
+    seen = []
+    monkeypatch.setattr(estimate, "before", lambda op, ctx, make: seen.append(make.what) or False)
+    from fresing_render.blender import ops_video
+    op = ops_video.FRESING_OT_email_clip
+
+    class Stub:                                  # background Blender runs INVOKE_DEFAULT as execute: call invoke itself
+        mode, bl_idname, checked = "FILM", op.bl_idname, False
+        _mode, _locked = op._mode, staticmethod(op._locked)
+
+        def report(self, *a):
+            pass
+    assert op.invoke(Stub(), bpy.context, None) == {"CANCELLED"}
+    assert seen == ["EMAIL"], "the question comes first"
+    after = (len(s.animations), [x.name for x in s.animations], len(s.shots), s.anim_baked, _keys(crane),
+             sorted(o.name for o in cameras.collection(crane).objects))
+    assert after == before and s.anim_baked, "no clip, camera or saved scene made; the film's Build stands"
+
+
+def test_the_clip_is_made_in_the_client_view_without_touching_the_film(crane):
+    from fresing_render.blender import workspaces
+    film = _built_film(crane)
+    s = crane.fresing
+    assert s.anim_baked == film.name
+    keys, film_blocks = _keys(crane), [(b.kind, b.start, b.duration) for b in film.blocks]
+    workspaces.switch(crane, "Client view")
+    try:
+        assert workspaces.locked(crane)
+        from fresing_render.blender import lock
+        assert lock.allowed("fresing.email_clip")
+        assert bpy.ops.fresing.email_clip("EXEC_DEFAULT", mode="TURN") == {"FINISHED"}
+        clip = [x for x in s.animations if x.get(EC.TAG)]
+        assert len(clip) == 1 and s.shots.get(clip[0].start_shot) is not None
+        assert s.anim_baked == film.name and _keys(crane) == keys, "the film's Build and keys are as they were"
+        assert [(b.kind, b.start, b.duration) for b in film.blocks] == film_blocks
+        assert [x.name for x in s.animations if not x.get(EC.TAG)] == [film.name]
+        # the start of the film needs the Build taken off: refused in plain words, nothing changed
+        assert bpy.ops.fresing.email_clip("EXEC_DEFAULT", mode="FILM") == {"CANCELLED"}
+        assert s.anim_baked == film.name and _keys(crane) == keys
+    finally:
+        workspaces.switch(crane, "Full access")
+
+
+def test_kept_boxes_follow_a_moved_and_a_hidden_part(crane):
+    """The kept corners are the same as boxes read fresh, after one part moved and another was hidden."""
+    from fresing_render.blender import callouts
+    parts = list(build.iter_parts(crane))
+    kept = callouts.PartBoxes(crane)
+    kept.world_corners(crane)
+    parts[0].location.x += 3.0
+    parts[1].hide_render = True
+    bpy.context.view_layer.update()
+    got = kept.world_corners(crane)
+    want = callouts.PartBoxes(crane).world_corners(crane)
+    assert got.shape == want.shape and np.allclose(got, want)
+    assert np.allclose(kept.world_corners(crane), want), "a second call with nothing moved"
