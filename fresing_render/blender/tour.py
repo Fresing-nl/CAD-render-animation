@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.390")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.401")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -638,6 +638,7 @@ def build_crane(b: Build):
     fade_and_trail(sc, _animation(b, FADE_ANIM, "Tour view"))
     camera_rides(sc, _animation(b, CAMERA_ANIM, "Tour view"))
     ride_whole(sc, _animation(b, RIDE_WHOLE_ANIM, "Tour view"))   # task 0480b
+    step_bars(sc, _animation(b, BARS_ANIM, "Tour view"))         # task 0480d
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
@@ -905,6 +906,43 @@ def ride_whole(scene, a) -> None:
     ride.name = "The camera rides on the boom to the end"
     ride.start_rule, ride.length_rule = "WITH", "WHOLE"
     animation.resolve_times(a)
+
+
+BARS_ANIM = "Drag the boom step"
+
+
+def step_bars(scene, a) -> None:
+    """Task 0480d: the boom goes up (0–2 s), the trolley runs out after it – two bars in one row on the time line."""
+    from . import animation
+    _joint_step(a, "Boom", 0.0, 2.0, math.radians(30), label="The boom goes up")
+    out = _joint_step(a, "Trolley", 0.0, 2.0, TROLLEY_RUN, slide=True, label="The trolley runs out")
+    out.start_rule = "AFTER"
+    animation.resolve_times(a)
+    a.blocks_index = 0
+
+
+def _check_step_bars(scene):
+    """The two steps are two bars in one row; the boom's bar dragged 1 s later takes the trolley's along (it starts
+    after the one above), Esc puts both back; the trolley's scrub shows only its motion."""
+    from ..core import anim_bars as core
+    from . import anim_bars, animation, ops_anim_bars
+    a = scene.fresing.animations.get(BARS_ANIM) or animation.active(scene)
+    lay = core.lay_out(anim_bars.bars_of(scene, a), lambda t: 40.0 + 50.0 * t, 71.0)
+    _check(len(lay.placed) == 2 and lay.rows == 1, f"{len(lay.placed)} bars in {lay.rows} rows, not 2 in 1")
+    stale = scene.get(animation.STALE)
+    d = ops_anim_bars.Drag(scene, a, 0, core.BODY, 50.0)
+    d.to(50.0)                                     # one second later
+    moved = (round(a.blocks[0].start, 3), round(a.blocks[1].start, 3))
+    d.cancel()
+    if not stale and animation.STALE in scene:
+        del scene[animation.STALE]                 # the tour's project as Go left it
+    _check(moved == (1.0, 3.0), f"dragged 1 s: the boom starts at {moved[0]} s, the trolley at {moved[1]} s")
+    back = (a.blocks[0].start, a.blocks[1].start)
+    _check(back == (0.0, 2.0), f"Esc left the steps at {back}")
+    scrub = anim_bars.Scrub(scene, a, 1)
+    _check(scrub.mode == "motion", f"the trolley's scrub shows the plain frame ({scrub.mode})")
+    scrub.end(keep=True)
+    return f"2 bars in 1 row; dragged 1 s the trolley followed (3 s), Esc put both back; scrub '{scrub.mode}'"
 
 
 def _check_ride_whole(scene):
@@ -2200,7 +2238,7 @@ def _check_measure(scene):
     return "500.00 / 4 500.00 / Ø 33.00 / 1 500.00 mm, each within 0.01 mm"
 
 
-@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.398")
+@tour_set("mill", "Milling a slot", "test_mill.step", added="0.2.47", changed="0.2.402")
 def build_mill(b: Build):
     """The mill lesson's steps (``lessons/mill.py``, task 0230): View, Show me and Build it yourself make the same
     project; the stops show what it made."""
@@ -4158,7 +4196,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.398")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.402")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -6733,6 +6771,14 @@ stop("ride_whole", MOTION, HUB_SET, "The camera rides the whole lift",
      "Lasts 'To the end' – its times are greyed: they follow the lift by themselves.",
      where="6 Animation (a step's Starts / Lasts)", since="0.2.375", animation=RIDE_WHOLE_ANIM, play=True,
      check=_check_ride_whole, auto="clip")
+stop("step_bars", MOTION, HUB_SET, "Steps as bars on the time line",
+     "The boom goes up, then the trolley runs out. On the time line under the 3D view each step is a bar: 'The boom "
+     "goes up' from 0 to 2 s (in the app colour: the selected step), 'The trolley runs out' after it, grey, in the same "
+     "row. Try it: drag the boom's bar to the right – the trolley's bar follows (it starts after the one above) and "
+     "the animation is built again at once; drag a bar's right end to make it last longer; drag the small light "
+     "handle at a bar's left end to play only that step under the mouse. Ctrl+Z puts a move back.",
+     where="the time line (6 Animation > Steps on the time line)", since="0.2.401", animation=BARS_ANIM, play=True,
+     check=_check_step_bars, auto="clip")
 stop("hand_key", MOTION, HUB_SET, "Your own key with I",
      f"The boom goes up to 30°, but at frame {HAND_FRAME} it dips back to {HAND_ANGLE:g}° and then goes on – smoothly, no "
      "jump: a key of your own. In 4 Motion > Joints pick Boom: Key sets one at the playhead with the value you dragged "
@@ -7038,7 +7084,7 @@ stop("exploded_realistic", MOTION, "sequence", "Spindle taken apart, realistic",
      "along its own way out and in its own part of the Shown slider; the housing stays. Click a piece in the window: "
      "its row says its way and its part of the slider.",
      where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_SPINDLE_REAL, 1.0),
-     check=_check_realistic_spindle, since="0.2.398")
+     check=_check_realistic_spindle, since="0.2.402")
 
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "
@@ -7526,7 +7572,7 @@ stop("realistic_mill", MACH, "mill", "The mill taken apart, halfway",
      "along their own ways, some pieces are on their way, the pieces deeper in still stand where they were. Drag Shown "
      "in the Exploded views window to see the whole order; a piece with no way out stays and its row says what holds "
      "it.", where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_MILL, 0.5),
-     check=_check_realistic_mill, since="0.2.398")
+     check=_check_realistic_mill, since="0.2.402")
 stop("air", MACH, "air", "Air blast",
      "The bit cuts a pocket with air on (M7 … M9): chips are blown away from the cut; at the end the part is "
      "blown clean.", where="4 Motion > CNC machine > Air blast", animation="Pocket with air", at=0.6, play=True,
@@ -7700,7 +7746,10 @@ def _check_web3d(scene):
     scene.fresing.web3d.texture_size = "512"
     from . import web3d_film                             # task 0252: the built camera animation gives the page a Film
     film = web3d_film.camera(scene) is not None
-    out = web3d.export(scene, os.path.join(out_dir, "Crane web 3D.glb"), size=512, animation=film)
+    _check(web3d.include_animation(scene) == film,       # task 0516 (S3): Animation ticks itself when the camera moves
+           "Animation did not tick itself (the built animation's camera moves)")
+    out = web3d.export(scene, os.path.join(out_dir, "Crane web 3D.glb"), size=512,
+                       animation=web3d.include_animation(scene))
     with open(out["path"], "rb") as fh:
         data = fh.read()
     bad = core.problems(data)
@@ -7713,7 +7762,10 @@ def _check_web3d(scene):
     _check(info["names"][1:3] == ["Part 1", "Part 2"], "the part names are not hidden")
     from ..core import web3d_env as env                 # task 0134: the player is in the page, with the saved views
     with open(out["html"], encoding="utf-8") as fh:
-        st = env.page_settings(fh.read())
+        text = fh.read()
+    st = env.page_settings(text)
+    _check(env.page_glb(text) == data, "the page does not hold the model (it must be one file)")   # task 0516 (S2)
+    _check(out.get("send") == out["html"], "the page is not the one file to send")
     _check(st.get("plain") and isinstance(st.get("views"), list), "the page has no player settings or no views")
     _check(film and len(st.get("films") or []) == 1, "the page has no Film (the camera animation is built)")
     lead = st.get("lead") or {}                         # task 0310: the crane's lead motions as sliders
@@ -7809,7 +7861,8 @@ def _check_demo(scene):
 stop("web3d", OUT, HUB_SET, "Web 3D model",
      "Go saves the crane as a web 3D model in the Learning hub's folder (about 10 s; the line at the bottom says "
      "where). Press Open page in 5 Scene & Render > Web 3D model: your web browser shows the crane on a light background with its colours and shine; drag to turn it, "
-     "scroll to zoom. The page is one file and also works without internet. On the right: the gear opens the "
+     "scroll to zoom. The page is one file with the model inside – the one to send; it opens by double-click and also "
+     "works without internet. On the right: the gear opens the "
      "settings (quality, live pictures a second, your graphics card's name, auto-turn, sun; give the crane a quick flick with the mouse and let go: it keeps turning), then Fullscreen, Reset "
      "view, Screenshot, Copy link, keys (?) and the eye that hides every control; bottom left one button per saved "
      "camera. A still crane draws nothing while you do not touch it. A red bar at the top only when the browser "
@@ -7818,15 +7871,15 @@ stop("web3d", OUT, HUB_SET, "Web 3D model",
      "between them; move the pointer close to an edge – it lights up orange – and click it: a straight edge gives its "
      "length, a hole's rim its Ø; two edges: the distance between them; the numbers never cover each other), Slice (C: Add slice, then click a face or X / Y / Z – the near side of the crane is cut away, the cut "
      "faces red; add a second slice, Edit one and drag its arrow or a yellow knob, Delete it with the ×) and Fade the "
-     "rest (click a part: the rest goes see-through). The animation 'Camera rides and flies' is built, so the page "
-     "plays it with a Film button (a film camera) at the end of the play bar: pressed, the page shows the motion through "
+     "rest (click a part: the rest goes see-through). The animation 'Camera rides and flies' is built and its camera "
+     "moves, so Animation in the panel ticked itself and the page plays it with a Film button (a film camera) at the end of the play bar: pressed, the page shows the motion through "
      "the video's camera – it rides on the boom, then flies round the crane watching the trolley; drag to leave the "
      "Film (the motion plays on, the button gets an orange ring), press it again to glide back. Bottom left, above the "
      "views: Motions (3) opens a slider per lead motion – 'Boom up and out', 'Boom up', 'Trolley out' – with ▶ and Back "
      "to start: drag 'Boom up and out' and the boom goes up, then the trolley runs out; then drag 'Boom up' – the boom "
      "follows and the trolley stays out. A slider pauses the animation; Play gives it back.",
      where="5 Scene & Render > Web 3D model", since="0.2.77", shot="Tour view", animation=CAMERA_ANIM,
-     check=_check_web3d, changed="0.2.370")
+     check=_check_web3d, changed="0.2.400")
 
 stop("web3d_env", OUT, "vessel", "Web 3D model with surroundings",
      "Go saves the crane on the vessel deck as a web 3D model with its surroundings in the Learning hub's folder "

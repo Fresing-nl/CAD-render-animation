@@ -555,7 +555,7 @@ fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in o
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out, in an order that works",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
-   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.398",
+   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
    workspaces=("offshore", "product", "education"), short="Take apart",
    manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
 
@@ -801,6 +801,9 @@ fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
                                                   "render.stop"),
    lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
+fn(id="web.for_customer", short="For the customer", title="For the customer: finished pictures, videos and 3D pages in one folder next to the project; the 3D page as one file; Film ticked by itself",
+   family="web", panel="FRESING_PT_web3d", prop="animation_shown", guide="for-the-customer", tour=("web3d",),
+   pccheck=("outputs.customer",), since="0.2.400")
 fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
@@ -954,6 +957,9 @@ fn(id="animation.graph_keys", short="Edit keys", title="Edit keys in the Graph E
 fn(id="animation.starts_with", short="Starts / Lasts", title="Steps that start together and last to the end",
    family="animation", panel="FRESING_PT_animation", prop="start_rule", guide="steps-together", tour=("ride_whole",),
    pccheck=("animation.together",), since="0.2.375")     # task 0480b (study 0480 pick A)
+fn(id="animation.bars", short="Step bars", title="Steps on the time line", family="animation",
+   panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
+   pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)
 fn(id="animation.motor", title="Run motor step", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
 fn(id="animation.camera_path", short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
@@ -1206,6 +1212,11 @@ fn(id="scene.add_own", short="Add my own", title="+ Add my own…: a 360° photo
    family="scene", panel="FRESING_PT_scene", button="fresing.library_add_own", guide="add-my-own",
    tour=("add_own",), pccheck=("libraries.keep",), since="0.2.389",
    workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
+fn(id="help.travel_check", short="Travel check", title="Before a web 3D page or a project copy leaves your PC: assets "
+   "whose licence does not allow passing them on are listed – Leave them out, Replace by a grey box or Export anyway; "
+   "File > Save Copy… gets the same check", family="help", panel="TOPBAR_MT_file", button="fresing.save_copy",
+   guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.399",
+   workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

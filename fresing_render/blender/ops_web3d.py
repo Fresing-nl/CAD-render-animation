@@ -10,6 +10,7 @@ from bpy.props import BoolProperty, StringProperty
 
 from . import longjob
 from . import web3d, web3d_env
+from . import travel_check                 # task 0512
 
 TICK = 0.1                     # s of work between two redraws of the panel
 
@@ -23,9 +24,11 @@ def _redraw(context) -> None:
 
 def _done(scene, out: dict) -> str:
     web3d.remember(scene, out)
-    msg = f"Web 3D model saved: {os.path.basename(out['path'])} ({out['text']})"
+    from ..core import customer as outputs
+    send = out.get("send") or out.get("html") or out["path"]       # task 0516: the one file to send, where it went
+    msg = "Web 3D model saved" + outputs.saved_words(send)[len("Saved"):] + f" ({out['text']})"
     from . import locations
-    copies = [locations.copy_also(scene, out.get(k, "")) for k in ("path", "html")]      # task 0272
+    copies = [locations.copy_also(scene, out.get(k, "")) for k in ("html", "zip") if out.get(k)]      # task 0272
     if any(copies):
         msg += f"; a copy went to {locations.also_name()}"
     scene.fresing.last_message = msg
@@ -33,24 +36,28 @@ def _done(scene, out: dict) -> str:
 
 
 class FRESING_OT_web3d_export(bpy.types.Operator):
-    """Saves the machine as it is shown now as one 3D file (.glb) with its looks baked into pictures, and a page
-    (.html) that shows it in any web browser: drag to turn, scroll to zoom. Pick where to save; the page is one file
-    you can e-mail or put on a website"""
+    """Saves the machine as it is shown now as a page (.html) that shows it in any web browser: drag to turn, scroll
+    to zoom. The page is ONE file with the model inside – send it, it opens by double-click. It goes to the project's
+    "for the customer" folder; the 3D file (.glb) stays in Renders as a working file. Above 100 MB a .zip of the page
+    is made too: send that one"""
 
     bl_idname = "fresing.web3d_export"
     bl_label = "Export web 3D model"
     bl_options = {"REGISTER"}
 
     filepath: StringProperty(subtype="FILE_PATH", options={"SKIP_SAVE"})
-    filter_glob: StringProperty(default="*.glb", options={"HIDDEN", "SKIP_SAVE"})
+    filter_glob: StringProperty(default="*.html", options={"HIDDEN", "SKIP_SAVE"})   # task 0516: the page is the file
     check_existing: BoolProperty(default=True, options={"HIDDEN", "SKIP_SAVE"})   # task 0450: asks before overwriting
     modal_run: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
     asked: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
     asking: BoolProperty(default=False, options={"HIDDEN", "SKIP_SAVE"})
+    travel: StringProperty(options={"HIDDEN", "SKIP_SAVE"})       # task 0512: the travel check's answer
+
 
     _timer = None
     _gen = None
     _job = None
+    _travel = None
 
     @classmethod
     def poll(cls, context):
@@ -67,12 +74,14 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
         if why:
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
+        if travel_check.ask(context, "page", self):          # task 0512: an asset that may not travel – ask first
+            return {"CANCELLED"}
         if not self.asked and web3d.needs_light_question(context.scene):     # task 0107: ask once
             self.asking = True
             return context.window_manager.invoke_props_dialog(self, title="Baked shadows will not move",
                                                               confirm_text="Bake them anyway")
         self.modal_run = True
-        self.filepath = web3d.settings(context.scene).last_path or web3d.default_path(context.scene)
+        self.filepath = web3d.start_path(context.scene)                  # task 0516: the page, in the customer folder
         context.window_manager.fileselect_add(self)
         return {"RUNNING_MODAL"}
 
@@ -88,7 +97,7 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
         context.scene.fresing.rendered_once = True       # task 0062: the What's next card is done
         if self.asking:                                  # the answer to the question: go on
             self.asking = False
-            bpy.ops.fresing.web3d_export("INVOKE_DEFAULT", asked=True)
+            bpy.ops.fresing.web3d_export("INVOKE_DEFAULT", asked=True, travel=self.travel)
             return {"FINISHED"}
         scene = context.scene
         why = web3d.can_export(scene)
@@ -96,10 +105,16 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
             self.report({"WARNING"}, why)
             return {"CANCELLED"}
         w = web3d.settings(scene)
-        path = self.filepath or web3d.default_path(scene)
-        self._job = web3d.Job(scene, path, size=int(w.texture_size), hide_names=w.hide_names,
-                              animation=w.animation, compress=None if w.compress else False,
-                              surroundings=web3d_env.choice(scene), light=w.light, light_quality=w.light_quality,
+        page = self.filepath or web3d.default_page_path(scene)
+        if page.lower().endswith(".glb"):                # a .glb named (scripts, tests): both side by side, as before
+            path, page = page, ""
+        else:
+            path = web3d.glb_for_page(scene, page)      # task 0516: the .glb is a working file (Renders)
+        self._travel = travel_check.apply(scene, "page", self.travel)     # task 0512: put back in _stop / below
+        self._job = web3d.Job(scene, path, size=int(w.texture_size), hide_names=w.hide_names, page_path=page,
+                              animation=web3d.include_animation(scene), compress=None if w.compress else False,
+                              surroundings=self._travel.surroundings(web3d_env.choice(scene)), light=w.light,
+                              light_quality=w.light_quality,
                               light_texels=w.light_texels, marine_detail=w.marine_detail,
                               faces=w.measure_faces, view_names=w.view_names, film_captions=w.film_captions,
                               film_labels=w.film_labels, film_cards=w.film_cards,
@@ -110,6 +125,8 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
             except Exception as exc:  # noqa: BLE001 - say what went wrong
                 self.report({"ERROR"}, f"The web 3D model could not be saved: {exc}")
                 return {"CANCELLED"}
+            finally:
+                self._travel.restore()
             self.report({"INFO"}, _done(scene, out))
             return {"FINISHED"}
         self._gen = self._job.steps()
@@ -121,6 +138,8 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
     def _stop(self, context) -> None:
+        if self._travel is not None:
+            self._travel.restore()
         rt = web3d.runtime(context.scene)
         rt["running"] = False
         rt.pop("progress", None)

@@ -432,7 +432,7 @@ def heavy_explode(ctx):
     return f"whole: {n_whole} pieces, one module: {n_mod}, drag step {ms:.1f} ms"
 
 
-@line("heavy.freeways", "Big machine: realistic take-apart", "0.2.398", (H,), requires=("heavy.import",), expected=90,
+@line("heavy.freeways", "Big machine: realistic take-apart", "0.2.402", (H,), requires=("heavy.import",), expected=90,
       what="The realistic take-apart (each piece its own way out, in order) worked out on the 3,000-part machine: one "
            "module with the helper programs, then the whole machine; the Shown slider at 50 %",
       shows="How long working out the ways takes on a big machine and how many helper programs worked (the aim: one "

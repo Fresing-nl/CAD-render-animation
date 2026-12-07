@@ -1233,6 +1233,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         col.operator("fresing.block_move", text="", icon="TRIA_UP").direction = "UP"
         col.operator("fresing.block_move", text="", icon="TRIA_DOWN").direction = "DOWN"
         col.operator("fresing.block_duplicate", text="", icon="DUPLICATE")
+        layout.prop(s, "anim_bars", text="Steps on the time line", icon="SEQ_STRIP_META")   # task 0480d
 
         if 0 <= a.blocks_index < len(a.blocks):
             b = a.blocks[a.blocks_index]
