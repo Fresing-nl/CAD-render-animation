@@ -583,10 +583,29 @@ arrow alone. The arrow is only drawn in the view: never in a render, a video or 
 ### A list row shows its parts
 
 **Click a row in a list and its parts light up in the view** – a picture drawn over the model, never a selection: a
-following click, <kbd>G</kbd> or Delete still acts on what you selected yourself. Today a joint or a mechanism in
-4 Motion does it; the other lists (groups, welds, lead motions, cables, cuts, lifting, visibility) follow in the next
-versions. At the top of the view a label says what is shown: **"Boom · 3 parts · 1 hidden"**. For half a second the
-parts pulse brighter, so you find them in a big model.
+following click, <kbd>G</kbd> or Delete still acts on what you selected yourself. At the top of the view a label says
+what is shown: **"Boom · 3 parts · 1 hidden"**. For half a second the parts pulse brighter, so you find them in a big
+model.
+
+<a id="part-rows"></a>
+**Every list that stands for parts does it** – each kind of list in its own look:
+
+| Kind of list (its setting) | The lists |
+| --- | --- |
+| **Structure** | 2 Structure: the parts tree – it **selects** the row's parts, as always (a look chosen: the picture instead; in the Client view always the picture) |
+| **Paint & look groups** | 3 Looks: the groups, the sorting rules (the parts each rule catches) and the Find & sort results |
+| **Welds & decals** | 3 Looks: the welds (the two parts welded) |
+| **Joints & mechanisms** | 4 Motion: joints (with their arrow), mechanisms and cylinders (barrel, rod and stages) |
+| **Lead motions & steps** | the lead motions and their rows (the parts their joints move), and the steps of 6 Animation (what a step moves, shows, hides or fades) |
+| **Cables, hoses & chains** | 4 Motion: hoses and drag chains, cables with their contacts and riders, drums with their followers, tracks with their wheels, way covers with their sections |
+| **Cuts** | 5 Scene & Render: the cuts (the parts a cut opens) |
+| **Lifting** | the lifting plan's cranes, loads and their lift points |
+| **Visibility** | the visibility sets (the parts a set hides), the vessel's parts that stay still and its thrusters |
+| **Single parts** | labels, trails, milling bits, CNC tools and pockets, coolant nozzles and a person's actions (the part it works on) |
+
+A row whose parts are gone, or that stands for no part (a camera step, a walk), shows nothing. Lists that stand for
+the whole model – poses, saved scenes, paint schemes, the render queue, animations – show nothing either. A click on
+the row that is already chosen does nothing (Blender ignores it).
 
 **Fresing > Settings… > Colours > Show a row's parts** sets the look for each kind of list – kept for you like the
 colours (never in a project); a company's set-up file may bring them:

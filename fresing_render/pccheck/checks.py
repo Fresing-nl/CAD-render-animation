@@ -2164,6 +2164,78 @@ def part_show(ctx):
     return f"{len(times)} looks, slowest show {max(times.values()) * 1000:.0f} ms; label '{group} · {len(parts)} parts'"
 
 
+@line("view.part_rows", "Every list shows its parts on a click", "0.2.407",
+      what="On the test crane a paint group, a sorting rule, a search result and a visibility set, and on the way-cover "
+           "model a way cover and its section, each shown as a click on its row: the picture holds exactly the row's parts, "
+           "in the look of its kind of list (paint groups: edges only), the label counts them; a second paint group "
+           "costs no pass over every part; 2 Structure still selects by standard")
+def part_rows(ctx):
+    import time
+
+    from ..blender import build, logic, part_rows as PR, part_show as PS, tree, waycover
+    from ..core import part_show as P
+    done = []
+    was = PR.ACTIVE[0]
+    PR.ACTIVE[0] = True                                  # (a click's own path, in a Blender without a window too)
+    try:
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        PR.drop()
+
+        def judge(key, owner, i, want=None):
+            r = PR.BY_KEY[key]
+            got = PR.parts_of(scene, key, getattr(owner, r.coll)[i], i)
+            n = len(got["main"]) + len(got["riders"])
+            _check(n > 0, f"{key}: row {i + 1} has no parts")
+            setattr(owner, r.index, -1)
+            setattr(owner, r.index, i)                    # as a click on the row
+            a = PS.active()
+            _check(a["kind"] == r.kind, f"{key}: a click showed {a['kind']!r}, not {r.kind!r}")
+            _check(a["look"] == PS.look_for(r.kind), f"{key}: drawn as {a['look']}, not {PS.look_for(r.kind)}")
+            _check(len(a["main"]) + len(a["riders"]) == n, f"{key}: {len(a['main'])} parts shown of {n}")
+            if want is not None:
+                _check(sorted(a["main"]) == sorted(want), f"{key}: other parts shown than the row's")
+            _check(f" · {n} part" in a["text"], f"{key}: the label reads {a['text']!r}")
+            done.append(key)
+
+        gi = next(i for i, g in enumerate(s.groups) if logic.parts_in_group(scene, g.name))
+        judge("groups", s, gi, [o.name for o in logic.parts_in_group(scene, s.groups[gi].name)])
+        _check(PS.active()["look"] == P.EDGES, "a paint group is not shown as Edges only")
+        scans = PR.GROUP_SCANS[0]
+        t0 = time.perf_counter()
+        gj = next(i for i, g in enumerate(s.groups) if i != gi and logic.parts_in_group(scene, g.name))
+        judge("groups", s, gj)
+        click_ms = (time.perf_counter() - t0) * 1000.0
+        _check(PR.GROUP_SCANS[0] == scans, "a second paint group passed over every part again")
+        judge("rules", s, next(i for i, r in enumerate(s.rules) if r.count))
+        part = next(o for o in scene.objects if o.get("fr_kind") == "part")
+        s.find_text = str(part.get(build.PROP_NAME, part.name))
+        _check(len(s.found) > 0, f"Find found nothing for '{s.find_text}'")
+        judge("found", s, 0)
+        vs = s.visibility_sets.add()
+        vs.name = "PC check"
+        vs.hidden.add().uid = part.get("fr_uid", part.name)
+        judge("visibility", s, len(s.visibility_sets) - 1, [part.name])
+        PS.clear()
+        i = next(i for i, it in enumerate(s.tree) if it.is_part)
+        s.tree_index = -1
+        s.tree_index = i
+        _check(PS.active()["kind"] == "", "2 Structure showed a picture instead of selecting")
+        _check(tree.row_objects(scene, s.tree[i])[0].select_get(), "2 Structure did not select the part")
+        scene = ctx.fresh(WAYCOVER)
+        for names in (["COVER.1.PLATE", "COVER.1.FLANGE"], ["COVER.2"]):
+            waycover.add_section(scene, [o for o in scene.objects if o.get(build.PROP_NAME) in names])
+        s = scene.fresing
+        _check(len(s.waycovers) and len(s.waycovers[0].sections) == 2, "the way cover's sections were not added")
+        judge("waycovers", s, 0)
+        judge("sections", s.waycovers[0], 0)
+    finally:
+        PS.clear()
+        PR.ACTIVE[0] = was
+    ctx.metric("paint group click", click_ms, "ms")
+    return f"{len(done)} rows shown ({', '.join(dict.fromkeys(done))}); a paint group click {click_ms:.0f} ms"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")
