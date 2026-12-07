@@ -479,7 +479,7 @@ def test_the_panel_draws_empty_and_with_a_cable(model):
     assert "14.84 m over 6 contacts" in texts and "Cable speed: joint 'Cable WIRE ROPE'" in joined
     assert "Animate it in 6 Animation with the step Run motor: speed in m/min" in joined
     for label in ("Add cable", "Add a Run motor step", "Look", "Lay length", "From CAD cable again",
-                  "What it touches (6)", "Add", "Remove", "Flip side", "More", "Diameter", "Min. bend (MBR)",
+                  "What it touches (6)", "Add", "Remove", "Flip side", "More", "Diameter", "Min. bend (MBR) (m)",
                   "Free at end",
                   "Runs the other way", "Stays as drawn", "Turns with the cable"):
         assert label in texts, label
