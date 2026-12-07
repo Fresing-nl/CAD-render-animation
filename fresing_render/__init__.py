@@ -17,7 +17,7 @@ def _classes():
     from .blender import (ops_callouts, ops_clash, ops_coolant, ops_cylinders, ops_decals, ops_doublearm, ops_fade, ops_gcode,
                           ops_import, ops_linkages, ops_machining, ops_main, ops_motion, ops_panels, ops_waycover,
                           ops_demo, ops_rule_sets, ops_scene, ops_surroundings, ops_toolpath, ops_tour, ops_video, prefs, ui, ui_callouts,
-                          ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, ui_machining, ui_motion, ui_tour, ui_video,
+                          ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, pick, ui_machining, ui_motion, ui_tour, ui_video,
                           ui_section, ui_waycover, updates)
     from .blender import ops_section                # task 0086: 3 Looks > Slice
     from .blender import import_settings            # task 0340: the import settings window
@@ -97,7 +97,7 @@ def _classes():
     looks[at:at] = ui_house.CLASSES              # 5 Scene & Render > House from House Planner (task 0114)
     # the update notice first: a panel registered first sits on top of the Fresing tab; then the test tour (task
     # 0059, only in a tour project)
-    return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
+    return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + pick.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
             + ops_cylinders.CLASSES + joint_show.CLASSES + part_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
             + ops_surroundings.CLASSES + ops_scene.CLASSES + ops_machining.CLASSES + ops_gcode.CLASSES
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
@@ -244,6 +244,8 @@ def register():
     quiet.register()                         # task 0241: the quiet window, decided at the start
     from .blender import context_menu
     context_menu.register()                  # task 0253: the right-click menu (switched with the quiet window)
+    from .blender import pick
+    pick.register()                          # task 0553a: the app's own left click (the part under the pointer)
     from .blender import ops_usage
     ops_usage.register()                     # task 0181: counting, the session, My usage in the Help menu
     from .blender import ops_settings
@@ -453,6 +455,8 @@ def unregister():
     gpu_choice.unregister_handlers()
     from .blender import context_menu
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
+    from .blender import pick
+    pick.unregister()                        # task 0553a: Blender's own left click back
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews

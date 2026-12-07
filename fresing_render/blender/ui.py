@@ -517,7 +517,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         from . import tree as tree_mod
         layout = self.layout
         s = context.scene.fresing
-        layout.label(text="A click in the view selects a:", icon="RESTRICT_SELECT_OFF")
+        layout.label(text="A click selects (again = deeper):", icon="RESTRICT_SELECT_OFF")
         row = layout.row(align=True)
         row.prop(s, "pick_mode", expand=True)
 

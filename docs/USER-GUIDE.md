@@ -2022,7 +2022,8 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
 - **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part).
+  **Part** (only that part). **Click the same part again** to go one level deeper – see
+  [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2044,6 +2045,24 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
   these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
   up joints on a big model.
+
+<a id="click-pick"></a>
+### What a click picks
+
+A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
+shows, never one beside it or behind it, also when you click the same spot many times.
+
+1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
+   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
+   active one, and 2 Structure opens down to what was picked.
+2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
+   next one, down to the part itself. One more click goes back to where you started. A click on another part starts
+   again at the level of **Click selects**.
+3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
+   select. A click on empty space selects nothing.
+
+While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
+to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts

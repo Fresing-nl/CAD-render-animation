@@ -8232,6 +8232,47 @@ stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", shot="Tour view",
      check=_check_keys, auto=lambda ctx, scene, st: "")
 
+def _check_click_pick(scene):
+    """Task 0553a: a click on the trolley's wheel picks its sub-assembly, the same spot again the wheel, once more the
+    sub-assembly again (the click's work without a window: ``pick.click``; the selection is put back)."""
+    import bpy
+
+    from . import logic, pick
+    wheel = next((o for o in scene.objects if o.get("fr_name") == "WHEEL"), None)
+    _check(wheel is not None, "the trolley's wheel is missing")
+    _check(hasattr(bpy.ops.fresing, "click_pick"), "the app's click is missing")
+    ctx = bpy.context
+    vl = ctx.view_layer
+    before = [o for o in ctx.selected_objects]
+    act = vl.objects.active
+    old = scene.fresing.pick_mode
+    try:
+        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.forget()
+        got = [pick.click(ctx, wheel, 400, 300).get("fr_name") for _k in range(3)]
+        n = len(ctx.selected_objects)
+    finally:
+        scene.fresing.pick_mode = old
+        pick.forget()
+        for o in ctx.selected_objects:
+            o.select_set(False)
+        for o in before:
+            o.select_set(True)
+        vl.objects.active = act
+    sub = logic.node_at(wheel, 1).get("fr_name")
+    _check(got == [sub, "WHEEL", sub], f"click, again, again picked {got} (wanted {sub}, WHEEL, {sub})")
+    return f"click: {got[0]} ({n} objects), again: {got[1]}, again: {got[2]}"
+
+
+stop("click_pick", OUT, HUB_SET, "What a click picks",
+     "Click the trolley's wheel: the whole trolley turns orange (2 Structure > Click selects: Subassembly) and the wheel "
+     "is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many "
+     "times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click "
+     "the boom adds it; a drag on empty space is a box select.",
+     where="The 3D view; 2 Structure > Click selects", since="0.2.410", shot="Tour view",
+     check=_check_click_pick, auto=lambda ctx, scene, st: "")
+
+
 def _check_usage(scene):
     """The usage tracker (task 0181): its panel, buttons and menu lines, and its rules on a made-up state (the
     user's own usage file is never touched by the tour)."""

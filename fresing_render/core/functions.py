@@ -416,6 +416,12 @@ fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after t
 fn(id="structure.tree", short="Hide parts", title="Structure: find, select, hide and lock parts", family="import",
    panel="FRESING_PT_structure", button="fresing.hide_selected", text="Hide", guide="structure", lesson="basics_select:3", since="0.1.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0553a: a click takes the part under the pointer (the app's ray, never Blender's pick box or its click cycling);
+# the same part again = one level deeper, then back
+fn(id="structure.click_pick", short="Click picks", title="A click in the view: the part right under the pointer, or its "
+   "sub-assembly; click it again to go one level deeper", family="import", panel="FRESING_PT_structure",
+   prop="pick_mode", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.410",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "

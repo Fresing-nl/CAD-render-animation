@@ -8518,6 +8518,69 @@ def app_keys(ctx):
     return f"{len(lock.BLENDER_KEYS)} Blender keys swallowed outside Full access, back in Full access; F12 = the app's render"
 
 
+@line("app.click_pick", "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same "
+      "spot again goes one level deeper, then back", "0.2.410",
+      what="On the test crane: the app's left click is in the 3D view's key map (plain and Shift, before Blender's own "
+           "select); a ray aimed at the trolley's wheel finds the front part (the one Blender's own ray finds first); "
+           "the click picks its sub-assembly (level 1) with the wheel active, again picks the wheel, once more the "
+           "sub-assembly; the ms of the ray, the click at level 1 and the click again")
+def app_click_pick(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import build, hover, logic, pick
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    if not bpy.app.background:
+        got = {(km, op, k, v, tuple(sorted(m))) for km, op, k, v, m in pick.items()}
+        _check(("3D View", "fresing.click_pick", "LEFTMOUSE", "CLICK", ()) in got
+               and ("3D View", "fresing.click_pick", "LEFTMOUSE", "CLICK", ("shift",)) in got,
+               f"the app's click is not in the 3D view's key map: {sorted(got)}")
+    wheel = next((o for o in scene.objects if o.get(build.PROP_NAME) == "WHEEL"), None)
+    _check(wheel is not None, "the test crane has no WHEEL")
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    mid = sum((wheel.matrix_world @ Vector(c) for c in wheel.bound_box), Vector()) / 8
+    ray = None
+    for d in ((0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, -1), (1, -1, -1), (-1, -1, -1)):
+        d = Vector(d).normalized()
+        origin = mid - d * 30.0
+        t0 = time.perf_counter()
+        part, index, _loc, _n = hover.cast(scene, dg, origin, d)
+        ray_ms = (time.perf_counter() - t0) * 1000
+        if part == wheel and index >= 0:
+            ray = (origin, d)
+            break
+    _check(ray is not None, "no ray from outside the crane reaches the trolley's wheel first")
+    hit, _loc, _n, _i, first, _m = scene.ray_cast(dg, ray[0], ray[1])
+    _check(hit and getattr(first, "original", first) == wheel,
+           f"the app's ray and Blender's own ray find different parts ({getattr(first, 'name', None)})")
+    vl = bpy.context.view_layer
+    old = scene.fresing.pick_mode
+    try:
+        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.forget()
+        got, ms = [], []
+        for _k in range(3):
+            t0 = time.perf_counter()
+            got.append(pick.click(bpy.context, wheel, 500, 400).get(build.PROP_NAME))
+            ms.append((time.perf_counter() - t0) * 1000)
+            _check(vl.objects.active == wheel and wheel.select_get(), "the clicked wheel is not the active part")
+        sub = logic.node_at(wheel, 1)
+        _check(got == [sub.get(build.PROP_NAME), "WHEEL", sub.get(build.PROP_NAME)],
+               f"click, again, again picked {got} (wanted {sub.get(build.PROP_NAME)}, WHEEL, "
+               f"{sub.get(build.PROP_NAME)})")
+        _check(logic.pick_target(scene, wheel) == sub, "after the third click the right-click target is not the "
+               "sub-assembly")
+    finally:
+        scene.fresing.pick_mode = old
+        pick.forget()
+    ctx.metric("ray", ray_ms, "ms")
+    ctx.metric("click level 1", ms[0], "ms")
+    ctx.metric("click again", ms[1], "ms")
+    _check(ms[0] < 500 and ms[1] < 500, f"a click took {max(ms):.0f} ms on the test crane")
+    return f"picked {got[0]}, again {got[1]}, again {got[2]}"
+
+
 @line("app.menus", "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a "
       "sub-menu Blender); Blender's side-panel tabs Tool, View, Animation, Item, glTF Variants hidden; Blender's key "
       "settings greyed in the Client view", "0.2.270",
