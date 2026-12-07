@@ -214,6 +214,29 @@ def test_a_visibility_set_shows_the_parts_it_hides(crane):
     assert st["shown"] and a["main"] == [part.name] and a["kind"] == "visibility"
 
 
+def test_the_picture_keeps_no_reference_to_a_list_item(crane):
+    """A Python reference to an item of a collection property is freed silently when the collection changes; the
+    picture's "still wanted" check read one after a cable's contacts changed and Blender crashed (exit 139,
+    ui_test_paths.py on GitHub). The check keeps names and finds the list again each time."""
+    s = crane.fresing
+    s.groups_index = 1
+    still = part_show._S["still"]
+    assert still is not None and still(bpy.context)
+    held = [c.cell_contents for c in (still.__closure__ or ())]
+    assert not [h for h in held if isinstance(h, bpy.types.bpy_struct)]
+    for _ in range(3):
+        s.visibility_sets.add().name = "set"
+    item = s.visibility_sets[2]
+    addr = part_rows._address(item)
+    assert addr[0] == "scenes" and addr[2].endswith("visibility_sets[2]")
+    assert part_rows._resolve(addr) == s.visibility_sets[2]
+    s.visibility_sets.remove(0)
+    s.visibility_sets.remove(0)
+    assert part_rows._resolve(addr) is None
+    s.groups_index = 0
+    assert not still(bpy.context)
+
+
 def test_changing_a_kind_s_setting_changes_the_next_click(crane):
     s = crane.fresing
     p = ensure_prefs()

@@ -472,11 +472,50 @@ def show_row(scene, key: str, owner, index: int | None = None, look: str = "") -
     return {"parts": n, "shown": True, **st}
 
 
+_ID_LISTS = {"SCENE": "scenes", "OBJECT": "objects", "MESH": "meshes", "MATERIAL": "materials",
+             "COLLECTION": "collections", "WORLD": "worlds", "CAMERA": "cameras", "NODETREE": "node_groups"}
+
+
+def _address(owner):
+    """Where ``owner`` lives, as names: (bpy.data list, ID name, path inside the ID). A Python reference to an item
+    of a collection property is freed with no warning when that collection changes (a cable's contacts removed or
+    added) – reading it then crashes Blender (exit 139 in ui_test_paths.py) – so the picture keeps names only."""
+    idb = owner.id_data
+    try:
+        path = owner.path_from_id()
+    except (ValueError, AttributeError):
+        path = ""
+    return _ID_LISTS.get(getattr(idb, "id_type", ""), ""), idb.name, path
+
+
+def _resolve(address):
+    kind, name, path = address
+    if not kind:
+        return None
+    idb = getattr(bpy.data, kind).get(name)
+    if idb is None:
+        return None
+    if not path:
+        return idb
+    try:
+        return idb.path_resolve(path)
+    except ValueError:
+        return None
+
+
 def _still(owner, index_attr: str, coll_attr: str, i: int, label: str):
+    try:
+        address = _address(owner)
+    except (ReferenceError, AttributeError):
+        address = ("", "", "")
+
     def still(_context) -> bool:
         try:
-            return getattr(owner, index_attr) == i and i < len(getattr(owner, coll_attr))
-        except (ReferenceError, AttributeError):
+            own = _resolve(address)
+            if own is None:
+                return False
+            return getattr(own, index_attr) == i and i < len(getattr(own, coll_attr))
+        except (ReferenceError, AttributeError, ValueError):
             return False
     return still
 
