@@ -2297,8 +2297,9 @@ The tabs Environments, 360° photos and Props work alike:
 - **Find**: words in the name, the description, the tags, the source or the licence. It searches only what is on this
   PC – the libraries' listings included – and never asks the internet.
 - **The pictures**: one per item, with its **source** under it and a **licence badge**: **FAL** (the Fresing assets
-  licence), **CC0**, **RF** (royalty-free), **CC BY**, **own** (your own), **?** (not known). A **⤓** means the item is
-  not on this PC yet: Use downloads it first (a line in the window shows how far). Without internet such items say so
+  licence), **CC0**, **RF** (royalty-free), **CC BY**, **GPL** (the app's own built-in looks), **own** (your
+  own), **?** (not known). A **download mark** (an arrow into a tray) means the item is not on this PC yet: Use
+  downloads it first (a line in the window shows how far). Without internet such items say so
   and only what is on this PC can be used – nothing waits and no window pops up.
 - **Click a picture**: it shows large on the right with its **Source**, **Licence**, **Real size** (for props),
   **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. **Use** (or a

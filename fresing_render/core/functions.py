@@ -1190,7 +1190,7 @@ fn(id="scene.add_own", short="Add my own", title="+ Add my own…: a 360° photo
    workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
 fn(id="scene.assets", short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
    "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
-   "PC, pictures with a source and a licence badge, \"⤓\" for what is not on this PC yet; Use puts it in (a prop at its "
+   "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
    "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),

@@ -353,7 +353,8 @@ def use_material(context, item) -> str:
     g = MP.current_group(context)
     if g is None:
         raise ValueError("Pick a group in 3 Looks first")
-    e = MP.find(context.scene, "lib:" + item.key)
+    MP.library_entries()
+    e = MP.find(context.scene, MP.library_key(item.key))
     if e is None:
         raise ValueError(f"\"{item.name}\" is not there any more")
     MP.apply(context, g, e)

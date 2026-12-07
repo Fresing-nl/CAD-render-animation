@@ -632,7 +632,7 @@ def save_new(root: str, data: dict) -> str:
 # ---------------------------------------------------------------------------------------------------------------------
 # the window's filters
 
-SOURCE_ORDER = {"builtin": 0, "project": 1, "company": 2, "department": 3, "mine": 4}
+SOURCE_ORDER = {"builtin": 0, "project": 1, "library": 2, "company": 3, "department": 4, "mine": 5}   # library: 0508
 
 
 def sources(entries) -> list:

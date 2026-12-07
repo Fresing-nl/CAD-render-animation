@@ -207,11 +207,49 @@ def use(op, context, key: str, group: str = "") -> set:
     if e is None:
         op.report({"WARNING"}, "That material is not there any more")
         return {"CANCELLED"}
+    it = MP.library_item(key)
+    if it is not None and not it.on_pc and not e.source == "project":
+        return _download_then_use(op, it, key, g.name)
     try:
         MP.apply(context, g, e)
     except (ValueError, TypeError, OSError, RuntimeError) as exc:
         return _report_error(op, exc)
     op.report({"INFO"}, f"{g.name}: {e.name}")
+    MP.redraw()
+    return {"FINISHED"}
+
+
+def _download_then_use(op, item, key: str, group: str) -> set:
+    """Task 0508: a library material not on this PC – downloaded in a helper thread, then given to the group."""
+    from . import asset_sources, libraries
+    if not asset_sources.online():
+        op.report({"WARNING"}, f"\"{item.name}\" is not on this PC and this PC is offline – only materials on this "
+                               "PC can be used now")
+        return {"CANCELLED"}
+
+    def done(_path, error):
+        if error:
+            print("Fresing Render: download of", item.name, "–", error)
+            MP.redraw()
+            return
+        scene = bpy.context.scene
+        g = scene.fresing.groups.get(group)
+        e = MP.find(scene, key) if g is not None else None
+        if e is None or not os.path.isfile(e.blend or ""):
+            MP.redraw()
+            return
+        try:
+            MP.apply(bpy.context, g, e)
+            if not bpy.app.background:
+                bpy.ops.ed.undo_push(message=f"{group}: {e.name}")
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            libraries.DOWNLOADS.setdefault(item.key, {})["error"] = " ".join(str(exc).split())
+        MP.redraw()
+
+    if not libraries.download(item, done):
+        op.report({"WARNING"}, f"\"{item.name}\" cannot be downloaded now")
+        return {"CANCELLED"}
+    op.report({"INFO"}, f"Downloading \"{item.name}\" – {group} gets it as soon as it is in")
     MP.redraw()
     return {"FINISHED"}
 

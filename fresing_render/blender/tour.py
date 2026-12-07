@@ -8177,13 +8177,14 @@ def _check_asset_picker(scene):
                 _check(items and items[0].source == "pack", f"the {tab.lower()} tab does not start with Fresing's own")
     finally:
         st.tab = was
-    for kind in ("environment", "prop"):
-        _check(ui_asset_picker.strip_items(kind), f"the {kind} strip is empty")
+    names = [it.code for it in ui_asset_picker.strip_items("environment")]
+    _check(names[:3] == ["FACTORY", "SEA", "QUAY"], f"the environment strip starts with {names[:3]}")
+    for kind in ("environment", "prop"):            # (the prop strip holds only the last used: empty in a new project)
         ui_asset_picker.draw_strip(ui_settings._Any(), bpy.context, kind)
     src = open(os.path.join(os.path.dirname(__file__), "ui.py"), encoding="utf-8").read()
     _check(src.count("draw_strip(") >= 2, "the picture strips are not in Background & surroundings and Props")
     return (f"{counts['environment']} environments, {counts['hdri']} 360° photos, {counts['prop']} props; "
-            f"Fresing first; both strips drawn")
+            f"Fresing first; the strip {', '.join(names[:3])} …")
 
 
 stop("asset_picker", OUT, HUB_SET, "Assets window",
@@ -8191,7 +8192,7 @@ stop("asset_picker", OUT, HUB_SET, "Assets window",
      "and the last ones you used – and More…, which opens the Assets window. Its tabs along the top: Materials · "
      "Environments · 360° photos · Props. On the left the sources (Fresing first, then libraries by address, "
      "Company, Department, Mine), Show All / On this PC, a search, + Add my own…; in the middle a picture per item with "
-     "its source and licence badge (FAL, CC0, RF, own) and \"⤓\" when it is not on this PC yet; on the right the picked "
+     "its source and licence badge (FAL, CC0, RF, GPL, own) and a download mark when it is not on this PC yet; on the right the picked "
      "item large with its source, licence, real size, May travel and On this PC, and Use / Keep…. A second click on a "
      "picture uses it. Props for scale has a strip of its own.",
      where="5 Scene & Render > Background & surroundings > More… (the Assets window)", since="0.2.391",

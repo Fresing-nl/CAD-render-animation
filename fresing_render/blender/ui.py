@@ -1155,6 +1155,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
+        from . import ui_asset_picker                       # task 0508: Factory, Sea, Quay + the last used; More…
+        ui_asset_picker.draw_strip(layout, context, "environment")
         col = split_props(layout)
         col.prop(s, "background", text="Background")
         from .ops_scene import draw_start_scene             # ... and its background (task 0452)
@@ -1362,6 +1364,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
         layout = self.layout
         s = context.scene.fresing
         hint(layout, context, "Things everyone knows the size of, next to the machine. Click to add one:")
+        from . import ui_asset_picker                       # task 0508: the last used props + More… (the Assets window)
+        ui_asset_picker.draw_strip(layout, context, "prop")
         grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         icons = {"PERSON": "USER", "CONTAINER": "PACKAGE", "PALLET": "MESH_GRID", "BARRIER": "CON_TRACKTO",
                  "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS"}

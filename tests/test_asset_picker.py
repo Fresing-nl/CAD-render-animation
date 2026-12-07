@@ -390,3 +390,53 @@ def test_the_strips_draw(app):
     assert names[:3] == ["FACTORY", "SEA", "QUAY"] and len(names) == 5
     for kind in ("environment", "prop"):
         ui_asset_picker.draw_strip(ui_settings._Any(), bpy.context, kind)
+
+
+@needs_bpy
+def test_a_library_material_is_in_the_materials_tab_and_a_group_gets_it_stamped(app, tmp_path):
+    from fresing_render.blender import libraries
+    from fresing_render.blender import material_picker as MP
+    from fresing_render.blender import ops_material_picker
+    mat = bpy.data.materials.new("Sample paint")
+    blend = str(tmp_path / "material_paint.blend")
+    bpy.data.libraries.write(blend, {mat}, path_remap="NONE")
+    bpy.data.materials.remove(mat)
+    body = open(blend, "rb").read()
+    libraries.add("Supplier", "https://supplier.example/lib/")
+    lib = libraries.state()["libraries"][0]
+    folder = libraries.folder_of(lib)
+    LB.sample_listing(folder, name="Supplier")                     # listed, not on this PC
+    try:
+        libraries._CACHE.clear()
+        e = next(x for x in MP.library_entries() if x.name == "Sample paint")
+        it = MP.library_item(e.key)
+        assert e.ok and e.source == "library" and e.badge == "Supplier" and not it.on_pc and e.is_blend
+        assert e.key in {x.key for x in MP.all_entries(app)}
+        g = app.fresing.groups.add()
+        g.name = "Covers"
+
+        class Op:
+            def report(self, kind, text):
+                self.text = text
+        op = Op()
+        import fresing_render.blender.asset_sources as S
+        was = S.online
+        S.online = lambda: False
+        try:
+            assert ops_material_picker.use(op, bpy.context, e.key, "Covers") == {"CANCELLED"}
+            assert "offline" in op.text and g.mat_key == ""
+        finally:
+            S.online = was
+        LB.sample_listing(folder, name="Supplier", files={"material_paint.blend": body})   # now on this PC
+        libraries._CACHE.clear()
+        MP.library_entries()
+        assert ops_material_picker.use(op, bpy.context, e.key, "Covers") == {"FINISHED"}
+        assert g.mat_key == e.key and g.material == "blender_material"
+        pm = app.fresing.project_materials.get(e.key)
+        got = bpy.data.materials.get(pm.blend_mat)
+        assert got is not None and LB.read_stamp(got)["source"] == "address"
+        assert LB.read_stamp(got)["licence"] == "CC0-1.0"
+    finally:
+        libraries.remove("Supplier")
+        import shutil
+        shutil.rmtree(folder, ignore_errors=True)

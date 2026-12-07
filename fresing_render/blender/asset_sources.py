@@ -59,7 +59,13 @@ def _pack_picture(reg, full_id: str) -> str:
 
 
 def _pack_licence(reg) -> str:
-    return (getattr(reg.pack, "licence_id", "") or "Fresing assets licence (FAL)") if reg is not None else ""
+    """The pack's own licence, named so its badge is FAL whatever the pack's id (the real one: fresing-assets-1.0)."""
+    if reg is None:
+        return ""
+    ident = getattr(reg.pack, "licence_id", "") or ""
+    if ident.lower().startswith("fresing"):
+        return ident
+    return f"Fresing assets licence (FAL, {ident})" if ident else "Fresing assets licence (FAL)"
 
 
 def fresing_entries(kind: str) -> list:

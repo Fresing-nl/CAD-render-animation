@@ -107,7 +107,7 @@ class FRMatPickState(bpy.types.PropertyGroup):
     asset_source: EnumProperty(name="Source", items=_asset_source_items,
                                update=_redraw, description="Where the items come from: Fresing, a library by address, "
                                                            "your company's, a department's or your own folders")
-    asset_show: EnumProperty(name="Show", items=[("ALL", "All", "Everything, also what is downloaded on Use (⤓)"),
+    asset_show: EnumProperty(name="Show", items=[("ALL", "All", "Everything, also what is downloaded on Use (the download mark)"),
                                                  ("ON_PC", "On this PC", "Only what is on this PC: what can be used "
                                                                          "offline")],
                              default="ALL", update=_redraw)
@@ -249,6 +249,9 @@ def _grid(col, context, st, g, width: float) -> None:
             side.label(text="", icon=PACK_ICON)         # task 0360: a look of the Fresing assets pack
         if LA.slower(e.base) and not e.is_blend:
             side.label(text="", icon="TIME")            # task 0314: clearly slower to render than plain paint
+        lib = MP.library_item(e.key)
+        if lib is not None and not lib.on_pc:
+            side.label(text="", icon="IMPORT")          # task 0508: "⤓" – a library's material, downloaded on Use
         star = side.operator("fresing.mat_star", text="", icon="SOLO_ON" if e.key in listed else "SOLO_OFF",
                              emboss=False)
         star.key = e.key
@@ -290,7 +293,14 @@ def _details(col, context, st, g) -> None:
     _dwrap(col, context, e.name, icon="MATERIAL")
     r = col.row()
     r.active = False
-    r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "FILE_FOLDER")
+    r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "URL" if e.source == "library" else
+            "FILE_FOLDER")
+    lib = MP.library_item(e.key)
+    if lib is not None:                                # task 0508: a library's material – its licence, where it is
+        rr = col.row()
+        rr.active = False
+        rr.label(text=f"Licence: {lib.badge} · May travel: {lib.may_travel} · "
+                      f"{'on this PC' if lib.on_pc else 'not on this PC yet'}")
     if pack_look(e, context.scene, _DRAW)[0]:
         r.label(text=PACK_BADGE, icon=PACK_ICON)       # task 0360: its look comes from the Fresing assets pack
     r = col.row()
