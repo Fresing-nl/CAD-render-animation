@@ -112,6 +112,7 @@ def main():
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>0577 – More examples to render: pick</title>
+<meta name="claude:search" content="A pick page of fifteen proposed render scenes for an engineering render app: cranes lifting on a quay, an offshore wind turbine in a storm, a turbine at sunset, milling with coolant, a machine taken apart, a demo ship. Each card shows a draft picture, what it shows, the model and licence and an estimated render time; tick the scenes you want and copy one line with the picks.">
 <style>{CSS}</style>
 </head>
 <body>

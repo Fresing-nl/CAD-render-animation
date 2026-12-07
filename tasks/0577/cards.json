@@ -1,7 +1,7 @@
 {
  "intro": [
-  "Fourteen scenes that show what the app learned since the web page's pictures (17 Nov): lifting plans with built-in cranes, the sea and weather, coolant on a 5-axis mill, exploded views, the public demo ship, the 3D page on a phone. All from public or invented models – no client, no Fresing 400, no cable-lay equipment.",
-  "The ★ six are my pick for the Dockwize pitch: offshore and heavy machinery first. Together about 1 h 15 min on your RTX 3090 (estimate from the kit's own rules), so they fit beside 0574's page set (~3.3 h) in the 6 h night."
+  "Fifteen scenes that show what the app learned since the web page's pictures (17 Nov): lifting plans with built-in cranes, the sea and weather, coolant on a 5-axis mill, exploded views, the public demo ship, the 3D page on a phone. All from public or invented models – no client, no Fresing 400, no cable-lay equipment.",
+  "The ★ six are my pick for the Dockwize pitch: offshore and heavy machinery first. Together about 1 h 25 min on your RTX 3090 (estimate from the kit's own rules), so they fit beside 0574's page set (~3.3 h) in the 6 h night."
  ],
  "notes": [
   "Times are the kit's own estimate (Cycles on an RTX 3090, an assumption the kit corrects after its first picture): a final still at 2560 x 1440 ≈ 40 s, a clip frame at 1920 x 1080 ≈ 6 s, so a 10 s clip ≈ 26 min.",
@@ -60,7 +60,7 @@
    "kit_text": "Kit change: demo = public (the kit builds the app's own demo project, ~2 min, and uses its saved shots)",
    "makes": "2 stills (Deck crane, Beside turbine A)",
    "minutes": 5,
-   "risk": "Overlaps 0576's private ship set in theme: this is the public ship only (no cable-lay equipment)."
+   "risk": "Same theme as 0576's private set – this is the public ship only (no cable-lay equipment). A flat green strip lies on the sea in the demo's shots (here behind the ship; in 'Beside turbine A' too) – most likely the demo's sea cut-away: the kit should hide it, or 0574 checks it on the RTX first. The deck is plain."
   },
   {
    "id": "ship-park",
