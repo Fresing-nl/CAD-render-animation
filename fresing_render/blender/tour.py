@@ -1611,7 +1611,7 @@ def _check_group_parts(scene):
     _check(sorted(a["main"]) == want, f"{len(a['main'])} parts shown, the group has {len(want)}")
     _check(a["look"] == part_show.look_for("groups"), f"drawn as {a['look']}")
     _check(part_show.look_for("groups") != P.EDGES or not part_show._S["plan"].tint, "Edges only draws a tint")
-    return len(want)
+    return f"{g.name}: {len(want)} parts shown, {a['look']}"
 
 
 def _check_adjust(scene):
