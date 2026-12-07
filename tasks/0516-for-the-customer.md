@@ -105,6 +105,12 @@ branch name, not `task/0516-…`).
 4. Double-click that file: it opens in Edge; right-click > Open with > Firefox (and Chrome) – it opens there too.
 5. Untick Animation, Build & play again: it stays unticked.
 
+**Runs:** 3 on GitHub. Full run 1 red on three small points (the PC-check line and the function stamped with a later
+version than the branch's, the tour record not re-recorded, `test_ci_tools`' lane plan for `web3d.py` now also picking
+the `customer` real-app test – allowed); full run 2 green; the catch-up after merging `main` (0512's travel check in
+`ops_web3d.py`, conflict settled by hand: both kept) ran full. Waited ~4 h for the version claim behind 0551f, 0404,
+0480i, 0532b, 0545 and 0512. Released as **0.2.400**. No subagents.
+
 **Open points / follow-up tasks:**
 - The Film test above (`test_the_page_shows_blenders_camera`) is flaky on `main` – a follow-up for the Web 3D lane.
 - Safari (Mac) cannot be checked here or on the owner's Windows PC.
