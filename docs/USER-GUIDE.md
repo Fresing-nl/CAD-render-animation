@@ -332,7 +332,8 @@ in another area, and Blender's Python console.
 
 <a id="client-unlock"></a>
 **Leaving the Client view:** only **Fresing > Unlock…** (the last row of that menu; also at the bottom of the Workspace list and the File menu).
-It asks **"Leave the customer view?"**; **Leave it** switches the project to **Full access**, which undoes the lock
+It asks **"Leave the customer view?"**; **Leave it** switches the project back to **the workspace you came from** (this session; the dialog names it –
+for a project opened in the Client view, or when that workspace is gone, it is All functions), which undoes the lock
 completely. The Workspace list in the Client view shows only workspaces that keep the lock (the Client view and your
 own workspaces made from it) – no Full access, no other workspace. Pick **Workspace > Client view** to lock it again.
 There is no password: it stops accidents, not people.

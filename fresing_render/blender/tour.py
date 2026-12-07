@@ -8057,7 +8057,7 @@ stop("workspace", OUT, HUB_SET, "Functions in this project",
      "'Functions in this project' every family of functions has a tick. Untick 'CNC machine' and 'Milling': their "
      "panels leave 4 Motion, the project stays as it is; tick them again and they are back. Pick 'Client view' in the "
      "list: only looking and rendering are left, no part can be clicked or deleted and the list is locked; "
-     "Fresing > Unlock… brings Full access – pick 'All functions' there. "
+     "Fresing > Unlock… goes back to the workspace you came from. "
      "The list starts with Essentials (where a new user starts) and has Sales, Quick render, Animator, Reviewer, Welding, "
      "Machine builder, Video producer and Houses for "
      "one job each; the star beside a workspace puts it on top of the list, above a line (click it again to take it "

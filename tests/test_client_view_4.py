@@ -89,7 +89,7 @@ def test_row2_the_workspace_list_has_no_way_out_and_unlock_asks_then_leaves():
         before = lock.LEFT[0]
         assert bpy.ops.fresing.client_unlock("EXEC_DEFAULT") == {"FINISHED"}
         assert lock.LEFT[0] == before + 1
-        assert not lock.ON[0] and workspaces.name_of(sc) == "Full access" and lock.marked() == 0
+        assert not lock.ON[0] and workspaces.name_of(sc) == "All functions" and lock.marked() == 0   # task 0569
         assert not bpy.ops.fresing.client_unlock.poll()                # only in the Client view
         top, rest = ops_workspace.menu_rows(sc)                        # outside it the list is whole again
         assert "Full access" in [r[0] for r in top + rest]
@@ -151,5 +151,30 @@ def test_b3_row7_list_rows_have_no_keyframe_lines_and_the_tree_has_the_apps_own(
         finally:
             quiet.ON[0] = was
         assert bpy.ops.fresing.ctx_hide("EXEC_DEFAULT", part=row.name) == {"FINISHED"}   # works in the Client view
+    finally:
+        _leave(sc)
+
+
+def test_0569_unlock_goes_back_to_where_you_came_from():
+    from fresing_render.blender import lock, workspaces
+    sc = _client()                                   # came from All functions
+    try:
+        for before in ("Sales", "Animator"):
+            workspaces.switch(sc, "Full access")
+            workspaces.switch(sc, before)
+            workspaces.switch(sc, "Client view")
+            assert workspaces.came_from(sc) == before
+            assert bpy.ops.fresing.client_unlock("EXEC_DEFAULT") == {"FINISHED"}
+            assert workspaces.name_of(sc) == before and not lock.ON[0]
+        # no "before" (a project opened in the Client view): the default, never Full access
+        workspaces.switch(sc, "Client view")
+        workspaces.CAME_FROM.clear()
+        assert workspaces.came_from(sc) == "All functions"
+        assert bpy.ops.fresing.client_unlock("EXEC_DEFAULT") == {"FINISHED"}
+        assert workspaces.name_of(sc) == "All functions"
+        # an own workspace that was deleted meanwhile: the default, and the dialog says so
+        workspaces.switch(sc, "Client view")
+        workspaces.CAME_FROM[workspaces._came_key(sc)] = "Gone own"
+        assert workspaces.came_from_gone(sc) and workspaces.came_from(sc) == "All functions"
     finally:
         _leave(sc)

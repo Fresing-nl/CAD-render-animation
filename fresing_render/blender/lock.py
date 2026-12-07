@@ -664,8 +664,8 @@ LEFT = [0]                   # task 0449: times Unlock… left the Client view (
 
 
 class FRESING_OT_client_unlock(bpy.types.Operator):
-    """Leaves the customer view: asks first, then switches this project to Workspace Full access – every function,
-    and the model can be changed again. Workspace > Client view locks it again"""
+    """Leaves the customer view: asks first, then switches this project back to the workspace you came from (the
+    default one when there is none) – the model can be changed again. Workspace > Client view locks it again"""
 
     bl_idname = "fresing.client_unlock"
     bl_label = "Unlock…"
@@ -679,15 +679,17 @@ class FRESING_OT_client_unlock(bpy.types.Operator):
         return True
 
     def invoke(self, context, event):
+        from . import workspaces
+        scene = context.scene
+        gone = " (The workspace you came from is gone.)" if workspaces.came_from_gone(scene) else ""
         return context.window_manager.invoke_confirm(
             self, event, title="Leave the customer view?", confirm_text="Leave it",
-            message="The project switches to Full access: every function shows and the model can be changed. "
-                    "Workspace > Client view locks it again.", icon="WARNING")
+            message=f"The project goes back to Workspace {workspaces.came_from(scene)}: the model can be changed "
+                    f"again. Workspace > Client view locks it again.{gone}", icon="WARNING")
 
     def execute(self, context):
-        from ..core import workspaces as W
-        from . import ops_workspace
-        res = ops_workspace.pick(self, context, W.NAMES["full"], leave=True)
+        from . import ops_workspace, workspaces
+        res = ops_workspace.pick(self, context, workspaces.came_from(context.scene), leave=True)
         if "FINISHED" in res:
             LEFT[0] += 1
         return res

@@ -451,6 +451,30 @@ def _redraw() -> None:
             area.tag_redraw()
 
 
+CAME_FROM: dict = {}        # task 0569: (file, scene) -> the workspace before the Client view; this session only, never saved
+
+
+def _came_key(scene) -> tuple:
+    return (bpy.data.filepath, scene.name)
+
+
+def came_from(scene) -> str:
+    """Task 0569: the workspace Unlock… goes back to – the one the user came from when the project entered the Client
+    view in this session, else (a project opened in the Client view, a deleted own workspace) the app's default.
+    Never a workspace that locks, never one that is gone."""
+    name = CAME_FROM.get(_came_key(scene), "")
+    ws = W.find(name, library()) if name else None
+    if ws is None or ws.lock:
+        ws = W.find(W.DEFAULT, library())
+    return ws.name if ws is not None else W.DEFAULT
+
+
+def came_from_gone(scene) -> bool:
+    """A remembered workspace that no longer exists (an own one deleted meanwhile)."""
+    name = CAME_FROM.get(_came_key(scene), "")
+    return bool(name) and W.find(name, library()) is None
+
+
 def switch(scene, name: str, keep_used: bool = False) -> W.Workspace:
     """The project uses this workspace from now on; the ticks start afresh. ``keep_used``: families the project
     uses stay shown (a project from before workspaces, a template)."""
@@ -458,6 +482,10 @@ def switch(scene, name: str, keep_used: bool = False) -> W.Workspace:
     ws = W.find(name, library(force=True))
     if ws is None:
         raise KeyError(f"There is no workspace called '{name}'")
+    if ws.lock and not locked(scene):               # task 0569: entering the Client view – remember where from
+        CAME_FROM[_came_key(scene)] = name_of(scene)
+    elif not ws.lock:
+        CAME_FROM.pop(_came_key(scene), None)
     s.ws_name = ws.name
     s.ws_data = ws.to_json() if ws.own else ""
     s.ws_ticks = ""

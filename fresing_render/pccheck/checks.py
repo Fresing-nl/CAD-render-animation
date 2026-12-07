@@ -1827,6 +1827,7 @@ def panel_client_unlock(ctx):
     try:
         _check(not bpy.types.Scene.bl_rna.properties["fresing"].fixed_type.properties["tree_index"].is_animatable,
                "the parts tree's row setting can still be keyed (Insert Keyframe in its right-click menu)")
+        was = workspaces.name_of(scene)
         workspaces.switch(scene, "Client view")
         _check(lock.ON[0], "the Client view did not lock the project")
         _check(workspaces.panel_hidden(scene, "FRESING_PT_hub"), "the Learning hub still shows in the Client view")
@@ -1842,8 +1843,8 @@ def panel_client_unlock(ctx):
                f"the Client view's File menu is not Save only: {', '.join(seen)}")
         _check(bpy.ops.fresing.client_unlock.poll(), "Fresing > Unlock… cannot be pressed in the Client view")
         _check(bpy.ops.fresing.client_unlock("EXEC_DEFAULT") == {"FINISHED"}, "Unlock… did not leave the Client view")
-        _check(not lock.ON[0] and workspaces.name_of(scene) == "Full access",
-               "after Unlock… the project is not in Full access")
+        _check(not lock.ON[0] and workspaces.name_of(scene) == was,
+               f"after Unlock… the project is not back in Workspace {was}")
         _check(not bpy.ops.fresing.client_unlock.poll(), "Unlock… can still be pressed outside the Client view")
         return f"{len(open_ops)} ways to another project off, {len(names)} workspace(s) in the list, Unlock… left"
     finally:
