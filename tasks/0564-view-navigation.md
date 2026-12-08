@@ -150,7 +150,7 @@ task that has merged frees its files):**
 
 ## Report
 
-**Chat / date:** Claude Code on the web, 7 Dec 2026, branch `claude/keen-meitner-c7ldv8`.
+**Chat / date:** Claude Code on the web, 7–8 Dec 2026, branch `claude/keen-meitner-c7ldv8`. **Merged as 0.2.424** (8 Dec).
 
 ### What the view does today (findings, step 1)
 
@@ -249,7 +249,26 @@ it); the far clip only grows. A near clip 1,000 times finer than needed is what 
   app's turn (Blender's own keys still do them when the drag starts with Ctrl / Shift).
 - On the 100k ship, after a change to the model (a click, a hide, a joint), the wheel zooms Blender's way until the view
   has stood still 0.6 s (the part boxes take 0.44 s there); on the stress model (0.05 s) the boxes are made at once.
-- The app's view operators keep the Client view's lock off by `_fr_installed` (like other always-allowed operators);
-  the lead may prefer a `fresing.view_` prefix in `lock.ALLOWED` once `lock.py` is free.
+- The three view operators (`fresing.view_pivot`, `view_turn`, `view_home`) join `lock.ALLOWED` from
+  `blender/view_nav.py` when it loads (`OPS`), because `lock.py` belonged to another task; the lead may move them into
+  `lock.ALLOWED` in `lock.py`. `help.view_pointer` names `fresing.view_whole` as its button (the wheel and the middle
+  drag have no button; a function the Client view shows needs one that works there).
 - A real double-click cannot be simulated in the real-app test (Blender makes it only from the system's own events):
   the test checks that the item is the first active one for it and runs its operator.
+
+### Runs and tests
+
+- **3 full runs.** 1st (47890752747) red: `test_workspaces_independent` – every fresing operator that still works in the
+  Client view must be on `lock.ALLOWED` (the view operators were not), and the real-app test's Home in Full access was
+  lost right after the workspace switch on GitHub (the view stood at 12 x the crane). Also fixed before the 2nd push:
+  the PC-check line's `since=` may not be newer than the branch's version. 2nd (47925359305) green. 3rd (48044498974,
+  the merge of main + 0.2.424: full, as `__init__.py`'s class list had a conflict) red once on
+  `test_lifting_path_app::test_drag_is_no_slower_with_the_plan` (0.4460 s against a limit of 0.4458 s – the lifting
+  plan's drag, not this task's code; passed locally), the failed job re-run green. Then main had moved by task files
+  only: merged once more, fast-forward.
+- The version claim took ~10 h: seven other tasks took it first while this branch waited green.
+- Local: `tests/test_view_nav.py` (15), `test_workspaces*`, `test_functions`, `test_pccheck`, `test_tour`,
+  `test_hover`, `test_keys_tab`, `test_user_guide`, `test_lessons`; real app `viewnav` (21/21), `clientkeys` (18/18),
+  `lock` (20/20). `test_workspaces_independent::test_zz_switching_the_extension_off_leaves_blender_as_it_was` fails on
+  this web machine with or without this task (passes on GitHub).
+- No subagents.
