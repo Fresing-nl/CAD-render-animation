@@ -1,6 +1,6 @@
 # 0572b – Lead motions L2: the app – a lead motion's row may run another lead motion (saved fields, the lookup, children follow, rename / Delete, the step "to stop")
 
-**Who:** worker · **Status:** can start (0572a done 0.2.418, 0558 done 0.2.414) · **Branch:** your own
+**Who:** worker · **Status:** running (claude/task-0572b-cad-render-f68fo9, 8 Dec) · **Branch:** your own
 (`task/0572b-lead-motions-app` or the session's)
 **Started by:** lead, 8 Dec 2026 (study 0572 picked 7 Dec 21:46, all ★; 0572a's report "For 0572b") · **Model:** Opus ·
 effort High
