@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.418 – 8 Dec 2026 – Groundwork: a lead motion may run another lead motion (task 0572a)
+
+- **Nothing you can see changes yet.** Behind the scenes a lead motion can now hold other lead motions as steps
+  ("Unfold all" = the crane's steps, one after another, or partly at once), with the rules that go with it: the later
+  step wins where two move the same joint, a lead motion can never run itself (also not round about), at most four
+  inside each other, warnings in plain words where two steps move one joint at once or a joint would jump, the way
+  back, stops along the slider, and Record by moving sliders. The window and the buttons for it come in the next
+  updates.
+
 ## 0.2.417 – 8 Dec 2026 – Ctrl+Z after Paint faces no longer stops Blender (task 0565)
 
 - **Ctrl+Z while painting faces works.** Blender stopped when you painted faces, added a group, painted more and then
