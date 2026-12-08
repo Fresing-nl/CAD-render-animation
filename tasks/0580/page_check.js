@@ -37,7 +37,7 @@ function check(c, what) { if (!c) throw new Error('FAILED: ' + JSON.stringify(wh
     await pg.fill('#note', 'test note');
     await pg.click('#copy');
     const out = await pg.innerText('#out');
-    const n = await pg.evaluate(() => N);
+    const n = await pg.evaluate(() => document.querySelectorAll('.choice').length);
     for (let i = 1; i <= n; i++) check(out.includes(' ' + i + ' ') || out.includes(' ' + i + ' moves'), ['copy line', i, out]);
     check(out.startsWith('0580 pick: 1 look') && out.includes('4 lock') && out.endsWith('note: test note'), out);
     const clip = await pg.evaluate(() => navigator.clipboard.readText()).catch(() => '(no clipboard)');

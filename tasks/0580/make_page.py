@@ -306,8 +306,8 @@ th{background:#f3f5f9}td.n{text-align:right;white-space:nowrap}.scroll{overflow-
 .four .btn.on{background:#4a8a3a}
 .hint{color:#9a9a9a;font-size:12px;margin:4px 0}
 .used{display:flex;justify-content:space-between;gap:6px;color:#ccc;margin:3px 0}.used a{color:#9cc8ff;text-decoration:none;cursor:pointer}
-.view{flex:1 1 420px;position:relative;background:#3a3a3a;border-radius:6px;overflow:hidden;min-height:260px;display:flex;align-items:center;justify-content:center}
-.view img{width:100%;height:100%;object-fit:cover;border-radius:0}
+.view{flex:1 1 420px;position:relative;background:#3a3a3a;border-radius:6px;overflow:hidden;min-height:260px;display:flex;align-items:flex-start;justify-content:center;padding-top:40px}
+.view img{width:100%;height:auto;object-fit:contain;border-radius:0}
 #vtag{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.65);color:#fff;font-size:13px;padding:4px 8px;border-radius:4px;max-width:calc(100% - 20px)}
 #toast{position:absolute;left:10px;right:10px;bottom:10px;background:rgba(20,40,20,.9);color:#cfeccf;font-size:13px;padding:6px 10px;border-radius:4px;display:none}
 .thumb{width:100%;border-radius:3px;margin:4px 0}
@@ -464,7 +464,7 @@ document.addEventListener("click", e => {
   const d=b.dataset.do;
   const M = {go:()=>{ view(c.kind?P.ride:T[c.t], `Camera view: ‘${c.name}’`); say("Go to camera view – Blender's own view moves until you leave it"); },
     take:()=>say(`‘${c.name}’ now sits exactly where the view looks (0.004 mm) – Ctrl+Z puts it back`),
-    steer:()=>{ view(P.steer, `Steering ‘${c.name}’ – Done (Enter) / Esc`); say("Fly with the usual view moves; the orange frame is the picture. Done = one undo step"); },
+    steer:()=>{ view(P.steer, `Steering ‘${c.name}’ – Done (Enter) / Esc (picture: the prototype steering ‘Hero low’)`); say("Fly with the usual view moves; the orange frame is the picture. Done = one undo step"); },
     fit:()=>say("The camera backs off until the whole model fits the picture"), fitsel:()=>say("…until the selected parts fit"),
     use:()=>say(`‘${c.name}’ is now the camera Render image uses`), copy:()=>say("A copy is added under Your cameras and picked"),
     new:()=>say("New camera ▾: From the current view · A standard view (Front, Iso …) · A move…"),
@@ -514,9 +514,9 @@ def main():
         cells.append(fig(f"{k}_screen.png", t, 1280) +
                      fig(f"{k}_window.png", "The window at 100 %", None, cls="w100"))
     thumbs = [jpg(f"thumb_{k}.png", 512) for k in range(4)]
-    pics = {"path": jpg("path_screen.png", 1100, crop=(500, 60, 2270, 1300)),
-            "ride": jpg("ride_screen.png", 1100, crop=(500, 60, 2270, 1300)),
-            "steer": jpg("steer_screen.png", 1100, crop=(500, 60, 2270, 1300)),
+    pics = {"path": jpg("path_screen.png", 1100, crop=(540, 60, 2270, 1300)),
+            "ride": jpg("ride_screen.png", 1100, crop=(540, 60, 2270, 1300)),
+            "steer": jpg("steer_screen.png", 1100, crop=(540, 60, 2270, 1300)),
             "still": jpg("still_screen.png", 1100, crop=(0, 60, 1770, 1300))}
     picks = []
     for i, (key, title, intro, opts) in enumerate(PICKS):

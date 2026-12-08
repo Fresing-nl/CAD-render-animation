@@ -1,6 +1,6 @@
 # 0580 – Study (findings only): the Cameras window – place, edit and move cameras, "Take the current view", "Go to camera view", with the moving cameras and 0313's ready-made moves on one pick page
 
-**Who:** worker · **Status:** can start (brief 8 Dec) – findings only · **Branch:** your own
+**Who:** worker · **Status:** done 8 Dec – findings (page `tasks/0580_page/` + https://claude.ai/artifact/8uKxidM2K5gj4gV7d7AUP5) · **Branch:** your own
 (`task/0580-study-cameras-window` or the session's; every push `[skip ci]`)
 **Started by:** lead, 8 Dec 2026 (owner 16:3x, with his 0579 picks; box 16:4x: "study + mock-up first, together with
 0313") · **Model:** Opus · effort High
@@ -103,7 +103,7 @@ Split into points:
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:** Claude Code on the web, 8 Dec 2026. Findings only: no app code changed; every push `[skip ci]`.
-**Pick page:** `tasks/0580_page/index.html` (one offline file) – published as a private artifact: %%ARTIFACT%%
+**Pick page:** `tasks/0580_page/index.html` (one offline file) – published as a private artifact: https://claude.ai/artifact/8uKxidM2K5gj4gV7d7AUP5
 (Copy line `0580 pick: 1 … · 16 moves: … · note: …`; default = all ★).
 
 ### In short
@@ -238,7 +238,13 @@ Big models (bpy module; invented; no pictures):
 | Add a standard-view camera (today's grid) | 0.24 s | 2.2 s |
 
 Real Blender, one click + one full window redraw (software drawing, 1920 × 1080):
-%%CLICKTABLE%%
+
+| One click + one redraw | stress 11,228 parts | ship 98,933 parts |
+|---|---|---|
+| a plain redraw, nothing changed | 0.49 s | 0.94 s |
+| a · the scene's render camera switched (today's ▶) | 1.66 s (+1.17) | 8.30 s (+7.36) |
+| b · the view's own camera (★) | 0.99 s (+0.50) | 2.73 s (+1.79) |
+| c · the view moved to the camera's eye | 1.05 s (+0.56) | 2.88 s (+1.93) |
 
 So: the window opens instantly; clicking must use the view's own camera; re-keying after a move must write the camera's
 keys alone (as `camera_path.move_point` does), not run Build; pictures only for the picked camera, made after the click

@@ -218,6 +218,23 @@
     1046.1350000000002,
     1255.24
    ]
+  },
+  "ship100k": {
+   "objects": 101786,
+   "redraw_only_ms": 941.64,
+   "a_scene_camera_ms": [
+    8300.73,
+    9177.81
+   ],
+   "b_view_camera_ms": [
+    2730.77,
+    3052.3
+   ],
+   "b_scene_camera_kept": "Cam 3",
+   "c_view_to_eye_ms": [
+    2875.9449999999997,
+    3102.58
+   ]
   }
  }
 }
