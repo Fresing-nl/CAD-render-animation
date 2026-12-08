@@ -5,6 +5,11 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.431 – 8 Dec 2026 – Groundwork for videos on screens (task 0579a)
+- Nothing new to see yet: the rules for videos playing on screens in renders and animations (screen sizes, glass
+  types, brightness, play / pause / go on, fitting a screen on a face) are in place and tested, ready for the Screens
+  functions that follow.
+
 ## 0.2.430 – 8 Dec 2026 – A parts list for Excel (task 0568)
 - **Make > Parts list (CSV)…** (under Render this view, and in the Make list of the 3D view's header) saves every
   different part as one row for Excel: name, file, count, group, material, mass each and mass total in your units,
