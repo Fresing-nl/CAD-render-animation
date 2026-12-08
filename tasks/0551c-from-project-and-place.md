@@ -92,7 +92,7 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 7 Dec 2026 – branch `claude/funny-goldberg-rxflhd`.
+**Chat / date:** Claude Code on the web, 7–8 Dec 2026 – branch `claude/funny-goldberg-rxflhd`. **Version 0.2.421.**
 
 **What changed:**
 - **0550 row 1 – the form draws:** `ops_from_project.py` imports `bpy.utils.previews` at the top (the local import made
@@ -166,5 +166,12 @@ part turns along that edge exactly.
   objects to a small file that is *appended*, so nothing has to be deleted. A follow-up if the owner wants it.
 - The part-tree rebuild after a bring (2.5–3 s at 100k) rebuilds the whole tree (`tree.py`, 0556's area).
 - A project saved before this version lists through the background read until it is saved once.
+
+**Runs:** lane runs while building; the `[full run]` 47861940547 green after one re-run of "Linux - real app pccheck"
+(it hit its 25-min box on a slow Xeon 8370C runner – every line ~10 % slower, also lines this task does not touch; the
+re-run took 25.5 min and passed). Then ~11 h waiting for the version claim (held by 13 other tasks in turn; it went
+from one to the next within 6–14 s). After the claim: merge of `main` with one conflict in `tools/ci_real_app.py`'s
+`MIN_CHECKS` (settled by hand, so a **full** run instead of a catch-up): run 48022927070 green, 37 min. Main then moved
+by a task-list commit only; merged, fast-forward = docs run + release.
 
 **Subagents:** one – the independent review of the background reader (read-only, Sonnet); I fixed its three findings.
