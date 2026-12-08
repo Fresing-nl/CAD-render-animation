@@ -96,6 +96,11 @@ def _rgb_of_entry(e) -> tuple:
 
 def icon(e) -> int:
     """The icon of an entry's picture (loaded once; again when the file changed), a plain swatch without one."""
+    if not e.picture and e.key.startswith("own:lib"):      # task 0509: an online item's picture, asked when drawn
+        it = library_item(e.key)
+        if it is not None:
+            from . import libraries
+            e.picture = libraries.picture_of(it) or ""
     stamp = _stamp(e.picture) if e.picture else ""
     if not stamp:
         return _swatch_icon(_rgb_of_entry(e))
@@ -295,12 +300,13 @@ def library_entries() -> list:
     out = []
     _LIB.clear()
     for it in libraries.items("material"):
-        if it.source != "address" or not it.file:
+        if it.source in ("pack", "company", "department", "mine") or not it.file \
+                or not libraries.can_download(it.source):         # task 0509: Poly Haven's textures too
             continue
         key = library_key(it.key)
         data = {"format": F.FORMAT, "format_version": F.FORMAT_VERSION, "id": key[4:], "name": it.name,
                 "base": "paint_satin", "description": it.description, "author": it.author,
-                "blend": {"material": it.name, "file": os.path.basename(it.file)}}
+                "blend": {"material": it.code or it.name, "file": os.path.basename(it.file)}}
         e = F.entry_from_data(data, "library", it.source_label, folder=os.path.dirname(it.file))
         e.problems = [p for p in e.problems if "not in the folder" not in p]
         if not it.on_pc:

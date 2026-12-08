@@ -2655,6 +2655,53 @@ mean something for that look, and the group's parts change while you move them.
 - **Fresing Settings > Materials** says where Save as my material saves, how many materials each folder has, and
   which folders have a problem.
 
+<a id="texture-folder"></a>
+**A texture folder of your own**
+
+On the tab Materials, **Add my own: a texture folder…** turns a folder of texture pictures – as Poly Haven,
+ambientCG and most texture sites hand them out – into a material of your own:
+
+1. Pick the folder (it may hold one more folder level, e.g. a zip unpacked into a folder of its own).
+2. The app recognises the pictures by their names: colour (`_diff`, `_col`, `_color`, `_albedo`), roughness (`_rough`),
+   gloss, metal (`_metal`), ambient occlusion (`_ao`), height (`_disp`, `_height`) and normal pictures (`_nor_gl`,
+   `_nor_dx`, `_normal`) – upper or lower case, `.jpg`, `.png` or `.exr`. When the folder has the same texture in
+   several sizes (1k, 2k, 4k), it takes 2k.
+3. It asks one thing: **Real size of the texture** – how many metres one picture covers on a part. It reads it from
+   the folder's name when it is there ("Planks 50 cm", "concrete_2m"); else 1 m.
+4. **Add**: the material is in your Materials folder (**Mine**, or your department's or company's when you may write
+   there and chose it) with a picture of its own, ready for any group.
+
+The pictures are laid on the parts from three sides (box mapping, as the assets pack's looks do) at the real size, so
+no part needs to be unwrapped; the height picture gives the relief. A normal picture is kept with the material but not
+used: it needs an unwrapped part. The pictures are packed into the material, so a project that uses it opens on any PC.
+A folder without a colour picture is refused with one line why; nothing is ever written over.
+
+<a id="poly-haven"></a>
+### Poly Haven: free 360° photos, textures and models
+
+**Poly Haven** (polyhaven.com) gives its 360° photos, textures and models away under CC0 – free for any use, also in
+work for clients. The Assets window lists them as a source of their own on the tabs **360° photos**, **Materials** and
+**Props**; every picture says **from Poly Haven** with the badge **CC0**. Poly Haven is an independent site: it does
+not make, check or support Fresing Render.
+
+- **When it asks the internet.** Only while the Assets window is open on one of those tabs: it reads Poly Haven's list
+  of that kind once (at most once a day; a list read earlier is kept on this PC) and the small pictures only of the
+  tiles you see. **Find** searches that list on this PC – your search words are never sent. A file is downloaded only
+  when you press **Use** or **Keep…**, and is kept on this PC for the next time.
+- **360° photos**: a picked sky shows **1k · 2k · 4k** (2k is set: sharp enough as a background, quick to download;
+  4k for close-ups of a sky). Use downloads that one file and makes it the background and the light, packed into the
+  project as every 360° photo.
+- **Materials**: Use downloads the texture's pictures (2k) and makes it a material as [a texture folder of your
+  own](#texture-folder) does, at its real size as Poly Haven gives it; the group gets it at once.
+- **Props**: Use downloads the model and puts it beside the machine at its real size, its pictures packed into the
+  project; a size that does not fit gets **Make it 1:1** as every prop.
+- **Keep…** copies a downloaded item into your own folder (Mine …), with an asset.json that says where it came from:
+  it stays usable offline and if Poly Haven ever drops it.
+- **Without internet** the source shows one grey line ("Poly Haven: not reachable now – what is on this PC can still be
+  used"); what was downloaded before still works. Nothing waits and no window pops up.
+- **Switched off**: with Blender's online access off (Fresing Settings > General) or a company set-up with **Only
+  Fresing + own assets** ([assets in a set-up file](#setup-assets)) the app sends Poly Haven nothing at all.
+
 <a id="finishes"></a>
 ### Finishes: knurls, spun ends, plate patterns, blasted metal, textures
 
@@ -4392,8 +4439,11 @@ view keeps its name in the project: open the window again later and it is there,
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
 3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
    that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
-   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
-   the distance in **X mm**, **Y mm**, **Z mm**.
+   sub-assembly's axis, or type a distance in mm. The piece follows the mouse whether you are close or far away; hold
+   **Shift** to move it slowly. Click or Return keeps it, Esc or a right-click puts it back. Or type the distance in
+   **X mm**, **Y mm**, **Z mm**. With **Shown** below 100 % the drag and the mm are what you see now: type 100 and the
+   piece moves 100 mm on the screen. (G does not move a piece of an exploded view while the window is open: the
+   status bar says "Drag the piece in the view".)
 4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
 
 <img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
@@ -4409,13 +4459,21 @@ sub-assembly: drag the trolley and its wheels go with it.
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
   **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
   gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**, and **Realistic
-  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you kept in
+  place stay where they are when you Explode again or change Kind or Spread; parts you moved by hand keep your move
+  when you Explode again, and **grow with Spread** like the others – at twice the Spread they go twice as far, so a
+  piece you pulled out never ends up inside one that Explode pushed further.
 - **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
 - **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
   rename it. Ctrl+Z undoes every change.
+- **From pose ▾** (the button with the figure under **−**, or beside **Explode** while there is no view yet) makes a
+  new view from a saved pose that moved parts apart – for example one made with the old Explode in 4 Motion's Poses
+  box. Each part the pose moved becomes a part you moved in the view; any other part you moved by hand stays where it
+  is. The pose itself stays as it was.
 - The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
-  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
-  open the window.
+  in 4 Motion puts the model together again. A project always saves the CAD places and your choices; a view that was
+  shown when you saved **shows again when you open the project**, in the same places – also after a joint was moved.
+  Ctrl+Z never brings back a view you put away by applying a pose.
 - A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
   says so and offers **Import settings…** to take it apart at the next import.
 - On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you

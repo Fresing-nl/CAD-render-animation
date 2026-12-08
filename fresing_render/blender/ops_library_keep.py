@@ -127,6 +127,44 @@ def keep(library: str, asset: str, dest: str = "") -> str:
     return path
 
 
+def keep_item(item, dest: str = "") -> str:
+    """Task 0509: Keep… for an item of an online source (Poly Haven): its file and what lies beside it in its cache
+    folder (a model's pictures, a material's ``material.json`` and picture) copied into ``dest`` (else the first
+    writable folder of its kind, Mine first) with its ``asset.json``. Returns the kept file's path."""
+    if not item.on_pc or not item.file or not os.path.isfile(item.file):
+        raise ValueError(f"\"{item.name}\" is not on this PC yet: use it once while online, then keep it.")
+    fkind = core.FOLDER_OF.get(item.kind, "")
+    if not fkind:
+        raise ValueError(f"\"{item.name}\" is a kind of item the app has no folder for.")
+    dest = dest or folder_at(fkind)
+    if not dest:
+        raise ValueError(_no_folder(fkind))
+    if not locations._can_write(dest):
+        raise ValueError(f"You may not write to {dest} – pick another folder.")
+    here = os.path.dirname(item.file)
+    extra = {}
+    for base, dirs, files in os.walk(here):
+        dirs[:] = [d for d in dirs if not d.startswith(".")]
+        for n in files:
+            full = os.path.join(base, n)
+            if n.startswith(".") or n == core.SIDECAR or os.path.samefile(full, item.file):
+                continue
+            if item.kind == "hdri" and os.path.splitext(n)[1].lower() in core.PHOTO_EXTS:
+                continue                                   # another resolution of the same sky is not taken along
+            if item.kind == "material" and base == here and n not in ("material.json", "picture.png"):
+                continue                                   # the maps are packed inside material.blend
+            extra[os.path.relpath(full, here).replace(os.sep, "/")] = full
+    pic = libraries.picture_of(item) if item.kind != "material" else ""
+    if pic and os.path.isfile(pic):
+        extra.setdefault("preview" + os.path.splitext(pic)[1], pic)
+    side = dict(item.sidecar or core.sidecar(item.name, item.kind, item.source))
+    side["kept_by_app"] = _version()
+    side["sha256"] = ""
+    path = core.keep_file(item.file, dest, item.name, side, extra)
+    _refresh()
+    return path
+
+
 def kept_status(item: str) -> str:
     """A kept item (its folder or a file in it) against its library now: the line for the picker – "newer version
     online – Update", "no longer online (kept, still usable)" or '' (the same, own, or no listing to compare)."""
@@ -160,18 +198,30 @@ class FRESING_OT_library_keep(bpy.types.Operator):
 
     library: StringProperty(name="Library", options={"SKIP_SAVE", "HIDDEN"})
     asset: StringProperty(name="Asset", options={"SKIP_SAVE", "HIDDEN"})
+    key: StringProperty(name="Item", options={"SKIP_SAVE", "HIDDEN"})        # task 0509: an online source's item
     fkind: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
     where: EnumProperty(name="Keep in", items=_keep_where,
                         description="The folder the copy goes into: your own, or your department's or company's when "
                                     "you may write to it")
 
+    def _item(self):
+        from . import ops_asset_picker
+        return ops_asset_picker.find_item(self.key) if self.key else None
+
     def invoke(self, context, event):
-        try:
-            _lib, _lst, a, _folder = find(self.library, self.asset)
-        except ValueError as exc:
-            self.report({"ERROR"}, str(exc))
-            return {"CANCELLED"}
-        self.fkind = core.kind_of(a)
+        if self.key:
+            it = self._item()
+            if it is None:
+                self.report({"ERROR"}, "That item is not there any more")
+                return {"CANCELLED"}
+            self.fkind, self.asset = it.kind, it.name
+        else:
+            try:
+                _lib, _lst, a, _folder = find(self.library, self.asset)
+            except ValueError as exc:
+                self.report({"ERROR"}, str(exc))
+                return {"CANCELLED"}
+            self.fkind = core.kind_of(a)
         if len(_keep_where(self, context)) > 1:
             return context.window_manager.invoke_props_dialog(self, width=420, title=f"Keep \"{self.asset}\"",
                                                               confirm_text="Keep")
@@ -183,7 +233,14 @@ class FRESING_OT_library_keep(bpy.types.Operator):
     def execute(self, context):
         dest = self.where if self.where and self.where != "NONE" else ""
         try:
-            path = keep(self.library, self.asset, dest)
+            if self.key:
+                it = self._item()
+                if it is None:
+                    raise ValueError("that item is not there any more")
+                self.asset = it.name
+                path = keep_item(it, dest)
+            else:
+                path = keep(self.library, self.asset, dest)
         except (ValueError, OSError) as exc:
             self.report({"ERROR"}, f"Not kept: {exc}")
             return {"CANCELLED"}

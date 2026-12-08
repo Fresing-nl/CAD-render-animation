@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.430")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.433")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -8770,6 +8770,65 @@ stop("asset_picker", OUT, HUB_SET, "Assets window",
      "picture uses it. Props for scale has a strip of its own.",
      where="5 Scene & Render > Background & surroundings > More… (the Assets window)", since="0.2.425",
      shot="Tour view", check=_check_asset_picker, auto=lambda ctx, scene, st: "")
+
+
+def _check_poly_haven(scene):
+    """Task 0509: Poly Haven in the Assets window and "A texture folder…" – reads only and asks the network nothing
+    (the tour may run offline): the source is registered, its tabs draw without a request, and a made-up texture
+    folder on disk is recognised and turned into a material that is removed again."""
+    import tempfile
+
+    import bpy
+
+    from ..core import texture_maps as TM
+    from . import libraries, lib_polyhaven, texture_material
+    _check(libraries.can_download("polyhaven"), "Poly Haven is not a source of the Assets window")
+    for op in ("library_add_texture", "library_add_texture_size", "polyhaven_resolution"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    old = lib_polyhaven.OPENER
+    asked = []
+    lib_polyhaven.OPENER = lambda *a, **k: asked.append(a) or (_ for _ in ()).throw(OSError("the tour asks nothing"))
+    try:
+        for kind in ("hdri", "material", "prop"):
+            lib_polyhaven.entries(kind)
+    finally:
+        lib_polyhaven.OPENER = old
+    _check(not asked, "drawing the Poly Haven lists asked the network outside the Assets window")
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = os.path.join(tmp, "Oak planks 2 m")
+        os.makedirs(folder)
+        for n in ("oak_planks_diff_2k.png", "oak_planks_rough_2k.png", "oak_planks_disp_2k.png"):
+            img = bpy.data.images.new("fr tour tex", 4, 4)
+            img.filepath_raw = os.path.join(folder, n)
+            img.file_format = "PNG"
+            img.save()
+            bpy.data.images.remove(img)
+        maps = TM.recognise(TM.folder_files(folder))
+        _check(not TM.usable(maps), f"the made-up texture folder was not usable: {TM.usable(maps)}")
+        size = TM.guess_size(os.path.basename(folder))
+        _check(abs(size - 2.0) < 1e-6, f"the real size read from the folder's name is {size} m, not 2 m")
+        n_mat = len(bpy.data.materials)
+        mat = texture_material.build("fr tour texture", maps, size, pack=False)
+        try:
+            kinds = sorted({n.bl_idname for n in mat.node_tree.nodes})
+            _check("ShaderNodeTexImage" in kinds and "ShaderNodeBump" in kinds, f"the texture's nodes are {kinds}")
+        finally:
+            for im in [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]:
+                bpy.data.images.remove(im)
+            bpy.data.materials.remove(mat)
+        _check(len(bpy.data.materials) == n_mat, "the tour's test material stayed in the project")
+    return f"Poly Haven registered, no request outside the window; {TM.summary(maps)} at {size:g} m"
+
+
+stop("poly_haven", OUT, HUB_SET, "Poly Haven + texture folders",
+     "The Assets window (5 Scene & Render > Background & surroundings > More…) lists Poly Haven as a source on the "
+     "360° photos, Materials and Props tabs, each tile labelled \"from Poly Haven\" with the badge CC0. With "
+     "Blender's online access off, or a company set-up that switches online sources off, it shows one grey line and "
+     "asks nothing. A sky picked there shows 1k · 2k · 4k (2k is set); Use downloads only that one file. On the "
+     "Materials tab \"Add my own: a texture folder…\" asks for a folder of pictures (…_diff, …_rough, …_nor_gl …), then "
+     "its real size (read from the folder's name, else 1 m) and puts the material in Mine.",
+     where="5 Scene & Render > Background & surroundings > More… (Assets window: 360° photos, Materials, Props)",
+     since="0.2.433", shot="Tour view", check=_check_poly_haven, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):

@@ -4523,9 +4523,10 @@ def states_all(ctx):
 @line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
       what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
-           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
-           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
-           "draft): judge the crane taken apart, the trolley lifted off its boom")
+           "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
+           "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
+           "places, and put away every part is where the CAD file has it; rendered small (processor, draft): judge "
+           "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
     import numpy as np
@@ -4564,15 +4565,23 @@ def motion_exploded_views(ctx):
     _update()
     moved = trolley.matrix_world.translation.copy()
     bpy.ops.fresing.xv_explode()
-    views[0].spread = 2.0
-    bpy.ops.fresing.xv_explode()
     _update()
     _check((trolley.matrix_world.translation - moved).length < 1e-5,
-           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+           "the trolley moved by hand did not stay where it was put after Explode")
+    uid = trolley.get("fr_uid")
+    views[0].spread = 2.0                    # task 0551b (0550 row 23): a hand move grows with Spread like the others
+    bpy.ops.fresing.xv_explode()
+    _check((xviews.plan(scene)[uid][0] - at * 2.0).length < 1e-5,
+           "the trolley moved by hand did not move twice as far at Spread 2")
     views[0].spread = 1.0
     bpy.ops.fresing.xv_explode()
     st.shown = 0.0
     _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    jb = _boom_joint(scene)                  # task 0551b (review 0551 #1): a joint moved while the view is away
+    from ..blender import joints
+    joints.set_value(jb, math.radians(20.0))
+    _update()
+    at_joint = places()
     st.shown = 100.0
     shown = places()
     path = os.path.join(ctx.work, "PC check exploded views.blend")
@@ -4580,10 +4589,13 @@ def motion_exploded_views(ctx):
     _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    _check(xviews.shown_now(scene), "a view shown at save did not show again when the project was opened")
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places (after the boom moved)")
+    xviews.reset(scene)
+    _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.show(scene, 1.0)
-    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
     _small_output(scene.fresing, 640, 360)
     scene.fresing.use_gpu = False
@@ -4749,8 +4761,11 @@ def motion_realistic(ctx):
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    _check(xviews.shown_now(scene) and off(places(), shown) < 1e-5,   # task 0551b: shown at save = shown at load
+           "opened again, the take-apart shown at save does not show the same places")
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.explode(scene, scene.fresing.exploded_views[0])
     _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
@@ -5443,7 +5458,7 @@ def scene_sea_detail(ctx):
     return f"made in {secs:.0f} s, {mb:,.0f} MB; rendered in {pic['seconds']} s; deleted"
 
 
-@line("scene.sea_horizon", "Sea: the horizon from 20 m up – no grey band; the fine water follows the camera", "0.2.432",
+@line("scene.sea_horizon", "Sea: the horizon from 20 m up – no grey band; the fine water follows the camera", "0.2.434",
       what="Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture "
            "(processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and "
            "just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away "
@@ -11472,6 +11487,62 @@ def assets_picker(ctx):
             pass
     return (f"{len(props)} props listed, Fresing first; the slowest tab drew in {worst * 1000:.0f} ms; the crate put "
             f"in 1:1 with fr_lib; the photo packed once; a picture of Fresing's own made in {pic_ms:.0f} ms")
+
+
+@line("assets.poly_haven", "Poly Haven: reachable or not checked; a texture folder of your own becomes a material",
+      "0.2.433",
+      what="Says whether Poly Haven answers (\"reachable\"), or why it was not asked: Blender's online access off, or "
+           "a company set-up with the online sources off – never a failure for that; nothing is downloaded. Then a "
+           "made-up texture folder (colour, roughness and height pictures, \"Planks 50 cm\") is added the way "
+           "Materials > Add my own: a texture folder… adds it: a material of its own with box mapping at 0.5 m, the "
+           "pictures packed inside, an asset.json beside it. All in a test folder: your own folders are never "
+           "touched")
+def assets_poly_haven(ctx):
+    import json
+
+    import bpy
+
+    from ..blender import lib_polyhaven, texture_material
+    from ..core import libraries as core
+    from ..core import texture_maps as TM
+    online = lib_polyhaven.reachable()
+    src = os.path.join(ctx.work, "texture é", "Planks 50 cm")
+    os.makedirs(src, exist_ok=True)
+    for n, rgb in (("planks_diff_1k.png", (0.6, 0.4, 0.2)), ("planks_rough_1k.png", (0.5, 0.5, 0.5)),
+                   ("planks_disp_1k.png", (0.3, 0.3, 0.3))):
+        img = bpy.data.images.new("fr pccheck texture", 16, 16)
+        img.pixels = list(rgb + (1.0,)) * 256
+        img.filepath_raw, img.file_format = os.path.join(src, n), "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+    size = TM.guess_size("Planks 50 cm")
+    _check(abs(size - 0.5) < 1e-6, f"the real size read from \"Planks 50 cm\" is {size} m")
+    folder = texture_material.add_folder(src, size, os.path.join(ctx.work, "texture é", "Mine"))
+    with open(os.path.join(folder, "material.json"), encoding="utf-8") as fh:
+        data = json.load(fh)
+    side = core.read_sidecar(folder)
+    _check(side is not None and side["source"] == "own", f"the material's asset.json says {side}")
+    blend = os.path.join(folder, "material.blend")
+    name = data["blend"]["material"]
+    with bpy.data.libraries.load(blend, link=False) as (src_data, dst):
+        _check(name in src_data.materials, f"material.blend holds {list(src_data.materials)}, not {name!r}")
+        dst.materials = [name]
+    mat = dst.materials[0]
+    try:
+        imgs = [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]
+        _check(len(imgs) == 3 and all(i.packed_file for i in imgs), f"{len(imgs)} pictures, packed: "
+               f"{[bool(i.packed_file) for i in imgs]}")
+        _check(all(n.projection == "BOX" for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage"),
+               "the pictures are not box-mapped")
+        _check(abs(mat["fr_texture"]["size_m"] - 0.5) < 1e-6, "the material does not keep its real size")
+    finally:
+        for im in imgs:
+            bpy.data.images.remove(im)
+        bpy.data.materials.remove(mat)
+        for lib in [lb for lb in bpy.data.libraries if os.path.normpath(bpy.path.abspath(lb.filepath)) ==
+                    os.path.normpath(blend)]:
+            bpy.data.libraries.remove(lib)
+    return f"Poly Haven: {online}; a texture folder became the material {name!r} ({TM.summary(TM.recognise(TM.folder_files(src)))}, 0.5 m)"
 
 
 @line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.424",

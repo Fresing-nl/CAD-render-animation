@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.432"
+__version__ = "0.2.434"
 
 _modules = []
 
@@ -81,6 +81,7 @@ def _classes():
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     from .blender import ops_asset_picker           # task 0508: the asset picker's Use, Download, Make it 1:1
+    from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     from .blender import search_window              # task 0537c: one search inside the app
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
@@ -121,6 +122,7 @@ def _classes():
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES + ops_asset_picker.CLASSES
+            + lib_polyhaven.CLASSES + ops_texture_folder.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
@@ -372,6 +374,8 @@ def register():
     libraries.register()                     # task 0506: Online Essentials off once; libraries by address into Blender
     from .blender import asset_sources
     asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
+    from .blender import lib_polyhaven
+    lib_polyhaven.register()                 # task 0509: Poly Haven in the asset picker
     from .blender import compat
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
@@ -389,6 +393,8 @@ def unregister():
     assets.unregister()                      # task 0355
     from .blender import libraries
     from .blender import asset_sources
+    from .blender import lib_polyhaven
+    lib_polyhaven.unregister()               # task 0509
     asset_sources.unregister()               # task 0508
     libraries.unregister()                   # task 0506
     from .blender import assets_install

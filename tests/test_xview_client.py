@@ -219,6 +219,13 @@ def test_the_saved_file_keeps_the_cad_places(crane, tmp_path):
         workspaces.switch(sc, "All functions")
     bpy.ops.wm.open_mainfile(filepath=path)
     sc2 = bpy.context.scene
+    # task 0551b: the view the slider showed is shown again at load, worked out from its choices – the file's own
+    # places are the CAD ones (put away, nothing else moves)
+    at = sc2[xviews.SAVED_KEY]
+    assert at["view"] == sc2.fresing.exploded_views[1].name and at["shown"] == pytest.approx(0.8)
+    assert xviews.shown_now(sc2)
+    xviews.reset(sc2)
+    bpy.context.view_layer.update()
     got = {o.name: np.array(o.matrix_basis) for o in sc2.objects}
     assert same_places({k: got[k] for k in places if k in got}, {k: places[k] for k in places if k in got})
 

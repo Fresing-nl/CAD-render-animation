@@ -104,7 +104,7 @@ TASK_WORKSPACES = {
     "sales": _COMMON + (
         "joints.move", "joints.cad_position", "poses.pose",
         "scene.save", "looks.materials", "looks.picker", "looks.schemes", "looks.decals", "looks.light_look", "scene.surroundings",
-        "scene.assets",                                                                                 # task 0508
+        "scene.assets", "scene.poly_haven",                                                             # tasks 0508, 0509
         "scene.light", "scene.weather", "scene.props", "scene.camera", "scene.blur", "scene.still", "scene.shapes",
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
@@ -769,7 +769,7 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
-   since="0.2.360", changed="0.2.432", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.434", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -1286,6 +1286,17 @@ fn(id="scene.assets", short="Assets window", title="The Assets window: Materials
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
    since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the Assets window: its 360° photos (1k · 2k · 4k), "
+   "textures as materials at their real size and models as props – labelled \"from Poly Haven\", CC0; its list read "
+   "at most once a day, searched on this PC, a file downloaded only on Use or Keep…; nothing asked with online access "
+   "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
+   button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
+   since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
+fn(id="looks.texture_folder", short="Texture folder", title="Materials > Add my own: a texture folder… – a folder of "
+   "pictures (colour, roughness, normal, height, AO, metal) becomes a material in Mine, box-mapped at the real size you "
+   "give once", family="looks", panel="FRESING_PT_looks", button="fresing.library_add_texture", guide="texture-folder",
+   tour=("poly_haven",), pccheck=("assets.poly_haven",), since="0.2.433",
+   workspaces=_WORK + ("lifting",))          # task 0509 (owner 0550 P2 (a))
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
