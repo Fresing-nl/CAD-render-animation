@@ -209,9 +209,26 @@ def _path_step(context):
     return b
 
 
-def _after_path_change(context, b) -> None:
-    from . import camera_path
-    camera_path.changed(context.scene, b)            # task 0528: the built camera follows at once (was: Build again)
+def _after_path_change(context, b, op=None) -> None:
+    """The path's points changed: the built camera follows at once (task 0528). Task 0551d (review 0551, 0528 #3): a
+    path left with too few points to fly takes the Build off, with the reason (as before 0528) – never a silent re-key."""
+    from ..core import camera_path as P
+    from ..core.words import plural
+    from . import animation, camera_path
+    scene = context.scene
+    pts = [tuple(p.co) for p in b.path_points]
+    flyable = len(P.clean(pts)) + (1 if b.path_from_here else 0) >= 2
+    if flyable or camera_path.built_anim(scene, b) is None:
+        camera_path.changed(scene, b)
+    else:
+        camera_path.show_path(scene, b)
+        animation.clear_keys(scene)                  # the built camera no longer matches: build again
+        need = "one point" if b.path_from_here else "two points"
+        msg = (f"The path has {plural(len(pts), 'point')} – it needs at least {need}, so the animation is taken off. "
+               "Add points (Add this view), then Build & play")
+        scene.fresing.last_message = msg
+        if op is not None:
+            op.report({"WARNING"}, msg)
     _redraw(context)
 
 
@@ -281,7 +298,7 @@ class FRESING_OT_path_remove_point(bpy.types.Operator):
     def execute(self, context):
         b = _path_step(context)
         b.path_points.remove(len(b.path_points) - 1)
-        _after_path_change(context, b)
+        _after_path_change(context, b, self)
         return {"FINISHED"}
 
 
@@ -300,7 +317,7 @@ class FRESING_OT_path_clear(bpy.types.Operator):
     def execute(self, context):
         b = _path_step(context)
         b.path_points.clear()
-        _after_path_change(context, b)
+        _after_path_change(context, b, self)
         return {"FINISHED"}
 
 

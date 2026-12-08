@@ -896,7 +896,8 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         s = context.scene.fresing
-        if s.face_painting:
+        from .ops_panels import painting
+        if painting(context.scene):
             header_status(self.layout, "painting…", alert=True)
         else:
             n = sum(g.faces for g in s.groups)
@@ -905,10 +906,10 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw(self, context):
         from . import faces
-        from .ops_panels import paint_group
+        from .ops_panels import paint_group, painting
         layout = self.layout
         s = context.scene.fresing
-        if s.face_painting:
+        if painting(context.scene):
             box = layout.box()
             wrap(box, context, f"Click faces in the view: they get the look of '{paint_group(s)}'. "
                                "Shift+click: back to the look of the part. Enter or right-click: done.",

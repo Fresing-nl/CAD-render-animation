@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.409"
+__version__ = "0.2.423"
 
 _modules = []
 
@@ -74,9 +74,11 @@ def _classes():
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
+    from .blender import xview_client               # task 0480g: an exploded view's slider in the Client view
     from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
+    from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -117,10 +119,11 @@ def _classes():
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
-            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
-            + ops_camera_path.CLASSES)
+            + ops_camera_path.CLASSES
+            + ops_gear.CLASSES)
 
 
 def _all_classes():
@@ -262,6 +265,8 @@ def register():
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import xview_client
+    xview_client.register()                  # task 0480g: the Client view's sliders (nothing stored)
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
@@ -318,6 +323,8 @@ def register():
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
     from .blender import gear_nodes
     gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
+    from .blender import gear_window
+    gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -403,6 +410,8 @@ def unregister():
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_window
+    gear_window.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane
@@ -461,6 +470,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
     xviews.unregister()                      # task 0480c
+    from .blender import xview_client
+    xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
     anim_bars.unregister()

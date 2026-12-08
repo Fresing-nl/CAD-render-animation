@@ -30,22 +30,18 @@ def _ini(tmp_path, text):
 
 
 def test_redo_21_nov_in_models_ini():
+    """The three of 21 Nov are now part of task 0574's row "Pitch 8 Dec" (tests/test_render_kit_pitch.py); what they
+    were asked to be still holds."""
     kit = _kit()
     general, models = kit.read_settings(os.path.join(KIT, "models.ini"))
     by = {m["id"]: m for m in models}
-    (redo,) = general["runs"]
-    assert redo["id"] == "Redo 21 Nov" and redo["ticked"] and redo["title"].startswith("Redo 21 Nov")
-    titles = [m.get("title", m["id"]) for m in models] + [redo["title"]]
-    assert len(redo["title"]) <= max(len(t) for t in titles[:-1])     # fits the window's list (its layout check)
-    chosen, unknown = kit.pick(models, general)                 # what the window ticks and the console route makes
+    chosen, unknown = kit.pick(models, general, ["thor_side", "iea15_offshore"])
     assert not unknown
-    assert [(m["id"], m["views"], m["video"]) for m in chosen] == [
-        ("thor_side", ["LOW"], "none"), ("iea15_offshore", ["WHOLE TURBINE"], "animation")]
-    assert [kit.kit_run.units_of(m) for m in chosen] == [["still:low"], ["still:whole turbine", "video"]]
-    side, turbine = chosen
+    side, turbine = (m for m in chosen if m["id"] in ("thor_side", "iea15_offshore"))
+    assert (side["views"], side["video"]) == (["LOW"], "none")
     assert kit.still_name(side, 0) == "thor_side" and side["credit_of"] == "thor"
     assert side["captions"].startswith("Thor robot arm in the dark studio")
-    assert turbine["captions"].startswith("A 15 MW wind turbine on its monopile")     # the Whole turbine's own caption
+    assert turbine["captions"].split("|")[1].strip().startswith("A 15 MW wind turbine on its monopile")
     # the first run's camera (8 Nov, the LOW view the app worked out for the first model), stored
     assert side["camera"] == {"at": [0.98078, -1.65913, 0.59383], "turn": [82.4523, 0.0, 32.0054]}
     assert side["lens"] == "50" and side["look"] == "DARK" and side["surroundings"] == "COLOR"

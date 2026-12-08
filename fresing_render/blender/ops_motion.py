@@ -196,6 +196,7 @@ class FRESING_OT_joint_add(bpy.types.Operator):
         except RuntimeError as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
+        joints.note_rests(context.scene, j)              # task 0558: parts that rest on another joint's parts
         self.report({"INFO"}, f"Joint '{j.name}' added")
         return {"FINISHED"}
 
@@ -308,6 +309,7 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
                 movers = [bpy.data.objects.get(n) for n in self.movers.split(SEP) if n]
                 j = joints.create(scene, self.kind, [m for m in movers if m], origin, direction, ref=ob)
                 msg = f"Joint '{j.name}' added on a {desc}"
+                joints.note_rests(scene, j)              # task 0558: parts that rest on another joint's parts
             else:
                 j = _active_joint(context)
                 joints.set_axis(scene, j, origin, direction, ref=ob)
@@ -318,6 +320,41 @@ class FRESING_OT_joint_pick_axis(bpy.types.Operator):
         scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         _redraw(context)
+        return {"FINISHED"}
+
+
+class FRESING_OT_joint_sits_on(bpy.types.Operator):
+    """Makes this joint sit on the part it rests on, so it moves along with it (the trolley rides the boom up): the
+    same as picking that part in the joint's Sits on field"""
+
+    bl_idname = "fresing.joint_sits_on"
+    bl_label = "Sits on"
+    bl_options = {"REGISTER", "UNDO"}
+
+    joint: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    onto: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        return (f"'{properties.joint}' sits on '{properties.onto}' from now on and moves along with it – the same as "
+                "picking it in the joint's Sits on field")
+
+    def execute(self, context):
+        scene = context.scene
+        j = scene.fresing.joints.get(self.joint)
+        onto = bpy.data.objects.get(self.onto)
+        if j is None or onto is None:
+            self.report({"WARNING"}, "That joint or part is no longer in the project")
+            return {"CANCELLED"}
+        try:
+            joints.set_base(scene, j, onto)
+        except RuntimeError as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+        name = onto.get(build.PROP_NAME, onto.name)
+        msg = f"'{j.name}' sits on {name} now and moves along with it"
+        scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
         return {"FINISHED"}
 
 
@@ -1277,6 +1314,66 @@ class FRESING_OT_anim_graph(bpy.types.Operator):
 
 
 _TURNED = [False]                  # the timeline strip was turned into the Graph Editor: Esc turns it back
+# task 0558 (0550 row 7): which strip was turned, and from what – (screen name, x, y, width, ui_type before) – so Esc,
+# Blender's own Back to Previous (top bar) and Show its keys again all put the timeline back. The area is known by its
+# address for this session only (its size changes with its type; the record is dropped at every load)
+_TURNED_FROM: list = []
+_WATCH_S = 0.4
+
+
+def _turned_area(screen):
+    """The strip Show its keys turned into a Graph Editor, in ``screen`` (None: not this screen, or turned back)."""
+    if not _TURNED_FROM or screen is None:
+        return None
+    name, ptr, _was = _TURNED_FROM[0]
+    if screen.name != name:
+        return None
+    for a in screen.areas:
+        if a.type == "GRAPH_EDITOR" and a.as_pointer() == ptr:
+            return a
+    return None
+
+
+def turn_back(screen=None) -> bool:
+    """Puts the turned strip back to what it was (the timeline). True when it did; forgets the strip either way when
+    it is no longer a Graph Editor."""
+    if not _TURNED_FROM:
+        return False
+    screens = [screen] if screen is not None else [w.screen for w in bpy.context.window_manager.windows]
+    for sc in screens:
+        a = _turned_area(sc)
+        if a is not None:
+            was = _TURNED_FROM[0][2]
+            try:
+                a.ui_type = was
+            except (TypeError, ValueError):
+                a.ui_type = "TIMELINE"
+            _TURNED_FROM.clear()
+            _TURNED[0] = False
+            return True
+    return False
+
+
+def _watch():
+    """Timer while the turned strip shows maximised: once the window is back (Esc, or Blender's Back to Previous in
+    the top bar, which runs none of the app's code) the strip becomes the timeline again."""
+    if not _TURNED_FROM:
+        return None
+    try:
+        wins = list(bpy.context.window_manager.windows)
+    except (AttributeError, ReferenceError):
+        return None
+    for win in wins:
+        sc = win.screen
+        if sc is not None and not sc.show_fullscreen and _turned_area(sc) is not None:
+            turn_back(sc)
+            return None
+    if not any(w.screen is not None and w.screen.show_fullscreen for w in wins) and \
+            not any(_turned_area(w.screen) is not None for w in wins):
+        _TURNED_FROM.clear()                       # the strip was changed by hand: nothing to put back
+        _TURNED[0] = False
+        return None
+    return _WATCH_S
 
 
 def _graph_area(context):
@@ -1291,8 +1388,10 @@ def _graph_area(context):
             return a
     for a in areas:
         if a.type == "DOPESHEET_EDITOR":
+            was = a.ui_type
             a.ui_type = "FCURVES"
             _TURNED[0] = True
+            _TURNED_FROM[:] = [(screen.name, a.as_pointer(), was)]
             return a
     return None
 
@@ -1309,6 +1408,8 @@ def _maximise(context, area):
     except RuntimeError as exc:
         print("Fresing Render: Graph Editor not maximised:", exc)
         return area
+    if _TURNED_FROM and not bpy.app.timers.is_registered(_watch):
+        bpy.app.timers.register(_watch, first_interval=_WATCH_S)      # task 0558: Back to Previous turns it back
     win = context.window
     screen = win.screen if win is not None else None
     return next((a for a in (screen.areas if screen is not None else ()) if a.type == "GRAPH_EDITOR"), area)
@@ -1325,17 +1426,20 @@ class FRESING_OT_graph_back(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         sc = context.screen
-        return sc is not None and sc.show_fullscreen and context.area is not None and \
-            context.area.type == "GRAPH_EDITOR"
+        area = context.area
+        if sc is None or area is None or area.type != "GRAPH_EDITOR":
+            return False
+        return sc.show_fullscreen or _turned_area(sc) is not None      # task 0558: also when it was not maximised
 
     def execute(self, context):
-        try:
-            bpy.ops.screen.back_to_previous()
-        except RuntimeError:
-            return {"CANCELLED"}
+        if context.screen.show_fullscreen:
+            try:
+                bpy.ops.screen.back_to_previous()
+            except RuntimeError:
+                return {"CANCELLED"}
         win = context.window
-        if _TURNED[0] and win is not None:
-            _TURNED[0] = False
+        if win is not None and not turn_back(win.screen) and _TURNED[0]:
+            _TURNED[0] = False                                     # an older turn without a record: the old way
             for a in win.screen.areas:
                 if a.type == "GRAPH_EDITOR" and a.height < 300:
                     a.ui_type = "TIMELINE"
@@ -1347,6 +1451,8 @@ _KEYMAPS: list = []
 
 def register() -> None:
     """Esc in the maximised Graph Editor goes back (hunt 10 row 11)."""
+    if _forget_on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_forget_on_load)
     wm = bpy.context.window_manager
     kc = wm.keyconfigs.addon if wm is not None else None
     if kc is None:
@@ -1362,7 +1468,22 @@ def register() -> None:
     _KEYMAPS.append((km, kmi))
 
 
+def forget(*_a) -> None:
+    """A project opened: the strip record named an area of the old window, the rest hints its joints."""
+    joints.REST_HINTS.clear()
+    _TURNED_FROM.clear()
+    _TURNED[0] = False
+
+
+@bpy.app.handlers.persistent
+def _forget_on_load(*_a) -> None:
+    forget()
+
+
 def unregister() -> None:
+    forget()
+    if _forget_on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_forget_on_load)
     for km, kmi in _KEYMAPS:
         try:
             km.keymap_items.remove(kmi)
@@ -1555,7 +1676,8 @@ SHOWN_KEYS = [""]                  # the joint whose keys Show its keys showed l
 
 class FRESING_OT_joint_keys(bpy.types.Operator):
     """Opens the Graph Editor over the whole window on this joint's curve only – the steps' keys and your own – to
-    see or drag them; its parts are selected, so you see which they are when you go back (Esc). The next Build & play
+    see or drag them; its parts are selected, so you see which they are when you go back (Esc, Back to Previous at
+    the top, or Show its keys again: the timeline comes back). The next Build & play
     keeps a change while the steps stay the same; Stop animation lets it go"""
 
     bl_idname = "fresing.joint_keys"
@@ -1588,6 +1710,9 @@ class FRESING_OT_joint_keys(bpy.types.Operator):
             self.report({"WARNING"}, f"No step moves '{j.name}' and it has no key of yours yet: put the playhead "
                                      "where you want one, set its value and press Key (or I over the value)")
             return {"CANCELLED"}
+        if SHOWN_KEYS[0] == j.name and turn_back(context.screen):    # task 0558: pressed again = the timeline back
+            self.report({"INFO"}, "The timeline is back")
+            return {"FINISHED"}
         animation.show_for_graph(scene, [j.motion])
         vl = context.view_layer
         for ob in joints.moved_objects(scene, j)[:50]:          # its parts, for orientation (the helper stays active)
@@ -1803,9 +1928,9 @@ class FRESING_OT_queue_add(bpy.types.Operator):
                 self.report({"ERROR"}, str(exc))
                 return {"CANCELLED"}
             others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
-            msg = f"Rendering this job only in the background ({qdir})"
+            msg = "Rendering this job only, in the background"      # task 0559: never a path in the strip
             if queue.delay_pending():
-                msg = (f"Queue started with this job only ({qdir}). The other jobs still start at "
+                msg = (f"Queue started with this job only. The other jobs still start at "
                        f"{queue.delay_clock()}")
             elif others:
                 msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
@@ -1827,7 +1952,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
             except (RuntimeError, OSError) as exc:
                 self.report({"WARNING"}, str(exc))
                 return {"CANCELLED"}
-            msg = f"It was waiting in the queue: rendering it now ({qdir})"
+            msg = "It was waiting in the queue: rendering it now"
         else:
             msg = queue_words.already_words(queue.place_of(scene, job), job.status, job.progress)
         s.last_message = msg
@@ -1879,8 +2004,13 @@ class FRESING_OT_queue_start(bpy.types.Operator):
                 "going when you close the app. While a delayed start waits, this starts them now and cancels the wait")
 
     checked: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})     # task 0513: its time was said
+    memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
 
     def invoke(self, context, event):
+        from . import ops_queue_pc                   # task 0551a: the memory first – never into an out-of-memory kill
+        asked = ops_queue_pc.ask_memory(self, context)
+        if asked:
+            return asked
         from . import estimate                       # task 0513 (V3): the whole queue's time, a long one asks first
         if not queue.is_running(context.scene) and not estimate.before(
                 self, context, estimate.Make("QUEUE", self.bl_idname)):
@@ -1901,9 +2031,9 @@ class FRESING_OT_queue_start(bpy.types.Operator):
         except (RuntimeError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        msg = f"Queue started ({qdir})"
+        msg = "Queue started"
         if waited:
-            msg = f"Queue started now; the delayed start is cancelled ({qdir})"
+            msg = f"Queue started now; the delayed start is cancelled"
         if took:
             msg += f" – {took}"
         note = queue.describe_others(context.scene)
@@ -1968,7 +2098,13 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
         return (queue_words.start_now_words(queue.delay_clock()) + ": every waiting job renders now. To keep the "
                 "plan, leave it and render one video with Render animation instead")
 
+    memory_ok: BoolProperty(default=False, options={"SKIP_SAVE", "HIDDEN"})   # task 0551a: "Start anyway"
+
     def invoke(self, context, event):
+        from . import ops_queue_pc                   # task 0551a (0552 F7): the memory it needs, said first
+        asked = ops_queue_pc.ask_memory(self, context)
+        if asked:
+            return asked
         return _confirm_second_runner(self, context, event)
 
     def execute(self, context):
@@ -1983,9 +2119,9 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
         except (RuntimeError, OSError) as exc:
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
-        msg = f"Queue started now ({qdir})"
+        msg = f"Queue started now"
         if clock:                                    # B4 row 18: say that the plan goes
-            msg = f"Queue started now – the start at {clock} is dropped ({qdir})"
+            msg = f"Queue started now – the start at {clock} is dropped"
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         return {"FINISHED"}
@@ -2007,7 +2143,9 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
         return "Stops when the current frame or picture is done. Start queue continues an animation where it stopped"
 
     def execute(self, context):
-        if self.now:
+        if queue.stop_own(context.scene):              # task 0551a: the Client view stops its own jobs only
+            msg = queue.OWN_STOP_WORDS
+        elif self.now:
             queue.kill(context.scene)
             msg = "Queue stopped"
         else:
@@ -2015,6 +2153,28 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
             msg = "Stopping after this frame…"           # B4 row 18: the panel says so until it has stopped
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
+        queue.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_time_test_esc(bpy.types.Operator):
+    """Esc over the side panel stops a Time test that renders (task 0559); anywhere else Esc is left alone"""
+
+    bl_idname = "fresing.time_test_esc"
+    bl_label = "Stop the Time test"
+    bl_options = {"INTERNAL"}
+
+    @classmethod
+    def poll(cls, context):
+        from . import ui_video
+        region = getattr(context, "region", None)
+        return (region is not None and region.type == "UI" and context.scene is not None
+                and ui_video.time_test_running(context.scene))
+
+    def execute(self, context):
+        queue.kill(context.scene)
+        context.scene.fresing.last_message = "Time test stopped"
+        self.report({"INFO"}, "Time test stopped")
         queue.redraw()
         return {"FINISHED"}
 
@@ -2039,13 +2199,16 @@ class FRESING_OT_queue_remove(bpy.types.Operator):
         s = context.scene.fresing
         if self.finished:
             for i in reversed(range(len(s.queue))):
-                if s.queue[i].status == "DONE":
+                if s.queue[i].status == "DONE" and queue.may_change(context.scene, s.queue[i]):
                     s.queue.remove(i)
         elif 0 <= s.queue_index < len(s.queue):
             if s.queue[s.queue_index].status == "RUNNING":
                 self.report({"WARNING"}, "Stop the queue first")
                 return {"CANCELLED"}
             job = s.queue[s.queue_index]
+            if not queue.may_change(context.scene, job):    # task 0551a: the Client view removes its own jobs only
+                self.report({"INFO"}, queue.CLIENT_WORDS)
+                return {"CANCELLED"}
             if job.status != "DONE":
                 # the running queue leaves it out (bug hunt row 17a); after Stop now the list must not take it back
                 # from the last queue's files either (B4 row 11) – so marked whether the queue runs or not
@@ -2139,8 +2302,8 @@ CLASSES = (
     FRESING_OT_block_move, FRESING_OT_block_duplicate, FRESING_OT_block_target, FRESING_OT_anim_build,
     FRESING_OT_anim_fit_camera, FRESING_OT_anim_graph, FRESING_OT_anim_clear, FRESING_OT_anim_forget,
     FRESING_OT_anim_value_note, FRESING_OT_graph_back,
-    FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys,
-    FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_queue_remove,
+    FRESING_OT_joint_key, FRESING_OT_joint_key_here, FRESING_OT_joint_keys, FRESING_OT_joint_sits_on,
+    FRESING_OT_queue_add, FRESING_OT_queue_start, FRESING_OT_queue_stop, FRESING_OT_time_test_esc, FRESING_OT_queue_remove,
     FRESING_OT_queue_start_later, FRESING_OT_queue_start_cancel, FRESING_OT_queue_start_now,
     FRESING_OT_queue_open, FRESING_OT_queue_log, FRESING_OT_open_file, FRESING_OT_show_in_folder,
 )
