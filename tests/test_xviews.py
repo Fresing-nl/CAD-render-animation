@@ -88,7 +88,8 @@ def test_spindle_stack_moves_win_slider_reset_keep_and_reopen(tmp_path):
     assert not same(p1, cad)
     bpy.ops.fresing.xv_explode()
     assert same(places(sc), p1)                                       # never cumulative
-    # the user moves the pulley 80 mm further along its way; Explode again, and a Spread change: the move wins
+    # the user moves the pulley 80 mm further along its way; Explode again: the move wins; a Spread change: the move
+    # grows with Spread (task 0551b, 0550 row 23 – before, it stayed where it was and the others ran into it)
     pul = ob(sc, "PULLEY")
     _t, way = xviews.way_of(pul)
     assert way is not None
@@ -97,10 +98,13 @@ def test_spindle_stack_moves_win_slider_reset_keep_and_reopen(tmp_path):
     bpy.context.view_layer.update()
     moved = pul.matrix_world.translation.copy()
     bpy.ops.fresing.xv_explode()
+    bpy.context.view_layer.update()
+    assert (pul.matrix_world.translation - moved).length < 1e-6
     v.spread = 2.0
     bpy.ops.fresing.xv_explode()
     bpy.context.view_layer.update()
-    assert (pul.matrix_world.translation - moved).length < 1e-6
+    at_cad = Vector(cad[pul["fr_uid"]][:3, 3])
+    assert (pul.matrix_world.translation - (at_cad + (moved - at_cad) * 2.0)).length < 1e-6
     v.spread = 1.0
     bpy.ops.fresing.xv_explode()
     # the slider: 0 % = CAD, 50 % = halfway
@@ -139,6 +143,8 @@ def test_spindle_stack_moves_win_slider_reset_keep_and_reopen(tmp_path):
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
     assert [(x.name, x.kind) for x in sc.fresing.exploded_views] == [("Spindle", "STACK")]
+    assert same(places(sc), before, 1e-5)              # task 0551b: shown at save = shown at load, worked out again
+    xviews.reset(sc)
     assert same(places(sc), cad)                       # derived places are not what the project keeps
     xviews.show(sc, 1.0)
     assert same(places(sc), before, 1e-5)

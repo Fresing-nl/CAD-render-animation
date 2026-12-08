@@ -130,6 +130,32 @@ def whole_boxes(root: Node) -> dict:
     return out
 
 
+def branch_boxes(parent, depth, local, lo, hi, has):
+    """``whole_boxes`` for a whole branch given as arrays (task 0551b, 0552 F6: no ``Node`` per object). Row 0 is the
+    branch's top; ``parent`` = each row's parent row (-1 for the top), ``depth`` = its depth (top 0), ``local`` = its
+    place in its parent's frame (n, 4, 4), ``lo`` / ``hi`` = the box of its own geometry (n, 3), ``has`` = it has one.
+    Returns (lo, hi, has) of each row and everything under it, in its own frame – the same numbers as
+    ``whole_boxes`` (each child's box enters through its 8 corners), one NumPy pass per depth."""
+    parent = np.asarray(parent, int)
+    depth = np.asarray(depth, int)
+    local = np.asarray(local, float)
+    has = np.asarray(has, bool).copy()
+    lo = np.where(has[:, None], np.asarray(lo, float), np.inf)
+    hi = np.where(has[:, None], np.asarray(hi, float), -np.inf)
+    for d in range(int(depth.max(initial=0)), 0, -1):
+        idx = np.nonzero((depth == d) & has)[0]
+        if not len(idx):
+            continue
+        c = np.where(_PICK[None], hi[idx][:, None, :], lo[idx][:, None, :])               # (k, 8, 3)
+        r = local[idx]
+        p = np.einsum("kij,knj->kni", r[:, :3, :3], c) + r[:, None, :3, 3]
+        par = parent[idx]
+        np.minimum.at(lo, par, p.min(axis=1))
+        np.maximum.at(hi, par, p.max(axis=1))
+        has[par] = True
+    return lo, hi, has
+
+
 def _whole_boxes_one_by_one(root: Node) -> dict:
     """The plain form of ``whole_boxes`` (a test compares the two)."""
     out: dict = {}

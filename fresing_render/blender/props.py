@@ -701,6 +701,8 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.lead == old:
                         b.lead = new
+            from . import lead_motions               # task 0572b: rows that run it follow too
+            lead_motions.child_renamed(context.scene, old, new)
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:
@@ -1493,6 +1495,42 @@ class FRLeadRow(bpy.types.PropertyGroup):
     stage: IntProperty(name="Stage", default=1, min=1, max=9,
                        description="Which stage this joint moves in (1 first, then 2, 3 …). Set the stages, then "
                                    "Order by stages gives every stage its part of the slider")
+    # task 0572b (study 0572, pick 1): a row may run another lead motion instead of one joint. Explicit enum numbers
+    # (Blender stores the number): JOINT = 0 is what every older row reads.
+    kind: EnumProperty(name="Runs", default="JOINT", update=_lead_rows_changed,
+                       items=[("JOINT", "A joint", "This row moves one joint from its value at 0 % to its value at "
+                                               "100 %", 0),
+                              ("LEAD", "A lead motion", "This row runs another lead motion – all of it, part of it "
+                                                        "or backwards – in its part of the slider", 1)],
+                       description="What this row runs: one joint, or another lead motion (a bar that plays that "
+                                   "lead motion in its part of the slider)")
+    child: StringProperty(name="Lead motion", update=_lead_rows_changed,
+                          description="The lead motion this row runs. Its own slider follows while this one moves")
+    child_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
+                              update=_lead_rows_changed,
+                              description="Where the lead motion this row runs starts, on its own slider, in %. "
+                                          "Before this row's part of the slider it stands there")
+    child_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
+                            update=_lead_rows_changed,
+                            description="Where the lead motion this row runs ends, on its own slider, in %. Lower "
+                                        "than From: it runs backwards. After this row's part of the slider it stays "
+                                        "there")
+
+
+def _lead_stop_renamed(self, context):
+    """A stop was renamed: Lead motion steps that go to it follow (task 0572b)."""
+    from . import lead_motions
+    lead_motions.stop_item_renamed(self)
+
+
+class FRLeadStop(bpy.types.PropertyGroup):
+    """A named place on a lead motion's slider (task 0572b, study 0572 pick 6): Stowed 0 %, Transport 40 % …"""
+
+    name: StringProperty(name="Name", default="Stop", update=_lead_stop_renamed,
+                         description="The stop's name, as a Lead motion step that goes to it shows it (Stowed, "
+                                     "Transport, Working)")
+    at: FloatProperty(name="At", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=1,
+                      description="Where on the slider this stop is, in %")
 
 
 class FRLeadMotion(bpy.types.PropertyGroup):
@@ -1512,6 +1550,10 @@ class FRLeadMotion(bpy.types.PropertyGroup):
     rows: CollectionProperty(type=FRLeadRow)
     rows_index: IntProperty(name="Lead motion row", default=0, **_row_shows("lead_rows", "rows_index"),
                             description="Which row of the lead motion's joint list is selected")
+    stops: CollectionProperty(type=FRLeadStop)       # task 0572b: named stops on the slider (pick 6)
+    in_menu: BoolProperty(name="Show in the menu", default=True,
+                          description="Shows this lead motion in the Lead motions menu on the top bar. Untick it for "
+                                      "a lead motion that is only a part of others")
 
 
 
@@ -1964,6 +2006,9 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                              description="The slider position the step starts at, in % (0 = start, 100 = end)")
     lead_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
                            description="The slider position the step moves to, in % (0 = start, 100 = end)")
+    lead_stop: StringProperty(name="To stop",
+                              description="A named stop of the lead motion the step moves to (task 0572b). Empty: "
+                                          "the % in To")
 
     # ---- Vessel at work step (task 0154): what the vessel does at the step's end (it starts from what it did) ----
     vw_mode: EnumProperty(
@@ -5556,6 +5601,10 @@ class FRExplodedPart(bpy.types.PropertyGroup):
                              description="Where on the Shown slider this piece starts to leave")
     win_end: FloatProperty(name="To", default=100.0, min=0.0, max=100.0, subtype="PERCENTAGE",
                            description="Where on the Shown slider this piece has left")
+    # task 0551b (0550 row 23): a hand move grows and shrinks with the view's Spread, as Explode's own offsets do
+    spread_at: FloatProperty(name="Made at Spread", default=0.0, min=0.0,
+                             description="The view's Spread when this piece was moved by hand: at another Spread its "
+                                         "move is that much longer or shorter (0 = it stays as it is)")
 
 
 def _xv_clicked(self, context):
@@ -5715,9 +5764,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     isolated: StringProperty(description="What 'Show only' is showing now ('' = everything)")
     pick_mode: EnumProperty(
         name="Click selects", default="SUBASSEMBLY",
-        description="What a click on the model selects: its whole subassembly (like Inventor) or one part",
-        items=[("SUBASSEMBLY", "Subassembly", "A click selects the whole subassembly"),
-               ("PART", "Part", "A click selects one part")])
+        description="What a click on the model selects: the part right under the pointer, or its whole subassembly "
+                    "(like Inventor). Click the same part again to go one level deeper, down to the part, then back",
+        items=[("SUBASSEMBLY", "Subassembly", "A click selects the whole subassembly of the part under the pointer; "
+                "click it again to go one level deeper"),
+               ("PART", "Part", "A click selects the one part under the pointer")])
     small_part_mm: FloatProperty(name="Smaller than", default=6.0, min=0.1, soft_max=100.0, unit="NONE",
                                  description="Parts whose biggest side is smaller than this (in mm) are selected "
                                              "by 'Select the small parts'")
@@ -6288,7 +6339,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,

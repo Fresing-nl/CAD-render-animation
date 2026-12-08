@@ -44,6 +44,9 @@ def draw_general(layout, context) -> None:
     layout.separator()
     from . import gpu_choice
     gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
+    layout.separator()
+    from . import render_pace
+    render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
 
 
 def draw_text_size(layout, context) -> None:
@@ -82,7 +85,7 @@ def draw_materials(layout, context) -> None:
     """Task 0273: where own materials are kept, what the Materials folders hold, the ones that cannot be used."""
     from . import locations
     from . import material_picker as MP
-    layout.operator("fresing.materials", text="Open the Materials window", icon="MATERIAL")
+    layout.operator("fresing.materials", text="Open the Assets window", icon="MATERIAL")
     layout.separator()
     path = locations.save_folder(MP.KIND, make=False)
     ui.wrap(layout, context, ("Save as my material… saves into: " + path) if path

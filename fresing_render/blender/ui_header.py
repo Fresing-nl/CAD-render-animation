@@ -226,14 +226,14 @@ def frame_box(objs):
 class FRESING_OT_view_whole(bpy.types.Operator):
     """Shows the whole model in the 3D view: the view turns to look at all its shown parts, from where it looks now.
     Only the model – the hall, sea, seabed, quay and props for scale are left out, so the model fills the view
-    (Blender's View > Frame All takes them too)"""
+    (Blender's View > Frame All takes them too). Also: double-click the middle mouse button, or press Home (Home is
+    Blender's Frame All in Full access)"""
 
     bl_idname = "fresing.view_whole"
     bl_label = "Show the whole model"
     bl_options = set()
 
     def execute(self, context):
-        import math
         from mathutils import Vector
         area = context.area if context.area is not None and context.area.type == "VIEW_3D" else None
         if area is None:
@@ -251,17 +251,21 @@ class FRESING_OT_view_whole(bpy.types.Operator):
                 return {"FINISHED"}
             self.report({"INFO"}, "There is no model to show yet: 1 Import > Import STEP… brings one in")
             return {"CANCELLED"}
+        from ..core import view_nav
         lo, hi = Vector(box[0]), Vector(box[1])
-        radius = max((hi - lo).length / 2, 0.005)
         if rv3d.view_perspective == "CAMERA":
             rv3d.view_perspective = "PERSP"
-        lens = getattr(area.spaces.active, "lens", 50.0) or 50.0
-        half = math.atan(36.0 / (2 * lens))
-        rv3d.view_location = (lo + hi) / 2
-        rv3d.view_distance = radius / math.sin(half) * 1.05
         space = area.spaces.active
-        if rv3d.view_distance > space.clip_end * 0.5:     # a big model: the far clip must reach past it
-            space.clip_end = rv3d.view_distance * 4
+        mid, dist = view_nav.frame(tuple(lo), tuple(hi), getattr(space, "lens", 50.0) or 50.0)
+        rv3d.view_location = mid
+        rv3d.view_distance = dist
+        # task 0564: the near / far clip fit the model (a far view with a 1 mm near clip loses its depth, a close one
+        # with a big near clip cuts the part); Blender's own values stay when they already fit
+        near, far = view_nav.clip_range(space.clip_start, space.clip_end, (hi - lo).length, dist)
+        if near != space.clip_start:
+            space.clip_start = near
+        if far != space.clip_end:
+            space.clip_end = far
         area.tag_redraw()
         return {"FINISHED"}
 

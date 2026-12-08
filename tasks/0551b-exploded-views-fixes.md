@@ -1,6 +1,6 @@
 # 0551b – Exploded views: the same places after save + reopen, undo never brings a view back, Explode fast on big models
 
-**Who:** worker · **Status:** waits – after **0480g** has merged (same files: `xviews.py`, `ui_xviews.py`, `props.py`)
+**Who:** worker · **Status:** done – 0.2.432 (8 Dec 2026)
 · **Branch:** `task/0551b-exploded-views-fixes`
 **Started by:** lead, 7 Dec 2026 (review 0551 "#### 0480c …" #1, 2, 4–8; AI user tests 0550 F2 = rows 2, 23, 24 + A's
 small rows; big models 0552 F6) · **Model:** Opus · effort High
@@ -84,3 +84,63 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+
+## Report
+
+**Released in 0.2.432** (runs: 3 – full run 1 red: the PC check line motion.realistic still expected the CAD places right after a reopen, fixed; full run 2 green; the run after merging main and taking 0.2.432 ran full, because main brought shared core files).
+
+**What changed**
+- **#1 Same places after a joint move + reopen:** the plan is worked out from the CAD places down the branch
+  (`xviews.cad_local`), never from where joints stand; a reopen after a joint move shows the same exploded places.
+- **#2 Undo:** a view put away by a pose (or Go to pose) never comes back by Ctrl+Z; the undo handler rebuilds only when
+  undo touched the view (`_S["touched"]` / the view's rows), else it does nothing.
+- **#3/#4 Speed:** the branch below a target is read once per model and kept (`mdl.branches`, invalidated by
+  `build.BASIS_GEN` when a CAD / rest place is written); bound boxes and parent inverses read with `foreach_get`; one
+  name map instead of `bpy.data.objects.get` per piece; the drag overlay is built once per piece.
+- **#5 From pose** keeps the other free moves of the parts (only the pose's own parts change).
+- **#6 Shown < 100 %:** the drag works in the space as drawn; the mm shown are the drawn ones.
+- **#7 Real-app test** (`tools/ui_test_xviews.py`, 27 checks): a mid-drag pixel check from below with the other parts
+  hidden – the tint must stay off the parts behind (0.0000 of 15,891 px; the prototype's draw failed it) – and an old
+  project made by 0.2.379 (`tests/data/xviews_old_pose_0.2.379.blend`, 360 KB, test crane only) opens, its pose
+  "Exploded" gives the same places, then save + reopen in this version.
+- **#8 (0550 row 2):** the view shown at save shows again at load (scene key `fr_xv_at_save`, a choice in fields.json).
+- **#9 (0550 row 23):** hand moves grow with Spread (`FRExplodedPart.spread_at` = the Spread they were made at).
+- **#10 (0550 row 24):** "From pose ▾" menu beside the list and in the empty window.
+- **#11:** G on a piece of an exploded view says "Drag the piece in the view …"; the drag follows the view distance;
+  Shift = slow.
+- Guide 4 Motion > Exploded views updated; PC check `motion.exploded_views` now moves a hand move, Spread 2, a boom
+  joint, then save + reopen (same places, Reset → the joint's places).
+
+**Tests:** `tests/test_xviews_fixes.py` (10 tests; the first 9 fail on main, all pass here), updated
+`test_xviews.py`, `test_xviews_core.py`, `test_xview_client.py`, `test_freeways_blender.py`; local related set 165 passed.
+
+**Measured** (bpy module, 4-core web machine):
+
+| Model | | main | 0551b |
+| --- | --- | --- | --- |
+| stress 11,542 objects, 171 pieces | Explode whole (3 presses) | 0.79 / 0.49 / 0.49 s | 0.26 / 0.22 / 0.11 s |
+| | Undo (handler) | 0.48 s | 0.005 s |
+| | Explode after undo | 0.44 s | 0.19 s |
+| ship 101,782 objects, 710 pieces | Explode whole (3 presses) | 6.10 / 4.14 / 3.29 s | 2.40 / 2.09 / 0.91 s |
+| | plan alone | 4.2–4.9 s | 0.26 s |
+| | Undo (handler) | 2.9–3.1 s | 0.04–0.05 s |
+| | Explode after undo | 3.82 s | 1.90 s |
+| | drag step / slider | 6–9 ms / 21 ms | ~11 ms / ~33 ms |
+
+F6's < 1 s at 100k is reached from the 3rd press on (0.91 s); the 1st press (2.4 s) and the 2nd (2.1 s – the first
+press added a view, a scene update that drops the part tree) are now Blender's own part-tree build and undo push, not
+the plan. The drag step and slider got ~5–12 ms slower at 100k (the drawn-space conversion and spread scaling) –
+still far under a frame.
+
+**Heavy** (full size, web machine): `heavy.explode` 0.5 s – explode whole 0.08 s (43 pieces), one module 0.05 s
+(271 pieces), release 0.01 s, drag step 4.7 ms, slider 50 % 0.02 s, peak memory 873 MB.
+
+**Subagents:** none.
+
+**Open:** first press at 100k still ~2.4 s (part tree + undo push, Blender's floor); the old-project file holds the
+scratch paths of the machine it was made on (no personal data).
+
+**Owner's check:** open the test crane, 4 Motion > Exploded views, Explode, drag a piece, move the boom joint, save,
+close and reopen – the view should show at once with the same places; press Ctrl+Z after Go to pose – the view stays
+away; press G on a piece – the message says to drag it in the view.
