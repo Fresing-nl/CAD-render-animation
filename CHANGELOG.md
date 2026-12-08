@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.414 – 8 Dec 2026 – Back to the timeline, a joint stopped by its limit says so, the trolley rides the boom (task 0558)
+
+- **Show its keys, then back:** Esc, **Back to Previous** at the top, or **Show its keys** pressed again – the strip at
+  the bottom is the timeline again (frame field, play), not the Graph Editor.
+- **"Clamped by the joint's limit":** when a step asks a joint for more than its limit (Go to pose, Lead motion, Run
+  G-code program), Build says it at the bottom of that step's box – "Clamped by the joint's limit at 10 mm – the program
+  takes 'X' to 20 mm (line 12)", for a program also "The machine's travel check: CNC machine > Machine" – and the
+  joint's Angle / Distance row in 4 Motion shows a red **Clamped** (rest the mouse on it for the details).
+- **The trolley rests on the boom:** after you add a joint whose parts touch parts another joint moves, the joint's box
+  says "TROLLEY rests on BOOM but does not move with it" with a button **'Trolley' sits on BOOM** – one click and it
+  rides along. Only the parts of those joints are looked at, so it stays quick on big models.
+- **Smaller things:** the joint list's value column no longer cuts "20 mm" to "20 m"; a step that lasts **To the end**
+  shows the film's hold after it ("0–4 s · 1 s hold"); the Run G-code program step lists its tool changes with their
+  times; **Look at the tool** shows the parts in their own colours, lighter, instead of a grey X-ray.
+
 ## 0.2.413 – 8 Dec 2026 – Your own keys stay put, the camera curve keeps its zoom and closes (task 0551d)
 
 - **A camera path can be a closed loop:** the new tick **Closed loop** under Fly a path joins the end to the start –
