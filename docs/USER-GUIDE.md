@@ -376,12 +376,13 @@ folded, also in other projects, until you open it again.
 <a id="make"></a>
 ### Make: every picture, video and 3D page in one place
 
-<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, above the section tabs">
+<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, Render this view and Parts list (CSV) under it">
 
 **Make**, at the top of the Fresing panel, is one row: the word **Make** and six large icons – **Picture**,
 **Product video**, **Turntable**, **3D page** (the web 3D model), **Animation** and **Queue** (rest the mouse on an icon
 for its name). Click **Make** for the list with names; click it again for the row. The app keeps your choice. Under
-the row is **Render this view** ([below](#render-this-view)).
+the row are **Render this view** ([below](#render-this-view)) and **Parts list (CSV)…** ([a parts list for
+Excel](#parts-list)).
 
 Each icon opens that output's **own window** with its settings and its Make button – the same settings as in
 5 Scene & Render, 6 Animation and 7 Render queue: a change in one shows in the other. Drag the window anywhere, also
@@ -441,6 +442,36 @@ render.
 - **In camera view** (Numpad 0, or a saved camera's view) it renders the camera you look through.
 - It waits while a render, the render queue or a long job (House bake, web 3D export, clash check) runs, and says so.
 
+<a id="parts-list"></a>
+#### A parts list for Excel
+
+**Make > Parts list (CSV)…** (under Make in the side panel, or in **Make** in the header of the 3D view) saves every
+different part of the model as one row of a CSV file that Excel opens with a double-click – for a quote, a bill of
+materials or a check.
+
+1. Select a sub-assembly first (in the 3D view or in 2 Structure) if you want only its parts.
+2. Press **Parts list (CSV)…**. A file window opens in the project's folder with the name *project* parts list.csv.
+3. On its right: **Whole model** or **Selected sub-assembly** (greyed when nothing is selected), and **Hidden parts
+   too** (off: parts you hid are left out).
+4. Press **Save the parts list**. A small box says "Saved: 412 rows, 2180 parts" with **Open it** and **Show in
+   folder**.
+
+| Column | What it holds |
+| --- | --- |
+| **Name** | The part's name in the CAD file (in Inventor usually the part file's name) |
+| **File** | The STEP file the part came from |
+| **Count** | How many times the part is placed. The same file + the same name is one row – never only the same shape |
+| **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
+| **Material** | The look of that group, as 3 Looks shows it |
+| **Mass each / Mass total** | In your units (Fresing > Units); empty when the app does not know it |
+| **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load) – or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
+
+- The first line names the project and the date, the last one the totals: parts, different parts, and for how many
+  rows the mass is known.
+- The file uses your PC's list separator and decimal sign (Windows' Region settings), so Excel splits the columns and
+  reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
+- It only reads the model: it also works in the Client view, and nothing is stored in the project.
+
 This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
 app's Tools folder (**Fresing > Tools and checks > Open the app folder**).
 
@@ -479,6 +510,7 @@ own things in one place, whatever workspace you are in (also in the Client view)
   (in the background: the bottom line of the window shows how far it is, and **Cancel making the Learning hub** appears
   in the menu while it runs).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
+- **Search…** – one search over the app's functions, this guide and the lessons ([below](#app-search)).
 - **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
   leaves it (it asks first). Help's **Test the app – OK / Problem…** is the tester's own entry, with OK / Problem marks.
 - **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
@@ -496,6 +528,42 @@ own things in one place, whatever workspace you are in (also in the Client view)
 - **Settings…** – all of the app's own settings in one window ([below](#settings)).
 - **Set up again…** – the [first-start set-up](#first-start) again: your work, your PC, your folders, the Learning hub.
 - **Welcome screen…** – the welcome below, again.
+
+<a id="app-search"></a>
+### Search the app: functions, the guide and the lessons
+
+<img class="small" src="img/search_window.png" alt="The search window: turntabel typed, Nothing exact – close to: turntable, the Turntable video first with Go there, Show me and Guide">
+
+**Fresing > Search…** opens a small window with one field. Type a few words – *turntable*, *hose*, *logo*, *where are
+my renders* – and the rows come while you type, in three groups:
+
+- **Functions** – what the app can do, with where it sits ("Side panel: 5 Scene & Render > Turntable"). **Go there**
+  opens that section of the side panel and points at the button for a few seconds. A function of a menu (Settings…,
+  My usage…) opens as its menu line does.
+- **User guide** – sections of this guide that explain no single function ("Where are my renders?"). **Guide** opens
+  the guide in your web browser at that section; a function's row has **Guide** too.
+- **Lessons** – steps of the lessons on the sample projects. **Show me** opens the lesson at that step in a new
+  project and the app does the step while you watch (your open project is not changed – save it first). A function
+  without a lesson that the Learning hub shows gets **Show me** too: it opens the Learning hub at its stop.
+
+It finds the way this guide's own search box does – the same words, the same list of words people type (*colour*
+finds the materials, *see-through* the X-ray look), and help with a typing slip (one letter wrong, missing or two swapped) only when the exact
+words find little ("Nothing exact – close to: …"). When the guide's best answer is a section without a function, the User
+guide group comes first.
+
+**Keys:** type in the field; **Return** ends the typing, then **↑ ↓** pick a row (a small arrow marks it) and
+**Return** does its first button. **Esc** with the mouse over the window closes it. The window stays open beside your
+work like the other function windows; Fresing > Search… again brings it to the front.
+
+The **Learning hub** on the left panel has the same search as a field: type and press Return – the window opens with
+your words.
+
+**Workspaces:** Go there opens what your workspace shows. A function your workspace hides keeps its row with Go there
+greyed; its tooltip names a workspace that shows it (Workspace at the top of the left panel switches). In **Full
+access** every function shows. In the **Client view** Go there and Guide work; Show me is greyed – it would open another
+project, and the Client view stays in the customer's project.
+
+The search never looks at your model: it takes a few thousandths of a second also on a very big project.
 
 <a id="fr-mark"></a>
 ### The Fr mark in the top bar
@@ -896,7 +964,7 @@ its licence), so the check before a project leaves the PC knows it.
 into your folder of its kind with an `asset.json` that names the library, the author and the licence – so it stays
 usable offline, after a restart and when the library drops it ("no longer online (kept, still usable)"); when the
 library has a newer version, the picker says "newer version online – Update". Nothing is ever deleted from your
-folders. (The button comes in the asset picker.)
+folders. **Keep…** is in the [Assets window](#assets-window), on the right under a picked library item.
 
 <a id="travel-check"></a>
 #### Before it leaves your PC: the travel check
@@ -1722,11 +1790,14 @@ a newer version. When there is one, **Update available** appears at the top of t
 
 | To | Mouse | Without a middle mouse button |
 | --- | --- | --- |
-| Turn the view | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
+| Turn the view (about the part under the pointer) | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
 | Slide the view | <kbd>Shift</kbd> + wheel button, drag | drag the hand icon under the axis ball |
-| Zoom | turn the wheel | drag the magnifier icon |
+| Zoom (into what the pointer is on) | turn the wheel | drag the magnifier icon |
 | Zoom to what is selected | numpad <kbd>.</kbd> | **Zoom to it** in 2 Structure |
-| Everything in view | <kbd>Home</kbd> | View menu > Frame All |
+| The whole model in view | double-click the wheel button, or <kbd>Home</kbd> | the four-corners button at the right end of the view's header |
+
+How the wheel and the drag follow the pointer: [Zoom and turn where the pointer is](#view-pointer). In Full access
+<kbd>Home</kbd> is Blender's View > Frame All (everything, the sea too).
 
 <a id="first-render"></a>
 ### Your first render
@@ -2073,7 +2144,8 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
 - **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part).
+  **Part** (only that part). **Click the same part again** to go one level deeper – see
+  [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2095,6 +2167,24 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
   these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
   up joints on a big model.
+
+<a id="click-pick"></a>
+### What a click picks
+
+A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
+shows, never one beside it or behind it, also when you click the same spot many times.
+
+1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
+   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
+   active one, and 2 Structure opens down to what was picked.
+2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
+   next one, down to the part itself. One more click goes back to where you started. A click on another part starts
+   again at the level of **Click selects**.
+3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
+   select. A click on empty space selects nothing.
+
+While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
+to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -2424,15 +2514,63 @@ under its button: "3 parts kept their own material". Click the part: its box say
 and are sorted like any other part. Materials the app made (group looks, library and pack looks, "FRM …" copies)
 never count as your own.
 
+<a id="assets-window"></a>
 <a id="material-picker"></a>
-### The material picker: pictures, this project's materials, your own materials
+### The Assets window: materials, environments, 360° photos and props
 
-<img src="img/material_picker.png" alt="The Materials window: filters on the left, a picture of every material, the picked one large on the right">
+<img src="img/material_picker.png" alt="The Assets window on its tab Materials: filters on the left, a picture of every material, the picked one large on the right">
 
-**More materials…** (3 Looks, in the box of the picked group) opens the **Materials** window. It is a window of its
-own: drag it anywhere (also onto a second screen); it stays open while you work and comes back where it was. It
-always works on the group picked in 3 Looks (its name is in the window's title): pick another group in 3 Looks and
-the window follows, so you can walk through the groups with the window open.
+One window holds everything you can put into a picture: **Materials · Environments · 360° photos · Props** – the tabs
+along its top. It is a window of its own: drag it anywhere (also onto a second screen); it stays open while you work
+and comes back where it was. It opens from **More materials…** (3 Looks, on the tab Materials), and from **More…**
+beside the picture strips in 5 Scene & Render (on the tab of that strip).
+
+The tabs Environments, 360° photos and Props work alike:
+
+- **Sources** on the left: **Fresing** always first (the app's own environments, props and the pack's photos), then
+  each [library by address](#libraries-by-address), **Company**, each **Department** and **Mine** – only those that
+  have something of this kind. **Show All / On this PC** leaves out what would have to be downloaded first.
+  **+ Add my own…** puts a file of your own in ([+ Add my own](#add-my-own)); **Look in the folders again** reads your
+  folders again after you copied files into them.
+- **Find**: words in the name, the description, the tags, the source or the licence. It searches only what is on this
+  PC – the libraries' listings included – and never asks the internet.
+- **The pictures**: one per item, with its **source** under it and a **licence badge**: **FAL** (the Fresing assets
+  licence), **CC0**, **RF** (royalty-free), **CC BY**, **GPL** (the app's own built-in looks), **own** (your
+  own), **?** (not known). A **download mark** (an arrow into a tray) means the item is not on this PC yet: Use
+  downloads it first (a line in the window shows how far). Without internet such items say so
+  and only what is on this PC can be used – nothing waits and no window pops up.
+- **Fresing's own environments and props** (the halls, the deck, the quay, the sea, the pallet, the person …) are
+  pictured by a small drawing of the app's own model: a hall seen from above with its near walls left out, your
+  machine as a pale box in the middle. The app draws each one the first time it is shown (a fraction of a second;
+  Blender's small icon shows meanwhile) and keeps it on this PC – never in the project. When the
+  [Fresing assets pack](#assets-pack) has its own picture of an item, that picture is shown instead.
+- **Click a picture**: it shows large on the right with its **Source**, **Licence**, **Real size** (for props),
+  **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. **Use** (or a
+  second click on the picture) puts it in:
+  - an **environment** stands under the machine, its floor where the machine stands; a second environment replaces
+    the first;
+  - a **360° photo** becomes the background and the light, packed inside the project once (so it opens on any PC);
+  - a **prop** stands beside the machine **at its real size**. When its size does not fit what it is (a pallet 100 ×
+    too big: drawn in millimetres), one line names it with **Make it 1:1** and **Keep this size** – nothing is ever
+    scaled without your click.
+- **Keep…** copies a downloaded library item into your own folder, so it stays usable offline and when the library
+  drops it ([Keep…](#add-my-own)).
+
+Everything Use puts in carries its facts (source, licence, may travel) in the project, so the check before a project
+leaves the PC knows where it came from. The window never walks the whole model: on a big model it opens as fast as on
+a small one, and Use touches only what it adds.
+
+**Picture strips.** Under **Background & surroundings** (5 Scene & Render) a strip of small pictures shows Factory,
+Sea and Quay and the environments and photos you used last; **Props for scale** has one with the props. A click puts it
+in; **More…** opens the window on that tab. What you used last is kept per user (it comes back in every project).
+The strip holds as many pictures as the side panel's width allows (3 at its usual width); each name is short enough
+to read whole (Factory, Sea, Quay) – rest the mouse on it for the whole name.
+
+**Client view**: the window cannot be opened (as before); a 360° photo of the strip can still be used (the background
+is a look of the picture), environments and props cannot (they change the scene).
+
+**The tab Materials** always works on the group picked in 3 Looks (its name is in the window): pick another group in
+3 Looks and the window follows, so you can walk through the groups with the window open.
 
 - **The names** read whole: a name too long for one line goes on a second line (both lines are the same button), and
   no two buttons read the same. In a narrow panel the cells get wider instead of the names shorter. Point at a
@@ -2463,7 +2601,7 @@ the window follows, so you can walk through the groups with the window open.
 <a id="adjust-a-look"></a>
 **Adjust a look: a few plain sliders**
 
-Every ready-made look can be changed without knowing anything about nodes. In the Materials window, pick the material
+Every ready-made look can be changed without knowing anything about nodes. In the Assets window (tab Materials), pick the material
 the group uses (or click a name twice to use it): under **Use for <group>** a box **Adjust** shows the sliders that
 mean something for that look, and the group's parts change while you move them.
 
@@ -2524,7 +2662,7 @@ mean something for that look, and the group's parts change while you move them.
 
 **Finishes** are ready-made materials with a pattern of their own: a knurled knob, the rings of a spun
 cap, a tread plate, a perforated sheet, a moulded plastic texture. Pick one as a group's **Material**
-(they are in the lists with the other metals, plastics and paints, and in the Materials window).
+(they are in the lists with the other metals, plastics and paints, and in the Assets window).
 Nothing else to set up: the pattern finds its own direction and size on every part, without UV maps,
 and looks the same on every copy of a part and after a model update.
 
@@ -2581,7 +2719,7 @@ Good to know:
 
 <img src="img/carbon.jpg" alt="Carbon fibre on a cup, a tube with a cone, a folded U-panel and a free-form hood">
 
-**Carbon fibre (twill / plain weave)** is a material like the others (in **Other**, or in the Materials window:
+**Carbon fibre (twill / plain weave)** is a material like the others (in **Other**, or in the Assets window:
 search "carbon"). The weave lies on **every CAD face of its own**: round the round faces (a whole
 number of tows round a tube, so they meet without a seam), draped over a dome from its middle, flat on flat
 faces – and it runs on across a fold or a bend into the next face, as a draped ply would. It never switches
@@ -5972,6 +6110,10 @@ A video of the camera going once round the machine, as it looks now – in one c
    close the app. The line under the button shows how far it is.
 3. The video loops: its end joins its start without a jump, so it can play on repeat on a screen or
    a website.
+4. **Time test (2 frames)**, under the button, renders two frames of this turntable with the length, quality and size set
+   here and says how long the whole video will take (the same test as in [Video](#queue-time-test): progress, **Stop**,
+   a grey "Changed – test again" when you change the quality, size or length). It makes the turntable first, as the
+   button does. A finished test of the same settings is what "about N min on this PC" then uses.
 
 It starts on the side the active camera looks from and keeps the whole machine in the picture all the
 way round, with the active camera's lens and background blur (in a turntable, the middle of the
@@ -7104,6 +7246,7 @@ clashes), the old cable-lay demo's 73 s animation with its turning rollers, whee
 radars; the park left out) under a minute.
 Expected on a PC with a fast processor: about half as long (not measured yet).
 
+<a id="queue-time-test"></a>
 **Make the video**
 
 1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, **4:5** upright for LinkedIn and Instagram
@@ -7362,6 +7505,10 @@ cameras that show part of the machine close (a view of the whole machine, such a
 count). Without such cameras the app picks the spots itself: a type plate or another logo first, then the moving parts
 round each joint (a boom at its hinge), each seen from the side that shows most of it. A part the project has nothing
 for is left out (no joints: no motions; no subassembly: no take-apart); the line under the button says what.
+
+**Time test (2 frames)** under the button renders two frames of the product video with its quality and size and says
+how long the whole film will take (progress, **Stop**, the result and "Changed – test again" as in the
+[Video box](#queue-time-test)). It makes the video first if it is not there; steps you changed are kept.
 
 Every step is an ordinary step: change it, add one, switch one off. Press **Make a product video** again to make it
 anew; the app asks first if you changed its steps. Then **Build & play**, or **Add to queue** in 7 Render queue as for
@@ -7832,8 +7979,9 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
-  clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging – a set from the Lifting gear
+  window by its name, else named as in the panel –,
+  clearance needed, ground), the **Lifting gear** list of that set (below), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
   frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
   measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
@@ -7846,6 +7994,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
+- **The gear list.** For a load with a set from the Lifting gear window, page 1 names the set (the card's or the saved
+  set's name – never a file path or a code) and lists it: one row per kind of item – **Item, WLL, Use, Count, Mass** –
+  with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
+  the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red. A set
+  that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
+  page. A load with only a sling, shackles or a spreader set in 3 Lifting > Rigging keeps its one line of words.
+<img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">
 <a id="lifting-signoff"></a>
 - **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
   name and a date (**Today** fills in today's date). Page 1 prints three boxes with the names, the dates and a line to
@@ -8528,7 +8683,31 @@ your PC.
 
 The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
 **the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
-props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd>) frames everything, the sea too.
+props for scale do not count. Two quicker ways do the same:
+
+- **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
+- Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own
+  **View > Frame All**, which frames everything, the sea too.
+
+Lost the model after zooming far into a part or far away? One double-click brings it back. The view's near and far
+limits are set to fit the model too, so a big model is not cut off at the back and a small part is not cut open at
+the front when you then zoom in.
+
+<a id="view-pointer"></a>
+### Zoom and turn where the pointer is
+
+- **The mouse wheel zooms into what the pointer is on** and keeps going: it does not stop in front of the part, and
+  close to a surface it moves on in small steps – also into an opening or past a surface.
+- **Dragging with the middle mouse button turns the view about the point under the pointer** when you start the drag:
+  the part you look at stays where it is on the screen. Start the drag on empty space and the view turns about the
+  last point.
+- <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
+  <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
+- Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
+  as in Blender.
+- On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the
+  way Blender does; once the view has stood still for a moment, it goes to the pointer again.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone

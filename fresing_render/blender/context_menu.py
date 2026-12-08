@@ -83,12 +83,9 @@ def anything_hidden(scene) -> bool:
 
 
 def target_of(scene, ob):
-    """What a left click on ``ob`` selects: the part, or its subassembly in the pick mode "Subassembly"."""
-    if scene.fresing.pick_mode == "SUBASSEMBLY" and ob.get(build.PROP_KIND) == "part":
-        sub = logic.subassembly_for_pick(ob, logic.cached_tree(scene))
-        if sub is not None:
-            return sub
-    return ob
+    """What a left click on ``ob`` selects: the app's one pick rule (``logic.pick_target``, task 0553a) – the part or
+    the sub-assembly at the user's level of its chain."""
+    return logic.pick_target(scene, ob) or ob
 
 
 def select(context, target, active) -> None:

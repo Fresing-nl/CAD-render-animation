@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.422"
+__version__ = "0.2.432"
 
 _modules = []
 
@@ -17,7 +17,7 @@ def _classes():
     from .blender import (ops_callouts, ops_clash, ops_coolant, ops_cylinders, ops_decals, ops_doublearm, ops_fade, ops_gcode,
                           ops_import, ops_linkages, ops_machining, ops_main, ops_motion, ops_panels, ops_waycover,
                           ops_demo, ops_rule_sets, ops_scene, ops_surroundings, ops_toolpath, ops_tour, ops_video, prefs, ui, ui_callouts,
-                          ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, ui_machining, ui_motion, ui_tour, ui_video,
+                          ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, pick, ui_machining, ui_motion, ui_tour, ui_video,
                           ui_section, ui_waycover, updates)
     from .blender import ops_section                # task 0086: 3 Looks > Slice
     from .blender import import_settings            # task 0340: the import settings window
@@ -61,6 +61,7 @@ def _classes():
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
     from .blender import view_start                 # task 0519: text size on a big screen, zoom to the mouse
+    from .blender import view_nav                   # task 0564: zoom / turn where the pointer is, Home
     from .blender import place                      # task 0307: G / R / S say why something cannot move
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
@@ -68,6 +69,7 @@ def _classes():
     from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
+    from .blender import parts_list as parts_list_ops   # task 0568: Make > Parts list (CSV)…
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
     from .blender import ops_liquid                 # task 0346: the coolant liquid's bake (Cancel)
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
@@ -78,7 +80,9 @@ def _classes():
     from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
+    from .blender import ops_asset_picker           # task 0508: the asset picker's Use, Download, Make it 1:1
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
+    from .blender import search_window              # task 0537c: one search inside the app
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -99,7 +103,7 @@ def _classes():
     looks[at:at] = ui_house.CLASSES              # 5 Scene & Render > House from House Planner (task 0114)
     # the update notice first: a panel registered first sits on top of the Fresing tab; then the test tour (task
     # 0059, only in a tour project)
-    return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
+    return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + pick.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
             + ops_cylinders.CLASSES + joint_show.CLASSES + part_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
             + ops_surroundings.CLASSES + ops_scene.CLASSES + ops_machining.CLASSES + ops_gcode.CLASSES
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
@@ -116,14 +120,17 @@ def _classes():
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
-            + ops_material_picker.CLASSES + ui_material_picker.CLASSES
+            + ops_material_picker.CLASSES + ui_material_picker.CLASSES + ops_asset_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
+            + parts_list_ops.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
-            + ops_gear.CLASSES)
+            + ops_gear.CLASSES
+            + view_nav.CLASSES
+            + search_window.CLASSES)
 
 
 def _all_classes():
@@ -247,6 +254,8 @@ def register():
     quiet.register()                         # task 0241: the quiet window, decided at the start
     from .blender import context_menu
     context_menu.register()                  # task 0253: the right-click menu (switched with the quiet window)
+    from .blender import pick
+    pick.register()                          # task 0553a: the app's own left click (the part under the pointer)
     from .blender import ops_usage
     ops_usage.register()                     # task 0181: counting, the session, My usage in the Help menu
     from .blender import ops_settings
@@ -261,6 +270,8 @@ def register():
     ui_material_picker.register()            # task 0273: the Materials window's choices on the window manager
     from .blender import form_window
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
+    from .blender import search_window
+    search_window.register()                 # task 0537c: the search window's keys, the Learning hub's field
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import xview_client
@@ -298,6 +309,8 @@ def register():
     from .blender import section
     section.register()                       # cutaways (task 0086): new materials of cut parts get wrapped
     hover.register()
+    from .blender import view_nav
+    view_nav.register()                      # task 0564: its keys in the 3D view (wheel, middle mouse, Home)
     from .blender import joint_show
     joint_show.register()                    # task 0290: a clicked joint shows its arrow and what it moves
     from .blender import part_show
@@ -357,6 +370,8 @@ def register():
     assets.register()                        # task 0355: a new project's looks source at its first save; the pack read once
     from .blender import libraries
     libraries.register()                     # task 0506: Online Essentials off once; libraries by address into Blender
+    from .blender import asset_sources
+    asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
     from .blender import compat
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
@@ -373,6 +388,8 @@ def unregister():
     from .blender import assets
     assets.unregister()                      # task 0355
     from .blender import libraries
+    from .blender import asset_sources
+    asset_sources.unregister()               # task 0508
     libraries.unregister()                   # task 0506
     from .blender import assets_install
     assets_install.unregister()              # task 0358
@@ -398,6 +415,8 @@ def unregister():
     from .blender import finishes
     finishes.unregister()
     hover.unregister()
+    from .blender import view_nav
+    view_nav.unregister()
     from .blender import joint_show
     joint_show.unregister()
     from .blender import part_show
@@ -462,6 +481,8 @@ def unregister():
     gpu_choice.unregister_handlers()
     from .blender import context_menu
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
+    from .blender import pick
+    pick.unregister()                        # task 0553a: Blender's own left click back
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
@@ -473,6 +494,8 @@ def unregister():
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
+    from .blender import search_window
+    search_window.unregister()               # task 0537c
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
@@ -493,6 +516,8 @@ def unregister():
     about.unregister()
     from .blender import gear_pictures
     gear_pictures.unregister()               # task 0544: previews and textures freed, a model reader stopped
+    from .blender import asset_pictures
+    asset_pictures.unregister()              # task 0508: the environments' and props' pictures freed
     try:
         from .blender import ui_weather
         ui_weather.free_thumbs()             # task 0299: the presets' pictures
