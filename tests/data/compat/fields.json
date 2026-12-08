@@ -315,6 +315,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.lead_stop": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.lead_to": {
    "default": 100.0,
    "file": "blender/props.py",
@@ -5104,6 +5110,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLeadMotion.in_menu": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLeadMotion.name": {
    "default": "Lead motion",
    "file": "blender/props.py",
@@ -5134,6 +5146,30 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLeadMotion.stops": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRLeadStop",
+   "type": "COLLECTION"
+  },
+  "FRLeadRow.child": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLeadRow.child_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLeadRow.child_to": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLeadRow.easing": {
    "default": "SMOOTH",
    "file": "blender/props.py",
@@ -5157,6 +5193,16 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRLeadRow.kind": {
+   "default": "JOINT",
+   "file": "blender/props.py",
+   "items": {
+    "JOINT": 0,
+    "LEAD": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRLeadRow.name": {
    "default": "",
@@ -5211,6 +5257,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRLeadStop.at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLeadStop.name": {
+   "default": "Stop",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRLiftCrane.boom_m": {
    "default": 0.0,
@@ -11341,6 +11399,20 @@
    "kind": "choice",
    "why": "the record of a pack item brought into the project (task 0355)"
   },
+  "fr_asset_key": {
+   "files": [
+    "blender/asset_use.py"
+   ],
+   "kind": "choice",
+   "why": "which library item a placed environment / prop / photo is (task 0508)"
+  },
+  "fr_asset_sha": {
+   "files": [
+    "blender/asset_use.py"
+   ],
+   "kind": "choice",
+   "why": "the version (sha256) of the library item brought in, so Use reuses it (task 0508)"
+  },
   "fr_assets_small_": {
    "files": [
     "pccheck/checks.py"
@@ -11507,6 +11579,14 @@
     "blender/surroundings.py"
    ],
    "kind": "derived"
+  },
+  "fr_box": {
+   "files": [
+    "blender/asset_use.py",
+    "blender/props_place.py"
+   ],
+   "kind": "derived",
+   "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
   },
   "fr_c0": {
    "files": [
@@ -14416,6 +14496,7 @@
   },
   "fr_size": {
    "files": [
+    "blender/asset_use.py",
     "blender/coolant.py"
    ],
    "kind": "derived"

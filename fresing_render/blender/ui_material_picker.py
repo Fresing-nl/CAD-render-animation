@@ -14,6 +14,7 @@ import time
 import bpy
 from bpy.props import EnumProperty, FloatProperty, StringProperty
 
+from ..core import asset_picker as AP
 from ..core import material_files as F
 from ..core import look_adjust as LA
 from ..core import material_labels as ML2
@@ -69,6 +70,11 @@ def _redraw(self, context):
     MP.redraw()
 
 
+def _asset_source_items(self, context):
+    from . import ui_asset_picker
+    return ui_asset_picker.source_items(context)
+
+
 class FRMatPickState(bpy.types.PropertyGroup):
     """The Materials window's choices (task 0273): kept while the app runs, never saved with a project."""
     search: StringProperty(name="Search", options={"TEXTEDIT_UPDATE"}, update=_redraw,
@@ -88,6 +94,25 @@ class FRMatPickState(bpy.types.PropertyGroup):
                         description="How large the pictures are drawn")
     picked: StringProperty(name="Picked", update=_redraw,
                            description="The material picked in the window (shown large on the right)")
+    # task 0508: the window's tabs and the asset tabs' own choices (ui_asset_picker.py)
+    tab: EnumProperty(name="Tab", items=[(t[0], t[2], d, t[3], i) for i, (t, d) in enumerate(zip(AP.TABS, (
+        "Materials for the group picked in 3 Looks: built-in, the Fresing assets pack's, yours and your company's",
+        "Places the machine stands in: built-in halls, sea and quay, and environments of your libraries",
+        "360° photos as background and light: the Fresing assets pack's, your libraries' and your own",
+        "Things everyone knows the size of, put beside the machine at their real size")))],
+        default="MATERIALS", update=_redraw, description="What the window lists")
+    asset_search: StringProperty(name="Search", options={"TEXTEDIT_UPDATE"}, update=_redraw,
+                                 description="Words in the name, description, tags or source, for example \"hall\" "
+                                             "or \"pallet\". Searched on this PC: no word is sent anywhere")
+    asset_source: EnumProperty(name="Source", items=_asset_source_items,
+                               update=_redraw, description="Where the items come from: Fresing, a library by address, "
+                                                           "your company's, a department's or your own folders")
+    asset_show: EnumProperty(name="Show", items=[("ALL", "All", "Everything, also what is downloaded on Use (the download mark)"),
+                                                 ("ON_PC", "On this PC", "Only what is on this PC: what can be used "
+                                                                         "offline")],
+                             default="ALL", update=_redraw)
+    asset_picked: StringProperty(name="Picked item", update=_redraw,
+                                 description="The item picked in the window (shown large on the right)")
 
 
 def state(context=None):
@@ -224,6 +249,9 @@ def _grid(col, context, st, g, width: float) -> None:
             side.label(text="", icon=PACK_ICON)         # task 0360: a look of the Fresing assets pack
         if LA.slower(e.base) and not e.is_blend:
             side.label(text="", icon="TIME")            # task 0314: clearly slower to render than plain paint
+        lib = MP.library_item(e.key)
+        if lib is not None and not lib.on_pc:
+            side.label(text="", icon="IMPORT")          # task 0508: "⤓" – a library's material, downloaded on Use
         star = side.operator("fresing.mat_star", text="", icon="SOLO_ON" if e.key in listed else "SOLO_OFF",
                              emboss=False)
         star.key = e.key
@@ -265,7 +293,14 @@ def _details(col, context, st, g) -> None:
     _dwrap(col, context, e.name, icon="MATERIAL")
     r = col.row()
     r.active = False
-    r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "FILE_FOLDER")
+    r.label(text=e.badge, icon="PACKAGE" if e.source == "builtin" else "URL" if e.source == "library" else
+            "FILE_FOLDER")
+    lib = MP.library_item(e.key)
+    if lib is not None:                                # task 0508: a library's material – its licence, where it is
+        rr = col.row()
+        rr.active = False
+        rr.label(text=f"Licence: {lib.badge} · May travel: {lib.may_travel} · "
+                      f"{'on this PC' if lib.on_pc else 'not on this PC yet'}")
     if pack_look(e, context.scene, _DRAW)[0]:
         r.label(text=PACK_BADGE, icon=PACK_ICON)       # task 0360: its look comes from the Fresing assets pack
     r = col.row()
@@ -368,14 +403,22 @@ def draw_window(layout, context) -> None:
     g = MP.current_group(context)
     head = layout.row(align=True)
     head.scale_y = 1.2
-    from ..core import colour_words           # task 0287: a colour group's colour in words too
-    head.label(text="Materials" + (f"  ·  for {colour_words.group_label(g.name)}" if g is not None else ""),
-               icon="MATERIAL")
+    tabs = head.row(align=True)                # task 0508: Materials · Environments · 360° photos · Props
+    tabs.prop(st, "tab", expand=True)
     right = head.row(align=True)
     right.alignment = "RIGHT"
     right.operator("fresing.materials_close", text="", icon="X", emboss=False)
     region = getattr(context, "region", None)
     width = getattr(region, "width", 900) or 900
+    if st.tab != "MATERIALS":
+        from . import ui_asset_picker
+        ui_asset_picker.draw_tab(layout, context, st, width)
+        return
+    from ..core import colour_words           # task 0287: a colour group's colour in words too
+    if g is not None:
+        r = layout.row()
+        r.active = False
+        r.label(text=f"For {colour_words.group_label(g.name)}", icon="MATERIAL")
     split = layout.split(factor=0.2)
     _filters(split.column(), context, st)
     rest = split.split(factor=0.7)
@@ -387,7 +430,7 @@ class FRESING_PT_materials_window(bpy.types.Panel):
     """The Materials window: filters, pictures, the picked material (task 0273)."""
     bl_space_type = "VIEW_3D"
     bl_region_type = "TOOLS"
-    bl_label = "Materials"
+    bl_label = "Assets"
     bl_options = {"HIDE_HEADER"}
 
     @classmethod
