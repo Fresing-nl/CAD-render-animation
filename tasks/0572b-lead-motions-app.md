@@ -1,6 +1,6 @@
 # 0572b – Lead motions L2: the app – a lead motion's row may run another lead motion (saved fields, the lookup, children follow, rename / Delete, the step "to stop")
 
-**Who:** worker · **Status:** running (claude/task-0572b-cad-render-f68fo9, 8 Dec) · **Branch:** your own
+**Who:** worker · **Status:** done – 0.2.427 (claude/task-0572b-cad-render-f68fo9) · **Branch:** your own
 (`task/0572b-lead-motions-app` or the session's)
 **Started by:** lead, 8 Dec 2026 (study 0572 picked 7 Dec 21:46, all ★; 0572a's report "For 0572b") · **Model:** Opus ·
 effort High
@@ -91,14 +91,14 @@ slider = later (pick 11).
 
 ## Done when
 
-- [ ] the saved fields with explicit enum numbers, recorded in `fields.json`; old projects play bit for bit the same
-- [ ] the lookup everywhere the core takes `lib`; `leaf_joints` at every "joints it moves" place
-- [ ] children follow; rename and Delete (with its question and undo); missing children skipped with the problem line
-- [ ] the LEAD step "to stop" (one row in the step's panel, Build, label, warning)
-- [ ] the drag ms in the report; tests green on GitHub; merged with a version (CLAUDE.md 7)
-- [ ] report: "In short", "For 0572c" (the functions the window calls: stop rename helper, Delete question, the lookup,
+- [x] the saved fields with explicit enum numbers, recorded in `fields.json`; old projects play bit for bit the same
+- [x] the lookup everywhere the core takes `lib`; `leaf_joints` at every "joints it moves" place
+- [x] children follow; rename and Delete (with its question and undo); missing children skipped with the problem line
+- [x] the LEAD step "to stop" (one row in the step's panel, Build, label, warning)
+- [x] the drag ms in the report; tests green on GitHub; merged with a version (CLAUDE.md 7)
+- [x] report: "In short", "For 0572c" (the functions the window calls: stop rename helper, Delete question, the lookup,
       where the warning line reads from), "For 0572e" (what `web3d_lead` now gets), "Open points"
-- [ ] TASKS.md: this row done; **0572c** "brief by the lead (0572b done)"; **0572e** the same
+- [x] TASKS.md: this row done; **0572c** "brief by the lead (0572b done)"; **0572e** the same
 
 ## Report (filled in by the chat that did the task)
 
@@ -203,6 +203,11 @@ can use `lib_of` for `position_of(…, lib=)`.
 - Locally also: `test_lead_motions.py`, `_compose`, `_core`, `test_web3d_lead*.py`, `test_part_rows.py`,
   `test_compat_projects.py`, `test_compat_fields.py`, `test_update_keeps_objects.py`, `test_form_window.py`; tooltip
   check strict (0 missing); `ci_precheck.py`.
+- GitHub: 2 runs, both full and green on the first try – the branch's `[full run]` (48043658208) and, after the
+  merge of `main`, the version push 0.2.427 (48080468860; full, not a catch-up: `main` brought `props.py` changes of
+  other tasks). One conflict when merging `main`: `tools/ci_real_app.py` (0553a's clickpick, 0564's viewnav and this
+  task's leadcomposite all in the motion group; kept all three). The claim took ~2.5 h of waiting behind 0508, 0575 and
+  0566.
 - Subagents: none. Independent review: skipped (no Windows code; every existing answer unchanged and tested).
 
 ### Open points
