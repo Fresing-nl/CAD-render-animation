@@ -1560,11 +1560,9 @@ def _sea_mesh(name: str, detailed: bool, near: float) -> bpy.types.Mesh:
     n, rings = _sea_rings(detailed, near)
     ang = np.linspace(0, 2 * math.pi, n, endpoint=False)
     R = np.array(rings)
-    rim = np.clip((R - 0.75 * S.SEA_RADIUS) / (0.25 * S.SEA_RADIUS), 0, 1)
-    z = S.SEA_RIM * rim * rim                     # the far edge rises: no gap below the horizon
-    verts = [np.zeros((1, 3))]
-    for r, zz in zip(R, z):
-        verts.append(np.stack([r * np.cos(ang), r * np.sin(ang), np.full(n, zz)], axis=1))
+    verts = [np.zeros((1, 3))]                     # flat: the Horizon group (task 0405) puts the rings in place
+    for r in R:
+        verts.append(np.stack([r * np.cos(ang), r * np.sin(ang), np.zeros(n)], axis=1))
     verts = np.concatenate(verts)
     i = np.arange(n)
     fan = np.stack([np.zeros(n, int), 1 + i, 1 + (i + 1) % n], axis=1)
@@ -1577,6 +1575,84 @@ def _sea_mesh(name: str, detailed: bool, near: float) -> bpy.types.Mesh:
     m.mats += [0] * (len(fan) + len(quads))
     m.smooth += [True] * (len(fan) + len(quads))
     return m.to_mesh(name)
+
+
+# ---- the sea follows the camera; the far sea bends down with the earth (task 0405) -------------------------------
+
+HORIZON_GROUP = "FR_env sea horizon"
+
+
+def _camera_centre(b: _NB, to_sea=None):
+    """(x, y, eye height, has a camera) sockets: the scene camera's place in the sea's frame, x and y snapped to
+    ``core.sea.FOLLOW_SNAP``; no scene camera: (0, 0, 0, 0). ``to_sea``: a matrix socket from the world into the sea's
+    frame (a tree of another object, the hull foam); without it the tree's own object is the sea (or lies as it does).
+    Geometry Nodes only (the Active Camera node): nothing runs in Python while playing, scripts off."""
+    cam = b.new("GeometryNodeInputActiveCamera")
+    info = b.new("GeometryNodeObjectInfo", transform_space="ORIGINAL" if to_sea is not None else "RELATIVE")
+    b.put(info.inputs["Object"], cam.outputs[0])
+    loc = info.outputs["Location"]
+    if to_sea is not None:
+        tp = b.new("FunctionNodeTransformPoint")
+        b.put(tp.inputs["Vector"], loc)
+        b.put(tp.inputs["Transform"], to_sea)
+        loc = tp.outputs[0]
+    p = b.sep(loc)
+    has = b.math("GREATER_THAN", b.math("ABSOLUTE", b.sep(info.outputs["Scale"])["Z"]), 1e-9)
+    cx = b.math("MULTIPLY", b.math("SNAP", p["X"], sea_core.FOLLOW_SNAP), has)
+    cy = b.math("MULTIPLY", b.math("SNAP", p["Y"], sea_core.FOLLOW_SNAP), has)
+    return cx, cy, b.math("MAXIMUM", p["Z"], 0.0), has
+
+
+def _horizon_group(near: float) -> bpy.types.NodeTree:
+    """The sea's first modifier "Horizon": its rings (made round (0, 0), flat) go round the scene camera's place on
+    the water (``_camera_centre``), and the far sea bends down by the earth's curve, flat out to the machine's waves
+    and the camera (``core.sea``: EARTH_RADIUS). The world's sky reaches ``core.sea.SKY_BELOW`` under the horizontal,
+    so the sky meets the curved sea at the true horizon. Without a scene camera the rings stay round the origin with
+    the rim of before (rising ``SEA_RIM`` over the last quarter)."""
+    flat = 1.6 * float(near)
+    name = f"{HORIZON_GROUP} {flat:.0f}"
+    ng = bpy.data.node_groups.get(name)
+    if ng is None or ng.get("fr_env") != "horizon" or ng.library is not None:
+        ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
+        ng["fr_env"] = "horizon"
+        ng.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+        ng.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+
+    def build(nt):
+        b = _NB(nt)
+        gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
+        xyz = b.sep(b.new("GeometryNodeInputPosition").outputs[0])
+        d = b.vec("LENGTH", b.comb(xyz["X"], xyz["Y"], 0.0))
+        cx, cy, _h, has = _camera_centre(b)
+        beyond = b.math("MAXIMUM", b.math("SUBTRACT", d, b.math("ADD", b.vec("LENGTH", b.comb(cx, cy, 0.0)), flat)),
+                        0.0)
+        z_cam = b.math("MULTIPLY", b.math("MULTIPLY", beyond, beyond), -0.5 / sea_core.EARTH_RADIUS)
+        rim = b.ramp(d, 0.75 * S.SEA_RADIUS, S.SEA_RADIUS)
+        z_none = b.math("MULTIPLY", b.math("MULTIPLY", rim, rim), S.SEA_RIM)
+        z = b.math("MULTIPLY_ADD", has, b.math("SUBTRACT", z_cam, z_none), z_none)
+        setp = b.new("GeometryNodeSetPosition")
+        b.put(setp.inputs["Geometry"], gin.outputs[0])
+        b.put(setp.inputs["Position"], b.comb(b.math("ADD", xyz["X"], cx), b.math("ADD", xyz["Y"], cy), z))
+        b.put(gout.inputs[0], setp.outputs[0])
+    _build_tree(ng, ng, build)
+    return ng
+
+
+def _horizon_modifier(ob, near: float) -> None:
+    """``ob`` (the sea) has "Horizon" as its first modifier, then its others in their order."""
+    ng = _horizon_group(near)
+    mods = list(ob.modifiers)
+    if mods and mods[0].name == "Horizon" and mods[0].type == "NODES":
+        if mods[0].node_group != ng:
+            mods[0].node_group = ng
+        return
+    kept = [(m.name, m.node_group) for m in mods if m.type == "NODES" and m.name != "Horizon"]
+    for m in mods:
+        if m.type == "NODES":
+            ob.modifiers.remove(m)
+    ob.modifiers.new("Horizon", "NODES").node_group = ng
+    for name, group in kept:
+        ob.modifiers.new(name, "NODES").node_group = group
 
 
 def _time_driver(owner, path: str, scene, speed: float, index: int = -1) -> None:
@@ -1718,7 +1794,7 @@ def _row_phase(b: _NB, P, row):
     return b.phase(P, k * dx, k * dy, -sea_core.row_omega(row), ph)
 
 
-def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0):
+def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0, centre=None):
     """(height, push x, push y) of the sea at the rest point (x, y) and time t (sockets): every wave of 1 m or longer
     (``core.sea.DRAWN_FROM``), each faded out where the rings get too coarse for it, the whole faded out between
     ``near`` and 1.6 x near (the material's normals carry the waves on to the horizon). The push (task 0401,
@@ -1726,9 +1802,14 @@ def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0):
     else (height, None, None).
 
     With the push each wave is one vector: sin((p + pi/2, p + pi/2, p)) = (cos p, cos p, sin p) times
-    (chop amp dx, chop amp dy, amp) added up – four nodes a wave (``_surface_group`` holds them once)."""
+    (chop amp dx, chop amp dy, amp) added up – four nodes a wave (``_surface_group`` holds them once).
+
+    Task 0405: the fades go by the distance from the rings' centre – the scene camera's place on the water
+    (``_camera_centre``; ``centre``: its (x, y) sockets when the caller has them), or the origin without a camera."""
     P = b.comb(x, y, t)
-    r = b.vec("LENGTH", b.comb(x, y, 0.0))
+    if centre is None:
+        centre = _camera_centre(b)[:2]
+    r = b.vec("LENGTH", b.comb(b.math("SUBTRACT", x, centre[0]), b.math("SUBTRACT", y, centre[1]), 0.0))
     total = None
     for row in rows:
         a, dx, dy, k, ph = row[:5]
@@ -1757,21 +1838,21 @@ def _surface_sum(b: _NB, x, y, t, rows, near: float, chop: float = 0.0):
     return out["Z"], out["X"], out["Y"]
 
 
-def _height_sum(b: _NB, x, y, t, rows, near: float):
+def _height_sum(b: _NB, x, y, t, rows, near: float, centre=None):
     """Height of the sea at (x, y) and time t (sockets), no crest push (``_surface_sum``)."""
-    return _surface_sum(b, x, y, t, rows, near)[0]
+    return _surface_sum(b, x, y, t, rows, near, centre=centre)[0]
 
 
 def _surface_group(rows, chop: float, near: float) -> bpy.types.NodeTree:
     """A node group "(X, Y, T) -> (Height, Push X, Push Y)" of a sea drawn with the crest push (``_surface_sum``),
     made once and called by the sea's and the cut-away water's waves (task 0401)."""
     rows = [tuple(float(v) for v in r) for r in rows]
-    name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f} p2"     # p2: task 0404's sign
+    name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f} p2 cam"  # p2: 0404's sign, cam: 0405
     ng = bpy.data.node_groups.get(name)
     if (ng is not None and ng.get("fr_env") == "surface" and ng.library is None and ng.get(ORDER_KEY) is not None
             and _kept("surface", ng)):
         return ng
-    sig = f"{_height_sig(rows, near)} push2"
+    sig = f"{_height_sig(rows, near)} push2 cam"
     ng = _in_place(bpy.data.node_groups, name, "surface")             # task 0554: the sea's own, new numbers
     if ng is None:
         ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "surface" and not g.users
@@ -1821,13 +1902,14 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float, fine:
     big FFT tile's height and push added where the rings are fine enough for its waves (``_fine_geometry``)."""
     rows = [tuple(float(v) for v in r) for r in rows]
     name = (f"{WAVES_GROUP} {label}{' moving' if moving else ''} {near:.0f} {_rows_hash(rows)}"
-            f"{f' chop {chop:.4f} p2' if chop else ''}"          # p2: task 0404's sign of the push
+            f"{f' chop {chop:.4f} p2' if chop else ''} cam"      # p2: 0404's push; cam: 0405's fades from the camera
             f"{' fine ' + fine['key'] if fine else ''}")
     ng = bpy.data.node_groups.get(name)
     if ng is not None and _kept("waves", ng):
         return ng
     # task 0202: a waves group no object uses any more (the sea was just made again) keeps its nodes, new numbers
-    sig = f"{'m' if moving else 's'} {_height_sig(rows, near)}{' push2' if chop else ''}{' fine' if fine else ''}"
+    sig = (f"{'m' if moving else 's'} {_height_sig(rows, near)}{' push2' if chop else ''}{' fine' if fine else ''}"
+           " cam")
     ng = _in_place(bpy.data.node_groups, name, "waves")               # task 0554: the sea's own, new numbers
     if ng is None:
         ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "waves" and not g.users
@@ -1846,12 +1928,13 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float, fine:
         gin, gout = b.new("NodeGroupInput"), b.new("NodeGroupOutput")
         pos = b.new("GeometryNodeInputPosition").outputs[0]
         xyz = b.sep(pos)
+        centre = _camera_centre(b)[:2] if (fine or not chop) else None   # (the surface group finds its own)
         if chop:
             h, px, py = _surface_call(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near, chop)
         else:
-            h, px, py = _surface_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
+            h, px, py = _surface_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near, centre=centre)
         if fine:
-            h, px, py = _fine_geometry(b, xyz["X"], xyz["Y"], h, px, py, fine, moving)
+            h, px, py = _fine_geometry(b, xyz["X"], xyz["Y"], h, px, py, fine, moving, centre)
         geo = gin.outputs[0]
         if px is not None:               # task 0401: the rest place for the shader (exact normals, foam on the crest)
             for attr, kind, value in (("fr_rest", "FLOAT_VECTOR", pos), ("fr_pushed", "FLOAT", 1.0)):
@@ -1948,9 +2031,10 @@ def fine_user(user, frames: int, moving: bool) -> None:
         user.use_auto_refresh = False
 
 
-def _fine_geometry(b: _NB, x, y, h, px, py, fine: dict, moving: bool):
+def _fine_geometry(b: _NB, x, y, h, px, py, fine: dict, moving: bool, centre=None):
     """(height, push x, push y) with the big tile's added (the small tile's waves are shorter than the rings: the
-    shader draws them). Faded out where the rings get too coarse for its longest wave (``FINE_GEOMETRY``)."""
+    shader draws them). Faded out where the rings get too coarse for its longest wave (``FINE_GEOMETRY``), measured
+    from the rings' centre (task 0405: the camera's place; the tile's own coordinates stay the world's)."""
     img = _fine_images(fine)[0]
     L = fine["sizes"][0]
     tex = b.new("GeometryNodeImageTexture", interpolation="Linear", extension="REPEAT")
@@ -1958,7 +2042,9 @@ def _fine_geometry(b: _NB, x, y, h, px, py, fine: dict, moving: bool):
     b.put(tex.inputs["Vector"], b.comb(b.math("DIVIDE", x, L), b.math("DIVIDE", y, L), 0.0))
     b.put(tex.inputs["Frame"], _fine_frame_gn(b, fine["frames"], moving))
     c = b.sep(tex.outputs["Color"])
-    r = b.vec("LENGTH", b.comb(x, y, 0.0))
+    if centre is None:
+        centre = _camera_centre(b)[:2]
+    r = b.vec("LENGTH", b.comb(b.math("SUBTRACT", x, centre[0]), b.math("SUBTRACT", y, centre[1]), 0.0))
     lc = fine["lam_cut"]
     fade = b.ramp(r, FINE_GEOMETRY[0] * lc, FINE_GEOMETRY[1] * lc, 1.0, 0.0, smooth=True)
     h = b.math("MULTIPLY_ADD", c["Z"], fade, h) if not isinstance(h, float) else b.math("MULTIPLY", c["Z"], fade)
@@ -2589,8 +2675,9 @@ def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float, chop: float = 
         b.put(ray.inputs["Ray Direction"], (0.0, 0.0, -1.0))
         b.put(ray.inputs["Ray Length"], 2.0 * RAY_FROM)
         h = b.math("MULTIPLY", b.sep(ray.outputs["Hit Position"])["Z"], ray.outputs["Is Hit"])
-    else:
-        h = _height_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near)
+    else:                          # (task 0405: the waves' fades from the camera's place in the sea's frame)
+        h = _height_sum(b, xyz["X"], xyz["Y"], _scene_seconds(b, moving), rows, near,
+                        centre=_camera_centre(b, inv_sea.outputs["Matrix"])[:2])
     on_water = b.comb(xyz["X"], xyz["Y"], b.math("ADD", h, HULL_FOAM_LIFT) if not isinstance(h, float)
                       else HULL_FOAM_LIFT)
     p_own = b.new("FunctionNodeTransformPoint")
@@ -2636,7 +2723,7 @@ def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, nea
     rows = rows if detailed else []
     chop = chop if detailed else 0.0
     # (one group per kind of nodes, task 0202: a new sea state finds the one it had and only sets its numbers)
-    ng = _hull_foam_group(f"{WAVES_GROUP} hull foam {_height_sig(rows, near)}{' push' if chop else ''}",
+    ng = _hull_foam_group(f"{WAVES_GROUP} hull foam {_height_sig(rows, near)}{' push' if chop else ' cam'}",
                           sea_ob, rows, bool(s.sea_moving), near, chop)
     if mod.node_group != ng:
         mod.node_group = ng
@@ -2993,6 +3080,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
         ob.location.y = 0.0
     label = f"spec {spec_key}" if spec_key else s.sea_state.lower()
     swell_rows = [tuple(float(v) for v in w) for w in swell]
+    _horizon_modifier(ob, near)                    # task 0405: round the camera, the far sea bent down
     if detailed:
         mod = ob.modifiers.get("Waves") if into else None
         if mod is None:

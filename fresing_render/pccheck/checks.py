@@ -5443,6 +5443,64 @@ def scene_sea_detail(ctx):
     return f"made in {secs:.0f} s, {mb:,.0f} MB; rendered in {pic['seconds']} s; deleted"
 
 
+@line("scene.sea_horizon", "Sea: the horizon from 20 m up – no grey band; the fine water follows the camera", "0.2.4XX",
+      what="Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture "
+           "(processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and "
+           "just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away "
+           "keeps the sea's rings round it")
+def scene_sea_horizon(ctx):
+    import numpy as np
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+
+    from ..blender import cameras, surroundings
+    from .runner import read_pixels
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail = "SEA", "DETAILED"
+    s.sea_moving = True
+    _update()
+    level = surroundings.waterline(scene)
+    _check(level is not None, "the sea was not built")
+    sea = next(o for o in scene.objects if o.get(surroundings.TAG) == "sea")
+    _check(sea.modifiers and sea.modifiers[0].name == "Horizon", "the sea has no Horizon modifier")
+    _small_output(s, 480, 270)
+    cam = cameras.add_camera(scene, "ISO", 30.0, "Horizon view")
+    eye = Vector((-60.0, -60.0, level + 20.0))
+    look = Vector((-1.0, -0.6, -0.1)).normalized()       # out to sea, the horizon in the upper half
+    cam.matrix_world = look.to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = eye
+    cam.data.lens = 35.0
+    scene.camera = cam
+    _update()
+    info = _cpu_still(ctx, scene, "sea_horizon", "The horizon 20 m above the water (processor, draft)",
+                      model_check=False)
+    px = read_pixels(os.path.join(ctx.work, "sea_horizon.png"))
+    h, w = px.shape[:2]
+    flat = Vector((look.x, look.y, 0.0)).normalized()
+    v = world_to_camera_view(scene, cam, eye + flat * 10000.0).y    # the camera's eye level (the horizontal)
+    y0 = int(round((1.0 - v) * h))
+    _check(20 < y0 < h - 60, f"the camera's eye level is at row {y0} of {h}")
+    lum = px[:, w // 3: 2 * w // 3].mean(axis=(1, 2))
+    sky_far, sky_near = lum[y0 - 14:y0 - 9].mean(), lum[y0 - 6:y0 - 1].mean()
+    _check(sky_near >= 0.97 * sky_far, f"sea above the camera's eye (rows {y0 - 6}–{y0 - 2}: {sky_near:.2f} against the "
+                                       f"sky's {sky_far:.2f}): the far sea rises into the sky")
+    below = float(np.median(lum[y0 + 12:y0 + 30]))
+    band = float(lum[y0 - 1:y0 + 12].min())
+    _check(band >= 0.9 * below, f"a band under the horizon darker than the sea below it ({band:.2f} against "
+                                f"{below:.2f})")
+    # a camera 1 km along: the rings go with it (the Horizon group reads the scene camera, no Python)
+    cam.location.x += 1000.0
+    _update()
+    import bpy
+    dg = bpy.context.evaluated_depsgraph_get()
+    centre = sea.evaluated_get(dg).data.vertices[0].co
+    _check(abs(centre.x + sea.matrix_world.translation.x - cam.location.x) <= 0.5 + 1e-3,
+           f"the sea's rings did not follow the camera 1 km along (centre at x = {centre.x:.1f} m)")
+    ctx.metric("sea horizon: band / sea below", round(band / max(below, 1e-6), 3), "")
+    return f"rendered in {info['seconds']} s; eye row {y0}, sky held {sky_near / sky_far:.3f}, band {band / below:.3f}"
+
+
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
       what="The crane on the open sea with a bright red pile that goes 30 m into the ground; the cut-away box round the "
            "pile also cuts the seabed: the soil section shows (layers) and the pile is seen down into it, rendered "

@@ -231,6 +231,7 @@ READING = {
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
+    "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
 }
 
 
@@ -747,7 +748,8 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
-   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
+   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
+   pccheck=("scene.ocean_types", "scene.sea_horizon"),
    since="0.2.360", changed="0.2.412", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),

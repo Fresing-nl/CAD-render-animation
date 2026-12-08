@@ -5447,6 +5447,13 @@ is kept for when you go back). **Delete the fine sea** (the bin next to the butt
 **1 Import > More > Clear import cache** deletes every project's. A sea with no short wind waves (Harbour, Sheltered
 fjord, Glassy swell) looks the same at every quality.
 
+<a id="sea-horizon"></a>
+**The sea follows the camera; the horizon.** The fine water is always where the camera is: the sea's finest rings go
+with the scene camera, also when it flies a kilometre away from the machine, and the waves are drawn round it. The far
+sea bends down with the earth's curve, so the horizon is a clean line where sea meets sky from any camera height – no
+grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
+sea stays round the machine as before.
+
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
 file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;
