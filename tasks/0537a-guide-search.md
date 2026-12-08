@@ -276,7 +276,15 @@ list), `snippet()`. The tiers, weights and the gate are constants at the top of 
   start them (no jobs, no message through the API, "cannot be retried"); no other branch's push failed so. The old red
   run had stayed "queued" at GitHub; I cancelled it.
 - 47902518561 (started by hand on 5d8a9c0c, mode full): green, 31 min.
-- then the catch-up after the claim (below).
+- 47960559757 (merge of main + 0.2.413 after the first claim, 9306f5d4): green on its second try – the PC check Full
+  crashed once in Blender (segfault in `looks_plain_steel`, code this task does not touch; the same job passed when re-run).
+  While it re-ran, task 0551d took the claim over (45 min without a push): the version went to others.
+- 47999083837 (merge of main + 0.2.419, 29acefc1, mode full – main had brought core files): green, 38 min. My
+  fast-forward was refused (task 0572a's report had just reached main) and my command still gave the claim back; task
+  0546 took 0.2.419. Lesson: unclaim only after checking that the push to main went through.
+- 48029458080 (merge of main + **0.2.422**, 5a560892, mode full): green → fast-forward of main, release v0.2.422.
+- In all: 7 runs of my own (1 red on a real fault, 2 startup failures at GitHub, 1 crash re-run, 3 merges with main
+  because the claim moved on four times while I waited – ~5 h of waiting for the claim).
 
 **Open points**
 - Ctrl+K, "/", the arrows and Esc were tested with Chrome's own key events in headless Chromium (Playwright) and in the
