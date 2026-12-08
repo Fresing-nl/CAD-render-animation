@@ -174,6 +174,44 @@ def per_frame_of_test(message: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
+_FACTS = re.compile(r"for (\d+) frames at (\d+)x(\d+)")
+LONG_TEST = 30 * 60              # task 0559: a Time test that says more than ~30 min offers Quick look / From – to
+CHANGED = "Changed – test again"
+
+
+def test_facts(message: str) -> tuple[int, int, int] | None:
+    """(frames, width, height) a finished Time test's line names, or None (the one-frame line names no size)."""
+    m = _FACTS.search(message or "")
+    return (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else None
+
+
+def test_total(message: str) -> float | None:
+    """The whole film's seconds a finished Time test's line says (per frame x frames), or None."""
+    per, facts = per_frame_of_test(message), test_facts(message)
+    return per * facts[0] if per is not None and facts else None
+
+
+def test_is_long(message: str) -> bool:
+    total = test_total(message)
+    return total is not None and total > LONG_TEST
+
+
+def test_changed(test_quality: str, message: str, quality: str, width: int, height: int, frames: int) -> bool:
+    """Task 0559 (0550 row 28): the Time test was made with other settings than the video has now (quality, size,
+    frames). A test line that names no size (one frame) is judged by its quality only."""
+    if test_quality != quality:
+        return True
+    facts = test_facts(message)
+    return facts is not None and facts != (frames, width, height)
+
+
+def test_progress(progress: float, left: float | None) -> str:
+    """"frame 1 of 2 – 3 min left" while the Time test renders (its two frames: the first at 5 %, the next at 50 %)."""
+    text = f"frame {1 if progress < 50 else 2} of 2"
+    s = short(left) if left is not None else ""
+    return f"{text} – {s} left" if s else text
+
+
 # ---------------------------------------------------------------------------
 # "Make it smaller" (V3): the choices and each one's time
 # ---------------------------------------------------------------------------

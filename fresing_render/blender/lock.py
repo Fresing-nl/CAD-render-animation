@@ -69,7 +69,7 @@ ALLOWED = {
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
-    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop",
+    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
     # task 0449 (B2 row 3): no demo, test tour or Learning hub – each opens another project and the customer's session
@@ -631,6 +631,8 @@ CLIENT_APP_KEYS = (("Object Mode", "EMPTY", "H", {}, "fresing.cv_hide_key", {"mo
                    # too – Blender's own Alt+H clears only the eye, not what the app's Hide took away
                    ("Object Mode", "EMPTY", "H", {"alt": True}, "fresing.show_all_key", {}),
                    ("Frames", "EMPTY", "SPACE", {}, "fresing.space_key", {}),
+                   # task 0559: Esc over the side panel stops a running Time test (its poll lets every other Esc pass)
+                   ("Window", "EMPTY", "ESC", {}, "fresing.time_test_esc", {}),
                    ("Screen", "EMPTY", "F11", {}, "fresing.key_last_render", {}))
 RENDERED = [False]           # task 0421: a render finished in this session (F11 has a picture to show)
 
@@ -875,7 +877,7 @@ def render_animation(op, context) -> set:
             op.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
-        msg = f"Rendering {a.name} in the background ({qdir})"
+        msg = f"Rendering {a.name} in the background"
         if others:
             from ..core.words import plural
             msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
