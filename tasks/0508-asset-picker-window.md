@@ -1,7 +1,6 @@
 # 0508 – Asset libraries 3: the asset picker – one window with tabs, picture strips in the panels (layout 1 + 3)
 
-**Who:** worker · **Status:** waits – after **0507** and **0360** have merged (0360 holds `ui_material_picker.py`;
-`blender/ui.py`, `surroundings.py` after 0402) · **Branch:** `task/0508-asset-picker-window`
+**Who:** worker · **Status:** done – 0.2.425 (8 Dec 2026) · **Branch:** `task/0508-asset-picker-window`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, layout 1 + 3) · **Model:** Opus · effort High
 **Area:** `blender/material_picker.py`, `blender/ops_material_picker.py`, `blender/ui_material_picker.py` (0273's window
 grows), `core/material_files.py` only if the filters need it, `core/libraries.py` + `blender/libraries.py` (entries per
@@ -210,7 +209,11 @@ model); Use of an environment / prop / material and Keep… / Add my own are ref
 - PC-check line `assets.picker`: 208 props listed, slowest tab 7 ms (stand-in layout), crate 1:1 with fr_lib, photo
   packed once; the hall's and the pallet's pictures made in 145 ms (no graphics card), kept in the test folder, none
   in the project. Tour stops `asset_picker` + `material_picker` pass.
-- GitHub: see "Runs" below.
+- **Runs (GitHub): 4 full.** 47720252053 red – checks only GitHub runs (Sales' function list, the tour versions, the
+  local sources without 0506's shown set, a lesson's button pushed off screen by the strip); 47738535336 red – the
+  PC-check line stamped with a version newer than the app's (a stamp only); 47831436882 green (the owner's OK round,
+  51.5 min); after the claim 48055054441 green, full again (a hand-settled conflict in `__init__.py`, 36.4 min). The
+  claim waited ~1.5 h behind 0553a and 0564.
 
 **Subagents:** one (general-purpose) wrote the real-app test from the brief, then the owner's picture maker
 `tools/make_0508_pictures.py`; it found the cut-off offline hint, the "?" badge on built-ins and pack items (fixed:
