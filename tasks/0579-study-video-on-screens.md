@@ -96,10 +96,10 @@ control system shown off.
 
 ## Done when
 
-- [ ] steps 1–8 answered with measurements (where measured, on which machine) and pictures
-- [ ] the prototype and its pictures / clip in `tasks/0579/`; the pick page in `tasks/0579_page/` (+ artifact link)
-- [ ] report: "In short", findings per step, the build table, "Open points"; no vendor names in the app-facing parts
-- [ ] TASKS.md: this row "done – findings (pick page …)"; pushed to `main` with `[skip ci]`
+- [x] steps 1–8 answered with measurements (where measured, on which machine) and pictures
+- [x] the prototype and its pictures / clip in `tasks/0579/`; the pick page in `tasks/0579_page/` (+ artifact link)
+- [x] report: "In short", findings per step, the build table, "Open points"; no vendor names in the app-facing parts
+- [x] TASKS.md: this row "done – findings (pick page …)"; pushed to `main` with `[skip ci]`
 
 ## Report (filled in by the chat that did the task)
 
@@ -110,7 +110,7 @@ venv's `bpy` 5.2.3, EEVEE through the real Blender 5.2.3 under xvfb (software Op
 it), `standby.png`, `exp_playback.py` (step 1's measurements), `screen_core.py` + `test_screen_core.py` (the core
 prototype, 14 tests), `proto_panel.py` (the invented control desk, all pictures and clips), `make_page.py`,
 `page_check.py` + `.js` + `.json`, `results/` (the numbers as JSON), `img/` (the pictures and the two clips). The pick
-page: `tasks/0579_page/index.html` (one file, ~%%PAGEKB%% KB).
+page: `tasks/0579_page/index.html` (one file, ~2,884 KB).
 Run: `~/venv/bin/python -m pytest -q tasks/0579` (1 s); `~/venv/bin/python tasks/0579/proto_panel.py --out <dir>
 --jobs stills` (see its docstring); `~/venv/bin/python tasks/0579/page_check.py`.
 
@@ -363,7 +363,7 @@ screen, three invented push buttons; the HMI video at different offsets per scre
 | light | 9 × 640 px, day / night / outdoors × 1 / 2.5 / 6 |
 | states | off / standby / playing, 960 px (Cycles + EEVEE) |
 | stills | play from 0, pause at 2 s, go on at 4 s; stills at 0 / 3 / 6 s (1280 px, Cycles + EEVEE); exact check by an ortho read-back of monitor 1: frames 1, 26, 51, 76, 101, 126, 151 show 0, 25, 50, 50, 50, 75, 100 = the plan (7 / 7) |
-| clip | 10 s, 250 frames, 640 × 360, camera push-in ending on the HMI: Cycles 16 samples 5.3 s a frame median (first 5.9, max 8.5), 22 min in all; EEVEE %%CLIPE%% |
+| clip | 10 s, 250 frames, 640 × 360, camera push-in ending on the HMI: Cycles 16 samples 5.3 s a frame median (first 5.9, max 8.5), 22 min in all; EEVEE 8 samples, one animation render call: 5.3 s a frame on average (1,316 s for 250 frames) on software OpenGL – no graphics card, so not a speed measure |
 | lineup | 6 sizes made by code, 1.75 m pole (1600 px) |
 | face | fit / fill / stretch, 21:9, L-shape (480 px) |
 
@@ -374,7 +374,7 @@ states, sizes, the face cases, a working mock-up (steps on a time line drive the
 rule), 16 choices with ★ defaults and a Copy bar (`0579 pick: 1 inside · 2 as-is · …`). Checked headless at 1280 and
 390 px (`page_check.py`, result in `page_check.json`): no script errors, no sideways scroll, every picture loads, the
 page's rule = the prototype's on 60,000 frames of 200 random plans (4 frame rates, loops), the mock-up shows playing /
-paused / standby at 1 / 3 / 6 / 9 s with the `<video>` at 4.02 s for 6 s. Artifact: %%ARTIFACT%%
+paused / standby at 1 / 3 / 6 / 9 s with the `<video>` at 4.02 s for 6 s. Artifact: https://claude.ai/artifact/5R5jQrF66KB2YfwwPLtbhd (private to the owner)
 
 ### 11 · Build table (after the picks)
 
