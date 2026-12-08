@@ -101,3 +101,117 @@ slider = later (pick 11).
 - [ ] TASKS.md: this row done; **0572c** "brief by the lead (0572b done)"; **0572e** the same
 
 ## Report (filled in by the chat that did the task)
+
+**Done 8 Dec 2026** (web session, 4 cores, Opus). Files: `blender/props.py` (the fields), `blender/lead_motions.py`
+(`to_core`, `lib_of`, `all_core`, `leaf_joints`, `usable`, `left_out`, `child_problem`, `problems`, children follow,
+`add_child_row`, `set_stops`, `child_renamed`, `stop_renamed`, `used_in`, `remove`, `delete_question`, `step_to`),
+`ops_lead_motions.py` (Delete's question, Use where it is), `ui_lead_motions.py` (read side + the step's stop row),
+`web3d_lead.py`, `part_rows.py` (the highlight of a lead motion / a child row: its leaf joints – a small addition
+outside the brief's list), `tests/data/compat/fields.json`, `tests/test_lead_motions_composite.py` (new, 12 tests),
+`tools/ui_test_lead_composite.py` (new real-app test, group motion, 17 checks), `tools/measure_lead_motions.py`
+(`usable` now gives joints).
+
+### In short
+
+- **Saved fields** as the study's table: `FRLeadRow.kind` (JOINT = 0 default, LEAD = 1), `child`, `child_from` 0,
+  `child_to` 100; `FRLeadStop` (`name`, `at`) and `FRLeadMotion.stops`; `FRLeadMotion.in_menu` True;
+  `FRAnimBlock.lead_stop` "". Recorded with `tools/compat_fields.py --record`, all marked choice. A new child row
+  (`add_child_row`) is LINEAR; the enum default stays SMOOTH.
+- **A joint-only lead motion goes exactly today's path:** `to_core` gives the same `core.LeadMotion` (`==`), its values
+  at 201 positions and its Build keys are `==` to before, also after save + reopen (the new fields read their
+  defaults – a file saved before this task has none of them, which is the same thing). The 69 existing lead-motion
+  tests and 104 of the web page / part rows / compat / model update / form window files pass unchanged.
+- **The lookup:** `lib_of(scene)` = a function name → core lead motion, each read once per lookup (one per drag event,
+  Build step, note); a joint-only lead motion never asks it. Measured against a dict of all lead motions built per
+  event (`all_core`), 10 children + 20 other lead motions in the project: 0.28 vs 0.40 ms per event – the lazy one is
+  used. `all_core` (a dict) only where the core looks upwards (loop / too deep, `used_in`).
+- **`leaf_joints` / `usable`** (now a list of joint items) at every "joints it moves" place: `apply`, `status` /
+  `moved_by`, `places_before`, `step_start`, `bake_step`, `_moves`, `show_every_function`, the step panel's lines and
+  `_same_joint_steps`, `web3d_lead`'s usable sets, the part highlight. Per-row places (`set_rows`, `add_row`,
+  `joint_renamed`, Use where it is, the row label) skip or handle LEAD rows.
+- **Children follow** (pick 8): `apply` writes each child's slider (`core.child_positions`, nested too) as a plain
+  value – the child's update does not run. A child moved by hand afterwards: the composite says "moved by <child>"
+  (0309's rule and text; tested in pytest and the real app).
+- **Rename / Delete:** a renamed lead motion is followed in every row that runs it; a renamed stop in every step that
+  goes to it (`FRLeadStop.name`'s update, through `stop_renamed`). Delete asks "“Boom up” is used in Set up – remove
+  its bars there too?" (Remove / Cancel) when others run it; their bars go, the other rows keep their windows (the
+  places stay as pauses); one Undo brings both back (real app). A missing / looping / too deep child plays as skipped
+  and its row shows 0572a's sentence word for word.
+- **The step "to stop":** one row in the step's panel – To % greyed when a stop is picked, the stop search beside it
+  (shown when the lead motion has stops or the step names one; red when the stop is gone). Build resolves it with
+  `core.stop_named`; label "Set up: where it is → Boom done"; a gone stop: "the stop “…” of “…” is no longer there –
+  the step goes to <To> %" (the brief said 100 %: the step goes to its To value, which is 100 % unless the user set
+  another – the sentence says the real number).
+- **Model update:** the crane updated to revision B, then the child's joint removed (as the existing 0309 test does –
+  revision B keeps every joint): the composite keeps both rows, resolves to one joint, `left_out` names "Trolley:
+  missing", the slider and Build work, Build warns.
+
+### Speed (stress model, 11,228 placed parts, Draft, Blender as a Python module, web session 4 cores)
+
+100 rotate joints on parts spread over the model; "before" = one lead motion of the same 100 joint rows (what a lead
+motion was before this task), "after" = a composite of 10 children × 10 joints. Per drag event (slider set + `apply` +
+`view_layer.update()`, no drawing), median of 40, two rounds each:
+
+| Lead motion | ms per drag event | slowest | of it in Python (`apply`) | values + positions alone |
+| --- | --- | --- | --- | --- |
+| plain, 100 joint rows (before) | 42.2 / 54.3 | 64–73 | 2.3 / 2.8 | 0.20 |
+| composite 10 × 10 (after) | 47.0 / 55.2 | 72–77 | 2.7 / 2.8 | 0.47–0.48 |
+| composite, children's sliders not written | 54.3 / 55.1 | 62–74 | 2.8 / 3.4 | 0.37–0.47 |
+
+Blender's own scene update of the 11,500 objects is ~40–50 ms of every event and swings ±7 ms between identical rounds;
+the composite adds ~0.3 ms of Python; writing the children's sliders costs nothing measurable. The test bound (values +
+positions ≤ 5 ms, crane scene): 0.27 ms. Real app (crane, the slider's setter): 0.10 ms median.
+
+### For 0572c (the edit window)
+
+- **The lookup:** `lead_motions.lib_of(scene)` for any core call; `lead_motions.all_core(scene)` when the core must
+  look upwards (`core.can_hold`, `core.used_in`, `core.warnings` for the depth check).
+- **Add:** `lead_motions.add_child_row(scene, lm, child, start, end, p_from, p_to)` – refuses with 0572a's sentence
+  (RuntimeError), sets LINEAR, moves the model. For the Add list's greyed entries call `core.can_hold(lm.name, name,
+  all_core(scene))`.
+- **Bars from the core's buttons:** `core.set_windows(to_core(lm), …)` gives windows – write them back with
+  `lead_motions.set_rows(lm, rows)` (takes `core.Row` and `core.ChildRow`) or set `start` / `end` inside
+  `lead_motions.quiet()`; `set_stops(lm, stops)` for "Stops at the bar ends"; Make the way back:
+  `lead_motions.add(scene, name)` + `set_rows` / `set_stops` with `core.way_back(to_core(lm))`.
+- **Stops:** rename one by setting `stop.name` (its update calls `stop_renamed`), or call
+  `lead_motions.stop_renamed(scene, lm_name, old, new)` directly.
+- **Delete:** `lead_motions.delete_question(scene, name)` ('' = no question) and `lead_motions.remove(scene, index)`;
+  `fresing.lead_remove` already asks.
+- **The warning line** reads `core.warnings(to_core(lm), all_core(scene), unit_of=lambda j, v:
+  lead_motions.unit_text(scene, j, v))`; the bad rows alone: `lead_motions.problems(scene, lm)`, one row:
+  `lead_motions.row_problem(scene, row, lm)`; what Build leaves out: `lead_motions.left_out(scene, lm)`.
+- Today's editor shows a LEAD row as its child's name with "from → to %  window  stage" and, picked, a Lead motion
+  search with From / To – a stand-in until the bars.
+
+### For 0572e (the 3D page)
+
+`web3d_lead.read` now takes each lead motion's usable **leaf** joints, but keeps only **joint rows** in the page data:
+a composite's child rows are left out (a composite with only child rows is not on the page; its children are, with
+their own sliders and clips). No new page data. 0572e adds the child rows (`{"m": k, …}`), `menu` and the stops, and
+can use `lib_of` for `position_of(…, lib=)`.
+
+### Tests and runs
+
+- `tests/test_lead_motions_composite.py` (12 tests, ~13 s): fields + enum numbers, `to_core` round trip both ways
+  (+ `to_data` / `from_data`), a composite dragged at 6 positions = the core's values and children's positions, "moved
+  by" after a child moved by hand, nested two levels + a joint row beside children + loop / itself refused, a missing
+  child, rename of a child and of a stop + save / reopen, Delete's question and its bars, the step to a stop (keys,
+  label, the gone stop's warning), From where it is / notes through the lookup, the model update, a joint-only lead
+  motion `==` before and after save + reopen, the drag bound.
+- `tools/ui_test_lead_composite.py` (real app, 17 checks, ~20 s): drag 0 → 100 % (joints and children's sliders),
+  "moved by", Delete + one Undo, Build of a step to a stop (keys, label), save + reopen.
+- Locally also: `test_lead_motions.py`, `_compose`, `_core`, `test_web3d_lead*.py`, `test_part_rows.py`,
+  `test_compat_projects.py`, `test_compat_fields.py`, `test_update_keeps_objects.py`, `test_form_window.py`; tooltip
+  check strict (0 missing); `ci_precheck.py`.
+- Subagents: none. Independent review: skipped (no Windows code; every existing answer unchanged and tested).
+
+### Open points
+
+- No UI makes a child row or a stop yet (0572c); the drop-down still lists every lead motion – `in_menu` is saved but
+  not read (0572d).
+- `row_problem` of a LEAD row builds the core form of every lead motion (the depth check looks upwards): fine for the
+  editor's few rows; 0572c's strip should call `core.warnings` once per redraw-worthy change, not per row per redraw.
+- "Too deep" counts the lead motions above the parent, as `core.problems` does: a lead motion that plays fine alone
+  shows the problem when something above it makes the chain 5 deep.
+- `usable()` now returns joint items, not (row, joint) pairs – the only callers outside the lane's files were
+  `tools/measure_lead_motions.py` (changed) and none in `pccheck/` or `tour.py`.
