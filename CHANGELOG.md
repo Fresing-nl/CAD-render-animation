@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.429 – 8 Dec 2026 – The printed plan lists the lifting gear (task 0547)
+
+The printed lift plan now says which lifting set hangs on the hook, by its name (for example "4 legs"), and lists what is in it on page 1: each kind of item with its WLL, how much of it the lift uses, how many there are and their mass. The weakest item is in bold, an item over 100 % is red, and a set that cannot be rated says why under the table. A long set continues on the next page. A set from the Lifting gear window is named after the card or the saved set you started from; no file paths or codes are printed any more.
+
 ## 0.2.428 – 8 Dec 2026 – One search inside the app (task 0537c)
 
 - **Search the app:** **Fresing > Search…** (or the field on the Learning hub) opens a window with one field. Type a few
