@@ -44,6 +44,9 @@ def draw_general(layout, context) -> None:
     layout.separator()
     from . import gpu_choice
     gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
+    layout.separator()
+    from . import render_pace
+    render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
 
 
 def draw_text_size(layout, context) -> None:

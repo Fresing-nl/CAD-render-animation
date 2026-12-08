@@ -62,6 +62,7 @@ def _classes():
     from .blender import first_setup                # task 0276: the first-start set-up window
     from .blender import view_start                 # task 0519: text size on a big screen, zoom to the mouse
     from .blender import view_nav                   # task 0564: zoom / turn where the pointer is, Home
+    from .blender import render_pace                # task 0567: the graphics card while rendering
     from .blender import place                      # task 0307: G / R / S say why something cannot move
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
@@ -123,6 +124,7 @@ def _classes():
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
+            + render_pace.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
@@ -279,6 +281,8 @@ def register():
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
+    from .blender import render_pace
+    render_pace.register()                   # task 0567: Settings > Graphics card while rendering (get / set only)
     from .blender import finish_view
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
@@ -498,6 +502,8 @@ def unregister():
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
+    from .blender import render_pace
+    render_pace.unregister()                 # task 0567
     from .blender import ops_settings
     from .blender import ops_motion
     ops_motion.unregister()

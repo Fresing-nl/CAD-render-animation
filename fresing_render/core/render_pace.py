@@ -1,6 +1,7 @@
 """The graphics-card limiter (task 0567; the rules came from the site render kit's ``kit_run.py``, task 0144).
 
-No Blender, plain Python (standard library only): the render kit loads this file by itself, next to its own scripts.
+No Blender, plain Python (standard library only): the render kit loads this file by itself, next to its own
+scripts.
 
 - the choices: **load %** (40 … 100: after a frame of t s the card rests t × (100 / load − 1) s), **max temperature**
   (70 … 85 °C or off: above it the next frame waits until the card is ``COOL_BY`` °C cooler), **quiet hours** with
@@ -188,6 +189,19 @@ def short(choices: dict | None) -> str:
     if c["quiet_on"]:
         day.append(f"quiet {_hours(c)}")
     return " · ".join(day)
+
+
+def tiny(choices: dict | None) -> str:
+    """The fewest words for a narrow queue row: "" (full speed), "70 %", "quiet", "70 % · quiet", "80 °C"."""
+    if choices is None or is_full(choices):
+        return ""
+    c = clean(choices)
+    parts = [f"{c['load']} %"] if c["load"] < LOAD_MAX else []
+    if c["quiet_on"]:
+        parts.append("quiet")
+    if not parts and c["max_temp"]:
+        parts.append(f"{c['max_temp']} °C")
+    return " · ".join(parts)
 
 
 def long_words(choices: dict | None) -> str:

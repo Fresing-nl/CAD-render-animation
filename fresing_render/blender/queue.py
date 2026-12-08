@@ -397,7 +397,7 @@ def when_done() -> str:
     standard was read before (the app may be closing)."""
     if pc_mode():
         try:
-            data = qs.read(store_path(), wait=0.3)
+            data = qs.view(store_path())
             if data.get(WHEN_KEY) in ("nothing", "sleep", "shutdown"):
                 return data[WHEN_KEY]
         except Exception:  # noqa: BLE001
@@ -423,6 +423,7 @@ def set_when_done(what: str) -> None:
     _PULLED["stamp"] = None
 
 
+_ENDING: dict = {}
 CANCEL_END = "cancel_end"                   # a file in the renderer's folder: the app's Cancel of sleep / shut down
 
 
@@ -435,8 +436,12 @@ def ending(scene) -> dict:
         qdir = run.get("dir") or qdir
     if not qdir:
         return {}
-    st = read_status(qdir)
-    end = st.get("ending") or {}
+    hit = _ENDING.get(qdir)
+    if hit is None or time.time() - hit[0] > 1.0:            # the panel asks at every redraw
+        hit = (time.time(), read_status(qdir).get("ending") or {})
+        _ENDING.clear()
+        _ENDING[qdir] = hit
+    end = hit[1]
     if end.get("what") in ("sleep", "shutdown") and not end.get("over") and end.get("at", 0) > time.time() - 5:
         return dict(end, dir=qdir)
     return {}
@@ -920,7 +925,10 @@ def row_words(scene, job) -> str:
     narrow; the box under the list says it in full)."""
     q = job.quality or "final"
     name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
-    return f"{qw.short_facts(name, job_size(scene, job))} · {state_words(scene, job)}"
+    from ..core import render_pace as RP           # task 0567: the graphics card's limits, in the fewest words
+    pace = RP.tiny(job_pace(job)) if job.status in qs.PENDING or job.status == "RUNNING" else ""
+    text = f"{qw.short_facts(name, job_size(scene, job))} · {state_words(scene, job)}"
+    return text + (f" · {pace}" if pace else "")
 
 
 def waiting_words(scene, job) -> str:

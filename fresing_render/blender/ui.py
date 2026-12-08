@@ -1447,6 +1447,9 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
         primary(layout, "fresing.render", "Render image", "RENDER_STILL")
         if context.scene.get("fr_render_note"):          # task 0334: the render's message beside its button
             hint(layout, context, context.scene["fr_render_note"])
+        from . import render_pace                         # task 0567: waiting for the graphics card to cool
+        if render_pace.waiting_for_cool():
+            layout.operator("fresing.render_wait_cancel", icon="CANCEL")
         if s.last_render and os.path.exists(s.last_render):
             box = layout.box()
             box.label(text=os.path.basename(s.last_render), icon="CHECKMARK")

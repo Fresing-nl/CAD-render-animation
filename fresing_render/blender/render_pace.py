@@ -139,10 +139,12 @@ def paced(seconds: float | None, choice: dict | None, start: float | None = None
     return RP.wall_seconds(seconds - cpu, cpu, time.time() if start is None else start, choice)
 
 
-def question_rows(secs_of) -> list[tuple[str, str, str]]:
-    """(key, text, tooltip) of the question's graphics-card rows; ``secs_of(choice)`` = the time with that choice.
-    Only the rows that differ from each other (the standard Full speed has no row of its own)."""
-    std = standard()
+def question_rows(what: str) -> list[tuple[str, str, str]]:
+    """(key, words, tooltip) of the question's graphics-card rows for a Make (``what``): the standard first, then
+    the choices that differ from it. A picture is one frame (no rests): none. The queue: each job keeps its own, a row
+    gives every job that starts the same."""
+    if what == "PICTURE":
+        return []
     rows, seen = [], set()
     for key, label, tip in CHOICES:
         value = choice_value(key)
@@ -151,10 +153,7 @@ def question_rows(secs_of) -> list[tuple[str, str, str]]:
             continue
         seen.add(sig)
         words = RP.short(value)
-        text = label if key == "FULL" or (key == "STANDARD" and words == "Full speed") else f"{label} ({words})"
-        rows.append((key, text, tip))
-    if len(rows) == 1 and RP.is_full(std):            # nothing chosen yet: offer Quiet only when it means something
-        return rows
+        rows.append((key, words if key != "STANDARD" or what != "QUEUE" else "as each job is set", tip))
     return rows
 
 
@@ -172,6 +171,103 @@ def too_hot(choice: dict | None = None, gpu=None) -> tuple[float, int] | None:
     if not read or read.get("temp") is None:
         return None
     return (read["temp"], max_t) if read["temp"] >= max_t else None
+
+
+_WAIT = {"make": None, "max": 0, "since": 0.0}
+
+
+def ask_hot(context, make, hot: tuple[float, int]) -> None:
+    """The card is too hot for a new picture: wait (it starts by itself once 3 °C cooler), start anyway, cancel."""
+    import uuid
+    from . import estimate
+    temp, max_t = hot
+    token = uuid.uuid4().hex[:8]
+    estimate._PENDING.clear()
+    estimate._PENDING[token] = make
+
+    def draw(menu, _context):
+        layout = menu.layout
+        layout.operator_context = "EXEC_DEFAULT"
+        layout.operator("fresing.render_when_cool", icon="TIME",
+                        text=f"Wait – it starts by itself at {max_t - RP.COOL_BY:.0f} °C").token = token
+        layout.operator("fresing.make_estimate_start", text="Start now anyway", icon="PLAY").token = token
+        layout.separator()
+        layout.operator("fresing.make_estimate_cancel", text="Cancel", icon="CANCEL")
+
+    context.window_manager.popup_menu(draw, title=f"The graphics card is at {temp:.0f} °C (your max: {max_t} °C)",
+                                      icon="ERROR")
+
+
+def _note(text: str) -> None:
+    try:
+        from . import ops_main
+        ops_main.render_note(bpy.context.scene, text)
+        _redraw()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _wait_tick():
+    make = _WAIT["make"]
+    if make is None:
+        return None
+    read = RP.read_gpu()
+    temp = read.get("temp") if read else None
+    if temp is not None and temp > _WAIT["max"] - RP.COOL_BY:
+        _note(RP.cooling_words(temp, _WAIT["max"]).capitalize() + " – the picture starts by itself")
+        return RP.GPU_READ_EVERY
+    _WAIT["make"] = None
+    _note("")
+    from . import estimate
+    try:
+        wm = bpy.context.window_manager
+        win = wm.windows[0]
+        area = next((a for a in win.screen.areas if a.type == "VIEW_3D"), win.screen.areas[0])
+        region = next((r for r in area.regions if r.type == "WINDOW"), area.regions[0])
+        with bpy.context.temp_override(window=win, area=area, region=region):
+            estimate.start(make)
+    except Exception as exc:  # noqa: BLE001 - say it, never an error from a timer
+        _note(f"The picture did not start after the wait: {exc}")
+    return None
+
+
+def waiting_for_cool() -> bool:
+    return _WAIT["make"] is not None
+
+
+class FRESING_OT_render_when_cool(bpy.types.Operator):
+    """Waits until the graphics card is 3 °C below your max temperature, then renders the picture by itself. Cancel
+    under Render image stops the wait"""
+
+    bl_idname = "fresing.render_when_cool"
+    bl_label = "Wait until the card is cooler"
+    bl_options = {"INTERNAL"}
+
+    token: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    def execute(self, context):
+        from . import estimate
+        make = estimate.pending(self.token)
+        if make is None:
+            self.report({"WARNING"}, "This question is out of date: click the button again")
+            return {"CANCELLED"}
+        hot = too_hot()
+        _WAIT.update(make=make, max=hot[1] if hot else RP.limits_at(standard(), time.time())[1], since=time.time())
+        if not bpy.app.timers.is_registered(_wait_tick):
+            bpy.app.timers.register(_wait_tick, first_interval=0.1)
+        return {"FINISHED"}
+
+
+class FRESING_OT_render_wait_cancel(bpy.types.Operator):
+    """Stops waiting for the graphics card to cool: the picture is not rendered"""
+
+    bl_idname = "fresing.render_wait_cancel"
+    bl_label = "Cancel the wait"
+
+    def execute(self, context):
+        _WAIT["make"] = None
+        _note("")
+        return {"FINISHED"}
 
 
 # ---------------------------------------------------------------------------
@@ -245,6 +341,23 @@ def _when_set(self, value):
     set_standard(when_done=_WHEN[value][0])
 
 
+def _queue_when_get(self):
+    from . import queue
+    try:
+        return [w[0] for w in _WHEN].index(queue.when_done())
+    except ValueError:
+        return 0
+
+
+def _queue_when_set(self, value):
+    from . import queue
+    try:
+        queue.set_when_done(_WHEN[value][0])
+    except Exception as exc:  # noqa: BLE001 - the queue's file is busy: say so, change nothing
+        print("Fresing Render: when the queue is done could not be set:", exc)
+    _redraw()
+
+
 class FRRenderPace(bpy.types.PropertyGroup):
     """The standard of Settings > General > Graphics card while rendering: every value reads and writes the user's
     own file (``fresing_render_pace.json``), nothing is stored in a project."""
@@ -290,6 +403,11 @@ class FRRenderPace(bpy.types.PropertyGroup):
         name="When the queue is done", items=_WHEN, get=_when_get, set=_when_set,
         description="What the PC does when the whole render queue is done. The render queue can change it for one "
                     "queue")
+    queue_when_done: EnumProperty(
+        name="When done", items=_WHEN, get=_queue_when_get, set=_queue_when_set,
+        description="What the PC does when this render queue is done – only after the whole queue, not after Stop. "
+                    "Sleep and Shut down come with a 2-minute warning that Cancel here stops. Used once: the next "
+                    "queue starts from your standard in Settings")
 
 
 def ui_values(context=None):
@@ -360,7 +478,126 @@ class FRESING_OT_render_pace_reset(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRRenderPace, FRESING_OT_render_pace_reset)
+# ---------------------------------------------------------------------------
+# the render queue: each job's value, when the queue is done
+# ---------------------------------------------------------------------------
+
+class FRESING_OT_queue_pace(bpy.types.Operator):
+    """Changes how the graphics card works for the selected waiting job: your standard from Settings, full speed, or
+    the quiet hours' gentler limits at every hour. A job that is rendering keeps what it started with"""
+
+    bl_idname = "fresing.queue_pace"
+    bl_label = "Graphics card for this job"
+
+    key: EnumProperty(name="Graphics card", items=[(k, label, tip) for k, label, tip in CHOICES])
+
+    @classmethod
+    def poll(cls, context):
+        from . import queue
+        s = context.scene.fresing
+        if not 0 <= s.queue_index < len(s.queue):
+            return False
+        job = s.queue[s.queue_index]
+        return job.status in ("WAITING", "STOPPED", "FAILED") and queue.may_change(context.scene, job)
+
+    def execute(self, context):
+        from . import queue
+        s = context.scene.fresing
+        job = s.queue[s.queue_index]
+        try:
+            n = queue.set_pace(context.scene, {job.job_id}, choice_value(self.key))
+        except Exception as exc:  # noqa: BLE001 - the queue's file is busy
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        if not n:
+            self.report({"WARNING"}, "Only a waiting job can be changed")
+            return {"CANCELLED"}
+        _redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_queue_end_cancel(bpy.types.Operator):
+    """Stops the sleep or shut-down that the render queue started when it was done: the PC stays on"""
+
+    bl_idname = "fresing.queue_end_cancel"
+    bl_label = "Cancel"
+
+    def execute(self, context):
+        from . import queue
+        if not queue.cancel_ending(context.scene):
+            self.report({"INFO"}, "Nothing to cancel")
+            return {"CANCELLED"}
+        queue.set_when_done("nothing")
+        self.report({"INFO"}, "The PC stays on")
+        _redraw()
+        return {"FINISHED"}
+
+
+def draw_queue_job(box, context, scene, job) -> None:
+    """The selected job's line in 7 Render queue: "Graphics card: 70 % · quiet 22:00–07:00" + Change."""
+    from . import queue, ui
+    pace = queue.job_pace(job)
+    row = box.row(align=True)
+    row.label(text=f"Graphics card: {RP.short(pace)}", icon="MEMORY")
+    if job.status in ("WAITING", "STOPPED", "FAILED") and queue.may_change(scene, job):
+        row.operator_menu_enum("fresing.queue_pace", "key", text="Change")
+    if pace is None and job.status in ("WAITING", "STOPPED", "FAILED"):
+        ui.hint(box, context, "Added before the graphics card's limits came in: full speed")
+
+
+def draw_queue_end(layout, context, scene) -> None:
+    """7 Render queue: When done (nothing / sleep / shut down) and, while it counts down, Cancel."""
+    from . import queue, ui
+    end = queue.ending(scene)
+    if end:
+        box = layout.box()
+        box.alert = True
+        clock = time.strftime("%H:%M", time.localtime(end.get("at", time.time())))
+        row = box.row(align=True)
+        row.label(text=f"{RP.when_done_words(end['what']).capitalize()} at {clock}", icon="QUIT")
+        row.operator("fresing.queue_end_cancel", icon="CANCEL")
+        return
+    v = ui_values(context)
+    if v is None or not scene.fresing.queue:
+        return
+    row = layout.row(align=True)
+    row.prop(v, "queue_when_done")
+    if v.queue_when_done != "nothing":
+        ui.hint(layout, context, "After the whole queue, with a 2-minute warning (Cancel here, or shutdown /a)")
+
+
+class FRESING_OT_make_estimate_start_paced(bpy.types.Operator):
+    """Starts it with this choice for the graphics card (only this render; your standard stays as it is in
+    Settings). The time beside it counts the rests"""
+
+    bl_idname = "fresing.make_estimate_start_paced"
+    bl_label = "Start"
+    bl_options = {"INTERNAL"}
+
+    token: bpy.props.StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    key: EnumProperty(name="Graphics card", items=[(k, label, tip) for k, label, tip in CHOICES],
+                      options={"SKIP_SAVE"})
+
+    def execute(self, context):
+        from . import estimate, queue
+        make = estimate.pending(self.token)
+        if make is None:
+            self.report({"WARNING"}, "This question is out of date: click the button again")
+            return {"CANCELLED"}
+        if make.what == "QUEUE":                   # every job this start renders gets the choice
+            ids = {j.job_id for j in queue.pending(context.scene)}
+            try:
+                queue.set_pace(context.scene, ids, choice_value(self.key))
+            except Exception as exc:  # noqa: BLE001 - the queue's file is busy
+                self.report({"WARNING"}, str(exc))
+                return {"CANCELLED"}
+        with chosen(self.key):
+            estimate.start(make)
+        return {"FINISHED"}
+
+
+CLASSES = (FRRenderPace, FRESING_OT_render_pace_reset, FRESING_OT_queue_pace, FRESING_OT_queue_end_cancel,
+           FRESING_OT_make_estimate_start_paced, FRESING_OT_render_when_cool, FRESING_OT_render_wait_cancel)
 
 
 def register() -> None:

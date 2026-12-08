@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from . import render_pace  # task 0567
 from ..core import units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
@@ -1596,6 +1597,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                  icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
+            render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
                 left = queue.state_words(scene, job)
                 box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
@@ -1655,6 +1657,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.operator("fresing.queue_start_later", text="Start later", icon="TIME")
         if not queue.delay_pending() and queue._DELAY["note"]:
             wrap(layout, context, queue._DELAY["note"], icon="INFO")
+        render_pace.draw_queue_end(layout, context, scene)          # task 0567: sleep / shut down when done
         if s.queue_dir:
             gap(layout)
             layout.operator("fresing.queue_log", text="Open log (time per frame, errors)", icon="TEXT")
