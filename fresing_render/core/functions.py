@@ -420,7 +420,7 @@ fn(id="structure.tree", short="Hide parts", title="Structure: find, select, hide
 # the same part again = one level deeper, then back
 fn(id="structure.click_pick", short="Click picks", title="A click in the view: the part right under the pointer, or its "
    "sub-assembly; click it again to go one level deeper", family="import", panel="FRESING_PT_structure",
-   prop="pick_mode", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.410",
+   prop="pick_mode", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.409",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left

@@ -8519,7 +8519,7 @@ def app_keys(ctx):
 
 
 @line("app.click_pick", "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same "
-      "spot again goes one level deeper, then back", "0.2.410",
+      "spot again goes one level deeper, then back", "0.2.409",
       what="On the test crane: the app's left click is in the 3D view's key map (plain and Shift, before Blender's own "
            "select); a ray aimed at the trolley's wheel finds the front part (the one Blender's own ray finds first); "
            "the click picks its sub-assembly (level 1) with the wheel active, again picks the wheel, once more the "

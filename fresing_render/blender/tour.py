@@ -8269,7 +8269,7 @@ stop("click_pick", OUT, HUB_SET, "What a click picks",
      "is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many "
      "times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click "
      "the boom adds it; a drag on empty space is a box select.",
-     where="The 3D view; 2 Structure > Click selects", since="0.2.410", shot="Tour view",
+     where="The 3D view; 2 Structure > Click selects", since="0.2.409", shot="Tour view",
      check=_check_click_pick, auto=lambda ctx, scene, st: "")
 
 
