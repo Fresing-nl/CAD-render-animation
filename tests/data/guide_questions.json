@@ -75,5 +75,9 @@
  ["search the app", ["app-search"]],
  ["graphics card too hot", ["render-pace"]],
  ["shut down pc after render", ["render-pace"]],
- ["fan too loud at night", ["render-pace"]]
+ ["fan too loud at night", ["render-pace"]],
+ ["poly haven", ["poly-haven"]],
+ ["free hdri", ["poly-haven"]],
+ ["texture folder", ["texture-folder"]],
+ ["pbr textures", ["texture-folder"]]
 ]

@@ -538,7 +538,8 @@ SIDECAR = "asset.json"
 SIDECAR_FORMAT = "fresing-asset"
 SIDECAR_VERSION = 1
 STAMP = "fr_lib"                      # the custom property on a placed datablock – never the pack's ``fr_asset``
-STAMP_KEYS = ("source", "source_id", "name", "licence", "licence_url", "pass_on", "author", "sha256")
+STAMP_KEYS = ("source", "source_id", "name", "licence", "licence_url", "pass_on", "author", "sha256",
+              "source_url")                        # task 0509: the item's page (Poly Haven's, a library's address)
 OWN = "own"
 FOLDER_OF = {"hdri": "backgrounds", "material": "materials", "environment": "environments", "prop": "props"}
 KIND_OF_ID = {"WORLD": "hdri", "MATERIAL": "material", "COLLECTION": "environment", "OBJECT": "prop"}
@@ -988,14 +989,16 @@ MAX_DOWNLOAD = 4 << 30
 
 
 def fetch(url: str, dest: str, size: int = 0, sha256: str = "", version: str = "", opener=None,
-          progress=None, cancel=None, timeout: float = TIMEOUT) -> str:
+          progress=None, cancel=None, timeout: float = TIMEOUT, md5: str = "") -> str:
     """Download ``url`` to ``dest``. ``progress(done, total)`` is called now and then; ``cancel()`` True stops it.
+    ``md5``: checked like ``sha256`` (task 0509: Poly Haven names an MD5 per file).
     Raises OSError with a plain sentence (no answer, wrong size, the file differs from the listing)."""
     opener = opener or urllib.request.urlopen
     want = (sha256 or "").lower().removeprefix("sha256:")
     os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
     tmp = f"{dest}.{os.getpid()}.part"
     h = hashlib.sha256()
+    h5 = hashlib.md5() if md5 else None
     got = 0
     try:
         req = urllib.request.Request(url, headers={"User-Agent": user_agent(version)})
@@ -1018,6 +1021,8 @@ def fetch(url: str, dest: str, size: int = 0, sha256: str = "", version: str = "
                 if got > MAX_DOWNLOAD or (size and got > size):
                     raise OSError("The library sent more than its listing says – not used.")
                 h.update(block)
+                if h5 is not None:
+                    h5.update(block)
                 fh.write(block)
                 if progress is not None:
                     progress(got, total)
@@ -1025,6 +1030,8 @@ def fetch(url: str, dest: str, size: int = 0, sha256: str = "", version: str = "
             raise OSError(f"The download stopped early ({got} of {size} bytes) – try again.")
         if want and want not in ("0", "") and h.hexdigest() != want:
             raise OSError("The downloaded file differs from the library's listing – not used.")
+        if h5 is not None and h5.hexdigest() != md5.lower():
+            raise OSError("The downloaded file differs from what its source says it is – not used.")
         _replace(tmp, dest)
         return dest
     finally:

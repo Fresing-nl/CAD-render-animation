@@ -70,3 +70,50 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**What changed**
+- **The sea follows the camera.** The sea's rings are made flat round (0, 0); a new first modifier **"Horizon"** (Geometry
+  Nodes group `FR_env sea horizon <flat>`, `surroundings._horizon_group`) reads the scene camera with Blender's Active
+  Camera node, puts the rings round its place on the water snapped to 0.5 m (`core.sea.FOLLOW_SNAP`), and gives every
+  point its height. No driver, no handler: scripts-off safe, also in the queue's background Blender. The waves' fades
+  (each wave's 5–8 λ, the whole 1.0–1.6 × near, 0404's big tile) are measured from that same place
+  (`_camera_centre`; in the hull foam's tree through the sea's matrix), so the waves are drawn round the camera wherever
+  it flies; the waves themselves and 0404's tile coordinates stay in world space (they don't swim). The cut-away water
+  and the hull foam are not moved (only the sea has "Horizon"). No scene camera: the rings stay round the origin with
+  the old rising rim (the 3D view of a project without a camera looks as before).
+- **Curved horizon.** The far sea bends down by the earth's curve, `z = −max(0, d − flat)² / 2R` (R = 6,371 km), d from
+  the rings' centre, flat = the centre's distance from the machine + 1.6 × near (machine and camera always on flat
+  water). The old 400 m rim is gone (with a camera).
+- **Why the band was grey, and the world.** The rim rose above the camera's eye: the water's shading normal is flat, so a
+  ray going *up* into the rim reflected *down* into the world's grey ground. A curved sea's true horizon lies
+  √(2h/R) under the eye (0.08° at 2 m, 0.25° at 60 m), and the world drew its grey ground from 0° down: that would have
+  been a thin grey band again. Both world builders (`world.py` plain sky, `weather_sky.py` Weather & time) now start the
+  ground at `core.sea.SKY_BELOW` = 0.5° under the horizontal (cameras up to ~240 m see sky down to the sea). Measured:
+  Blender's physical sky is as bright 0.3° under the horizontal as at it. Studio / photo backgrounds: unchanged in
+  practice (the ground line 0.5° lower).
+- Tried first and dropped: the outermost ring lifted to the camera's eye (no world change). Its faces rise towards the
+  camera, Cycles bends a reflection that would go below the face (its "valid reflection" rule), and the band came out
+  dark (rows 458–465 of the 14 m picture, 139 against 185 below).
+- PC-check line **`scene.sea_horizon`** (Full): the crane on the open sea, a camera 20 m up looking out, a 480 × 270
+  processor picture; rows just above the camera's eye are sky (≥ 0.97 × the sky higher up), no row just under the
+  horizon darker than 0.9 × the sea below it, and the rings follow a camera moved 1 km. **On today's main the same pixel
+  test fails** ("sea above the camera's eye: 0.74 against the sky's 0.82"); here 1.006 / 1.059. In the function list
+  under Ocean types. Guide: a paragraph "The sea follows the camera; the horizon" (`#sea-horizon`) under the sea.
+- Project data: nothing new is saved (the Horizon group and modifier are made from the sea's settings like the Waves
+  group). Old projects: their sea gets the Horizon modifier at its next build.
+
+**Tests** – `tests/test_sea_horizon.py` (12): the mesh flat and Horizon first, the Active Camera node; no camera → old rim
+at the origin; rings round the camera snapped (2 / 14 / 28 / 60 m) and the far sea under the eye, its edge not above the
+true horizon and above the sky's end; the curve one parabola with R; a camera keyed 1 km: the rings follow at frames
+1 / 51 / 101, waves drawn near it, no Python driver; the waves fade from the camera, not the origin; Low (Simple) bends
+too; cut-away water and hull foam not moved; both world builders start the ground at SKY_BELOW. Existing:
+`test_sea_change.py`, `test_sea_in_place.py` green locally.
+
+**Pictures** (invented 60 m hull, open sea Calm, 2560 × 1440, Cycles 12 samples + denoise, processor, the camera 6° down
+out to sea; `tasks/img/0405_hNN_before.jpg` / `_after.jpg`, `0405_hNN_crop.png` = 1280 × 220 at 100 % round the horizon,
+before above after) for 2 / 14 / 28 / 60 m: before, the sea's edge stood ~1.1° above the eye (rows 412 vs 459 at 28 m)
+with a dark band under it (128 against 160 of the sea below); after, the sea meets the sky under the eye (row 469 at 60 m
+= 0.25°, the true dip) with no band, and the far sea reflects the sky (it is lighter: the rim no longer stands in the way
+of its low reflections). Render time 54–57 s before, 47–56 s after.

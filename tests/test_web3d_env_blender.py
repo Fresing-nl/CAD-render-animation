@@ -85,6 +85,8 @@ def test_page_sea_is_the_app_sea(state):
     assert block["state"] == state and len(block["waves"]) > block["own"]          # vessel swell is in
     sea = vessel_motion._sea_object()
     fps = sc.render.fps / sc.render.fps_base
+    sc.camera = None        # (task 0405: the app's sea is drawn round the scene camera, the page's round the model;
+                            #  with no scene camera the app's is drawn round the model too)
     for frame in (1, 37, 140):
         sc.frame_set(frame)
         dg = bpy.context.evaluated_depsgraph_get()

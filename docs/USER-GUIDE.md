@@ -376,12 +376,13 @@ folded, also in other projects, until you open it again.
 <a id="make"></a>
 ### Make: every picture, video and 3D page in one place
 
-<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, above the section tabs">
+<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, Render this view and Parts list (CSV) under it">
 
 **Make**, at the top of the Fresing panel, is one row: the word **Make** and six large icons – **Picture**,
 **Product video**, **Turntable**, **3D page** (the web 3D model), **Animation** and **Queue** (rest the mouse on an icon
 for its name). Click **Make** for the list with names; click it again for the row. The app keeps your choice. Under
-the row is **Render this view** ([below](#render-this-view)).
+the row are **Render this view** ([below](#render-this-view)) and **Parts list (CSV)…** ([a parts list for
+Excel](#parts-list)).
 
 Each icon opens that output's **own window** with its settings and its Make button – the same settings as in
 5 Scene & Render, 6 Animation and 7 Render queue: a change in one shows in the other. Drag the window anywhere, also
@@ -440,6 +441,36 @@ render.
   were.
 - **In camera view** (Numpad 0, or a saved camera's view) it renders the camera you look through.
 - It waits while a render, the render queue or a long job (House bake, web 3D export, clash check) runs, and says so.
+
+<a id="parts-list"></a>
+#### A parts list for Excel
+
+**Make > Parts list (CSV)…** (under Make in the side panel, or in **Make** in the header of the 3D view) saves every
+different part of the model as one row of a CSV file that Excel opens with a double-click – for a quote, a bill of
+materials or a check.
+
+1. Select a sub-assembly first (in the 3D view or in 2 Structure) if you want only its parts.
+2. Press **Parts list (CSV)…**. A file window opens in the project's folder with the name *project* parts list.csv.
+3. On its right: **Whole model** or **Selected sub-assembly** (greyed when nothing is selected), and **Hidden parts
+   too** (off: parts you hid are left out).
+4. Press **Save the parts list**. A small box says "Saved: 412 rows, 2180 parts" with **Open it** and **Show in
+   folder**.
+
+| Column | What it holds |
+| --- | --- |
+| **Name** | The part's name in the CAD file (in Inventor usually the part file's name) |
+| **File** | The STEP file the part came from |
+| **Count** | How many times the part is placed. The same file + the same name is one row – never only the same shape |
+| **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
+| **Material** | The look of that group, as 3 Looks shows it |
+| **Mass each / Mass total** | In your units (Fresing > Units); empty when the app does not know it |
+| **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load) – or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
+
+- The first line names the project and the date, the last one the totals: parts, different parts, and for how many
+  rows the mass is known.
+- The file uses your PC's list separator and decimal sign (Windows' Region settings), so Excel splits the columns and
+  reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
+- It only reads the model: it also works in the Client view, and nothing is stored in the project.
 
 This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
 app's Tools folder (**Fresing > Tools and checks > Open the app folder**).
@@ -2624,6 +2655,53 @@ mean something for that look, and the group's parts change while you move them.
 - **Fresing Settings > Materials** says where Save as my material saves, how many materials each folder has, and
   which folders have a problem.
 
+<a id="texture-folder"></a>
+**A texture folder of your own**
+
+On the tab Materials, **Add my own: a texture folder…** turns a folder of texture pictures – as Poly Haven,
+ambientCG and most texture sites hand them out – into a material of your own:
+
+1. Pick the folder (it may hold one more folder level, e.g. a zip unpacked into a folder of its own).
+2. The app recognises the pictures by their names: colour (`_diff`, `_col`, `_color`, `_albedo`), roughness (`_rough`),
+   gloss, metal (`_metal`), ambient occlusion (`_ao`), height (`_disp`, `_height`) and normal pictures (`_nor_gl`,
+   `_nor_dx`, `_normal`) – upper or lower case, `.jpg`, `.png` or `.exr`. When the folder has the same texture in
+   several sizes (1k, 2k, 4k), it takes 2k.
+3. It asks one thing: **Real size of the texture** – how many metres one picture covers on a part. It reads it from
+   the folder's name when it is there ("Planks 50 cm", "concrete_2m"); else 1 m.
+4. **Add**: the material is in your Materials folder (**Mine**, or your department's or company's when you may write
+   there and chose it) with a picture of its own, ready for any group.
+
+The pictures are laid on the parts from three sides (box mapping, as the assets pack's looks do) at the real size, so
+no part needs to be unwrapped; the height picture gives the relief. A normal picture is kept with the material but not
+used: it needs an unwrapped part. The pictures are packed into the material, so a project that uses it opens on any PC.
+A folder without a colour picture is refused with one line why; nothing is ever written over.
+
+<a id="poly-haven"></a>
+### Poly Haven: free 360° photos, textures and models
+
+**Poly Haven** (polyhaven.com) gives its 360° photos, textures and models away under CC0 – free for any use, also in
+work for clients. The Assets window lists them as a source of their own on the tabs **360° photos**, **Materials** and
+**Props**; every picture says **from Poly Haven** with the badge **CC0**. Poly Haven is an independent site: it does
+not make, check or support Fresing Render.
+
+- **When it asks the internet.** Only while the Assets window is open on one of those tabs: it reads Poly Haven's list
+  of that kind once (at most once a day; a list read earlier is kept on this PC) and the small pictures only of the
+  tiles you see. **Find** searches that list on this PC – your search words are never sent. A file is downloaded only
+  when you press **Use** or **Keep…**, and is kept on this PC for the next time.
+- **360° photos**: a picked sky shows **1k · 2k · 4k** (2k is set: sharp enough as a background, quick to download;
+  4k for close-ups of a sky). Use downloads that one file and makes it the background and the light, packed into the
+  project as every 360° photo.
+- **Materials**: Use downloads the texture's pictures (2k) and makes it a material as [a texture folder of your
+  own](#texture-folder) does, at its real size as Poly Haven gives it; the group gets it at once.
+- **Props**: Use downloads the model and puts it beside the machine at its real size, its pictures packed into the
+  project; a size that does not fit gets **Make it 1:1** as every prop.
+- **Keep…** copies a downloaded item into your own folder (Mine …), with an asset.json that says where it came from:
+  it stays usable offline and if Poly Haven ever drops it.
+- **Without internet** the source shows one grey line ("Poly Haven: not reachable now – what is on this PC can still be
+  used"); what was downloaded before still works. Nothing waits and no window pops up.
+- **Switched off**: with Blender's online access off (Fresing Settings > General) or a company set-up with **Only
+  Fresing + own assets** ([assets in a set-up file](#setup-assets)) the app sends Poly Haven nothing at all.
+
 <a id="finishes"></a>
 ### Finishes: knurls, spun ends, plate patterns, blasted metal, textures
 
@@ -4361,8 +4439,11 @@ view keeps its name in the project: open the window again later and it is there,
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
 3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
    that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
-   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
-   the distance in **X mm**, **Y mm**, **Z mm**.
+   sub-assembly's axis, or type a distance in mm. The piece follows the mouse whether you are close or far away; hold
+   **Shift** to move it slowly. Click or Return keeps it, Esc or a right-click puts it back. Or type the distance in
+   **X mm**, **Y mm**, **Z mm**. With **Shown** below 100 % the drag and the mm are what you see now: type 100 and the
+   piece moves 100 mm on the screen. (G does not move a piece of an exploded view while the window is open: the
+   status bar says "Drag the piece in the view".)
 4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
 
 <img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
@@ -4378,13 +4459,21 @@ sub-assembly: drag the trolley and its wheels go with it.
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
   **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
   gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**, and **Realistic
-  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you kept in
+  place stay where they are when you Explode again or change Kind or Spread; parts you moved by hand keep your move
+  when you Explode again, and **grow with Spread** like the others – at twice the Spread they go twice as far, so a
+  piece you pulled out never ends up inside one that Explode pushed further.
 - **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
 - **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
   rename it. Ctrl+Z undoes every change.
+- **From pose ▾** (the button with the figure under **−**, or beside **Explode** while there is no view yet) makes a
+  new view from a saved pose that moved parts apart – for example one made with the old Explode in 4 Motion's Poses
+  box. Each part the pose moved becomes a part you moved in the view; any other part you moved by hand stays where it
+  is. The pose itself stays as it was.
 - The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
-  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
-  open the window.
+  in 4 Motion puts the model together again. A project always saves the CAD places and your choices; a view that was
+  shown when you saved **shows again when you open the project**, in the same places – also after a joint was moved.
+  Ctrl+Z never brings back a view you put away by applying a pose.
 - A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
   says so and offers **Import settings…** to take it apart at the next import.
 - On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you
@@ -5553,6 +5642,13 @@ shot with another ocean type, another wave height, another frame rate or another
 is kept for when you go back). **Delete the fine sea** (the bin next to the button) deletes this project's fine seas;
 **1 Import > More > Clear import cache** deletes every project's. A sea with no short wind waves (Harbour, Sheltered
 fjord, Glassy swell) looks the same at every quality.
+
+<a id="sea-horizon"></a>
+**The sea follows the camera; the horizon.** The fine water is always where the camera is: the sea's finest rings go
+with the scene camera, also when it flies a kilometre away from the machine, and the waves are drawn round it. The far
+sea bends down with the earth's curve, so the horizon is a clean line where sea meets sky from any camera height – no
+grey band. This needs nothing from you and changes nothing in the project. In the 3D view without a scene camera the
+sea stays round the machine as before.
 
 <a id="sea-presets"></a>
 **Sea presets.** At the bottom of More: **Save as my preset…** keeps this sea – its type and every number – as a small
@@ -7975,8 +8071,9 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
-  clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging – a set from the Lifting gear
+  window by its name, else named as in the panel –,
+  clearance needed, ground), the **Lifting gear** list of that set (below), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
   frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
   measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
@@ -7989,6 +8086,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
+- **The gear list.** For a load with a set from the Lifting gear window, page 1 names the set (the card's or the saved
+  set's name – never a file path or a code) and lists it: one row per kind of item – **Item, WLL, Use, Count, Mass** –
+  with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
+  the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red. A set
+  that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
+  page. A load with only a sling, shackles or a spreader set in 3 Lifting > Rigging keeps its one line of words.
+<img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">
 <a id="lifting-signoff"></a>
 - **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
   name and a date (**Today** fills in today's date). Page 1 prints three boxes with the names, the dates and a line to

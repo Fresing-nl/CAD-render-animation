@@ -185,7 +185,7 @@ def test_objects_for_each_setting(scene):
     assert len(_env("stones")) == 1
     ring = _env("sea_cut")[0]
     sea_ob = _env("sea")[0]
-    assert ring.modifiers and ring.modifiers[0].node_group == sea_ob.modifiers[0].node_group   # the same waves
+    assert ring.modifiers and ring.modifiers[0].node_group == sea_ob.modifiers["Waves"].node_group   # the same waves
     s.sea_cutaway = False
     _apply(scene)
     assert not _env("sea_cut") and not _env("stones") and len(_env("seabed")) == 1

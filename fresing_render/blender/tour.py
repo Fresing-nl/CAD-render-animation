@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.428")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.435")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -7848,7 +7848,7 @@ stop("render_pace", OUT, HUB_SET, "Graphics card while rendering",
      "quiet hours' values – and the row ends in '60 %'), and under the list "
      "When done: Nothing, Sleep or Shut down. A long render's question offers the same choices with their times.",
      where="Fresing > Settings > General; 7 Render queue (a job's Change, When done)", shot="Render queue: start later",
-     check=_check_render_pace, setup=_queue_jobs, since="0.2.428")
+     check=_check_render_pace, setup=_queue_jobs, since="0.2.435")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
@@ -8259,6 +8259,40 @@ stop("render_view", OUT, HUB_SET, "Render this view",
      "list. Shift-click renders at once. In camera view (Numpad 0) it renders that camera.",
      where="Make, at the top of the Fresing panel (under the icons); Make in the 3D view's header", since="0.2.223",
      changed="0.2.340", shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
+
+def _check_parts_list(scene):
+    """Task 0568: Make > Parts list (CSV)… on the crane – saved, read back, every placed part counted once."""
+    import csv
+    import tempfile
+
+    import bpy
+
+    from . import build
+    from . import parts_list as pl
+    _check(hasattr(bpy.ops.fresing, "parts_list"), "the button Parts list (CSV)… is missing")
+    n = sum(1 for ob in build.iter_parts(scene) if not pl.is_hidden(ob))
+    with tempfile.TemporaryDirectory() as d:
+        r = pl.export(scene, os.path.join(d, "crane parts list.csv"), sep=";")
+        with open(r["path"], encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f, delimiter=";"))
+    _check(rows and rows[0] and rows[0][0].startswith("Parts list"), "the file has no title line")
+    _check(rows[1][:3] == ["Name", "File", "Count"], f"the column titles are wrong: {rows[1]}")
+    body = rows[2:-2]
+    counted = sum(int(x[2]) for x in body)
+    _check(counted == n and rows[-1][0] == "Total", f"the list counts {counted} parts, the crane shows {n}")
+    known = sum(1 for x in body if x[6])
+    return f"{len(body)} rows, {counted} parts, mass known for {known}"
+
+
+stop("parts_list", OUT, HUB_SET, "Parts list (CSV)",
+     "Under the Make row: Parts list (CSV)…. Click it: a file window opens in the project's folder with the name "
+     "'<project> parts list.csv'; on its right Whole model / Selected sub-assembly (greyed while nothing is selected) "
+     "and Hidden parts too. Click Save the parts list: a small box says 'Saved: 13 rows, 20 parts' with Open it. Open "
+     "it in Excel: the columns are split (Name, File, Count, Group, Material, Mass each, Mass total, Mass from), the "
+     "four ISO 4017 bolts are one row with Count 4, the masses say 'estimate (volume x density)', the last line has "
+     "the totals. Select the boom in 2 Structure and save again with Selected sub-assembly: only its parts.",
+     where="Make, at the top of the Fresing panel (under Render this view); Make in the 3D view's header",
+     since="0.2.430", shot="Tour view", check=_check_parts_list, auto=lambda ctx, scene, st: "")
 
 stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "
@@ -8768,6 +8802,65 @@ stop("asset_picker", OUT, HUB_SET, "Assets window",
      "picture uses it. Props for scale has a strip of its own.",
      where="5 Scene & Render > Background & surroundings > More… (the Assets window)", since="0.2.425",
      shot="Tour view", check=_check_asset_picker, auto=lambda ctx, scene, st: "")
+
+
+def _check_poly_haven(scene):
+    """Task 0509: Poly Haven in the Assets window and "A texture folder…" – reads only and asks the network nothing
+    (the tour may run offline): the source is registered, its tabs draw without a request, and a made-up texture
+    folder on disk is recognised and turned into a material that is removed again."""
+    import tempfile
+
+    import bpy
+
+    from ..core import texture_maps as TM
+    from . import libraries, lib_polyhaven, texture_material
+    _check(libraries.can_download("polyhaven"), "Poly Haven is not a source of the Assets window")
+    for op in ("library_add_texture", "library_add_texture_size", "polyhaven_resolution"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    old = lib_polyhaven.OPENER
+    asked = []
+    lib_polyhaven.OPENER = lambda *a, **k: asked.append(a) or (_ for _ in ()).throw(OSError("the tour asks nothing"))
+    try:
+        for kind in ("hdri", "material", "prop"):
+            lib_polyhaven.entries(kind)
+    finally:
+        lib_polyhaven.OPENER = old
+    _check(not asked, "drawing the Poly Haven lists asked the network outside the Assets window")
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = os.path.join(tmp, "Oak planks 2 m")
+        os.makedirs(folder)
+        for n in ("oak_planks_diff_2k.png", "oak_planks_rough_2k.png", "oak_planks_disp_2k.png"):
+            img = bpy.data.images.new("fr tour tex", 4, 4)
+            img.filepath_raw = os.path.join(folder, n)
+            img.file_format = "PNG"
+            img.save()
+            bpy.data.images.remove(img)
+        maps = TM.recognise(TM.folder_files(folder))
+        _check(not TM.usable(maps), f"the made-up texture folder was not usable: {TM.usable(maps)}")
+        size = TM.guess_size(os.path.basename(folder))
+        _check(abs(size - 2.0) < 1e-6, f"the real size read from the folder's name is {size} m, not 2 m")
+        n_mat = len(bpy.data.materials)
+        mat = texture_material.build("fr tour texture", maps, size, pack=False)
+        try:
+            kinds = sorted({n.bl_idname for n in mat.node_tree.nodes})
+            _check("ShaderNodeTexImage" in kinds and "ShaderNodeBump" in kinds, f"the texture's nodes are {kinds}")
+        finally:
+            for im in [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]:
+                bpy.data.images.remove(im)
+            bpy.data.materials.remove(mat)
+        _check(len(bpy.data.materials) == n_mat, "the tour's test material stayed in the project")
+    return f"Poly Haven registered, no request outside the window; {TM.summary(maps)} at {size:g} m"
+
+
+stop("poly_haven", OUT, HUB_SET, "Poly Haven + texture folders",
+     "The Assets window (5 Scene & Render > Background & surroundings > More…) lists Poly Haven as a source on the "
+     "360° photos, Materials and Props tabs, each tile labelled \"from Poly Haven\" with the badge CC0. With "
+     "Blender's online access off, or a company set-up that switches online sources off, it shows one grey line and "
+     "asks nothing. A sky picked there shows 1k · 2k · 4k (2k is set); Use downloads only that one file. On the "
+     "Materials tab \"Add my own: a texture folder…\" asks for a folder of pictures (…_diff, …_rough, …_nor_gl …), then "
+     "its real size (read from the folder's name, else 1 m) and puts the material in Mine.",
+     where="5 Scene & Render > Background & surroundings > More… (Assets window: 360° photos, Materials, Props)",
+     since="0.2.433", shot="Tour view", check=_check_poly_haven, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):
