@@ -102,7 +102,7 @@ class FRESING_UL_joints(bpy.types.UIList):
         if item.follows:
             row.label(text="", icon="LINKED")
         sub = row.row(align=True)
-        sub.ui_units_x = 4.2                   # room for "-1234 mm"; the name gets the rest of the row
+        sub.ui_units_x = 5.0                   # room for "-1234 mm" (4.2 cut "20 mm" to "20 m", 0550); the name the rest
         if item.motion is not None and item.follows:
             sub.enabled = False
             sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
@@ -289,6 +289,13 @@ def _draw_joints(context, layout, s):
             # the panel stays still (owner 23 Nov 2026): the warning sits on the value row, never on a line of its own
             beyond = j.use_limits and joints.outside_limits(j, joints.get_value(j))
             limits_note(row, beyond)
+        else:
+            # task 0558 (0550 row 12, owner's P6 (b)): a step of the built animation asked more than its limit
+            from . import clamps
+            said = clamps.for_joint(scene, j.name)
+            if said:
+                limits_note(row, True, "Clamped", said + ". Build holds the joint at its limit: change the step, or "
+                                                  "the limits (Limits, below)", keep=False)
         if joints.is_motor(j):
             box.label(text=f"= {joints.get_value(j) / joints.TURN:.2f} turns", icon="FORCE_VORTEX")
         if not j.follows:
@@ -312,6 +319,12 @@ def _draw_joints(context, layout, s):
         if j.kind == "ROTATE":
             box.prop(j, "is_motor")
         _draw_coupling(context, box, s, j, lead)
+        for h in joints.rest_hints_for(scene, j):     # task 0558 (0550 row 14): after a new joint, at the box's end
+            onto = scene.objects.get(h["onto"])
+            name = onto.get(build.PROP_NAME, onto.name) if onto is not None else h["onto"]
+            wrap(box, context, h["text"], icon="INFO", inset=12)
+            op = box.operator("fresing.joint_sits_on", text=f"'{h['sitter']}' sits on {name}", icon="LINKED")
+            op.joint, op.onto = h["sitter"], h["onto"]
 
         # a fold needs the full panel width, so it sits right under the box
         body = fold(layout, "fr_joint_setup", "Set-up: what moves, axis, type", icon="PREFERENCES")
@@ -914,6 +927,7 @@ def _draw_camera_step(context, box, b) -> None:
         box.operator("fresing.path_edit", text="Edit in the view", icon="CURVE_BEZCURVE")   # task 0528
         col = split_props(box)
         col.prop(b, "path_from_here", text="From where it is")
+        col.prop(b, "path_closed", text="Closed loop")              # task 0551d
         col.prop(b, "path_look", text="Look")
     if mode in ("MOVE", "ORBIT", "RIDE"):                   # task 0528: a built step's camera as a curve to edit
         box.operator("fresing.path_make_curve", text="Make it a curve", icon="CURVE_BEZCURVE")
@@ -1146,7 +1160,11 @@ class FRESING_UL_blocks(bpy.types.UIList):
         sub = row.row()
         sub.alignment = "RIGHT"
         if not animation.is_instant(item):
-            sub.label(text=f"{_secs(item.start)}–{_secs(item.start + item.duration)} s")
+            text = f"{_secs(item.start)}–{_secs(item.start + item.duration)} s"
+            tail = float(getattr(data, "tail", 0.0) or 0.0)
+            if getattr(item, "length_rule", "") == "WHOLE" and tail > 0.0:
+                text += f" · {_secs(tail)} s hold"      # task 0558 (0550): "To the end" ends before the film's hold
+            sub.label(text=text)
         else:
             sub.label(text=f"at {_secs(item.start)} s")
 
@@ -1384,6 +1402,10 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             col.prop(b, "name", text="Label")
             if problem:                             # (rare: at the bottom of the box, so nothing above it moves)
                 wrap(box, context, problem, icon="ERROR", alert=True, inset=12)
+            if b.kind != "JOINT":                   # task 0558: a joint step says it on its Limits line already
+                from . import clamps
+                for said in clamps.for_step(scene, b):          # (after a Build only: at the bottom of the box)
+                    wrap(box, context, said, icon="ERROR", alert=True, inset=12)
 
         # -- check it: Build & play is on the left panel (task 0278: once, top left); here the state and the X
         gap(layout)

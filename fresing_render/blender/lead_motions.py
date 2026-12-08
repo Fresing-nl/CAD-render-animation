@@ -673,8 +673,15 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
         v = core.step_values_from(c, p0, p1, b.easing, (f - f0) / span, keep)
         for n in names:
             per_frame[n].append((f, v[n]))
+    from . import clamps
     for n in names:
         rows_n = per_frame[n]
+        jn = joints.find(scene, n)
+        if jn is not None and jn.use_limits:       # task 0558: a value cut by the joint's limit, said in words
+            out = [v for _f, v in rows_n if joints.outside_limits(jn, v)]
+            if out:
+                far = max(out, key=lambda v: abs(v - joints.clamp(jn, v)))
+                clamps.note(b, jn, far)
         keys = jkeys.setdefault(n, [(1, jstate[n], "CONSTANT", "AUTO")])
         last = len(rows_n) - 1
         for i, (f, v) in enumerate(rows_n):

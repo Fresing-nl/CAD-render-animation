@@ -3049,7 +3049,12 @@ longer).
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**
   / **Slide**) and **Sits on**: the subassembly this joint is mounted on, so it moves along with it –
-  the crane's trolley sits on the boom.
+  the crane's trolley sits on the boom. When you add a joint whose parts touch parts another joint moves, and neither
+  rides on the other, the joint's box ends with a line such as **"TROLLEY rests on BOOM but does not move with it"**
+  and a button **'Trolley' sits on BOOM** – one click and the trolley rides the boom up (the same as picking it in
+  Sits on). Only the parts these joints move are looked at, so it is quick on a big model too.
+- **Clamped** (red, on the Angle / Distance row): a step of the built animation asked this joint for more than its
+  limit, so the joint stops there – rest the mouse on it for the step and the value it asked for.
 - **−** next to the list removes the joint; its parts go back to their CAD position. Joints that
   followed it stay where they are and move by themselves from then on.
 - **Everything back to CAD position** puts every joint and moved subassembly back. A whole model moved by its
@@ -5337,6 +5342,11 @@ Under the type:
 
 - the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's
   own numbers back;
+- **Height Hs (m)** (the wave height) and **Period Tp (s)**: the two numbers a weather forecast or a work limit gives. Type them
+  and the sea changes at once – also on a big project (only the sea's own numbers change; the ship's waterline is
+  kept). Typing Hs sets **How rough** to the wind that makes those waves; a Tp that does not go with that wind is
+  kept as you typed it, and the grey line says "your own Hs / Tp". The grey line shows the numbers you typed
+  ("Hs 2.5 m, Tp 8 s"). Each ocean type's tooltip names its own Hs and Tp;
 - **How rough (Bft)**: the wind on the Beaufort scale. It sets the waves' height, period and groups for the fetch
   (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
   state (WMO 0–9, with its word) and **Hs** + **Tp**;
@@ -5350,12 +5360,13 @@ Under the type:
   (counted from the waves);
 - **Water clarity**, **Waves: Foam / Moving** as before.
 
-**More: waves, swell, current, foam** (a fold) has every other number: **Wave height (m)** (Hs, up to 20 m) and **Wave
-period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
+**More: waves, swell, current, foam** (a fold) has every other number: the wavelength of the period above,
+**Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth** (in metres), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
+**Water depth** (in metres; on the rows above too, where a grey line under it says which seabed a cable into the sea
+lies on – this one, or the cable's own depth set in 4 Motion > Cables and paths), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
 the fine sea's foam and the wake behind the ship fade over this time), **Height x** (the waves drawn higher or lower for
 the picture – a look only: the numbers shown stay the real ones) and **Quality** (below). **Big wave** is shown greyed:
 it comes in a later version.
@@ -6386,7 +6397,12 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
       joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
       A **To** beyond the joint's limits is said on the step's **Limits** line in red ("To 400° is beyond them: it
-      stops at 38°") – Build stops the joint at its limit.
+      stops at 38°") – Build stops the joint at its limit. Any other step that asks a joint for more than its limit
+      (Go to pose, Lead motion, Run G-code program) says it after Build at the bottom of its box: **"Clamped by the
+      joint's limit at 10 mm – the step takes 'X' to 20 mm"**; for a program also the line it happens on and **"The
+      machine's travel check: CNC machine > Machine"**. The joint's own Angle / Distance row in 4 Motion shows
+      **Clamped** too. The step list shows a step that lasts **To the end** with the film's hold after it ("0–4 s ·
+      1 s hold" in a 5 s film).
     - **Go to pose**: everything moves to a saved pose.
     - **Camera**: **Cut to** a camera, **Move to** a camera (a smooth flight) or **Orbit** (turn around
       the model by an angle); **Ride along** a moving part, **Fly a path** through points, or **Watch part**
@@ -6553,7 +6569,9 @@ tool change** jumps to the next mark (after the last one, back to the first).
 **Look at the tool** (beside it) takes the view close to the tool where the time line stands, from a little above, with
 everything see-through (X-ray), so the stock and the spindle head no longer hide it – put the time line where you want
 to see the drill's depth and press it. It changes only the view, never a picture or the project. The button then reads
-**Back from the tool**: the view, its zoom and its shading come back as they were.
+**Back from the tool**: the view, its zoom and its shading come back as they were. The parts keep their own colours,
+see-through enough to read (not a grey X-ray). The step's box also lists the tool changes with their times ("Tool
+changes: T1 at 0.0 s · T2 at 12.4 s"), as the time line's marks can hide in its short strip.
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
@@ -6606,18 +6624,23 @@ while built and the warnings name it.
    then the section says **Built · changed – Build & play**.
 
 **×** next to Key (or <kbd>Alt</kbd>+<kbd>I</kbd> over the value) takes your key at the playhead away; the next Build
-puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them, and with the
+puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them – with the value
+you gave them last, also when you dragged one up or down in the Graph Editor – and with the
 animation not built, 6 Animation says "Your own keys of joint 'Boom' come back at the next Build & play" with
 **Forget** beside it, which lets them go. Change a step's start or **Duration** and your keys inside it move with the
 step (a key halfway through stays halfway through) – **Build & play asks first**: "Build moves your own keys: joint
 'Boom': your key at frame 51 → 76 (its step got another time)"; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) after the Build
-puts them back. When a step is added, removed or switched off, your keys stay on their frames. A key past the end of
+puts them back. Build & play asks only when a key really lands on another frame: a step that kept its time moves
+nothing (also a Back to CAD step after a Take apart, which moves the joints only in its last part). When a step is
+added, removed or switched off, or moved so far that your keys before it would have no room left (a step moved to
+start at 0 s), your keys stay on their frames, in their order. A key past the end of
 the steps makes the animation longer. A joint that follows another one has no keys of its own (key the one it
 follows); a joint no step moves gets a curve of its own from your first key.
 
 **Show its keys** (beside Key) opens Blender's Graph Editor over the whole window on that one joint's curve – the
-steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>. Drag
-a key there and the next Build keeps that change too, as above.
+steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>, with
+**Back to Previous** at the top, or with **Show its keys** again – the strip at the bottom is the timeline again (frame
+field, play). Drag a key there and the next Build keeps that change too, as above.
 
 To change a key (Full access):
 
@@ -6652,7 +6675,11 @@ Add a **Camera** step and pick one of the three buttons on its second row:
   removes the last point, the bin all of them). The path shows as a thin line in the view – never in pictures or
   videos. **From where it is** (on) starts the path where the camera is, so it never jumps. **Look**:
   **Ahead** (like a drone), **At the model** or **At a part**. A new path is flown at an even speed; tick
-  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**.
+  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**. **Closed loop**: the path
+  runs on from its last point back to the first and closes smoothly, so the camera goes round and round without a
+  jump (an orbit of a whole turn made a curve gets it by itself). A path needs two points (one with **From where it
+  is**): remove points below that and the animation is taken off, with the reason on the message line – add points
+  and Build & play again.
 - **Watch part**: the camera stays where it is and turns, so the part you pick stays in the middle of the
   picture – a hook, the tool, the carriage.
 
@@ -6667,8 +6694,12 @@ white dots on its line in the 3D view.
 
 **Make it a curve** (under a built **Move to**, **Orbit** or **Ride along** step): the step becomes a Fly a path
 step whose path runs through a few points fitted to where its camera went, so you can drag it. It looks at the
-model (a Ride along: ahead, or still at its part); change it under **Look**. Build the animation first – the curve
-is fitted to the built camera. A step you leave as it is keeps its own camera motion.
+model (a Ride along: ahead, or still at its part); change it under **Look**. Each point keeps the zoom (lens) and the
+roll the camera had there, so a Move to step that zooms in keeps its zoom. The message line says how close it stays:
+"Now a curve through 5 points (within 3 mm, its zoom within 0.0 mm, its roll within 2.5° of the old camera)" – the
+roll can differ a little because the curve looks at the model. An **Orbit** of a whole turn becomes a **Closed loop**
+("… – a closed loop"): no gap where it closes. Build the animation first – the curve is fitted to the built camera. A
+step you leave as it is keeps its own camera motion.
 
 **Blend in (s)**: how long the camera takes to glide from where it was into the step's view (0: it jumps). After
 the step the camera stays where the step left it; the next camera step starts from there. With background blur on,

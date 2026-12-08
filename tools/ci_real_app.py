@@ -303,8 +303,8 @@ TESTS = {
                 "after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the "
                 "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
                 "(ui_test_colours.py)", "ui_test_colours.py", True),
-    "sea": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 7 Simple rows and 18 in "
-            "the fold More, '(changed)' and Back to the type, the status row stays put (ui_test_sea.py)",
+    "sea": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 9 Simple rows (Hs, Tp up "
+            "front) and 16 in the fold More, '(changed)' and Back to the type, the status row stays put (ui_test_sea.py)",
             "ui_test_sea.py", True),
     "highlight": ("Real app: the lesson highlight – six looks point at a button, a folded section and a part; "
                   "nothing left after clear (ui_test_highlight.py)", "ui_test_highlight.py", True),

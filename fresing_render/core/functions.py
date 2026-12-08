@@ -748,7 +748,7 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.360", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.412", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -972,7 +972,7 @@ fn(id="animation.camera_path", short="Camera path", title="Camera rides along, f
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_curve", short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
 fn(id="animation.fade", short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", title="Trail lines", family="animation", panel="FRESING_PT_trails",

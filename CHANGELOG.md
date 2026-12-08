@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.412 – 8 Dec 2026 – A safer render queue (task 0551a)
+## 0.2.415 – 8 Dec 2026 – A safer render queue (task 0551a)
 
 - **The queue's file is never emptied by mistake.** When another window, a backup program or a virus scan holds the
   render queue's file for a moment, a click now says "The render queue is busy – try again in a moment" and the list
@@ -22,6 +22,47 @@ installer of that version was built from.
   11,228-part model), and when the PC has too little free memory for the renderer, the app says so first – **Start
   anyway** or **Later**.
 - The queue list draws about 13 times faster with many jobs; a video's encoder buffer stays within Blender's limit.
+
+## 0.2.414 – 8 Dec 2026 – Back to the timeline, a joint stopped by its limit says so, the trolley rides the boom (task 0558)
+
+- **Show its keys, then back:** Esc, **Back to Previous** at the top, or **Show its keys** pressed again – the strip at
+  the bottom is the timeline again (frame field, play), not the Graph Editor.
+- **"Clamped by the joint's limit":** when a step asks a joint for more than its limit (Go to pose, Lead motion, Run
+  G-code program), Build says it at the bottom of that step's box – "Clamped by the joint's limit at 10 mm – the program
+  takes 'X' to 20 mm (line 12)", for a program also "The machine's travel check: CNC machine > Machine" – and the
+  joint's Angle / Distance row in 4 Motion shows a red **Clamped** (rest the mouse on it for the details).
+- **The trolley rests on the boom:** after you add a joint whose parts touch parts another joint moves, the joint's box
+  says "TROLLEY rests on BOOM but does not move with it" with a button **'Trolley' sits on BOOM** – one click and it
+  rides along. Only the parts of those joints are looked at, so it stays quick on big models.
+- **Smaller things:** the joint list's value column no longer cuts "20 mm" to "20 m"; a step that lasts **To the end**
+  shows the film's hold after it ("0–4 s · 1 s hold"); the Run G-code program step lists its tool changes with their
+  times; **Look at the tool** shows the parts in their own colours, lighter, instead of a grey X-ray.
+
+## 0.2.413 – 8 Dec 2026 – Your own keys stay put, the camera curve keeps its zoom and closes (task 0551d)
+
+- **A camera path can be a closed loop:** the new tick **Closed loop** under Fly a path joins the end to the start –
+  the camera flies round without a corner or a jump. **Make it a curve** on an Orbit of a whole turn ticks it by itself.
+- **Make it a curve keeps a zoom and a roll:** a Move-to step that zooms or tilts the camera keeps both as a curve, and
+  the message says how close it is ("… its zoom within 0.1 mm, its roll within 0.2° of the old camera").
+- Removing points from a flown path until fewer than two are left takes the animation off and says why.
+- **Your own keys (I):** a step moved to start at 0 s keeps them in their order; Build no longer asks "Build moves your
+  own keys" after a Take apart step when nothing moves; a key you changed in the Graph Editor keeps its new value
+  through "Stop it to move joints by hand" and the next Build.
+- **Faster on big models** (measured on the 4-core test machine, a 25,000-part ship): Build with a camera orbit 5.1 →
+  2.8 s, Build again keeping your own keys 4.8 → 2.9 s. A key with I or a camera path change no longer makes the next
+  Stop look at every part.
+
+## 0.2.412 – 8 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
+
+- **Height Hs** and **Period Tp** are now on the sea's main rows, under the ocean type – the two numbers a weather
+  forecast or a work limit gives. Typing Hs sets How rough to the wind that makes those waves; the grey line shows the
+  numbers you typed ("Hs 2.5 m, Tp 8 s") and says "your own Hs / Tp" when they are not that wind's sea. Each ocean
+  type's tooltip names its Hs and Tp.
+- **Typing Hs or Tp no longer rebuilds the sea**: only the sea's numbers change, the ship's waterline is kept. On the
+  11,228-part stress model Hs went from 3.0 s to 0.9 s and Tp from 3.0 s to 1.8 s; on a 100,000-part model Hs from
+  about 14 s to 2.5 s. Changing to another ocean type is faster the same way.
+- While a cable goes into the sea, a grey line under Water depth says which seabed it lies on – the sea's, or the
+  cable's own depth.
 ## 0.2.411 – 8 Dec 2026 – The Video box: Time test with progress and Stop (task 0559)
 
 - The **Time test** now shows its progress in the Video box ("frame 1 of 2 – 3 min left") with a **Stop the Time test** button; Esc over the side panel stops it too. The same in the Make > Animation window, which never showed the test's times before.
