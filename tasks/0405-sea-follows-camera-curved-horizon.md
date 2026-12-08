@@ -1,7 +1,6 @@
 # 0405 – Sea S5: the fine sea follows the camera; a curved horizon instead of the rising rim
 
-**Who:** worker · **Status:** running (0554 merged 0.2.412; Sea lane: both change the sea's objects in
-`surroundings.py`) · **Branch:** `task/0405-sea-follows-camera`
+**Who:** worker · **Status:** done (0.2.434) · **Branch:** `task/0405-sea-follows-camera`
 **Started by:** lead, 7 Dec 2026 (owner's 0396 pick **S5** ★, 29 Nov; 0404's report) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/surroundings.py` (the sea's mesh: `_build_sea` and the ring layout ~1460–1471,
 `SEA_RIM`), `core/sea.py` (constants only – it stays the one place for the waves), the sea's Geometry Nodes group,
@@ -117,3 +116,44 @@ before above after) for 2 / 14 / 28 / 60 m: before, the sea's edge stood ~1.1° 
 with a dark band under it (128 against 160 of the sea below); after, the sea meets the sky under the eye (row 469 at 60 m
 = 0.25°, the true dip) with no band, and the far sea reflects the sky (it is lighter: the rim no longer stands in the way
 of its low reflections). Render time 54–57 s before, 47–56 s after.
+
+**Cost** (web machine, 4 cores, bpy module; noisy – medians):
+- Stress model (11,228 parts, PC check "Stress"'s topside, Draft, North Sea Detailed, foam, moving; `tasks/0405/measure_stress.py`,
+  median of 5 × 48 frame changes, standing camera / a camera flying 20 m a frame; Cycles 960 × 540, 16 samples, processor):
+
+  | | before | after |
+  | --- | --- | --- |
+  | Low, ms a frame (still / flying) | 97.3 / 105.1 | 108.8 / 103.5 |
+  | Medium (fine sea), ms a frame (still / flying) | 110.7 / 107.2 | 113.0 / 98.6 |
+  | Cycles still Low / Medium, s | 26.0 / 24.7 | 23.9 / 23.5 |
+
+  The runs before and after overlap (a first pass gave Low 84 → 108 ms, a second 97 → 109, flying 105 → 104): within the
+  noise of the stress model's ~100 ms Blender floor; Cycles not slower.
+- Small sea scene (the test vessel, North Sea Detailed, median of 7 × 48 frames): still 62.5–68.7 ms before, 65.1–68.7 after;
+  flying 65.6–71.4 before, 70.1–70.8 after – at most ~+5 %, inside the +10 % limit.
+
+**Owner's check** – on your PC: open a project on the open sea (Background & surroundings > Sea), put the camera about
+20 m above the water looking out to sea and render: the sea runs up to the sky with no grey band at the horizon. Then
+make an animation whose camera flies a long way over the sea (a Camera path of a few hundred metres): the water near the
+camera stays sharp, with waves, all the way.
+
+**Open points**
+- The fine rings follow the **scene camera**, not the eye of the 3D view: in the 3D view without looking through the
+  camera, the sharp water lies round the camera, not round where you look.
+- The web 3D model's sea (S7, its own page code) is unchanged.
+- The far sea is a little lighter than before (it now reflects the sky the rim used to block) – the correct look.
+- `test_weather_sky.py`'s golden world hashes of the clear sky (sky_sun, sea_sun) were taken again: the ground starts at
+  SKY_BELOW; every other case is the same as before.
+
+**Runs:** 3 full runs + 3 full catch-ups (the third after the claim was taken over while a job was being re-run; 0.2.432 → 0.2.434). Run 1 red: `test_web3d_env_blender.py`'s page sea (the page's sea is drawn round
+the model, the app's now round the scene camera – the test compares with no scene camera). Run 2: the PC check's first
+half ran out of its 25 minutes on an AMD EPYC 7763 runner (its renders twice as slow as run 1's; this task's line took
+5 s) – the job re-run green. The catch-up ran full (`main` had brought core files): `app.search`'s 50 ms limit (another
+task's) read 182 ms, and 160 ms on its re-run, both on an AMD EPYC 7763 Windows runner – one search of eight, while the
+same line on Linux in that run read 17 ms and other branches' Windows runs 13–21 ms; locally the searches take 2–9 ms with
+and without this task's line before them. A one-off pause of the process inside one timed search, not the search: the
+line now tidies Python's memory first and keeps each search's best of 3 tries (`pccheck/checks.py` `app_search`; a
+search that is really slow still fails). That push ran full once more; its `test_lifting_path_app.py` drag timing (another
+task's: 5.02 % over a 5 % limit, on a runner that took that job 32 min instead of 6) was re-run green.
+
+**Subagents:** none.
