@@ -106,12 +106,20 @@ def state_line(scene) -> str:
 # ---- update callbacks (props.FRSea) -----------------------------------------------------------------------------
 
 def _refresh(scene, context, depth_was=None) -> None:
-    from . import props
+    """The sea built again for its new numbers (task 0554: ``world.apply_sea`` – the world's own nodes stay, and the
+    sea's objects get the new numbers in place, ``surroundings._sea_values``); the re-bakes it causes as one pass."""
+    from . import rebake, world
     s = scene.fresing
-    if depth_was is not None and abs(depth_was - s.sea_depth) > 1e-6:
-        props._sea_water_changed(s, context)        # the seabed moves: a cable into the sea lies on it again
-    else:
-        props._world_changed(s, context)
+    if not s.live_update:
+        return
+    with rebake.gathered():
+        try:
+            world.apply_sea(scene, s)
+        except Exception as exc:  # never break the UI over a preview update
+            print("Fresing Render: background update failed:", exc)
+        if depth_was is not None and abs(depth_was - s.sea_depth) > 1e-6 and len(s.cables):
+            from . import paths_sea
+            paths_sea.water_changed(scene)          # the seabed moves: a cable into the sea lies on it again
 
 
 def apply_type(scene, type_id: str, context=None) -> None:
@@ -141,6 +149,19 @@ def value_changed(self, context) -> None:
     if _QUIET[0] or self.type == T.CUSTOM:
         return
     _refresh(self.id_data, context)
+
+
+def typed(self, key: str, value: float) -> None:
+    """Hs or Tp typed (task 0554; get / set settings, ``props._sea_typed``): kept, and typing Hs sets "How rough" to
+    the wind that gives such a sea over the fetch (the sea state follows by itself); then the sea's numbers in place."""
+    if abs(float(self.get(key, T.DEFAULTS[key])) - value) <= 0.0 and key in self:
+        return
+    self[key] = value
+    if _QUIET[0] or self.type == T.CUSTOM:
+        return
+    if key == "hs":
+        self["beaufort"] = T.beaufort_for(value, self.fetch)      # (stored directly: no update of its own)
+    _refresh(self.id_data, bpy.context)
 
 
 def wind_changed(self, context) -> None:

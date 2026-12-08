@@ -7492,6 +7492,7 @@
    "items": {
     "END": 2,
     "NONE": 0,
+    "STILL": 3,
     "TITLE": 1
    },
    "kind": "choice",
@@ -13977,6 +13978,12 @@
    ],
    "kind": "derived"
   },
+  "fr_reach": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_reeved": {
    "files": [
     "blender/lifting_rope.py",
@@ -15158,6 +15165,18 @@
   "fr_window_key": {
    "files": [
     "blender/spool.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wl": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wl_key": {
+   "files": [
+    "blender/surroundings.py"
    ],
    "kind": "derived"
   },

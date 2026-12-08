@@ -63,13 +63,13 @@ ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
     "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
     "fresing.import_row_pick",
-    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.light_look", "fresing.pick_hdri",
+    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
     "fresing.camera_activate", "fresing.shot_apply",
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
-    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop",
+    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
     # task 0449 (B2 row 3): no demo, test tour or Learning hub – each opens another project and the customer's session
@@ -87,6 +87,7 @@ ALLOWED = {
     "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
+    "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
     "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
@@ -630,6 +631,8 @@ CLIENT_APP_KEYS = (("Object Mode", "EMPTY", "H", {}, "fresing.cv_hide_key", {"mo
                    # too – Blender's own Alt+H clears only the eye, not what the app's Hide took away
                    ("Object Mode", "EMPTY", "H", {"alt": True}, "fresing.show_all_key", {}),
                    ("Frames", "EMPTY", "SPACE", {}, "fresing.space_key", {}),
+                   # task 0559: Esc over the side panel stops a running Time test (its poll lets every other Esc pass)
+                   ("Window", "EMPTY", "ESC", {}, "fresing.time_test_esc", {}),
                    ("Screen", "EMPTY", "F11", {}, "fresing.key_last_render", {}))
 RENDERED = [False]           # task 0421: a render finished in this session (F11 has a picture to show)
 
@@ -874,7 +877,7 @@ def render_animation(op, context) -> set:
             op.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
-        msg = f"Rendering {a.name} in the background ({qdir})"
+        msg = f"Rendering {a.name} in the background"
         if others:
             from ..core.words import plural
             msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
