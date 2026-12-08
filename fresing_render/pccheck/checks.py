@@ -5133,7 +5133,8 @@ def scene_sea_spec(ctx):
 @line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
       what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
            "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
-           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+           "and Tp within 5 %), the time a type switch takes; Hs typed on the North Sea under 1 s "
+           "(task 0554); then Custom: the old Calm sea, exactly as before")
 def scene_ocean_types(ctx):
     import json as _json
     import time as _time
@@ -5169,8 +5170,18 @@ def scene_ocean_types(ctx):
         _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
                          f"{hs:.2f} m / {tp:.1f} s")
         worst = max(worst, e)
+    # task 0554: Hs typed on a sea that is there – the sea's numbers set in place, no part read for the waterline
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    reads = surroundings.STATS["waterline reads"]
+    t0 = _time.perf_counter()
+    s.sea.hs = 2.5
+    typed = _time.perf_counter() - t0
+    _check(surroundings.STATS["waterline reads"] == reads, "Hs typed: the parts were read again for the waterline")
+    _check("Hs 2.5 m" in T.words(sea_settings.values(scene)), "Hs typed: the sea's line does not show 2.5 m")
+    _check(typed < 1.0, f"Hs typed: {typed:.1f} s, not under 1 s")
     sea_settings.apply_type(scene, T.CUSTOM)
     _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("Hs typed", round(typed, 2), "s")
     ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
     ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
     ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
@@ -8391,7 +8402,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

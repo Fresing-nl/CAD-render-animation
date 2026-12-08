@@ -3648,8 +3648,9 @@ class FRCable(bpy.types.PropertyGroup):
     sea_depth: FloatProperty(
         name="Water depth", unit="LENGTH", default=0.0, min=0.0, soft_max=500.0, precision=2,
         update=_sea_end_changed,
-        description="From the water's surface down to the seabed (m). 0 = the water depth of the sea in 5 Scene & "
-                    "Render > Surroundings")
+        description="From the water's surface down to the seabed this cable lies on (m). 0 = the sea's own water "
+                    "depth (5 Scene & Render > Background & surroundings); any other number is this cable's own "
+                    "seabed, and the sea's rows say so")
     sea_laid: FloatProperty(
         name="Already on the seabed", unit="LENGTH", default=60.0, min=0.0, soft_max=2000.0, precision=1,
         update=_sea_end_changed,
@@ -3676,8 +3677,9 @@ class FRCable(bpy.types.PropertyGroup):
     sea_depth_m: FloatProperty(
         name="Water depth (m)", min=0.0, soft_max=500.0, precision=1, step=10,
         get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
-        description="From the water's surface down to the seabed, in metres. 0 = the water depth of the sea in 5 "
-                    "Scene & Render > Background & surroundings")
+        description="From the water's surface down to the seabed this cable lies on, in metres. 0 = the sea's own "
+                    "water depth (5 Scene & Render > Background & surroundings); any other number is this cable's own "
+                    "seabed, and the sea's rows say so")
     sea_laid_m: FloatProperty(
         name="On the seabed (m)", min=0.0, soft_max=2000.0, precision=1, step=10,
         get=_shown_get("sea_laid", "length"), set=_shown_set("sea_laid", "length"),
@@ -4680,6 +4682,28 @@ def _sea_wind_changed(self, context):
     sea_settings.wind_changed(self, context)
 
 
+def _sea_typed(key: str, low: float, high: float):
+    """Task 0554: Hs and Tp as get / set settings, kept under the same name as before (old projects read the same).
+    A setting with ``update=`` makes Blender work the whole scene out again at every change (~0.2 s at 25k objects,
+    ~0.8 s at 100k, study 0498); typing Hs only changes the sea's own numbers (``sea_settings.typed``)."""
+    default = float(_sea_types.DEFAULTS[key])
+
+    def get(self):
+        return float(self.get(key, default))
+
+    def put(self, value):
+        from . import sea_settings
+        sea_settings.typed(self, key, min(max(float(value), low), high))   # (a set= setting is not clamped)
+    return get, put
+
+
+_HS, _TP = _sea_typed("hs", 0.0, 20.0), _sea_typed("tp", 0.5, 25.0)
+
+
+def _sea_type_items_tip(tid: str) -> str:
+    return f"{_sea_types.TYPES[tid].what}. {_sea_types.hs_tp_words(tid)}"
+
+
 def _sea_state_get(self):
     from . import sea_settings
     return sea_settings.state_code(self)
@@ -4699,7 +4723,7 @@ def _sea_type_items():
             "The sea of the 'Sea' choice under it: Calm, Rough or From the wind – the sea of older projects", 0)]
     for i, tid in enumerate(_sea_types.ENUM_ORDER[1:], start=1):
         t = _sea_types.TYPES[tid]
-        out.append((tid, t.title, t.what, i))
+        out.append((tid, t.title, _sea_type_items_tip(tid), i))      # task 0554: its Hs and Tp in the tooltip
     return out
 
 
@@ -4720,9 +4744,9 @@ class FRSea(bpy.types.PropertyGroup):
     fetch: FloatProperty(name="Fetch", default=100.0, min=0.1, max=1000.0, precision=0, unit="NONE",
                          update=_sea_wind_changed, description=_sea_tip("fetch"))
     hs: FloatProperty(name="Wave height (Hs)", default=1.0, min=0.0, max=20.0, precision=2, step=10,
-                      update=_sea_value_changed, description=_sea_tip("hs"))
+                      get=_HS[0], set=_HS[1], description=_sea_tip("hs"))
     tp: FloatProperty(name="Wave period (Tp)", default=5.5, min=0.5, max=25.0, precision=1, unit="TIME_ABSOLUTE",
-                      update=_sea_value_changed, description=_sea_tip("tp"))
+                      get=_TP[0], set=_TP[1], description=_sea_tip("tp"))
     gamma: FloatProperty(name="Wave groups", default=3.3, min=1.0, max=7.0, precision=2,
                          update=_sea_value_changed, description=_sea_tip("gamma"))
     from_deg: FloatProperty(name="Waves from", default=0.0, min=-180.0, max=180.0, precision=0,
@@ -5575,7 +5599,9 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                     "set it up. Film: the picture with the logo and labels",
         items=[("NONE", "Film", "The camera view with the logo, labels and captions", 0),
                ("TITLE", "Title card", "The title card as the video starts", 1),
-               ("END", "End card", "The end card as the video ends", 2)])
+               ("END", "End card", "The end card as the video ends", 2),
+               ("STILL", "Still", "The picture as a still image gets it: the still's logo (corner and size) and "
+                                   "labels, not the video's", 3)])
     wm_on: BoolProperty(name="Watermark on the next renders", default=False,
                         description="Puts the watermark across images and videos you render or add to the queue "
                                     "while this is on. Each queued job remembers it, so you can send a draft and "

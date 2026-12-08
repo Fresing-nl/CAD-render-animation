@@ -5,6 +5,45 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.412 – 8 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
+
+- **Height Hs** and **Period Tp** are now on the sea's main rows, under the ocean type – the two numbers a weather
+  forecast or a work limit gives. Typing Hs sets How rough to the wind that makes those waves; the grey line shows the
+  numbers you typed ("Hs 2.5 m, Tp 8 s") and says "your own Hs / Tp" when they are not that wind's sea. Each ocean
+  type's tooltip names its Hs and Tp.
+- **Typing Hs or Tp no longer rebuilds the sea**: only the sea's numbers change, the ship's waterline is kept. On the
+  11,228-part stress model Hs went from 3.0 s to 0.9 s and Tp from 3.0 s to 1.8 s; on a 100,000-part model Hs from
+  about 14 s to 2.5 s. Changing to another ocean type is faster the same way.
+- While a cable goes into the sea, a grey line under Water depth says which seabed it lies on – the sea's, or the
+  cable's own depth.
+## 0.2.411 – 8 Dec 2026 – The Video box: Time test with progress and Stop (task 0559)
+
+- The **Time test** now shows its progress in the Video box ("frame 1 of 2 – 3 min left") with a **Stop the Time test** button; Esc over the side panel stops it too. The same in the Make > Animation window, which never showed the test's times before.
+- A result over half an hour offers **Quick look** and **From – to** right beside it.
+- When Quality, Size or the piece changes, the old result turns grey with "Changed – test again".
+- **Show in the camera view** has a new choice **Still**: it shows the still image's logo (corner and size) instead of the video's.
+- The left strip no longer shows a folder path when a render starts.
+
+## 0.2.410 – 7 Dec 2026 – Hover: two parts at the same spot (task 0561)
+
+- When the mouse is over a spot where two parts touch face to face (a beam under a deck plate, a bolt head flush on a
+  plate), the hover and the click now always take the **smaller** part – the same one every time.
+- PC check Stress: `stress.hover` no longer fails on such a spot (it failed on 1 of 40 on your PC); when a mouse ray
+  really differs, its line now names both parts and how far apart they are.
+
+## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
+
+- **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
+- 2 Structure's top row shows the model's name as 1 Import named it ("Crane A").
+- A new empty project says why tabs 2–8 are grey: "Import a model first – 1 Import".
+- **New project** and **Quit** with unsaved changes ask "Save changes before closing?": **Save** saves (a project with no file opens the save browser with the model's name) and then goes on; **Don't save** goes on; **Cancel** stays.
+
+## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
+
+- The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.
+- **Fresing Settings > General** has a **Text size** row with the same three buttons; the set-up now points there.
+- The first-start window is never smaller than its content, also at 125 / 150 %, and "Set up again" opens at the same size.
+
 ## 0.2.407 – 7 Dec 2026 – A 3D web page never carries a full-size pack file (task 0364)
 
 - **Fresing assets pack items stay small in the 3D web page:** a 360° photo from the pack is sent at 2,048 px at most
