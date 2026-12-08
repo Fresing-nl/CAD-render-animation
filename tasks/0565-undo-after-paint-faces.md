@@ -95,3 +95,92 @@ content. Earlier the same afternoon (~16:1x) he had a crash with the same box af
 - No running branch is in `faces.py` or `ops_panels.py`.
 - Shared files: `pccheck/checks.py`, `tools/ci_real_app.py`, `CLAUDE.md`, `docs/USER-GUIDE.md` – your lines in your
   own places; whoever merges later merges `main` first.
+
+## Report
+
+**Chat / date:** Claude Code on the web, branch `claude/loving-lamport-w6mcpn`, 7 Dec 2026.
+
+### Why Ctrl+Z crashed
+
+**Reproduced on Linux** (real Blender 5.2.3 under xvfb, simulated events, Ctrl+Z as a key; test model
+`test_faces_a.step`, whose BRACKET has two copies). Shortest sequence that crashes every time (2 of 2 runs, exit 139):
+**Paint faces → click a face of BRACKET → New group → click a face of COVER → New group → click a face of BLOCK →
+Ctrl+Z → Ctrl+Z.** The second Ctrl+Z stops Blender. Shorter sequences (one New group, no New group, Enter before the
+Ctrl+Z) did not crash in 9 runs; Enter first and then any number of Ctrl+Z was always fine.
+
+The cause:
+1. `fresing.paint_faces` was one modal with one undo step **at its end**, and passed every key it did not use to
+   Blender (`PASS_THROUGH`) – so Ctrl+Z reached Blender's undo **while painting**, with the last clicks in no undo step.
+2. A side-panel button with Undo (here New group) pushes a step in the middle, with the clicks before it.
+3. Blender's memfile undo assumes the project in memory **is** its last step: an object that is the same in the step
+   it leaves and the step it loads is kept **as it is in memory**. BLOCK was painted only after the last step, so the
+   first Ctrl+Z kept BLOCK painted (measured: still 2 material slots, looks "Wood 2") – while removing the material
+   "FR Wood 2" (made for the second new group). BLOCK's object-linked slot 1 still pointed at the same address
+   (`0x7f5b65509088`, a material no longer in `bpy.data.materials`).
+4. The second Ctrl+Z reads BLOCK again and follows that pointer: the crash in `object_foreach_id` ←
+   `BKE_library_foreach_ID_link` ← `BLO_read_from_memfile` – the owner's stack.
+
+What Fresing code made it: `faces._write` / `faces.assign` (a material slot appended, object-linked, the group's
+material put in it) and `logic.apply_rules` (the new group's material), run by `paint_click` inside the modal without
+an undo step. The owner's "That is a Blender key" and Only this copy were not needed. No NumPy array went into an
+array ID property (`fr_face_starts` is written with `.tolist()`).
+
+Keys and buttons that reach `ed.undo`: Blender's own Ctrl+Z / Ctrl+Shift+Z (the app maps none of its own), Edit > Undo,
+Redo and Undo History (`quiet.py` ~l. 244). The undo came from an event handler, so a key or that menu.
+
+### What changed
+
+- `ops_panels.py`: every click of Paint faces is **one undo step** (`click_step` = `paint_click` + `undo_step`, an
+  `ed.undo_push`); the modal lost its `UNDO` flag (its step at the end came after an undo made while painting and
+  wiped Ctrl+Shift+Z). `painting(scene)` = the stored `face_painting` **and** the modal really runs (`_RUNNING`): a
+  Ctrl+Shift+Z brings a stored True back while nothing paints – the panel and the button ask `painting()`. Undo back to
+  before the first click ends painting.
+- `ui.py`: the Paint faces panel asks `painting()` (2 lines).
+- PC check line **`faces.undo`** (Full): BRACKET (two copies), New group, COVER, BLOCK – one step each – then Undo ×4 and
+  Redo ×4, the looks compared after each. `MIN_LINES_FULL` 225; function `looks.faces` names it.
+- Real-app test **`tools/ui_test_paint_undo.py`** (`paintundo`, group motion, 24 checks): the shortest sequence with
+  real clicks, Ctrl+Z ×5 and Ctrl+Shift+Z ×5 as keys (looks compared every step), painting ends when undone to before
+  it, Paint faces starts again after the redo, Only this copy, Enter, Ctrl+Z / Ctrl+Shift+Z. `ui_test_faces.py`: its
+  undo check now undoes its three clicks one by one.
+- Guide (Paint faces, step 3): each click is one Ctrl+Z, also while painting. CLAUDE.md section 8: the lesson.
+
+### Tested and measured (web machine, 4 cores, no graphics card)
+
+- Before the fix: `ui_test_paint_undo.py` crashed at the second Ctrl+Z (exit 139); the first Ctrl+Z already gave the
+  wrong looks. `faces.undo` with the clicks' steps taken out: FAIL "after Undo 1 the faces do not look as before".
+- After: `ui_test_paint_undo.py` 24/24, `ui_test_faces.py` 10/10 (through `ci_real_app.py`, 0.5 + 0.3 min);
+  `faces.undo` OK in a background Blender from the launcher (0.7 s); pytest `test_faces`, `test_functions`,
+  `test_undo_steps`, `test_ci_tools`, `test_places`: 171 passed; tooltip check `--strict` passes.
+- Cost: one undo step per click, as any button with Undo – on a big project a click waits as long as an undo step
+  there (the Stress line `stress.undo` measures "undo step"); not measured on a big model here.
+
+### Other modals (step 3)
+
+59 modal operators mapped by a read-only helper agent (Explore). **12 change IDs while they run and let Ctrl+Z through
+without a step of their own** – the same pattern; none was proved to crash here (no test run), so they are open points:
+camera path Edit (`ops_camera_path.path_edit`), Cylinder pick in the view (`cylinder_pick_view`), Move a decal
+(`decal_move`), Double-arm Check (`cnc_arm_check`: clear_keys in invoke), Tool pockets click (`cnc_pocket_click`),
+Rotary Check (`cnc_rotary_check`, no UNDO at all), Lead motion play / test (`lead_play`, `lead_test`: clear_keys when a
+Build stands), Lifting place (`lifting_place`: the whole crane imported in the modal) and Move (`lifting_move`, with
+cables), Lifting points (`lifting_point_add`), a person's path (`person_path_draw`), Shape the route (`flex_route`).
+3 change only plain values (import's message, the welds picker, decal_add's flag); 44 are safe (pick-only, a step per
+change – Measure –, or Ctrl+Z held: the seven long jobs through `longjob.swallow_undo`, place / bars / exploded drags).
+Also seen: Esc paths that rewrite data and end CANCELLED (no step), and rebake / liquid bake without UNDO.
+
+**Subagents:** one Explore agent mapped the modals (read-only); nothing of its was re-done. No independent review (no
+Windows-only code).
+
+### Open points / follow-up tasks
+
+- **A follow-up task for the 12 modals above** (their lanes' files): the same rule – a step per change, or Ctrl+Z held
+  while they run – each with a real-app Ctrl+Z check. Worst first: Lifting place, Move a decal, Shape the route, the
+  person's path, the camera path.
+- The owner's first crash (~16:1x, PC check Learning hub run) is 0563's.
+
+### Owner's check (0.2.4xx)
+
+1. Open a project with a model, 3 Looks > Paint faces, pick a group, press **Paint faces…** and click 3 faces (add a
+   **New group** in between, as you did).
+2. Press **Ctrl+Z** three times while still painting: the faces go back one click at a time; Blender keeps running.
+3. Press **Ctrl+Shift+Z** three times: they come back one by one.
+4. Help > Fresing Render PC check… (Full): line **faces.undo** is OK.
