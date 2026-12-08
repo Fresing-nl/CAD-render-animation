@@ -11408,6 +11408,62 @@ def assets_picker(ctx):
             f"in 1:1 with fr_lib; the photo packed once; a picture of Fresing's own made in {pic_ms:.0f} ms")
 
 
+@line("assets.poly_haven", "Poly Haven: reachable or not checked; a texture folder of your own becomes a material",
+      "0.2.428",
+      what="Says whether Poly Haven answers (\"reachable\"), or why it was not asked: Blender's online access off, or "
+           "a company set-up with the online sources off – never a failure for that; nothing is downloaded. Then a "
+           "made-up texture folder (colour, roughness and height pictures, \"Planks 50 cm\") is added the way "
+           "Materials > Add my own: a texture folder… adds it: a material of its own with box mapping at 0.5 m, the "
+           "pictures packed inside, an asset.json beside it. All in a test folder: your own folders are never "
+           "touched")
+def assets_poly_haven(ctx):
+    import json
+
+    import bpy
+
+    from ..blender import lib_polyhaven, texture_material
+    from ..core import libraries as core
+    from ..core import texture_maps as TM
+    online = lib_polyhaven.reachable()
+    src = os.path.join(ctx.work, "texture é", "Planks 50 cm")
+    os.makedirs(src, exist_ok=True)
+    for n, rgb in (("planks_diff_1k.png", (0.6, 0.4, 0.2)), ("planks_rough_1k.png", (0.5, 0.5, 0.5)),
+                   ("planks_disp_1k.png", (0.3, 0.3, 0.3))):
+        img = bpy.data.images.new("fr pccheck texture", 16, 16)
+        img.pixels = list(rgb + (1.0,)) * 256
+        img.filepath_raw, img.file_format = os.path.join(src, n), "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+    size = TM.guess_size("Planks 50 cm")
+    _check(abs(size - 0.5) < 1e-6, f"the real size read from \"Planks 50 cm\" is {size} m")
+    folder = texture_material.add_folder(src, size, os.path.join(ctx.work, "texture é", "Mine"))
+    with open(os.path.join(folder, "material.json"), encoding="utf-8") as fh:
+        data = json.load(fh)
+    side = core.read_sidecar(folder)
+    _check(side is not None and side["source"] == "own", f"the material's asset.json says {side}")
+    blend = os.path.join(folder, "material.blend")
+    name = data["blend"]["material"]
+    with bpy.data.libraries.load(blend, link=False) as (src_data, dst):
+        _check(name in src_data.materials, f"material.blend holds {list(src_data.materials)}, not {name!r}")
+        dst.materials = [name]
+    mat = dst.materials[0]
+    try:
+        imgs = [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]
+        _check(len(imgs) == 3 and all(i.packed_file for i in imgs), f"{len(imgs)} pictures, packed: "
+               f"{[bool(i.packed_file) for i in imgs]}")
+        _check(all(n.projection == "BOX" for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage"),
+               "the pictures are not box-mapped")
+        _check(abs(mat["fr_texture"]["size_m"] - 0.5) < 1e-6, "the material does not keep its real size")
+    finally:
+        for im in imgs:
+            bpy.data.images.remove(im)
+        bpy.data.materials.remove(mat)
+        for lib in [lb for lb in bpy.data.libraries if os.path.normpath(bpy.path.abspath(lb.filepath)) ==
+                    os.path.normpath(blend)]:
+            bpy.data.libraries.remove(lib)
+    return f"Poly Haven: {online}; a texture folder became the material {name!r} ({TM.summary(TM.recognise(TM.folder_files(src)))}, 0.5 m)"
+
+
 @line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.424",
       what="Task 0564: the crane with the sea on, a view from the front right; the mouse wheel's work over a part (the "
            "view's centre moved to the part's depth without moving the picture), 80 wheel ticks that must reach the "

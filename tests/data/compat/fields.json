@@ -14702,6 +14702,13 @@
    ],
    "kind": "derived"
   },
+  "fr_texture": {
+   "files": [
+    "blender/texture_material.py",
+    "pccheck/checks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_time": {
    "files": [
     "blender/surroundings.py"

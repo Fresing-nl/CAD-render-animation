@@ -213,6 +213,7 @@ def _filters(col, context, st) -> None:
     ui.gap(col)
     col.operator("fresing.mat_filters_clear", text="Show all", icon="X")
     col.operator("fresing.mat_refresh", text="Look in the folders again", icon="FILE_REFRESH")
+    col.operator("fresing.library_add_texture", text="Add my own: a texture folder…", icon="ADD")   # task 0509
     busy = MP.busy_pictures()
     if busy:
         r = col.row()

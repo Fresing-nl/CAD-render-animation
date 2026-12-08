@@ -72,5 +72,9 @@
  ["tool change", ["tool-changes"]],
  ["coolant", ["coolant", "coolant-liquid"]],
  ["find a function", ["app-search"]],
- ["search the app", ["app-search"]]
+ ["search the app", ["app-search"]],
+ ["poly haven", ["poly-haven"]],
+ ["free hdri", ["poly-haven"]],
+ ["texture folder", ["texture-folder"]],
+ ["pbr textures", ["texture-folder"]]
 ]

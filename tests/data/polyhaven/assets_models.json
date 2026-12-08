@@ -1,0 +1,19 @@
+{
+ "test_crate_01": {
+  "name": "Test Crate 01",
+  "description": "A made-up wooden crate.",
+  "type": 2,
+  "download_count": 200,
+  "authors": {
+   "Test Author": "All"
+  },
+  "categories": [
+   "props"
+  ],
+  "tags": [
+   "crate",
+   "wood",
+   "box"
+  ]
+ }
+}
