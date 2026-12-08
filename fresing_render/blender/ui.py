@@ -467,6 +467,9 @@ class FRESING_UL_tree(bpy.types.UIList):
             if item.same > 1:
                 tag = f"×{item.same}"
         else:
+            if item.depth == 0 and ob.get("fr_model_name"):
+                from . import project_name         # task 0560 (0550 row 27): the model's name as Import named it
+                name = project_name.label(ob, context.scene)
             row.label(text=name, icon="OUTLINER_COLLECTION" if item.depth == 0 else "FILE_FOLDER")
         # few buttons per row, so long names fit; zoom and lock are under the list
         sub = row.row(align=True)
@@ -517,7 +520,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         from . import tree as tree_mod
         layout = self.layout
         s = context.scene.fresing
-        layout.label(text="A click in the view selects a:", icon="RESTRICT_SELECT_OFF")
+        layout.label(text="A click selects (again = deeper):", icon="RESTRICT_SELECT_OFF")
         row = layout.row(align=True)
         row.prop(s, "pick_mode", expand=True)
 
@@ -893,7 +896,8 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         s = context.scene.fresing
-        if s.face_painting:
+        from .ops_panels import painting
+        if painting(context.scene):
             header_status(self.layout, "painting…", alert=True)
         else:
             n = sum(g.faces for g in s.groups)
@@ -902,10 +906,10 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw(self, context):
         from . import faces
-        from .ops_panels import paint_group
+        from .ops_panels import paint_group, painting
         layout = self.layout
         s = context.scene.fresing
-        if s.face_painting:
+        if painting(context.scene):
             box = layout.box()
             wrap(box, context, f"Click faces in the view: they get the look of '{paint_group(s)}'. "
                                "Shift+click: back to the look of the part. Enter or right-click: done.",

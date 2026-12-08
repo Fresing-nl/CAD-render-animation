@@ -18,6 +18,7 @@ from ..core import surroundings as S
 from ..core import vessel_motion as core_vm
 from ..core import web3d as core
 from ..core import web3d_env as env
+from ..core import assets_caps
 
 CHOICE_KEYS = tuple(env.default_choice())
 
@@ -302,6 +303,34 @@ def floor_albedo(s) -> list | None:
     return [float(c) for c in colour[:3]]
 
 
+def is_pack(idb) -> bool:
+    """Task 0364: a datablock of the Fresing assets pack (it carries the ``fr_asset`` stamp)."""
+    from . import assets
+    try:
+        return bool(assets.stamp_of(idb).get("id"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def caps_line(scene, ch: dict, size: int) -> str:
+    """Task 0364: the export window's one grey line – what the pack's licence would lower for this export ('' = nothing;
+    also without the pack). ``ch``: the export's choices (``quality``, ``sky``), ``size``: the looks' px per tile."""
+    from . import assets_looks
+    photo = looks = False
+    try:
+        pic = light_picture(scene, ch)
+        if pic is not None and pic[2] and is_pack(pic[0]):
+            q = env.QUALITY.get(ch.get("quality"), env.QUALITY["BALANCED"])
+            width = min(q["sky"], 2 ** int(math.log2(max(pic[0].size[0], 256))))
+            photo = assets_caps.lowered(True, width, "photo")
+        if assets_caps.lowered(True, size, "look"):
+            looks = any(assets_looks.pack_trees(m) for m in {s.material for ob in scene.objects
+                                                             for s in ob.material_slots if s.material})
+    except Exception:  # noqa: BLE001 - a line in a window must never fail
+        pass
+    return assets_caps.line(photo, looks)
+
+
 def sky_block(scene, ch: dict) -> tuple[dict, dict]:
     """(the settings block's ``sky``, pictures {id: (mime, bytes)})."""
     from . import web3d
@@ -351,6 +380,7 @@ def sky_block(scene, ch: dict) -> tuple[dict, dict]:
              "exposure": float(s.exposure), "light": "light", "photo": None, "horizon": horizon}
     if shown:
         width = min(q["sky"], 2 ** int(math.log2(max(img.size[0], 256))))
+        width = assets_caps.pack_cap(is_pack(img), width, "photo")      # task 0364: never a full-size pack file
         bg = env.equirect_for_page(src, rotation, width) * float(s.light_strength)
         mapped = env.agx(bg, 2.0 ** float(s.exposure) * 1.15)
         rgb = core.to_bytes(core.linear_to_srgb(mapped))

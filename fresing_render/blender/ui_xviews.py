@@ -45,6 +45,10 @@ def draw_page(layout, context) -> None:
     scene = context.scene
     s = scene.fresing
     st = context.window_manager.fresing_xv
+    if xviews.locked(scene):                   # task 0480g: the Client view's lock – nothing here changes the project
+        layout.label(text="Client view: read only – Lead motions on the top bar plays the views", icon="LOCKED")
+        layout = layout.column()
+        layout.enabled = False
     # 1 · the views
     row = layout.row()
     row.template_list("FRESING_UL_xviews", "", s, "exploded_views", s, "exploded_views_index", rows=3)

@@ -260,10 +260,16 @@ class FRESING_OT_lifting_rig_remove(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         ld = _load(context)
-        return _ok(context) and ld is not None and ld.rig_state != "NONE"
+        # task 0546: also the gear Put on the load drew (the load not hung yet)
+        return _ok(context) and ld is not None and (ld.rig_state != "NONE" or len(ld.rig_objects) > 0)
 
     def execute(self, context):
-        RG.remove(context.scene, _load(context))
+        ld = _load(context)
+        if ld.rig_state == "NONE":
+            RG._delete_drawn(ld)
+            if "fr_gear_put" in ld.keys():
+                del ld["fr_gear_put"]
+        RG.remove(context.scene, ld)
         _redraw()
         return {"FINISHED"}
 

@@ -74,12 +74,13 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
             wrap(col, context, "The page gets a Film button: the motion seen through the video's camera"
                  + ("" if anim_on else " (tick Animation)") + ".", icon="SEQUENCE")
         from . import web3d_lead                  # task 0310: the lead motions as sliders on the page
-        lms = web3d_lead.wanted(scene)
+        lms = [lm.name for lm in web3d_lead.wanted(scene)]
+        lms += [v.name for v in getattr(scene.fresing, "exploded_views", [])]   # task 0480g: the exploded views too
         if lms:
             col.prop(w, "lead_sliders", text="Motion sliders")
             if w.lead_sliders:
                 from ..core.words import plural
-                shown = ", ".join(lm.name for lm in lms[:3]) + (", …" if len(lms) > 3 else "")
+                shown = ", ".join(lms[:3]) + (", …" if len(lms) > 3 else "")
                 wrap(col, context, f"Motions on the page ({plural(len(lms), 'slider')}): {shown}", icon="OPTIONS")
         gap(layout)
         draw_surroundings(context, layout, w)
@@ -148,6 +149,16 @@ def draw_export(layout, context, w, rt) -> None:
         line = outputs.where_line(render.finished_dir(context.scene), bool(bpy.data.filepath))
         if line:
             wrap(layout, context, line, icon="FILE_FOLDER")
+    _caps_hint(layout, context, w)
+
+
+def _caps_hint(layout, context, w) -> None:
+    """Task 0364: one grey line at the bottom when the pack's licence lowers something in this export."""
+    from . import web3d_env
+    scene = context.scene
+    text = web3d_env.caps_line(scene, web3d_env.choice(scene) or web3d_env.plain_choice(scene), int(w.texture_size))
+    if text:
+        hint(layout, context, text)
 
 
 def draw_views(context, layout, scene, w):

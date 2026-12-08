@@ -247,7 +247,7 @@ def plan(ctx: Context, anim, b, cur, f0: int, f1: int, warnings: list):
         if b.path_from_here:
             pts = [tuple(cur.matrix.translation)] + pts
         try:
-            path = P.Path(pts)
+            path = P.Path(pts, closed=b.path_closed)
         except ValueError:
             warnings.append(f"'{name}': the path needs at least "
                             f"{'one point' if b.path_from_here else 'two points'} (Make path from saved cameras, "
@@ -255,6 +255,7 @@ def plan(ctx: Context, anim, b, cur, f0: int, f1: int, warnings: list):
             return None
         up, down = P.ramp_shares(b.easing, b.ramp, b.duration)
         span = max(1, f1 - f0)
+        lens_at, roll_at = along_path(b, path, cur.lens, pts)
 
         def target(f):
             s = P.ramped((f - f0) / span, up, down) * path.length
@@ -266,7 +267,11 @@ def plan(ctx: Context, anim, b, cur, f0: int, f1: int, warnings: list):
             else:
                 pt = pos + Vector(path.direction(s).tolist())
             focus = cur.focus if b.path_look == "AHEAD" else max(0.001, (pt - pos).length)
-            return CamState(look_at(pos, pt), cur.lens, cur.ortho_scale, focus, cur.type)
+            m = look_at(pos, pt)
+            r = roll_at(s)
+            if r:
+                m = m @ Matrix.Rotation(r, 4, "Z")
+            return CamState(m, lens_at(s), cur.ortho_scale, focus, cur.type)
 
     fps = animation.fps_of(anim)
     nb = int(round(max(0.0, b.cam_blend) * fps))
@@ -279,6 +284,67 @@ def plan(ctx: Context, anim, b, cur, f0: int, f1: int, warnings: list):
         return st
 
     return at, at(f1)
+
+
+def along_path(b, path, lens0: float, pts=None):
+    """(lens at s, roll at s) of a Fly a path step along ``path`` (s = metres along it; task 0551d): each point's own
+    lens and roll (``FRCamPathPoint``), blended between the points – the lens by its field of view, as a zoom. A point
+    without a lens takes its neighbours'; no point with one: ``lens0`` all the way (as before 0551d). ``pts``: the
+    points ``path`` was made from (with the camera's place first when the path starts where the camera is – that
+    point takes ``lens0`` and stands upright)."""
+    own = [(float(p.lens), float(p.roll)) for p in b.path_points]
+    if not any(ln > 0.0 or r for ln, r in own):
+        return (lambda s: lens0), (lambda s: 0.0)
+    if pts is None:
+        pts = [tuple(p.co) for p in b.path_points]
+    if len(pts) == len(own) + 1:
+        own = [(float(lens0), 0.0)] + own
+    keep, last = [], None                         # the points as Path kept them (one on the point before dropped)
+    for co, p in zip(pts, own):
+        co = np.asarray(co, dtype=float)
+        if last is None or np.linalg.norm(co - last) > P.SAME:
+            keep.append(p)
+            last = co
+    keep = keep[:len(path.points)]                # (a closed path's last point on its first)
+    at = list(path.at_point[:len(keep)])
+    if path.closed:
+        keep, at = keep + [keep[0]], at + [path.length]
+    fov = [math.atan(18.0 / ln) if ln > 0.0 else None for ln, _r in keep]
+    have = [i for i, v in enumerate(fov) if v is not None]
+    if not have:
+        fov = [math.atan(18.0 / lens0)] * len(keep)
+    else:
+        for i, v in enumerate(fov):               # a point without a lens: between the nearest ones that have one
+            if v is None:
+                lo = max((k for k in have if k < i), default=None)
+                hi = min((k for k in have if k > i), default=None)
+                if lo is None or hi is None:
+                    fov[i] = fov[lo if hi is None else hi]
+                else:
+                    fov[i] = fov[lo] + (fov[hi] - fov[lo]) * (at[i] - at[lo]) / max(1e-9, at[hi] - at[lo])
+    rolls = [r for _ln, r in keep]
+    for i in range(1, len(rolls)):                # the shorter way round from one point's roll to the next
+        d = (rolls[i] - rolls[i - 1] + math.pi) % (2 * math.pi) - math.pi
+        rolls[i] = rolls[i - 1] + d
+    xs = np.asarray(at, dtype=float)
+    fv, rl = np.asarray(fov, dtype=float), np.asarray(rolls, dtype=float)
+
+    def lens_at(s):
+        return 18.0 / math.tan(float(np.interp(s, xs, fv)))
+
+    def roll_at(s):
+        return float(np.interp(s, xs, rl))
+    return lens_at, roll_at
+
+
+def roll_of(m: Matrix) -> float:
+    """How far a camera matrix is turned about its own view, against the upright view the same way (radians; task
+    0551d: what a point of a curve keeps)."""
+    r = m.to_3x3().normalized()
+    d = -Vector(r.col[2])
+    up = look_at(Vector((0.0, 0.0, 0.0)), d).to_3x3()
+    y = up.transposed() @ Vector(r.col[1])
+    return math.atan2(-y.x, y.y)
 
 
 def glide(cur, first, st, k: float):
@@ -312,8 +378,14 @@ def show_path(scene, b) -> bpy.types.Object | None:
         if ob is not None:
             remove_path(b)
         return None
+    closed = False
     try:
-        line = P.Path(pts).dense[::8].tolist() + [pts[-1]] if len(P.clean(pts)) > 1 else pts
+        if len(P.clean(pts)) > 1:
+            path = P.Path(pts, closed=b.path_closed)
+            closed = path.closed                  # task 0551d: Blender's own cyclic spline, the loop drawn closed
+            line = path.dense[:-1:8].tolist() if closed else path.dense[::8].tolist() + [pts[-1]]
+        else:
+            line = pts
     except ValueError:
         line = pts
     if ob is None or ob.name not in bpy.data.objects or ob.type != "CURVE":
@@ -331,6 +403,7 @@ def show_path(scene, b) -> bpy.types.Object | None:
     sp = cu.splines.new("POLY")
     sp.points.add(len(line) - 1)
     sp.points.foreach_set("co", [c for p in line for c in (p[0], p[1], p[2], 1.0)])
+    sp.use_cyclic_u = closed
     ob.matrix_world = Matrix.Identity(4)
     ob.hide_render = True
     ob.hide_select = True
@@ -498,43 +571,62 @@ def line_points(b, cur=None) -> np.ndarray:
     if cur is not None and b.path_from_here:
         pts = [tuple(cur)] + pts
     try:
-        return P.Path(pts, samples=24).dense
+        return P.Path(pts, samples=24, closed=b.path_closed).dense
     except ValueError:
         return np.asarray(pts, dtype=float).reshape(-1, 3)
 
 
 def keyed_places(scene, anim, b) -> np.ndarray:
     """Where the built Animation camera is (world m) at every frame of step ``b``, read from its keys."""
+    return keyed_views(scene, anim, b)[0]
+
+
+def keyed_views(scene, anim, b) -> tuple[np.ndarray, list, list]:
+    """(places N x 3, lens per frame in mm, roll per frame in radians – ``roll_of``) of the built Animation camera at
+    every frame of step ``b``, read from its keys (task 0551d: a curve keeps the zoom and the roll)."""
     from . import animation, rebake
     cam = rebake._anim_camera()
     if cam is None:
-        return np.zeros((0, 3))
+        return np.zeros((0, 3)), [], []
     f0, f1 = animation.frame_of(anim, b.start), animation.frame_of(anim, b.start + b.duration)
-    out = []
+    out, lens, rolls = [], [], []
     for f in range(f0, max(f1, f0) + 1):
         v = rebake._fcurve_values(cam, "location", 3, f)
         if v is None:
-            return np.zeros((0, 3))
+            return np.zeros((0, 3)), [], []
+        q = rebake._fcurve_values(cam, "rotation_quaternion", 4, f)
+        ln = rebake._fcurve_values(cam.data, "lens", 1, f)
         out.append(v)
-    return np.asarray(out, dtype=float)
+        lens.append(float(ln[0]) if ln else float(cam.data.lens))
+        rolls.append(roll_of(Quaternion(q).normalized().to_matrix().to_4x4()) if q is not None else 0.0)
+    return np.asarray(out, dtype=float), lens, rolls
 
 
 CURVE_LOOK = {"MOVE": "MODEL", "ORBIT": "MODEL", "RIDE": "AHEAD", "PATH": None}
 
 
-def make_curve(scene, anim, b) -> tuple[int, float, str]:
+def _turn(a: float, b: float) -> float:
+    return abs((a - b + math.pi) % (2 * math.pi) - math.pi)
+
+
+def make_curve(scene, anim, b) -> tuple[int, float, str, dict]:
     """Make camera step ``b`` of the built animation a Fly a path step whose path runs through a few points fitted to
-    where its keys take the camera (``core.camera_path.fit``). Returns (points, largest distance from the keyed
-    places in m, the Look it got). Raises ValueError with a plain reason."""
+    where its keys take the camera (``core.camera_path.fit_index``). Task 0551d: each point keeps the lens and the roll
+    the camera had there (a Move to step that zooms or rolls keeps it), and a camera that goes round and ends where it
+    started (an orbit of a whole turn) makes a Closed loop. Returns (points, largest distance from the keyed places in
+    m, the Look it got, {"lens": largest lens difference in mm, "roll": largest roll difference in degrees – None when
+    the old camera did not zoom / roll –, "closed": bool}, measured at the same place on the curve as the distance).
+    Raises ValueError with a plain reason."""
     if b.kind != "CAMERA" or b.camera_mode in ("CUT", "AIM"):
         raise ValueError("only a camera step that travels (Move to, Orbit, Ride along, Fly a path) can be made a curve")
     if scene.fresing.anim_baked != anim.name:
         raise ValueError(f"build '{anim.name}' first: the curve is fitted to where its camera goes")
-    places = keyed_places(scene, anim, b)
+    places, lens, rolls = keyed_views(scene, anim, b)
     if len(places) < 2:
         raise ValueError("the Animation camera has no keys in this step: build the animation first")
+    closed = P.is_loop(places)
     try:
-        pts, worst = P.fit(places)
+        idx, worst = P.fit_index(places, closed=closed)
     except ValueError:
         raise ValueError("the camera does not travel in this step: there is no path to make a curve of") from None
     mode = b.camera_mode
@@ -542,12 +634,29 @@ def make_curve(scene, anim, b) -> tuple[int, float, str]:
         look = "PART"                             # (the part it keeps in the middle stays picked)
     else:
         look = CURVE_LOOK.get(mode) or b.path_look
+    zooms = max(lens) - min(lens) > 1e-3
+    rolls_any = max(abs(r) for r in rolls) > 1e-4   # (an upright camera stays exactly upright)
     b.path_points.clear()
-    for p in pts:
-        b.path_points.add().co = tuple(p)
+    for i in idx:
+        p = b.path_points.add()
+        p.co = tuple(places[i])
+        p.lens = lens[i] if zooms else 0.0        # (one lens all the way: the camera's own, as before)
+        p.roll = rolls[i] if rolls_any else 0.0
     b.camera_mode = "PATH"
     b.path_look = look
     b.path_from_here = False                      # (its first point is where the camera is when the step starts)
     b.cam_blend = 0.0
+    if b.path_closed != closed:
+        b["path_closed"] = closed                 # (no update: ``changed`` below draws and re-keys once)
     changed(scene, b)
-    return len(pts), worst, look
+    # the zoom and the roll measured as the distance is: the old camera's against the curve's at the same place on it
+    pts = [tuple(p.co) for p in b.path_points]
+    path = P.Path(pts, closed=closed)
+    lens_at, roll_at = along_path(b, path, lens[0], pts)
+    at = [path.locate(q) for q in places]
+    if closed and len(at) > 1:
+        at[-1] = path.length                      # (the last place is the first again: the end of the loop)
+    info = {"closed": closed,
+            "lens": max(abs(lens_at(x) - ln) for x, ln in zip(at, lens)) if zooms else None,
+            "roll": math.degrees(max(_turn(roll_at(x), r) for x, r in zip(at, rolls))) if rolls_any else None}
+    return len(idx), worst, look, info

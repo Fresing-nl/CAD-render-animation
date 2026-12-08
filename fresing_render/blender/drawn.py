@@ -118,6 +118,7 @@ def look(scene, ob, group: str) -> None:
     ob["fr_group_manual"] = group
     ob[build.PROP_GROUP] = group
     materials.assign(ob, materials.group_material(g))
+    logic.SORT_GEN[0] += 1                  # task 0476b: the group index (part_rows) is made again
 
 
 def delete_object(ob) -> None:
