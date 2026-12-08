@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.436 – 8 Dec 2026 – Blendkit in the Assets window: Get… / Open, and what you download from them (task 0511)
+
+- **Blendkit** is a large online library of models, materials and 360° photos. It is its own add-on that you install
+  yourself and sign in to with your own Blendkit account – this app never installs it and never talks to Blendkit.
+  In the **Assets window**, under the Source list, one new line: **Get…** opens Blendkit's page in your browser; once
+  their add-on is installed it says **Open** and shows their panel (search, drag and drop) in Blender's own side panel
+  (**Back to the Fresing window** returns).
+- What you download from Blendkit shows in the window as **Blendkit (on this PC)** with its licence (RF or CC0, or "see
+  Blendkit"), and **Use** puts it in the project. A Royalty Free asset is marked "project only": the check before a web page or
+  Viewer file asks about it.
+- A company can hide the line and the source with its set-up file (`"assets": {"online": false}`).
+
 ## 0.2.435 – 8 Dec 2026 – A quieter graphics card: load, temperature, quiet hours, sleep or shut down when the queue is done (task 0567)
 
 - **Graphics card while rendering** (Settings > Graphics card while rendering): set how hard the card works while the

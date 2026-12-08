@@ -11382,7 +11382,7 @@ def libraries_travel_check(ctx):
 
 
 @line("libraries.blendkit", "Blendkit: Get… or Open under the Assets window's Source list, and what you downloaded "
-      "from Blendkit listed with its licence", "0.2.428",
+      "from Blendkit listed with its licence", "0.2.436",
       what="Reports whether Blendkit's own add-on is installed on this PC (yes / no – either is fine). With two "
            "made-up downloads in a made-up folder standing in for theirs, the source \"Blendkit (on this PC)\" lists "
            "them with the licence from the file's own metadata (Royalty Free = RF, CC0), a file with no licence says "

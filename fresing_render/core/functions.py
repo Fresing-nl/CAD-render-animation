@@ -1306,7 +1306,7 @@ fn(id="scene.blendkit", short="Blendkit", title="Blendkit in the Assets window: 
    "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
    "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
    panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
-   since="0.2.428", workspaces=_WORK + ("lifting",))          # task 0511
+   since="0.2.436", workspaces=_WORK + ("lifting",))          # task 0511
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
