@@ -18,6 +18,8 @@ well. Good for rendering machine controls. And just to show off a control system
 **Box 8 Dec 11:4x:** start now · ready-made screens that matter: **all four** – HMI touch panel, control desk with two
 or three monitors, wall TV / video wall, handheld pendant / tablet · the 3D page: **study it, decide later**.
 
+**Owner's additions (8 Dec 11:41, before the start):** "also have a single monitor asset, that you can change the size of. And also when placing a screen on a face a user can change the aspect ratio or drag the corners. And adjustable monitor glass types, matt, normal glass and others." → steps 3, 4 and 5 below.
+
 Points: (1) a video on a face the user picks; (2) ready-made monitor / screen assets; (3) the video plays in renders
 and animations; (4) the user can start and pause it (and say where it starts); (5) done well – machine controls and a
 control system shown off.
@@ -53,15 +55,23 @@ control system shown off.
 2. **The video's file:** where it lives so a project travels (beside the project in a folder the app manages? copied at
    Save? the travel check's words), size limits, codecs Blender's FFmpeg reads on Windows, what the app tells a user
    whose file it cannot read; a still image and an image sequence as plain cases of the same thing.
-3. **The screen's look** (it must look real with no set-up): emission strength against the scene's light (day hall,
+3. **The screen's look** (it must look real with no set-up; **the glass is a choice – the owner's addition**: at least
+   **matt / anti-glare**, **normal (glossy) glass**, and what else is worth it – e.g. a touch panel's plastic film, a
+   rugged thick cover glass with a gap, a privacy / dark-tinted glass, no glass (bare panel); each as a setting the
+   user switches, with pictures side by side in the same light): emission strength against the scene's light (day hall,
    night, the sea), a glass / anti-glare cover with reflections, bezel, a slight glow at night, off = dark glass, on but
    no video = a calm "standby" picture; no moiré / blown-out whites in Cycles and EEVEE; colour management (Filmic /
    AgX: a screen must not look washed out). Pictures at 2560 px + 100 % crops for each option.
-4. **On a picked face:** pick one CAD face (or a face set) → the video fills it: fit / fill / stretch, rounded corners,
+4. **On a picked face:** pick one CAD face (or a face set) → the video fills it: fit / fill / stretch, **the aspect
+   ratio as a choice (16:9, 16:10, 4:3, 21:9, own) and the screen's corners dragged in the 3D view (owner's addition) –
+   how a corner drag works in Blender (a modal with handles, as 0298's "Shape the route"; snapping to the face's
+   edges; the screen stays on the face), and what is stored (choices only)**, rounded corners,
    turned 90°, a face that is not a rectangle (say what happens), several copies of a part (per part or per copy, as
    decals). Reuse decals' anchoring where it fits – say what carries over and what not.
 5. **Ready-made screens** (invented designs, Fresing-owned files later in the assets pack; the app's code fallback when
-   the pack is missing): propose a set – e.g. an industrial HMI touch panel (7 / 10 / 15 / 21"), a desktop monitor, a
+   the pack is missing). **First a single monitor whose size the user changes (owner's addition):** diagonal in inches
+   / mm and the aspect ratio, the bezel and stand following the size (built by the app's code, or a pack model
+   scaled in parts – say which keeps a 7" and a 55" both looking right); then propose a set – e.g. an industrial HMI touch panel (7 / 10 / 15 / 21"), a desktop monitor, a
    control desk with two or three screens, a wall TV / video wall, a handheld pendant / tablet, a small status display
    on a cabinet door. How a user places one (on a face, snapped to a surface, on a stand / arm), scales it to real
    sizes (inches and mm – 0536's units), and fills it with a video.
