@@ -258,3 +258,114 @@ def test_the_3d_page_film_follows_the_moved_path(scene):
         scene.frame_set(f)
         film.read(f)
     assert _to_line([m[:3, 3] for m in film.mats], tuple(new)) < 0.02
+
+
+# ---------------------------------------------------------------------------
+# task 0551d: zoom and roll kept, a closed loop, too few points, the Build record stays sure
+# ---------------------------------------------------------------------------
+
+def test_a_closed_path_has_no_corner_where_it_closes():
+    t = np.linspace(0.0, 2 * math.pi, 121)
+    s = np.c_[3 * np.cos(t), 3 * np.sin(t), np.zeros_like(t)]
+    assert P.is_loop(s) and not P.is_loop(s[:80])
+    pts, worst = P.fit(s, closed=True)
+    path = P.Path(pts, closed=True)
+    assert path.closed and np.allclose(path.point(path.length), path.point(0.0))
+    assert float(np.dot(path.direction(0.0), path.direction(path.length))) > 0.999      # no turn at the seam
+    open_path = P.Path(P.fit(s)[0])
+    assert float(np.dot(open_path.direction(0.0), open_path.direction(open_path.length))) < 0.99   # (open: a corner)
+    assert len(pts) <= len(P.fit(s)[0]) and worst <= 0.005 * 2 * math.pi * 3 + 1e-6
+
+
+def _roll(m):
+    return camera_path.roll_of(m)
+
+
+def test_make_it_a_curve_keeps_a_move_to_steps_zoom_and_roll(scene):
+    """Review 0551, 0528 #2: a Move to step that zooms (and rolls) lost it as a curve – 120 mm became 50 mm at the end
+    while the message said "within 0 mm"."""
+    from mathutils import Matrix
+    sc = scene
+    a = _anim(sc)
+    start = sc.camera
+    far = cameras.add_camera(sc, "FRONT", name="Close up")
+    sc.camera = start
+    far.data.lens = 120.0
+    bpy.context.view_layer.update()                                  # (a new camera's place: after an update)
+    far.matrix_world = far.matrix_world @ Matrix.Rotation(math.radians(20), 4, "Z")      # rolled 20° about its view
+    bpy.context.view_layer.update()
+    b = a.blocks.add()
+    b.kind, b.camera_mode, b.start, b.duration = "CAMERA", "MOVE", 0.0, 4.0
+    b.camera = far
+    a.blocks_index = len(a.blocks) - 1
+    animation.bake(sc, a)
+    end = animation.frame_of(a, 4.0)
+    _p, lens0, roll0 = camera_path.keyed_views(sc, a, b)
+    assert lens0[-1] == pytest.approx(120.0, abs=0.01) and math.degrees(roll0[-1]) == pytest.approx(20.0, abs=0.5)
+    assert bpy.ops.fresing.path_make_curve() == {"FINISHED"}
+    assert "its zoom within" in sc.fresing.last_message and "its roll within" in sc.fresing.last_message
+    _p, lens1, roll1 = camera_path.keyed_views(sc, a, b)
+    assert lens1[-1] == pytest.approx(120.0, abs=0.5)                # (was 50 mm: the start lens)
+    zoom = float(sc.fresing.last_message.split("its zoom within ")[1].split(" mm")[0])
+    assert zoom < 1.0                                                # the zoom runs along the curve as it did
+    assert math.degrees(roll1[-1]) == pytest.approx(20.0, abs=1.0)   # (was 0: upright)
+    sc.frame_set(end)
+    assert sc.camera.data.lens == pytest.approx(120.0, abs=0.5)
+    assert animation.bake(sc, a) and camera_path.keyed_views(sc, a, b)[1][-1] == pytest.approx(120.0, abs=0.5)
+
+
+def test_an_orbit_of_a_whole_turn_makes_a_closed_loop(scene):
+    """The owner's pick P3 (a): Orbit 360 > Make it a curve gave an open path with a gap; now a Closed loop, ticked by
+    itself, and the camera runs round without a jump."""
+    sc = scene
+    a = _anim(sc)
+    b = a.blocks.add()
+    b.kind, b.camera_mode, b.start, b.duration, b.orbit_angle = "CAMERA", "ORBIT", 0.0, 4.0, math.radians(360)
+    b.easing = "LINEAR"
+    a.blocks_index = len(a.blocks) - 1
+    animation.bake(sc, a)
+    before = camera_path.keyed_places(sc, a, b)
+    assert bpy.ops.fresing.path_make_curve() == {"FINISHED"}
+    assert b.path_closed and "closed loop" in sc.fresing.last_message
+    assert b.path_obj.data.splines[0].use_cyclic_u                    # Blender's own cyclic spline in the view
+    after = camera_path.keyed_places(sc, a, b)
+    assert np.linalg.norm(after[-1] - after[0]) < 1e-3               # back where it started: no gap
+    d0, d1 = after[1] - after[0], after[-1] - after[-2]
+    assert float(np.dot(d0, d1) / (np.linalg.norm(d0) * np.linalg.norm(d1))) > 0.97       # no corner at the seam
+    steps = np.linalg.norm(np.diff(after, axis=0), axis=1)
+    assert steps.max() < 1.5 * np.median(steps)                       # no jump anywhere: an even run round
+    travel = np.linalg.norm(np.diff(before, axis=0), axis=1).sum()
+    assert P.deviation([tuple(p.co) for p in b.path_points], before, closed=True).max() <= 0.005 * travel + 1e-6
+    b.path_closed = False                                            # unticked: the path ends at its last point
+    assert not b.path_obj.data.splines[0].use_cyclic_u
+    assert sc.fresing.anim_baked == a.name
+
+
+def test_removing_points_down_to_one_takes_the_build_off_with_the_reason(scene):
+    """Review 0551, 0528 #3: points removed down to 1 or 0 re-keyed the camera silently."""
+    sc = scene
+    a = _anim(sc)
+    b = _path_step(sc, a)
+    animation.bake(sc, a)
+    assert bpy.ops.fresing.path_remove_point() == {"FINISHED"}       # 2 points: still flies, still built
+    assert sc.fresing.anim_baked == a.name
+    assert bpy.ops.fresing.path_remove_point() == {"FINISHED"}       # 1 point: no path to fly
+    assert sc.fresing.anim_baked == ""
+    assert "needs at least two points" in sc.fresing.last_message and "taken off" in sc.fresing.last_message
+
+
+def test_path_edits_keep_the_build_record_sure(scene):
+    """Review 0551, 0528 #1: every drag step, Add / Remove point and Make it a curve wrote the camera's keys outside a
+    Build and made the record unsure – the next Stop looked at every object."""
+    import json
+    sc = scene
+    a = _anim(sc)
+    b = _path_step(sc, a)
+    assert bpy.ops.fresing.anim_build() == {"FINISHED"}
+    assert json.loads(sc[animation.BUILT])["sure"]
+    camera_path.move_point(sc, b, 1, tuple(Vector(b.path_points[1].co) + Vector((0.5, 0.0, 0.0))))
+    rec = json.loads(sc[animation.BUILT])
+    assert rec["sure"]
+    animation.clear_keys(sc)
+    st = dict(animation.CLEAR_STATS)
+    assert st["record"] and st["looked"] == len(rec["obs"]) < len(sc.objects), st

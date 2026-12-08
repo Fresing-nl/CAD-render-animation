@@ -118,7 +118,7 @@ def test_the_menu_entry_sits_right_below_blenders_editors():
 
 def test_splash_lines_are_fresings():
     lines = quiet.splash_lines()
-    assert lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"]
+    assert lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"]
     assert "fresing.demo_make" in lines and "fresing.tour_take" in lines
 
 

@@ -83,7 +83,7 @@ _COMMON = (
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
-    "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows",
+    "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
@@ -748,7 +748,7 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.360", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.412", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -972,7 +972,7 @@ fn(id="animation.camera_path", short="Camera path", title="Camera rides along, f
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_curve", short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
 fn(id="animation.fade", short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", title="Trail lines", family="animation", panel="FRESING_PT_trails",
@@ -1184,6 +1184,14 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
    tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
+fn(id="settings.part_show", short="Row's parts look", title="Show a row's parts: how a clicked list row shows its "
+   "parts in the view, per kind of list – tint + edges, edges only, tint only, see-through, rest faded (Structure: "
+   "selection); Reset to standard", family="help", panel="TOPBAR_MT_fresing", button="fresing.settings",
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
+fn(id="view.part_show", short="Row's parts", title="A clicked list row shows its parts in the view – a picture, never "
+   "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
+   "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

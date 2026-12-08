@@ -1,6 +1,6 @@
 # 0555 – Build and Stop: the after-clear hooks find their few objects without walking the whole model
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx) · **Branch:** `task/0555-build-stop-hooks`
+**Who:** worker · **Status:** running · **Branch:** `task/0555-build-stop-hooks`
 **Started by:** lead, 7 Dec 2026 (big models 0552 **F4**) · **Model:** Sonnet · effort Medium
 **Area:** `fresing_render/blender/people.py` (`items`, `after_clear`), `vessel_work.py` (`thrusters`, `stored_layout`,
 `after_clear`), `tc_person.py` (`_hide_unused`, `after_clear`), `gcode.py` (`prepare`, `after_clear` only – 0558 adds a

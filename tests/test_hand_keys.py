@@ -359,3 +359,130 @@ def test_building_another_animation_says_nothing_about_your_keys(scene):
     assert not r["warnings"], r
     assert animation.kept_edits(sc, "Boom up") == ["joint 'Boom'"]      # the panel still names them
     assert animation.kept_edits(sc, "Boom up", hand=False) == []
+
+
+def test_build_asks_only_when_a_key_really_lands_elsewhere_after_take_apart(scene):
+    """Task 0551d (review 0551, 0527 #3): a Back to CAD step after a Take apart moves the boom only in its last part;
+    the question compared that with the step's whole window and asked "Build moves your own keys" at every Build."""
+    from fresing_render.blender import build, sequence
+    sc = scene
+    a = boom_up(sc, start=0.0)                     # frames 1 … 51
+    t = next(o for o in sc.objects if o.get(build.PROP_NAME) == "TROLLEY.ASM")
+    s = a.blocks.add()
+    s.kind, s.seq_mode, s.seq_id, s.start, s.duration = "SEQUENCE", "APART", "t0551d", 2.0, 1.0
+    s.target_uid, s.target_name = t[build.PROP_UID], t[build.PROP_NAME]
+    s.seq_direction, s.seq_axis, s.seq_order = "AXIS", "Z", "OUTSIDE_IN"
+    sequence.count(sc, s)
+    c = a.blocks.add()
+    c.kind, c.start, c.duration = "CAD", 3.0, 2.0     # frames 76 … 126; the boom comes back only in its last part
+    assert animation.apart_before(a, c) is not None
+    animation.bake(sc, a)
+    win = animation._json_of(sc, HK.STEP_WINDOWS)["Boom up"]
+    cad_sid = animation._step_id(c)
+    joint_win = next(w for ws in win.values() if isinstance(ws, list) for w in ws if w[0] == cad_sid)
+    assert joint_win[1] > 76                       # (the boom's window starts after the step's own start)
+    key(sc, 120, DEG(10))
+    assert animation.hand_moves(sc, a) == []       # nothing moves: no question (was: "your key at frame 120 → …")
+    r = animation.bake(sc, a)
+    assert not any("Moved your own key" in w for w in r["warnings"]), r
+    assert at(sc, 120) == pytest.approx(DEG(10), abs=1e-4)
+    c.duration = 4.0                               # the step twice as long: the key goes with its share of it
+    lines = animation.hand_moves(sc, a)
+    assert len(lines) == 1 and "120 → " in lines[0], lines
+    want = lines[0].split("120 → ")[1].split(" ")[0]
+    r = animation.bake(sc, a)
+    assert any(f"120 → {want}" in w for w in r["warnings"]), (want, r["warnings"])
+
+
+def test_i_and_stop_keep_the_build_record_sure(scene):
+    """Task 0551d (review 0551, 0527 #2): I on a joint no step moves wrote keys outside a Build and made the Build's
+    record unsure – Stop then looked at every object. Now the record names the joint's helper and stays sure."""
+    sc = scene
+    a = sc.fresing.animations.add()
+    a.name, a.fps, a.tail = "Still", "25", 0.0
+    tour._joint_step(a, "Boom", 0.0, 2.0, 0.0)
+    joints.create(sc, "ROTATE", [tour._ob(sc, "COVER")], bpy.context.scene.cursor.location.copy(),
+                  __import__("mathutils").Vector((0, 0, 1)), name="Spare")
+    animation.bake(sc, a)
+    rec = json.loads(sc[animation.BUILT])
+    assert rec["sure"]
+    j = joints.find(sc, "Spare")
+    sc.frame_set(30)
+    j.motion[joints.VALUE] = DEG(15)
+    assert animation.set_hand_key(sc, j)[0]
+    rec = json.loads(sc[animation.BUILT])
+    assert rec["sure"] and j.motion.name in rec["obs"]
+    animation.clear_keys(sc)
+    st = dict(animation.CLEAR_STATS)
+    assert st["record"] and st["looked"] == len(rec["obs"]) < len(sc.objects), st
+    assert j.motion.animation_data is None or j.motion.animation_data.action is None   # its keys came off too
+    assert joints.get_value(j) == pytest.approx(0.0, abs=1e-6)                           # and the joint is back
+
+
+def test_a_hand_key_changed_in_the_graph_editor_keeps_its_value_through_stop(scene):
+    """0550 row 25 (task 0551d): a key set with I, then dragged in the Graph Editor (−800 → −562); "Stop it to move
+    joints by hand" lets the Graph Editor's changes go – and the next Build put the key back at its old value. The key
+    is the animator's own: Stop keeps its new value."""
+    sc = scene
+    a = boom_up(sc)
+    animation.bake(sc, a)
+    key(sc, 20, DEG(5))
+    fc = curve(sc)
+    k = next(p for p in fc.keyframe_points if abs(p.co[0] - 20) < 1e-4)
+    k.co[1] = DEG(12)                              # dragged in the Graph Editor
+    k.handle_left[1] = k.handle_right[1] = DEG(12)
+    fc.update()
+    assert at(sc, 20) == pytest.approx(DEG(12), abs=1e-4)
+    with bpy.context.temp_override(scene=sc):
+        assert bpy.ops.fresing.anim_clear() == {"FINISHED"}     # Stop it to move joints by hand
+    animation.bake(sc, a)
+    assert at(sc, 20) == pytest.approx(DEG(12), abs=1e-4)      # (was: back at 5°)
+    entry = next(iter(animation.hand_store(sc)["Boom up"].values()))
+    assert entry["keys"] == [[20.0, pytest.approx(DEG(12), abs=1e-6)]]
+
+
+def test_build_again_of_joint_steps_only_lands_where_a_build_after_stop_does(scene):
+    """Task 0551d (0552 F3): a Build of joint steps only leaves out the update after the old keys come off (on a big
+    model a whole relations rebuild); the parts land just where a Build after Stop puts them, hand keys included."""
+    import numpy as np
+    sc = scene
+    a = boom_up(sc)
+    assert animation._joints_only(sc, a, True)
+    animation.bake(sc, a)
+    key(sc, 20, DEG(5))
+
+    def places():
+        out = {}
+        for f in (1, 10, 20, 35, 51):
+            sc.frame_set(f)
+            out[f] = {o.name: np.array(o.matrix_world) for o in sc.objects if o.get("fr_kind") == "part"}
+        return out
+
+    seen = []
+
+    def watch(scene, depsgraph=None):              # what an update handler sees (the clash check's watch)
+        seen.append(sorted(x.session_uid for x in bpy.data.actions if x.get(animation.TAG)))
+
+    bpy.app.handlers.depsgraph_update_post.append(watch)
+    try:
+        animation.bake(sc, a)                      # Build again, the old keys still on
+    finally:
+        bpy.app.handlers.depsgraph_update_post.remove(watch)
+    now = sorted(x.session_uid for x in bpy.data.actions if x.get(animation.TAG))
+    assert seen and seen[-1] == now, (seen, now)   # the handlers ran once the new keys were there
+    again = places()
+    animation.clear_keys(sc)
+    animation.bake(sc, a)                          # Build after Stop
+    fresh = places()
+    assert at(sc, 20) == pytest.approx(DEG(5), abs=1e-4)
+    worst = max(float(np.abs(again[f][n] - fresh[f][n]).max()) for f in fresh for n in fresh[f])
+    assert worst < 1e-6, worst
+    assert any(float(np.abs(fresh[1][n] - fresh[51][n]).max()) > 1e-3 for n in fresh[1])     # the boom did move
+    # anything that reads places while it is built keeps the update
+    b = a.blocks.add()
+    b.kind, b.camera_mode, b.start, b.duration = "CAMERA", "ORBIT", 0.0, 1.0
+    assert not animation._joints_only(sc, a, True)
+    b.enabled = False
+    assert animation._joints_only(sc, a, True)
+    a.start_shot = ""
+    assert not animation._joints_only(sc, a, False)

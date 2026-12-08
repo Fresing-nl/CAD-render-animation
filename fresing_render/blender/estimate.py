@@ -296,6 +296,23 @@ def turntable_seconds(scene, quality: str | None = None, resolution: str | None 
     return None if sp is None else E.video_seconds(sp, _samples(q), w, h, frames)
 
 
+def email_seconds(scene, mode: str | None = None, quality: str | None = None,
+                  resolution: str | None = None) -> float | None:
+    """The e-mail clip's render time, worked out BEFORE anything is made (task 0551e): its picture size, the film's
+    quality (a turn: the turntable's) and its 5 s – the cards are not rendered."""
+    from ..core import email_clip as EC
+    from ..core import studio
+    from . import email_clip
+    s = scene.fresing
+    film = email_clip.film_of(scene) if mode == EC.FILM else None
+    fps = int(film.fps) if film is not None else 25
+    q = quality or (film.quality if film is not None else s.turntable_quality)
+    frames = studio.turntable_timing(EC.SECONDS, fps)[0] if film is None else int(round(EC.SECONDS * fps)) + 1
+    w, h = _video_size("presentation" if film is None else film.out_format, resolution or EC.RESOLUTION)
+    sp = measure(scene, q, w, h, video=True)
+    return None if sp is None else E.video_seconds(sp, _samples(q), w, h, frames)
+
+
 def queue_seconds(scene) -> float | None:
     """Every job Start queue renders, one after the other."""
     from . import queue
@@ -333,6 +350,9 @@ def seconds(scene, make: Make, **change) -> float | None:
     if make.what == "TURNTABLE":
         change.pop("piece", None)
         return turntable_seconds(scene, **change)
+    if make.what == "EMAIL":
+        change.pop("piece", None)
+        return email_seconds(scene, make.props.get("mode"), **change)
     if make.what == "QUEUE":
         return queue_seconds(scene)
     change.pop("piece", None)
@@ -368,8 +388,8 @@ def _piece_choice(scene, a):
 
 def choices(scene, make: Make) -> list[E.Choice]:
     s = scene.fresing
-    if make.what == "QUEUE":
-        return []
+    if make.what in ("QUEUE", "EMAIL"):
+        return []                                  # the clip is small already (960 x 540, 5 s)
     if make.what == "VIDEO":
         a = _anim(scene, make.anim)
         if a is None:
@@ -432,7 +452,7 @@ def _ask(context, make: Make, secs: float) -> None:
     _PENDING.clear()                  # only the last question can be answered
     _PENDING[token] = make
     opts = choices(scene, make)
-    what = {"PICTURE": "This picture", "VIDEO": "This video", "TURNTABLE": "This turntable video",
+    what = {"PICTURE": "This picture", "VIDEO": "This video", "TURNTABLE": "This turntable video", "EMAIL": "This e-mail clip",
             "QUEUE": "The render queue"}.get(make.what, "This")
     title = f"{what} takes {E.words(secs)}"
 

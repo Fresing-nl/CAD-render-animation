@@ -109,6 +109,33 @@ def crop_window(path, win, name):
         subprocess.run(["convert", dst, "-crop", f"{reg.width}x{h}+0+0", "+repage", dst], check=False)
 
 
+def cut_at_last_line(win, name):
+    """A page longer than the window: its picture ends at the last section line it shows (task 0476a), not in the
+    middle of a heading."""
+    out = os.environ.get("GUIDE_OUT")
+    dst = os.path.join(out, name + ".png") if out else os.path.join(OUT, name + "_crop.png")
+    _area, reg = side_region(win)
+    h = int(subprocess.run(["identify", "-format", "%h", dst], capture_output=True, text=True).stdout or 0)
+    if h < reg.height - 2:                          # the page ends inside the window: nothing to cut
+        return
+    txt = subprocess.run(["convert", dst, "-crop", f"{max(reg.width - 80, 1)}x{h}+20+0", "+repage", "-colorspace", "gray",
+                          "-scale", f"1x{h}!", "-depth", "8", "txt:-"], capture_output=True, text=True).stdout
+    rows = []
+    for ln in txt.splitlines()[1:]:
+        try:
+            y = int(ln.split(":")[0].split(",")[1])
+            v = int(ln.split("(")[1].split(")")[0].split(",")[0].split(".")[0])
+        except (IndexError, ValueError):
+            continue
+        rows.append((y, v))
+    base = sorted(v for _y, v in rows)[len(rows) // 2]
+    val = dict(rows)                                # a section line: one bright row alone (text comes in runs)
+    lines = [y for y, v in rows if v >= base + 12 and y > h // 2
+             and abs(val.get(y - 1, 0) - base) <= 3 and abs(val.get(y + 1, 0) - base) <= 3]
+    if lines:
+        subprocess.run(["convert", dst, "-crop", f"{reg.width}x{lines[-1] - 2}+0+0", "+repage", dst], check=False)
+
+
 STEPS = []
 
 
@@ -351,8 +378,31 @@ def s_tab_check():
 def s_tab_shot():
     key = S["clicked"][-1][0]
     win = settings_wins()[0]
-    path = shot(f"10_tab_{key}")
-    crop_window(path, win, "usage_window" if key == "usage" else f"settings_{key}")
+    if S.get("rows_shot") is not True:
+        path = shot(f"10_tab_{key}")
+        crop_window(path, win, "usage_window" if key == "usage" else f"settings_{key}")
+        if key == "colours":
+            cut_at_last_line(win, "settings_colours")
+    if key == "colours" and not S.get("rows_shot"):     # task 0476a: the page runs past the window – its foot too
+        S["rows_shot"] = True
+        _area, reg = side_region(win)
+        x, y = reg.x + reg.width // 2, reg.y + reg.height // 2
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+        for _ in range(30):
+            win.event_simulate(type="WHEELDOWNMOUSE", value="PRESS", x=x, y=y)
+        S["t_rows"] = time.time()
+        return "again"
+    if key == "colours" and S.get("rows_shot") is True:
+        if time.time() - S["t_rows"] < 1.0:
+            redraw()
+            return "again"
+        S["rows_shot"] = "done"
+        path = shot("10_tab_colours_foot")
+        crop_window(path, win, "settings_part_show")
+        _area, reg = side_region(win)
+        x, y = reg.x + reg.width // 2, reg.y + reg.height // 2
+        for _ in range(30):
+            win.event_simulate(type="WHEELUPMOUSE", value="PRESS", x=x, y=y)
     if len(S["clicked"]) < len(S["tabs"]):
         _i[0] = STEPS.index(s_click_tabs) - 1     # the next tab
     return 0.3

@@ -227,6 +227,11 @@ class FRESING_OT_email_clip(bpy.types.Operator):
             return False
         return True
 
+    @staticmethod
+    def _locked(context) -> bool:
+        from . import workspaces
+        return workspaces.locked(context.scene)
+
     def _mode(self, context) -> str:
         from . import email_clip
         if self.mode != "ASK":
@@ -245,20 +250,26 @@ class FRESING_OT_email_clip(bpy.types.Operator):
                     op.mode = key
             context.window_manager.popup_menu(draw, title=EC.QUESTION, icon="URL")
             return {"CANCELLED"}
+        mode = self._mode(context)
+        if self._locked(context) and mode == EC.FILM:
+            self.report({"WARNING"}, email_clip.LOCKED_FILM)
+            return {"CANCELLED"}
+        # task 0551e: the time first – nothing is made, changed or taken off before the answer (a cancel at
+        # the question leaves the project as it was; the estimate needs no animation: ``estimate.email_seconds``)
+        make = estimate.Make("EMAIL", self.bl_idname, {"mode": mode})
+        if not estimate.before(self, context, make):
+            return {"CANCELLED"}
         try:
-            info = email_clip.make(context.scene, self._mode(context))
+            info = email_clip.make(context.scene, mode, keep_build=self._locked(context))
         except RuntimeError as exc:
             self.report({"WARNING"}, str(exc))
-            return {"CANCELLED"}
-        make = estimate.Make("VIDEO", self.bl_idname, {"mode": self._mode(context)}, anim=info["animation"].name)
-        if not estimate.before(self, context, make):
             return {"CANCELLED"}
         return self._queue(context, info)
 
     def execute(self, context):
         from . import email_clip
         try:
-            info = email_clip.make(context.scene, self._mode(context))
+            info = email_clip.make(context.scene, self._mode(context), keep_build=self._locked(context))
         except RuntimeError as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}

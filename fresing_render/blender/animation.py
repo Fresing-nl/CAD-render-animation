@@ -351,7 +351,9 @@ FEW = 16                           # up to this many names are looked up one by 
 
 
 def _note(idb) -> None:
-    """An ID got a Build's keys: note it for the record (outside a Build: the scenes' records become unsure)."""
+    """An ID got a Build's keys: note it for the record. Outside a Build (task 0551d: a hand key with I, the camera
+    path re-keyed) it is added to the record of each scene that holds it, which stays sure; only when that scene cannot
+    be told do the scenes' records become unsure (the next Stop / Build then looks at every object)."""
     if isinstance(idb, bpy.types.Object):
         kind = "obs"
     elif isinstance(idb, bpy.types.Camera):
@@ -361,13 +363,46 @@ def _note(idb) -> None:
     if _NOTED:
         _NOTED[-1][kind].add(idb.name)
         return
-    for sc in bpy.data.scenes:                   # (rare: keys written outside a Build) the scenes' lists are unsure
+    holders = _holders(idb, kind)
+    for sc in bpy.data.scenes:
+        if holders is not None and sc.name not in holders:
+            continue
         if CLEAN in sc:
             del sc[CLEAN]
         rec = _record(sc)
-        if rec and rec.get("sure"):
-            rec["sure"] = False
-            sc[BUILT] = json.dumps(rec)
+        if not rec or not rec.get("sure"):
+            continue
+        if holders is None:
+            rec["sure"] = False                  # (cannot tell where it belongs: the scenes' lists are unsure)
+        elif idb.name in rec.get(kind, ()):
+            continue                             # (already in the record: nothing to write)
+        else:
+            rec[kind] = sorted(set(rec.get(kind, ())) | {idb.name})
+        sc[BUILT] = json.dumps(rec)
+        _NAMED.pop(sc.name, None)
+
+
+def _holders(idb, kind: str):
+    """The names of the scenes an ID keyed outside a Build belongs to (task 0551d), or None when it cannot be told
+    cheaply. An object: the scenes that hold it (Blender's own list). A camera's data: the scenes of the camera object
+    keyed just before it (the re-key writes the object, then its data) or whose camera uses it – never a walk over
+    every object."""
+    try:
+        if kind == "obs":
+            got = {sc.name for sc in idb.users_scene}
+            if isinstance(idb, bpy.types.Object) and idb.type == "CAMERA":
+                _LAST_CAM[0] = idb
+            return got
+        out = {sc.name for sc in bpy.data.scenes if sc.camera is not None and sc.camera.data == idb}
+        last = _LAST_CAM[0]
+        if last is not None and _alive(last) and last.data == idb:
+            out |= {sc.name for sc in last.users_scene}
+        return out or None
+    except (ReferenceError, AttributeError):
+        return None
+
+
+_LAST_CAM: list = [None]           # the camera object last keyed outside a Build (its data is keyed right after it)
 
 
 def _record(scene) -> dict:
@@ -1157,6 +1192,43 @@ def joint_uid(scene, j, make: bool = False) -> str:
     return ""
 
 
+def _hand_from_curves(scene, name: str) -> int:
+    """Stop (task 0551d, 0550 row 25): a hand key whose value was changed in the Graph Editor keeps that value – the
+    key is the animator's own, while Stop lets every other Graph Editor change go. Only a key still on its frame is
+    read (one dragged to another frame stays where I put it). Returns how many keys took a new value."""
+    import numpy as np
+    store = hand_store(scene)
+    mine = store.get(name) or {}
+    if not mine:
+        return 0
+    by_id = {uid: j for uid, j in _joint_ids(scene).values()}
+    path = f'["{joints.VALUE}"]'
+    n = 0
+    for uid, e in mine.items():
+        j = _hand_joint(scene, uid, e, by_id)
+        ad = j.motion.animation_data if j is not None else None
+        if ad is None or ad.action is None or not ad.action.get(TAG):
+            continue
+        cb = _bag(j.motion)
+        fc = cb.fcurves.find(path, index=0) if cb is not None else None
+        if fc is None or not len(fc.keyframe_points):
+            continue
+        co = np.zeros(len(fc.keyframe_points) * 2, dtype=np.float32)
+        fc.keyframe_points.foreach_get("co", co)
+        fr, val = co[0::2], co[1::2]
+        keys = []
+        for f, v in e["keys"]:
+            at = np.nonzero(np.abs(fr - f) < 1e-4)[0]
+            if len(at) and abs(float(val[at[0]]) - v) > 1e-6:
+                v = float(val[at[0]])
+                n += 1
+            keys.append([f, v])
+        e["keys"] = keys
+    if n:
+        _hand_write(scene, store)
+    return n
+
+
 def _hand_joint(scene, uid: str, entry: dict, by_id: dict):
     """The joint of a hand-key entry: by its id, else by its name (a joint a model update made again)."""
     j = by_id.get(uid)
@@ -1301,6 +1373,7 @@ def _lay_hand(scene, anim, jkeys: dict, jstate: dict, jwin: dict, jsid: dict, wa
     else:
         store.pop(anim.name, None)
     _hand_write(scene, store)
+    now[HK.SPANS] = {sid: [int(a), int(b)] for sid, (a, b) in _new_windows(anim).items()}   # task 0551d
     wins[anim.name] = now
     scene[HK.STEP_WINDOWS] = json.dumps(wins)
     warnings += moved
@@ -1315,7 +1388,9 @@ def _lay_hand(scene, anim, jkeys: dict, jstate: dict, jwin: dict, jsid: dict, wa
 
 def hand_moves(scene, anim) -> list[str]:
     """What the next Build of ``anim`` would do to its hand keys (task 0527: said before the Build): keys a re-timed
-    step carries along, keys of a joint that is gone. [] when nothing moves."""
+    step carries along, keys of a joint that is gone. [] when nothing moves. Task 0551d: a joint's window inside a step
+    (a Back to CAD after a Take apart moves the joints only in its last part) is compared with where the same share of
+    the step lies now – a step that kept its time moves no key."""
     mine = hand_store(scene).get(anim.name) or {}
     if not mine:
         return []
@@ -1331,7 +1406,7 @@ def hand_moves(scene, anim) -> list[str]:
             continue
         old = old_wins.get(uid) or []
         frames = [f for f, _v in e["keys"]]
-        to = HK.carry(frames, old, {w[0]: new[w[0]] for w in old if w and w[0] in new})
+        to = HK.carry(frames, old, HK.predict(old, old_wins.get(HK.SPANS), new))
         if to is None:
             continue
         pairs = [(a, b) for a, b in zip(frames, to) if abs(a - b) > 1e-6]
@@ -1697,6 +1772,7 @@ def clear_keys(scene, restore: bool = True, forget: bool = False, update: bool =
     if was_baked:
         try:
             if forget:
+                _hand_from_curves(scene, s.anim_baked)   # task 0551d (0550 row 25): a hand key's new value stays
                 forget_edits(scene, s.anim_baked)
             else:
                 _stash(scene)
@@ -1988,7 +2064,10 @@ def _anim_camera(scene, like) -> bpy.types.Object:
 
 
 def _model_centre(scene) -> Vector:
-    mn, mx = logic.update_bounds(scene)
+    """The middle of the model a camera step orbits or looks at. Task 0551d (0552 F3): the scene's kept bounds when
+    they are up to date (every joint change, pose, hide and import marks them out of date) – a whole-model pass over
+    every part's box only when they are not (6.3 s of a 17.7 s Build at 100k parts)."""
+    mn, mx = logic.cached_bounds(scene)
     return Vector(((mn + mx) / 2).tolist())
 
 
@@ -2108,6 +2187,21 @@ def _whole_start(scene, anim) -> bool:
     return shot is not None and bool(shot.pose or shot.visibility)
 
 
+def _joints_only(scene, anim, light: bool) -> bool:
+    """Does this Build read nothing but joint values (task 0551d, 0552 F3)? A light Build without a start scene whose
+    switched-on steps all move a joint, in a project with no mechanism, cable, hose, drum or trail (each of those reads
+    places while it is built). Then nothing is read from the scene's evaluated places before the keys are written:
+    the update after the old keys came off (Build again) moves to the end – on a big model each such update is a whole
+    relations rebuild (~2 s at 25k parts, ~4 s at 100k), done there once instead of twice. The update at the end still
+    runs the scene's update handlers with the new keys (the clash check's "no longer fits", ``clash._on_depsgraph``)."""
+    if not light or anim.start_shot:
+        return False
+    if any(b.kind != "JOINT" for b in anim.blocks if b.enabled):
+        return False
+    s = scene.fresing
+    return not any(len(c) for c in (s.mechanisms, s.cables, s.spools, s.flex, s.trails, s.tracks))
+
+
 def _capture_joints(scene, pose) -> None:
     """The joints' values into ``pose`` (no free moves): what a light Build saves to put back (task 0498)."""
     pose.joints.clear()
@@ -2169,7 +2263,9 @@ def _bake(scene, anim) -> dict:
         if changes:
             warnings.append(states.start_scene_note(anim.start_shot, changes))
     states.remember_seen(scene)
-    bpy.context.view_layer.update()
+    late = _joints_only(scene, anim, light)  # task 0551d: a Build of joint steps only reads no place – its one
+    if not late:                             # update comes once its keys are written (Build again: one relations
+        bpy.context.view_layer.update()      # rebuild, not two)
     _fresh_blur(scene, anim)
 
     from . import gcode
@@ -2788,6 +2884,9 @@ def _bake(scene, anim) -> dict:
             f_end = int(math.ceil(last - 1e-6))
             scene.frame_end = f_end
             seconds = (f_end - 1) / fps
+    if late:
+        bpy.context.view_layer.update()   # (its handlers see the new keys: the clash check drops a result that no longer
+    #                                       fits, as after the update a Build does before its steps)
     scene.frame_set(1)
     fit_timeline(scene)
     return {"frames": f_end, "seconds": seconds, "warnings": warnings}

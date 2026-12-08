@@ -86,12 +86,27 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 7 Dec 2026
 
 **What changed:**
+- Camera view labels (`finish_view.py`, `callouts.py`, `video.py`): `PartBoxes` is kept between frames (read again only when
+  the object count or a mesh changes) and keeps each part's world corners, working out only parts whose matrix changed;
+  the camera view no longer builds the still's labels a second time through `finishing_for_still(labels=False)`.
+- E-mail clip (`ops_video.py`, `estimate.py` new Make kind "EMAIL" / `email_seconds`, `email_clip.py`): the time question
+  comes first, nothing is made before the answer (a cancel leaves the project as it was).
+- Client view (`lock.py` ALLOWED, `email_clip.make(keep_build=True)`): "Turn round the model" works and leaves the film's
+  Build and keys as they were; "Start of my film" needs the Build taken off, so it says "In the Client view the clip turns
+  round the model – the start of the film needs the full app". Guide line + PC-check line (Client view allowed).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, bpy module, 11,000-object scene, one label):
+ms per played frame in the camera view: **426 ms → 9.1 ms** (first frame ~200 ms, the one-time box read). Three new tests
+failed before and pass now (boxes read once; cancel at the question; Client view clip with a field compare of film /
+keys / blocks) + one for kept corners after a move and a hide. 92 local tests green. Runs: lane 1 red (my comment in the
+lock list swallowed two entries), lane 2 red (two UI tests – lead motions drop-down, quiet header – flaky, green on re-run),
+lane 3 green, `[full run]` green (run 47834470068, 54 min).
 
-**Owner's check:**
+**Owner's check:** open a big model, switch labels on, play in the camera view – smooth. Switch to the Client view →
+Make > E-mail clip → Turn round works, and the film in 6 Animation is unchanged.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the two flaky UI tests (lead motions click, quiet header redo panel) failed once each
+on lane runs of this branch with no related change.

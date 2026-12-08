@@ -5,6 +5,99 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.413 – 8 Dec 2026 – Your own keys stay put, the camera curve keeps its zoom and closes (task 0551d)
+
+- **A camera path can be a closed loop:** the new tick **Closed loop** under Fly a path joins the end to the start –
+  the camera flies round without a corner or a jump. **Make it a curve** on an Orbit of a whole turn ticks it by itself.
+- **Make it a curve keeps a zoom and a roll:** a Move-to step that zooms or tilts the camera keeps both as a curve, and
+  the message says how close it is ("… its zoom within 0.1 mm, its roll within 0.2° of the old camera").
+- Removing points from a flown path until fewer than two are left takes the animation off and says why.
+- **Your own keys (I):** a step moved to start at 0 s keeps them in their order; Build no longer asks "Build moves your
+  own keys" after a Take apart step when nothing moves; a key you changed in the Graph Editor keeps its new value
+  through "Stop it to move joints by hand" and the next Build.
+- **Faster on big models** (measured on the 4-core test machine, a 25,000-part ship): Build with a camera orbit 5.1 →
+  2.8 s, Build again keeping your own keys 4.8 → 2.9 s. A key with I or a camera path change no longer makes the next
+  Stop look at every part.
+
+## 0.2.412 – 8 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
+
+- **Height Hs** and **Period Tp** are now on the sea's main rows, under the ocean type – the two numbers a weather
+  forecast or a work limit gives. Typing Hs sets How rough to the wind that makes those waves; the grey line shows the
+  numbers you typed ("Hs 2.5 m, Tp 8 s") and says "your own Hs / Tp" when they are not that wind's sea. Each ocean
+  type's tooltip names its Hs and Tp.
+- **Typing Hs or Tp no longer rebuilds the sea**: only the sea's numbers change, the ship's waterline is kept. On the
+  11,228-part stress model Hs went from 3.0 s to 0.9 s and Tp from 3.0 s to 1.8 s; on a 100,000-part model Hs from
+  about 14 s to 2.5 s. Changing to another ocean type is faster the same way.
+- While a cable goes into the sea, a grey line under Water depth says which seabed it lies on – the sea's, or the
+  cable's own depth.
+## 0.2.411 – 8 Dec 2026 – The Video box: Time test with progress and Stop (task 0559)
+
+- The **Time test** now shows its progress in the Video box ("frame 1 of 2 – 3 min left") with a **Stop the Time test** button; Esc over the side panel stops it too. The same in the Make > Animation window, which never showed the test's times before.
+- A result over half an hour offers **Quick look** and **From – to** right beside it.
+- When Quality, Size or the piece changes, the old result turns grey with "Changed – test again".
+- **Show in the camera view** has a new choice **Still**: it shows the still image's logo (corner and size) instead of the video's.
+- The left strip no longer shows a folder path when a render starts.
+
+## 0.2.410 – 7 Dec 2026 – Hover: two parts at the same spot (task 0561)
+
+- When the mouse is over a spot where two parts touch face to face (a beam under a deck plate, a bolt head flush on a
+  plate), the hover and the click now always take the **smaller** part – the same one every time.
+- PC check Stress: `stress.hover` no longer fails on such a spot (it failed on 1 of 40 on your PC); when a mouse ray
+  really differs, its line now names both parts and how far apart they are.
+
+## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
+
+- **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
+- 2 Structure's top row shows the model's name as 1 Import named it ("Crane A").
+- A new empty project says why tabs 2–8 are grey: "Import a model first – 1 Import".
+- **New project** and **Quit** with unsaved changes ask "Save changes before closing?": **Save** saves (a project with no file opens the save browser with the model's name) and then goes on; **Don't save** goes on; **Cancel** stays.
+
+## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
+
+- The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.
+- **Fresing Settings > General** has a **Text size** row with the same three buttons; the set-up now points there.
+- The first-start window is never smaller than its content, also at 125 / 150 %, and "Set up again" opens at the same size.
+
+## 0.2.407 – 7 Dec 2026 – A 3D web page never carries a full-size pack file (task 0364)
+
+- **Fresing assets pack items stay small in the 3D web page:** a 360° photo from the pack is sent at 2,048 px at most
+  and pack looks are baked at 1,024 px per 0.2 m at most, whatever Texture size or Quality you pick. Your own
+  pictures and CC0 ones are not capped. When something was lowered, the export window says so in one grey line.
+
+## 0.2.406 – 7 Dec 2026 – A click on a Structure row is instant on big models (task 0556)
+
+- **A click on a row in 2 Structure is instant on big models:** the app no longer works out the model's whole part
+  tree again after every click (a selection change keeps it). Measured on the 4-core test machine: 0.49 → 0.013 s at
+  99,000 parts, 0.13 → 0.004 s at 24,000, 0.066 → 0.002 s at 11,000. Only the first click after opening or changing the
+  model takes a moment.
+
+## 0.2.405 – 7 Dec 2026 – Labels in the camera view stay fast on big models; the e-mail clip asks first (task 0551e)
+
+- **Labels in the camera view no longer slow down a big model:** on a model of 11,000 parts a played frame took about
+  430 ms with labels on, now about 9 ms.
+- **Short clip for e-mail says how long it takes before it makes anything.** If you cancel at the question, your
+  project is exactly as it was.
+- **It works in the Client view too** – "Turn round the model", and your built film stays as it is. "Start of my film"
+  needs the full app and says so.
+
+## 0.2.404 – 7 Dec 2026 – A clicked list row shows its parts: five looks (task 0476a)
+
+- **Click a joint or a mechanism in 4 Motion and its parts light up in the 3D view** – a picture over the model, never
+  a selection: your own selection, G and Delete still act on what you picked yourself. Standard look: the parts
+  tinted in the highlight colour with their **edges** round them; where another part is in front, the edges show
+  through, fainter. For half a second the parts pulse brighter, so you find them in a big machine.
+- **A label at the top of the view** says what is shown: "Boom · 3 parts · 1 hidden".
+- **Esc** clears it, and so do a click in the view, playing the animation, a render and opening another project. It
+  never shows in a picture, a video or the web 3D page.
+- **Fresing > Settings… > Colours > Show a row's parts:** pick the look for each kind of list – Tint + edges, Edges only
+  (the paint stays exactly as it is), Tint only, See-through, Rest faded (everything else under a grey veil, as a lesson
+  points). Structure keeps selecting its parts. **Reset to standard** puts your standards back. The other lists (groups,
+  welds, cables, cuts …) get the same click in the next version.
+- **Very big rows** are drawn simpler, and the label says so: more than 300,000 edges → tint + boxes; more than 6 million
+  triangles → boxes.
+- PC check: a new line in Full and in Heavy (the big machine shown as one row in each look); the test tour's joint stop
+  shows it.
+
 ## 0.2.403 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
 
 - **Draw cable route** now draws a whole lay line with plain clicks: click the **top of the cable coil** in a carousel,

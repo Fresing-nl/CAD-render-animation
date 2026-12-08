@@ -441,7 +441,22 @@ def _after_save(_dummy=None):
     if backups.saving():                    # task 0246: an automatic backup leaves the "in use" file alone
         return
     path = bpy.data.filepath
-    if path and _STATE.get("said") and blocker(path) is None:
+    ro_state = _STATE.get("read_only")
+    if path and ro_state and not _same_file(path, ro_state["path"]):
+        # task 0560 (0550 row 15): Save As from a read-only project – my own file now: read-only ends, the red
+        # strip, the "Read-only" line and the lock of the other file are let go
+        _STATE.update(read_only=None, other=None)
+        _STATE["said"] = ""
+        for sc in bpy.data.scenes:
+            try:
+                msg = sc.fresing.last_message
+                if sc.library is None and (msg.startswith("Read-only") or msg.startswith("Opened read-only")
+                                           or msg.startswith("In use by")):
+                    sc.fresing.last_message = f"Saved as {os.path.basename(path)}"
+            except Exception:  # noqa: BLE001
+                pass
+        _redraw()
+    elif path and _STATE.get("said") and blocker(path) is None:
         clear_note()                        # task 0494 (row 4): a good save – the "not saved" line goes
     if not path or bpy.app.background:      # unsaved project (e.g. a copy for the render queue)
         return
@@ -451,6 +466,15 @@ def _after_save(_dummy=None):
         _take(path)
     elif _STATE.get("other") is None and read_only() is None:
         write(path)
+
+
+def _redraw() -> None:
+    try:
+        for win in bpy.context.window_manager.windows:
+            for area in win.screen.areas:
+                area.tag_redraw()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _let_go() -> None:

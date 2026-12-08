@@ -1,12 +1,34 @@
 # 0549 – Study: light mode, dark mode, follow Windows, and your own modes
 
-**Who:** worker · **Status:** done – findings (6 Dec 2026) · **Branch:** the web session's own
+**Who:** worker · **Status:** done – findings (6 Dec 2026); **picked 7 Dec 15:59 – all ★** → 0549a–c · **Branch:** the web session's own
 **Started by:** lead, 6 Dec 2026 01:1x (owner 00:58 + his box answers) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0549-study-light-dark-own-modes.md` (report), `tasks/0549/` (scripts, pictures), a pick
 page `tasks/0549_page/` (index.html + img/, radios with the ★ ticked + a Copy bar). No change to `fresing_render/`.
 **Not:** any code in the app; the build tasks (the lead briefs them after the owner's picks); renders, videos and the web
 3D page (they keep the brand kit's look – check that nothing of the mode leaks into them); the Fresing 400 or a model of
 its size class; the owner's own files.
+
+## Owner's picks on the study page (7 Dec 2026 15:59) – read this first
+
+Pasted line: `0549 pick: 1 look-tab+menu · 2 dark · 3 fresing-light · 4 start+10s · 5 seven+all · 6 file+setup+xml · 7 red+keep-anyway · 8 dark+one · 9 accept · note: 8 · Guide pictures----posibly later if the app becomes a succes.` – **every pick ★**, plus a note on 8. Page:
+https://claude.ai/artifact/LG1DEbhXpsrn4cUTb4jH1q (private to the owner – this table is what you read).
+
+| # | Asked | Pick | In words | Task |
+| --- | --- | --- | --- | --- |
+| 1 | Where the choice lives | look-tab+menu ★ | Settings tab "Colours" becomes "Look" (mode + app colour + highlight) + Fresing menu > Look ▸ | 0549b |
+| 2 | What a new user starts with | dark ★ | Dark, as today | 0549b |
+| 3 | Fresing's Light | fresing-light ★ | Blender Light + black text + side panel #C4C4C4 | 0549b |
+| 4 | Follow Windows while the app runs | start+10s ★ | at start, and a look every 10 s while Follow Windows is picked | 0549b |
+| 5 | Colours of an own mode | seven+all ★ | the seven + "All of Blender's theme…" in Full access | 0549c |
+| 6 | Sharing modes | file+setup+xml ★ | `.frmode` files, company / department modes in the set-up file, Blender theme `.xml` read in | 0549c |
+| 7 | A mode with unreadable text | red+keep-anyway ★ | red lines, Keep becomes "Keep anyway", Back to Dark always in the Fresing menu | 0549c |
+| 8 | Guide pictures and the PC check | dark+one ★ | Dark only + one Light picture in the Look chapter; the PC check in Dark with one line that switches modes. **Owner's note: both modes everywhere "possibly later if the app becomes a success" – LATER, not now** | 0549b |
+| 9 | Plain Blender of the same install | accept ★ | as today, named in the guide | 0549b |
+
+**Also asked the same minute (lead chat):** a study of colour modes that feel like the CAD programs users come from →
+**0562** (panels + 3D background + selection / hover; neutral names in the app). Its picks may add colours to M3 (0549c)
+– brief M3 after them. Mouse navigation, view cube and view keys like a CAD program: a separate settings menu and study
+LATER (owner 7 Dec).
 
 ## Owner's wish (6 Dec 2026 00:58) and his answers (01:0x)
 

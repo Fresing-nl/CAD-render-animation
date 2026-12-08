@@ -2101,6 +2101,69 @@ def joint_arrows(ctx):
     return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
 
 
+@line("view.part_show", "A list row shows its parts in the 3D view", "0.2.404",
+      what="The test crane's orange group shown as a list row shows it, in each look of Settings > Colours > Show a "
+           "row's parts (tint + edges, edges only, tint only, see-through, rest faded): the tint and the edges lie on "
+           "the group's parts and nowhere else, the label reads '<row> · 2 parts', a very big row is drawn as boxes "
+           "and says so, the boom joint draws through it, and a render starting ends it")
+def part_show(ctx):
+    import time
+
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import part_show as PS
+    from ..core import part_show as P
+    from ..blender import logic
+    scene = ctx.fresh(CRANE_A)
+    group = "Welded frames & structures #F9A800"
+    parts = logic.parts_in_group(scene, group)
+    _check(len(parts) >= 2, f"the group '{group}' has {len(parts)} parts")
+    corners = np.array([tuple(p.matrix_world @ Vector(b)) for p in parts for b in p.bound_box])
+    lo, hi = corners.min(0) - 0.01, corners.max(0) + 0.01
+    times = {}
+    try:
+        for look in P.LOOK_KEYS:
+            t0 = time.perf_counter()
+            PS.show_group(scene, group, look=look)
+            times[look] = time.perf_counter() - t0
+            a = PS.active()
+            _check(a["kind"] == "groups" and a["look"] == look, f"{look}: the group is not shown ({a['kind']!r})")
+            _check(a["text"] == f"{group} · {len(parts)} parts", f"{look}: the label reads {a['text']!r}")
+            geo = PS._S["geo"]["main"]
+            for key in ("tint", "edges"):
+                pts = geo.get(key)
+                if pts is None or not len(pts):
+                    continue
+                pts = np.asarray(pts)
+                _check(bool(((pts >= lo) & (pts <= hi)).all()), f"{look}: the {key} reaches outside the group's parts")
+            want = P.plan(look, 1, 1)
+            _check(PS._S["plan"] == want, f"{look}: drawn as {PS._S['plan']}, not {want}")
+            drawn = geo.get("edges" if want.edges else "tint")
+            _check(drawn is not None and len(drawn) > 0, f"{look}: nothing to draw")
+        limits = P.EDGE_LIMIT, P.TRI_LIMIT
+        try:
+            P.TRI_LIMIT = 10
+            PS.show_group(scene, group, look=P.TINT_EDGES)
+            _check(PS._S["plan"].boxes and PS.active()["text"].endswith(P.TOO_MANY),
+                   f"a very big row: the label reads {PS.active()['text']!r}")
+        finally:
+            P.EDGE_LIMIT, P.TRI_LIMIT = limits
+        jb = _boom_joint(scene)
+        names = [j.name for j in scene.fresing.joints]
+        scene.fresing.joints_index = names.index(jb.name)              # as a click on the joint's row
+        a = PS.active()
+        _check(a["kind"] == "joints" and a["source"] == ("joint", jb.name),
+               f"the boom joint is not drawn through it ({a['kind']!r})")
+        PS.show_group(scene, group)
+        PS._on_render()
+        _check(PS.active()["kind"] == "", "a render starting did not end the show")
+    finally:
+        PS.clear()
+    ctx.metric("slowest show", max(times.values()) * 1000.0, "ms")
+    return f"{len(times)} looks, slowest show {max(times.values()) * 1000:.0f} ms; label '{group} · {len(parts)} parts'"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")
@@ -5081,7 +5144,8 @@ def scene_sea_spec(ctx):
 @line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
       what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
            "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
-           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+           "and Tp within 5 %), the time a type switch takes; Hs typed on the North Sea under 1 s "
+           "(task 0554); then Custom: the old Calm sea, exactly as before")
 def scene_ocean_types(ctx):
     import json as _json
     import time as _time
@@ -5117,8 +5181,18 @@ def scene_ocean_types(ctx):
         _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
                          f"{hs:.2f} m / {tp:.1f} s")
         worst = max(worst, e)
+    # task 0554: Hs typed on a sea that is there – the sea's numbers set in place, no part read for the waterline
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    reads = surroundings.STATS["waterline reads"]
+    t0 = _time.perf_counter()
+    s.sea.hs = 2.5
+    typed = _time.perf_counter() - t0
+    _check(surroundings.STATS["waterline reads"] == reads, "Hs typed: the parts were read again for the waterline")
+    _check("Hs 2.5 m" in T.words(sea_settings.values(scene)), "Hs typed: the sea's line does not show 2.5 m")
+    _check(typed < 1.0, f"Hs typed: {typed:.1f} s, not under 1 s")
     sea_settings.apply_type(scene, T.CUSTOM)
     _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("Hs typed", round(typed, 2), "s")
     ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
     ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
     ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
@@ -6758,7 +6832,8 @@ def camera_path(ctx):
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
-           "Orbit step is made a curve (Make it a curve) and flies the fitted path")
+           "Orbit step of a whole turn is made a curve (Make it a curve): a closed loop with no gap, flown smoothly "
+           "round")
 def camera_curve(ctx):
     import numpy as np
     from mathutils import Vector
@@ -6782,19 +6857,26 @@ def camera_curve(ctx):
     ctx.metric("follow", (time.time() - t0) * 1000, "ms")
     orbit = a.blocks.add()
     orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
+    orbit.orbit_angle = math.radians(360)          # task 0551d: a whole turn makes a closed loop, with no gap
     fly.enabled = False
     a.blocks_index = len(a.blocks) - 1
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
     before = camera_path.keyed_places(scene, a, orbit)
-    n, worst, _look = camera_path.make_curve(scene, a, orbit)
+    n, worst, _look, got = camera_path.make_curve(scene, a, orbit)
     after = camera_path.keyed_places(scene, a, orbit)
     pts = [tuple(q.co) for q in orbit.path_points]
-    on = float(P.deviation(pts, after).max())
+    on = float(P.deviation(pts, after, closed=orbit.path_closed).max())
     _check(orbit.camera_mode == "PATH" and 2 <= n <= P.FIT_MOST, f"Make it a curve gave {n} points")
+    _check(orbit.path_closed and got["closed"], "the whole-turn orbit's curve is not a closed loop")
     _check(float(np.linalg.norm(after[-1] - before[-1])) < 0.01, "the curve does not end where the orbit ended")
+    _check(float(np.linalg.norm(after[-1] - after[0])) < 0.01, "the closed loop has a gap where it should close")
+    step0, step1 = after[1] - after[0], after[-1] - after[-2]
+    turn = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(step0, step1) / max(
+        1e-12, np.linalg.norm(step0) * np.linalg.norm(step1)))))))
+    _check(turn < 15.0, f"the closed loop turns {turn:.0f}° where it closes (a corner)")
     _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
-    return f"{note}; Make it a curve: {n} points within {worst * 1000:.0f} mm of the orbit"
+    return f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit"
 
 
 @line("video.finishing", "Logo and watermark on a picture (brand kit)", "0.2.23",
@@ -8007,6 +8089,8 @@ def video_email_clip(ctx):
            f"the crane reaches {info['fitted']} of the picture: it leaves it")
     _check(a.fin_title_on and a.fin_end_on and a.fin_logo != "NONE", "no title card, end card or logo on the clip")
     _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB is too big for an e-mail")
+    from ..blender import lock
+    _check(lock.allowed("fresing.email_clip"), "the e-mail clip is refused in the Client view")      # task 0551e
     s.finish_in_view, s.finish_card_view = True, "NONE"
     pic = finish_view.picture(scene)
     _check(pic is not None and pic.of("image"), "the camera view shows no logo")
@@ -8337,7 +8421,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

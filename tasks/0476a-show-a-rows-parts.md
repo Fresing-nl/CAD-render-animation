@@ -149,3 +149,89 @@ highlight colour and its `rider` shade), `blender/merged.py` (the docstring: a m
 **Running beside it:** the lead writes this block when the task can start (after 0502).
 
 ## Report (filled in by the chat that did the task)
+
+**State:** done – released in **0.2.404** (7 Dec 2026). The owner's OK on the pictures: "Pictures OK" (7 Dec 14:xx, through the lead).
+
+**What changed**
+- `core/part_show.py` (no Blender): `KINDS` (10 kinds, their lists' words, the owner's standards: Structure =
+  Selection, groups and welds = Edges only, the rest = Tint + edges), `LOOKS`, `plan()` = the size rules (more than
+  `EDGE_LIMIT` 300,000 edge pieces → tint + boxes, Edges only → boxes; more than `TRI_LIMIT` 6 M triangles → boxes in
+  every look; never tint alone instead of edges), sharp edges from the mesh arrays (NumPy), the label text, the 0.6 s
+  pulse.
+- `blender/part_show.py`: `show(scene, objs, kind=, label=, riders=, source=, frame=, members=)`, `clear()`,
+  `active()`, `look_for(kind)` (for 0476b's Structure). Objects held, one merged batch per look, mesh / edge caches per
+  mesh, a merged object's member draws only its own faces. Arrays in the joint's frame (a joint's own motion moves
+  nothing to rebuild) or in world space. The `depsgraph_update_post` handler only sets a flag; the next draw compares
+  a signature (visibility + places relative to the frame) and makes the arrays again only when it changed. The hidden
+  count is kept from that signature: the label costs no pass over the parts.
+  Ends on Esc ("Frames" keymap, `head=True`, poll False with nothing shown), a selection change, the list's panel
+  folded, playing, a render start (`render_init`), another project (`load_pre`), a lesson that points at parts (read
+  from `highlight._S` at the draw – `highlight.py` not changed). Nothing is drawn or run with no row shown.
+- `joint_show.py`: the moved parts and riders draw through `part_show` with kind "joints"; the arrow, its label and the
+  limits note stay. One name map for both (`part_show.name_map`).
+- Settings > Colours > **Show a row's parts** (`ui_settings.draw_part_show`, `prefs.py` additive, in the set-up file's
+  settings like the colours), Reset to standard. Lock: `fresing.part_show_clear` allowed in the Client view.
+- PC check: Full `view.part_show`, Heavy `heavy.part_show`, Stress `stress.part_show`; `MIN_LINES_FULL` 215,
+  `MIN_LINES_HEAVY` 25. Functions `view.part_show`, `settings.part_show`. Guide: "A list row shows its parts" with
+  `view_part_show_looks.png` and `settings_part_show.png`; the Colours picture now ends at a section line (the page is
+  longer than the window: `ui_test_settings.py` scrolls for the second picture).
+- Tests: `tests/test_part_show.py` (pure Python); real app `tools/ui_test_part_show.py` (38 checks: each look only on
+  the row's parts, Edges only keeps the paint within ΔE 2, the green crane's edges read (median ΔE ≥ 10), the mill's
+  guides fainter under the covers (median change 139 vs 179 free), Esc / selection / render / opening a project end it,
+  Cycles and EEVEE pictures identical with and without it, the Client view, the fallbacks' labels, the joint).
+  `ui_test_colours.py`: the joint's tint-only checks set Joints to Tint (Tint + edges shows the edges through the column
+  on purpose).
+
+**Measured** (real app, `tasks/0476a/measure_big.py`, 4-core web machine, **software drawing – no graphics card**: a
+whole window draw with nothing shown takes 0.6 s / 1.4 s / 4.8 s on these three models here; on the owner's RTX 3090
+both columns will be far smaller). Show = the click until the arrays are made; our draw = the time inside
+`part_show`'s draw per redraw; arrays = their memory.
+
+| Model · row | Look | Show | Our draw | Arrays | Note |
+| --- | --- | --- | --- | --- | --- |
+| Crane (26 objects) · Fasteners black, 4 parts | all five | 1–5 ms | 1.3–9.1 ms | < 1 MB | |
+| Stress (11,542) · Fasteners galvanized, 3,408 parts, 0.52 M tris | Tint | 163 ms | 100 ms | 19 MB | |
+| | Tint + edges | 453 ms | 255 ms | 20 MB | edges as boxes (555 k edge pieces) |
+| | Edges only | 203 ms | 182 ms | 1 MB | boxes |
+| | See-through | 209 ms | 137 ms | 19 MB | |
+| | Rest faded | 391 ms | 83 ms | 56 MB | |
+| 100k ship (99,101) · Fasteners default, 21,568 parts, 2.2 M tris | Tint | 1.46 s | 349 ms | 80 MB | |
+| | Tint + edges | 2.23 s | 1,221 ms | 86 MB | edges as boxes (2.4 M edge pieces) |
+| | Edges only | 2.11 s | 995 ms | 6 MB | boxes |
+| | See-through | 1.02 s | 572 ms | 80 MB | |
+| | Rest faded | 1.59 s | 419 ms | 239 MB | |
+| 100k ship · ACCOMMODATION BLOCK, 36,505 parts, 10.8 M tris | each look | 1.8–2.1 s | 1.59–1.69 s | 11 MB | boxes (> 6 M tris), filling the 2560 px view |
+
+A part of the row moved (not by its joint): the arrays are made again – 1 ms crane, 314 ms Stress, 1.9–2.4 s ship.
+Without a graphics card (bpy module, PC-check line `stress.part_show`, Stress): click 138–361 ms per look, per redraw
+0.44–0.55 ms (the label and the check; no drawing there), peak 1,081 MB. PC check Full `view.part_show`: slowest show
+4 ms. The ship: 0465's generator, run here **without the spread** (the private equipment left out, the generator
+patched only in a scratch copy, nothing of it committed) – 96,520 placed parts, 31,154 fasteners.
+
+**Pictures** (`tasks/0476a/`, contact sheet `contact_sheet.png`): `view_*.png` (2560 px window) and `crop_*.png`
+(100 %): crane nothing / Tint + edges / Edges only / Tint / See-through / Rest faded; green crane (RAL 6018) Tint +
+edges and Edges only; the mill's Y guides under the covers; the boom joint with its arrow; the 100k ship's fasteners
+(tint + boxes) and accommodation block (boxes); `settings_part_show.png`. The two thin dark lines at the top of the
+window pictures are in the "nothing shown" picture too: the empty view's own, not the show.
+
+**Runs (6):** lane 1 red (4 fixes: a `since=` ahead of the version, the Esc operator on the Client-view allow
+list, a GPU interface name read as a saved field, the guide picture over 250 kB); lane 2 and lane 3 red only on
+`ui_test_xviews.py`'s "one click on a wheel picks its sub-assembly" (current ''): only in the lane job that ran it right
+after the colours test, only on this branch; it passed locally alone and in that order, and after the merge of main
+(0480d / f / i) 3 of 3 times after the colours test and in both full runs – not changed here. `[full run]` after merging
+main (130 commits) red on two things: `test_idprops` (`out["nor"] = np.…` on a plain dict in `part_show.arrays`, read as
+an ID property – my lane runs never picked that test; now `out.update(...)`) and the PC check's `web3d.export` (the
+headless browser gave no answer in 90 s; 3 of 3 OK here in real Blender right after `view.part_show`, the known browser
+clock flake of CLAUDE.md section 8). After the claim (0.2.404) + merge of main + that fix: a full run (code changed)
+green, run 47838255322. Then two more merges of main that brought only task files; `main` fast-forwarded to it
+(6de8f32d), its docs run published the release (run 47846882910: publish, the Windows update check, offered).
+Settled at the merges: `MIN_LINES_FULL` 224 (main's 223 + this task's), `MIN_LINES_HEAVY` 26, `partshow` in the
+motion group beside `customer`, `anim_bars`, `layline`.
+
+**Open points:** Rest faded keeps world-space corners with normals and colours (3 x Tint's memory: 239 MB on 21,568
+fasteners); a part moved by hand rebuilds the whole row's arrays; `lifting_rig_out.picture` uses
+`screen.screenshot_area` and would show a row's picture if one is up (not this task's file). Subagents: none.
+
+**Owner's check:** 4 Motion > Joints: click the boom joint – the boom tinted with its edges, the edges fainter behind
+the column, the label "Boom · …" at the top of the view; Esc clears it. Fresing > Settings… > Colours > Show a row's
+parts: Joints → Rest faded, click the joint again (the rest under a grey veil); Reset to standard.
