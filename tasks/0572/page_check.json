@@ -1,0 +1,34 @@
+{
+ "1280px: page = prototype": "Set up for work, Rig up, Up wait down at 21 positions each",
+ "1280px scroll width": 1280,
+ "390px: page = prototype": "Set up for work, Rig up, Up wait down at 21 positions each",
+ "390px scroll width": 390,
+ "Add “Rig up” into “Set up for work”": "“Rig up” already runs “Set up for work”: a lead motion cannot end up running itself.",
+ "One after another, own pace": [
+  [
+   0,
+   40
+  ],
+  [
+   40,
+   73.3
+  ],
+  [
+   73.3,
+   100
+  ]
+ ],
+ "seconds at its own pace": 15,
+ "stops": [
+  "Start 0",
+  "Outriggers done 40",
+  "Boom up done 73.3",
+  "End 100"
+ ],
+ "children follow": "Boom up at 60.1 %, “moved by Set up for work”",
+ "mouse drag of the first bar's end by −10 %": 30,
+ "overlap warning": "⚠ Two “Boom up” bars both move Boom luff between 30 % and 40 %: from 30 % the later bar (“Boom up”) has it. ⚠ Boom luff jumps at 30 % (by +0.23): the bar starting there starts it from another place.",
+ "Make the way back: back at 20 % = forward at 80 %": true,
+ "message after Make the way back": "Made “Set up for work – back”: it goes back the same way at first – drag its bars to change the order (outriggers in last).",
+ "script errors": 0
+}

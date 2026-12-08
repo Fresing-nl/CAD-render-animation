@@ -350,7 +350,11 @@ def test_limits_and_unknown_codes_are_reported(scene, tmp_path):
     a, b = step(scene, program(tmp_path, "G0 X0 Y0\nG1 X250 F3000\nG41 D1\nG12 X3\nM30\n"))
     r = animation.bake(scene, a)
     text = " | ".join(r["warnings"])
-    assert "'X' goes beyond its limits (first at line 2)" in text
+    assert "Clamped by the joint's limit at 200 mm – the program takes 'X' to" in text and "(line 2)" in text
+    assert "The machine's travel check: CNC machine > Machine" in text          # task 0558 (owner's P6 (b))
+    from fresing_render.blender import clamps
+    assert clamps.for_joint(scene, "X").startswith("Clamped at 200 mm in ")
+    assert any("line 2" in t for t in clamps.for_step(scene, b))
     assert "G41" in text and "line 3" in text and "G12" in text and "line 4" in text
 
 

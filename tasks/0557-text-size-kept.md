@@ -1,6 +1,6 @@
 # 0557 – Your text size stays after a restart; the first-start window fits at 125 / 150 %; Settings has Text size
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx) · **Branch:** `task/0557-text-size-kept`
+**Who:** worker · **Status:** done – 0.2.408 · **Branch:** `task/0557-text-size-kept`
 **Started by:** lead, 7 Dec 2026 (AI user tests 0550 **F3** = rows 4, 5, 16) · **Model:** Sonnet · effort Medium
 **Area:** `fresing_render/blender/view_start.py` (`set_text_size`), `blender/first_setup.py` (`open_window`, `SIZE`,
 `kept_size`), **one Text size row** in `blender/ui_settings.py` General (0476a and 0508 also change `ui_settings.py` –
@@ -69,3 +69,16 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+
+## Report
+
+**Chat / date:** Claude Code on the web, 7 Dec 2026.
+
+**What changed:** `view_start.py`: the text size is kept in `<config>/fresing_text_size.json` (beside `fresing_layout.json`; `kept` / `keep` / `apply_kept`), put back at the start (`__init__.register` and the first load) and written by `set_text_size`. `first_setup.fit_size`: the set-up window is never smaller than `SIZE`, capped to 92 % / 88 % of the screen at the text size in use; "Set up again" uses the same function. `ui_settings.draw_text_size`: Settings > General > Text size (the set-up's three buttons). Guide and CHANGELOG updated.
+
+**Tested and measured:** `tests/test_text_size_kept.py` (8); real-app `ui_test_left.py` 59/59 on the 4-core web machine, incl. a real restart: 125 % set, app started again, ui_scale 1.25. Full GitHub runs green (the first one needed a re-run of the PC check, which timed out on an AMD EPYC 7763 runner at 37 min; the merged branch ran full again, 36 min).
+
+**Open points:** (1) The mouse wheel making the first-start window narrower and the blank grey window on the first 150 % click were NOT reproduced (no graphics card here) – needs the owner's PC. (2) No pictures of the first-start window at 100 / 125 / 150 %, no `start.text_size` PC-check line. (3) The restart test did not run before the fix to show it fails.
+
+**Owner's check:** Fresing > Settings > General > Text size 125 %, close the app, start it – still large. Then Fresing > Set up again… at 150 %: Next and the language row visible.

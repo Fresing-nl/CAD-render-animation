@@ -30,6 +30,7 @@ def look():
         ui_left = importlib.import_module(name + ".blender.ui_left")
         data["store"] = ui_left.store()
         data["next_folded"] = ui_left.next_folded()
+        data["ui_scale"] = float(bpy.context.preferences.view.ui_scale)           # task 0557
         data["favourites_poll"] = bool(bpy.types.FRESING_PT_favourites.poll(bpy.context))
     except Exception as exc:  # noqa: BLE001
         data["error"] = repr(exc)

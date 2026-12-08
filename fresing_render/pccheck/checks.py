@@ -683,7 +683,7 @@ def _face_looks(scene):
     return [g.name for g in scene.fresing.groups], out
 
 
-@line("faces.undo", "Painted faces: Ctrl+Z and Ctrl+Shift+Z", "0.2.405",
+@line("faces.undo", "Painted faces: Ctrl+Z and Ctrl+Shift+Z", "0.2.417",
       what="Three faces painted one click at a time – on a part with two copies, then a new group made while painting, "
            "then two more parts – each click its own undo step; then Undo four times and Redo four times: every step "
            "brings the looks of just before / after it back and Blender keeps running (task 0565: Ctrl+Z after Paint "
@@ -2219,6 +2219,78 @@ def part_show(ctx):
     return f"{len(times)} looks, slowest show {max(times.values()) * 1000:.0f} ms; label '{group} · {len(parts)} parts'"
 
 
+@line("view.part_rows", "Every list shows its parts on a click", "0.2.416",
+      what="On the test crane a paint group, a sorting rule, a search result and a visibility set, and on the way-cover "
+           "model a way cover and its section, each shown as a click on its row: the picture holds exactly the row's parts, "
+           "in the look of its kind of list (paint groups: edges only), the label counts them; a second paint group "
+           "costs no pass over every part; 2 Structure still selects by standard")
+def part_rows(ctx):
+    import time
+
+    from ..blender import build, logic, part_rows as PR, part_show as PS, tree, waycover
+    from ..core import part_show as P
+    done = []
+    was = PR.ACTIVE[0]
+    PR.ACTIVE[0] = True                                  # (a click's own path, in a Blender without a window too)
+    try:
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        PR.drop()
+
+        def judge(key, owner, i, want=None):
+            r = PR.BY_KEY[key]
+            got = PR.parts_of(scene, key, getattr(owner, r.coll)[i], i)
+            n = len(got["main"]) + len(got["riders"])
+            _check(n > 0, f"{key}: row {i + 1} has no parts")
+            setattr(owner, r.index, -1)
+            setattr(owner, r.index, i)                    # as a click on the row
+            a = PS.active()
+            _check(a["kind"] == r.kind, f"{key}: a click showed {a['kind']!r}, not {r.kind!r}")
+            _check(a["look"] == PS.look_for(r.kind), f"{key}: drawn as {a['look']}, not {PS.look_for(r.kind)}")
+            _check(len(a["main"]) + len(a["riders"]) == n, f"{key}: {len(a['main'])} parts shown of {n}")
+            if want is not None:
+                _check(sorted(a["main"]) == sorted(want), f"{key}: other parts shown than the row's")
+            _check(f" · {n} part" in a["text"], f"{key}: the label reads {a['text']!r}")
+            done.append(key)
+
+        gi = next(i for i, g in enumerate(s.groups) if logic.parts_in_group(scene, g.name))
+        judge("groups", s, gi, [o.name for o in logic.parts_in_group(scene, s.groups[gi].name)])
+        _check(PS.active()["look"] == P.EDGES, "a paint group is not shown as Edges only")
+        scans = PR.GROUP_SCANS[0]
+        t0 = time.perf_counter()
+        gj = next(i for i, g in enumerate(s.groups) if i != gi and logic.parts_in_group(scene, g.name))
+        judge("groups", s, gj)
+        click_ms = (time.perf_counter() - t0) * 1000.0
+        _check(PR.GROUP_SCANS[0] == scans, "a second paint group passed over every part again")
+        judge("rules", s, next(i for i, r in enumerate(s.rules) if r.count))
+        part = next(o for o in scene.objects if o.get("fr_kind") == "part")
+        s.find_text = str(part.get(build.PROP_NAME, part.name))
+        _check(len(s.found) > 0, f"Find found nothing for '{s.find_text}'")
+        judge("found", s, 0)
+        vs = s.visibility_sets.add()
+        vs.name = "PC check"
+        vs.hidden.add().uid = part.get("fr_uid", part.name)
+        judge("visibility", s, len(s.visibility_sets) - 1, [part.name])
+        PS.clear()
+        i = next(i for i, it in enumerate(s.tree) if it.is_part)
+        s.tree_index = -1
+        s.tree_index = i
+        _check(PS.active()["kind"] == "", "2 Structure showed a picture instead of selecting")
+        _check(tree.row_objects(scene, s.tree[i])[0].select_get(), "2 Structure did not select the part")
+        scene = ctx.fresh(WAYCOVER)
+        for names in (["COVER.1.PLATE", "COVER.1.FLANGE"], ["COVER.2"]):
+            waycover.add_section(scene, [o for o in scene.objects if o.get(build.PROP_NAME) in names])
+        s = scene.fresing
+        _check(len(s.waycovers) and len(s.waycovers[0].sections) == 2, "the way cover's sections were not added")
+        judge("waycovers", s, 0)
+        judge("sections", s.waycovers[0], 0)
+    finally:
+        PS.clear()
+        PR.ACTIVE[0] = was
+    ctx.metric("paint group click", click_ms, "ms")
+    return f"{len(done)} rows shown ({', '.join(dict.fromkeys(done))}); a paint group click {click_ms:.0f} ms"
+
+
 @line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
       what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
            "angle of the triangle pivot – barrel pin – rod pin")
@@ -3151,11 +3223,13 @@ def gcode_round(ctx):
     # Look at the tool, in a stand-in view (a check has no window), and back
     r3d = types.SimpleNamespace(view_location=Vector((0, 0, 0)), view_distance=5.0,
                                 view_rotation=Quaternion((1, 0, 0, 0)), view_perspective="PERSP")
-    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5)
+    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5, color_type="OBJECT", light="FLAT")
     area = types.SimpleNamespace(type="VIEW_3D", tag_redraw=lambda: None, as_pointer=lambda: 530,
                                  spaces=types.SimpleNamespace(active=types.SimpleNamespace(region_3d=r3d, shading=sh)))
     _check(gcode.look_at_tool(scene, area) and sh.show_xray and r3d.view_distance < 0.5, "Look at the tool did not")
-    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0, "the view did not come back")
+    _check(sh.color_type == "MATERIAL", "Look at the tool kept the grey X-ray (task 0558: the parts' own colours)")
+    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0 and sh.color_type == "OBJECT",
+           "the view did not come back")
     # the made program as a file: Save as… writes a copy
     b[tp.STEP_TAG] = True
     out = tp.save_copy(scene, os.path.join(ctx.work, "for the machine"))
@@ -4208,7 +4282,8 @@ def user_keys(ctx):
       what="Task 0527 (user tests M1, M4): while 'Boom up' is built the boom's value is dragged at frame 30 and keyed "
            "(I / Key): the key plays at once, Build & play keeps it on top of the steps' keys, Stop keeps it, a step "
            "made to start later takes it along (said first), and Show its keys selects the boom's helper for the "
-           "Graph Editor")
+           "Graph Editor. Task 0558: the boom's Max 20° under a step to 30° – Build says 'Clamped by the joint's "
+           "limit at 20°' for the step and the boom's row")
 def hand_keys(ctx):
     import bpy
 
@@ -4242,7 +4317,15 @@ def hand_keys(ctx):
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
     _check(res == {"FINISHED"} and j.motion.select_get(), f"Show its keys: {res}, the helper is not selected")
-    return "key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys"
+    from ..blender import clamps                               # task 0558: a step beyond the joint's limit says so
+    j.use_limits = True
+    j.rot_min, j.rot_max = math.radians(-5), math.radians(20)
+    animation.bake(scene, a)
+    said = clamps.for_step(scene, a.blocks[0])
+    _check(len(said) == 1 and "limit at 20" in said[0], f"the clamped step says: {said}")
+    _check(clamps.for_joint(scene, "Boom").startswith("Clamped at 20"), "the boom's row does not say Clamped")
+    return ("key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys; "
+            "a step beyond the limit says Clamped")
 
 
 @line("animation.together", "Steps that start together and last to the end", "0.2.375",
@@ -5188,7 +5271,8 @@ def scene_sea_spec(ctx):
 @line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
       what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
            "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
-           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+           "and Tp within 5 %), the time a type switch takes; Hs typed on the North Sea under 1 s "
+           "(task 0554); then Custom: the old Calm sea, exactly as before")
 def scene_ocean_types(ctx):
     import json as _json
     import time as _time
@@ -5224,8 +5308,18 @@ def scene_ocean_types(ctx):
         _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
                          f"{hs:.2f} m / {tp:.1f} s")
         worst = max(worst, e)
+    # task 0554: Hs typed on a sea that is there – the sea's numbers set in place, no part read for the waterline
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    reads = surroundings.STATS["waterline reads"]
+    t0 = _time.perf_counter()
+    s.sea.hs = 2.5
+    typed = _time.perf_counter() - t0
+    _check(surroundings.STATS["waterline reads"] == reads, "Hs typed: the parts were read again for the waterline")
+    _check("Hs 2.5 m" in T.words(sea_settings.values(scene)), "Hs typed: the sea's line does not show 2.5 m")
+    _check(typed < 1.0, f"Hs typed: {typed:.1f} s, not under 1 s")
     sea_settings.apply_type(scene, T.CUSTOM)
     _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("Hs typed", round(typed, 2), "s")
     ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
     ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
     ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
@@ -6865,7 +6959,8 @@ def camera_path(ctx):
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
-           "Orbit step is made a curve (Make it a curve) and flies the fitted path")
+           "Orbit step of a whole turn is made a curve (Make it a curve): a closed loop with no gap, flown smoothly "
+           "round")
 def camera_curve(ctx):
     import numpy as np
     from mathutils import Vector
@@ -6889,19 +6984,26 @@ def camera_curve(ctx):
     ctx.metric("follow", (time.time() - t0) * 1000, "ms")
     orbit = a.blocks.add()
     orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
+    orbit.orbit_angle = math.radians(360)          # task 0551d: a whole turn makes a closed loop, with no gap
     fly.enabled = False
     a.blocks_index = len(a.blocks) - 1
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
     before = camera_path.keyed_places(scene, a, orbit)
-    n, worst, _look = camera_path.make_curve(scene, a, orbit)
+    n, worst, _look, got = camera_path.make_curve(scene, a, orbit)
     after = camera_path.keyed_places(scene, a, orbit)
     pts = [tuple(q.co) for q in orbit.path_points]
-    on = float(P.deviation(pts, after).max())
+    on = float(P.deviation(pts, after, closed=orbit.path_closed).max())
     _check(orbit.camera_mode == "PATH" and 2 <= n <= P.FIT_MOST, f"Make it a curve gave {n} points")
+    _check(orbit.path_closed and got["closed"], "the whole-turn orbit's curve is not a closed loop")
     _check(float(np.linalg.norm(after[-1] - before[-1])) < 0.01, "the curve does not end where the orbit ended")
+    _check(float(np.linalg.norm(after[-1] - after[0])) < 0.01, "the closed loop has a gap where it should close")
+    step0, step1 = after[1] - after[0], after[-1] - after[-2]
+    turn = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(step0, step1) / max(
+        1e-12, np.linalg.norm(step0) * np.linalg.norm(step1)))))))
+    _check(turn < 15.0, f"the closed loop turns {turn:.0f}° where it closes (a corner)")
     _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
-    return f"{note}; Make it a curve: {n} points within {worst * 1000:.0f} mm of the orbit"
+    return f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit"
 
 
 @line("video.finishing", "Logo and watermark on a picture (brand kit)", "0.2.23",
@@ -8181,7 +8283,9 @@ def queue_words(ctx):
       "0.2.378", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
            "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
-           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
+           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line. Task "
+           "0551a: the queue's file cut off in the middle (a write that never ended) still reads both jobs from its "
+           "backup copy, and the next job added keeps them")
 def queue_one_queue(ctx):
     import bpy
 
@@ -8200,7 +8304,10 @@ def queue_one_queue(ctx):
         queue.add_job(scene, "STILL", quality="draft")
         _check(queue.snapshot(scene), "no copy of Alpha was made when its job was added")
         bpy.ops.wm.save_mainfile()
-        bpy.ops.wm.save_as_mainfile(filepath=beta)            # another project from here on
+        scene = ctx.fresh(CRANE_A)                            # another project (task 0551a: Save As would take
+        _small_output(scene.fresing)                          # Alpha's jobs along to its new name)
+        bpy.ops.wm.save_as_mainfile(filepath=beta)
+        queue.on_load(bpy.context.scene)
         scene = bpy.context.scene
         queue.add_job(scene, "STILL", quality="draft")
         names = [queue.project_label(j) for j in scene.fresing.queue]
@@ -8225,7 +8332,17 @@ def queue_one_queue(ctx):
         ctx.metric("two-project queue", time.time() - t0, "s")
         stored = sorted(j["status"] for j in qs.read(queue.store_path())["jobs"])
         _check(stored == ["DONE", "FAILED"], f"the PC queue's file holds {stored}")
-        return "Alpha rendered, Beta failed alone; the later start was kept"
+        path = queue.store_path()                          # task 0551a: a broken file never reads as empty
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text[:len(text) // 2])
+        got = sorted(j["status"] for j in qs.read(path)["jobs"])
+        _check(got == ["DONE", "FAILED"], f"a cut-off queue file reads {got}, not the two jobs from its backup")
+        queue.add_job(scene, "STILL", quality="draft")
+        got = len(qs.read(path)["jobs"])
+        _check(got == 3, f"after a job was added to a cut-off queue file it holds {got} jobs, not 3")
+        return "Alpha rendered, Beta failed alone; the later start was kept; a cut-off queue file lost no job"
     finally:
         queue.cancel_delay()
         queue.use_store("", pc=None)
@@ -8446,7 +8563,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

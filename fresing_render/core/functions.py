@@ -748,7 +748,7 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.360", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.412", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -972,7 +972,7 @@ fn(id="animation.camera_path", short="Camera path", title="Camera rides along, f
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_curve", short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
 fn(id="animation.fade", short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", title="Trail lines", family="animation", panel="FRESING_PT_trails",
@@ -1192,6 +1192,12 @@ fn(id="view.part_show", short="Row's parts", title="A clicked list row shows its
    "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
    "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
    guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
+fn(id="view.part_rows", short="List shows parts", title="A click on a row of a list shows its parts in the view: "
+   "paint groups, sorting rules, search results, welds, cylinders, lead motions, steps, hoses, cables, drums, tracks, "
+   "way covers, cuts, cranes and loads, visibility sets, labels, bits and tools … – each kind of list in its own look "
+   "(paint groups: edges only, so the paint stays true); 2 Structure still selects", family="looks",
+   panel="FRESING_PT_looks", button="fresing.part_show_clear", guide="part-rows", tour=("group_parts",), pccheck=("view.part_rows",),
+   since="0.2.416")          # task 0476b
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
