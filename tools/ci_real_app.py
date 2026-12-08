@@ -81,7 +81,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 43,
-              "paintundo": 24, "gear": 42}
+              "paintundo": 24, "gear": 42, "leadcomposite": 17}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -111,7 +111,7 @@ GROUPS = {
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock"],   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear"],   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear", "leadcomposite"],   # leadcomposite: task 0572b (~40 s)   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -119,6 +119,10 @@ GROUPS = {
 }
 
 TESTS = {
+    "leadcomposite": ("Real app: a lead motion whose rows run other lead motions – its slider dragged 0 → 100 % moves "
+                      "the children's joints as the core says and sets their sliders, Delete of a child takes its bar "
+                      "and one Undo brings both back, a step to a named stop builds the stop's values, save + reopen "
+                      "keeps it all (ui_test_lead_composite.py)", "ui_test_lead_composite.py", True),
     "layline": ("Real app: a lay line drawn with plain clicks – the carousel's coil, the loading arm's guide, the "
                 "tensioners' rollers, the deck rollers and the chute clicked, Enter; the carousel winds, the arm "
                 "follows; Into the sea, a 10 s lay built and played: the cable passes every station and leaves the "

@@ -315,6 +315,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.lead_stop": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.lead_to": {
    "default": 100.0,
    "file": "blender/props.py",
@@ -5104,6 +5110,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLeadMotion.in_menu": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLeadMotion.name": {
    "default": "Lead motion",
    "file": "blender/props.py",
@@ -5134,6 +5146,30 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLeadMotion.stops": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRLeadStop",
+   "type": "COLLECTION"
+  },
+  "FRLeadRow.child": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLeadRow.child_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLeadRow.child_to": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLeadRow.easing": {
    "default": "SMOOTH",
    "file": "blender/props.py",
@@ -5157,6 +5193,16 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRLeadRow.kind": {
+   "default": "JOINT",
+   "file": "blender/props.py",
+   "items": {
+    "JOINT": 0,
+    "LEAD": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRLeadRow.name": {
    "default": "",
@@ -5211,6 +5257,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRLeadStop.at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLeadStop.name": {
+   "default": "Stop",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRLiftCrane.boom_m": {
    "default": 0.0,
