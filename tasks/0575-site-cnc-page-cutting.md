@@ -77,3 +77,110 @@ last frame (headless). If the app's export changed: its unit tests + the web-mod
   pushes `site/` second merges `main` first. **0576**, **0577** – nothing shared.
 
 ## Report (filled in by the chat that did the task)
+
+**Result.** The landing page's test mill now machines a part in an 80 s loop: it faces the top, mills a pocket and an
+outside contour, chamfers the top edge, drills four holes, and makes six double-arm tool changes between them. The page
+shows the block **as the app cuts it**: the same cut mesh as the app's view and renders, read at every frame. This is
+also an app feature (version VERSION): any project that mills, exported with **Animation** ticked, gets its cut block
+on the 3D page.
+
+### Findings (step 1, measured on a first ~120 s program on the test mill, 3,042 frames, 510 straight moves)
+
+The app's own cut (`machining._timeline(scene).mesh_at(frame)`) takes 3.1 ms a frame on average (55 ms at most). The
+finished block's mesh has 13,342 triangles.
+
+| Way | Size on the page | Smooth on a phone | How true | Verdict |
+| --- | --- | --- | --- | --- |
+| (a) **stages**: one mesh per cut stage, shown / hidden | one stage per frame: 10,248 meshes / 973,700 triangles; one every 4th frame: 3,033 / 299,368 → tens of MB, and the cut jumps from stage to stage | heavy (many hidden meshes) | exact at a stage, popping between | rejected |
+| (b) **morph targets** on one mesh | not possible: every boolean changes the topology (one target per frame would hold the whole mesh again) | slow on phones with many targets | – | rejected |
+| (c) **height field** played by the page: the block's top on a 0.5 mm grid (321 × 241 = 77,361 points), the first frame whole, then only the points each frame changes | 140,000 changes = 727 KB raw, 249 KB zipped | yes: only the changed points are redrawn | walls straight up; floor, pocket, contour and the chamfer's slope within the 0.5 mm grid; removed volume 54.3 cm³ (the program's 54) | **chosen** |
+
+**Why (c):** it is small, it plays forward and back (time bar, loop) at any speed, and it follows the app's own cut
+exactly, so the page never shows a cut the app doesn't make. Its limit: it handles cuts from above only. A
+4th / 5th-axis block stays as at the frame shown, and the export says so ("the milled block is turned by a rotary
+axis…"). An undercut (not possible with these tools) would also not show. **Chips and coolant are left out:** a fake
+particle look would not match the app's own chips, and the page stays smaller without them.
+
+### What was made
+
+- **App:** `core/web3d_stock.py` (the grid, heights from the cut mesh, the recorder of changes) and
+  `blender/web3d_stock.py` (reads the cut at every frame and puts `extras.fr_stock` on the block's node with the
+  cut-face look). One call in `web3d.py` after the motion. On the page: `web/fr_stock.js` (plays the changes) and the
+  block in `fr_page.js` (a top, skirt and bottom; the cut faces' own look; deeper cuts drawn a little darker so the
+  cut shows under the soft baked light too).
+- **Web 3D window:** "Milling: the cut block is on the page as the program plays (with Animation; cuts from above
+  only)". Milling is no longer listed under "Not in the web model". The guide's web section has a **Milling** part.
+  Function `web.moving` changed. PC-check line **`web3d.milling`**: the slot block is exported and checked for frames,
+  whole at the start, and removed volume within 6 %. It took 13.2 s on the web machine (export 9.6 s, block 6.1 s).
+- **Program** (`tools/make_site_web_models.py` `CUT_PROGRAM`, made with the app's own functions: the G-code step on
+  the timeline, Milling with **Use the CNC machine**, then exported). It is in 7 steps with plain-word comments:
+  1. face mill T4 faces the top 1 mm down, three passes
+  2. end mill T1: pocket 60 × 40, 5 mm deep (two levels, then its wall)
+  3. end mill T1: outside milled to 150 × 110 with round corners, 7 mm down
+  4. chamfer mill T5 spots the four holes
+  5. drill T3: four holes Ø6, 15 mm, in pecks
+  6. chamfer mill T5: a 1.5 mm chamfer round the top edge, outside and in the pocket
+  7. back to T1, the head up and home, a 2 s pause on the finished part
+
+  Tool changes: 4, 1, 5, 3, 5, 1. Each tool ends in the pot it started in, and the magazine ends where it started. The
+  old tool-change-only page still comes from `make_site_web_models.py test_atc --tool-changes`.
+- **The loop closes:** every animated channel ends where it starts (rotation q / −q within 1e-3, the rest within
+  1e-4), and the block is whole at frame 0. The spindle was the last channel that did not close: it resumed its rpm
+  after the last change, so M5 now comes before the last T1 M6, and the spindle stands at the changer's orient angle.
+  **Loop or "Play again":** the loop looks better here. The finished part stands still for 2 s with the head home, then
+  a whole block starts again. That cut back is the same as the page's time bar jumping back.
+- **Site model:** 2,001 frames (80.0 s at 25 fps).
+  - The export took 419–472 s on the web machine (4 cores). The soft light bake is ~290–342 s of that, and reading
+    the block 41.9–50.2 s.
+  - The block: 125,863 changes, 666 KB raw.
+  - The glb is 2.38 MB and the **page 2.95 MB (was 1.73 MB; budget ~6 MB)**. 83,931 triangles.
+  - New caption: "An invented test mill machining a part: face, pocket, contour, chamfer, holes, with its double-arm
+    tool changer".
+  - A saved view **Cutting** (close on the block) is the first chip on the page. The page still opens on the whole
+    machine.
+  - Poster: made again at 62 s in the Cutting view. The old poster had the red "no graphics card" bar of a headless
+    browser, so posters are now made with `soft=0`.
+
+### Pictures (headless Chromium, the page as published, Cutting view, at 8 / 34 / 78 s)
+
+1280 px: `tasks/img/0575-page-1280-three-moments.jpg`. 390 px phone: `tasks/img/0575-page-390-three-moments.jpg`. In
+both, the controls are complete and the cut grows from the faced top to the pocket and contour, then the chamfered,
+drilled part.
+
+### Tests
+
+- `tests/test_web3d_stock.py`: 9 tests of the grid, tops, recorder, frame lookup, and the JavaScript twin against the
+  Python one (forward, back, forward).
+- `tests/test_web3d_stock_blender.py`: the slot block of `test_machining.py` exported. Checks: removed volume = the
+  slot within 6 %, half way at the middle, the last frame equals the app's own mesh point for point, nothing without
+  the animation or with milling off.
+- `tests/test_site_cnc_cutting.py`: the program's tools, steps and changes; each tool back in its pot; page < 6 MB,
+  caption, 60–90 s; the loop closes; ~54 cm³ removed, pocket floor 6 mm and outside 8 mm deep; the page's own block at
+  the first, middle and last frame (headless Chromium where it starts, else the page's `fr_stock.js` in node, which is
+  what GitHub's Linux runners use).
+- `tests/test_site.py`: the model's 80 s.
+
+### Runs
+
+- 1 lane run, red for reasons since fixed: the version stamps, two browser skips in one group where 1 is allowed, and
+  the poster stub.
+- 1 `[full run]`.
+- Then the catch-up after the claim, and the reuse run on `main`.
+
+No subagents. The independent review was skipped: there is no Windows code.
+
+### Published
+
+The page went out with the app release: merged to `main` with version VERSION, released, and the landing page
+published by the Pages workflow after "Offer the release". Date and time: PUBLISHED.
+
+### Open points
+
+- 4th / 5th-axis blocks stay as at the frame shown (the export says so). That would need a full 3D stock, not a height
+  field.
+- The site export takes ~7–8 minutes, mostly the soft light bake. Reading the block adds ~45 s.
+
+**Owner's check:** open https://fresing-nl.github.io/CAD-render-animation/, scroll to "Turn it yourself", and pick the
+CNC mill. On your PC: press **Cutting** (the first chip under the model) and turn the mill with the mouse while it
+cuts. The block should get faced, pocketed, cut round, chamfered and drilled, and come back whole when the loop starts
+again. Drag the time bar back and forth: the cut should follow. Do the same on your phone (turn with a finger).
