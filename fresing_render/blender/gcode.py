@@ -1509,8 +1509,9 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
         if j.use_limits and any(joints.outside_limits(j, v) for _f, v in rrows[k]):
             first = next((p.move.line for p in sch.pieces
                           if joints.outside_limits(j, ax.value((p.move.rb or (0, 0, 0))[k]))), "?")
-            warnings.append(f"'{name}': '{j.name}' ({ax.letter}) turns beyond its limits (first at line {first}); the "
-                            "joint stops there")
+            want = next(v for _f, v in rrows[k] if joints.outside_limits(j, v))
+            from . import clamps                 # task 0558: the step's box and the joint's row say it
+            clamps.note(b, j, want, where=f"{ax.letter}, line {first}", gcode=True)
     for i, j in enumerate(mach.joints):
         keys = jkeys.setdefault(j.name, [(1, jstate[j.name], "CONSTANT", "AUTO")])
         for n, (f, v) in enumerate(rows[i]):
@@ -1524,9 +1525,10 @@ def bake_step(scene, anim, b, f0: int, jstate: dict, jkeys: dict, vkeys: dict, b
                 pts = [m.b] + ([m.at(k / 8) for k in range(1, 8)] if m.kind == "ARC" else [])
                 if tcp:
                     pts = [rotary.machine_point(mach, pt, m.rb or (0.0, 0.0, 0.0)) for pt in pts]
-                if any(joints.outside_limits(j, mach.values_for(pt)[i]) for pt in pts):
-                    warnings.append(f"'{name}': '{j.name}' goes beyond its limits (first at line {m.line}); the "
-                                    "joint stops there")
+                out = [v for v in (mach.values_for(pt)[i] for pt in pts) if joints.outside_limits(j, v)]
+                if out:
+                    from . import clamps         # task 0558: the step's box and the joint's row say it
+                    clamps.note(b, j, out[0], where=f"line {m.line}", gcode=True)
                     break
     _spindle_keys(scene, anim, b, sch, f0, jstate, jkeys, busy_until, warnings, merge)
     from . import air
@@ -2100,7 +2102,8 @@ def look_at_tool(scene, area) -> bool:
     sh = sp.shading
     _LOOK[area.as_pointer()] = {"loc": r3d.view_location.copy(), "dist": r3d.view_distance,
                                 "rot": r3d.view_rotation.copy(), "persp": r3d.view_perspective,
-                                "type": sh.type, "xray": sh.show_xray, "alpha": sh.xray_alpha}
+                                "type": sh.type, "xray": sh.show_xray, "alpha": sh.xray_alpha,
+                                "color": getattr(sh, "color_type", None), "light": getattr(sh, "light", None)}
     yaw = r3d.view_rotation.to_euler().z
     r3d.view_rotation = Euler((math.radians(72.0), 0.0, yaw)).to_quaternion()    # 18° above level: under the head
     r3d.view_location = tip
@@ -2109,7 +2112,11 @@ def look_at_tool(scene, area) -> bool:
     if sh.type not in ("SOLID", "WIREFRAME"):
         sh.type = "SOLID"
     sh.show_xray = True
-    sh.xray_alpha = 0.3
+    sh.xray_alpha = 0.6              # task 0558 (0550): 0.3 grey on grey was murky – the parts' own colours, lighter
+    if hasattr(sh, "color_type"):    # (a stand-in view in the PC check has neither)
+        sh.color_type = "MATERIAL"
+    if hasattr(sh, "light"):
+        sh.light = "STUDIO"
     area.tag_redraw()
     return True
 
@@ -2124,6 +2131,10 @@ def look_back(area) -> bool:
     r3d.view_location, r3d.view_distance = was["loc"], was["dist"]
     r3d.view_rotation, r3d.view_perspective = was["rot"], was["persp"]
     sh.type, sh.show_xray, sh.xray_alpha = was["type"], was["xray"], was["alpha"]
+    if was.get("color") is not None:
+        sh.color_type = was["color"]
+    if was.get("light") is not None:
+        sh.light = was["light"]
     area.tag_redraw()
     return True
 

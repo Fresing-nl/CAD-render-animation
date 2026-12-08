@@ -202,6 +202,7 @@ def apply_rules(scene) -> dict:
         faces.assign(ob, mats)
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
+    SORT_GEN[0] += 1                                         # task 0476b: the group index is made again
     return {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
             "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
 
@@ -316,6 +317,7 @@ class Tree:
 
 
 _TREE = {"key": None, "tree": None, "gen": 0}
+SORT_GEN = [0]      # task 0476b: + 1 at every sorting (apply_rules) – part_rows' group index follows it
 
 
 def drop_tree_cache() -> None:

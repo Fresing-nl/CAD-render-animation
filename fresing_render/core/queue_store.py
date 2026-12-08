@@ -6,7 +6,9 @@ The queue's jobs live in ONE file in the app's settings folder, not in a project
         {"format": 1,
          "jobs": [job, ...],              # in the order the queue renders them
          "moved": [job id, ...],          # ids of older projects' own queues already moved in (never twice)
-         "run": {"dir", "pid", "host", "started"} | null}   # the renderer started last (any project)
+         "run": {"dir", "pid", "host", "started"} | null,   # the renderer started last (any project)
+         "starting": {"pid", "host", "time"} | absent}     # task 0551a: an app is starting a renderer right now
+    <config>/fresing_queue/queue.json.bak    the same, written after it: read when the file is damaged or missing
 
 A job is a plain dict: ``id``, ``project`` (the project's file, or ``<unsaved …>``), ``name`` (the project's name
 for the list), ``session``, ``blend`` (the copy made when the job was added, '' = render the project's saved file),
@@ -17,17 +19,27 @@ for the list), ``session``, ``blend`` (the copy made when the job was added, '' 
 Several programs write it: the app (add, remove, move, start), a second app window, and the background renderer (a
 job's end). Every change is read – change – write under a lock file, and the file is replaced in one step (a reader
 never sees half a file). Windows refuses a replace while another program reads the file: tried again for a while.
+
+Task 0551a (review 0551): a file that cannot be read is an error (``Busy``), never an empty queue – an edit then writes
+nothing; every write is on disk (fsync) before it replaces the old file, and its ``.bak`` copy follows; a damaged file
+gives the copy. The panel reads a frozen view without copying it (``view`` / ``lookup``). Older files read as before:
+fields are only added.
 """
 
 from __future__ import annotations
 
+import functools
 import json
 import os
+import shutil
 import time
+from types import MappingProxyType
 
 FORMAT = 1
 PENDING = ("WAITING", "STOPPED", "FAILED")          # what Start queue renders
-STALE_LOCK = 15.0                                   # a lock file older than this was left by a program that died
+STALE_LOCK = 60.0                                   # a lock file older than this was left by a program that died
+#                                                     (task 0551a: an edit may hold it ~13 s while a scan holds files)
+LOCK_WAIT = 20.0                                    # s an edit waits for the lock, then Busy (never writes without it)
 SPEC_KEYS = ("kind", "shot", "animation", "camera", "quality", "watermark", "scheme", "piece", "label")
 UNSAVED = "<unsaved "                               # project key of a project that has no file yet
 
@@ -37,7 +49,7 @@ def empty() -> dict:
 
 
 def _clean(data) -> dict:
-    """A store as read: anything that is not one becomes an empty one (a broken file never stops the app)."""
+    """A store as read: jobs without an id and parts of the wrong kind are left out."""
     if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
         return empty()
     data.setdefault("format", FORMAT)
@@ -49,44 +61,169 @@ def _clean(data) -> dict:
     return data
 
 
-_CACHE: dict[str, tuple] = {}                       # path -> (mtime_ns, size, data): the panel reads it often
+class Busy(RuntimeError):
+    """The queue's file is there but could not be read (another program holds it for long, or it is damaged and no
+    good copy is left): never taken for an empty queue, never written over (task 0551a)."""
 
 
-def read(path: str) -> dict:
-    """The store as it is now (a copy the caller may change). A missing or broken file is an empty store."""
+BUSY_WORDS = "The render queue is busy – try again in a moment"
+READ_WAIT = 3.0                                     # s an edit tries to read a file another program holds
+_BACKOFF = (0.02, 0.05, 0.1, 0.2, 0.4)              # then 0.4 s steps until the wait is used up
+
+_CACHE: dict[str, tuple] = {}                       # path -> (mtime_ns, size, text, frozen view, {id: job})
+_LOOKED: dict[str, float] = {}                      # path -> monotonic time of the last stat (view())
+_NOTES: dict[str, str] = {}                         # path -> a line to say once (the backup was read …)
+VIEW_STAT = 0.25                                    # s: view() looks at the file at most this often
+
+
+def backup_path(path: str) -> str:
+    return path + ".bak"
+
+
+def _parse(text: str):
+    """The store in ``text``, or None when it is not one (broken, cut off, another kind of file)."""
     try:
-        st = os.stat(path)
-    except OSError:
-        return empty()
-    hit = _CACHE.get(path)
-    if hit is not None and hit[0] == st.st_mtime_ns and hit[1] == st.st_size:
-        return json.loads(json.dumps(hit[2]))
-    data = None
-    for _ in range(20):
+        data = json.loads(text)
+    except ValueError:
+        return None
+    if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+        return None
+    return _clean(data)
+
+
+def _read_text(path: str, wait: float) -> str:
+    """The file's text. Missing: FileNotFoundError. Held by another program for longer than ``wait``: Busy."""
+    end = time.monotonic() + max(0.0, wait)
+    n = 0
+    while True:
         try:
-            with open(path, encoding="utf-8") as fh:
-                data = json.load(fh)
-            break
-        except ValueError:
-            data = None
-            break
-        except OSError:                             # Windows: being replaced right now
-            time.sleep(0.05)
-    data = _clean(data)
-    _CACHE[path] = (st.st_mtime_ns, st.st_size, data)
-    return json.loads(json.dumps(data))
+            with open(path, "rb") as fh:
+                return fh.read().decode("utf-8", "replace")
+        except FileNotFoundError:
+            raise
+        except OSError as exc:                      # Windows: being replaced, or a scan / sync holds it
+            left = end - time.monotonic()
+            if left <= 0:
+                raise Busy(BUSY_WORDS) from exc
+            time.sleep(min(left, _BACKOFF[min(n, len(_BACKOFF) - 1)]))
+            n += 1
 
 
-def stamp(path: str) -> tuple:
-    """Changes whenever the file changes (to know when the list must be read again)."""
+def _freeze(data: dict):
+    """A read-only view of a store: the panel reads it often and must not pay for a copy each time."""
+    jobs = tuple(MappingProxyType({k: (tuple(v) if isinstance(v, list) else v) for k, v in j.items()})
+                 for j in data["jobs"])
+    run = MappingProxyType(dict(data["run"])) if isinstance(data.get("run"), dict) else None
+    view = MappingProxyType(dict(data, jobs=jobs, moved=tuple(data.get("moved", ())), run=run))
+    return view, {j["id"]: j for j in jobs}
+
+
+DAMAGED_WORDS = ("The render queue's file was damaged and no good copy of it was left: it is kept as "
+                 "queue.json.damaged and the queue starts again empty")
+
+
+def _load(path: str, wait: float, repair: bool = False):
+    """(text, store) as the file holds it now; its last good copy when the file is damaged (text None then). A missing
+    file (and no copy) is a new, empty queue. Busy when it cannot be read – or, unless ``repair`` (an edit), when it
+    is damaged and no good copy is left; ``repair`` keeps such a file aside and starts empty."""
+    try:
+        text = _read_text(path, wait)
+    except FileNotFoundError:
+        text = None
+    if text is not None:
+        data = _parse(text)
+        if data is not None:
+            return text, data
+    try:                                            # damaged, cut off or gone: the copy kept at the last write
+        bak = _read_text(backup_path(path), wait)
+    except FileNotFoundError:
+        bak = None
+    data = _parse(bak) if bak is not None else None
+    if data is not None:
+        _NOTES[path] = (f"The render queue's file was {'damaged' if text is not None else 'missing'}: its last good "
+                        f"copy was read ({len(data['jobs'])} jobs)")
+        return None, data
+    if text is None or (not text.strip() and bak is None):
+        return None, empty()                        # a new queue (or an empty file and nothing ever before it)
+    if not repair:
+        raise Busy("The render queue's file is damaged – the next change to the queue keeps it aside")
+    try:
+        shutil.copyfile(path, path + ".damaged")
+    except OSError:
+        raise Busy(BUSY_WORDS) from None            # never over a file that could not even be kept
+    _NOTES[path] = DAMAGED_WORDS
+    return None, empty()
+
+
+def _stat(path: str):
     try:
         st = os.stat(path)
         return st.st_mtime_ns, st.st_size
     except OSError:
-        return 0, 0
+        return None
 
 
-def _lock(path: str, wait: float = 5.0) -> str:
+def _cached(path: str, wait: float):
+    st = _stat(path)
+    hit = _CACHE.get(path)
+    if st is not None and hit is not None and hit[:2] == st:
+        return hit
+    text, data = _load(path, wait)
+    view, index = _freeze(data)
+    hit = ((st or (0, 0)) + (text, view, index))
+    if text is not None and st is not None:         # only a good read of the file itself is kept
+        _CACHE[path] = hit
+    else:
+        _CACHE.pop(path, None)
+    return hit
+
+
+def read(path: str, wait: float = READ_WAIT) -> dict:
+    """The store as it is now – a copy the caller may change. A missing file is an empty store; a damaged file gives
+    its last good copy; a file that cannot be read raises Busy (never an empty store)."""
+    hit = _cached(path, wait)
+    if hit[2] is not None:
+        return _clean(json.loads(hit[2]))
+    return json.loads(json.dumps(_thaw(hit[3])))
+
+
+def _thaw(view) -> dict:
+    return {"format": view.get("format", FORMAT), "jobs": [dict(j, **{k: list(v) for k, v in j.items()
+                                                                      if isinstance(v, tuple)}) for j in view["jobs"]],
+            "moved": list(view["moved"]), "run": dict(view["run"]) if view["run"] else None}
+
+
+def view(path: str, wait: float = 0.3):
+    """The store, read-only and without a copy (the panel: every row asks it). Looks at the file at most every
+    VIEW_STAT s; this program's own edits show at once. Raises Busy like read()."""
+    now = time.monotonic()
+    hit = _CACHE.get(path)
+    if hit is not None and now - _LOOKED.get(path, 0.0) < VIEW_STAT:
+        return hit[3]
+    _LOOKED[path] = now
+    return _cached(path, wait)[3]
+
+
+def lookup(path: str, job_id: str, wait: float = 0.3):
+    """One job of the store, read-only (None when it is not there)."""
+    view(path, wait)
+    hit = _CACHE.get(path)
+    if hit is not None:
+        return hit[4].get(job_id)
+    return find(view(path, wait), job_id)
+
+
+def take_note(path: str) -> str:
+    """A line to say once: the last good copy was read instead of a damaged file ('' when none)."""
+    return _NOTES.pop(path, "")
+
+
+def stamp(path: str) -> tuple:
+    """Changes whenever the file changes (to know when the list must be read again)."""
+    return _stat(path) or (0, 0)
+
+
+def _lock(path: str, wait: float = LOCK_WAIT) -> str:
     lock = path + ".lock"
     end = time.time() + wait
     while True:
@@ -105,32 +242,80 @@ def _lock(path: str, wait: float = 5.0) -> str:
         except PermissionError:                     # Windows: the lock is being deleted right now
             pass
         if time.time() > end:
-            return ""                               # never stop the app for it: write without the lock
+            return ""                               # task 0551a: Busy – never a write without the lock
         time.sleep(0.02)
 
 
-def _write(path: str, data: dict) -> None:
+def _sync_folder(folder: str) -> None:
+    """The rename itself on disk (Linux, macOS; Windows has no handle for a folder and keeps it by itself)."""
+    if os.name == "nt":
+        return
+    try:
+        fd = os.open(folder or ".", os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(fd)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def _put(path: str, text: str) -> None:
+    """``text`` into ``path`` in one step: a temporary file, on disk (fsync) before it replaces the old one, and the
+    folder after – a power cut leaves the old file or the new one, never a cut-off one."""
     tmp = f"{path}.{os.getpid()}.tmp"
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, indent=1)
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except OSError as exc:                          # a full disk, a folder that refuses: the old file stays
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise Busy(f"The render queue's file could not be written ({exc.strerror or exc}) – it is kept as it "
+                   "was") from None
     for n in range(100):
         try:
             os.replace(tmp, path)
             break
         except PermissionError:                     # Windows: another program reads it right now
             if n == 99:
-                raise
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
+                raise Busy(BUSY_WORDS) from None
             time.sleep(0.05)
+    _sync_folder(os.path.dirname(path))
+
+
+def _write(path: str, data: dict) -> None:
+    """The new store, then the same as its good copy (``.bak``): each on disk before the next step, so a power cut or
+    a damaged file always leaves one good, newest copy."""
+    text = json.dumps(data, indent=1)
+    _put(path, text)
+    try:
+        _put(backup_path(path), text)
+    except (OSError, Busy):                         # the copy is a spare: the store itself is written
+        pass
     _CACHE.pop(path, None)
+    _LOOKED.pop(path, None)
 
 
-def edit(path: str, change):
-    """Read the store, ``change(data)`` it, write it back – under the lock. Returns what ``change`` returned."""
+def edit(path: str, change, wait: float = READ_WAIT):
+    """Read the store, ``change(data)`` it, write it back – under the lock. Returns what ``change`` returned.
+    Raises Busy (and writes nothing) when the file cannot be read: a busy file is never taken for an empty queue."""
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     lock = _lock(path)
+    if not lock:
+        raise Busy(BUSY_WORDS)
     try:
         _CACHE.pop(path, None)
-        data = read(path)
+        _text, data = _load(path, wait, repair=True)
         out = change(data)
         _write(path, data)
         return out
@@ -190,6 +375,46 @@ def move(data: dict, job_id: str, step: int) -> bool:
     return False
 
 
+def move_among(data: dict, job_id: str, step: int, ids) -> bool:
+    """Move a job one place up or down among the jobs ``ids`` (the Client view: its own project's); every other job
+    keeps its place. False when it cannot move that way."""
+    jobs = data["jobs"]
+    places = [i for i, j in enumerate(jobs) if j["id"] in ids]
+    for n, i in enumerate(places):
+        if jobs[i]["id"] == job_id:
+            k = n + step
+            if not 0 <= k < len(places):
+                return False
+            other = places[k]
+            jobs[i], jobs[other] = jobs[other], jobs[i]
+            return True
+    return False
+
+
+STARTING_FOR = 120.0                                # s an app's "I am starting the renderer" holds at most
+
+
+def claim_start(data: dict, pid: int, host: str, now: float, alive, after_run: bool = False) -> str:
+    """Task 0551a (two app windows, one clock): only one app starts a renderer. Under the store's lock: '' = this
+    app may start it (its stamp is written into ``data``); else why not. ``alive(pid, dir)`` asks whether a renderer
+    or another app still lives. ``after_run``: the new renderer waits for the running one (the app closes)."""
+    run = data.get("run") or {}
+    if not after_run and run.get("pid") and alive(int(run["pid"]), run.get("dir", "")):
+        return "The queue is already running"
+    st = data.get("starting") or {}
+    if (st and int(st.get("pid", 0) or 0) != pid and abs(now - float(st.get("time", 0) or 0)) < STARTING_FOR
+            and (st.get("host") != host or alive(int(st.get("pid", 0) or 0), ""))):
+        return "Another app window is starting the render queue right now"
+    data["starting"] = {"pid": pid, "host": host, "time": now}
+    return ""
+
+
+def end_start(data: dict, pid: int) -> None:
+    """This app's start is over (launched or failed): its stamp goes."""
+    if (data.get("starting") or {}).get("pid") == pid:
+        data.pop("starting", None)
+
+
 def update(data: dict, job_id: str, **fields) -> bool:
     j = find(data, job_id)
     if j is None:
@@ -203,12 +428,18 @@ def pending(data: dict, only=None) -> list[dict]:
     return [j for j in data["jobs"] if j.get("status") in PENDING and (only is None or j["id"] in only)]
 
 
+@functools.lru_cache(maxsize=4096)
+def project_key(project: str) -> str:
+    """A project's key as compared: its file, absolute and in the case Windows compares (worked out once per text)."""
+    if not project or project.startswith(UNSAVED):
+        return project or ""
+    return os.path.normcase(os.path.abspath(project))
+
+
 def same_project(a: str, b: str) -> bool:
     if not a or not b:
         return a == b
-    if a.startswith(UNSAVED) or b.startswith(UNSAVED):
-        return a == b
-    return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+    return project_key(a) == project_key(b)
 
 
 def of_project(data: dict, project: str) -> list[dict]:
@@ -243,10 +474,10 @@ def move_in(data: dict, rows: list[dict], project: str, name: str) -> int:
 
 
 def rekey(data: dict, old: str, new: str, name: str) -> int:
-    """A project saved under a file name for the first time: its jobs follow it."""
+    """A project saved under a file name for the first time, or under another one (Save As): its jobs follow it."""
     n = 0
     for j in data["jobs"]:
-        if j.get("project") == old:
+        if same_project(j.get("project", ""), old):
             j["project"], j["name"] = new, name
             n += 1
     return n
@@ -286,6 +517,17 @@ def keep_start_words(n: int, clock: str) -> str:
     """The question when the app closes while a later start waits (task 0515 point 2)."""
     jobs = f"{n} job waits" if n == 1 else f"{n} jobs wait"
     return f"{jobs} for {clock} – keep the start?"
+
+
+def memory_words(need_mb: float, free_mb: float | None) -> str:
+    """Before a renderer starts (task 0551a, 0552 F7): '' when its project fits in the free memory (or nothing is
+    known), else in words how much is missing."""
+    if not need_mb or free_mb is None or need_mb <= free_mb:
+        return ""
+    more = (need_mb - free_mb) / 1024
+    amount = f"about {more:.0f} GB" if more >= 1.5 else f"about {more:.1f} GB" if more >= 0.1 else "a little"
+    return (f"This project needs {amount} more memory than the PC has free – close other programs, or render "
+            "tonight with the app closed (Start later, then close the app)")
 
 
 def moved_in_words(n: int) -> str:

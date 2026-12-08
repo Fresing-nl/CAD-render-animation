@@ -999,6 +999,7 @@
   // another lead motion set one of its joints since, as in the app), the slider between its two end labels (the
   // joint's own values for a lead motion of one joint, else 0 % / 100 %), ▶ (plays it over its seconds; at 100 % back
   // to 0 %; pressed while playing: stops). Back to start puts every slider at 0 %. Moving one pauses the animation.
+  // Task 0480g: an exploded view is a row like the others (class fr-mxview; its ends Together / Apart).
   var mBtn = null, mpanel = el('div', { id: 'fr-mpanel', role: 'dialog', 'aria-label': 'Motions' }), mRows = [];
   document.body.appendChild(mpanel);
   function buildMotions() {
@@ -1017,7 +1018,7 @@
     mpanel.appendChild(head);
     var list = el('div', { 'class': 'fr-mlist' });
     ms.forEach(function (m, k) {
-      var row = el('div', { 'class': 'fr-mrow' }), top = el('div', { 'class': 'fr-mtop' });
+      var row = el('div', { 'class': 'fr-mrow' + (m.xview ? ' fr-mxview' : '') }), top = el('div', { 'class': 'fr-mtop' });
       top.appendChild(el('span', { 'class': 'fr-mname', text: m.name, title: m.about || m.name }));
       var by = el('span', { 'class': 'fr-mby' });
       top.appendChild(by);
