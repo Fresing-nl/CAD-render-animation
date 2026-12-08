@@ -21,7 +21,7 @@ from fresing_render.core import sea_types as T
 def test_eleven_types_and_controls():
     assert len(T.ORDER) == 11 and set(T.ORDER) == set(T.TYPES)
     assert "SEVERE_STORM" in T.TYPES
-    assert len(T.SIMPLE) == 7 and len(T.MORE) == 18        # the owner's picks (study 0396)
+    assert len(T.SIMPLE) == 9 and len(T.MORE) == 16        # the owner's picks (study 0396) + Hs, Tp up front (0554)
     assert T.ENUM_ORDER[0] == T.CUSTOM
     for c in T.CONTROLS:
         assert c.tip and c.tip[0].isupper() and "\n" not in c.tip

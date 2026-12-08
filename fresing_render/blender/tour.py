@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.401")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.404")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1540,7 +1540,7 @@ def _check_shapes(scene):
 
 # ----- the other test models -----
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.370")
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.416")
 def build_materials(b: Build):
     from . import logic
     sc, s = b.scene, b.s
@@ -1585,6 +1585,33 @@ ADJUST = {"shine": -0.5, "dirt": 0.6, "coat": 0.8}
 def _set_up_adjust(scene):
     s = scene.fresing
     s.groups_index = next((i for i, g in enumerate(s.groups) if g.name.startswith("Covers")), s.groups_index)
+
+
+def _group_parts_row(scene) -> int:
+    return next(i for i, g in enumerate(scene.fresing.groups) if g.name.startswith("Welded frames"))
+
+
+def _set_up_group_parts(scene):
+    """Task 0476b: a click on the Welded frames group (the click's own path, also where nothing is drawn)."""
+    from . import part_rows
+    s = scene.fresing
+    i = _group_parts_row(scene)
+    s["groups_index"] = i                         # (the row, without a second show)
+    part_rows.show_row(scene, "groups", s, i)
+
+
+def _check_group_parts(scene):
+    """The group's parts are shown, in Edges only (the paint stays its own colour), the label counts them."""
+    from . import logic, part_show
+    from ..core import part_show as P
+    g = scene.fresing.groups[_group_parts_row(scene)]
+    want = sorted(o.name for o in logic.parts_in_group(scene, g.name))
+    a = part_show.active()
+    _check(a["kind"] == "groups", f"no group is shown ({a['kind']!r})")
+    _check(sorted(a["main"]) == want, f"{len(a['main'])} parts shown, the group has {len(want)}")
+    _check(a["look"] == part_show.look_for("groups"), f"drawn as {a['look']}")
+    _check(part_show.look_for("groups") != P.EDGES or not part_show._S["plan"].tint, "Edges only draws a tint")
+    return f"{g.name}: {len(want)} parts shown, {a['look']}"
 
 
 def _check_adjust(scene):
@@ -6059,7 +6086,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.404")
+          changed="0.2.419")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -6600,6 +6627,13 @@ stop("look_adjust", LOOK, "looks", "Adjust a look",
      "is made again a moment after a slider moves.",
      where="3 Looks > a group > More materials… > Adjust", check=_check_adjust, setup=_set_up_adjust,
      shot="Material picker, project list", since="0.2.245")
+stop("group_parts", LOOK, "looks", "A paint group shows its parts",
+     "3 Looks, a click on the group Welded frames (the yellow boom and pedestal): both parts get a thin green line "
+     "along their sharp edges with a dark rim, fainter where a part is in front; no tint, so the yellow stays exactly "
+     "its own colour. At the top of the view the label 'Welded frames … · 2 parts'. A click on another group shows "
+     "that one instead; Esc clears it. 2 Structure still selects a clicked part (Blender's orange outline).",
+     where="3 Looks > a group (Settings > Colours > Show a row's parts: Paint & look groups)",
+     check=_check_group_parts, setup=_set_up_group_parts, shot="Ready-made materials and Wear", since="0.2.416")
 stop("faces", LOOK, "faces", "Painted faces",
      "The housing's two faces painted in CAD keep their own colours; one face of the cover is painted red by hand, "
      "the rest of the cover keeps its colour.", where="3 Looks > Paint faces", check=_check_faces, since="0.2.47")
@@ -6812,9 +6846,11 @@ stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
      "Motion > Joints: a curved yellow arrow round the pin with a dark edge, a see-through wedge for its range, a line "
      "at the angle now and the label \"Boom · …°\" beside it; where the column is in front, the arrow is fainter. "
-     "Fresing > Settings… > Colours > Joint arrows: switch Rotate joint to Solid curved arrow.",
+     "The boom's parts are tinted with their edges round them, the edges fainter behind the column, and the label "
+     "\"Boom · … parts\" sits at the top of the view; Esc clears it. Fresing > Settings… > Colours > Joint arrows: "
+     "switch Rotate joint to Solid curved arrow; Show a row's parts: Joints → Rest faded.",
      where="4 Motion > Joints; 6 Animation; Fresing > Settings… > Colours > Joint arrows", animation="Boom up",
-     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.379")
+     play=True, select=("BOOM",), check=_check_boom, auto="clip", since="0.2.47", changed="0.2.404")
 stop("stack", MOTION, HUB_SET, "Stacked joints: boom + trolley",
      "The boom turns up while the trolley slides out along it: the two moves add up, the trolley stays on the "
      "boom.", where="4 Motion > Joints (the trolley's joint rides on the boom)", animation="Boom and trolley",
@@ -7082,7 +7118,7 @@ stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
      "(blue markers 1 and 2) and Put on the load drew the gear on it: a 3.25 t bow shackle in each eye, two chain legs "
      "up to the master link. The IBC hangs level (tilt under 1°); the words under the canvas: nothing red – amber only "
      "for the 10 mm eye plates in the shackles' wider jaws (spacers keep a shackle in line).",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.404", check=_check_lifting_gear, setup=_lift_gear)
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.419", check=_check_lifting_gear, setup=_lift_gear)
 
 stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the "

@@ -78,6 +78,7 @@ POPUPS = {
     "fresing.colleague_workspace": "a notice when a colleague's project opens: OK or Switch to theirs (task 0333)",
     "fresing.backup_offer": "a question when a project opens: Open the backup or not",
     "fresing.save_as": "one name, selected to type over, then Save (task 0291)",
+    "fresing.close_ask": "one question: Save changes before closing? Save / Don't save / Cancel (task 0560)",
     "fresing.model_rename": "one name, selected to type over, then Rename (task 0522)",
     "fresing.lifting_understand": "one click: I understand",
     "fresing.loc_setup_update": "a question: Update the set-up (with what changes) or keep the old one",

@@ -432,6 +432,58 @@ def heavy_explode(ctx):
     return f"whole: {n_whole} pieces, one module: {n_mod}, drag step {ms:.1f} ms"
 
 
+@line("heavy.part_show", "Big machine: a list row shows its parts", "0.2.404", (H,), requires=("heavy.import",),
+      expected=60,
+      what="The 3,000-part machine's parts shown as one list row in each look of Settings > Colours > Show a row's "
+           "parts (tint + edges, edges only, tint only, see-through, rest faded), then one module of it; a part hidden "
+           "while it shows",
+      shows="How long a big row takes to show on this PC (the aim: well under a second) and how much memory its "
+            "drawing needs; whether a very big row falls back to boxes and says so",
+      not_shown="Drawing it in the 3D view on your screen (the check runs without a window: a draw's time shows in "
+                "the Full check's pictures only)")
+def heavy_part_show(ctx):
+    from ..blender import part_show as PS
+    from ..core import part_show as P
+    scene = ctx.scene_of("heavy.import")
+    parts = [o for o in scene.objects if o.type == "MESH" and o.visible_get()]
+    _check(len(parts) >= 100, f"only {len(parts)} parts shown in the big machine")
+    worst, note, n_parts = 0.0, "", 0
+    try:
+        for look in P.LOOK_KEYS:
+            t0 = time.perf_counter()
+            PS.show(scene, parts, kind="single", label="Whole machine", look=look)
+            dt = time.perf_counter() - t0
+            worst = max(worst, dt)
+            ctx.metric(f"show all, {P.TITLES[look].lower()}", dt, "s")
+            _check(PS.active()["kind"] == "single", f"{look}: the row is not shown")
+            if look == P.TINT_EDGES:
+                st = PS.stats()
+                n_parts = int(st.get("parts", 0))
+                ctx.metric("triangles", int(st.get("tris", 0)), "")
+                ctx.metric("edge pieces", int(st.get("edges") or 0), "")
+                note = PS._S["plan"].note
+        t0 = time.perf_counter()
+        PS.show(scene, [_ob(scene, "MODULE 01")], kind="single", label="MODULE 01", look=P.TINT_EDGES)
+        ctx.metric("show one module", time.perf_counter() - t0, "s")
+        n_mod = PS.active()["text"]
+        PS.show(scene, parts, kind="single", label="Whole machine", look=P.TINT_EDGES)
+        one = PS.held()["main"][0]
+        one.hide_set(True)
+        _update()
+        PS.refresh()
+        t0 = time.perf_counter()
+        _check(PS.settle(), "hiding a part did not make the drawing again")
+        ctx.metric("again after a part is hidden", time.perf_counter() - t0, "s")
+        _check(PS.hidden() == 1, f"the label counts {PS.hidden()} hidden parts, not 1")
+        one.hide_set(False)
+    finally:
+        PS.clear()
+    _check(worst < 20.0, f"showing the whole machine takes {worst:.1f} s: far too slow")
+    _memory(ctx)
+    return (f"{n_parts} parts: slowest look {worst * 1000:.0f} ms{' (' + note + ')' if note else ''}; "
+            f"one module: '{n_mod}'")
+
+
 @line("heavy.freeways", "Big machine: realistic take-apart", "0.2.402", (H,), requires=("heavy.import",), expected=90,
       what="The realistic take-apart (each piece its own way out, in order) worked out on the 3,000-part machine: one "
            "module with the helper programs, then the whole machine; the Shown slider at 50 %",

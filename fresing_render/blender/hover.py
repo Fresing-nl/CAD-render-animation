@@ -72,6 +72,7 @@ _S: dict = {"op": None, "prompt": "", "hover": None, "mouse": None, "area": 0, "
 # the ray: only the objects whose box it crosses (task 0475)
 # ---------------------------------------------------------------------------
 
+TIE = 1e-4                          # m: two hits this close along the ray are a tie (task 0561)
 _B: dict = {"gen": 0, "index": None, "seen": None, "boxes": 0, "fallback": 0, "builds": 0, "build_s": 0.0}
 _MBOX: dict = {}                    # mesh session id -> (vertex count, local lo, local hi)
 _SETS: dict = {}                    # mesh session id -> (face-set text, the sets): merged objects' members
@@ -83,7 +84,12 @@ class _Index:
     ``objs`` / ``boxes``: the visible mesh objects, asked one by one with ``Object.ray_cast`` (modifiers included: the
     evaluated mesh). ``loose``: boxes of what only ``scene.ray_cast`` sees (instances – collection instances, Geometry
     Nodes instances such as chips, curves and text, which come as instances too); a ray that enters one of them before
-    its best hit goes to ``scene.ray_cast`` after all."""
+    its best hit goes to ``scene.ray_cast`` after all.
+
+    Ties (task 0561): two parts' faces at the same distance along the ray (within ``TIE``: a beam under a deck plate, a
+    bolt head flush on a plate, two gratings side by side) – Blender's ray takes whichever its tree meets first. This
+    ray takes the part with the **smallest box** (its world box's diagonal; the small part is the hard one to point at),
+    then the first name in alphabetical order: the same part every time, whatever order the boxes come in."""
 
     def __init__(self, scene, depsgraph, key):
         from ..core import boxes
@@ -116,6 +122,7 @@ class _Index:
             hi.append(b)
         wlo, whi = boxes.world_boxes(np.array(lo).reshape(-1, 3), np.array(hi).reshape(-1, 3), mats[rows])
         self.boxes = boxes.Boxes(wlo, whi)
+        self.size = np.linalg.norm(whi - wlo, axis=1) if len(wlo) else np.zeros(0)
         self.objs = objs
         llo, lhi = [], []
         for inst in depsgraph.object_instances:
@@ -150,8 +157,9 @@ class _Index:
         d = d.normalized()
         idx, entry = self.boxes.crossing(o, d)
         best, best_t = None, float("inf")
+        hits = []                                              # (t, box number, result) of every hit
         for i, t_in in zip(idx.tolist(), entry.tolist()):
-            if t_in > best_t:
+            if t_in > best_t + TIE:
                 break                                          # every box further on starts behind the best hit
             ob = self.objs[i]
             try:
@@ -170,9 +178,16 @@ class _Index:
                 continue
             wl = mw @ loc
             t = (wl - o).dot(d)
-            if t < best_t:
+            if t <= best_t + TIE:
                 wn = (mi.to_3x3().transposed() @ nrm).normalized()
-                best, best_t = (True, wl, wn, index, ob, mw), t
+                hits.append((t, i, (True, wl, wn, index, ob, mw)))
+                if t < best_t:
+                    best_t = t
+        if len(hits) == 1:
+            best = hits[0][2]
+        elif hits:                                             # a tie: the smallest part, then the first name
+            best = min((h for h in hits if h[0] <= best_t + TIE),
+                       key=lambda h: (float(self.size[h[1]]), h[2][4].name))[2]
         if len(self.loose):
             t_loose = self.loose.first_entry(o, d)
             if math.isfinite(t_loose) and t_loose <= best_t:

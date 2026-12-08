@@ -5,6 +5,191 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.419 – 8 Dec 2026 – The Lifting gear window (task 0546)
+
+- **Lifting gear window** (8 Lifting plan > Rigging > **Lifting gear…**): one window to put a lifting set together and hang it on the load.
+  Along its top the gear cards (shackles, slings, chains, hooks, swivels …); in the middle the set as a tree of
+  pictures; under it the set's rating in plain words; on the right the load in its own 3D view.
+- **Pick the lifting points on the load:** hover a padeye and its hole lights up; click to put a point in it. A click
+  beside a hole says why it was refused. Ctrl+Z takes one point back. A point's marker and its node light each other.
+- Each node shows how much of its rating the load uses; from 80 % it turns amber, over 100 % red. The words under the
+  tree show a tick only when the whole set holds the load with room to spare – amber or red otherwise.
+- **Put on** hangs the set on its points and 8 Lifting plan > Rigging reads it as its gear; **Take off** takes it off again. **Save** /
+  **Load a saved set** keep a set for the next lift; **Use once** keeps it in this project only, not in your library.
+- The window keeps its size and place, and opens again as you left it. In the Client view it shows the set but changes
+  nothing.
+
+## 0.2.418 – 8 Dec 2026 – Groundwork: a lead motion may run another lead motion (task 0572a)
+
+- **Nothing you can see changes yet.** Behind the scenes a lead motion can now hold other lead motions as steps
+  ("Unfold all" = the crane's steps, one after another, or partly at once), with the rules that go with it: the later
+  step wins where two move the same joint, a lead motion can never run itself (also not round about), at most four
+  inside each other, warnings in plain words where two steps move one joint at once or a joint would jump, the way
+  back, stops along the slider, and Record by moving sliders. The window and the buttons for it come in the next
+  updates.
+
+## 0.2.417 – 8 Dec 2026 – Ctrl+Z after Paint faces no longer stops Blender (task 0565)
+
+- **Ctrl+Z while painting faces works.** Blender stopped when you painted faces, added a group, painted more and then
+  pressed Ctrl+Z. Now every click of Paint faces is one step of Ctrl+Z – also while you are still painting – and
+  Ctrl+Shift+Z brings it back. Undo back to before your first click ends painting.
+- The PC check has a new line, "Painted faces: Ctrl+Z and Ctrl+Shift+Z".
+
+## 0.2.416 – 8 Dec 2026 – Every list shows its parts on a click (task 0476b)
+
+- **A click on a row shows its parts in the view**, in every list that stands for parts – paint groups, sorting
+  rules, search results, visibility sets, welds, cylinders, lead motions and animation steps, hoses, cables, drums,
+  tracks, way covers, cuts, cranes and loads, labels, milling bits, tools and more. Each kind uses its own look from
+  0.2.404 (paint groups: green edges, the paint keeps its own colour). Esc, a selection or a render ends it.
+- **A paint group shows its parts at once, also on a big model**: the app keeps one list of which parts are in which
+  group and makes it again only after a sorting (a click on a group of 20,000 parts on a 100,000-part model: from
+  ~0.3 s to ~0.03 s for finding the parts).
+- **2 Structure:** a click still selects, as before. Pick another look for Structure in the part-show settings and a
+  click shows the picture without changing the selection; in the Client view a click always shows the picture.
+
+## 0.2.415 – 8 Dec 2026 – A safer render queue (task 0551a)
+
+- **The queue's file is never emptied by mistake.** When another window, a backup program or a virus scan holds the
+  render queue's file for a moment, a click now says "The render queue is busy – try again in a moment" and the list
+  stays as it was. Every write is finished on disk before it counts, with a backup copy beside it: a file cut off in
+  the middle is read again from the copy.
+- **Projects you have not saved yet keep their own jobs**, and **Save As** takes a project's jobs along to its new
+  name.
+- **Two app windows** can no longer both start a renderer, and an **undo** never brings back a job another window
+  removed.
+- **Client view:** the queue's buttons change only the open project's jobs; other projects' rows are grey, and Stop
+  now stops only this project's jobs.
+- **Quitting while a render runs** keeps the later start: the jobs that wait start after the running render.
+- **Start now on a big model:** the copy for the queue is saved without its thumbnail (7.2 s → 0.45 s on an
+  11,228-part model), and when the PC has too little free memory for the renderer, the app says so first – **Start
+  anyway** or **Later**.
+- The queue list draws about 13 times faster with many jobs; a video's encoder buffer stays within Blender's limit.
+
+## 0.2.414 – 8 Dec 2026 – Back to the timeline, a joint stopped by its limit says so, the trolley rides the boom (task 0558)
+
+- **Show its keys, then back:** Esc, **Back to Previous** at the top, or **Show its keys** pressed again – the strip at
+  the bottom is the timeline again (frame field, play), not the Graph Editor.
+- **"Clamped by the joint's limit":** when a step asks a joint for more than its limit (Go to pose, Lead motion, Run
+  G-code program), Build says it at the bottom of that step's box – "Clamped by the joint's limit at 10 mm – the program
+  takes 'X' to 20 mm (line 12)", for a program also "The machine's travel check: CNC machine > Machine" – and the
+  joint's Angle / Distance row in 4 Motion shows a red **Clamped** (rest the mouse on it for the details).
+- **The trolley rests on the boom:** after you add a joint whose parts touch parts another joint moves, the joint's box
+  says "TROLLEY rests on BOOM but does not move with it" with a button **'Trolley' sits on BOOM** – one click and it
+  rides along. Only the parts of those joints are looked at, so it stays quick on big models.
+- **Smaller things:** the joint list's value column no longer cuts "20 mm" to "20 m"; a step that lasts **To the end**
+  shows the film's hold after it ("0–4 s · 1 s hold"); the Run G-code program step lists its tool changes with their
+  times; **Look at the tool** shows the parts in their own colours, lighter, instead of a grey X-ray.
+
+## 0.2.413 – 8 Dec 2026 – Your own keys stay put, the camera curve keeps its zoom and closes (task 0551d)
+
+- **A camera path can be a closed loop:** the new tick **Closed loop** under Fly a path joins the end to the start –
+  the camera flies round without a corner or a jump. **Make it a curve** on an Orbit of a whole turn ticks it by itself.
+- **Make it a curve keeps a zoom and a roll:** a Move-to step that zooms or tilts the camera keeps both as a curve, and
+  the message says how close it is ("… its zoom within 0.1 mm, its roll within 0.2° of the old camera").
+- Removing points from a flown path until fewer than two are left takes the animation off and says why.
+- **Your own keys (I):** a step moved to start at 0 s keeps them in their order; Build no longer asks "Build moves your
+  own keys" after a Take apart step when nothing moves; a key you changed in the Graph Editor keeps its new value
+  through "Stop it to move joints by hand" and the next Build.
+- **Faster on big models** (measured on the 4-core test machine, a 25,000-part ship): Build with a camera orbit 5.1 →
+  2.8 s, Build again keeping your own keys 4.8 → 2.9 s. A key with I or a camera path change no longer makes the next
+  Stop look at every part.
+
+## 0.2.412 – 8 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
+
+- **Height Hs** and **Period Tp** are now on the sea's main rows, under the ocean type – the two numbers a weather
+  forecast or a work limit gives. Typing Hs sets How rough to the wind that makes those waves; the grey line shows the
+  numbers you typed ("Hs 2.5 m, Tp 8 s") and says "your own Hs / Tp" when they are not that wind's sea. Each ocean
+  type's tooltip names its Hs and Tp.
+- **Typing Hs or Tp no longer rebuilds the sea**: only the sea's numbers change, the ship's waterline is kept. On the
+  11,228-part stress model Hs went from 3.0 s to 0.9 s and Tp from 3.0 s to 1.8 s; on a 100,000-part model Hs from
+  about 14 s to 2.5 s. Changing to another ocean type is faster the same way.
+- While a cable goes into the sea, a grey line under Water depth says which seabed it lies on – the sea's, or the
+  cable's own depth.
+## 0.2.411 – 8 Dec 2026 – The Video box: Time test with progress and Stop (task 0559)
+
+- The **Time test** now shows its progress in the Video box ("frame 1 of 2 – 3 min left") with a **Stop the Time test** button; Esc over the side panel stops it too. The same in the Make > Animation window, which never showed the test's times before.
+- A result over half an hour offers **Quick look** and **From – to** right beside it.
+- When Quality, Size or the piece changes, the old result turns grey with "Changed – test again".
+- **Show in the camera view** has a new choice **Still**: it shows the still image's logo (corner and size) instead of the video's.
+- The left strip no longer shows a folder path when a render starts.
+
+## 0.2.410 – 7 Dec 2026 – Hover: two parts at the same spot (task 0561)
+
+- When the mouse is over a spot where two parts touch face to face (a beam under a deck plate, a bolt head flush on a
+  plate), the hover and the click now always take the **smaller** part – the same one every time.
+- PC check Stress: `stress.hover` no longer fails on such a spot (it failed on 1 of 40 on your PC); when a mouse ray
+  really differs, its line now names both parts and how far apart they are.
+
+## 0.2.409 – 7 Dec 2026 – Project files and Structure words (task 0560)
+
+- **Save As** of a project you opened read-only now ends read-only for good: the red strip and the "Read-only" line go at once.
+- 2 Structure's top row shows the model's name as 1 Import named it ("Crane A").
+- A new empty project says why tabs 2–8 are grey: "Import a model first – 1 Import".
+- **New project** and **Quit** with unsaved changes ask "Save changes before closing?": **Save** saves (a project with no file opens the save browser with the model's name) and then goes on; **Don't save** goes on; **Cancel** stays.
+
+## 0.2.408 – 7 Dec 2026 – Your text size stays after a restart (task 0557)
+
+- The **text size** you pick (100, 125 or 150 %) is kept and is still there the next time you start the app.
+- **Fresing Settings > General** has a **Text size** row with the same three buttons; the set-up now points there.
+- The first-start window is never smaller than its content, also at 125 / 150 %, and "Set up again" opens at the same size.
+
+## 0.2.407 – 7 Dec 2026 – A 3D web page never carries a full-size pack file (task 0364)
+
+- **Fresing assets pack items stay small in the 3D web page:** a 360° photo from the pack is sent at 2,048 px at most
+  and pack looks are baked at 1,024 px per 0.2 m at most, whatever Texture size or Quality you pick. Your own
+  pictures and CC0 ones are not capped. When something was lowered, the export window says so in one grey line.
+
+## 0.2.406 – 7 Dec 2026 – A click on a Structure row is instant on big models (task 0556)
+
+- **A click on a row in 2 Structure is instant on big models:** the app no longer works out the model's whole part
+  tree again after every click (a selection change keeps it). Measured on the 4-core test machine: 0.49 → 0.013 s at
+  99,000 parts, 0.13 → 0.004 s at 24,000, 0.066 → 0.002 s at 11,000. Only the first click after opening or changing the
+  model takes a moment.
+
+## 0.2.405 – 7 Dec 2026 – Labels in the camera view stay fast on big models; the e-mail clip asks first (task 0551e)
+
+- **Labels in the camera view no longer slow down a big model:** on a model of 11,000 parts a played frame took about
+  430 ms with labels on, now about 9 ms.
+- **Short clip for e-mail says how long it takes before it makes anything.** If you cancel at the question, your
+  project is exactly as it was.
+- **It works in the Client view too** – "Turn round the model", and your built film stays as it is. "Start of my film"
+  needs the full app and says so.
+
+## 0.2.404 – 7 Dec 2026 – A clicked list row shows its parts: five looks (task 0476a)
+
+- **Click a joint or a mechanism in 4 Motion and its parts light up in the 3D view** – a picture over the model, never
+  a selection: your own selection, G and Delete still act on what you picked yourself. Standard look: the parts
+  tinted in the highlight colour with their **edges** round them; where another part is in front, the edges show
+  through, fainter. For half a second the parts pulse brighter, so you find them in a big machine.
+- **A label at the top of the view** says what is shown: "Boom · 3 parts · 1 hidden".
+- **Esc** clears it, and so do a click in the view, playing the animation, a render and opening another project. It
+  never shows in a picture, a video or the web 3D page.
+- **Fresing > Settings… > Colours > Show a row's parts:** pick the look for each kind of list – Tint + edges, Edges only
+  (the paint stays exactly as it is), Tint only, See-through, Rest faded (everything else under a grey veil, as a lesson
+  points). Structure keeps selecting its parts. **Reset to standard** puts your standards back. The other lists (groups,
+  welds, cables, cuts …) get the same click in the next version.
+- **Very big rows** are drawn simpler, and the label says so: more than 300,000 edges → tint + boxes; more than 6 million
+  triangles → boxes.
+- PC check: a new line in Full and in Heavy (the big machine shown as one row in each look); the test tour's joint stop
+  shows it.
+
+## 0.2.403 – 7 Dec 2026 – A lay line drawn with plain clicks: carousel, tensioners, chute, into the sea (task 0532b)
+
+- **Draw cable route** now draws a whole lay line with plain clicks: click the **top of the cable coil** in a carousel,
+  then the loading arm's guide sheave, each tensioner roller, the deck rollers and the stern chute, and press Enter.
+  The carousel gets its own joint and its layers at once, and the loading arm's joint follows it layer by layer.
+  **Into the sea** then hangs the cable from the chute to the seabed, as before.
+- Fixed: a free end after a chute hung on the chute's bow side, and **Flip side** moved the cable to the chute's other
+  side too – it now hangs aft, over the side the cable leaves, and Flip side flips only the chute.
+- Fixed: a roller exactly in line with its neighbours (a tensioner's rollers, a chute at roller height) was refused as
+  "more than 350° round" – the cable now runs straight over it.
+- Fixed: a start clicked just past a drum's underside wound the long way round the drum (or was refused).
+- Fixed: a long drawn cable could be read back 2 cm beside itself where it bends briefly over a roller, and refused.
+- Draw cable route is faster on a big model: 11.2 → 7.5 s beside an 11,000-part model (4-core test machine).
+- The message after drawing counts every sheave, roller or chute clicked ("drawn over 8 …"; before: only the ones
+  the cable bends round).
+- New test model **test_lay.step** (a workboat with a carousel, loading arm, two tensioners, deck rollers, a stern
+  chute and a quadrant), a PC-check line and a guide section "A lay line with one cable" (4 Motion > Cables and paths).
 ## 0.2.402 – 7 Dec 2026 – Exploded views: a realistic take-apart, each piece its own way out (task 0480i)
 
 - Exploded views has a new **Kind: Realistic take-apart**. Press **Explode** and the app takes the model (or a
