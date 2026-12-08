@@ -462,6 +462,23 @@ def client_view() -> bool:
         return False
 
 
+def fit_size(kept=None) -> tuple:
+    """Task 0557 (0550 row 5): the window's size at UI scale 1 – the kept one, never smaller than ``SIZE`` (the content
+    must fit: Next and the language row), and never bigger than the screen at the text size in use (the page then
+    scrolls)."""
+    scale = bpy.context.preferences.system.ui_scale or 1.0
+    w, h = (max(kept[0], SIZE[0]), max(kept[1], SIZE[1])) if kept else SIZE
+    try:
+        wm = bpy.context.window_manager
+        sw = max(win.width for win in wm.windows)
+        sh = max(win.height for win in wm.windows)
+        if sw >= 600 and sh >= 400:               # (a Blender without a real window reports 0)
+            w, h = min(w, int(sw * 0.92 / scale)), min(h, int(sh * 0.88 / scale))
+    except (AttributeError, ValueError, ReferenceError):
+        pass
+    return w, h
+
+
 def open_window(context=None, at_start: bool = False) -> str:
     """Open the set-up window ('' when it opens or is open, else why not)."""
     context = context or bpy.context
@@ -486,7 +503,7 @@ def open_window(context=None, at_start: bool = False) -> str:
     if win.screen.show_fullscreen:
         return "The 3D view fills the whole window: go back to the normal layout first (Ctrl+Space)"
     from . import ops_make, ops_settings
-    size = ops_make.kept_size(KEY) or SIZE
+    size = fit_size(ops_make.kept_size(KEY))
     ops_setup.open_window(win, area, mark=FIRST_SETUP_MARK, value=KEY, done=ops_settings._opened, size=size)
     return ""
 

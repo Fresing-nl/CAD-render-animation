@@ -202,6 +202,7 @@ def apply_rules(scene) -> dict:
         faces.assign(ob, mats)
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
+    SORT_GEN[0] += 1                                         # task 0476b: the group index is made again
     return {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
             "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
 
@@ -316,6 +317,7 @@ class Tree:
 
 
 _TREE = {"key": None, "tree": None, "gen": 0}
+SORT_GEN = [0]      # task 0476b: + 1 at every sorting (apply_rules) – part_rows' group index follows it
 
 
 def drop_tree_cache() -> None:
@@ -333,10 +335,11 @@ def tree_kept() -> bool:
 def cached_tree(scene=None) -> Tree:
     """A Tree reused while the model is unchanged (a click's selection handler, task 0210). It is dropped
     (``drop_tree_cache``) at every re-parent, new or removed object, rename, undo / redo / load (handlers.py), and kept
-    through moves (task 0488a: a joint dragged). The key is the scene and its object count – a script that adds or
-    removes objects and asks before any scene update; when unsure the Tree is built again. (0482's open point: the
-    count costs ~13 ms at 100,000 objects; ``len(bpy.data.objects)`` ~8 ms and ``len(view_layer.objects)`` ~3 ms are
-    cheaper but miss an object linked into or unlinked from the scene, or one in an excluded collection: kept.)"""
+    through moves (task 0488a: a joint dragged) and selection changes (task 0556: a click on a row or a part). The key
+    is the scene and its object count – a script that adds or removes objects and asks before any scene update; when
+    unsure the Tree is built again. (0482's open point: the count costs ~13 ms at 100,000 objects;
+    ``len(bpy.data.objects)`` ~8 ms and ``len(view_layer.objects)`` ~3 ms are cheaper but miss an object linked into or
+    unlinked from the scene, or one in an excluded collection: kept.)"""
     scene = scene or bpy.context.scene
     key = (scene.name, len(scene.objects))
     if _TREE["key"] == key and _TREE["tree"] is not None:

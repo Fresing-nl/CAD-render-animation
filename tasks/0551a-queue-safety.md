@@ -65,11 +65,11 @@ needs the project's memory a second time – the 16 GB test machine ran out and 
 
 ## Done when
 
-- [ ] the tests fail before / pass after; `wipe.py`'s case keeps all 3 jobs; the numbers in the report
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] the tests fail before / pass after; `wipe.py`'s case keeps all 3 jobs; the numbers in the report
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
       (two projects with night jobs, one unsaved: each renders its own model; Ctrl+S during a render; the Client view's
       queue buttons touch only the customer's project; Start now on a big model says the memory first)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -100,3 +100,75 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**What changed** (`core/queue_store.py`, `blender/queue.py`, `blender/ops_queue_pc.py`, `queue_runner.py`; small
+edits in `ops_motion.py` – the queue buttons' operators –, `ui_motion.py` – the queue list's rows –, a line in
+`lock.ALLOWED`; guide 7 Render queue; PC-check `queue.one_queue`):
+
+1. **The queue file is never wiped.** A file another program holds is read again for up to 3 s, then the click says
+   "The render queue is busy – try again in a moment" (`qs.Busy`) and nothing is written; an edit never writes without
+   the lock (20 s, a lock older than 60 s is stale). Writes: temp file + `fsync` + `os.replace` (+ the folder's fsync
+   on Linux), then the same into `queue.json.bak`. A cut-off or damaged file reads the `.bak`; with no good copy left
+   it is kept aside as `queue.json.damaged` and one line says the queue starts empty. A failed read is never cached.
+   `wipe.py`'s case (the file held while a job is added) now keeps all 3 jobs. Old files read unchanged (a test).
+2. **Unsaved projects** get their own key (`<unsaved <uid>>`), made at their first job and kept for the app session.
+   Deviation from the brief: the uid is kept in the app, not in the scene – stored in the scene, an undo of the first
+   Add took it away and the next Add made a new key. A project re-opened from an unsaved state never existed on disk,
+   so nothing is lost.
+3. **Save As** moves the project's jobs to the new file (also after the first save), unless another app window still
+   has the old file open (`project_lock`). The PC check's "Beta" is now a fresh project (it was a Save As of Alpha).
+4. **Two windows:** who starts is decided inside the lock (a `starting` stamp: pid + time, 120 s); the store names a
+   renderer only once it runs (one write after the spawn, retried, never an error); a pid 0 is never cached.
+5. **Undo** re-adds only a job this app removed itself (`_REMOVED_HERE`); a job removed in another window stays gone.
+6. **Client view:** Remove / ▲▼ / Start / Stop act on the open project's jobs; other projects' rows are grey,
+   ▲▼ moves among its own; Stop now while a renderer holds other projects' jobs writes `stop_<job>` files: only this
+   project's jobs stop, the others go on.
+7. **Ctrl+Q with a render running:** "Keep the start and quit" now starts a renderer that waits for the running one
+   (its pid + folder in its queue.json, `after`; it waits while that one's status names it, it is alive and wrote in
+   the last 3 h); the question says "A render is still running: the jobs that wait start after it, at 22:00 at the
+   earliest". Stop now in the app stops both.
+8. **Draw cost:** rows read a frozen view (`qs.view` / `qs.lookup`, no copy; stat at most every 0.25 s),
+   `project_key` cached. Measured (bpy module, 4 cores, the list's `draw_item` + box): per row 0.439 / 0.776 / 1.81 ms
+   → 0.036 / 0.067 / 0.136 ms at 20 / 60 / 150 jobs; a whole list redraw 8.8 / 46.6 / 271.5 ms → 0.7 / 4.0 / 20.4 ms.
+9. `encode_mp4` buffersize `min(2000, 2 × kbps)` (Blender's hard max; a test reads it from the RNA).
+10. **Start now on a big model:** the queue's copy is saved without its thumbnail (preference set for the save only,
+    put back with the dirty flag). Measured, windowed app under xvfb, the PC check's stress model (11,228 parts,
+    163 MB file): **7.2 s → 0.45 s** (2 runs each); 0552's stress models in the bpy module 5.1 → 0.26 s (11k),
+    22.8 → 2.06 s (100k). Before a renderer starts the app estimates its memory: 5 × the project's file + 400 MB
+    (measured 4.7–4.8 × at 2,000 and 10,000 objects: 23 MB → +108 MB, 115 MB → +556 MB) against the free memory; short
+    → "This project needs about N GB more memory than the PC has free – …" with **Start anyway** / **Later**.
+
+**Tests:** `tests/test_queue_pc_safety.py` (new, 11) + `tests/test_queue_store.py` (rewritten, 16): every new test
+failed on the old code and passes now. The queue tests (`test_queue_*`, 72) pass; client view / form window /
+functions / lock tests (98) pass; PC check `import.crane` + `queue.one_queue` OK locally (4.5 s).
+
+**Windows:** `queue_runner.py`, the lock / replace / fsync code and the memory reading (`GetProcessMemoryInfo`) run
+on Windows. An independent reviewer (subagent, did not write the code) read them for Windows: 4 findings – a reused
+process number killed by Stop now, the runner's wait that could hang on a reused number, the old "write without the
+lock" fallback, a run written before its renderer existed – plus 3 smaller ones (clock steps, a full disk, a trimmed
+working set). All fixed by the worker; the tests above ran again after the fixes.
+
+**Subagents:** one (independent Windows review, above). No code written by subagents.
+
+**Runs:** lane runs while building; `[full run]` 47843491539 green. Then three catch-ups: (1) b22ba90d green (as
+0.2.410), but I gave the claim back before main held the commit (my fast-forward was refused because main had moved by
+documents only, and the unclaim ran anyway) – 0554 took the number; (2) 5e0831b7 (0.2.412): red only on a drum timing
+check (`test_drum_side_0409_independent.py` LEBUS, 1.56 s against a 1.5 s limit on a runner 1.7 × slower than usual;
+passes locally, spool code untouched), failed jobs re-run → green, but the claim ran out during the re-run (a re-run of
+failed jobs is not counted as "a run going" by the claim's expiry – a gap in `ci_status.py`) and 0554 took it; (3)
+7551ace9 as **0.2.415** green (run 47978532989, full, 36.7 min); main had moved by its task list only, so one
+merge of that (no run) and main fast-forwarded to 9440cc76. Four test runs after the `[full run]`, none for a fault of this task. `ops_motion.py` / `ui_motion.py` merged with 0551d / 0558 without a conflict.
+
+**Open:** `place_of` is still one pass over the jobs per row (0.136 ms a row at 150 jobs – fine). `ops_motion.py` /
+`ui_motion.py` are also in 0551d / 0558's files: my edits there are a few lines in the queue operators and the queue
+list (whoever merges second settles them).
+
+**Owner's check** (after the update): (1) open project A, add a picture, Start later 22:00; File > New, import another
+model, **don't save**, add a picture; save a third project B and add a picture; quit with Keep the start – in the
+morning each picture shows its own model. (2) Start queue on a video, press Ctrl+S while it renders – the queue goes on
+and the list keeps all jobs. (3) In the Client view, with another project's job in the list: its row is grey, − / ▲▼
+do nothing to it, Stop now stops only this project's job. (4) Start now on your biggest model with other programs
+open: if memory is short it says how much first (Start anyway / Later); the start itself takes well under a second
+for the copy.

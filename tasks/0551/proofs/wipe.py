@@ -1,5 +1,5 @@
 import os, builtins, importlib.util
-spec = importlib.util.spec_from_file_location("qs", "/home/user/CAD-render-animation/fresing_render/core/queue_store.py")
+spec = importlib.util.spec_from_file_location("qs", "fresing_render/core/queue_store.py")
 qs = importlib.util.module_from_spec(spec); spec.loader.exec_module(qs)
 import tempfile; P = os.path.join(tempfile.mkdtemp(), "queue.json")
 if os.path.exists(P): os.remove(P)

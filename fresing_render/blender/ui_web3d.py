@@ -149,6 +149,16 @@ def draw_export(layout, context, w, rt) -> None:
         line = outputs.where_line(render.finished_dir(context.scene), bool(bpy.data.filepath))
         if line:
             wrap(layout, context, line, icon="FILE_FOLDER")
+    _caps_hint(layout, context, w)
+
+
+def _caps_hint(layout, context, w) -> None:
+    """Task 0364: one grey line at the bottom when the pack's licence lowers something in this export."""
+    from . import web3d_env
+    scene = context.scene
+    text = web3d_env.caps_line(scene, web3d_env.choice(scene) or web3d_env.plain_choice(scene), int(w.texture_size))
+    if text:
+        hint(layout, context, text)
 
 
 def draw_views(context, layout, scene, w):

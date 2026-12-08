@@ -22,6 +22,25 @@ def _arrow_changed(self, context):
     joint_show.redraw()
 
 
+def _part_show_changed(self, context):
+    from . import part_show
+    part_show.restyle()
+
+
+def _part_show_look(kind):
+    """Task 0476a: one drop-down per kind of list (Fresing Settings > Colours > Show a row's parts): the five looks
+    (+ Selection for Structure), the owner's standard as default, the tooltip naming its lists."""
+    from ..core import part_show as P
+    k = P.BY_KEY[kind]
+    items = [(key, title, tip) for key, title, tip in P.LOOKS]
+    if k.selection:
+        items.insert(0, P.SELECTION_LOOK)
+    return EnumProperty(
+        name=k.name, default=k.standard, update=_part_show_changed, items=items,
+        description=f"How a click on a row of {k.lists} shows its parts in the 3D view – a picture over the view, "
+                    "never a selection. Kept for you, never in a project")
+
+
 class FRESING_AP_prefs(bpy.types.AddonPreferences):
     bl_idname = ADDON_ID
 
@@ -151,6 +170,17 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         items=[("AUTO", "Auto", "About a third of the moved parts' size"),
                ("SMALL", "Small", "60 % of Auto"),
                ("LARGE", "Large", "160 % of Auto")])
+    # ---- show a row's parts (task 0476a): the look per kind of list; per user, never in a project ----
+    part_show_structure: _part_show_look("structure")
+    part_show_groups: _part_show_look("groups")
+    part_show_welds: _part_show_look("welds")
+    part_show_joints: _part_show_look("joints")
+    part_show_lead: _part_show_look("lead")
+    part_show_cables: _part_show_look("cables")
+    part_show_cuts: _part_show_look("cuts")
+    part_show_lifting: _part_show_look("lifting")
+    part_show_visibility: _part_show_look("visibility")
+    part_show_single: _part_show_look("single")
     import_ask: BoolProperty(                                   # task 0342
         name="Ask for import settings at each import", default=True,
         description="On: the import settings window opens after you pick or drop a STEP file (paint, part size, bolts, "

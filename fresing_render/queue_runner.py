@@ -31,6 +31,9 @@ def _keep_awake() -> None:
         pass
 
 
+AFTER_QUIET = 3 * 3600                   # s: an earlier renderer silent this long is taken for gone (task 0551a)
+
+
 def main() -> int:
     qdir, package = _args()
     _keep_awake()
@@ -83,6 +86,10 @@ def main() -> int:
     def should_stop() -> bool:
         return os.path.exists(os.path.join(qdir, "stop"))
 
+    def stopped_alone(job_id) -> bool:
+        """Task 0551a: the Client view stopped its own project's jobs only (``stop_<job>``); the others go on."""
+        return os.path.exists(os.path.join(qdir, "stop_" + job_id))
+
     def to_store(job_id, st):
         """Task 0515: the PC's one queue keeps how each job ended, also when the app is closed."""
         if not q.get("store"):
@@ -105,6 +112,21 @@ def main() -> int:
         for st in status["jobs"].values():
             st["message"] = "Waiting"
 
+    after = q.get("after") or {}
+    if after.get("dir"):                 # task 0551a: the app closed while a render ran – this one waits for it
+        pid = int(after.get("pid", 0) or 0)
+        for st in status["jobs"].values():
+            st["message"] = "Waits for the render before it"
+        write()
+        print("Waiting for the render before it", flush=True)
+        # its own status must still name it and it must still write (a crashed one's number can go to another
+        # program; a frame never takes AFTER_QUIET without a line in its log)
+        while (not should_stop() and queue._status_says_running(after["dir"], pid)
+               and queue._pid_alive_os(pid) and time.time() - queue._last_write(after["dir"]) < AFTER_QUIET):
+            time.sleep(5.0)
+        for st in status["jobs"].values():
+            st["message"] = "Waiting"
+
     write()
     for job in q["jobs"]:
         st = status["jobs"][job["id"]]
@@ -115,6 +137,11 @@ def main() -> int:
         if os.path.exists(os.path.join(qdir, "skip_" + job["id"])):     # taken out of the list in the app
             st.update(status="STOPPED", message="Removed from the queue")
             write()
+            continue
+        if stopped_alone(job["id"]):
+            st.update(status="STOPPED", message="Stopped (start the queue again to continue)")
+            write()
+            to_store(job["id"], st)
             continue
         project = job.get("project") or ""
         blend = job.get("blend") or q.get("blend") or ""
@@ -150,7 +177,8 @@ def main() -> int:
         try:
             # every job starts from the saved project, so jobs do not affect each other
             bpy.ops.wm.open_mainfile(filepath=blend, load_ui=False)
-            res = queue.run_job(bpy.context.scene, job, progress, should_stop)
+            res = queue.run_job(bpy.context.scene, job, progress,
+                                lambda jid=job["id"]: should_stop() or stopped_alone(jid))
             out, msg = res if isinstance(res, tuple) else (res, "Saved " + os.path.basename(res))
             if not isinstance(res, tuple) and out:   # task 0516: "Saved to <project> – for the customer: <file>"
                 _out = importlib.import_module(package + ".core.customer")

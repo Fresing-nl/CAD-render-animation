@@ -107,14 +107,73 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 7 Dec 2026.
 
 **What changed:**
+- **The Lifting gear window** (`blender/gear_window.py`, `ops_gear.py`, `ui_gear.py`; mark `fr_gear`): "Lifting gear…"
+  in 3 Lifting > Rigging opens it for the active load – the cards strip on top (6 cards with 0544's pictures, own
+  rigging sets, Load a saved set, Save to my library…, Use once, Put on the load, Take off, Close), 0545's canvas on the
+  left with the words under it, the load's own 3D view on the right. Reopens at its place and size.
+- **Lifting points in the load's view:** the hole under the mouse is lit with its Ø and the point it becomes beside the
+  mouse; a click gives the selected lift node (else the next free one) that hole; numbered markers; a marker click
+  selects its node, a node lights its point; Remove; one undo step per point; refusals in words beside the mouse ("Not a
+  round hole …", every point taken, no set). A ray straight along a hole's axis (the hole looks empty) is found too
+  (`_through_hole`). A padeye on a merged object gives its Ø and plate from its own round face (`core/gear_points.py`);
+  eye bolts get their note.
+- **Put on the load** (one undo step): the set read as Rigging's gear (sling legs, shackles, spreader), the load hung
+  on its picked points and drawn; the words (rating, tilt, each shackle's jaw against its plate). Rigging's Hang on the
+  hook uses the set; Take off; Use once.
+- **Client view:** look-only (cards, clicks and Put on refused by poll; open / close in `lock.ALLOWED`).
+- Function entry `lifting.gear` (guide anchor `lifting-gear-window`), tour stop `lifting_gear` (the IBC on "Hoist + 2
+  legs", a swivel snapped in under the hoist, 2 eyes, Put on), PC-check line `lifting.gear_window` (2 metrics), guide
+  section "The Lifting gear window" with a picture, real-app test `tools/ui_test_gear.py` (group motion), fields.json,
+  CLAUDE.md layout lines.
 
-**Tested and measured:**
+**Tested and measured (web machine, 4 cores, no graphics card):**
+- `tests/test_gear_window.py` 9 + `tests/test_gear_points.py` 11 pass; the 10 lifting tour stops pass (5 min).
+- Real app `ui_test_gear.py`: 44 / 44 checks (one window, all the clicks above simulated, real Client view switch).
+  The window's first layout under xvfb took 4.9–7.7 s (software drawing; no limit in the brief – please look on your PC).
+- PC-check line on the bpy module: card to drawn gear 0.12 s; a drop on a set of 41 nodes 4 ms.
+- GitHub runs: (filled in at the end).
 
-**Owner's OK on the pictures:**
+**Pictures** (`tasks/img/0546_*`, each `_screen` = the whole 2560 px screen, `_100` = the window or a part at 100 %):
+1. `0546_1_window` – the whole window with 0478 (b) on the pump skid (and `0546_1b_window_four_points` with its 4 points);
+2. `0546_2_strip` – the cards strip;
+3. `0546_3a_hole_lit` – a padeye's hole lit; `0546_3b_four_points` – 4 points numbered;
+4. `0546_4_refused` – a click beside the holes, refused in words;
+5. `0546_5_put_on_view`, `_5b_put_on_window`, `_5c_put_on_close` – Put on the load ("Hoist + 2 legs" + 4 points on a
+   spreader card, close up);
+6. `0546_6_client_view` – the window in the Client view.
+
+**Owner's OK on the pictures:** 7 Dec 19:3x – "OK, with two fixes. (1) A set whose rating is below the load (e.g.
+"Rating 5.00 t · load 6 t · limited by hoist", the chain hoist at 120 %) must not get the green tick, neither in the
+canvas header nor in the words under it: use the warning look the over-80 % lines already use, red over 100 %, and add a
+test for it. (2) The node text in the canvas is too small on a 2560 × 1440 screen at 100 % (~7 px). Make the node words
+at least as large as the panel's normal text, sizing the nodes to fit, and keep 0545's bigger pictures. The other object
+in the load's view (the container) is fine, leave it. Retake 1_window, 1b and 5b."
+- **Fix 1:** the set's summary carries a state (`gear_nodes.STATE["summary_state"]`, `summary_look()`): the tick only
+  below 80 % of the rating, the warning sign from 80 %, red (alert) when the rating is below the load; no load = a plain
+  line. Canvas header and the window's words both use it. Test `test_the_summary_has_no_tick_when_the_load_nears_or_passes_the_rating`
+  (the same set at 50 / 90 / 120 % of its rating).
+- **Fix 2:** the node words are drawn at 11 px (the panel's text) and never smaller when zoomed out (`TEXT`); the name
+  on one line, the use % under it (amber / red), a long name over both lines (`node_lines`, test
+  `test_node_words_on_two_lines_at_the_panel_size`); nodes 212 → 184 wide, column step 232 → 200, row step 96 → 92,
+  Home's margin 30 → 14 px, pictures kept at 52 px; the window opens at 1800 × 1250 (was 1715 × 978; on the test
+  screen it is held to 1881 × 1223 px) so 0478 (b) shows at 100 %. The real-app test checks it (zoom ≥ 0.97, no name
+  cut); 0545's `ui_test_gear_nodes.py` still 36 / 36.
+- Retakes: `0546_1_window`, `0546_1b_window_four_points`, `0546_5b_put_on_window` (`_screen` + `_100`).
 
 **Owner's check:**
+1. Open the test tour project, Go to the stop "Lifting: the Lifting gear window".
+2. 3 Lifting plan > Rigging > **Lifting gear…**: the window opens with the IBC's set "Hoist + 2 legs" and 2 numbered points.
+3. Move the mouse over another lifting eye's hole: it lights up with "Hole Ø… – click: lifting point …". Click it.
+4. Press **Put on the load**: the gear is drawn on the IBC, the words show the rating and the tilt.
+5. Close the window and open it again: it comes back at the same place and size.
 
 **Open points / follow-up tasks:**
+- 0478 (b) (a spreader beside legs on one hoist) cannot be put on the load yet: refused in words (Rigging's solver
+  takes one path to the hook).
+- The load's view is a normal view of the scene: other loads and their CoG markers show in it too.
+- The window grows ~12 px per reopen on Linux (the kept size includes the frame; older behaviour of the output windows).
+- The words area is short: with many problems the last lines are cut off below (scroll).
+- Subagents: none.
