@@ -79,6 +79,7 @@ def _classes():
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
+    from .blender import search_window              # task 0537c: one search inside the app
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -123,7 +124,8 @@ def _classes():
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
-            + ops_gear.CLASSES)
+            + ops_gear.CLASSES
+            + search_window.CLASSES)
 
 
 def _all_classes():
@@ -261,6 +263,8 @@ def register():
     ui_material_picker.register()            # task 0273: the Materials window's choices on the window manager
     from .blender import form_window
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
+    from .blender import search_window
+    search_window.register()                 # task 0537c: the search window's keys, the Learning hub's field
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import xview_client
@@ -473,6 +477,8 @@ def unregister():
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
+    from .blender import search_window
+    search_window.unregister()               # task 0537c
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup

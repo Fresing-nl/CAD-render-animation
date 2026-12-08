@@ -104,7 +104,8 @@ ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", 
                     "fresing.settings", "fresing.presence",     # task 0271: Fresing Settings, the presence mark
                     "fresing.keys", "fresing.key_change", "fresing.key_reset", "fresing.key_sheet",   # task 0295: Keys
                     "fresing.form_",                            # task 0282 (below)
-                    "fresing.measure")                          # task 0322: measuring changes nothing of the model
+                    "fresing.measure",                          # task 0322: measuring changes nothing of the model
+                    "fresing.search")                           # task 0537c: the search window (Show me refuses itself)
 #                                                                 task 0282: a function window's OK / Close (OK runs
 #                                                                 the function's own poll: refused stays refused)
 

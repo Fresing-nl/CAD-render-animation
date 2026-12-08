@@ -10119,6 +10119,50 @@ def app_learning(ctx):
     return f"'{L.one_line(q['fid'])}' offered, listed, ticked after 3 days; next to learn: {len(cands)} candidates"
 
 
+@line("app.search", "Search the app: functions, the guide and the lessons in one window (Fresing > Search…)", "0.2.422",
+      what="Fresing > Search… is there; the index reads the guide's index shipped beside the guide; turntabel (a slip) finds "
+           "the Turntable's function first with Go there and Guide; where are my renders gives the guide's section first; "
+           "the boom turns finds the crane lesson's step; Go there opens 5 Scene & Render down to Turntable; every search "
+           "is timed (at most 50 ms) and never reads the model")
+def app_search(ctx):
+    import time
+
+    from ..blender import panels, search_window, ui_topbar
+    from ..core import app_search as A
+    _check("fresing.search" in ui_topbar.entries(), "Search… is not in the Fresing menu")
+    t0 = time.perf_counter()
+    idx = search_window.index(fresh=True)
+    ctx.metric("search_index", 1000.0 * (time.perf_counter() - t0), "ms")
+    _check(search_window._IDX["source"] == "index",
+           f"the guide's index beside the guide was not read ({search_window._IDX['source'] or 'none found'})")
+    worst = 0.0
+    for q in ("turntabel", "where are my renders", "the boom turns", "hose", "logo", "clash check", "render in the "
+              "background", "drag chain"):
+        t = time.perf_counter()
+        idx.find(q)
+        worst = max(worst, time.perf_counter() - t)
+    ctx.metric("search_worst", 1000.0 * worst, "ms")
+    _check(worst < 0.05, f"a search took {1000 * worst:.0f} ms (at most 50)")
+    rows = idx.find("turntabel")
+    _check(rows and rows[0].kind == "function" and rows[0].guide == "turntable",
+           f"turntabel did not find the Turntable first ({rows[0].title if rows else 'nothing'})")
+    _check(search_window.show_me_of(rows[0]) or rows[0].guide, "the Turntable's row has neither Show me nor Guide")
+    first = idx.find("where are my renders")
+    _check(first and first[0].kind == "guide" and first[0].guide == "renders-folder",
+           "where are my renders did not give the guide's section first")
+    les = [r for r in idx.find("the boom turns") if r.kind == "lesson"]
+    _check(les and les[0].lesson.startswith("crane:"), "the crane lesson's step was not found")
+    _check([t for t, _r in A.groups(idx.find("joint"))][0] == "Functions", "the functions do not come first")
+    import bpy
+
+    from ..core import functions as F
+    fid = rows[0].fid
+    if search_window.shown(bpy.context, fid):
+        why = search_window.go_there(bpy.context, fid)
+        _check(not why, f"Go there did not work: {why}")
+        _check(panels.is_open(F.FUNCTIONS[fid].panel), "Go there did not open the Turntable's panel")
+
+
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first three steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
            "on by itself once the project shows each done (12 steps: joints, camera, scene, animation, Build, exploded "

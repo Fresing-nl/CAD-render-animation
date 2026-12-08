@@ -372,6 +372,12 @@ fn(id="learn.build", short="Build it", title="Build it yourself: a lesson that w
    panel="TOPBAR_MT_fresing", button="fresing.learn_start", text="Build it yourself", guide="learn-build",
    tour=("lessons",), pccheck=("app.lessons",), since="0.2.189", changed="0.2.317")
 
+# task 0537c: one search inside the app (the guide's own rules, task 0537a)
+fn(id="help.search", short="Search", headline=True, title="Search the app: functions, the user guide and the lessons "
+   "in one window – Go there, Show me, Guide; Fresing > Search… or the Learning hub's field", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.search", guide="app-search", tour=("search",), pccheck=("app.search",),
+   since="0.2.422")
+
 # ----- 1 Import, 2 Structure -----
 fn(id="import.step", short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import",

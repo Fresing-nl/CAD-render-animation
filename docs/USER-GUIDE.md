@@ -479,6 +479,7 @@ own things in one place, whatever workspace you are in (also in the Client view)
   (in the background: the bottom line of the window shows how far it is, and **Cancel making the Learning hub** appears
   in the menu while it runs).
 - **Learn…** – the sample projects to learn on: View, Show me, Build it yourself ([Learn](#learn)).
+- **Search…** – one search over the app's functions, this guide and the lessons ([below](#app-search)).
 - **Unlock…** – the last row. It is always there so no row moves; it is greyed except in the Client view, where it
   leaves it (it asks first). Help's **Test the app – OK / Problem…** is the tester's own entry, with OK / Problem marks.
 - **What's new in 0.2.…** – what this version brings (see below). A dot after it means you have not opened it yet.
@@ -496,6 +497,42 @@ own things in one place, whatever workspace you are in (also in the Client view)
 - **Settings…** – all of the app's own settings in one window ([below](#settings)).
 - **Set up again…** – the [first-start set-up](#first-start) again: your work, your PC, your folders, the Learning hub.
 - **Welcome screen…** – the welcome below, again.
+
+<a id="app-search"></a>
+### Search the app: functions, the guide and the lessons
+
+<img class="small" src="img/search_window.png" alt="The search window: turntabel typed, Nothing exact – close to: turntable, the Turntable video first with Go there, Show me and Guide">
+
+**Fresing > Search…** opens a small window with one field. Type a few words – *turntable*, *hose*, *logo*, *where are
+my renders* – and the rows come while you type, in three groups:
+
+- **Functions** – what the app can do, with where it sits ("Side panel: 5 Scene & Render > Turntable"). **Go there**
+  opens that section of the side panel and points at the button for a few seconds. A function of a menu (Settings…,
+  My usage…) opens as its menu line does.
+- **User guide** – sections of this guide that explain no single function ("Where are my renders?"). **Guide** opens
+  the guide in your web browser at that section; a function's row has **Guide** too.
+- **Lessons** – steps of the lessons on the sample projects. **Show me** opens the lesson at that step in a new
+  project and the app does the step while you watch (your open project is not changed – save it first). A function
+  without a lesson that the Learning hub shows gets **Show me** too: it opens the Learning hub at its stop.
+
+It finds the way this guide's own search box does – the same words, the same list of words people type (*colour*
+finds the materials, *see-through* the X-ray look), and help with a typing slip (one letter wrong, missing or two swapped) only when the exact
+words find little ("Nothing exact – close to: …"). When the guide's best answer is a section without a function, the User
+guide group comes first.
+
+**Keys:** type in the field; **Return** ends the typing, then **↑ ↓** pick a row (a small arrow marks it) and
+**Return** does its first button. **Esc** with the mouse over the window closes it. The window stays open beside your
+work like the other function windows; Fresing > Search… again brings it to the front.
+
+The **Learning hub** on the left panel has the same search as a field: type and press Return – the window opens with
+your words.
+
+**Workspaces:** Go there opens what your workspace shows. A function your workspace hides keeps its row with Go there
+greyed; its tooltip names a workspace that shows it (Workspace at the top of the left panel switches). In **Full
+access** every function shows. In the **Client view** Go there and Guide work; Show me is greyed – it would open another
+project, and the Client view stays in the customer's project.
+
+The search never looks at your model: it takes a few thousandths of a second also on a very big project.
 
 <a id="fr-mark"></a>
 ### The Fr mark in the top bar

@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.421")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.422")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -8444,6 +8444,45 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      "opens one A4 page in the browser.",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
+
+def _check_search(scene):
+    """Task 0537c: Fresing > Search… – the menu line, the index (functions, the guide's sections, the lessons' steps),
+    a typing slip finding the Turntable's row with Go there / Guide, a reading section first, the window's draw (no
+    window opens in the check)."""
+    import bpy
+
+    from ..core import app_search as A
+    from . import search_window, ui_topbar
+    _check("fresing.search" in ui_topbar.entries(), "Search… is not in the Fresing menu")
+    idx = search_window.index()
+    rows = idx.find("turntabel")
+    _check(bool(rows) and rows[0].kind == "function" and rows[0].guide == "turntable" and rows[0].typo,
+           f"\"turntabel\" did not find the Turntable first ({rows[0].title if rows else 'nothing'})")
+    if idx.sections:
+        first = idx.find("where are my renders")
+        _check(first and first[0].kind == "guide", "\"where are my renders\" did not give the guide's section first")
+    _check(any(s.lesson for s in idx.steps), "no lesson steps in the search")
+
+    class _Lay:
+        def __getattr__(self, name):
+            return lambda *a, **k: self
+
+        def __setattr__(self, name, value):
+            pass
+    search_window.draw_window(_Lay(), bpy.context, "hose")
+    groups = [t for t, _r in A.groups(idx.find("joint"))]
+    return (f"{len(idx.functions)} functions, {len([e for e in idx.sections if 'alias' not in e])} guide sections, "
+            f"{len(idx.steps)} lesson steps; \"joint\" gives " + ", ".join(groups))
+
+
+stop("search", OUT, HUB_SET, "Search the app",
+     "Fresing > Search… opens a small window with one field. Type turntabel (with the slip): the row Turntable shows "
+     "under Functions with Go there and Guide, and the line above says \"Nothing exact – close to: turntable\". Press Go "
+     "there: 5 Scene & Render opens at Turntable and its button is pointed at. Type where are my renders: the User "
+     "guide group comes first. Press Return, then ↓ and Return: the second row opens. Type the boom turns: a Lessons "
+     "row with Show me. The Learning hub's field on the left panel opens the same window with what you typed.",
+     where="Fresing menu > Search…; the Learning hub's field on the left panel", since="0.2.422",
+     shot="Tour view", check=_check_search, auto=lambda ctx, scene, st: "")
 
 def _check_colours(scene):
     """Task 0477a: Settings > Colours – each of the four colours picked and read back (the joint display and the lesson
