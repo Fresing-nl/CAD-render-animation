@@ -70,5 +70,7 @@
  ["person for scale", ["props"]],
  ["toolpath", ["toolpath"]],
  ["tool change", ["tool-changes"]],
- ["coolant", ["coolant", "coolant-liquid"]]
+ ["coolant", ["coolant", "coolant-liquid"]],
+ ["find a function", ["app-search"]],
+ ["search the app", ["app-search"]]
 ]

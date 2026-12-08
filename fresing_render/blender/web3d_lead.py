@@ -103,9 +103,11 @@ def read(job) -> dict | None:
     if not obs:
         return None
     cores = [lead_motions.to_core(lm) for lm in lms]
-    usable = [{r.joint for r, _j in lead_motions.usable(scene, lm)} for lm in lms]
+    usable = [{j.name for j in lead_motions.usable(scene, lm)} for lm in lms]
     for c, ok in zip(cores, usable):
-        c.rows = [r for r in c.rows if r.joint in ok]
+        # task 0572b: the page gets joint rows only – a composite's rows that run other lead motions wait for 0572e
+        # (their children's joints are on the page through the children themselves)
+        c.rows = [r for r in c.rows if not lm_core.is_child(r) and r.joint in ok]
     order = [j.name for j in scene.fresing.joints]
     ranges = core.joint_ranges(cores)
     names = sorted(ranges, key=lambda n: order.index(n) if n in order else len(order))

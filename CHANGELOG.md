@@ -5,6 +5,110 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.432 – 8 Dec 2026 – The sea follows the camera; a curved horizon (task 0405)
+
+- **No grey band at the horizon any more:** a picture of the open sea from a camera a few metres to 60 m up shows the
+  water running up to the sky. The far sea now bends down with the curve of the earth, as a real sea does, instead of
+  rising at its far edge (that edge was what reflected the grey ground into the band).
+- **The sharp water follows the camera:** the detailed waves are drawn round the camera's place on the water, so a camera
+  that flies far over the sea keeps sharp water with waves under it all the way – in the view, in renders and in the
+  render queue. It follows the scene's camera, not the view you look from in the 3D view.
+- The sea far away looks a little lighter than before: it now reflects the sky.
+- New PC check line: "Sea: the horizon from 20 m up".
+
+## 0.2.431 – 8 Dec 2026 – Groundwork for videos on screens (task 0579a)
+- Nothing new to see yet: the rules for videos playing on screens in renders and animations (screen sizes, glass
+  types, brightness, play / pause / go on, fitting a screen on a face) are in place and tested, ready for the Screens
+  functions that follow.
+
+## 0.2.430 – 8 Dec 2026 – A parts list for Excel (task 0568)
+- **Make > Parts list (CSV)…** (under Render this view, and in the Make list of the 3D view's header) saves every
+  different part as one row for Excel: name, file, count, group, material, mass each and mass total in your units,
+  and where the mass comes from – "estimate (volume x density)", an entered mass, or empty when the shape is not a
+  closed solid. The same file + the same name is one row with its count. The whole model or the selected
+  sub-assembly; hidden parts only when you tick it. The file uses your PC's list separator and decimal sign, so Excel
+  splits the columns; a title line and a totals line. Measured on the 4-core test machine: 6 s for a ship of 99,000
+  parts, 2 s for 11,000.
+
+## 0.2.429 – 8 Dec 2026 – The printed plan lists the lifting gear (task 0547)
+
+The printed lift plan now says which lifting set hangs on the hook, by its name (for example "4 legs"), and lists what is in it on page 1: each kind of item with its WLL, how much of it the lift uses, how many there are and their mass. The weakest item is in bold, an item over 100 % is red, and a set that cannot be rated says why under the table. A long set continues on the next page. A set from the Lifting gear window is named after the card or the saved set you started from; no file paths or codes are printed any more.
+
+## 0.2.428 – 8 Dec 2026 – One search inside the app (task 0537c)
+
+- **Search the app:** **Fresing > Search…** (or the field on the Learning hub) opens a window with one field. Type a few
+  words – *turntable*, *hose*, *where are my renders* – and the rows come while you type: **Functions** (with where they
+  sit in the side panel), **User guide** sections and **Lessons** steps. Each row has **Go there** (opens the side panel
+  there and points at the button), **Show me** (the lesson at that step) and **Guide** (the guide at its section). It
+  finds the way the guide's own search box does – the same words and help with a typing slip ("turntabel" finds the
+  Turntable video). Return, then ↑ ↓ and Return open a row; Esc closes the window.
+
+## 0.2.427 – 8 Dec 2026 – A lead motion can run other lead motions (task 0572b)
+
+- **Lead motions made of lead motions – the groundwork in the app:** a lead motion's row can now run another lead
+  motion (all of it, part of it, or backwards) in its part of the slider. Moving such a lead motion moves the joints of
+  the ones it runs, and their own sliders follow, so their ▶ starts where they really are. The window to arrange these
+  rows as bars comes in the next update; projects already keep them.
+- **Delete a lead motion that others run:** it asks first ("“Boom up” is used in Set up – remove its bars there
+  too?"); its bars go, their places on the other sliders stay as pauses, and one Undo brings both back. A renamed lead
+  motion is followed everywhere it is run.
+- **A Lead motion step can go to a named stop** (6 Animation, the step's To row): the step goes to that place on the
+  slider and its name says so ("Set up: where it is → Boom done"). A stop that is no longer there: the step goes to To
+  and Build says so.
+- Your lead motions of joints play exactly as before.
+
+## 0.2.426 – 8 Dec 2026 – A Time test for the Turntable and the Product video too (task 0566)
+
+- **Time test (2 frames)** is now under **Make turntable video** and **Make a product video** (side panel and Make
+  windows): it renders two frames with the quality and size the video will have and says the time per frame and for
+  the whole film – with progress, **Stop** and "Changed – test again", as in Make > Animation. It makes the video first
+  if needed (steps you changed in the Product video are kept). A finished test of the same settings is what the
+  turntable's "about N min" then uses.
+
+## 0.2.425 – 8 Dec 2026 – One Assets window: materials, environments, 360° photos and props (task 0508)
+
+- **The Materials window is now the Assets window**, with four tabs: **Materials · Environments · 360° photos ·
+  Props**. More materials… (3 Looks) opens it on Materials as before; **More…** under the new picture strips opens it
+  on the other tabs.
+- **Every source in one list:** Fresing first (the app's own looks, environments and props, and the Fresing assets
+  pack), then your libraries by address, Company, each Department and Mine. **Find** searches only this PC.
+- **Pictures with a source and a licence badge** (FAL, CC0, RF, CC BY, GPL, own, ?). Fresing's own halls, deck, quay,
+  sea and props have small pictures of their models – drawn once and kept on this PC, never in the project. A
+  download mark shows what is not on this PC yet: **Use** downloads it first; offline, the window says so in one line.
+- **Use** puts the item in: an environment under the machine (a second one replaces it), a 360° photo as background
+  and light (packed into the project once), a prop beside the machine at its real size. A prop drawn in the wrong unit
+  (a pallet 1000 x too big) is named with **Make it 1:1** – nothing is scaled without your click. **Keep…** keeps a
+  downloaded item in your own folder.
+- **Picture strips** in 5 Scene & Render: under Background & surroundings (Factory, Sea, Quay and what you used last)
+  and under Props for scale (the props you used last). Short names that fit; the whole name in the tooltip. What you
+  used last is kept per user.
+- **Client view:** a 360° photo from the strip can be used; the window, environments and props stay closed there.
+
+## 0.2.424 – 8 Dec 2026 – Zoom and turn where the mouse is (task 0564)
+
+- **The mouse wheel zooms into the part under the mouse** and keeps going in – it no longer stops in front of it
+  (on a 100,000-part ship Blender's own zoom stopped 1.1 m away; now it reaches the part). On empty space it zooms as
+  before, without a jump.
+- **Dragging with the middle mouse button turns the view about the point under the mouse**: that point stays where it
+  is (it moved up to 780 px before). Esc or a right-click during the drag puts the view back.
+- **Double-click the middle mouse button** in any workspace: Show the whole model (without the sea). **Home** does the
+  same outside Full access; in Full access Home stays Blender's Frame All.
+- **Show the whole model** now also sets how near and how far the view can see for the model, so faces far away no
+  longer flicker.
+- Fresing Settings > Keys lists the new keys. The PC check has a line **app.view_nav** with the times per wheel tick
+  and per turn.
+
+## 0.2.423 – 8 Dec 2026 – A click picks the part under the pointer; click again to go one level deeper (task 0553a)
+
+- **The part right under the pointer:** a click in the 3D view now takes the part you point at – never one beside it
+  or behind it, also when you click the same spot many times (Blender's own click could pick the part behind).
+- **Click again to go deeper:** with 2 Structure > Click selects on Subassembly, the first click selects the
+  sub-assembly; click the same spot again and you get the part itself; once more and you are back at the
+  sub-assembly. The 2 Structure list, the right-click menu and Exploded views follow what you picked.
+- Shift+click adds or takes away, a drag on empty space is a box select, Ctrl+click is Blender's own, and Measure,
+  Paint faces and Place's arrows still take their clicks. In the Client view a click selects nothing.
+- New in the user guide: "What a click picks"; new test tour stop and PC-check line `app.click_pick`.
+
 ## 0.2.422 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
 
 - **Search the user guide:** press Ctrl+K (or /) in the guide, or click the box at the top left, and type a word or

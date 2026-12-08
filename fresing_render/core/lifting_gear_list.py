@@ -1,0 +1,163 @@
+"""The printed plan's gear list (task 0547, Lifting G2c) – plain Python, no Blender.
+
+A set from the Lifting gear window (``lifting_set.Graph``) is named and listed on the plan sheet: its name (the card's or
+the saved set's, else worked out from what hangs in it – never a path or a ``builtin:`` code) and one row per kind of
+item, repeats counted: **Item · WLL · Use % · Count · Mass**. The use % is G1's ``rate`` at the plan's angles and load
+– the same numbers the window shows (``blender/gear_nodes.solve``); the weakest item is marked, over 100 % is red.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from . import lifting_set as LS
+
+SKIP = ("lift_point", "group")          # points on the load have no WLL; groups are flattened before the list is made
+COLS = [("Item", 62.0), ("WLL", 20.0), ("Use", 16.0), ("Count", 14.0), ("Mass", 18.0)]   # mm; the sheet scales to its width
+WEAKEST = "weakest"
+
+
+@dataclass
+class Item:
+    kind: str
+    label: str
+    wll: float | None            # kg
+    count: int = 1
+    use: float | None = None     # the largest use of the group (None: not rated)
+    mass: float = 0.0            # kg, all of them
+    weakest: bool = False
+
+
+@dataclass
+class Gear:
+    name: str = ""
+    items: list = field(default_factory=list)
+    problem: str = ""            # the window's problem sentence (empty: rated)
+    summary: str = ""            # 'Rating 6.0 t · load 1.1 t'
+    mass: float = 0.0            # kg, the whole set
+
+
+def clean(text) -> str:
+    """A name for a sheet: never a path or a library code ('builtin:CH8-2L-10', 'own:…', 'C:\\x\\y.json')."""
+    t = str(text or "").strip()
+    if ":" in t and " " not in t.split(":", 1)[0] and len(t.split(":", 1)[0]) <= 8:
+        t = t.split(":", 1)[1]
+    t = t.replace("\\", "/").rsplit("/", 1)[-1]
+    if t.lower().endswith(".json"):
+        t = t[:-5]
+    return t.strip()
+
+
+def _t(kg) -> str:
+    return f"{kg / 1000.0:g} t"
+
+
+def label(kind: str, node: dict) -> str:
+    """'Bow shackle 4.75 t' / 'Chain leg 10 mm' – one item's words (no codes)."""
+    title = LS.TITLES.get(kind, kind)
+    if kind == "shackle":
+        return ("D shackle" if node.get("style") == "d" else "Bow shackle")
+    if kind in ("chain", "wire") and node.get("diameter"):
+        return f"{title} {node['diameter']:g} mm"
+    if kind == "hoist":
+        ref = str(node.get("ref") or "")
+        return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"
+    if kind == "spreader":
+        b = node.get("bottom")
+        return f"Spreader, {len(b)} eyes" if isinstance(b, list) and b else "Spreader"
+    return title
+
+
+def set_name(g) -> str:
+    """The set's name: the one it was started with (a card, a saved set), else what it is – '4-leg chain set'."""
+    g = LS.as_graph(g)
+    own = clean(g.extra.get("name"))
+    if own:
+        return own
+    kinds = [n.get("kind") for n in g.nodes]
+    legs = [n for n in g.nodes if n.get("kind") in LS.LEGS]
+    if "spreader" in kinds:
+        return f"Spreader set, {len(legs)} legs" if legs else "Spreader set"
+    if "hoist" in kinds:
+        return "Hoist set" + (f", {len(legs)} legs" if legs else "")
+    if legs:
+        word = {"chain": "chain", "wire": "wire rope", "round_sling": "round sling"}.get(legs[0].get("kind"), "")
+        return f"{len(legs)}-leg {word} set".replace("  ", " ")
+    return "Lifting gear set" if g.nodes else "no set"
+
+
+def use_text(u) -> str:
+    return "–" if u is None else f"{u * 100:.0f} %"
+
+
+def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = None, lookup=None) -> Gear:
+    """The set's list. ``angles`` / ``load_kg`` as ``lifting_set.rate``'s (the window's: the Put-on angles, the load's
+    mass); ``name`` overrides the set's own."""
+    g0 = LS.as_graph(graph)
+    out = Gear(name=clean(name) or set_name(g0))
+    g = LS.flatten(g0)
+    probs = LS.problems(g, solving=True) if g.nodes else []
+    r = None
+    if g.nodes and not probs:
+        try:
+            r = LS.rate(g, angles=angles, load=load_kg, lookup=lookup)
+        except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
+            probs = [f"Not rated: {exc}"]
+    if r is not None and not r.rating:
+        probs = [r.words]
+    out.problem = probs[0] if probs else ""
+    if r is not None and r.rating:
+        out.summary = f"Rating {r.rating / 1000:.2f} t" + (f" · load {load_kg / 1000:g} t" if load_kg else "")
+        if LS.weakest_words(r):
+            out.summary += " · " + LS.weakest_words(r)
+    groups: dict = {}
+    for n in g.nodes:
+        k = n.get("kind", "")
+        if k in SKIP:
+            continue
+        nm = LS.numbers(n, lookup)
+        wll = nm.wll
+        use = None
+        row = r.row(n["id"]) if r is not None else None
+        if probs:
+            use = None
+        elif row is not None:
+            use = row.use if load_kg else None
+        elif k in LS.STARTS and wll and load_kg:      # a hook: its own use of its own WLL (the window does the same)
+            use = load_kg / wll
+        key = (k, label(k, n), round(wll, 3) if wll else None)
+        it = groups.get(key)
+        if it is None:
+            it = groups[key] = Item(k, key[1], wll, 0, None, 0.0, False)
+        it.count += 1
+        it.mass += nm.mass
+        if use is not None and (it.use is None or use > it.use):
+            it.use = use
+        if r is not None and n["id"] == r.weakest:
+            it.weakest = True
+    out.items = list(groups.values())
+    out.mass = sum(i.mass for i in out.items)
+    return out
+
+
+def rows(gr: Gear) -> list:
+    """[[Item, WLL, Use, Count, Mass]] for the sheet's table (SI → t / kg words)."""
+    res = []
+    for it in gr.items:
+        res.append([it.label + (" (weakest)" if it.weakest else ""), "–" if it.wll is None else _t(it.wll),
+                    use_text(it.use), f"{it.count}", f"{it.mass:g} kg" if it.mass else "–"])
+    return res
+
+
+def marks(gr: Gear) -> list:
+    """Per row: 'bad' (use over 100 % – red), 'weakest' (bold) or ''."""
+    return ["bad" if (it.use is not None and it.use > 1.0 + 1e-9) else (WEAKEST if it.weakest else "")
+            for it in gr.items]
+
+
+def words(gr: Gear | None, fallback: str = "") -> str:
+    """The sheet's 'Rigging' line: the name and what is in it."""
+    if gr is None or not gr.items:
+        return fallback
+    n = sum(i.count for i in gr.items)
+    return f"{gr.name} – {n} item{'s' if n != 1 else ''}, {gr.mass:g} kg" if gr.mass else f"{gr.name} – {n} items"

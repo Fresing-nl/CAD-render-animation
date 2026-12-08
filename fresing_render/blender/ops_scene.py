@@ -196,6 +196,46 @@ class FRESING_OT_turntable(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_output_time_test(bpy.types.Operator):
+    """Renders 2 frames of this video with the quality and size it will have (only this job starts, other waiting jobs
+    stay waiting), then shows how long the whole video will take. Makes the video's animation first, as its Make
+    button does"""
+
+    bl_idname = "fresing.output_time_test"
+    bl_label = "Time test (2 frames)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    output: EnumProperty(items=[("TURNTABLE", "Turntable video", ""), ("PRODUCT", "Product video", "")],
+                         default="TURNTABLE", options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        if properties.output == "PRODUCT":
+            return ("Renders 2 frames of the product video with its quality and size, then shows how long the whole "
+                    "video will take. The video is made first if it is not there; steps you changed are kept")
+        return ("Renders 2 frames of the turntable video with the length, quality and size set here, then shows how "
+                "long the whole video will take. The turntable is made first, as Make turntable video does")
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene.fresing.model_count > 0
+
+    def execute(self, context):
+        from . import product_video, queue
+        scene = context.scene
+        if self.output == "PRODUCT":
+            a = product_video.find_animation(scene)
+            if a is None or not product_video.changed(scene):     # steps the user changed stay
+                a = product_video.make(scene)["animation"]
+        else:
+            if turntable.is_turntable_running(scene):
+                self.report({"WARNING"}, "A turntable video is in the queue: wait for it, or remove it in "
+                                         "7 Render queue")
+                return {"CANCELLED"}
+            a = turntable.make(scene)["animation"]
+        return bpy.ops.fresing.queue_add("INVOKE_DEFAULT", kind="TEST", name=a.name, start=True)
+
+
 # ---------------------------------------------------------------------------
 # camera steps that ride along, fly a path or keep a part in the middle (task 0087)
 # ---------------------------------------------------------------------------
@@ -432,6 +472,6 @@ def draw_start_scene(layout, context, keys) -> None:
     op.keys = ",".join(keys)
 
 CLASSES = (FRESING_OT_light_look, FRESING_OT_focus_pick, FRESING_OT_focus_clear, FRESING_OT_env_simple,
-           FRESING_OT_turntable, FRESING_OT_path_from_cameras, FRESING_OT_path_add_view, FRESING_OT_path_remove_point,
+           FRESING_OT_turntable, FRESING_OT_output_time_test, FRESING_OT_path_from_cameras, FRESING_OT_path_add_view, FRESING_OT_path_remove_point,
            FRESING_OT_path_clear, FRESING_OT_aim_target, FRESING_OT_save_into_start_scene,
            FRESING_OT_weather_see_model)

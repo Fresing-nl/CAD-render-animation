@@ -458,6 +458,145 @@ def stamp_from_file(idblock, file_path: str) -> dict | None:
         return None
 
 
+# ---------------------------------------------------------------------------------------------- the source hook (0508)
+#
+# A source of the asset picker registers here: ``entries(kind)`` -> [core.asset_picker.Item] (fast: from what it read
+# before; a slow read runs in its own helper thread and calls ``picker_changed()``), ``picture(item)`` -> a picture
+# file or "" (optional: the item's own ``picture`` is used otherwise), ``download(item, progress, cancel)`` -> the
+# local file Use reads (runs in a helper thread; raises OSError / ValueError with a plain sentence). Its row in
+# ``core.SOURCES`` shows once it calls ``core.show(key)``. 0508 registers the pack, addresses, Company / Department /
+# Mine (``asset_sources.py``); 0509 / 0510 / 0511 add a module of their own and one line in ``__init__.py``.
+
+_SOURCE_HOOKS: dict = {}
+DOWNLOADS: dict = {}                 # item key -> {"state": running/done/failed, "done", "total", "error", "path"}
+_DONE_CALLS: list = []               # (callback, path, error) to run on Blender's thread
+_LOCK = __import__("threading").Lock()
+
+
+LOCAL = ("company", "department", "mine")       # the user's and the organisation's own folders: always listed
+
+
+def register_source(key: str, entries, picture=None, download=None, show: bool = True) -> None:
+    if key not in core.BY_KEY:
+        raise KeyError(f"no source {key!r} in core.libraries.SOURCES")
+    _SOURCE_HOOKS[key] = {"entries": entries, "picture": picture, "download": download}
+    if show:
+        core.show(key)
+
+
+def unregister_source(key: str) -> None:
+    _SOURCE_HOOKS.pop(key, None)
+
+
+def picker_sources() -> list:
+    """[(key, label)] of the sources the picker lists now: shown, registered and allowed by the company switch."""
+    pol = policy()
+    allowed = set(pol.get("sources") or [])
+    shown = {s.key for s in core.shown()}                  # the online sources whose task put them in (0506)
+    return [(s.key, s.label or core.label(s.key)) for s in core.SOURCES
+            if s.key in _SOURCE_HOOKS and (s.key in LOCAL or (s.key in shown and s.key in allowed))]
+
+
+def items(kind: str) -> list:
+    """Every item of ``kind`` from the sources listed now, Fresing first (``core.SOURCES``' order)."""
+    out = []
+    for key, _label in picker_sources():
+        try:
+            got = _SOURCE_HOOKS[key]["entries"](kind) or []
+        except Exception as exc:  # noqa: BLE001 - one source never stops the window
+            print(f"Fresing Render: the asset source {key} was not read:", exc)
+            got = []
+        out.extend(got)
+    return out
+
+
+def picture_of(item) -> str:
+    hook = _SOURCE_HOOKS.get(item.source, {}).get("picture")
+    if hook is not None:
+        try:
+            return hook(item) or item.picture
+        except Exception:  # noqa: BLE001
+            return item.picture
+    return item.picture
+
+
+def picker_changed() -> None:
+    """A source read something new (a helper thread): the window draws again (from Blender's thread)."""
+    def later():
+        try:
+            from . import material_picker
+            material_picker.redraw()
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    try:
+        bpy.app.timers.register(later, first_interval=0.05)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def downloading(key: str) -> dict | None:
+    return DOWNLOADS.get(key)
+
+
+def download(item, done=None) -> bool:
+    """Download a "⤓" item in a helper thread; ``done(path, error)`` runs on Blender's thread afterwards. False when
+    its source cannot download, the PC is offline, or one is already under way for it."""
+    hook = _SOURCE_HOOKS.get(item.source, {}).get("download")
+    if hook is None:
+        return False
+    st = DOWNLOADS.get(item.key)
+    if st is not None and st["state"] == "running":
+        return False
+    st = {"state": "running", "done": 0, "total": item.size_bytes, "error": "", "path": "", "stop": False}
+    DOWNLOADS[item.key] = st
+
+    def progress(n, total):
+        st["done"], st["total"] = n, total or st["total"]
+
+    def work():
+        path, error = "", ""
+        try:
+            path = hook(item, progress, lambda: st["stop"]) or ""
+        except (OSError, ValueError) as exc:
+            error = " ".join(str(exc).split()) or type(exc).__name__
+        except Exception as exc:  # noqa: BLE001
+            error = f"{type(exc).__name__}: {exc}"
+        st.update(state="failed" if error else "done", error=error, path=path)
+        with _LOCK:
+            _DONE_CALLS.append((done, path, error))
+        picker_changed()
+
+    import threading
+    if bpy.app.background:
+        work()
+        _run_done()
+        return True
+    threading.Thread(target=work, daemon=True).start()
+    if not bpy.app.timers.is_registered(_run_done):
+        bpy.app.timers.register(_run_done, first_interval=0.1)
+    return True
+
+
+def _run_done():
+    with _LOCK:
+        calls, _DONE_CALLS[:] = list(_DONE_CALLS), []
+    for fn, path, error in calls:
+        if fn is not None:
+            try:
+                fn(path, error)
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: after a download:", exc)
+    if any(st["state"] == "running" for st in DOWNLOADS.values()):
+        return 0.2
+    return None
+
+
+def stop_downloads() -> None:
+    for st in DOWNLOADS.values():
+        st["stop"] = True
+
+
 # ---------------------------------------------------------------------------------------------- start
 
 
@@ -494,6 +633,10 @@ def register() -> None:
 
 def unregister() -> None:
     unguard_essentials()
+    stop_downloads()
+    for fn in (_run_done,):
+        if bpy.app.timers.is_registered(fn):
+            bpy.app.timers.unregister(fn)
     for fn in (_at_start, _local_at_start):
         if bpy.app.timers.is_registered(fn):
             bpy.app.timers.unregister(fn)
