@@ -8417,7 +8417,7 @@ def queue_words(ctx):
     return f"{len(s.queue)} jobs, row: {row}"
 
 
-@line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.430",
+@line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.428",
       what="Task 0567: a fake nvidia-smi and a fake clock – a 3-frame queue job at 50 % load rests about as long as "
            "it renders, quiet hours switch the limits by themselves, the temperature wait ends 3 °C under the "
            "maximum, no card is one note and never an error, the end of the queue only writes a log line off Windows")
@@ -8430,7 +8430,7 @@ def render_pace(ctx):
     from ..core import render_pace as RP
 
     # the fake card: a small program printing what nvidia-smi prints
-    folder = tempfile.mkdtemp(prefix="fr_pc_pace_")
+    folder = tempfile.mkdtemp(prefix="pccheck_pace_")
     fake = os.path.join(folder, "nvidia_smi.py")
     with open(fake, "w", encoding="utf-8") as fh:
         fh.write("print('71, 98, 310.5')\n")

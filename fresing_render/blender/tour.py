@@ -7848,7 +7848,7 @@ stop("render_pace", OUT, HUB_SET, "Graphics card while rendering",
      "quiet hours' values – and the row ends in '60 %'), and under the list "
      "When done: Nothing, Sleep or Shut down. A long render's question offers the same choices with their times.",
      where="Fresing > Settings > General; 7 Render queue (a job's Change, When done)", shot="Render queue: start later",
-     check=_check_render_pace, setup=_queue_jobs, since="0.2.430")
+     check=_check_render_pace, setup=_queue_jobs, since="0.2.428")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "

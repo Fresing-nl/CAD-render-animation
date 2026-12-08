@@ -71,6 +71,8 @@ ALLOWED = {
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
+    "fresing.queue_pace", "fresing.queue_end_cancel", "fresing.render_pace_reset",   # task 0567: the graphics card
+    "fresing.render_when_cool", "fresing.render_wait_cancel",                        # (the PC's, never the model)
     "fresing.queue_later",                       # task 0551a: the memory question's Later (the queue buttons above act
     #                                              on the Client view's own project only: queue.may_change, own_only)
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
