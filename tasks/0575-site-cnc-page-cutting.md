@@ -81,7 +81,7 @@ last frame (headless). If the app's export changed: its unit tests + the web-mod
 **Result.** The landing page's test mill now machines a part in an 80 s loop: it faces the top, mills a pocket and an
 outside contour, chamfers the top edge, drills four holes, and makes six double-arm tool changes between them. The page
 shows the block **as the app cuts it**: the same cut mesh as the app's view and renders, read at every frame. This is
-also an app feature (version VERSION): any project that mills, exported with **Animation** ticked, gets its cut block
+also an app feature (version 0.2.426): any project that mills, exported with **Animation** ticked, gets its cut block
 on the 3D page.
 
 ### Findings (step 1, measured on a first ~120 s program on the test mill, 3,042 frames, 510 straight moves)
@@ -164,14 +164,21 @@ drilled part.
 
 - 1 lane run, red for reasons since fixed: the version stamps, two browser skips in one group where 1 is allowed, and
   the poster stub.
-- 1 `[full run]`.
-- Then the catch-up after the claim, and the reuse run on `main`.
+- `[full run]` 1 (47950166903): red on one test only. The saved-field list (`tests/data/compat/fields.json`) did not
+  name the new `fr_stock` key; it is now marked "derived". The run was left to finish its other groups (all green
+  but 9 and 10, still queued), then the fix was pushed.
+- `[full run]` 2 (47979619896): green.
+- The claim took ~6 h of tries (07:2x–13:37 Amsterdam; others took 0.2.416 – 0.2.425 first; from the owner's word
+  every 10 min).
+- After the claim: merge `main` (one conflict, `MIN_LINES_FULL`: 224 + 1 mine + 7 main's = 232) + version 0.2.426. That
+  run (48062093621) was a **full** run, not a catch-up, because `main` brought core shared files. Then the reuse run on
+  `main`.
 
 No subagents. The independent review was skipped: there is no Windows code.
 
 ### Published
 
-The page went out with the app release: merged to `main` with version VERSION, released, and the landing page
+The page went out with the app release: merged to `main` with version 0.2.426, released, and the landing page
 published by the Pages workflow after "Offer the release". Date and time: PUBLISHED.
 
 ### Open points
