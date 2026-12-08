@@ -855,7 +855,7 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
 fn(id="lifting.gear", short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
-   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.423",
+   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.422",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"
 
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
