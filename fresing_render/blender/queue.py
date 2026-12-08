@@ -61,6 +61,7 @@ _IDENT = {"last": "", "uid": ""}           # the open project's key at its load 
 _REMOVED_HERE: set = set()                 # task 0551a: job ids this app took out (an undo of that may bring one back)
 _RUN = {"last": None}                      # the store's run as last read (kept while the file is busy)
 _EXE = {"path": ""}                        # Blender's program, kept for when the app closes (no bpy then)
+_PACES: dict = {}                          # task 0567: job id -> the graphics-card limits it was given (this app)
 
 
 def use_store(path: str = "", pc: bool | None = True) -> None:
@@ -205,7 +206,8 @@ def _job_dict(scene, job) -> dict:
             "size": list(job_size(scene, job) or []) or None, "out_dir": _out_dir(scene),
             "finished_dir": render.finished_dir(scene), "also_dir": locations.also_dir(scene),
             "status": job.status, "progress": float(job.progress),
-            "message": job.message, "output": job.output}
+            "message": job.message, "output": job.output,
+            **({"pace": _PACES[job.job_id]} if job.job_id in _PACES else {})}
 
 
 def _row_dict(job) -> dict:
@@ -351,6 +353,110 @@ def refresh(scene) -> None:
 def store_set(job_id: str, **fields) -> None:
     if pc_mode():
         qs.edit(store_path(), lambda d: qs.update(d, job_id, **fields))
+
+
+# ---------------------------------------------------------------------------
+# task 0567: the graphics card while rendering – each job's limits, what happens when the queue is done
+# ---------------------------------------------------------------------------
+
+def job_pace(job) -> dict | None:
+    """The limits a job carries (None: a job made before 0.2 of this task – full speed)."""
+    jid = job.get("id") if isinstance(job, dict) else job.job_id
+    if isinstance(job, dict) and "pace" in job:
+        return job.get("pace")
+    if pc_mode():
+        got = store_job(jid)
+        if got is not None:
+            return got.get("pace")
+    return _PACES.get(jid)
+
+
+def set_pace(scene, job_ids, pace: dict) -> int:
+    """A waiting job's limits changed (the queue panel): only jobs not rendering. Returns how many changed."""
+    from ..core import render_pace as RP
+    pace = RP.job_value(pace)
+    ids = {j.job_id for j in scene.fresing.queue if j.job_id in set(job_ids) and j.status in qs.PENDING
+           and may_change(scene, j)}
+    for jid in ids:
+        _PACES[jid] = dict(pace)
+    if pc_mode() and ids:
+        def change(d):
+            for j in d["jobs"]:
+                if j["id"] in ids and j.get("status") in qs.PENDING:
+                    j["pace"] = dict(pace)
+        qs.edit(store_path(), change)
+        _PULLED["stamp"] = None
+    return len(ids)
+
+
+WHEN_KEY = "when_done"                      # the PC queue's file: this queue's choice (gone once it was done)
+
+
+def when_done() -> str:
+    """What happens when the queue is done: this queue's choice, else the user's standard. No bpy needed when the
+    standard was read before (the app may be closing)."""
+    if pc_mode():
+        try:
+            data = qs.read(store_path(), wait=0.3)
+            if data.get(WHEN_KEY) in ("nothing", "sleep", "shutdown"):
+                return data[WHEN_KEY]
+        except Exception:  # noqa: BLE001
+            pass
+    elif _WHEN["value"]:
+        return _WHEN["value"]
+    try:
+        from . import render_pace
+        return render_pace.when_done_standard()
+    except Exception:  # noqa: BLE001
+        return "nothing"
+
+
+_WHEN = {"value": ""}                       # outside the PC queue (a background Blender): this session's choice
+
+
+def set_when_done(what: str) -> None:
+    what = what if what in ("nothing", "sleep", "shutdown") else "nothing"
+    if not pc_mode():
+        _WHEN["value"] = what
+        return
+    qs.edit(store_path(), lambda d: d.__setitem__(WHEN_KEY, what))
+    _PULLED["stamp"] = None
+
+
+CANCEL_END = "cancel_end"                   # a file in the renderer's folder: the app's Cancel of sleep / shut down
+
+
+def ending(scene) -> dict:
+    """The renderer that ended the queue and now waits to put the PC to sleep or shut it down: {"what", "at", "dir"}
+    or {}."""
+    qdir = scene.fresing.queue_dir if scene is not None else ""
+    if pc_mode():
+        run = _store_run() or {}
+        qdir = run.get("dir") or qdir
+    if not qdir:
+        return {}
+    st = read_status(qdir)
+    end = st.get("ending") or {}
+    if end.get("what") in ("sleep", "shutdown") and not end.get("over") and end.get("at", 0) > time.time() - 5:
+        return dict(end, dir=qdir)
+    return {}
+
+
+def cancel_ending(scene) -> bool:
+    """Cancel the sleep / shut-down the queue's end started: the renderer reads the file; Windows' own shut-down is
+    aborted here too (``shutdown /a``), in case the renderer cannot."""
+    end = ending(scene)
+    if not end:
+        return False
+    try:
+        with open(os.path.join(end["dir"], CANCEL_END), "w", encoding="ascii") as fh:
+            fh.write("cancel\n")
+    except OSError:
+        pass
+    if end["what"] == "shutdown" and sys.platform == "win32":
+        from ..core import render_pace as RP
+        RP._run_windows(RP.abort_command())
+    return True
 
 
 def remove_jobs(scene, ids) -> None:
@@ -552,6 +658,8 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
     relabel(job)
     job.status = "WAITING"
     job.project = project_ident(create=True)     # task 0515: the job's project in the PC's one queue
+    from . import render_pace                    # task 0567: the graphics card's limits this job keeps
+    _PACES[job.job_id] = render_pace.for_new_job()
     s.queue_index = len(s.queue) - 1
     if pc_mode():
         entry = _job_dict(scene, job)
@@ -1080,12 +1188,13 @@ def start(context, only=None) -> str:
                      "finished_dir": render.finished_dir(scene),
                      "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also,
                      "piece": [j.piece_first, j.piece_last] if j.piece_first else [],
-                     "blend": blend, "project": j.project, "name": qs.project_name(j.project)})
+                     "blend": blend, "project": j.project, "name": qs.project_name(j.project),
+                     "pace": _PACES.get(j.job_id)})
     s.queue_dir = qdir
     save_copy(scene, blend)
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": bpy.data.filepath, "host": _host(), "started": time.time(),
-                   "jobs": jobs}, fh, indent=1)
+                   "jobs": jobs, "when_done": when_done()}, fh, indent=1)
     proc = _spawn(qdir)
     s.queue_pid = proc.pid
     _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
@@ -1138,7 +1247,7 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
 
 _RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "finished_dir", "label", "watermark",
              "scheme",
-             "also_dir", "piece", "blend", "project", "name")
+             "also_dir", "piece", "blend", "project", "name", "pace")
 
 
 def _alive_any(pid: int, qdir: str = "") -> bool:
@@ -1221,10 +1330,11 @@ def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scen
     """Write the run's queue.json, mark its jobs waiting in the PC queue and start the renderer (no bpy needed: the
     app may be closing). ``after``: the renderer still running ({"dir", "pid"}) – this one waits for it to end."""
     path = store_path()
-    run_jobs = [{k: j.get(k, "") for k in _RUN_KEYS} for j in jobs]
+    run_jobs = [{k: j.get(k, "") if k != "pace" else j.get("pace") for k in _RUN_KEYS} for j in jobs]
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
-                   "store": path, "start_at": float(start_at or 0.0), "after": after or {}}, fh, indent=1)
+                   "store": path, "start_at": float(start_at or 0.0), "after": after or {},
+                   "when_done": when_done()}, fh, indent=1)
     ids = {j["id"] for j in jobs}
     msg = "Waiting" if not start_at else f"Waits for the start at {time.strftime('%H:%M', time.localtime(start_at))}"
     me = os.getpid()
@@ -2117,6 +2227,43 @@ def _with_scheme(path: str, scheme: str) -> str:
     return new
 
 
+PACE_IO = {"clock": None, "sleep": None, "gpu": None}   # tests and the PC check: a fake clock / nvidia-smi
+
+
+def pacer_for(job: dict, progress, should_stop):
+    """Task 0567: the graphics card's limits of ``job`` as a pacer (None: full speed – a job of an older app, or no
+    limits). Stop works during a rest at once; the job's status line says when it rests and why."""
+    from ..core import render_pace as RP
+    pace = job.get("pace")
+    if not pace or RP.is_full(pace):
+        return None
+    line = {"pct": 0.0, "msg": ""}
+
+    def stop():
+        if should_stop():
+            raise Stopped()
+        return False
+
+    def say(words):
+        if words:
+            progress(line["pct"], (line["msg"] + " – " if line["msg"] else "") + words)
+        elif line["msg"]:
+            progress(line["pct"], line["msg"])
+
+    def log(text):
+        print(text.strip(), flush=True)
+
+    p = RP.Pacer(pace, log=log, clock=PACE_IO["clock"] or time.time, sleep=PACE_IO["sleep"] or time.sleep,
+                 gpu=PACE_IO["gpu"] or RP.read_gpu, stop=stop, say=say)
+    p.line = line
+    return p
+
+
+def _note(pacer, pct: float, msg: str) -> None:
+    if pacer is not None:
+        pacer.line.update(pct=pct, msg=msg)
+
+
 def run_job(scene, job: dict, progress, should_stop):
     """Returns the output path, or (output path, message) for a time test."""
     from . import states
@@ -2146,6 +2293,10 @@ def run_job(scene, job: dict, progress, should_stop):
             raise Stopped()
         from . import machining                  # milling (task 0027): the cut at this frame
         machining.prepare(scene, progress)
+        pacer = pacer_for(job, progress, should_stop)        # task 0567: one frame – the temperature guard only
+        if pacer is not None:
+            _note(pacer, 5, "Before the picture")
+            pacer.guard()
         progress(5, "Rendering image")
         info = render.render_still(scene, s, job.get("quality") or s.quality, watermark=bool(job.get("watermark")))
         return _with_scheme(info["path"], job.get("scheme", ""))
@@ -2250,20 +2401,32 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
     keep_frames(folder, fingerprint(scene, setup), f_end, progress)
     p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
     n = p1 - p0 + 1
-    t0 = time.time()
-    done = 0
+    done, busy = 0, 0.0
+    pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
+    todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
     for f in range(p0, p1 + 1):
         if should_stop():
             raise Stopped()
         final = os.path.join(folder, f"frame_{f:04d}.png")
         if os.path.exists(final):              # resume after a stop (a piece reuses the film's frames too)
             continue
-        _render_frame(scene, setup, f, final)
+        if pacer is not None:
+            pacer.guard()
+        r_s, w_s = _render_frame(scene, setup, f, final)
         done += 1
-        per = (time.time() - t0) / done
-        left = per * (p1 - f)
-        progress(95.0 * (f - p0 + 1) / n, f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, "
-                                          f"about {_duration(left)} left)")
+        busy += r_s + w_s
+        per = busy / done                       # rendering only: the rests are counted by the limits below
+        left = paced_left(per * (len(todo) - done), pacer)
+        pct = 95.0 * (f - p0 + 1) / n
+        msg = (f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, about {_duration(left)} left)")
+        progress(pct, msg)
+        if pacer is not None and done < len(todo):   # no rest after the last frame: the video is made on the CPU
+            _note(pacer, pct, msg)
+            rest = pacer.after_frame(r_s)
+            if rest > 0:
+                print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
+    if pacer is not None and pacer.summary():
+        print(pacer.summary(), flush=True)
     if anim.video == "MP4":
         from . import video
         for w in video.warnings_for(scene, anim):
@@ -2303,6 +2466,19 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
 
 
 FINGERPRINT = "fingerprint.txt"
+
+
+def paced_left(seconds: float, pacer) -> float:
+    """Task 0567: the time left with the job's rests (quiet hours from the clock now on)."""
+    if pacer is None or seconds <= 0:
+        return seconds
+    from ..core import render_pace as RP
+    return RP.wall_seconds(seconds, 0.0, pacer.clock(), pacer.c)
+
+
+def _rest_reason(pacer) -> str:
+    from ..core import render_pace as RP
+    return RP.resting_words(pacer.c, pacer.clock()).split(" – ", 1)[-1]
 
 
 def fingerprint(scene, setup: dict) -> str:
