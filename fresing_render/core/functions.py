@@ -1279,6 +1279,12 @@ fn(id="scene.assets", short="Assets window", title="The Assets window: Materials
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
    since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+fn(id="scene.blendkit", short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
+   "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
+   "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
+   "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
+   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
+   since="0.2.430", workspaces=_WORK + ("lifting",))          # task 0511
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

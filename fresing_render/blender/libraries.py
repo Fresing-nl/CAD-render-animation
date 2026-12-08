@@ -486,6 +486,27 @@ def register_source(key: str, entries, picture=None, download=None, show: bool =
 
 def unregister_source(key: str) -> None:
     _SOURCE_HOOKS.pop(key, None)
+    _DRAW_HOOKS.pop(key, None)
+
+
+_DRAW_HOOKS: dict = {}
+
+
+def register_draw(key: str, draw) -> None:
+    """A source's own line in the picker's Source list (task 0511: Blendkit's "Get…" / "Open"): ``draw(layout, context)``
+    is called under the list. It is only drawn while the company switch allows the source."""
+    _DRAW_HOOKS[key] = draw
+
+
+def draw_extras(layout, context) -> None:
+    allowed = set(policy().get("sources") or [])
+    for key, fn in list(_DRAW_HOOKS.items()):
+        if key not in allowed:
+            continue
+        try:
+            fn(layout, context)
+        except Exception as exc:  # noqa: BLE001 - a source's line never breaks the window
+            print(f"Fresing Render: the asset source {key} line was not drawn:", exc)
 
 
 def picker_sources() -> list:

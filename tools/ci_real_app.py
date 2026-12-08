@@ -79,7 +79,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52,
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 43,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
@@ -108,7 +108,7 @@ GROUPS = {
     "tour-b": ["tour2", "highlight", "start", "route", "workspaces2", "fromproject"],   # fromproject: task 0523 (~1 min)   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
     "ui": ["ui1", "spool", "layout", "left", "settings", "locations",
            "panel", "setup", "firstsetup", "gearnodes"],     # gearnodes: task 0545 (~1.5 min); spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
-    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock", "assetpicker"],   # assetpicker: task 0508 (~1 min)   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
+    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock", "assetpicker", "blendkit"],   # assetpicker: task 0508 (~1 min)   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
                "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear", "clickpick", "viewnav", "leadcomposite", "search"],   # search: task 0537c (~1 min)   # leadcomposite: task 0572b (~40 s)   # viewnav: task 0564 (~1.5 min)   # clickpick: task 0553a (~1.5 min)   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
@@ -366,6 +366,11 @@ TESTS = {
                     "photo used twice is packed once; offline, a library item not on this PC is refused with a plain "
                     "line, no dialog, no extra window, no Asset Browser; the strips start with the last used; Close; "
                     "preferences put back (ui_test_asset_picker.py)", "ui_test_asset_picker.py", True),
+    "blendkit": ("Real app: Blendkit (task 0511) – before their add-on the Source list's line says Get… and opens "
+                 "blendkit.com/get-blendkit; their pinned release (installed at test time from GitHub, never kept here) "
+                 "is on: the line says Open, \"Blendkit (on this PC)\" lists made-up downloads with the licence from "
+                 "their own metadata, the company switch hides the line, Open shows Blender's sidebar tab Blendkit and "
+                 "Back to the Fresing window returns (ui_test_blendkit.py)", "ui_test_blendkit.py", True),
     "materials": ("Real app: the material picker – More materials… opens one Materials window with only its page, a "
                   "click on a name picks it and a second one uses it, the star and this project's list, Use for the "
                   "group and Ctrl+Z, the filters, Save as my material… with its picture from a background Blender, "

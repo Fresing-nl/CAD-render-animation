@@ -11210,6 +11210,73 @@ def libraries_travel_check(ctx):
             f"line); Grey box and Leave out put everything back; the copy holds neither item")
 
 
+@line("libraries.blendkit", "Blendkit: Get… or Open under the Assets window's Source list, and what you downloaded "
+      "from Blendkit listed with its licence", "0.2.430",
+      what="Reports whether Blendkit's own add-on is installed on this PC (yes / no – either is fine). With two "
+           "made-up downloads in a made-up folder standing in for theirs, the source \"Blendkit (on this PC)\" lists "
+           "them with the licence from the file's own metadata (Royalty Free = RF, CC0), a file with no licence says "
+           "\"see Blendkit\", the company switch hides the line, and Get… opens only their page (not opened here). "
+           "Nothing is sent to Blendkit")
+def libraries_blendkit(ctx):
+    import bpy
+
+    from ..blender import libraries
+    from ..blender import lib_blendkit as bk
+    from ..core import blendkit as core
+    from ..core import libraries as lcore
+    root = os.path.join(ctx.work, "blendkit é", "blenderkit_data")
+    old_env = os.environ.get("XDG_DATA_HOME")
+    os.environ["XDG_DATA_HOME"] = os.path.dirname(root)
+    real_name = bk.module_name
+    really = bk.installed()
+    try:
+        for sub, folder, name, lic in (("models", "bench_abc", "Bench", "royalty_free"),
+                                       ("models", "cone_def", "Cone", "cc_zero")):
+            me = bpy.data.meshes.new(name)
+            me.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)], [], [(0, 1, 2), (0, 1, 3), (1, 2, 3), (0, 2, 3)])
+            ob = bpy.data.objects.new(name, me)
+            ob.asset_mark()
+            ob.asset_data.tags.new(f"license:{lic}")
+            path = os.path.join(root, sub, folder, folder + ".blend")
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            bpy.data.libraries.write(path, {ob}, path_remap="NONE")
+            bpy.data.objects.remove(ob)
+            bpy.data.meshes.remove(me)
+        junk = os.path.join(root, "models", "junk_1")
+        os.makedirs(junk, exist_ok=True)
+        with open(os.path.join(junk, "junk_1.blend"), "wb") as f:
+            f.write(b"not a blend file")
+        bk.module_name = lambda: "bl_ext.user_default.blenderkit"
+        bk.forget()
+        bk.sync()
+        _check(("blendkit", core.SOURCE_LABEL) in libraries.picker_sources(), "the source Blendkit (on this PC) is missing")
+        bk.refresh(force=True, wait=True)
+        bk.read_all_now()
+        got = {i.name: i for i in bk.entries("prop")}
+        _check(set(got) == {"Bench", "Cone", "junk"}, f"the downloads listed: {sorted(got)}")
+        _check(got["Bench"].badge == "RF" and got["Cone"].badge == "CC0" and got["junk"].badge == "?",
+               "the licences read from the files are not RF / CC0 / ?")
+        _check(got["Bench"].may_travel == "no" and got["Cone"].may_travel == "yes", "the travel words are wrong")
+        pol = libraries.policy
+        libraries.policy = lambda: lcore.allowed({"assets": {"online": False}}) | {"rows": []}
+        try:
+            _check(not bk.allowed() and "blendkit" not in [k for k, _ in libraries.picker_sources()],
+                   "the company switch did not hide Blendkit")
+        finally:
+            libraries.policy = pol
+        _check(core.GET_URL == "https://blendkit.com/get-blendkit", "the address of their page changed")
+    finally:
+        bk.module_name = real_name
+        bk.forget()
+        bk.sync()
+        if old_env is None:
+            os.environ.pop("XDG_DATA_HOME", None)
+        else:
+            os.environ["XDG_DATA_HOME"] = old_env
+    return (f"their add-on is {'installed' if really else 'not installed'} on this PC; 3 made-up downloads listed "
+            f"(RF, CC0, \"see Blendkit\"), the company switch hides it")
+
+
 def _travel_question(res) -> str:
     from ..core import travel_check
     return travel_check.question(res) or "nothing"

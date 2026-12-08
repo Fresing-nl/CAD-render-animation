@@ -2567,6 +2567,32 @@ is a look of the picture), environments and props cannot (they change the scene)
 - The ready-made materials of before (paint RAL 7035, black matte plastic, tinted grey glass …) are built-in
   entries of the window, each with its colour.
 
+<a id="blendkit"></a>
+#### Blendkit
+
+**Blendkit** (blendkit.com, once called BlenderKit) is a large library of models, materials and 360° photos. It is a
+separate add-on from Blendkit that you install yourself and sign in to with your own Blendkit account; this app never
+installs it, never talks to Blendkit's server and never opens its helper program.
+
+Under the **Source** list of the [Assets window](#assets-window) there is one line:
+
+- **Blendkit  Get…** – their add-on is not on this PC. **Get…** opens Blendkit's own page in your browser, where you
+  install it. Free assets need no account; paid plans are per seat.
+- **Blendkit  Open** – their add-on is installed. **Open** shows all of Blender (the same as *Show all of Blender* in the
+  Fresing menu), opens the 3D view's side panel and picks their tab **Blendkit**: search and drag and drop work there,
+  as they do in Blender. **Back to the Fresing window** (Fresing menu) returns.
+
+What you download from Blendkit shows in the Assets window as **Blendkit (on this PC)**, on the tab of its kind (Props,
+Materials, 360° photos), with the licence their file says: **RF** (Royalty Free) or **CC0**; a file that does not say
+shows "see Blendkit". The app only reads their download folders (`blenderkit_data` in your user folder, and the folder
+beside your project) – nothing is changed there. **Use** works as for every other source. A Royalty Free asset may
+be part of a project you send to a customer, but not of a public web page or Viewer file: the check before a project
+leaves the PC asks about it.
+
+**Company IT:** Blendkit's add-on runs its own helper program, sends usage data unless you switch that off in its
+settings, and keeps its downloads in `blenderkit_data` and next to your projects. The set-up file's `"assets":
+{"online": false}` hides this line and the source.
+
 <a id="adjust-a-look"></a>
 **Adjust a look: a few plain sliders**
 

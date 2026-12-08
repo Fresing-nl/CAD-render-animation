@@ -139,6 +139,7 @@ def _sources(col, context, st, kind: str) -> None:
     ui.gap(col)
     col.label(text="Source")
     col.prop(st, "asset_source", expand=True)
+    libraries.draw_extras(col, context)           # a source's own line (task 0511: Blendkit Get… / Open)
     ui.gap(col)
     col.label(text="Show")
     col.row(align=True).prop(st, "asset_show", expand=True)

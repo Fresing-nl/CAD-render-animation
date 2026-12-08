@@ -56,6 +56,7 @@ def _classes():
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
     from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
+    from .blender import lib_blendkit               # task 0511: Blendkit's own add-on (Get… / Open, its downloads)
     from .blender import travel_check               # task 0512: the travel check, File > Save Copy…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
@@ -115,7 +116,7 @@ def _classes():
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_libraries.CLASSES + ops_library_keep.CLASSES
-            + travel_check.CLASSES
+            + travel_check.CLASSES + lib_blendkit.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
@@ -370,6 +371,8 @@ def register():
     libraries.register()                     # task 0506: Online Essentials off once; libraries by address into Blender
     from .blender import asset_sources
     asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
+    from .blender import lib_blendkit
+    lib_blendkit.register()                  # task 0511: Blendkit (their add-on; Get… / Open; its downloads on this PC)
     from .blender import compat
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
@@ -387,6 +390,8 @@ def unregister():
     assets.unregister()                      # task 0355
     from .blender import libraries
     from .blender import asset_sources
+    from .blender import lib_blendkit
+    lib_blendkit.unregister()                # task 0511
     asset_sources.unregister()               # task 0508
     libraries.unregister()                   # task 0506
     from .blender import assets_install
