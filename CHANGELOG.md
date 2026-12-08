@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.413 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
+
+- **Search the user guide:** press Ctrl+K (or /) in the guide, or click the box at the top left, and type a word or
+  two – a button's name, a part of the machine or your own word ("arrow" finds Labels, "STL" finds Export mesh). The
+  list shows the best sections under the box with their place in the guide and a line of text; ↑ ↓ choose, Enter
+  opens, Esc closes. A word with a typing slip ("turntabel") still finds its section, marked "close to: turntable".
+- **The contents fold:** only the chapter you are reading is open, and the section you read is marked. Printed, the
+  guide keeps the full contents.
+
 ## 0.2.412 – 8 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
 
 - **Height Hs** and **Period Tp** are now on the sea's main rows, under the ocean type – the two numbers a weather
