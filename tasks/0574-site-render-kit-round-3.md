@@ -165,3 +165,17 @@ the feature; the estimate and plain problems of `pitch =`; a continued run keeps
 and the kit switches it off; a small run through bpy makes the pitch copy and keeps it out of the zip; setting the
 size keeps the camera, setting it by hand moves it); `test_render_kit_redo.py` adapted. Locally: the kit's, the
 site's, the site projects' and the start window's tests pass (test_render_kit.py end-to-end included).
+
+**CI:** `ci_precheck.py` gave **full** for the kit push (site/render_kit + tests). Runs: (1) `[full run]` on 73ff97f,
+green (run 47947419839, 252 min from start to end – the queue was jammed: 30 jobs, 2–3 at a time); (2) the merge of
+`main` (2bfd940) was picked as a **lane** run – no catch-up because `main` had brought shared app files
+(`__init__.py`, `props.py`, `animation.py` …) since 73ff97f – so I re-pushed the same merge with `[full run]`
+(a9af664, run 48017292624, green, as the claim holder); the lane run was cancelled. The claim (`--no-version`) took
+about 3 h 50 min to get (five tasks ahead, each got it within seconds of the last merge). `main` fast-forwarded to
+a9af664 at 09:47 (reuse run green); **"Site kit" on main green, `fresing_site_kit.zip` on the draft release 8 Dec 09:48**
+(downloaded and checked: the row, `pitch = 2560 x 1440`, `set_size`, README's Tuesday steps; no Redo row). No app
+release, nothing in `fresing_render/`. My claim polling ran the session's GitHub API limit out once (15,000 calls an
+hour) – a minute's wait; worth knowing for the next task that waits for the claim.
+
+**Open:** 0577's picks (none pasted yet at 09:50); the owner's run tonight and the take-in on Wednesday (step 6,
+"Owner's check"). The worktree `~/app0403` (tag v0.2.403) is local to this machine only.
