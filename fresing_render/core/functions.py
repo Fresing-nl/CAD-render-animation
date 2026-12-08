@@ -1230,7 +1230,7 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
-   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379", changed="0.2.436")       # tasks 0502, 0551h
 fn(id="settings.part_show", short="Row's parts look", title="Show a row's parts: how a clicked list row shows its "
    "parts in the view, per kind of list – tint + edges, edges only, tint only, see-through, rest faded (Structure: "
    "selection); Reset to standard", family="help", panel="TOPBAR_MT_fresing", button="fresing.settings",
