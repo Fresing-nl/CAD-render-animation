@@ -863,11 +863,14 @@ def cad_enter(scene) -> dict:
 
 def cad_leave(scene, saved: dict) -> None:
     _STATE["cad"] = max(0, _STATE["cad"] - 1)
-    for name, (loc, rot) in saved.items():
-        e = bpy.data.objects.get(name)
-        if e is not None:
-            e.location = loc
-            e.rotation_euler = rot
+    # the scene's own link empties, found again by name (an empty may be deleted inside): never a name lookup in the
+    # whole file – a project linked in for a moment (Add model from project, task 0551c) has objects of the same names
+    for m in scene.fresing.mechanisms:
+        for ln in m.links:
+            e = ln.empty
+            got = saved.get(e.name) if e is not None else None
+            if got is not None:
+                e.location, e.rotation_euler = got
 
 
 # ---------------------------------------------------------------------------

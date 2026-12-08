@@ -495,6 +495,15 @@ fresing_render/            the Blender extension (Python package)
                            `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
                            PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
                            reader in its own process (`ImportJob`, draft) and keyed by its content hash
+    gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
+    ops_gear.py ui_gear.py the cards strip (toolbar region of a 3D view, `ui_gear.FRESING_PT_gear_cards`), 0545's canvas
+                           (`gear_nodes`), the words under it and the load's own 3D view (`parts(win)`); picking lifting
+                           points there (`look` = hover.look + `_through_hole` for a ray along a hole's axis, `pick_ray`, one
+                           undo step per point, markers drawn by a POST_VIEW handler, refusals beside the mouse); `put_on` =
+                           the set read as Rigging's gear (`core/gear_points.as_gear`) and hung on its points; `set_up_example`
+                           = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
+                           its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
+                           = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -1964,3 +1973,13 @@ the release → Delete); the next run on `main` publishes it again.
   Structure row index use get / set). Any change of the depsgraph's relations – a new object, an action assigned or
   removed, `hide_viewport` toggled – costs ~1.7 s at 25k and ~7–8 s at 100k, and any selection change 0.17 / ~0.85 s.
   Build keeps a record of the objects it tagged (`animation.BUILT`) so Stop and Build again touch only those.
+- `bpy.data.temp_data()` + `libraries.load` into it aborts or segfaults Blender 5.2.3 whenever another Python thread
+  runs (the app's helper threads do; reproduced without the app too; task 0551c). Never use `temp_data`: read another
+  project by linking (`libraries.load(link=True)`) and taking the library away again (`bpy.data.libraries.remove`),
+  or append a small datablock into this file and remove it. An append leaves its (empty) library behind: remove it too.
+- Bringing objects in from another project (task 0551c): link its scene, copy only the chosen objects (`o.copy()`),
+  make local copies of the linked meshes / materials / pictures the copies use (`user_map(subset=…)`, then set the
+  pointers yourself – `ID.user_remap` costs ~14 ms per datablock at 30k objects), then remove the library. Linked
+  objects' names count in `bpy.data.objects.keys()`: pick new names from the LOCAL ones. Linking objects into a
+  collection the scene already shows costs ~2.4 ms each at 25k objects: fill a new collection first, then link it
+  into the scene. `libraries.remove` of a big link costs 3 s at 25k, 13 s at 100k objects in this project.

@@ -982,11 +982,12 @@ def for_copy(scene, names) -> tuple[list, list]:
     return keys, left
 
 
-def copy_to(scene, keys, copies: dict, src=None) -> list:
+def copy_to(scene, keys, copies: dict, src=None, rebuild_now: bool = True) -> list:
     """Copies of the welds ``keys`` on the copied parts (``copies``: original object name -> copy). The parts share
     their meshes with the originals, so the picked faces, the seams kept where they were found (``seam_data``, ``rel``)
     and every setting stay true: only the parts change. ``src``: the scene the originals are in (task 0523: a scene of
-    another project appended for a moment; None = ``scene``). Returns the new weld keys."""
+    another project linked in for a moment; None = ``scene``). ``rebuild_now`` False: the beads are made later by
+    ``rebuild_copied`` (task 0551c: once the other project is gone again). Returns the new weld keys."""
     s = settings(scene)
     from_scene = scene if src is None else src
     new = []
@@ -1018,12 +1019,18 @@ def copy_to(scene, keys, copies: dict, src=None) -> list:
         finally:
             _BUSY[0] = False
         new.append(nk)
-    for nk in new:
+    if rebuild_now:
+        rebuild_copied(scene, new)
+    return new
+
+
+def rebuild_copied(scene, keys) -> None:
+    """The beads of the welds ``copy_to`` made (``keys``), and the count."""
+    for nk in keys:
         it = find_item(scene, nk)
-        if not it.lost:
+        if it is not None and not it.lost:
             rebuild(it)
     count(scene)
-    return new
 
 
 def _copy_name(scene, base: str) -> str:

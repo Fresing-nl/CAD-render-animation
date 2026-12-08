@@ -1,6 +1,6 @@
 # 0574 – Site render kit round 3: every picture and clip of the web page made again with today's app, the turbine's sea whole
 
-**Who:** worker · **Status:** can start (7 Dec 2026) · **Branch:** your own (`task/0574-site-kit-round-3` or the
+**Who:** worker (web, branch `ccr-18aa4294-79174k`) · **Status:** running (from 7 Dec 23:50) · **Branch:** your own (`task/0574-site-kit-round-3` or the
 session's)
 **Started by:** lead, 7 Dec 2026 23:5x (owner 23:34: "prepare the different render projects to be rendered tomorrow …
 all the different renders on the website … the standalone windmill renders and video renders on the website there is
@@ -100,3 +100,82 @@ a sea cut-away on (read its setting). Lane runs as `ci_precheck.py` says. No ver
 - CI is jammed (9 full runs crawling, 3–4 h each) and seven green tasks wait for the claim – see "Deadline".
 
 ## Report (filled in by the chat that did the task)
+
+**Findings (8 Dec, 00:00–01:30; this machine: 4 cores, no graphics card, Blender 5.2.3 as a Python module).**
+
+| What | On 0.2.403 (tag `v0.2.403`) | On `main` (0.2.409) |
+| --- | --- | --- |
+| Old kit (draft release, 1 Dec), small (480 px, 8 samples, CPU), every page picture + clip | 10 of 10 made, 0 problems, 8.5 min (Thor 3, side < 1, press 3, turbine 3) | – (the app's render, sea, sheet, queue and product-video files are the same as in 0.2.403: `git diff v0.2.403 main` touches none of them) |
+| **"Whole turbine" still + loop camera** | **wrong: 1.3 m under the sea** (the seabed seen from under the water, a black sky = the surface from below) | wrong, the same |
+| New kit, small, the new row (all 10 + pitch copies) | see below | see below |
+| Look run 1280 × 720, Preview (128 samples), CPU | – | 7 stills, 0 problems: 65–110 s a still |
+| Full product videos (30 s with the take-apart; the small test leaves the take-apart out) + the loop: Build + 5 frames each | Thor 776 frames, press 776, loop 266: built and rendered, 6–12 s a frame at 960 px / 8 samples | – |
+
+- **The cut-away is gone** from the projects: no sheet has `cutaway` (task 0268), `sea_cutaway` / `sea_cut_ground` are
+  off in the made projects. The dark diamond round the monopile on the page's 17 Nov pictures was that cut-away.
+- **But the kit would have rendered the turbine's "Whole turbine" still and its loop from under water** on his
+  0.2.403: the kit sets the picture size width first, then height; since task 0452 the app moves the active camera
+  back when a new shape leaves the model outside the picture, and the turbine (240 m rotor, 75 m of pile under water,
+  45 m in the ground) made it pull the "Whole turbine" camera from (298, −426, **40**) m to (330, −461, **−1.3**) m.
+  Fixed **in the kit** (`set_size`: holds the app's refit while it sets the size and puts every camera back; works on
+  any app version). The "Work boat" camera was not touched (not the active camera then). Thor and the press make
+  their cameras after the size is set (unchanged).
+- **The sea at the pile's foot** (100 % crop of the 2560 × 1440 picture, Preview): the water runs up to the pile, no
+  gap, no disc, no hard edge; the pile's reflection in it; a calm Clear-day sea shows no foam ring (as the app makes
+  it).
+- **Compared with the page's 17 Nov files** (same cameras, today's app): Thor low / from the left, the press low /
+  from the left: the same picture, a touch brighter. Thor's side picture: the same stored camera, now the corrected
+  Thor in Thor's site colours (what 0268 asked; the page still has the first model with its white parts). The
+  turbine: the same camera and sky, **the sea whole**. The product videos frame for frame like the old ones (also at
+  ~15.5 s, where Thor's pose step frames the arm off for a second – the app's product video, as on 17 Nov). Nothing
+  looks worse. Colour lines that fit no part (Thor `nema17*`, `*ring*`, `commonbearing*`; press `clevis of*`) were so
+  on 17 Nov too.
+
+
+**Pictures** (public model only, the IEA 15 MW, this machine's CPU at Preview quality):
+`tasks/img/0574_1_whole_turbine_2560.jpg` – "Whole turbine" at 2560 × 1440 with the new kit (on `main`, the same
+camera as the page's: 40 m above the sea, the sea whole round the pile; 206 s on 4 cores);
+`tasks/img/0574_2_waterline_100pct.jpg` – a 100 % crop (560 × 340 px) of the pile's foot at 2560 × 1440;
+`tasks/img/0574_3_before_camera_under_water.jpg` – the old kit on `main`: the same still taken from 1.3 m under the sea.
+
+**What changed in the kit** (`site/render_kit/` only; nothing in `fresing_render/`):
+- **Row "Pitch + site - Tue 8 Dec"** (`[Pitch 8 Dec]` in models.ini, `ticked = yes`): `jobs = thor, thor_side,
+  ceb_press, iea15_offshore` = the page's 7 pictures + 3 clips (media.json) + the feature `thor_side`. **[Redo 21 Nov]
+  is removed**: all three of its jobs are in the new row (its test now checks them through the new row).
+- **`pitch = 2560 x 1440`** (a new run-choice line): the row's stills are rendered at 2560 × 1440 (crop: its share),
+  the page's copy goes to `send/` at the page's width as before (2400, thor_side 1000), the pitch copy to
+  `output/pitch/<name>_2560.jpg`; each clip gets a second encode from the same frames at better quality,
+  `output/pitch/<name>_1080.mp4`. The pitch folder is not in the zip. A continued run keeps its pitch (run_state.json).
+- **The sea whole in every project** (`whole_sea`: `sea_cutaway` and `sea_cut_ground` off, written in the log) –
+  whatever a sheet or an app version says.
+- **Cameras stay where they are when the kit sets the size** (`set_size`), the under-water fault above.
+- **README:** "TUESDAY 8 DECEMBER" steps A–E (new folder `_8dec`, the ticked row, the time, Quiet hours / When done,
+  where the pitch folder is and what to copy onto the laptop).
+
+**End-to-end, small (480 px, 8 samples, CPU), the new row, the kit as built:** on 0.2.403 (worktree of the tag):
+10 of 10, 0 problems, 6 min; on `main`: 10 of 10, 0 problems, 8 min; `output/pitch`: 7 `_2560.jpg` + 3 `_1080.mp4`.
+
+**Time for the night:** the kit's own estimate for the row (0.0123 s per megapixel and sample, measured on his
+3090 on 17 Nov, × the 2560 stills' 1.14 × pixels; clips unchanged): **3 h 15 min** at 100 %. On 17 Nov the same
+pictures and clips took 2 h 20 min (Thor 63 min, press 63, turbine 12). The second clip encode adds ~1 min a clip.
+Under the 6 h: nothing shortened, nothing dropped.
+
+**Tests:** new `tests/test_render_kit_pitch.py` (6 tests: the row names exactly every media.json picture / clip +
+the feature; the estimate and plain problems of `pitch =`; a continued run keeps its pitch; no sheet has a cut-away
+and the kit switches it off; a small run through bpy makes the pitch copy and keeps it out of the zip; setting the
+size keeps the camera, setting it by hand moves it); `test_render_kit_redo.py` adapted. Locally: the kit's, the
+site's, the site projects' and the start window's tests pass (test_render_kit.py end-to-end included).
+
+**CI:** `ci_precheck.py` gave **full** for the kit push (site/render_kit + tests). Runs: (1) `[full run]` on 73ff97f,
+green (run 47947419839, 252 min from start to end – the queue was jammed: 30 jobs, 2–3 at a time); (2) the merge of
+`main` (2bfd940) was picked as a **lane** run – no catch-up because `main` had brought shared app files
+(`__init__.py`, `props.py`, `animation.py` …) since 73ff97f – so I re-pushed the same merge with `[full run]`
+(a9af664, run 48017292624, green, as the claim holder); the lane run was cancelled. The claim (`--no-version`) took
+about 3 h 50 min to get (five tasks ahead, each got it within seconds of the last merge). `main` fast-forwarded to
+a9af664 at 09:47 (reuse run green); **"Site kit" on main green, `fresing_site_kit.zip` on the draft release 8 Dec 09:48**
+(downloaded and checked: the row, `pitch = 2560 x 1440`, `set_size`, README's Tuesday steps; no Redo row). No app
+release, nothing in `fresing_render/`. My claim polling ran the session's GitHub API limit out once (15,000 calls an
+hour) – a minute's wait; worth knowing for the next task that waits for the claim.
+
+**Open:** 0577's picks (none pasted yet at 09:50); the owner's run tonight and the take-in on Wednesday (step 6,
+"Owner's check"). The worktree `~/app0403` (tag v0.2.403) is local to this machine only.

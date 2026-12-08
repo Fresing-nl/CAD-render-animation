@@ -897,6 +897,63 @@ def lifting_ground(ctx):
     return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
+@line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
+      what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
+           "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
+           "Put on the load – the gear drawn on the IBC, level, nothing red; then a drop on a set of 41 nodes timed "
+           "(the snap and the canvas made again)")
+def lifting_gear_window(ctx):
+    from ..blender import build, gear_nodes, gear_window, logic
+    from ..core import lifting_set as LS
+    scene = ctx.fresh(LOADS)
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "IBC ON PALLET.ASM")
+    t0 = time.time()
+    ld = gear_window.set_up_example(scene, part)
+    t_all = time.time() - t0
+    put = gear_window._put(ld)
+    bad = [w for w, st in gear_window.put_words(ld) if st == "bad"]
+    _check(not bad, f"Put on the load: {bad}")
+    drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
+    _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
+    _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    # a drop on a set of 41 nodes: a hook, a quad set, three branches of a shackle + quad set + legs, one leg
+    G = LS.Graph()
+    hook = G.add("crane_hook", wll=50.0)
+    q0 = G.add("quad_set", ref="builtin:QS8-10")
+    G.link(hook, q0)
+
+    def leg(parent, port):
+        c = G.add("chain", grade=8, diameter=10, length=2.5, shorten_links=0)
+        G.link(parent, c, port)
+        sh = G.add("shackle", wll=4.75, style="bow", pin="safety", mass=1.0)
+        G.link(c, sh)
+        G.link(sh, G.add("lift_point"))
+
+    for port, legs in ((0, 4), (1, 4), (2, 2)):
+        sh = G.add("shackle", wll=8.5, style="bow", pin="safety", mass=3.0)
+        G.link(q0, sh, port)
+        q = G.add("quad_set", ref="builtin:QS8-10")
+        G.link(sh, q)
+        for o in range(legs):
+            leg(q, o)
+    leg(q0, 3)
+    gear_nodes.set_graph(ld, G, "test")
+    n = len(gear_nodes.graph(ld).nodes)
+    under = next(x["id"] for x in gear_nodes.graph(ld).nodes if x["kind"] == "crane_hook")
+    ms = []
+    for _k in range(3):
+        gear_nodes.select_node(under)
+        t1 = time.perf_counter()
+        got = gear_nodes.add("swivel", under=under)
+        ms.append((time.perf_counter() - t1) * 1000.0)
+        _check(got.ok, f"the drop on {n} nodes: {got.message}")
+        gear_nodes.set_graph(ld, G, "test")
+    ctx.metric("put on the load (card to drawn)", round(t_all, 2), "s")
+    ctx.metric(f"a drop at {n} nodes", round(min(ms), 1), "ms")
+    return f"IBC on 'Hoist + 2 legs' + swivel: {len(drawn)} pieces drawn, tilt {put.get('tilt', 0):.1f}°, rating " \
+           f"{(put.get('rating') or 0) / 1000.0:.2f} t; a drop at {n} nodes {min(ms):.0f} ms"
+
+
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
       what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
            "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown")
@@ -6161,6 +6218,87 @@ def web3d_lead_motions(ctx):
             off = float(np.abs(x[:3] - want[k][:3, 3]).max())
             _check(off <= 5e-4, f"the page's part {n} at 50 % is {off * 1000:.2f} mm off the app's")
     return f"{text}; the page at 50 % gives the app's joint values and places in {os.path.basename(browser)}"
+
+
+@line("web3d.explode", "Web 3D model: exploded views as sliders", "0.2.420",
+      what="Task 0480g: the crane with an exploded view (Levels), saved as a web 3D model: the file holds one clip "
+           "for the view (tracks only for the parts it moves, the view's name in its extras) and the page lists the "
+           "view's slider among the Motions; at 50 % the page puts every part where the app's view at 50 % puts it "
+           "(within 0.5 mm) – a piece half way –; the export changes nothing of the project; opened in Edge or Chrome "
+           "without a window with the view's slider at 50 %, the page gives the app's places")
+def web3d_explode(ctx):
+    import bpy
+    import numpy as np
+
+    from ..blender import web3d, xviews
+    from ..core import web3d as core
+    from ..core import web3d_env as env
+    from ..core import web3d_lead as lead
+    scene = ctx.fresh(CRANE_A)
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode made no exploded view of the crane")
+    view = xviews.active_view(scene)
+    xviews.reset(scene)
+    bpy.context.view_layer.update()
+    before = [(v.name, v.kind, v.spread, v.target, len(v.parts)) for v in scene.fresing.exploded_views]
+    places = {o.name: np.array(o.matrix_basis) for o in scene.objects}
+    t0 = time.perf_counter()
+    job = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Crane exploded.glb"), size=512, animation=False)
+    out = job.run()
+    seconds = time.perf_counter() - t0
+    data = open(out["path"], "rb").read()
+    _check(not core.problems(data), f"the file is not valid glTF: {core.problems(data)[:1]}")
+    _check(before == [(v.name, v.kind, v.spread, v.target, len(v.parts)) for v in scene.fresing.exploded_views]
+           and all(np.abs(np.array(o.matrix_basis) - places[o.name]).max() < 1e-6 for o in scene.objects),
+           "saving the web 3D model changed the project (a view's setting or a part's place)")
+    doc, binary = core.read_glb(data)
+    with open(out["html"], encoding="utf-8") as fh:
+        st = env.page_settings(fh.read())
+    block = st.get("lead") or {}
+    names = [m["name"] for m in block.get("motions", [])]
+    _check(view.name in names and block["motions"][names.index(view.name)].get("xview") == view.name,
+           f"the page's Motions ({names}) have no slider for the view '{view.name}'")
+    k = names.index(view.name)
+    clip = doc["animations"][block["joints"][block["motions"][k]["rows"][0]["j"]]["clip"]]
+    _check(clip.get("extras", {}).get("fr_xview") == view.name, "the view's clip does not carry the view's name")
+    moving = {c["target"]["node"] for c in clip["channels"]}
+    ids = [n for _ob, n in job._nodes]
+    _check(0 < len(moving) < len(ids), f"the view's clip moves {len(moving)} of {len(ids)} parts")
+
+    def app(share):                           # the app's places with the view at ``share``, then back
+        xviews.show(scene, share, view)
+        bpy.context.view_layer.update()
+        got = np.array([np.array(ob.matrix_world) for ob, _n in job._nodes], np.float64)
+        xviews.reset(scene)
+        bpy.context.view_layer.update()
+        return got
+
+    a0, a50, a100 = app(0.0), app(0.5), app(1.0)
+    got = lead.page_places(doc, binary, block, ids, [(k, 50.0)])
+    off = float(np.abs(got[:, :3, 3] - a50[:, :3, 3]).max())
+    _check(off <= 5e-4 and float(np.abs(got[:, :3, :3] - a50[:, :3, :3]).max()) <= 2e-4,
+           f"at 50 % the page's parts are {off * 1000:.2f} mm off the app's")
+    way = np.linalg.norm(a100[:, :3, 3] - a0[:, :3, 3], axis=1)
+    far = int(np.argmax(way))
+    half = float(np.linalg.norm(got[far, :3, 3] - (a0[far, :3, 3] + a100[far, :3, 3]) / 2))
+    _check(way[far] > 0.01 and half <= 5e-4,
+           f"at 50 % the piece that travels furthest is {half * 1000:.2f} mm off half way ({way[far]:.3f} m)")
+    text = (f"1 view, {len(moving)} parts in its clip, {out.get('xview_keys', 0)} keys; worst {off * 1000:.2f} mm; "
+            f"export {seconds:.1f} s")
+    ctx.metric("explode_export", seconds, "s")
+    browser = env.find_browser()
+    if not browser:
+        return f"{text}; no Edge or Chrome on this PC: the page was not opened"
+    got = _web_page(out["html"], browser, f"auto=0&frames=2&places=1&lead={k}:50")
+    places = got.get("places") or {}
+    seen = 0
+    for i, n in enumerate(ids):
+        if str(n) in places:
+            x = np.array(places[str(n)], np.float64)
+            o = float(np.abs(x[:3] - a50[i][:3, 3]).max())
+            _check(o <= 5e-4, f"the page's part {n} at 50 % is {o * 1000:.2f} mm off the app's")
+            seen += 1
+    _check(seen > 0, "the page gave no places")
+    return f"{text}; the page at 50 % gives the app's places in {os.path.basename(browser)}"
 
 
 def _player_check(page_path: str, ctx) -> str:

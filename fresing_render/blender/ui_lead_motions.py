@@ -6,6 +6,7 @@ bar is drawn in every workspace and in the Client view (lock.py draws Blender's 
 everywhere – the place the task's mock-ups compared it with (the 3D view's header, a corner of the 3D view) is in the
 report. One row per lead motion: its name (and "moved by …" when another lead motion or a hand moved its joints
 since), a slider with the ends labelled (the joint's own values when it moves one joint), ▶ and + Add to animation.
+Task 0480g: under them the project's exploded views, one slider each (``xview_client.draw``) – a view is not a joint.
 """
 
 from __future__ import annotations
@@ -31,10 +32,13 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
     from . import workspaces
     locked = workspaces.locked(scene)
     col = layout.column()
+    from . import xview_client
     if not len(s.lead_motions):
-        col.label(text="No lead motions yet: one slider per function of the machine.", icon="INFO")
+        if not (locked and len(s.exploded_views)):
+            col.label(text="No lead motions yet: one slider per function of the machine.", icon="INFO")
         if not locked:
             col.operator("fresing.lead_make_one", text="Make one…", icon="ADD")
+        xview_client.draw(col, context)        # task 0480g: the exploded views, beside the lead motions
         return
     for i, lm in enumerate(s.lead_motions):
         box = col.box() if not in_window else col.column()
@@ -63,6 +67,9 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
         if not locked:                          # task 0333: nothing greyed in the Client view
             op = row.operator("fresing.lead_add_step", text="", icon="ADD")
             op.index = i
+    if len(s.exploded_views):                  # task 0480g: the exploded views, beside the lead motions (not joints)
+        col.separator()
+        xview_client.draw(col, context)
     col.separator()
     row = col.row(align=True)
     row.operator("fresing.lead_back_to_start", text="Back to start", icon="LOOP_BACK")

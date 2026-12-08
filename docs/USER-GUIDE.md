@@ -341,6 +341,17 @@ For showing a finished project, or handing the PC to someone who should only loo
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
   or Preferences entries (the app's own settings are under **Fresing Settings**).
 
+<a id="client-exploded-views"></a>
+**Exploded views in the Client view.** The top bar's **Lead motions** lists every [exploded view](#exploded-views) of the
+project under its lead motions: one row per view – its name, a slider from **Together** to **Apart** and **▶** (plays it
+apart in 3 seconds; at Apart it plays it back together; ▶ again stops it). The slider shows the view as the app does –
+a realistic take-apart round by round – one view at a time: moving one puts the view shown before back together. It
+only shows: no view, row or setting of the project changes, and a save keeps the parts where the CAD file has them. On
+a model of more than 20,000 parts the slider moves outlines first and the parts follow when you let go. The
+**Exploded views** window closes when the Client view comes on; opened from a script or still open in another window,
+everything in it is greyed and a value typed in is put back. **Unlock…** (back to Full access) puts the model back as it
+stood before the Client view.
+
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is
 locked like the rest. What still gets through on purpose: the settings of a Properties editor you opened yourself
@@ -2250,13 +2261,18 @@ the deck machine, the hull – in projects of their own and put them together he
 
 1. Click **Add model from project…**. A window opens with your **recent projects** at the top: click one, or pick a
    file with the folder button.
-2. The window shows the project's picture and **its models** with their part counts. Tick the models you want; the
-   arrow beside a model shows its subassemblies, to bring only one of them.
+2. The window shows the project's picture and **its models** with their part counts – at once, also for a big
+   project: every save writes its list of models into it. A project last saved by an older version has no such list:
+   the window then says **"Reading the project… N s"** while it reads it in the background (you can keep working, or
+   click **Cancel**). Tick the models you want; the arrow beside a model shows its subassemblies, to bring only one of
+   them.
 3. **Beside what is there** off (the default): each model stands at **its own coordinates** – modules drawn on one
    ship's coordinates line up as on the ship. Ticked: it lands beside the models already here.
 4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
    window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
 
+- **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
+  into a big ship takes seconds, not minutes.
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
   other project is not changed and need not stay where it is.
 - **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
@@ -6166,6 +6182,23 @@ machine, 4 cores): the test crane (3 lead motions, 2 joints) – the page +7 KB 
 3,000 parts with 3 lead motions moving 816 of them – the page +0.33 MB (2.4 %), the export 26 s instead of 14 s. Both
 pages open as fast as without the sliders. **Motion sliders** off: nothing of them is in the file.
 
+<a id="web3d-exploded-views"></a>
+#### Exploded views as sliders
+
+A project with [exploded views](#exploded-views) gets each of them on the page as one more row of **Motions** (under
+the lead motions; **Motion sliders** in the panel lists them too): the view's name, a slider from **Together** to
+**Apart** and **▶** (apart in 4 seconds, back together at Apart). The slider gives every part the place the app's view
+gives it at that % – a realistic take-apart keeps its rounds: one piece after another. One view at a time, as in the
+app: moving a view's slider puts the other views back together. A view and a lead motion mix: the trolley moved out,
+the view's pieces on it go apart from where the trolley stands. The view shown in the app when the page was saved
+stands on the page at its % (its slider starts there).
+
+What the file holds: one animation per view, with a track only for the parts the view moves (named Exploded view 1, 2 …
+when **Hide part names** is on; the view's own name stays in the file's notes for other viewers). Measured (web
+machine, 4 cores): the test crane with two views and one lead motion – the page +14 KB (+7.5 %); the invented
+11,500-part topside of the Stress check with a view of its 66/33 kV transformer (261 pieces) – the page +0.12 MB
+(+1.9 %), the views read in 2.4 s. **Motion sliders** off: nothing of them is in the file.
+
 <a id="web3d-phone"></a>
 <img src="img/web3d_phone.jpg" alt="The page on a phone held upright: the saved views as one control, and the list of all views" width="540">
 
@@ -7616,6 +7649,39 @@ the spreader are taken off. **Remove** takes the rigging off: the parts stand wh
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
 
+<a id="lifting-gear-window"></a>
+### The Lifting gear window
+
+<img src="img/gear_window.png" alt="The Lifting gear window: the cards on top, the set as nodes on the left with its words under it, the load with its numbered lifting points on the right">
+
+**Lifting gear…** (3 Lifting > Rigging) opens a window of its own for the active load. It opens again where you left
+it, at its size.
+
+1. **Start from a card** at the top: *1 leg*, *2 legs*, *4 legs*, *Spreader + 4*, *Hoist + 2 legs* or *Frame on 2
+   legs*. A card replaces the set on the canvas (Ctrl+Z brings the old one back). Your own saved sets stand next to
+   the cards; **Load a saved set** lists all of them (Mine, Department, Company).
+2. **The canvas** (left) shows the set as nodes: the hook at the top, the gear below it, the lifting points at the
+   bottom, numbered 1, 2, 3 … from left to right. Click a node, then a piece in the gear strip: it snaps in under or
+   between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
+   red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
+   is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
+   its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
+   its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse
+   ("Not a round hole – click inside a hole or the eye of a padeye"). The words under the canvas give the point's part,
+   the hole's Ø and the plate's thickness; **Remove** takes the hole off the point. Each click is one undo step. An
+   eye bolt gets a note: load it in the plane of its eye only.
+4. **Put on the load** draws the gear on the load: each end on its hole, the shackles turned to their legs, the load
+   level or tilted as it would hang. The words under the canvas say what it found – the rating, the tilt, each
+   shackle's jaw against its plate (amber when a plate fills little of a jaw). **Take off** takes the drawn gear off
+   again; the set and its points stay. 3 Lifting > Rigging now reads this set: **Hang on the hook** hangs the load on it.
+5. **Use once** keeps the set in this project only and closes the window; **Save to my library…** saves it for every
+   project.
+
+A set with a spreader and legs beside it (two paths to the hook) cannot be put on the load yet: the words say so.
+In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
+nothing.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 
@@ -8158,7 +8224,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 | `hook_blocks` | `[{"name": "main", "mass": 0.85}]` |
 | `outriggers`, `tracks`, `axles` | the footprint for the ground-pressure checks |
 | `wll` | rigging gear: the working load limit, or one per way of use (`{"straight": 8.0, "choke": 6.4}`) |
-| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the coming Lifting gear window writes it |
+| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the Lifting gear window writes it |
 | `rig`, `limits` | the joints of the model (each with its `role`: `slew`, `luff`, `telescope`, `jib`, `knuckle`, `extension`, `hoist`, `swing`, `outrigger`, `jack`, `track`, `travel` – [Set up your own crane](#lifting-own-crane) writes it), the hook point and its falls; slew range and angles |
 | `footprint` | an own crane without outriggers or tracks: the corners of the area it stands on (m) |
 | `sample`, `derived_from` | set by the app for samples and their copies |

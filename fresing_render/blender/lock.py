@@ -96,6 +96,8 @@ ALLOWED = {
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
     "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
     "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
+    "fresing.xv_slide",                            # task 0480g: an exploded view's slider shows it (stores nothing)
+    "fresing.gear_window", "fresing.gear_window_close",   # task 0546: the Lifting gear window opens look-only
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
                     "fresing.make_", "fresing.usage_",
@@ -1086,6 +1088,14 @@ def _forget_looks(*_args):
     _TRIED.clear()
 
 
+def _xview_hook(scene, on: bool) -> None:
+    try:
+        from . import xview_client
+        (xview_client.lock_on if on else xview_client.lock_off)(scene)
+    except Exception as exc:  # noqa: BLE001 - never stop the lock over an exploded view
+        print("Fresing Render: exploded views under the lock:", exc)
+
+
 def apply(scene, on: bool) -> None:
     """Put the lock on or off for the open project. Safe to call again: only what is not locked yet is locked, and
     only what the lock changed is put back."""
@@ -1100,6 +1110,7 @@ def apply(scene, on: bool) -> None:
             LAST_PICK[0] = ""                # what was selected before the lock is no click in the Client view
             if not bpy.app.background:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
+            _xview_hook(scene, True)         # task 0480g: the Exploded views window closes, its fields refuse
         else:
             ON[0] = False
             for sc in list(bpy.data.scenes):   # task 0518: leaving the Client view puts the project's own look back
@@ -1110,6 +1121,7 @@ def apply(scene, on: bool) -> None:
                         print("Fresing Render: the project's own look not put back:", exc)
             if marked():
                 _unlock_all()
+            _xview_hook(scene, False)        # task 0480g: the model stands as before the Client view's sliders
             try:                             # task 0253: what the Client view's right-click menu hid in the view
                 from . import context_menu
                 context_menu.unhide_client()

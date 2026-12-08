@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.419 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
+## 0.2.422 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
 
 - **Search the user guide:** press Ctrl+K (or /) in the guide, or click the box at the top left, and type a word or
   two – a button's name, a part of the machine or your own word ("arrow" finds Labels, "STL" finds Export mesh). The
@@ -13,6 +13,43 @@ installer of that version was built from.
   opens, Esc closes. A word with a typing slip ("turntabel") still finds its section, marked "close to: turntable".
 - **The contents fold:** only the chapter you are reading is open, and the section you read is marked. Printed, the
   guide keeps the full contents.
+
+## 0.2.421 – 8 Dec 2026 – Add model from project: the list at once, only what you tick comes in (task 0551c)
+
+- **Add model from project…** shows the other project's models at once, without opening it. For a project saved by an
+  older version, or when your own project is very big, it reads the list in the background: "Reading the project… N s"
+  with **Cancel** – you can keep working meanwhile.
+- **Only the models you tick come in**, and much faster: into a 100,000-part project 35 s instead of 341 s, into an
+  11,500-part project 6 s instead of 29 s.
+- **The brought model is no longer taken as your project's own model** (Save As proposes your project's name).
+- **Move / turn by edge** follows the clicked edge exactly, also when you click its middle, and **Pick edge** can be
+  undone with Ctrl+Z.
+- A project saved by an older version is brought in through the same upgrade steps as opening it. Copy / Paste's
+  tooltips now say that cables come with their drums, and welds too.
+
+## 0.2.420 – 8 Dec 2026 – Exploded views as sliders in the Client view and on the 3D page (task 0480g)
+
+- **Client view:** the top bar's **Lead motions ▾** now also shows one slider per exploded view, Together … Apart, with
+  ▶ to play it. It only shows the view – the project stays as it was.
+- **A locked project can no longer be changed** through the Exploded views window: a typed name, Spread or other setting
+  is put back, with a short note why.
+- **Web 3D model:** each exploded view comes along as a slider on the page (under Motions), with ▶ – the page takes the
+  model apart the same way the app does. The page grows a little (the test crane +14 KB).
+- New PC-check line `web3d.explode`.
+
+## 0.2.419 – 8 Dec 2026 – The Lifting gear window (task 0546)
+
+- **Lifting gear window** (8 Lifting plan > Rigging > **Lifting gear…**): one window to put a lifting set together and hang it on the load.
+  Along its top the gear cards (shackles, slings, chains, hooks, swivels …); in the middle the set as a tree of
+  pictures; under it the set's rating in plain words; on the right the load in its own 3D view.
+- **Pick the lifting points on the load:** hover a padeye and its hole lights up; click to put a point in it. A click
+  beside a hole says why it was refused. Ctrl+Z takes one point back. A point's marker and its node light each other.
+- Each node shows how much of its rating the load uses; from 80 % it turns amber, over 100 % red. The words under the
+  tree show a tick only when the whole set holds the load with room to spare – amber or red otherwise.
+- **Put on** hangs the set on its points and 8 Lifting plan > Rigging reads it as its gear; **Take off** takes it off again. **Save** /
+  **Load a saved set** keep a set for the next lift; **Use once** keeps it in this project only, not in your library.
+- The window keeps its size and place, and opens again as you left it. In the Client view it shows the set but changes
+  nothing.
 
 ## 0.2.418 – 8 Dec 2026 – Groundwork: a lead motion may run another lead motion (task 0572a)
 

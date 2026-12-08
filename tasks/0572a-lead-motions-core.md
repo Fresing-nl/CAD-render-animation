@@ -1,6 +1,6 @@
 # 0572a – Lead motions L1: the core – a row may run another lead motion (the later-wins rule, loops and depth, warnings in words, the buttons' maths, stops, the way back, Record; a machine-free Sequence + events for 0573)
 
-**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** your own (`task/0572a-lead-motions-core` or the
+**Who:** worker · **Status:** done – 0.2.418 (8 Dec 2026) · **Branch:** your own (`task/0572a-lead-motions-core` or the
 session's)
 **Started by:** lead, 7 Dec 2026 21:5x (study 0572 picked 21:46, all ★, no note) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/lead_motions.py`, `tests/test_lead_motions_core.py` (add to it, or a new
@@ -215,7 +215,9 @@ motions can sit inside each other up to 4 deep."
   `test_units_texts_cnc_motion`, `test_update_keeps_objects`, `test_user_keys`, `test_workspaces_round3`) and
   `tasks/0572` (the prototype's 21) – all green.
 - GitHub: no lane run (the code went up in one push), 1 `[full run]` (47933815986, green – 246 min from start to end because
-  GitHub was full: test groups 9 and 10 waited ~3 h for a runner), then the catch-up after the claim (see Status).
+  GitHub was full: test groups 9 and 10 waited ~3 h for a runner), then after the claim one more full run (47993977240, green, 37 min – main had brought `props.py`, `ui.py`,
+  `animation.py`, so no catch-up) and a docs run on main (47998852197: released 0.2.418, the old-version update check
+  green). The claim took ~3 h to get: five other tasks claimed first.
 
 ### Open points
 
