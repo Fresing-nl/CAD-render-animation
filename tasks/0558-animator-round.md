@@ -1,7 +1,7 @@
 # 0558 – Animator round: Back puts the time line back, a clamped joint says so, a new joint's parts that stay behind
 
-**Who:** worker · **Status:** open – can start (brief 7 Dec 15:xx; 0480d .401 and 0536g .393 merged) · **Branch:**
-`task/0558-animator-round`
+**Who:** worker · **Status:** done (0.2.414, 8 Dec) · **Branch:**
+`claude/beautiful-bardeen-60i6qb`
 **Started by:** lead, 7 Dec 2026 (AI user tests 0550 **F4** = rows 7, 12, 14 + the A / E small rows; owner's pick **P6
 (b)**, 7 Dec 14:3x) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/ops_motion.py` (Show its keys ~1550, `SHOWN_KEYS` – 0551d changes `anim_build.invoke`
@@ -43,9 +43,9 @@ lives there, return the clamped values from it with one small change and say so)
 
 ## Done when
 
-- [ ] tests for 1–3 fail before / pass after
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
-- [ ] TASKS.md: this row done
+- [x] tests for 1–3 fail before / pass after
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -76,3 +76,50 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**What changed**
+1. **Show its keys / Back (row 7):** the timeline strip turned into the Graph Editor is remembered (the area, its type
+   before) and turned back by Esc, by Blender's own **Back to Previous** in the top bar (a small timer watches the
+   window come back from full screen – Back to Previous runs none of the app's code) and by pressing **Show its keys**
+   again; the record is dropped at every project load (`ops_motion.turn_back`, `_watch`, `forget`). Edit keys in the
+   Graph Editor uses the same path.
+2. **Clamped (row 12, owner's P6 (b)):** new `blender/clamps.py`. Build keeps the first value a joint's limit cuts, per
+   step and joint, on the scene as `fr_clamps` (derived; marked in `fields.json`). Joint and pose steps are read from
+   their settings after the Build – **the one change in `animation.py` (0551d's file): `bake()` calls
+   `clamps.after_bake` after `_bake` and `clamps.drop_pending` in its `finally`** (no change in the bake loop); G-code
+   (`gcode.bake_step`'s two limit warnings) and Lead motion steps (`lead_motions.bake_step`) `note` it while they key.
+   Shown: at the bottom of the step's box ("Clamped by the joint's limit at 200 mm – the program takes 'X' to 250 mm
+   (line 2). The machine's travel check: CNC machine > Machine"); a joint step keeps its existing Limits line (0460);
+   a red **Clamped** on the joint's Angle / Distance row (tooltip: the step and the value asked) – the panel stays
+   still; the Build's warnings once each (the old G-code "goes beyond its limits" lines replaced). Units via
+   `core/units.py`. Only while that animation is built.
+3. **Sits on hint (row 14):** `joints.rest_hints` after Add joint (both ways of adding): other joints whose parts' boxes
+   touch the new joint's (oriented boxes, 2 mm), neither riding on the other; the smaller one is offered to sit on the
+   bigger one's member it touches – a line "TROLLEY rests on BOOM but does not move with it" + button **'Trolley' sits
+   on BOOM** (`fresing.joint_sits_on` = `set_base`) at the end of the joint's box. Reads only the parts those joints
+   move (≤ 4,000 per joint), never the whole model. Kept in memory (not saved); gone when done or another way fixed it.
+   Parts no joint moves (the luffing cylinder) get no line – cylinders have their own function; written down here.
+4. **Small rows:** joint list value column 4.2 → 5.0 units ("20 mm" whole); a "To the end" step's list row shows the hold
+   ("0–4 s · 1 s hold"); the G-code step lists its tool changes with times (always-drawn row) – the marks stay on the
+   time line too; Look at the tool: X-ray 0.3 → 0.6 with the parts' own colours and studio light (put back on Back).
+5. Guide (4 Motion joints, 6 Animation steps / program / Show its keys); PC-check line `animation.hand_keys` gained the
+   clamp case (OK locally). No new function entries, tour stops or lesson steps (all inside existing functions).
+
+**Tests:** `tests/test_clamps.py` (8: joint step beyond / within, pose, lead motion, another animation built, trolley
+after boom, boom after trolley, a trolley already on the boom), `test_hand_keys.py` +1 (pressed again / watcher / Esc),
+`test_gcode.py` limits test now checks the new words + travel check, `test_cnc_round.py` the lighter look. All fail
+before (no `clamps`, `_TURNED_FROM`, `rest_hints`). Locally: those files + panels, functions, compat fields, guide,
+stacked joints, cnc run, step times – green.
+
+**Runs:** 3 on GitHub. Full run 1 red: the PC check's `gcode.round` builds a stand-in view without `color_type` /
+`light` (Look at the tool now sets them only where they exist; the stand-in got them and the line checks the colours);
+also `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` failed once on a runner twice as slow as usual
+(passes locally, touches nothing of this task – a timing check). Full run 2 green. After the claim (waited ~5.5 h
+behind 0551a, 0554, 0561, 0559, 0537a, 0551d) main merged with one hand-settled conflict (`ops_motion.CLASSES`: 0559's
+`FRESING_OT_time_test_esc` + this task's `FRESING_OT_joint_sits_on`), so the merge run was full: green. Released as 0.2.414.
+
+**Owner's check:** crane A: add a slide joint on the trolley → its box says "TROLLEY rests on BOOM…" → click the button,
+turn the boom up: the trolley comes along. Limits on the boom (Max 20°), a step to 30°, Build & play: "Clamped" on the
+boom's row. Show its keys, then Back to Previous at the top: the timeline (frame field, play) is back.

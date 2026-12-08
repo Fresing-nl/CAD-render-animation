@@ -492,6 +492,15 @@ fresing_render/            the Blender extension (Python package)
                            `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
                            PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
                            reader in its own process (`ImportJob`, draft) and keyed by its content hash
+    gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
+    ops_gear.py ui_gear.py the cards strip (toolbar region of a 3D view, `ui_gear.FRESING_PT_gear_cards`), 0545's canvas
+                           (`gear_nodes`), the words under it and the load's own 3D view (`parts(win)`); picking lifting
+                           points there (`look` = hover.look + `_through_hole` for a ray along a hole's axis, `pick_ray`, one
+                           undo step per point, markers drawn by a POST_VIEW handler, refusals beside the mouse); `put_on` =
+                           the set read as Rigging's gear (`core/gear_points.as_gear`) and hung on its points; `set_up_example`
+                           = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
+                           its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
+                           = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -1943,6 +1952,16 @@ the release → Delete); the next run on `main` publishes it again.
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
   0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
   walks `scene.objects`).
+- **Blender 5.2.3's undo takes the project in memory to be exactly its last undo step** (task 0565: Ctrl+Z after Paint
+  faces stopped the owner's app). Memfile undo keeps an object that is the same in the step it leaves and the step it
+  loads AS IT IS IN MEMORY – so a part changed after the last step (painted inside a modal whose one step comes only at
+  its end) kept its new material slot, pointing at a material that undo had just removed; the next Ctrl+Z read that
+  pointer: a crash in `object_foreach_id` (shortest sequence: paint a face, New group, paint, New group, paint, Ctrl+Z
+  twice). Rule: a modal that changes the project on its own clicks and lets keys pass (`PASS_THROUGH`) pushes an undo
+  step after every change (`ops_panels.undo_step`) and has no `UNDO` flag of its own (its step at the end came after
+  an undo made while it ran and wiped the redo). Twelve other modals still change IDs while passing Ctrl+Z through
+  (task 0565's report lists them). A project just opened in a background Blender has an empty undo history: Undo
+  needs two pushed steps before `ed.undo.poll()` is true.
 - Blender 5.2.3 floors on a big model (task 0498, ship test models, bpy module, 4 cores): a Scene / property-group
   property with `update=` makes Blender re-evaluate the whole scene at every set (~150 ms at 25k objects, ~0.7 s at
   100k), even with an empty callback; the same property with `get=` / `set=` costs nothing (the lead slider and the

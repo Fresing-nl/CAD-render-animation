@@ -14,6 +14,14 @@ https://claude.ai/artifact/P5mGwr9tqDx8v46RzUwwFU (private to the owner – the 
 
 A backup every 5 min while something changes, in a fixed folder; a crash 2.5 min after the last one lost that work without a word; the backup list shows only times and sizes (B9 P6).
 
+## Lead's addition (7 Dec 2026 – task 0564)
+
+**0564** (moving the 3D view) makes the wheel and the middle-mouse drag zoom / turn around the point under the pointer,
+and double-click middle mouse + Home show the whole model. Settings > View therefore gets, beside "Zoom where the mouse
+points": **"Turn and zoom around the point under the pointer"** (on by default; off = Blender's own pivot) – read
+0564's report for the name of its on / off value and where it is kept (a small own file if Blender loses it at a
+restart, CLAUDE.md section 8 / 0278). Home / double-click are not switches.
+
 ## Do
 
 1. **Settings > View**: "Zoom where the mouse points" (Blender's own setting; 0519 set the default).

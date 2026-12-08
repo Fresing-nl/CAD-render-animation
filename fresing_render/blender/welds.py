@@ -207,6 +207,11 @@ def _symbols_changed(self, context):
         pass
 
 
+def _row_shows(key: str, attr: str):
+    from .props import _row_shows as rs              # task 0476b: a click on a weld shows its two parts
+    return rs(key, attr)
+
+
 class FRWeldSettings(PropertyGroup):
     items: CollectionProperty(type=FRWeld)
     symbols: BoolProperty(name="Weld symbols", default=False, update=_symbols_changed,
@@ -215,7 +220,8 @@ class FRWeldSettings(PropertyGroup):
     symbols_render: BoolProperty(name="Show in renders", default=False, update=_symbols_changed,
                                  description="Puts the weld symbols into rendered pictures and videos too, as labels "
                                              "pointing at the seams. Off: they show only in the view")
-    index: IntProperty(name="Weld", default=0, description="The weld whose settings show below the list")
+    index: IntProperty(name="Weld", default=0, **_row_shows("welds", "index"),
+                       description="The weld whose settings show below the list")
     picking: StringProperty(default="")          # "" / "A" / "B" / "PARTS": the picker's step
     preview: CollectionProperty(type=FRWeldSeam)
     count: IntProperty(default=0)

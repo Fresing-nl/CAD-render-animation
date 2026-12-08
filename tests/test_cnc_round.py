@@ -96,7 +96,7 @@ def test_travel_warning_at_build(scene, tmp_path):
 def _fake_area():
     r3d = types.SimpleNamespace(view_location=Vector((1, 2, 3)), view_distance=4.0,
                                 view_rotation=Quaternion((1, 0, 0, 0)), view_perspective="ORTHO")
-    sh = types.SimpleNamespace(type="MATERIAL", show_xray=False, xray_alpha=0.5)
+    sh = types.SimpleNamespace(type="MATERIAL", show_xray=False, xray_alpha=0.5, color_type="OBJECT", light="FLAT")
     sp = types.SimpleNamespace(region_3d=r3d, shading=sh)
     area = types.SimpleNamespace(type="VIEW_3D", spaces=types.SimpleNamespace(active=sp), tag_redraw=lambda: None,
                                  as_pointer=lambda: 12345)
@@ -113,10 +113,12 @@ def test_look_at_the_tool_and_back(scene):
     want = tip.matrix_world @ gcode._rest_tip(tip)[0]
     assert (r3d.view_location - want).length < 1e-4
     assert 0.04 <= r3d.view_distance <= 0.2 and r3d.view_perspective == "PERSP"
-    assert sh.type == "SOLID" and sh.show_xray and sh.xray_alpha < 0.5
+    assert sh.type == "SOLID" and sh.show_xray and 0.5 <= sh.xray_alpha < 0.9      # task 0558: lighter, not murky
+    assert (sh.color_type, sh.light) == ("MATERIAL", "STUDIO")                    # the parts' own colours
     assert gcode.look_back(area)
     assert tuple(r3d.view_location) == (1, 2, 3) and r3d.view_distance == 4.0
     assert (sh.type, sh.show_xray, sh.xray_alpha, r3d.view_perspective) == ("MATERIAL", False, 0.5, "ORTHO")
+    assert (sh.color_type, sh.light) == ("OBJECT", "FLAT")
     assert not gcode.looking(area) and not gcode.look_back(area)
     scene.fresing.cnc.tool = None
     assert not gcode.look_at_tool(scene, area)

@@ -6,13 +6,14 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.403"
+__version__ = "0.2.421"
 
 _modules = []
 
 
 def _classes():
     from .blender import joint_show
+    from .blender import part_show                  # task 0476a: a list row shows its parts
     from .blender import (ops_callouts, ops_clash, ops_coolant, ops_cylinders, ops_decals, ops_doublearm, ops_fade, ops_gcode,
                           ops_import, ops_linkages, ops_machining, ops_main, ops_motion, ops_panels, ops_waycover,
                           ops_demo, ops_rule_sets, ops_scene, ops_surroundings, ops_toolpath, ops_tour, ops_video, prefs, ui, ui_callouts,
@@ -73,9 +74,11 @@ def _classes():
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
+    from .blender import xview_client               # task 0480g: an exploded view's slider in the Client view
     from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
+    from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -97,7 +100,7 @@ def _classes():
     # the update notice first: a panel registered first sits on top of the Fresing tab; then the test tour (task
     # 0059, only in a tour project)
     return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
-            + ops_cylinders.CLASSES + joint_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
+            + ops_cylinders.CLASSES + joint_show.CLASSES + part_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
             + ops_surroundings.CLASSES + ops_scene.CLASSES + ops_machining.CLASSES + ops_gcode.CLASSES
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
             + ops_callouts.CLASSES + ops_clash.CLASSES + ops_fade.CLASSES + ops_section.CLASSES + ui_section.CLASSES + ops_toolpath.CLASSES + ops_web3d.CLASSES + ops_product_video.CLASSES + tuple(looks) + ui_web3d.CLASSES + ui_motion.CLASSES + ui_machining.CLASSES
@@ -116,10 +119,11 @@ def _classes():
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
-            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES
+            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
-            + ops_camera_path.CLASSES)
+            + ops_camera_path.CLASSES
+            + ops_gear.CLASSES)
 
 
 def _all_classes():
@@ -214,6 +218,11 @@ def register():
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
+    try:                                     # task 0557: the kept text size, before the first window is drawn
+        from .blender import view_start as _text_size
+        _text_size.apply_kept()
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: the text size was not put back:", exc)
     from .blender import lock, ui_left, ui_top, workspaces
     from .blender import highlight
     highlight.register()                     # task 0062: what a lesson points with (nothing runs until one points)
@@ -254,6 +263,8 @@ def register():
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import xview_client
+    xview_client.register()                  # task 0480g: the Client view's sliders (nothing stored)
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
@@ -289,6 +300,8 @@ def register():
     hover.register()
     from .blender import joint_show
     joint_show.register()                    # task 0290: a clicked joint shows its arrow and what it moves
+    from .blender import part_show
+    part_show.register()                     # task 0476a: Esc, a render or another project ends a row's picture
     from .blender import copy as copy_paste
     copy_paste.register()                    # task 0293: a new or opened project forgets what was copied
     vessel_motion.register()
@@ -308,6 +321,8 @@ def register():
     lifting.register()                       # task 0201: the CoG symbol's draw handler, caches dropped on load
     from .blender import gear_nodes
     gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
+    from .blender import gear_window
+    gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -385,12 +400,16 @@ def unregister():
     hover.unregister()
     from .blender import joint_show
     joint_show.unregister()
+    from .blender import part_show
+    part_show.unregister()
     from .blender import people
     people.unregister()
     from .blender import tc_person
     tc_person.unregister()
     from .blender import lifting, ui_lifting
     lifting.unregister()
+    from .blender import gear_window
+    gear_window.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane
@@ -447,6 +466,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
     xviews.unregister()                      # task 0480c
+    from .blender import xview_client
+    xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
     anim_bars.unregister()

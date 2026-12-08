@@ -356,6 +356,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.path_closed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.path_from_here": {
    "default": true,
    "file": "blender/props.py",
@@ -1898,11 +1904,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCamPathPoint.lens": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCamPathPoint.name": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRCamPathPoint.roll": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRClash.anim": {
    "default": "",
@@ -5504,12 +5522,28 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRLiftPoint.axis": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLiftPoint.co": {
    "default": [
     0.0,
     0.0,
     0.0
    ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftPoint.hole": {
+   "default": 0.0,
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
@@ -5532,11 +5566,23 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLiftPoint.node": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRLiftPoint.obj": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FRLiftPoint.plate": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRLifting.allowable_kpa": {
    "default": 0.0,
@@ -7474,6 +7520,7 @@
    "items": {
     "END": 2,
     "NONE": 0,
+    "STILL": 3,
     "TITLE": 1
    },
    "kind": "choice",
@@ -11357,6 +11404,7 @@
     "blender/cylinders.py",
     "blender/doublearm.py",
     "blender/finishes.py",
+    "blender/gear_window.py",
     "blender/joints.py",
     "blender/lifting_rig.py",
     "blender/linkages.py",
@@ -11389,6 +11437,7 @@
    "files": [
     "blender/build.py",
     "blender/finishes.py",
+    "blender/gear_window.py",
     "blender/joints.py",
     "blender/machining.py",
     "blender/material_pictures.py",
@@ -11735,6 +11784,12 @@
   "fr_chop": {
    "files": [
     "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_clamps": {
+   "files": [
+    "blender/clamps.py"
    ],
    "kind": "derived"
   },
@@ -12131,6 +12186,7 @@
     "blender/drawn.py",
     "blender/flex.py",
     "blender/flex_avoid.py",
+    "blender/joints.py",
     "blender/paths.py",
     "blender/ui_flex.py"
    ],
@@ -12617,15 +12673,32 @@
    ],
    "kind": "derived"
   },
+  "fr_gear": {
+   "files": [
+    "blender/gear_window.py",
+    "blender/ops_make.py",
+    "blender/ops_setup.py",
+    "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
   "fr_gear_load": {
    "files": [
     "blender/gear_nodes.py"
    ],
    "kind": "derived"
   },
+  "fr_gear_put": {
+   "files": [
+    "blender/gear_window.py",
+    "blender/ops_lifting_rig.py"
+   ],
+   "kind": "derived"
+  },
   "fr_gear_set": {
    "files": [
-    "blender/gear_nodes.py"
+    "blender/gear_nodes.py",
+    "blender/lifting_rig.py"
    ],
    "kind": "choice"
   },
@@ -12674,6 +12747,7 @@
     "blender/logic.py",
     "blender/merged.py",
     "blender/ops_main.py",
+    "blender/part_rows.py",
     "blender/paths.py",
     "blender/props.py",
     "blender/reimport.py",
@@ -13145,7 +13219,8 @@
   },
   "fr_lead": {
    "files": [
-    "blender/web3d_lead.py"
+    "blender/web3d_lead.py",
+    "blender/web3d_xview.py"
    ],
    "kind": "derived"
   },
@@ -13586,7 +13661,8 @@
   },
   "fr_model_name": {
    "files": [
-    "blender/project_name.py"
+    "blender/project_name.py",
+    "blender/ui.py"
    ],
    "kind": "choice"
   },
@@ -13631,11 +13707,13 @@
    "files": [
     "blender/build.py",
     "blender/cameras.py",
+    "blender/gear_window.py",
     "blender/kinds.py",
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/models_listing.py",
     "blender/tour.py",
+    "blender/ui_gear.py",
     "blender/ui_lifting.py",
     "pccheck/checks.py"
    ],
@@ -13950,6 +14028,12 @@
   "fr_rapid": {
    "files": [
     "blender/gcode.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_reach": {
+   "files": [
+    "blender/surroundings.py"
    ],
    "kind": "derived"
   },
@@ -15140,6 +15224,18 @@
    ],
    "kind": "derived"
   },
+  "fr_wl": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wl_key": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wm_": {
    "files": [
     "blender/video.py"
@@ -15239,6 +15335,13 @@
   "fr_xray_strength": {
    "files": [
     "blender/fade.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_xview": {
+   "files": [
+    "blender/web3d_xview.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
