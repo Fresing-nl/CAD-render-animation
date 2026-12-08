@@ -1,0 +1,249 @@
+{
+ "video": {
+  "amber HOLD": [
+   181,
+   129,
+   38
+  ],
+  "background": [
+   18,
+   23,
+   31
+  ],
+  "green bar": [
+   59,
+   199,
+   120
+  ],
+  "blue gauge": [
+   18,
+   23,
+   31
+  ]
+ },
+ "Standard 1": {
+  "spots": {
+   "amber HOLD": [
+    187,
+    134,
+    40
+   ],
+   "background": [
+    19,
+    24,
+    31
+   ],
+   "green bar": [
+    60,
+    200,
+    121
+   ],
+   "blue gauge": [
+    19,
+    24,
+    31
+   ]
+  },
+  "mean_error": 1.7
+ },
+ "AgX 1": {
+  "spots": {
+   "amber HOLD": [
+    161,
+    122,
+    59
+   ],
+   "background": [
+    12,
+    18,
+    24
+   ],
+   "green bar": [
+    102,
+    174,
+    125
+   ],
+   "blue gauge": [
+    12,
+    18,
+    24
+   ]
+  },
+  "mean_error": 13.1
+ },
+ "AgX 2.5": {
+  "spots": {
+   "amber HOLD": [
+    193,
+    159,
+    113
+   ],
+   "background": [
+    27,
+    36,
+    45
+   ],
+   "green bar": [
+    158,
+    208,
+    172
+   ],
+   "blue gauge": [
+    27,
+    36,
+    45
+   ]
+  },
+  "mean_error": 29.1
+ },
+ "AgX 2.5 sat 1.6": {
+  "spots": {
+   "amber HOLD": [
+    193,
+    156,
+    100
+   ],
+   "background": [
+    8,
+    29,
+    45
+   ],
+   "green bar": [
+    147,
+    208,
+    166
+   ],
+   "blue gauge": [
+    8,
+    29,
+    45
+   ]
+  },
+  "mean_error": 25.3
+ },
+ "AgX 2.5 sat 1.6 gamma 1.3": {
+  "spots": {
+   "amber HOLD": [
+    189,
+    141,
+    86
+   ],
+   "background": [
+    0,
+    7,
+    17
+   ],
+   "green bar": [
+    135,
+    203,
+    146
+   ],
+   "blue gauge": [
+    0,
+    7,
+    17
+   ]
+  },
+  "mean_error": 22.5
+ },
+ "AgX 1.6 sat 1.8 gamma 1.2": {
+  "spots": {
+   "amber HOLD": [
+    176,
+    128,
+    63
+   ],
+   "background": [
+    0,
+    6,
+    16
+   ],
+   "green bar": [
+    111,
+    189,
+    128
+   ],
+   "blue gauge": [
+    0,
+    6,
+    16
+   ]
+  },
+  "mean_error": 16.8
+ },
+ "AgX 2.5 sat 2.2 gamma 1.4": {
+  "spots": {
+   "amber HOLD": [
+    188,
+    137,
+    82
+   ],
+   "background": [
+    0,
+    3,
+    10
+   ],
+   "green bar": [
+    131,
+    201,
+    139
+   ],
+   "blue gauge": [
+    0,
+    3,
+    10
+   ]
+  },
+  "mean_error": 22.5
+ },
+ "AgX Punchy 1": {
+  "spots": {
+   "amber HOLD": [
+    136,
+    96,
+    18
+   ],
+   "background": [
+    1,
+    2,
+    4
+   ],
+   "green bar": [
+    57,
+    148,
+    93
+   ],
+   "blue gauge": [
+    1,
+    2,
+    4
+   ]
+  },
+  "mean_error": 25.7
+ },
+ "AgX Punchy 1.6": {
+  "spots": {
+   "amber HOLD": [
+    158,
+    117,
+    50
+   ],
+   "background": [
+    2,
+    6,
+    11
+   ],
+   "green bar": [
+    95,
+    171,
+    121
+   ],
+   "blue gauge": [
+    2,
+    6,
+    11
+   ]
+  },
+  "mean_error": 18.2
+ }
+}
