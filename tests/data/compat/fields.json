@@ -13593,7 +13593,8 @@
   },
   "fr_model_name": {
    "files": [
-    "blender/project_name.py"
+    "blender/project_name.py",
+    "blender/ui.py"
    ],
    "kind": "choice"
   },
@@ -14490,6 +14491,13 @@
   "fr_step_id": {
    "files": [
     "core/hand_keys.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_stock": {
+   "files": [
+    "blender/web3d_stock.py",
+    "pccheck/checks.py"
    ],
    "kind": "derived"
   },
