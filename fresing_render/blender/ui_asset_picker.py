@@ -218,6 +218,7 @@ def _details(col, context, st, kind: str) -> None:
     _facts(col, context, it)
     if it.note:
         _dwrap(col, context, it.note, icon="INFO")
+    libraries.draw_details(col, context, it)            # task 0509: a source's own rows (Poly Haven's resolution)
     dl = libraries.downloading(it.key)
     if dl is not None and dl.get("state") == "running":
         total = dl.get("total") or 0
@@ -237,11 +238,14 @@ def _details(col, context, st, kind: str) -> None:
     b.operator(use_op(it), text=text, icon="CHECKMARK").key = it.key
     if offline_new:
         _dwrap(col, context, "Needs the internet: this PC is offline", icon="INFO")
-    if it.source == "address":
+    if it.source == "address" or (libraries.can_download(it.source) and not it.builtin):
         row = col.row(align=True)
         if it.on_pc:
             op = row.operator("fresing.library_keep", text="Keep…", icon="FILE_TICK")
-            op.library, op.asset = it.library, it.name
+            if it.source == "address":
+                op.library, op.asset = it.library, it.name
+            else:
+                op.key = it.key                            # task 0509: an online source's item (Poly Haven)
         else:
             row.enabled = _online()
             row.operator("fresing.asset_download", text="Download", icon="IMPORT").key = it.key

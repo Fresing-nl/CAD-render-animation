@@ -14,7 +14,7 @@ on:
   push:
     branches: [main]
     paths: ["site/render_kit/**", "tools/site_projects/**", "tools/make_site_projects.py",
-            ".github/workflows/site-kit.yml"]
+            "fresing_render/core/render_pace.py", ".github/workflows/site-kit.yml"]
   workflow_dispatch:
 
 permissions:

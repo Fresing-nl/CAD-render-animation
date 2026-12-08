@@ -1,0 +1,40 @@
+{
+ "test_planks_01": {
+  "name": "Test Planks 01",
+  "description": "Made-up wooden planks.",
+  "type": 1,
+  "download_count": 300,
+  "authors": {
+   "Test Author": "All"
+  },
+  "categories": [
+   "wood",
+   "floor"
+  ],
+  "category": "Wood/Planks",
+  "tags": [
+   "planks",
+   "wood"
+  ],
+  "dimensions": [
+   2000,
+   2000
+  ]
+ },
+ "rough_concrete_01": {
+  "name": "Rough Concrete 01",
+  "description": "Made-up concrete.",
+  "type": 1,
+  "download_count": 100,
+  "authors": {
+   "Test Author": "All"
+  },
+  "tags": [
+   "concrete"
+  ],
+  "dimensions": [
+   4000,
+   4000
+  ]
+ }
+}

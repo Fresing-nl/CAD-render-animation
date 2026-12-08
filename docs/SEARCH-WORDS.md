@@ -25,6 +25,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | movie, film, clip, mp4, recording | #animation, #product-video |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
 | overnight, batch, later, background | #queue |
+| fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | linkage, scissor, four bar, lever | #mechanisms |
@@ -36,6 +37,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
+| polyhaven, free hdri, free sky, free textures, cc0 | #poly-haven |
+| pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
 | find a function, where is the button, look up, lookup, find a button | #app-search |
 | cut, section view, cross section, cutaway | #slice |

@@ -1,6 +1,6 @@
 # 0547 – Lifting G2c: the printed plan names the set and lists its gear (item, WLL, use %, count)
 
-**Who:** worker · **Status:** can start (0546 done 0.2.419) · **Branch:** your own (`task/0547-plan-sheet-gear-list` or
+**Who:** worker · **Status:** done · **Branch:** your own (`task/0547-plan-sheet-gear-list` or
 the session's)
 **Started by:** lead, 8 Dec 2026 (0458 "Lead's additions": "the printed plan names the rigging by a code – G2 prints the
 set's name + a gear list") · **Model:** Sonnet · effort Medium
@@ -57,3 +57,27 @@ new table's words (text extraction as today's sheet test does).
 - [ ] TASKS.md: this row done
 
 ## Report (filled in by the chat that did the task)
+
+### In short
+Page 1 of the printed plan now says the set's name (a card's or a saved set's name; an unnamed set is named from what is in
+it, e.g. "4-leg chain set" – never a path or `builtin:` code) and has a **Lifting gear** table under the lift's data:
+**Item · WLL · Use · Count · Mass**, one row per kind of item with repeats counted (4 chain legs = one row, 4). Use % is
+`lifting_set.rate` at the Put-on angles and the load's mass – the numbers the window shows; the weakest item is bold +
+"(weakest)", over 100 % red; a set that cannot be rated shows "–" and the window's sentence under the table; a long set
+continues on the next page with the head repeated. Old loads (sling / shackle / spreader fields) keep their words, minus
+any code. Mass fits at A4 (widths scale to 150 mm). Set name: cards and "Load a saved set" now store `name` inside the set
+text (`g.extra["name"]`; no new field, the set text keeps unknown keys).
+Files: new `core/lifting_gear_list.py`, `core/lifting_sheet.py` (`Info.gear`, `table(marks=)`), `blender/lifting_plan.py`
+(`gear_of`, `rigging_words`), `blender/ops_gear.py` (name at start). Tests: `tests/test_lifting_gear_list.py` (7: 4-leg,
+spreader, hoist, no codes, over 100 %, problem, page 2) + real-app `test_the_pdf_names_the_set_and_lists_its_gear`.
+Picture: `tasks/img/0547_gear_sheet_2560.png` (A4 page 1, 2560 px), crop `tasks/img/0547_gear_table.png`; the guide has a
+1600 px version (`docs/img/lifting_plan_gear.png`). Runs: 2 full runs (the branch's `[full run]` 89 min as GitHub was busy; then the version push ran full, not catch-up, because `main` had brought shared files) – both green, no failure; waited ~4 h for the version claim behind other tasks.
+
+### For 0536e
+Cells with units: WLL ("3.15 t"), Mass ("22 kg"), and the summary line under the table ("Rating 6.62 t · load 6 t").
+Use is a percent. All built in `lifting_gear_list.rows()` / `.gear().summary`.
+
+### Open points
+- The hook row (crane hook / fixed point) shows no WLL or use when the card's hook has no WLL entered.
+- The gear list shows the set's own "Rigging" row only when a set exists; mixing a set with old fields uses the set.
+- The sheet's Rigging line reads "name – N items, M kg".

@@ -4523,9 +4523,10 @@ def states_all(ctx):
 @line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
       what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
-           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
-           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
-           "draft): judge the crane taken apart, the trolley lifted off its boom")
+           "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
+           "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
+           "places, and put away every part is where the CAD file has it; rendered small (processor, draft): judge "
+           "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
     import numpy as np
@@ -4564,15 +4565,23 @@ def motion_exploded_views(ctx):
     _update()
     moved = trolley.matrix_world.translation.copy()
     bpy.ops.fresing.xv_explode()
-    views[0].spread = 2.0
-    bpy.ops.fresing.xv_explode()
     _update()
     _check((trolley.matrix_world.translation - moved).length < 1e-5,
-           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+           "the trolley moved by hand did not stay where it was put after Explode")
+    uid = trolley.get("fr_uid")
+    views[0].spread = 2.0                    # task 0551b (0550 row 23): a hand move grows with Spread like the others
+    bpy.ops.fresing.xv_explode()
+    _check((xviews.plan(scene)[uid][0] - at * 2.0).length < 1e-5,
+           "the trolley moved by hand did not move twice as far at Spread 2")
     views[0].spread = 1.0
     bpy.ops.fresing.xv_explode()
     st.shown = 0.0
     _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    jb = _boom_joint(scene)                  # task 0551b (review 0551 #1): a joint moved while the view is away
+    from ..blender import joints
+    joints.set_value(jb, math.radians(20.0))
+    _update()
+    at_joint = places()
     st.shown = 100.0
     shown = places()
     path = os.path.join(ctx.work, "PC check exploded views.blend")
@@ -4580,10 +4589,13 @@ def motion_exploded_views(ctx):
     _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    _check(xviews.shown_now(scene), "a view shown at save did not show again when the project was opened")
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places (after the boom moved)")
+    xviews.reset(scene)
+    _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.show(scene, 1.0)
-    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
     _small_output(scene.fresing, 640, 360)
     scene.fresing.use_gpu = False
@@ -4749,8 +4761,11 @@ def motion_realistic(ctx):
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    _check(xviews.shown_now(scene) and off(places(), shown) < 1e-5,   # task 0551b: shown at save = shown at load
+           "opened again, the take-apart shown at save does not show the same places")
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.explode(scene, scene.fresing.exploded_views[0])
     _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
@@ -5441,6 +5456,64 @@ def scene_sea_detail(ctx):
     ctx.metric("fine sea Medium (North Sea): time to make", round(secs, 1), "s")
     ctx.metric("fine sea Medium (North Sea): size", round(mb), "MB")
     return f"made in {secs:.0f} s, {mb:,.0f} MB; rendered in {pic['seconds']} s; deleted"
+
+
+@line("scene.sea_horizon", "Sea: the horizon from 20 m up – no grey band; the fine water follows the camera", "0.2.434",
+      what="Task 0405: the crane on the open sea (Detailed); a camera 20 m above the water looks out to sea, a picture "
+           "(processor, draft): above the camera's eye there is only sky (the old rim rose 400 m into the sky), and "
+           "just under the horizon no band darker than the sea below it (the grey band); the camera moved 1 km away "
+           "keeps the sea's rings round it")
+def scene_sea_horizon(ctx):
+    import numpy as np
+    from bpy_extras.object_utils import world_to_camera_view
+    from mathutils import Vector
+
+    from ..blender import cameras, surroundings
+    from .runner import read_pixels
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.background, s.env_detail = "SEA", "DETAILED"
+    s.sea_moving = True
+    _update()
+    level = surroundings.waterline(scene)
+    _check(level is not None, "the sea was not built")
+    sea = next(o for o in scene.objects if o.get(surroundings.TAG) == "sea")
+    _check(sea.modifiers and sea.modifiers[0].name == "Horizon", "the sea has no Horizon modifier")
+    _small_output(s, 480, 270)
+    cam = cameras.add_camera(scene, "ISO", 30.0, "Horizon view")
+    eye = Vector((-60.0, -60.0, level + 20.0))
+    look = Vector((-1.0, -0.6, -0.1)).normalized()       # out to sea, the horizon in the upper half
+    cam.matrix_world = look.to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    cam.matrix_world.translation = eye
+    cam.data.lens = 35.0
+    scene.camera = cam
+    _update()
+    info = _cpu_still(ctx, scene, "sea_horizon", "The horizon 20 m above the water (processor, draft)",
+                      model_check=False)
+    px = read_pixels(os.path.join(ctx.work, "sea_horizon.png"))
+    h, w = px.shape[:2]
+    flat = Vector((look.x, look.y, 0.0)).normalized()
+    v = world_to_camera_view(scene, cam, eye + flat * 10000.0).y    # the camera's eye level (the horizontal)
+    y0 = int(round((1.0 - v) * h))
+    _check(20 < y0 < h - 60, f"the camera's eye level is at row {y0} of {h}")
+    lum = px[:, w // 3: 2 * w // 3].mean(axis=(1, 2))
+    sky_far, sky_near = lum[y0 - 14:y0 - 9].mean(), lum[y0 - 6:y0 - 1].mean()
+    _check(sky_near >= 0.97 * sky_far, f"sea above the camera's eye (rows {y0 - 6}–{y0 - 2}: {sky_near:.2f} against the "
+                                       f"sky's {sky_far:.2f}): the far sea rises into the sky")
+    below = float(np.median(lum[y0 + 12:y0 + 30]))
+    band = float(lum[y0 - 1:y0 + 12].min())
+    _check(band >= 0.9 * below, f"a band under the horizon darker than the sea below it ({band:.2f} against "
+                                f"{below:.2f})")
+    # a camera 1 km along: the rings go with it (the Horizon group reads the scene camera, no Python)
+    cam.location.x += 1000.0
+    _update()
+    import bpy
+    dg = bpy.context.evaluated_depsgraph_get()
+    centre = sea.evaluated_get(dg).data.vertices[0].co
+    _check(abs(centre.x + sea.matrix_world.translation.x - cam.location.x) <= 0.5 + 1e-3,
+           f"the sea's rings did not follow the camera 1 km along (centre at x = {centre.x:.1f} m)")
+    ctx.metric("sea horizon: band / sea below", round(band / max(below, 1e-6), 3), "")
+    return f"rendered in {info['seconds']} s; eye row {y0}, sky held {sky_near / sky_far:.3f}, band {band / below:.3f}"
 
 
 @line("scene.sea_ground", "Sea cut-away: the ground and a pile below the seabed", "0.2.115",
@@ -8417,6 +8490,96 @@ def queue_words(ctx):
     return f"{len(s.queue)} jobs, row: {row}"
 
 
+@line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.435",
+      what="Task 0567: a fake nvidia-smi and a fake clock – a 3-frame queue job at 50 % load rests about as long as "
+           "it renders, quiet hours switch the limits by themselves, the temperature wait ends 3 °C under the "
+           "maximum, no card is one note and never an error, the end of the queue only writes a log line off Windows")
+def render_pace(ctx):
+    import sys
+    import tempfile
+    import time
+
+    from ..blender import queue
+    from ..core import render_pace as RP
+
+    # the fake card: a small program printing what nvidia-smi prints
+    folder = tempfile.mkdtemp(prefix="pccheck_pace_")
+    fake = os.path.join(folder, "nvidia_smi.py")
+    with open(fake, "w", encoding="utf-8") as fh:
+        fh.write("print('71, 98, 310.5')\n")
+    old = os.environ.get("FRESING_FAKE_NVIDIA_SMI")
+    os.environ["FRESING_FAKE_NVIDIA_SMI"] = fake
+    try:
+        card = RP.read_gpu()
+    finally:
+        if old is None:
+            os.environ.pop("FRESING_FAKE_NVIDIA_SMI", None)
+        else:
+            os.environ["FRESING_FAKE_NVIDIA_SMI"] = old
+    _check(card is not None and card["temp"] == 71.0, f"the fake nvidia-smi was not read: {card} ({sys.executable})")
+
+    t = {"now": time.mktime((2026, 12, 15, 12, 0, 0, 0, 0, -1)), "slept": 0.0}
+
+    def clock():
+        return t["now"]
+
+    def sleep(s):
+        t["now"] += s
+        t["slept"] += s
+
+    said = []
+    io = dict(queue.PACE_IO)
+    queue.PACE_IO.update(clock=clock, sleep=sleep, gpu=lambda: None)
+    try:
+        # a 3-frame job at 50 %: each frame 20 s, a rest after the first two (none after the last)
+        p = queue.pacer_for({"pace": RP.job_value({"load": 50})}, lambda pct, msg: said.append(msg), lambda: False)
+        _check(p is not None, "a job at 50 % got no pacer")
+        busy = 0.0
+        for i in range(3):
+            p.guard()
+            t["now"] += 20.0
+            busy += 20.0
+            if i < 2:
+                p.after_frame(20.0)
+        _check(abs(t["slept"] - 40.0) < 0.5, f"50 % rested {t['slept']:.1f} s after two frames of 20 s (expected 40)")
+        _check(any("resting – 50 % load" in m for m in said), f"the status line did not say why it rests: {said}")
+        _check(queue.pacer_for({"pace": RP.job_value({})}, None, None) is None, "a full-speed job got rests")
+        _check(queue.pacer_for({}, None, None) is None, "a job of an older app (no limits) got rests")
+        # quiet hours 22:00–07:00 at 60 % / 75 °C, by day 100 %
+        night = RP.job_value({"load": 100, "quiet_on": True, "quiet_load": 60, "quiet_max_temp": 75})
+        day = RP.limits_at(night, time.mktime((2026, 12, 15, 21, 59, 0, 0, 0, -1)))
+        late = RP.limits_at(night, time.mktime((2026, 12, 15, 23, 30, 0, 0, 0, -1)))
+        morning = RP.limits_at(night, time.mktime((2026, 12, 16, 7, 0, 0, 0, 0, -1)))
+        _check(day == (100, 0) and late == (60, 75) and morning == (100, 0),
+               f"quiet hours did not switch: 21:59 {day}, 23:30 {late}, 07:00 {morning}")
+        # the temperature wait: 84 °C with a maximum of 80 → goes on at 77 °C or cooler
+        temps = iter([84.0, 82.0, 79.0, 77.0, 70.0])
+        t["slept"] = 0.0
+        p = RP.Pacer({"max_temp": 80}, clock=clock, sleep=sleep, log=lambda s: None,
+                     gpu=lambda: {"temp": next(temps, 60.0)})
+        p.guard()
+        _check(p.cools == 1 and abs(t["slept"] - 30.0) < 0.5,
+               f"the temperature wait did not end at 77 °C ({p.cools} waits, {t['slept']:.0f} s)")
+        notes = []
+        p = RP.Pacer({"max_temp": 75}, clock=clock, sleep=sleep, gpu=lambda: None, log=notes.append)
+        p.guard()
+        p.guard()
+        _check(len(notes) == 1 and RP.NO_GPU_WORDS in notes[0], f"no card did not give one note: {notes}")
+    finally:
+        queue.PACE_IO.clear()
+        queue.PACE_IO.update(io)
+    # the end of the queue: off Windows only a log line
+    log = []
+    if sys.platform != "win32":
+        got = RP.end_queue("shutdown", lambda: False, log=log.append)
+        _check(got == "would shutdown", f"the end of the queue did {got!r} off Windows")
+    cmd = RP.shutdown_command()
+    _check("/f" not in cmd and cmd[cmd.index("/t") + 1] == "0",
+           f"the shut-down would force programs to close (Windows takes /t above 0 as /f): {cmd}")
+    ctx.metric("rest at 50 %", 40.0, "s")
+    return f"card {card['temp']:.0f} °C read; 3 frames of 20 s at 50 %: 40 s rest; 84 °C waited 30 s"
+
+
 @line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
       "0.2.378", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
@@ -10198,12 +10361,20 @@ def app_search(ctx):
     ctx.metric("search_index", 1000.0 * (time.perf_counter() - t0), "ms")
     _check(search_window._IDX["source"] == "index",
            f"the guide's index beside the guide was not read ({search_window._IDX['source'] or 'none found'})")
+    # each search timed 3 times, its best counts: a one-off pause of the process (Python tidying its memory after the
+    # index was made, another program) is not the search's cost (task 0405: one search of 8 read 160–182 ms on a slow
+    # Windows runner, 9–21 ms everywhere else)
+    import gc
+    gc.collect()
     worst = 0.0
     for q in ("turntabel", "where are my renders", "the boom turns", "hose", "logo", "clash check", "render in the "
               "background", "drag chain"):
-        t = time.perf_counter()
-        idx.find(q)
-        worst = max(worst, time.perf_counter() - t)
+        best = None
+        for _ in range(3):
+            t = time.perf_counter()
+            idx.find(q)
+            best = min(best, time.perf_counter() - t) if best is not None else time.perf_counter() - t
+        worst = max(worst, best)
     ctx.metric("search_worst", 1000.0 * worst, "ms")
     _check(worst < 0.05, f"a search took {1000 * worst:.0f} ms (at most 50)")
     rows = idx.find("turntabel")
@@ -11475,6 +11646,62 @@ def assets_picker(ctx):
             f"in 1:1 with fr_lib; the photo packed once; a picture of Fresing's own made in {pic_ms:.0f} ms")
 
 
+@line("assets.poly_haven", "Poly Haven: reachable or not checked; a texture folder of your own becomes a material",
+      "0.2.433",
+      what="Says whether Poly Haven answers (\"reachable\"), or why it was not asked: Blender's online access off, or "
+           "a company set-up with the online sources off – never a failure for that; nothing is downloaded. Then a "
+           "made-up texture folder (colour, roughness and height pictures, \"Planks 50 cm\") is added the way "
+           "Materials > Add my own: a texture folder… adds it: a material of its own with box mapping at 0.5 m, the "
+           "pictures packed inside, an asset.json beside it. All in a test folder: your own folders are never "
+           "touched")
+def assets_poly_haven(ctx):
+    import json
+
+    import bpy
+
+    from ..blender import lib_polyhaven, texture_material
+    from ..core import libraries as core
+    from ..core import texture_maps as TM
+    online = lib_polyhaven.reachable()
+    src = os.path.join(ctx.work, "texture é", "Planks 50 cm")
+    os.makedirs(src, exist_ok=True)
+    for n, rgb in (("planks_diff_1k.png", (0.6, 0.4, 0.2)), ("planks_rough_1k.png", (0.5, 0.5, 0.5)),
+                   ("planks_disp_1k.png", (0.3, 0.3, 0.3))):
+        img = bpy.data.images.new("fr pccheck texture", 16, 16)
+        img.pixels = list(rgb + (1.0,)) * 256
+        img.filepath_raw, img.file_format = os.path.join(src, n), "PNG"
+        img.save()
+        bpy.data.images.remove(img)
+    size = TM.guess_size("Planks 50 cm")
+    _check(abs(size - 0.5) < 1e-6, f"the real size read from \"Planks 50 cm\" is {size} m")
+    folder = texture_material.add_folder(src, size, os.path.join(ctx.work, "texture é", "Mine"))
+    with open(os.path.join(folder, "material.json"), encoding="utf-8") as fh:
+        data = json.load(fh)
+    side = core.read_sidecar(folder)
+    _check(side is not None and side["source"] == "own", f"the material's asset.json says {side}")
+    blend = os.path.join(folder, "material.blend")
+    name = data["blend"]["material"]
+    with bpy.data.libraries.load(blend, link=False) as (src_data, dst):
+        _check(name in src_data.materials, f"material.blend holds {list(src_data.materials)}, not {name!r}")
+        dst.materials = [name]
+    mat = dst.materials[0]
+    try:
+        imgs = [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]
+        _check(len(imgs) == 3 and all(i.packed_file for i in imgs), f"{len(imgs)} pictures, packed: "
+               f"{[bool(i.packed_file) for i in imgs]}")
+        _check(all(n.projection == "BOX" for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage"),
+               "the pictures are not box-mapped")
+        _check(abs(mat["fr_texture"]["size_m"] - 0.5) < 1e-6, "the material does not keep its real size")
+    finally:
+        for im in imgs:
+            bpy.data.images.remove(im)
+        bpy.data.materials.remove(mat)
+        for lib in [lb for lb in bpy.data.libraries if os.path.normpath(bpy.path.abspath(lb.filepath)) ==
+                    os.path.normpath(blend)]:
+            bpy.data.libraries.remove(lib)
+    return f"Poly Haven: {online}; a texture folder became the material {name!r} ({TM.summary(TM.recognise(TM.folder_files(src)))}, 0.5 m)"
+
+
 @line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.424",
       what="Task 0564: the crane with the sea on, a view from the front right; the mouse wheel's work over a part (the "
            "view's centre moved to the part's depth without moving the picture), 80 wheel ticks that must reach the "
@@ -11511,6 +11738,42 @@ def app_view_nav(ctx):
                "the app's mouse keys are not in the 3D view's keys")
     return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
             f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
+
+@line("make.parts_list", "Parts list (CSV)", "0.2.430",
+      what="Make > Parts list (CSV)… on the crane: every placed part counted once, read back with Python's csv module; "
+           "the PC's list separator; rows, parts and seconds")
+def make_parts_list(ctx):
+    import csv
+
+    import bpy
+
+    from ..blender import build
+    from ..blender import parts_list as pl
+    from ..core import csv_out
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "parts_list"), "the button Parts list (CSV)… is missing")
+    n = sum(1 for ob in build.iter_parts(scene) if not pl.is_hidden(ob))
+    path = os.path.join(ctx.work, "crane parts list.csv")
+    t0 = time.time()
+    res = bpy.ops.fresing.parts_list(filepath=path)
+    seconds = time.time() - t0
+    _check(res == {"FINISHED"} and os.path.isfile(path), f"no file was saved ({sorted(res)})")
+    sep = csv_out.separator()
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f, delimiter=sep))
+    _check(len(rows) > 4 and rows[1][:3] == ["Name", "File", "Count"],
+           f"the file does not split on the PC's list separator {sep!r}: {rows[1][:3] if len(rows) > 1 else rows}")
+    body = rows[2:-2]
+    counted = sum(int(r[2]) for r in body)
+    _check(counted == n, f"the list counts {counted} parts, the crane has {n}")
+    _check(rows[-1][0] == "Total" and int(rows[-1][2]) == n, f"the totals line is wrong: {rows[-1]}")
+    known = sum(1 for r in body if r[6])
+    _check(known > 0, "no part has a mass")
+    ctx.metric("parts_list.rows", len(body))
+    ctx.metric("parts_list.parts", counted)
+    ctx.metric("parts_list.seconds", seconds, "s")
+    return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
+
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

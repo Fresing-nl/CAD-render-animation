@@ -1,6 +1,6 @@
 # 0509 – Asset libraries 4: Poly Haven inside the picker
 
-**Who:** worker · **Status:** running (8 Dec 2026) · **Branch:** `task/0509-poly-haven`
+**Who:** worker · **Status:** done – 0.2.433 (8 Dec 2026) · **Branch:** `task/0509-poly-haven`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick polyhaven) · **Model:** Opus · effort Medium
 **Area:** new `core/polyhaven.py` (no Blender), new `blender/lib_polyhaven.py` (registers through 0508's source hook),
 `fresing_render/__init__.py` (one line), `docs/COMPANY-USE.md` (a network row), `docs/USER-GUIDE.md`; appends to
@@ -54,10 +54,10 @@ first and is what a new project uses; Poly Haven is a free extra.
 
 ## Done when
 
-- [ ] Poly Haven's skies, textures and models in the picker's tabs; Use and Keep… work; the label everywhere
-- [ ] tests; lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
+- [x] Poly Haven's skies, textures and models in the picker's tabs; Use and Keep… work; the label everywhere
+- [x] tests; lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
       line (on his PC: 360° photos → Poly Haven → a sky → Use → a Final still)
-- [ ] TASKS.md: this row done; 0510's Status line (still waits for ambientCG's answer unless the owner has it)
+- [x] TASKS.md: this row done; 0510's Status line (still waits for ambientCG's answer unless the owner has it)
 
 **Running beside it now (lead 4 Dec 21:0x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -80,10 +80,61 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 8 Dec 2026.
+
+**Their terms:** `ToS.md` and `swagger.yml` of github.com/Poly-Haven/Public-API re-read at commit **a923789** (8 Dec
+2026) – unchanged from the lead's reading: our name in every request (User-Agent `FresingRender/<version> (asset
+library)`), "Poly Haven" named on every item ("from Poly Haven", the source line, the badge CC0), no word that hints at
+endorsement (the guide says "an independent site: it does not make, check or support Fresing Render"), a list read at
+most once a day per kind. `api.polyhaven.com` itself is blocked on the web machine (proxy), so the tests use hand-made
+answers in the API's shape (`tests/data/polyhaven/`).
 
 **What changed:**
+- **Poly Haven in the Assets window** (`core/polyhaven.py` no Blender; `blender/lib_polyhaven.py` through 0508's source
+  hook): tabs 360° photos (1k · 2k · 4k, 2k set, .exr), Materials (textures → a box-mapped material at Poly Haven's real
+  size, 2k maps), Props (the model's .blend, 1k, its pictures packed into the project, 0508's scale check). The list per
+  kind is read only while the window shows that tab, at most once a day, kept in 0506's cache root (`remote-assets/<16
+  hex>/polyhaven/`); Find searches it on the PC; small pictures (256 px) only for tiles drawn, one helper thread; files
+  only on Use / Keep…, checked by size + MD5, only from Poly Haven's three hosts, no `../` in a path. Online access off or
+  the set-up's `"online": false` → no request at all; a failure → one grey line, a new try after 10 min. Everything put
+  in carries `fr_lib` (source polyhaven, CC0, may travel, the asset's page as `source_url`).
+- **Materials > "Add my own: a texture folder…"** (owner's 0550 P2 (a)): `core/texture_maps.py` recognises the maps by
+  name (`_diff/_col/_color/_albedo/_basecolor`, `_rough`, `_gloss`, `_metal`, `_ao`, `_arm`, `_disp/_height`,
+  `_nor_gl/_nor_dx/_normal`; any case; jpg / png / tif / exr; 2k picked from several sizes; one folder level down) and
+  reads a real size from the folder's name ("50 cm", "2m", "50x50cm"), else 1 m; `blender/texture_material.py` builds the
+  node set (the pack's box mapping, blend 0.2, colour × AO, roughness / gloss / metal / ARM, height → bump) and writes
+  the material folder in Mine (material.json + material.blend with packed pictures + picture.png + asset.json) – the same
+  maker serves Poly Haven's textures and later ambientCG (0510). One small dialog asks the size (function windows
+  inventory: POPUPS).
+- **0508's files, as the hook needed:** `register_source` gained `finish` (Blender-thread step after a download – the
+  material is made there) and `details` (the resolution row); `can_download`; the window shows Keep… for any
+  downloading source; the material picker lists downloaded materials of any source and draws their picture lazily;
+  `asset_use` packs a prop's pictures. Keep… (`ops_library_keep`) keeps an item of a source by its key. No 0508 bug found.
+- `core/libraries.fetch` takes an MD5; `source_url` is a stamp key.
+- PC-check line `assets.poly_haven` (says "reachable" / "not checked: …" / "not reachable: …", never fails for it; then a
+  made-up texture folder → material, packed, box-mapped, 0.5 m), tour stop `poly_haven` (asks nothing; a texture folder
+  → material, removed again), function entries `scene.poly_haven`, `looks.texture_folder`, guide sections "Poly Haven"
+  and "A texture folder of your own" + search words, COMPANY-USE row 10, THIRD-PARTY-NOTICES (the stand-in answers).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux, bpy 5.2.3): `tests/test_polyhaven.py` 23 tests (~16 s: once a day,
+search sends nothing, every request with our User-Agent, offline and company switch ask nothing, a failure line,
+pictures only when drawn, a 4k sky downloaded + packed + stamped, texture → material → group → Keep…, model → prop
+packed + Keep…, an own texture folder in three naming styles → Mine, refusals, the window draws);
+`tests/test_texture_maps.py` 18 tests; asset picker / libraries / keep / form window / material picker tests 421 passed;
+tour stop and PC-check line run locally (OK). Not measured: a real download from Poly Haven (blocked here) – the
+owner's check below is the first.
+
+**Owner's check** (on your PC, online): Assets window (5 Scene & Render > Background & surroundings > More…) → tab
+**360° photos** → source **Poly Haven** → pick a sky → **Use** (a few seconds for 2k) → **Render image** with Final:
+the sky is the background and the light. Then tab **Materials** → Poly Haven → a wood or concrete → Use on a group.
+
+**Runs:** 3 full runs. 1st red only on `tests/test_tour_versions.py` (the crane set's record – fixed, second `[full run]` green, 34 min); after the claim the merge of main needed `MIN_LINES_FULL` / `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` one higher (another task had added a line and a stop) – not a stamp, so a full run instead of a catch-up: green (33.8 min), fast-forwarded to main. The claim took ~2 h of waiting behind 0579a, 0405 and 0551b.
+
+**Subagents:** none (no independent review: no Windows-only code; the network code is plain `urllib`, covered by the
+stand-in tests).
 
 **Open points / follow-up tasks:**
+- Normal maps are recognised and kept but not wired: box mapping has no tangent space. A UV-mapped look would need
+  unwrapped parts (not now).
+- Poly Haven's models come as .blend at 1k; a 2k / 4k choice for props was left out (sizes grow fast).
+- 0510 (ambientCG) can reuse `core/texture_maps.py` + `blender/texture_material.py` as they are.

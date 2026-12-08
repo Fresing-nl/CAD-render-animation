@@ -167,6 +167,34 @@ def _append(blend: str, coll: str, names=None) -> list:
     return got
 
 
+def pack_images(objs) -> int:
+    """Task 0509: the pictures the appended objects' materials read from files (a Poly Haven model's ``textures/``
+    folder beside its .blend) packed into the project, so it opens on a PC without that folder. Returns how many."""
+    seen, n = set(), 0
+    stack = []
+    for ob in objs:
+        for slot in getattr(ob, "material_slots", ()):
+            if slot.material is not None and slot.material.node_tree is not None:
+                stack.append(slot.material.node_tree)
+    while stack:
+        nt = stack.pop()
+        if nt.name_full in seen:
+            continue
+        seen.add(nt.name_full)
+        for node in nt.nodes:
+            img = getattr(node, "image", None)
+            if img is not None and img.packed_file is None and img.source == "FILE" and img.filepath:
+                try:
+                    img.pack()
+                    n += 1
+                except RuntimeError as exc:          # a picture that is not there: the prop shows without it
+                    print("Fresing Render: a picture was not packed:", img.name, exc)
+            sub = getattr(node, "node_tree", None)
+            if sub is not None:
+                stack.append(sub)
+    return n
+
+
 def _found(coll_name: str, item):
     for c in getattr(bpy.data, coll_name):
         if c.get(KEY) == item.key and c.get("fr_asset_sha", "") == (item.sha256 or ""):
@@ -253,6 +281,7 @@ def use_environment(context, item) -> str:
     if coll is None:
         names = [item.name] if item.source == "address" else None
         coll = _append(item.file, "collections", names)[0]
+        pack_images(list(coll.all_objects))
         coll[KEY] = item.key
         coll["fr_asset_sha"] = item.sha256 or ""
         _stamp([coll] + list(coll.all_objects), item)
@@ -287,6 +316,7 @@ def use_prop(context, item):
     coll = _found("collections", item)
     if coll is None:
         objs = _append(item.file, "objects")     # a library's asset file holds that one asset: all its objects
+        pack_images(objs)                        # task 0509: pictures beside the file (Poly Haven's) go inside
         coll = bpy.data.collections.new(f"FR lib {item.name}"[:63])
         for ob in objs:
             coll.objects.link(ob)

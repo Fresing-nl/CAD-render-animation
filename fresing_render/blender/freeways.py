@@ -1,8 +1,8 @@
 """Realistic take-apart (task 0480i): the pieces of an exploded view's target read as triangles, the free ways worked
 out (``core/freeways.py``, in helper processes for a big sub-assembly: ``core/freeways_pool.py``), the answer kept.
 
-* **What is read**: the target's branch from the CAD places (``xviews.rest_local`` down the branch – never where the
-  pieces stand now: a view, a pose or a joint does not change the answer), in the target's own frame. Each part is a
+* **What is read**: the target's branch from the CAD places (``xviews.cad_local`` down the branch, task 0551b – never
+  where the pieces stand now: a view, a pose or a joint does not change the answer), in the target's own frame. Each part is a
   piece (a merged object as a whole); a sub-assembly whose row says "Leaves together with" itself is one piece with its
   whole branch; pieces whose rows name the same group leave as one. Hidden and left-out parts are not read.
 * **The answer is derived** (never saved): kept per structure and per what changes it – the target, the rows' Keep in
@@ -123,7 +123,7 @@ def read(scene, view, mdl=None) -> Meta:
         if xviews.is_merged(ob):
             return
         for c in mdl.kids(ob):
-            branch(c, M @ _mat(xviews.rest_local(c)), key)
+            branch(c, M @ _mat(xviews.cad_local(c)), key)
 
     stack = [(target, np.eye(4))]
     while stack:
@@ -132,7 +132,7 @@ def read(scene, view, mdl=None) -> Meta:
             continue
         for c in mdl.kids(ob):
             uid = xviews.uid_of(c)
-            Mc = M @ _mat(xviews.rest_local(c))
+            Mc = M @ _mat(xviews.cad_local(c))
             meta.frame[uid] = M
             r = rows.get(uid)
             group = r.together if r is not None and r.together else ""

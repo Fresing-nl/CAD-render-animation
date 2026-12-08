@@ -71,6 +71,8 @@ ALLOWED = {
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
+    "fresing.queue_pace", "fresing.queue_end_cancel", "fresing.render_pace_reset",   # task 0567: the graphics card
+    "fresing.render_when_cool", "fresing.render_wait_cancel",                        # (the PC's, never the model)
     "fresing.queue_later",                       # task 0551a: the memory question's Later (the queue buttons above act
     #                                              on the Client view's own project only: queue.may_change, own_only)
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
@@ -98,6 +100,7 @@ ALLOWED = {
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
     "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
     "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
+    "fresing.parts_list",                          # task 0568: the parts list only reads the model
     "fresing.xv_slide",                            # task 0480g: an exploded view's slider shows it (stores nothing)
     "fresing.gear_window", "fresing.gear_window_close",   # task 0546: the Lifting gear window opens look-only
 }

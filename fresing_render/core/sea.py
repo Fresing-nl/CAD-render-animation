@@ -118,6 +118,15 @@ from dataclasses import dataclass
 import numpy as np
 
 G = 9.81
+# task 0405: the drawn sea's rings follow the scene camera (its place on the water snapped to FOLLOW_SNAP, so the points
+# do not swim), and the far sea bends down by the earth's curve: z = -max(0, d - flat)^2 / (2 EARTH_RADIUS), d from the
+# rings' centre, flat = the centre's distance from the machine + 1.6 x the waves' reach (machine and camera on flat
+# water). The world's sky goes on SKY_BELOW under the horizontal (its ground only below that), so it meets the curved
+# sea at the true horizon, sqrt(2 h / R) under the eye – 0.25° at 60 m, up to 0.5° at 240 m. (The old rim rose 400 m: a
+# camera saw it above its eye, and reflected there the world's grey ground – the grey band of study 0396.)
+EARTH_RADIUS = 6_371_000.0                  # m
+FOLLOW_SNAP = 0.5                           # m
+SKY_BELOW = math.sin(math.radians(0.5))     # the world's ground starts this far (z of a unit direction) below 0
 STATES = {"CALM": 3.0, "ROUGH": 6.0}       # the sea's two quick choices as Beaufort forces
 DEFAULT_TOWARD = 0.0                       # degrees from +x the wind sea runs towards at Calm / Rough: from the bow
 #                                            (a working vessel keeps its bow into the weather; the vessel lies along x)

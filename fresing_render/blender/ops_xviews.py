@@ -20,7 +20,10 @@ WINDOW = xviews.WINDOW
 
 def _scene_ok(context) -> bool:
     scene = getattr(context, "scene", None)
-    return scene is not None and hasattr(scene, "fresing") and bool(build.model_roots(scene))
+    if scene is None or not hasattr(scene, "fresing"):
+        return False
+    from . import panel_cache                  # (kept per file state: the scene's walk cost 0.1 s per poll at 100k)
+    return bool(panel_cache.model_roots(scene))
 
 
 def _new_view(scene, target: str = "", name: str = ""):
@@ -131,7 +134,7 @@ class FRESING_OT_xv_duplicate(bpy.types.Operator):
         v.name, v.target, v.kind, v.spread = v0.name + " copy", v0.target, v0.kind, v0.spread
         for p in v0.parts:
             q = v.parts.add()
-            q.uid, q.offset, q.keep = p.uid, p.offset, p.keep
+            q.uid, q.offset, q.keep, q.spread_at = p.uid, p.offset, p.keep, p.spread_at
             q.order_only, q.together, q.win_set = p.order_only, p.together, p.win_set      # task 0480i
             q.win_start, q.win_end = p.win_start, p.win_end
         xviews.explode(scene, v)
@@ -265,7 +268,7 @@ class FRESING_OT_xv_reset_part(bpy.types.Operator):
             if p.uid == uid:
                 if p.together:                 # task 0480i: the group it leaves with stays, the rest is forgotten
                     p.keep, p.win_set, p.order_only = False, False, True
-                    p.offset = (0.0, 0.0, 0.0)
+                    p.offset, p.spread_at = (0.0, 0.0, 0.0), 0.0
                 else:
                     v.parts.remove(i)
                 break
@@ -296,7 +299,7 @@ class FRESING_OT_xv_keep(bpy.types.Operator):
         else:
             r = xviews.row_of(v, uid, make=True)
             r.keep, r.order_only = True, False
-            r.offset = (0.0, 0.0, 0.0)
+            r.offset, r.spread_at = (0.0, 0.0, 0.0), 0.0
         xviews.show(context.scene)
         xviews.redraw()
         return {"FINISHED"}
@@ -396,14 +399,17 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
             return {"CANCELLED"}
         self.big = xviews.big(scene)
         self.shown = context.window_manager.fresing_xv.shown / 100.0
-        if self.shown <= 0.0:
-            self.shown = 1.0
-            xviews._S["quiet"] = True
+        if xviews.drawn_share(scene, self.uid, self.shown) < xviews.DRAWN_MIN:
+            self.shown = 1.0                      # not drawn apart yet (Shown 0 %, or before its part of the slider):
+            xviews._S["quiet"] = True             # the view at 100 % first, so the drag shows what it does
             try:
                 context.window_manager.fresing_xv.shown = 100.0
             finally:
                 xviews._S["quiet"] = False
             xviews.show(scene, 1.0)
+        # task 0551b (review 0551, 0480c #7): the mouse and typed mm move what is drawn – the piece at Shown x its
+        # offset; the stored (100 %) offset is that divided by the piece's share of the slider
+        self.share = xviews.drawn_share(scene, self.uid, self.shown)
         self.start_off = Vector(xviews.current_offset(scene) or (0, 0, 0))
         self.had_row = xviews.row_of(self.view, self.uid) is not None
         _name, way = xviews.way_of(self.ob)
@@ -415,38 +421,48 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         self.typed = ""
         self.times = []
         self.now = self.start_off.copy()
+        self.slow = False
         self._base(way or AXES["Z"], mx, my)
-        xviews._S["drag"] = {"uid": self.uid, "world": xviews.world_at(self.ob, self.now, self.shown)}
+        xviews._S["drag"] = {"uid": self.uid, "world": xviews.world_at(self.ob, self.now, self._share())}
         context.window_manager.modal_handler_add(self)
-        context.workspace.status_text_set("Drag along its way · X Y Z: its sub-assembly's axis · type mm · "
-                                          "click / Return: keep · Esc / right-click: put back")
+        context.workspace.status_text_set("Drag along its way · Shift: slow · X Y Z: its sub-assembly's axis · "
+                                          "type mm · click / Return: keep · Esc / right-click: put back")
         return {"RUNNING_MODAL"}
 
+    def _share(self):
+        return getattr(self, "share", 1.0) or 1.0
+
     def _base(self, way, mx, my):
-        """Start measuring from here along ``way`` (CAD parent's frame)."""
+        """Start measuring from here along ``way`` (CAD parent's frame). Task 0551b (0550, A's small rows): the mouse
+        moves the piece by what one pixel is at the piece's distance from the eye – a way seen almost end on moves
+        at most ``FORESHORTEN`` x that (it moved metres for 50 px), one pointing at the eye moves with up / down."""
         from bpy_extras.view3d_utils import location_3d_to_region_2d as l2r
         self.way = way.normalized()
         self.from_off = self.now.copy()
         self.p0 = Vector((mx, my))
-        w = xviews.world_at(self.ob, self.now, self.shown)
+        self.last = Vector((mx, my))
+        self.drawn = 0.0                          # metres drawn along the way since the base (the mouse's)
+        w = xviews.world_at(self.ob, self.now, self._share())
         c = w.translation
         wd = (self.lp_rot @ self.way) if self.lp_rot is not None else self.way
         size = max(0.05, max(self.ob.dimensions) if self.ob.type == "MESH" else 0.1)
+        self.m_per_px = pixel_size(self.region, self.rv3d, c)
         a = l2r(self.region, self.rv3d, c)
         b = l2r(self.region, self.rv3d, c + wd * size)
-        if a is not None and b is not None and (b - a).length > 1.0:
+        on_screen = (b - a).length if (a is not None and b is not None) else 0.0
+        full = size / self.m_per_px                 # pixels the way would have lying square to the eye
+        if on_screen > 1.0 and on_screen >= 0.1 * full:
             self.dir = (b - a).normalized()
-            self.m_per_px = size / (b - a).length
+            self.m_per_px *= full / max(on_screen, full / FORESHORTEN)
         else:                                     # the way points at the eye: up on the screen moves it
             self.dir = Vector((0.0, 1.0))
-            self.m_per_px = size / 200.0
 
     def _apply(self, context, off, store=False):
         t = time.perf_counter()
         self.now = Vector(off)
         if not self.big or store:
             xviews.move_piece(context.scene, self.uid, self.now, store=store, shown=self.shown)
-        xviews._S["drag"] = {"uid": self.uid, "world": xviews.world_at(self.ob, self.now, self.shown)}
+        xviews._S["drag"] = {"uid": self.uid, "world": xviews.world_at(self.ob, self.now, self._share())}
         dt = time.perf_counter() - t
         self.times.append(dt)
         xviews.STATS.setdefault("drag_steps", []).append(dt)
@@ -455,9 +471,12 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
 
     def modal(self, context, event):
         if event.type == "MOUSEMOVE":
+            p = Vector((event.mouse_region_x, event.mouse_region_y))
+            step = (p - self.last).dot(self.dir) * self.m_per_px * (SLOW if event.shift else 1.0)
+            self.last = p
             if not self.typed:
-                p = Vector((event.mouse_region_x, event.mouse_region_y))
-                self._apply(context, self.from_off + self.way * ((p - self.p0).dot(self.dir) * self.m_per_px))
+                self.drawn += step
+                self._apply(context, self.from_off + self.way * (self.drawn / self._share()))
             return {"RUNNING_MODAL"}
         if event.value != "PRESS":
             return {"RUNNING_MODAL"}
@@ -491,7 +510,7 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
             mm = float(self.typed) if self.typed not in ("", "-", ".", "-.") else 0.0
         except ValueError:
             return
-        self._apply(context, self.from_off + self.way * (mm / 1000.0))
+        self._apply(context, self.from_off + self.way * (mm / 1000.0 / self._share()))     # mm as drawn (#7)
         context.workspace.status_text_set(f"{self.typed} mm along its way · Return: keep · Esc: put back")
 
     def _end(self, context, result):
@@ -499,6 +518,21 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         context.workspace.status_text_set(None)
         xviews.redraw()
         return result
+
+
+FORESHORTEN = 4.0          # a way seen almost end on moves at most this many times what a pixel is at the piece
+SLOW = 0.1                 # Shift while dragging: a tenth of the speed (as Blender's G)
+
+
+def pixel_size(region, rv3d, at) -> float:
+    """Metres one pixel spans at the point ``at`` (world) in this 3D view – by its distance from the eye."""
+    from bpy_extras.view3d_utils import location_3d_to_region_2d as l2r, region_2d_to_location_3d as r2l
+    a = l2r(region, rv3d, at)
+    if a is None:
+        return 0.001
+    b = r2l(region, rv3d, a + Vector((100.0, 0.0)), at)
+    d = (b - at).length / 100.0 if b is not None else 0.0
+    return d if d > 1e-9 else 0.001
 
 
 class FRESING_OT_xv_from_pose(bpy.types.Operator):
@@ -519,36 +553,94 @@ class FRESING_OT_xv_from_pose(bpy.types.Operator):
         return True
 
     def execute(self, context):
-        scene = context.scene
-        pose = exploded_pose(scene)
-        rows = xviews.rows_from_pose(scene, pose)
-        if not rows:
-            self.report({"WARNING"}, f"Pose '{pose.name}' moves no part of the model")
-            return {"CANCELLED"}
-        names = {v.name for v in xviews.views(scene)}
-        name = pose.name if pose.name not in names else f"{pose.name} (from the pose)"
-        v = _new_view(scene, name=name)
-        v.kind, v.spread = "LEVELS", 0.0          # only the pose's moves: nothing else moves
-        for r in rows:
-            q = v.parts.add()
-            q.uid, q.offset = r.uid, r.offset
-        xviews._S["quiet"] = True
-        try:
-            scene.fresing.exploded_views_index = len(xviews.views(scene)) - 1
-        finally:
-            xviews._S["quiet"] = False
-        from . import joints
-        joints.apply_free_moves(scene, {}, reset_others=True)   # moved parts at CAD (joints stay), then the view on them
-        n = xviews.explode(scene, v)
-        xviews.redraw()
-        self.report({"INFO"}, f"Exploded view '{v.name}': {plural(n, 'part')} moved as in the pose")
-        return {"FINISHED"}
+        return _from_pose(self, context, exploded_pose(context.scene))
 
     def invoke(self, context, event):
         r = self.execute(context)
         if r == {"FINISHED"} and not bpy.app.background:
             bpy.ops.fresing.xv_window("INVOKE_DEFAULT")      # where it is edited
         return r
+
+
+class FRESING_OT_xv_from_saved_pose(bpy.types.Operator):
+    """Makes a new exploded view from a saved pose that moved parts apart: each part the pose moved becomes a part you
+    moved in the view, so you can change it here. The pose itself stays as it is"""
+    bl_idname = "fresing.xv_from_saved_pose"
+    bl_label = "New exploded view from a saved pose"
+    bl_options = {"REGISTER", "UNDO"}
+
+    pose: bpy.props.StringProperty(name="Pose", description="The saved pose the new view is made from")
+
+    @classmethod
+    def poll(cls, context):
+        if not _scene_ok(context):
+            return False
+        if not exploded_poses(context.scene):
+            cls.poll_message_set("No saved pose moves parts apart (4 Motion > Poses)")
+            return False
+        return True
+
+    def execute(self, context):
+        pose = next((p for p in exploded_poses(context.scene) if p.name == self.pose), None)
+        if pose is None:
+            self.report({"WARNING"}, f"No saved pose '{self.pose}' that moves parts apart")
+            return {"CANCELLED"}
+        return _from_pose(self, context, pose)
+
+
+class FRESING_MT_xv_from_pose(bpy.types.Menu):
+    """Makes a new exploded view from a saved pose that moved parts apart"""
+    bl_idname = "FRESING_MT_xv_from_pose"
+    bl_label = "From pose"
+    bl_description = ("Makes a new exploded view from a saved pose that moved parts apart: its moves become moves "
+                      "you can change here")
+
+    def draw(self, context):
+        poses = exploded_poses(context.scene)
+        if not poses:
+            self.layout.label(text="No saved pose moves parts apart", icon="INFO")
+            return
+        for pose in poses:
+            self.layout.operator("fresing.xv_from_saved_pose", text=pose.name, icon="ARMATURE_DATA").pose = pose.name
+
+
+def _from_pose(op, context, pose):
+    """Task 0551b (0550 row 24): a new view whose rows are the pose's moves (the Poses panel's button and the
+    window's From pose menu)."""
+    scene = context.scene
+    if pose is None:
+        op.report({"WARNING"}, "Pick a pose that moved parts apart")
+        return {"CANCELLED"}
+    rows = xviews.rows_from_pose(scene, pose)
+    if not rows:
+        op.report({"WARNING"}, f"Pose '{pose.name}' moves no part of the model")
+        return {"CANCELLED"}
+    names = {v.name for v in xviews.views(scene)}
+    name = pose.name if pose.name not in names else f"{pose.name} (from the pose)"
+    v = _new_view(scene, name=name)
+    v.kind, v.spread = "LEVELS", 0.0          # only the pose's moves: nothing else moves
+    for r in rows:
+        q = v.parts.add()
+        q.uid, q.offset = r.uid, r.offset
+    xviews._S["quiet"] = True
+    try:
+        scene.fresing.exploded_views_index = len(xviews.views(scene)) - 1
+    finally:
+        xviews._S["quiet"] = False
+    mdl = xviews.model(scene)                 # the pose's moved parts at CAD, then the view on them (task 0551b,
+    for r in rows:                             # 0480c #6: only those – a part moved by hand elsewhere stays)
+        ob = mdl.by_uid.get(r.uid)
+        if ob is not None and not ob.get(build.PROP_ROOT):
+            ob.matrix_basis = build.rest_basis(ob)
+    n = xviews.explode(scene, v)
+    xviews.redraw()
+    op.report({"INFO"}, f"Exploded view '{v.name}': {plural(n, 'part')} moved as in the pose")
+    return {"FINISHED"}
+
+
+def exploded_poses(scene) -> list:
+    """The saved poses that moved parts (in the list's order)."""
+    return [p for p in scene.fresing.poses if len(p.places)]
 
 
 def exploded_pose(scene):
@@ -563,4 +655,4 @@ def exploded_pose(scene):
 CLASSES = (FRESING_OT_xv_window, FRESING_OT_xv_explode, FRESING_OT_xv_new, FRESING_OT_xv_duplicate,
            FRESING_OT_xv_remove, FRESING_OT_xv_use_clicked, FRESING_OT_xv_whole, FRESING_OT_xv_level,
            FRESING_OT_xv_reset_part, FRESING_OT_xv_keep, FRESING_OT_xv_remove_gone, FRESING_OT_xv_import_settings,
-           FRESING_OT_xv_drag, FRESING_OT_xv_from_pose)
+           FRESING_OT_xv_drag, FRESING_OT_xv_from_pose, FRESING_OT_xv_from_saved_pose, FRESING_MT_xv_from_pose)
