@@ -3168,11 +3168,13 @@ def gcode_round(ctx):
     # Look at the tool, in a stand-in view (a check has no window), and back
     r3d = types.SimpleNamespace(view_location=Vector((0, 0, 0)), view_distance=5.0,
                                 view_rotation=Quaternion((1, 0, 0, 0)), view_perspective="PERSP")
-    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5)
+    sh = types.SimpleNamespace(type="SOLID", show_xray=False, xray_alpha=0.5, color_type="OBJECT", light="FLAT")
     area = types.SimpleNamespace(type="VIEW_3D", tag_redraw=lambda: None, as_pointer=lambda: 530,
                                  spaces=types.SimpleNamespace(active=types.SimpleNamespace(region_3d=r3d, shading=sh)))
     _check(gcode.look_at_tool(scene, area) and sh.show_xray and r3d.view_distance < 0.5, "Look at the tool did not")
-    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0, "the view did not come back")
+    _check(sh.color_type == "MATERIAL", "Look at the tool kept the grey X-ray (task 0558: the parts' own colours)")
+    _check(gcode.look_back(area) and not sh.show_xray and r3d.view_distance == 5.0 and sh.color_type == "OBJECT",
+           "the view did not come back")
     # the made program as a file: Save as… writes a copy
     b[tp.STEP_TAG] = True
     out = tp.save_copy(scene, os.path.join(ctx.work, "for the machine"))
@@ -4225,7 +4227,8 @@ def user_keys(ctx):
       what="Task 0527 (user tests M1, M4): while 'Boom up' is built the boom's value is dragged at frame 30 and keyed "
            "(I / Key): the key plays at once, Build & play keeps it on top of the steps' keys, Stop keeps it, a step "
            "made to start later takes it along (said first), and Show its keys selects the boom's helper for the "
-           "Graph Editor")
+           "Graph Editor. Task 0558: the boom's Max 20° under a step to 30° – Build says 'Clamped by the joint's "
+           "limit at 20°' for the step and the boom's row")
 def hand_keys(ctx):
     import bpy
 
@@ -4259,7 +4262,15 @@ def hand_keys(ctx):
     _check(abs(joints.get_value(j) - math.radians(10)) < 1e-4, "the key did not move with its step")
     res = bpy.ops.fresing.joint_keys(joint="Boom")
     _check(res == {"FINISHED"} and j.motion.select_get(), f"Show its keys: {res}, the helper is not selected")
-    return "key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys"
+    from ..blender import clamps                               # task 0558: a step beyond the joint's limit says so
+    j.use_limits = True
+    j.rot_min, j.rot_max = math.radians(-5), math.radians(20)
+    animation.bake(scene, a)
+    said = clamps.for_step(scene, a.blocks[0])
+    _check(len(said) == 1 and "limit at 20" in said[0], f"the clamped step says: {said}")
+    _check(clamps.for_joint(scene, "Boom").startswith("Clamped at 20"), "the boom's row does not say Clamped")
+    return ("key at frame 30 played, kept by Build and Stop, moved to 55 with its step (said first); Show its keys; "
+            "a step beyond the limit says Clamped")
 
 
 @line("animation.together", "Steps that start together and last to the end", "0.2.375",
@@ -5205,7 +5216,8 @@ def scene_sea_spec(ctx):
 @line("scene.ocean_types", "Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged", "0.2.360",
       what="Task 0402: the crane on the open sea; each of the 11 ocean types picked in turn (North Sea … Severe North "
            "Sea storm) as the panel picks it: the sea built, the waves it drew measured back as wave buoys would (Hs "
-           "and Tp within 5 %), the time a type switch takes; then Custom: the old Calm sea, exactly as before")
+           "and Tp within 5 %), the time a type switch takes; Hs typed on the North Sea under 1 s "
+           "(task 0554); then Custom: the old Calm sea, exactly as before")
 def scene_ocean_types(ctx):
     import json as _json
     import time as _time
@@ -5241,8 +5253,18 @@ def scene_ocean_types(ctx):
         _check(e < 0.05, f"{T.TYPES[tid].title}: Hs {m['hs']:.2f} m / Tp {m['tp']:.1f} s measured back, typed "
                          f"{hs:.2f} m / {tp:.1f} s")
         worst = max(worst, e)
+    # task 0554: Hs typed on a sea that is there – the sea's numbers set in place, no part read for the waterline
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    reads = surroundings.STATS["waterline reads"]
+    t0 = _time.perf_counter()
+    s.sea.hs = 2.5
+    typed = _time.perf_counter() - t0
+    _check(surroundings.STATS["waterline reads"] == reads, "Hs typed: the parts were read again for the waterline")
+    _check("Hs 2.5 m" in T.words(sea_settings.values(scene)), "Hs typed: the sea's line does not show 2.5 m")
+    _check(typed < 1.0, f"Hs typed: {typed:.1f} s, not under 1 s")
     sea_settings.apply_type(scene, T.CUSTOM)
     _check(water()["fr_waves"] == old, "Custom (an older project's Calm sea) is no longer drawn as before")
+    ctx.metric("Hs typed", round(typed, 2), "s")
     ctx.metric("ocean types: worst Hs / Tp measured back", round(worst * 100, 1), "%")
     ctx.metric("ocean type switch, first of a kind", round(max(times), 1), "s")
     ctx.metric("ocean type switch, usual", round(sorted(times)[len(times) // 2], 1), "s")
@@ -6882,7 +6904,8 @@ def camera_path(ctx):
 @line("camera.curve", "The camera path as a curve you drag", "0.2.388",
       what="The crane's boom turns up while the camera flies a path round it; after Build a point of the path is "
            "moved as a drag in Edit in the view moves it: the camera follows at once, without a Build. Then a built "
-           "Orbit step is made a curve (Make it a curve) and flies the fitted path")
+           "Orbit step of a whole turn is made a curve (Make it a curve): a closed loop with no gap, flown smoothly "
+           "round")
 def camera_curve(ctx):
     import numpy as np
     from mathutils import Vector
@@ -6906,19 +6929,26 @@ def camera_curve(ctx):
     ctx.metric("follow", (time.time() - t0) * 1000, "ms")
     orbit = a.blocks.add()
     orbit.kind, orbit.camera_mode, orbit.start, orbit.duration = "CAMERA", "ORBIT", tour.PATH_END, 2.0
+    orbit.orbit_angle = math.radians(360)          # task 0551d: a whole turn makes a closed loop, with no gap
     fly.enabled = False
     a.blocks_index = len(a.blocks) - 1
     info = animation.bake(scene, a)
     _check(not info["warnings"], "; ".join(info["warnings"][:2]))
     before = camera_path.keyed_places(scene, a, orbit)
-    n, worst, _look = camera_path.make_curve(scene, a, orbit)
+    n, worst, _look, got = camera_path.make_curve(scene, a, orbit)
     after = camera_path.keyed_places(scene, a, orbit)
     pts = [tuple(q.co) for q in orbit.path_points]
-    on = float(P.deviation(pts, after).max())
+    on = float(P.deviation(pts, after, closed=orbit.path_closed).max())
     _check(orbit.camera_mode == "PATH" and 2 <= n <= P.FIT_MOST, f"Make it a curve gave {n} points")
+    _check(orbit.path_closed and got["closed"], "the whole-turn orbit's curve is not a closed loop")
     _check(float(np.linalg.norm(after[-1] - before[-1])) < 0.01, "the curve does not end where the orbit ended")
+    _check(float(np.linalg.norm(after[-1] - after[0])) < 0.01, "the closed loop has a gap where it should close")
+    step0, step1 = after[1] - after[0], after[-1] - after[-2]
+    turn = math.degrees(math.acos(max(-1.0, min(1.0, float(np.dot(step0, step1) / max(
+        1e-12, np.linalg.norm(step0) * np.linalg.norm(step1)))))))
+    _check(turn < 15.0, f"the closed loop turns {turn:.0f}° where it closes (a corner)")
     _check(on < 0.005, f"the camera flies {on * 1000:.1f} mm off its fitted curve")
-    return f"{note}; Make it a curve: {n} points within {worst * 1000:.0f} mm of the orbit"
+    return f"{note}; Make it a curve: a closed loop through {n} points within {worst * 1000:.0f} mm of the orbit"
 
 
 @line("video.finishing", "Logo and watermark on a picture (brand kit)", "0.2.23",
@@ -8198,7 +8228,9 @@ def queue_words(ctx):
       "0.2.378", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "
            "named after its project; a later start set in Beta is kept when Alpha is opened; Beta's file is deleted "
-           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line")
+           "before its turn: Start queue renders Alpha's picture and Beta's job fails with one plain line. Task "
+           "0551a: the queue's file cut off in the middle (a write that never ended) still reads both jobs from its "
+           "backup copy, and the next job added keeps them")
 def queue_one_queue(ctx):
     import bpy
 
@@ -8217,7 +8249,10 @@ def queue_one_queue(ctx):
         queue.add_job(scene, "STILL", quality="draft")
         _check(queue.snapshot(scene), "no copy of Alpha was made when its job was added")
         bpy.ops.wm.save_mainfile()
-        bpy.ops.wm.save_as_mainfile(filepath=beta)            # another project from here on
+        scene = ctx.fresh(CRANE_A)                            # another project (task 0551a: Save As would take
+        _small_output(scene.fresing)                          # Alpha's jobs along to its new name)
+        bpy.ops.wm.save_as_mainfile(filepath=beta)
+        queue.on_load(bpy.context.scene)
         scene = bpy.context.scene
         queue.add_job(scene, "STILL", quality="draft")
         names = [queue.project_label(j) for j in scene.fresing.queue]
@@ -8242,7 +8277,17 @@ def queue_one_queue(ctx):
         ctx.metric("two-project queue", time.time() - t0, "s")
         stored = sorted(j["status"] for j in qs.read(queue.store_path())["jobs"])
         _check(stored == ["DONE", "FAILED"], f"the PC queue's file holds {stored}")
-        return "Alpha rendered, Beta failed alone; the later start was kept"
+        path = queue.store_path()                          # task 0551a: a broken file never reads as empty
+        with open(path, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text[:len(text) // 2])
+        got = sorted(j["status"] for j in qs.read(path)["jobs"])
+        _check(got == ["DONE", "FAILED"], f"a cut-off queue file reads {got}, not the two jobs from its backup")
+        queue.add_job(scene, "STILL", quality="draft")
+        got = len(qs.read(path)["jobs"])
+        _check(got == 3, f"after a job was added to a cut-off queue file it holds {got} jobs, not 3")
+        return "Alpha rendered, Beta failed alone; the later start was kept; a cut-off queue file lost no job"
     finally:
         queue.cancel_delay()
         queue.use_store("", pc=None)
@@ -8463,7 +8508,7 @@ def app_quiet(ctx):
         quiet.unswap(FR_MT_pccheck_quiet)
         bpy.utils.unregister_class(FR_MT_pccheck_quiet)
     lines = quiet.splash_lines()
-    _check(lines[:3] == ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session"],
+    _check(lines[:3] == ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session"],
            f"the splash does not start with New project, Open, Recover ({lines})")
     # task 0332: Edit without Rename / Preferences, the picture's header in the app's words, F2 / Ctrl+F2 / Ctrl+,
     # swallowed, no redo panel for the workspace buttons, Back to the app's own Blender workspace

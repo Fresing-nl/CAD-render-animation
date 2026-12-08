@@ -39,6 +39,8 @@ def finishing(scene):
     """(Finishing, animation or None): the selected animation's video finishing, or a still's when there is none."""
     from . import video
     a = _anim(scene)
+    if scene.fresing.finish_card_view == "STILL":           # task 0559 (0550 row 13): look at the still's own logo
+        return video.finishing_for_still(scene, labels=False), None
     if a is not None:
         return video.finishing_for_animation(scene, a), a
     return video.finishing_for_still(scene, labels=False), None

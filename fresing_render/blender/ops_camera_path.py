@@ -262,6 +262,19 @@ class FRESING_OT_path_edit(bpy.types.Operator):
 
 
 MAKE_CURVE = ("MOVE", "ORBIT", "RIDE")
+LOOKS = {"AHEAD": "ahead", "MODEL": "at the model", "PART": "at the part"}
+
+
+def curve_message(n: int, worst: float, look: str, info: dict) -> str:
+    """What Make it a curve says (task 0551d: the zoom and the roll measured too, a closed loop named)."""
+    keeps = f"within {ut.mm(worst)}"
+    if info.get("lens") is not None:
+        keeps += f", its zoom within {info['lens']:.1f} mm"
+    if info.get("roll") is not None:
+        keeps += f", its roll within {info['roll']:.1f}°"
+    loop = " – a closed loop" if info.get("closed") else ""
+    return (f"Now a curve through {plural(n, 'point')}{loop} ({keeps} of the old camera); it looks "
+            f"{LOOKS.get(look, look)} – change it under Look")
 
 
 class FRESING_OT_path_make_curve(bpy.types.Operator):
@@ -285,13 +298,11 @@ class FRESING_OT_path_make_curve(bpy.types.Operator):
     def execute(self, context):
         a, b = _anim_and_step(context)
         try:
-            n, worst, look = camera_path.make_curve(context.scene, a, b)
+            n, worst, look, info = camera_path.make_curve(context.scene, a, b)
         except ValueError as exc:
             self.report({"WARNING"}, str(exc)[:1].upper() + str(exc)[1:])
             return {"CANCELLED"}
-        looks = {"AHEAD": "ahead", "MODEL": "at the model", "PART": "at the part"}
-        msg = (f"Now a curve through {plural(n, 'point')} (within {ut.mm(worst)} of the old camera); it looks "
-               f"{looks.get(look, look)} – change it under Look")
+        msg = curve_message(n, worst, look, info)
         context.scene.fresing.last_message = msg
         self.report({"INFO"}, msg)
         _redraw(context)
