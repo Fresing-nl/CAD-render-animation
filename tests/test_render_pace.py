@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import importlib.util
 import os
+import sys
 import time
 
 import pytest
@@ -168,19 +169,28 @@ def test_end_of_the_queue_only_on_windows_with_a_cancellable_warning():
     assert RP.end_queue("shutdown", lambda: False, log=log.append, windows=False) == "would shutdown"
     assert "nothing happens here" in log[-1]
     cmd = RP.shutdown_command()
-    assert cmd[:4] == ["shutdown", "/s", "/t", "120"] and "/f" not in cmd and "/a" in cmd[5]
+    # /t 0: Windows takes any delay above 0 as /f (programs with unsaved work closed without asking)
+    assert cmd[1:4] == ["/s", "/t", "0"] and "/f" not in cmd and os.path.basename(cmd[0]).startswith("shutdown")
+    assert len(cmd[5]) < 512 and cmd[5].isascii()
     ran, slept = [], []
     ft = FakeTime(_at(6))
-    # shut down: the notice at once, nothing more after 2 minutes (Windows does it)
+    # shut down: the 2-minute warning here, then Windows' shut-down
     got = RP.end_queue("shutdown", lambda: False, log=log.append, clock=ft.clock, sleep=ft.sleep, windows=True,
-                       run=lambda c: ran.append(c) or True)
-    assert got == "shutdown" and ran == [RP.shutdown_command()] and ft.slept == pytest.approx(120)
-    # cancelled after 30 s: shutdown /a
+                       run=lambda c: ran.append((ft.t, c)) or True)
+    assert got == "shutdown" and ran == [(pytest.approx(_at(6) + 120), RP.shutdown_command())]
+    # cancelled after 30 s (the app's Cancel, or a new render started): Windows is never asked
     ran.clear()
     ft = FakeTime(_at(6))
     got = RP.end_queue("shutdown", lambda: ft.slept >= 30, log=log.append, clock=ft.clock, sleep=ft.sleep,
                        windows=True, run=lambda c: ran.append(c) or True)
-    assert got == "cancelled" and ran == [RP.shutdown_command(), RP.abort_command()]
+    assert got == "cancelled" and ran == [] and ft.slept == pytest.approx(30)
+    # Windows refuses: one log line, never an error
+    ft = FakeTime(_at(6))
+    assert RP.end_queue("shutdown", lambda: False, log=log.append, clock=ft.clock, sleep=ft.sleep, windows=True,
+                        run=lambda c: False) == "failed"
+    # a failing shutdown.exe whose message is not in the PC's code page: no error
+    assert RP._run_windows([sys.executable, "-c", "import sys; sys.stdout.buffer.write(bytes([0x81, 0x8d])); "
+                                                  "sys.exit(1190)"]) is False
     # sleep: after the same wait, then the PC sleeps; cancelled: it does not
     ft = FakeTime(_at(6))
     got = RP.end_queue("sleep", lambda: False, clock=ft.clock, sleep=ft.sleep, windows=True,

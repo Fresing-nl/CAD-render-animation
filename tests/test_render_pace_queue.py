@@ -178,3 +178,16 @@ def test_the_pc_queue_choice_wins_and_is_used_up(tmp_path):
     st, out = _runner(tmp_path / "b", "nothing", store=store)
     assert st["ending"]["result"] == "would sleep"
     assert "when_done" not in qs.read(store)
+
+
+def test_a_new_render_during_the_warning_keeps_the_pc_on():
+    """The reviewer's case: the queue ends, its 2-minute warning runs, and a new queue starts meanwhile (the store
+    names another renderer, or one is being started): the old renderer's warning ends, nothing sleeps or shuts down."""
+    from fresing_render import queue_runner
+    from fresing_render.core import queue_store as qs
+    me = os.getpid()
+    assert not queue_runner._another_run(qs, {"run": {"pid": me}})
+    assert not queue_runner._another_run(qs, {})
+    assert queue_runner._another_run(qs, {"run": {"pid": me + 1}})
+    assert queue_runner._another_run(qs, {"run": {"pid": me}, "starting": {"time": time.time()}})
+    assert not queue_runner._another_run(qs, {"run": {"pid": me}, "starting": {"time": time.time() - 3600}})

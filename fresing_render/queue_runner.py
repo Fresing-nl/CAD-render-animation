@@ -240,14 +240,19 @@ def _when_done(q, qs, status, should_stop) -> str:
            for st in status["jobs"].values()):
         print("When the queue is done: a job was stopped – the PC stays on", flush=True)
         return "nothing"
-    if data is not None:
-        run = data.get("run") or {}
-        other = run.get("pid") and int(run.get("pid") or 0) != os.getpid()
-        st = data.get("starting") or {}
-        if other or (st and time.time() - float(st.get("time", 0) or 0) < qs.STARTING_FOR):
-            print("When the queue is done: another render runs or starts – the PC stays on", flush=True)
-            return "nothing"
+    if data is not None and _another_run(qs, data):
+        print("When the queue is done: another render runs or starts – the PC stays on", flush=True)
+        return "nothing"
     return what
+
+
+def _another_run(qs, data) -> bool:
+    """The PC queue names another renderer than this one, or one is being started (task 0567: a queue started during
+    the 2-minute warning must not be put to sleep or shut down)."""
+    run = data.get("run") or {}
+    other = run.get("pid") and int(run.get("pid") or 0) != os.getpid()
+    st = data.get("starting") or {}
+    return bool(other or (st and time.time() - float(st.get("time", 0) or 0) < qs.STARTING_FOR))
 
 
 def _end_the_queue(qdir, q, qs, status, write, what) -> None:
@@ -259,7 +264,19 @@ def _end_the_queue(qdir, q, qs, status, write, what) -> None:
 
     def said(words):
         print(words, flush=True)
-    done = RP.end_queue(what, lambda: os.path.exists(cancel), log=said)
+
+    def cancelled():
+        if os.path.exists(cancel):
+            return True
+        if q.get("store"):                   # a new queue started during the warning: it ends the warning
+            try:
+                if _another_run(qs, qs.read(q["store"])):
+                    print("When the queue is done: a new render started – the PC stays on", flush=True)
+                    return True
+            except Exception:  # noqa: BLE001
+                pass
+        return False
+    done = RP.end_queue(what, cancelled, log=said)
     status["ending"] = dict(status.get("ending") or {}, over=True, result=done)
     write(tries=25)
     if q.get("store") and done in ("cancelled", "sleep", "shutdown", "would sleep", "would shutdown"):

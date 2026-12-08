@@ -11,13 +11,14 @@ scripts.
 - the card's temperature from ``nvidia-smi`` (read only: a query, never a setting, no admin rights);
 - the ``Pacer`` (clock, sleep, nvidia-smi and the stop check injected: tested with a fake renderer and a fake clock);
 - the words: ``short`` for a queue row, ``resting_words`` / ``cooling_words`` for a job's status;
-- the end of a queue: ``shutdown_command`` / ``abort_command`` (Windows' own 2-minute notice, never ``/f``) and
+- the end of a queue: ``shutdown_command`` / ``abort_command`` (a 2-minute warning here, then a shut-down that is never forced) and
   ``end_queue`` (the 2-minute wait that the app's Cancel ends; sleep after it).
 """
 
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -241,17 +242,30 @@ def when_done_words(what: str) -> str:
 GPU_QUERY = ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu,power.draw", "--format=csv,noheader,nounits"]
 
 
+def _nvidia_smi() -> str:
+    """nvidia-smi by its full path on Windows: System32 (drivers since 2019), then the older drivers' NVSMI folder
+    (not on PATH), then the PATH. Never a program of that name in Blender's or the queue's own folder."""
+    if sys.platform == "win32":
+        root = os.environ.get("SystemRoot") or r"C:\Windows"
+        for path in (os.path.join(root, "System32", "nvidia-smi.exe"),
+                     os.path.join(os.environ.get("ProgramFiles") or r"C:\Program Files", "NVIDIA Corporation", "NVSMI",
+                                  "nvidia-smi.exe")):
+            if os.path.isfile(path):
+                return path
+    return shutil.which("nvidia-smi") or "nvidia-smi"
+
+
 def read_gpu() -> dict | None:
     """{'temp': °C, 'util': %, 'power': W} of the first NVIDIA card, or None (no nvidia-smi, no card).
     ``FRESING_FAKE_NVIDIA_SMI`` = a program to run instead (the PC check's fake card)."""
     flags = 0x08000000 if sys.platform == "win32" else 0          # CREATE_NO_WINDOW: no console popping up
-    cmd = list(GPU_QUERY)
+    cmd = [_nvidia_smi()] + GPU_QUERY[1:]
     fake = os.environ.get("FRESING_FAKE_NVIDIA_SMI")
     if fake:
         cmd = [sys.executable, fake] if fake.endswith(".py") else [fake]
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=10, creationflags=flags)
-    except (OSError, subprocess.SubprocessError):
+        res = subprocess.run(cmd, capture_output=True, text=True, timeout=10, creationflags=flags, errors="replace")
+    except Exception:  # noqa: BLE001
         return None
     if res.returncode != 0 or not res.stdout.strip():
         return None
@@ -470,25 +484,36 @@ class Pacer:
 # ---------------------------------------------------------------------------
 
 def shutdown_text(seconds: int = END_WAIT) -> str:
-    return (f"Fresing Render: the render queue is done. This PC shuts down in {max(1, seconds // 60)} minutes. "
-            "To stop it: Cancel in the render queue, or run  shutdown /a")
+    return ("Fresing Render: the render queue is done, so this PC shuts down. A program with unsaved work asks "
+            "first and keeps the PC on.")
+
+
+def _system32(exe: str) -> str:
+    """A Windows program by its full path in System32 (never one of the same name in Blender's or the queue's
+    folder); its bare name elsewhere."""
+    root = os.environ.get("SystemRoot") or os.environ.get("windir")
+    if sys.platform == "win32" and root:
+        path = os.path.join(root, "System32", exe + ".exe")
+        if os.path.exists(path):
+            return path
+    return exe
 
 
 def shutdown_command(seconds: int = END_WAIT) -> list[str]:
-    """Windows' own shut-down with its notice and a delay: never ``/f`` – a program with unsaved work keeps the PC
-    from shutting down (Windows asks)."""
-    return ["shutdown", "/s", "/t", str(int(seconds)), "/c", shutdown_text(seconds)]
+    """Windows' own shut-down, run at the END of the 2-minute warning (the wait is this program's, so Cancel needs
+    no ``shutdown /a``). ``/t 0`` on purpose: Windows takes any delay above 0 as ``/f`` (forced – programs with
+    unsaved work closed without asking). With ``/t 0`` and no ``/f`` Windows asks about unsaved work and stays on."""
+    return [_system32("shutdown"), "/s", "/t", "0", "/c", shutdown_text(seconds)]
 
 
 def abort_command() -> list[str]:
-    return ["shutdown", "/a"]
+    return [_system32("shutdown"), "/a"]
 
 
 def _run_windows(cmd: list[str]) -> bool:
-    try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=30,
-                             creationflags=0x08000000)              # CREATE_NO_WINDOW
-    except (OSError, subprocess.SubprocessError):
+    try:                                     # bytes, never decoded: shutdown.exe writes its errors in the OEM page
+        res = subprocess.run(cmd, capture_output=True, timeout=30, creationflags=0x08000000)   # CREATE_NO_WINDOW
+    except Exception:  # noqa: BLE001
         return False
     return res.returncode == 0
 
@@ -497,18 +522,23 @@ def _sleep_pc() -> bool:
     """Windows: suspend (not hibernate, no forced close). The queue's keep-awake request is cleared first."""
     try:
         import ctypes
+        ctypes.windll.kernel32.SetThreadExecutionState.restype = ctypes.c_uint32
+        ctypes.windll.kernel32.SetThreadExecutionState.argtypes = [ctypes.c_uint32]
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000000)  # ES_CONTINUOUS: may sleep again
-        return bool(ctypes.windll.powrprof.SetSuspendState(False, False, False))
+        suspend = ctypes.windll.powrprof.SetSuspendState
+        suspend.restype = ctypes.c_ubyte                              # BOOLEAN: one byte
+        suspend.argtypes = [ctypes.c_ubyte, ctypes.c_ubyte, ctypes.c_ubyte]
+        return bool(suspend(0, 0, 0))                                 # hibernate no, force no, wake events yes
     except Exception:  # noqa: BLE001
         return False
 
 
 def end_queue(what: str, cancelled, log=print, clock=time.time, sleep=time.sleep, windows: bool | None = None,
               run=None, suspend=None, wait: float = END_WAIT, say=None) -> str:
-    """The whole queue is done: ``what`` = nothing / sleep / shutdown. Shut down: Windows' notice with a 2-minute
-    delay at once, then this waits; ``cancelled()`` (the app's Cancel) aborts it. Sleep: the same 2 minutes, then
-    the PC sleeps. Not on Windows (Linux, tests): nothing happens, a log line says what would. Returns what happened:
-    "nothing" / "cancelled" / "shutdown" / "sleep" / "would shutdown" / "would sleep" / "failed"."""
+    """The whole queue is done: ``what`` = nothing / sleep / shutdown. A 2-minute warning (``cancelled()`` = the app's
+    Cancel, or a new render started, ends it), then the PC sleeps or Windows' shut-down runs (never forced). Not on
+    Windows (Linux, tests): nothing happens, a log line says what would. Returns what happened: "nothing" /
+    "cancelled" / "shutdown" / "sleep" / "would shutdown" / "would sleep" / "failed"."""
     if what not in ("sleep", "shutdown"):
         return "nothing"
     windows = sys.platform == "win32" if windows is None else windows
@@ -519,24 +549,22 @@ def end_queue(what: str, cancelled, log=print, clock=time.time, sleep=time.sleep
         log(f"When the queue is done: {when_done_words(what)} – only on Windows; nothing happens here")
         return "would " + what
     at = clock() + wait
-    if what == "shutdown" and not run(shutdown_command(int(wait))):
-        log("When the queue is done: Windows refused to shut down (shutdown /s)")
-        return "failed"
     log(f"When the queue is done: {when_done_words(what)} at {time.strftime('%H:%M', time.localtime(at))} "
         "– Cancel in the render queue stops it")
     say(f"{when_done_words(what).capitalize()} at {time.strftime('%H:%M', time.localtime(at))}")
     while clock() < at:
         if cancelled():
-            if what == "shutdown":
-                run(abort_command())
             log("When the queue is done: cancelled")
             return "cancelled"
         sleep(min(1.0, max(0.0, at - clock())))
-    if what == "sleep":
-        if cancelled():
-            log("When the queue is done: cancelled")
-            return "cancelled"
-        if not suspend():
-            log("When the queue is done: Windows refused to sleep")
+    if cancelled():
+        log("When the queue is done: cancelled")
+        return "cancelled"
+    if what == "shutdown":
+        if not run(shutdown_command(int(wait))):
+            log("When the queue is done: Windows refused to shut down (shutdown /s)")
             return "failed"
+    elif not suspend():
+        log("When the queue is done: Windows refused to sleep")
+        return "failed"
     return what

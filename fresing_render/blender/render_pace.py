@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import time
 from contextlib import contextmanager
 
@@ -211,7 +212,9 @@ def _wait_tick():
     make = _WAIT["make"]
     if make is None:
         return None
-    read = RP.read_gpu()
+    fresh, read = card(RP.GPU_READ_EVERY + 5)
+    if not fresh:                            # nvidia-smi runs in a helper thread: look again in a moment
+        return 1.0
     temp = read.get("temp") if read else None
     if temp is not None and temp > _WAIT["max"] - RP.COOL_BY:
         _note(RP.cooling_words(temp, _WAIT["max"]).capitalize() + " – the picture starts by itself")
@@ -328,7 +331,7 @@ def _clock_set(key, part):
 _WHEN = (("nothing", "Nothing", "The PC stays on when the queue is done"),
          ("sleep", "Sleep", "When the whole queue is done the PC goes to sleep after a 2-minute warning that Cancel in "
                             "the render queue stops"),
-         ("shutdown", "Shut down", "When the whole queue is done the PC shuts down after Windows' own 2-minute notice "
+         ("shutdown", "Shut down", "When the whole queue is done the PC shuts down after a 2-minute warning "
                                    "(Cancel in the render queue stops it). Never forced: a program with unsaved work "
                                    "keeps the PC on"))
 
@@ -456,14 +459,31 @@ def draw_settings(layout, context) -> None:
     col.operator("fresing.render_pace_reset", icon="LOOP_BACK")
 
 
-_GPU_SEEN = {"at": 0.0, "ok": None}
+_CARD = {"at": 0.0, "value": None, "busy": False}
+
+
+def card(max_age: float) -> tuple[bool, dict | None]:
+    """The card's last reading and whether it is at most ``max_age`` seconds old. An older one starts a new read in
+    a helper thread: nvidia-smi takes 0.1–0.5 s (up to its 10 s time-out on a hung driver), never on the UI's
+    thread."""
+    fresh = _CARD["at"] and time.time() - _CARD["at"] <= max_age
+    if not fresh and not _CARD["busy"]:
+        _CARD["busy"] = True
+
+        def read():
+            try:
+                _CARD["value"] = RP.read_gpu()
+            finally:
+                _CARD["at"] = time.time()
+                _CARD["busy"] = False
+        threading.Thread(target=read, name="fresing-nvidia-smi", daemon=True).start()
+    return bool(fresh), _CARD["value"]
 
 
 def gpu_readable() -> bool:
-    """nvidia-smi answers (asked at most once a minute: the Settings page redraws often)."""
-    if _GPU_SEEN["ok"] is None or time.time() - _GPU_SEEN["at"] > 60:
-        _GPU_SEEN.update(at=time.time(), ok=RP.read_gpu() is not None)
-    return bool(_GPU_SEEN["ok"])
+    """nvidia-smi answers (read at most once a minute, in a helper thread; until the first answer: yes)."""
+    _, value = card(60.0)
+    return value is not None or not _CARD["at"]
 
 
 class FRESING_OT_render_pace_reset(bpy.types.Operator):
@@ -563,7 +583,7 @@ def draw_queue_end(layout, context, scene) -> None:
     row = layout.row(align=True)
     row.prop(v, "queue_when_done")
     if v.queue_when_done != "nothing":
-        ui.hint(layout, context, "After the whole queue, with a 2-minute warning (Cancel here, or shutdown /a)")
+        ui.hint(layout, context, "After the whole queue, with a 2-minute warning that Cancel here stops")
 
 
 class FRESING_OT_make_estimate_start_paced(bpy.types.Operator):

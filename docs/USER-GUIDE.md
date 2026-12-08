@@ -7567,6 +7567,44 @@ anyway**, or **Later** to close other programs or render tonight with the app cl
 - A video's sharp spot stays on its part, also when the part moves during the video or the start scene
   puts it elsewhere.
 
+<a id="render-pace"></a>
+### Rendering over night: a quieter graphics card
+
+A long render keeps the graphics card at full power for hours: hot and loud. The app can make it rest between frames,
+wait when it gets too hot, go quieter at night by itself, and put the PC to sleep or shut it down when the queue is
+done. Nothing of this is stored in a project: it is your own setting on this PC.
+
+**Your standard:** Fresing > **Settings** > **General**, under **Graphics card while rendering**:
+
+- **Load** (40–100 %): how hard the card works. At 50 % it rests after each frame as long as the frame took, so the
+  render takes about twice as long. 100 % = no rests.
+- **Max temperature** (70–85 °C): before each frame the app reads the card's temperature; when it is hotter, it waits
+  until the card is 3 °C cooler (at 80 °C it goes on at 77 °C). This needs an NVIDIA card (the app reads it with
+  `nvidia-smi`, which comes with the driver). Without one the limit is off, and the app says so once.
+- **Quiet hours** (for example **From** 22:00 **To** 07:00, across midnight) with their own **Load** and **Max
+  temperature**. A render switches by itself when the quiet hours begin or end, also in the middle of a video.
+- **When the queue is done**: **Nothing**, **Sleep** or **Shut down** – your standard for the render queue.
+- **Back to full speed** sets all of it back.
+
+**For one render:** the question before a long render (a video, the render queue) has a row for **Full speed** and
+one for **Quiet** (the quiet hours' load and temperature at every hour) beside your standard, each with its expected
+time – the rests are counted in.
+
+**In 7 Render queue:** each job keeps the limits it was added with; the job's box says "Graphics card: 70 % · quiet
+22:00–07:00" and **Change** picks another for a job that still waits. The row ends with the few words ("70 % ·
+quiet"). While it rests, the job's line says why ("resting – quiet hours, 60 %", "waiting for the card to cool: 84
+°C"); the time left counts the rests, and **Stop** works at once, also during a rest. A job added by an older version
+renders at full speed (its box says so). A picture rendered in the app (not in the queue) only waits for the
+temperature: when the card is too hot it asks **Wait**, **Start now anyway** or **Cancel**.
+
+**When done** (under the list) is the choice for this queue: it starts as your standard and is used once.
+**Sleep** and **Shut down** only happen after the **whole** queue has finished – never after **Stop**, a failed job,
+or while another render is still going. First the queue shows "The PC shuts down at 06:12" for 2 minutes: **Cancel** there keeps the PC on, and so does a
+new render started in that time. A shut-down is never forced: a program with unsaved work asks first and keeps the PC
+on.
+
+The **Time test** always renders at full speed, so it measures the card itself.
+
 <a id="lifting"></a>
 ## 8 Lifting plan – a crane, the load and the hook
 

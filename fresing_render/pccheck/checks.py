@@ -8417,6 +8417,96 @@ def queue_words(ctx):
     return f"{len(s.queue)} jobs, row: {row}"
 
 
+@line("render.pace", "Graphics card while rendering: rests, quiet hours, temperature", "0.2.430",
+      what="Task 0567: a fake nvidia-smi and a fake clock – a 3-frame queue job at 50 % load rests about as long as "
+           "it renders, quiet hours switch the limits by themselves, the temperature wait ends 3 °C under the "
+           "maximum, no card is one note and never an error, the end of the queue only writes a log line off Windows")
+def render_pace(ctx):
+    import sys
+    import tempfile
+    import time
+
+    from ..blender import queue
+    from ..core import render_pace as RP
+
+    # the fake card: a small program printing what nvidia-smi prints
+    folder = tempfile.mkdtemp(prefix="fr_pc_pace_")
+    fake = os.path.join(folder, "nvidia_smi.py")
+    with open(fake, "w", encoding="utf-8") as fh:
+        fh.write("print('71, 98, 310.5')\n")
+    old = os.environ.get("FRESING_FAKE_NVIDIA_SMI")
+    os.environ["FRESING_FAKE_NVIDIA_SMI"] = fake
+    try:
+        card = RP.read_gpu()
+    finally:
+        if old is None:
+            os.environ.pop("FRESING_FAKE_NVIDIA_SMI", None)
+        else:
+            os.environ["FRESING_FAKE_NVIDIA_SMI"] = old
+    _check(card is not None and card["temp"] == 71.0, f"the fake nvidia-smi was not read: {card} ({sys.executable})")
+
+    t = {"now": time.mktime((2026, 12, 15, 12, 0, 0, 0, 0, -1)), "slept": 0.0}
+
+    def clock():
+        return t["now"]
+
+    def sleep(s):
+        t["now"] += s
+        t["slept"] += s
+
+    said = []
+    io = dict(queue.PACE_IO)
+    queue.PACE_IO.update(clock=clock, sleep=sleep, gpu=lambda: None)
+    try:
+        # a 3-frame job at 50 %: each frame 20 s, a rest after the first two (none after the last)
+        p = queue.pacer_for({"pace": RP.job_value({"load": 50})}, lambda pct, msg: said.append(msg), lambda: False)
+        _check(p is not None, "a job at 50 % got no pacer")
+        busy = 0.0
+        for i in range(3):
+            p.guard()
+            t["now"] += 20.0
+            busy += 20.0
+            if i < 2:
+                p.after_frame(20.0)
+        _check(abs(t["slept"] - 40.0) < 0.5, f"50 % rested {t['slept']:.1f} s after two frames of 20 s (expected 40)")
+        _check(any("resting – 50 % load" in m for m in said), f"the status line did not say why it rests: {said}")
+        _check(queue.pacer_for({"pace": RP.job_value({})}, None, None) is None, "a full-speed job got rests")
+        _check(queue.pacer_for({}, None, None) is None, "a job of an older app (no limits) got rests")
+        # quiet hours 22:00–07:00 at 60 % / 75 °C, by day 100 %
+        night = RP.job_value({"load": 100, "quiet_on": True, "quiet_load": 60, "quiet_max_temp": 75})
+        day = RP.limits_at(night, time.mktime((2026, 12, 15, 21, 59, 0, 0, 0, -1)))
+        late = RP.limits_at(night, time.mktime((2026, 12, 15, 23, 30, 0, 0, 0, -1)))
+        morning = RP.limits_at(night, time.mktime((2026, 12, 16, 7, 0, 0, 0, 0, -1)))
+        _check(day == (100, 0) and late == (60, 75) and morning == (100, 0),
+               f"quiet hours did not switch: 21:59 {day}, 23:30 {late}, 07:00 {morning}")
+        # the temperature wait: 84 °C with a maximum of 80 → goes on at 77 °C or cooler
+        temps = iter([84.0, 82.0, 79.0, 77.0, 70.0])
+        t["slept"] = 0.0
+        p = RP.Pacer({"max_temp": 80}, clock=clock, sleep=sleep, log=lambda s: None,
+                     gpu=lambda: {"temp": next(temps, 60.0)})
+        p.guard()
+        _check(p.cools == 1 and abs(t["slept"] - 30.0) < 0.5,
+               f"the temperature wait did not end at 77 °C ({p.cools} waits, {t['slept']:.0f} s)")
+        notes = []
+        p = RP.Pacer({"max_temp": 75}, clock=clock, sleep=sleep, gpu=lambda: None, log=notes.append)
+        p.guard()
+        p.guard()
+        _check(len(notes) == 1 and RP.NO_GPU_WORDS in notes[0], f"no card did not give one note: {notes}")
+    finally:
+        queue.PACE_IO.clear()
+        queue.PACE_IO.update(io)
+    # the end of the queue: off Windows only a log line
+    log = []
+    if sys.platform != "win32":
+        got = RP.end_queue("shutdown", lambda: False, log=log.append)
+        _check(got == "would shutdown", f"the end of the queue did {got!r} off Windows")
+    cmd = RP.shutdown_command()
+    _check("/f" not in cmd and cmd[cmd.index("/t") + 1] == "0",
+           f"the shut-down would force programs to close (Windows takes /t above 0 as /f): {cmd}")
+    ctx.metric("rest at 50 %", 40.0, "s")
+    return f"card {card['temp']:.0f} °C read; 3 frames of 20 s at 50 %: 40 s rest; 84 °C waited 30 s"
+
+
 @line("queue.one_queue", "One render queue for the PC: two projects, the start kept, a deleted project fails alone",
       "0.2.378", requires=("import.crane",),
       what="Task 0515 (user tests V9): a picture added in project Alpha and one in Beta wait in one list, each row "

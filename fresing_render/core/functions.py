@@ -1112,6 +1112,10 @@ fn(id="queue.start_later", short="Start later", title="Start the queue later", f
 fn(id="queue.one_queue", short="One queue", title="One render queue for the PC: every project's jobs, one start at 22:00",
    family="queue", panel="FRESING_PT_queue", button="fresing.queue_move", guide="queue-pc", tour=("queue",),
    pccheck=("queue.one_queue",), since="0.2.390")
+# task 0567: the graphics card while rendering – load, max temperature, quiet hours, when the queue is done
+fn(id="render.pace", short="Graphics card", title="A quieter graphics card: load, max temperature, quiet hours, when the queue is done",
+   family="queue", panel="FRESING_PT_queue", button="fresing.queue_pace", guide="render-pace", tour=("render_pace",),
+   pccheck=("render.pace",), since="0.2.430")
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))

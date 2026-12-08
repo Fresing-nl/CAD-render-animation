@@ -1409,6 +1409,28 @@ def _check_start_later(scene):
     return text
 
 
+def _check_render_pace(scene):
+    """Task 0567: the graphics card while rendering – the Settings section draws, the video job takes Quiet (its row
+    says so), the question offers the choices, When done reads; the user's own standard is never changed here."""
+    from ..core import render_pace as RP
+    from . import queue, render_pace, ui_settings
+    ui_settings.draw_general(ui_settings._Any(), bpy.context)          # the Settings page with its new section
+    _check(render_pace.ui_values() is not None, "Settings > Graphics card while rendering has no values")
+    rows = [r[0] for r in render_pace.question_rows("VIDEO")]
+    _check("QUIET" in rows, f"the question before a video offers {rows}, no Quiet")
+    film = next((j for j in scene.fresing.queue if queue.is_own(scene, j) and j.kind == "ANIMATION"), None)
+    _check(film is not None, "no video waits in the queue")
+    before = queue.job_pace(film)
+    try:
+        queue.set_pace(scene, {film.job_id}, render_pace.choice_value("QUIET"))
+        words = queue.row_words(scene, film)
+        _check(words.endswith(RP.tiny(render_pace.choice_value("QUIET"))), f"the video's row says '{words}'")
+    finally:
+        queue.set_pace(scene, {film.job_id}, before if before is not None else RP.job_value({}))
+    _check(queue.when_done() in RP.WHEN_DONE, "When done has no value")
+    return f"video job: {words}; standard: {RP.short(render_pace.standard())}"
+
+
 def _check_schemes(scene):
     from . import queue
     s = scene.fresing
@@ -7817,6 +7839,14 @@ stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
      "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
      where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.378")
+stop("render_pace", OUT, HUB_SET, "Graphics card while rendering",
+     "Fresing > Settings > General, at the bottom: Graphics card while rendering – Load, Max temperature, Quiet hours "
+     "(e.g. 22:00 – 07:00) with their own Load and Max temperature, and When the queue is done. In 7 Render queue the "
+     "video's box says 'Graphics card: …' with Change (pick Quiet: the box says 'Graphics card: 60 % · 70 °C' – your "
+     "quiet hours' values – and the row ends in '60 %'), and under the list "
+     "When done: Nothing, Sleep or Shut down. A long render's question offers the same choices with their times.",
+     where="Fresing > Settings > General; 7 Render queue (a job's Change, When done)", shot="Render queue: start later",
+     check=_check_render_pace, setup=_queue_jobs, since="0.2.430")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
