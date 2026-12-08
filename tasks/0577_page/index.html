@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>0577 – More examples to render: pick</title>
+<meta name="claude:search" content="A pick page of fifteen proposed render scenes for an engineering render app: cranes lifting on a quay, an offshore wind turbine in a storm, a turbine at sunset, milling with coolant, a machine taken apart, a demo ship. Each card shows a draft picture, what it shows, the model and licence and an estimated render time; tick the scenes you want and copy one line with the picks.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+html,body{background:#fff;color:#1c2430;margin:0}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1180px;margin:0 auto;padding:20px 18px 170px;line-height:1.45}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:19px;margin:30px 0 8px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+.lead{color:#4a5566;margin:4px 0}
+.note{background:#f3f6fa;border:1px solid #d6dbe4;border-radius:6px;padding:10px 14px;font-size:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.card{border:1px solid #d6dbe4;border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.card.on{border-color:#2d8a4e;box-shadow:0 0 0 2px #2d8a4e33}
+.pic{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#e9edf2;cursor:zoom-in;border:0;padding:0}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.body{padding:10px 14px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.top{display:flex;gap:8px;align-items:flex-start}
+.top label{display:flex;gap:8px;align-items:flex-start;cursor:pointer;font-weight:700;font-size:16px;flex:1}
+.top input{width:20px;height:20px;margin-top:2px;accent-color:#2d8a4e;flex:0 0 auto}
+.star{color:#b06f00;font-weight:700;white-space:nowrap}
+.id{font-family:"IBM Plex Mono",monospace;font-size:12px;color:#6a7484}
+.what{font-size:14px;margin:0}
+.facts{font-size:13px;color:#3d4757;margin:0;padding:0;list-style:none}
+.facts li{margin:2px 0}.facts b{color:#1c2430}
+.kit-yes{color:#24734a;font-weight:700}.kit-small{color:#9a5f08;font-weight:700}.kit-no{color:#a3262a;font-weight:700}
+.kit-worker{color:#3d4a5c;font-weight:700}
+.risk{font-size:13px;color:#6a4a00;background:#fff8e8;border-radius:4px;padding:4px 8px;margin:0}
+.cnote{width:100%;font:inherit;font-size:13px;padding:5px 7px;border:1px solid #c4ccd7;border-radius:4px;background:#fff;color:#1c2430}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1c2430;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:5}
+#bar code{flex:1 1 260px;min-width:0;background:#2c3646;color:#fff;padding:6px 10px;border-radius:4px;font-size:13px;overflow-x:auto;white-space:nowrap;user-select:all}
+#bar input{flex:1 1 200px;min-width:0;padding:6px;background:#fff;color:#1c2430;border:0;border-radius:4px;font:inherit;font-size:14px}
+#bar button{padding:7px 16px;font-weight:700;cursor:pointer;background:#fff;color:#1c2430;border:0;border-radius:4px;font:inherit}
+#bar small{color:#c3ccd9;flex:1 1 100%}
+#zoom{position:fixed;inset:0;background:rgba(10,14,20,.92);display:none;align-items:center;justify-content:center;z-index:9;cursor:zoom-out;padding:10px}
+#zoom.open{display:flex}#zoom img{max-width:100%;max-height:100%;border-radius:4px}
+#zoom p{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#fff;font-size:14px;margin:0;padding:0 10px}
+table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #d6dbe4;padding:4px 8px;text-align:left;vertical-align:top}th{background:#f3f5f9}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<h1>More examples to render – pick for Tuesday night</h1>
+<p class="lead">Fifteen scenes that show what the app learned since the web page&#x27;s pictures (17 Nov): lifting plans with built-in cranes, the sea and weather, coolant on a 5-axis mill, exploded views, the public demo ship, the 3D page on a phone. All from public or invented models – no client, no Fresing 400, no cable-lay equipment.</p><p class="lead">The ★ six are my pick for the Dockwize pitch: offshore and heavy machinery first. Together about 1 h 25 min on your RTX 3090 (estimate from the kit&#x27;s own rules), so they fit beside 0574&#x27;s page set (~3.3 h) in the 6 h night.</p>
+<div class="note"><b>How to pick:</b> tick the scenes you want (the ★ ones are ticked already), add a note if you like,
+then press <b>Copy</b> at the bottom and paste the line into the lead chat. Click a picture to see it large.
+The pictures are <b>drafts</b> made tonight with the real app on a 4-core machine without a graphics card
+(1280 px, 48 samples) – the framing is true, the light and noise are not final.</div>
+<h2>The scenes</h2>
+<div class="grid">
+<article class="card" data-id="lift-quay" data-min="28">
+<button class="pic" type="button" data-cap="A crane lifts a machine on the quay – draft, 1280 px, Cycles on the processor"><img src="img/lift-quay.jpg" alt="A crane lifts a machine on the quay" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" checked aria-label="Pick A crane lifts a machine on the quay">A crane lifts a machine on the quay</label><span class="star">★ recommended</span></div>
+<span class="id">lift-quay</span>
+<p class="what">A built-in truck crane lifts a pump skid off the quay. The lifting plan checks crane load, slings and outriggers as it moves – the app&#x27;s lifting plans, built-in cranes and rigging in one picture.</p>
+<ul class="facts"><li><b>Model:</b> Built-in crane AT-class + pump skid from the Learning hub&#x27;s lifting sample (invented, Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual); a 10 s clip needs a clip length (the lift is 31 s)</span></li><li><b>Makes:</b> 2 stills (wide, low) + a 10 s clip of the lift</li><li><b>Time on the RTX 3090:</b> about 28 min (estimate)</li></ul>
+<p class="risk">The hook and the slings are thin at 1280 px; the clip shows the lift path, not the check numbers.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on A crane lifts a machine on the quay">
+</div></article>
+<article class="card" data-id="lift-night" data-min="2">
+<button class="pic" type="button" data-cap="The same lift on a night shift – draft, 1280 px, Cycles on the processor"><img src="img/lift-night.jpg" alt="The same lift on a night shift" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick The same lift on a night shift">The same lift on a night shift</label></div>
+<span class="id">lift-night</span>
+<p class="what">The lift on the quay at night: the Night shift weather preset puts work lights on – one setting turns day into night.</p>
+<ul class="facts"><li><b>Model:</b> Same as lift-quay (invented)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual) + the Night shift preset in the kit&#x27;s weather list</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 2 min (estimate)</li></ul>
+<p class="risk">Dark: the crane needs the work light nearer the load; at 48 samples it is noisy.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The same lift on a night shift">
+</div></article>
+<article class="card" data-id="knuckle-crane" data-min="2">
+<button class="pic" type="button" data-cap="A knuckle-boom truck crane in North Sea grey – draft, 1280 px, Cycles on the processor"><img src="img/knuckle-crane.jpg" alt="A knuckle-boom truck crane in North Sea grey" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick A knuckle-boom truck crane in North Sea grey">A knuckle-boom truck crane in North Sea grey</label></div>
+<span class="id">knuckle-crane</span>
+<p class="what">A knuckle-boom crane on a truck, outriggers out, on a wet quay under a grey North Sea sky: the crane set-up function and the weather presets.</p>
+<ul class="facts"><li><b>Model:</b> Built-in knuckle-boom crane KB-class (invented, Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual) + the Grey North Sea preset</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 2 min (estimate)</li></ul>
+<p class="risk">A plain truck body; the picture is good, not a hero.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on A knuckle-boom truck crane in North Sea grey">
+</div></article>
+<article class="card" data-id="ship-crane" data-min="5">
+<button class="pic" type="button" data-cap="The demo ship&#x27;s deck crane at work – draft, 1280 px, Cycles on the processor"><img src="img/ship-crane.jpg" alt="The demo ship&#x27;s deck crane at work" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" checked aria-label="Pick The demo ship&#x27;s deck crane at work">The demo ship&#x27;s deck crane at work</label><span class="star">★ recommended</span></div>
+<span class="id">ship-crane</span>
+<p class="what">The public demo ship with its own deck crane at sea in the wind park: a whole vessel model, the sea and the crane&#x27;s hoist wire on its drum.</p>
+<ul class="facts"><li><b>Model:</b> Public demo &quot;Vessel in a wind park&quot; – invented ship, crane and park (Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: demo = public (the kit builds the app&#x27;s own demo project, ~2 min, and uses its saved shots)</span></li><li><b>Makes:</b> 2 stills (Deck crane, Beside turbine A)</li><li><b>Time on the RTX 3090:</b> about 5 min (estimate)</li></ul>
+<p class="risk">Same theme as 0576&#x27;s private set – this is the public ship only (no cable-lay equipment). A flat green strip lies on the sea in the demo&#x27;s shots (here behind the ship; in &#x27;Beside turbine A&#x27; too) – most likely the demo&#x27;s sea cut-away: the kit should hide it, or 0574 checks it on the RTX first. The deck is plain.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The demo ship&#x27;s deck crane at work">
+</div></article>
+<article class="card" data-id="ship-park" data-min="1">
+<button class="pic" type="button" data-cap="The wind park at night – draft, 1280 px, Cycles on the processor"><img src="img/ship-park.jpg" alt="The wind park at night" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick The wind park at night">The wind park at night</label></div>
+<span class="id">ship-park</span>
+<p class="what">The demo&#x27;s wind park at night with the ship&#x27;s lights: the park, the turbines&#x27; warning lights, night light.</p>
+<ul class="facts"><li><b>Model:</b> Public demo &quot;Vessel in a wind park&quot; (invented, Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: demo = public (as ship-crane)</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 1 min (estimate)</li></ul>
+<p class="risk">Dark picture; it needs the final samples to look clean.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The wind park at night">
+</div></article>
+<article class="card" data-id="storm-turbine" data-min="3">
+<button class="pic" type="button" data-cap="An offshore turbine in a North Sea storm – draft, 1280 px, Cycles on the processor"><img src="img/storm-turbine.jpg" alt="An offshore turbine in a North Sea storm" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" checked aria-label="Pick An offshore turbine in a North Sea storm">An offshore turbine in a North Sea storm</label><span class="star">★ recommended</span></div>
+<span class="id">storm-turbine</span>
+<p class="what">The IEA 15 MW offshore turbine, blades feathered, in a severe North Sea storm: the ocean types (Severe North Sea storm) and the weather presets.</p>
+<ul class="facts"><li><b>Model:</b> IEA 15 MW Reference Wind Turbine, IEA Wind TCP Task 37, Apache-2.0 (details and looks by Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: ocean = SEVERE_STORM after the weather + the Grey North Sea preset in the kit&#x27;s list; camera_at / camera_turn as in the draft</span></li><li><b>Makes:</b> 2 stills (wide, low)</li><li><b>Time on the RTX 3090:</b> about 3 min (estimate)</li></ul>
+<p class="risk">The Storm preset&#x27;s rain hides the turbine (tried): Grey North Sea + the storm ocean instead. White caps are faint at draft quality.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on An offshore turbine in a North Sea storm">
+</div></article>
+<article class="card" data-id="sunset-turbine" data-min="3">
+<button class="pic" type="button" data-cap="The onshore turbine at sunset – draft, 1280 px, Cycles on the processor"><img src="img/sunset-turbine.jpg" alt="The onshore turbine at sunset" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" checked aria-label="Pick The onshore turbine at sunset">The onshore turbine at sunset</label><span class="star">★ recommended</span></div>
+<span class="id">sunset-turbine</span>
+<p class="what">The IEA 15 MW onshore turbine turning at sunset, seen from the field: the Sunset weather preset and the turning rotor.</p>
+<ul class="facts"><li><b>Model:</b> IEA 15 MW Reference Wind Turbine (onshore), IEA Wind TCP Task 37, Apache-2.0 (details by Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: the Sunset preset in the kit&#x27;s weather list (one line)</span></li><li><b>Makes:</b> 2 stills; optional 10 s clip of the turning rotor (+26 min)</li><li><b>Time on the RTX 3090:</b> about 3 min (estimate)</li></ul>
+<p class="risk">None seen; the ground is plain.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The onshore turbine at sunset">
+</div></article>
+<article class="card" data-id="fine-sea" data-min="2">
+<button class="pic" type="button" data-cap="The fine sea, close up – draft, 1280 px, Cycles on the processor"><img src="img/fine-sea.jpg" alt="The fine sea, close up" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick The fine sea, close up">The fine sea, close up</label></div>
+<span class="id">fine-sea</span>
+<p class="what">The new fine sea: small waves, reflections and the colour of the water around a small platform – the sea alone as the picture.</p>
+<ul class="facts"><li><b>Model:</b> Learning hub&#x27;s fine-sea sample (invented platform)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual)</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 2 min (estimate)</li></ul>
+<p class="risk">The platform is a test shape; the sea is the subject.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The fine sea, close up">
+</div></article>
+<article class="card" data-id="mill-4axis" data-min="23">
+<button class="pic" type="button" data-cap="Coolant on a 4th-axis mill – draft, 1280 px, Cycles on the processor"><img src="img/mill-4axis.jpg" alt="Coolant on a 4th-axis mill" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" checked aria-label="Pick Coolant on a 4th-axis mill">Coolant on a 4th-axis mill</label><span class="star">★ recommended</span></div>
+<span class="id">mill-4axis</span>
+<p class="what">A bar turning on a 4th axis under the spindle, coolant running over the part and into the tray: milling, rotary axes and the coolant liquid together.</p>
+<ul class="facts"><li><b>Model:</b> Invented 4-axis test mill (tools/make_test_4axis.py, Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual); prepare the coolant before the stills (the clips&#x27; queue does it already)</span></li><li><b>Makes:</b> 1 still + an 8 s clip of the cut with coolant</li><li><b>Time on the RTX 3090:</b> about 23 min (estimate)</li></ul>
+<p class="risk">Coolant bake ~1 min first (45 s here). No chips in this set.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on Coolant on a 4th-axis mill">
+</div></article>
+<article class="card" data-id="mill-5axis" data-min="3">
+<button class="pic" type="button" data-cap="Coolant on a 5-axis trunnion – draft, 1280 px, Cycles on the processor"><img src="img/mill-5axis.jpg" alt="Coolant on a 5-axis trunnion" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick Coolant on a 5-axis trunnion">Coolant on a 5-axis trunnion</label></div>
+<span class="id">mill-5axis</span>
+<p class="what">A trunnion table tilting the part under the spindle with coolant: 5-axis milling with the coolant liquid.</p>
+<ul class="facts"><li><b>Model:</b> Invented 5-axis test mill (tools/make_test_5axis.py, Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual); prepare the coolant before the stills</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 3 min (estimate)</li></ul>
+<p class="risk">Smaller part than the 4th axis; the coolant shows less.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on Coolant on a 5-axis trunnion">
+</div></article>
+<article class="card" data-id="mill-operator" data-min="2">
+<button class="pic" type="button" data-cap="A person changes the tool – draft, 1280 px, Cycles on the processor"><img src="img/mill-operator.jpg" alt="A person changes the tool" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick A person changes the tool">A person changes the tool</label></div>
+<span class="id">mill-operator</span>
+<p class="what">A person leans into a vertical mill to change the tool, a tool trolley beside: people for scale and the manual tool change.</p>
+<ul class="facts"><li><b>Model:</b> Invented VMC in its enclosure + the app&#x27;s person (Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual)</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 2 min (estimate)</li></ul>
+<p class="risk">The person&#x27;s face is plain (no likeness, by design).</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on A person changes the tool">
+</div></article>
+<article class="card" data-id="press-apart" data-min="23">
+<button class="pic" type="button" data-cap="The brick press takes itself apart – draft, 1280 px, Cycles on the processor"><img src="img/press-apart.jpg" alt="The brick press takes itself apart" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" checked aria-label="Pick The brick press takes itself apart">The brick press takes itself apart</label><span class="star">★ recommended</span></div>
+<span class="id">press-apart</span>
+<p class="what">The open-source brick press opens up level by level: the exploded views that play – one click makes the take-apart.</p>
+<ul class="facts"><li><b>Model:</b> CEB Press by Open Source Ecology, CC BY-SA 4.0</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: explode = 100 (+ explode_kind) after the start scene is saved; a clip kind &#x27;explode&#x27; for the playing view</span></li><li><b>Makes:</b> 1 still + an 8 s clip of it coming apart</li><li><b>Time on the RTX 3090:</b> about 23 min (estimate)</li></ul>
+<p class="risk">Thor (tried with three kinds) does not spread well – the press does. Pick a tighter camera for the still.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The brick press takes itself apart">
+</div></article>
+<article class="card" data-id="welds" data-min="2">
+<button class="pic" type="button" data-cap="Welds found and drawn by themselves – draft, 1280 px, Cycles on the processor"><img src="img/welds.jpg" alt="Welds found and drawn by themselves" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick Welds found and drawn by themselves">Welds found and drawn by themselves</label></div>
+<span class="id">welds</span>
+<p class="what">Tubes on a plate with weld beads and heat tint the app found and drew by itself: the welds function.</p>
+<ul class="facts"><li><b>Model:</b> Learning hub&#x27;s welds sample (invented)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual)</span></li><li><b>Makes:</b> 1 still</li><li><b>Time on the RTX 3090:</b> about 2 min (estimate)</li></ul>
+<p class="risk">A test part; a close-up detail shot, not a hero.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on Welds found and drawn by themselves">
+</div></article>
+<article class="card" data-id="hoses-chain" data-min="17">
+<button class="pic" type="button" data-cap="Hoses and a drag chain follow the motion – draft, 1280 px, Cycles on the processor"><img src="img/hoses-chain.jpg" alt="Hoses and a drag chain follow the motion" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick Hoses and a drag chain follow the motion">Hoses and a drag chain follow the motion</label></div>
+<span class="id">hoses-chain</span>
+<p class="what">An arm moves and its hoses bend with it, a drag chain rolls on a gantry: the hoses, cables and drag chains function.</p>
+<ul class="facts"><li><b>Model:</b> Invented hose and drag-chain test models (tools/make_test_flex.py, Fresing)</li><li><b>Kit on 0.2.403:</b> <span class="kit-small">Kit change: a tour_set = section (the kit builds the Learning hub&#x27;s sample set, then look / weather / views as usual)</span></li><li><b>Makes:</b> 1 still + a 6 s clip of the hoses following</li><li><b>Time on the RTX 3090:</b> about 17 min (estimate)</li></ul>
+<p class="risk">Plain test shapes; better as a clip than a still.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on Hoses and a drag chain follow the motion">
+</div></article>
+<article class="card" data-id="phone-3d" data-min="0">
+<button class="pic" type="button" data-cap="The 3D page on a phone – mock-up, made from the web page in a phone-sized browser"><img src="img/phone-3d.jpg" alt="The 3D page on a phone" loading="lazy" width="1280" height="720"></button>
+<div class="body">
+<div class="top"><label><input type="checkbox" aria-label="Pick The 3D page on a phone">The 3D page on a phone</label></div>
+<span class="id">phone-3d</span>
+<p class="what">The web 3D model of Thor on a phone next to its render: the 3D page anyone can turn with a finger – for the pitch table.</p>
+<ul class="facts"><li><b>Model:</b> Thor robot arm by Ángel L. M. (AngelLM), CC BY-SA 4.0</li><li><b>Kit on 0.2.403:</b> <span class="kit-worker">Not a kit render: a worker makes it from the site&#x27;s 3D page (browser + picture), no graphics card needed</span></li><li><b>Makes:</b> 1 picture (made by a worker)</li><li><b>Time on the RTX 3090:</b> about 0 min (estimate)</li></ul>
+<p class="risk">The phone frame is drawn, not a real phone; no brand.</p>
+<input class="cnote" type="text" placeholder="Note on this one (optional)" aria-label="Note on The 3D page on a phone">
+</div></article>
+</div>
+<h2>Good to know</h2>
+<ul><li>Times are the kit&#x27;s own estimate (Cycles on an RTX 3090, an assumption the kit corrects after its first picture): a final still at 2560 x 1440 ≈ 40 s, a clip frame at 1920 x 1080 ≈ 6 s, so a 10 s clip ≈ 26 min.</li><li>Kit on 0.2.403: &#x27;yes&#x27; = the kit makes it today; &#x27;kit change&#x27; = a small change in the kit script that 0574 can make today (no app change); none of the scenes needs an app change.</li><li>The demo-ship pictures come from the public demo &quot;Vessel in a wind park&quot; (the ship with its own deck crane, the park) – not 0576&#x27;s private set.</li><li>Left out: the track loop (looks like cable-lay equipment), the spool test model (a carousel – too close to the private set), the thruster test hull (a plain box), the small exploded test unit and the &#x27;painted&#x27; test blocks (weak pictures). The EVO router, OpenArm and FarmBot are not drafted: their STEP files are only on your PC.</li></ul>
+<div id="zoom" role="dialog" aria-label="Picture"><img alt=""><p></p></div>
+<div id="bar"><code id="line">0577 picks: …</code><input id="note" type="text" placeholder="Note for the lead (optional)" aria-label="Note">
+<button id="copy" type="button">Copy</button><small id="time"></small></div>
+<script>
+const ids=[...document.querySelectorAll('.card')].map(c=>c.dataset.id);
+function line(){
+  const picked=[...document.querySelectorAll('.card input[type=checkbox]:checked')].map(b=>b.closest('.card'));
+  const parts=picked.map(c=>{const n=c.querySelector('.cnote').value.trim().replace(/\s+/g,' ');return n?`${c.dataset.id} (${n})`:c.dataset.id;});
+  const note=document.getElementById('note').value.trim().replace(/\s+/g,' ');
+  document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.querySelector('input[type=checkbox]').checked));
+  const mins=picked.reduce((s,c)=>s+Number(c.dataset.min||0),0);
+  document.getElementById('time').textContent=`${picked.length} picked · about ${mins} min on the RTX 3090 (estimate, kit rules)`;
+  const t=`0577 picks: ${parts.length?parts.join(', '):'none'} · note: ${note||'-'}`;
+  document.getElementById('line').textContent=t;return t;
+}
+document.addEventListener('input',line);document.addEventListener('change',line);
+document.getElementById('copy').addEventListener('click',async()=>{
+  const t=line();let ok=false;
+  try{await navigator.clipboard.writeText(t);ok=true;}catch(e){}
+  if(!ok){const r=document.createRange();r.selectNodeContents(document.getElementById('line'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{ok=document.execCommand('copy');}catch(e){}}
+  const b=document.getElementById('copy');b.textContent=ok?'Copied':'Select + copy';setTimeout(()=>b.textContent='Copy',1600);
+});
+const zoom=document.getElementById('zoom');
+document.querySelectorAll('.pic').forEach(p=>p.addEventListener('click',()=>{
+  zoom.querySelector('img').src=p.querySelector('img').src;zoom.querySelector('p').textContent=p.dataset.cap;zoom.classList.add('open');}));
+zoom.addEventListener('click',()=>zoom.classList.remove('open'));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')zoom.classList.remove('open');});
+line();
+</script>
+</body>
+</html>

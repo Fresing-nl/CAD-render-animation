@@ -37,6 +37,11 @@ turbine, iea15_offshore: video``); ``ticked = yes`` makes it the only row ticked
 of the console route). A model may store its camera exactly (``camera_at``, ``camera_turn``), render a part of its
 picture (``crop``), name its files (``names``) and give its credit as another model (``model``); ``views = none``
 makes no stills (a model with no stills and no video is left out of a run).
+
+Task 0574: a run choice may say ``pitch = 2560 x 1440`` (the page's shape, larger): its stills are rendered at that
+size; the page's copy in send/ stays ``width`` wide (2400) and a copy at the pitch size goes to ``pitch/<name>_2560.jpg``
+beside a better-quality copy of each clip (``pitch/<model>_<clip>_1080.mp4``) – one folder for a laptop (README.txt).
+Every model's sea is whole: the kit switches the sea's cut-away off itself (``whole_sea``).
 """
 
 from __future__ import annotations
@@ -231,7 +236,9 @@ def video_frames(m: dict, general: dict, small: bool = False) -> int:
 def estimate_parts(m: dict, general: dict, models_dir: str, rate: float = GPU_S_PER_MPIX_SAMPLE) -> dict:
     """One model's expected seconds in parts (task 0144): 'cpu' (import, project – no graphics card), 'still' (one
     still), 'stills' (all), 'video' (its frames: the graphics card's work the pauses stretch), 'gpu' = stills + video."""
-    w, h = float(general["width"]), float(general["height"])
+    w, h = (float(v) for v in m["pitch"]) if m.get("pitch") else (float(general["width"]), float(general["height"]))
+    if m.get("crop"):                            # only that part of the picture is rendered
+        w, h = w * (m["crop"][2] - m["crop"][0]), h * (m["crop"][3] - m["crop"][1])
     path = find_model(models_dir, m["file"])
     mb = os.path.getsize(path) / 1e6 if path else 0.0
     cpu = mb * IMPORT_S_PER_MB + (PROJECT_S if m["project"] else 0.0)
@@ -399,7 +406,7 @@ def read_settings(path: str) -> tuple[dict, list[dict]]:
         models.append(m)
     if not models:
         raise ValueError("models.ini lists no models")
-    general["runs"] = [read_run(r, models) for r in run_secs]
+    general["runs"] = [read_run(r, models, general) for r in run_secs]
     return general, models
 
 
@@ -437,7 +444,7 @@ def still_name(m: dict, i: int) -> str:
     return f"{m['id']}_{m['views'][i].lower().replace(' ', '_')}"
 
 
-def read_run(r: dict, models: list[dict]) -> dict:
+def read_run(r: dict, models: list[dict], general: dict | None = None) -> dict:
     """A run choice (task 0268): {'id', 'title', 'jobs': [(model id, unit or None = all)], 'ticked'}."""
     by_id = {m["id"]: m for m in models}
     jobs = []
@@ -464,7 +471,24 @@ def read_run(r: dict, models: list[dict]) -> dict:
     if not jobs:
         raise ValueError(f"[{r['id']}] jobs: names nothing to make")
     return {"id": r["id"], "title": r.get("title", "").strip() or r["id"], "jobs": jobs,
-            "ticked": r.get("ticked", "no").strip().lower() in ("yes", "true", "1")}
+            "ticked": r.get("ticked", "no").strip().lower() in ("yes", "true", "1"),
+            "pitch": read_pitch(r.get("pitch", ""), r["id"], general)}
+
+
+def read_pitch(text: str, sec: str, general: dict | None) -> tuple[int, int] | None:
+    """Task 0574: ``pitch = 2560 x 1440`` – the run's stills larger, in the page's shape (None: no pitch copies)."""
+    t = text.strip().lower().replace("×", "x")
+    if not t or t == "none":
+        return None
+    try:
+        w, h = (int(float(v)) for v in t.replace(",", "x").split("x"))
+    except ValueError:
+        raise ValueError(f"[{sec}] pitch = {text}: type it like 2560 x 1440") from None
+    W, H = (float(general["width"]), float(general["height"])) if general else (w, h)
+    if w < W or h < 1 or abs(w / h - W / H) > 0.002:
+        raise ValueError(f"[{sec}] pitch = {text}: must be at least as wide as the pictures ({W:.0f}) and of their "
+                         f"shape ({W:.0f} x {H:.0f})")
+    return w, h
 
 
 def narrow(m: dict, units) -> dict | None:
@@ -498,11 +522,14 @@ def pick(models: list[dict], general: dict, wanted=None) -> tuple[list[dict], li
     if wanted is None:
         wanted = default_rows(models, general)
     units: dict[str, set] = {}
+    pitch: dict[str, tuple] = {}
     unknown = []
     for w in wanted:
         if w in runs:
             for mid, unit in runs[w]["jobs"]:
                 units.setdefault(mid, set()).update(kit_run.units_of(by_id[mid]) if unit is None else {unit})
+                if runs[w].get("pitch"):
+                    pitch[mid] = max(pitch.get(mid, (0, 0)), tuple(runs[w]["pitch"]))
         elif w in by_id:
             units.setdefault(w, set()).update(kit_run.units_of(by_id[w]))
         else:
@@ -512,6 +539,8 @@ def pick(models: list[dict], general: dict, wanted=None) -> tuple[list[dict], li
         if m["id"] in units:
             c = narrow(m, units[m["id"]])
             if c is not None:
+                if m["id"] in pitch:
+                    c["pitch"] = pitch[m["id"]]
                 out.append(c)
     return out, unknown
 
@@ -605,6 +634,52 @@ def paint(pkg, scene, rules: list[tuple[str, str, str]]) -> dict:
     return counts
 
 
+def whole_sea(scene, log=None) -> list[str]:
+    """Task 0574 (owner 7 Dec: no water cut out round the wind turbine): the sea's cut-away off in every project the kit
+    makes, whatever an older sheet or the app's own default says. Returns the settings it switched off."""
+    s = scene.fresing
+    off = []
+    for key in ("sea_cutaway", "sea_cut_ground"):
+        if getattr(s, key, False):
+            setattr(s, key, False)
+            off.append(key)
+    if off and log is not None:
+        log("  the sea whole: " + ", ".join(off) + " switched off")
+    return off
+
+
+PITCH = "pitch"                                  # task 0574: output/pitch/ – the copies for the pitch laptop
+
+
+def pitch_copy(png: str, out: str, name: str, width: int) -> str:
+    """The still at the pitch size, as a good JPG: output/pitch/<name>_<width>.jpg."""
+    folder = os.path.join(out, PITCH)
+    os.makedirs(folder, exist_ok=True)
+    jpg = os.path.join(folder, f"{name}_{width}.jpg")
+    jpg_copy(png, jpg, 100000, quality=95)
+    return jpg
+
+
+def pitch_clip(pkg, full: str, mp4: str, out: str, log) -> str:
+    """A better-quality MP4 of a clip for the laptop (the same frames as the page's): output/pitch/<clip>_1080.mp4."""
+    folder = os.path.join(out, PITCH)
+    os.makedirs(folder, exist_ok=True)
+    stem = os.path.splitext(os.path.basename(mp4))[0]
+    dest = os.path.join(folder, f"{stem}_1080.mp4")
+    frames_dir = LAST_CLIP.get("folder", "")
+    try:
+        files = LAST_CLIP.get("files") or []
+        web_mp4(pkg, frames_dir, dest, LAST_CLIP["size"][0], LAST_CLIP["size"][1], LAST_CLIP["fps"], files,
+                crf="HIGH")
+    except Exception as exc:                     # the page's clip is made: a copy of it will do
+        log(f"  pitch copy of {stem}: {exc} – the page's clip copied instead")
+        shutil.copyfile(mp4, dest)
+    return dest
+
+
+LAST_CLIP: dict = {}                             # the frames of the clip render_clip made last (for its pitch copy)
+
+
 def set_scene(pkg, scene, m: dict, size: tuple[int, int]) -> None:
     import bpy
     s = scene.fresing
@@ -614,8 +689,39 @@ def set_scene(pkg, scene, m: dict, size: tuple[int, int]) -> None:
         s.background = m["surroundings"]
     if "rotate_light" in m:
         s.light_rotation = float(m["rotate_light"])
-    s.out_format = "custom"
-    s.out_custom_w, s.out_custom_h = size
+    set_size(pkg, scene, size)
+
+
+def set_size(pkg, scene, size: tuple[int, int]) -> list[str]:
+    """The pictures' size, every camera left where it is (task 0574). Since 0.2.38x the app moves the active camera back
+    when a new picture shape leaves the model outside it (task 0452) – typing the width before the height makes a
+    tall picture for a moment, and the turbine's "Whole turbine" camera went from 40 m above the sea to 1.3 m under it
+    (its still and its loop showed the seabed from under the water). The kit's cameras are placed on purpose: they
+    are put back. Returns the names of the cameras put back."""
+    from mathutils import Matrix
+    cameras = importlib.import_module(pkg.__name__ + ".blender.cameras")
+    s = scene.fresing
+    kept = {o.name: Matrix(o.matrix_world) for o in scene.objects if o.type == "CAMERA"}
+    hold = getattr(cameras, "_HOLD", None)
+    if isinstance(hold, list):
+        hold[0] += 1
+    try:
+        s.out_format = "custom"
+        s.out_custom_w, s.out_custom_h = size
+    finally:
+        if isinstance(hold, list):
+            hold[0] -= 1
+    import bpy
+    bpy.context.view_layer.update()
+    back = []
+    for name, mw in kept.items():
+        ob = scene.objects.get(name)
+        if ob is not None and max(abs(a - b) for ra, rb in zip(ob.matrix_world, mw) for a, b in zip(ra, rb)) > 1e-6:
+            ob.matrix_world = mw
+            back.append(name)
+    if back:
+        bpy.context.view_layer.update()
+    return back
 
 
 def jpg_copy(png: str, jpg: str, width: int, quality: int = 90) -> None:
@@ -632,7 +738,8 @@ def jpg_copy(png: str, jpg: str, width: int, quality: int = 90) -> None:
         bpy.data.images.remove(img)
 
 
-def web_mp4(pkg, frames_dir: str, out_path: str, width: int, height: int, fps: int, files: list | None = None) -> str:
+def web_mp4(pkg, frames_dir: str, out_path: str, width: int, height: int, fps: int, files: list | None = None,
+            crf: str = "MEDIUM") -> str:
     """The rendered frames as an H.264 MP4 small enough for a web page (the app's own encoder, one quality
     step lower than its videos)."""
     import bpy
@@ -657,7 +764,7 @@ def web_mp4(pkg, frames_dir: str, out_path: str, width: int, height: int, fps: i
             pass
         im.file_format = "FFMPEG"
         ff = r.ffmpeg
-        ff.format, ff.codec, ff.constant_rate_factor, ff.ffmpeg_preset = "MPEG4", "H264", "MEDIUM", "BEST"
+        ff.format, ff.codec, ff.constant_rate_factor, ff.ffmpeg_preset = "MPEG4", "H264", crf, "BEST"
         ff.gopsize = max(1, fps)
         ff.audio_codec = "NONE"
         tmp = os.path.join(frames_dir, "_web")
@@ -721,6 +828,7 @@ def render_clip(pkg, scene, a, m: dict, quality: str, full: str, send: str, kind
     size = scene.render.resolution_x, scene.render.resolution_y
     out = os.path.join(send, f"{m['id']}_{kind}.mp4")
     web_mp4(pkg, folder, out, size[0], size[1], int(a.fps), frames)
+    LAST_CLIP.update(folder=folder, files=list(frames), size=size, fps=int(a.fps))
     poster = os.path.join(send, f"{m['id']}_{kind}_poster.jpg")
     jpg_copy(os.path.join(folder, frames[min(len(frames) - 1, int(len(frames) * poster_at))]), poster, size[0],
              quality=88)
@@ -881,14 +989,19 @@ def do_model(pkg, m: dict, general: dict, models_dir: str, out: str, small: bool
                          m["up_axis"], full)
     parts = sum(1 for _ in importlib.import_module(pkg.__name__ + ".blender.build").iter_parts(scene))
     log(f"  imported {parts} parts in {time.time() - t0:.0f} s")
-    width = 480 if small else int(float(general["width"]))
+    width = 480 if small else int(float(general["width"]))          # the page's pictures
     height = round(width * float(general["height"]) / float(general["width"]))
+    big = width                                  # task 0574: the stills' render width (a run's pitch size)
+    if m.get("pitch"):
+        big = round(width * m["pitch"][0] / float(general["width"]))
+    big_h = round(big * float(general["height"]) / float(general["width"]))
     if m["colours"]:
         counts = paint(pkg, scene, m["colours"])
         log("  colours: " + ", ".join(f"{p} {n}" for p, n in counts.items()))
     if m["project"]:
         make_project(pkg, scene, m, log)
-    set_scene(pkg, scene, m, (width, height))
+    set_scene(pkg, scene, m, (big, big_h))
+    whole_sea(scene, log)
     if m["weather"]:
         set_weather(pkg, scene, m["weather"])
         log(f"  weather: {WEATHER[m['weather']]}")
@@ -938,12 +1051,16 @@ def do_model(pkg, m: dict, general: dict, models_dir: str, out: str, small: bool
         finally:
             set_crop(scene, None)
         took = time.time() - t1
+        page_w = max(1, round(info["size"][0] * width / big))      # the page's copy: as before, also from a pitch size
         if m.get("crop"):
             c = m["crop"]
             info["size"] = (round(info["size"][0] * (c[2] - c[0])), round(info["size"][1] * (c[3] - c[1])))
+            page_w = max(1, round(page_w * (c[2] - c[0])))       # 1000 of 2400 (also from 1067 of 2560)
         if clock is not None and quality in SAMPLES and SAMPLES[quality]:
             clock.setdefault("rates", []).append(took / (info["size"][0] * info["size"][1] / 1e6 * SAMPLES[quality]))
-        jpg_copy(png, jpg, width)
+        jpg_copy(png, jpg, page_w)
+        if m.get("pitch"):
+            pitch_copy(png, out, still_name(m, i), m["pitch"][0])
         caption = captions[i] if i < len(captions) and captions[i] else m.get("title", m["id"])
         made.append({"file": os.path.basename(jpg), "model": m["credit_of"], "caption": caption, "kind": "picture"})
         log(f"  {view}: {info['size'][0]}×{info['size'][1]} on {info['device']} in {took:.0f} s")
@@ -965,6 +1082,8 @@ def do_model(pkg, m: dict, general: dict, models_dir: str, out: str, small: bool
             pacer.show(step="Video")
         pace = {"pacer": pacer, "resume": resume} if pacer is not None else {}
         mp4, poster = VIDEO_MAKERS[m["video"]](pkg, scene, m, general, full, send, small, log, **pace)
+        if m.get("pitch"):
+            pitch_clip(pkg, full, mp4, out, log)
         default = {"turntable": "turntable", "product": "product video", "animation": "in motion"}[m["video"]]
         made.append({"file": os.path.basename(mp4), "poster": os.path.basename(poster), "model": m["credit_of"],
                      "kind": "video", "video": m["video"], "loop": m["video"] in ("turntable", "animation"),
@@ -1102,6 +1221,8 @@ def resumed(models: list[dict], state) -> list[dict]:
         if i in by_id:
             c = narrow(by_id[i], state.data.get("units", {}).get(i, kit_run.units_of(by_id[i])))
             if c is not None:
+                if (state.data.get("pitch") or {}).get(i):              # task 0574: the run's pitch size
+                    c["pitch"] = tuple(state.data["pitch"][i])
                 out.append(c)
     return out
 

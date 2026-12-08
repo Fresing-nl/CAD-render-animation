@@ -438,7 +438,8 @@ class RunState:
         when = time.time() if when is None else when
         st = cls(out, {"started": time.strftime("%Y-%m-%d %H:%M", time.localtime(when)), "models": [m["id"] for m in models],
                        "units": {m["id"]: units_of(m) for m in models}, "done": {}, "items": {}, "complete": [],
-                       "finished": False, "choices": clean(choices)})
+                       "finished": False, "choices": clean(choices),
+                       "pitch": {m["id"]: list(m["pitch"]) for m in models if m.get("pitch")}})
         st.save()
         return st
 
