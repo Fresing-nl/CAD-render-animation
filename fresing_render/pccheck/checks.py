@@ -2164,7 +2164,7 @@ def part_show(ctx):
     return f"{len(times)} looks, slowest show {max(times.values()) * 1000:.0f} ms; label '{group} · {len(parts)} parts'"
 
 
-@line("view.part_rows", "Every list shows its parts on a click", "0.2.407",
+@line("view.part_rows", "Every list shows its parts on a click", "0.2.416",
       what="On the test crane a paint group, a sorting rule, a search result and a visibility set, and on the way-cover "
            "model a way cover and its section, each shown as a click on its row: the picture holds exactly the row's parts, "
            "in the look of its kind of list (paint groups: edges only), the label counts them; a second paint group "

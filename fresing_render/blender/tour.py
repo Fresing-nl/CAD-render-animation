@@ -1540,7 +1540,7 @@ def _check_shapes(scene):
 
 # ----- the other test models -----
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.370")
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.416")
 def build_materials(b: Build):
     from . import logic
     sc, s = b.scene, b.s
@@ -6567,7 +6567,7 @@ stop("group_parts", LOOK, "looks", "A paint group shows its parts",
      "its own colour. At the top of the view the label 'Welded frames … · 2 parts'. A click on another group shows "
      "that one instead; Esc clears it. 2 Structure still selects a clicked part (Blender's orange outline).",
      where="3 Looks > a group (Settings > Colours > Show a row's parts: Paint & look groups)",
-     check=_check_group_parts, setup=_set_up_group_parts, shot="Ready-made materials and Wear", since="0.2.407")
+     check=_check_group_parts, setup=_set_up_group_parts, shot="Ready-made materials and Wear", since="0.2.416")
 stop("faces", LOOK, "faces", "Painted faces",
      "The housing's two faces painted in CAD keep their own colours; one face of the cover is painted red by hand, "
      "the rest of the cover keeps its colour.", where="3 Looks > Paint faces", check=_check_faces, since="0.2.47")

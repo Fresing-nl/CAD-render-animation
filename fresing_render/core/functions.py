@@ -1197,7 +1197,7 @@ fn(id="view.part_rows", short="List shows parts", title="A click on a row of a l
    "way covers, cuts, cranes and loads, visibility sets, labels, bits and tools … – each kind of list in its own look "
    "(paint groups: edges only, so the paint stays true); 2 Structure still selects", family="looks",
    panel="FRESING_PT_looks", button="fresing.part_show_clear", guide="part-rows", tour=("group_parts",), pccheck=("view.part_rows",),
-   since="0.2.407")          # task 0476b
+   since="0.2.416")          # task 0476b
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",

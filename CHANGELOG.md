@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.416 – 8 Dec 2026 – Every list shows its parts on a click (task 0476b)
+
+- **A click on a row shows its parts in the view**, in every list that stands for parts – paint groups, sorting
+  rules, search results, visibility sets, welds, cylinders, lead motions and animation steps, hoses, cables, drums,
+  tracks, way covers, cuts, cranes and loads, labels, milling bits, tools and more. Each kind uses its own look from
+  0.2.404 (paint groups: green edges, the paint keeps its own colour). Esc, a selection or a render ends it.
+- **A paint group shows its parts at once, also on a big model**: the app keeps one list of which parts are in which
+  group and makes it again only after a sorting (a click on a group of 20,000 parts on a 100,000-part model: from
+  ~0.3 s to ~0.03 s for finding the parts).
+- **2 Structure:** a click still selects, as before. Pick another look for Structure in the part-show settings and a
+  click shows the picture without changing the selection; in the Client view a click always shows the picture.
+
 ## 0.2.415 – 8 Dec 2026 – A safer render queue (task 0551a)
 
 - **The queue's file is never emptied by mistake.** When another window, a backup program or a virus scan holds the
