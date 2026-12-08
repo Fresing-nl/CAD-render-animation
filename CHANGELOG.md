@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.426 – 8 Dec 2026 – A milled block is cut on the 3D page (task 0575)
+
+- **3D web page with milling:** with **Animation** ticked, a block the app mills goes onto the page **as the app cuts
+  it** – faced tops, pockets, contours, holes and chamfers appear as the program plays, with the cut faces' own look,
+  and the block is whole again when the loop starts over. Drag the time bar and the block shows the cut of that moment.
+  Only cuts from above (3-axis programs); a block turned by a rotary axis, chips and coolant still show as at the
+  frame shown. The export takes a little longer for it (it reads the cut at every frame).
+- **The landing page's test mill now machines a part:** face, pocket, contour, chamfer and four holes in an 80 s
+  loop, with its double-arm tool changer between the tools.
+
 ## 0.2.425 – 8 Dec 2026 – One Assets window: materials, environments, 360° photos and props (task 0508)
 
 - **The Materials window is now the Assets window**, with four tabs: **Materials · Environments · 360° photos ·

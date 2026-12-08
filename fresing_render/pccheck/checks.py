@@ -7244,7 +7244,7 @@ def milling_cut(ctx):
     return f"{len(me.polygons)} faces after the cut"
 
 
-@line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.409",
+@line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.426",
       what="The mill's bit cuts a slot into the block; the project saved as a web 3D model with its animation: the "
            "page gets the block whole at the first frame and cut at every frame after, the same as the app's own cut "
            "(the slot's volume within 6 %)")
