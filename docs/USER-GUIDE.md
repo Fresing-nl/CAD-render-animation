@@ -7821,8 +7821,9 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
-  clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging – a set from the Lifting gear
+  window by its name, else named as in the panel –,
+  clearance needed, ground), the **Lifting gear** list of that set (below), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
   frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
   measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
@@ -7835,6 +7836,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
+- **The gear list.** For a load with a set from the Lifting gear window, page 1 names the set (the card's or the saved
+  set's name – never a file path or a code) and lists it: one row per kind of item – **Item, WLL, Use, Count, Mass** –
+  with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
+  the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red. A set
+  that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
+  page. A load with only a sling, shackles or a spreader set in 3 Lifting > Rigging keeps its one line of words.
+<img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">
 <a id="lifting-signoff"></a>
 - **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
   name and a date (**Today** fills in today's date). Page 1 prints three boxes with the names, the dates and a line to

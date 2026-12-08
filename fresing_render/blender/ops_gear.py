@@ -89,7 +89,9 @@ def _set_items(self, context):
     return _ITEMS
 
 
-def _start(context, g, words: str):
+def _start(context, g, words: str, name: str = ""):
+    if name:
+        g.extra["name"] = name                  # task 0547: the printed plan names the set (a card's or a saved set's name)
     ld = _ld(context)
     if ld.rig_state != "NONE":
         from . import lifting_rig as RG
@@ -173,7 +175,7 @@ class FRESING_OT_gear_card(bpy.types.Operator):
             return {"CANCELLED"}
         title = next((t for n, t, _k, _p in CARDS if n == self.card), self.card)
         n = len(GP.numbered(g))
-        _start(context, g, f"'{title}': now click the {n} hole{'s' if n != 1 else ''} on the load, on the right")
+        _start(context, g, name=title, words=f"'{title}': now click the {n} hole{'s' if n != 1 else ''} on the load, on the right")
         return {"FINISHED"}
 
 
@@ -201,7 +203,7 @@ class FRESING_OT_gear_load_set(bpy.types.Operator):
         except (LL.LibraryError, ValueError, TypeError) as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
-        _start(context, g, f"'{it.data.get('name', '')}' loaded: click the holes on the load, on the right")
+        _start(context, g, name=str(it.data.get("name", "")), words=f"'{it.data.get('name', '')}' loaded: click the holes on the load, on the right")
         return {"FINISHED"}
 
 
