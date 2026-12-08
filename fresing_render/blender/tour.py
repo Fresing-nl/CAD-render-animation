@@ -1412,6 +1412,8 @@ def _check_start_later(scene):
 def _check_render_pace(scene):
     """Task 0567: the graphics card while rendering – the Settings section draws, the video job takes Quiet (its row
     says so), the question offers the choices, When done reads; the user's own standard is never changed here."""
+    import bpy
+
     from ..core import render_pace as RP
     from . import queue, render_pace, ui_settings
     ui_settings.draw_general(ui_settings._Any(), bpy.context)          # the Settings page with its new section
