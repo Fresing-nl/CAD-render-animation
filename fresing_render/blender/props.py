@@ -5758,9 +5758,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     isolated: StringProperty(description="What 'Show only' is showing now ('' = everything)")
     pick_mode: EnumProperty(
         name="Click selects", default="SUBASSEMBLY",
-        description="What a click on the model selects: its whole subassembly (like Inventor) or one part",
-        items=[("SUBASSEMBLY", "Subassembly", "A click selects the whole subassembly"),
-               ("PART", "Part", "A click selects one part")])
+        description="What a click on the model selects: the part right under the pointer, or its whole subassembly "
+                    "(like Inventor). Click the same part again to go one level deeper, down to the part, then back",
+        items=[("SUBASSEMBLY", "Subassembly", "A click selects the whole subassembly of the part under the pointer; "
+                "click it again to go one level deeper"),
+               ("PART", "Part", "A click selects the one part under the pointer")])
     small_part_mm: FloatProperty(name="Smaller than", default=6.0, min=0.1, soft_max=100.0, unit="NONE",
                                  description="Parts whose biggest side is smaller than this (in mm) are selected "
                                              "by 'Select the small parts'")

@@ -283,7 +283,7 @@ def picture_seconds(scene, quality: str | None = None, resolution: str | None = 
 
 def turntable_seconds(scene, quality: str | None = None, resolution: str | None = None) -> float | None:
     from ..core import studio
-    from . import turntable
+    from . import queue, turntable
     s = scene.fresing
     a = turntable.find_animation(scene)
     fps = int(a.fps) if a is not None else 25
@@ -292,6 +292,9 @@ def turntable_seconds(scene, quality: str | None = None, resolution: str | None 
     q = quality or s.turntable_quality
     frames = studio.turntable_timing(s.turntable_seconds, fps)[0]
     w, h = _video_size(fmt, res)
+    per = None if a is None else _test_per_frame(scene, a, q, w, h, (0, 0))      # task 0566: a finished Time test
+    if per is not None and E.test_facts(queue.last_time_test(scene, a.name).message) in (None, (frames, w, h)):
+        return E.START + per * frames
     sp = measure(scene, q, w, h, video=True)
     return None if sp is None else E.video_seconds(sp, _samples(q), w, h, frames)
 

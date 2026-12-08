@@ -1194,6 +1194,8 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
         wrap(layout, context, f"'{a.name}' is {product_video.length_text(a)}. Then Render animation "
                               "(Make, top right).",
              icon="INFO", inset=12)
+    from . import ui_video                                              # task 0566: the Time test, as 6 Animation's
+    ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
