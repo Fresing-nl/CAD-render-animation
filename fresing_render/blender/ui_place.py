@@ -106,19 +106,21 @@ def draw_place(layout, context, window: bool = False) -> None:
     row.operator("fresing.paste", text="Paste", icon="PASTEDOWN")
     if not window:
         layout.operator("fresing.remove", text="Remove…", icon="TRASH")
-    note = copy_note(ob)
+    note = copy_note(ob, short=window)
     if note:                                     # the copy just pasted: what came along and what was left out
         box = layout.box()
         for line in note:
             wrap(box, context, line)
 
 
-def copy_note(ob) -> list:
-    """The lines of the last paste while its copy is what Place shows (at the bottom: the panel stays still)."""
+def copy_note(ob, short: bool = False) -> list:
+    """The lines of the last paste while its copy is what Place shows (at the bottom: the panel stays still).
+    ``short``: the Move / turn window's – what came along and what was left out, without the lines that only explain
+    (task 0551c: the window's text was cut at the bottom, "…Update to new"; the side panel's Place says them)."""
     from . import copy
     if ob is None or not copy.LAST.get("roots") or ob.name not in copy.LAST["roots"]:
         return []
-    return copy.summary(copy.LAST)
+    return copy.summary(copy.LAST, short=short)
 
 
 class FRESING_PT_place(_Panel, bpy.types.Panel):

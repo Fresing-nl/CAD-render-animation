@@ -103,6 +103,7 @@ TASK_WORKSPACES = {
     "sales": _COMMON + (
         "joints.move", "joints.cad_position", "poses.pose",
         "scene.save", "looks.materials", "looks.picker", "looks.schemes", "looks.decals", "looks.light_look", "scene.surroundings",
+        "scene.assets",                                                                                 # task 0508
         "scene.light", "scene.weather", "scene.props", "scene.camera", "scene.blur", "scene.still", "scene.shapes",
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
@@ -416,6 +417,12 @@ fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after t
 fn(id="structure.tree", short="Hide parts", title="Structure: find, select, hide and lock parts", family="import",
    panel="FRESING_PT_structure", button="fresing.hide_selected", text="Hide", guide="structure", lesson="basics_select:3", since="0.1.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0553a: a click takes the part under the pointer (the app's ray, never Blender's pick box or its click cycling);
+# the same part again = one level deeper, then back
+fn(id="structure.click_pick", short="Click picks", title="A click in the view: the part right under the pointer, or its "
+   "sub-assembly; click it again to go one level deeper", family="import", panel="FRESING_PT_structure",
+   prop="pick_mode", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.423",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "
@@ -474,7 +481,8 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241",
+   changed="0.2.425")                                   # task 0508: the window became the Assets window (a tab)
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -486,7 +494,7 @@ fn(id="looks.adjust", short="Adjust a look",
 fn(id="looks.rule_sets", title="Rule sets", family="looks", panel="FRESING_PT_looks",
    button="fresing.rule_set_switch", guide="rule-sets", pccheck=("rules.switch",), since="0.2.13", changed="0.2.319")
 fn(id="looks.faces", title="Paint faces", family="looks", panel="FRESING_PT_faces", button="fresing.paint_faces",
-   guide="faces", tour=("faces",), pccheck=("faces.painted",), since="0.2.9")
+   guide="faces", tour=("faces",), pccheck=("faces.painted", "faces.undo"), since="0.2.9")
 fn(id="looks.decals", title="Logos & stickers", family="looks", panel="FRESING_PT_decals",
    button="fresing.decal_add", guide="decals", tour=("decals",), pccheck=("decals.add",), since="0.2.21")
 fn(id="looks.welds", title="Welds", family="looks", panel="FRESING_PT_welds", button="fresing.weld_add",
@@ -748,7 +756,7 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.360", workspaces=("offshore", "education", "product"))
+   since="0.2.360", changed="0.2.412", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -852,6 +860,10 @@ fn(id="lifting.hang", short="Hang on the hook", title="Hang the load on the hook
 fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
+fn(id="lifting.gear", short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
+   "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
+   button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",), pccheck=("lifting.gear_window",),
+   since="0.2.419", workspaces=_LIFT)   # task 0546
 
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
@@ -945,6 +957,9 @@ fn(id="web.film", short="Web 3D Film", title="Web 3D page: Film – the motion s
 fn(id="web.lead_motions", short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
    pccheck=("web3d.lead_motions",), since="0.2.238")
+fn(id="web.exploded_views", short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
+   family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
+   pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
 fn(id="web.tools", title="Web 3D page: part info, measure, slice (several, by a face or X/Y/Z), fade the rest",
    family="web", panel="FRESING_PT_web3d", prop="measure_faces", guide="web3d-tools", tour=("web3d",),
    pccheck=("web3d.export",), since="0.2.131", changed="0.2.296")
@@ -973,7 +988,7 @@ fn(id="animation.camera_path", short="Camera path", title="Camera rides along, f
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_curve", short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
 fn(id="animation.fade", short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", title="Trail lines", family="animation", panel="FRESING_PT_trails",
@@ -1001,6 +1016,11 @@ fn(id="motion.lead_motions", short="Lead motions", title="Lead motions: one slid
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
+# task 0480g (P2): the exploded views on the top bar's Lead motions – one slider each, in the Client view too
+fn(id="motion.xview_sliders", short="View sliders",
+   title="Lead motions: a slider per exploded view, together to apart (the Client view too)", family="motion",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.xv_slide", guide="client-exploded-views", since="0.2.420",
+   workspaces=_WORK + ("client",))
 # task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
 fn(id="view.measure", short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
    family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure", guide="measure", tour=("measure",),
@@ -1123,9 +1143,15 @@ fn(id="help.text_size", short="Text size", title="Text size on a big screen: 100
    family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup", guide="text-size",
    pccheck=("app.first_start_view",), since="0.2.368", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.view_whole", short="Whole model", title="Show the whole model: the view frames the model, not the "
-   "surroundings; the mouse wheel zooms where the mouse points", family="help", panel="VIEW3D_HT_header",
-   button="fresing.view_whole", guide="whole-model", tour=("whole_model",), pccheck=("app.first_start_view",),
-   since="0.2.368")
+   "surroundings – also a double-click of the middle mouse button, and Home outside Full access", family="help",
+   panel="VIEW3D_HT_header", button="fresing.view_whole", guide="whole-model", tour=("whole_model",),
+   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.424")
+# task 0564: the mouse does it; its button is the header's Show the whole model (the way back), which the Client view's
+# lock allows (a click on it counts for help.view_whole, the first entry naming it)
+fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
+   "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
+   family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
+   pccheck=("app.view_nav",), since="0.2.424")
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -1193,6 +1219,12 @@ fn(id="view.part_show", short="Row's parts", title="A clicked list row shows its
    "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
    "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
    guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
+fn(id="view.part_rows", short="List shows parts", title="A click on a row of a list shows its parts in the view: "
+   "paint groups, sorting rules, search results, welds, cylinders, lead motions, steps, hoses, cables, drums, tracks, "
+   "way covers, cuts, cranes and loads, visibility sets, labels, bits and tools … – each kind of list in its own look "
+   "(paint groups: edges only, so the paint stays true); 2 Structure still selects", family="looks",
+   panel="FRESING_PT_looks", button="fresing.part_show_clear", guide="part-rows", tour=("group_parts",), pccheck=("view.part_rows",),
+   since="0.2.416")          # task 0476b
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
@@ -1231,6 +1263,13 @@ fn(id="help.travel_check", short="Travel check", title="Before a web 3D page or 
    "File > Save Copy… gets the same check", family="help", panel="TOPBAR_MT_file", button="fresing.save_copy",
    guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.399",
    workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
+fn(id="scene.assets", short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
+   "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
+   "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
+   "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
+   "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
+   button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
+   since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

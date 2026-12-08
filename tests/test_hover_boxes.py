@@ -102,7 +102,13 @@ def same(sc, origin, direction):
     assert bool(a[0]) == bool(b[0]), (origin, direction, a, b)
     if a[0]:
         oa = getattr(a[4], "original", a[4])
-        assert oa.name == b[4].name, (origin, direction, oa.name, b[4].name)
+        if oa.name != b[4].name:                               # a tie (task 0561): the same distance, the smaller part
+            d = Vector(direction).normalized()
+            ta, tb = (Vector(a[1]) - Vector(origin)).dot(d), (b[1] - Vector(origin)).dot(d)
+            assert abs(ta - tb) < hover.TIE, (origin, direction, oa.name, b[4].name)
+            size = {ob.name: s for ob, s in zip(idx.objs, idx.size)}
+            assert (size[b[4].name], b[4].name) <= (size[oa.name], oa.name)
+            return b
         assert (Vector(a[1]) - b[1]).length < 1e-5
         if a[3] != b[3]:                                       # a ray on an edge: the triangle next to it, same point
             assert b[3] in edge_neighbours(b[4], a[3]), (a[3], b[3])

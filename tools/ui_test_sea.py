@@ -1,7 +1,7 @@
 """Real-app test, task 0402: the Sea's rows in 5 Scene & Render > Background & surroundings.
 
 On the test crane with the sea behind it: Custom (an older project) shows the old "Sea" drop-down; an ocean type
-(North Sea, picked as the drop-down picks it) shows the 7 Simple rows, and the fold More holds the other 18 (the
+(North Sea, picked as the drop-down picks it) shows the 9 Simple rows (Hs and Tp up front since task 0554), and the fold More holds the other 16 (the
 highlight finds each one where the panel draws it, opening the fold itself). A change in More makes the title
 "North Sea (changed)" and the status row with its reset button stays on its pixel; the reset button puts the type
 back. Pictures (cropped) of the panel go to $UITEST_OUT.
@@ -282,7 +282,7 @@ def _target(prop, fold=""):
     STEPS.append(seen)
 
 
-for _c in ("type", "beaufort", "state_code", "from_deg", "swell_hs", "sea_depth_m", "sea_clarity", "sea_moving",
+for _c in ("type", "hs", "tp", "beaufort", "state_code", "from_deg", "swell_hs", "sea_depth_m", "sea_clarity", "sea_moving",
            "sea_foam"):
     _target(_c)
 
@@ -310,7 +310,7 @@ def s_simple_shot():
     return 0.2
 
 
-_MORE = ("hs", "tp", "fetch", "gamma", "spread", "seed", "bigger_wave", "swell_tp", "swell2_hs", "swell_spread",
+_MORE = ("fetch", "gamma", "spread", "seed", "bigger_wave", "swell_tp", "swell2_hs", "swell_spread",
          "chop", "current", "ripples", "foam_amount", "foam_fade", "height_scale", "quality")
 for _c in _MORE:
     _target(_c, fold="fr_sea_more")
@@ -319,8 +319,8 @@ for _c in _MORE:
 @step
 def s_more_shot():
     rows = [S["rows"].get(c) for c in _MORE if S["rows"].get(c)]
-    check("all 18 More settings are drawn (17 here + water depth)", len(rows) == len(_MORE), str(len(rows)))
-    check("the core lists 7 Simple and 18 More", len(T().SIMPLE) == 7 and len(T().MORE) == 18)
+    check("all 16 More settings are drawn (15 here + water depth)", len(rows) == len(_MORE), str(len(rows)))
+    check("the core lists 9 Simple and 16 More", len(T().SIMPLE) == 9 and len(T().MORE) == 16)
     if rows:
         lo, hi = min(b[1] for b in rows), max(b[3] for b in rows)
         grab_side("sea_more.png", (0, lo, 1, hi), pad=90)
@@ -337,7 +337,7 @@ def s_reset_before():
     S["reset"] = hl().found().get("button")
     check("the status row with its reset button is on screen", in_region(S["reset"]), str(S["reset"]))
     sc = bpy.context.scene
-    sc.fresing.sea.hs = 3.1                                  # a change in More
+    sc.fresing.sea.fetch = 300.0                             # a change in More
     check("a change: 'North Sea (changed)'", settings().title(sc) == "North Sea (changed)", settings().title(sc))
     redraw()
     mouse_away()

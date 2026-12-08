@@ -520,7 +520,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         from . import tree as tree_mod
         layout = self.layout
         s = context.scene.fresing
-        layout.label(text="A click in the view selects a:", icon="RESTRICT_SELECT_OFF")
+        layout.label(text="A click selects (again = deeper):", icon="RESTRICT_SELECT_OFF")
         row = layout.row(align=True)
         row.prop(s, "pick_mode", expand=True)
 
@@ -896,7 +896,8 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         s = context.scene.fresing
-        if s.face_painting:
+        from .ops_panels import painting
+        if painting(context.scene):
             header_status(self.layout, "painting…", alert=True)
         else:
             n = sum(g.faces for g in s.groups)
@@ -905,10 +906,10 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw(self, context):
         from . import faces
-        from .ops_panels import paint_group
+        from .ops_panels import paint_group, painting
         layout = self.layout
         s = context.scene.fresing
-        if s.face_painting:
+        if painting(context.scene):
             box = layout.box()
             wrap(box, context, f"Click faces in the view: they get the look of '{paint_group(s)}'. "
                                "Shift+click: back to the look of the part. Enter or right-click: done.",
@@ -1158,6 +1159,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
+        from . import ui_asset_picker                       # task 0508: Factory, Sea, Quay + the last used; More…
+        ui_asset_picker.draw_strip(layout, context, "environment")
         col = split_props(layout)
         col.prop(s, "background", text="Background")
         from .ops_scene import draw_start_scene             # ... and its background (task 0452)
@@ -1365,6 +1368,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
         layout = self.layout
         s = context.scene.fresing
         hint(layout, context, "Things everyone knows the size of, next to the machine. Click to add one:")
+        from . import ui_asset_picker                       # task 0508: the last used props + More… (the Assets window)
+        ui_asset_picker.draw_strip(layout, context, "prop")
         grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         icons = {"PERSON": "USER", "CONTAINER": "PACKAGE", "PALLET": "MESH_GRID", "BARRIER": "CON_TRACKTO",
                  "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS"}

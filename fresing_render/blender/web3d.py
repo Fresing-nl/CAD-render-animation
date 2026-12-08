@@ -1824,6 +1824,8 @@ class Job:
             self.text = "Reading the lead motions"
             yield 0.985
             self._lead_block = web3d_lead.read(self)
+            from . import web3d_xview                  # task 0480g: the exploded views as sliders beside them
+            self._lead_block = web3d_xview.read(self, self._lead_block)
         if not self._tubes_done:               # task 0142: the drawn tubes at the frame shown (their looks' stripes)
             self._drawn.read(bpy.context.evaluated_depsgraph_get(), {})
             self._tubes(np.zeros(1))
@@ -2367,6 +2369,9 @@ class Job:
         if self.result.get("lead_motions"):             # task 0310
             from ..core.words import plural
             self.result["text"] += f" · {plural(self.result['lead_motions'], 'lead motion')} as sliders"
+        if self.result.get("xviews"):                   # task 0480g
+            from ..core.words import plural
+            self.result["text"] += f" · {plural(self.result['xviews'], 'exploded view')} as sliders"
         if self.result.get("film_bytes"):               # task 0252
             self.result["text"] += f" · Film: the video's camera, {self.result['film_bytes'] / 1000:.0f} KB"
         if self._lit is not None:
