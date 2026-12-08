@@ -9,6 +9,48 @@ video), `tasks/0579_page/` (the pick page), the TASKS.md row. **No app code** �
 later); real makers' screens, HMIs or control software (never a vendor's name, logo or screen layout in pictures, the
 page or the report's app parts – CLAUDE.md "other companies' names", 0562's rule).
 
+
+## The owner's picks (8 Dec 2026, 16:3x – all ★ + a note) → builds 0579a – 0579h
+
+`0579 pick: 1 inside · 2 as-is · 3 six · 4 by-kind · 5 auto · 6 fit-then-drag · 7 fit · 8 monitor-first · 9 code ·
+10 steps-now · 11 accept · 12 standby-app · 13 with-animation · 14 later · 15 none · 16 later · note: -can we get a menu
+that opens like the other kinds of popups where the displays can be managed from, can click through each display
+selectwhat it plays and when in the animation and renders. also a button view, that takes the users 3d view to the
+location of this display infront of it.`
+
+| # | Pick | Build |
+| --- | --- | --- |
+| 1 | the video inside the project up to 100 MB (the carrier), beside it above that | 0579b |
+| 2 | the file as it is, frames follow the clock; "Make a lighter copy" above 1920 px | 0579a (rule), 0579b |
+| 3 | all six glass types | 0579a (table), 0579b |
+| 4 | glass by the kind of screen | 0579a, 0579b |
+| 5 | brightness from the scene's light look × a slider | 0579a, 0579b |
+| 6 | click a face → the largest rectangle of the shape, then drag its corners | 0579a (rules), 0579b, 0579c |
+| 7 | fit (whole video, black bars) | 0579a, 0579b |
+| 8 | the single monitor you size in five styles first; then the control desk; then the video wall | 0579e |
+| 9 | made by the app's code from its size (pack models dress them later) | 0579e, 0579h |
+| 10 | a Screen step now (play from, pause, go on, picture, standby, off); lead-motion pages later | 0579d (pages: later, 0579f) |
+| 11 | keep AgX | – (nothing to build) |
+| 12 | a calm standby picture made by the app | 0579b |
+| 13 | screens play with the animation + one Play / Pause of all screens in the Client view | 0579f |
+| 14 | the 3D page: decide later; a still meanwhile | 0579b (the still), 0579g (later) |
+| 15 | no glow | – |
+| 16 | sound later | – (later) |
+
+**The owner's note → the Screens window** (0579b builds it, 0579d adds the "when"): a function window (the app's own
+kind, `form_window.WINDOWS`) that manages all screens – click through them one by one; per screen what it plays (video,
+standby, off, glass, brightness, start state) and **when** (its Screen steps, a jump to each on the time line); a
+**View** button that brings the 3D view in front of the screen (looking straight at it, the screen filling most of the
+view – 0564's view moves).
+**In pictures (box 16:4x, ★):** a picture made outside the animation (Make > Picture, a saved shot) shows what the
+Screen steps show at that frame – one rule everywhere, no own setting per screen.
+**Licence (box 16:4x, owner's line "different displays Fresing for the Fresing licence"):** the app keeps the plain
+screens made by code (free, GPL, always there – the app runs without the pack); **dressed screens** (frames, buttons,
+stands per style, as 9-slices so every size stays right), the standby pictures and a few invented sample HMI videos
+become **Fresing pack assets under the Fresing Assets Licence** → 0579h, after 0579e and the pack's first set (0365).
+**Cameras:** in the same message the owner asked for a window like this for cameras → study **0580** (with 0313's
+camera operator on one pick page).
+
 ## The owner's words (8 Dec 2026, 11:33)
 
 "Video playback on selected face. And premade monitor/screen assets. A user can play a video in the renders. And can
