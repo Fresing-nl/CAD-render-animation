@@ -59,9 +59,31 @@ _OWNER = object()
 # the window's state (window manager, never saved with a project)
 # ---------------------------------------------------------------------------
 
+def locked(scene=None) -> bool:
+    """Task 0480g (review 0551, 0480c #3): the Client view's lock is on for this project – nothing in the Exploded
+    views window may change it then (its fields are properties, not operators: the lock's ``poll`` never sees them)."""
+    from . import lock
+    if not lock.ON[0]:
+        return False
+    try:
+        return lock.scene_locked(bpy.context)
+    except Exception:  # noqa: BLE001 - when unsure, locked
+        return True
+
+
 def _shown_changed(self, context):
-    if not _S.get("quiet"):
-        slide(context.scene, self.shown / 100.0)
+    if _S.get("quiet"):
+        _S["win_shown"] = self.shown
+        return
+    if locked(context.scene):                  # task 0480g: the window's Shown moves nothing in the Client view
+        _S["quiet"] = True
+        try:
+            self.shown = _S.get("win_shown", 100.0)
+        finally:
+            _S["quiet"] = False
+        return
+    _S["win_shown"] = self.shown
+    slide(context.scene, self.shown / 100.0)
 
 
 def _mm_get(i):
@@ -75,6 +97,8 @@ def _mm_get(i):
 def _mm_set(i):
     def set_(self, value):
         scene = bpy.context.scene
+        if locked(scene):                      # task 0480g: typed mm write a row – never with the lock on
+            return
         o = current_offset(scene)
         if o is None:
             return
@@ -119,6 +143,8 @@ def _win_get(i):
 def _win_set(i):
     def set_(self, value):
         scene = bpy.context.scene
+        if locked(scene):                      # task 0480g: never a row with the lock on
+            return
         view = active_view(scene)
         uid = state().current
         if view is None or not uid:
@@ -535,25 +561,41 @@ def _set_basis(ob, m: Matrix) -> None:
     _S["put"][uid] = ob.matrix_basis.copy()                # as Blender keeps it (32-bit)
 
 
-def show(scene, shown: float | None = None) -> int:
-    """Put the active view's pieces at ``shown`` (0 … 1; default the window's slider) and every piece an earlier view
-    moved and this one does not back where it was. Returns the pieces placed."""
+def show(scene, shown: float | None = None, view=None) -> int:
+    """Put the active view's pieces (or ``view``'s: task 0480g, the Client view's sliders never change which view is
+    the active one) at ``shown`` (0 … 1; default the window's slider) and every piece an earlier view moved and this
+    one does not back where it was. Returns the pieces placed."""
     t0 = time.perf_counter()
     if shown is None:
         shown = state().shown / 100.0
     _S["stand"] = None
-    p = plan(scene)
+    v = view if view is not None else active_view(scene)
+    _S["view"] = v.name if v is not None else None
+    p = plan(scene, v)
     mdl = model(scene)
     now = set()
+    hung = []
     for uid, (off, _why) in p.items():
         ob = mdl.by_uid.get(uid)
         if ob is None:
             continue
         try:
             _set_basis(ob, basis_at(ob, off, X.share_at(_S["windows"].get(uid), shown)))
+            if _conj(ob) is not None:
+                hung.append((uid, ob, off))
         except ReferenceError:
             continue
         now.add(uid)
+    if hung:
+        # task 0480g: a piece that hangs on another frame than its CAD parent's (a cylinder's rod and barrel, which aim
+        # at pins the view moves) takes that frame's turn from where it stands now: once the others stand, again –
+        # else it lagged one show behind (the 3D page's clips found 0.35 m on the crane's luffing cylinder)
+        bpy.context.view_layer.update()
+        for uid, ob, off in hung:
+            try:
+                _set_basis(ob, basis_at(ob, off, X.share_at(_S["windows"].get(uid), shown)))
+            except ReferenceError:
+                pass
     for uid in [u for u in _S["touched"] if u not in now]:
         ob = mdl.by_uid.get(uid)
         m = _S["touched"].pop(uid)
@@ -657,15 +699,22 @@ def explode(scene, view=None) -> int:
     return show(scene, 1.0)
 
 
-def slide(scene, shown: float) -> None:
+def view_named(scene, name):
+    """The view of this name, or None."""
+    if not name or scene is None or not hasattr(scene, "fresing"):
+        return None
+    return views(scene).get(name)
+
+
+def slide(scene, shown: float, view=None) -> None:
     """The Shown slider moved: the pieces follow – on a big model a drawn stand-in follows at once and the pieces
-    when the slider has stood still for ``SETTLE`` s."""
+    when the slider has stood still for ``SETTLE`` s. ``view``: another view than the active one (task 0480g)."""
     if not big(scene):
-        show(scene, shown)
+        show(scene, shown, view)
         redraw()
         return
     first = _S["stand"] is None
-    _S["stand"] = {"shown": shown, "since": time.perf_counter()}
+    _S["stand"] = {"shown": shown, "since": time.perf_counter(), "view": view.name if view is not None else None}
     _S["batch"]["key"] = None
     redraw()
     if first:
@@ -680,7 +729,8 @@ def _settle():
     if wait > 0.02:
         return wait
     try:
-        show(bpy.context.scene, st["shown"])
+        scene = bpy.context.scene
+        show(scene, st["shown"], view_named(scene, st.get("view")))
     except Exception as exc:  # noqa: BLE001 - a timer never fails loudly
         print("Fresing Render (exploded views):", exc)
     _S["stand"] = None
@@ -788,10 +838,10 @@ def _batch(scene, ob, mdl):
     return b
 
 
-def _stand_boxes(scene, mdl, shown):
+def _stand_boxes(scene, mdl, shown, view=None):
     """On a big model while the slider waits: each piece's box at the slider's place, as lines."""
     lines = []
-    for uid, (off, _why) in (plan(scene) or {}).items():
+    for uid, (off, _why) in (plan(scene, view) or {}).items():
         ob = mdl.by_uid.get(uid)
         if ob is None or ob.type != "MESH":
             continue
@@ -832,7 +882,7 @@ def _draw() -> None:
         gpu.state.depth_mask_set(False)
         st = _S["stand"]
         if st is not None:
-            lines = _stand_boxes(scene, mdl, st["shown"])
+            lines = _stand_boxes(scene, mdl, st["shown"], view_named(scene, st.get("view")))
             if lines:
                 gpu.state.depth_test_set("LESS_EQUAL")
                 sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
@@ -1016,7 +1066,11 @@ def _on_undo(_dummy=None):
                 ob = by.get(uid)
                 if ob is not None:
                     _S["put"][uid] = ob.matrix_basis.copy()
-            show(scene)
+            other = view_named(scene, _S.get("view"))       # task 0480g: a view the Client view's slider shows
+            if other is not None and other != active_view(scene):
+                show(scene, _S.get("shown", 1.0), other)
+            else:
+                show(scene)
     except Exception as exc:  # noqa: BLE001 - an undo handler never fails loudly
         print("Fresing Render (exploded views):", exc)
 
@@ -1028,8 +1082,16 @@ def _save_pre(_dummy=None):
     _S["saved"] = None
     if _S["touched"] and scene is not None and hasattr(scene, "fresing"):
         if shown_now(scene):
-            shown = (_S["stand"] or {}).get("shown", state().shown / 100.0)
-            _S["saved"] = (scene.name, shown)
+            st = _S["stand"]
+            name = (st.get("view") if st is not None else _S.get("view")) or None
+            other = view_named(scene, name)
+            if other is not None and other == active_view(scene):
+                other = None
+            if st is not None:
+                shown = st["shown"]
+            else:                                  # task 0480g: a view the Client view's slider shows keeps its own
+                shown = _S.get("shown", 1.0) if other is not None else state().shown / 100.0
+            _S["saved"] = (scene.name, shown, other.name if other is not None else None)
         reset(scene)
     if _S["outline"]:
         keep = dict(_S["outline"])
@@ -1043,7 +1105,7 @@ def _save_post(_dummy=None):
     if was is not None:
         scene = bpy.context.scene
         if scene is not None and scene.name == was[0]:
-            show(scene, was[1])
+            show(scene, was[1], view_named(scene, was[2]))
     if _S.pop("outline_saved", None):
         outline(True)
 

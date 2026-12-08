@@ -48,16 +48,28 @@ def _catmull_rom(p0, p1, p2, p3, n: int) -> np.ndarray:
 
 
 class Path:
-    """A smooth curve through ``points`` (at least two different ones), measured along its length."""
+    """A smooth curve through ``points`` (at least two different ones), measured along its length.
 
-    def __init__(self, points, samples: int = SAMPLES):
+    ``closed`` (task 0551d, the owner's pick P3 (a)): the curve runs on from the last point back to the first and
+    closes without a corner – a last point on the first one is dropped (it is the same place). ``at_point`` then has
+    one more entry: the first point again, at the path's length."""
+
+    def __init__(self, points, samples: int = SAMPLES, closed: bool = False):
         pts = clean(points)
+        if closed and len(pts) > 2 and np.linalg.norm(pts[-1] - pts[0]) <= SAME:
+            pts = pts[:-1]
         if len(pts) < 2:
             raise ValueError("a path needs at least two different points")
         self.points = pts
-        # end points mirrored, so the curve leaves the first point and reaches the last one heading at the next
-        ends = np.vstack([2 * pts[0] - pts[1], pts, 2 * pts[-1] - pts[-2]])
-        pieces = [_catmull_rom(ends[i], ends[i + 1], ends[i + 2], ends[i + 3], samples) for i in range(len(pts) - 1)]
+        self.closed = bool(closed) and len(pts) > 2
+        if self.closed:                      # the neighbours wrap round: every piece is an inside piece
+            ends = np.vstack([pts[-1:], pts, pts[:2]])
+            n = len(pts)
+        else:
+            # end points mirrored, so the curve leaves the first point and reaches the last one heading at the next
+            ends = np.vstack([2 * pts[0] - pts[1], pts, 2 * pts[-1] - pts[-2]])
+            n = len(pts) - 1
+        pieces = [_catmull_rom(ends[i], ends[i + 1], ends[i + 2], ends[i + 3], samples) for i in range(n)]
         self.dense = np.vstack([pieces[0]] + [p[1:] for p in pieces[1:]])
         seg = np.linalg.norm(np.diff(self.dense, axis=0), axis=1)
         self.along = np.concatenate([[0.0], np.cumsum(seg)])
@@ -87,6 +99,10 @@ class Path:
     def direction(self, s: float) -> np.ndarray:
         """The way the path heads ``s`` metres along it (a unit vector), smoothed over a short stretch."""
         h = max(self.length * 0.01, 1e-4)
+        if self.closed and self.length > 0:  # round the seam: no turn where the loop closes
+            v = self.point((s + h) % self.length) - self.point((s - h) % self.length)
+            n = np.linalg.norm(v)
+            return v / n if n > 0 else np.array([0.0, 1.0, 0.0])
         a, b = self.point(max(0.0, s - h)), self.point(min(self.length, s + h))
         if s - h < 0.0:
             b = self.point(min(self.length, 2 * h))
@@ -146,9 +162,9 @@ FIT_SAMPLES = 24         # points per piece when a fitted path is measured again
 FIT_MOST = 16            # a fitted path has at most this many points
 
 
-def deviation(points, samples) -> np.ndarray:
+def deviation(points, samples, closed: bool = False) -> np.ndarray:
     """How far (m) each of ``samples`` (N x 3) lies from the smooth path through ``points``."""
-    path = Path(points, samples=FIT_SAMPLES)
+    path = Path(points, samples=FIT_SAMPLES, closed=closed)
     a, b = path.dense[:-1], path.dense[1:]
     ab = b - a
     n2 = np.einsum("ij,ij->i", ab, ab)
@@ -162,13 +178,35 @@ def deviation(points, samples) -> np.ndarray:
     return out
 
 
-def fit(samples, tolerance: float | None = None, most: int = FIT_MOST) -> tuple[np.ndarray, float]:
+def fit(samples, tolerance: float | None = None, most: int = FIT_MOST, closed: bool = False) -> tuple[np.ndarray, float]:
+    """``fit_index``'s points themselves: (points K x 3, the largest distance left in m)."""
+    pts = np.asarray(samples, dtype=float).reshape(-1, 3)
+    idx, worst = fit_index(pts, tolerance, most, closed)
+    return pts[idx], worst
+
+
+def is_loop(samples, tolerance: float | None = None) -> bool:
+    """Do the camera's places end where they start (within the fit's tolerance) after going round – an orbit of a
+    whole turn (task 0551d)? Then its curve is made a closed loop."""
+    pts = np.asarray(samples, dtype=float).reshape(-1, 3)
+    if len(clean(pts)) < 3:
+        return False
+    along = float(np.sum(np.linalg.norm(np.diff(pts, axis=0), axis=1)))
+    tol = max(0.005, 0.005 * along) if tolerance is None else float(tolerance)
+    reach = float(np.max(np.linalg.norm(pts - pts[0], axis=1)))
+    return float(np.linalg.norm(pts[-1] - pts[0])) <= tol and reach > 4 * tol
+
+
+def fit_index(samples, tolerance: float | None = None, most: int = FIT_MOST,
+              closed: bool = False) -> tuple[list, float]:
     """A few points whose smooth path (``Path``) runs within ``tolerance`` m of every one of ``samples`` (the camera's
     places, frame by frame), starting with the first and the last sample. Each round adds one point: either the
     samples spread evenly along the way with one more point, or the fit so far plus the sample lying farthest from
     it – whichever runs closer – until all samples lie within the tolerance or ``most`` points are used. Default
     tolerance: 0.5 % of the way the samples travel, at least 5 mm. Returns (points K x 3, the largest distance left
-    in m). Raises ValueError when the samples do not travel (fewer than two different places)."""
+    in m). Raises ValueError when the samples do not travel (fewer than two different places). ``fit_index`` gives
+    the samples' indices instead of the points (task 0551d: the lens and roll of the keyed camera at each point);
+    ``closed`` fits a closed loop (its last sample on its first)."""
     pts = np.asarray(samples, dtype=float).reshape(-1, 3)
     if len(clean(pts)) < 2:
         raise ValueError("the camera does not travel")
@@ -180,7 +218,7 @@ def fit(samples, tolerance: float | None = None, most: int = FIT_MOST) -> tuple[
     def judge(idx):
         idx = sorted(set(idx))
         try:
-            dev = deviation(pts[idx], pts)
+            dev = deviation(pts[idx], pts, closed=closed)
         except ValueError:                   # (the chosen samples lie on one spot: a loop back to its start)
             dev = np.linalg.norm(pts - pts[0], axis=1) + 1e9
         return idx, dev
@@ -193,4 +231,4 @@ def fit(samples, tolerance: float | None = None, most: int = FIT_MOST) -> tuple[
         tries = [judge(even(len(idx) + 1)), judge(idx + [int(np.argmax(dev))])]
         tries = [t for t in tries if len(t[0]) > len(idx)] or tries
         idx, dev = min(tries, key=lambda t: float(t[1].max()))
-    return pts[idx], float(min(dev.max(), 1e9))
+    return idx, float(min(dev.max(), 1e9))

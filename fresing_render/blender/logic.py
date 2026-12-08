@@ -202,6 +202,7 @@ def apply_rules(scene) -> dict:
         faces.assign(ob, mats)
     from . import merged
     merged.assign_all(plan["owners"], mats)                  # task 0341: one slot per group on a merged object
+    SORT_GEN[0] += 1                                         # task 0476b: the group index is made again
     return {"parts": len(parts), "groups": len(set(per_group) | set(per_face_group)),
             "unmatched": plan["unmatched"], "face_sets": sum(per_face_group.values()), "kept_own": kept_own}
 
@@ -316,6 +317,7 @@ class Tree:
 
 
 _TREE = {"key": None, "tree": None, "gen": 0}
+SORT_GEN = [0]      # task 0476b: + 1 at every sorting (apply_rules) – part_rows' group index follows it
 
 
 def drop_tree_cache() -> None:
@@ -377,18 +379,79 @@ def root_of(ob):
         ob = p
 
 
-def subassembly_for_pick(ob, tree: Tree | None = None):
-    """The subassembly a click on part ``ob`` should select (Inventor-like 'component priority')."""
-    root = root_of(ob)
-    top = top_level(root, tree)
+def chain_of(ob, tree: Tree | None = None) -> list:
+    """The CAD chain of ``ob`` as a click sees it (task 0553a): ``[top, level 1, level 2, …, ob]`` – ``top`` is the
+    model's top level (``top_level``: the single-child wrappers above it left out). A part right under the top gives
+    ``[top, ob]``; an object with no CAD parent (or one of the wrappers above the top) ``[ob]``. One walk up the CAD
+    parents; ``tree`` (``cached_tree``, kept over clicks – task 0556) only for the top level's check."""
+    up = []
     node = ob
     while node is not None:
-        # walk the CAD chain part ... top ... root; pick the child of `top` on it
-        p = build.logical_parent(node)
-        if p is top:
-            return node
-        node = p
-    return ob
+        up.append(node)
+        node = build.logical_parent(node)
+    top = top_level(up[-1], tree or cached_tree())
+    out = []
+    for node in up:
+        out.append(node)
+        if node == top:
+            break
+    else:
+        return [ob]                      # ob is above the top (a wrapper): no level under it
+    out.reverse()
+    return out
+
+
+def node_at(ob, level=1, tree: Tree | None = None):
+    """What a click on ``ob`` picks at ``level`` (``core/pick.py``: "part", "sub", 1, 2, 3 …, "top"): an object of its
+    chain. Deeper than the chain = ``ob``; a model with one level = its top."""
+    from ..core import pick as core_pick
+    chain = chain_of(ob, tree)
+    return chain[core_pick.depth_of(level, len(chain))]
+
+
+def pick_level(scene=None):
+    """The level the user picks with (task 0553a; 0553b points it at the header row): today 2 Structure's "Click
+    selects" – Subassembly = level 1, Part = "part"."""
+    scene = scene or bpy.context.scene
+    s = getattr(scene, "fresing", None)
+    return "part" if s is not None and s.pick_mode == "PART" else 1
+
+
+PICKED = {"part": "", "node": ""}   # the app's last click (blender/pick.py): the part and what it picked (task 0553a)
+
+
+def picked_node(ob):
+    """What the app's last click picked on part ``ob`` (a click again goes deeper than the user's level), while that
+    selection still stands – the part active and selected and the node selected; else None."""
+    if ob is None or PICKED["part"] != ob.name:
+        return None
+    node = bpy.data.objects.get(PICKED["node"])
+    try:
+        vl = bpy.context.view_layer
+        if node is None or vl is None or vl.objects.active != ob or not ob.select_get() or not node.select_get():
+            return None
+    except (AttributeError, ReferenceError, RuntimeError):
+        return None
+    return node
+
+
+def pick_target(scene, ob, tree: Tree | None = None, level=None):
+    """What a left click on ``ob`` selects (the one rule every caller asks, task 0553a): for a part the object at the
+    user's level of its chain (``pick_level``) – or, while it stands, what the app's last click on it picked (a click
+    again went deeper) –, anything else (a sub-assembly picked in the list) itself."""
+    if ob is None or ob.get(build.PROP_KIND) != "part":
+        return ob
+    if level is None:
+        got = picked_node(ob)
+        if got is not None:
+            return got
+    return node_at(ob, pick_level(scene) if level is None else level, tree or cached_tree(scene))
+
+
+def subassembly_for_pick(ob, tree: Tree | None = None, level=1):
+    """The subassembly a click on part ``ob`` selects at ``level`` (default level 1, the child of the top level –
+    'Inventor-like component priority', what a click picked before task 0553a)."""
+    return node_at(ob, level, tree)
 
 
 def rebuild_tree(scene) -> None:

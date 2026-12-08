@@ -1,0 +1,69 @@
+# Words people type – the user guide's own list
+
+<!--
+NOTES FOR THE CHATS (task 0537a)
+The user guide's search box (Ctrl+K in the guide) finds a section by the words of its title, the names of the functions
+it explains (fresing_render/core/functions.py) and this list. Add a line here when a section's everyday word is not in
+its title – the word a colleague would type ("arrow" for Labels, "STL" for Export mesh) – and add the question to
+tests/data/guide_questions.json. Our own list only: no word lists from elsewhere.
+
+Left: what people type (several words with commas, each one on its own counts). Right: what it means – words that stand
+in a section's title or its functions' names (every section with all those words gets the typed words), or #anchor for
+exactly that section. A meaning that fits no section fails tests/test_user_guide.py. Keep it short: a word that is in
+the title already needs no line. The app's own search (task 0537c) reads the same list.
+-->
+
+| people type | it means |
+| --- | --- |
+| arrow, arrows, pointer, callout, callouts, leader line, annotation | #labels |
+| colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces |
+| aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
+| texture, pattern | #finishes |
+| stl, obj, fbx, gltf, 3mf | #export-mesh |
+| resolution, 4k, hd, full hd, pixels, picture size | #image-size |
+| spin, spinning, rotate, 360, all round, turn around | #turntable |
+| movie, film, clip, mp4, recording | #animation, #product-video |
+| explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
+| overnight, batch, later, background | #queue |
+| sticker, nameplate, type plate, lettering, text on a part | #decals |
+| hydraulic, ram, piston | #cylinders |
+| linkage, scissor, four bar, lever | #mechanisms |
+| bellows, telescopic cover, chip cover | #way-covers |
+| cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
+| winch, reel, spool, hoist drum | #drums |
+| conveyor, crawler, caterpillar, sprocket | #tracks |
+| gcode, nc, nc program, cnc program | #cnc, #run-gcode |
+| waves, swell, ocean, offshore | #ocean-types, #surroundings |
+| sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
+| lamp, lights, studio, lighting, hdri | #light-look, #light |
+| transparent, see-through, see through, ghost, inside | #xray, #fade |
+| cut, section view, cross section, cutaway | #slice |
+| ruler, distance, dimension, dimensions | #measure |
+| website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
+| gpu, nvidia, cuda, optix, rtx, video card | #graphics-card |
+| slow, speed, quick, quicker, render time | #faster-renders |
+| solidworks, inventor, fusion 360, creo, catia | #inventor-export |
+| stp, step file, iges | #import |
+| shortcut, shortcuts, hotkey, hotkeys, keyboard | #keys |
+| autosave, recovery, recover, lost work, crash | #backups |
+| output, output folder, saved pictures, saved videos | #renders-folder, #export-places |
+| upgrade, new version, newer version | #updates |
+| tutorial, tutorials, lesson, course, training | #learn, #learn-basics |
+| collision, collide, interference, overlap, crash into | #clash |
+| ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
+| person, human, worker, mannequin, scale figure | #props |
+| floor, factory, hall, workshop, ground | #surroundings |
+| zoom, pan, orbit, look around | #navigate |
+| licence, license, gpl, copyright, open source | #about-licences |
+| favorites, favorite, bookmarks | #favourites |
+| program, toolpath, cam | #toolpath |
+| spindle, end mill, cutter, drill | #tools |
+| tool change, atc, magazine | #tool-changes |
+| lift plan, rigging plan, lifting plan | #lifting |
+| capacity, load chart, swl, wll | #lifting-hook |
+| sling, slings, shackle, shackles, spreader bar | #lifting-rigging |
+| new revision, new model version, changed model, reimport | #update-model |
+| undo, back to start | #back-to-cad |
+| centre of gravity, cog, center of gravity | #lifting-cog |
+| e-mail, email, whatsapp, small video | #email-clip |
+| watermark, company logo | #watermark, #brand-kit |

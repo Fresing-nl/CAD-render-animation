@@ -77,7 +77,8 @@ BY_PROP = {
 ALSO = {"fresing.apply_rules": "looks.materials", "fresing.demo_make": "help.demo", "fresing.demo_open": "help.demo"}
 # Buttons that are not a use of anything: opening and folding is counted as a panel opening; the tracker's own buttons
 # and the test tour's would count themselves.
-NOT_COUNTED = {"fresing.presence", "fresing.panel_toggle", "fresing.panel_tab", "fresing.usage_go", "fresing.usage_pin",
+NOT_COUNTED = {"fresing.click_pick",        # task 0553a: a click on the model is no use of a function
+               "fresing.presence", "fresing.panel_toggle", "fresing.panel_tab", "fresing.usage_go", "fresing.usage_pin",
                "fresing.usage_window", "fresing.usage_set", "fresing.usage_clear", "fresing.usage_reset",
                "fresing.usage_declutter", "fresing.usage_export", "fresing.usage_import", "fresing.usage_folder",
                "fresing.learn_show", "fresing.learn_add", "fresing.learn_add_new", "fresing.learn_done",

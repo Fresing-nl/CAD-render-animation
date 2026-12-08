@@ -1,0 +1,78 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>0571 mock-up – Surroundings maker, Workshop tab</title>
+<style>
+:root{color-scheme:light}html,body{background:#fff;margin:0}
+.win{font:12px/1.35 "Segoe UI",system-ui,sans-serif;color:#e6e6e6;background:#303030;border:1px solid #1a1a1a;border-radius:6px;
+ width:1180px;max-width:100%;overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.title{background:#1f1f1f;padding:6px 10px;color:#ccc;display:flex;justify-content:space-between}
+.tabs{display:flex;gap:2px;background:#262626;padding:4px 8px 0}
+.tab{padding:6px 18px;background:#3a3a3a;border-radius:5px 5px 0 0;color:#bbb}
+.tab.on{background:#474747;color:#fff;font-weight:600}
+.sm{margin-left:auto;display:flex;gap:0;align-self:center;margin-bottom:4px}
+.sm span{padding:3px 12px;background:#3d3d3d;border:1px solid #222}.sm span.on{background:#4772b3;color:#fff}
+.body{display:flex;min-height:560px}
+.side{width:330px;flex:0 0 330px;background:#3a3a3a;padding:8px;overflow:hidden}
+.view{flex:1;background:#2b2b2b;position:relative}
+.view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.step{background:#2f2f2f;border:1px solid #262626;border-radius:4px;margin:0 0 6px;padding:6px 8px}
+.step h4{margin:0 0 5px;font-size:12px;color:#fff;display:flex;justify-content:space-between}
+.step h4 i{font-style:normal;color:#9fd18b;font-weight:normal}
+.row{display:flex;gap:6px;align-items:center;margin:3px 0}
+.row label{flex:0 0 96px;color:#bdbdbd}
+.f{flex:1;background:#545454;border-radius:3px;padding:2px 6px;color:#fff}
+.b{background:#545454;border-radius:3px;padding:3px 8px;text-align:center;flex:1;color:#fff}
+.b.blue{background:#4772b3}.b.on{background:#6b6b6b;outline:1px solid #8aa}
+.list{background:#262626;border-radius:3px;padding:2px 4px;margin:3px 0}
+.list div{padding:2px 4px}.list div.sel{background:#334d80}
+.hint{color:#9a9a9a;font-size:11px}
+.chip{position:absolute;background:rgba(20,20,20,.8);color:#fff;padding:4px 8px;border-radius:4px;font-size:12px}
+.tool{position:absolute;top:8px;left:8px;display:flex;flex-direction:column;gap:3px}
+.tool span{background:#3d3d3d;color:#ddd;padding:4px 7px;border-radius:3px;font-size:11px}.tool span.on{background:#4772b3;color:#fff}
+</style></head><body>
+<div class="win" id="win">
+ <div class="title"><span>Surroundings maker – Workshop "Fabrication shop" (made up)</span><span>— ▢ ✕</span></div>
+ <div class="tabs"><span class="tab">Outdoor</span><span class="tab on">Workshop</span>
+  <span class="sm"><span>Simple</span><span class="on">More</span></span></div>
+ <div class="body">
+  <div class="side">
+   <div class="step"><h4>1 Floor plan <i>workshop_plan.dxf · 29 kB</i></h4>
+    <div class="row"><span class="b">Load plan… (picture, PDF, DXF)</span></div>
+    <div class="row"><label>Scale</label><span class="b on">Click two points</span><span class="f">40.30 m</span></div>
+    <div class="row"><label>Turn · Fade</label><span class="f">1.3°</span><span class="f">85 %</span></div>
+    <div class="row"><label></label><span class="hint">☐ Show in the picture (never by itself)</span></div>
+   </div>
+   <div class="step"><h4>2 Walls <i>7 walls · 2 rooms</i></h4>
+    <div class="row"><span class="b blue">Draw walls</span><span class="b">From layer ▾ A-WALL</span></div>
+    <div class="row"><label>Thickness</label><span class="f">300 mm</span></div>
+    <div class="row"><label>Snap</label><span class="hint">ends · middles · plan lines</span></div>
+   </div>
+   <div class="step"><h4>3 Rooms</h4>
+    <div class="list"><div class="sel">Hall – 26.0 × 22.0 m · eaves 9.0 m · pitched 6°</div><div>Shop – 14.0 × 22.0 m · eaves 6.0 m · flat</div></div>
+    <div class="row"><label>Roof</label><span class="f">Pitched ▾</span><span class="f">roof lights ☑</span></div>
+    <div class="row"><label>Floor · Columns</label><span class="f">Concrete ▾</span><span class="f">grid 6.25 m</span></div>
+   </div>
+   <div class="step"><h4>4 Doors and windows <i>13</i></h4>
+    <div class="row"><span class="b">Door</span><span class="b">Double</span><span class="b on">Roller</span><span class="b">Sectional</span><span class="b">Window</span></div>
+    <div class="row"><label>Roller door 1</label><span class="f">5.0 × 5.0 m</span><span class="f">joint "Door 1"</span></div>
+   </div>
+   <div class="step"><h4>5 Mezzanine and stairs <i>1</i></h4>
+    <div class="row"><label>Deck</label><span class="f">3.20 m</span><span class="f">stairs ▾ left</span></div>
+   </div>
+   <div class="step"><h4>6 Overhead cranes <i>1 · 10 t</i></h4>
+    <div class="row"><span class="b">Add crane on a runway</span></div>
+    <div class="row"><label>Crane 1</label><span class="f">span 20.90 m</span><span class="f">rail 7.00 m</span></div>
+    <div class="row"><label>Joints</label><span class="hint">bridge 2.1–23.7 m · trolley ±9.3 m · hoist 0–5.6 m</span></div>
+   </div>
+   <div class="step"><h4>7 The machine <i>Test mill</i></h4>
+    <div class="row"><span class="b">Place the machine (click)</span><span class="f">31.8, 6.3 m</span></div>
+   </div>
+   <div class="row"><span class="b">Presets ▾</span><span class="b">Save as preset…</span></div>
+  </div>
+  <div class="view"><img src="mockup_view.jpg" alt="">
+   <div class="tool"><span class="on">Draw walls</span><span>Door</span><span>Column</span><span>Measure</span></div>
+   <div class="chip" style="right:12px;top:10px">Click the next corner · Enter = close the room · Esc = stop</div>
+   <div class="chip" style="right:12px;bottom:12px">Wall 8.6 m · snapped to a plan line</div>
+  </div>
+ </div>
+</div>
+</body></html>

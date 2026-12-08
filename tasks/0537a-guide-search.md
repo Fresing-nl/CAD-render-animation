@@ -126,3 +126,167 @@ touches `tools/build_guide.py`, `tests/test_user_guide.py`, `THIRD-PARTY-NOTICES
 one paragraph and change the notes at the top – whoever merges later merges `main` first. **0537b (split the guide's
 source) waits for you** – keep the guide reading in `build_guide.py` in one function (`SOURCE` → sections) so 0537b only
 changes that one place.
+
+## Report (worker, 7 Dec 2026)
+
+**What changed**
+- `fresing_render/core/guide_search.py` (new, plain Python): words (accents off, hyphen joins `G-code` → `gcode`, plural
+  `s`/`ies` off, a short stop list), the index of **every `<a id>` anchor** (285: headings h2–h4 and the 87 paragraph
+  spots – their title is the bold lead words; stacked anchors are aliases of one entry), the own words list, and the
+  search. Tiers: exact 10 > word start (3+ letters) 7 > typo (5+ letters, one letter off) 5; fields: title ×4 >
+  function names ×3 > own words ×2 > text ×1 (capped at 8 hits); rare words count ×2 / ×3; how much of the title was
+  typed (+30 at most) and the level (chapter +30, section +15, sub-section +5). Every typed word must match (AND); when
+  nothing has them all, the closest are shown as such. **Typo gate N = 3:** the typo tier is asked only when the exact
+  tiers find fewer than 3 sections – "drag" (31 sections) never shows or marks "Draw"; "turntabel" (0) finds Turntable
+  video first, with "Not found as typed – close to: turntable". Whole numbers only, ties in guide order, so Python and
+  JavaScript sort the same.
+- `tools/guide_search.js` = the same rules line for line, `tools/guide_page.js` = the box (Ctrl+K and / reach it, list
+  under the box, ↑ ↓ Enter Esc, words marked, the section's first picture beside it) and the folding contents (the
+  chapter you read opens, your section marked, follows scroll and links).
+- `tools/build_guide.py`: `read_source()` = the one place that reads the guide's source (0537b changes only that),
+  `index_entries()`, the index as JSON in the page, `--report` (never fails), a warning above 15 MB. Print: the full
+  contents as before, no box (`@media print`).
+- `docs/SEARCH-WORDS.md`: 52 rows of our own words ("arrow" → Labels, "STL" → Export mesh, "colour" → Looks …);
+  a meaning that fits no section fails a test.
+- `tests/data/guide_questions.json`: the study's 24 + 48 more = 72, every chapter, 5 typos.
+- Guide: "Finding things in this guide" in "How the app is laid out", two lines in the chats' notes. CLAUDE.md: the
+  two section-6 lines (under **User guide**) and `guide_search.py` in section 3.
+
+**Questions** – ours · MiniSearch 7.2.0 (same index, the study's settings: boost title 4, functions 3, own words 3,
+prefix, fuzzy 0.2) · Ctrl+F in today's page (Enter presses to the first hit inside the right section, "–" = never):
+
+| question | ours | MiniSearch | Ctrl+F today (Enter presses) |
+| --- | --- | --- | --- |
+| turntable | 1 | 1 | 21 |
+| turntabel | 1 | 1 | – |
+| exploded view | 1 | 1 | 12 |
+| hose | 1 | 4 | 80 |
+| drag chain | 1 | 1 | 6 |
+| change colour of a part | 1 | 1 | – |
+| logo | 1 | 1 | 15 |
+| hide parts | 1 | 1 | 1 |
+| where are my renders | 1 | 2 | 1 |
+| render in the background | 1 | 1 | 1 |
+| g-code | 1 | 1 | 5 |
+| crane capacity | 1 | 1 | – |
+| camera | 1 | 1 | 83 |
+| video | 1 | 2 | 92 |
+| sea waves | 2 | 2 | – |
+| update | 1 | 3 | 41 |
+| wire rope drum | 1 | 1 | – |
+| joint | 1 | 1 | 81 |
+| label arrow | 2 | 2 | – |
+| stl export | 1 | 1 | – |
+| weld | 1 | 4 | 41 |
+| x-ray | 1 | 1 | 4 |
+| 4k resolution | 1 | 1 | – |
+| graphics card | 1 | 1 | 29 |
+| workspace | 1 | 5 | 4 |
+| lock the project for a customer | 1 | 1 | – |
+| settings | 1 | 1 | 23 |
+| keyboard shortcuts | 1 | 1 | – |
+| automatic backup | 1 | 1 | 3 |
+| tutorial | 1 | 1 | – |
+| favourites bar | 1 | 1 | 4 |
+| install | 1 | 1 | 19 |
+| first render | 1 | 1 | 3 |
+| import step file | 1 | 1 | – |
+| new revision of the model | 1 | 1 | – |
+| obj fbx model | 1 | 1 | – |
+| copy paste | 1 | 1 | – |
+| move a part | 1 | 1 | – |
+| rust | 1 | 1 | 14 |
+| carbon fibre | 1 | 1 | 4 |
+| paint scheme | 1 | 1 | 10 |
+| aluminium | 1 | 1 | 6 |
+| hydraulic cylinder | 1 | 1 | 1 |
+| way cover | 1 | 1 | 17 |
+| measure distance | 1 | 1 | – |
+| chips | 1 | 1 | 5 |
+| rain | 1 | 1 | 15 |
+| clash check | 1 | 1 | 23 |
+| music | 1 | 1 | 4 |
+| camera path | 1 | 1 | – |
+| render queue | 1 | 1 | 56 |
+| sling | 1 | 1 | 4 |
+| lift plan pdf | 1 | 1 | – |
+| test tour | 1 | 1 | 4 |
+| demo project | 1 | 1 | 13 |
+| own lifting equipment file | 1 | 1 | – |
+| export from inventor | 1 | 1 | – |
+| licence | 1 | 1 | 22 |
+| side panel gone | 1 | 1 | – |
+| self test | 1 | 1 | 2 |
+| cylnder | 1 | 1 | – |
+| weater | 1 | 1 | – |
+| hydrualic | 2 | 2 | – |
+| materail picker | 1 | 1 | – |
+| e-mail clip | 1 | 1 | 1 |
+| web page 3d model | 1 | 1 | – |
+| section view | 1 | 1 | – |
+| boat rolling | 2 | 2 | – |
+| person for scale | 1 | 1 | – |
+| toolpath | 1 | 1 | 3 |
+| tool change | 1 | 1 | 11 |
+| coolant | 1 | 1 | 4 |
+
+ours first 68/72, top 3 72; MiniSearch first 62, top 3 69, not found 0; Ctrl+F first hit right 5, not found 30, median presses when found 10
+
+Every question in our top 3 and at MiniSearch's place or better. Not first: "label arrow" (2nd – Joint arrows' title
+has both words; Labels has "label" in its title and "arrow" from the own list), and 3 others at 2 or 3.
+
+**Measured** (web machine, 4 cores, headless Chromium, `file://`):
+- page size 12.12 MB → 12.96 MB (+0.84 MB: index 0.78 MB, scripts 25 kB). Below the 15 MB warning.
+- open time to "load", median of 5, two series each: 886 / 862 ms before → 935 / 866 ms after (no clear difference;
+  the runs vary by ±150 ms).
+- first search: 71–79 ms to read the index (once, on the first focus of the box) + 2–4 ms; later searches 2–7 ms.
+- the folding contents while reading Cylinders at 1920×1080: 807 px tall from 135 px down = ends at 942 of 1080. The
+  tallest chapter (Start here, 19 sections) open: 985 px of the test's 1032. On GitHub's Chrome it was first 1036 px
+  (1019 here): every row now has a fixed pixel height and section rows stay on one line (cut with "…", full title as
+  tooltip).
+- `build_guide.py --report` (1.8 s, needs the git history – it says so when there is none): 12 sections behind their
+  function, 53 sections without a picture.
+
+**Pictures** (2560 px, `tasks/img/`): `0537a-typo-turntabel.png` (typo result, marked as such),
+`0537a-drag-chain.png`, `0537a-label-arrow.png`, `0537a-contents-cylinders.png`.
+
+**MiniSearch** is fetched at test time only (`tests/outside_code.py`: npm 7.2.0, sha256 checked, unpacked to
+`~/.cache/fresing-tests/minisearch-7.2.0/` – `FRESING_TEST_CACHE` moves it), run by `tests/guide_yardstick.js`; a test
+fails when the word "minisearch" is in the page. Nothing of it is in the repository, the release or
+`THIRD-PARTY-NOTICES.md`.
+
+**Owner's check**
+1. Help > Fresing Render user guide.
+2. Press Ctrl+K – the cursor jumps into "Search the guide" (top left).
+3. Type `turntabel` – first row **Turntable video**, above it "Not found as typed – close to: turntable".
+4. Type `label arrow` – **Labels** among the first rows; ↓ and Enter opens it.
+5. Click **4 Motion** > **Cylinders** in the contents and scroll – chapter 4 stays open, the row you read is marked, the
+   other chapters fold.
+
+**For 0537c (the app's search) – reuse from `core/guide_search.py` as it is:** `Search(entries).find(text)` (the
+`Result` rows: id, title, path, line, typo, partial, close, marked), `read_page_index(html)` (the index out of the
+built guide), `words()` / `near()`, `function_names(FUNCTIONS)` and `read_own_words()` + `attach_own_words()` (the own
+list), `snippet()`. The tiers, weights and the gate are constants at the top of the file – change them there and in
+`tools/guide_search.js` together (`tests/test_guide_search.py` compares 272 queries).
+
+**Runs on GitHub**
+- 47887165285 (`[full run]`, 705e120f): red – the folding contents with "Start here" open were 1036 px on GitHub's
+  Chrome (limit 1032; 1019 here). Fixed by fixed-height rows; a test keeps them so.
+- 47900101098 and 47900506009 (the fix's two pushes, 6300da6f / 5d8a9c0c): **startup failure** – GitHub refused to
+  start them (no jobs, no message through the API, "cannot be retried"); no other branch's push failed so. The old red
+  run had stayed "queued" at GitHub; I cancelled it.
+- 47902518561 (started by hand on 5d8a9c0c, mode full): green, 31 min.
+- 47960559757 (merge of main + 0.2.413 after the first claim, 9306f5d4): green on its second try – the PC check Full
+  crashed once in Blender (segfault in `looks_plain_steel`, code this task does not touch; the same job passed when re-run).
+  While it re-ran, task 0551d took the claim over (45 min without a push): the version went to others.
+- 47999083837 (merge of main + 0.2.419, 29acefc1, mode full – main had brought core files): green, 38 min. My
+  fast-forward was refused (task 0572a's report had just reached main) and my command still gave the claim back; task
+  0546 took 0.2.419. Lesson: unclaim only after checking that the push to main went through.
+- 48029458080 (merge of main + **0.2.422**, 5a560892, mode full): green → fast-forward of main, release v0.2.422.
+- In all: 7 runs of my own (1 red on a real fault, 2 startup failures at GitHub, 1 crash re-run, 3 merges with main
+  because the claim moved on four times while I waited – ~5 h of waiting for the claim).
+
+**Open points**
+- Ctrl+K, "/", the arrows and Esc were tested with Chrome's own key events in headless Chromium (Playwright) and in the
+  test's script; on Windows Chrome / Edge a page may take Ctrl+K (it does here) – the owner's check step 2 confirms it.
+- 12 sections behind their function (`--report`) – for the guide lane, not done here.

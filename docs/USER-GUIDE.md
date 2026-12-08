@@ -20,6 +20,12 @@ Rules for the guide
   list (fresing_render/core/functions.py), the website and later the app link to it. Never change or reuse an
   id; a new section gets a new one and an entry in the function list names it (the precheck checks both).
 - Check the result: ~/venv/bin/python tools/build_guide.py, then open dist/guide/user_guide.html.
+- The guide's search box (task 0537a) finds a section by the words of its title, the names of the functions
+  that name its anchor (core/functions.py) and docs/SEARCH-WORDS.md. A section whose everyday word is not in its
+  title adds a line to docs/SEARCH-WORDS.md; a new function adds a question to tests/data/guide_questions.json (the
+  test wants it in the top 3). A paragraph with an anchor is found too: its bold lead words are its title.
+- ~/venv/bin/python tools/build_guide.py --report lists the sections older than their function's last change and
+  the sections without a picture.
 
 TOOLTIP STYLE GUIDE (every button and setting, CLAUDE.md section 6)
 Blender shows the operator's docstring (or its description() for a button with options) and a
@@ -115,6 +121,16 @@ The same word always means the same thing: **Remove** takes something out of the
 empties a list or a result, **Delete** deletes a file in the library, **Show in folder** opens the folder
 in Explorer, **Add** makes a new thing, **Use as** takes the part you clicked, **Back to …** says where
 you go back to.
+
+**Finding things in this guide.** The box at the top of the contents (left) searches the whole guide: press
+<kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere on the page, or click it, and type a word or two – a button's
+name, a part of the machine, or your own word ("arrow" finds **Labels**, "STL" finds **Export mesh**). Every word you
+type must be in the section; the start of a word is enough ("cyl" finds **Cylinders**). Only when that finds little
+does it also try words one letter off (two letters swapped in "turntable" still find **Turntable video**, with a line
+"close to: turntable").
+<kbd>↑</kbd> <kbd>↓</kbd> choose, <kbd>Enter</kbd> opens the section, <kbd>Esc</kbd> closes the list. The contents
+show the chapters folded: the chapter you are reading opens by itself and your section is marked. Printed (or saved
+as a PDF) the guide has the full contents, without the box.
 
 <a id="left-panel"></a>
 ### The left panel
@@ -324,6 +340,17 @@ For showing a finished project, or handing the PC to someone who should only loo
 - nothing can be renamed and Blender's Preferences do not open: <kbd>F2</kbd>, <kbd>Ctrl</kbd>+<kbd>F2</kbd> (Batch
   Rename) and <kbd>Ctrl</kbd>+<kbd>,</kbd> give the lock's message in the status bar, and the **Edit** menu has no Rename
   or Preferences entries (the app's own settings are under **Fresing Settings**).
+
+<a id="client-exploded-views"></a>
+**Exploded views in the Client view.** The top bar's **Lead motions** lists every [exploded view](#exploded-views) of the
+project under its lead motions: one row per view – its name, a slider from **Together** to **Apart** and **▶** (plays it
+apart in 3 seconds; at Apart it plays it back together; ▶ again stops it). The slider shows the view as the app does –
+a realistic take-apart round by round – one view at a time: moving one puts the view shown before back together. It
+only shows: no view, row or setting of the project changes, and a save keeps the parts where the CAD file has them. On
+a model of more than 20,000 parts the slider moves outlines first and the parts follow when you let go. The
+**Exploded views** window closes when the Client view comes on; opened from a script or still open in another window,
+everything in it is greyed and a value typed in is put back. **Unlock…** (back to Full access) puts the model back as it
+stood before the Client view.
 
 Importing, the surroundings, camera views (also **New camera view**), saved scenes (also **Save scene**),
 the turntable, **Render image** and the queue (also **Every paint scheme**) still work. A new camera is
@@ -583,10 +610,29 @@ arrow alone. The arrow is only drawn in the view: never in a render, a video or 
 ### A list row shows its parts
 
 **Click a row in a list and its parts light up in the view** – a picture drawn over the model, never a selection: a
-following click, <kbd>G</kbd> or Delete still acts on what you selected yourself. Today a joint or a mechanism in
-4 Motion does it; the other lists (groups, welds, lead motions, cables, cuts, lifting, visibility) follow in the next
-versions. At the top of the view a label says what is shown: **"Boom · 3 parts · 1 hidden"**. For half a second the
-parts pulse brighter, so you find them in a big model.
+following click, <kbd>G</kbd> or Delete still acts on what you selected yourself. At the top of the view a label says
+what is shown: **"Boom · 3 parts · 1 hidden"**. For half a second the parts pulse brighter, so you find them in a big
+model.
+
+<a id="part-rows"></a>
+**Every list that stands for parts does it** – each kind of list in its own look:
+
+| Kind of list (its setting) | The lists |
+| --- | --- |
+| **Structure** | 2 Structure: the parts tree – it **selects** the row's parts, as always (a look chosen: the picture instead; in the Client view always the picture) |
+| **Paint & look groups** | 3 Looks: the groups, the sorting rules (the parts each rule catches) and the Find & sort results |
+| **Welds & decals** | 3 Looks: the welds (the two parts welded) |
+| **Joints & mechanisms** | 4 Motion: joints (with their arrow), mechanisms and cylinders (barrel, rod and stages) |
+| **Lead motions & steps** | the lead motions and their rows (the parts their joints move), and the steps of 6 Animation (what a step moves, shows, hides or fades) |
+| **Cables, hoses & chains** | 4 Motion: hoses and drag chains, cables with their contacts and riders, drums with their followers, tracks with their wheels, way covers with their sections |
+| **Cuts** | 5 Scene & Render: the cuts (the parts a cut opens) |
+| **Lifting** | the lifting plan's cranes, loads and their lift points |
+| **Visibility** | the visibility sets (the parts a set hides), the vessel's parts that stay still and its thrusters |
+| **Single parts** | labels, trails, milling bits, CNC tools and pockets, coolant nozzles and a person's actions (the part it works on) |
+
+A row whose parts are gone, or that stands for no part (a camera step, a walk), shows nothing. Lists that stand for
+the whole model – poses, saved scenes, paint schemes, the render queue, animations – show nothing either. A click on
+the row that is already chosen does nothing (Blender ignores it).
 
 **Fresing > Settings… > Colours > Show a row's parts** sets the look for each kind of list – kept for you like the
 colours (never in a project); a company's set-up file may bring them:
@@ -1112,6 +1158,11 @@ as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the 
 - The backups of a project you never saved carry the same name (below). Blender's own auto-save (File > Recover >
   Auto Save) keeps its own names – a number, not the project's name: Blender does not let an add-on choose it.
 - In the Client view only Save is there (Save As is off).
+- **New project, Open or Quit with changes not saved** asks **Save changes before closing?**: **Save** saves (a project
+  that has no file yet opens the save browser with the model's name – never "Untitled.blend") and then goes on to what
+  you asked for; **Don't save** goes on without saving; **Cancel** stays where you are.
+- **A new empty project** greys sections 2–8 in the tab row; a line under the tabs says "Import a model first – 1
+  Import". The top row of 2 Structure shows the model's name as 1 Import names it ("Crane A").
 
 <a id="backups"></a>
 ### Automatic backups – your work is saved every few minutes
@@ -2025,7 +2076,8 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
 - **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part).
+  **Part** (only that part). **Click the same part again** to go one level deeper – see
+  [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2047,6 +2099,24 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
   these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
   up joints on a big model.
+
+<a id="click-pick"></a>
+### What a click picks
+
+A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
+shows, never one beside it or behind it, also when you click the same spot many times.
+
+1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
+   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
+   active one, and 2 Structure opens down to what was picked.
+2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
+   next one, down to the part itself. One more click goes back to where you started. A click on another part starts
+   again at the level of **Click selects**.
+3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
+   select. A click on empty space selects nothing.
+
+While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
+to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -2213,13 +2283,18 @@ the deck machine, the hull – in projects of their own and put them together he
 
 1. Click **Add model from project…**. A window opens with your **recent projects** at the top: click one, or pick a
    file with the folder button.
-2. The window shows the project's picture and **its models** with their part counts. Tick the models you want; the
-   arrow beside a model shows its subassemblies, to bring only one of them.
+2. The window shows the project's picture and **its models** with their part counts – at once, also for a big
+   project: every save writes its list of models into it. A project last saved by an older version has no such list:
+   the window then says **"Reading the project… N s"** while it reads it in the background (you can keep working, or
+   click **Cancel**). Tick the models you want; the arrow beside a model shows its subassemblies, to bring only one of
+   them.
 3. **Beside what is there** off (the default): each model stands at **its own coordinates** – modules drawn on one
    ship's coordinates line up as on the ship. Ticked: it lands beside the models already here.
 4. Click **Add**. The models are selected and **Move / turn** opens: type where they go, or use **Move by**. The
    window's last line says what came along and what was left out. **Ctrl+Z** takes it all away again in one step.
 
+- **Only what you ticked comes in.** The other project's other models never enter this one, so bringing one module
+  into a big ship takes seconds, not minutes.
 - **It is a copy.** A later change in the other project does not reach it; bring it again to get that change. The
   other project is not changed and need not stay where it is.
 - **Looks:** a brought part keeps the look it had. When a group of the same name looks different here, its parts go to
@@ -2633,7 +2708,9 @@ Gives single faces of a part another look: a painted end face, a coloured edge s
 3. Click **Paint faces…**, then click faces on the model. A click paints the whole CAD face under the
    mouse; <kbd>Shift</kbd>+click gives a face back the look of its part. You can still turn and zoom
    the view. <kbd>Enter</kbd>, <kbd>Esc</kbd>, a right-click or **Done** ends and keeps what you
-   painted; <kbd>Ctrl</kbd>+<kbd>Z</kbd> afterwards takes the painting back.
+   painted. Each click is one step of <kbd>Ctrl</kbd>+<kbd>Z</kbd> – also while you are still painting –
+   and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> brings it back. Undo back to before your first click
+   ends painting.
 4. Click a part to see its painted faces under the button. **Other group…** gives a set of faces the
    look of another group; **Whole part** makes them look like the rest of the part again.
 
@@ -3047,7 +3124,12 @@ longer).
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
   what the joint moves), the axis (eyedropper: click a new pivot; ⇆ turns the direction around; **X Y Z**), the type (**Rotate**
   / **Slide**) and **Sits on**: the subassembly this joint is mounted on, so it moves along with it –
-  the crane's trolley sits on the boom.
+  the crane's trolley sits on the boom. When you add a joint whose parts touch parts another joint moves, and neither
+  rides on the other, the joint's box ends with a line such as **"TROLLEY rests on BOOM but does not move with it"**
+  and a button **'Trolley' sits on BOOM** – one click and the trolley rides the boom up (the same as picking it in
+  Sits on). Only the parts these joints move are looked at, so it is quick on a big model too.
+- **Clamped** (red, on the Angle / Distance row): a step of the built animation asked this joint for more than its
+  limit, so the joint stops there – rest the mouse on it for the step and the value it asked for.
 - **−** next to the list removes the joint; its parts go back to their CAD position. Joints that
   followed it stay where they are and move by themselves from then on.
 - **Everything back to CAD position** puts every joint and moved subassembly back. A whole model moved by its
@@ -5335,6 +5417,11 @@ Under the type:
 
 - the type's name, and **(changed)** once you change one of its numbers; the arrow button next to it puts the type's
   own numbers back;
+- **Height Hs (m)** (the wave height) and **Period Tp (s)**: the two numbers a weather forecast or a work limit gives. Type them
+  and the sea changes at once – also on a big project (only the sea's own numbers change; the ship's waterline is
+  kept). Typing Hs sets **How rough** to the wind that makes those waves; a Tp that does not go with that wind is
+  kept as you typed it, and the grey line says "your own Hs / Tp". The grey line shows the numbers you typed
+  ("Hs 2.5 m, Tp 8 s"). Each ocean type's tooltip names its own Hs and Tp;
 - **How rough (Bft)**: the wind on the Beaufort scale. It sets the waves' height, period and groups for the fetch
   (under More) and the white caps. A grey line under the sea's rows says the same sea in the other two ways: its sea
   state (WMO 0–9, with its word) and **Hs** + **Tp**;
@@ -5348,12 +5435,13 @@ Under the type:
   (counted from the waves);
 - **Water clarity**, **Waves: Foam / Moving** as before.
 
-**More: waves, swell, current, foam** (a fold) has every other number: **Wave height (m)** (Hs, up to 20 m) and **Wave
-period (s)** (Tp) with the wavelength under it, **Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
+**More: waves, swell, current, foam** (a fold) has every other number: the wavelength of the period above,
+**Fetch** (km), **Wave groups** (1 an even sea … 7 clear sets),
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth** (in metres), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
+**Water depth** (in metres; on the rows above too, where a grey line under it says which seabed a cable into the sea
+lies on – this one, or the cable's own depth set in 4 Motion > Cables and paths), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
 the fine sea's foam and the wake behind the ship fade over this time), **Height x** (the waves drawn higher or lower for
 the picture – a look only: the numbers shown stay the real ones) and **Quality** (below). **Big wave** is shown greyed:
 it comes in a later version.
@@ -6116,6 +6204,23 @@ machine, 4 cores): the test crane (3 lead motions, 2 joints) – the page +7 KB 
 3,000 parts with 3 lead motions moving 816 of them – the page +0.33 MB (2.4 %), the export 26 s instead of 14 s. Both
 pages open as fast as without the sliders. **Motion sliders** off: nothing of them is in the file.
 
+<a id="web3d-exploded-views"></a>
+#### Exploded views as sliders
+
+A project with [exploded views](#exploded-views) gets each of them on the page as one more row of **Motions** (under
+the lead motions; **Motion sliders** in the panel lists them too): the view's name, a slider from **Together** to
+**Apart** and **▶** (apart in 4 seconds, back together at Apart). The slider gives every part the place the app's view
+gives it at that % – a realistic take-apart keeps its rounds: one piece after another. One view at a time, as in the
+app: moving a view's slider puts the other views back together. A view and a lead motion mix: the trolley moved out,
+the view's pieces on it go apart from where the trolley stands. The view shown in the app when the page was saved
+stands on the page at its % (its slider starts there).
+
+What the file holds: one animation per view, with a track only for the parts the view moves (named Exploded view 1, 2 …
+when **Hide part names** is on; the view's own name stays in the file's notes for other viewers). Measured (web
+machine, 4 cores): the test crane with two views and one lead motion – the page +14 KB (+7.5 %); the invented
+11,500-part topside of the Stress check with a view of its 66/33 kV transformer (261 pieces) – the page +0.12 MB
+(+1.9 %), the views read in 2.4 s. **Motion sliders** off: nothing of them is in the file.
+
 <a id="web3d-phone"></a>
 <img src="img/web3d_phone.jpg" alt="The page on a phone held upright: the saved views as one control, and the list of all views" width="540">
 
@@ -6384,7 +6489,12 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
     - **Move joint**: a joint goes from where it is (or **From** a value) **To** a value. A new one takes the first
       joint no step moves yet (in 4 Motion's order); when every joint has a step, the joint selected in 4 Motion.
       A **To** beyond the joint's limits is said on the step's **Limits** line in red ("To 400° is beyond them: it
-      stops at 38°") – Build stops the joint at its limit.
+      stops at 38°") – Build stops the joint at its limit. Any other step that asks a joint for more than its limit
+      (Go to pose, Lead motion, Run G-code program) says it after Build at the bottom of its box: **"Clamped by the
+      joint's limit at 10 mm – the step takes 'X' to 20 mm"**; for a program also the line it happens on and **"The
+      machine's travel check: CNC machine > Machine"**. The joint's own Angle / Distance row in 4 Motion shows
+      **Clamped** too. The step list shows a step that lasts **To the end** with the film's hold after it ("0–4 s ·
+      1 s hold" in a 5 s film).
     - **Go to pose**: everything moves to a saved pose.
     - **Camera**: **Cut to** a camera, **Move to** a camera (a smooth flight) or **Orbit** (turn around
       the model by an angle); **Ride along** a moving part, **Fly a path** through points, or **Watch part**
@@ -6551,7 +6661,9 @@ tool change** jumps to the next mark (after the last one, back to the first).
 **Look at the tool** (beside it) takes the view close to the tool where the time line stands, from a little above, with
 everything see-through (X-ray), so the stock and the spindle head no longer hide it – put the time line where you want
 to see the drill's depth and press it. It changes only the view, never a picture or the project. The button then reads
-**Back from the tool**: the view, its zoom and its shading come back as they were.
+**Back from the tool**: the view, its zoom and its shading come back as they were. The parts keep their own colours,
+see-through enough to read (not a grey X-ray). The step's box also lists the tool changes with their times ("Tool
+changes: T1 at 0.0 s · T2 at 12.4 s"), as the time line's marks can hide in its short strip.
 
 6. **Build & play** (top left, on the [left panel](#left-panel)) builds the animation and plays it in the view;
    <kbd>Space</kbd> plays it again. Here the section says **Built · Space plays it again** (**Built with your own keys**
@@ -6604,18 +6716,23 @@ while built and the warnings name it.
    then the section says **Built · changed – Build & play**.
 
 **×** next to Key (or <kbd>Alt</kbd>+<kbd>I</kbd> over the value) takes your key at the playhead away; the next Build
-puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them, and with the
+puts the steps' own key back there. Your keys belong to the animation: **Stop animation** keeps them – with the value
+you gave them last, also when you dragged one up or down in the Graph Editor – and with the
 animation not built, 6 Animation says "Your own keys of joint 'Boom' come back at the next Build & play" with
 **Forget** beside it, which lets them go. Change a step's start or **Duration** and your keys inside it move with the
 step (a key halfway through stays halfway through) – **Build & play asks first**: "Build moves your own keys: joint
 'Boom': your key at frame 51 → 76 (its step got another time)"; Undo (<kbd>Ctrl</kbd>+<kbd>Z</kbd>) after the Build
-puts them back. When a step is added, removed or switched off, your keys stay on their frames. A key past the end of
+puts them back. Build & play asks only when a key really lands on another frame: a step that kept its time moves
+nothing (also a Back to CAD step after a Take apart, which moves the joints only in its last part). When a step is
+added, removed or switched off, or moved so far that your keys before it would have no room left (a step moved to
+start at 0 s), your keys stay on their frames, in their order. A key past the end of
 the steps makes the animation longer. A joint that follows another one has no keys of its own (key the one it
 follows); a joint no step moves gets a curve of its own from your first key.
 
 **Show its keys** (beside Key) opens Blender's Graph Editor over the whole window on that one joint's curve – the
-steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>. Drag
-a key there and the next Build keeps that change too, as above.
+steps' keys and yours, the joint's parts selected so you see which they are when you go back with <kbd>Esc</kbd>, with
+**Back to Previous** at the top, or with **Show its keys** again – the strip at the bottom is the timeline again (frame
+field, play). Drag a key there and the next Build keeps that change too, as above.
 
 To change a key (Full access):
 
@@ -6650,7 +6767,11 @@ Add a **Camera** step and pick one of the three buttons on its second row:
   removes the last point, the bin all of them). The path shows as a thin line in the view – never in pictures or
   videos. **From where it is** (on) starts the path where the camera is, so it never jumps. **Look**:
   **Ahead** (like a drone), **At the model** or **At a part**. A new path is flown at an even speed; tick
-  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**.
+  **Slow start** and / or **Slow stop** for a gentle start or stop over **Ramp (s)**. **Closed loop**: the path
+  runs on from its last point back to the first and closes smoothly, so the camera goes round and round without a
+  jump (an orbit of a whole turn made a curve gets it by itself). A path needs two points (one with **From where it
+  is**): remove points below that and the animation is taken off, with the reason on the message line – add points
+  and Build & play again.
 - **Watch part**: the camera stays where it is and turns, so the part you pick stays in the middle of the
   picture – a hook, the tool, the carriage.
 
@@ -6665,8 +6786,12 @@ white dots on its line in the 3D view.
 
 **Make it a curve** (under a built **Move to**, **Orbit** or **Ride along** step): the step becomes a Fly a path
 step whose path runs through a few points fitted to where its camera went, so you can drag it. It looks at the
-model (a Ride along: ahead, or still at its part); change it under **Look**. Build the animation first – the curve
-is fitted to the built camera. A step you leave as it is keeps its own camera motion.
+model (a Ride along: ahead, or still at its part); change it under **Look**. Each point keeps the zoom (lens) and the
+roll the camera had there, so a Move to step that zooms in keeps its zoom. The message line says how close it stays:
+"Now a curve through 5 points (within 3 mm, its zoom within 0.0 mm, its roll within 2.5° of the old camera)" – the
+roll can differ a little because the curve looks at the model. An **Orbit** of a whole turn becomes a **Closed loop**
+("… – a closed loop"): no gap where it closes. Build the animation first – the curve is fitted to the built camera. A
+step you leave as it is keeps its own camera motion.
 
 **Blend in (s)**: how long the camera takes to glide from where it was into the step's view (0: it jumps). After
 the step the camera stays where the step left it; the next camera step starts from there. With background blur on,
@@ -6999,7 +7124,10 @@ Expected on a PC with a fast processor: about half as long (not measured yet).
 2. First check the motion with Quality **Fast preview (EEVEE)**: minutes instead of hours. Render the
    real video with **Preview** or **Final**.
 3. **Time test (2 frames)** renders the first frame and a typical one with these settings, then shows
-   how long the whole video will take. The test frame is kept, so you can check the look.
+   how long the whole video will take. The test frame is kept, so you can check the look. While it renders the box
+   says "frame 1 of 2" with the time left, and **Stop the Time test** (or Esc over the side panel) ends it. If you
+   change Quality, Size or the piece afterwards, the old result turns grey with "Changed – test again". When it says
+   more than half an hour, **Too long?** offers **Quick look** and **From – to** right beside it.
 4. **Render animation** puts the video in 7 Render queue and renders only that video; other jobs waiting there stay
    waiting (**Start queue** renders them all).
 
@@ -7111,7 +7239,8 @@ to PNG frames.
 **Show in the camera view** puts what the video will have on top of the 3D view while it looks through the camera
 (Numpad 0, or the camera button): the labels, the logo in its corner and a caption, in the place, size and colours of
 the finished MP4 – both are drawn from one description, so they match. Pick **Title card** or **End card** under it to
-see that card over the view while you set it up, **Film** to go back. Only what is switched on is drawn; untick it to
+see that card over the view while you set it up, **Still** to see the logo (corner and size) of a still image
+instead of the video's, **Film** to go back. Only what is switched on is drawn; untick it to
 keep the camera view clean. The **Time test** picture has the logo and labels of that frame too. (The same switch is
 in 6 Animation > Labels.)
 
@@ -7268,6 +7397,19 @@ you close the project or keep working on it (the project you have open when the 
 that moment, as before). A project moved or deleted before its job's turn: that job shows **Failed** with one line
 ("The project 'crane' was moved or deleted before its turn …") and the other jobs go on. A project made with an older
 version brings its own queue into the PC's queue once, when you open it (one line says so).
+A project you have not saved yet keeps its own jobs (two unsaved projects never mix them up), and **Save As** takes
+the project's jobs along to its new name. In the **Client view** the queue's buttons change only the open project's
+own jobs: other projects' rows are grey, and **Stop now** stops only this project's jobs while the others go on.
+
+**When the queue's file is busy.** The PC's queue is one small file. If another window, a backup program or a virus
+scan holds it for a moment, a click says "The render queue is busy – try again in a moment" and the list stays as it
+was: the queue is never emptied by it. A damaged file is read again from its backup copy (`queue.json.bak` beside
+it); only when that is damaged too is it kept aside as `queue.json.damaged`, and one line says the queue starts
+again empty.
+
+**Memory first.** Before **Start queue** or **Start now** the app works out the memory the background renderer needs
+(about five times the project's saved file, as measured): when the PC has less free, it asks first – **Start
+anyway**, or **Later** to close other programs or render tonight with the app closed.
 
 - **Current view** adds a picture of the model exactly as the view shows it now, from the active camera.
   In a built animation that is the frame you are on: its pose, the parts hidden at that moment and the
@@ -7302,7 +7444,9 @@ version brings its own queue into the PC's queue once, when you open it (one lin
   the app with **Ctrl+Q** or **File > Quit** asks "3 jobs wait for 22:00 – keep the start?": **Keep the start and
   quit** starts the background renderer now, and it waits for 22:00 by itself (the app may stay closed; **Stop now**
   in the queue cancels it when the app is open again); **Cancel the start and quit** drops it. Closing the window
-  with its **×** cannot ask: then the start is kept. While it waits, Windows does not go to sleep by itself (shutting
+  with its **×** cannot ask: then the start is kept. With a render still running when you quit, the later start is
+  kept too: the question says "A render is still running: the jobs that wait start after it, at 22:00 at the
+  earliest", and the new renderer waits for the running one to finish. While it waits, Windows does not go to sleep by itself (shutting
   the PC down or closing the lid still stops it). Saving the project, also under a new name (**Save As**), keeps the
   delayed start.
   At the time it does exactly what **Start queue** does; if a render is still going then (a time test of the day),
@@ -7526,6 +7670,39 @@ truck bed – and takes it off the hook there; the message names the surface and
 the spreader are taken off. **Remove** takes the rigging off: the parts stand where they stood before; the
 lift points and the gear stay. When you change the mass, the gear or the lift points of a hung load, the box says so:
 **Hang on the hook again**.
+
+<a id="lifting-gear-window"></a>
+### The Lifting gear window
+
+<img src="img/gear_window.png" alt="The Lifting gear window: the cards on top, the set as nodes on the left with its words under it, the load with its numbered lifting points on the right">
+
+**Lifting gear…** (3 Lifting > Rigging) opens a window of its own for the active load. It opens again where you left
+it, at its size.
+
+1. **Start from a card** at the top: *1 leg*, *2 legs*, *4 legs*, *Spreader + 4*, *Hoist + 2 legs* or *Frame on 2
+   legs*. A card replaces the set on the canvas (Ctrl+Z brings the old one back). Your own saved sets stand next to
+   the cards; **Load a saved set** lists all of them (Mine, Department, Company).
+2. **The canvas** (left) shows the set as nodes: the hook at the top, the gear below it, the lifting points at the
+   bottom, numbered 1, 2, 3 … from left to right. Click a node, then a piece in the gear strip: it snaps in under or
+   between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
+   red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
+   is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
+   its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
+   its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse
+   ("Not a round hole – click inside a hole or the eye of a padeye"). The words under the canvas give the point's part,
+   the hole's Ø and the plate's thickness; **Remove** takes the hole off the point. Each click is one undo step. An
+   eye bolt gets a note: load it in the plane of its eye only.
+4. **Put on the load** draws the gear on the load: each end on its hole, the shackles turned to their legs, the load
+   level or tilted as it would hang. The words under the canvas say what it found – the rating, the tilt, each
+   shackle's jaw against its plate (amber when a plate fills little of a jaw). **Take off** takes the drawn gear off
+   again; the set and its points stay. 3 Lifting > Rigging now reads this set: **Hang on the hook** hangs the load on it.
+5. **Use once** keeps the set in this project only and closes the window; **Save to my library…** saves it for every
+   project.
+
+A set with a spreader and legs beside it (two paths to the hook) cannot be put on the load yet: the words say so.
+In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
+nothing.
 
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
@@ -8069,7 +8246,7 @@ The `.json` file holds these fields (masses and lengths in the file's `units`):
 | `hook_blocks` | `[{"name": "main", "mass": 0.85}]` |
 | `outriggers`, `tracks`, `axles` | the footprint for the ground-pressure checks |
 | `wll` | rigging gear: the working load limit, or one per way of use (`{"straight": 8.0, "choke": 6.4}`) |
-| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the coming Lifting gear window writes it |
+| `rigging` | rigging gear's own numbers; a `rigging_set` keeps its whole set here as `graph` – nodes (crane hook, master link, legs, shackles, lift points …) and the links between them; the Lifting gear window writes it |
 | `rig`, `limits` | the joints of the model (each with its `role`: `slew`, `luff`, `telescope`, `jib`, `knuckle`, `extension`, `hoist`, `swing`, `outrigger`, `jack`, `track`, `travel` – [Set up your own crane](#lifting-own-crane) writes it), the hook point and its falls; slew range and angles |
 | `footprint` | an own crane without outriggers or tracks: the corners of the area it stands on (m) |
 | `sample`, `derived_from` | set by the app for samples and their copies |
@@ -8218,7 +8395,7 @@ by …" box of 1 Import and, as a lock, beside the message line at the top of th
 says "Read-only – open by jan on PC-7 since 10:12": you can look, turn, render a picture in the view – but **Save**,
 automatic backups, the render queue and a model update are off, and Blender's own "Save changes?" cannot write over
 their file either, even after they closed it. **Save As…** still makes a project of your own to work on (then it is
-yours, and read-only ends). Opening another project ends it too.
+yours, and read-only ends: the red strip and the "Read-only" line go at once). Opening another project ends it too.
 
 <a id="self-test"></a>
 ### The self-test
