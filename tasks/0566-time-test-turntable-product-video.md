@@ -57,3 +57,18 @@ the group that tests 0559's Time test (start, progress, Stop, result) for the Tu
 - `ui.py`: 0560 (merging, claim .409), 0565, 0508 – other panels; `ui_motion.py`: 0558, 0551a, 0551d, 0551h (the
   joint arrows' fold) – other panels; whoever merges later merges `main`.
 - `queue.py` / `core/queue_store.py`: **0551a** – read only until it has merged.
+
+---
+
+## Report
+
+**Chat / date:** Claude Code on the web, Sonnet, 8 Dec 2026.
+
+**Found (step 1):** *Turntable* – `fresing.turntable` makes the animation "Turntable" (`turntable.make`: one Orbit step; length, frames from `turntable_seconds` and the animation's fps, quality = `turntable_quality`, size from the animation's own Size / Shape); the estimate before it is `estimate.turntable_seconds` (a measured speed). *Product video* – `fresing.product_video` makes the animation "Product video" (`product_video.make`: its own steps, quality / size from the animation); the time before "Render animation" comes from `estimate.video_seconds`, which already uses a finished Time test of the animation.
+
+**What changed:** one operator `fresing.output_time_test` (output = Turntable / Product video) and one drawing helper `ui_video.draw_output_time_test`: the button **Time test (2 frames)** under Make turntable video (panel 5 + its Make window) and under Make a product video (6 Animation + its Make window), then 0559's own progress, **Stop** (also Esc), result line and the grey "Changed – test again". The button makes the output's animation first, as Make does (turntable: always, from the panel's settings – refused while a turntable film is in the queue; product video: made if missing, **left as it is when the user changed its steps**), then adds the ordinary Time-test queue job (`queue_add` TEST). The turntable's stale check compares with the panel's own quality / length / size (before Make runs again). `estimate.turntable_seconds` uses a finished test of the same quality and size. Nothing new is stored. Guide: Turntable and Product video sections + anchor `queue-time-test`; function entry `queue.output_time_test`.
+- Quick look / From – to is **not** offered beside these two results (neither window has From – to; Quick look names an animation that may not be made yet).
+
+**Tested:** `tests/test_output_time_test.py` (8 tests, bpy module, the 2-core web machine: button and result of both outputs, progress + Stop, stale greying, the turntable estimate using a finished test, the real operator on the test crane making the animation and queuing one TEST job with the queue start stubbed). 0559's tests still pass. Not run: a real-app (xvfb) check – the operator is tested in the bpy module; no actual two-frame render of these outputs here.
+**Not done:** the guide pictures of the two panels (`docs/img/`) are not replaced; the PC-check Time-test line is unchanged.
+**Owner's check:** 1. Make > Turntable video, Quality Final, Size 4K (6 Animation, "Turntable") > **Time test (2 frames)** – "frame 1 of 2" appears with a Stop button; at the end the line gives the time per frame and the whole film. 2. Make > Product video > **Time test (2 frames)** – same. 3. Press Stop during one: it ends. 4. Change Quality: the result turns grey with "Changed – test again".
