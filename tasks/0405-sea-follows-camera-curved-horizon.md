@@ -1,6 +1,6 @@
 # 0405 – Sea S5: the fine sea follows the camera; a curved horizon instead of the rising rim
 
-**Who:** worker · **Status:** waits – after **0554** has merged (Sea lane: both change the sea's objects in
+**Who:** worker · **Status:** running (0554 merged 0.2.412; Sea lane: both change the sea's objects in
 `surroundings.py`) · **Branch:** `task/0405-sea-follows-camera`
 **Started by:** lead, 7 Dec 2026 (owner's 0396 pick **S5** ★, 29 Nov; 0404's report) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/surroundings.py` (the sea's mesh: `_build_sea` and the ring layout ~1460–1471,
