@@ -1,6 +1,6 @@
 # 0509 – Asset libraries 4: Poly Haven inside the picker
 
-**Who:** worker · **Status:** open – can start (0508 merged in 0.2.425) · **Branch:** `task/0509-poly-haven`
+**Who:** worker · **Status:** running (8 Dec 2026) · **Branch:** `task/0509-poly-haven`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick polyhaven) · **Model:** Opus · effort Medium
 **Area:** new `core/polyhaven.py` (no Blender), new `blender/lib_polyhaven.py` (registers through 0508's source hook),
 `fresing_render/__init__.py` (one line), `docs/COMPANY-USE.md` (a network row), `docs/USER-GUIDE.md`; appends to
