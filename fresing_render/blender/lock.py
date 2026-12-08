@@ -63,7 +63,7 @@ ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
     "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
     "fresing.import_row_pick",
-    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
+    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.output_time_test", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
     "fresing.camera_activate", "fresing.shot_apply",
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client

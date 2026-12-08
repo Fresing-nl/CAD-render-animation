@@ -1512,6 +1512,11 @@ class FRESING_PT_turntable(_Panel, bpy.types.Panel):
                 box.operator("fresing.env_simple", icon="MOD_DECIM")
         gap(layout)
         big(layout, "fresing.turntable", "Make turntable video", "FILE_MOVIE", BIG)
+        from . import estimate as _est, ui_video            # task 0566: the Time test, as 6 Animation's
+        fmt = a.out_format if a is not None else "presentation"
+        res = a.out_resolution if a is not None else "hd"
+        w, h = _est._video_size(fmt, res)
+        ui_video.draw_output_time_test(layout, context, a, "TURNTABLE", (s.turntable_quality, w, h, frames))
         if a is not None:
             job = next((j for j in reversed(s.queue) if j.animation == a.name), None)
             if job is not None:

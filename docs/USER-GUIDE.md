@@ -5961,6 +5961,10 @@ A video of the camera going once round the machine, as it looks now – in one c
    close the app. The line under the button shows how far it is.
 3. The video loops: its end joins its start without a jump, so it can play on repeat on a screen or
    a website.
+4. **Time test (2 frames)**, under the button, renders two frames of this turntable with the length, quality and size set
+   here and says how long the whole video will take (the same test as in [Video](#queue-time-test): progress, **Stop**,
+   a grey "Changed – test again" when you change the quality, size or length). It makes the turntable first, as the
+   button does. A finished test of the same settings is what "about N min on this PC" then uses.
 
 It starts on the side the active camera looks from and keeps the whole machine in the picture all the
 way round, with the active camera's lens and background blur (in a turntable, the middle of the
@@ -7093,6 +7097,7 @@ clashes), the old cable-lay demo's 73 s animation with its turning rollers, whee
 radars; the park left out) under a minute.
 Expected on a PC with a fast processor: about half as long (not measured yet).
 
+<a id="queue-time-test"></a>
 **Make the video**
 
 1. **Size** (from 960 × 540 to 4K), **Shape** (**16:9**, **1:1**, **4:5** upright for LinkedIn and Instagram
@@ -7351,6 +7356,10 @@ cameras that show part of the machine close (a view of the whole machine, such a
 count). Without such cameras the app picks the spots itself: a type plate or another logo first, then the moving parts
 round each joint (a boom at its hinge), each seen from the side that shows most of it. A part the project has nothing
 for is left out (no joints: no motions; no subassembly: no take-apart); the line under the button says what.
+
+**Time test (2 frames)** under the button renders two frames of the product video with its quality and size and says
+how long the whole film will take (progress, **Stop**, the result and "Changed – test again" as in the
+[Video box](#queue-time-test)). It makes the video first if it is not there; steps you changed are kept.
 
 Every step is an ordinary step: change it, add one, switch one off. Press **Make a product video** again to make it
 anew; the app asks first if you changed its steps. Then **Build & play**, or **Add to queue** in 7 Render queue as for

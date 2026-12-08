@@ -1061,6 +1061,10 @@ fn(id="animation.product_video", short="Product video", title="One-click product
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 
 # ----- 7 Render queue -----
+fn(id="queue.output_time_test", short="Output time test", title="Time test for the Turntable and Product video",
+   family="queue", panel="FRESING_PT_turntable", button="fresing.output_time_test", text="Time test (2 frames)",
+   guide="queue-time-test", since="0.2.424",
+   workspaces=("product", "education"))                # task 0566: the same test as the Video box's
 fn(id="queue.still", title="Render queue: a picture", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12",
    changed="0.2.322")                                  # task 0445: says where it went, quality + size + time left per row
