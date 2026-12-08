@@ -1,6 +1,6 @@
 # 0551d – Build record, hand keys and the camera curve: right results, no whole-model passes; a path that closes
 
-**Who:** worker · **Status:** running (7 Dec)
+**Who:** worker · **Status:** done – 0.2.413 (8 Dec)
 · **Branch:** `claude/awesome-lovelace-q7tggl` (the web session's branch)
 **Started by:** lead, 7 Dec 2026 (review 0551 "#### 0527 …" #1–3 and "#### 0528 …" #1–3; 0552 F3; 0550 row 25 and the
 owner's pick **P3 (a)**, 7 Dec 14:3x) · **Model:** Opus · effort High
@@ -51,12 +51,12 @@ step spends its time on the 100k ship; and the owner picked a camera path that c
 
 ## Done when
 
-- [ ] tests for 1–6 fail before / pass after; 7's numbers and 8's outcome in the report
-- [ ] guide 6 Animation: the Closed loop tick; the camera path's message; PC-check `camera.curve` covers the closed orbit
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] tests for 1–6 fail before / pass after; 7's numbers and 8's outcome in the report
+- [x] guide 6 Animation: the Closed loop tick; the camera path's message; PC-check `camera.curve` covers the closed orbit
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
       (Orbit 360 > Make it a curve: no gap, a smooth loop; a Move-to step with a zoom keeps its zoom as a curve; a step
       moved to 0 s keeps its hand keys in order; on the 100k ship a Build with a camera orbit)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -157,3 +157,17 @@ line `camera.curve` now makes an Orbit 360 a curve and checks a closed loop with
   places while they are built. Leaving it out there needs the steps to read places another way – a later speed task if
   it matters.
 - I on a joint no step moves still costs ~1.9 s at 25k: Blender rebuilds its relations for the new action (its floor).
+
+**Runs:** 3 – a lane run (cancelled by the `[full run]` push), the first `[full run]` red (real-app clash test: Build again
+left an old clash result – the joint-steps-only Build skipped the update the clash check watches; fixed: the one update
+comes after the keys, test added), the second `[full run]` green (47878908821), then the catch-up as a full run (main had
+brought core files, 47969354895, green) and the reuse release on main (47974217241). The version claim took ~4.5 h of
+waiting (five other tasks ahead).
+
+**Released:** 0.2.413 – https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.413
+
+**Owner's check** (on your PC, after Update now): 1. Open a project with a Build that has an **Orbit** step of 360°,
+click **Make it a curve** – the message says "a closed loop", **Closed loop** is ticked, and playing it the camera goes
+round with no gap or bump. 2. A **Move to** step that zooms: Make it a curve – the zoom is still there. 3. Put an own key
+(I) on a joint, move its step to start at 0 s, Build – the keys stay in order. 4. On the 100k ship: Build with a camera
+orbit and Build again with own keys – say the times (expected ~11 s and ~7 s, not measured at 100k).
