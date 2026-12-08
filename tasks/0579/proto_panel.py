@@ -49,6 +49,7 @@ ap.add_argument("--engine", default="CYCLES")
 ap.add_argument("--samples", type=int, default=32)
 ap.add_argument("--video", default=os.path.join(HERE, "hmi_720p25.mp4"))
 ap.add_argument("--standby", default=os.path.join(HERE, "standby.png"))
+ap.add_argument("--eevee-samples", type=int, default=0, help="0 = EEVEE's default (64)")
 ap.add_argument("--clip-seconds", type=float, default=10)
 ap.add_argument("--clip-size", default="640x360")
 A = ap.parse_args(argv)
@@ -58,6 +59,20 @@ JOBS = A.jobs.split(",")
 ENGINE = "BLENDER_EEVEE" if A.engine.upper().startswith("EEVEE") else "CYCLES"
 TAG = "eevee" if ENGINE == "BLENDER_EEVEE" else "cycles"
 NUM = {}
+
+
+def load_rgb(path):
+    """A rendered picture as H x W x 3 (top row first): Pillow where there is one, else Blender's own loader."""
+    try:
+        from PIL import Image
+        return np.asarray(Image.open(path).convert("RGB"))
+    except ImportError:
+        im = bpy.data.images.load(path, check_existing=False)
+        w, h = im.size
+        a = np.empty(w * h * 4, np.float32)
+        im.pixels.foreach_get(a)
+        bpy.data.images.remove(im)
+        return (a.reshape(h, w, 4)[::-1, :, :3] * 255).round()
 
 
 def log(*a):
@@ -74,6 +89,8 @@ def reset():
         sc.cycles.samples = A.samples
         sc.cycles.use_denoising = True
         sc.cycles.max_bounces = 6
+    elif A.eevee_samples:
+        sc.eevee.taa_render_samples = A.eevee_samples
     sc.render.fps = 25
     sc.view_settings.view_transform = "AgX"
     sc.render.image_settings.file_format = "PNG"
@@ -166,7 +183,10 @@ def screen_material(name, glass_key="matt", strength=2.5, uv=(0, 0, 1, 1)):
     vid = N.new("ShaderNodeTexImage")
     vid.name = "Movie"
     vid.extension = "CLIP"
-    vid.image = image(A.video, movie=True)
+    # one Image per screen: EEVEE keeps ONE frame per Image datablock – screens sharing one at different offsets all
+    # showed the same frame there (measured); Cycles was right either way
+    vid.image = bpy.data.images.load(A.video, check_existing=False)
+    vid.image.source = "MOVIE"
     iu = vid.image_user
     iu.frame_duration = vid.image.frame_duration
     iu.frame_start = 1
@@ -560,13 +580,12 @@ if "stills" in JOBS or "clip" in JOBS:
         m1.data.materials[0].node_tree.nodes["Movie"].interpolation = "Closest"
         sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0
         set_strength(1.0)
-        from PIL import Image
         got = {}
         for f in (1, 26, 51, 76, 101, 126, 151):
             sc.frame_set(f)
             p = os.path.join(OUT, "tmp", "check.png")
             render(sc, p, 320, 180)
-            got[f] = mtv.read_code(np.asarray(Image.open(p).convert("RGB")))
+            got[f] = mtv.read_code(load_rgb(p))
         want = {f: S.video_frame_at(plan, f)[1] for f in got}
         NUM["stills_check"] = {"got": got, "want": want, "ok": got == want}
         log("stills check", NUM["stills_check"])
@@ -594,9 +613,20 @@ if "stills" in JOBS or "clip" in JOBS:
         os.makedirs(fdir, exist_ok=True)
         times = []
         n = int(A.clip_seconds * 25)
-        for f in range(1, n + 1):
-            sc.frame_set(f)
-            times.append(render(sc, os.path.join(fdir, f"{f:04d}.png"), cw, ch))
+        if ENGINE == "BLENDER_EEVEE":
+            # one animation render: EEVEE keeps its shaders between frames (a render call each costs ~20 s here)
+            sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = cw, ch, 100
+            sc.render.use_border = False
+            sc.frame_start, sc.frame_end = 1, n
+            sc.render.filepath = os.path.join(fdir, "####")
+            t0 = time.perf_counter()
+            bpy.ops.render.render(animation=True)
+            tot = time.perf_counter() - t0
+            times = [tot / n] * n
+        else:
+            for f in range(1, n + 1):
+                sc.frame_set(f)
+                times.append(render(sc, os.path.join(fdir, f"{f:04d}.png"), cw, ch))
         mp4 = os.path.join(OUT, f"clip_{TAG}.mp4")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-framerate", "25", "-start_number", "1", "-i",
                         os.path.join(fdir, "%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "23", mp4],

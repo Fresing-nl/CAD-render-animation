@@ -120,7 +120,9 @@ Run: `~/venv/bin/python -m pytest -q tasks/0579` (1 s); `~/venv/bin/python tasks
   play / pause / go on / jump are **keys on `image_user.frame_offset`** (CONSTANT while playing, LINEAR −1 per frame
   while paused). Proven by reading a frame code printed in the video back from the renders: 14 / 14 frames right
   (play, pause, go on, jump), 7 / 7 in the desk scene, 27 / 27 scrubbing backwards in random order, the same in EEVEE
-  (%%EEVEECHECK%%). Off / standby / video is a keyed object property read by an Attribute node (the app's fade pattern).
+  (7 / 7 in the desk scene – once each screen has its own Image datablock, see below). Off / standby / video is a keyed object property read by an Attribute node (the app's fade pattern).
+- **EEVEE needs one Image datablock per screen** (measured): screens sharing one Image at different offsets all show
+  the same frame in EEVEE (Cycles was right). With one each: 7 / 7.
 - **Frame rates map by time:** Blender plays a movie one video frame per film frame (a 30 fps video in a 25 fps film
   runs at 83 % speed – measured); a LINEAR offset key fixes it: 30 and 60 fps videos land on exactly 30 / 60 video
   frames per second of film (measured), within one video frame for any rate (prototype, 150 random plans).
@@ -129,7 +131,7 @@ Run: `~/venv/bin/python -m pytest -q tasks/0579` (1 s); `~/venv/bin/python tasks
   (source FILE, packed: same SHA-256 after reopening, read in 0–1 ms): the app writes them to its cache when a project
   opens and points the movie there. ★ inside the project up to 100 MB.
 - **Cost:** a decoded frame adds 35 ms (720p), 88 ms (1080p), 282 ms (4K), 255–283 ms (four 1080p screens) to a
-  frame – small against a final Cycles frame (%%CLIPMED%% s at 640 × 360, 16 samples) but felt in previews; 4K offers
+  frame – small against a final Cycles frame (5.3 s at 640 × 360, 16 samples) but felt in previews; 4K offers
   "Make a lighter copy". All of H.264, H.265, VP9, AV1, ProRes, MJPEG, MPEG-4, WMV and a portrait video open.
 - **The look:** a Principled BSDF (near-black base, emission = the video, roughness / specular / coat = the glass);
   six glass types as one setting each; strength ~2.5 in a day hall, ~1 at night, ~6 in the sun; off = dark glass;
@@ -161,7 +163,7 @@ is read back to the video frame it shows. Numbers: `results/exp_playback_*.json`
 | … cyclic | **loops** (also before the start: it wraps backwards) |
 | Image sequence (PNG frames) | plays the same way (frame n shows `000n.png`) – the fallback for a codec Blender cannot read |
 | File gone | renders **magenta** (`has_data` False) – the app must say so before a render |
-| EEVEE (real Blender, xvfb, software GL) | %%EEVEEROW%% |
+| EEVEE (real Blender, xvfb, software GL) | plays, keys work: **7 / 7** frames in the desk scene (check by ortho read-back of monitor 1). **But EEVEE keeps ONE frame per Image datablock:** with all four screens on one Image at different offsets, monitor 1 showed exactly the touch panel's frame (+40 on every check frame, 0 / 7 right) – Cycles was right with the same file. **Rule: one Image datablock per screen** (`images.load(check_existing=False)`); then 7 / 7 (`img/still_3s_eevee.jpg`; the wrong one: `img/still_3s_eevee_shared_image.jpg`). Times on software OpenGL (no graphics card): ~20 s per separate render call, 46–65 s for a 960–1280 px still at 64 samples – not a speed measure |
 
 **Cost** (640 × 360, Cycles 1 sample, 40 frames each, median per frame; one process, cases in order):
 
@@ -174,8 +176,8 @@ is read back to the video frame it shows. Numbers: `results/exp_playback_*.json`
 | four 1080p, one file (4 offsets) | 0.328 | +255 ms | 933 MB |
 | four 1080p, four files | 0.356 | +283 ms | 939 MB |
 
-A final Cycles frame of the desk (640 × 360, 16 samples, 4 screens) took %%CLIPMED%% s, so the video is
-%%CLIPSHARE%% of it; at the owner's 1920 px frames it is less. In previews (EEVEE, Material Preview) it is the main
+A final Cycles frame of the desk (640 × 360, 16 samples, 4 screens) took 5.3 s, so the video is
+about 3–5 % of it; at the owner's 1920 px frames it is less. In previews (EEVEE, Material Preview) it is the main
 cost: keep 1080p or less and offer "Make a lighter copy" above 1920 px. Blender reads each screen's frame again at
 every frame change (no frame cache across Cycles renders); memory grows ~8 MB per 1080p screen in Cycles' textures
 plus Blender's movie cache (its own limit: Preferences > System > Memory Cache Limit).
@@ -229,17 +231,26 @@ light strips above, a tall window on the left):
 | Matt / anti-glare | roughness 0.38, specular 0.5 | lamps become a soft milky haze over the panel facing them; the monitors stay calm |
 | Normal glass (glossy) | roughness 0.02, coat 1 | a sharp white lamp across the sloped touch panel; the window's edge on the monitors |
 | Touch film (plastic) | roughness 0.18, specular 0.45, a fine bump | a smeared sheen – between the two |
-| Rugged cover glass | glossy + a 4 mm pane 4 mm in front (transmission) | two reflections, a little depth at the edges; costs ~%%RUGGEDCOST%% |
+| Rugged cover glass | glossy + a 4 mm pane 4 mm in front (transmission) | two reflections, a little depth at the edges; costs ~nothing measurable (39 s against 36 s for glossy at 1280 px) |
 | Dark-tinted / privacy | coat tint 0.45 | darker picture, deeper blacks, the reflection stands out more |
 | No glass (bare) | roughness 0.55, specular 0.25 | almost no reflection: looks printed – fits e-paper / status displays |
 
-**Brightness** (`img/light_*`, matt glass, strength 1 / 2.5 / 6): day hall – 2.5 reads as a lit screen, 1 looks dull,
-6 blows out the white text; night – 1 is right (2.5 glows and lights the desk – Cycles lights the room with the
-screen, no compositor needed), outdoors in the sun – 6 is needed, 2.5 looks off. ★ Brightness from the scene's light
+**Brightness** (`img/light_grid_cycles.jpg`, matt glass, strength 1 / 2.5 / 6): day hall – 2.5 reads as a lit screen,
+1 looks dull, 6 starts to bleach the colours (AgX, below); night – 1 is enough (2.5 and 6 light the desk – Cycles lights
+the room with the screen, no compositor needed); outdoors in the sun – 6 holds its own against the sky, 2.5 looks dim,
+and the touch panel facing up still shows the sky's sheen. ★ Brightness from the scene's light
 look (day 2.5, night 1, outdoors / sea 6) × a slider (0.25 – 4). The light looks are in `core/studio.py` / `world.py`:
 S2 maps each to one of the three.
 
-**Colour (AgX).** %%COLOUR%%
+**Colour (AgX).** Measured (`exp_colour.py`, `results/colour_agx.json`: a flat screen straight on, black world, the
+video's own pixels against the render, mean error over four spots in 0–255 steps): **Standard view, strength 1: 1.7 –
+true colours.** The app's **AgX: strength 1: 13.1** (the HMI's green 58·198·119 → 102·174·125, amber duller),
+**strength 2.5: 29.1** (green → 158·208·172: washed out, the dark background lifted 17·23·30 → 27·36·45). A counter
+boost in the screen's material does not undo AgX – it fades bright saturated colours toward white by design: saturation
+1.6 → 25.3, + gamma 1.3 → 22.5, saturation 1.8 / gamma 1.2 / strength 1.6 → 16.8 (and crushes the dark background to
+black), AgX "Punchy" look 25.7 / 18.2. A photographed real screen does the same, which is why the day-hall pictures
+still read as "a lit screen". So it is a choice (pick 16): ★ keep AgX with the modest auto brightness; or a "True
+screen colours" tick that renders a close-up shot in Standard view (the whole picture changes); or screens always dim.
 
 **Off / standby / playing** (`img/state_*`): off = the dark glass with its reflections (the near-black base);
 standby = the app's calm picture ("Ready", a power symbol); playing. No moiré seen at 640–2560 px in Cycles: the video
@@ -342,17 +353,17 @@ blurs a far small screen slightly (seen in the EEVEE pictures; fine).
 ### 9 · Prototype
 
 `proto_panel.py` builds an invented hall corner, a control desk with a sloped console face (its top face is the
-"picked face": `fit_in` gives a 16:10 area of %%FACEFIT%% on a %%FACEMM%% face), two 24" monitors on stands, a 55" wall
+"picked face": `fit_in` gives a 16:10 area of 485 × 303 mm (22.5″) on a 900 × 373 mm face), two 24" monitors on stands, a 55" wall
 screen, three invented push buttons; the HMI video at different offsets per screen. Jobs and times (Cycles CPU,
 32 samples + denoise unless said):
 
 | Job | Result |
 | --- | --- |
-| glass | 6 × 1280 px (%%GLASST%% s each) + 12 crops of 2560 px renders (border render, 7–13 s each) |
+| glass | 6 × 1280 px (36–44 s each) + 12 crops of 2560 px renders (border render, 7–13 s each) |
 | light | 9 × 640 px, day / night / outdoors × 1 / 2.5 / 6 |
 | states | off / standby / playing, 960 px (Cycles + EEVEE) |
 | stills | play from 0, pause at 2 s, go on at 4 s; stills at 0 / 3 / 6 s (1280 px, Cycles + EEVEE); exact check by an ortho read-back of monitor 1: frames 1, 26, 51, 76, 101, 126, 151 show 0, 25, 50, 50, 50, 75, 100 = the plan (7 / 7) |
-| clip | 10 s, 250 frames, 640 × 360, camera push-in ending on the HMI: Cycles 16 samples %%CLIPC%%; EEVEE %%CLIPE%% |
+| clip | 10 s, 250 frames, 640 × 360, camera push-in ending on the HMI: Cycles 16 samples 5.3 s a frame median (first 5.9, max 8.5), 22 min in all; EEVEE %%CLIPE%% |
 | lineup | 6 sizes made by code, 1.75 m pole (1600 px) |
 | face | fit / fill / stretch, 21:9, L-shape (480 px) |
 
@@ -360,7 +371,7 @@ screen, three invented push buttons; the HMI video at different offsets per scre
 
 `tasks/0579_page/index.html` – one offline file: the stills, the two clips, the glass grid with crops, brightness,
 states, sizes, the face cases, a working mock-up (steps on a time line drive the real test video by the prototype's
-rule), 15 choices with ★ defaults and a Copy bar (`0579 pick: 1 inside · 2 as-is · …`). Checked headless at 1280 and
+rule), 16 choices with ★ defaults and a Copy bar (`0579 pick: 1 inside · 2 as-is · …`). Checked headless at 1280 and
 390 px (`page_check.py`, result in `page_check.json`): no script errors, no sideways scroll, every picture loads, the
 page's rule = the prototype's on 60,000 frames of 200 random plans (4 frame rates, loops), the mock-up shows playing /
 paused / standby at 1 / 3 / 6 / 9 s with the `<video>` at 4.02 s for 6 s. Artifact: %%ARTIFACT%%
@@ -370,7 +381,7 @@ paused / standby at 1 / 3 / 6 / 9 s with the `<video>` at 4.02 s for 6 s. Artifa
 | Task | What | Files | Model · effort | Waits for |
 | --- | --- | --- | --- | --- |
 | **S1** core | `screen_core.py` made the app's: sizes and styles, glass table, play plan → keys, fit / fill / stretch, rectangle on a face, corner-drag rules; tests | new `core/screens.py`, `tests/test_screens_core.py` | Opus · Medium | nothing – **can run now**, beside every lane |
-| **S2** screen on a face | the screen item (per part / per copy), the screen material, the video carrier + writing it out at `load_post`, the Screens list and row, Add screen… (click a face), model update carry-over, brightness from the light look, travel check words, Solid view colour; saved fields recorded (`compat_fields.py`); tour stop, PC check line (incl. Windows codecs), function entry, guide section, lesson step if on a learning set | new `blender/screens.py`, `ops_screens.py`, `ui_screens.py`; additive `props.py`, `reimport.py` (one call), `travel_check.py`, `places.py`, `functions.py`, `tour.py`, `pccheck/checks.py` | Opus · High | S1; the decals lane free (anchoring shared); the baseline note (a new saved family: `FAMILY_DATA`, `COMPAT_SETS`) |
+| **S2** screen on a face | the screen item (per part / per copy), the screen material (one Image datablock per screen – EEVEE), the video carrier + writing it out at `load_post`, the Screens list and row, Add screen… (click a face), model update carry-over, brightness from the light look, travel check words, Solid view colour; saved fields recorded (`compat_fields.py`); tour stop, PC check line (incl. Windows codecs), function entry, guide section, lesson step if on a learning set | new `blender/screens.py`, `ops_screens.py`, `ui_screens.py`; additive `props.py`, `reimport.py` (one call), `travel_check.py`, `places.py`, `functions.py`, `tour.py`, `pccheck/checks.py` | Opus · High | S1; the decals lane free (anchoring shared); the baseline note (a new saved family: `FAMILY_DATA`, `COMPAT_SETS`) |
 | **S3** corners | the corner-drag modal: handles, snapping, Shift free, move / edge handles, one undo step per drag | new `blender/ops_screen_shape.py` | Opus · Medium | S2 |
 | **S4** Screen step | kind `SCREEN` at the end of `BLOCK_KINDS`, keys at Build from all steps of a screen, the step's box, clear on Stop | `props.py`, `animation.py`, `ui_motion.py`, `blender/screens.py` | Opus · High | S2; the animation lane free (`animation.py`, `ui_motion.py` – 0480 chain) |
 | **S5** ready-made screens | the monitor maker in five styles, the control desk (2–3 screens), the video wall; on a surface / face / wall; inches + mm | new `core/screen_models.py`, `blender/screen_models.py`, `ops_screens.py` (add) | Opus · Medium | S2; pack twins later (Assets lane, 0362 kind) |
