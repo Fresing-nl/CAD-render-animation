@@ -233,10 +233,12 @@ def draw_email_clip(layout, context) -> None:
                           f"{EC.size_words(EC.total_seconds())}.")
 
 
-def draw_time_test(box, context, a) -> None:
+def draw_time_test(box, context, a, expect=None) -> None:
     """Task 0559 (0550 F7, rows 9 / 10 / 28): the Video box's Time test – progress and Stop while it renders, its result
     greyed with "Changed – test again" once a setting differs from its own, and Quick look / From – to beside a result
-    that says more than ~30 min (owner's pick P4 a)."""
+    that says more than ~30 min (owner's pick P4 a). Task 0566: the Turntable and the Product video show it too;
+    ``expect`` = (quality, width, height, frames) their windows will render with (the Turntable's own settings, before
+    its animation is made again) – and they have no From – to, so the offer is left out there."""
     from ..core import estimate as E
     from . import animation, estimate, queue
     scene = context.scene
@@ -256,11 +258,15 @@ def draw_time_test(box, context, a) -> None:
     if a.get(animation.TEST_OLD) == test.job_id:
         wrap(box, context, "Time test: a step changed since – run it again", icon="INFO", inset=12)
         return
-    w, h = estimate._video_size(a.out_format, a.out_resolution)
-    fps, frames = estimate._film(a)
-    piece = queue.piece_of(a)
-    n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
-    changed = E.test_changed(test.quality, test.message, a.quality, w, h, n)
+    if expect is not None:
+        quality, w, h, n = expect
+    else:
+        quality = a.quality
+        w, h = estimate._video_size(a.out_format, a.out_resolution)
+        fps, frames = estimate._film(a)
+        piece = queue.piece_of(a)
+        n = (piece[1] - piece[0] + 1) if piece and piece[0] else frames
+    changed = E.test_changed(test.quality, test.message, quality, w, h, n)
     if changed:
         col = box.column()
         col.enabled = False                                      # greyed: it is about another setting
@@ -268,7 +274,7 @@ def draw_time_test(box, context, a) -> None:
         box.label(text=E.CHANGED, icon="INFO")
     else:
         wrap(box, context, test.message, icon="CHECKMARK", inset=12)
-    if E.test_is_long(test.message) and (not changed or a.piece_on):
+    if expect is None and E.test_is_long(test.message) and (not changed or a.piece_on):
         row = box.row(align=True)
         row.label(text="Too long?")
         row.operator("fresing.make_quick_look", text="Quick look", icon="PLAY").name = a.name
@@ -284,3 +290,17 @@ def time_test_running(scene) -> bool:
         return any(j.kind == "TEST" and j.status == "RUNNING" and queue.is_own(scene, j) for j in scene.fresing.queue)
     except (AttributeError, ReferenceError):
         return False
+
+
+def draw_output_time_test(layout, context, a, output: str, expect) -> None:
+    """Task 0566: the Time test of the Turntable / Product video – its button, then 0559's progress, Stop and result.
+    ``a`` = the output's animation (None before its first Make: the button makes it first, as Make does)."""
+    from . import queue
+    running = a is not None and queue.last_time_test(context.scene, a.name) is not None and \
+        queue.last_time_test(context.scene, a.name).status in ("WAITING", "RUNNING")
+    row = layout.row(align=True)
+    row.enabled = not running
+    op = row.operator("fresing.output_time_test", text="Time test (2 frames)", icon="SORTTIME")
+    op.output = output
+    if a is not None:
+        draw_time_test(layout, context, a, expect)

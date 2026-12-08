@@ -19,6 +19,7 @@ import time
 import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
+from ..core import asset_picker as AP
 from ..core import material_files as F
 from . import locations, material_picker as MP, ops_setup, panels, ui_material_picker as UI
 from .ops_setup import MATERIALS_MARK
@@ -51,22 +52,38 @@ def _group(context):
 
 
 class FRESING_OT_materials(bpy.types.Operator):
-    """Opens the Materials window: pictures of every material – built-in, this project's, your company's,
-    department's and your own –, filters by material, colour and look, and a search. Click a name to see it large,
-    click it again to use it for the group picked in 3 Looks. The window stays open while you work"""
+    """Opens the Assets window: pictures of every material, environment, 360° photo and prop – Fresing's, your
+    libraries', your company's, department's and your own –, a tab for each, a search and the sources on the left.
+    Click a name to see it large, click it again to use it (a material for the group picked in 3 Looks). The window
+    stays open while you work"""
 
     bl_idname = "fresing.materials"
-    bl_label = "Materials"
+    bl_label = "Assets"
     bl_options = set()
+
+    tab: EnumProperty(name="Tab", items=[(t[0], t[2], "") for t in AP.TABS], default="MATERIALS",
+                      options={"SKIP_SAVE"})
+
+    @classmethod
+    def description(cls, context, properties):
+        tab = getattr(properties, "tab", "MATERIALS")
+        if tab == "MATERIALS":
+            return cls.__doc__
+        title = dict((t[0], t[2]) for t in AP.TABS)[tab]
+        return (f"Opens the Assets window on {title}: every one of Fresing, your libraries, your company and your own "
+                "folders, with pictures. Click a name to see it large, click it again to use it")
 
     def execute(self, context):
         st = UI.state(context)
         g = _group(context)
-        if st is not None and g is not None:
+        if st is not None:
+            if st.tab != self.tab:
+                st.tab = self.tab                    # task 0508: the window opens on the tab the button names
+        if st is not None and g is not None and self.tab == "MATERIALS":
             st.picked = MP.group_key(g)
         MP.refresh_own()
         if bpy.app.background:
-            self.report({"INFO"}, "The Materials window opens only in the app's own window, not in a background run")
+            self.report({"INFO"}, "The Assets window opens only in the app's own window, not in a background run")
             return {"CANCELLED"}
         there = materials_windows()
         if there:
@@ -80,7 +97,7 @@ class FRESING_OT_materials(bpy.types.Operator):
             return {"CANCELLED"}
         win, area, _region = ops_setup.main_view(context)
         if area is None:
-            self.report({"WARNING"}, "The Materials window needs a 3D view in the main window")
+            self.report({"WARNING"}, "The Assets window needs a 3D view in the main window")
             return {"CANCELLED"}
         if win.screen.show_fullscreen:
             self.report({"WARNING"}, "The 3D view fills the whole window: go back to the normal layout first "
@@ -93,7 +110,7 @@ class FRESING_OT_materials(bpy.types.Operator):
 
 
 class FRESING_OT_materials_close(bpy.types.Operator):
-    """Closes the Materials window. It opens again where it was"""
+    """Closes the Assets window. It opens again where it was"""
 
     bl_idname = "fresing.materials_close"
     bl_label = "Close"
@@ -190,11 +207,49 @@ def use(op, context, key: str, group: str = "") -> set:
     if e is None:
         op.report({"WARNING"}, "That material is not there any more")
         return {"CANCELLED"}
+    it = MP.library_item(key)
+    if it is not None and not it.on_pc and not e.source == "project":
+        return _download_then_use(op, it, key, g.name)
     try:
         MP.apply(context, g, e)
     except (ValueError, TypeError, OSError, RuntimeError) as exc:
         return _report_error(op, exc)
     op.report({"INFO"}, f"{g.name}: {e.name}")
+    MP.redraw()
+    return {"FINISHED"}
+
+
+def _download_then_use(op, item, key: str, group: str) -> set:
+    """Task 0508: a library material not on this PC – downloaded in a helper thread, then given to the group."""
+    from . import asset_sources, libraries
+    if not asset_sources.online():
+        op.report({"WARNING"}, f"\"{item.name}\" is not on this PC and this PC is offline – only materials on this "
+                               "PC can be used now")
+        return {"CANCELLED"}
+
+    def done(_path, error):
+        if error:
+            print("Fresing Render: download of", item.name, "–", error)
+            MP.redraw()
+            return
+        scene = bpy.context.scene
+        g = scene.fresing.groups.get(group)
+        e = MP.find(scene, key) if g is not None else None
+        if e is None or not os.path.isfile(e.blend or ""):
+            MP.redraw()
+            return
+        try:
+            MP.apply(bpy.context, g, e)
+            if not bpy.app.background:
+                bpy.ops.ed.undo_push(message=f"{group}: {e.name}")
+        except (ValueError, TypeError, OSError, RuntimeError) as exc:
+            libraries.DOWNLOADS.setdefault(item.key, {})["error"] = " ".join(str(exc).split())
+        MP.redraw()
+
+    if not libraries.download(item, done):
+        op.report({"WARNING"}, f"\"{item.name}\" cannot be downloaded now")
+        return {"CANCELLED"}
+    op.report({"INFO"}, f"Downloading \"{item.name}\" – {group} gets it as soon as it is in")
     MP.redraw()
     return {"FINISHED"}
 
@@ -260,7 +315,7 @@ def _material_items(self, context):
 class FRESING_OT_mat_save(bpy.types.Operator):
     """Saves what the group picked in 3 Looks shows now – its material, colour, wear, rust and the finish's settings –
     as a material of your own: a folder in your Materials folder (Fresing Settings > Locations), with a picture.
-    The group then uses it, and it is listed under Mine in the Materials window of every project"""
+    The group then uses it, and it is listed under Mine in the Assets window (tab Materials) of every project"""
 
     bl_idname = "fresing.mat_save"
     bl_label = "Save as my material"
@@ -331,7 +386,7 @@ class FRESING_OT_mat_from_blender(bpy.types.Operator):
     material: EnumProperty(name="Material", items=_material_items,
                            description="A material of this project made in Blender's shader editor (not the app's "
                                        "own group materials)")
-    name: StringProperty(name="Name", description="The name it gets in the Materials window (empty: its own name)")
+    name: StringProperty(name="Name", description="The name it gets in the Assets window (empty: its own name)")
     description: StringProperty(name="Description", description="One line: what it is and where it is used")
     use: BoolProperty(name="Use it for the group", default=True,
                       description="The group picked in 3 Looks gets this material at once")
@@ -432,7 +487,7 @@ class FRESING_OT_mat_show(bpy.types.Operator):
 
 
 class FRESING_OT_mat_refresh(bpy.types.Operator):
-    """Looks in the Materials folders again (a material a colleague just put there shows up)"""
+    """Looks in your folders again (a material, photo, environment or prop a colleague just put there shows up)"""
 
     bl_idname = "fresing.mat_refresh"
     bl_label = "Look again"
@@ -441,6 +496,8 @@ class FRESING_OT_mat_refresh(bpy.types.Operator):
     def execute(self, context):
         locations.look_again()
         MP.refresh_own(force=True)
+        from . import asset_sources                      # task 0508: the Backgrounds / Environments / Props folders
+        asset_sources.refresh_local(force=True)
         return {"FINISHED"}
 
 

@@ -8828,6 +8828,69 @@ def app_keys(ctx):
     return f"{len(lock.BLENDER_KEYS)} Blender keys swallowed outside Full access, back in Full access; F12 = the app's render"
 
 
+@line("app.click_pick", "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same "
+      "spot again goes one level deeper, then back", "0.2.423",
+      what="On the test crane: the app's left click is in the 3D view's key map (plain and Shift, before Blender's own "
+           "select); a ray aimed at the trolley's wheel finds the front part (the one Blender's own ray finds first); "
+           "the click picks its sub-assembly (level 1) with the wheel active, again picks the wheel, once more the "
+           "sub-assembly; the ms of the ray, the click at level 1 and the click again")
+def app_click_pick(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import build, hover, logic, pick
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    if not bpy.app.background:
+        got = {(km, op, k, v, tuple(sorted(m))) for km, op, k, v, m in pick.items()}
+        _check(("3D View", "fresing.click_pick", "LEFTMOUSE", "CLICK", ()) in got
+               and ("3D View", "fresing.click_pick", "LEFTMOUSE", "CLICK", ("shift",)) in got,
+               f"the app's click is not in the 3D view's key map: {sorted(got)}")
+    wheel = next((o for o in scene.objects if o.get(build.PROP_NAME) == "WHEEL"), None)
+    _check(wheel is not None, "the test crane has no WHEEL")
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    mid = sum((wheel.matrix_world @ Vector(c) for c in wheel.bound_box), Vector()) / 8
+    ray = None
+    for d in ((0, -1, 0), (0, 1, 0), (1, 0, 0), (-1, 0, 0), (0, 0, -1), (1, -1, -1), (-1, -1, -1)):
+        d = Vector(d).normalized()
+        origin = mid - d * 30.0
+        t0 = time.perf_counter()
+        part, index, _loc, _n = hover.cast(scene, dg, origin, d)
+        ray_ms = (time.perf_counter() - t0) * 1000
+        if part == wheel and index >= 0:
+            ray = (origin, d)
+            break
+    _check(ray is not None, "no ray from outside the crane reaches the trolley's wheel first")
+    hit, _loc, _n, _i, first, _m = scene.ray_cast(dg, ray[0], ray[1])
+    _check(hit and getattr(first, "original", first) == wheel,
+           f"the app's ray and Blender's own ray find different parts ({getattr(first, 'name', None)})")
+    vl = bpy.context.view_layer
+    old = scene.fresing.pick_mode
+    try:
+        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.forget()
+        got, ms = [], []
+        for _k in range(3):
+            t0 = time.perf_counter()
+            got.append(pick.click(bpy.context, wheel, 500, 400).get(build.PROP_NAME))
+            ms.append((time.perf_counter() - t0) * 1000)
+            _check(vl.objects.active == wheel and wheel.select_get(), "the clicked wheel is not the active part")
+        sub = logic.node_at(wheel, 1)
+        _check(got == [sub.get(build.PROP_NAME), "WHEEL", sub.get(build.PROP_NAME)],
+               f"click, again, again picked {got} (wanted {sub.get(build.PROP_NAME)}, WHEEL, "
+               f"{sub.get(build.PROP_NAME)})")
+        _check(logic.pick_target(scene, wheel) == sub, "after the third click the right-click target is not the "
+               "sub-assembly")
+    finally:
+        scene.fresing.pick_mode = old
+        pick.forget()
+    ctx.metric("ray", ray_ms, "ms")
+    ctx.metric("click level 1", ms[0], "ms")
+    ctx.metric("click again", ms[1], "ms")
+    _check(ms[0] < 500 and ms[1] < 500, f"a click took {max(ms):.0f} ms on the test crane")
+    return f"picked {got[0]}, again {got[1]}, again {got[2]}"
+
+
 @line("app.menus", "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a "
       "sub-menu Blender); Blender's side-panel tabs Tool, View, Animation, Item, glTF Variants hidden; Blender's key "
       "settings greyed in the Client view", "0.2.270",
@@ -10119,7 +10182,7 @@ def app_learning(ctx):
     return f"'{L.one_line(q['fid'])}' offered, listed, ticked after 3 days; next to learn: {len(cands)} candidates"
 
 
-@line("app.search", "Search the app: functions, the guide and the lessons in one window (Fresing > Search…)", "0.2.422",
+@line("app.search", "Search the app: functions, the guide and the lessons in one window (Fresing > Search…)", "0.2.428",
       what="Fresing > Search… is there; the index reads the guide's index shipped beside the guide; turntabel (a slip) finds "
            "the Turntable's function first with Go there and Guide; where are my renders gives the guide's section first; "
            "the boom turns finds the crane lesson's step; Go there opens 5 Scene & Render down to Turntable; every search "
@@ -11227,6 +11290,160 @@ def anim_bars(ctx):
     return f"3 bars in 2 rows; moved, stretched and built again with your key kept; G-code length refused; " \
            f"scrub held the camera; 30 bars {ms:.3f} ms"
 
+@line("assets.picker", "Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo",
+      "0.2.425",
+      what="A test folder of your own gets about 200 props, a real crate (1.2 x 0.8 x 0.5 m) and a small 360° photo; "
+           "the Assets window draws each tab (Materials, Environments, 360° photos, Props) – the time it takes is "
+           "measured; Fresing's own looks come first; the crate is put beside the crane at its real size with the "
+           "stamp fr_lib; the photo becomes the background, packed into the project once; Fresing's own hall and pallet "
+           "get their small pictures, kept on this PC and never in the project. All in a test folder: your "
+           "own folders and libraries are never touched")
+def assets_picker(ctx):
+    import time as _time
+
+    import bpy
+
+    from ..blender import asset_sources, asset_use, libraries, locations, ops_asset_picker, surroundings
+    from ..blender import ui_asset_picker, ui_material_picker, ui_settings
+    from ..core import libraries as core
+    from ..core import locations as L
+    scene = ctx.fresh(CRANE_A)
+    work = os.path.join(ctx.work, "assets é")
+    was_env = {k: os.environ.get(k) for k in (locations.ENV, libraries.ENV)}
+    was_docs = locations.documents
+    os.environ[locations.ENV] = os.path.join(work, "config", L.STATE_FILE)
+    os.environ[libraries.ENV] = os.path.join(work, "config", core.FILE_NAME)
+    locations.documents = lambda: os.path.join(work, "Documents")
+    st = bpy.context.window_manager.fresing_matpick
+    try:
+        locations.forget()
+        locations.load()
+        asset_sources.forget()
+        ops_asset_picker.SEEN.clear()
+        root = L.ready_root(locations.documents())
+        for i in range(200):
+            d = os.path.join(root, "Props", f"Item {i:03d}")
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, "x.blend"), "wb") as fh:
+                fh.write(b"BLENDER")
+        me = bpy.data.meshes.new("fr pccheck crate")
+        x, y, z = 1.2, 0.8, 0.5
+        me.from_pydata([(0, 0, 0), (x, 0, 0), (x, y, 0), (0, y, 0), (0, 0, z), (x, 0, z), (x, y, z), (0, y, z)], [],
+                       [(0, 1, 2, 3), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+        ob = bpy.data.objects.new("Crate", me)
+        crate = os.path.join(root, "Props", "Crate", "crate.blend")
+        os.makedirs(os.path.dirname(crate), exist_ok=True)
+        bpy.data.libraries.write(crate, {ob}, path_remap="NONE")
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(me)
+        core.write_sidecar(os.path.dirname(crate), core.sidecar("Crate", "prop", "own", licence="own", pass_on=True))
+        photo = os.path.join(root, "HDRI", "Yard", "yard.exr")
+        os.makedirs(os.path.dirname(photo), exist_ok=True)
+        img = bpy.data.images.new("fr pccheck yard", 8, 4, float_buffer=True)
+        img.filepath_raw, img.file_format = photo, "OPEN_EXR"
+        img.save()
+        bpy.data.images.remove(img)
+        asset_sources.refresh_local(force=True, wait=True)
+        props = libraries.items("prop")
+        _check(len(props) >= 200, f"the Props tab lists {len(props)} items, not the 200 of the test folder")
+        _check(props[0].source == "pack", f"the first prop comes from {props[0].source_label}, not Fresing")
+        worst = 0.0
+        for tab in ("MATERIALS", "ENVIRONMENTS", "PHOTOS", "PROPS"):
+            st.tab = tab
+            t0 = _time.perf_counter()
+            ui_material_picker.draw_window(ui_settings._Any(), bpy.context)
+            worst = max(worst, _time.perf_counter() - t0)
+        ctx.metric("assets.window_ms", round(worst * 1000), "ms")
+        _check(worst < 3.0, f"a tab of the Assets window took {worst:.1f} s to draw")
+        it = next((i for i in props if i.file == crate), None)
+        _check(it is not None and it.badge == "own", "the crate of your own is not in the Props tab")
+        asset_use.use(bpy.context, it)
+        placed = [o for o in surroundings.props(scene) if o.get(asset_use.KEY) == it.key]
+        _check(len(placed) == 1 and tuple(round(v, 6) for v in placed[0].scale) == (1.0, 1.0, 1.0),
+               "the crate was not put in once at its real size")
+        stamp = core.read_stamp(placed[0])
+        _check(stamp is not None and stamp["source"] == "own" and stamp["name"] == "Crate",
+               f"the crate carries the stamp {stamp}")
+        _check(asset_use.LAST["scale"] is None, "a crate of 1.2 m was taken for one of the wrong size")
+        ph = next((i for i in libraries.items("hdri") if i.file == photo), None)
+        _check(ph is not None, "the 360° photo of your own is not in its tab")
+        asset_use.use(bpy.context, ph)
+        asset_use.use(bpy.context, ph)
+        imgs = [i for i in bpy.data.images if bpy.path.abspath(i.filepath) == photo]
+        _check(scene.fresing.background == "HDRI" and len(imgs) == 1 and imgs[0].packed_file is not None,
+               "the photo did not become the background, packed into the project once")
+        from ..blender import asset_pictures            # Fresing's own pictures: drawn once, kept per PC, not in the file
+        asset_pictures.FOLDER_OVERRIDE[:] = [os.path.join(work, "pictures")]
+        asset_pictures.forget()
+        n_images = len(bpy.data.images)
+        t0 = _time.perf_counter()
+        for kind, code in (("environment", "FACTORY"), ("prop", "PALLET")):
+            img = asset_pictures.image(kind, code, wait=True)
+            _check(img is not None and float((img[..., 3] > 0.5).mean()) > 0.05, f"no picture of Fresing's {code}")
+        pic_ms = (_time.perf_counter() - t0) * 500
+        ctx.metric("assets.picture_ms", round(pic_ms), "ms")
+        _check(len(os.listdir(asset_pictures.folder())) >= 2 and len(bpy.data.images) == n_images,
+               "the pictures were not kept on this PC, or went into the project")
+    finally:
+        st.tab = "MATERIALS"
+        from ..blender import asset_pictures
+        asset_pictures.FOLDER_OVERRIDE[:] = []
+        asset_pictures.forget()
+        for k, v in was_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        locations.documents = was_docs
+        locations.forget()
+        asset_sources.forget()
+        ops_asset_picker.SEEN.clear()
+        ui_asset_picker.forget_used()
+        asset_use.LAST["scale"] = None
+        try:
+            locations.load()
+        except Exception:  # noqa: BLE001
+            pass
+    return (f"{len(props)} props listed, Fresing first; the slowest tab drew in {worst * 1000:.0f} ms; the crate put "
+            f"in 1:1 with fr_lib; the photo packed once; a picture of Fresing's own made in {pic_ms:.0f} ms")
+
+
+@line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.424",
+      what="Task 0564: the crane with the sea on, a view from the front right; the mouse wheel's work over a part (the "
+           "view's centre moved to the part's depth without moving the picture), 80 wheel ticks that must reach the "
+           "part (Blender's own zoom stops in front of it), a turn about the point under the mouse (it stays under "
+           "the mouse), the double-click of the middle mouse and Home in the app's keys, Show the whole model without "
+           "the sea; the time of the app's own work per wheel tick and per turn")
+def app_view_nav(ctx):
+    import bpy
+
+    from ..blender import ui_header, view_nav
+    scene = ctx.fresh(CRANE_A)
+    scene.fresing.background = "SEA"
+    objs = ui_header.whole_model_objects(scene)
+    _check(bool(objs) and not any(o.name.startswith("FR ") for o in objs),
+           "Show the whole model frames the sea with the crane")
+    try:
+        got = view_nav.check_on(scene)
+    except RuntimeError as exc:
+        raise RuntimeError(f"zoom / turn where the mouse is: {exc}") from None
+    ctx.metric("view_nav wheel tick", got["tick_ms"], "ms")
+    ctx.metric("view_nav first tick", got["first_ms"], "ms")
+    ctx.metric("view_nav turn start", got["turn_ms"], "ms")
+    ctx.metric("view_nav closest", got["closest"] * 1000, "mm")
+    _check(got["tick_ms"] < 20 and got["turn_ms"] < 20,
+           f"the app's work per wheel tick is {got['tick_ms']:.1f} ms, per turn {got['turn_ms']:.1f} ms")
+    keys = {(t[1], t[2], t[0]) for t in view_nav._ITEMS}
+    _check(("MIDDLEMOUSE", "DOUBLE_CLICK", "fresing.view_whole") in keys and
+           ("HOME", "PRESS", "fresing.view_home") in keys, "the double-click / Home keys are not in the app's list")
+    if not bpy.app.background:
+        kc = bpy.context.window_manager.keyconfigs.addon
+        km = kc.keymaps.get("3D View") if kc is not None else None
+        ops = {k.idname for k in km.keymap_items} if km is not None else set()
+        _check({"fresing.view_pivot", "fresing.view_turn", "fresing.view_whole"} <= ops,
+               "the app's mouse keys are not in the 3D view's keys")
+    return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
+            f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

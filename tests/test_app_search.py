@@ -77,8 +77,9 @@ def test_guide_rows_keep_the_guides_order(idx, sections):
         assert guide_only == [a for a in page if a in guide_only], q
         fn_sections = []
         for r in rows:
-            if r.kind == "function" and r.guide not in fn_sections:
-                fn_sections.append(r.guide)
+            sec = idx.alias.get(r.guide, r.guide)          # a stacked anchor is its section (0508's "assets-window")
+            if r.kind == "function" and sec not in fn_sections:
+                fn_sections.append(sec)
         assert fn_sections == [a for a in page if a in fn_sections], q
 
 

@@ -271,7 +271,44 @@ def project_entries(scene) -> list:
 
 
 def all_entries(scene) -> list:
-    return F.merge(F.builtin_entries(), own_entries(), project_entries(scene))
+    return F.merge(F.builtin_entries(), own_entries() + library_entries(), project_entries(scene))
+
+
+# task 0508: materials of the libraries by address (0506) – one entry per asset, keyed "own:lib<hash>" so the
+# project keeps its copy as it keeps an own material's (``remember``: the material.json + the appended Blender material)
+_LIB: dict = {}                       # entry key -> the asset picker's Item
+
+
+def library_key(item_key: str) -> str:
+    import hashlib
+    return "own:lib" + hashlib.sha1(item_key.encode("utf-8")).hexdigest()[:24]
+
+
+def library_item(key: str):
+    """The library item behind an entry key (None: not a library material)."""
+    return _LIB.get(key) if key.startswith("own:lib") else None
+
+
+def library_entries() -> list:
+    """The material assets of the libraries by address, on this PC or not ("⤓": Use downloads it first)."""
+    from . import libraries
+    out = []
+    _LIB.clear()
+    for it in libraries.items("material"):
+        if it.source != "address" or not it.file:
+            continue
+        key = library_key(it.key)
+        data = {"format": F.FORMAT, "format_version": F.FORMAT_VERSION, "id": key[4:], "name": it.name,
+                "base": "paint_satin", "description": it.description, "author": it.author,
+                "blend": {"material": it.name, "file": os.path.basename(it.file)}}
+        e = F.entry_from_data(data, "library", it.source_label, folder=os.path.dirname(it.file))
+        e.problems = [p for p in e.problems if "not in the folder" not in p]
+        if not it.on_pc:
+            e.notes.append("Not on this PC yet: Use downloads it first.")
+        e.picture = it.picture
+        _LIB[e.key] = it
+        out.append(e)
+    return out
 
 
 def find(scene, key: str):
@@ -283,6 +320,12 @@ def find(scene, key: str):
     for e in _S["own"]:
         if e.key == key and e.ok:
             return e
+    if key.startswith("own:lib"):
+        hit = next((e for e in library_entries() if e.key == key), None)
+        if hit is not None and library_item(key).on_pc:
+            return hit
+        got = next((e for e in project_entries(scene) if e.key == key), None)
+        return got if got is not None else hit
     return next((e for e in project_entries(scene) if e.key == key), None)
 
 
@@ -339,6 +382,10 @@ def remember(scene, e, listed: bool | None = None):
             raise ValueError(f"'{e.name}' could not be taken from its Blender file ({exc})") from exc
         if mat is not None:
             pm.blend_mat = mat.name
+            it = library_item(e.key)
+            if it is not None and it.sidecar:            # task 0508: the library's facts travel with the material
+                from ..core import libraries as LB
+                LB.stamp(mat, it.sidecar)
     if listed is not None:
         pm.listed = listed
     return pm

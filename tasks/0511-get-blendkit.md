@@ -1,6 +1,6 @@
 # 0511 – Asset libraries 6: "Get Blendkit" – their own add-on, the user signs in himself
 
-**Who:** worker · **Status:** waits – after **0508** has merged (may run beside 0509) · **Branch:**
+**Who:** worker · **Status:** open – can start (0508 merged in 0.2.425) (may run beside 0509) · **Branch:**
 `task/0511-get-blendkit`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick blendkit-button) · **Model:** Sonnet · effort Medium
 **Area:** new `blender/lib_blendkit.py` (0508's source hook), `__init__.py` (one line), `docs/COMPANY-USE.md` (a

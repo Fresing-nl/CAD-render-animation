@@ -223,7 +223,7 @@ def probe(url: str, version: str, timeout: float = TIMEOUT, opener=None, policy:
 
 
 def empty() -> dict:
-    return {"format": FORMAT, "libraries": [], "made": [], "made_urls": {}, "made_local": {}}
+    return {"format": FORMAT, "libraries": [], "made": [], "made_urls": {}, "made_local": {}, "last_used": {}}
 
 
 def read(path: str) -> dict:
@@ -257,6 +257,9 @@ def read(path: str) -> dict:
     out["made_urls"] = {u: n for u, n in urls.items() if isinstance(u, str) and isinstance(n, str)}
     local = data.get("made_local") if isinstance(data.get("made_local"), dict) else {}     # task 0507: folder -> name
     out["made_local"] = {f: n for f, n in local.items() if isinstance(f, str) and isinstance(n, str)}
+    used = data.get("last_used") if isinstance(data.get("last_used"), dict) else {}        # task 0508: per kind
+    out["last_used"] = {k: [x for x in v if isinstance(x, str)][:LAST_USED]
+                        for k, v in used.items() if isinstance(k, str) and isinstance(v, list)}
     return out
 
 
@@ -543,6 +546,7 @@ PHOTO_EXTS = (".exr", ".hdr")
 NEWER = "newer version online – Update"
 GONE = "no longer online (kept, still usable)"
 MAX_SIDECAR = 64 * 1024
+LAST_USED = 10                        # task 0508: the last used items kept per kind (the panels' strips)
 
 
 def kind_of(asset: Asset) -> str:
@@ -866,3 +870,166 @@ def sample_listing(folder: str, name: str = "Sample library", assets: list | Non
             "contact": {"name": "Fresing Render (test)"}}
     with open(os.path.join(folder, META), "w", encoding="utf-8") as fh:
         json.dump(meta, fh)
+
+
+# ------------------------------------------------------------------------------------------------ task 0508: the picker
+
+
+def note_used(data: dict, kind: str, key: str) -> dict:
+    """The state with ``key`` first in the last used of ``kind`` (a new dict; at most ``LAST_USED`` per kind). Per
+    user, in this file – never in a project."""
+    out = json.loads(json.dumps(data))
+    used = out.setdefault("last_used", {})
+    lst = [k for k in used.get(kind, []) if k != key]
+    used[kind] = ([key] + lst)[:LAST_USED]
+    return out
+
+
+def last_used(data: dict, kind: str) -> list:
+    return list((data.get("last_used") or {}).get(kind) or [])
+
+
+# Licences as a short badge on a picture: the pack's own licence, CC0, royalty free, the user's own, or "?".
+_BADGES = (("fresing", "FAL"), ("fal", "FAL"), ("cc0", "CC0"), ("public domain", "CC0"), ("royalty", "RF"),
+           ("rf", "RF"), ("cc-by", "CC BY"), ("cc by", "CC BY"), ("gpl", "GPL"))   # GPL: the app's own code looks
+
+
+def licence_badge(licence: str) -> str:
+    """FAL (the Fresing assets pack's licence), CC0, RF (royalty free), CC BY, GPL (the app's own code looks), own (the
+    user's own item) or ?."""
+    t = (licence or "").strip().lower()
+    if not t or t == UNKNOWN:
+        return "?"
+    if t == OWN:
+        return "own"
+    for word, badge in _BADGES:
+        if t == word or t.startswith(word):
+            return badge
+    return "?"
+
+
+def travel_text(pass_on) -> str:
+    """May the item travel in a project, a 3D page, a Viewer file: yes / no / ask (the licence does not say)."""
+    if pass_on is True or pass_on == "yes":
+        return "yes"
+    if pass_on is False or pass_on == "no":
+        return "no"
+    return "ask"
+
+
+# The scale check (study 0258): plausible largest sizes in metres per tag; a prop outside its range by more than
+# ``SCALE_SLACK`` is named – "This looks 100 × too big – make it 1:1?" – and never scaled silently.
+PLAUSIBLE = {
+    "pallet": (0.8, 1.5), "door": (1.8, 3.0), "person": (1.4, 2.1), "man": (1.4, 2.1), "woman": (1.4, 2.1),
+    "people": (1.4, 2.1), "car": (3.0, 6.0), "van": (4.5, 7.5), "truck": (6.0, 20.0), "lorry": (6.0, 20.0),
+    "forklift": (2.0, 5.0), "container": (5.5, 13.0), "ibc": (1.0, 1.4), "drum": (0.55, 1.0), "barrel": (0.5, 1.0),
+    "chair": (0.7, 1.3), "table": (0.6, 3.0), "desk": (1.0, 2.5), "bench": (1.0, 4.0), "bottle": (0.2, 1.8),
+    "barrier": (1.0, 3.0), "fence": (1.0, 4.0), "trolley": (0.6, 1.8), "cabinet": (0.5, 2.5), "rack": (1.0, 6.0),
+    "box": (0.1, 1.5), "crate": (0.3, 2.5), "cone": (0.3, 1.0), "plant": (0.2, 3.0), "tree": (2.0, 40.0),
+    "bollard": (0.3, 1.5), "ladder": (1.0, 6.0), "bicycle": (1.5, 2.0), "helmet": (0.2, 0.4),
+}
+SCALE_SLACK = 2.5                     # a little off is a big or small one of its kind, not a wrong unit
+UNITS = (1000.0, 100.0, 39.37, 10.0, 3.281, 0.001, 0.01, 0.0254, 0.1, 0.3048)   # mm, cm, inch, dm, foot – and back
+
+
+def _words(text: str) -> list:
+    out, w = [], ""
+    for ch in (text or "").lower():
+        if ch.isalnum():
+            w += ch
+        elif w:
+            out.append(w)
+            w = ""
+    if w:
+        out.append(w)
+    return out
+
+
+def plausible(name: str, tags=()) -> tuple | None:
+    """(tag, (low, high)) of the first known tag among the tags, else among the name's words; None when unknown."""
+    for t in list(tags or ()) + [name]:
+        for w in _words(t if isinstance(t, str) else ""):
+            for cand in (w, w[:-1] if w.endswith("s") else w):
+                if cand in PLAUSIBLE:
+                    return cand, PLAUSIBLE[cand]
+    return None
+
+
+def scale_check(name: str, tags, size_m) -> tuple:
+    """(factor, text) for a placed prop: ``factor`` = how many times too big (> 1) or too small (< 1) it looks, the
+    text the plain line; (1.0, "") when it looks right or nothing is known about its size."""
+    if not size_m:
+        return 1.0, ""
+    try:
+        big = max(abs(float(x)) for x in size_m)
+    except (TypeError, ValueError):
+        return 1.0, ""
+    known = plausible(name, tags)
+    if known is None or big <= 0:
+        return 1.0, ""
+    tag, (lo, hi) = known
+    if lo / SCALE_SLACK <= big <= hi * SCALE_SLACK:
+        return 1.0, ""
+    mid = (lo * hi) ** 0.5
+    factor = next((u for u in UNITS if lo <= big / u <= hi), big / mid)
+    if factor >= 1:
+        n = f"{factor:.0f}" if factor >= 10 else f"{factor:.1f}".rstrip("0").rstrip(".")
+        text = f"This looks {n} × too big for a {tag} – make it 1:1?"
+    else:
+        inv = 1.0 / factor
+        n = f"{inv:.0f}" if inv >= 10 else f"{inv:.1f}".rstrip("0").rstrip(".")
+        text = f"This looks {n} × too small for a {tag} – make it 1:1?"
+    return factor, text
+
+
+# Download of one asset file (a helper thread, never Blender's): to a temp file beside the target, size and sha256
+# checked against the listing, then moved into place – a half download never shows as "on this PC".
+MAX_DOWNLOAD = 4 << 30
+
+
+def fetch(url: str, dest: str, size: int = 0, sha256: str = "", version: str = "", opener=None,
+          progress=None, cancel=None, timeout: float = TIMEOUT) -> str:
+    """Download ``url`` to ``dest``. ``progress(done, total)`` is called now and then; ``cancel()`` True stops it.
+    Raises OSError with a plain sentence (no answer, wrong size, the file differs from the listing)."""
+    opener = opener or urllib.request.urlopen
+    want = (sha256 or "").lower().removeprefix("sha256:")
+    os.makedirs(os.path.dirname(dest) or ".", exist_ok=True)
+    tmp = f"{dest}.{os.getpid()}.part"
+    h = hashlib.sha256()
+    got = 0
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": user_agent(version)})
+        try:
+            resp = opener(req, timeout=timeout)                   # noqa: S310 - a library's own file
+        except urllib.error.HTTPError as exc:
+            raise OSError(f"The library answered with an error ({exc.code}) – try again later.") from None
+        except (urllib.error.URLError, OSError, TimeoutError) as exc:
+            raise OSError(f"No answer from the library ({getattr(exc, 'reason', exc)}) – check the internet "
+                          "connection.") from None
+        with resp, open(tmp, "wb") as fh:
+            total = size or int(getattr(resp, "headers", {}).get("Content-Length", 0) or 0)
+            while True:
+                if cancel is not None and cancel():
+                    raise OSError("Download stopped.")
+                block = resp.read(1 << 16)
+                if not block:
+                    break
+                got += len(block)
+                if got > MAX_DOWNLOAD or (size and got > size):
+                    raise OSError("The library sent more than its listing says – not used.")
+                h.update(block)
+                fh.write(block)
+                if progress is not None:
+                    progress(got, total)
+        if size and got != size:
+            raise OSError(f"The download stopped early ({got} of {size} bytes) – try again.")
+        if want and want not in ("0", "") and h.hexdigest() != want:
+            raise OSError("The downloaded file differs from the library's listing – not used.")
+        _replace(tmp, dest)
+        return dest
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass

@@ -405,8 +405,8 @@ MILL = lesson(Lesson(
         Step("looks.materials", "Raw steel",
              "The block's group is picked in 3 Looks' list: give it Raw steel (mill scale) – the cut faces will look "
              "freshly machined.",
-             more="More materials… (above Material) shows every look as a picture. The walls and floor of the slot get "
-                  "the machined look by themselves.",
+             more="More materials… (above Material) opens the Assets window: every look as a picture. The walls and "
+                  "floor of the slot get the machined look by themselves.",
              parts=(STOCK,), do=_raw, why=_raw_why, ready=_pick_group,
              done=lambda sc: _stock_group(sc) is not None and _stock_group(sc).material == "steel_raw",
              point={"panel": "FRESING_PT_looks", "button": "fresing.materials"}),
