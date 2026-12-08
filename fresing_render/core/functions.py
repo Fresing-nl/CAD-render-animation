@@ -972,7 +972,7 @@ fn(id="animation.camera_path", short="Camera path", title="Camera rides along, f
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")
 fn(id="animation.camera_curve", short="Camera curve", title="Edit the camera path as a curve", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_edit", guide="camera-curve", tour=("camera_curve",),
-   pccheck=("camera.curve",), since="0.2.388")
+   pccheck=("camera.curve",), since="0.2.388", changed="0.2.413")
 fn(id="animation.fade", short="Fade", title="Fade out and fade in", family="animation", panel="FRESING_PT_animation",
    button="fresing.block_add", guide="fade", tour=("fade",), pccheck=("motion.fade",), since="0.2.59")
 fn(id="animation.trails", title="Trail lines", family="animation", panel="FRESING_PT_trails",
