@@ -89,7 +89,8 @@ def _say(op, context, msg: str, kind: str = "INFO") -> None:
 class FRESING_OT_copy(bpy.types.Operator):
     """Remembers the selected model, subassembly or parts, to paste a copy of it (Paste, Paste here, Ctrl+V) – in this
     project or in another one you open next (also in a second Fresing Render window). The copy brings its joints,
-    cylinders, mechanisms, way covers, hoses, cables, labels and logos"""
+    cylinders, mechanisms, way covers, hoses, cables with their drums, welds, labels and logos – what reaches outside
+    it is left out"""
 
     bl_idname = "fresing.copy"
     bl_label = "Copy"
@@ -120,9 +121,9 @@ class FRESING_OT_copy(bpy.types.Operator):
 
 
 class FRESING_OT_paste(bpy.types.Operator):
-    """Pastes a copy of what you copied – with its joints, cylinders, mechanisms, way covers, hoses, labels and logos
-    – beside the original (Paste here: where you right-clicked), then opens Move / turn for it. Copied in another
-    project: it lands at its own coordinates, with its cables, drums and looks. What reaches outside the copy is left
+    """Pastes a copy of what you copied – with its joints, cylinders, mechanisms, way covers, hoses, cables with their
+    drums, welds, labels and logos – beside the original (Paste here: where you right-clicked), then opens Move / turn
+    for it. Copied in another project: it lands at its own coordinates, with its looks. What reaches outside the copy is left
     out (the window says what). Ctrl+Z takes it away again"""
 
     bl_idname = "fresing.paste"

@@ -46,6 +46,8 @@ TAG = "fr_env"                     # on every object made here (value: its role)
 PROP_TAG = "fr_prop"               # on props (value: prop kind)
 MAT_VERSION = 5                    # 4: the new sea (task 0109); 5: vessel at work (task 0154)
 TRANSPARENT_STEPS = 128
+# tests (task 0554): how many times the model was read for the waterline; seas set in place / made
+STATS = {"waterline reads": 0, "in place": 0, "rebuilt": 0}
 CUT_ROLES = ("structure", "high", "lights", "contents")   # halls: what may stand in the camera's way
 # task 0362: the roles whose code shapes a pack environment's keyed materials may dress – never the walls and roof
 # (one-sided: a hall is seen into from outside) nor what is cut away (the app's own nodes do both)
@@ -194,7 +196,8 @@ def ensure(scene, s, replace: bool = False) -> None:
         _note_misfit(scene, root, models)        # task 0043: a later import leaves the surroundings where they are
         stale = False
     if stale and not replace and _sea_only(root, key, models, scene):
-        _rebuild_sea(scene, s, kind, root)       # task 0402: a new ocean type builds only the sea again
+        if not _sea_values(scene, s, kind, root, key):   # task 0554: Hs, Tp, a type: the sea's numbers in place
+            _rebuild_sea(scene, s, kind, root)   # task 0402: a new ocean type builds only the sea again
         stale = False
     if stale:
         _build(scene, s, kind, key, models)
@@ -239,13 +242,93 @@ def _rebuild_sea(scene, s, kind: str, root) -> None:
     orphans = [m for m in meshes if m.users == 0]
     if orphans:
         bpy.data.batch_remove(orphans)
-    outline = None
-    if _wants_outline(s):
-        with _vessel().at_rest(scene):
-            outline = _waterline(scene, s, kind, root, level)
+    outline = _waterline(scene, s, kind, root, level) if _wants_outline(s) else None   # (kept: task 0554)
     _build_sea(s, _collection(scene), root, level, float(max(size[0], size[1])), kind, outline)
     root["fr_key"] = json.dumps(_settings_key(s, kind), sort_keys=True)
     _show_in_view(scene, s)
+
+
+# task 0554: what the sea's objects keep when only these change – their material, node groups, meshes' points and
+# numbers are set in place. A new object, a removed one or another material / node group on an object makes Blender
+# rebuild its relations: 1.5–1.9 s at 25k objects, ~5 s at 100k (measured: tasks/0554), every time Hs was typed.
+VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth")
+_IN_PLACE: dict = {}                       # while the sea's numbers are set in place: env -> the ID the sea uses now
+
+
+def _sea_values(scene, s, kind: str, root, key: str) -> bool:
+    """Task 0554: only the sea's numbers changed (Hs, Tp, an ocean type, the swell, Moving, the water depth without the
+    cut-away): the sea's objects stay and get the new numbers – their water material and node groups replayed in place
+    (``_in_place``), the hull foam's points moved. False (nothing done) when another object is needed or one goes
+    (foam on / off, spray from / below its wind, the cut-away): then the sea is built again (``_rebuild_sea``)."""
+    try:
+        old = json.loads(root["fr_key"])
+        new = json.loads(key)
+    except (KeyError, TypeError, ValueError):
+        return False
+    if any(old.get(k) != new.get(k) for k in set(old) | set(new) if k not in VALUE_KEYS):
+        return False
+    if old.get("depth") != new.get("depth") and (s.sea_cutaway or kind != "SEA"):
+        return False
+    have: dict = {}
+    for ob in _objects(scene):
+        role = ob.get(TAG)
+        if role in SEA_ROLES:
+            if role in have:
+                return False
+            have[role] = ob
+    sea_ob = have.get("sea")
+    if sea_ob is None or sea_ob.type != "MESH" or sea_ob.data is None or len(sea_ob.data.materials) != 1:
+        return False
+    outline = _waterline(scene, s, kind, root, float(sea_ob.location.z)) if _wants_outline(s) else None
+    want = {"sea"}
+    if s.sea_foam and outline is not None:
+        want.add("hull_foam")
+    if _spray_wind(s) is not None:
+        want.add("spray")
+    if set(have) - set(UNDER_ROLES) != want:
+        return False
+    if kind == "SEA" and "seabed" not in have:
+        return False
+    mn, mx = np.array(root["fr_min"], float), np.array(root["fr_max"], float)
+    size = np.maximum(mx - mn, 0.05)
+    _build_sea(s, _collection(scene), root, float(sea_ob.location.z), float(max(size[0], size[1])), kind, outline,
+               into=have)
+    root["fr_key"] = json.dumps(_settings_key(s, kind), sort_keys=True)
+    STATS["in place"] += 1
+    return True
+
+
+def _in_place(coll, name: str, env: str):
+    """The material / node group of kind ``env`` that the sea uses now (``_IN_PLACE``), renamed to ``name`` – the
+    caller replays its nodes with the new numbers – or None (not setting numbers in place). Another, unused one that
+    has the name already is renamed aside; one that something uses keeps it (then the sea takes that one)."""
+    old = _IN_PLACE.get(env)
+    if old is None:
+        return None
+    try:
+        if old.name == name:
+            return old
+    except ReferenceError:
+        return None
+    other = coll.get(name)
+    if other is not None and other != old:
+        if other.users:
+            return None
+        other.name = name + " (spare)"
+    old.name = name
+    return old
+
+
+def _kept(env: str, found) -> bool:
+    """A material / group found by its name may be used as it is: no numbers are being set in place, or it is the one
+    the sea uses now."""
+    return env not in _IN_PLACE or found == _IN_PLACE[env]
+
+
+def _set(ob, attr: str, v) -> None:
+    """``ob.attr = v`` only on a change (an object's visibility set again makes Blender rebuild its relations)."""
+    if getattr(ob, attr) != v:
+        setattr(ob, attr, v)
 
 
 def _only_added(root, key: str, models: str, replace: bool, scene) -> bool:
@@ -457,12 +540,22 @@ def scene_reach(scene) -> float:
     """How far what is drawn reaches from the origin (m): the surroundings' ``fr_far`` and the farthest object (the
     wind park too; task 0193). Not the cameras' clip ends (task 0216, bug hunt 7 row 31): the demo's cameras see 52 km
     while the farthest thing drawn is at 28 km, and the views' near clip came out 0.29 m – a close look was cut."""
-    far = far_clip(scene)
-    for ob in scene.objects:
-        if ob.type in ("MESH", "EMPTY", "CURVE") and not ob.hide_viewport:
-            p = ob.matrix_world.translation
-            far = max(far, (float(p.x) ** 2 + float(p.y) ** 2 + float(p.z) ** 2) ** 0.5)
-    return far
+    return max(far_clip(scene), _objects_reach(scene))
+
+
+def _objects_reach(scene) -> float:
+    """The farthest shown object from the origin (m), kept per file state (``panel_cache``: the object count and the
+    part tree's generation – task 0554: a pass over every object, 0.13 s at 100k, at every change of the sea)."""
+    from . import panel_cache
+
+    def walk():
+        far = 0.0
+        for ob in scene.objects:
+            if ob.type in ("MESH", "EMPTY", "CURVE") and not ob.hide_viewport:
+                p = ob.matrix_world.translation
+                far = max(far, (float(p.x) ** 2 + float(p.y) ** 2 + float(p.z) ** 2) ** 0.5)
+        return far
+    return float(panel_cache._kept("fr_reach", scene, walk))
 
 
 def view_clip_start(far: float) -> float:
@@ -1488,6 +1581,9 @@ def _sea_mesh(name: str, detailed: bool, near: float) -> bpy.types.Mesh:
 
 def _time_driver(owner, path: str, scene, speed: float, index: int = -1) -> None:
     """``owner.path`` = the scene's time in seconds x ``speed`` (a simple expression: scripts off, any frame rate)."""
+    expr = f"frame * b / max(fps, 1) * {speed:.5f}"
+    if _has_time_driver(owner, path, scene, index, expr):      # task 0554: set again, Blender rebuilds its relations
+        return
     fc = owner.driver_add(path, index) if index >= 0 else owner.driver_add(path)
     d = fc.driver
     d.type = "SCRIPTED"
@@ -1500,7 +1596,30 @@ def _time_driver(owner, path: str, scene, speed: float, index: int = -1) -> None
         v.targets[0].id_type = "SCENE"
         v.targets[0].id = scene
         v.targets[0].data_path = prop
-    d.expression = f"frame * b / max(fps, 1) * {speed:.5f}"
+    d.expression = expr
+
+
+def _has_time_driver(owner, path: str, scene, index: int, expr: str) -> bool:
+    ad = getattr(owner, "id_data", None)
+    ad = getattr(ad, "animation_data", None)
+    if ad is None:
+        return False
+    try:
+        full = owner.path_from_id(path)
+    except (ValueError, TypeError):
+        return False
+    fc = ad.drivers.find(full, index=max(index, 0))
+    if fc is None:
+        return False
+    d = fc.driver
+    if d.type != "SCRIPTED" or d.expression != expr or len(d.variables) != 2:
+        return False
+    want = {"fps": "render.fps", "b": "render.fps_base"}
+    for v in d.variables:
+        t = v.targets[0]
+        if v.type != "SINGLE_PROP" or want.get(v.name) != t.data_path or t.id_type != "SCENE" or t.id != scene:
+            return False
+    return True
 
 
 def _rows_hash(*parts) -> str:
@@ -1649,11 +1768,14 @@ def _surface_group(rows, chop: float, near: float) -> bpy.types.NodeTree:
     rows = [tuple(float(v) for v in r) for r in rows]
     name = f"{WAVES_GROUP} surface {near:.0f} {_rows_hash(rows)} chop {chop:.4f} p2"     # p2: task 0404's sign
     ng = bpy.data.node_groups.get(name)
-    if ng is not None and ng.get("fr_env") == "surface" and ng.library is None and ng.get(ORDER_KEY) is not None:
+    if (ng is not None and ng.get("fr_env") == "surface" and ng.library is None and ng.get(ORDER_KEY) is not None
+            and _kept("surface", ng)):
         return ng
     sig = f"{_height_sig(rows, near)} push2"
-    ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "surface" and not g.users and g.library is None
-               and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
+    ng = _in_place(bpy.data.node_groups, name, "surface")             # task 0554: the sea's own, new numbers
+    if ng is None:
+        ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "surface" and not g.users
+                   and g.library is None and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
     if ng is not None:
         ng.name = name
     else:
@@ -1702,12 +1824,14 @@ def _waves_group(label: str, rows, chop: float, moving: bool, near: float, fine:
             f"{f' chop {chop:.4f} p2' if chop else ''}"          # p2: task 0404's sign of the push
             f"{' fine ' + fine['key'] if fine else ''}")
     ng = bpy.data.node_groups.get(name)
-    if ng is not None:
+    if ng is not None and _kept("waves", ng):
         return ng
     # task 0202: a waves group no object uses any more (the sea was just made again) keeps its nodes, new numbers
     sig = f"{'m' if moving else 's'} {_height_sig(rows, near)}{' push2' if chop else ''}{' fine' if fine else ''}"
-    ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "waves" and not g.users and g.library is None
-               and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
+    ng = _in_place(bpy.data.node_groups, name, "waves")               # task 0554: the sea's own, new numbers
+    if ng is None:
+        ng = next((g for g in bpy.data.node_groups if g.get("fr_env") == "waves" and not g.users
+                   and g.library is None and g.get(ORDER_KEY) is not None and g.get("fr_sig") == sig), None)
     if ng is not None:
         ng.name = name
     else:
@@ -2085,9 +2209,12 @@ def _water_material(scene, state: str, foam: bool, moving: bool, wind=None, swel
             f"{' fine ' + fine['key'] if fine else ''}"
             f"{f' fade {foam_fade:.1f}' if abs(foam_fade - WAKE_FADE) > 1e-6 else ''}")
     mat = bpy.data.materials.get(name)
-    if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
+    if mat is not None and mat.get("fr_env_version") == MAT_VERSION and _kept("water", mat):
         return mat
-    if mat is None:
+    taken = _in_place(bpy.data.materials, name, "water")        # task 0554: the sea's own material, new numbers
+    if taken is not None:
+        mat = taken
+    elif mat is None:
         sig = _water_sig(own, swell, bft, toward, foam, chop, bool(fine))
         mat = _spare_water(foam, moving, weather, wake, cut, bool(work), sig)
         if mat is not None:
@@ -2175,10 +2302,62 @@ def _resample(poly: np.ndarray, step: float = 1.0) -> np.ndarray:
     return np.stack([np.interp(u, s, closed[:, 0]), np.interp(u, s, closed[:, 1])], axis=1)
 
 
+WL_KEY, WL = "fr_wl_key", "fr_wl"     # task 0554: the kept waterline (on the surroundings' root) and what it was for
+
+
+def _waterline_key(scene, s, kind: str, root, level: float) -> str:
+    """What the open sea's waterline depends on (task 0554): the models (names, their size stamp, their own place –
+    ``matrix_basis``, so vessel motion does not count), every joint's value, the frame, the number of objects (an
+    import or a removed part), the surroundings' place and the water level. Not the sea's own numbers: the waterline
+    is measured on a still sea, so Hs, Tp, the ocean type or the swell never change it."""
+    from . import joints, panel_cache
+    roots = []
+    for r in panel_cache.model_roots(scene):
+        try:
+            roots.append([r.name, str(r.get("fr_stats", "")), r.parent.name if r.parent else "",
+                          [round(float(v), 4) for row in r.matrix_basis for v in row]])
+        except ReferenceError:
+            return ""
+    vals = []
+    for j in scene.fresing.joints:
+        try:
+            vals.append(round(float(joints.get_value(j)), 5))
+        except Exception:
+            vals.append(None)
+    return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
+                       "at": [round(float(v), 4) for v in root.location], "objects": _model_object_count(),
+                       "roots": roots, "joints": vals}, sort_keys=True)
+
+
+def _model_object_count() -> int:
+    """The file's objects less the surroundings' own (made and removed with the sea) – cheap at any size."""
+    col = bpy.data.collections.get(COLLECTION)
+    return len(bpy.data.objects) - (len(col.objects) if col is not None else 0)
+
+
 def _waterline(scene, s, kind: str, root, level: float):
     """The outline (x, y in the surroundings' frame, anticlockwise) where the hull meets the water: the Vessel
     deck's hull, or on the open sea the convex hull of the model's points within 0.6 m of the water (measured on
-    a still sea). None: nothing touches the water."""
+    a still sea). None: nothing touches the water.
+
+    Task 0554: the open sea's outline is kept on the surroundings' root (``WL``, with ``WL_KEY`` =
+    :func:`_waterline_key`): typing a sea's Hs or Tp read every part's box and the points of those near the water again
+    – 1.6 / 2.1 / 7.2 s at 11k / 25k / 100k parts (task 0552) – for the same outline."""
+    if kind != "SEA":
+        return _measure_waterline(scene, s, kind, root, level)
+    key = _waterline_key(scene, s, kind, root, level)
+    if key and root.get(WL_KEY) == key and WL in root:
+        flat = np.asarray(root[WL], float)
+        return flat.reshape(-1, 2).copy() if len(flat) else None
+    out = _measure_waterline(scene, s, kind, root, level)
+    if key:
+        from . import idprops
+        idprops.store_array(root, WL, np.zeros(0) if out is None else np.asarray(out, float).ravel())
+        root[WL_KEY] = key
+    return out
+
+
+def _measure_waterline(scene, s, kind: str, root, level: float):
     if kind == "DECK":
         mn, mx = np.array(root["fr_min"]), np.array(root["fr_max"])
         lay = S.build("DECK", tuple(float(v) for v in np.maximum(mx - mn, 0.05)), s.env_detail, s.water_level)
@@ -2190,6 +2369,7 @@ def _waterline(scene, s, kind: str, root, level: float):
     if kind != "SEA":
         return None
     from . import build
+    STATS["waterline reads"] += 1
     with _vessel().at_rest(scene):
         try:
             bpy.context.view_layer.update()
@@ -2237,6 +2417,41 @@ def _waterline(scene, s, kind: str, root, level: float):
 def _hull_foam_mesh(name: str, outline: np.ndarray, width: float, bow_sign: float = -1.0) -> bpy.types.Mesh:
     """A strip round the waterline from 0.8 m inside the hull out to 1.8 x the foam's reach, with the point
     attribute ``fr_d`` = distance from the hull / the reach there (wider at the bow and the stern)."""
+    verts, faces, d, u = _hull_foam_arrays(outline, width, bow_sign)
+    m = _Mesh()
+    m._add(verts, faces, 0, smooth=True)
+    me = m.to_mesh(name)
+    at = me.attributes.new("fr_d", "FLOAT", "POINT")
+    at.data.foreach_set("value", d)
+    # task 0154: along the hull, 0 at the stern … 1 at the bow (the bow wave)
+    at = me.attributes.new("fr_u", "FLOAT", "POINT")
+    at.data.foreach_set("value", u)
+    return me
+
+
+def _hull_foam_points(me, outline: np.ndarray, width: float, bow_sign: float) -> bool:
+    """Task 0554: the hull foam strip's points (and ``fr_u``) set in its own mesh for a new foam reach; False when the
+    strip needs another number of points (then a new mesh is made)."""
+    verts, _faces, _d, u = _hull_foam_arrays(outline, width, bow_sign)
+    at = me.attributes.get("fr_u")
+    if len(me.vertices) != len(verts) or at is None or me.attributes.get("fr_d") is None:
+        return False
+    co = np.empty(len(verts) * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    new = np.asarray(verts, np.float32).ravel()
+    if not np.array_equal(co, new):
+        me.vertices.foreach_set("co", new)
+        me.update()
+    old = np.empty(len(u), np.float32)
+    at.data.foreach_get("value", old)
+    if not np.array_equal(old, u):
+        at.data.foreach_set("value", u)
+        me.update()
+    return True
+
+
+def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
+    """(points, quads, ``fr_d``, ``fr_u``) of the hull foam strip (``_hull_foam_mesh``)."""
     ring = _resample(outline, 1.0)
     n = len(ring)
     nxt, prv = np.roll(ring, -1, axis=0), np.roll(ring, 1, axis=0)
@@ -2257,16 +2472,8 @@ def _hull_foam_mesh(name: str, outline: np.ndarray, width: float, bow_sign: floa
     i = np.arange(n)
     faces = np.concatenate([np.stack([j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i],
                                      axis=1) for j in range(len(rows) - 1)])
-    m = _Mesh()
-    m._add(verts, faces, 0, smooth=True)
-    me = m.to_mesh(name)
-    at = me.attributes.new("fr_d", "FLOAT", "POINT")
-    at.data.foreach_set("value", np.concatenate(dvals).astype(np.float32))
-    # task 0154: along the hull, 0 at the stern … 1 at the bow (the bow wave)
     u = np.clip((ring[:, 0] - cx) / half * bow_sign * 0.5 + 0.5, 0.0, 1.0)
-    at = me.attributes.new("fr_u", "FLOAT", "POINT")
-    at.data.foreach_set("value", np.tile(u, len(rows)).astype(np.float32))
-    return me
+    return (verts, faces, np.concatenate(dvals).astype(np.float32), np.tile(u, len(rows)).astype(np.float32))
 
 
 def _hull_foam_material(cut: bool = False) -> bpy.types.Material:
@@ -2334,6 +2541,10 @@ def _hull_foam_group(name: str, sea_ob, rows, moving: bool, near: float, chop: f
     """Geometry nodes of the hull foam: each point of the strip goes onto the water (the sea's own waves), wherever
     vessel motion has carried the strip; z in the sea's frame = the waves' height + HULL_FOAM_LIFT."""
     ng = bpy.data.node_groups.get(name)
+    if ng is not None and not _kept("hull_foam", ng):
+        ng = None
+    if ng is None:
+        ng = _in_place(bpy.data.node_groups, name, "hull_foam")       # task 0554
     if ng is None or ng.get("fr_env") != "hull_foam" or ng.library is not None:
         ng = bpy.data.node_groups.new(name, "GeometryNodeTree")
         ng["fr_env"] = "hull_foam"
@@ -2392,25 +2603,43 @@ def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float, chop: float = 
 
 
 def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, near: float, detailed: bool,
-                     cut: bool = False, chop: float = 0.0):
+                     cut: bool = False, chop: float = 0.0, into=None):
+    """``into`` (task 0554): the hull foam object, given the new numbers in place."""
     width = sea_core.hull_foam_width(bft, _max_speed(s))
-    me = _hull_foam_mesh("FR Sea: hull foam", outline, width, bow_sign=-float(stern_side(s, outline)))
+    bow = -float(stern_side(s, outline))
     mat = _hull_foam_material(cut)
-    me.materials.append(mat)
-    ob = _new_object("FR Sea: hull foam", me, "hull_foam", col, root)
+    if into is not None and into.type == "MESH" and into.data is not None \
+            and _hull_foam_points(into.data, outline, width, bow):
+        ob = into
+        if len(ob.data.materials) != 1 or ob.data.materials[0] != mat:
+            ob.data.materials.clear()
+            ob.data.materials.append(mat)
+    else:
+        me = _hull_foam_mesh("FR Sea: hull foam", outline, width, bow_sign=bow)
+        me.materials.append(mat)
+        if into is not None:
+            into.data = me
+            ob = into
+        else:
+            ob = _new_object("FR Sea: hull foam", me, "hull_foam", col, root)
     ob["fr_foam_k"] = sea_core.hull_foam_strength(bft, 0.0)    # task 0154: the speed's share is a channel
     ob["fr_foam_w"] = float(width)
     ob["fr_foam_w0"] = float(sea_core.hull_foam_width(bft, 0.0))
-    ob.location = sea_ob.location
+    if tuple(ob.location) != tuple(sea_ob.location):
+        ob.location = sea_ob.location
     for attr in ("visible_diffuse", "visible_shadow", "visible_transmission"):
-        setattr(ob, attr, False)
+        _set(ob, attr, False)
     _drive_time(mat, scene, bool(s.sea_moving))
-    mod = ob.modifiers.new("On the water", "NODES")
+    mod = ob.modifiers.get("On the water") if into is not None else None
+    if mod is None:
+        mod = ob.modifiers.new("On the water", "NODES")
     rows = rows if detailed else []
     chop = chop if detailed else 0.0
     # (one group per kind of nodes, task 0202: a new sea state finds the one it had and only sets its numbers)
-    mod.node_group = _hull_foam_group(f"{WAVES_GROUP} hull foam {_height_sig(rows, near)}{' push' if chop else ''}",
-                                      sea_ob, rows, bool(s.sea_moving), near, chop)
+    ng = _hull_foam_group(f"{WAVES_GROUP} hull foam {_height_sig(rows, near)}{' push' if chop else ''}",
+                          sea_ob, rows, bool(s.sea_moving), near, chop)
+    if mod.node_group != ng:
+        mod.node_group = ng
     return ob
 
 
@@ -2421,11 +2650,14 @@ def _drive_time(mat, scene, moving: bool) -> None:
     if moving:
         _time_driver(node.outputs[0], "default_value", scene, 1.0)
     else:
-        try:
-            node.outputs[0].driver_remove("default_value")
-        except Exception:
-            pass
-        node.outputs[0].default_value = 0.0
+        ad = mat.node_tree.animation_data
+        if ad is not None and ad.drivers.find(node.outputs[0].path_from_id("default_value")) is not None:
+            try:
+                node.outputs[0].driver_remove("default_value")
+            except Exception:
+                pass
+        if node.outputs[0].default_value != 0.0:
+            node.outputs[0].default_value = 0.0
 
 
 # ---- spray -------------------------------------------------------------------
@@ -2596,20 +2828,32 @@ def _spray_nodes(nt, own, bft_sea: float, toward: float, wind, outline, radius: 
     b.put(gout.inputs[0], setm.outputs[0])
 
 
-def _build_spray(s, col, root, sea_ob, own, bft_sea, toward, outline, near, detailed):
+def _build_spray(s, col, root, sea_ob, own, bft_sea, toward, outline, near, detailed, into=None):
+    """``into`` (task 0554): the spray object, given the new numbers in place."""
     sw = _spray_wind(s)
     if sw is None:
         return None
     mat = _spray_material()
-    me = bpy.data.meshes.new("FR Sea: spray")
-    me.materials.append(mat)
-    ob = _new_object("FR Sea: spray", me, "spray", col, root)
-    ob.location = sea_ob.location
-    ob.visible_shadow = False
-    mod = ob.modifiers.new("Spray", "NODES")
+    if into is not None and into.type == "MESH" and into.data is not None:
+        ob = into
+        if len(ob.data.materials) != 1 or ob.data.materials[0] != mat:
+            ob.data.materials.clear()
+            ob.data.materials.append(mat)
+    else:
+        me = bpy.data.meshes.new("FR Sea: spray")
+        me.materials.append(mat)
+        ob = _new_object("FR Sea: spray", me, "spray", col, root)
+    if tuple(ob.location) != tuple(sea_ob.location):
+        ob.location = sea_ob.location
+    _set(ob, "visible_shadow", False)
+    mod = ob.modifiers.get("Spray") if into is not None else None
+    if mod is None:
+        mod = ob.modifiers.new("Spray", "NODES")
     reach = min(max(near, 60.0), 160.0)
-    mod.node_group = _spray_group(f"{WAVES_GROUP} spray", own, bft_sea, toward, sw, outline, reach,
-                                  bool(s.sea_moving), detailed, mat, fwd=-stern_side(s, outline))
+    ng = _spray_group(f"{WAVES_GROUP} spray", own, bft_sea, toward, sw, outline, reach,
+                      bool(s.sea_moving), detailed, mat, fwd=-stern_side(s, outline))
+    if mod.node_group != ng:
+        mod.node_group = ng
     return ob
 
 
@@ -2674,8 +2918,32 @@ def _wants_outline(s) -> bool:
 _UNSET = object()
 
 
-def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outline=_UNSET) -> bpy.types.Object:
-    """``outline``: the hull's waterline when the caller measured it already (``_waterline``)."""
+def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outline=_UNSET,
+               into: dict | None = None) -> bpy.types.Object:
+    """``outline``: the hull's waterline when the caller measured it already (``_waterline``). ``into`` (task 0554):
+    the sea's objects by role, given the new numbers in place (``_sea_values``) instead of made."""
+    if into is not None:
+        sea_ob = into["sea"]
+        _IN_PLACE.clear()
+        _IN_PLACE["water"] = sea_ob.data.materials[0]
+        for role, mod_name, env in (("sea", "Waves", "waves"), ("hull_foam", "On the water", "hull_foam")):
+            mod = into[role].modifiers.get(mod_name) if role in into else None
+            if mod is not None and mod.node_group is not None:
+                _IN_PLACE[env] = mod.node_group
+                if env == "waves":
+                    sub = next((n.node_tree for n in mod.node_group.nodes if n.bl_idname == "GeometryNodeGroup"
+                                and n.node_tree is not None and n.node_tree.get("fr_env") == "surface"), None)
+                    if sub is not None:
+                        _IN_PLACE["surface"] = sub
+        try:
+            return _make_sea(s, col, root, level, machine_size, kind, outline, into)
+        finally:
+            _IN_PLACE.clear()
+    STATS["rebuilt"] += 1
+    return _make_sea(s, col, root, level, machine_size, kind, outline, None)
+
+
+def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outline, into) -> bpy.types.Object:
     scene = s.id_data
     detailed = s.env_detail == "DETAILED"
     near = max(40.0, 5.0 * machine_size)
@@ -2691,7 +2959,7 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
     bft, toward = sea_wind(s)
     swell = _vessel().swell_rows(s)
     cut = kind == "SEA" and bool(s.sea_cutaway)          # task 0081: the cut-away behind the stern
-    me = _sea_mesh("FR Sea", detailed, near)
+    me = into["sea"].data if into else _sea_mesh("FR Sea", detailed, near)
     sail = _work().sea_key(scene)                         # task 0154: the vessel sails / its thrusters run somewhere
     work = None
     if foam and outline is not None and sail:
@@ -2703,22 +2971,39 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
     spec_key = _spec_hash(sea_spec(s)) if sea_spec(s) is not None else ""
     fine = _fine(s)                                    # task 0404: the FFT detail tiles, when made for this sea
     fade = float(s.sea.foam_fade) if spec_key and hasattr(s, "sea") else WAKE_FADE
-    me.materials.append(_water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
-                                        wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
-                                        work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
-                                        fine=fine, foam_fade=fade))
-    ob = _new_object("FR Sea", me, "sea", col, root)
+    mat = _water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
+                          wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
+                          work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
+                          fine=fine, foam_fade=fade)
+    if into:
+        ob = into["sea"]
+        if me.materials[0] != mat:
+            me.materials[0] = mat
+    else:
+        me.materials.append(mat)
+        ob = _new_object("FR Sea", me, "sea", col, root)
     if work:
         ob[_work().LAYOUT_KEY] = _work().layout_json(work)
+    elif _work().LAYOUT_KEY in ob:
+        del ob[_work().LAYOUT_KEY]
     _work().sync(scene)
-    ob.location.z = level
-    if kind == "QUAY":
+    if abs(ob.location.z - level) > 1e-9:
+        ob.location.z = level
+    if kind == "QUAY" and ob.location.y != 0.0:
         ob.location.y = 0.0
     label = f"spec {spec_key}" if spec_key else s.sea_state.lower()
     swell_rows = [tuple(float(v) for v in w) for w in swell]
     if detailed:
-        mod = ob.modifiers.new("Waves", "NODES")
-        mod.node_group = _waves_group(label, own + swell_rows, chop, moving, near, fine)
+        mod = ob.modifiers.get("Waves") if into else None
+        if mod is None:
+            mod = ob.modifiers.new("Waves", "NODES")
+        ng = _waves_group(label, own + swell_rows, chop, moving, near, fine)
+        if mod.node_group != ng:
+            mod.node_group = ng
+    if outline is None:
+        for k in ("fr_wake", "fr_wake_flip", "fr_wake_v"):
+            if k in ob:
+                del ob[k]
     if outline is not None:
         xs, ys = outline[:, 0], outline[:, 1]
         side = stern_side(s, outline)          # task 0082: +1 stern at max x (as before), -1 at min x
@@ -2730,9 +3015,12 @@ def _build_sea(s, col, root, level: float, machine_size: float, kind: str, outli
         ob["fr_wake_v"] = float(speed)
         if foam:
             _build_hull_foam(scene, s, col, root, ob, outline, bft, own + swell_rows, near, detailed, cut,
-                             chop if not fine else max(chop, 1.0))    # (task 0404: on the drawn mesh, tiles and all)
-    _build_spray(s, col, root, ob, own, bft, toward, outline, near, detailed)
-    if kind == "SEA":                              # task 0081: the seabed, the cut-away's water
+                             chop if not fine else max(chop, 1.0),    # (task 0404: on the drawn mesh, tiles and all)
+                             into=(into or {}).get("hull_foam"))
+    _build_spray(s, col, root, ob, own, bft, toward, outline, near, detailed, into=(into or {}).get("spray"))
+    if kind == "SEA" and into:                     # task 0554: the seabed where the water depth puts it now
+        _under_water_values(s, into, level, detailed, near, swell, (bft, toward))
+    elif kind == "SEA":                            # task 0081: the seabed, the cut-away's water
         _build_under_water(s, col, root, ob, level, detailed, near, swell, (bft, toward))
     return ob
 
@@ -2782,8 +3070,10 @@ def follow_seabed_motion(ob) -> bool:
 
 
 def seabed_objects() -> list:
-    """The seabed and its stones (they follow "FR seabed motion")."""
-    return [ob for ob in bpy.data.objects if ob.get(TAG) in ("seabed", "stones")]
+    """The seabed and its stones (they follow "FR seabed motion"); made in the surroundings' collection, so only that
+    is looked through (task 0554: not every object of the file – 0.09 s at 100k, at every change of the sea)."""
+    col = bpy.data.collections.get(COLLECTION)
+    return [ob for ob in col.objects if ob.get(TAG) in ("seabed", "stones")] if col is not None else []
 
 
 def refresh_seabed_motion() -> None:
@@ -3407,6 +3697,25 @@ def _build_under_water(s, col, root, sea_ob, level: float, detailed: bool, near:
         mod.node_group = _waves_group(label, own + [tuple(float(v) for v in w) for w in swell], chop,
                                       bool(s.sea_moving), near, _fine(s))
     root["fr_seacut_box"] = json.dumps(box)
+
+
+def _under_water_values(s, into: dict, level: float, detailed: bool, near: float, swell, wind) -> None:
+    """Task 0554 (``_sea_values``): the seabed and its stones at the water depth now; with the cut-away (Detailed) its
+    ring's waves get the sea's new numbers (the same group as the sea's own, ``_waves_group``)."""
+    z = level - float(s.sea_depth)
+    for role in ("seabed", "stones"):
+        ob = into.get(role)
+        if ob is not None and abs(ob.location.z - z) > 1e-9:
+            ob.location.z = z
+    ring = into.get("sea_cut")
+    mod = ring.modifiers.get("Waves") if ring is not None and detailed else None
+    if mod is not None:
+        own, chop = own_waves(s, wind)
+        label = f"spec {_spec_hash(sea_spec(s))}" if sea_spec(s) is not None else s.sea_state.lower()
+        ng = _waves_group(label, own + [tuple(float(v) for v in w) for w in swell], chop, bool(s.sea_moving), near,
+                          _fine(s))
+        if mod.node_group != ng:
+            mod.node_group = ng
 
 
 def _update_under_water(scene, s, root) -> None:

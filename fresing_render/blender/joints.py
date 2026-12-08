@@ -2240,3 +2240,157 @@ def rebuild_from_specs(scene, specs: list[dict], by_uid: dict) -> list[str]:
     # every coupling driver again: also those of other models whose leader was just rebuilt
     warnings += refresh_couplings(scene)
     return warnings
+
+
+# ---------------------------------------------------------------------------
+# task 0558 (0550 row 14): a new joint's parts touch parts another joint moves – "TROLLEY rests on BOOM – Sits on"
+# ---------------------------------------------------------------------------
+
+REST_HINTS: dict = {}            # {scene name: [hint dict]} made after a new joint (``note_rests``); not saved
+REST_GAP = 0.002                 # m: boxes this close count as touching
+REST_MOST = 4000                 # parts at most read per joint (a bigger joint is judged by its biggest parts)
+
+
+def _carried(a, b) -> bool:
+    """True when joint ``a`` rides on joint ``b`` (at any depth): b's motion is above a's frame."""
+    x = a.frame.parent if a.frame is not None else None
+    seen = 0
+    while x is not None and seen < 10000:
+        if x is b.motion:
+            return True
+        x, seen = x.parent, seen + 1
+    return False
+
+
+def _boxes(objs) -> list:
+    """(object, world 4x4, local lo, local hi, world lo, world hi) of the mesh parts in and below ``objs`` – only those
+    (the big-model rule: never a pass over the whole model)."""
+    from . import logic, own_chain
+    out = []
+    for ob in own_chain.parts_below(objs):
+        if ob.type != "MESH" or ob.data is None or ob.get(build.PROP_EXCLUDED) or ob.get("fr_drawn"):
+            continue
+        c = np.array([tuple(v) for v in ob.bound_box], dtype=float)
+        lo, hi = c.min(axis=0), c.max(axis=0)
+        if not (hi - lo).any():
+            continue
+        m = np.array(logic.world(ob), dtype=float)
+        w = c @ m[:3, :3].T + m[:3, 3]
+        out.append((ob, m, lo, hi, w.min(axis=0), w.max(axis=0), w))
+        if len(out) >= REST_MOST:
+            break
+    return out
+
+
+def _apart(a, b, gap: float) -> bool:
+    """b's box lies beyond one face of a's (a's own axes, ``gap`` in metres)."""
+    m = a[1]
+    try:
+        inv = np.linalg.inv(m)
+    except np.linalg.LinAlgError:
+        return False
+    p = b[6] @ inv[:3, :3].T + inv[:3, 3]
+    sc = np.linalg.norm(m[:3, :3], axis=0)
+    g = gap / np.where(sc > 1e-12, sc, 1.0)
+    return bool(((p.max(axis=0) < a[2] - g) | (p.min(axis=0) > a[3] + g)).any())
+
+
+def _touching(mine: list, theirs: list, gap: float):
+    """The first (my part, their part) whose boxes touch, or None."""
+    if not mine or not theirs:
+        return None
+    mlo = np.min([x[4] for x in mine], axis=0) - gap
+    mhi = np.max([x[5] for x in mine], axis=0) + gap
+    near = [t for t in theirs if (t[4] <= mhi).all() and (t[5] >= mlo).all()]
+    for t in near:
+        for a in mine:
+            if (a[4] > t[5] + gap).any() or (a[5] < t[4] - gap).any():
+                continue
+            if not _apart(a, t, gap) and not _apart(t, a, gap):
+                return a[0], t[0]
+    return None
+
+
+def _member_of(j, ob):
+    """The member of ``j`` that is ``ob`` or holds it in the CAD tree (else ``ob``)."""
+    tops = members(j)
+    x = ob
+    while x is not None:
+        if x in tops:
+            return x
+        x = build.logical_parent(x)
+    return ob
+
+
+def _volume(boxes) -> float:
+    return float(sum(np.prod(np.maximum(x[5] - x[4], 0.0)) for x in boxes))
+
+
+def rest_hints(scene, j, gap: float = REST_GAP) -> list:
+    """After a new joint ``j``: other joints whose parts touch j's while neither rides on the other. The smaller one
+    is offered to sit on the bigger one's part it touches ("TROLLEY rests on BOOM – Sits on BOOM"). Reads only the
+    parts these joints move. Returns dicts {sitter, onto, part, text}."""
+    if j is None or j.motion is None:
+        return []
+    mine = None
+    out = []
+    for k in scene.fresing.joints:
+        if k == j or k.motion is None or k.frame is None or not k.members:
+            continue
+        if _carried(j, k) or _carried(k, j):
+            continue
+        if mine is None:
+            mine = _boxes(moved_objects(scene, j))
+            if not mine:
+                return []
+        theirs = _boxes([o for o in moved_objects(scene, k) if o not in moved_objects(scene, j)])
+        hit = _touching(mine, theirs, gap)
+        if hit is None:
+            continue
+        if _volume(mine) <= _volume(theirs):
+            sitter, big, part = j, k, hit[1]
+        else:
+            sitter, big, part = k, j, hit[0]
+        onto = _member_of(big, part)
+        if sitter.base is onto:
+            continue
+        who = ", ".join(m.get(build.PROP_NAME, m.name) for m in members(sitter)[:2])
+        name = onto.get(build.PROP_NAME, onto.name)
+        out.append({"sitter": sitter.name, "onto": onto.name, "part": part.name, "by": (j.name, k.name),
+                    "text": f"{who} rests on {name} but does not move with it"})
+    return out
+
+
+def note_rests(scene, j) -> list:
+    """``rest_hints`` for a joint just made, kept for the side panel (replaces the scene's earlier ones)."""
+    try:
+        hints = rest_hints(scene, j)
+    except (RuntimeError, ReferenceError, ValueError) as exc:        # a hint must never stop a joint
+        print("Fresing Render: rest hints:", exc)
+        hints = []
+    REST_HINTS[scene.name] = hints
+    return hints
+
+
+def rest_hints_for(scene, j) -> list:
+    """The kept hints that name joint ``j`` (as the new joint or the one that should sit) and still hold."""
+    out = []
+    s = scene.fresing
+    for h in REST_HINTS.get(scene.name, []):
+        sitter = s.joints.get(h["sitter"])
+        onto = scene.objects.get(h["onto"])
+        if sitter is None or onto is None or sitter.frame is None:
+            continue
+        if sitter.base is onto:
+            continue
+        x, carried = sitter.frame.parent, False
+        while x is not None:                  # done another way (a stack, Sits on a part inside it)
+            if x is onto:
+                carried = True
+                break
+            x = x.parent
+        if carried:
+            continue
+        if j.name == h["sitter"] or j.name in h.get("by", ()):
+            out.append(h)
+    return out

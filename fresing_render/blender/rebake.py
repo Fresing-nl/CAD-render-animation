@@ -184,6 +184,13 @@ def moving_cameras(scene) -> bool:
 
 
 def _anim_camera():
+    """The Animation camera: looked for in the cameras' collection first (task 0551d: a path drag asks at every mouse
+    move – never a walk over every object of a big model when it is there)."""
+    from . import cameras
+    col = bpy.data.collections.get(cameras.COLLECTION)
+    for o in col.objects if col is not None else ():
+        if o.get("fr_anim_camera"):
+            return o
     return next((o for o in bpy.data.objects if o.get("fr_anim_camera")), None)
 
 
@@ -249,7 +256,8 @@ def cameras(scene, places: dict | None = None) -> list[str]:
     c = scene.get(camera_path.CENTRE)
     centre = Vector([float(v) for v in c]) if c is not None and len(c) == 3 else animation._model_centre(scene)
     warnings: list[str] = []
-    ctx = camera_path.Context(scene, anim, blocks, states.by_uid(scene), centre, warnings, places=places,
+    uids = animation._Lazy(lambda: states.by_uid(scene))    # task 0551d: only a ride / a watched part needs the ids
+    ctx = camera_path.Context(scene, anim, blocks, uids, centre, warnings, places=places,
                               first=int(scene.frame_start))
     track = animation._camera_track(anim, blocks, start, centre, int(scene.frame_end), ctx, warnings)
     cb = animation._channelbag(cam, "OBJECT")
