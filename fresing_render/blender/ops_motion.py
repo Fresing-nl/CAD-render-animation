@@ -73,9 +73,7 @@ def _target_subassembly(context):
     s = context.scene.fresing
     ob = context.active_object
     if ob is not None and ob.get(build.PROP_KIND) in build.MODEL_KINDS and ob.select_get():
-        if ob.get(build.PROP_KIND) == "part" and s.pick_mode == "SUBASSEMBLY":
-            ob = logic.subassembly_for_pick(ob)
-        return ob
+        return logic.pick_target(context.scene, ob)        # the app's one pick rule (task 0553a)
     if 0 <= s.tree_index < len(s.tree) and s.tree[s.tree_index].obj is not None:
         return s.tree[s.tree_index].obj
     roots = build.model_roots(context.scene)

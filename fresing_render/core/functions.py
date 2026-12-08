@@ -416,6 +416,12 @@ fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after t
 fn(id="structure.tree", short="Hide parts", title="Structure: find, select, hide and lock parts", family="import",
    panel="FRESING_PT_structure", button="fresing.hide_selected", text="Hide", guide="structure", lesson="basics_select:3", since="0.1.0",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0553a: a click takes the part under the pointer (the app's ray, never Blender's pick box or its click cycling);
+# the same part again = one level deeper, then back
+fn(id="structure.click_pick", short="Click picks", title="A click in the view: the part right under the pointer, or its "
+   "sub-assembly; click it again to go one level deeper", family="import", panel="FRESING_PT_structure",
+   prop="pick_mode", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.423",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "
@@ -1134,9 +1140,15 @@ fn(id="help.text_size", short="Text size", title="Text size on a big screen: 100
    family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup", guide="text-size",
    pccheck=("app.first_start_view",), since="0.2.368", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.view_whole", short="Whole model", title="Show the whole model: the view frames the model, not the "
-   "surroundings; the mouse wheel zooms where the mouse points", family="help", panel="VIEW3D_HT_header",
-   button="fresing.view_whole", guide="whole-model", tour=("whole_model",), pccheck=("app.first_start_view",),
-   since="0.2.368")
+   "surroundings – also a double-click of the middle mouse button, and Home outside Full access", family="help",
+   panel="VIEW3D_HT_header", button="fresing.view_whole", guide="whole-model", tour=("whole_model",),
+   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.424")
+# task 0564: the mouse does it; its button is the header's Show the whole model (the way back), which the Client view's
+# lock allows (a click on it counts for help.view_whole, the first entry naming it)
+fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
+   "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
+   family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
+   pccheck=("app.view_nav",), since="0.2.424")
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")

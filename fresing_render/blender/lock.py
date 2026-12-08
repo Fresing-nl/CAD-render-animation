@@ -90,6 +90,7 @@ ALLOWED = {
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
     "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
+    "fresing.click_pick",                               # task 0553a: a click tells Measure the part (no selection)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
     "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11

@@ -5,6 +5,31 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.424 – 8 Dec 2026 – Zoom and turn where the mouse is (task 0564)
+
+- **The mouse wheel zooms into the part under the mouse** and keeps going in – it no longer stops in front of it
+  (on a 100,000-part ship Blender's own zoom stopped 1.1 m away; now it reaches the part). On empty space it zooms as
+  before, without a jump.
+- **Dragging with the middle mouse button turns the view about the point under the mouse**: that point stays where it
+  is (it moved up to 780 px before). Esc or a right-click during the drag puts the view back.
+- **Double-click the middle mouse button** in any workspace: Show the whole model (without the sea). **Home** does the
+  same outside Full access; in Full access Home stays Blender's Frame All.
+- **Show the whole model** now also sets how near and how far the view can see for the model, so faces far away no
+  longer flicker.
+- Fresing Settings > Keys lists the new keys. The PC check has a line **app.view_nav** with the times per wheel tick
+  and per turn.
+
+## 0.2.423 – 8 Dec 2026 – A click picks the part under the pointer; click again to go one level deeper (task 0553a)
+
+- **The part right under the pointer:** a click in the 3D view now takes the part you point at – never one beside it
+  or behind it, also when you click the same spot many times (Blender's own click could pick the part behind).
+- **Click again to go deeper:** with 2 Structure > Click selects on Subassembly, the first click selects the
+  sub-assembly; click the same spot again and you get the part itself; once more and you are back at the
+  sub-assembly. The 2 Structure list, the right-click menu and Exploded views follow what you picked.
+- Shift+click adds or takes away, a drag on empty space is a box select, Ctrl+click is Blender's own, and Measure,
+  Paint faces and Place's arrows still take their clicks. In the Client view a click selects nothing.
+- New in the user guide: "What a click picks"; new test tour stop and PC-check line `app.click_pick`.
+
 ## 0.2.422 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
 
 - **Search the user guide:** press Ctrl+K (or /) in the guide, or click the box at the top left, and type a word or

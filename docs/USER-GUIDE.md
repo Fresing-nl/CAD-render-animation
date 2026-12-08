@@ -1722,11 +1722,14 @@ a newer version. When there is one, **Update available** appears at the top of t
 
 | To | Mouse | Without a middle mouse button |
 | --- | --- | --- |
-| Turn the view | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
+| Turn the view (about the part under the pointer) | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
 | Slide the view | <kbd>Shift</kbd> + wheel button, drag | drag the hand icon under the axis ball |
-| Zoom | turn the wheel | drag the magnifier icon |
+| Zoom (into what the pointer is on) | turn the wheel | drag the magnifier icon |
 | Zoom to what is selected | numpad <kbd>.</kbd> | **Zoom to it** in 2 Structure |
-| Everything in view | <kbd>Home</kbd> | View menu > Frame All |
+| The whole model in view | double-click the wheel button, or <kbd>Home</kbd> | the four-corners button at the right end of the view's header |
+
+How the wheel and the drag follow the pointer: [Zoom and turn where the pointer is](#view-pointer). In Full access
+<kbd>Home</kbd> is Blender's View > Frame All (everything, the sea too).
 
 <a id="first-render"></a>
 ### Your first render
@@ -2073,7 +2076,8 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
 - **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part).
+  **Part** (only that part). **Click the same part again** to go one level deeper – see
+  [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2095,6 +2099,24 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
   these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
   up joints on a big model.
+
+<a id="click-pick"></a>
+### What a click picks
+
+A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
+shows, never one beside it or behind it, also when you click the same spot many times.
+
+1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
+   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
+   active one, and 2 Structure opens down to what was picked.
+2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
+   next one, down to the part itself. One more click goes back to where you started. A click on another part starts
+   again at the level of **Click selects**.
+3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
+   select. A click on empty space selects nothing.
+
+While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
+to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -8517,7 +8539,31 @@ your PC.
 
 The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
 **the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
-props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd>) frames everything, the sea too.
+props for scale do not count. Two quicker ways do the same:
+
+- **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
+- Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own
+  **View > Frame All**, which frames everything, the sea too.
+
+Lost the model after zooming far into a part or far away? One double-click brings it back. The view's near and far
+limits are set to fit the model too, so a big model is not cut off at the back and a small part is not cut open at
+the front when you then zoom in.
+
+<a id="view-pointer"></a>
+### Zoom and turn where the pointer is
+
+- **The mouse wheel zooms into what the pointer is on** and keeps going: it does not stop in front of the part, and
+  close to a surface it moves on in small steps – also into an opening or past a surface.
+- **Dragging with the middle mouse button turns the view about the point under the pointer** when you start the drag:
+  the part you look at stays where it is on the screen. Start the drag on empty space and the view turns about the
+  last point.
+- <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
+  <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
+- Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
+  as in Blender.
+- On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the
+  way Blender does; once the view has stood still for a moment, it goes to the pointer again.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone

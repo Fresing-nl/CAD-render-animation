@@ -57,6 +57,9 @@ RESERVED = {"ESC": "Esc cancels", "RET": "Return confirms", "NUMPAD_ENTER": "Ent
             "MOUSESMARTZOOM": "", "TIMER": "", "TIMER0": "", "TIMER1": "", "TIMER2": "", "TIMER_JOBS": "",
             "TIMER_AUTOSAVE": "", "TIMER_REPORT": "", "TIMERREGION": "", "WINDOW_DEACTIVATE": "", "NONE": "",
             "TEXTINPUT": ""}
+# task 0564: the app's own keys of the 3D view that are not Fresing's changeable keys: (key, modifiers) -> what. A
+# double-click of the middle mouse is the middle mouse (RESERVED); Home alone shows the whole model outside Full access
+FIXED = {("HOME", ()): "Home shows the whole model"}
 MODIFIER_KEYS = {"LEFT_CTRL", "RIGHT_CTRL", "LEFT_SHIFT", "RIGHT_SHIFT", "LEFT_ALT", "RIGHT_ALT", "OSKEY", "HYPER",
                  "APP"}
 
@@ -198,6 +201,9 @@ def check_new(kid: str, key: str, mods: dict, own_now: dict, blender_taken: list
     if key in RESERVED:
         why = RESERVED[key]
         return Check(False, f"{key_name(key)} cannot be used: {why}" if why else "That cannot be used as a key")
+    fixed = FIXED.get((key, tuple(sorted(mods))))
+    if fixed:
+        return Check(False, f"{label(key, mods)} cannot be used: {fixed}")
     new = (key, mods)
     for other, (k, m) in own_now.items():
         if other != kid and same(new, (k, m)):

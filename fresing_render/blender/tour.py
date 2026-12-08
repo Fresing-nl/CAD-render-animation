@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.421")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.424")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -8274,16 +8274,25 @@ def _check_whole_model(scene):
     lo, hi = ui_header.frame_box(objs)
     size = max(hi - lo)
     _check(0.5 < size < 200, f"the crane's box is {size:.1f} m")
-    return f"{len(objs)} parts framed, {size:.1f} m across"
+    # task 0564: the wheel zooms into the part under the pointer without stalling, a turn goes about it
+    from . import view_nav
+    try:
+        got = view_nav.check_on(scene)
+    except RuntimeError as exc:
+        _check(False, f"zoom / turn where the pointer is: {exc}")
+    return (f"{len(objs)} parts framed, {size:.1f} m across; the wheel reached {got['closest'] * 1000:.0f} mm from "
+            f"a part")
 
 
 stop("whole_model", OUT, HUB_SET, "Show the whole model",
-     "Turn and zoom the view far away from the crane, then click the button with the magnifier at the right end of "
-     "the 3D view's header (Show the whole model): the view looks at the whole crane again, filling the view – the "
-     "floor and props around it are left out. Zoom with the mouse wheel over the tip of the boom: the view zooms "
-     "towards where the mouse points (Zoom to Mouse Position, switched on once by the app).",
-     where="The 3D view's header, right end", since="0.2.368", shot="Tour view", check=_check_whole_model,
-     auto=lambda ctx, scene, st: "")
+     "Turn and zoom the view far away from the crane, then double-click the middle mouse button (or press Home, or "
+     "click the magnifier at the right end of the 3D view's header): the view looks at the whole crane again, "
+     "filling the view – the floor and props around it are left out. Put the mouse on the tip of the boom and roll "
+     "the wheel forward: the view zooms into the boom tip and keeps going in right up to it (it never stops in front "
+     "of it). Drag with the middle mouse button there: the view turns about the boom tip, which stays under the "
+     "mouse.",
+     where="The 3D view: the middle mouse button and the wheel; the header's right end", since="0.2.368",
+     changed="0.2.424", shot="Tour view", check=_check_whole_model, auto=lambda ctx, scene, st: "")
 
 
 def _check_start_here(scene):
@@ -8340,6 +8349,47 @@ stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      "window takes them away again.",
      where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", shot="Tour view",
      check=_check_keys, auto=lambda ctx, scene, st: "")
+
+def _check_click_pick(scene):
+    """Task 0553a: a click on the trolley's wheel picks its sub-assembly, the same spot again the wheel, once more the
+    sub-assembly again (the click's work without a window: ``pick.click``; the selection is put back)."""
+    import bpy
+
+    from . import logic, pick
+    wheel = next((o for o in scene.objects if o.get("fr_name") == "WHEEL"), None)
+    _check(wheel is not None, "the trolley's wheel is missing")
+    _check(hasattr(bpy.ops.fresing, "click_pick"), "the app's click is missing")
+    ctx = bpy.context
+    vl = ctx.view_layer
+    before = [o for o in ctx.selected_objects]
+    act = vl.objects.active
+    old = scene.fresing.pick_mode
+    try:
+        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.forget()
+        got = [pick.click(ctx, wheel, 400, 300).get("fr_name") for _k in range(3)]
+        n = len(ctx.selected_objects)
+    finally:
+        scene.fresing.pick_mode = old
+        pick.forget()
+        for o in ctx.selected_objects:
+            o.select_set(False)
+        for o in before:
+            o.select_set(True)
+        vl.objects.active = act
+    sub = logic.node_at(wheel, 1).get("fr_name")
+    _check(got == [sub, "WHEEL", sub], f"click, again, again picked {got} (wanted {sub}, WHEEL, {sub})")
+    return f"click: {got[0]} ({n} objects), again: {got[1]}, again: {got[2]}"
+
+
+stop("click_pick", OUT, HUB_SET, "What a click picks",
+     "Click the trolley's wheel: the whole trolley turns orange (2 Structure > Click selects: Subassembly) and the wheel "
+     "is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many "
+     "times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click "
+     "the boom adds it; a drag on empty space is a box select.",
+     where="The 3D view; 2 Structure > Click selects", since="0.2.423", shot="Tour view",
+     check=_check_click_pick, auto=lambda ctx, scene, st: "")
+
 
 def _check_usage(scene):
     """The usage tracker (task 0181): its panel, buttons and menu lines, and its rules on a made-up state (the
