@@ -88,6 +88,7 @@ _COMMON = (
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
+    "make.parts_list",               # task 0568: Make > Parts list (CSV)…, under Make in every workspace
 )
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
@@ -328,6 +329,10 @@ fn(id="scene.render_view", short="Render this view", title="Render this view: wh
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
    tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), lesson="basics_render:2", since="0.2.223",
    changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
+fn(id="make.parts_list", short="Parts list", title="Parts list (CSV): every different part with its count, group, "
+   "material and mass, for Excel", family="panel", panel="FRESING_PT_make", button="fresing.parts_list",
+   guide="parts-list", tour=("parts_list",), pccheck=("make.parts_list",), since="0.2.430",
+   manual_estimate=("part", 2.0, "typing a part's name, count and material into a spreadsheet"))
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.368")   # 0519: Done closes
@@ -889,7 +894,7 @@ fn(id="lifting.zones", short="Lift zones", title="Reach rings, exclusion zone an
 fn(id="lifting.sheet", short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
-   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.309", workspaces=_LIFT)
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.429", workspaces=_LIFT)
 fn(id="lifting.drawings", short="Lift drawings", title="Lift drawings (DXF): plan and side view of every step in mm "
    "for Inventor, AutoCAD, LibreCAD", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_dxf", guide="lifting-plan", tour=("lifting_plan",), pccheck=("lifting.plan",),
@@ -1284,11 +1289,11 @@ fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the Assets wi
    "at most once a day, searched on this PC, a file downloaded only on Use or Keep…; nothing asked with online access "
    "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
    button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
-   since="0.2.428", workspaces=_WORK + ("lifting",))          # task 0509
+   since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
 fn(id="looks.texture_folder", short="Texture folder", title="Materials > Add my own: a texture folder… – a folder of "
    "pictures (colour, roughness, normal, height, AO, metal) becomes a material in Mine, box-mapped at the real size you "
    "give once", family="looks", panel="FRESING_PT_looks", button="fresing.library_add_texture", guide="texture-folder",
-   tour=("poly_haven",), pccheck=("assets.poly_haven",), since="0.2.428",
+   tour=("poly_haven",), pccheck=("assets.poly_haven",), since="0.2.433",
    workspaces=_WORK + ("lifting",))          # task 0509 (owner 0550 P2 (a))
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "

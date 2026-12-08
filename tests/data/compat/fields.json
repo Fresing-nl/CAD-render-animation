@@ -4263,6 +4263,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRExplodedPart.spread_at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRExplodedPart.together": {
    "default": "",
    "file": "blender/props.py",
@@ -15425,6 +15431,12 @@
     "blender/fade.py"
    ],
    "kind": "derived"
+  },
+  "fr_xv_at_save": {
+   "files": [
+    "blender/xviews.py"
+   ],
+   "kind": "choice"
   },
   "fr_xview": {
    "files": [

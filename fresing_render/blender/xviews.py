@@ -43,6 +43,7 @@ _S: dict = {
     "plan": None,            # {uid: (Vector offset, why)} of the active view
     "key": None,             # what the plan was made from
     "touched": {},           # {uid: Matrix} – the matrix_basis a piece had before a view moved it
+    "names": {},             # {uid: object name} of the touched pieces (an undo makes the Python objects new)
     "put": {},               # {uid: Matrix} – the matrix_basis the view gave it (to see whether something moved it since)
     "drag": None,            # {"uid", "world": Matrix} while a drag runs (the overlay draws this matrix)
     "stand": None,           # {"shown": s, "since": t} while the slider waits on a big model
@@ -86,11 +87,25 @@ def _shown_changed(self, context):
     slide(context.scene, self.shown / 100.0)
 
 
+DRAWN_MIN = 0.05             # a piece drawn less than this share of its way apart: the mm fields show the 100 % offset
+
+
+def drawn_share(scene, uid: str, shown: float | None = None) -> float:
+    """Task 0551b (review 0551, 0480c #7): how much of its offset piece ``uid`` is drawn at the window's Shown (its
+    part of the slider counted). The mm fields and the drag work in what is drawn – a stored offset is that divided by
+    this; below ``DRAWN_MIN`` (Shown 0 %) they work in the 100 % offset (1.0)."""
+    if shown is None:
+        shown = state().shown / 100.0
+    plan(scene)
+    s = X.share_at(_S["windows"].get(uid), shown)
+    return s if s >= DRAWN_MIN else 1.0
+
+
 def _mm_get(i):
     def get(self):
         scene = bpy.context.scene
         o = current_offset(scene)
-        return o[i] * 1000.0 if o is not None else 0.0
+        return o[i] * 1000.0 * drawn_share(scene, state().current) if o is not None else 0.0
     return get
 
 
@@ -103,8 +118,8 @@ def _mm_set(i):
         if o is None:
             return
         o = Vector(o)
-        o[i] = value / 1000.0
         uid = state().current
+        o[i] = value / 1000.0 / drawn_share(scene, uid)          # typed as drawn (#7): the 100 % offset follows
         if uid:
             move_piece(scene, uid, o, store=True)
             redraw()
@@ -173,14 +188,14 @@ class FRXVWindow(bpy.types.PropertyGroup):
     clicked: StringProperty(description="The part clicked last in the 3D view")
     current: StringProperty(description="The piece the window's row is about: the clicked part or one of its levels")
     x_mm: FloatProperty(name="X", get=_mm_get(0), set=_mm_set(0), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's X, in mm. "
-                                    "Type a number to place it exactly")
+                        description="This piece's distance from its CAD place along its sub-assembly's X, in mm, as "
+                                    "Shown draws it now. Type a number to place it exactly")
     y_mm: FloatProperty(name="Y", get=_mm_get(1), set=_mm_set(1), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's Y, in mm. "
-                                    "Type a number to place it exactly")
+                        description="This piece's distance from its CAD place along its sub-assembly's Y, in mm, as "
+                                    "Shown draws it now. Type a number to place it exactly")
     z_mm: FloatProperty(name="Z", get=_mm_get(2), set=_mm_set(2), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's Z, in mm. "
-                                    "Type a number to place it exactly")
+                        description="This piece's distance from its CAD place along its sub-assembly's Z, in mm, as "
+                                    "Shown draws it now. Type a number to place it exactly")
     win_from: FloatProperty(name="From", get=_win_get(0), set=_win_set(0), min=0.0, max=100.0, precision=0,
                             subtype="PERCENTAGE",
                             description="Where on the Shown slider this piece starts to leave (realistic take-apart). "
@@ -207,19 +222,51 @@ class Model:
         t = time.perf_counter()
         self.tree = logic.cached_tree(scene)
         self.by_uid: dict = {}
-        for ob in scene.objects:
+        self.row: dict = {}                    # object name -> its row in scene.objects (the foreach reads below)
+        self.pieces: set = set()               # the model's parts and sub-assemblies not left out (node's walk)
+        self.branches: dict = {}               # (uid, depth-free) -> a branch's walk and CAD places (``_branch``)
+        self.scene = scene
+        self._rec: list = []                   # (name, uid, left out, merged) of each – what ``sig`` hashes
+        for i, ob in enumerate(scene.objects):
             if ob.get(build.PROP_KIND) in build.MODEL_KINDS:
-                self.by_uid.setdefault(ob.get(build.PROP_UID) or ob.name, ob)
+                name, uid, out = ob.name, ob.get(build.PROP_UID), bool(ob.get(build.PROP_EXCLUDED))
+                self.by_uid.setdefault(uid or name, ob)
+                self.row[name] = i
+                if not out:
+                    self.pieces.add(ob)
+                self._rec.append((name, uid, out, int(ob.get("fr_merged", 0) or 0)))
+        self.count = len(scene.objects)
         self._sig = None
         STATS["maps_s"] = time.perf_counter() - t
+
+    def _read(self, prop: str, size: int):
+        """The property of every object of the scene in one ``foreach_get`` (0552 F6), as an (n, size) array whose
+        rows ``self.row`` names; None when the scene's objects changed since the map was made."""
+        objs = self.scene.objects
+        n = len(objs)
+        if n != self.count:
+            return None
+        buf = np.empty(n * size, np.float32)
+        objs.foreach_get(prop, buf)
+        return buf.reshape(n, size)
+
+    def bound_boxes(self):
+        """(n, 8, 3): each object's box corners of its own geometry, read now (a mesh may have changed)."""
+        b = self._read("bound_box", 24)
+        return None if b is None else b.reshape(-1, 8, 3).astype(float)
+
+    def parent_inverses(self):
+        """(n, 4, 4) parent inverses (Blender gives a matrix column by column)."""
+        b = self._read("matrix_parent_inverse", 16)
+        return None if b is None else b.reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
 
     def sig(self) -> int:
         """The structure the plan depends on: every piece, its CAD children, left out or merged. The part tree is made
         again after many changes that leave this as it was (a joint's value, a view shown): the plan is kept then."""
-        if self._sig is None:
-            self._sig = hash(tuple((u, bool(o.get(build.PROP_EXCLUDED)), int(o.get("fr_merged", 0) or 0),
-                                    tuple(uid_of(c) for c in self.tree.children(o)))
-                                   for u, o in self.by_uid.items()))
+        if self._sig is None:                  # (by name, from what the map read: 0.55 → ~0.1 s at 100k objects)
+            row = self.row
+            self._sig = hash((tuple(self._rec),
+                              tuple((p, tuple(c.name for c in cs)) for p, cs in self.tree.kids.items() if p in row)))
         return self._sig
 
     def ok(self, scene) -> bool:
@@ -231,7 +278,8 @@ class Model:
 
     def whole(self, scene):
         """The whole model's top (the first model's, without a wrapper around the whole machine)."""
-        for root in build.model_roots(scene):
+        from . import panel_cache
+        for root in panel_cache.model_roots(scene):
             if root.get("fr_lifting"):
                 continue
             return logic.top_level(root, self.tree)
@@ -345,27 +393,101 @@ def way_of(ob):
     return "its round axis", (-d if d[k] < 0 else d)
 
 
-def node(ob, mdl: Model) -> X.Node:
-    """``ob`` and its branch as plain data for the plan (one pass down the branch)."""
-    def make(o):
-        box = None
-        if o.type == "MESH":
-            bb = o.bound_box                         # Blender's order: corner 0 = the low end, 6 = the high end
-            box = (np.array(bb[0][:], float), np.array(bb[6][:], float))
-        return X.Node(uid_of(o), assembly=o.get(build.PROP_KIND) == "assembly", rest=np.array(rest_local(o)),
-                      box=box, axis=axis_of(o), merged=int(o.get("fr_merged", 0) or 0))
-    top = make(ob)
-    top.rest = np.eye(4)
-    stack = [(ob, top)]
-    while stack:
-        o, n = stack.pop()
-        if is_merged(o):
-            continue
-        for c in mdl.kids(o):
-            cn = make(c)
-            n.children.append(cn)
-            stack.append((c, cn))
-    return top
+def cad_local(ob) -> Matrix:
+    """Task 0551b (review 0551, 0480c #1): ``ob``'s place in its CAD parent's frame in the CAD pose – every joint at 0,
+    no free move, no view – read from what the project keeps, never from where anything stands now. A part a joint (a
+    cylinder, a mechanism) carries keeps that place as its CAD basis (``joints._attach`` / ``_detach``, Place's
+    ``_rederive``); any other part's Blender parent is its CAD parent. A plan made from these is the same whatever the
+    joints, the free moves or another view did (``rest_local`` gives the place in the frames that stand now)."""
+    if isinstance(ob.get(build.PROP_CAD_PARENT), bpy.types.Object):
+        return build.cad_basis(ob)
+    return ob.matrix_parent_inverse @ _rest_basis(ob)
+
+
+def _depth(view) -> int:
+    """How deep a view's plan looks for pieces: By assembly level also spreads the parts inside each sub-assembly."""
+    return 2 if view.kind == "LEVELS" else 1
+
+
+def _branch(ob, mdl: Model):
+    """``ob``'s branch as arrays: (objects top first, parent index, depth, rows in scene.objects or None, CAD places in
+    the parent's frame (n, 4, 4), meshes) – kept with the model's map while no CAD / rest place was written
+    (``build.BASIS_GEN``: Place, a joint made, a model update) – the second Explode reads none of the 100k parts' own
+    properties again (task 0551b, 0552 F6)."""
+    key = uid_of(ob)
+    gen = build.BASIS_GEN[0]
+    got = mdl.branches.get(key)
+    if got is not None and got[0] == gen:
+        return got[1]
+    objs, parent, dep = [ob], [-1], [0]
+    kids_of, pieces = mdl.tree.children, mdl.pieces
+    i = 0
+    while i < len(objs):                                   # the branch, top first (a merged object as a whole)
+        o = objs[i]
+        under = kids_of(o)
+        if under and not is_merged(o):                     # (most objects are parts with nothing under them)
+            d = dep[i] + 1
+            for c in under:
+                if c in pieces:
+                    objs.append(c)
+                    parent.append(i)
+                    dep.append(d)
+        i += 1
+    n = len(objs)
+    local = np.empty((n, 4, 4))
+    local[0] = np.eye(4)
+    carried, cad_k, rest_k = build.PROP_CAD_PARENT, build.PROP_CAD_BASIS, build.PROP_REST_BASIS
+    vals, plain = [None] * n, np.zeros(n, bool)
+    for k in range(1, n):
+        o = objs[k]
+        if isinstance(o.get(carried), bpy.types.Object):
+            v = o.get(cad_k)
+        else:
+            v = o.get(rest_k) or o.get(cad_k)
+            plain[k] = True
+        vals[k] = v.to_list() if v is not None and len(v) == 16 else list(np.array(o.matrix_basis, float).reshape(-1))
+    if n > 1:
+        local[1:] = np.array(vals[1:], float).reshape(-1, 4, 4)
+    rows = [mdl.row.get(o.name) for o in objs]
+    rows = None if None in rows else np.array(rows, int)
+    has = np.array([o.type == "MESH" for o in objs])
+    out = (objs, parent, dep, rows, local, plain, has)
+    mdl.branches[key] = (gen, out)
+    return out
+
+
+def node(ob, mdl: Model, depth: int = 1) -> X.Node:
+    """``ob`` and its pieces as plain data for the plan: a ``Node`` for ``ob`` and for each piece down to ``depth``
+    levels (By assembly level: 2), each with the box of everything under it (0552 F6: one pass over the branch with
+    NumPy, ``X.branch_boxes`` – no ``Node`` for every object of a 100k model). Places in the CAD pose (``cad_local``).
+    """
+    t = time.perf_counter()
+    objs, parent, dep, rows, local, plain, has = _branch(ob, mdl)
+    n = len(objs)
+    pis = mdl.parent_inverses()
+    bbs = mdl.bound_boxes()
+    if pis is None or bbs is None or rows is None:          # the scene changed since the map: read one by one
+        pis = np.array([np.array(o.matrix_parent_inverse) for o in objs])
+        bbs = np.array([[c[:] for c in o.bound_box] for o in objs], float)
+    else:
+        pis, bbs = pis[rows], bbs[rows]
+    local = local.copy()
+    local[plain] = pis[plain] @ local[plain]
+    lo, hi = bbs[:, 0], bbs[:, 6]                           # (Blender's order: corner 0 = the low end, 6 = the high)
+    wlo, whi, whas = X.branch_boxes(parent, dep, local, lo, hi, has)
+
+    def make(k):
+        o = objs[k]
+        return X.Node(uid_of(o), assembly=o.get(build.PROP_KIND) == "assembly", rest=local[k],
+                      box=(wlo[k], whi[k]) if whas[k] else None, axis=axis_of(o),
+                      merged=int(o.get("fr_merged", 0) or 0))
+    nodes = {0: make(0)}
+    for k in np.flatnonzero(np.asarray(dep) <= depth)[1:].tolist():
+        nodes[k] = make(k)
+        nodes[parent[k]].children.append(nodes[k])
+    STATS["node_s"] = time.perf_counter() - t
+    STATS["node_objects"] = n
+    return nodes[0]
 
 
 # ---------------------------------------------------------------------------
@@ -382,8 +504,17 @@ def active_view(scene):
     return s.exploded_views[i] if 0 <= i < len(s.exploded_views) else None
 
 
+def row_offset(view, r) -> Vector:
+    """A row's offset at the view's Spread now (task 0551b, 0550 row 23): a hand move made at Spread a is that move x
+    Spread / a – it stays relative to its parent and grows with the others, as Explode's own offsets do (the boom no
+    longer runs into a trolley pulled out by hand). A row made before (``spread_at`` 0) or at Spread 0 stays as it is."""
+    o = Vector(r.offset)
+    a = r.spread_at
+    return o * (view.spread / a) if a > 1e-9 else o
+
+
 def rows_of(view) -> list:
-    return [X.Row(r.uid, tuple(r.offset), r.keep, r.together,
+    return [X.Row(r.uid, tuple(row_offset(view, r)), r.keep, r.together,
                   (r.win_start / 100.0, r.win_end / 100.0) if r.win_set else None, r.order_only) for r in view.parts]
 
 
@@ -398,14 +529,21 @@ def row_of(view, uid: str, make: bool = False):
     return None
 
 
+def _view_key(view) -> tuple:
+    """What a view's plan depends on of the view itself: its name, target, kind, spread and rows."""
+    return (view.name, view.target, view.kind, round(view.spread, 6),
+            tuple((r.uid, tuple(round(v, 7) for v in r.offset), round(r.spread_at, 6), r.keep, r.order_only,
+                   r.together, r.win_set, round(r.win_start, 4), round(r.win_end, 4)) for r in view.parts))
+
+
 def _key(view, mdl, scene=None) -> tuple:
+    """What the kept plan was made from: the structure and the view (task 0551b: never the joint values or where the
+    pieces stand – the plan is made from the CAD pose, ``cad_local``)."""
     real = None
     if view.kind == "REALISTIC" and scene is not None:
         from . import freeways
         real = (freeways.ready(scene, view), freeways.running())
-    return (mdl.sig(), view.name, view.target, view.kind, round(view.spread, 6), real,
-            tuple((r.uid, tuple(round(v, 7) for v in r.offset), r.keep, r.order_only, r.together, r.win_set,
-                   round(r.win_start, 4), round(r.win_end, 4)) for r in view.parts))
+    return (mdl.sig(), real) + _view_key(view)
 
 
 def plan(scene, view=None) -> dict:
@@ -429,7 +567,7 @@ def plan(scene, view=None) -> dict:
             given, given_w = freeways.offsets(scene, view, compute=compute)
             key = _key(view, mdl, scene)
         rows = rows_of(view)
-        p = X.plan(node(target, mdl), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
+        p = X.plan(node(target, mdl, _depth(view)), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
         out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
         wins = _windows(view, out, rows, given_w if view.kind == "REALISTIC" else None)
     _S["plan"], _S["key"], _S["windows"] = out, key, wins
@@ -489,7 +627,7 @@ def plan_of(scene, view, windows: dict | None = None) -> dict:
         from . import freeways
         given, given_w = freeways.offsets(scene, view, compute=True)
     rows = rows_of(view)
-    p = X.plan(node(target, mdl), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
+    p = X.plan(node(target, mdl, _depth(view)), view.kind, view.spread, rows, known=mdl.by_uid, given=given)
     out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
     if windows is not None:
         windows.update(_windows(view, out, rows, given_w))
@@ -557,6 +695,7 @@ def _set_basis(ob, m: Matrix) -> None:
     uid = uid_of(ob)
     if uid not in _S["touched"] or not _ours(ob, uid):
         _S["touched"][uid] = ob.matrix_basis.copy()      # where it stood before (CAD, or what moved it since)
+        _S["names"][uid] = ob.name
     ob.matrix_basis = m
     _S["put"][uid] = ob.matrix_basis.copy()                # as Blender keeps it (32-bit)
 
@@ -606,7 +745,9 @@ def show(scene, shown: float | None = None, view=None) -> int:
             except ReferenceError:
                 pass
         _S["put"].pop(uid, None)
+        _S["names"].pop(uid, None)
     _S["batch"]["key"] = None
+    _S["rows_key"] = _view_key(v) if v is not None else None
     _S["shown"] = shown                        # task 0480f: how far it stands (a saved scene keeps it)
     STATS["show_s"] = time.perf_counter() - t0
     STATS["show_pieces"] = len(now)
@@ -628,6 +769,7 @@ def reset(scene) -> int:
                 pass
     _S["touched"].clear()
     _S["put"].clear()
+    _S["names"].clear()
     _S["stand"] = None
     _S["batch"]["key"] = None
     return n
@@ -746,7 +888,7 @@ def current_offset(scene):
         return None
     r = row_of(view, uid)
     if r is not None and not r.order_only:
-        return Vector((0, 0, 0)) if r.keep else Vector(r.offset)
+        return Vector((0, 0, 0)) if r.keep else row_offset(view, r)
     ent = plan(scene).get(uid)
     return ent[0].copy() if ent else Vector((0, 0, 0))
 
@@ -777,13 +919,21 @@ def move_piece(scene, uid: str, offset, store: bool = True, shown: float | None 
         r.keep = False
         r.order_only = False
         r.offset = off
+        r.spread_at = view.spread                    # (#9: the move grows with Spread from here)
     _set_basis(ob, basis_at(ob, off, s))
     if _S["plan"] is not None:
         _S["plan"][uid] = (off.copy(), "moved")
         if store:
             _S["key"] = _key(view, mdl, scene)
-    _S["batch"]["key"] = None
-    return time.perf_counter() - t
+    if store and _S.get("view") == view.name:
+        _S["rows_key"] = _view_key(view)
+    b = _S["batch"]
+    if b["key"] is not None:
+        if b["key"][0] != uid:
+            b["key"] = None             # the overlay is about another piece (this one may be inside it)
+        elif store:
+            b["key"] = (uid, id(mdl), _S["key"])     # task 0551b (0480c #4): the piece's own triangles in its own
+    return time.perf_counter() - t                  # frame stay – drawn with the drag's matrix, never made again
 
 
 def rows_from_pose(scene, pose) -> list:
@@ -1045,34 +1195,146 @@ def _on_load(_dummy=None):
     freeways.forget()
     _S["touched"].clear()
     _S["put"].clear()
+    _S["names"].clear()
     _S["stand"] = None
     _S["drag"] = None
     _S["outline"].clear()
+    if bpy.app.background:                       # task 0551b, 0550 row 2: the view shown at save shows again
+        _show_saved()
+    else:                                        # (the app: once the other load handlers have tidied the project)
+        bpy.app.timers.register(_show_saved, first_interval=0.0)
+
+
+SAVED_KEY = "fr_xv_at_save"       # task 0551b: {"view": name, "shown": 0 … 1} on the scene – what showed when it was saved
+
+
+def _show_saved(scene=None):
+    """Task 0551b (0550 row 2): a project saved with an exploded view shown opens showing it – the file itself keeps
+    the CAD places (places are derived), so the view is worked out again from its choices. A view deleted since: the
+    crane stays assembled. Returns None (a timer that runs once)."""
+    try:
+        scene = scene or bpy.context.scene
+        if scene is None or not hasattr(scene, "fresing"):
+            return None
+        at = scene.get(SAVED_KEY)
+        if not at or _S["touched"]:
+            return None
+        view = view_named(scene, str(at.get("view", "")))
+        share = float(at.get("shown", 1.0))
+        if view is None or share <= 0.0:
+            return None
+        (getattr(bpy.context, "view_layer", None) or scene.view_layers[0]).update()   # (a cylinder's rod hangs on
+        #                                          places Blender has not worked out yet at load)
+        if view == active_view(scene):
+            show_view(scene, view, share)
+        else:                                    # (a view the Client view's slider showed, not the window's)
+            show(scene, share, view)
+        STATS["load"] = f"shown: {view.name} at {share * 100.0:.0f} %"
+    except Exception as exc:  # noqa: BLE001 - opening a project never fails on this
+        print("Fresing Render (exploded views):", exc)
+    return None
+
+
+def _stands(ob, m: Matrix) -> bool:
+    """``ob``'s ``matrix_basis`` is ``m`` (Blender keeps 32 bits)."""
+    b = ob.matrix_basis
+    return all(abs(b[i][j] - m[i][j]) <= 1e-5 * (1.0 + abs(m[i][j])) for i in range(3) for j in range(4))
 
 
 @persistent
 def _on_undo(_dummy=None):
-    """Ctrl+Z / redo put back the places and the views' rows of that moment: the shown view is laid out again from
-    those rows, so what the view put and what stands agree (a save then keeps the CAD places)."""
-    forget()                       # the objects are new Python objects; the places they had before stay by uid
+    """Ctrl+Z / redo put back the places and the views' rows of that moment (task 0551b, review 0551, 0480c #2 + #5).
+
+    * The undo left the view's rows and every piece it placed as they were (an undo of anything else): nothing is
+      worked out – the kept plan stays (100k ship: was ~4.6 s per undo, the whole plan and ``show`` again).
+    * Otherwise what stands is that moment's: a piece counts as the view's only where it stands at that moment's plan
+      (the rows the undo brought back) – nothing is moved. A view the user had put away (a pose applied, Shown 0 %,
+      deleted) stays away; a piece a pose moved keeps the pose's place."""
+    _S["model"] = None             # the objects are new Python objects; the places they had before stay by uid
+    _S["batch"]["key"] = None
     _S["drag"] = None
+    _S["stand"] = None
     if not _S["touched"]:
+        forget()
+        STATS["undo"] = "nothing shown"
         return
+    t = time.perf_counter()
     try:
         scene = bpy.context.scene
-        if scene is not None and hasattr(scene, "fresing"):
-            by = model(scene).by_uid               # what stands now is a view's place of that moment, not a move
-            for uid in _S["touched"]:              # by something else: the places before the view stay as they were
-                ob = by.get(uid)
-                if ob is not None:
-                    _S["put"][uid] = ob.matrix_basis.copy()
-            other = view_named(scene, _S.get("view"))       # task 0480g: a view the Client view's slider shows
-            if other is not None and other != active_view(scene):
-                show(scene, _S.get("shown", 1.0), other)
-            else:
-                show(scene)
+        if scene is None or not hasattr(scene, "fresing"):
+            return
+        view = view_named(scene, _S.get("view"))
+        if view is not None and _view_key(view) == _S.get("rows_key"):
+            obs = bpy.data.objects                  # (a name lookup searches the file: 2.6 ms each at 100k objects –
+            if len(_S["touched"]) > 16:             # one map of every name is 0.03 s)
+                obs = {o.name: o for o in obs}
+            if all((o := obs.get(_S["names"].get(uid, ""))) is not None and _ours(o, uid) for uid in _S["touched"]):
+                STATS["undo"] = "kept"
+                return
+        _undo_relaid(scene, view)
     except Exception as exc:  # noqa: BLE001 - an undo handler never fails loudly
         print("Fresing Render (exploded views):", exc)
+    finally:
+        STATS["undo_s"] = time.perf_counter() - t
+
+
+def _undo_relaid(scene, view) -> None:
+    """The undo changed the view's rows or moved its pieces: which pieces stand where that moment's plan puts them."""
+    forget()
+    if view is None:                                       # the view is gone at that moment: nothing is the view's
+        _S["touched"].clear()
+        _S["put"].clear()
+        _S["names"].clear()
+        STATS["undo"] = "view gone"
+        return
+    p = plan(scene, view)
+    mdl = model(scene)
+    wins = _S["windows"]
+    try:
+        win = state().shown / 100.0
+    except AttributeError:
+        win = 1.0
+    best, best_n = None, 0
+    for share in dict.fromkeys((win, _S.get("shown", 1.0), 1.0)):
+        if share <= 0.0:
+            continue
+        n = 0
+        for uid, (off, _why) in p.items():
+            ob = mdl.by_uid.get(uid)
+            if ob is not None and _stands(ob, basis_at(ob, off, X.share_at(wins.get(uid), share))):
+                n += 1
+        if n > best_n:
+            best, best_n = share, n
+    keep = set()
+    if best is not None:
+        for uid, (off, _why) in p.items():
+            ob = mdl.by_uid.get(uid)
+            if ob is None:
+                continue
+            hung = uid in _S["touched"] and _conj(ob) is not None     # (a cylinder's rod: its frame turned too)
+            if not hung and not _stands(ob, basis_at(ob, off, X.share_at(wins.get(uid), best))):
+                continue
+            keep.add(uid)
+            if uid not in _S["touched"]:                     # (redo of a move that placed it first)
+                _S["touched"][uid] = basis_at(ob, Vector(), 0.0)
+            _S["names"][uid] = ob.name
+            _S["put"][uid] = ob.matrix_basis.copy()
+    for uid in [u for u in _S["touched"] if u not in keep]:
+        _S["touched"].pop(uid, None)
+        _S["put"].pop(uid, None)
+        _S["names"].pop(uid, None)
+    if keep:
+        _S["shown"] = best
+        _S["rows_key"] = _view_key(view)
+        if abs(win - best) > 1e-6:
+            _S["quiet"] = True
+            try:
+                state().shown = best * 100.0
+            except AttributeError:
+                pass
+            finally:
+                _S["quiet"] = False
+    STATS["undo"] = f"relaid: {len(keep)} of {len(p)} pieces stand"
 
 
 @persistent
@@ -1080,6 +1342,9 @@ def _save_pre(_dummy=None):
     """The file keeps the places the pieces had before a view moved them (places are derived)."""
     scene = bpy.context.scene
     _S["saved"] = None
+    for sc in bpy.data.scenes:                   # task 0551b: only the scene saved now says what it showed
+        if SAVED_KEY in sc and not sc.library:
+            del sc[SAVED_KEY]
     if _S["touched"] and scene is not None and hasattr(scene, "fresing"):
         if shown_now(scene):
             st = _S["stand"]
@@ -1092,6 +1357,9 @@ def _save_pre(_dummy=None):
             else:                                  # task 0480g: a view the Client view's slider shows keeps its own
                 shown = _S.get("shown", 1.0) if other is not None else state().shown / 100.0
             _S["saved"] = (scene.name, shown, other.name if other is not None else None)
+            what = other if other is not None else active_view(scene)
+            if what is not None and shown > 0.0:
+                scene[SAVED_KEY] = {"view": what.name, "shown": float(shown)}
         reset(scene)
     if _S["outline"]:
         keep = dict(_S["outline"])

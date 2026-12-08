@@ -5,6 +5,50 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.433 – 8 Dec 2026 – Poly Haven in the Assets window; your own texture folders as materials (task 0509)
+
+- **Poly Haven** (polyhaven.com, free CC0) is a source in the Assets window: its **360° photos** (pick 1k, 2k or 4k –
+  2k is set), its **textures** as ready materials at their real size, and its **models** as props at their real size.
+  Every item says "from Poly Haven". Its list is read at most once a day and searched on your PC – your search words are
+  never sent; a file is downloaded only when you press Use or Keep…. Without internet: one grey line, what you
+  downloaded before still works. With Blender's online access off, or a company set-up with the online sources off,
+  the app asks Poly Haven nothing.
+- **A texture folder of your own** (Materials tab > Add my own: a texture folder…): pick a folder of texture pictures
+  (colour, roughness, normal, height … as texture sites give them); the app recognises them by their names, asks once
+  how large one picture is in real life (read from the folder's name when it says so, else 1 m) and puts a material in
+  Mine – laid on the parts from three sides, so no part needs unwrapping.
+- Keep… also keeps a Poly Haven item in your own folder, so it works offline.
+
+## 0.2.432 – 8 Dec 2026 – Exploded views keep their places, faster on big models (task 0551b)
+
+- **Same places after a reopen:** an exploded view is worked out from the CAD places, so moving a joint no longer
+  changes it; a view shown when you save shows again when you open the project.
+- **Undo:** Ctrl+Z never brings back a view you put away with a pose.
+- **Faster on big models:** Explode on a 100,000-object model 6.1 s → 2.4 s the first time, under 1 s after; undo in
+  it 3 s → 0.04 s.
+- **Your own moves grow with Spread:** a piece you dragged moves twice as far at Spread 2.
+- **From pose ▾** in the Exploded views window makes a view from a saved pose; other parts you moved stay where they are.
+- **Dragging:** follows the mouse at any zoom, Shift drags slowly, and the mm shown are right below 100 % Shown. G on a
+  piece now says to drag it in the view.
+
+## 0.2.431 – 8 Dec 2026 – Groundwork for videos on screens (task 0579a)
+- Nothing new to see yet: the rules for videos playing on screens in renders and animations (screen sizes, glass
+  types, brightness, play / pause / go on, fitting a screen on a face) are in place and tested, ready for the Screens
+  functions that follow.
+
+## 0.2.430 – 8 Dec 2026 – A parts list for Excel (task 0568)
+- **Make > Parts list (CSV)…** (under Render this view, and in the Make list of the 3D view's header) saves every
+  different part as one row for Excel: name, file, count, group, material, mass each and mass total in your units,
+  and where the mass comes from – "estimate (volume x density)", an entered mass, or empty when the shape is not a
+  closed solid. The same file + the same name is one row with its count. The whole model or the selected
+  sub-assembly; hidden parts only when you tick it. The file uses your PC's list separator and decimal sign, so Excel
+  splits the columns; a title line and a totals line. Measured on the 4-core test machine: 6 s for a ship of 99,000
+  parts, 2 s for 11,000.
+
+## 0.2.429 – 8 Dec 2026 – The printed plan lists the lifting gear (task 0547)
+
+The printed lift plan now says which lifting set hangs on the hook, by its name (for example "4 legs"), and lists what is in it on page 1: each kind of item with its WLL, how much of it the lift uses, how many there are and their mass. The weakest item is in bold, an item over 100 % is red, and a set that cannot be rated says why under the table. A long set continues on the next page. A set from the Lifting gear window is named after the card or the saved set you started from; no file paths or codes are printed any more.
+
 ## 0.2.428 – 8 Dec 2026 – One search inside the app (task 0537c)
 
 - **Search the app:** **Fresing > Search…** (or the field on the Learning hub) opens a window with one field. Type a few

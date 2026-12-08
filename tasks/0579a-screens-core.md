@@ -1,6 +1,6 @@
 # 0579a – Screens S1: the core – sizes and styles, glass, brightness, play plan → keys, video fit, a rectangle on a face
 
-**Who:** worker · **Status:** can start (brief 8 Dec; study 0579 picked 8 Dec 16:3x, all ★) · **Branch:** your own
+**Who:** worker · **Status:** done (0.2.431, 8 Dec) · **Branch:** your own
 (`task/0579a-screens-core` or the session's)
 **Started by:** lead, 8 Dec 2026 (0579's build table row S1) · **Model:** Opus · effort Medium
 **Area:** new `fresing_render/core/screens.py` + new `tests/test_screens_core.py`. Pure Python (no `bpy`, no `mathutils`
@@ -63,9 +63,9 @@ it (0579b–f) share one tested set of rules.
 
 ## Done when
 
-- [ ] `core/screens.py` + `tests/test_screens_core.py` on `main`, tests green on GitHub, merged with a version
-- [ ] report: "In short", any rule changed from the prototype and why, "For 0579b" (the calls it uses), "Open points"
-- [ ] TASKS.md: this row done; 0579b's row: "brief by the lead (0579a done)"
+- [x] `core/screens.py` + `tests/test_screens_core.py` on `main`, tests green on GitHub, merged with a version
+- [x] report: "In short", any rule changed from the prototype and why, "For 0579b" (the calls it uses), "Open points"
+- [x] TASKS.md: this row done; 0579b's row: "brief by the lead (0579a done)"
 
 ## Rules
 
@@ -73,3 +73,71 @@ it (0579b–f) share one tested set of rules.
 - Invented content only; no screen maker's names or shapes (CLAUDE.md section 6).
 
 ## Report (filled in by the chat that did the task)
+
+### In short
+
+`fresing_render/core/screens.py` (pure Python, imports only `core/units`) + `tests/test_screens_core.py` (31 tests,
+~7 s on the 4-core web machine). The prototype's rules carried over, plus the kinds with their sizes, glass by kind,
+brightness per light class, `shows_at` for pictures, `needs_lighter_copy`, `size_text`, `mmss` / `seconds_of` and the
+Screen step's action list. Checked: `plan_keys` against the exact rule on 200 random plans (frame rates 24 / 25 / 30 /
+60 video in 24 / 25 / 30 films, speeds 0.25 – 4, pauses, jumps, loops, first frame 0 / 1 / 37) and on the six fixed
+frame-rate cases; `shows_at` = Blender's evaluation of the keys on 150 random plans × 25 frames; `fit_in` on a
+rectangle, an L, a 1 m × 20 mm strip and 25 random L-faces; `drag_corner` on 300 random drags (on the face, opposite
+corner fixed, shape kept when asked).
+
+### Rules changed from the prototype (and why)
+
+- **Rounding of a keyed int:** the prototype's `eval_keys` used Python's `round` (halves to even). Blender's F-curve
+  of an int property rounds `floor(x + 0.5)` (`FCURVE_INT_VALUES`), so `eval_keys` does that now – a half frame that
+  went to the even video frame now goes up, as Blender does (test `test_eval_keys_rounds_halves_up_as_blender`).
+- **`fit_in`'s margin** took 2 × margin off the height only (on a 16:9 screen the sides kept 1.8 × the margin, and
+  the margin could be missed when width bound). It now keeps the margin on every side (the rectangle shrinks about its
+  centre to `min(h − 2m, (w − 2m) / aspect)`); `face_margin(poly)` = 4 % of the face box's short side (report §4).
+- `fit_in` refines 6 rounds instead of 4, and the grid step is per axis (a thin strip's y step was the x step).
+- Steps at the same moment keep their order (the prototype's sort was by time only – also stable, now explicit); an
+  unknown action raises `ValueError` instead of being ignored.
+- Names: action ids `PLAY / PAUSE / GO_ON / PICTURE / STANDBY / OFF` (`ACTIONS` with their titles), kinds
+  `HMI / DESKTOP / TV / PENDANT / STATUS`, glass ids upper-case, fit `FIT / FILL / STRETCH` – ready for Blender enums.
+  `Monitor.describe` → `sizes_mm`; `scaled_bezel` (prototype-only) dropped – the test works the scaled number out.
+
+### For 0579b
+
+- New screen: `Monitor(default_size(kind), ASPECTS[DEFAULT_ASPECT[kind]], kind)`, glass `GLASS_BY_KIND[kind]`
+  (`FACE_GLASS` on a picked face), `GLASS[id]` → Principled numbers. Size text: `size_text(inches)`.
+- Brightness: `strength(light_class, slider)` – map each light look onto `DAY / NIGHT / OUTDOOR` (`LIGHT_CLASSES`);
+  the material multiplies by state > 0 (`OFF / STANDBY / VIDEO / PICTURE` = 0 … 3, `STATE_TITLES`).
+- Keys: `Plan(film_fps, video_fps, video_frames, film_frames, first_frame, loop, events=[Event(at, what, video_at,
+  speed)])` → `plan_keys(plan)` = (offset keys, state keys), each `(frame, value, "LINEAR" | "CONSTANT")` with the
+  image's `frame_start` = `first_frame`. A screen is off before its first step: the start state ("standby" /
+  "playing" at the animation's start) is an `Event(0, …)`.
+- Pictures and the Screens window: `shows_at(plan, frame)` → `Shown(state, video_frame)`.
+- Video: `video_uv(screen_aspect, video_aspect, FIT)` (texture extension CLIP for the bars); `needs_lighter_copy(w,
+  h)`; `mmss` / `seconds_of` for "Play from m:ss".
+- Face: `fit_in(outline, aspect, margin=face_margin(outline))` → `Rect` in face-plane metres; 0579c:
+  `drag_corner(rect, k, to, outline, aspect or None, tol)` → `(Rect, how)`.
+
+### Measured
+
+`fit_in` on an L-face: ~0.13 s (pure Python, 4-core web machine) – fine for a click; a drag step (`drag_corner`)
+~1 ms. GitHub: see "Runs" below.
+
+### Open points
+
+- **Tablets:** the PENDANT kind starts with matt glass; pick 4 says glossy for tablets. A separate TABLET kind (glossy)
+  or a choice in 0579e's maker – the lead decides with 0579e's brief.
+- `snap` only snaps to straight horizontal / vertical face edges (as the prototype; the rectangle is axis-aligned in
+  the face frame); a slanted edge of the face is still respected by the clamp, not snapped to.
+- `fit_in` is a grid search: the largest rectangle on unusual faces (many notches) is "the largest found", not proven
+  the largest.
+
+### Runs
+
+1. `[full run]` 48099143297 (7e82ace): one job red – real app machines, `renderstop`'s **control** (Blender's own
+   render stopped 3.71 s after a real Esc, limit 3 s, one sample 4.14 s on that runner). Not this task's code: re-ran
+   that job – green.
+2. After the claim (0.2.431), merge of `main` + version: run 48118912243 went **full**, not catch-up (`main` brought
+   a change to the package's `__init__.py`). One job red: the PC check did not finish within 25 minutes (37 min on an
+   AMD EPYC 7763, usually 24). Re-ran that job.
+
+No subagents (a 2-file pure-Python task; the 200 random plans and 300 random drags stand in for an independent
+tester – skipped by the saving-usage rule).

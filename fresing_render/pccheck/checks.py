@@ -4523,9 +4523,10 @@ def states_all(ctx):
 @line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
       what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
-           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
-           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
-           "draft): judge the crane taken apart, the trolley lifted off its boom")
+           "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
+           "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
+           "places, and put away every part is where the CAD file has it; rendered small (processor, draft): judge "
+           "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
     import numpy as np
@@ -4564,15 +4565,23 @@ def motion_exploded_views(ctx):
     _update()
     moved = trolley.matrix_world.translation.copy()
     bpy.ops.fresing.xv_explode()
-    views[0].spread = 2.0
-    bpy.ops.fresing.xv_explode()
     _update()
     _check((trolley.matrix_world.translation - moved).length < 1e-5,
-           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+           "the trolley moved by hand did not stay where it was put after Explode")
+    uid = trolley.get("fr_uid")
+    views[0].spread = 2.0                    # task 0551b (0550 row 23): a hand move grows with Spread like the others
+    bpy.ops.fresing.xv_explode()
+    _check((xviews.plan(scene)[uid][0] - at * 2.0).length < 1e-5,
+           "the trolley moved by hand did not move twice as far at Spread 2")
     views[0].spread = 1.0
     bpy.ops.fresing.xv_explode()
     st.shown = 0.0
     _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    jb = _boom_joint(scene)                  # task 0551b (review 0551 #1): a joint moved while the view is away
+    from ..blender import joints
+    joints.set_value(jb, math.radians(20.0))
+    _update()
+    at_joint = places()
     st.shown = 100.0
     shown = places()
     path = os.path.join(ctx.work, "PC check exploded views.blend")
@@ -4580,10 +4589,13 @@ def motion_exploded_views(ctx):
     _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    _check(xviews.shown_now(scene), "a view shown at save did not show again when the project was opened")
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places (after the boom moved)")
+    xviews.reset(scene)
+    _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.show(scene, 1.0)
-    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
     _small_output(scene.fresing, 640, 360)
     scene.fresing.use_gpu = False
@@ -4749,8 +4761,11 @@ def motion_realistic(ctx):
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    _check(xviews.shown_now(scene) and off(places(), shown) < 1e-5,   # task 0551b: shown at save = shown at load
+           "opened again, the take-apart shown at save does not show the same places")
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.explode(scene, scene.fresing.exploded_views[0])
     _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
@@ -11409,7 +11424,7 @@ def assets_picker(ctx):
 
 
 @line("assets.poly_haven", "Poly Haven: reachable or not checked; a texture folder of your own becomes a material",
-      "0.2.428",
+      "0.2.433",
       what="Says whether Poly Haven answers (\"reachable\"), or why it was not asked: Blender's online access off, or "
            "a company set-up with the online sources off – never a failure for that; nothing is downloaded. Then a "
            "made-up texture folder (colour, roughness and height pictures, \"Planks 50 cm\") is added the way "
@@ -11500,6 +11515,42 @@ def app_view_nav(ctx):
                "the app's mouse keys are not in the 3D view's keys")
     return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
             f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
+
+@line("make.parts_list", "Parts list (CSV)", "0.2.430",
+      what="Make > Parts list (CSV)… on the crane: every placed part counted once, read back with Python's csv module; "
+           "the PC's list separator; rows, parts and seconds")
+def make_parts_list(ctx):
+    import csv
+
+    import bpy
+
+    from ..blender import build
+    from ..blender import parts_list as pl
+    from ..core import csv_out
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "parts_list"), "the button Parts list (CSV)… is missing")
+    n = sum(1 for ob in build.iter_parts(scene) if not pl.is_hidden(ob))
+    path = os.path.join(ctx.work, "crane parts list.csv")
+    t0 = time.time()
+    res = bpy.ops.fresing.parts_list(filepath=path)
+    seconds = time.time() - t0
+    _check(res == {"FINISHED"} and os.path.isfile(path), f"no file was saved ({sorted(res)})")
+    sep = csv_out.separator()
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f, delimiter=sep))
+    _check(len(rows) > 4 and rows[1][:3] == ["Name", "File", "Count"],
+           f"the file does not split on the PC's list separator {sep!r}: {rows[1][:3] if len(rows) > 1 else rows}")
+    body = rows[2:-2]
+    counted = sum(int(r[2]) for r in body)
+    _check(counted == n, f"the list counts {counted} parts, the crane has {n}")
+    _check(rows[-1][0] == "Total" and int(rows[-1][2]) == n, f"the totals line is wrong: {rows[-1]}")
+    known = sum(1 for r in body if r[6])
+    _check(known > 0, "no part has a mass")
+    ctx.metric("parts_list.rows", len(body))
+    ctx.metric("parts_list.parts", counted)
+    ctx.metric("parts_list.seconds", seconds, "s")
+    return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
+
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

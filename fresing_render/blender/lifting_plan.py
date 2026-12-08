@@ -351,29 +351,52 @@ def picture(scene, width: int = PICTURE_WIDTH):
             bpy.data.images.remove(img)
 
 
-def rigging_words(load) -> str:
-    """The load's rigging in a few words, named as in the panel (Sling / Shackles / Spreader with their labels) and
-    the legs taut."""
+def gear_of(load):
+    """Task 0547: the load's set from the Lifting gear window as the sheet's ``Gear`` (name + list), or None."""
+    if load is None:
+        return None
+    from . import gear_window as GW
+    if not GW.has_set(load):
+        return None
+    from ..core import lifting_gear_list as GL
+    try:
+        g = GW.graph(load)
+        if not g.nodes:
+            return None
+        got = GW._load_input(load)
+        kg, angles = got if got is not None else (None, 30.0)
+        return GL.gear(g, angles=angles, load_kg=kg)
+    except Exception:  # noqa: BLE001 – the sheet still prints, with the old words
+        return None
+
+
+def rigging_words(load, gear=None) -> str:
+    """The load's rigging in a few words: a set from the Lifting gear window by its name (task 0547); else named as in
+    the panel (Sling / Shackles / Spreader with their labels, no codes) and the legs taut."""
     if load is None:
         return "none"
+    from ..core import lifting_gear_list as GL
+    gear = gear if gear is not None else gear_of(load)
+    if gear is not None and gear.items:
+        return GL.words(gear)
     import json
     from . import lifting_rig as RG
     from . import ui_lifting
-    gear = []
+    parts = []
     for attr, title in (("sling", "Sling"), ("shackle", "Shackles"), ("spreader", "Spreader")):
         path = str(getattr(load, attr, "") or "")
         if not path:
             continue
         g = RG.gear(path)
         label = ui_lifting.gear_label(g) if g is not None else ""
-        gear.append((label if label.lower().startswith(title.lower()[:5]) else f"{title}: {label}") if g is not None else
-                    f"{title} " + os.path.splitext(os.path.basename(path.rstrip("/\\")))[0].split(":")[-1])
+        parts.append((label if label.lower().startswith(title.lower()[:5]) else f"{title}: {label}") if g is not None else
+                    f"{title} " + GL.clean(path))
     try:
         got = json.loads(load.rig_result) if load.rig_result else {}
     except ValueError:
         got = {}
     legs = got.get("legs") or []
-    words = "; ".join(gear)
+    words = "; ".join(parts)
     if legs:
         taut = sum(1 for lg in legs if lg.get("taut", True))
         words += ("; " if words else "") + f"{len(legs)} legs ({taut} taut)"
@@ -420,7 +443,8 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
         rows = rows if isinstance(rows, list) else []
     u = units(scene)
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
-    rig_words = rigging_words(load)
+    gear = gear_of(load)
+    rig_words = rigging_words(load, gear)
     chart_words = chart_line(rows, steps or [], ro, u)
     lines = [("Crane", f"{crane.name} – {lifting.boom_words(crane)}"), ("Chart", chart_words),
              ("Load", f"{load.name}, {core.tonnes(m):.2f} t" + (f" x {float(load.contingency):g} contingency"
@@ -452,7 +476,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
                    crane=crane.name, load=(f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
-                   lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene))
+                   lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear)
 
 
 def signoff(scene) -> list:
