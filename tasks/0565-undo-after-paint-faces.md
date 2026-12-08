@@ -177,7 +177,15 @@ Windows-only code).
   person's path, the camera path.
 - The owner's first crash (~16:1x, PC check Learning hub run) is 0563's.
 
-### Owner's check (0.2.4xx)
+### Runs
+
+4 runs on GitHub: `[full run]` 47867569512 red (the new PC-check line's `since=` was newer than the app's version –
+`test_every_line_is_complete`), `[full run]` 47918404321 green; after the claim (0.2.417, waited ~4 h behind 0554,
+0537a, 0551d, 0558, 0551a, 0476b) the merge of `main` ran full (47988907164, green, 28 min – a conflict in
+`tools/ci_real_app.py`'s MIN_CHECKS line settled by hand); main had moved by a report only, merged (no run), then
+the fast-forward. Released as 0.2.417.
+
+### Owner's check (0.2.417)
 
 1. Open a project with a model, 3 Looks > Paint faces, pick a group, press **Paint faces…** and click 3 faces (add a
    **New group** in between, as you did).
