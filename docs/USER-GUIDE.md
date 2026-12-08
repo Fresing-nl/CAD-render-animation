@@ -4254,8 +4254,11 @@ view keeps its name in the project: open the window again later and it is there,
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
 3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
    that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
-   sub-assembly's axis, or type a distance in mm. Click or Return keeps it, Esc or a right-click puts it back. Or type
-   the distance in **X mm**, **Y mm**, **Z mm**.
+   sub-assembly's axis, or type a distance in mm. The piece follows the mouse whether you are close or far away; hold
+   **Shift** to move it slowly. Click or Return keeps it, Esc or a right-click puts it back. Or type the distance in
+   **X mm**, **Y mm**, **Z mm**. With **Shown** below 100 % the drag and the mm are what you see now: type 100 and the
+   piece moves 100 mm on the screen. (G does not move a piece of an exploded view while the window is open: the
+   status bar says "Drag the piece in the view".)
 4. **Reset this part** gives it back to Explode; **Keep in place** keeps it where the CAD file has it.
 
 <img class="panel" src="img/xviews_drag.png" alt="The trolley dragged off the boom: tinted in the highlight colour while it moves">
@@ -4271,13 +4274,21 @@ sub-assembly: drag the trolley and its wheels go with it.
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
   **Along the stack** (a shaft with its bearings and rings: they slide off along the shaft, one after another, with a
   gap between each two), **Radial** (each piece straight away from the middle), **Along X / Y / Z**, and **Realistic
-  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you moved or kept in place stay where you put them when you Explode again or change Kind or Spread.
+  take-apart** (each piece its own way out, in an order that works – below). **Spread** sets how far. Parts you kept in
+  place stay where they are when you Explode again or change Kind or Spread; parts you moved by hand keep your move
+  when you Explode again, and **grow with Spread** like the others – at twice the Spread they go twice as far, so a
+  piece you pulled out never ends up inside one that Explode pushed further.
 - **Shown** slides between the CAD places (0 %) and the exploded view (100 %).
 - **+** makes a new view, the copy button duplicates one, **−** deletes it (the parts go back). Double-click a name to
   rename it. Ctrl+Z undoes every change.
+- **From pose ▾** (the button with the figure under **−**, or beside **Explode** while there is no view yet) makes a
+  new view from a saved pose that moved parts apart – for example one made with the old Explode in 4 Motion's Poses
+  box. Each part the pose moved becomes a part you moved in the view; any other part you moved by hand stays where it
+  is. The pose itself stays as it was.
 - The view stays shown when you close the window, so you can render a picture of it; **Shown** at 0 % or **Reset pose**
-  in 4 Motion puts the model together again. A project always saves the CAD places: the view is shown again when you
-  open the window.
+  in 4 Motion puts the model together again. A project always saves the CAD places and your choices; a view that was
+  shown when you saved **shows again when you open the project**, in the same places – also after a joint was moved.
+  Ctrl+Z never brings back a view you put away by applying a pose.
 - A sub-assembly imported as **one object** (import settings, one object per sub-assembly) moves as a whole; the window
   says so and offers **Import settings…** to take it apart at the next import.
 - On a very big model (more than 20,000 objects) the slider and the drag first move outlines; the parts follow when you

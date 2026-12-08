@@ -5554,6 +5554,10 @@ class FRExplodedPart(bpy.types.PropertyGroup):
                              description="Where on the Shown slider this piece starts to leave")
     win_end: FloatProperty(name="To", default=100.0, min=0.0, max=100.0, subtype="PERCENTAGE",
                            description="Where on the Shown slider this piece has left")
+    # task 0551b (0550 row 23): a hand move grows and shrinks with the view's Spread, as Explode's own offsets do
+    spread_at: FloatProperty(name="Made at Spread", default=0.0, min=0.0,
+                             description="The view's Spread when this piece was moved by hand: at another Spread its "
+                                         "move is that much longer or shorter (0 = it stays as it is)")
 
 
 def _xv_clicked(self, context):

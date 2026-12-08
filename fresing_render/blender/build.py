@@ -65,8 +65,13 @@ def get_mat(ob, key: str, default=None) -> Matrix | None:
     return list_to_mat(v)
 
 
+BASIS_GEN = [0]                    # task 0551b: goes up at every write of a CAD / rest place (kept plans ask it)
+
+
 def set_mat(ob, key: str, m) -> None:
     ob[key] = mat_to_list(m)
+    if key in (PROP_CAD_BASIS, PROP_REST_BASIS):
+        BASIS_GEN[0] += 1
 
 
 def cad_basis(ob) -> Matrix:

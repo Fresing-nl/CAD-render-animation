@@ -4523,9 +4523,10 @@ def states_all(ctx):
 @line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
       what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
-           "through Explode and a bigger Spread, Shown 0 % = every part where the CAD file has it; saved and opened "
-           "again: the file holds the CAD places and the view shows the same places; rendered small (processor, "
-           "draft): judge the crane taken apart, the trolley lifted off its boom")
+           "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
+           "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
+           "places, and put away every part is where the CAD file has it; rendered small (processor, draft): judge "
+           "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
     import numpy as np
@@ -4564,15 +4565,23 @@ def motion_exploded_views(ctx):
     _update()
     moved = trolley.matrix_world.translation.copy()
     bpy.ops.fresing.xv_explode()
-    views[0].spread = 2.0
-    bpy.ops.fresing.xv_explode()
     _update()
     _check((trolley.matrix_world.translation - moved).length < 1e-5,
-           "the trolley moved by hand did not stay where it was put after Explode and a bigger Spread")
+           "the trolley moved by hand did not stay where it was put after Explode")
+    uid = trolley.get("fr_uid")
+    views[0].spread = 2.0                    # task 0551b (0550 row 23): a hand move grows with Spread like the others
+    bpy.ops.fresing.xv_explode()
+    _check((xviews.plan(scene)[uid][0] - at * 2.0).length < 1e-5,
+           "the trolley moved by hand did not move twice as far at Spread 2")
     views[0].spread = 1.0
     bpy.ops.fresing.xv_explode()
     st.shown = 0.0
     _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    jb = _boom_joint(scene)                  # task 0551b (review 0551 #1): a joint moved while the view is away
+    from ..blender import joints
+    joints.set_value(jb, math.radians(20.0))
+    _update()
+    at_joint = places()
     st.shown = 100.0
     shown = places()
     path = os.path.join(ctx.work, "PC check exploded views.blend")
@@ -4580,10 +4589,13 @@ def motion_exploded_views(ctx):
     _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    _check(xviews.shown_now(scene), "a view shown at save did not show again when the project was opened")
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places (after the boom moved)")
+    xviews.reset(scene)
+    _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.show(scene, 1.0)
-    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places")
+    _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
     _small_output(scene.fresing, 640, 360)
     scene.fresing.use_gpu = False
