@@ -23,6 +23,8 @@ import json
 KEY = "fr_anim_hand"               # on the scene: the hand keys (this module's store)
 STEP_WINDOWS = "fr_anim_step_windows"   # on the scene: {animation: {joint id: [[step id, first, last frame], …]}}
 STEP_ID = "fr_step_id"             # on an animation step (``FRAnimBlock``): its id for the windows above
+SPANS = "#steps"                   # in an animation's windows (task 0551d): {step id: [first, last frame]} of every
+#                                    switched-on step at that Build (a joint id never starts with '#')
 
 SMOOTH = "BEZIER"                  # the hand key's own interpolation, and the held key's before it
 HOLD = "CONSTANT"
@@ -106,7 +108,10 @@ def carry(frames, old: list, new: dict):
     ``old``: [[step id, first, last frame], …] of the joint's last Build; ``new``: {step id: (first, last frame)} of
     the same steps now (a step that is gone or switched off is not in it). Returns the new frames (same order), or None
     when the steps cannot be matched one to one – then the keys stay where they are. A frame between two windows is
-    spread evenly; after the last window it shifts with it; before the first it stays (frame 1 stays frame 1)."""
+    spread evenly; after the last window it shifts with it; before the first it is spread between frame 1 and the
+    window's new start (frame 1 stays frame 1). Task 0551d: the keys always keep their order – when a step moved to the
+    very start leaves no room for the keys before it, or any other map would put two keys on one frame or swap them,
+    None (they stay where they are)."""
     if not old:
         return None
     ids = [w[0] for w in old]
@@ -144,6 +149,36 @@ def carry(frames, old: list, new: dict):
             g = y0 + (f - x0) * (y1 - y0) / (x1 - x0) if x1 > x0 else y0
         r = round(g)
         out.append(float(r) if abs(g - r) < 1e-3 else g)
+    order = sorted(range(len(out)), key=lambda i: float(frames[i]))
+    for a, b in zip(order, order[1:]):            # (task 0551d) the keys keep their order, none land on one frame
+        if float(frames[b]) - float(frames[a]) > 1e-6 and out[b] - out[a] <= 1e-6:
+            return None
+    return out
+
+
+def predict(old: list, spans, now: dict) -> dict:
+    """{step id: (first, last frame)} the joint's windows ``old`` ([[step id, first, last], …] of its last Build) will
+    have at the next Build (task 0551d): each window keeps its share of its step – ``spans`` = {step id: [first, last]}
+    of the whole steps at that Build, ``now`` = the same of the steps now. A step that kept its time keeps the joint's
+    window exactly. Without ``spans`` (a Build before 0551d) the step's whole window, as before."""
+    out = {}
+    spans = spans if isinstance(spans, dict) else {}
+    for w in old:
+        if not w or w[0] not in now:
+            continue
+        sid, a, b = w[0], float(w[1]), float(w[2])
+        n0, n1 = (float(x) for x in now[sid])
+        span = spans.get(sid)
+        if not span or len(span) != 2:
+            out[sid] = (n0, n1)
+            continue
+        s0, s1 = float(span[0]), float(span[1])
+        if abs(s0 - n0) < 1e-6 and abs(s1 - n1) < 1e-6:
+            out[sid] = (a, b)
+            continue
+        k = (n1 - n0) / (s1 - s0) if s1 - s0 > 1e-9 else 1.0
+        a2, b2 = round(n0 + (a - s0) * k), round(n0 + (b - s0) * k)
+        out[sid] = (float(a2), float(max(b2, a2 + 1)))
     return out
 
 

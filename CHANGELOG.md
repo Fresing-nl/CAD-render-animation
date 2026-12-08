@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.413 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
+## 0.2.419 – 8 Dec 2026 – The user guide has its own search box (task 0537a)
 
 - **Search the user guide:** press Ctrl+K (or /) in the guide, or click the box at the top left, and type a word or
   two – a button's name, a part of the machine or your own word ("arrow" finds Labels, "STL" finds Export mesh). The
@@ -13,6 +13,81 @@ installer of that version was built from.
   opens, Esc closes. A word with a typing slip ("turntabel") still finds its section, marked "close to: turntable".
 - **The contents fold:** only the chapter you are reading is open, and the section you read is marked. Printed, the
   guide keeps the full contents.
+
+## 0.2.418 – 8 Dec 2026 – Groundwork: a lead motion may run another lead motion (task 0572a)
+
+- **Nothing you can see changes yet.** Behind the scenes a lead motion can now hold other lead motions as steps
+  ("Unfold all" = the crane's steps, one after another, or partly at once), with the rules that go with it: the later
+  step wins where two move the same joint, a lead motion can never run itself (also not round about), at most four
+  inside each other, warnings in plain words where two steps move one joint at once or a joint would jump, the way
+  back, stops along the slider, and Record by moving sliders. The window and the buttons for it come in the next
+  updates.
+
+## 0.2.417 – 8 Dec 2026 – Ctrl+Z after Paint faces no longer stops Blender (task 0565)
+
+- **Ctrl+Z while painting faces works.** Blender stopped when you painted faces, added a group, painted more and then
+  pressed Ctrl+Z. Now every click of Paint faces is one step of Ctrl+Z – also while you are still painting – and
+  Ctrl+Shift+Z brings it back. Undo back to before your first click ends painting.
+- The PC check has a new line, "Painted faces: Ctrl+Z and Ctrl+Shift+Z".
+
+## 0.2.416 – 8 Dec 2026 – Every list shows its parts on a click (task 0476b)
+
+- **A click on a row shows its parts in the view**, in every list that stands for parts – paint groups, sorting
+  rules, search results, visibility sets, welds, cylinders, lead motions and animation steps, hoses, cables, drums,
+  tracks, way covers, cuts, cranes and loads, labels, milling bits, tools and more. Each kind uses its own look from
+  0.2.404 (paint groups: green edges, the paint keeps its own colour). Esc, a selection or a render ends it.
+- **A paint group shows its parts at once, also on a big model**: the app keeps one list of which parts are in which
+  group and makes it again only after a sorting (a click on a group of 20,000 parts on a 100,000-part model: from
+  ~0.3 s to ~0.03 s for finding the parts).
+- **2 Structure:** a click still selects, as before. Pick another look for Structure in the part-show settings and a
+  click shows the picture without changing the selection; in the Client view a click always shows the picture.
+
+## 0.2.415 – 8 Dec 2026 – A safer render queue (task 0551a)
+
+- **The queue's file is never emptied by mistake.** When another window, a backup program or a virus scan holds the
+  render queue's file for a moment, a click now says "The render queue is busy – try again in a moment" and the list
+  stays as it was. Every write is finished on disk before it counts, with a backup copy beside it: a file cut off in
+  the middle is read again from the copy.
+- **Projects you have not saved yet keep their own jobs**, and **Save As** takes a project's jobs along to its new
+  name.
+- **Two app windows** can no longer both start a renderer, and an **undo** never brings back a job another window
+  removed.
+- **Client view:** the queue's buttons change only the open project's jobs; other projects' rows are grey, and Stop
+  now stops only this project's jobs.
+- **Quitting while a render runs** keeps the later start: the jobs that wait start after the running render.
+- **Start now on a big model:** the copy for the queue is saved without its thumbnail (7.2 s → 0.45 s on an
+  11,228-part model), and when the PC has too little free memory for the renderer, the app says so first – **Start
+  anyway** or **Later**.
+- The queue list draws about 13 times faster with many jobs; a video's encoder buffer stays within Blender's limit.
+
+## 0.2.414 – 8 Dec 2026 – Back to the timeline, a joint stopped by its limit says so, the trolley rides the boom (task 0558)
+
+- **Show its keys, then back:** Esc, **Back to Previous** at the top, or **Show its keys** pressed again – the strip at
+  the bottom is the timeline again (frame field, play), not the Graph Editor.
+- **"Clamped by the joint's limit":** when a step asks a joint for more than its limit (Go to pose, Lead motion, Run
+  G-code program), Build says it at the bottom of that step's box – "Clamped by the joint's limit at 10 mm – the program
+  takes 'X' to 20 mm (line 12)", for a program also "The machine's travel check: CNC machine > Machine" – and the
+  joint's Angle / Distance row in 4 Motion shows a red **Clamped** (rest the mouse on it for the details).
+- **The trolley rests on the boom:** after you add a joint whose parts touch parts another joint moves, the joint's box
+  says "TROLLEY rests on BOOM but does not move with it" with a button **'Trolley' sits on BOOM** – one click and it
+  rides along. Only the parts of those joints are looked at, so it stays quick on big models.
+- **Smaller things:** the joint list's value column no longer cuts "20 mm" to "20 m"; a step that lasts **To the end**
+  shows the film's hold after it ("0–4 s · 1 s hold"); the Run G-code program step lists its tool changes with their
+  times; **Look at the tool** shows the parts in their own colours, lighter, instead of a grey X-ray.
+
+## 0.2.413 – 8 Dec 2026 – Your own keys stay put, the camera curve keeps its zoom and closes (task 0551d)
+
+- **A camera path can be a closed loop:** the new tick **Closed loop** under Fly a path joins the end to the start –
+  the camera flies round without a corner or a jump. **Make it a curve** on an Orbit of a whole turn ticks it by itself.
+- **Make it a curve keeps a zoom and a roll:** a Move-to step that zooms or tilts the camera keeps both as a curve, and
+  the message says how close it is ("… its zoom within 0.1 mm, its roll within 0.2° of the old camera").
+- Removing points from a flown path until fewer than two are left takes the animation off and says why.
+- **Your own keys (I):** a step moved to start at 0 s keeps them in their order; Build no longer asks "Build moves your
+  own keys" after a Take apart step when nothing moves; a key you changed in the Graph Editor keeps its new value
+  through "Stop it to move joints by hand" and the next Build.
+- **Faster on big models** (measured on the 4-core test machine, a 25,000-part ship): Build with a camera orbit 5.1 →
+  2.8 s, Build again keeping your own keys 4.8 → 2.9 s. A key with I or a camera path change no longer makes the next
+  Stop look at every part.
 
 ## 0.2.412 – 8 Dec 2026 – The sea: Hs and Tp up front, and typing them is instant on big projects (task 0554)
 

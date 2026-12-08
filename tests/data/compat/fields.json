@@ -356,6 +356,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.path_closed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRAnimBlock.path_from_here": {
    "default": true,
    "file": "blender/props.py",
@@ -1898,11 +1904,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRCamPathPoint.lens": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRCamPathPoint.name": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRCamPathPoint.roll": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRClash.anim": {
    "default": "",
@@ -11749,6 +11767,12 @@
    ],
    "kind": "derived"
   },
+  "fr_clamps": {
+   "files": [
+    "blender/clamps.py"
+   ],
+   "kind": "derived"
+  },
   "fr_clarity": {
    "files": [
     "blender/surroundings.py"
@@ -12142,6 +12166,7 @@
     "blender/drawn.py",
     "blender/flex.py",
     "blender/flex_avoid.py",
+    "blender/joints.py",
     "blender/paths.py",
     "blender/ui_flex.py"
    ],

@@ -70,6 +70,8 @@ ALLOWED = {
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
+    "fresing.queue_later",                       # task 0551a: the memory question's Later (the queue buttons above act
+    #                                              on the Client view's own project only: queue.may_change, own_only)
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
     # task 0449 (B2 row 3): no demo, test tour or Learning hub – each opens another project and the customer's session

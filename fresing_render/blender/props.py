@@ -26,6 +26,23 @@ BACKGROUND_ITEMS = env.enum_items()
 # enum item builders
 # ---------------------------------------------------------------------------
 
+def _row_shows(key: str, attr: str, default: int = 0) -> dict:
+    """Task 0476b: a list's row index as a get / set property – a click on another row shows its parts in the view
+    (``part_rows.clicked``). Never ``update=``: Blender works the whole scene out again after any set of a property
+    with an update, even an empty one (0.15 s at 25k parts, task 0498). The value is kept where Blender kept it
+    before (the ID property of the same name), so saved projects read the same."""
+    def get(self):
+        return int(self.get(attr, default))
+
+    def set(self, value):
+        old = int(self.get(attr, default))
+        self[attr] = int(value)
+        if old != int(value):
+            from . import part_rows
+            part_rows.clicked(key, self)
+    return {"get": get, "set": set}
+
+
 def _redraw_views(self, context):
     """Task 0514: a choice that changes what the 3D view draws (the finishing over the camera view)."""
     for win in getattr(getattr(context, "window_manager", None), "windows", ()):
@@ -485,7 +502,7 @@ class FRPersonSettings(bpy.types.PropertyGroup):
     path: PointerProperty(name="Path", type=bpy.types.Object, update=_people_changed,
                           description="The curve the person walks along (its points are numbered in the view)")
     actions: CollectionProperty(type=FRPersonAction)
-    actions_index: IntProperty(name="Action row", default=0,
+    actions_index: IntProperty(name="Action row", default=0, **_row_shows("actions", "actions_index"),
         description="Which row of the action list is selected")
     start: FloatProperty(name="Starts after", default=0.0, min=0.0, soft_max=60.0, unit="TIME_ABSOLUTE",
                          update=_people_changed,
@@ -1395,6 +1412,11 @@ class FRCallout(bpy.types.PropertyGroup):
 class FRCamPathPoint(bpy.types.PropertyGroup):
     """One point of a Fly a path camera step (task 0087), in world metres."""
     co: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0), subtype="XYZ", unit="LENGTH")
+    # task 0551d (review 0551, 0528 #2): a curve made from a step that zooms or rolls keeps it – the lens (mm) and the
+    # turn about the view (radians) the camera had at this point; the camera blends between the points along the path.
+    # Lens 0: not set (the lens of the neighbours, or the camera's own); roll 0: upright, as a point Add this view makes
+    lens: FloatProperty(default=0.0, min=0.0)
+    roll: FloatProperty(default=0.0, subtype="ANGLE")
 
 
 def _speed_mmin_get(self):
@@ -1488,7 +1510,7 @@ class FRLeadMotion(bpy.types.PropertyGroup):
                             description="Drag to move the whole function: every joint of this lead motion moves "
                                         "together, in its own part of the slider")
     rows: CollectionProperty(type=FRLeadRow)
-    rows_index: IntProperty(name="Lead motion row", default=0,
+    rows_index: IntProperty(name="Lead motion row", default=0, **_row_shows("lead_rows", "rows_index"),
                             description="Which row of the lead motion's joint list is selected")
 
 
@@ -1529,6 +1551,14 @@ def _slow_stop_get(self):
 
 def _slow_stop_set(self, value):
     _path_ease_set(self, self.easing in ("SMOOTH", "EASE_IN"), value)
+
+
+def _path_closed_changed(self, context):
+    """Task 0551d: Closed loop ticked or unticked – the line in the view and a built camera follow at once."""
+    from . import camera_path
+    scene = getattr(context, "scene", None)
+    if scene is not None and self.kind == "CAMERA" and self.camera_mode == "PATH":
+        camera_path.changed(scene, self)
 
 
 def _camera_mode_changed(self, context):
@@ -1639,6 +1669,11 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                     "at the path's first point (it glides there during Blend in)")
     path_points: CollectionProperty(type=FRCamPathPoint)
     path_obj: PointerProperty(type=bpy.types.Object)
+    path_closed: BoolProperty(
+        name="Closed loop", default=False, update=_path_closed_changed,
+        description="The path runs on from its last point back to the first and closes smoothly, so the camera goes "
+                    "round without a jump – an orbit made a curve gets it by itself. Off: the path ends at its last "
+                    "point")
     # task 0528: the path step's speed as two ticks – they read and set ``easing`` (nothing stored)
     path_slow_start: BoolProperty(
         name="Slow start", get=_slow_start_get, set=_slow_start_set,
@@ -2039,7 +2074,7 @@ class FRAnimation(bpy.types.PropertyGroup):
     tail: FloatProperty(name="Hold at end (s)", default=1.0, min=0.0, soft_max=10.0,
                         description="How many seconds the last picture stays at the end of the video")
     blocks: CollectionProperty(type=FRAnimBlock)
-    blocks_index: IntProperty(name="Animation step row", default=0,
+    blocks_index: IntProperty(name="Animation step row", default=0, **_row_shows("steps", "blocks_index"),
         description="Which row of the animation step list is selected")
     out_resolution: EnumProperty(
         name="Video size", default="hd",
@@ -2248,7 +2283,7 @@ class FRMillBit(bpy.types.PropertyGroup):
 
 class FRMilling(bpy.types.PropertyGroup):
     bits: CollectionProperty(type=FRMillBit)
-    bits_index: IntProperty(name="Milling bit row", default=0,
+    bits_index: IntProperty(name="Milling bit row", default=0, **_row_shows("bits", "bits_index"),
         description="Which row of the milling bit list is selected")
     workpiece: PointerProperty(type=bpy.types.Object)
     workpiece_uid: StringProperty()
@@ -2580,7 +2615,7 @@ class FRCoolant(bpy.types.PropertyGroup):
         description="Shows the app's hoses and their ring on the spindle. Off: only the liquid shows (when your "
                     "model has its own hoses in about the same place)")
     nozzles: CollectionProperty(type=FRCoolantNozzle)
-    nozzles_index: IntProperty(name="Nozzle row", default=0,
+    nozzles_index: IntProperty(name="Nozzle row", default=0, **_row_shows("nozzles", "nozzles_index"),
         description="Which row of the nozzle list is selected")
     liquid: EnumProperty(
         name="Liquid", default="EMULSION", update=_coolant_look_changed,
@@ -2823,7 +2858,7 @@ class FRCnc(bpy.types.PropertyGroup):
         description="How X, Y and Z go with the rotary axes: Plain (the CAM post did the maths) or Tool follows the "
                     "part (TCP) for a rotary table or trunnion")
     tools: CollectionProperty(type=FRCncTool)
-    tools_index: IntProperty(name="Tool row", default=0,
+    tools_index: IntProperty(name="Tool row", default=0, **_row_shows("tools", "tools_index"),
         description="Which row of the tool list is selected")
     add_kind: EnumProperty(name="Type", items=TOOL_KIND_ITEMS, default="FLAT",
                            description="The type a tool the program uses but the list does not have is added as")
@@ -2865,7 +2900,7 @@ class FRCnc(bpy.types.PropertyGroup):
         description="The rotate joint that turns the tool carousel (made in 4 Motion). The app turns it the shortest "
                     "way to the pocket it needs. Empty: a rack, the head goes to each pocket")
     pockets: CollectionProperty(type=FRCncPocket)
-    pockets_index: IntProperty(name="Tool pocket row", default=0,
+    pockets_index: IntProperty(name="Tool pocket row", default=0, **_row_shows("pockets", "pockets_index"),
         description="Which row of the tool pocket list is selected")
     pocket_count: IntProperty(
         name="Pockets", default=8, min=2, max=120,
@@ -3604,7 +3639,7 @@ class FRCable(bpy.types.PropertyGroup):
         description="How far the cable runs straight on after its last contact, in mm. 0 = as drawn in the CAD "
                     "file")
     contacts: CollectionProperty(type=FRCableContact)      # in order along the cable, from its start
-    contacts_index: IntProperty(name="Cable contact row", default=0,
+    contacts_index: IntProperty(name="Cable contact row", default=0, **_row_shows("contacts", "contacts_index"),
         description="Which row of the cable contact list is selected")
     # ---- a cable on a moving part (task 0082, blender/paths.py) ----
     keep_tight: BoolProperty(
@@ -3697,7 +3732,7 @@ class FRCable(bpy.types.PropertyGroup):
     sea_dir: FloatVectorProperty(size=3, default=(-1.0, 0.0, 0.0))    # the way the cable is laid (seabed coords)
     sea_info: StringProperty(default="")                   # JSON: layback, angle, tensions … of the pose shown
     riders: CollectionProperty(type=FRCableRider)          # things fitted on the cable (CPS sets, bend restrictors)
-    riders_index: IntProperty(name="Rider row", default=0,
+    riders_index: IntProperty(name="Rider row", default=0, **_row_shows("riders", "riders_index"),
         description="Which row of the rider list is selected")
 
 
@@ -3808,7 +3843,7 @@ class FRSpool(bpy.types.PropertyGroup):
         description="A warning when the cable runs to its first sheave at more than this angle from square to the "
                     "drum, at either flange (1.5° is a usual limit for grooved drums). 0 = no warning")
     followers: CollectionProperty(type=FRSpoolFollower)
-    followers_index: IntProperty(name="Follower row", default=0,
+    followers_index: IntProperty(name="Follower row", default=0, **_row_shows("followers", "followers_index"),
         description="Which row of the follower list is selected")
     q: FloatVectorProperty(size=3, default=(1.0, 0.0, 0.0))  # where the cable runs to from the spool (spool frame,
     #                                                        CAD pose): its first contact's far end, or its end
@@ -3911,7 +3946,7 @@ class FRTrack(bpy.types.PropertyGroup):
         description="Off: the pads on the run nearest the cable move with the cable (or along the slide joint). "
                     "On: the other way round. Tick it when the pads run the wrong way")
     wheels: CollectionProperty(type=FRTrackWheel)
-    wheels_index: IntProperty(name="Wheel row", default=0,
+    wheels_index: IntProperty(name="Wheel row", default=0, **_row_shows("wheels", "wheels_index"),
         description="Which row of the wheel list is selected")
     key: StringProperty()                                  # what its parts and app-made joints are tagged with
     chain_uid: StringProperty()                            # the link that was clicked
@@ -3961,7 +3996,7 @@ class FRWayCover(bpy.types.PropertyGroup):
         description="The slide joint (the machine axis) the covers follow. Pick it from the list, or make one "
                     "from the selected parts with 'Make one from the selection'")
     sections: CollectionProperty(type=FRWayCoverSection)
-    sections_index: IntProperty(name="Way-cover section row", default=0,
+    sections_index: IntProperty(name="Way-cover section row", default=0, **_row_shows("sections", "sections_index"),
         description="Which row of the way-cover section list is selected")
     total: FloatProperty(
         name="Total length of movement", unit="LENGTH", default=0.5, min=0.0, soft_max=5.0, update=_waycover_changed,
@@ -4152,7 +4187,7 @@ class FRVesselWork(bpy.types.PropertyGroup):
                           description="How hard the thrusters push (1 = full power): the propellers' speed and the "
                                       "size of the jets follow it")
     thrusters: CollectionProperty(type=FRVesselThruster)
-    thrusters_index: IntProperty(name="Thruster row", default=0, description="The vessel's propellers and thrusters")
+    thrusters_index: IntProperty(name="Thruster row", default=0, **_row_shows("thrusters", "thrusters_index"), description="The vessel's propellers and thrusters")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):
@@ -4208,7 +4243,7 @@ class FRVessel(bpy.types.PropertyGroup):
     pivot: FloatVectorProperty(name="Pivot", size=3, unit="LENGTH", default=(0.0, 0.0, 0.0), update=_vessel_changed,
                                description="The point the vessel turns about (picked in the view)")
     still: CollectionProperty(type=FRVesselStill)
-    still_index: IntProperty(name="Still part row", default=0, description="Subassemblies that keep their place while the vessel moves")
+    still_index: IntProperty(name="Still part row", default=0, **_row_shows("still", "still_index"), description="Subassemblies that keep their place while the vessel moves")
 
 
 _TP_TOOL_ITEMS = []                      # kept: Blender needs the strings of dynamic items to stay alive
@@ -5101,7 +5136,7 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                          "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
-    points_index: IntProperty(name="Point row", default=0,
+    points_index: IntProperty(name="Point row", default=0, **_row_shows("points", "points_index"),
         description="Which row of the point list is selected")
     sling: StringProperty(default="", update=_lift_rig_changed,
                           description="The sling set the load hangs on (a built-in sample or your own gear)")
@@ -5139,10 +5174,10 @@ def _lift_zones_changed(self, context):
 class FRLifting(bpy.types.PropertyGroup):
     """The project's lifting plan (8 Lifting plan)."""
     cranes: CollectionProperty(type=FRLiftCrane)
-    crane_index: IntProperty(name="Crane row", default=0,
+    crane_index: IntProperty(name="Crane row", default=0, **_row_shows("cranes", "crane_index"),
         description="Which row of the crane list is selected")
     loads: CollectionProperty(type=FRLiftLoad)
-    load_index: IntProperty(name="Load row", default=0,
+    load_index: IntProperty(name="Load row", default=0, **_row_shows("loads", "load_index"),
         description="Which row of the load list is selected")
     pick: StringProperty(default="", description="The library item Place… places")
     box_size: FloatVectorProperty(name="Box", size=3, default=(2.0, 1.0, 1.0), min=0.01, soft_max=50.0,
@@ -5658,7 +5693,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- looks ----
     groups: CollectionProperty(type=FRMaterialGroup)
-    groups_index: IntProperty(name="Group row", default=0,
+    groups_index: IntProperty(name="Group row", default=0, **_row_shows("groups", "groups_index"),
         description="Which row of the group list is selected")
     # task 0355: where this project's looks come from (blender/assets.py; study 0344 2.5). "" = made before the
     # Fresing assets pack (counts as "code"); a new project gets "pack" or "code" at its first save; only "Use the new
@@ -5678,11 +5713,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                    update=_find_changed,
                                    description="Search only inside the subassembly selected in 2 Structure")
     found: CollectionProperty(type=FRFoundPart)
-    found_index: IntProperty(name="Search result row", default=0,
+    found_index: IntProperty(name="Search result row", default=0, **_row_shows("found", "found_index"),
         description="Which row of the search result list is selected")
     group_aliases: CollectionProperty(type=FRGroupAlias)
     rules: CollectionProperty(type=FRRule)
-    rules_index: IntProperty(name="Sorting rule row", default=0,
+    rules_index: IntProperty(name="Sorting rule row", default=0, **_row_shows("rules", "rules_index"),
         description="Which row of the sorting rule list is selected")
     schemes: CollectionProperty(type=FRScheme)
     schemes_index: IntProperty(name="Paint scheme row", default=0,
@@ -5985,7 +6020,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                               description="Shows or hides the joints' arrows and the cylinders' pin markers in the "
                                           "view. They never show in renders")
     cylinders: CollectionProperty(type=FRCylinder)
-    cylinders_index: IntProperty(name="Cylinder row", default=0,
+    cylinders_index: IntProperty(name="Cylinder row", default=0, **_row_shows("cylinders", "cylinders_index"),
         description="Which row of the cylinder list is selected")
     cyl_pick_barrel: CollectionProperty(type=FRObjectRef)       # what Add cylinder will use
     cyl_pick_rod: CollectionProperty(type=FRObjectRef)
@@ -6002,7 +6037,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="Which row of the pose list is selected")
     # lead motions (task 0309): the short list of the machine's functions, one slider each
     lead_motions: CollectionProperty(type=FRLeadMotion)
-    lead_index: IntProperty(name="Lead motion", default=0,
+    lead_index: IntProperty(name="Lead motion", default=0, **_row_shows("lead", "lead_index"),
                             description="Click a lead motion to see and change its joints below")
     lead_pose_a: StringProperty(name="Start pose", description="The saved pose the lead motion starts at (0 %)")
     lead_pose_b: StringProperty(name="End pose", description="The saved pose the lead motion ends at (100 %)")
@@ -6031,7 +6066,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- visibility sets & scenes ----
     visibility_sets: CollectionProperty(type=FRVisSet)
-    visibility_index: IntProperty(name="Visibility set row", default=0,
+    visibility_index: IntProperty(name="Visibility set row", default=0, **_row_shows("visibility", "visibility_index"),
         description="Which row of the visibility set list is selected")
     shots: CollectionProperty(type=FRShot)
     shots_index: IntProperty(name="Saved scene row", default=0,
@@ -6055,7 +6090,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- labels pointing at parts (task 0025) ----
     callouts: CollectionProperty(type=FRCallout)
-    callouts_index: IntProperty(name="Label row", default=0,
+    callouts_index: IntProperty(name="Label row", default=0, **_row_shows("callouts", "callouts_index"),
         description="Which row of the label list is selected")
     # ---- X-ray look and trail lines (task 0073) ----
     xray_color: FloatVectorProperty(name="X-ray colour", subtype="COLOR", size=3, min=0.0, max=1.0,
@@ -6066,11 +6101,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                  description="How strongly the X-ray look shows: 0 = almost invisible, 1 = clearly "
                                              "drawn edges and a coloured haze")
     trails: CollectionProperty(type=FRTrail)
-    trails_index: IntProperty(name="Trail row", default=0,
+    trails_index: IntProperty(name="Trail row", default=0, **_row_shows("trails", "trails_index"),
         description="Which row of the trail list is selected")
     # ---- slice / section view (task 0086) ----
     cuts: CollectionProperty(type=FRCut)
-    cuts_index: IntProperty(name="Camera cut row", default=0,
+    cuts_index: IntProperty(name="Camera cut row", default=0, **_row_shows("cuts", "cuts_index"),
         description="Which row of the camera cut list is selected")
     cut_new_shape: EnumProperty(name="Shape", default="PLANE",
                                 description="The shape of the next slice you add",
@@ -6122,7 +6157,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
     # ---- way covers (task 0034) ----
     waycovers: CollectionProperty(type=FRWayCover)       # task 0035: several covers (one each side, several axes)
-    waycovers_index: IntProperty(name="Way cover row", default=0,
+    waycovers_index: IntProperty(name="Way cover row", default=0, **_row_shows("waycovers", "waycovers_index"),
         description="Which row of the way cover list is selected")
     place: PointerProperty(type=FRPlaceSettings)         # task 0292: 2 Structure > Place
     view_render: PointerProperty(type=FRViewRender)      # task 0467: Render this view's last choice
@@ -6136,18 +6171,18 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                                                  "turning (5 Scene & Render > Vessel at work)")
     # ---- hoses, cables and drag chains (task 0058) ----
     flex: CollectionProperty(type=FRFlex)
-    flex_index: IntProperty(name="Hose or chain row", default=0,
+    flex_index: IntProperty(name="Hose or chain row", default=0, **_row_shows("flex", "flex_index"),
         description="Which row of the hose or chain list is selected")
     # ---- cables and paths (task 0078) ----
     cables: CollectionProperty(type=FRCable)
-    cables_index: IntProperty(name="Cable row", default=0,
+    cables_index: IntProperty(name="Cable row", default=0, **_row_shows("cables", "cables_index"),
         description="Which row of the cable list is selected")
     spools: CollectionProperty(type=FRSpool)               # drums and carousels the cables come off (task 0080)
-    spools_index: IntProperty(name="Drum row", default=0,
+    spools_index: IntProperty(name="Drum row", default=0, **_row_shows("spools", "spools_index"),
         description="Which row of the drum list is selected")
     # ---- tracks and belts (task 0079) ----
     tracks: CollectionProperty(type=FRTrack)
-    tracks_index: IntProperty(name="Track row", default=0,
+    tracks_index: IntProperty(name="Track row", default=0, **_row_shows("tracks", "tracks_index"),
         description="Which row of the track list is selected")
     cable_speed: StringProperty(
         name="Speed from joint", default="",
