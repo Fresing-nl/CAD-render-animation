@@ -252,3 +252,34 @@ def test_the_wedge_has_its_two_numbers_in_the_users_units(scene):
     assert joint_show.limit_texts(s, joints.limits(s)) == (units.show(0.0, "size", mdec=1, trim=True),
                                                            units.show(0.45, "size", mdec=1, trim=True))
     assert joint_show.limit_texts(s, joints.limits(s))[1] == "450 mm"
+
+
+class _Rec:
+    """A layout that records the property names drawn into it; every other call answers with a layout of the same kind."""
+
+    def __init__(self, seen):
+        self.seen = seen
+        self.alignment = self.scale_y = self.active = self.enabled = self.alert = None
+
+    def prop(self, data, name, **kw):
+        self.seen.append(name)
+
+    def panel(self, idname, default_closed=True):
+        self.seen.append("panel:" + idname)
+        return _Rec(self.seen), _Rec(self.seen)
+
+    def __getattr__(self, name):
+        return lambda *a, **k: _Rec(self.seen)
+
+
+def test_arrow_look_fold_draws_the_six_arrow_settings(scene, monkeypatch):
+    """Task 0551h (user tests 0550 F6): 4 Motion > Joints has the closed fold "Arrow look" with the same six settings as
+    Fresing Settings > Colours > Joint arrows – drawn by ``ui_settings.draw_joint_arrows`` (one source)."""
+    from fresing_render.blender import prefs, ui_motion, ui_settings
+    monkeypatch.setattr(prefs, "get", lambda: types.SimpleNamespace())
+    seen = []
+    ui_motion._arrow_look(bpy.context, _Rec(seen))
+    assert "panel:fr_joint_arrow_look" in seen
+    want = [f"joint_arrow_{k}" for k in ("slide", "rotate", "edge", "behind", "label", "size")]
+    assert [n for n in seen if n.startswith("joint_arrow_")] == want
+    assert list(ui_settings.ARROW_SETTINGS) == want
