@@ -80,7 +80,7 @@ MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 2
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18,
-              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 43,
+              "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 43,
               "paintundo": 24, "gear": 42}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
@@ -187,7 +187,7 @@ TESTS = {
                   "use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and no "
                   "empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the gear "
                   "strip (a click with and without a node selected, hover, 200 %), X by the rules, Ctrl+C / Ctrl+V, the "
-                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed (ui_test_gear_nodes.py)",
+                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed; task 0548: the fold × 4 – a click unfolds, Fold alike, an edit on all four legs and one Ctrl+Z, the 190-node set folded / unfolded (ui_test_gear_nodes.py)",
                   "ui_test_gear_nodes.py", True),
     "leadmotions": ("Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, "
                     "one click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their "

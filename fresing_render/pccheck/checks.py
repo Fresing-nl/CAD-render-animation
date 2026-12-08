@@ -954,6 +954,77 @@ def lifting_gear_window(ctx):
            f"{(put.get('rating') or 0) / 1000.0:.2f} t; a drop at {n} nodes {min(ms):.0f} ms"
 
 
+@line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.423",
+      what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
+           "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "
+           "the four, Fold alike folds them again; the set's text never holds the fold; the 190-node set folded "
+           "(columns and the canvas made again, timed)")
+def lifting_gear_fold(ctx):
+    import bpy
+    from ..blender import build, gear_nodes as GN, gear_window, lifting, logic
+    from ..core import gear_layout as GL
+    scene = ctx.fresh(LOADS)
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    gear_window.set_load(ld)
+    GN.STATE["fold_on"] = True
+    GN.STATE["open"].clear()
+    _check(bpy.ops.fresing.gear_card(card="4 legs") == {"FINISHED"}, "the card '4 legs' did not start the set")
+    ld = gear_window.the_load(scene)
+    t = GN.canvas_tree(make=False)
+    g = GN.graph(ld)
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = GL.kids(g, qs)
+    text = ld[GN.KEY]
+    _check(len(t.nodes) == 5 and GN.folding(g).badge == {legs[0]: 4},
+           f"{len(t.nodes)} nodes drawn for the 4-leg set: one leg with \"× 4\" (5 nodes) expected")
+    sh = GL.kids(g, legs[0])[0]
+    got = GN.add("swivel", under=sh)
+    g2 = GN.graph(ld)
+    n_sw = sum(1 for n in g2.nodes if n["kind"] == "swivel")
+    _check(got.ok and n_sw == 4, f"a swivel on the folded leg: {n_sw} swivels ({got.message}) – 4 expected")
+    _check(len(t.nodes) == 6, f"{len(t.nodes)} nodes drawn after the edit: still folded (6) expected")
+    GN.set_graph(ld, GL.LS.Graph.from_json(text), "test")
+    _check(GN.unfold(legs[0]) and len(t.nodes) == 14, f"{len(t.nodes)} nodes after unfold: 14 expected")
+    _check(GN.fold_all() and len(t.nodes) == 5, f"{len(t.nodes)} nodes after Fold alike: 5 expected")
+    _check(ld[GN.KEY] == text, "the fold changed the set's text")
+    # the 190-node set: folded columns and the time to make the canvas again
+    big = GL.LS.Graph()
+    hook = big.add("crane_hook", wll=50.0)
+    q0 = big.add("quad_set", ref="builtin:QS8-10")
+    big.link(hook, q0)
+
+    def branch(parent, port, depth):
+        s_ = big.add("shackle", wll=8.5, style="bow", pin="safety", mass=3.0)
+        big.link(parent, s_, port)
+        q = big.add("quad_set", ref="builtin:QS8-10")
+        big.link(s_, q)
+        for o in range(4):
+            if depth and o < 3:
+                branch(q, o, depth - 1)
+            else:
+                c = big.add("chain", grade=8, diameter=10, length=2.5, shorten_links=0)
+                big.link(q, c, o)
+                k = big.add("shackle", wll=4.75, style="bow", pin="safety", mass=1.0)
+                big.link(c, k)
+                big.link(k, big.add("lift_point", name=GL.next_letter(big)))
+
+    for o in range(4):
+        branch(q0, o, 1)
+    t0 = time.perf_counter()
+    GN.set_graph(ld, big, "test")
+    ms = (time.perf_counter() - t0) * 1000.0
+    gb = GN.graph(ld)
+    cols = int(GL.size(gb, GN.folding(gb).hide)[0])
+    full = int(GL.size(gb)[0])
+    _check(cols < full and len(t.nodes) < len(gb.nodes) / 5,
+           f"the {len(gb.nodes)}-node set folded to {cols} columns ({full} unfolded), {len(t.nodes)} nodes drawn")
+    ctx.metric(f"the {len(gb.nodes)}-node set folded and drawn", round(ms, 1), "ms")
+    return (f"4 legs: 5 nodes drawn with × 4, a swivel on all 4 legs, unfold 14 / fold 5; {len(gb.nodes)} nodes: "
+            f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
+
+
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
       what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
            "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown")

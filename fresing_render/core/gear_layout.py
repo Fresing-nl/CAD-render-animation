@@ -8,7 +8,11 @@ change from the set's links alone (their port order, ``core/lifting_set``); noth
 
 * ``slots(g)`` / ``layout(g)`` – rows by depth (the longest way down from a start), leaves left to right in port order,
   each parent centred over its children, a node hung by several centred under them, branches packed side by side;
-  starts side by side (tandem). ``hide`` leaves branches out (room for the fold "× 4" of task 0548).
+  starts side by side (tandem). ``hide`` leaves branches out (the fold "× 4" of task 0548).
+* **The fold** (task 0548, 0503 pick 4): ``alike(g)`` = under one node, child branches of the same shape and numbers;
+  ``fold(g, opened=…)`` = which of them the canvas leaves out (3 or more alike: the first is drawn with "× n");
+  ``mirrors(g, nid, f)`` = the node and its places in every folded repeat (an edit goes to all of them). A view only:
+  nothing of it is stored in the set.
 * ``decide(g, target, kind=… | moving=…)`` – what a drop on ``target`` does: ``add`` (a free place below), ``between``
   (the target takes one piece below and it is taken: the new piece goes in between), ``same`` (a move back onto its
   own parent) or a refusal in plain words (0478's messages).
@@ -107,11 +111,12 @@ def slots(g, hide=()) -> tuple[dict, dict]:
     """({id: column}, {id: row}) in units of one node's width + gap and one row. ``hide``: ids whose branch (the node and
     everything only below it) is left out – the fold "× n" of task 0548 shows one branch and hides its repeats."""
     if hide:
-        g = LS.Graph(g.data())
+        gone = set()
         for h in hide:
-            if g.node(h) is not None:
-                for x in only_below(g, h):
-                    g.remove(x)
+            if g.node(h) is not None and h not in gone:
+                gone |= only_below(g, h) if branch(g, h) is None else branch(g, h)
+        g = LS.Graph({"nodes": [n for n in g.nodes if n["id"] not in gone],
+                      "links": [k for k in g.links if k.get("from") not in gone and k.get("to") not in gone]})
     d = depths(g)
     seen, order, slot = set(), [], {}
     leaf = [0]
@@ -414,6 +419,129 @@ def same_shape(a, b) -> bool:
         ls = sorted(str(sorted(k.items())) for k in g.links)
         return ns, ls
     return norm(LS.as_graph(a)) == norm(LS.as_graph(b))
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the fold "× n" (task 0548): alike branches drawn once
+
+FOLD_FROM = 3                       # 3 or more alike branches under one node fold; 2 stay open (the brief)
+PER_POINT = ("name",)               # a lift point's own name (A, B …) is not a difference: every leg has its own
+
+
+def branch(g, top: str) -> set | None:
+    """The node and everything only below it, when that is a branch of its own: it hangs by one link and nothing in
+    it hangs from or holds a node outside it (a frame hung by two legs is no branch of either leg). Else None."""
+    if len(g.ins(top)) != 1:
+        return None
+    b = below(g, top) | {top}
+    for x in b:
+        if any(k["to"] not in b for k in g.outs(x)):
+            return None
+        if x != top and any(k["from"] not in b for k in g.ins(x)):
+            return None
+    return b
+
+
+def _node_sig(n: dict) -> str:
+    skip = ("id", "pos") + (PER_POINT if n.get("kind") == "lift_point" else ())
+    return repr(sorted((k, repr(v)) for k, v in n.items() if k not in skip))
+
+
+def signature(g, top: str, memo: dict | None = None) -> str:
+    """A branch's shape and numbers as one text: kinds, numbers and links in port order (ids, places and a lift
+    point's name left out) – two branches with the same signature are alike."""
+    memo = {} if memo is None else memo
+    if top in memo:
+        return memo[top]
+    parts = []
+    for k in g.outs(top):
+        link = repr(sorted((a, repr(v)) for a, v in k.items() if a not in ("from", "to")))
+        parts.append(link + ">" + signature(g, k["to"], memo))
+    memo[top] = out = "(" + _node_sig(g.node(top) or {}) + "[" + ",".join(parts) + "])"
+    return out
+
+
+def alike(g) -> list:
+    """[(parent, [top, …]), …]: under one node, the child branches that are alike (2 or more), in port order; the
+    first top is the one the canvas draws. Branches that differ in one number are not alike."""
+    memo, out = {}, []
+    for n in g.nodes:
+        p = n["id"]
+        groups = {}
+        for c in kids(g, p):
+            if branch(g, c) is None:
+                continue
+            groups.setdefault(signature(g, c, memo), []).append(c)
+        for tops in groups.values():
+            if len(tops) >= 2:
+                out.append((p, tops))
+    return out
+
+
+class Fold:
+    """The fold of a set: ``groups`` = [(parent, tops)] folded (3 or more alike, the parent not opened), ``hide`` = the
+    tops left out, ``badge`` = {drawn top: n}, ``maps`` = [(drawn top's branch, [{its node: the repeat's node}])]."""
+
+    def __init__(self, groups, g):
+        self.groups = groups
+        self.hide = [t for _p, tops in groups for t in tops[1:]]
+        self.maps = [(set(branch(g, tops[0]) or ()), [pair(g, tops[0], t) for t in tops[1:]]) for _p, tops in groups]
+        hidden = set()
+        for t in self.hide:
+            hidden |= branch(g, t) or {t}
+        self.hidden = hidden
+        self.badge = {tops[0]: len(tops) for _p, tops in groups if tops[0] not in hidden}
+
+    def group_of(self, top: str):
+        return next(((p, tops) for p, tops in self.groups if tops[0] == top), None)
+
+
+def pair(g, a: str, b: str) -> dict:
+    """{node of branch a: the node in the same place of the alike branch b} (both walked in port order)."""
+    out, todo = {}, [(a, b)]
+    while todo:
+        x, y = todo.pop()
+        if x in out:
+            continue
+        out[x] = y
+        todo += list(zip(kids(g, x), kids(g, y)))
+    return out
+
+
+def fold(g, opened=(), on: bool = True) -> Fold:
+    """What the canvas folds: every group of ``FOLD_FROM`` or more alike branches under a node that is not in
+    ``opened`` (the parents the user unfolded). ``on`` False: nothing folds."""
+    if not on:
+        return Fold([], g)
+    return Fold([(p, tops) for p, tops in alike(g) if len(tops) >= FOLD_FROM and p not in set(opened)], g)
+
+
+def mirrors(g, nid: str, f: Fold) -> list:
+    """The node and its places in every folded repeat (nested folds too: a leg under a spreader that is itself
+    folded with 2 more), the node first. An edit of a drawn node goes to all of them."""
+    out, seen = [nid], {nid}
+    i = 0
+    while i < len(out):
+        x = out[i]
+        i += 1
+        for b, maps in f.maps:
+            if x not in b:
+                continue
+            for m in maps:
+                y = m.get(x)
+                if y is not None and y not in seen:
+                    seen.add(y)
+                    out.append(y)
+    return out
+
+
+def repeats_words(g, nid: str, f: Fold) -> str:
+    """'Changes go to all 4 chain legs – unfold to change one.' for a node that stands for more than itself, else ''."""
+    from .words import plural
+    m = mirrors(g, nid, f)
+    if len(m) < 2:
+        return ""
+    return f"Changes go to all {plural(len(m), word(g.kind(nid)))} – unfold to change one."
 
 
 def snap_words(g, d: Decision, kind: str) -> str:
