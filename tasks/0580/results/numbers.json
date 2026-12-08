@@ -1,0 +1,223 @@
+{
+ "crane": {
+  "inventory": {
+   "rows": [
+    {
+     "name": "Iso front-right",
+     "group": "Your cameras",
+     "type": "PERSP",
+     "lens": 50.0,
+     "blur": "NONE",
+     "used_by": [],
+     "active": false
+    },
+    {
+     "name": "Front right",
+     "group": "Your cameras",
+     "type": "PERSP",
+     "lens": 50.0,
+     "blur": "NONE",
+     "used_by": [
+      "Brochure"
+     ],
+     "active": false
+    },
+    {
+     "name": "Hero low",
+     "group": "Your cameras",
+     "type": "PERSP",
+     "lens": 50.0,
+     "blur": "NONE",
+     "used_by": [
+      "Hero",
+      "Boom up \u00b7 Fly to the hero view"
+     ],
+     "active": false
+    },
+    {
+     "name": "Top",
+     "group": "Your cameras",
+     "type": "PERSP",
+     "lens": 50.0,
+     "blur": "NONE",
+     "used_by": [],
+     "active": false
+    },
+    {
+     "name": "Animation camera",
+     "group": "Moving cameras",
+     "type": "PERSP",
+     "lens": 50.0,
+     "blur": "NONE",
+     "used_by": [
+      "Render image uses it"
+     ],
+     "active": true
+    }
+   ],
+   "moving": [
+    [
+     "Boom up",
+     2,
+     "RIDE",
+     "The camera rides on the boom",
+     0
+    ],
+    [
+     "Boom up",
+     3,
+     "PATH",
+     "The camera flies round, watching the trolley",
+     3
+    ]
+   ],
+   "ms": 0.1
+  },
+  "take": [
+   {
+    "picture": "16:9 1920 \u00d7 1080",
+    "view": "1600 \u00d7 1000, lens 50",
+    "today_kept": 90.0,
+    "today_width": 100,
+    "today_height": 90.0,
+    "take_kept": 100.0,
+    "take_more": 11.1,
+    "take_ms": 0.24,
+    "pos_err_mm": 0.0021
+   },
+   {
+    "picture": "4:3 1600 \u00d7 1200",
+    "view": "1600 \u00d7 1000, lens 50",
+    "today_kept": 100.0,
+    "today_width": 100,
+    "today_height": 100,
+    "take_kept": 100.0,
+    "take_more": 20.0,
+    "take_ms": 0.11,
+    "pos_err_mm": 0.0021
+   },
+   {
+    "picture": "square 1080",
+    "view": "1600 \u00d7 1000, lens 50",
+    "today_kept": 100.0,
+    "today_width": 100,
+    "today_height": 100,
+    "take_kept": 100.0,
+    "take_more": 60.0,
+    "take_ms": 0.08,
+    "pos_err_mm": 0.0021
+   },
+   {
+    "picture": "A4 portrait 2480 \u00d7 3508",
+    "view": "1600 \u00d7 1000, lens 50",
+    "today_kept": 70.7,
+    "today_width": 70.7,
+    "today_height": 100,
+    "take_kept": 100.0,
+    "take_more": 126.3,
+    "take_ms": 0.06,
+    "pos_err_mm": 0.0021
+   }
+  ],
+  "rekey": {
+   "build_ms": 6.5,
+   "build_again_ms": 6.55,
+   "moved_mm": 500.0,
+   "anim_camera_moved_mm_without_build": 0.0,
+   "marked_out_of_date": false,
+   "rebake_cameras_ms": 0.04,
+   "rebake_warnings": [],
+   "anim_camera_moved_mm_after_rebake": 0.0,
+   "anim_camera_moved_mm_after_build": 500.0
+  },
+  "seat": {
+   "as it is (today)": {
+    "error_mm": 513.069,
+    "error_deg": 31.377,
+    "build_ms": 11.21
+   },
+   "carried back to Build's pose": {
+    "error_mm": 0.0,
+    "error_deg": 0.0,
+    "build_ms": 10.88
+   }
+  },
+  "point": {
+   "build_ms": 7.42,
+   "move_point_ms": [
+    3.43,
+    3.07,
+    3.02
+   ],
+   "passes_within_mm": 3.49,
+   "still_built": true
+  }
+ },
+ "stress": {
+  "objects": 11542,
+  "parts": 11228,
+  "blend": "stress.blend",
+  "corner_points_ms": 168.94,
+  "add_cameras_ms_each": 242.5,
+  "open_window_list_ms": 7.15,
+  "click_camera_ms_median": 812.4849999999999,
+  "click_camera_ms_max": 922.68,
+  "update_nothing_ms_median": 0.0,
+  "camera_moved_update_ms_median": 24.634999999999998,
+  "take_view_ms_median": 99.23,
+  "thumbnail_ms": [
+   7982.27,
+   8182.08,
+   7550.14
+  ],
+  "build_camera_only_ms": 2179.46,
+  "path_point_from_view_ms": [
+   16.79,
+   12.5,
+   11.91
+  ]
+ },
+ "ship100k": {
+  "objects": 101782,
+  "parts": 98933,
+  "blend": "ship100k.blend",
+  "corner_points_ms": 1439.42,
+  "add_cameras_ms_each": 2169.0,
+  "open_window_list_ms": 99.07,
+  "click_camera_ms_median": 7868.95,
+  "click_camera_ms_max": 9249.29,
+  "update_nothing_ms_median": 0.0,
+  "camera_moved_update_ms_median": 286.22,
+  "take_view_ms_median": 1039.7,
+  "thumbnail_ms": [
+   35167.54,
+   48876.24,
+   44089.66
+  ],
+  "build_camera_only_ms": 19397.05,
+  "path_point_from_view_ms": [
+   83.23,
+   63.03,
+   68.44
+  ]
+ },
+ "click_real": {
+  "stress": {
+   "objects": 11546,
+   "redraw_only_ms": 488.73,
+   "a_scene_camera_ms": [
+    1656.165,
+    1995.59
+   ],
+   "b_view_camera_ms": [
+    989.665,
+    1228.4
+   ],
+   "b_scene_camera_kept": "Cam 3",
+   "c_view_to_eye_ms": [
+    1046.1350000000002,
+    1255.24
+   ]
+  }
+ }
+}
