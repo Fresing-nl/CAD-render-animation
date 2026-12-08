@@ -23,6 +23,7 @@ import argparse
 import base64
 import datetime
 import html
+import json
 import os
 import re
 import sys
@@ -36,6 +37,7 @@ SEARCH_WORDS = os.path.join(ROOT, "docs", "SEARCH-WORDS.md")
 SEARCH_JS = os.path.join(ROOT, "tools", "guide_search.js")
 PAGE_JS = os.path.join(ROOT, "tools", "guide_page.js")
 SIZE_WARN = 15_000_000                 # bytes: the page gets heavy to e-mail above this (the test warns)
+INDEX_FILE = "guide_index.json"       # task 0537c: the search index beside it (blender/search_window.INDEX_FILE)
 GUIDE_FILE = "user_guide.html"        # the app template's Help menu looks for <extension>/guide/user_guide.html
 DEFAULT_OUT = os.path.join(ROOT, "dist", "guide", GUIDE_FILE)
 
@@ -157,6 +159,10 @@ def build(out_path: str = DEFAULT_OUT, source: str = SOURCE) -> str:
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(page)
+    # task 0537c: the same index beside the page, for the app's own search (Fresing > Search…): read in a few ms
+    # instead of reading a page of 11 MB
+    with open(os.path.join(os.path.dirname(os.path.abspath(out_path)), INDEX_FILE), "w", encoding="utf-8") as f:
+        json.dump(GS.read_page_index(page), f, ensure_ascii=False, separators=(",", ":"))
     return out_path
 
 

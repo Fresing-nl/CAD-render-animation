@@ -37,6 +37,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
+| find a function, where is the button, look up, lookup, find a button | #app-search |
 | cut, section view, cross section, cutaway | #slice |
 | ruler, distance, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |

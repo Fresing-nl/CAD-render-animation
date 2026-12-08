@@ -85,10 +85,11 @@ def _view_rows(context) -> list:
     num = "1 / 3 / 7" if numrow else "Numpad 1 / 3 / 7"
     R = core.Row
     return [
-        R("view", "Turn the view (orbit)", mid, "3D view"),
+        # task 0564: zoom and turn go where the pointer is; Home / a double-click show the whole model
+        R("view", "Turn the view (orbit) about where the pointer is", mid, "3D view"),
         R("view", "Move the view sideways (pan)", "Shift+" + mid[0].lower() + mid[1:], "3D view"),
-        R("view", "Zoom in and out", "Mouse wheel", "3D view"),
-        R("view", "Zoom smoothly", "Ctrl+" + mid[0].lower() + mid[1:], "3D view"),
+        R("view", "Zoom in and out where the pointer is", "Mouse wheel", "3D view"),
+        R("view", "Zoom smoothly where the pointer is", "Ctrl+" + mid[0].lower() + mid[1:], "3D view"),
         R("view", "Touchpad: turn the view", "Two fingers", "3D view"),
         R("view", "Touchpad: pan", "Shift+two fingers", "3D view"),
         R("view", "Touchpad: zoom", "Pinch", "3D view"),
@@ -97,7 +98,8 @@ def _view_rows(context) -> list:
         R("view", "Look through the camera", "Numpad 0" if not numrow else "0 (number row)", "3D view"),
         R("view", "Perspective or flat (orthographic)", "Numpad 5" if not numrow else "5 (number row)", "3D view"),
         R("view", "Zoom to what is selected", "Numpad .", "3D view"),
-        R("view", "Zoom to everything", "Home", "3D view"),
+        R("view", "Show the whole model", "Double-click middle mouse", "3D view"),
+        R("view", "Show the whole model", "Home (Blender's Frame All in Full access)", "3D view"),
         R("view", "View directions (pie menu)", "` (left of 1)", "3D view"),
     ]
 

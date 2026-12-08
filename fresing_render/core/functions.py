@@ -103,6 +103,7 @@ TASK_WORKSPACES = {
     "sales": _COMMON + (
         "joints.move", "joints.cad_position", "poses.pose",
         "scene.save", "looks.materials", "looks.picker", "looks.schemes", "looks.decals", "looks.light_look", "scene.surroundings",
+        "scene.assets",                                                                                 # task 0508
         "scene.light", "scene.weather", "scene.props", "scene.camera", "scene.blur", "scene.still", "scene.shapes",
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
@@ -372,6 +373,12 @@ fn(id="learn.build", short="Build it", title="Build it yourself: a lesson that w
    panel="TOPBAR_MT_fresing", button="fresing.learn_start", text="Build it yourself", guide="learn-build",
    tour=("lessons",), pccheck=("app.lessons",), since="0.2.189", changed="0.2.317")
 
+# task 0537c: one search inside the app (the guide's own rules, task 0537a)
+fn(id="help.search", short="Search", headline=True, title="Search the app: functions, the user guide and the lessons "
+   "in one window – Go there, Show me, Guide; Fresing > Search… or the Learning hub's field", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.search", guide="app-search", tour=("search",), pccheck=("app.search",),
+   since="0.2.428")
+
 # ----- 1 Import, 2 Structure -----
 fn(id="import.step", short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",
    button="fresing.import_step", guide="import",
@@ -415,6 +422,12 @@ fn(id="import.up_axis", short="Up axis", title="Change a model's up axis after t
    workspaces=_WORK + ("lifting",))                 # the Client view never changes a model
 fn(id="structure.tree", short="Hide parts", title="Structure: find, select, hide and lock parts", family="import",
    panel="FRESING_PT_structure", button="fresing.hide_selected", text="Hide", guide="structure", lesson="basics_select:3", since="0.1.0",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0553a: a click takes the part under the pointer (the app's ray, never Blender's pick box or its click cycling);
+# the same part again = one level deeper, then back
+fn(id="structure.click_pick", short="Click picks", title="A click in the view: the part right under the pointer, or its "
+   "sub-assembly; click it again to go one level deeper", family="import", panel="FRESING_PT_structure",
+   prop="pick_mode", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.423",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
@@ -474,7 +487,8 @@ fn(id="looks.rust", title="Rust: a slider per group, only where steel rusts", fa
 fn(id="looks.picker", short="Material picker",
    title="Material picker: pictures, filters, this project's list, your own and your company's materials",
    family="looks", panel="FRESING_PT_looks", button="fresing.materials", guide="material-picker",
-   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241")
+   tour=("material_picker",), pccheck=("looks.picker", "assets.looks"), lesson="ws_essentials:2", since="0.2.241",
+   changed="0.2.425")                                   # task 0508: the window became the Assets window (a tab)
 fn(id="looks.own_materials", title="Your own materials: Save as my material, From a Blender material", family="looks",
    panel="FRESING_PT_looks", button="fresing.mat_save", guide="own-materials", pccheck=("looks.picker",),
    since="0.2.241")
@@ -800,7 +814,7 @@ fn(id="scene.blur", short="Background blur", title="Background blur and sharp sp
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.turntable", title="Turntable video", family="scene", panel="FRESING_PT_turntable",
    button="fresing.turntable", guide="turntable", tour=("turntable",), pccheck=("scene.turntable",), lesson="basics_animate:7", since="0.2.17",
-   changed="0.2.247",                                  # task 0330: Turntable again keeps the steps the user added
+   changed="0.2.426",                                  # task 0566: a Time test (0.2.247: Turntable again keeps the user's steps)
    manual_estimate=("use", 900, "camera on a circle, keys, render settings and the video file"))
 fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
@@ -1057,10 +1071,14 @@ fn(id="animation.clash_model", title="Clash check: overlaps in the model itself"
    since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
-   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.374",
+   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.426",     # task 0566: a Time test
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 
 # ----- 7 Render queue -----
+fn(id="queue.output_time_test", short="Output time test", title="Time test for the Turntable and Product video",
+   family="queue", panel="FRESING_PT_turntable", button="fresing.output_time_test", text="Time test (2 frames)",
+   guide="queue-time-test", since="0.2.426",
+   workspaces=("product", "education"))                # task 0566: the same test as the Video box's
 fn(id="queue.still", title="Render queue: a picture", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12",
    changed="0.2.322")                                  # task 0445: says where it went, quality + size + time left per row
@@ -1134,9 +1152,15 @@ fn(id="help.text_size", short="Text size", title="Text size on a big screen: 100
    family="help", panel="TOPBAR_MT_fresing", button="fresing.first_setup", guide="text-size",
    pccheck=("app.first_start_view",), since="0.2.368", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.view_whole", short="Whole model", title="Show the whole model: the view frames the model, not the "
-   "surroundings; the mouse wheel zooms where the mouse points", family="help", panel="VIEW3D_HT_header",
-   button="fresing.view_whole", guide="whole-model", tour=("whole_model",), pccheck=("app.first_start_view",),
-   since="0.2.368")
+   "surroundings – also a double-click of the middle mouse button, and Home outside Full access", family="help",
+   panel="VIEW3D_HT_header", button="fresing.view_whole", guide="whole-model", tour=("whole_model",),
+   pccheck=("app.first_start_view", "app.view_nav"), since="0.2.368", changed="0.2.424")
+# task 0564: the mouse does it; its button is the header's Show the whole model (the way back), which the Client view's
+# lock allows (a click on it counts for help.view_whole, the first entry naming it)
+fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
+   "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
+   family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
+   pccheck=("app.view_nav",), since="0.2.426")
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -1248,6 +1272,13 @@ fn(id="help.travel_check", short="Travel check", title="Before a web 3D page or 
    "File > Save Copy… gets the same check", family="help", panel="TOPBAR_MT_file", button="fresing.save_copy",
    guide="travel-check", pccheck=("libraries.travel_check",), since="0.2.399",
    workspaces=_WORK + ("lifting",))          # task 0512; not the Client view: it saves no copy
+fn(id="scene.assets", short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
+   "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
+   "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
+   "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
+   "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
+   button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
+   since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "
