@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.428")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.430")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -8227,6 +8227,40 @@ stop("render_view", OUT, HUB_SET, "Render this view",
      "list. Shift-click renders at once. In camera view (Numpad 0) it renders that camera.",
      where="Make, at the top of the Fresing panel (under the icons); Make in the 3D view's header", since="0.2.223",
      changed="0.2.340", shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
+
+def _check_parts_list(scene):
+    """Task 0568: Make > Parts list (CSV)… on the crane – saved, read back, every placed part counted once."""
+    import csv
+    import tempfile
+
+    import bpy
+
+    from . import build
+    from . import parts_list as pl
+    _check(hasattr(bpy.ops.fresing, "parts_list"), "the button Parts list (CSV)… is missing")
+    n = sum(1 for ob in build.iter_parts(scene) if not pl.is_hidden(ob))
+    with tempfile.TemporaryDirectory() as d:
+        r = pl.export(scene, os.path.join(d, "crane parts list.csv"), sep=";")
+        with open(r["path"], encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f, delimiter=";"))
+    _check(rows and rows[0] and rows[0][0].startswith("Parts list"), "the file has no title line")
+    _check(rows[1][:3] == ["Name", "File", "Count"], f"the column titles are wrong: {rows[1]}")
+    body = rows[2:-2]
+    counted = sum(int(x[2]) for x in body)
+    _check(counted == n and rows[-1][0] == "Total", f"the list counts {counted} parts, the crane shows {n}")
+    known = sum(1 for x in body if x[6])
+    return f"{len(body)} rows, {counted} parts, mass known for {known}"
+
+
+stop("parts_list", OUT, HUB_SET, "Parts list (CSV)",
+     "Under the Make row: Parts list (CSV)…. Click it: a file window opens in the project's folder with the name "
+     "'<project> parts list.csv'; on its right Whole model / Selected sub-assembly (greyed while nothing is selected) "
+     "and Hidden parts too. Click Save the parts list: a small box says 'Saved: 13 rows, 20 parts' with Open it. Open "
+     "it in Excel: the columns are split (Name, File, Count, Group, Material, Mass each, Mass total, Mass from), the "
+     "four ISO 4017 bolts are one row with Count 4, the masses say 'estimate (volume x density)', the last line has "
+     "the totals. Select the boom in 2 Structure and save again with Selected sub-assembly: only its parts.",
+     where="Make, at the top of the Fresing panel (under Render this view); Make in the 3D view's header",
+     since="0.2.430", shot="Tour view", check=_check_parts_list, auto=lambda ctx, scene, st: "")
 
 stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "

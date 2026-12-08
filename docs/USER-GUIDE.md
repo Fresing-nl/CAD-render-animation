@@ -376,12 +376,13 @@ folded, also in other projects, until you open it again.
 <a id="make"></a>
 ### Make: every picture, video and 3D page in one place
 
-<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, above the section tabs">
+<img class="panel" src="img/panel_top_make.png" alt="Make: one row with the six outputs as icons, Render this view and Parts list (CSV) under it">
 
 **Make**, at the top of the Fresing panel, is one row: the word **Make** and six large icons – **Picture**,
 **Product video**, **Turntable**, **3D page** (the web 3D model), **Animation** and **Queue** (rest the mouse on an icon
 for its name). Click **Make** for the list with names; click it again for the row. The app keeps your choice. Under
-the row is **Render this view** ([below](#render-this-view)).
+the row are **Render this view** ([below](#render-this-view)) and **Parts list (CSV)…** ([a parts list for
+Excel](#parts-list)).
 
 Each icon opens that output's **own window** with its settings and its Make button – the same settings as in
 5 Scene & Render, 6 Animation and 7 Render queue: a change in one shows in the other. Drag the window anywhere, also
@@ -440,6 +441,36 @@ render.
   were.
 - **In camera view** (Numpad 0, or a saved camera's view) it renders the camera you look through.
 - It waits while a render, the render queue or a long job (House bake, web 3D export, clash check) runs, and says so.
+
+<a id="parts-list"></a>
+#### A parts list for Excel
+
+**Make > Parts list (CSV)…** (under Make in the side panel, or in **Make** in the header of the 3D view) saves every
+different part of the model as one row of a CSV file that Excel opens with a double-click – for a quote, a bill of
+materials or a check.
+
+1. Select a sub-assembly first (in the 3D view or in 2 Structure) if you want only its parts.
+2. Press **Parts list (CSV)…**. A file window opens in the project's folder with the name *project* parts list.csv.
+3. On its right: **Whole model** or **Selected sub-assembly** (greyed when nothing is selected), and **Hidden parts
+   too** (off: parts you hid are left out).
+4. Press **Save the parts list**. A small box says "Saved: 412 rows, 2180 parts" with **Open it** and **Show in
+   folder**.
+
+| Column | What it holds |
+| --- | --- |
+| **Name** | The part's name in the CAD file (in Inventor usually the part file's name) |
+| **File** | The STEP file the part came from |
+| **Count** | How many times the part is placed. The same file + the same name is one row – never only the same shape |
+| **Group** | The paint / material group the part is in (3 Looks); copies in different groups list them all |
+| **Material** | The look of that group, as 3 Looks shows it |
+| **Mass each / Mass total** | In your units (Fresing > Units); empty when the app does not know it |
+| **Mass from** | Where the mass comes from: *estimate (volume x density)* – the part's solid volume times the density of its look (as the Lifting workspace estimates a load) – or *entered*, from a lifting load of just that part. A shape that is not a closed solid has no volume: *unknown (not a closed solid)*, never a guess |
+
+- The first line names the project and the date, the last one the totals: parts, different parts, and for how many
+  rows the mass is known.
+- The file uses your PC's list separator and decimal sign (Windows' Region settings), so Excel splits the columns and
+  reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
+- It only reads the model: it also works in the Client view, and nothing is stored in the project.
 
 This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
 app's Tools folder (**Fresing > Tools and checks > Open the app folder**).
@@ -7937,8 +7968,9 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
 8 Lifting plan > **Plan and drawings** makes what you hand to the crane supervisor and the lift's author:
 
 - **Plan sheet (PDF)…** writes the lift plan as a PDF next to the project's outputs and opens it. **Page 1:** the
-  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging named as in the panel,
-  clearance needed, ground), the **3D picture** – the project's last
+  lift's data (crane, the **chart row the worst moment used** with its boom, load, rigging – a set from the Lifting gear
+  window by its name, else named as in the panel –,
+  clearance needed, ground), the **Lifting gear** list of that set (below), the **3D picture** – the project's last
   **Render image** (Make), so render the view you want first –, **every check** with its worst value, limit and
   frame, the **steps** in one table (boom and chart row, radius, hook and tip height, tail swing, crane use, the
   measured clearance – or how far the app looked when nothing is nearer –, the most loaded pad) and the notes. The
@@ -7951,6 +7983,13 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   views the step's numbers and the pads' sizes, loads, pressures and use. **Every page** has a title block: project,
   lift, crane, load, rigging, date, sheet k of n, the scales, "Prepared with Fresing Render" and the **Approved by**
   name. A SAMPLE chart prints its mark on every page.
+- **The gear list.** For a load with a set from the Lifting gear window, page 1 names the set (the card's or the saved
+  set's name – never a file path or a code) and lists it: one row per kind of item – **Item, WLL, Use, Count, Mass** –
+  with repeats counted (four chain legs are one row with a 4). **Use** is the rating at the legs' angles and the load,
+  the same numbers the window shows; the weakest item is in bold and marked "weakest", a use over 100 % is red. A set
+  that cannot be rated shows "–" as its use and the window's sentence under the table. A long set continues on the next
+  page. A load with only a sling, shackles or a spreader set in 3 Lifting > Rigging keeps its one line of words.
+<img src="img/lifting_plan_gear.png" alt="Page 1 of the printed lift plan with the Lifting gear table: a 4-leg chain set, the chain leg in bold as the weakest item">
 <a id="lifting-signoff"></a>
 - **Sign-off on the sheet** (a fold above the buttons): **Prepared by**, **Checked by** and **Approved by**, each a
   name and a date (**Today** fills in today's date). Page 1 prints three boxes with the names, the dates and a line to

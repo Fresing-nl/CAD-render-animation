@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.430 – 8 Dec 2026 – A parts list for Excel (task 0568)
+- **Make > Parts list (CSV)…** (under Render this view, and in the Make list of the 3D view's header) saves every
+  different part as one row for Excel: name, file, count, group, material, mass each and mass total in your units,
+  and where the mass comes from – "estimate (volume x density)", an entered mass, or empty when the shape is not a
+  closed solid. The same file + the same name is one row with its count. The whole model or the selected
+  sub-assembly; hidden parts only when you tick it. The file uses your PC's list separator and decimal sign, so Excel
+  splits the columns; a title line and a totals line. Measured on the 4-core test machine: 6 s for a ship of 99,000
+  parts, 2 s for 11,000.
+
+## 0.2.429 – 8 Dec 2026 – The printed plan lists the lifting gear (task 0547)
+
+The printed lift plan now says which lifting set hangs on the hook, by its name (for example "4 legs"), and lists what is in it on page 1: each kind of item with its WLL, how much of it the lift uses, how many there are and their mass. The weakest item is in bold, an item over 100 % is red, and a set that cannot be rated says why under the table. A long set continues on the next page. A set from the Lifting gear window is named after the card or the saved set you started from; no file paths or codes are printed any more.
+
 ## 0.2.428 – 8 Dec 2026 – One search inside the app (task 0537c)
 
 - **Search the app:** **Fresing > Search…** (or the field on the Learning hub) opens a window with one field. Type a few

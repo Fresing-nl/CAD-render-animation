@@ -11445,5 +11445,41 @@ def app_view_nav(ctx):
     return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
             f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
 
+@line("make.parts_list", "Parts list (CSV)", "0.2.430",
+      what="Make > Parts list (CSV)… on the crane: every placed part counted once, read back with Python's csv module; "
+           "the PC's list separator; rows, parts and seconds")
+def make_parts_list(ctx):
+    import csv
+
+    import bpy
+
+    from ..blender import build
+    from ..blender import parts_list as pl
+    from ..core import csv_out
+    scene = ctx.fresh(CRANE_A)
+    _check(hasattr(bpy.ops.fresing, "parts_list"), "the button Parts list (CSV)… is missing")
+    n = sum(1 for ob in build.iter_parts(scene) if not pl.is_hidden(ob))
+    path = os.path.join(ctx.work, "crane parts list.csv")
+    t0 = time.time()
+    res = bpy.ops.fresing.parts_list(filepath=path)
+    seconds = time.time() - t0
+    _check(res == {"FINISHED"} and os.path.isfile(path), f"no file was saved ({sorted(res)})")
+    sep = csv_out.separator()
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.reader(f, delimiter=sep))
+    _check(len(rows) > 4 and rows[1][:3] == ["Name", "File", "Count"],
+           f"the file does not split on the PC's list separator {sep!r}: {rows[1][:3] if len(rows) > 1 else rows}")
+    body = rows[2:-2]
+    counted = sum(int(r[2]) for r in body)
+    _check(counted == n, f"the list counts {counted} parts, the crane has {n}")
+    _check(rows[-1][0] == "Total" and int(rows[-1][2]) == n, f"the totals line is wrong: {rows[-1]}")
+    known = sum(1 for r in body if r[6])
+    _check(known > 0, "no part has a mass")
+    ctx.metric("parts_list.rows", len(body))
+    ctx.metric("parts_list.parts", counted)
+    ctx.metric("parts_list.seconds", seconds, "s")
+    return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
+
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

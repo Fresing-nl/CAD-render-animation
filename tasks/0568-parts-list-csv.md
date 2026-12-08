@@ -66,3 +66,73 @@ read back). Lane runs; **one `[full run]`** green; version claim; merged; releas
 - `lock.py` (if the Client view needs a line), `__init__.py`, `core/functions.py`, `pccheck/checks.py`,
   `blender/tour.py`, `docs/USER-GUIDE.md`, `tools/ci_real_app.py`: your own lines; whoever merges later merges `main`.
 - `core/csv_out.py`, `lifting.py` (read only): no running branch.
+
+## Report (7 Dec 2026, worker – Claude Code on the web, branch `claude/wonderful-carson-euw3f5`)
+
+**What changed**
+- **Make > Parts list (CSV)…** – a row under Render this view in the side panel's Make box and in the 3D header's
+  Make list (`ui_top.draw_parts_list`). A click opens Blender's save window in the project's folder (a project not
+  saved yet: the outputs' folder) with `<project> parts list.csv`; on its right **Whole model / Selected sub-assembly**
+  (greyed while nothing of the model is selected) and **Hidden parts too** (off). Saving shows a small box "Saved: 13
+  rows, 20 parts" with **Open it** (Windows' program for .csv) and **Show in folder**. Allowed in the Client view
+  (`lock.ALLOWED`). Nothing is stored in the project.
+- `core/parts_list.py` (no Blender): **"the same part" = the same STEP file + the same part name** (spaces round the
+  name aside) – never the mesh: two parts of one shape with other names are two rows. Rows sorted **by name** (case
+  and accents aside). Columns Name · File · Count · Group · Material · Mass each (unit) · Mass total (unit) · Mass from.
+  Copies in different groups / looks list them all ("Frame / Pins"). Mass each is empty when copies differ (a scaled
+  copy: "estimate (copies differ)"); a row with some copies unknown has no total ("unknown … for 1 of 2"). Mass in the
+  user's mass unit (`core/units.current()`: t in Metric, lb in Imperial) with 3 more decimals than the unit's own,
+  written fixed (never "1e-05"), trailing zeros dropped, the PC's decimal sign. Line 1: "Parts list – <project> –
+  <date time> [– selected: … / hidden parts too]"; a blank line; "Total", parts, mass total, "N different parts, M
+  parts; mass known for K of N". Through `core/csv_out` (separator, decimal sign, UTF-8 with BOM, CRLF) – nothing
+  added there.
+- `blender/parts_list.py`: one pass – `build.iter_parts` for the whole model, the kept part tree's descendants of the
+  selection for a sub-assembly; the volume once per mesh (`core/lifting_load.solid`, the Lifting workspace's own) x the
+  copy's scale x `lifting_load.density_of(<group's look>)` = "estimate (volume x density)"; a shape that is not a closed
+  solid gets no mass ("unknown (not a closed solid)"). **Where mass comes from:** an entered mass of a lifting load that
+  is exactly this one part ("entered (weighed, load …)"), else the estimate. The STEP files the app reads carry no
+  part mass and no per-part file name: **File = the model's STEP file**; the Name is the CAD part name (in Inventor
+  the part file's name). Hidden = the app's Hide / left out (`hide_render`, `fr_excluded`) or Blender's eye.
+- Guide: "A parts list for Excel" (anchor `parts-list`) under Render this view, the Make paragraph names it, the Make
+  picture `panel_top_make.png` made again (guide_screens refused it as "nearly empty" – a small, plain picture; looked
+  at: right, used). Function `make.parts_list` (family panel, in every workspace via `_COMMON`), tour stop
+  `parts_list` (crane set, `changed` raised, tour_versions recorded), PC check `make.parts_list` (rows / parts / seconds,
+  read back with Python's csv module on the PC's separator), real-app test `partslist` (motion group).
+
+**Tests**: `tests/test_parts_list.py` 25 (counting, sorting, groups, unknown / partly unknown / mixed / entered mass,
+totals, "," / ";" / tab with "." / ",", quotes and commas in names, ø / ü with the BOM, Imperial lb, no "1e-05", file
+name; on the crane: whole model, volume x density, hidden left out / in, selected sub-assembly, refused with nothing
+selected, default place and name, Client view). Real app `ui_test_parts_list.py` 20/20 locally (19 s): the Make panel
+draws the entry, the click opens the browser in the project's folder with "Kran ø parts list.csv" / Whole model,
+Return saves it, read back, the ISO 4017 bolts one row of 4, totals; Selected sub-assembly = BOOM.ASM's 3 parts. PC
+check line locally OK (crane 13 rows, 20 parts, 0.02 s). Tour stop's Go + check OK. Neighbours run locally (workspaces,
+panel order, render view, client view lock, usage, lessons check, functions, csv_out, ci tools): 422 passed.
+
+**Measured** (web machine, 4 cores, bpy module, `blender/parts_list.export`, 3 runs):
+
+| Model | Parts | Rows | Whole model | Selected |
+| --- | --- | --- | --- | --- |
+| Crane A | 20 | 13 | 0.02 s | BOOM.ASM 3 parts |
+| Stress model (`make_test_stress.py`) | 11,228 | 1,995 | **1.96–2.10 s** | MEZZANINE DECK 3,604 parts: 0.4 s |
+| 0465's ship, 100k | 98,933 | 7,628 | **5.95–6.56 s** | ACCOMMODATION BLOCK 36,505 parts: 0.9 s |
+
+Of the ship's 6 s, 6.0 of 9.6 s under the profiler are the volumes of the 7,628 meshes (the closed-solid test's
+`np.unique` 3.8 s); the per-part pass is ~0.7 s. Every row's mass was known on both big models (all shapes closed).
+
+**Runs**: the `[full run]` (run 47899524649) waited over an hour at GitHub before its first job ("not queued yet" – runs of other branches queued since 15:40 too).
+
+**Open points**
+- No part mass from the CAD file: the STEP reader keeps none (AP214 has no standard mass; Inventor writes none). If
+  the owner's files carry one in a property, a later import task could keep it, and it becomes a third source.
+- Densities are the Lifting look table's (a look not in it counts as steel, 7850 kg/m³) – the same first guess the
+  lifting plan shows; the per-load density overrides of a lifting plan are not used here.
+- Not done (brief): right-click "Parts list" on a Structure row (pick (b)), a numbered picture with the list (0480 F).
+- Subagents: none.
+
+### Owner's check (your PC)
+1. Open a project (or the test crane), click **Make** at the top of the Fresing panel – under the icons: **Parts list
+   (CSV)…**; click it.
+2. The save window opens in the project's folder with "<project> parts list.csv"; click **Save the parts list**.
+3. Click **Open it** in the small box: Excel opens it with the columns split (Name, File, Count, Group, Material, Mass
+   each (t), Mass total (t), Mass from), ø / ü right, masses as numbers with your decimal comma.
+4. The last line shows the totals (parts, different parts, mass known for N of M).
