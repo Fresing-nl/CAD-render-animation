@@ -24,7 +24,7 @@ def test_sources_pack_first_and_the_labels_their_terms_need():
     assert keys[0] == "pack"
     assert keys == ["pack", "polyhaven", "ambientcg", "blendkit", "address", "company", "department", "mine", "own"]
     assert L.label("polyhaven") == "Poly Haven"            # their ToS 2.5: a label that names Poly Haven
-    assert L.label("ambientcg") == "ambientCG" and L.label("blendkit") == "Blendkit (on this PC)"
+    assert L.label("ambientcg") == "ambientCG" and L.label("blendkit") == "Blendkit"
     assert L.label("address", "Supplier X") == "Supplier X"
     for s in L.SOURCES:
         assert len(s.badge) == 3 and all(0 <= c <= 1 for c in s.badge)

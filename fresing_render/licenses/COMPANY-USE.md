@@ -169,6 +169,15 @@ start, and the app switches both off:
   (`use_sync_on_startup`). **Since 0.2.162 the installer switches that sync off on every remote repository, and an
   install made before it does the same once, at the first start after the update** (`blender/ext_sync.py`; remembered in
   `fresing_ext_sync.json`, so a user who turns the sync back on keeps it on).
+- **Blendkit** (task 0511): a separate add-on from blendkit.com that the user installs himself; **Fresing Render does not
+  install it, does not call Blendkit's server and does not start its program.** The Assets window's Source list has
+  one line: **Get…** opens `https://blendkit.com/get-blendkit` in the user's browser (the browser, not the app,
+  connects), **Open** (when their add-on is installed) shows Blender's own side panel with their tab. The add-on itself
+  runs its own helper program (`bk_client`), signs in with the user's own Blendkit account, sends usage data (asset ids
+  when saving or rendering) unless switched off in its preferences, and stores downloads in `%USERPROFILE%\blenderkit_data`
+  and, by default, in a folder next to the project. The app only **reads the names, sizes and licence note of those
+  downloads** to list them under "Blendkit (on this PC)" (`blender/lib_blendkit.py`, `core/blendkit.py`). The set-up
+  file's `"assets": {"online": false}` hides the line and the source.
 - **Its "Online Essentials" asset library** (task 0506; study 0286, measured): Blender fetches that library's listing
   from `https://cdn.extensions.blender.org/asset-libraries/essentials/` at every start when online access is on and the
   listing is older than a day (`bl_pkg/__init__.py`, `_remote_asset_library_sync_all_periodic`) – and, measured in task

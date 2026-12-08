@@ -31,7 +31,7 @@ def test_their_add_on_is_known_by_its_module_name():
 def test_the_line_and_its_words():
     assert BK.GET_URL == "https://blendkit.com/get-blendkit"
     assert "own Blendkit account" in BK.TIP_GET and "Free assets without an account" in BK.TIP_GET
-    assert LB.BY_KEY["blendkit"].label == BK.SOURCE_LABEL == "Blendkit (on this PC)"
+    assert LB.BY_KEY["blendkit"].label == "Blendkit" and BK.SOURCE_LABEL == "Blendkit (on this PC)"
     assert LB.BY_KEY["blendkit"].online                       # the company switch hides it with the other online ones
 
 
@@ -283,3 +283,24 @@ def test_a_note_of_the_files_is_dropped_when_the_file_changes(bk, tmp_path, monk
     bk.refresh(force=True, wait=True)
     g = next(x for x in bk._STATE["found"] if x.name == "bench")
     assert bk.meta_of(g) is None
+
+
+def test_the_real_app_judge_ignores_only_their_own_tracebacks():
+    import sys
+    tools = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools")
+    sys.path.insert(0, tools)
+    try:
+        import ci_real_app as R
+    finally:
+        sys.path.remove(tools)
+    theirs = ("Traceback (most recent call last):\n  File \"/x/extensions/user_default/blenderkit/timer.py\", line 2, in t\n"
+              "requests.exceptions.ConnectionError: refused\n")
+    ours = ("Traceback (most recent call last):\n  File \"/x/extensions/user_default/fresing_render/blender/lib_blendkit.py\","
+            " line 2, in t\n    x()\n  File \"/x/extensions/user_default/blenderkit/timer.py\", line 2\nValueError: boom\n")
+    result = "[UITEST] RESULT 20/20 passed\n"
+    ok, _detail, _fails = R.judge("blendkit", 0, theirs + result, 10)
+    assert ok
+    ok, detail, _fails = R.judge("blendkit", 0, ours + result, 10)
+    assert not ok and "Python error" in detail
+    ok, _detail, _fails = R.judge("assetpicker", 0, theirs + "[UITEST] RESULT 52/52 passed\n", 10)
+    assert not ok                                           # no other test gets this allowance

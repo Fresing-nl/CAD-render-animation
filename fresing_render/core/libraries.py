@@ -56,7 +56,7 @@ SOURCES: tuple[Source, ...] = (
     Source("pack", "Fresing", (0.20, 0.62, 0.38), "yes", False, "0355"),
     Source("polyhaven", "Poly Haven", (0.85, 0.55, 0.20), "yes", True, "0509"),
     Source("ambientcg", "ambientCG", (0.35, 0.60, 0.85), "yes", True, "0510"),
-    Source("blendkit", "Blendkit (on this PC)", (0.55, 0.40, 0.80), "unknown", True, "0511"),
+    Source("blendkit", "Blendkit", (0.55, 0.40, 0.80), "unknown", True, "0511"),
     Source("address", "", (0.45, 0.50, 0.55), "unknown", True, "0506"),      # label = the library's own name
     Source("company", "Company", (0.25, 0.45, 0.75), "unknown", False, "0507"),
     Source("department", "Department", (0.30, 0.55, 0.65), "unknown", False, "0507"),

@@ -476,10 +476,11 @@ _LOCK = __import__("threading").Lock()
 LOCAL = ("company", "department", "mine")       # the user's and the organisation's own folders: always listed
 
 
-def register_source(key: str, entries, picture=None, download=None, show: bool = True) -> None:
+def register_source(key: str, entries, picture=None, download=None, show: bool = True, label: str = "") -> None:
+    """``label``: what the Source list says when it is not the source's own name (Blendkit: "Blendkit (on this PC)")."""
     if key not in core.BY_KEY:
         raise KeyError(f"no source {key!r} in core.libraries.SOURCES")
-    _SOURCE_HOOKS[key] = {"entries": entries, "picture": picture, "download": download}
+    _SOURCE_HOOKS[key] = {"entries": entries, "picture": picture, "download": download, "label": label}
     if show:
         core.show(key)
 
@@ -514,7 +515,7 @@ def picker_sources() -> list:
     pol = policy()
     allowed = set(pol.get("sources") or [])
     shown = {s.key for s in core.shown()}                  # the online sources whose task put them in (0506)
-    return [(s.key, s.label or core.label(s.key)) for s in core.SOURCES
+    return [(s.key, _SOURCE_HOOKS[s.key].get("label") or s.label or core.label(s.key)) for s in core.SOURCES
             if s.key in _SOURCE_HOOKS and (s.key in LOCAL or (s.key in shown and s.key in allowed))]
 
 

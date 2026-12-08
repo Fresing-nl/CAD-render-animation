@@ -510,6 +510,9 @@ def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
     # Python errors outside the test steps (a panel that fails to draw, a handler, an operator)
     # do not show up as a failed check: count them separately.
     stray = [i for i, ln in enumerate(lines) if "Traceback (most recent call last)" in ln and "ERROR in" not in ln]
+    if key == "blendkit":             # their add-on's own tracebacks (its helper program is not running here) are theirs
+        stray = [i for i in stray if "fresing_render" in "\n".join(lines[i:i + 80])
+                 or "blenderkit/" not in "\n".join(lines[i:i + 80])]
     minimum = (MIN_CHECKS_QUICK if quick else {}).get(key, MIN_CHECKS[key])
     if key in ("tour", "tour2"):                  # each job runs its half of the stops (task 0108): all of that half
         import ci_pccheck_lines

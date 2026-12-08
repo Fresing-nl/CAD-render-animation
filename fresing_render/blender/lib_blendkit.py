@@ -357,7 +357,7 @@ CLASSES = (FRESING_OT_blendkit_get, FRESING_OT_blendkit_open)
 
 
 def register() -> None:
-    libraries.register_source(KEY, entries, show=False)
+    libraries.register_source(KEY, entries, show=False, label=core.SOURCE_LABEL)
     libraries.register_draw(KEY, draw_line)
     sync()
 
