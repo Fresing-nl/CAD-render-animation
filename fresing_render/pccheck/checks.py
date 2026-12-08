@@ -4761,8 +4761,11 @@ def motion_realistic(ctx):
     bpy.ops.wm.save_as_mainfile(filepath=path)
     bpy.ops.wm.open_mainfile(filepath=path)
     scene = bpy.context.scene
-    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    _check(xviews.shown_now(scene) and off(places(), shown) < 1e-5,   # task 0551b: shown at save = shown at load
+           "opened again, the take-apart shown at save does not show the same places")
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.explode(scene, scene.fresing.exploded_views[0])
     _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
