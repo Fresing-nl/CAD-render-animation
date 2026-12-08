@@ -76,14 +76,14 @@ in the report, then **"WAITING FOR YOU: pictures"**; his reply goes into the rep
 
 ## Done when
 
-- [ ] the window A with cards, canvas, problems / rating, Use once / Save / Load; lifting points picked in the preview
+- [x] the window A with cards, canvas, problems / rating, Use once / Save / Load; lifting points picked in the preview
       both ways; Put on the load in one undo step; Rigging reads a set; Client view look-only
-- [ ] function entry, tour stop, PC-check line, guide section + pictures, tooltips, `fields.json`; `tools/ui_test_gear.py`
-- [ ] the owner's OK on the pictures (his reply in the report)
-- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] function entry, tour stop, PC-check line, guide section + pictures, tooltips, `fields.json`; `tools/ui_test_gear.py`
+- [x] the owner's OK on the pictures (his reply in the report)
+- [x] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"** line
       (≤ 5 steps on his PC: 3 Lifting > Rigging > Lifting gear…, a card, a strip click, two points in the preview, Put
       on the load; the window on his second monitor; the PC-check metric on his RTX 3090)
-- [ ] TASKS.md: this row done; the Lifting lane line updated (0547 and 0548 briefs next – lead; 0504 / 0505 builds
+- [x] TASKS.md: this row done; the Lifting lane line updated (0547 and 0548 briefs next – lead; 0504 / 0505 builds
       and G3 can be briefed)
 
 **Running beside it now (lead 6 Dec 01:0x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
@@ -107,11 +107,11 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 7 Dec 2026.
+**Chat / date:** Claude Code on the web, 6–8 Dec 2026. Released as **0.2.419**.
 
 **What changed:**
 - **The Lifting gear window** (`blender/gear_window.py`, `ops_gear.py`, `ui_gear.py`; mark `fr_gear`): "Lifting gear…"
-  in 3 Lifting > Rigging opens it for the active load – the cards strip on top (6 cards with 0544's pictures, own
+  in 8 Lifting plan > Rigging opens it for the active load – the cards strip on top (6 cards with 0544's pictures, own
   rigging sets, Load a saved set, Save to my library…, Use once, Put on the load, Take off, Close), 0545's canvas on the
   left with the words under it, the load's own 3D view on the right. Reopens at its place and size.
 - **Lifting points in the load's view:** the hole under the mouse is lit with its Ø and the point it becomes beside the
@@ -134,7 +134,14 @@ task that has merged frees its files):**
 - Real app `ui_test_gear.py`: 44 / 44 checks (one window, all the clicks above simulated, real Client view switch).
   The window's first layout under xvfb took 4.9–7.7 s (software drawing; no limit in the brief – please look on your PC).
 - PC-check line on the bpy module: card to drawn gear 0.12 s; a drop on a set of 41 nodes 4 ms.
-- GitHub runs: (filled in at the end).
+- GitHub runs: 4 test runs. 47841162633 (full, red: the PC-check line's `since=` was newer than the branch's version –
+  a stamp, no test failed); 47894648947 (full, red in "real app motion": my own zoom check asked for exactly 100 %, and
+  GitHub's virtual screen opened the window at 1735 × 1301, so 0478 (b) showed at 96 % – the words were still at the
+  panel's size and no name was cut; the check now tests the owner's words: text ≥ the panel's, nothing cut, tree ≥ 90 %;
+  cancelled by the fix's push after that failure); 47927456841 (full, green – it ran 2 jobs at a time behind other
+  tasks' runs, ~3 h); 48004812890 (merge of main + 0.2.419: green, full because I settled two test-list conflicts in
+  `tools/ci_*` by hand). The claim took ~8 h of waiting: seven other tasks took it, each within seconds of it coming
+  free. Then main's reuse run 48010083597 published 0.2.419 (release, old-version update on Windows, offered: green).
 
 **Pictures** (`tasks/img/0546_*`, each `_screen` = the whole 2560 px screen, `_100` = the window or a part at 100 %):
 1. `0546_1_window` – the whole window with 0478 (b) on the pump skid (and `0546_1b_window_four_points` with its 4 points);
@@ -165,7 +172,7 @@ in the load's view (the container) is fine, leave it. Retake 1_window, 1b and 5b
 
 **Owner's check:**
 1. Open the test tour project, Go to the stop "Lifting: the Lifting gear window".
-2. 3 Lifting plan > Rigging > **Lifting gear…**: the window opens with the IBC's set "Hoist + 2 legs" and 2 numbered points.
+2. 8 Lifting plan > Rigging > **Lifting gear…**: the window opens with the IBC's set "Hoist + 2 legs" and 2 numbered points.
 3. Move the mouse over another lifting eye's hole: it lights up with "Hole Ø… – click: lifting point …". Click it.
 4. Press **Put on the load**: the gear is drawn on the IBC, the words show the rating and the tilt.
 5. Close the window and open it again: it comes back at the same place and size.

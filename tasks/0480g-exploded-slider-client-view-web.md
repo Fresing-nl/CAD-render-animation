@@ -1,6 +1,6 @@
 # 0480g – An exploded view's slider in the Client view and on the 3D web page; the window can't change a locked project
 
-**Who:** worker · **Status:** running – branch `claude/zealous-mendel-b1alez` (7 Dec)
+**Who:** worker · **Status:** done – 0.2.420 (8 Dec), branch `claude/zealous-mendel-b1alez`
 · **Branch:** `task/0480g-xview-slider-client-web`
 **Started by:** lead, 7 Dec 2026 (owner's 0480 picks **P2 + P3**, 4 Dec 20:35; review 0551 "#### 0480c …" **#3**)
 · **Model:** Opus · effort High
@@ -49,12 +49,12 @@ realistic kind's windows on the slider, `xview_play.world_offset`), `blender/web
 
 ## Done when
 
-- [ ] #3's test fails before / passes after; the Client-view slider leaves the project unchanged (test); the page's
+- [x] #3's test fails before / passes after; the Client-view slider leaves the project unchanged (test); the page's
       slider test (headless page test as 0310's)
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
       (Client view > Lead motions: the view's slider; try typing in the Exploded views window – refused; export the 3D
       page with a view and play its slider)
-- [ ] TASKS.md: this row done; 0551b's row "can start"
+- [x] TASKS.md: this row done; 0551b's row "can start"
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -88,7 +88,7 @@ task that has merged frees its files):**
 
 ## Report
 
-**Released in VERSION_TBD.** Branch `claude/zealous-mendel-b1alez` (the session's branch; the brief's
+**Released in 0.2.420** (8 Dec 2026). Branch `claude/zealous-mendel-b1alez` (the session's branch; the brief's
 `task/0480g-…` name was not used).
 
 **What changed**
@@ -136,7 +136,7 @@ model (11,542 objects, draft) with a Levels view of "TRANSFORMER 66/33 kV 120 MV
 **Not done / open:** no test-tour stop (the brief did not ask for one; `tour.py` belongs to other tasks this wave);
 `ui_web3d.py` got a 2-line change (Motion sliders lists the views) – 0364 also works there. Subagents: none.
 
-**Runs:** RUNS_TBD.
+**Runs:** 5 full runs + lane runs while building. Red full runs: 1) the test tour's web3d stop still counted only the lead motions (fixed in `tour.py`), 2) `tour_versions.json` not recorded again, 3) the PC-check line's `since` newer than the branch's version; run 4 green (47936002999); run 5 = the merge of `main` + 0.2.420, full because `main` brought core files and `lock.py` needed a hand merge – green (48010430785, 34 min). The claim was held by six other tasks one after another first (~4.5 h waiting).
 
 **Owner's check:** 1) Workspace > Client view, top bar **Lead motions ▾**: under the lead motions each exploded view has
 a slider Together … Apart and ▶ – move it, the parts go apart; Unlock… puts them back. 2) In the Client view open
