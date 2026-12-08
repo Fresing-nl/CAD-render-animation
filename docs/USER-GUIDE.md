@@ -896,7 +896,7 @@ its licence), so the check before a project leaves the PC knows it.
 into your folder of its kind with an `asset.json` that names the library, the author and the licence – so it stays
 usable offline, after a restart and when the library drops it ("no longer online (kept, still usable)"); when the
 library has a newer version, the picker says "newer version online – Update". Nothing is ever deleted from your
-folders. (The button comes in the asset picker.)
+folders. **Keep…** is in the [Assets window](#assets-window), on the right under a picked library item.
 
 <a id="travel-check"></a>
 #### Before it leaves your PC: the travel check
@@ -1722,11 +1722,14 @@ a newer version. When there is one, **Update available** appears at the top of t
 
 | To | Mouse | Without a middle mouse button |
 | --- | --- | --- |
-| Turn the view | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
+| Turn the view (about the part under the pointer) | hold the wheel (middle button) and drag | drag the coloured axis ball, top right of the view |
 | Slide the view | <kbd>Shift</kbd> + wheel button, drag | drag the hand icon under the axis ball |
-| Zoom | turn the wheel | drag the magnifier icon |
+| Zoom (into what the pointer is on) | turn the wheel | drag the magnifier icon |
 | Zoom to what is selected | numpad <kbd>.</kbd> | **Zoom to it** in 2 Structure |
-| Everything in view | <kbd>Home</kbd> | View menu > Frame All |
+| The whole model in view | double-click the wheel button, or <kbd>Home</kbd> | the four-corners button at the right end of the view's header |
+
+How the wheel and the drag follow the pointer: [Zoom and turn where the pointer is](#view-pointer). In Full access
+<kbd>Home</kbd> is Blender's View > Frame All (everything, the sea too).
 
 <a id="first-render"></a>
 ### Your first render
@@ -2073,7 +2076,8 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
 - **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part).
+  **Part** (only that part). **Click the same part again** to go one level deeper – see
+  [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2095,6 +2099,24 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
   while you work, so dragging a joint or playing an animation only pays for what is shown (in Blender's Outliner
   these parts show as hidden and "disabled in viewports"). Hide the bolts or the parts you do not need while you set
   up joints on a big model.
+
+<a id="click-pick"></a>
+### What a click picks
+
+A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
+shows, never one beside it or behind it, also when you click the same spot many times.
+
+1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
+   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
+   active one, and 2 Structure opens down to what was picked.
+2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
+   next one, down to the part itself. One more click goes back to where you started. A click on another part starts
+   again at the level of **Click selects**.
+3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
+   select. A click on empty space selects nothing.
+
+While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
+to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -2424,15 +2446,63 @@ under its button: "3 parts kept their own material". Click the part: its box say
 and are sorted like any other part. Materials the app made (group looks, library and pack looks, "FRM …" copies)
 never count as your own.
 
+<a id="assets-window"></a>
 <a id="material-picker"></a>
-### The material picker: pictures, this project's materials, your own materials
+### The Assets window: materials, environments, 360° photos and props
 
-<img src="img/material_picker.png" alt="The Materials window: filters on the left, a picture of every material, the picked one large on the right">
+<img src="img/material_picker.png" alt="The Assets window on its tab Materials: filters on the left, a picture of every material, the picked one large on the right">
 
-**More materials…** (3 Looks, in the box of the picked group) opens the **Materials** window. It is a window of its
-own: drag it anywhere (also onto a second screen); it stays open while you work and comes back where it was. It
-always works on the group picked in 3 Looks (its name is in the window's title): pick another group in 3 Looks and
-the window follows, so you can walk through the groups with the window open.
+One window holds everything you can put into a picture: **Materials · Environments · 360° photos · Props** – the tabs
+along its top. It is a window of its own: drag it anywhere (also onto a second screen); it stays open while you work
+and comes back where it was. It opens from **More materials…** (3 Looks, on the tab Materials), and from **More…**
+beside the picture strips in 5 Scene & Render (on the tab of that strip).
+
+The tabs Environments, 360° photos and Props work alike:
+
+- **Sources** on the left: **Fresing** always first (the app's own environments, props and the pack's photos), then
+  each [library by address](#libraries-by-address), **Company**, each **Department** and **Mine** – only those that
+  have something of this kind. **Show All / On this PC** leaves out what would have to be downloaded first.
+  **+ Add my own…** puts a file of your own in ([+ Add my own](#add-my-own)); **Look in the folders again** reads your
+  folders again after you copied files into them.
+- **Find**: words in the name, the description, the tags, the source or the licence. It searches only what is on this
+  PC – the libraries' listings included – and never asks the internet.
+- **The pictures**: one per item, with its **source** under it and a **licence badge**: **FAL** (the Fresing assets
+  licence), **CC0**, **RF** (royalty-free), **CC BY**, **GPL** (the app's own built-in looks), **own** (your
+  own), **?** (not known). A **download mark** (an arrow into a tray) means the item is not on this PC yet: Use
+  downloads it first (a line in the window shows how far). Without internet such items say so
+  and only what is on this PC can be used – nothing waits and no window pops up.
+- **Fresing's own environments and props** (the halls, the deck, the quay, the sea, the pallet, the person …) are
+  pictured by a small drawing of the app's own model: a hall seen from above with its near walls left out, your
+  machine as a pale box in the middle. The app draws each one the first time it is shown (a fraction of a second;
+  Blender's small icon shows meanwhile) and keeps it on this PC – never in the project. When the
+  [Fresing assets pack](#assets-pack) has its own picture of an item, that picture is shown instead.
+- **Click a picture**: it shows large on the right with its **Source**, **Licence**, **Real size** (for props),
+  **May travel** (yes / no / ask – may a project that uses it be given to a client) and **On this PC**. **Use** (or a
+  second click on the picture) puts it in:
+  - an **environment** stands under the machine, its floor where the machine stands; a second environment replaces
+    the first;
+  - a **360° photo** becomes the background and the light, packed inside the project once (so it opens on any PC);
+  - a **prop** stands beside the machine **at its real size**. When its size does not fit what it is (a pallet 100 ×
+    too big: drawn in millimetres), one line names it with **Make it 1:1** and **Keep this size** – nothing is ever
+    scaled without your click.
+- **Keep…** copies a downloaded library item into your own folder, so it stays usable offline and when the library
+  drops it ([Keep…](#add-my-own)).
+
+Everything Use puts in carries its facts (source, licence, may travel) in the project, so the check before a project
+leaves the PC knows where it came from. The window never walks the whole model: on a big model it opens as fast as on
+a small one, and Use touches only what it adds.
+
+**Picture strips.** Under **Background & surroundings** (5 Scene & Render) a strip of small pictures shows Factory,
+Sea and Quay and the environments and photos you used last; **Props for scale** has one with the props. A click puts it
+in; **More…** opens the window on that tab. What you used last is kept per user (it comes back in every project).
+The strip holds as many pictures as the side panel's width allows (3 at its usual width); each name is short enough
+to read whole (Factory, Sea, Quay) – rest the mouse on it for the whole name.
+
+**Client view**: the window cannot be opened (as before); a 360° photo of the strip can still be used (the background
+is a look of the picture), environments and props cannot (they change the scene).
+
+**The tab Materials** always works on the group picked in 3 Looks (its name is in the window): pick another group in
+3 Looks and the window follows, so you can walk through the groups with the window open.
 
 - **The names** read whole: a name too long for one line goes on a second line (both lines are the same button), and
   no two buttons read the same. In a narrow panel the cells get wider instead of the names shorter. Point at a
@@ -2463,7 +2533,7 @@ the window follows, so you can walk through the groups with the window open.
 <a id="adjust-a-look"></a>
 **Adjust a look: a few plain sliders**
 
-Every ready-made look can be changed without knowing anything about nodes. In the Materials window, pick the material
+Every ready-made look can be changed without knowing anything about nodes. In the Assets window (tab Materials), pick the material
 the group uses (or click a name twice to use it): under **Use for <group>** a box **Adjust** shows the sliders that
 mean something for that look, and the group's parts change while you move them.
 
@@ -2524,7 +2594,7 @@ mean something for that look, and the group's parts change while you move them.
 
 **Finishes** are ready-made materials with a pattern of their own: a knurled knob, the rings of a spun
 cap, a tread plate, a perforated sheet, a moulded plastic texture. Pick one as a group's **Material**
-(they are in the lists with the other metals, plastics and paints, and in the Materials window).
+(they are in the lists with the other metals, plastics and paints, and in the Assets window).
 Nothing else to set up: the pattern finds its own direction and size on every part, without UV maps,
 and looks the same on every copy of a part and after a model update.
 
@@ -2581,7 +2651,7 @@ Good to know:
 
 <img src="img/carbon.jpg" alt="Carbon fibre on a cup, a tube with a cone, a folded U-panel and a free-form hood">
 
-**Carbon fibre (twill / plain weave)** is a material like the others (in **Other**, or in the Materials window:
+**Carbon fibre (twill / plain weave)** is a material like the others (in **Other**, or in the Assets window:
 search "carbon"). The weave lies on **every CAD face of its own**: round the round faces (a whole
 number of tows round a tube, so they meet without a seam), draped over a dome from its middle, flat on flat
 faces – and it runs on across a fold or a bend into the next face, as a draped ply would. It never switches
@@ -8526,7 +8596,31 @@ your PC.
 
 The button with the four corners at the right end of the 3D view's header (beside Blender's zoom buttons) frames
 **the model** – every part shown – and leaves the surroundings out: the hall, the sea, the seabed, the quay and the
-props for scale do not count. Blender's own **View > Frame All** (<kbd>Home</kbd>) frames everything, the sea too.
+props for scale do not count. Two quicker ways do the same:
+
+- **Double-click the middle mouse button** (the wheel) anywhere in the 3D view – in every workspace.
+- Press <kbd>Home</kbd> with the mouse over the 3D view. In **Full access** <kbd>Home</kbd> stays Blender's own
+  **View > Frame All**, which frames everything, the sea too.
+
+Lost the model after zooming far into a part or far away? One double-click brings it back. The view's near and far
+limits are set to fit the model too, so a big model is not cut off at the back and a small part is not cut open at
+the front when you then zoom in.
+
+<a id="view-pointer"></a>
+### Zoom and turn where the pointer is
+
+- **The mouse wheel zooms into what the pointer is on** and keeps going: it does not stop in front of the part, and
+  close to a surface it moves on in small steps – also into an opening or past a surface.
+- **Dragging with the middle mouse button turns the view about the point under the pointer** when you start the drag:
+  the part you look at stays where it is on the screen. Start the drag on empty space and the view turns about the
+  last point.
+- <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
+  <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
+- Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
+  as in Blender.
+- On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the
+  way Blender does; once the view has stood still for a moment, it goes to the pointer again.
 
 <a id="panel-gone"></a>
 ### The side panel or the Fresing tab is gone

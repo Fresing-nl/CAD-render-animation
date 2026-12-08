@@ -11341,6 +11341,20 @@
    "kind": "choice",
    "why": "the record of a pack item brought into the project (task 0355)"
   },
+  "fr_asset_key": {
+   "files": [
+    "blender/asset_use.py"
+   ],
+   "kind": "choice",
+   "why": "which library item a placed environment / prop / photo is (task 0508)"
+  },
+  "fr_asset_sha": {
+   "files": [
+    "blender/asset_use.py"
+   ],
+   "kind": "choice",
+   "why": "the version (sha256) of the library item brought in, so Use reuses it (task 0508)"
+  },
   "fr_assets_small_": {
    "files": [
     "pccheck/checks.py"
@@ -11507,6 +11521,14 @@
     "blender/surroundings.py"
    ],
    "kind": "derived"
+  },
+  "fr_box": {
+   "files": [
+    "blender/asset_use.py",
+    "blender/props_place.py"
+   ],
+   "kind": "derived",
+   "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
   },
   "fr_c0": {
    "files": [
@@ -14416,6 +14438,7 @@
   },
   "fr_size": {
    "files": [
+    "blender/asset_use.py",
     "blender/coolant.py"
    ],
    "kind": "derived"
