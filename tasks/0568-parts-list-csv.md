@@ -119,7 +119,7 @@ panel order, render view, client view lock, usage, lessons check, functions, csv
 Of the ship's 6 s, 6.0 of 9.6 s under the profiler are the volumes of the 7,628 meshes (the closed-solid test's
 `np.unique` 3.8 s); the per-part pass is ~0.7 s. Every row's mass was known on both big models (all shapes closed).
 
-**Runs**: the `[full run]` (run 47899524649) waited over an hour at GitHub before its first job ("not queued yet" – runs of other branches queued since 15:40 too).
+**Runs** (6): the first `[full run]` (47899524649) waited over an hour at GitHub before its first job and was replaced; 47915994743 red – the new function's version stamp was newer than main's version (`test_pccheck::test_every_line_is_complete`), fixed by stamping main's version until the claim; 48038963373 green after one re-run of the real-app scenes job (lessoni 32/38: a simulated Ctrl+Z was lost, every later step one off; 38/38 locally, no lesson code touched); catch-up 48109049138 green (ran full, 35.9 min); main's run 48118675990 (docs mode on d1e390f5) published 0.2.430, all release jobs green. The claim waited ~5.5 h behind six other tasks (tried every 10 min).
 
 **Open points**
 - No part mass from the CAD file: the STEP reader keeps none (AP214 has no standard mass; Inventor writes none). If
