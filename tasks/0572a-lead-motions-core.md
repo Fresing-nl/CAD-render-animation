@@ -214,7 +214,8 @@ motions can sit inside each other up to 4 deep."
   (`test_anim_edits_2`, `test_anim_keeps_edits`, `test_build_tagged_only`, `test_client_view_lock3`,
   `test_units_texts_cnc_motion`, `test_update_keeps_objects`, `test_user_keys`, `test_workspaces_round3`) and
   `tasks/0572` (the prototype's 21) – all green.
-- GitHub: see below.
+- GitHub: no lane run (the code went up in one push), 1 `[full run]` (47933815986, green – 246 min from start to end because
+  GitHub was full: test groups 9 and 10 waited ~3 h for a runner), then the catch-up after the claim (see Status).
 
 ### Open points
 
