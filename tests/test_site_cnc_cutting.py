@@ -136,24 +136,42 @@ def test_the_block_is_cut_as_the_program_says():
     assert spec["cut"] >= 0                                            # the cut faces' own look
 
 
-@pytest.fixture()
-def browser(tmp_path):
+def _node_frames(spec, arrays, ks):
+    """The page's own fr_stock.js run by node (no browser): its heights at frames ``ks`` (sum, cut points)."""
+    import shutil
+    import subprocess
+    node = shutil.which("node")
+    assert node, "node is needed for the page's scripts (the web sessions and GitHub's runners have it)"
+    js = os.path.join(ROOT, "fresing_render", "web", "fr_stock.js")
+    code = ("const F=require(%s);const J=JSON.parse(require('fs').readFileSync(0,'utf8'));"
+            "const a={h0:Uint16Array.from(J.a.h0),ev:Uint32Array.from(J.a.ev),fo:Uint32Array.from(J.a.fo)};"
+            "const st=F.make(J.spec,a);const out=[];for(const k of J.ks){st.seek(k);let s=0,c=0;"
+            "for(let i=0;i<st.h.length;i++){s+=st.h[i];if(st.isCut(i))c++;}out.push({frame:st.k,sum:s,cut:c});}"
+            "console.log(JSON.stringify(out));") % json.dumps(js)
+    payload = {"spec": spec, "a": {k: v.tolist() for k, v in arrays.items()}, "ks": ks}
+    r = subprocess.run([node, "-e", code], input=json.dumps(payload), capture_output=True, text=True, check=True)
+    return json.loads(r.stdout)
+
+
+def test_the_page_draws_the_block_cut_at_first_middle_and_last_frame(tmp_path):
+    """In headless Chromium (?stock=1: the page writes its block's frame, height sum and cut points); where Chromium
+    cannot start (GitHub's Linux runner) the page's own fr_stock.js in node, which the page draws from."""
     import test_web_player as W
-    if not W._browser_works(tmp_path):
-        pytest.skip("no headless Chromium here (GitHub's Linux runner): the stock's script is checked by node")
-    return W
-
-
-def test_the_page_draws_the_block_cut_at_first_middle_and_last_frame(browser):
     _t, doc, binary = page_glb()
     spec, arrays = stock_of(doc, binary)
+    times = (0.0, M.CUT_SECONDS / 2, M.CUT_SECONDS - 0.01)
+    ks = [S.frame_at(spec, t) for t in times]
+    if W._browser_works(tmp_path):
+        seen = []
+        for t in times:
+            out = W.probe(PAGE, [{"wait": 1500}, {"eval": "document.documentElement.dataset.frStock"}],
+                          query=f"t={t}&stock=1&soft=0&paused=1", size="640x400")
+            assert out["ok"], out["errors"]
+            seen.append(json.loads(out["out"][-1])[0])
+    else:
+        seen = _node_frames(spec, arrays, ks)
     got = []
-    for t in (0.0, M.CUT_SECONDS / 2, M.CUT_SECONDS - 0.01):
-        out = browser.probe(PAGE, [{"wait": 1500}, {"eval": "document.documentElement.dataset.frStock"}],
-                            query=f"t={t}&stock=1&soft=0&paused=1", size="640x400")
-        assert out["ok"], out["errors"]
-        st = json.loads(out["out"][-1])[0]
-        k = S.frame_at(spec, t)
+    for k, st in zip(ks, seen):
         assert st["frame"] == k
         h = S.heights_at(spec, arrays, k)
         assert st["sum"] == int(h.sum())

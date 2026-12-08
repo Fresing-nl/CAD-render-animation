@@ -199,7 +199,7 @@ def test_add_and_remove_a_web_model(tmp_path, monkeypatch):
     monkeypatch.setattr(build_site, "MEDIA_JSON", str(site / "media" / "media.json"))
     shots = []
 
-    def poster(src, dst):
+    def poster(src, dst, at=None):
         shots.append(src)
         shutil.copy2(os.path.join(ROOT, "site", "media", "test_atc_poster.jpg"), dst)
         return True
