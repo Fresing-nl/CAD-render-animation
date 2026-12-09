@@ -5,6 +5,30 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.445 – 9 Dec 2026 – A zoom icon on the row you clicked (task 0476c)
+
+- The row you clicked in a list now has a small **magnifier** at its right end. Click it to show the row's parts again
+  and move the 3D view onto them – also after you pressed Esc, when a plain click on the same row does nothing. It
+  works in the Client view too, and never changes the model.
+
+## 0.2.444 – 9 Dec 2026 – Ready-made steps: a good film in one click (task 0480e)
+
+- The **+** next to the steps in 6 Animation now also has **Ready-made**: four groups of steps that make a good film
+  at once. **Take apart · hold · back** takes the selected sub-assembly apart part by part, holds it apart for 2 s and
+  puts it together again. **Explode · hold · back** opens an exploded view (pick one, or make one of the whole model
+  right there), holds it and closes it. **Turn around** sends the camera once round the model. **Fly through the
+  cameras** flies a smooth path through your saved cameras.
+- Each group adds ordinary steps after the last one – change or remove any of them afterwards. One Ctrl+Z takes a
+  group away again. Nothing moves when you click: it plays at Build & play.
+
+## 0.2.443 – 9 Dec 2026 – Sales in one click: brochure pictures, RAL schemes, job cards (task 0517)
+
+- **Brochure picture** (5 Scene & Render, under Light look): four buttons – Morning mist, Night in the park, Clear noon, Overcast studio. One click sets the weather and light and a camera that shows the whole model from a three-quarter view. Then Make > Picture (or F12). On a big model (a ship) the mist is made thinner so the model still shows.
+- **New scheme from RAL numbers…** in Paint schemes and in 7 Render queue > Every paint scheme: type a RAL number for each painted group ("5015" shows "Sky blue"), Save – a new paint scheme, ticked for the queue. Your project's own colours stay as they are.
+- **Queue a picture in each weather…** in the weather panel: tick the weathers, Queue – one picture per weather goes into the render queue, from the camera you have now. The open project does not change.
+- **Ready jobs** under What's next (left panel): "A picture in morning light", "A short turntable video", "Make a part move". Each asks one or two questions, then does the whole job.
+- **What Use sets**: the box under Saved scenes now lists everything Use puts back – picture shape, size and quality, background and weather, colours, pose and visibility.
+
 ## 0.2.442 – 9 Dec 2026 – The app notices when it started as plain Blender (task 0563)
 
 - When Blender crashes, its own box "Blender has stopped working" offers **Restart**. That Restart starts Blender

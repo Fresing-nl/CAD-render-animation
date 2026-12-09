@@ -4680,6 +4680,50 @@ def anim_xview(ctx):
             f"render {info['seconds']} s")
 
 
+@line("anim.presets", "Ready-made steps: take apart, explode, turn around, fly through the cameras", "0.2.444",
+      what="6 Animation's + > Ready-made on the test crane: each of the four groups added by its button (the trolley "
+           "picked for the take-apart, an exploded view made now for the explode, two saved cameras for the fly-through) "
+           "adds its ordinary steps after the last one – 2 Assembly sequence steps with a 2 s hold between them, 3 "
+           "Explode to view steps, an Orbit 360°, a Fly a path through the cameras –, each click well under a second; "
+           "Build gives no warning and the film is as long as the groups together")
+def anim_presets(ctx):
+    import bpy
+
+    from ..blender import animation, cameras, ops_anim_presets
+    from ..core import anim_presets as P
+    scene = ctx.fresh(CRANE_A)
+    cameras.add_camera(scene, "FRONT", name="Front")
+    cameras.add_camera(scene, "ISO", name="Iso")
+    _check(bpy.ops.fresing.anim_add() == {"FINISHED"}, "Add animation did not run")
+    a = animation.active(scene)
+    a.tail = 0.0
+    trolley = next((o for o in scene.objects if o.get("fr_name") == "TROLLEY.ASM"), None)
+    _check(trolley is not None, "the test crane has no TROLLEY.ASM")
+    for o in scene.objects:
+        o.select_set(False)
+    trolley.select_set(True)
+    bpy.context.view_layer.objects.active = trolley
+    worst = 0.0
+    kinds = []
+    for preset, view in ((P.APART, ""), (P.EXPLODE, ops_anim_presets.MAKE_NEW), (P.TURN, ""), (P.FLY, "")):
+        n0 = len(a.blocks)
+        _check(bpy.ops.fresing.anim_ready("EXEC_DEFAULT", preset=preset, view=view) == {"FINISHED"},
+               f"{P.TITLES[preset]} did not run")
+        worst = max(worst, ops_anim_presets.STATS["seconds"])
+        kinds.append([b.kind for b in list(a.blocks)[n0:]])
+    _check(kinds == [["SEQUENCE"] * 2, ["XVIEW"] * 3, ["CAMERA"], ["CAMERA"]], f"the groups added {kinds}")
+    apart, back = a.blocks[0], a.blocks[1]
+    _check(abs(back.start - (apart.start + apart.duration + P.HOLD)) < 1e-3, "no 2 s hold between apart and together")
+    ctx.metric("click_ms", worst * 1000.0, "ms")
+    _check(worst < 1.0, f"a click took {worst:.2f} s")
+    res = animation.bake(scene, a)
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    want = max(animation.block_end(b) for b in a.blocks)
+    got = animation.length_seconds(a)
+    _check(abs(got - want) < 0.1, f"the film lasts {got:.1f} s, the steps {want:.1f} s")
+    return f"{len(a.blocks)} steps from 4 clicks (slowest {worst * 1000:.0f} ms), film {got:.1f} s, Build without warnings"
+
+
 @line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.402",
       what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
            "own free way and the order (the bolts and the nut first, head first along their axes, the housing stays), "
@@ -8485,6 +8529,53 @@ def video_email_clip(ctx):
            "the Time test's picture has no logo in its bottom right corner")
     ctx.picture(job.output, "email_clip", "E-mail clip: Time test picture with the logo")
     return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
+
+
+@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.443",
+      requires=("import.crane",),
+      what="Task 0517: Brochure picture 'Morning mist' sets the weather and a camera that shows the whole crane, and its "
+           "picture renders; a paint scheme made from typed RAL numbers keeps the project's colours; 'Queue a picture in "
+           "each weather' puts one picture per ticked weather into the queue without changing the project; the job "
+           "cards and the Use box of a saved scene answer")
+def scene_sales(ctx):
+    import json
+
+    import bpy
+
+    from ..blender import cameras, queue, sales, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    bpy.ops.fresing.apply_rules()
+    t0 = time.time()
+    res = bpy.ops.fresing.brochure(preset="MORNING_MIST")
+    ctx.metric("brochure", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"Brochure picture returned {res}")
+    _check(s.weather.enabled and scene.camera is not None and scene.camera.name == sales.CAMERA,
+           "Brochure picture set no weather or no camera")
+    fitted = cameras.reach(scene.camera, cameras.aspect_of(scene), cameras._points(scene))
+    _check(0.7 < fitted <= 1.0001, f"the crane reaches {fitted:.2f} of the brochure picture")
+    paint = sales.paint_groups(scene)
+    _check(paint, "the crane has no painted group")
+    before = [g.color for g in s.groups]
+    sch = sales.scheme_from_ral(scene, "PC check RAL", {paint[0].name: "5015"})
+    _check([g.color for g in s.groups] == before, "a scheme from RAL numbers changed the project's colours")
+    _check({lk.group: lk.color for lk in sch.looks}[paint[0].name] == "RAL 5015", "the scheme has not RAL 5015")
+    shot = states.save_shot(scene, "PC check scene")
+    lines = sales.use_lines(scene, shot)
+    _check(any(x.startswith("Picture: ") for x in lines) and any("weather" in x for x in lines),
+           f"the Use box says only {lines}")
+    for i in reversed(range(len(s.queue))):
+        s.queue.remove(i)
+    jobs = sales.queue_weathers(scene, ["STORM", "NIGHT_SHIFT"])
+    _check(len(jobs) == 2 and json.loads(s.shots[jobs[0].shot].world)["weather"]["preset"] == "STORM",
+           "a picture in each weather did not queue one picture per weather")
+    queue.remove_jobs(scene, [j.job_id for j in jobs])
+    _small_output(s)
+    s.quality = "draft"
+    job = _queue_job(ctx, scene, "STILL", shot=states.save_shot(scene, "PC check brochure").name, minutes=10)
+    ctx.picture(job.output, "brochure", "Brochure picture: Morning mist on the crane")
+    return f"brochure fits at {fitted:.2f}; RAL scheme saved; 2 weathers queued; picture: {job.message}"
 
 
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),

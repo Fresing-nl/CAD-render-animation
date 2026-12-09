@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.442"
+__version__ = "0.2.445"
 
 _modules = []
 
@@ -33,6 +33,7 @@ def _classes():
     from .blender import ops_drawn                  # task 0240: Draw hose / cable route / drag chain by clicking
     from .blender import ops_route                  # task 0298: Shape the route of a hose (via points)
     from .blender import ops_camera_path            # task 0528: a Fly a path step's curve, edited in the view
+    from .blender import ops_anim_presets           # task 0480e: ready-made steps in 6 Animation's +
     from .blender import ops_product_video       # task 0101: 6 Animation > Make a product video
     from .blender import ops_spool, ui_spool        # task 0080: 4 Motion > Drums and carousels (after Cables and paths)
     from .blender import ops_tracks, ui_tracks      # task 0079: 4 Motion > Tracks and belts (after Drums and carousels)
@@ -89,6 +90,7 @@ def _classes():
     from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     from .blender import search_window              # task 0537c: one search inside the app
+    from .blender import ops_sales                  # task 0517: brochure, RAL scheme, each weather, job cards
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -136,9 +138,11 @@ def _classes():
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
+            + ops_anim_presets.CLASSES
             + ops_gear.CLASSES
             + view_nav.CLASSES
-            + search_window.CLASSES)
+            + search_window.CLASSES
+            + ops_sales.CLASSES)
 
 
 def _all_classes():
