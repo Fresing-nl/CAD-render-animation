@@ -84,10 +84,50 @@ wrong there): a picture per weather is a hidden saved scene per weather, as Curr
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 9 Dec 2026. No subagents.
 
 **What changed:**
+- **Brochure picture** (5 Scene & Render, under Light look): four buttons – Morning mist, Night in the park, Clear noon,
+  Overcast studio. One click sets the weather (or, for the studio, the Product look with the weather off) and a camera
+  "Brochure camera" fitted to the whole model at a three-quarter view (0514's `fit_whole_model`, a direction per
+  preset). The button stays pressed while that light and camera are on. Then the usual Make > Picture.
+- **New scheme from RAL numbers…** in Paint schemes and in 7 Render queue > Every paint scheme: a window with one field
+  per paint group, the colour's name beside it ("RAL 5015 Sky blue"), a wrong number refused in the window; saved as an
+  ordinary scheme, ticked for the queue. The project's own colours stay. `core/ral.py` already existed (Wikipedia
+  values, credited) – used, nothing new.
+- **Queue a picture in each weather…** in the weather panel: tick weathers (4 ticked by default), one picture each into
+  the queue (a hidden saved scene per weather, as Current view's). The open project is not changed. The brief's "the
+  queue can do each weather" was wrong: nothing did yet.
+- **Job cards** under What's next: "A picture in morning light" (light + now / into the queue), "A short turntable
+  video" (light, then 0514's e-mail clip), "Make a part move" (turns / slides, then the axis picker on the selected
+  part; says so when nothing is selected). No "joint" in their words.
+- **What Use sets**: the box under Saved scenes now starts "Use sets:" and lists Picture (shape, size, quality),
+  Background / weather, Colours / Pose / Visibility (one line when all are as saved), exploded view and cuts.
+- New files: `core/sales.py`, `blender/sales.py`, `blender/ops_sales.py`; `tests/test_sales.py`,
+  `tools/ui_test_sales.py`. Nothing new is stored in a project (ordinary camera, scheme, hidden scenes).
+- PC-check line `scene.sales`; tour stops brochure, ralscheme, eachweather, usebox, jobcards; function entries
+  scene.brochure, looks.scheme_from_ral, queue.each_weather, panel.job_cards (scene.save changed); guide sections with
+  anchors, search words and questions. No lesson steps (the crane lesson has no step for these, as for the e-mail clip).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane; the public demo ship for the pictures):
+- `tests/test_sales.py` 10 passed; guide, search, functions, places, form-window tests passed; `tests/test_tour.py`
+  214 passed (the first run found the brochure and job-card checks leaving the weather on for the next stops of the
+  set – they now put the stop's scene back).
+- PC check `import.crane,scene.sales`: OK in 5.9 s (brochure 0.22 s, the crane at 0.94 of the picture).
+- Real app `ui_test_sales.py`: 26 / 26 (Morning mist 0.27 s).
+- Brochure pictures 2560 x 1440, Cycles 32 samples + denoise on the CPU: crane 98–125 s each, the crane at 0.94 of the
+  picture in all four. The public demo ship (`demo_vessel.step`, 106 parts): 109–137 s each, also at 0.94. The first ship render drowned it in white (the preset's mist suits a 2 m machine): the mist and haze now thin with the model's size (`core.sales.brochure_weather(size=)`), the crane unchanged. Pictures: `tasks/img/0517_crane_*.jpg`, `tasks/img/0517_vessel_*.jpg` (2560 x 1440).
+- GitHub: RUNS_LINE
+
+**Owner's check** (after the update):
+1. Import the test crane (or your model), open **5 Scene & Render**, under Light look click **Morning mist**: the view
+   shows the whole model in misty morning light. Press F12.
+2. Under **Paint schemes** click **New scheme from RAL numbers…**, type 5015 for one group: "Sky blue" shows; Save.
+3. In the weather panel click **Queue a picture in each weather…**, keep the four ticks, Queue, then **Start queue**:
+   four pictures.
+4. In the left panel's **What's next** click **A picture in morning light** and **Make it now**.
+5. Look at the four brochure pictures below and say which presets to keep or rename.
 
 **Open points / follow-up tasks:**
+- The owner's OK on the four presets (names, light, direction) – the pictures are in `tasks/img/0517_*.jpg`.
+- Night in the park is dark on the crane (no park lights there); a model with its own lights reads better.
