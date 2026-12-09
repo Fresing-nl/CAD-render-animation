@@ -720,3 +720,18 @@ def test_how_its_done_links_to_the_guide(built, tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="nope.nothing"):
         build_site.build(str(tmp_path / "x"), version=build_site.manifest_version(), guide=False)
     assert build_site.how_html({"file": "x.jpg"}) == ""
+
+
+def test_strip_has_three_items_and_no_licence_line(built):
+    """Task 0582: the strip under the top has three items without the licence; no `needs` line ends with Free."""
+    import re
+    out, _v, page = built
+    strip = re.search(r'<section class="spec".*?</section>', page, re.S).group(0)
+    assert len(re.findall(r"<li>", strip)) == 3
+    assert "open source" not in strip and "GPL-3.0" not in strip
+    for root, _d, files in os.walk(out):
+        for f in files:
+            if f.endswith(".html"):
+                text = open(os.path.join(root, f), encoding="utf-8").read()
+                for line in re.findall(r'<p class="needs">(.*?)</p>', text):
+                    assert not line.rstrip().endswith("Free"), (f, line)
