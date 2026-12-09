@@ -1260,7 +1260,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         row.template_list("FRESING_UL_blocks", "", a, "blocks", a, "blocks_index",
                           rows=list_rows(len(a.blocks), 3, 8))
         col = row.column(align=True)
-        col.operator_menu_enum("fresing.block_add", "kind", text="", icon="ADD")
+        col.menu("FRESING_MT_block_add", text="", icon="ADD")          # task 0480e: the kinds + Ready-made
         col.operator("fresing.block_remove", text="", icon="REMOVE")
         col.separator()
         col.operator("fresing.block_move", text="", icon="TRIA_UP").direction = "UP"
@@ -1675,7 +1675,45 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             layout.operator("fresing.queue_log", text="Open log (time per frame, errors)", icon="TEXT")
 
 
+
+class FRESING_MT_block_add(bpy.types.Menu):
+    """The + of 6 Animation's steps: every kind of step, then the ready-made groups (task 0480e)."""
+
+    bl_label = "Add step"
+    bl_idname = "FRESING_MT_block_add"
+
+    def draw(self, context):
+        from ..core import anim_presets as P
+        layout = self.layout
+        layout.operator_enum("fresing.block_add", "kind")
+        layout.separator()
+        layout.label(text="Ready-made", icon="PRESET")
+        layout.operator("fresing.anim_ready", text=P.TITLES[P.APART], icon="MOD_EXPLODE").preset = P.APART
+        layout.menu("FRESING_MT_ready_explode", text=P.TITLES[P.EXPLODE], icon="FULLSCREEN_ENTER")
+        layout.operator("fresing.anim_ready", text=P.TITLES[P.TURN], icon="ORIENTATION_GIMBAL").preset = P.TURN
+        layout.operator("fresing.anim_ready", text=P.TITLES[P.FLY], icon="VIEW_CAMERA").preset = P.FLY
+
+
+class FRESING_MT_ready_explode(bpy.types.Menu):
+    """Explode · hold · back (task 0480e): the project's exploded views, or one made now."""
+
+    bl_label = "Explode · hold · back"
+    bl_idname = "FRESING_MT_ready_explode"
+
+    def draw(self, context):
+        from ..core import anim_presets as P
+        from . import ops_anim_presets
+        layout = self.layout
+        for v in context.scene.fresing.exploded_views:
+            op = layout.operator("fresing.anim_ready", text=v.name, icon="FULLSCREEN_ENTER")
+            op.preset, op.view = P.EXPLODE, v.name
+        if len(context.scene.fresing.exploded_views):
+            layout.separator()
+        op = layout.operator("fresing.anim_ready", text="Make one now (by assembly level)", icon="ADD")
+        op.preset, op.view = P.EXPLODE, ops_anim_presets.MAKE_NEW
+
 CLASSES = (
+    FRESING_MT_block_add, FRESING_MT_ready_explode,
     FRESING_UL_joints, FRESING_UL_cylinders, FRESING_UL_poses, FRESING_UL_shots, FRESING_UL_anims, FRESING_UL_blocks,
     FRESING_UL_queue, FRESING_UL_mechanisms, FRESING_PT_motion, FRESING_PT_joints, FRESING_PT_cylinders, FRESING_PT_mechanisms,
     FRESING_PT_poses, FRESING_PT_shots, FRESING_PT_animation, FRESING_PT_queue,

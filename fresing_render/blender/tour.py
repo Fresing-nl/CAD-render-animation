@@ -4291,7 +4291,7 @@ def check_product_video(scene) -> str:
     return f"{len(a.blocks)} steps, {len(close)} close-up, {animation.length_seconds(a):.0f} s without the cards"
 
 
-@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.392")
+@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.442")
 def build_productvideo(b: Build):
     from mathutils import Vector
 
@@ -4307,6 +4307,7 @@ def build_productvideo(b: Build):
     a = info["animation"]
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
     play_view_animation(b, u)          # task 0480f: an exploded view played by a step, then Back to CAD
+    ready_made_animation(b, u)         # task 0480e: the + menu's ready-made groups
 
 
 XV_PLAY = "Spindle opened up"           # task 0480f: the product set's exploded view (along the shaft, guessed)
@@ -4371,6 +4372,68 @@ def check_play_view(scene) -> str:
     _check(far < 1e-4, f"at the step's end a piece is {far * 1000:.2f} mm from the view's place")
     _check(home < 1e-5, f"Back to CAD left a piece {home * 1000:.3f} mm from home")
     return f"{len(moved)} pieces out to the view and home again (within {far * 1000:.3f} mm)"
+
+
+READY_ANIM = "Ready-made steps"        # task 0480e
+
+
+def ready_made_animation(b: Build, unit):
+    """Task 0480e: three ready-made groups added by the + menu's buttons, one after another – the spindle unit taken
+    apart, held and put together; the view 'Spindle opened up' exploded, held and back; once round with the camera."""
+    import bpy
+
+    from ..core import anim_presets as P
+    sc = b.scene
+    a = _animation(b, READY_ANIM)
+    sc.fresing.animations_index = len(sc.fresing.animations) - 1
+    for o in sc.objects:
+        o.select_set(False)
+    unit.select_set(True)
+    bpy.context.view_layer.objects.active = unit
+    for preset, view in ((P.APART, ""), (P.EXPLODE, XV_PLAY), (P.TURN, "")):
+        if bpy.ops.fresing.anim_ready("EXEC_DEFAULT", preset=preset, view=view) != {"FINISHED"}:
+            raise RuntimeError(f"{P.TITLES[preset]} did not run")
+    unit.select_set(False)
+    a.tail = 0.5
+    return a
+
+
+def check_ready_made(scene) -> str:
+    """The three groups made 6 ordinary steps in order (2 Assembly sequence with a 2 s hold, 3 Explode to view, an
+    Orbit 360°), each after the one before; at the hold the unit is apart, at the end every part is home; Build gives no
+    warning."""
+    import numpy as np
+
+    from ..core import anim_presets as P
+    from . import animation
+    a = next((x for x in scene.fresing.animations if x.name == READY_ANIM), None)
+    _check(a is not None, f"no animation '{READY_ANIM}'")
+    kinds = [b.kind for b in a.blocks]
+    _check(kinds == ["SEQUENCE"] * 2 + ["XVIEW"] * 3 + ["CAMERA"], f"the steps are {kinds}")
+    apart, back = a.blocks[0], a.blocks[1]
+    _check(abs(back.start - animation.block_end(apart) - P.HOLD) < 1e-3, "no hold between apart and together")
+    for x, y in zip(list(a.blocks)[1:], list(a.blocks)[2:]):
+        _check(abs(y.start - animation.block_end(x)) < 1e-3, f"'{animation.block_label(y)}' does not follow the step above")
+    if scene.fresing.anim_baked != a.name:
+        res = animation.bake(scene, a)
+        _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    parts = [o for o in scene.objects if o.get("fr_kind") == "part"]
+    keep = scene.frame_current
+    try:
+        def at(t):
+            scene.frame_set(animation.frame_of(a, t))
+            return np.array([np.array(o.matrix_world) for o in parts])
+        home = at(0.0)
+        held = at(animation.block_end(apart) + P.HOLD / 2)
+        scene.frame_set(scene.frame_end)
+        end = np.array([np.array(o.matrix_world) for o in parts])
+    finally:
+        scene.frame_set(keep)
+    out = float(np.abs(held - home).max())
+    back_home = float(np.abs(end - home).max())
+    _check(out > 0.01, "the unit is not apart during the hold")
+    _check(back_home < 1e-5, f"at the end a part is {back_home * 1000:.3f} mm from home")
+    return f"6 steps, {animation.length_seconds(a):.1f} s; apart in the hold, home again within {back_home * 1000:.4f} mm"
 
 
 FRAME_ANIM = "Round the frame"
@@ -7236,6 +7299,13 @@ stop("play_view", MOTION, "productvideo", "Play an exploded view",
      "second later Back to CAD slides them home.",
      where="6 Animation (Add step > Explode to view)", since="0.2.392", animation=XV_PLAY_ANIM, at=0.4, play=True,
      check=lambda scene: check_play_view(scene), auto="clip")
+
+stop("ready_made", MOTION, "productvideo", "Ready-made steps",
+     "Three clicks in the + of 6 Animation (Ready-made) made this film: the spindle unit comes apart part by part, "
+     "stays apart two seconds and goes together again; then the view 'Spindle opened up' slides out, holds and slides "
+     "back; then the camera goes once round the unit at an even speed. Every step is an ordinary one in the list.",
+     where="6 Animation (+ > Ready-made)", since="0.2.442", animation=READY_ANIM, at=0.3, play=True,
+     check=lambda scene: check_ready_made(scene), auto="clip")
 
 stop("sequenceframe", MOTION, "sequenceframe", "Sequence round a frame, a rider",
      "A slide unit stands under a yellow portal frame. The carriage slides 50 mm and the gripper on it lifts a little; "

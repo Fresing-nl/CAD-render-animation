@@ -31,6 +31,7 @@ def _classes():
     from .blender import ops_drawn                  # task 0240: Draw hose / cable route / drag chain by clicking
     from .blender import ops_route                  # task 0298: Shape the route of a hose (via points)
     from .blender import ops_camera_path            # task 0528: a Fly a path step's curve, edited in the view
+    from .blender import ops_anim_presets           # task 0480e: ready-made steps in 6 Animation's +
     from .blender import ops_product_video       # task 0101: 6 Animation > Make a product video
     from .blender import ops_spool, ui_spool        # task 0080: 4 Motion > Drums and carousels (after Cables and paths)
     from .blender import ops_tracks, ui_tracks      # task 0079: 4 Motion > Tracks and belts (after Drums and carousels)
@@ -134,6 +135,7 @@ def _classes():
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
+            + ops_anim_presets.CLASSES
             + ops_gear.CLASSES
             + view_nav.CLASSES
             + search_window.CLASSES)

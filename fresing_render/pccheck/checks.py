@@ -4680,6 +4680,50 @@ def anim_xview(ctx):
             f"render {info['seconds']} s")
 
 
+@line("anim.presets", "Ready-made steps: take apart, explode, turn around, fly through the cameras", "0.2.442",
+      what="6 Animation's + > Ready-made on the test crane: each of the four groups added by its button (the trolley "
+           "picked for the take-apart, an exploded view made now for the explode, two saved cameras for the fly-through) "
+           "adds its ordinary steps after the last one – 2 Assembly sequence steps with a 2 s hold between them, 3 "
+           "Explode to view steps, an Orbit 360°, a Fly a path through the cameras –, each click well under a second; "
+           "Build gives no warning and the film is as long as the groups together")
+def anim_presets(ctx):
+    import bpy
+
+    from ..blender import animation, cameras, ops_anim_presets
+    from ..core import anim_presets as P
+    scene = ctx.fresh(CRANE_A)
+    cameras.add_camera(scene, "FRONT", name="Front")
+    cameras.add_camera(scene, "ISO", name="Iso")
+    _check(bpy.ops.fresing.anim_add() == {"FINISHED"}, "Add animation did not run")
+    a = animation.active(scene)
+    a.tail = 0.0
+    trolley = next((o for o in scene.objects if o.get("fr_name") == "TROLLEY.ASM"), None)
+    _check(trolley is not None, "the test crane has no TROLLEY.ASM")
+    for o in scene.objects:
+        o.select_set(False)
+    trolley.select_set(True)
+    bpy.context.view_layer.objects.active = trolley
+    worst = 0.0
+    kinds = []
+    for preset, view in ((P.APART, ""), (P.EXPLODE, ops_anim_presets.MAKE_NEW), (P.TURN, ""), (P.FLY, "")):
+        n0 = len(a.blocks)
+        _check(bpy.ops.fresing.anim_ready("EXEC_DEFAULT", preset=preset, view=view) == {"FINISHED"},
+               f"{P.TITLES[preset]} did not run")
+        worst = max(worst, ops_anim_presets.STATS["seconds"])
+        kinds.append([b.kind for b in list(a.blocks)[n0:]])
+    _check(kinds == [["SEQUENCE"] * 2, ["XVIEW"] * 3, ["CAMERA"], ["CAMERA"]], f"the groups added {kinds}")
+    apart, back = a.blocks[0], a.blocks[1]
+    _check(abs(back.start - (apart.start + apart.duration + P.HOLD)) < 1e-3, "no 2 s hold between apart and together")
+    ctx.metric("click_ms", worst * 1000.0, "ms")
+    _check(worst < 1.0, f"a click took {worst:.2f} s")
+    res = animation.bake(scene, a)
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    want = max(animation.block_end(b) for b in a.blocks)
+    got = animation.length_seconds(a)
+    _check(abs(got - want) < 0.1, f"the film lasts {got:.1f} s, the steps {want:.1f} s")
+    return f"{len(a.blocks)} steps from 4 clicks (slowest {worst * 1000:.0f} ms), film {got:.1f} s, Build without warnings"
+
+
 @line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.402",
       what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
            "own free way and the order (the bolts and the nut first, head first along their axes, the housing stays), "

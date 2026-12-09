@@ -126,6 +126,7 @@ TASK_WORKSPACES = {
         "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.ready_made",
         "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
         "scene.light", "scene.save", "scene.weather", "scene.turntable",      # task 0333 (owner 25 Nov)
@@ -182,6 +183,7 @@ TASK_WORKSPACES = {
         "scene.turntable", "scene.render_view", "joints.move",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.ready_made",
         "animation.product_video",
         "animation.lead_motion_step", "animation.weather_step", "animation.people",
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
@@ -1027,6 +1029,11 @@ fn(id="animation.back_to_cad", title="Back to CAD step", family="animation", pan
 fn(id="animation.xview_step", short="Play a view", title="Play an exploded view (Explode to view step)",
    family="animation", panel="FRESING_PT_animation", prop="xview", guide="play-exploded-view", tour=("play_view",),
    pccheck=("anim.xview",), since="0.2.392", workspaces=("offshore", "product", "education"))
+# task 0480e: ready-made groups of steps in the + (0480 pick B)
+fn(id="animation.ready_made", short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
+   "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",
+   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.442",
+   manual_estimate=("use", 90, "add the steps one by one and set their kinds, targets and times"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
 fn(id="animation.vessel_step", title="Vessel at work step", family="animation", panel="FRESING_PT_animation",

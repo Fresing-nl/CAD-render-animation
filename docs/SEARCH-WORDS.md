@@ -16,6 +16,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | people type | it means |
 | --- | --- |
 | arrow, arrows, pointer, callout, callouts, leader line, annotation | #labels |
+| preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
 | colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |

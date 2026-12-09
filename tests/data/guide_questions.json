@@ -79,5 +79,7 @@
  ["poly haven", ["poly-haven"]],
  ["free hdri", ["poly-haven"]],
  ["texture folder", ["texture-folder"]],
- ["pbr textures", ["texture-folder"]]
+ ["pbr textures", ["texture-folder"]],
+ ["ready-made steps", ["ready-made-steps"]],
+ ["quick film", ["ready-made-steps"]]
 ]
