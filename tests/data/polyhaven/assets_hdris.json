@@ -1,0 +1,53 @@
+{
+ "test_sky_01": {
+  "name": "Test Sky 01",
+  "description": "A made-up sky for the tests.",
+  "type": 0,
+  "date_published": 1700000000,
+  "download_count": 500,
+  "files_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "authors": {
+   "Test Author": "All"
+  },
+  "categories": [
+   "outdoor",
+   "skies"
+  ],
+  "category": "Outdoor/Skies/Clear",
+  "tags": [
+   "sunny",
+   "clear"
+  ],
+  "max_resolution": [
+   4096,
+   2048
+  ],
+  "thumbnail_url": "https://cdn.polyhaven.com/asset_img/thumbs/test_sky_01.png?width=256&height=256&format=webp"
+ },
+ "test_hall_01": {
+  "name": "Test Hall 01",
+  "description": "A made-up indoor hall.",
+  "type": 0,
+  "date_published": 1700000001,
+  "download_count": 900,
+  "authors": {
+   "Test Author": "All",
+   "Second Author": "Photos"
+  },
+  "categories": [
+   "indoor"
+  ],
+  "tags": [
+   "factory",
+   "industrial"
+  ]
+ },
+ "../evil": {
+  "name": "Not an id",
+  "type": 0
+ },
+ "test_texture_in_wrong_list": {
+  "name": "Wrong type",
+  "type": 1
+ }
+}

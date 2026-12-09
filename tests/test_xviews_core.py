@@ -186,3 +186,39 @@ def test_whole_boxes_all_children_at_once_equals_one_by_one():
             assert (a[k] is None) == (b[k] is None)
             if a[k] is not None:
                 assert np.allclose(a[k][0], b[k][0]) and np.allclose(a[k][1], b[k][1])
+
+
+def test_branch_boxes_as_arrays_equal_whole_boxes():
+    """Task 0551b (0552 F6): the whole branch's boxes from arrays (one pass per depth, no Node per object) are the
+    numbers ``whole_boxes`` gives on the same tree."""
+    rng = np.random.default_rng(11)
+
+    def tree(depth):
+        kids = [tree(depth - 1) for _ in range(rng.integers(0, 4) if depth else 0)]
+        m = np.eye(4)
+        q, _r = np.linalg.qr(rng.normal(size=(3, 3)))
+        m[:3, :3], m[:3, 3] = q, rng.uniform(-3, 3, 3)
+        b = None if rng.random() < 0.3 else box(*rng.uniform(-1, 1, 3), *rng.uniform(0.01, 1, 3))
+        return X.Node(f"N{rng.integers(1e9)}", rest=m, box=b, children=kids, assembly=bool(kids))
+    for _ in range(20):
+        root = tree(4)
+        root.rest = np.eye(4)
+        rows, parent, depth = [], [], []
+        stack = [(root, -1, 0)]
+        while stack:
+            n, p, d = stack.pop()
+            rows.append(n)
+            parent.append(p)
+            depth.append(d)
+            i = len(rows) - 1
+            stack.extend((c, i, d + 1) for c in n.children)
+        has = [n.box is not None for n in rows]
+        lo = [n.box[0] if n.box is not None else np.zeros(3) for n in rows]
+        hi = [n.box[1] if n.box is not None else np.zeros(3) for n in rows]
+        a_lo, a_hi, a_has = X.branch_boxes(parent, depth, [n.rest for n in rows], lo, hi, has)
+        want = X.whole_boxes(root)
+        for i, n in enumerate(rows):
+            w = want[id(n)]
+            assert bool(a_has[i]) == (w is not None)
+            if w is not None:
+                assert np.allclose(a_lo[i], w[0], atol=1e-12) and np.allclose(a_hi[i], w[1], atol=1e-12)

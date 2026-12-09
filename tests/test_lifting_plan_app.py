@@ -102,6 +102,27 @@ def test_the_pdf(lift):
     assert os.path.isfile(PL.pdf_path(sc))
 
 
+def test_the_pdf_names_the_set_and_lists_its_gear(lift):
+    """Task 0547: a set from the Lifting gear window is named on the sheet and listed (item, WLL, use %, count)."""
+    BL, LP, PL, LZ = _mods()
+    from fresing_render.blender import gear_nodes as GN
+    from fresing_render.core import lifting_set as LSET
+    sc, c, ld, wall, d = lift
+    g = LSET.template("4 legs")
+    g.extra["name"] = os.environ.get("FRESING_PLAN_GEARNAME", "builtin:CH8-4L-10")   # a code is never printed
+    GN.set_graph(ld, g, "card")
+    try:
+        got = PL.write_pdf(sc, os.path.join(d, "plan_gear.pdf"))
+        text = _pdf_text(open(got["path"], "rb").read()).replace("\\(", "(").replace("\\)", ")")
+        for w in ("Lifting gear", "Chain leg 10 mm", "Bow shackle", "weakest"):
+            assert w in text, w
+        assert "builtin:" not in text
+        info = PL.info(sc, c, ld, "x")
+        assert info.gear is not None and info.rigging.startswith("CH8-4L-10 – ") or os.environ.get("FRESING_PLAN_GEARNAME")
+    finally:
+        del ld[GN.KEY]
+
+
 def test_the_dxf_files(lift):
     BL, LP, PL, LZ = _mods()
     sc, c, ld, wall, d = lift

@@ -80,11 +80,15 @@ def _on_load(_dummy=None):
 def register():
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
+    if _before_save not in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.append(_before_save)
 
 
 def unregister():
     while _on_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load)
+    while _before_save in bpy.app.handlers.save_pre:
+        bpy.app.handlers.save_pre.remove(_before_save)
 
 
 def _name(ob) -> str:
@@ -299,7 +303,10 @@ def plan(scene, objs) -> dict:
         names = {o.name for o in objs_in}
         one = {"left": [], "root": g["root"].name, "whole": g["whole"],
                "top": [o.name for o in g["top"]], "objects": [o.name for o in objs_in],
-               "parts": sum(1 for o in objs_in if o.get(build.PROP_KIND) == "part" and o.type == "MESH")}
+               "parts": sum(1 for o in objs_in if o.get(build.PROP_KIND) == "part" and o.type == "MESH"),
+               # task 0551c: the objects themselves – a bring reads a project linked in for a moment, whose objects
+               # may have the names of this project's (a name lookup would find this project's)
+               "_obs": objs_in, "_root_ob": g["root"], "_top_obs": list(g["top"])}
         if g["root"].get("fr_lifting"):
             out["left"].append(f"'{_name(g['root'])}' is a crane of the lifting plan: add another in 8 Lifting plan")
             continue
@@ -314,8 +321,9 @@ def plan(scene, objs) -> dict:
     return out
 
 
-def summary(p: dict) -> list:
-    """The lines a paste says: what came along, what was left out (the rule) and that it moves by itself."""
+def summary(p: dict, short: bool = False) -> list:
+    """The lines a paste says: what came along, what was left out (the rule) and that it moves by itself. ``short``
+    (the Move / turn window, task 0551c: its text was cut at the bottom): without the lines that only explain."""
     bits = [plural(p.get("parts", 0), "part")]
     for key, word in (("joints", "joint"), ("cylinders", "cylinder"), ("mechanisms", "mechanism"),
                       ("way_covers", "way cover"), ("hoses", "hose"), ("labels", "label"), ("welds", "weld"),
@@ -337,10 +345,11 @@ def summary(p: dict) -> list:
                          + "; ".join(left))
         if p.get("looks"):
             lines.append("; ".join(p["looks"]))
-        lines.append(f"It is a copy: a later change in {p['from']} does not reach it"
-                     + ("; Update to new revision… follows its own STEP file" if any(c.get("whole") for c in
-                                                                                     p.get("copies", ())) else ""))
-        if any(not c.get("whole") for c in p.get("copies", ())):
+        if not short:
+            lines.append(f"It is a copy: a later change in {p['from']} does not reach it"
+                         + ("; Update to new revision… follows its own STEP file" if any(c.get("whole") for c in
+                                                                                         p.get("copies", ())) else ""))
+        if any(not c.get("whole") for c in p.get("copies", ())) and not short:
             lines.append("A subassembly or parts brought alone is a model of its own: a model update leaves it as it is")
         if p.get("built"):
             lines.append("The built animation was taken off: Build again")
@@ -350,9 +359,9 @@ def summary(p: dict) -> list:
     left = list(dict.fromkeys(p.get("left", ())))
     if left:
         lines.append("Left out (things that reach outside the copy – the copy moves by itself): " + "; ".join(left))
-    if any(c.get("whole") for c in p.get("copies", ())):
+    if any(c.get("whole") for c in p.get("copies", ())) and not short:
         lines.append("A copy of a whole model follows a model update of the original (and the other way round)")
-    if any(not c.get("whole") for c in p.get("copies", ())):
+    if any(not c.get("whole") for c in p.get("copies", ())) and not short:
         lines.append("A copy of a subassembly or parts is a model of its own: a model update leaves it as it is")
     if p.get("built"):
         lines.append("The built animation was taken off: Build again")
@@ -377,15 +386,18 @@ def _clean(c) -> None:
 
 
 def _taken_names(scene) -> set:
-    return {o.get(build.PROP_NAME, "") for o in scene.objects if o.get(build.PROP_ROOT)} | set(bpy.data.objects.keys())
+    # (this project's own objects only: a bring's other project is linked in meanwhile – task 0551c)
+    own = {o.name for o in bpy.data.objects if o.library is None} if bpy.data.libraries else set(bpy.data.objects.keys())
+    return {o.get(build.PROP_NAME, "") for o in build.model_roots(scene)} | own
 
 
-def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str) -> tuple:
-    """The copied objects in the CAD pose. Returns (copy root, {original name: copy}, {original uid: copy uid})."""
+def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str, layer=None) -> tuple:
+    """The copied objects in the CAD pose. Returns (copy root, {original name: copy}, {original uid: copy uid}).
+    ``layer``: the view layer the originals are hidden in (a bring's other project's)."""
     root = g["root"]
-    col = bpy.data.collections.new(name)
-    scene.collection.children.link(col)
-    copies: dict = {}
+    col = bpy.data.collections.new(name)    # (into the scene once it holds the copies: linking 1,700 objects into a
+    copies: dict = {}                       # collection the scene shows cost 2.4 ms each on a 25k model – task 0551c)
+    hidden: list = []
     uids: dict = {}
 
     def new_uid(u: str) -> str:
@@ -423,8 +435,8 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str) -> tup
         _clean(c)
         c.parent = None
         col.objects.link(c)
-        if o.hide_get():
-            c.hide_set(True)
+        if o.hide_get(view_layer=layer):
+            hidden.append(c)
         copies[o.name] = c
         if _uid(o):
             c[build.PROP_UID] = new_uid(_uid(o))
@@ -450,6 +462,9 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str) -> tup
             build.set_mat(c, build.PROP_REST_BASIS, basis)
         for d in getattr(c, "fresing_decals", ()):        # a decal on this copy only: its own key
             d.key = "d-" + uuid.uuid4().hex[:10]
+    scene.collection.children.link(col)
+    for c in hidden:
+        c.hide_set(True)
     top = new_root if new_root is not None else copies[root.name]
     if g["whole"]:
         for k in _ROOT_STRIP:
@@ -457,6 +472,9 @@ def _make_objects(scene, g, objs_in, worlds: dict, scope: str, name: str) -> tup
                 del top[k]
         top[build.PROP_UID_SCOPE] = scope
         top[build.PROP_NAME] = name
+        if build.PROP_IMPORTED in top:      # task 0551c (0550 row 8): the time it was made here – a model brought
+            import time                     # from a project made earlier never counts as this project's first one
+            top[build.PROP_IMPORTED] = time.time()
         if g.get("fresh"):                  # task 0523: brought from another project – a model of its own here
             for k in (GROUP, COPY_OF):
                 if k in top:
@@ -486,11 +504,12 @@ def _free_name(one, base: str, taken) -> str:
     return base if one.get("_fresh") and base and base not in taken else next_name(base, taken)
 
 
-def _joint_specs(scene, one, uids) -> tuple:
+def _joint_specs(scene, one, uids, taken=None) -> tuple:
     """The joints that come along as specs on the copy (read in the CAD pose): parts, names, what they sit on and
-    follow mapped."""
+    follow mapped. ``taken``: the joint names in use (kept up to date: the joints are made after every copy's
+    objects, task 0551c)."""
     s = scene.fresing
-    taken = {j.name for j in s.joints}
+    taken = {j.name for j in s.joints} if taken is None else taken
     names_j = {}
     for n in one["_joints"]:
         names_j[n] = _free_name(one, n, taken)
@@ -527,7 +546,7 @@ def paste(scene, objs, at=None) -> dict:
     p = plan(scene, objs)
     p["roots"], p["names"], p["notes"] = [], [], []
     if not p["copies"]:
-        return p
+        return _public(p)
     before = _snapshot(scene, p)
     try:
         return _paste(scene, p, at)
@@ -540,8 +559,23 @@ def paste(scene, objs, at=None) -> dict:
         raise RuntimeError(f"the paste failed ({exc or type(exc).__name__}); nothing was added") from exc
 
 
+_REFS = ("_obs", "_root_ob", "_top_obs", "_copies", "_top", "_by_uid", "_csrc", "_worlds", "_jspecs", "_cspecs",
+         "_mspecs", "_uids")
+
+
+def _public(p: dict) -> dict:
+    """The plan without the objects it held while it ran (``LAST``, ``LAST_BRING`` and the caller keep it: a bring's
+    other project is gone by then)."""
+    for one in p.get("copies", ()):
+        for k in _REFS:
+            one.pop(k, None)
+    for k in ("_looks", "_local"):
+        p.pop(k, None)
+    return p
+
+
 def _reading(scene, src):
-    """Where step 1 of a paste reads: nothing to change for a paste; for a bring (task 0523) the appended scene of the
+    """Where step 1 of a paste reads: nothing to change for a paste; for a bring (task 0523) the linked scene of the
     other project in its own context (its view layer is the one Blender updates) and its vessel motion at rest."""
     import contextlib
     if src is scene:
@@ -554,22 +588,24 @@ def _reading(scene, src):
 
 
 def _own_objects() -> list:
-    """This project's objects while a bring has another project's scene appended (its objects carry ``TMP``)."""
-    return [o for o in bpy.data.objects if not o.name.startswith(TMP)]
+    """This project's own objects while a bring has another project's scene linked in (task 0551c)."""
+    return [o for o in bpy.data.objects if o.library is None]
 
 
 def _snapshot(scene, p) -> dict:
     s = scene.fresing
-    return {"objects": set(bpy.data.objects.keys()), "collections": set(bpy.data.collections.keys()),
+    return {"objects": {o.name for o in bpy.data.objects if o.library is None},
+            "collections": {c.name for c in bpy.data.collections if c.library is None},
             "joints": [j.name for j in s.joints], "cylinders": [c.name for c in s.cylinders],
             "mechanisms": [m.name for m in s.mechanisms], "flex": len(s.flex), "callouts": len(s.callouts),
             "waycovers": len(s.waycovers), "welds": [it.key for it in scene.fresing_welds.items],
             "cables": len(s.cables), "spools": len(s.spools),
-            "groups": {c["root"]: bpy.data.objects[c["root"]].get(GROUP) for c in p["copies"]}}
+            "groups": [(c["_root_ob"], c["_root_ob"].get(GROUP)) for c in p["copies"]]}
 
 
-def _roll_back(scene, before: dict) -> None:
-    """A paste failed half-way: everything it made goes again (an operator that fails pushes no undo step)."""
+def _roll_back(scene, before: dict, local=None) -> None:
+    """A paste failed half-way: everything it made goes again (an operator that fails pushes no undo step).
+    ``local``: the datablocks a bring made of the other project's (task 0551c)."""
     from . import cylinders, flex, linkages
     s = scene.fresing
     for c in [c for c in s.cylinders if c.name not in before["cylinders"]]:
@@ -593,16 +629,21 @@ def _roll_back(scene, before: dict) -> None:
     from . import welds
     for key in [it.key for it in welds.items(scene) if it.key not in before.get("welds", ())]:
         welds.remove(scene, welds.find_item(scene, key))
-    new = [o for o in bpy.data.objects if o.name not in before["objects"]]
+    new = [o for o in bpy.data.objects if o.library is None and o.name not in before["objects"]]
     if new:
         bpy.data.batch_remove(new)
-    for c in [c for c in bpy.data.collections if c.name not in before["collections"]]:
+    for c in [c for c in bpy.data.collections if c.library is None and c.name not in before["collections"]]:
         if not len(c.objects) and not len(c.children):
             bpy.data.collections.remove(c)
-    for name, g in before["groups"].items():
-        ob = bpy.data.objects.get(name)
-        if ob is not None and not g and GROUP in ob:
-            del ob[GROUP]
+    gone = [i for i in (local or ()) if _alive(i) and i.users == 0]
+    if gone:
+        bpy.data.batch_remove(gone)
+    for ob, g in before["groups"]:
+        try:
+            if ob.library is None and not g and GROUP in ob:
+                del ob[GROUP]
+        except ReferenceError:              # (the other project's root: gone already)
+            pass
     _tidy(scene)
 
 
@@ -614,7 +655,7 @@ def _pose_objs(scene, p):
     for one in p["copies"]:
         if one["_cylinders"] or one["_mechanisms"]:
             return None
-        objs += [bpy.data.objects[n] for n in one["objects"]]
+        objs += one["_obs"]
         for n in one["_joints"]:
             j = joints.find(scene, n)
             if j is not None:
@@ -624,16 +665,21 @@ def _pose_objs(scene, p):
 
 def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dict:
     """Make the copies of the plan ``p`` in ``scene``. ``src`` is the scene the originals are in: ``scene`` itself (a
-    paste), or a scene of another project appended for the moment (task 0523, ``bring``: its set-up is read there –
+    paste), or a scene of another project linked in for the moment (task 0523, ``bring``: its set-up is read there –
     in that scene's own context – and made here). ``land``: "beside" (beside the original, or at ``at``), "own" (where
-    it stands in its own project). ``after_make(p)`` runs once everything but the cables is made (a bring takes the
-    appended project away there, before the cables are read on the copied parts)."""
-    from . import animation, cylinders, linkages, sequence, vessel_motion
+    it stands in its own project). ``after_make(p)`` runs once the copies' objects and the set-up's data are here and
+    before anything is built on them (a bring takes the other project away there: task 0551c – nothing of this
+    project may find a datablock of the other one by its name).
+
+    Task 0551c, the big-model rule: everything after step 1 works on the copied objects only – one map from the
+    originals to their copies, the sorting into groups and the looks on the copies' parts alone."""
+    from . import animation, cylinders, flex, linkages, sequence, vessel_motion, welds
     src = scene if src is None else src
     s = scene.fresing
     sequence.end_preview(scene)
     p["built"] = animation.has_keys(scene)
-    animation.clear_keys(scene)
+    if p["built"]:                          # (task 0551c: 1.2 s at 100,000 objects even with nothing built)
+        animation.clear_keys(scene)
     p["_groups_before"] = {g.name for g in s.groups}
     with vessel_motion.at_rest(scene):
         with _reading(scene, src):
@@ -646,15 +692,19 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                 if not chained:
                     bpy.context.view_layer.update()
                 for one in p["copies"]:
-                    one["_worlds"] = {n: bpy.data.objects[n].matrix_world.copy() for n in one["objects"]}
+                    one["_worlds"] = {o.name: o.matrix_world.copy() for o in one["_obs"]}
                     one["_cspecs"] = [cylinders.to_spec(cylinders.find(src, n)) for n in one["_cylinders"]]
                     one["_mspecs"] = [linkages.to_spec(src, linkages.find(src, n)) for n in one["_mechanisms"]]
                     one["_jspecs"] = joints.to_specs(src, values, only=set(one["_joints"]))
+        if src is not scene:
+            logic.drop_tree_cache()         # (a part tree kept while reading was the other project's)
         used = build.used_uids(None if src is scene else _own_objects())
+        taken_j = {j.name for j in s.joints}
+        # 2. the copies' objects, and the set-up that comes along as data (way covers, hoses, labels, welds, cables)
         for one in p["copies"]:
-            root = bpy.data.objects[one["root"]]
-            objs_in = [bpy.data.objects[n] for n in one["objects"]]
-            g = {"root": root, "whole": one["whole"], "top": [bpy.data.objects[n] for n in one["top"]],
+            root = one["_root_ob"]
+            objs_in = one["_obs"]
+            g = {"root": root, "whole": one["whole"], "top": one["_top_obs"],
                  "fresh": p.get("from", "") if src is not scene else ""}
             one["_fresh"] = src is not scene
             base = [build.unscoped(_uid(o)) for o in objs_in if _uid(o)] + [build.unscoped(_uid(root))]
@@ -666,16 +716,39 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
             else:
                 label = f"Parts of {_name(root)}"
             name = _free_name(one, label, _taken_names(scene))
-            top, copies, uids = _make_objects(scene, g, objs_in, one["_worlds"], scope, name)
+            top, copies, uids = _make_objects(scene, g, objs_in, one["_worlds"], scope, name,
+                                              None if src is scene else src.view_layers[0])
             used |= set(uids.values())
-            bpy.context.view_layer.update()
             by_uid = joints.PartLookup({uids[_uid(o)]: copies[o.name] for o in objs_in if _uid(o)})
             if not one["whole"]:
                 by_uid[top[build.PROP_UID]] = top
-            notes = p["notes"]
-            # 2. joints, mechanisms, cylinders on the copy (the model update's own code)
-            jspecs, names_j = _joint_specs(scene, one, uids)
-            one["names_j"] = names_j
+            one["_copies"], one["_uids"], one["_top"], one["_by_uid"] = copies, uids, top, by_uid
+            one["_jspecs_made"], one["names_j"] = _joint_specs(scene, one, uids, taken_j)
+            _covers(scene, one, one["names_j"], copies, uids, src)
+            _flex(scene, one, copies, uids, by_uid, src, build_now=False)
+            _labels(scene, one, copies, src)
+            one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src, rebuild_now=False)
+            one["copy_root"] = top.name
+            one["name"] = name
+            one["_map"] = {n: c.name for n, c in copies.items()}
+            one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
+            p["roots"].append(top.name)
+            p["names"].append(name)
+        if after_make is not None:
+            after_make(p)
+        made = [c for one in p["copies"] for c in one["_copies"].values()]
+        # the looks and the groups before the view is updated: one update for the new objects and their materials
+        # (task 0551c: each update after such a change costs ~5 s at 100,000 objects)
+        if p.get("_looks"):
+            _keep_looks(scene, p, made)     # task 0523: the parts look as they did in their own project
+        sort_parts(scene, made)             # task 0551c: the copies' parts only – the rest keeps its groups
+        bpy.context.view_layer.update()
+        # 3. joints, mechanisms, cylinders, hoses, logos and welds built on the copy (the model update's own code)
+        notes = p["notes"]
+        hoses = False
+        for one in p["copies"]:
+            copies, uids, by_uid, names_j = one["_copies"], one["_uids"], one["_by_uid"], one["names_j"]
+            jspecs = one.pop("_jspecs_made")
             if jspecs:                      # (its batch poses the whole model: only when there are joints to copy)
                 notes += joints.rebuild_from_specs(scene, jspecs, by_uid)
             taken = {m.name for m in s.mechanisms}
@@ -701,50 +774,100 @@ def _paste(scene, p, at, src=None, land: str = "beside", after_make=None) -> dic
                     sp[k] = uids.get(sp[k]) if sp.get(k) else None
                 cspecs.append(sp)
             notes += cylinders.rebuild_from_specs(scene, cspecs, by_uid)
-            # 3. way covers, hoses and drag chains, labels, logos
-            notes += _covers(scene, one, names_j, copies, uids, src)
-            notes += _flex(scene, one, copies, uids, by_uid, src)
-            _labels(scene, one, copies, src)
+            hoses = hoses or bool(one["_flex"])
             _decals(copies)
-            from . import welds             # task 0320: the welds on the copied parts
-            one["weld_keys"] = welds.copy_to(scene, one.get("_welds", []), copies, src=src)
-            one["copy_root"] = top.name
-            one["name"] = name
-            one["_map"] = {n: c.name for n, c in copies.items()}
-            one["_csrc"] = _cable_sources(src, one)          # (read now: a bring takes ``src`` away before step 5)
-            p["roots"].append(top.name)
-            p["names"].append(name)
+            welds.rebuild_copied(scene, one["weld_keys"])   # task 0320: the welds on the copied parts
+        if hoses:
+            flex.forget()
+            notes += flex._rebuild(scene) or []
         try:
             vessel_motion.sync(scene)
         except Exception as exc:  # noqa: BLE001
             print("Fresing Render: Paste: vessel motion not synced:", exc)
-    logic.apply_rules(scene)
-    if src is not scene:
-        _keep_looks(scene, src, p)          # task 0523: the parts look as they did in their own project
-    if after_make is not None:
-        after_make(p)
-    _tidy(scene)
+    _tidy(scene, structure=False)
     # 4. beside the original (or where the mouse was), or where it stands in its own project; Back to where it was
     # imported = here
     from . import place
     placed: list = []
     for one in p["copies"]:
-        top = bpy.data.objects[one["copy_root"]]
+        top = one["_top"]
         D = _landing(scene, top, at, placed) if land == "beside" else None
         if D is not None:
             place.move(scene, [top], D)
         build.set_mat(top, build.PROP_REST_BASIS, top.matrix_basis)
-        placed.append(place.bounds(scene, top))
+        if land == "beside":
+            placed.append(place.bounds(scene, top))
     # 5. cables and drums (task 0374): read again on the copied parts once the copy stands beside the original (the
     # reading looks for the round parts near the cable: on top of the original it would find the original's too)
     for one in p["copies"]:
         p["notes"] += _cables(scene, one, p)
     p["cables"], p["drums"] = p.get("cables_made", 0), p.get("drums_made", 0)
     _tidy(scene)
+    _public(p)
     LAST.clear()
     LAST.update(p)
     NOTE[0] = " ".join(summary(p))
     return p
+
+
+def sort_parts(scene, objs) -> dict:
+    """``logic.apply_rules`` for the parts among ``objs`` only (task 0551c, the big-model rule: a paste or a bring
+    sorts and paints what it made – the rest of the project keeps its groups and looks): each part sorted by the
+    project's rules (or its hand-picked group), the groups' counts raised by what was added, their looks on the
+    parts."""
+    from . import faces, import_settings, materials, merged, rule_sets
+    from .house_import import TAG
+    from .props import held_looks
+    parts = [o for o in objs if o.get(build.PROP_KIND) == "part" and o.type == "MESH" and o.get(TAG) != "part"]
+    if not parts:
+        return {"parts": 0}
+    s = scene.fresing
+    rule_sets.ensure(scene)
+    plan_ = logic.sort_plan(scene, logic.rules_from_scene(s), {a.source: a.target for a in s.group_aliases},
+                            parts=parts)
+    per_group, per_face_group, by_rules = plan_["per_group"], plan_["per_face_group"], plan_["by_rules"]
+    s.unmatched = s.unmatched + plan_["unmatched"]
+    for ob, g in zip(plan_["parts"], plan_["groups"]):
+        ob[build.PROP_GROUP] = g
+    owners = {ob.name: ob for ob in plan_["owners"]}
+    for name, g in plan_["owner_groups"].items():           # task 0341: a merged object: its first part's group
+        ob = owners.get(name)
+        if ob is not None:
+            ob[build.PROP_GROUP] = g
+    objects = plan_["objects"]
+    faces.write_groups(objects, plan_["face_groups"])
+    for i, c in enumerate(plan_["counts"]):
+        if c:
+            s.rules[i].count = s.rules[i].count + c
+    looks = plan_["looks"]
+    kept = rule_sets.saved_looks(s) if looks else {}
+    with held_looks():
+        for name in list(per_group) + list(per_face_group):
+            new = s.groups.get(name) is None
+            g = logic.ensure_group(s, name)
+            if new and name in looks and (looks[name][2] or name not in kept):
+                import_settings.give_look(g, looks[name])
+    for name in set(per_group) | set(per_face_group):
+        g = s.groups.get(name)
+        if g is None:
+            continue
+        g.count = g.count + per_group.get(name, 0)
+        g.faces = g.faces + per_face_group.get(name, 0)
+        if name in by_rules and not g.by_rules:
+            g.by_rules = True
+    mats = {g.name: materials.group_material(g) for g in s.groups
+            if g.name in per_group or g.name in per_face_group}
+    for ob in objects:
+        if materials.own_material_of(ob) is not None:        # task 0526: the user's own Blender material stays
+            continue
+        g = ob.get(build.PROP_GROUP)
+        if g not in mats and s.groups.get(g) is not None:
+            mats[g] = materials.group_material(s.groups[g])
+        if g in mats:
+            materials.assign(ob, mats[g])
+        faces.assign(ob, mats)
+    merged.assign_all(plan_["owners"], mats)
+    return {"parts": len(plan_["parts"])}
 
 
 def _covers(scene, one, names_j, copies, uids, from_scene=None) -> list:
@@ -772,10 +895,11 @@ def _covers(scene, one, names_j, copies, uids, from_scene=None) -> list:
     return []
 
 
-def _flex(scene, one, copies, uids, by_uid, from_scene=None) -> list:
+def _flex(scene, one, copies, uids, by_uid, from_scene=None, build_now: bool = True) -> list:
     """Hoses and drag chains: a copy of the item on the copied parts. The parts' shapes and the ends' places in their
     parts are the original's (shared meshes), so what was read stays true: only the parts change; the shapes are
-    worked out again. A copied part whose hose did not come along shows its CAD shape."""
+    worked out again (``build_now`` False: by the caller, once for every copy – task 0551c). A copied part whose hose
+    did not come along shows its CAD shape."""
     from . import flex
     s = scene.fresing
     ss = (from_scene or scene).fresing
@@ -803,7 +927,7 @@ def _flex(scene, one, copies, uids, by_uid, from_scene=None) -> list:
     for c in copies.values():
         if c.name not in keep and any(k in c for k in _FLEX_TAGS):
             flex._strip(c)
-    if one["_flex"]:
+    if one["_flex"] and build_now:
         flex.forget()
         return flex._rebuild(scene) or []
     return []
@@ -814,10 +938,10 @@ def _cable_sources(src, one) -> dict:
     if not one.get("_cables"):
         return {"cables": [], "drums": []}
     ss = src.fresing
-    m = one.get("_map", {})
+    m = one.get("_copies", {})
 
-    def copy_of(ob):
-        return m.get(ob.name, "") if ob is not None else ""
+    def copy_of(ob):                        # (task 0551c: the copy itself – a bring's other project goes first)
+        return m.get(ob.name) if ob is not None else None
 
     srcs = []
     for i in one["_cables"]:
@@ -843,11 +967,15 @@ def _cables(scene, one, p) -> list:
     from . import paths, spool
     s = scene.fresing
 
-    def ob_of(name):
-        return bpy.data.objects.get(one.get("_names", {}).get(name, name)) if name else None
+    def ob_of(ob):
+        try:
+            return ob if ob is not None and ob.name else None
+        except ReferenceError:
+            return None
 
     srcs = [dict(d, part=ob_of(d["part"])) for d in got["cables"]]
     drums = [dict(d, part=ob_of(d["part"]), coil=ob_of(d["coil"])) for d in got.get("drums", ())]
+    got["cables"], got["drums"] = [], []
     notes, new_names = [], {}
     taken = {it.name for it in s.cables}
     for d in srcs:
@@ -947,13 +1075,15 @@ def _landing(scene, top, at, placed) -> Matrix | None:
     return Matrix.Translation(Vector((width + gap, 0.0, 0.0)))
 
 
-def _tidy(scene) -> None:
+def _tidy(scene, structure: bool = True) -> None:
+    """After a paste: the view updated, the part tree (2 Structure) made again once – ``structure`` False: not yet –,
+    the model's size worked out again when it is next asked (task 0551c: never a pass over every part here)."""
     from . import hover
     hover.clear()
     bpy.context.view_layer.update()
     logic.drop_tree_cache()
-    logic.rebuild_tree(scene)
-    logic.update_bounds(scene)
+    if structure:
+        logic.rebuild_tree(scene)
     scene.fresing.bounds_valid = False
 
 
@@ -961,21 +1091,25 @@ def _tidy(scene) -> None:
 # task 0523: bring a model from another project (1 Import > Add model from project…)
 # ---------------------------------------------------------------------------
 #
-# Blender has one project open at a time. A bring appends the other project's scene into this file for a moment –
-# every datablock it brings is renamed with ``TMP`` in front at once, so nothing of this project is found by name
-# instead of it (and nothing of it instead of this project's) –, reads its set-up there with the paste's own code
-# (``_paste(src=…)``: the specs in the CAD pose in that scene's own context), makes the copies here, and takes the
-# appended scene and every appended datablock nothing uses away again. What the copies use (meshes, materials,
-# pictures) stays – appended, never linked – and gets its own name back. One operator, one undo step.
+# Blender has one project open at a time. Task 0551c (the big-model rule): a bring LINKS the other project's scene in
+# for a moment (``_Linked``: nothing of it is copied into this project yet), reads its set-up there with the paste's
+# own code (``_paste(src=…)``: the specs in the CAD pose in that scene's own context), copies only the chosen models'
+# objects, makes local copies of exactly what those copies use (meshes, materials, pictures, node groups – ``_localize``)
+# and takes the link away again before anything of this project is built on them (nothing of this project may find a
+# datablock of the other one by its name). One operator, one undo step. The time grows with what is brought, not with
+# this project: no pass over this project's objects.
+#
+# The model list of the window comes from the list a save writes into the project (``models_listing``): read in a
+# fraction of a second, without opening the project.
 
-TMP = "~fr0523~"                          # in front of an appended datablock's name while a bring runs
+TMP = "~fr0523~"                          # (no longer made: task 0551c links instead of appending – tests look for it)
 _ID_KINDS = ("objects", "meshes", "materials", "node_groups", "images", "collections", "cameras", "lights", "worlds",
              "actions", "curves", "textures", "lattices", "grease_pencils", "fonts", "particles", "armatures",
              "speakers", "sounds", "movieclips", "masks", "linestyles", "texts", "volumes", "pointclouds",
              "hair_curves", "metaballs", "lightprobes", "cache_files", "palettes", "paint_curves", "shape_keys",
              "annotations", "scenes")
+_NOT_LOCAL = ("objects", "scenes", "collections", "shape_keys", "worlds")   # never copied over: made or left out
 _READ: dict = {}                          # path -> (mtime, size, listing): what read_project found
-_ORIG: dict = {}                          # pointer -> its name in its own project, while appended
 LAST_BRING: dict = {}                     # the last bring's result (tests, the PC check, the window's note)
 
 
@@ -986,76 +1120,136 @@ def _kinds():
             yield k, coll
 
 
-def _ids_now() -> dict:
-    return {k: {i.as_pointer() for i in coll} for k, coll in _kinds()}
+def _same_file(a: str, b: str) -> bool:
+    import os
+    return os.path.normcase(os.path.abspath(bpy.path.abspath(a))) == os.path.normcase(os.path.abspath(b))
 
 
-class _Appended:
-    """The scenes of another project appended for a moment (``with _Appended(path, names) as got``: ``got.scenes``).
-    Leaving it takes them away with every appended datablock nothing uses; what is used gets its own name back."""
+class _Linked:
+    """A scene of another project linked in for a moment (``with _Linked(path, scene_name) as got``: ``got.scene`` –
+    the named one, or the first with models). Leaving it takes the link away with all of it; what the copies use was
+    made local before (``localize``)."""
 
-    def __init__(self, path: str, names=None):
-        self.path, self.names, self.scenes, self.new = path, names, [], {}
-        self.extra: list = []              # objects a bring made from appended ones that must go too
+    def __init__(self, path: str, scene_name: str = ""):
+        self.path, self.scene_name = path, scene_name
+        self.libs: list = []
+        self.scene = None
 
     def __enter__(self):
-        before = _ids_now()
-        with bpy.data.libraries.load(self.path, link=False) as (data_from, data_to):
-            want = list(data_from.scenes) if self.names is None else [n for n in data_from.scenes if n in self.names]
-            data_to.scenes = list(want)       # (Blender puts the IDs into the list it is given)
-            obs = list(data_from.objects)   # asked by name too: the same objects, but we learn each one's own name
-            data_to.objects = list(obs)     # (Blender numbers one whose name this project has: "BOOM.001")
-        self.scenes = [sc for sc in data_to.scenes if sc is not None]
-        for name, i in list(zip(want, data_to.scenes)) + list(zip(obs, data_to.objects)):
-            if i is not None:
-                _ORIG[i.as_pointer()] = name
-        for k, coll in _kinds():
-            self.new[k] = [i for i in coll if i.as_pointer() not in before.get(k, set())]
-        for k, ids in self.new.items():
-            for i in ids:
-                if not i.name.startswith(TMP):
-                    try:
-                        i.name = TMP + i.name
-                    except (AttributeError, RuntimeError):
-                        pass
-        from . import compat
-        for sc in self.scenes:              # the stamp read, then taken off: this project never reads it as its own
-            sc["fr_0523_format"] = compat.core.as_format(sc.get(compat.core.STAMP)) or 0
-            sc["fr_0523_by"] = str(sc.get(compat.core.STAMP_APP, "") or sc.get(compat.core.STAMP_APP_OLD, "") or "")
-            for key in (compat.core.STAMP, compat.core.STAMP_APP, compat.core.STAMP_APP_OLD):
-                if key in sc:
-                    del sc[key]
+        import os
+        if any(_same_file(lib.filepath, self.path) for lib in bpy.data.libraries):
+            raise RuntimeError(f"This project already uses {os.path.basename(self.path)} as a library: open it and "
+                               "use Copy and Paste instead")
+        before = set(bpy.data.libraries)
+        with bpy.data.libraries.load(self.path, link=True) as (data_from, data_to):
+            names = list(data_from.scenes)
+            if self.scene_name and self.scene_name not in names:
+                raise RuntimeError(f"{os.path.basename(self.path)} has no scene '{self.scene_name}' (any more)")
+            data_to.scenes = [self.scene_name] if self.scene_name else names
+        self.libs = [lib for lib in bpy.data.libraries if lib not in before]
+        # (the file's own library first: removing it leaves the libraries it linked from unused)
+        self.libs.sort(key=lambda lib: not _same_file(lib.filepath, self.path))
+        scenes = [sc for sc in data_to.scenes if sc is not None]
+        self.scene = next((sc for sc in scenes if any(o.get(build.PROP_ROOT) for o in sc.objects)), None)
+        logic.drop_tree_cache()
         return self
 
     def __exit__(self, *exc):
         self.close()
         return False
 
+    def linked(self, kinds=None) -> list:
+        """Every datablock of the link (``kinds``: only these collections of ``bpy.data``)."""
+        libs = set(self.libs)
+        return [i for k, coll in _kinds() if kinds is None or k in kinds for i in coll
+                if i.library is not None and i.library in libs]
+
+    def localize(self, also=()) -> list:
+        """Local copies of the link's datablocks that this project's own data uses now (the copies' meshes,
+        materials, pictures, node groups …) and of ``also`` (with what they use), every use here moved onto the copy.
+        Objects and scenes never: the copies were made of what was chosen, the rest goes. Returns the new
+        datablocks."""
+        if not self.libs:
+            return []
+        kinds = [k for k, _c in _kinds() if k not in _NOT_LOCAL]
+        ids = self.linked(kinds)
+        if not ids:
+            return []
+        users = bpy.data.user_map(subset=ids)
+        keep = {i for i, us in users.items() if any(u.library is None for u in us)} | {i for i in also if i in users}
+        grown = True
+        while grown:                        # what a kept one uses (a material's pictures, a mesh's materials …)
+            grown = False
+            for i, us in users.items():
+                if i not in keep and any(u in keep for u in us):
+                    keep.add(i)
+                    grown = True
+        if not keep:
+            return []
+        new = {i: i.copy() for i in keep}
+        for i, c in new.items():
+            if getattr(c, "use_fake_user", False):
+                c.use_fake_user = False
+        local_users = {u for i in keep for u in users[i] if u.library is None} | set(new.values())
+        for u in local_users:
+            _rewire(u, new)
+        left = bpy.data.user_map(subset=list(keep))
+        for i, us in left.items():          # a use the rewiring does not know (rare): Blender's own remap
+            if any(u.library is None for u in us):
+                i.user_remap(new[i])
+        self.made = {i.as_pointer(): c for i, c in new.items()}
+        return list(new.values())
+
     def close(self) -> None:
         from . import hover
         hover.clear()
-        objs = [o for o in self.new.get("objects", ()) if _alive(o)] + [o for o in self.extra if _alive(o)]
-        if objs:
-            bpy.data.batch_remove(objs)
-        for sc in self.new.get("scenes", ()):
-            if _alive(sc):
-                bpy.data.scenes.remove(sc)
-        alive = [i for ids in self.new.values() for i in ids if _alive(i)]
-        while True:                         # unused ones, until nothing more goes (a material unused once its mesh went)
-            gone = [i for i in alive if i.users == 0 and not getattr(i, "use_fake_user", False)]
-            if not gone:
-                break
-            bpy.data.batch_remove(gone)
-            alive = [i for i in alive if _alive(i)]
-        for i in alive:                     # what the copies use: its own name back (Blender numbers a taken one)
-            if i.name.startswith(TMP):
-                try:
-                    i.name = i.name[len(TMP):]
-                except (AttributeError, RuntimeError):
-                    pass
-        self.new = {}
-        _ORIG.clear()
+        if self.libs:
+            # one removal of every linked datablock and the libraries: each removal costs a pass over this project
+            # (~0.4 s at 100,000 objects), ``libraries.remove`` makes several (measured 6.0 s against 8.4–11.7 s)
+            try:
+                bpy.data.batch_remove(self.linked() + list(self.libs))
+            except ReferenceError:
+                for lib in self.libs:
+                    try:
+                        bpy.data.libraries.remove(lib)
+                    except ReferenceError:  # (gone with the one before it)
+                        pass
+        self.libs, self.scene = [], None
         logic.drop_tree_cache()
+
+
+def _swap(owner, attr: str, new: dict) -> None:
+    v = getattr(owner, attr, None)
+    if v is not None and v in new:
+        setattr(owner, attr, new[v])
+
+
+def _rewire(u, new: dict) -> None:
+    """Every place in ``u`` (a datablock of this project) that names one of ``new``'s keys now names its copy."""
+    if isinstance(u, bpy.types.Object):
+        _swap(u, "data", new)
+        for sl in u.material_slots:
+            if sl.link == "OBJECT":
+                _swap(sl, "material", new)
+        for md in getattr(u, "modifiers", ()):
+            if md.type == "NODES":
+                _swap(md, "node_group", new)
+    if isinstance(u, (bpy.types.Mesh, bpy.types.Curve)):
+        for k, m in enumerate(u.materials):
+            if m is not None and m in new:
+                u.materials[k] = new[m]
+    for d in getattr(u, "fresing_decals", ()):
+        for attr in ("picture", "mesh", "material"):
+            _swap(d, attr, new)
+    tree = u if isinstance(u, bpy.types.NodeTree) else getattr(u, "node_tree", None)
+    if tree is not None:
+        for n in tree.nodes:
+            for attr in ("image", "node_tree", "texture"):
+                _swap(n, attr, new)
+    for k in list(u.keys()):
+        v = u[k]
+        if isinstance(v, bpy.types.ID) and v in new:
+            u[k] = new[v]
 
 
 def _alive(i) -> bool:
@@ -1064,15 +1258,6 @@ def _alive(i) -> bool:
         return True
     except ReferenceError:
         return False
-
-
-def _plain_name(name: str) -> str:
-    return name[len(TMP):] if name.startswith(TMP) else name
-
-
-def _orig_name(i) -> str:
-    """An appended scene's or object's name in its own project."""
-    return _ORIG.get(i.as_pointer()) or _plain_name(i.name)
 
 
 def _check_path(path: str) -> str:
@@ -1090,81 +1275,167 @@ def _check_path(path: str) -> str:
     return ""
 
 
-def _newer(sc) -> str:
+def _newer_note(path: str, found, by: str) -> str:
     from . import compat
-    found = sc.get("fr_0523_format", 0)
     if compat.core.is_newer(found):
         import os
-        return (f"{os.path.basename(LAST_BRING.get('path', '') or '')} was made by a newer Fresing Render "
-                f"({sc.get('fr_0523_by', '') or 'a newer version'}): Update now first (Fresing > Check for updates)")
+        return (f"{os.path.basename(path)} was made by a newer Fresing Render ({by or 'a newer version'}): Update now "
+                "first (Fresing > Check for updates)")
     return ""
 
 
-def _model_name(r) -> str:
-    return str(r.get(build.PROP_NAME) or "") or _orig_name(r)
+def _stamp_of(sc) -> tuple:
+    from . import compat
+    return (compat.core.as_format(sc.get(compat.core.STAMP)) or 0,
+            str(sc.get(compat.core.STAMP_APP, "") or sc.get(compat.core.STAMP_APP_OLD, "") or ""))
 
 
 def _models_of(sc) -> list:
-    """The models of an appended scene as rows: name, part ID, part count, its first subassemblies."""
-    memo: dict = {}
-    counts: dict = {}
-    subs: dict = {}
-    for ob in sc.objects:
-        kind = ob.get(build.PROP_KIND)
-        if kind not in build.MODEL_KINDS:
-            continue
-        r = build.model_root_of(ob, memo)
-        if r is None:
-            continue
-        if kind == "part" and ob.type == "MESH":
-            counts[r.name] = counts.get(r.name, 0) + 1
-        if kind == "assembly" and ob is not r and build.logical_parent(ob) is r:
-            subs.setdefault(r.name, []).append(ob)
-    rows = []
-    for r in sorted((o for o in sc.objects if o.get(build.PROP_ROOT)), key=lambda o: _model_name(o).lower()):
-        if r.get("fr_lifting"):
-            continue                        # a crane of the lifting plan: 8 Lifting plan places another
-        try:
-            stats = json.loads(r.get("fr_stats", "{}") or "{}")
-        except ValueError:
-            stats = {}
-        rows.append({"name": _model_name(r), "uid": _uid(r), "parts": int(stats.get("placed_parts") or
-                                                                                counts.get(r.name, 0)),
-                     "subs": [{"name": _name(o), "uid": _uid(o)} for o in sorted(subs.get(r.name, ()),
-                                                                                key=lambda o: _name(o).lower())]})
-    return rows
+    """The models of a scene as rows: name, part ID, part count, its first subassemblies."""
+    from . import models_listing
+    return models_listing.models(sc)
 
 
-def read_project(path: str, again: bool = False) -> dict:
-    """What a project file holds for Add model from project…: {"scenes": [{"name", "models": [{"name", "uid", "parts",
-    "subs"}]}], "error": why not, "path"}. Read once per file version (the file is appended for a moment)."""
+def _cached(path: str):
     import os
-    why = _check_path(path)
-    if why:
-        return {"path": path, "scenes": [], "error": why}
-    st = os.stat(path)
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None, None
     key = os.path.normcase(os.path.abspath(path))
     kept = _READ.get(key)
-    if kept and not again and kept[0] == st.st_mtime and kept[1] == st.st_size:
-        return kept[2]
-    out = {"path": path, "scenes": [], "error": ""}
+    return key, (kept[2] if kept and kept[0] == st.st_mtime and kept[1] == st.st_size else None)
+
+
+def keep_listing(path: str, got: dict) -> dict:
+    """``got`` (a listing as ``models_listing`` gives it) as what ``read_project`` found for ``path``."""
+    import os
+    out = {"path": path, "scenes": [], "error": "", "older": False}
+    if got is None:
+        out["older"] = True
+    else:
+        out["error"] = _newer_note(path, got.get("format", 0), got.get("app", ""))
+        if not out["error"]:
+            out["scenes"] = [sc for sc in got.get("scenes", ()) if sc.get("models")]
+            if not out["scenes"]:
+                out["error"] = (f"{os.path.basename(path)} has no models: it was not made with Fresing Render, or "
+                                "is empty")
     try:
-        with _Appended(path) as got:
-            LAST_BRING["path"] = path
-            for sc in got.scenes:
-                why = _newer(sc)
-                if why:
-                    out["error"] = why
-                    break
-                models = _models_of(sc)
-                if models:
-                    out["scenes"].append({"name": _orig_name(sc), "models": models})
-    except (OSError, RuntimeError) as exc:
-        out["error"] = f"The file could not be read ({exc})"
-    if not out["error"] and not out["scenes"]:
-        out["error"] = f"{os.path.basename(path)} has no models: it was not made with Fresing Render, or is empty"
-    _READ[key] = (st.st_mtime, st.st_size, out)
+        st = os.stat(path)
+        _READ[os.path.normcase(os.path.abspath(path))] = (st.st_mtime, st.st_size, out)
+    except OSError:
+        pass
     return out
+
+
+BIG_HERE = 8000          # objects in this project from which even the saved list is read in the background
+
+
+def big_here() -> bool:
+    """Task 0551c: reading anything into this project costs a pass over it (0.3 s at 11,000 objects, 0.6 s at 25,000,
+    1.7 s at 100,000 – measured): from ``BIG_HERE`` objects on the window reads in a background Blender."""
+    return len(bpy.data.objects) >= BIG_HERE
+
+
+def read_project(path: str, again: bool = False, quick: bool = False) -> dict:
+    """What a project file holds for Add model from project…: {"scenes": [{"name", "models": [{"name", "uid", "parts",
+    "subs"}]}], "error": why not, "path", "older"}. Task 0551c: from the list its last save wrote into it (a fraction
+    of a second, nothing of it comes into this project); a project saved by an older version has none – then its
+    scenes are linked in for a moment (seconds on a big one). With ``quick`` nothing slow is done here: ``"older"`` is
+    True when the project has no list or this project is big (``big_here``) – the window then reads it in the
+    background. Read once per file version."""
+    why = _check_path(path)
+    if why:
+        return {"path": path, "scenes": [], "error": why, "older": False}
+    _key, kept = _cached(path)
+    if kept is not None and not again and not (kept["older"] and not quick):
+        return kept
+    if quick and big_here():
+        return {"path": path, "scenes": [], "error": "", "older": True}
+    from . import models_listing
+    try:
+        got = models_listing.read(path)
+        if got is None and not quick:
+            got = models_listing.read_slowly(path)
+    except (OSError, RuntimeError) as exc:
+        return {"path": path, "scenes": [], "error": f"The file could not be read ({exc})", "older": False}
+    return keep_listing(path, got)
+
+
+@persistent
+def _before_save(*_args):
+    """Task 0551c: every save writes the project's model list into it (after the format stamp)."""
+    try:
+        from . import models_listing
+        models_listing.write()
+    except Exception as exc:  # noqa: BLE001 - never stop a save
+        print("Fresing Render: the project's model list was not written:", exc)
+
+
+def _upgrade(src) -> None:
+    """An older project's scene through the format chain (``core/compat.STEPS``) before anything is read from it – in
+    memory only: its file stays as it is."""
+    from . import compat
+    found = compat.core.as_format(src.get(compat.core.STAMP))
+    todo = compat.core.plan(found)
+    if not todo:
+        return
+    _done, failed = compat.core.run(todo, lambda step: compat._resolve(step)([src]))
+    if failed:
+        raise RuntimeError(f"its upgrade step '{failed[0]}' failed: open it once in this version and save it")
+
+
+def _raw(pg) -> dict:
+    """A list item's stored settings as plain values (no datablocks: the other project goes)."""
+    out = {}
+    for k in pg.keys():
+        v = pg[k]
+        if isinstance(v, bpy.types.ID):
+            continue
+        if hasattr(v, "to_dict"):
+            v = v.to_dict()
+        elif hasattr(v, "to_list"):
+            v = v.to_list()
+        out[k] = v
+    return out
+
+
+def _set_raw(dst, raw: dict) -> None:
+    for k, v in raw.items():
+        dst[k] = v
+
+
+def _looks_of(src, p) -> dict:
+    """What ``_keep_looks`` needs of the other project, as plain values: every brought part with the group it was in
+    there, those groups' looks, their own materials' entries, the paint schemes naming them."""
+    ss = src.fresing
+    pairs, names = [], set()
+    for one in p["copies"]:
+        copies = one["_copies"]
+        for o in one["_obs"]:
+            if o.get(build.PROP_KIND) != "part":
+                continue
+            gs = o.get(build.PROP_GROUP)
+            c = copies.get(o.name)
+            if gs and c is not None and ss.groups.get(gs) is not None:
+                pairs.append((c, gs))
+                names.add(gs)
+    groups = {}
+    for gs in names:
+        sg = ss.groups[gs]
+        groups[gs] = {"key": _look_key(sg), "raw": _raw(sg), "mat_key": sg.mat_key}
+    mats = {}
+    for g in groups.values():
+        pm = ss.project_materials.get(g["mat_key"]) if g["mat_key"] else None
+        if pm is not None:
+            mats[pm.name] = {"raw": _raw(pm), "blend_mat": pm.blend_mat}
+    schemes = []
+    for sch in ss.schemes:
+        looks = [{"group": lk.group, "material": lk.material, "color": tuple(lk.color), "key": lk.key}
+                 for lk in sch.looks if lk.group in names]
+        if looks:
+            schemes.append({"name": sch.name, "queue_on": bool(sch.queue_on), "looks": looks})
+    return {"pairs": pairs, "groups": groups, "materials": mats, "schemes": schemes}
 
 
 def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = False, at=None, label: str = "",
@@ -1175,29 +1446,38 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
     (modules cut from one ship line up), or with ``beside`` beside what is here. Returns the plan with ``"roots"``,
     ``"names"`` and ``"notes"`` (as ``paste``); raises RuntimeError with a plain reason (nothing was added then).
     Task 0524 (Paste from another project): ``at`` = Paste here, ``label`` = the project's name, ``pasted`` = the
-    note says "Pasted from project <name>"."""
+    note says "Pasted from project <name>". Task 0551c: the other project is linked in, never appended – only the
+    chosen models' objects are copied; nothing passes over this project's objects."""
     import os
     why = _check_path(path)
     if why:
         raise RuntimeError(why)
-    with bpy.data.libraries.load(path, link=False) as (data_from, _data_to):
-        names = list(data_from.scenes)
-    if scene_name and scene_name not in names:
-        raise RuntimeError(f"{os.path.basename(path)} has no scene '{scene_name}' (any more)")
-    want = [scene_name] if scene_name else None
     LAST_BRING.clear()
     LAST_BRING["path"] = path
     label = label or os.path.basename(path)
+    if not scene_name:                      # the first scene with models, from the saved list (one scene to link)
+        _key, kept = _cached(path)
+        listed = kept if kept is not None and not kept["older"] and not kept["error"] else None
+        if listed is None:
+            from . import models_listing
+            try:
+                got = models_listing.read(path)
+            except (OSError, RuntimeError):
+                got = None
+            listed = keep_listing(path, got) if got is not None else None
+        if listed is not None and listed["scenes"]:
+            scene_name = listed["scenes"][0]["name"]
     before = None
-    got = _Appended(path, want)
+    got = _Linked(path, scene_name)
     got.__enter__()
     try:
-        src = next((sc for sc in got.scenes if any(o.get(build.PROP_ROOT) for o in sc.objects)), None)
+        src = got.scene
         if src is None:
             raise RuntimeError(f"{label} has no models: it was not made with Fresing Render, or is empty")
-        why = _newer(src)
+        why = _newer_note(path, *_stamp_of(src))
         if why:
             raise RuntimeError(why)
+        _upgrade(src)
         roots = [o for o in src.objects if o.get(build.PROP_ROOT) and not o.get("fr_lifting")]
         if uids is None:
             objs = roots
@@ -1222,43 +1502,42 @@ def bring(scene, path: str, uids=None, scene_name: str = "", beside: bool = Fals
             raise RuntimeError("; ".join(p["left"]) or f"Nothing could be brought from {label}")
         before = _snapshot(scene, p)
 
-        def take_away(p):                    # before the cables are read on the copies (they look for parts nearby)
-            kept = {}
-            for one in p["copies"]:
-                kept.update(one.get("_map", {}))
-            own = {}
-            for orig in kept:
-                o = bpy.data.objects.get(orig)
-                own[orig] = _orig_name(o) if o is not None else _plain_name(orig)
+        def take_away(p):                    # once the copies are made: what they use made local, the link taken away
+            looks = _looks_of(src, p)
+            lib_path = got.libs[0].filepath if got.libs else ""
+            own = []                         # the groups' own Blender materials ("FRM …": found by their names)
+            for m in looks["materials"].values():
+                if m["blend_mat"]:
+                    mat = bpy.data.materials.get((m["blend_mat"], lib_path))
+                    if mat is not None:
+                        own.append(mat)
+                        m["_mat"] = mat
+            p["_local"] = got.localize(also=own)
+            made = getattr(got, "made", {})
+            for m in looks["materials"].values():
+                mat = m.pop("_mat", None)
+                if mat is not None:
+                    c = made.get(mat.as_pointer())
+                    if c is not None:
+                        m["raw"]["blend_mat"] = c.name
+            p["_looks"] = looks
+            for one in p["copies"]:          # (the other project's objects: gone in a moment)
+                one["_obs"] = []
+                one["_root_ob"] = one["_top_obs"] = None
             got.close()
-            ren = {}
-            for orig, made in kept.items():  # the copied objects take their own names back ("BOOM", not "BOOM.001")
-                ob = bpy.data.objects.get(made)
-                if ob is not None and made.startswith(TMP):
-                    ob.name = own[orig]
-                    ren[made] = ob.name
-            for one in p["copies"]:
-                one["_names"] = ren
-                if one.get("copy_root") in ren:
-                    one["copy_root"] = ren[one["copy_root"]]
-            p["roots"] = [ren.get(n, n) for n in p["roots"]]
-            for ob in bpy.data.objects:      # made from a copied one's name (a logo …): its own name too
-                if ob.name.startswith(TMP):
-                    ob.name = _plain_name(ob.name)
             p["_taken_away"] = True
 
         _paste(scene, p, at, src=src, land="beside" if (beside or at is not None) else "own", after_make=take_away)
     except Exception as exc:
         try:
             if before is not None:
-                _roll_back(scene, before)
+                _roll_back(scene, before, p.get("_local") if before is not None else None)
         finally:
             got.close()
         if isinstance(exc, RuntimeError):
             raise
         raise RuntimeError(f"bringing the model failed ({exc or type(exc).__name__}); nothing was added") from exc
-    if got.new:                              # (a plan without copies never reached take_away)
-        got.close()
+    got.close()                              # (a plan without copies never reached take_away)
     p["beside"] = bool(beside)
     LAST_BRING.update(p)
     NOTE[0] = " ".join(summary(p))
@@ -1271,96 +1550,121 @@ def _look_key(g) -> tuple:
     for k in ("material", "color", "mat_key", "wear", "rust", "fin_size", "fin_angle", "fin_amount", "fin_base",
               "fin_kind", "adj_shine", "adj_metal", "adj_dirt", "adj_relief", "adj_coat"):
         v = getattr(g, k, None)
+        if hasattr(v, "__len__") and not isinstance(v, str):
+            v = tuple(round(x, 5) if isinstance(x, float) else x for x in v)
         out.append(round(v, 5) if isinstance(v, float) else v)
     return tuple(out)
 
 
-def _keep_looks(scene, src, p) -> None:
+def _keep_looks(scene, p, parts) -> None:
     """Task 0523: a brought part keeps its look. Sorted by this project's rules, a part lands in a group: when that
     group looks as the part's group did in its own project, nothing changes; else the part is put by hand in a group
     with its own project's look – that group by its name when this project has none of that name, else "<name> (2)".
     The groups' own materials come along (``project_materials``), and the paint schemes that name those groups get
-    their looks (a scheme of this project of the same name gets the looks it lacks)."""
-    s, ss = scene.fresing, src.fresing
+    their looks (a scheme of this project of the same name gets the looks it lacks). Task 0551c: from the plain values
+    ``_looks_of`` kept (the other project is gone by now), over the brought ``parts`` only."""
+    s = scene.fresing
+    looks = p["_looks"]
     before = p.get("_groups_before", set())
+    pred = _sorted_into(scene, parts)        # where this project's rules put each part (its groups made)
     made: dict = {}                          # source group -> the group here with its look
     used_src = set()
-    changed = 0
-    for one in p["copies"]:
-        for orig, made_name in one.get("_map", {}).items():
-            o, c = bpy.data.objects.get(orig), bpy.data.objects.get(made_name)
-            if o is None or c is None or o.get(build.PROP_KIND) != "part":
-                continue
-            gs = o.get(build.PROP_GROUP)
-            sg = ss.groups.get(gs) if gs else None
-            if sg is None:
-                continue
-            used_src.add(gs)
-            dg = s.groups.get(c.get(build.PROP_GROUP, ""))
-            if dg is not None and _look_key(dg) == _look_key(sg):
-                continue
-            target = made.get(gs)
-            if target is None:
-                here = s.groups.get(gs)
-                if here is not None and _look_key(here) == _look_key(sg):
-                    target = gs
+    for c, gs in looks["pairs"]:
+        if not _alive(c):
+            continue
+        sg = looks["groups"].get(gs)
+        if sg is None:
+            continue
+        used_src.add(gs)
+        dg = s.groups.get(pred.get(c.name, c.get(build.PROP_GROUP, "")) or "")
+        if dg is not None and _look_key(dg) == sg["key"]:
+            continue
+        target = made.get(gs)
+        if target is None:
+            here = s.groups.get(gs)
+            if here is not None and _look_key(here) == sg["key"]:
+                target = gs
+            else:
+                new_here = here is None or gs not in before   # (a group the bring's own sorting just made)
+                target = gs if new_here else next_name(gs, {g.name for g in s.groups})
+                if here is None or not new_here:
+                    s.groups.add()          # (a group held across add() is no longer valid: CLAUDE.md 8)
+                    g = s.groups[len(s.groups) - 1]
                 else:
-                    new_here = here is None or gs not in before   # (a group the bring's own sorting just made)
-                    target = gs if new_here else next_name(gs, {g.name for g in s.groups})
-                    if here is None or not new_here:
-                        s.groups.add()      # (a group held across add() is no longer valid: CLAUDE.md 8)
-                        g = s.groups[len(s.groups) - 1]
-                    else:
-                        g = here
-                    _copy_raw(sg, g)
-                    g["name"] = target
-                    g["_old_name"] = target
-                    _bring_material(s, ss, sg.mat_key)
-                    if not new_here:
-                        p.setdefault("looks", []).append(
-                            f"Group '{gs}' looks different here: its parts went to '{target}' with their own look")
-                made[gs] = target
-            c["fr_group_manual"] = target
-            changed += 1
+                    g = here
+                _set_raw(g, sg["raw"])
+                g["name"] = target
+                g["_old_name"] = target
+                _bring_material(s, looks, sg["mat_key"])
+                if not new_here:
+                    p.setdefault("looks", []).append(
+                        f"Group '{gs}' looks different here: its parts went to '{target}' with their own look")
+            made[gs] = target
+        c["fr_group_manual"] = target
     for gs in used_src:
-        g = ss.groups.get(gs)
-        if g is not None and s.groups.get(made.get(gs, gs)) is not None:
-            _bring_material(s, ss, g.mat_key)
-    _bring_schemes(s, ss, used_src, made)
-    if changed:
-        logic.apply_rules(scene)
+        if s.groups.get(made.get(gs, gs)) is not None:
+            _bring_material(s, looks, looks["groups"][gs]["mat_key"])
+    _bring_schemes(s, looks, used_src, made)
 
 
-def _bring_material(s, ss, key: str) -> None:
+def _sorted_into(scene, parts) -> dict:
+    """{part name: the group this project's rules put it in} – nothing sorted yet; the groups it would make are made
+    (with the looks ``sort_parts`` gives them), so a look can be compared."""
+    from . import import_settings, rule_sets
+    from .house_import import TAG
+    from .props import held_looks
+    parts = [o for o in parts if o.get(build.PROP_KIND) == "part" and o.type == "MESH" and o.get(TAG) != "part"]
+    if not parts:
+        return {}
+    s = scene.fresing
+    rule_sets.ensure(scene)
+    plan_ = logic.sort_plan(scene, logic.rules_from_scene(s), {a.source: a.target for a in s.group_aliases},
+                            parts=parts)
+    looks = plan_["looks"]
+    kept = rule_sets.saved_looks(s) if looks else {}
+    with held_looks():
+        for name in set(plan_["per_group"]) | set(plan_["per_face_group"]):
+            new = s.groups.get(name) is None
+            g = logic.ensure_group(s, name)
+            if new and name in looks and (looks[name][2] or name not in kept):
+                import_settings.give_look(g, looks[name])
+    out = {}
+    for ob, g in zip(plan_["parts"], plan_["groups"]):
+        out[getattr(ob, "name", "")] = g
+    out.update(plan_["owner_groups"])
+    return out
+
+
+def _bring_material(s, looks: dict, key: str) -> None:
     """An own material a brought group uses (``project_materials``, task 0273): its entry comes along when missing."""
     if not key or s.project_materials.get(key) is not None:
         return
-    src = ss.project_materials.get(key)
+    src = looks["materials"].get(key)
     if src is None:
         return
     dst = s.project_materials.add()
-    _copy_raw(src, dst)
+    _set_raw(dst, src["raw"])
 
 
-def _bring_schemes(s, ss, groups: set, made: dict) -> None:
-    for sch in ss.schemes:
-        looks = [lk for lk in sch.looks if lk.group in groups]
-        if not looks:
+def _bring_schemes(s, looks: dict, groups: set, made: dict) -> None:
+    for sch in looks["schemes"]:
+        got = [lk for lk in sch["looks"] if lk["group"] in groups]
+        if not got:
             continue
-        dst = s.schemes.get(sch.name)
+        dst = s.schemes.get(sch["name"])
         if dst is None:
             dst = s.schemes.add()
-            dst["name"] = sch.name
-            dst["_old_name"] = sch.name
-            dst["queue_on"] = bool(sch.queue_on)
-            dst = s.schemes.get(sch.name)
+            dst["name"] = sch["name"]
+            dst["_old_name"] = sch["name"]
+            dst["queue_on"] = bool(sch["queue_on"])
+            dst = s.schemes.get(sch["name"])
         have = {lk.group for lk in dst.looks}
-        for lk in looks:
-            name = made.get(lk.group, lk.group)
+        for lk in got:
+            name = made.get(lk["group"], lk["group"])
             if name in have:
                 continue
             new = dst.looks.add()
-            new.group, new.material, new.color, new.key = name, lk.material, lk.color, lk.key
+            new.group, new.material, new.color, new.key = name, lk["material"], lk["color"], lk["key"]
             have.add(name)
 
 

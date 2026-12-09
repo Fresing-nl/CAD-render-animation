@@ -347,6 +347,52 @@ def test_dots_and_use_from_the_load():
     assert all(v[1] is None for v in gn.STATE["res"].values())
 
 
+def test_the_summary_has_no_tick_when_the_load_nears_or_passes_the_rating():
+    """Owner, task 0546: "Rating 5.00 t · load 6 t" got a green tick. The tick only below 80 % of the rating, the
+    warning sign from 80 %, red when the rating is below the load – in the canvas header and in the window's words."""
+    sc, t, gn = _fresh("a")
+    sc.pop(gn.KEY, None)
+    gn.set_graph(sc, gear_sets.c_0478_b())
+    gn.LOAD_INPUT.append(lambda load: (1000.0, 30.0))
+    try:
+        gn.solve(gn.graph(sc), sc)
+        rating = float(gn.STATE["summary"].split()[1]) * 1000.0
+        assert rating > 0
+        looks = {}
+        for share in (0.5, 0.9, 1.2):
+            gn.LOAD_INPUT[-1] = lambda load, kg=share * rating: (kg, 30.0)
+            gn.solve(gn.graph(sc), sc)
+            assert gn.STATE["summary"].startswith("Rating"), gn.STATE["summary"]
+            looks[share] = (gn.STATE["summary_state"], gn.summary_look())
+    finally:
+        gn.LOAD_INPUT.clear()
+    assert looks[0.5] == ("ok", ("CHECKMARK", False))
+    assert looks[0.9] == ("warn", ("ERROR", False))
+    assert looks[1.2] == ("bad", ("ERROR", True))
+    gn.solve(gn.graph(sc), sc)                       # no load: rated, nothing to say against it
+    assert gn.summary_look() == ("INFO", False)
+
+
+def test_node_words_on_two_lines_at_the_panel_size():
+    """Owner, task 0546: the node words at least as large as the panel's text – the name on one line, the use % (amber
+    from 80 %, red from 100 %) under it, a long name split over both lines, cut with '…' only when there is no room."""
+    import blf
+    gn = GN()
+    blf.size(0, gn.TEXT)
+    room = (gn.WIDTH - (6 + gn.PIC + 18) - 4) * 1.0
+    lines, cut = gn.node_lines("Bow 4.75 t", 0.93, room)
+    assert lines == [("Bow 4.75 t", ""), ("93 %", "warn")] and cut == 0
+    assert gn.node_lines("Chain hoist", 1.2, room)[0][1] == ("120 %", "bad")
+    assert gn.node_lines("Quad set", 0.5, room)[0][1] == ("50 %", "")
+    for name in ("Crane hook 10 t", "Spreader 2 eyes", "Master link 8.5 t"):
+        lines, cut = gn.node_lines(name, 0.4, room)
+        assert cut == 0 and lines[0][0] == name, (name, lines)
+    lines, cut = gn.node_lines("Point 1 · pick its hole", None, room)
+    assert [t for t, _c in lines] == ["Point 1", "pick its hole"] and cut == 0
+    lines, cut = gn.node_lines("Crane hook 10 t", 0.4, 30.0)       # no room: the number goes first, then '…'
+    assert cut == 1 and lines[0][0].endswith("…")
+
+
 def test_a_collapsed_node_opens_again_and_a_new_node_shows_its_kind():
     """Blender's arrow in a title strip collapsed a node (the 200 % picture); a node being dropped had no picture."""
     sc, t, gn = _fresh("b")

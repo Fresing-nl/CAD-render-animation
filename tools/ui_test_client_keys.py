@@ -12,6 +12,9 @@ the pick – the lock went off and the part selected before was selected again. 
 * task 0421: Shift+F7 / F4 / F11 / F12, Ctrl+G, Ctrl+L, Shift+S, F9, T, N, Ctrl+Space and F11 leave the window as it
   is; Shift+H / Alt+H / H are the app's view-only hide on the part under the mouse; parts hidden by Blender's own hide
   come back at Alt+H, helpers stay hidden;
+* task 0480g: the Exploded views window open in All functions closes when the Client view comes on; typing in it (a
+  view's name, kind, spread, the list's row) is refused and put back; the top bar's Lead motions lists the view's
+  slider, which shows the view (50 %) and its ▶ – and nothing of the project changes; Full access puts the parts back;
 * Workspace > Full access: a click selects the part and Delete deletes it, as before.
 
     xvfb-run -a -s "-screen 0 1800x1300x24" blender -p 0 0 1800 1300 --app-template fresing_render \\
@@ -151,6 +154,50 @@ def s_imported():
     with override():
         bpy.ops.view3d.view_all()
     return 1.0
+
+
+@step
+def s_xview_make():
+    """Task 0480g: an exploded view, put back together, and its window open (All functions)."""
+    xviews = mod("blender.xviews")
+    with override():
+        bpy.ops.fresing.xv_explode("EXEC_DEFAULT", True)
+        bpy.ops.fresing.xv_new("EXEC_DEFAULT", True)
+        bpy.ops.fresing.xv_explode("EXEC_DEFAULT", True)
+    with override():
+        bpy.ops.fresing.xv_window("INVOKE_DEFAULT")
+    return 1.0
+
+
+def _xv_fields():
+    s = bpy.context.scene.fresing
+    return (s.exploded_views_index, [(v.name, v.kind, round(v.spread, 6), v.target, len(v.parts))
+                                     for v in s.exploded_views])
+
+
+def _places():
+    return {o.name: [x for row in o.matrix_basis for x in row] for o in bpy.context.scene.objects}
+
+
+def _moved():
+    """The objects that stand elsewhere than before the Client view (more than 1 µm: a place set back is rounded)."""
+    now = _places()
+    return [k for k, x in now.items() if k in S["xv_places"]
+            and max(abs(a - b) for a, b in zip(x, S["xv_places"][k])) > 1e-6]
+
+
+@step
+def s_xview_open():
+    form = mod("blender.form_window")
+    if not form.is_open("fresing.xv_window"):
+        return "wait"
+    check("All functions: the Exploded views window is open (two views)",
+          len(bpy.context.scene.fresing.exploded_views) == 2)
+    mod("blender.xviews").reset(bpy.context.scene)       # the window shows the view: together again for the clicks
+    bpy.context.view_layer.update()
+    S["xv_fields"] = _xv_fields()
+    S["xv_places"] = _places()
+    return 0.5
 
 
 @step
@@ -354,6 +401,59 @@ def s_h_done():
 def s_emptied_done():
     check("Client view: every part hidden by Blender's own hide – Alt+H (Show all) brings them all back",
           _shown_parts() == S["all"], f"{_shown_parts()} of {S['all']}")
+    return 0.3
+
+
+class _Layout:
+    """Stands in for a layout: records what the top bar's Lead motions would draw."""
+
+    def __init__(self, seen):
+        self.seen = seen
+        self.enabled = self.active = True
+        self.alignment = "EXPAND"
+        self.scale_x = self.scale_y = 1.0
+
+    def __getattr__(self, name):
+        def call(*a, **kw):
+            self.seen.append((name, a, kw))
+            return _Layout(self.seen)
+        return call
+
+
+@step
+def s_xview_client():
+    """Task 0480g: in the Client view the Exploded views window is closed and typing in it changes nothing."""
+    form = mod("blender.form_window")
+    check("Client view: the Exploded views window closed when the Client view came on",
+          not form.is_open("fresing.xv_window"))
+    sc = bpy.context.scene
+    v = sc.fresing.exploded_views[0]
+    v.name = "Typed"
+    v.kind = "RADIAL"
+    v.spread = 3.0
+    sc.fresing.exploded_views_index = 1
+    check("Client view: a view's name, kind, spread and the list's row typed in are put back",
+          _xv_fields() == S["xv_fields"], f"{_xv_fields()} != {S['xv_fields']}")
+    client = mod("blender.xview_client")
+    seen = []
+    client.draw(_Layout(seen), bpy.context)
+    sliders = [x for x in seen if x[0] == "prop" and len(x[1]) > 1 and x[1][1] == "fresing_xv_client"]
+    plays = [x for x in seen if x[0] == "operator" and x[1] and x[1][0] == "fresing.xv_slide"]
+    check("Client view: the top bar's Lead motions lists both views, a slider and ▶ each",
+          len(sliders) == 2 and len(plays) == 2, f"{len(sliders)} sliders, {len(plays)} ▶")
+    wm = bpy.context.window_manager
+    wm.fresing_xv_client[1] = 50.0               # as the slider in the top bar's Lead motions does
+    bpy.context.view_layer.update()
+    moved = len(_moved())
+    check("Client view: the second view's slider at 50 % moves the parts, the project's settings stay",
+          moved > 0 and _xv_fields() == S["xv_fields"] and round(wm.fresing_xv_client[1]) == 50,
+          f"{moved} moved, at {wm.fresing_xv_client[1]:.0f} %")
+    with override():
+        ok = bpy.ops.fresing.xv_slide("EXEC_DEFAULT", index=0, to=100.0)
+    bpy.context.view_layer.update()
+    check("Client view: the first view's ▶ (to 100 %) runs under the lock and changes no setting",
+          ok == {"FINISHED"} and _xv_fields() == S["xv_fields"] and round(wm.fresing_xv_client[0]) == 100,
+          f"{ok}, at {wm.fresing_xv_client[0]:.0f} %")
     with override():
         bpy.ops.fresing.workspace_pick("EXEC_DEFAULT", True, name="Full access")
     return 1.0
@@ -365,6 +465,15 @@ def s_full():
     check("Full access: the lock is off, nothing carries its mark", not lock.ON[0] and lock.marked() == 0)
     click()
     return 0.8
+
+
+@step
+def s_xview_back():
+    bpy.context.view_layer.update()
+    moved = _moved()
+    check("Full access: the exploded view's parts are back where they were before the Client view",
+          not moved and _xv_fields() == S["xv_fields"], str(moved[:4]))
+    return 0.2
 
 
 @step

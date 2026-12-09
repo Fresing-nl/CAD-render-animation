@@ -124,7 +124,8 @@ def thrusters(scene, lay: dict | None = None) -> list[core.Thruster]:
 
 
 def stored_layout(scene) -> dict | None:
-    for ob in bpy.data.objects:
+    from . import tagged                                     # task 0555: the stamped few, no walk over every object
+    for ob in tagged.objects("sea_layout"):
         if ob.get("fr_env") == "sea" and ob.get(LAYOUT_KEY):
             try:
                 return json.loads(ob[LAYOUT_KEY])

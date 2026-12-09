@@ -51,7 +51,8 @@ ORDERED = [0]                # task 0448: how often Blender's order was put righ
 QUICK = "FRESING_PT_left_quick"     # … the one that shows also in the folded strip
 SIDE_MARKS = ("fr_setup", "fr_output", "fr_settings", "fr_form",    # Set-up, output windows (task 0260),
               "fr_first_setup",                                 # + the first-start set-up (task 0276)
-              "fr_materials")                                   # + the Materials window (task 0273)
+              "fr_materials",                                   # + the Materials window (task 0273)
+              "fr_gear")                                        # + the Lifting gear window (task 0546)
 #                                                    Settings (task 0271), function windows (task 0282)
 
 

@@ -45,6 +45,10 @@ def draw_page(layout, context) -> None:
     scene = context.scene
     s = scene.fresing
     st = context.window_manager.fresing_xv
+    if xviews.locked(scene):                   # task 0480g: the Client view's lock – nothing here changes the project
+        layout.label(text="Client view: read only – Lead motions on the top bar plays the views", icon="LOCKED")
+        layout = layout.column()
+        layout.enabled = False
     # 1 · the views
     row = layout.row()
     row.template_list("FRESING_UL_xviews", "", s, "exploded_views", s, "exploded_views_index", rows=3)
@@ -52,11 +56,16 @@ def draw_page(layout, context) -> None:
     col.operator("fresing.xv_new", text="", icon="ADD")
     col.operator("fresing.xv_duplicate", text="", icon="DUPLICATE")
     col.operator("fresing.xv_remove", text="", icon="REMOVE")
+    col.separator()
+    col.menu("FRESING_MT_xv_from_pose", text="", icon="ARMATURE_DATA")     # task 0551b: New from a saved pose
     v = xviews.active_view(scene)
     if v is None:
         ui.hint(layout, context, "Explode makes an exploded view of the whole model in one click. Then click any part "
-                                 "or sub-assembly in the 3D view to move it.")
-        ui.primary(layout, "fresing.xv_explode", "Explode", "FULLSCREEN_EXIT")
+                                 "or sub-assembly in the 3D view to move it. Or start from a saved pose that moved "
+                                 "parts apart: From pose.")
+        row = ui.big_row(layout, ui.BIG)
+        row.operator("fresing.xv_explode", text="Explode", icon="FULLSCREEN_EXIT", depress=True)
+        row.menu("FRESING_MT_xv_from_pose", text="From pose", icon="ARMATURE_DATA")
         return
     mdl = xviews.model(scene)
     ui.gap(layout)
@@ -106,7 +115,7 @@ def draw_page(layout, context) -> None:
                 op = row.operator("fresing.xv_level", text=xviews.name_of(o)[:16], depress=(uid == st.current))
                 op.uid = uid
         off = xviews.current_offset(scene)
-        dist = off.length if off is not None else 0.0
+        dist = off.length * xviews.drawn_share(scene, st.current) if off is not None else 0.0      # as drawn (#7)
         box.label(text=f"{xviews.name_of(cur)}: {ut.mm(dist)}, {xviews.why_of(scene, st.current)}",
                   icon="OBJECT_DATA")
         way_text, way = xviews.way_of(cur)

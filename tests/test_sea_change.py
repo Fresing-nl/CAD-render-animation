@@ -21,6 +21,8 @@ SKIP = {"name", "label", "select", "show_options", "show_preview", "hide", "mute
 def _value(v):
     if isinstance(v, bpy.types.ID):
         return v.name
+    if isinstance(v, str):                                    # (a menu socket, task 0554)
+        return v
     try:
         return tuple(float(np.float32(x)) for x in v)
     except TypeError:
