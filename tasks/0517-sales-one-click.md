@@ -1,6 +1,6 @@
 # 0517 – Sales in one click: brochure presets, RAL schemes, job cards, each weather, what Use sets
 
-**Who:** worker · **Status:** waits – `ui_top.py` (What's next) after **0481a** (0514 done, 0.2.384: `cameras.fit_whole_model`; 0515 done, 0.2.378) · **Branch:** `task/0517-sales-one-click`
+**Who:** worker · **Status:** running (9 Dec; 0481a merged in 0.2.440) · **Branch:** `claude/vigilant-brown-r1i21e` (the web session's branch)
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `core/weather.py` + `blender/weather.py` / `ui_weather.py` (presets, the "each weather" button), `blender/ops_queue_schemes.py` + the paint-scheme files (`rule_sets.py`, `ops_rule_sets.py`), `blender/states.py` (the Use box), `blender/ui_top.py` / `ops_workspace.py` (What's next cards), a new `core/ral.py` (the RAL Classic table – check its licence; RAL's own numbers and names are facts, colour values from an open source with credit, or measured values the owner approves); tests.
 **Not:** the queue's inside (0515); the camera fit itself (0514's helper – call it).
