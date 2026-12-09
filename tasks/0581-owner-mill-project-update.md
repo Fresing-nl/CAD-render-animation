@@ -88,4 +88,79 @@ it back, and – after he has rendered it and says so – put the new video at t
 
 ## Report
 
-(the worker fills this in – numbers only)
+**Worker, 8 Dec 2026 (Claude Code on the web, not a project chat; the owner sent the .blend and a STEP as uploads).**
+Numbers and kinds only – nothing of the project is in the repository; his files stayed outside the clone.
+
+**App version:** the owner chose the newest app, **0.2.429** (not his installed 0.2.403/404), installed with
+`tools/web_install_app.py`; the project was opened as his app does (real Blender 5.2.3, `--app-template`).
+
+**What was old (findings first):**
+- Saved by 0.2.276 (format 1), 150 MB, 749 objects, 151 materials, 5 cameras, 1 scene of 576 frames at 25 fps.
+- Opens in 0.2.429 with **no message** and no traceback; the load-time cleanups had nothing to say.
+- Looks: 114 materials at look version 4 (today's code looks), 37 without a stamp (app-made / helper materials).
+  "Use the new Fresing looks" cannot run: no assets pack exists yet (no `assets-*` release) – same on his PC.
+- CNC step: a manual-change program with 3 tools (3 × M6, G43 on the line after each M6), set to "Who changes the
+  tool: Hand"; coolant switched on but the program had no M7/M8, so no coolant showed.
+- Queue: 9 rows, all done (time tests and earlier videos). His measured Final on the 3090: 79.7 s/frame at 3840 × 2160.
+
+**What changed (app functions only):**
+- Rebuilt with 0.2.429 (Build & play: 15 s here): every 5th frame compared – tool changes land up to 3 frames later
+  than in 0.2.276's build, the cut ends with 0.5 % more faces, no part lost.
+- Who changes the tool → **Nobody** (owner); program → a copy with M8 / M9 round the second tool's work (his program
+  file untouched; the copy sits next to the project and is kept in it); coolant from the program.
+- **His coolant ring** (a STEP from Fusion, 32 parts) imported into the project (1 Import, Y up, 18 s), placed on the
+  spindle (Stop animation, 2 Structure > Place), added to the Z slide's moving parts, then moved back by Place by the
+  offset Add made (see "For the lead" 5); the front and back hose removed (Remove…, 12 parts), the two side hoses
+  turned 4° and 8° about their connector to point at the cutter (Place's own turn; aim miss 0 mm), its nozzles used as
+  the coolant source (Use as nozzle + Aim at the tool), four 3 Looks groups for the file's own colours (blue 8,
+  orange 4, white 1, chrome 4 parts). Nozzle tips stay ≥ 50 mm above the block over the whole film. Coolant flows
+  frames 107–365 (the second tool); "Liquid on the machine" left off (owner).
+- Animation set to QHD (2560 × 1440), Final, and **one** video row added to the queue (see "For the lead" 3).
+
+**Times (4-core web machine, CPU):** open 2 s; Build 14–28 s; the milling / chips / coolant preparation 70–110 s;
+draft frames 640 × 360, 24 samples: 20–33 s each.
+
+**Queue estimate:** from his own measured 79.7 s/frame at 3840 × 2160 Final, scaled by pixels (3.69 / 8.29 MP):
+~35 s/frame × 576 frames ≈ **5.7 h**, plus the coolant (not in his measurement) – plan **6–7 h**. The kits' rule
+(0.0123 s per MP and sample, 512 samples) gives 23 s/frame = 3.7 h; this scene measured 1.5 × that rule. The page's
+1920 × 1080 video is made from the same render in step 8 (scaled down by `build_site.py`).
+
+**Delivered:** the project (157 MB, its queue row checked to move into a PC queue) + the program copy, as a zip
+attachment; 6 draft frames (CPU, 640 × 360, 24 samples, 26–32 s each) looked at: ring and colours right, two jets on
+the bit in frames 150 / 230 / 330, no hand, the camera's framing unchanged.
+
+**Runs:** none (no code change; task files only, `[skip ci]`).
+
+### For the lead (app problems met, invented words)
+
+1. **CAD colours lost to the part-type groups.** A STEP from Fusion names 8 appearances (blue and yellow gloss plastic,
+   white ABS, chrome, satin steel …). The importer reads each part's colour right (blue #303B96, orange #E3850B …),
+   but the sorting rules then put the hose segments, nozzles, push-in fitting and connectors in the standard groups
+   "Fittings" / "Electrical components" and the chrome screws in "Fasteners black" – their single looks replace the
+   file's colours. On the owner's PC (0.2.40x) the part came in almost all black, only two hex connectors orange
+   (his screenshot). Expected: a part with a CAD colour keeps it (0340's "painted as a whole") – at least for plastics
+   and plated parts; a rule group should not paint over a named colour. Fixed here by hand with four groups.
+2. **A part with two colours gets one.** The push-in elbow (white plastic body, metal nut, one part) comes in with
+   the metal's look only; the file has the white colour on its faces.
+3. **One video size per animation.** The queue takes the size from the animation when it renders, and there is no
+   "copy animation", so the same film cannot wait in the queue at two sizes (2560 for a laptop + 1920 for the page).
+   A size per queue row (or Copy animation) would allow it. Here: one 2560 row; the page's size is cut from it.
+4. **A queue row added outside the app does not reach the PC queue.** A row added in a background Blender keeps that
+   machine's project path in `project`, so on the owner's PC `queue.on_load` does not move it in (only rows with an
+   empty `project` move in) and `pull` then drops it from the list. Worked round by leaving `project` empty (then it
+   moves in – checked with a PC store in the test). Needed for any "prepare a project for the owner" job.
+5. **Add to a joint's moving parts uses the CAD pose silently.** A part placed beside the spindle while the head stood
+   at its animation pose (X −165 mm, Z +90 mm from CAD) landed that far off once added to the Z slide – Moving parts >
+   Add selected treats the part's current place as its CAD place. The user sees nothing until it moves. Either Add
+   should keep the part where it is in the current pose, or say "Back to CAD position first".
+6. **Segmented coolant hoses cannot be bent.** A Loc-Line style hose (ball segments) can only be turned as a whole
+   about its connector (Place); bending segment by segment toward the tool is not an app function.
+7. Minor: Place on a model root refuses until it is unlocked (expected); Moving parts > Add refuses a whole model
+   ("select subassemblies inside it") – fine, but the message could offer to add its contents.
+8. **Back to CAD position changes the film's start.** Using it to work round 5 put the shot's doors back closed in
+   the next Build (the camera then looked through the door glass); the start scene was not kept. Worked round by
+   adding in the film's pose and moving the parts back with Place.
+9. **"Click selects: Subassembly" also widens a selection made another way.** With 2 Structure's Click selects on
+   Subassembly (his project's setting), selecting one part of a hose (6 parts) selected all six before 3 Looks >
+   Assign selected ran, so the blue hose pieces took the nozzle's orange. Set to Part for the work, put back after.
+   A user who selects one part in the Outliner and assigns a group may meet the same.
