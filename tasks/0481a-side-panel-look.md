@@ -203,14 +203,19 @@ tab 4), `panel_blue.png` (Blue as the app colour), `panel_fallback.png` + `panel
 back), `panel_lesson_header.png` + `panel_lesson_button.png` (a lesson on a folded step), `panel_clicked_row.png`
 (0476a's clicked row beside the green line), `left_panel.png`. Made by `tools/side_look_shots.py`.
 
-**Owner's reply on the pictures:** (waiting)
+**Owner's reply on the pictures:** go-ahead to merge (8 Dec: "your run is green … merge after the green run").
 
 **Subagents:** none.
 
 **Runs:** `[full run]` 1 (47891409089) red: 7 pytest tests that draw a panel into a stand-in layout expected a closed
 fold's contents (the app's own fold row no longer goes through `layout.panel`); they now open the folds
 (`ui._OPEN_FOLDS`) or look for the fold's `fresing.fold_toggle`. Every real-app group, Windows and the PC check were
-green. `[full run]` 2: (below)
+green. `[full run]` 2 (47934157504) green. Then the version claim: held by other tasks from 8 Dec 10:17 until
+9 Dec 03:24 (tried every 10 min, as the owner asked; ~10 tasks went first); claimed 0.2.440. Merge of `main` (conflicts in
+`__init__.py`, `tour.py`, the CI counts and CLAUDE.md settled by hand, both sides kept: Full 238, tour 173) → run 3
+(full, 48221032963) red: two of main's new tests – `test_joint_arrows_blender` looked for Blender's `layout.panel` fold
+(now the app's own fold row) and `test_workspaces_independent`'s Client-view limit (167 → 168 with `fold_toggle`); fixed in
+the tests. Run 4 (full, 48225802026) green → fast-forward of `main` at 70c10415, claim given back. 4 full runs in all.
 
 **Owner's check** (on your PC after the update): at 2560 × 1440, 100 %: sharp bars, green line and arrows, no coloured
 dot left on any row; UI scale 125 % and 150 % – the green line on the frame's edge; the window on the second monitor;
