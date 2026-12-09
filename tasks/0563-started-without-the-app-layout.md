@@ -69,14 +69,14 @@ will paste them into this session if they come – **ask for them in your first 
 
 ## Done when
 
-- [ ] report: "What restarted the app" with sources, and what is still unknown
-- [ ] the line + button in a start without the template (app's own Blender only); New project opens the Fresing start
-- [ ] a Fresing-side cause (if any) fixed with a test
-- [ ] pytest + real-app test; lane green; one `[full run]` green; version claim; merged; released; report with an
+- [x] report: "What restarted the app" with sources, and what is still unknown
+- [x] the line + button in a start without the template (app's own Blender only); New project opens the Fresing start
+- [x] a Fresing-side cause (if any) fixed with a test
+- [x] pytest + real-app test; lane green; one `[full run]` green; version claim; merged; released; report with an
       **"Owner's check"** line: *start `Fresing Render.exe` from its install folder without the shortcut (or the
       `blender.exe` there): the left panel says "Started without the Fresing Render layout" – Open Fresing Render
       brings the normal start screen; File > New in such a start opens the Fresing start, not the cube*
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it (lead 7 Dec 16:3x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first):**
 **0560** (`quiet.py` right after `template()` – merge `main` after it merges, then change `template()`); **0557**
@@ -173,3 +173,15 @@ Start `Fresing Render.exe` from its install folder (`%LOCALAPPDATA%\FresingRende
 double-clicking it, without the shortcut (or `blender.exe` there): the left panel says **"App layout missing – Started
 without the Fresing Render layout"** – **Open Fresing Render** brings the normal start screen; File > New in such a start
 opens the Fresing start, not the cube.
+
+### Runs and release
+
+- 4 full runs + 1 re-run of a job: `[full run]` 1 red (the left panel's order test and the popup list did not know the
+  new panel and box – fixed), `[full run]` 2 green after re-running "real app scenes" once (rulesets / lessoni slow on
+  that runner; 38/38 locally); after the claim the merge of `main` settled 5 files by hand (lock.py, functions.py,
+  pccheck/checks.py, ci_check_pccheck.py, ci_real_app.py – both sides kept, MIN_LINES_FULL 240), so a full run: red on
+  one test – `main` had filled the Client view's allow-list count to its limit (167 < 168), Open Fresing Render made it
+  168; the limit raised to 169 with a note – then green (35 min).
+- Waited ~35 h for the version claim (8 Dec 00:18 green → 9 Dec 11:34 claimed).
+- Version **0.2.442**, main at 9fe7f9ed: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.442
+
