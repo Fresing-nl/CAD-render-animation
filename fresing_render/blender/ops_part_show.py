@@ -2,7 +2,7 @@
 
 Blender calls a list's index setter only when the row *changes*, so after the picture of a row has gone (Esc, a click
 in the view) a click on the same row does nothing. The icon on the **active row** shows its parts again and zooms the
-3D view to them. It sits at the right end of the row, in every list of ``part_rows.ROWS``.
+3D view to them. It sits at the right end of the row, in every list of ``part_rows.ROWS``. Never changes the model.
 
 One place draws all of them: ``install(classes)`` wraps ``draw_item`` of every Fresing list class before it is
 registered; the row's key comes from the owner class + index property of the list, so no ``ui_*.py`` needs a line.
