@@ -92,6 +92,7 @@ ALLOWED = {
     "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
+    "fresing.part_zoom",                          # task 0476c: the zoom icon on a list row (shows + frames, changes nothing)
     "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
     "fresing.click_pick",                               # task 0553a: a click tells Measure the part (no selection)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries

@@ -728,7 +728,9 @@ model.
 
 A row whose parts are gone, or that stands for no part (a camera step, a walk), shows nothing. Lists that stand for
 the whole model – poses, saved scenes, paint schemes, the render queue, animations – show nothing either. A click on
-the row that is already chosen does nothing (Blender ignores it).
+the row that is already chosen does nothing (Blender ignores it) – so the chosen row has a small **magnifier** at its
+right end: click it and the parts show again (after Esc, for instance) and the view **zooms to them**. A plain click
+never moves the view. The magnifier also works in the Client view.
 
 **Fresing > Settings… > Colours > Show a row's parts** sets the look for each kind of list – kept for you like the
 colours (never in a project); a company's set-up file may bring them:
