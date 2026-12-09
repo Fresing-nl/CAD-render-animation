@@ -83,11 +83,11 @@ a sea cut-away on (read its setting). Lane runs as `ci_precheck.py` says. No ver
 
 ## Done when
 
-- [ ] findings in the report (what made, what failed, times; cut-away found / gone, with pictures)
-- [ ] "Pitch + site – Tue 8 Dec" row; pitch copies; README steps
-- [ ] the kit on the draft release site-kit **by Tue 8 Dec 18:00** (from `main`, or by hand from the branch)
-- [ ] 0577's picks added if they came before ~15:00 (else: a line in the report, the next kit after Wednesday)
-- [ ] after the owner's upload: media taken in, page published, report with an **"Owner's check"** line (open the page,
+- [x] findings in the report (what made, what failed, times; cut-away found / gone, with pictures)
+- [x] "Pitch + site – Tue 8 Dec" row; pitch copies; README steps
+- [x] the kit on the draft release site-kit **by Tue 8 Dec 18:00** (from `main`, or by hand from the branch)
+- [x] 0577's picks added (none came – see the report) if they came before ~15:00 (else: a line in the report, the next kit after Wednesday)
+- [x] after the owner's upload: media taken in, page published, report with an **"Owner's check"** line (open the page,
   the turbine's sea whole)
 
 ## Running beside it (7 Dec 23:5x)
@@ -177,5 +177,38 @@ a9af664 at 09:47 (reuse run green); **"Site kit" on main green, `fresing_site_ki
 release, nothing in `fresing_render/`. My claim polling ran the session's GitHub API limit out once (15,000 calls an
 hour) – a minute's wait; worth knowing for the next task that waits for the claim.
 
-**Open:** 0577's picks (none pasted yet at 09:50); the owner's run tonight and the take-in on Wednesday (step 6,
-"Owner's check"). The worktree `~/app0403` (tag v0.2.403) is local to this machine only.
+**Step 6 – the owner's pictures on the page (9 Dec).** The owner ran the row "Pitch + site – Tue 8 Dec" on 8 Dec
+21:15–23:05 on his RTX 3090 with **0.2.429**: 7 pictures + 3 videos, 10 of 10, **0 problems, 1 h 50 min** (thor 45 min,
+ceb_press 55, iea15_offshore 10; 31 min of it pauses for the load limit, none for heat; the start window's guess was
+3 h 15 min at full load). `site_pictures_2026-12-08.zip` (13.0 MB, 15 files) taken in with `tools/build_site.py --take`
+(43 s). Checked every file on this machine:
+- **The turbine's sea is whole:** no cut-out round the tower in the whole-turbine still, the loop's poster or the loop
+  (frames at 2 / 5 / 8 s); the 17 Nov pictures had the dark square round the tower's foot. 100 % crop at the waterline:
+  open water, the yellow transition piece and its reflection.
+- **No camera under water:** the whole-turbine still and the loop look from above the sea at the whole turbine (the
+  fault found on 0.2.403 is gone); the work-boat still looks up at the platform as before.
+- **thor_side:** 1000 × 1351, the arm upright in the dark studio (the corrected model); Thor and the brick press: the
+  same views as on the page, now 2400 px wide before the page copy (1920).
+- **Clips:** 1920 × 1080, 25 fps – Thor and press 31.0 s, the turbine loop 10.6 s; page copies 1.3 / 3.1 / 3.1 MB.
+- **Captions:** unchanged – every picture shows the same subject from the same camera; only the turbine's sea and the
+  render changed, and no caption speaks of either. `--take` rewrites media.json from the kit's list (no function
+  links, `thor_side` as a gallery picture instead of the "feature"): I put those back, so `media.json` ends up
+  **byte for byte as before**; only the 13 media files changed.
+- Seen, not new: Thor's product video spends ~13–17 s with only the base in the frame (the camera above the arm while
+  it is taken apart) – the 17 Nov clip does exactly the same (frames compared), the 0112 report's open point.
+- `build_site.py`: 36.2 MB, 0 problems; `tests/test_site.py` 34 passed. Pushed site-only to `main` (f5278227): docs
+  run 48274323534 green (4 min, no release), **Landing page** run 48274323745 green – built from f5278227 (its log:
+  "dist/site: 36.2 MB, 0 problems"), deployed to GitHub Pages 09:47:53 UTC.
+- **0577's picks** never reached this session (none by 15:00 on 8 Dec, none since): nothing of them is in the kit –
+  they go into the next kit run after this one.
+
+**Owner's check:** github.io cannot be reached from this machine (the proxy refuses the host), so I proved the page
+by its publishing run (above), not in a browser. Please open https://fresing-nl.github.io/CAD-render-animation/ (press
+Ctrl+F5 once: the pictures kept their names, a browser may show its old copies) – the turbine stands in whole sea, no
+dark square at its foot. _(owner: OK / Problem, date)_
+
+**Runs (whole task):** 2 full runs (one as a lane run first, re-pushed as full), the reuse run of the merge, the Site
+kit run, and in step 6 one docs run + one Landing page run.
+
+**Open:** the owner's look at the page (line above); 0577's picks for the next kit. The worktree `~/app0403` (tag
+v0.2.403) is local to this machine only. Leftover branch on GitHub: `ccr-18aa4294-79174k` (the owner may delete it).
