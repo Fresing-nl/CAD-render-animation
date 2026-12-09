@@ -53,6 +53,33 @@ task that has merged frees its files):**
   `__init__.py` module lines, `props.py` additions, `blender/tour.py` new stops): add only; whoever merges second adds one
   more to `MIN_LINES_FULL`.
 
+## Design (worker, 9 Dec 2026)
+
+Names checked on `main` 0.2.440: `core/ral.py` exists (RAL Classic, `lookup`, Wikipedia values) – used, not new;
+`cameras.fit_whole_model` (0514) and `cameras.turntable_camera(tag=, name=)`; weather presets in `core/weather.PRESETS`;
+`states.save_shot` / `settings_json` / `WEATHER_KEYS`; `queue.add_job(kind="STILL", shot=)`, `queue.QUEUE_ONLY`;
+`logic.save_scheme`; `materials_lib.needs_color`; `email_clip` (`fresing.email_clip`); `fresing.joint_add` (axis PICK).
+The brief's `ops_workspace.py` cards and `rule_sets.py` are not needed (cards are in `ui_top.py`'s What's next; schemes
+live in `logic.py` / `ops_main.py`, not in rule sets). The queue had **no** "each weather" yet (the brief's "Today" is
+wrong there): a picture per weather is a hidden saved scene per weather, as Current view's.
+
+- **`core/sales.py`** (no Blender): `BROCHURES` (4 presets: id, label, tooltip, light look or weather preset + hour,
+  view direction, lens; numbers for an enum), `brochure_settings(id, background)` = the scene settings it sets,
+  `weather_world(world_json, preset)` = a saved scene's world with that weather (sky background where the weather
+  cannot show), `ral_looks(groups, codes)` = a scheme's looks from typed numbers, `use_lines(...)` = what Use sets.
+- **`blender/sales.py`**: `apply_brochure(scene, id)` (settings + weather + the camera "Brochure camera", tag
+  `fr_brochure`, fitted with `fit_whole_model` along the preset's direction), `queue_weathers(scene, names)` (the
+  open project is not changed), `scheme_from_ral(scene, name, codes)`, `use_lines(shot)`.
+- **`blender/ops_sales.py`**: `fresing.brochure`, `fresing.scheme_from_ral` (form window: one RAL field per paint group,
+  the name shown beside it), `fresing.queue_weathers` (form window: one tick per weather), `fresing.job_card` (form
+  window per card: PICTURE = light + now / queue; CLIP = light, then the e-mail clip; MOVE = turns / slides, then the
+  axis picker on the selected part).
+- UI: `ui.py` 5 Scene & Render (a "Brochure picture" row under Light look) and Paint schemes (+ from RAL),
+  `ui_motion.py` Every paint scheme (+ from RAL) and Saved scenes (the Use box), `ui_weather.py` (Queue a picture in
+  each weather…), `ui_top.py` What's next (three job cards).
+- Stored: nothing new in a project (a brochure sets existing settings and makes an ordinary camera; the scheme is an
+  ordinary scheme; the weather pictures are hidden saved scenes as Current view's).
+
 ---
 
 ## Report (filled in by the chat that did the task)
