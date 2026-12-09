@@ -99,6 +99,7 @@ TASK_WORKSPACES = {
         "joints.rotate", "joints.slide", "joints.hover", "joints.move", "poses.pose",
         "animation.add", "animation.joint_step", "animation.build",
         "scene.still", "scene.turntable", "scene.save",
+        "scene.brochure", "panel.job_cards",                                                           # task 0517
     ),
     # a finished project -> outputs; the model's structure is not shown. Task 0321 (owner 24 Nov): Sales may MOVE the
     # joints (sliders, poses, back to CAD) to pose the machine for a client – adding or changing joints stays hidden
@@ -111,6 +112,7 @@ TASK_WORKSPACES = {
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
         "animation.lead_motion_step", "animation.quick_look", "animation.piece", "queue.time_first",   # task 0513
         "animation.finish_in_view", "animation.email_clip",                                            # task 0514
+        "scene.brochure", "looks.scheme_from_ral", "queue.each_weather",                               # task 0517
         "web.export", "web.surroundings", "web.light", "web.player", "web.view_names", "web.phone", "web.film",
     ),
     # import a STEP, sort + looks, surroundings, light, one picture or a turntable
@@ -119,6 +121,7 @@ TASK_WORKSPACES = {
         "looks.materials", "looks.picker", "looks.find", "looks.light_look", "scene.surroundings", "scene.light", "scene.camera",
         "scene.blur", "scene.still", "scene.shapes", "scene.turntable", "queue.time_first",
         "animation.email_clip",                                                                        # task 0514
+        "scene.brochure",                                                                              # task 0517
     ),
     # motion and the video
     "animator": _COMMON + (
@@ -847,8 +850,8 @@ fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
-   guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
-   changed="0.2.330")                                  # task 0452: the box says the picture and weather Use sets
+   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
+   changed="0.2.443")                                  # task 0517 (V7): the box lists everything Use sets
 
 # ----- House, web 3D -----
 # ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
@@ -1034,7 +1037,7 @@ fn(id="animation.xview_step", short="Play a view", title="Play an exploded view 
 # task 0480e: ready-made groups of steps in the + (0480 pick B)
 fn(id="animation.ready_made", short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
    "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",
-   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.443",
+   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.444",
    manual_estimate=("use", 90, "add the steps one by one and set their kinds, targets and times"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
@@ -1129,6 +1132,19 @@ fn(id="animation.finish_in_view", short="In camera view", title="Labels, logo an
 fn(id="animation.email_clip", short="E-mail clip", title="Short clip for e-mail: 5 s, the whole model, your title and logo",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.email_clip", guide="email-clip", tour=("emailclip",),
    pccheck=("video.email_clip",), since="0.2.384")
+# task 0517 (user tests S4, S5, S7, V6, V7): sales in one click
+fn(id="scene.brochure", short="Brochure", title="Brochure picture: weather, light and a fitted camera in one click",
+   family="scene", panel="FRESING_PT_scene", button="fresing.brochure", guide="brochure", tour=("brochure",),
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
+fn(id="looks.scheme_from_ral", short="RAL scheme", title="New paint scheme from RAL numbers",
+   family="looks", panel="FRESING_PT_schemes", button="fresing.scheme_from_ral", guide="scheme-from-ral",
+   tour=("ralscheme",), pccheck=("scene.sales",), since="0.2.443")
+fn(id="queue.each_weather", short="Each weather", title="Queue a picture in each weather",
+   family="queue", panel="FRESING_PT_weather", button="fresing.queue_weathers", guide="each-weather",
+   tour=("eachweather",), pccheck=("scene.sales",), since="0.2.443", workspaces=("offshore", "education"))
+fn(id="panel.job_cards", title="Job cards in What's next: a picture, a turntable video, a part that moves",
+   family="panel", panel="FRESING_PT_next", button="fresing.job_card", guide="job-cards", tour=("jobcards",),
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
 fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
    family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.371")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",

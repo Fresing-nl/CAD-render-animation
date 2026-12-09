@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.440")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.443")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -707,6 +707,8 @@ def build_crane(b: Build):
     _shot(b, "@queue")
     _shot(b, "@startlater")
     _shot(b, "@emailclip")                       # task 0514: Go makes the clip from here
+    for sid in ("brochure", "ralscheme", "eachweather", "usebox", "jobcards"):   # task 0517: Go starts from here
+        _shot(b, "@" + sid)
     from . import logic                          # Every paint scheme (task 0074): two schemes to queue in
     logic.save_scheme(s, "Factory colours")
     g = s.groups.get(YELLOW) or (s.groups[0] if len(s.groups) else None)
@@ -1554,6 +1556,105 @@ def _check_email_clip(scene):
     _check(a.fin_title_on and a.out_resolution == EC.RESOLUTION, "the clip has no title card or is not 960 x 540")
     _check(info["megabytes"] <= EC.LIMIT_MB, f"{info['megabytes']:.1f} MB")
     return f"fits at {info['fitted']:.2f}; {EC.size_words(info['seconds'])}"
+
+
+def _back_to(scene, stop_id: str) -> None:
+    """Put the stop's own scene back after a check that changed the weather or the camera: the stops of one set share
+    the open project, so the next stop's Go must find it as the tour left it (task 0517)."""
+    import bpy
+
+    from . import sales, states
+    for ob in [o for o in scene.objects if o.get(sales.TAG)]:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    states.apply_shot(scene, shot_name(find(stop_id)))
+
+
+def _check_brochure(scene):
+    """Task 0517 (S4): Brochure picture sets the weather and a camera that shows the whole crane."""
+    import bpy
+
+    from . import cameras, sales
+    try:
+        _check(bpy.ops.fresing.brochure(preset="MORNING_MIST") == {"FINISHED"}, "Brochure picture did not run")
+        w = scene.fresing.weather
+        _check(w.enabled and abs(w.hour - 8.0) < 1e-3, "the weather is not the morning mist")
+        cam = scene.camera
+        _check(cam is not None and cam.name == sales.CAMERA, "the brochure camera is not the scene's camera")
+        fitted = cameras.reach(cam, cameras.aspect_of(scene), cameras._points(scene))
+        _check(0.7 < fitted <= 1.0001, f"the crane reaches {fitted:.2f} of the picture")
+    finally:
+        _back_to(scene, "brochure")
+    return f"Morning mist, the crane at {fitted:.2f} of the picture"
+
+
+def _check_ral_scheme(scene):
+    """Task 0517 (S5): a paint scheme from typed RAL numbers; the project's colours stay."""
+    from ..core import sales as core
+    from . import sales
+    s = scene.fresing
+    paint = sales.paint_groups(scene)
+    _check(paint, "no painted group")
+    before = [g.color for g in s.groups]
+    _check(core.ral_words("5015") == "RAL 5015 Sky blue", "5015 is not shown as Sky blue")
+    sch = sales.scheme_from_ral(scene, "Customer RAL", {paint[0].name: "5015"})
+    _check([g.color for g in s.groups] == before, "the project's colours changed")
+    return f"'{sch.name}': {paint[0].name} RAL 5015 Sky blue; {len(s.schemes)} schemes"
+
+
+def _check_each_weather(scene):
+    """Task 0517 (V6): one picture per weather into the queue, the project's own weather unchanged (taken out again,
+    so the queue stop still holds its two jobs)."""
+    import json
+
+    from . import queue, sales
+    s = scene.fresing
+    was = (s.weather.enabled, s.background)
+    jobs = sales.queue_weathers(scene, ["SUNRISE", "STORM", "NIGHT_SHIFT"])
+    try:
+        got = [json.loads(s.shots[j.shot].world)["weather"]["preset"] for j in jobs]
+        _check(got == ["SUNRISE", "STORM", "NIGHT_SHIFT"], f"the pictures' weathers: {got}")
+        _check((s.weather.enabled, s.background) == was, "the project's own weather changed")
+    finally:
+        queue.remove_jobs(scene, [j.job_id for j in jobs])
+    return f"{len(jobs)} pictures, one per weather"
+
+
+def _check_use_box(scene):
+    """Task 0517 (V7): the box under Saved scenes lists everything Use sets."""
+    from . import sales, states
+    s = scene.fresing
+    keep = s.shots_index
+    shot = states.save_shot(scene, "What Use sets")
+    s.shots_index = keep if keep < len(s.shots) else s.shots_index
+    lines = sales.use_lines(scene, shot)
+    _check(any(x.startswith("Picture: ") for x in lines), f"no Picture line: {lines}")
+    _check(any(x.startswith("Background, weather: ") for x in lines), f"no weather line: {lines}")
+    _check("Colours / Pose / Visibility: as saved" in lines, f"no Colours / Pose / Visibility line: {lines}")
+    return " · ".join(lines)
+
+
+def _check_job_cards(scene):
+    """Task 0517 (S7): the What's next card shows three jobs; each answers (the picture's one waits in the queue and
+    is taken out again)."""
+    import bpy
+
+    from . import queue
+    from .ops_sales import JOB_ORDER, JOBS
+    s = scene.fresing
+    _check(len(JOB_ORDER) == 3 and all(JOBS[j][0] for j in JOB_ORDER), "the job cards are not three")
+    before = {j.job_id for j in s.queue}
+    try:
+        res = bpy.ops.fresing.job_card("EXEC_DEFAULT", job="PICTURE", light="CLEAR_NOON", when="LATER")
+    finally:
+        new = [j.job_id for j in s.queue if j.job_id not in before]
+        queue.remove_jobs(scene, new)
+        _back_to(scene, "jobcards")
+    _check(res == {"FINISHED"} and len(new) == 1, f"'A picture in morning light' gave {res}, {len(new)} jobs")
+    for ob in bpy.context.selected_objects:
+        ob.select_set(False)
+    res = bpy.ops.fresing.job_card("EXEC_DEFAULT", job="MOVE")
+    _check(res == {"CANCELLED"}, "'Make a part move' ran with nothing selected")
+    return "3 job cards; a picture queued; a part move asks for the part first"
 
 
 def _check_shapes(scene):
@@ -4291,7 +4392,7 @@ def check_product_video(scene) -> str:
     return f"{len(a.blocks)} steps, {len(close)} close-up, {animation.length_seconds(a):.0f} s without the cards"
 
 
-@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.443")
+@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.444")
 def build_productvideo(b: Build):
     from mathutils import Vector
 
@@ -6929,6 +7030,15 @@ stop("leave_out", LOOK, "leave_out", "Import options: simple bolts",
      "it ticked brings it back as new.",
      where="1 Import: Import STEP… / Update to new revision… → Import settings (Part size, Bolts, nuts, washers, More "
            "options)", since="0.2.316", check=_check_leave_out)
+stop("ralscheme", LOOK, HUB_SET, "Paint scheme from RAL numbers",
+     "3 Looks > Paint schemes & templates, New scheme from RAL numbers…: one field per painted group; type 5015 and "
+     "'Sky blue' shows beside it. Save: the scheme 'Customer RAL' is in the list (and in 7 Render queue > Every paint "
+     "scheme); the crane keeps its own colours until you click Use scheme.",
+     where=places.where("schemes"), check=_check_ral_scheme, since="0.2.443")
+stop("usebox", LOOK, HUB_SET, "What Use sets",
+     "5 Scene & Render > Saved scenes, the scene 'What Use sets' selected: the box under the list starts 'Use sets:' "
+     "and lists the picture (size, quality), the background and weather, and 'Colours / Pose / Visibility: as saved'.",
+     where=places.where("shots"), check=_check_use_box, since="0.2.443")
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
@@ -7304,7 +7414,7 @@ stop("ready_made", MOTION, "productvideo", "Ready-made steps",
      "Three clicks in the + of 6 Animation (Ready-made) made this film: the spindle unit comes apart part by part, "
      "stays apart two seconds and goes together again; then the view 'Spindle opened up' slides out, holds and slides "
      "back; then the camera goes once round the unit at an even speed. Every step is an ordinary one in the list.",
-     where="6 Animation (+ > Ready-made)", since="0.2.443", animation=READY_ANIM, at=0.3, play=True,
+     where="6 Animation (+ > Ready-made)", since="0.2.444", animation=READY_ANIM, at=0.3, play=True,
      check=lambda scene: check_ready_made(scene), auto="clip")
 
 stop("sequenceframe", MOTION, "sequenceframe", "Sequence round a frame, a rider",
@@ -7945,6 +8055,18 @@ stop("emailclip", OUT, HUB_SET, "Short clip for e-mail",
      "'E-mail clip' (6 Animation) turns once round the crane in 5 s with the whole crane in the picture, between a title "
      "card and an end card; the message says how many MB it will be (about 4).",
      where="Make > Animation", check=_check_email_clip, since="0.2.384")
+stop("brochure", OUT, HUB_SET, "Brochure picture",
+     "5 Scene & Render, under Light look: four Brochure picture buttons. Morning mist is pressed: a soft early light "
+     "through a thin mist, and the camera 'Brochure camera' shows the whole crane from the front left, a little low. "
+     "Make > Picture (or F12) renders it.", where=places.where("scene"), check=_check_brochure, since="0.2.443")
+stop("eachweather", OUT, HUB_SET, "A picture in each weather",
+     "5 Scene & Render > Weather & time, Queue a picture in each weather…: tick the weathers, Queue: one picture each "
+     "goes into 7 Render queue (named 'Queue weather Storm' …). The crane's own weather stays as it is.",
+     where=places.where("weather"), check=_check_each_weather, since="0.2.443")
+stop("jobcards", OUT, HUB_SET, "Job cards in What's next",
+     "The What's next card (left panel) ends with 'Or a ready job': A picture in morning light, A short turntable "
+     "video, Make a part move. Each opens a small window with one or two questions, then does the whole job.",
+     where="Left panel > What's next", check=_check_job_cards, since="0.2.443")
 
 
 def _check_web3d(scene):

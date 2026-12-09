@@ -865,28 +865,19 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             gap(layout)
             box = layout.box()
 
-            def what(v):
-                return "as saved" if v == "__current__" else (v or "left as it is")
-
             col = split_props(box)
             col.prop(shot, "camera", text="Camera")
-            info = box.column(align=True)                      # names can be long: wrapped, never cut off
-            wrap(info, context, f"Colours: {what(shot.scheme)}", inset=12)
-            wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
-            wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
-            from . import states                               # task 0452: Use sets these too – say so
             row = col.row(align=True)                          # task 0480f: the exploded view it shows, and how far
             row.prop_search(shot, "xview", s, "exploded_views", text="Exploded view", icon="FULLSCREEN_ENTER")
             sub = row.row(align=True)
             sub.active = bool(shot.xview)
             sub.ui_units_x = 3.2
             sub.prop(shot, "xview_shown", text="")
-            picture = states.shot_picture_words(shot)
-            if picture:
-                wrap(info, context, f"Picture: {picture}", inset=12)
-            surroundings = states.shot_weather_words(shot)
-            if surroundings:
-                wrap(info, context, f"Background, weather: {surroundings}", inset=12)
+            from . import sales                                # task 0517 (V7): everything Use sets, line by line
+            info = box.column(align=True)                      # names can be long: wrapped, never cut off
+            info.label(text="Use sets:", icon="CHECKMARK")
+            for line in sales.use_lines(context.scene, shot):
+                wrap(info, context, line, inset=12)
         gap(layout)
         row = big_row(layout, MEDIUM)
         op = row.operator("fresing.queue_add", text="Queue this", icon="ADD")
@@ -1526,6 +1517,7 @@ def _draw_every_scheme(layout, context, scene) -> None:
     if not s.schemes:
         missing(body, context, f"No paint schemes yet ({where('schemes')})", op="fresing.scheme_save",
                 op_text="Save paint scheme", op_icon="ADD")
+        body.operator("fresing.scheme_from_ral", text="New scheme from RAL numbers…", icon="ADD")   # task 0517 (S5)
         return
     row = body.row(align=True)
     row.label(text="Render in:")
@@ -1534,6 +1526,7 @@ def _draw_every_scheme(layout, context, scene) -> None:
     flow = body.grid_flow(columns=2, even_columns=True, align=True)
     for sch in s.schemes:
         flow.prop(sch, "queue_on", text=sch.name)
+    body.operator("fresing.scheme_from_ral", text="New scheme from RAL numbers…", icon="ADD")   # task 0517 (S5)
     a = animation.active(scene)
     gap(body, size=0.5)
     row = big_row(body, MEDIUM)

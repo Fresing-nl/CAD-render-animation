@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.443"
+__version__ = "0.2.444"
 
 _modules = []
 
@@ -89,6 +89,7 @@ def _classes():
     from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     from .blender import search_window              # task 0537c: one search inside the app
+    from .blender import ops_sales                  # task 0517: brochure, RAL scheme, each weather, job cards
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -139,7 +140,8 @@ def _classes():
             + ops_anim_presets.CLASSES
             + ops_gear.CLASSES
             + view_nav.CLASSES
-            + search_window.CLASSES)
+            + search_window.CLASSES
+            + ops_sales.CLASSES)
 
 
 def _all_classes():
