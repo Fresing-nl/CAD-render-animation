@@ -106,3 +106,5 @@ cable / flex files (test_paths*, test_flex_*) all green; real app `jointarrows` 
 2. Click the boom's joint; turn it to 30°, click another joint and the boom again: the wedge and the line stay where they were.
 3. The wedge ends show their two numbers ("−10°", "60°"); a slide joint's bars show "0 mm" / "450 mm".
 4. A boom between its limits has a head at both ends of its curved arrow; at its highest angle only one.
+
+**Merged:** 0.2.436, 9 Dec 2026, fast-forward of `main` to 09e67186 after a green full run (48190905602, merge of main + version; full because main brought shared files). 4 full runs in all (two red for real faults, 3rd green before the claim, 4th the merged one). The claim took about 6 h of waiting behind other tasks.
