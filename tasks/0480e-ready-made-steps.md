@@ -114,8 +114,12 @@ task that has merged frees its files):**
 **Runs:** lane runs while building; `[full run]` twice – the first red (the tour's background build has no
 `context.active_object` for the + target, now read from the view layer; the stamps were above the branch version),
 the second green (48292856970); then the merge of `main` + version 0.2.443 as a full run (a hand-settled conflict in
-`MIN_LINES_FULL`: 240 on main + this line = 241). Released as **0.2.443**:
-https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.443
+`MIN_LINES_FULL`) – red: test group 7 hit GitHub's 40-min job limit on slow runners (no test failed; the re-run of that
+job green), and meanwhile the claim ran out to task 0517 (0.2.443). Claimed again: merge of `main` + 0.2.444 (full,
+conflicts in the tour counts: 178 on main + 1 = 179, `MIN_LINES_FULL` 242) green (48324868298); `main` had moved by a
+site task: merged, its precheck refused the 0582 Done row of TASKS.md (6 cells) – fixed here; `main`'s docs run
+published it. 5 code runs in all (2 `[full run]`, 2 merge runs, 1 re-run of a job). Released as **0.2.444**:
+https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.444
 
 **Owner's check:** 1. Help > Open test tour project, stop **"Ready-made steps"** (Product video set) → Go, then Build &
 play: the spindle unit comes apart, holds two seconds, goes together; the exploded view slides out, holds, slides back;
