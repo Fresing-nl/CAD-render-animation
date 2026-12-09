@@ -4680,7 +4680,7 @@ def anim_xview(ctx):
             f"render {info['seconds']} s")
 
 
-@line("anim.presets", "Ready-made steps: take apart, explode, turn around, fly through the cameras", "0.2.442",
+@line("anim.presets", "Ready-made steps: take apart, explode, turn around, fly through the cameras", "0.2.440",
       what="6 Animation's + > Ready-made on the test crane: each of the four groups added by its button (the trolley "
            "picked for the take-apart, an exploded view made now for the explode, two saved cameras for the fly-through) "
            "adds its ordinary steps after the last one – 2 Assembly sequence steps with a 2 s hold between them, 3 "

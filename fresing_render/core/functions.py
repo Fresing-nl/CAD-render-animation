@@ -1032,7 +1032,7 @@ fn(id="animation.xview_step", short="Play a view", title="Play an exploded view 
 # task 0480e: ready-made groups of steps in the + (0480 pick B)
 fn(id="animation.ready_made", short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
    "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",
-   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.442",
+   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.440",
    manual_estimate=("use", 90, "add the steps one by one and set their kinds, targets and times"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")

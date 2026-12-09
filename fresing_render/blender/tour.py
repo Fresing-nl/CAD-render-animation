@@ -4291,7 +4291,7 @@ def check_product_video(scene) -> str:
     return f"{len(a.blocks)} steps, {len(close)} close-up, {animation.length_seconds(a):.0f} s without the cards"
 
 
-@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.442")
+@tour_set("productvideo", "Product video", "test_sequence.step", added="0.2.81", changed="0.2.440")
 def build_productvideo(b: Build):
     from mathutils import Vector
 
@@ -7304,7 +7304,7 @@ stop("ready_made", MOTION, "productvideo", "Ready-made steps",
      "Three clicks in the + of 6 Animation (Ready-made) made this film: the spindle unit comes apart part by part, "
      "stays apart two seconds and goes together again; then the view 'Spindle opened up' slides out, holds and slides "
      "back; then the camera goes once round the unit at an even speed. Every step is an ordinary one in the list.",
-     where="6 Animation (+ > Ready-made)", since="0.2.442", animation=READY_ANIM, at=0.3, play=True,
+     where="6 Animation (+ > Ready-made)", since="0.2.440", animation=READY_ANIM, at=0.3, play=True,
      check=lambda scene: check_ready_made(scene), auto="clip")
 
 stop("sequenceframe", MOTION, "sequenceframe", "Sequence round a frame, a rider",

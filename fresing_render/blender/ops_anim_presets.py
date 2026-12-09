@@ -39,8 +39,21 @@ def _anim(context):
 
 
 def _target(context):
-    from .ops_motion import _target_subassembly
-    return _target_subassembly(context)
+    """The + menu's pick (``ops_motion._target_subassembly``): the selected sub-assembly, else the Structure row, else the
+    model. Read from the view layer, not ``context.active_object``: a project made in the background (the test tour's
+    build) has a context without it."""
+    from . import logic
+    scene = context.scene
+    vl = getattr(context, "view_layer", None) or scene.view_layers[0]
+    ob = vl.objects.active
+    if ob is not None and ob.get(build.PROP_KIND) in build.MODEL_KINDS and ob.select_get(view_layer=vl):
+        return logic.pick_target(scene, ob)
+    s = scene.fresing
+    if 0 <= s.tree_index < len(s.tree) and s.tree[s.tree_index].obj is not None:
+        return s.tree[s.tree_index].obj
+    from . import panel_cache
+    roots = panel_cache.model_roots(scene)
+    return logic.top_level(roots[0]) if roots else None
 
 
 def _new_view(scene):
