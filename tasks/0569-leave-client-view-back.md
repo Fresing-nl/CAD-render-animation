@@ -72,3 +72,5 @@ deleted → default), `test_functions`, `test_pccheck`, `test_tour_versions`. No
 "Workspace Sales", and you are in Sales again.
 
 **Open points:** the first lane run failed only on the tour-versions record (fixed in the second push).
+
+**Released:** 0.2.439 (merged to main as f6219962; release jobs green). **CI runs:** 2 on the branch before the claim (lane run red on the tour-versions record, then the one `[full run]`, green), 1 catch-up (green) – no clash. The claim took about 15 hours of retries (other tasks took it first each time).
