@@ -44,6 +44,9 @@ def draw_general(layout, context) -> None:
     layout.separator()
     from . import gpu_choice
     gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
+    layout.separator()
+    from . import render_pace
+    render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
 
 
 def draw_text_size(layout, context) -> None:
@@ -117,6 +120,9 @@ def draw_side_panel(layout, context) -> None:
         return _no_prefs(layout)
     layout.label(text="Sections", icon="MENU_PANEL")
     prefs.draw_side_panel(layout, p)
+    col = layout.column()                            # task 0481a: the side panel's look
+    col.prop(p, "side_one_open")
+    col.prop(p, "side_lines")
     layout.separator()
     ops_usage.draw_panel_switches(layout, context)
 

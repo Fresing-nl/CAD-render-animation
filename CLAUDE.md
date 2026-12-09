@@ -389,6 +389,9 @@ fresing_render/            the Blender extension (Python package)
                            workspaces.py (task 0062: the built-in workspaces worked out from the function list, what
                            shows – families, ticks, hidden panels –, own workspaces as one .json each in the library
                            folder "Workspaces", the text of the "hide what is in use?" question)
+                           side_look.py (task 0481a: the side panel's look without Blender – the marker colours,
+                           the one-pass search ``find_all``, ``plan`` = the bars / rows / frame line / dashes to draw, the
+                           shades as amounts on the theme's ground ``look``, ``one_open``)
                            places.py (task 0062: ONE table of where each side-panel panel sits – sections, sub-panels in
                            the order they show, `where("labels")` = "6 Animation > Labels"; texts that name a place ask
                            it; `tests/test_places.py` compares it with the registered panels)
@@ -531,6 +534,12 @@ fresing_render/            the Blender extension (Python package)
                            is the app's (`is_open`, `set_open`, `open_to`, `show_only` for tests and pictures): sections
                            start folded at every start and load, Ctrl+click keeps one open, the section tabs All · 1…7.
                            It also puts the lock's `poll` on every `fresing.*` operator
+    side_look.py           task 0481a: the side panel's look – a POST_PIXEL handler on the UI region reads the left strip
+                           ONCE a draw, finds the markers `panels.draw_title` / `ui.fold` put in the green arrows (in-memory
+                           icons) and draws step bars, function rows, the open function's green line, the fold's dashes;
+                           hands the same read to the lesson highlight (`highlight.draw_shared`); any error or two misses
+                           = `off()` (one console line, the fallback boxes); Settings > Side panel: One function open at a
+                           time, Lines and shaded rows; the theme's box outline via `app_colour.EXTRA_FIELDS`
     workspaces.py lock.py  task 0062: the project's workspace (`ws_name`, `ws_data`, `ws_ticks`), what a project uses
                            (`in_use`), switching, own-workspace files; lock.py = the Client view's lock (operators
                            refused except `ALLOWED`, objects unclickable + locked and put back, keys swallowed, Outliner
@@ -1983,3 +1992,9 @@ the release → Delete); the next run on `main` publishes it again.
   objects' names count in `bpy.data.objects.keys()`: pick new names from the LOCAL ones. Linking objects into a
   collection the scene already shows costs ~2.4 ms each at 25k objects: fill a new collection first, then link it
   into the scene. `libraries.remove` of a big link costs 3 s at 25k, 13 s at 100k objects in this project.
+- `bpy.ops.wm.redraw_timer` draws only the regions that are tagged: a timing loop that does not call
+  `region.tag_redraw()` before each redraw measures nothing (study 0481: the side panel's "1 ms" was no draw at all). The
+  same for a test that redraws to read pixels (`tools/side_look_shots.py`, the PC check's `panel.side_look`).
+- An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
+  rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
+  `side_look.arrow`).

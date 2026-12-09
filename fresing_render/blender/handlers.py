@@ -197,6 +197,8 @@ def _upgrade_steps():
 
 @persistent
 def _on_load(_dummy=None):
+    from . import tagged
+    tagged.bump()                            # task 0555: a loaded file may hold other stamped objects
     logic.drop_tree_cache()
     logic.drop_driven()
     _IGNORE.clear()
@@ -248,6 +250,8 @@ def _on_load(_dummy=None):
 
 @persistent
 def _after_undo(_dummy=None):
+    from . import tagged
+    tagged.bump()                            # task 0555
     logic.drop_tree_cache()
     logic.drop_driven()
     try:

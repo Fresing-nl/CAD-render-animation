@@ -315,6 +315,12 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRAnimBlock.lead_stop": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRAnimBlock.lead_to": {
    "default": 100.0,
    "file": "blender/props.py",
@@ -4257,6 +4263,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRExplodedPart.spread_at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRExplodedPart.together": {
    "default": "",
    "file": "blender/props.py",
@@ -5104,6 +5116,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLeadMotion.in_menu": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLeadMotion.name": {
    "default": "Lead motion",
    "file": "blender/props.py",
@@ -5134,6 +5152,30 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRLeadMotion.stops": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRLeadStop",
+   "type": "COLLECTION"
+  },
+  "FRLeadRow.child": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLeadRow.child_from": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLeadRow.child_to": {
+   "default": 100.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRLeadRow.easing": {
    "default": "SMOOTH",
    "file": "blender/props.py",
@@ -5157,6 +5199,16 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRLeadRow.kind": {
+   "default": "JOINT",
+   "file": "blender/props.py",
+   "items": {
+    "JOINT": 0,
+    "LEAD": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRLeadRow.name": {
    "default": "",
@@ -5211,6 +5263,18 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRLeadStop.at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLeadStop.name": {
+   "default": "Stop",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRLiftCrane.boom_m": {
    "default": 0.0,
@@ -13169,6 +13233,13 @@
    ],
    "kind": "derived"
   },
+  "fr_joint_arrow_look": {
+   "files": [
+    "blender/ui_motion.py"
+   ],
+   "kind": "name",
+   "why": "the id of a panel fold in the side panel (Arrow look); not saved data"
+  },
   "fr_joint_id": {
    "files": [
     "blender/animation.py"
@@ -14651,6 +14722,13 @@
    ],
    "kind": "derived"
   },
+  "fr_texture": {
+   "files": [
+    "blender/texture_material.py",
+    "pccheck/checks.py"
+   ],
+   "kind": "choice"
+  },
   "fr_time": {
    "files": [
     "blender/surroundings.py"
@@ -15367,6 +15445,12 @@
     "blender/fade.py"
    ],
    "kind": "derived"
+  },
+  "fr_xv_at_save": {
+   "files": [
+    "blender/xviews.py"
+   ],
+   "kind": "choice"
   },
   "fr_xview": {
    "files": [

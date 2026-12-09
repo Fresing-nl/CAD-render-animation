@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from . import render_pace  # task 0567
 from ..core import units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
@@ -243,6 +244,17 @@ def _draw_move_only(context, layout, s):
         sub.operator("fresing.joint_value", text=label).target = t
 
 
+def _arrow_look(context, layout):
+    """Task 0551h (user tests 0550 F6): the arrows' six settings next to the arrows – the same ones as Fresing Settings >
+    Colours > Joint arrows (drawn by ``ui_settings.draw_joint_arrows``: one source). A closed fold, always there."""
+    from . import prefs, ui_settings
+    body = fold(layout, "fr_joint_arrow_look", "Arrow look", icon="EMPTY_SINGLE_ARROW")
+    if body:
+        p = prefs.get()
+        if p is not None:
+            ui_settings.draw_joint_arrows(body, context, p)
+
+
 def _draw_joints(context, layout, s):
     gap(layout)
     row = layout.row()
@@ -250,6 +262,7 @@ def _draw_joints(context, layout, s):
     side = row.column(align=True)
     side.operator("fresing.joint_remove", text="", icon="REMOVE")
     layout.prop(s, "show_joints", text="Show joint arrows in the view")
+    _arrow_look(context, layout)
 
     j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
     if j is not None:
@@ -1194,6 +1207,8 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
         wrap(layout, context, f"'{a.name}' is {product_video.length_text(a)}. Then Render animation "
                               "(Make, top right).",
              icon="INFO", inset=12)
+    from . import ui_video                                              # task 0566: the Time test, as 6 Animation's
+    ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
@@ -1594,6 +1609,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                  icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
+            render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
                 left = queue.state_words(scene, job)
                 box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
@@ -1653,6 +1669,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.operator("fresing.queue_start_later", text="Start later", icon="TIME")
         if not queue.delay_pending() and queue._DELAY["note"]:
             wrap(layout, context, queue._DELAY["note"], icon="INFO")
+        render_pace.draw_queue_end(layout, context, scene)          # task 0567: sleep / shut down when done
         if s.queue_dir:
             gap(layout)
             layout.operator("fresing.queue_log", text="Open log (time per frame, errors)", icon="TEXT")

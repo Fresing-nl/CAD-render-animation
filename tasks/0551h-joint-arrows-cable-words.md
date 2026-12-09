@@ -68,3 +68,43 @@ real-app today (then the same group). Lane runs; **one `[full run]`** green; ver
 - `props.py`: many branches – you change one field's text only; whoever merges later merges `main`.
 - `joint_show.py`, `flex.py`, `ui_paths.py`, the three test files: no running branch.
 - **GitHub is very full tonight** (~13 full runs waiting): build with lane runs, push your `[full run]` once.
+
+## Report
+
+**Chat / date:** worker, Claude Code on the web (Sonnet), 7–8 Dec 2026, branch `task/0551h-joint-arrows-cable-words`. No subagents.
+
+**What changed**
+1. **Wedge keeps its angle (0502 #1):** `joint_show._ref` now takes the moved parts' box centre in the joint's own motion empty's
+   coordinates (fixed in the part; at value 0 the empty lies on the frame) instead of the world box. New tests: luffer shown at 30 /
+   60 / −10° (wedge edges equal within 0.01°), an L-shaped jib and a slewing ring (synthetic parts) – all three fail on the old code.
+2. **Mechanism test (0502 #2):** builds a real four-bar; fails with the mechanism branch of `shown_joint` removed (checked by hand).
+3. **Arrow look (F6, row 17):** closed fold "Arrow look" under "Show joint arrows in the view" (`ui_motion._arrow_look`), drawn by
+   `ui_settings.draw_joint_arrows` (one source). **Head rule:** a turn arrow has a head at its start as well when the joint can
+   still go the negative way (no limits, or value > lowest limit) and at its end when it can go the positive way; at a limit it keeps
+   the one head for the way it can go (`core/joint_arrows.heads_for`). The wedge's two ends (and the slide's two bars) carry the limit
+   numbers in the user's units (`core/units.show`, "−10°" / "60°", "0 mm" / "450 mm"), drawn small on a dark box, also with the label off.
+4. **One MBR field (0531 #1):** the second drawing is `mbr_m` ("Min. bend (MBR) (m)", unit-aware) in More; texts of both properties
+   updated. **Not done as briefed:** the meaning of 0 stays different (cable on deck: no check; sea cable: 10 × Ø). Making it 10 × Ø
+   everywhere failed 27 existing cable tests (every cable with MBR 0 got a default-bend warning) and would add warnings to old
+   projects – the lead / owner decides; the field's text says both meanings.
+5. **Units test (0531 #2):** round trip with real factors (ft, kip, lb/ft), plus texts and labels following the unit.
+6. **Name map (0532a #1):** key by the object itself (`flex.read_steps`: held objects, asked "still there?" – ReferenceError = skipped),
+   the name map is gone. The test now covers a remade object that is shown and one that is hidden.
+7. Guide (joint arrows, the fold, both heads, numbers, MBR), `fields.json` (the fold's id, a name), the real-app arrow test counts the
+   number boxes as part of the arrow.
+
+**Tested:** `test_joint_arrows.py` (71), `test_joint_arrows_blender.py` (12), `test_offshore_units.py`, `test_rebake_objects_gone.py` (5),
+cable / flex files (test_paths*, test_flex_*) all green; real app `jointarrows` 25/25, `jointfold`, `move`. GitHub: full run 47894918812 red
+(real-app arrow test: the number boxes), 48039750179 red (fields.json), 48046565987 green.
+
+**Runs:** 3 full runs (two red, both real: a test that did not know the new boxes; a compat-field record missing).
+
+**Open:** the MBR meaning of 0 (above). The tour stop "joint" text still names Settings > Colours > Joint arrows (still true).
+
+**Owner's check**
+1. 4 Motion > Joints: open **Arrow look** under "Show joint arrows in the view" – the six arrow settings are there.
+2. Click the boom's joint; turn it to 30°, click another joint and the boom again: the wedge and the line stay where they were.
+3. The wedge ends show their two numbers ("−10°", "60°"); a slide joint's bars show "0 mm" / "450 mm".
+4. A boom between its limits has a head at both ends of its curved arrow; at its highest angle only one.
+
+**Merged:** 0.2.436, 9 Dec 2026, fast-forward of `main` to 09e67186 after a green full run (48190905602, merge of main + version; full because main brought shared files). 4 full runs in all (two red for real faults, 3rd green before the claim, 4th the merged one). The claim took about 6 h of waiting behind other tasks.

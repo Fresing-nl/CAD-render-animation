@@ -2381,10 +2381,11 @@ def _note(scene, item, res: dict, first) -> list[str]:
         from . import kinds                     # task 0376 row D: not on the CAD model's own sheaves; Ø and D/d
         checked = [i for i, on in enumerate(kinds.mbr_checked(item, wheels)) if on]
         limit = float(item.mbr)
-        if limit <= 0.0 and item.b_kind == "SEA":   # task 0531: a cable into the sea is checked against 10 x Ø when
-            from . import paths_sea as _sea_mbr     # no MBR is typed (said as such), on what it bends round – not on
-            limit = _sea_mbr.min_bend(item)         # the rollers it only runs over
-            checked = [i for i in checked if wheels[i].kind != "ROLLER"]
+        if limit <= 0.0:                            # task 0531: no MBR typed = 10 x Ø for a cable into the sea (said
+            from . import paths_sea as _sea_mbr     # as such), checked on what it bends round, not on its rollers;
+            if item.b_kind == "SEA":                # a cable that is not in the sea: no check (0551h: said in the field)
+                limit = _sea_mbr.min_bend(item)
+                checked = [i for i in checked if wheels[i].kind != "ROLLER"]
         if limit > 0.0 and checked:
             j, radius = P.tightest([P.Wheel(None, None, radius_of(item, wheels[i]), int(wheels[i].side))
                                     for i in checked], wrap.max(axis=0)[checked])

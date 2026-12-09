@@ -51,11 +51,14 @@ MEANING = {
     "measuring blue": "#1AC7FF",        # blender/measure.py
     "joint arrow yellow": "#FFC71A",    # blender/joint_show.py ARROW
 }
-# marker colours the overlays look for in the side panel's pixels (highlight.MARKS + the side-panel look's three)
+# marker colours the overlays look for in the side panel's pixels (highlight.MARKS + the side-panel look's six,
+# core/side_look.MARKS)
 MARKERS = {
     "lesson button": (255, 0, 255), "lesson field": (255, 255, 0), "lesson header": (0, 255, 255),
     "lesson top": (0, 0, 255), "lesson end": (0, 255, 0),
     "side step": (255, 0, 128), "side function": (0, 128, 255), "side fold": (128, 255, 0),
+    "side function with sub-functions": (128, 0, 255), "side closed fold": (255, 128, 0),   # task 0481a
+    "side fold end": (0, 255, 128),
 }
 GREY_RATIO = 0.2            # greyed-like when the upper channels' gap is below this share of their lead (6 : 40 = 0.15)
 MARK_TOL = 8                # highlight.NEAR keeps the top 5 bits of each channel: within 7 counts as the marker

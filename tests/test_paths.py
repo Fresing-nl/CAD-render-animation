@@ -27,7 +27,7 @@ MM = 0.001
 
 import fresing_render  # noqa: E402
 import make_test_paths as maker  # noqa: E402
-from fresing_render.blender import animation, build, cable_looks, clash, flex, joints, logic, paths  # noqa: E402
+from fresing_render.blender import animation, build, cable_looks, clash, flex, joints, logic, paths, paths_sea  # noqa: E402
 from fresing_render.core import paths as P  # noqa: E402
 
 N = maker.NUMBERS
@@ -1020,7 +1020,7 @@ def test_a_bend_tighter_than_the_smallest_bend_warns(rope):
     assert "'SHEAVE 2'" in paths.status(sc, cable(sc))[0]
     cable(sc).mbr = 0.17
     assert paths.status(sc, cable(sc))[1] == "OK"
-    cable(sc).mbr = 0.0
+    cable(sc).mbr = 0.0                     # none typed: a cable on deck is not checked (a sea cable: 10 x Ø)
     assert paths.status(sc, cable(sc))[1] == "OK"
     # only a bend the cable really goes round counts: with the chute's bend too tight it is named, not a roller
     cable(sc).mbr = 0.65

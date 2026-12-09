@@ -862,8 +862,10 @@ def test_spool_wire_kept_tight_live_settles(folder):
 # the panel
 # =====================================================================================================================
 
-def test_the_panel_draws_every_new_setting(moving):
+def test_the_panel_draws_every_new_setting(moving, monkeypatch):
     from test_paths_panel import draw_panel
+    from fresing_render.blender import ui as _ui
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)      # task 0481a: the app's own folds – drawn only when open
     sc = moving.sc
     s = sc.fresing
     texts_all = []

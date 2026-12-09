@@ -237,8 +237,9 @@ def test_old_project_props_open_as_they_were(scene, tmp_path):
     assert not hasattr(props_scale, "upgrade")
 
 
-def test_panel_shows_the_selected_person(scene):
+def test_panel_shows_the_selected_person(scene, monkeypatch):
     from fresing_render.blender import surroundings, ui
+    monkeypatch.setattr(ui, "_OPEN_FOLDS", True)       # task 0481a: the app's own folds – drawn only when open
     ob = surroundings.add_prop(scene, "PERSON")
     bpy.context.view_layer.objects.active = ob
     drawn = []

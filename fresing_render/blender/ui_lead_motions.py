@@ -22,7 +22,7 @@ UNITS_X = 20                         # the drop-down's width (UI units)
 
 def _end_labels(scene, lm) -> tuple[str, str]:
     rows = lead_motions.to_core(lm).rows
-    return core.end_labels(rows, lambda j, v: lead_motions.unit_text(scene, j, v))
+    return core.end_labels(rows, lambda j, v: lead_motions.unit_text(scene, j, v))   # a composite: 0 % / 100 %
 
 
 def draw_menu(layout, context, in_window: bool = False) -> None:
@@ -119,7 +119,7 @@ class FRESING_UL_lead_motions(bpy.types.UIList):
         row = layout.row(align=True)
         row.prop(item, "name", text="", emboss=False, icon="CON_ACTION")
         n = len(item.rows)
-        bad = sum(1 for r in item.rows if lead_motions.row_problem(context.scene, r))
+        bad = sum(1 for r in item.rows if lead_motions.row_problem(context.scene, r, item))
         sub = row.row()
         sub.alignment = "RIGHT"
         sub.alert = bad > 0
@@ -132,15 +132,20 @@ class FRESING_UL_lead_rows(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         scene = context.scene
         row = layout.row(align=True)
-        why = lead_motions.row_problem(scene, item)
+        why = lead_motions.row_problem(scene, item, data)
+        child = lead_motions.is_child(item)       # task 0572b: a row that runs another lead motion
         name = row.row()
         name.alert = bool(why)
-        name.label(text=item.joint or "?", icon="ERROR" if why else "CON_PIVOT")
+        name.label(text=(item.child if child else item.joint) or "?",
+                   icon="ERROR" if why else ("CON_ACTION" if child else "CON_PIVOT"))
         sub = row.row()
         sub.alignment = "RIGHT"
         sub.alert = bool(why)
         if why:
             sub.label(text=why)
+        elif child:
+            sub.label(text=f"{item.child_from:.0f} → {item.child_to:.0f} %   {item.start:.0f}–{item.end:.0f} %   "
+                           f"stage {item.stage}")
         else:
             a = lead_motions.unit_text(scene, item.joint, item.v0)
             b = lead_motions.unit_text(scene, item.joint, item.v1)
@@ -217,20 +222,29 @@ def draw_editor(layout, context) -> None:
     if 0 <= lm.rows_index < len(lm.rows):
         rr = lm.rows[lm.rows_index]
         box = col.box()
-        box.prop_search(rr, "joint", s, "joints", text="Joint")
-        why = lead_motions.row_problem(scene, rr)
+        child = lead_motions.is_child(rr)          # task 0572b: a row that runs another lead motion (0572c: bars)
+        if child:
+            box.prop_search(rr, "child", s, "lead_motions", text="Lead motion", icon="CON_ACTION")
+        else:
+            box.prop_search(rr, "joint", s, "joints", text="Joint")
+        why = lead_motions.row_problem(scene, rr, lm)
         if why:
             w = box.row()
             w.alert = True
             w.label(text=f"This row is left out: {why}", icon="ERROR")
-        j = joints.find(scene, rr.joint)
-        suffix = "angle" if j is None or j.kind == "ROTATE" else "dist"
-        r = box.row(align=True)
-        r.prop(rr, f"v0_{suffix}", text="At 0 %")
-        r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V0"
-        r = box.row(align=True)
-        r.prop(rr, f"v1_{suffix}", text="At 100 %")
-        r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V1"
+        if child:
+            r = box.row(align=True)
+            r.prop(rr, "child_from", text="From")
+            r.prop(rr, "child_to", text="To")
+        else:
+            j = joints.find(scene, rr.joint)
+            suffix = "angle" if j is None or j.kind == "ROTATE" else "dist"
+            r = box.row(align=True)
+            r.prop(rr, f"v0_{suffix}", text="At 0 %")
+            r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V0"
+            r = box.row(align=True)
+            r.prop(rr, f"v1_{suffix}", text="At 100 %")
+            r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V1"
         r = box.row(align=True)
         r.prop(rr, "start", text="Starts at")
         r.prop(rr, "end", text="Ends at")
@@ -267,9 +281,17 @@ def draw_step(context, box, scene, a, b) -> None:
     col.prop(b, "lead_use_from", text="From where it is")
     if not b.lead_use_from:
         col.prop(b, "lead_from", text="From")
-    col.prop(b, "lead_to", text="To")
-    names = [r.joint for r in lm.rows if not lead_motions.row_problem(scene, r)]
-    bad = [r.joint or "?" for r in lm.rows if lead_motions.row_problem(scene, r)]
+    r = col.row(align=True)
+    to = r.row(align=True)
+    to.active = not b.lead_stop                   # task 0572b: a stop picked: the step goes there, not to the %
+    to.prop(b, "lead_to", text="To")
+    if len(lm.stops) or b.lead_stop:
+        st = r.row(align=True)
+        st.alert = bool(b.lead_stop) and lm.stops.get(b.lead_stop) is None
+        st.prop_search(b, "lead_stop", lm, "stops", text="", icon="BOOKMARKS")
+    lib = lead_motions.lib_of(scene)
+    names = [j.name for j in lead_motions.usable(scene, lm, lib)]
+    bad = [n for n, _w in lead_motions.left_out(scene, lm, lib)]
     if names:
         wrap(box, context, "Moves " + ", ".join(dict.fromkeys(names)), icon="CON_PIVOT", inset=12)
         # task 0460 (B4 row 3): where the step starts and which earlier step it takes over – always this line, so
@@ -300,7 +322,7 @@ def _same_joint_steps(anim, b, names: set) -> list:
             moved = {x.joint}
         elif x.kind == "LEAD":
             lm = scene.fresing.lead_motions.get(x.lead)
-            moved = {r.joint for r in lm.rows} if lm is not None else set()
+            moved = set(lead_motions.leaf_joints(scene, lm)) if lm is not None else set()
         if moved & names:
             out.append(animation.block_label(x))
     return out

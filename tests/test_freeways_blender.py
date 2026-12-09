@@ -133,7 +133,10 @@ def test_spindle_each_piece_its_way_and_window_slider_and_reopen(tmp_path):
     bpy.ops.wm.open_mainfile(filepath=path)
     sc = bpy.context.scene
     assert [x.kind for x in sc.fresing.exploded_views] == ["REALISTIC"]
-    assert not freeways.ready(sc, sc.fresing.exploded_views[0])
+    # task 0551b: shown at save = shown at load, the free ways worked out again – the same places
+    shown = places(sc)
+    assert all(not moved(shown, full, u, 1e-5) for u in full)
+    xviews.reset(sc)
     assert not any(moved(places(sc), cad, u) for u in cad)
     xviews.explode(sc, sc.fresing.exploded_views[0])
     again = places(sc)

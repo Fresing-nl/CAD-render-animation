@@ -28,6 +28,7 @@ Same points: the order of the guide. All points are whole numbers, so Python and
 
 from __future__ import annotations
 
+import functools
 import html
 import json
 import re
@@ -360,6 +361,13 @@ def find(entries: list, text: str, limit: int = LIMIT) -> list:
 
 
 _RAW = re.compile(r"[A-Za-z0-9À-ɏ]+(?:-[A-Za-z0-9À-ɏ]+)*")
+
+
+@functools.lru_cache(maxsize=65536)
+def _token_words(token: str) -> tuple:
+    """``words`` of one word of a text, kept (task 0537c: the app searches while you type; a line costs the same
+    words again and again – 45 ms a search before)."""
+    return tuple(words(token))
 BEFORE, LENGTH = 60, 170
 
 
@@ -368,7 +376,7 @@ def snippet(text: str, marked) -> str:
     marked = set(marked)
     at = 0
     for m in _RAW.finditer(text):
-        if any(w in marked for w in words(m.group(0))):
+        if any(w in marked for w in _token_words(m.group(0))):
             at = m.start()
             break
     a = max(0, at - BEFORE)

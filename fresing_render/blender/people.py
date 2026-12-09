@@ -67,7 +67,8 @@ def acting(scene) -> list:
 
 
 def items(scene) -> list:
-    return [ob for ob in scene.objects if ob.get(ITEM_TAG) in core.ITEMS]
+    from . import tagged                                 # task 0555: the stamped few, no walk over every object
+    return [ob for ob in tagged.objects("item") if ob.name in scene.objects]
 
 
 def is_item(ob) -> bool:
@@ -237,6 +238,8 @@ def add_item(scene, kind: str, location=None, heading: float = 0.0):
     ob = bpy.data.objects.new(core.ITEMS[kind].label, me)
     _collection(scene).objects.link(ob)
     ob[ITEM_TAG] = kind
+    from . import tagged
+    tagged.bump()
     ob.rotation_mode = "QUATERNION"
     if location is None:
         act = bpy.context.view_layer.objects.active if bpy.context.view_layer else None

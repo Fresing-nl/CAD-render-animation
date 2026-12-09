@@ -66,22 +66,24 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import test_install_linux  # noqa: E402
 
 SCREEN = "-screen 0 1800x2600x24"
-SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"])}   # task 0532b: the report's pictures
+SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),   # task 0532b: the report's pictures
+           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"])}  # task 0481a: 2560, then 1920
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 168, "tour2": 2, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 173, "tour2": 2, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
-              "clientkeys": 25, "keys": 32, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
+              "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "colours": 14, "xviews": 25, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52,
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 43,
-              "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21}
+              "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
+              "sidelook": 49}
 # Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
 # took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
 # the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
@@ -108,10 +110,10 @@ GROUPS = {
     "tour-b": ["tour2", "highlight", "start", "route", "workspaces2", "fromproject"],   # fromproject: task 0523 (~1 min)   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
     "ui": ["ui1", "spool", "layout", "left", "settings", "locations",
            "panel", "setup", "firstsetup", "gearnodes"],     # gearnodes: task 0545 (~1.5 min); spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
-    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock", "assetpicker"],   # assetpicker: task 0508 (~1 min)   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
+    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock", "assetpicker", "blendkit"],   # assetpicker: task 0508 (~1 min)   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
     "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear", "clickpick", "viewnav"],   # viewnav: task 0564 (~1.5 min)   # clickpick: task 0553a (~1.5 min)   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
+               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear", "clickpick", "viewnav", "leadcomposite", "search", "partslist", "sidelook"],   # sidelook: task 0481a (~1.5 min: two apps)   # partslist: task 0568 (~40 s)   # search: task 0537c (~1 min)   # leadcomposite: task 0572b (~40 s)   # viewnav: task 0564 (~1.5 min)   # clickpick: task 0553a (~1.5 min)   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
                  "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
@@ -119,6 +121,15 @@ GROUPS = {
 }
 
 TESTS = {
+    "search": ("Real app: one search inside the app (task 0537c) – Fresing > Search… opens its window, \"turntabel\" typed "
+               "gives the Turntable first (a slip), Return twice = Go there opens its panel and points at the button, Guide "
+               "opens its section, \"where are my renders\" gives the guide's section first, arrows pick a row, the "
+               "Learning hub's field fills the window, Show me opens the crane lesson at its step, Esc closes "
+               "(ui_test_search.py)", "ui_test_search.py", True),
+    "leadcomposite": ("Real app: a lead motion whose rows run other lead motions – its slider dragged 0 → 100 % moves "
+                      "the children's joints as the core says and sets their sliders, Delete of a child takes its bar "
+                      "and one Undo brings both back, a step to a named stop builds the stop's values, save + reopen "
+                      "keeps it all (ui_test_lead_composite.py)", "ui_test_lead_composite.py", True),
     "clickpick": ("Real app: what one click in the 3D view picks – the front part under the pointer at a part's edge and "
                   "in 12 clicks at one spot, Subassembly then a click again one level deeper and back, Shift+click, "
                   "Ctrl+click and a drag stay Blender's, Measure / Paint faces / Place's arrow take their clicks, the "
@@ -167,6 +178,10 @@ TESTS = {
                  "– the page with the model inside, the .glb in Renders –, says \"Saved to … – for the customer\"; "
                  "Render image saves there too and says so; an untick stays after another Build "
                  "(ui_test_customer.py)", "ui_test_customer.py", True),
+    "partslist": ("Real app: Make draws Parts list (CSV)…; a click opens the save browser in the project's folder as "
+                  "'<project> parts list.csv', Whole model; Return saves it – read back with the PC's separator, every "
+                  "part counted, the totals; Selected sub-assembly lists only its parts (ui_test_parts_list.py)",
+                  "ui_test_parts_list.py", True),
     "renderview": ("Real app: Render this view opens its settings window with the Picture's settings; Quality changed to "
                    "Draft and a folder picked, Return renders: Draft at the view's shape in that folder, the Picture's "
                    "settings, light and cameras unchanged; opened again it shows Draft; Esc renders nothing "
@@ -309,6 +324,12 @@ TESTS = {
                "simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z / "
                "redo; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
                "ui_test_xviews.py", True),
+    "sidelook": ("Real app: the side panel's look (task 0481a) – step bars, function rows, the open function's frame, "
+                 "the app's fold rows: markers found and painted over, no marker colour left on the screen at 2560 and "
+                 "1920 px; one function open at a time, its setting, Ctrl+click; the theme field set and put back; a "
+                 "fold's state kept, its dashed line stops at its end; a lesson lights a folded step's row; a clicked "
+                 "row; Show all of Blender; a side window untouched; the safe way back and its one console line; Lines "
+                 "and shaded rows off / on (ui_test_side_look.py)", "ui_test_side_look.py", True),
     "partshow": ("Real app: a list row shows its parts (task 0476a) – each of the five looks changes the view only on the "
                  "row's parts and the label (Rest faded greys the rest), Edges only keeps the paint within dE 2 away "
                  "from the edges, the edges read on a RAL 6018 crane, the mill's guides fainter under the way covers, "
@@ -357,6 +378,11 @@ TESTS = {
                     "photo used twice is packed once; offline, a library item not on this PC is refused with a plain "
                     "line, no dialog, no extra window, no Asset Browser; the strips start with the last used; Close; "
                     "preferences put back (ui_test_asset_picker.py)", "ui_test_asset_picker.py", True),
+    "blendkit": ("Real app: Blendkit (task 0511) – before their add-on the Source list's line says Get… and opens "
+                 "blendkit.com/get-blendkit; their pinned release (installed at test time from GitHub, never kept here) "
+                 "is on: the line says Open, \"Blendkit (on this PC)\" lists made-up downloads with the licence from "
+                 "their own metadata, the company switch hides the line, Open shows Blender's sidebar tab Blendkit and "
+                 "Back to the Fresing window returns (ui_test_blendkit.py)", "ui_test_blendkit.py", True),
     "materials": ("Real app: the material picker – More materials… opens one Materials window with only its page, a "
                   "click on a name picks it and a second one uses it, the star and this project's list, Use for the "
                   "group and Ctrl+Z, the filters, Save as my material… with its picture from a background Blender, "
@@ -496,6 +522,9 @@ def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
     # Python errors outside the test steps (a panel that fails to draw, a handler, an operator)
     # do not show up as a failed check: count them separately.
     stray = [i for i, ln in enumerate(lines) if "Traceback (most recent call last)" in ln and "ERROR in" not in ln]
+    if key == "blendkit":             # their add-on's own tracebacks (its helper program is not running here) are theirs
+        stray = [i for i in stray if "fresing_render" in "\n".join(lines[i:i + 80])
+                 or "blenderkit/" not in "\n".join(lines[i:i + 80])]
     minimum = (MIN_CHECKS_QUICK if quick else {}).get(key, MIN_CHECKS[key])
     if key in ("tour", "tour2"):                  # each job runs its half of the stops (task 0108): all of that half
         import ci_pccheck_lines

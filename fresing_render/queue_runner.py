@@ -202,6 +202,9 @@ def main() -> int:
         to_store(job["id"], st)
     status["running"] = False
     status["finished"] = time.time()
+    what = _when_done(q, qs, status, should_stop)
+    if what in ("sleep", "shutdown"):
+        status["ending"] = {"what": what, "at": time.time() + 120}
     write(tries=300)
     try:                                     # the copy of the project is not needed any more
         bpy.ops.wm.read_homefile(use_empty=True)
@@ -209,7 +212,78 @@ def main() -> int:
             os.remove(q["blend"])
     except Exception:
         pass
+    if what in ("sleep", "shutdown"):
+        _end_the_queue(qdir, q, qs, status, write, what)
     return 0
+
+
+def _when_done(q, qs, status, should_stop) -> str:
+    """Task 0567: sleep / shut down only after the WHOLE queue: not after Stop, not while another renderer runs or
+    waits, not while the PC queue still has jobs that a renderer was started for. The PC queue's own choice wins (it
+    can be changed while this one renders), else the one the queue started with."""
+    what = q.get("when_done") or "nothing"
+    store = q.get("store")
+    data = None
+    if store:
+        try:
+            data = qs.read(store)
+            if data.get("when_done") in ("nothing", "sleep", "shutdown"):
+                what = data["when_done"]
+        except Exception:  # noqa: BLE001
+            data = None
+    if what not in ("sleep", "shutdown"):
+        return "nothing"
+    if should_stop():
+        print("When the queue is done: it was stopped – the PC stays on", flush=True)
+        return "nothing"
+    if any(st.get("status") == "STOPPED" and "Removed" not in st.get("message", "")
+           for st in status["jobs"].values()):
+        print("When the queue is done: a job was stopped – the PC stays on", flush=True)
+        return "nothing"
+    if data is not None and _another_run(qs, data):
+        print("When the queue is done: another render runs or starts – the PC stays on", flush=True)
+        return "nothing"
+    return what
+
+
+def _another_run(qs, data) -> bool:
+    """The PC queue names another renderer than this one, or one is being started (task 0567: a queue started during
+    the 2-minute warning must not be put to sleep or shut down)."""
+    run = data.get("run") or {}
+    other = run.get("pid") and int(run.get("pid") or 0) != os.getpid()
+    st = data.get("starting") or {}
+    return bool(other or (st and time.time() - float(st.get("time", 0) or 0) < qs.STARTING_FOR))
+
+
+def _end_the_queue(qdir, q, qs, status, write, what) -> None:
+    """The 2-minute warning, then sleep or shut down (Windows; elsewhere a log line). The app's Cancel ends it."""
+    from importlib import import_module
+    package = _args()[1]
+    RP = import_module(package + ".core.render_pace")
+    cancel = os.path.join(qdir, "cancel_end")
+
+    def said(words):
+        print(words, flush=True)
+
+    def cancelled():
+        if os.path.exists(cancel):
+            return True
+        if q.get("store"):                   # a new queue started during the warning: it ends the warning
+            try:
+                if _another_run(qs, qs.read(q["store"])):
+                    print("When the queue is done: a new render started – the PC stays on", flush=True)
+                    return True
+            except Exception:  # noqa: BLE001
+                pass
+        return False
+    done = RP.end_queue(what, cancelled, log=said)
+    status["ending"] = dict(status.get("ending") or {}, over=True, result=done)
+    write(tries=25)
+    if q.get("store") and done in ("cancelled", "sleep", "shutdown", "would sleep", "would shutdown"):
+        try:                                 # this queue's choice is used up: the next one starts from the standard
+            qs.edit(q["store"], lambda d: d.pop("when_done", None))
+        except Exception:  # noqa: BLE001
+            pass
 
 
 if __name__ == "__main__":

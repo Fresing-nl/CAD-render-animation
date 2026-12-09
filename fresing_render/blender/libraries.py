@@ -476,16 +476,57 @@ _LOCK = __import__("threading").Lock()
 LOCAL = ("company", "department", "mine")       # the user's and the organisation's own folders: always listed
 
 
-def register_source(key: str, entries, picture=None, download=None, show: bool = True) -> None:
+def register_source(key: str, entries, picture=None, download=None, show: bool = True, finish=None,
+                    details=None, label: str = "") -> None:
+    """Task 0509 added two optional hooks: ``finish(item, path)`` -> the file Use reads, run on Blender's thread after
+    a download (what needs bpy: Poly Haven's texture becomes a material there), and ``details(layout, context, item)``
+    – the source's own rows under the picked item (Poly Haven's resolution). Task 0511: ``label`` = what the Source
+    list says when it is not the source's own name (Blendkit: "Blendkit (on this PC)")."""
     if key not in core.BY_KEY:
         raise KeyError(f"no source {key!r} in core.libraries.SOURCES")
-    _SOURCE_HOOKS[key] = {"entries": entries, "picture": picture, "download": download}
+    _SOURCE_HOOKS[key] = {"entries": entries, "picture": picture, "download": download, "finish": finish,
+                          "details": details, "label": label}
     if show:
         core.show(key)
 
 
+def can_download(key: str) -> bool:
+    """Task 0509: does this source download its items on Use (a library by address, Poly Haven …)?"""
+    return _SOURCE_HOOKS.get(key, {}).get("download") is not None
+
+
+def draw_details(layout, context, item) -> None:
+    hook = _SOURCE_HOOKS.get(item.source, {}).get("details")
+    if hook is not None:
+        try:
+            hook(layout, context, item)
+        except Exception as exc:  # noqa: BLE001 - a source's rows never break the window
+            print(f"Fresing Render: the {item.source} rows were not drawn:", exc)
+
+
 def unregister_source(key: str) -> None:
     _SOURCE_HOOKS.pop(key, None)
+    _DRAW_HOOKS.pop(key, None)
+
+
+_DRAW_HOOKS: dict = {}
+
+
+def register_draw(key: str, draw) -> None:
+    """A source's own line in the picker's Source list (task 0511: Blendkit's "Get…" / "Open"): ``draw(layout, context)``
+    is called under the list. It is only drawn while the company switch allows the source."""
+    _DRAW_HOOKS[key] = draw
+
+
+def draw_extras(layout, context) -> None:
+    allowed = set(policy().get("sources") or [])
+    for key, fn in list(_DRAW_HOOKS.items()):
+        if key not in allowed:
+            continue
+        try:
+            fn(layout, context)
+        except Exception as exc:  # noqa: BLE001 - a source's line never breaks the window
+            print(f"Fresing Render: the asset source {key} line was not drawn:", exc)
 
 
 def picker_sources() -> list:
@@ -493,7 +534,7 @@ def picker_sources() -> list:
     pol = policy()
     allowed = set(pol.get("sources") or [])
     shown = {s.key for s in core.shown()}                  # the online sources whose task put them in (0506)
-    return [(s.key, s.label or core.label(s.key)) for s in core.SOURCES
+    return [(s.key, _SOURCE_HOOKS[s.key].get("label") or s.label or core.label(s.key)) for s in core.SOURCES
             if s.key in _SOURCE_HOOKS and (s.key in LOCAL or (s.key in shown and s.key in allowed))]
 
 
@@ -543,10 +584,11 @@ def download(item, done=None) -> bool:
     """Download a "⤓" item in a helper thread; ``done(path, error)`` runs on Blender's thread afterwards. False when
     its source cannot download, the PC is offline, or one is already under way for it."""
     hook = _SOURCE_HOOKS.get(item.source, {}).get("download")
+    finish = _SOURCE_HOOKS.get(item.source, {}).get("finish")
     if hook is None:
         return False
     st = DOWNLOADS.get(item.key)
-    if st is not None and st["state"] == "running":
+    if st is not None and st["state"] in ("running", "finishing"):
         return False
     st = {"state": "running", "done": 0, "total": item.size_bytes, "error": "", "path": "", "stop": False}
     DOWNLOADS[item.key] = st
@@ -562,9 +604,9 @@ def download(item, done=None) -> bool:
             error = " ".join(str(exc).split()) or type(exc).__name__
         except Exception as exc:  # noqa: BLE001
             error = f"{type(exc).__name__}: {exc}"
-        st.update(state="failed" if error else "done", error=error, path=path)
+        st.update(state="failed" if error else ("finishing" if finish else "done"), error=error, path=path)
         with _LOCK:
-            _DONE_CALLS.append((done, path, error))
+            _DONE_CALLS.append((done, path, error, item, finish, st))
         picker_changed()
 
     import threading
@@ -581,13 +623,21 @@ def download(item, done=None) -> bool:
 def _run_done():
     with _LOCK:
         calls, _DONE_CALLS[:] = list(_DONE_CALLS), []
-    for fn, path, error in calls:
+    for fn, path, error, item, finish, st in calls:
+        if finish is not None and not error:
+            try:
+                path = finish(item, path) or path
+            except (OSError, ValueError, RuntimeError) as exc:
+                error = " ".join(str(exc).split()) or type(exc).__name__
+            except Exception as exc:  # noqa: BLE001
+                error = f"{type(exc).__name__}: {exc}"
+            st.update(state="failed" if error else "done", error=error, path=path)
         if fn is not None:
             try:
                 fn(path, error)
             except Exception as exc:  # noqa: BLE001
                 print("Fresing Render: after a download:", exc)
-    if any(st["state"] == "running" for st in DOWNLOADS.values()):
+    if any(st["state"] in ("running", "finishing") for st in DOWNLOADS.values()):
         return 0.2
     return None
 

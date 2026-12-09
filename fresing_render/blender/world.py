@@ -22,6 +22,7 @@ import os
 import bpy
 import numpy as np
 
+from ..core import sea as sea_core
 from ..core import studio
 from ..core import surroundings as env
 from . import build
@@ -240,7 +241,7 @@ def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: fl
         nt.links.new(coord.outputs["Generated"], sep.inputs["Vector"])
         below = nt.nodes.new("ShaderNodeMath")
         below.operation = "LESS_THAN"
-        below.inputs[1].default_value = 0.0
+        below.inputs[1].default_value = -sea_core.SKY_BELOW   # task 0405: the sky meets the curved sea's horizon
         below.location = (-700, y + 120)
         nt.links.new(sep.outputs["Z"], below.inputs[0])
         ground = nt.nodes.new("ShaderNodeMix")

@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.426"
+__version__ = "0.2.441"
 
 _modules = []
 
@@ -56,12 +56,14 @@ def _classes():
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
     from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
+    from .blender import lib_blendkit               # task 0511: Blendkit's own add-on (Get… / Open, its downloads)
     from .blender import travel_check               # task 0512: the travel check, File > Save Copy…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
     from .blender import form_window                # task 0282: function windows (forms that stay open)
     from .blender import first_setup                # task 0276: the first-start set-up window
     from .blender import view_start                 # task 0519: text size on a big screen, zoom to the mouse
     from .blender import view_nav                   # task 0564: zoom / turn where the pointer is, Home
+    from .blender import render_pace                # task 0567: the graphics card while rendering
     from .blender import place                      # task 0307: G / R / S say why something cannot move
     from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
     from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
@@ -69,18 +71,22 @@ def _classes():
     from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
     from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
     from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
+    from .blender import parts_list as parts_list_ops   # task 0568: Make > Parts list (CSV)…
     from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
     from .blender import ops_liquid                 # task 0346: the coolant liquid's bake (Cancel)
     from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
     from .blender import keys                       # task 0295: Settings > Keys
     from .blender import app_colour                 # task 0477a: Settings > Colours
+    from .blender import side_look                  # task 0481a: the side panel's look
     from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
     from .blender import xview_client               # task 0480g: an exploded view's slider in the Client view
     from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
     from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     from .blender import ops_asset_picker           # task 0508: the asset picker's Use, Download, Make it 1:1
+    from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
+    from .blender import search_window              # task 0537c: one search inside the app
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -114,19 +120,23 @@ def _classes():
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_libraries.CLASSES + ops_library_keep.CLASSES
-            + travel_check.CLASSES
+            + travel_check.CLASSES + lib_blendkit.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES + ops_asset_picker.CLASSES
+            + lib_polyhaven.CLASSES + ops_texture_folder.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES
+            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES + side_look.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
+            + render_pace.CLASSES
+            + parts_list_ops.CLASSES
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
             + ops_gear.CLASSES
-            + view_nav.CLASSES)
+            + view_nav.CLASSES
+            + search_window.CLASSES)
 
 
 def _all_classes():
@@ -218,6 +228,8 @@ def register():
         print("Fresing Render: workspace for new projects not checked:", exc)
     from .blender import locations
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
+    from .blender import side_look
+    side_look.register()                     # task 0481a: the side panel's overlay (its theme field: app_colour below)
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
@@ -266,6 +278,8 @@ def register():
     ui_material_picker.register()            # task 0273: the Materials window's choices on the window manager
     from .blender import form_window
     form_window.register()                   # task 0282: Esc / Return in a function window, close them at a load
+    from .blender import search_window
+    search_window.register()                 # task 0537c: the search window's keys, the Learning hub's field
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
     from .blender import xview_client
@@ -275,6 +289,8 @@ def register():
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
+    from .blender import render_pace
+    render_pace.register()                   # task 0567: Settings > Graphics card while rendering (get / set only)
     from .blender import finish_view
     finish_view.register()                   # task 0514: the labels, logo and cards over the camera view
     from .blender import about
@@ -366,6 +382,10 @@ def register():
     libraries.register()                     # task 0506: Online Essentials off once; libraries by address into Blender
     from .blender import asset_sources
     asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
+    from .blender import lib_polyhaven
+    lib_polyhaven.register()                 # task 0509: Poly Haven in the asset picker
+    from .blender import lib_blendkit
+    lib_blendkit.register()                  # task 0511: Blendkit (their add-on; Get… / Open; its downloads on this PC)
     from .blender import compat
     compat.register()                        # task 0352: the format stamp and the upgrade chain, FIRST of the handlers
 
@@ -383,6 +403,10 @@ def unregister():
     assets.unregister()                      # task 0355
     from .blender import libraries
     from .blender import asset_sources
+    from .blender import lib_polyhaven
+    lib_polyhaven.unregister()               # task 0509
+    from .blender import lib_blendkit
+    lib_blendkit.unregister()                # task 0511
     asset_sources.unregister()               # task 0508
     libraries.unregister()                   # task 0506
     from .blender import assets_install
@@ -393,6 +417,8 @@ def unregister():
     make_icons.unregister()
     from .blender import ops_from_project
     ops_from_project.unregister_previews()
+    from .blender import side_look
+    side_look.unregister()                   # task 0481a: the overlay off, the box outline put back
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
@@ -488,10 +514,14 @@ def unregister():
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
+    from .blender import search_window
+    search_window.unregister()               # task 0537c
     from .blender import form_window
     form_window.unregister()                 # task 0282: (after the classes go, its property groups go)
     from .blender import first_setup
     first_setup.unregister()                 # task 0276
+    from .blender import render_pace
+    render_pace.unregister()                 # task 0567
     from .blender import ops_settings
     from .blender import ops_motion
     ops_motion.unregister()

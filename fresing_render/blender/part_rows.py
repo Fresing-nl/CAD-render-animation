@@ -232,10 +232,14 @@ def _cylinder(scene, it, i) -> list:
 
 
 def _lead(scene, it, i) -> dict:
-    return _joints(scene, [r.joint for r in it.rows])
+    from . import lead_motions
+    return _joints(scene, lead_motions.leaf_joints(scene, it))     # task 0572b: a composite's children's joints too
 
 
 def _lead_row(scene, it, i) -> dict:
+    if it.kind == "LEAD":                     # task 0572b: a row that runs another lead motion: its joints
+        lm = scene.fresing.lead_motions.get(it.child)
+        return _lead(scene, lm, 0) if lm is not None else {}
     return _joint(scene, it.joint)
 
 
@@ -398,7 +402,8 @@ ROWS = (
     Row("welds", "FRWeldSettings", "items", "index", "welds", _weld, _weld_label, "welds.py"),
     Row("cylinders", "FRSceneSettings", "cylinders", "cylinders_index", "joints", _cylinder),
     Row("lead", "FRSceneSettings", "lead_motions", "lead_index", "lead", _lead),
-    Row("lead_rows", "FRLeadMotion", "rows", "rows_index", "lead", _lead_row, lambda it, i: it.joint or f"Row {i + 1}"),
+    Row("lead_rows", "FRLeadMotion", "rows", "rows_index", "lead", _lead_row,
+        lambda it, i: (it.child if it.kind == "LEAD" else it.joint) or f"Row {i + 1}"),
     Row("steps", "FRAnimation", "blocks", "blocks_index", "lead", _step),
     Row("flex", "FRSceneSettings", "flex", "flex_index", "cables", _flex),
     Row("cables", "FRSceneSettings", "cables", "cables_index", "cables", _cable),

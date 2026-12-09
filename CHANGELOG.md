@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.426 – 8 Dec 2026 – A milled block is cut on the 3D page (task 0575)
+## 0.2.441 – 9 Dec 2026 – A milled block is cut on the 3D page (task 0575)
 
 - **3D web page with milling:** with **Animation** ticked, a block the app mills goes onto the page **as the app cuts
   it** – faced tops, pockets, contours, holes and chamfers appear as the program plays, with the cut faces' own look,
@@ -14,6 +14,139 @@ installer of that version was built from.
   frame shown. The export takes a little longer for it (it reads the cut at every frame).
 - **The landing page's test mill now machines a part:** face, pocket, contour, chamfer and four holes in an 80 s
   loop, with its double-arm tool changer between the tools.
+
+## 0.2.440 – 9 Dec 2026 – A calmer, clearer side panel (task 0481a)
+
+The side panel has a new look. Each step of a section gets a coloured bar at its left, each function a shaded row with a small green arrow, and the function that is open gets a thin green line round it. Only one function is open at a time: opening one folds the others (Ctrl+click keeps the others open). Fresing Settings > Side panel has two ticks to switch this off: "One function open at a time" and "Lines and shaded rows". The shades follow Blender's light or dark theme. If the new look cannot be drawn on a PC, the side panel goes back to the old boxes by itself.
+
+## 0.2.439 – 9 Dec 2026 – Leaving the Client view goes back to where you came from (task 0569)
+
+Fresing > Unlock… > Leave it now takes you back to the workspace you used before the Client view, not always "All functions". The question names that workspace. The app remembers it for the session only; a project opened in the Client view, or a workspace that is gone, goes to "All functions". A script that asks for Full access by name still gets it.
+
+## 0.2.438 – 9 Dec 2026 – Build and Stop are a little quicker on big models (task 0555)
+
+- Build and Stop no longer go through every object of the project to find the few things the app made itself (people, the sea's saved layout, the tool-change person and trolley, tool copies, the air cone). They look them up in a short list that is kept up to date.
+- Nothing looks different; on a model with tens of thousands of parts Build and Stop start a little sooner.
+
+## 0.2.437 – 9 Dec 2026 – Blendkit in the Assets window: Get… / Open, and what you download from them (task 0511)
+
+- **Blendkit** is a large online library of models, materials and 360° photos. It is its own add-on that you install
+  yourself and sign in to with your own Blendkit account – this app never installs it and never talks to Blendkit.
+  In the **Assets window**, under the Source list, one new line: **Get…** opens Blendkit's page in your browser; once
+  their add-on is installed it says **Open** and shows their panel (search, drag and drop) in Blender's own side panel
+  (**Back to the Fresing window** returns).
+- What you download from Blendkit shows in the window as **Blendkit (on this PC)** with its licence (RF or CC0, or "see
+  Blendkit"), and **Use** puts it in the project. A Royalty Free asset is marked "project only": the check before a web page or
+  Viewer file asks about it.
+- A company can hide the line and the source with its set-up file (`"assets": {"online": false}`).
+
+## 0.2.436 – 9 Dec 2026 – Joint arrows keep their angle, with the arrow settings beside them; one bend-radius field for cables (task 0551h)
+
+- **A turn arrow's range stays put.** The see-through wedge of a joint's range now keeps its angle when the joint is shown at other values (a luffing boom at 30°, 60° or −10°), also for an L-shaped jib and a slewing ring. Before, it could slide with the moved parts.
+- **Arrow look next to the arrows.** Under "Show joint arrows in the view" (4 Motion > Joints) a closed fold "Arrow look" holds the same settings as Settings > Colours > Joint arrows.
+- **Both ways, with numbers.** A turn arrow has a head at both ends while the joint can still go both ways; at a limit it keeps the head for the way it can go. The ends of the range (and a slide's two bars) show the limits in your units, e.g. "-10°" and "60°".
+- **One minimum-bend field for cables.** The cable's More fold now has one "Min. bend (MBR)" field that follows your units. A 0 still means "no check" for a cable on deck and "10 × Ø" for a cable into the sea (said in the field's help text).
+- **Fix:** a hose or cable object that was remade while hoses were being re-baked could stop the re-bake; the re-bake now skips what is gone.
+
+## 0.2.435 – 8 Dec 2026 – A quieter graphics card: load, temperature, quiet hours, sleep or shut down when the queue is done (task 0567)
+
+- **Graphics card while rendering** (Settings > Graphics card while rendering): set how hard the card works while the
+  app renders a video or the render queue – **Load** from 40 % to 100 % (at 50 % the card rests as long as it works, so
+  it stays cooler and quieter, and a video takes about twice as long), and a **Max temperature** (read from the card;
+  the render waits until it has cooled down).
+- **Quiet hours** (for example 22:00–07:00) with their own load and temperature: the render switches to them and back
+  by itself, so a queue left running at night keeps the card quiet.
+- **When the queue is done:** do nothing, put the PC to sleep or shut it down – only after the whole queue. The render
+  queue shows "The PC shuts down at …" for 2 minutes first; Cancel there, or a new render, keeps the PC on. A program
+  with unsaved work still asks: the PC is never forced off.
+- The question before a video or the queue has a row for it (your standard, Full speed, Quiet), and each queue job keeps
+  its own setting (Change it on a waiting job). Expected times count the rests.
+- New PC check line: "Graphics card while rendering: rests, quiet hours, temperature"; new test tour stop.
+
+## 0.2.434 – 8 Dec 2026 – The sea follows the camera; a curved horizon (task 0405)
+
+- **No grey band at the horizon any more:** a picture of the open sea from a camera a few metres to 60 m up shows the
+  water running up to the sky. The far sea now bends down with the curve of the earth, as a real sea does, instead of
+  rising at its far edge (that edge was what reflected the grey ground into the band).
+- **The sharp water follows the camera:** the detailed waves are drawn round the camera's place on the water, so a camera
+  that flies far over the sea keeps sharp water with waves under it all the way – in the view, in renders and in the
+  render queue. It follows the scene's camera, not the view you look from in the 3D view.
+- The sea far away looks a little lighter than before: it now reflects the sky.
+- New PC check line: "Sea: the horizon from 20 m up".
+## 0.2.433 – 8 Dec 2026 – Poly Haven in the Assets window; your own texture folders as materials (task 0509)
+
+- **Poly Haven** (polyhaven.com, free CC0) is a source in the Assets window: its **360° photos** (pick 1k, 2k or 4k –
+  2k is set), its **textures** as ready materials at their real size, and its **models** as props at their real size.
+  Every item says "from Poly Haven". Its list is read at most once a day and searched on your PC – your search words are
+  never sent; a file is downloaded only when you press Use or Keep…. Without internet: one grey line, what you
+  downloaded before still works. With Blender's online access off, or a company set-up with the online sources off,
+  the app asks Poly Haven nothing.
+- **A texture folder of your own** (Materials tab > Add my own: a texture folder…): pick a folder of texture pictures
+  (colour, roughness, normal, height … as texture sites give them); the app recognises them by their names, asks once
+  how large one picture is in real life (read from the folder's name when it says so, else 1 m) and puts a material in
+  Mine – laid on the parts from three sides, so no part needs unwrapping.
+- Keep… also keeps a Poly Haven item in your own folder, so it works offline.
+
+## 0.2.432 – 8 Dec 2026 – Exploded views keep their places, faster on big models (task 0551b)
+
+- **Same places after a reopen:** an exploded view is worked out from the CAD places, so moving a joint no longer
+  changes it; a view shown when you save shows again when you open the project.
+- **Undo:** Ctrl+Z never brings back a view you put away with a pose.
+- **Faster on big models:** Explode on a 100,000-object model 6.1 s → 2.4 s the first time, under 1 s after; undo in
+  it 3 s → 0.04 s.
+- **Your own moves grow with Spread:** a piece you dragged moves twice as far at Spread 2.
+- **From pose ▾** in the Exploded views window makes a view from a saved pose; other parts you moved stay where they are.
+- **Dragging:** follows the mouse at any zoom, Shift drags slowly, and the mm shown are right below 100 % Shown. G on a
+  piece now says to drag it in the view.
+
+## 0.2.431 – 8 Dec 2026 – Groundwork for videos on screens (task 0579a)
+- Nothing new to see yet: the rules for videos playing on screens in renders and animations (screen sizes, glass
+  types, brightness, play / pause / go on, fitting a screen on a face) are in place and tested, ready for the Screens
+  functions that follow.
+
+## 0.2.430 – 8 Dec 2026 – A parts list for Excel (task 0568)
+- **Make > Parts list (CSV)…** (under Render this view, and in the Make list of the 3D view's header) saves every
+  different part as one row for Excel: name, file, count, group, material, mass each and mass total in your units,
+  and where the mass comes from – "estimate (volume x density)", an entered mass, or empty when the shape is not a
+  closed solid. The same file + the same name is one row with its count. The whole model or the selected
+  sub-assembly; hidden parts only when you tick it. The file uses your PC's list separator and decimal sign, so Excel
+  splits the columns; a title line and a totals line. Measured on the 4-core test machine: 6 s for a ship of 99,000
+  parts, 2 s for 11,000.
+
+## 0.2.429 – 8 Dec 2026 – The printed plan lists the lifting gear (task 0547)
+
+The printed lift plan now says which lifting set hangs on the hook, by its name (for example "4 legs"), and lists what is in it on page 1: each kind of item with its WLL, how much of it the lift uses, how many there are and their mass. The weakest item is in bold, an item over 100 % is red, and a set that cannot be rated says why under the table. A long set continues on the next page. A set from the Lifting gear window is named after the card or the saved set you started from; no file paths or codes are printed any more.
+
+## 0.2.428 – 8 Dec 2026 – One search inside the app (task 0537c)
+
+- **Search the app:** **Fresing > Search…** (or the field on the Learning hub) opens a window with one field. Type a few
+  words – *turntable*, *hose*, *where are my renders* – and the rows come while you type: **Functions** (with where they
+  sit in the side panel), **User guide** sections and **Lessons** steps. Each row has **Go there** (opens the side panel
+  there and points at the button), **Show me** (the lesson at that step) and **Guide** (the guide at its section). It
+  finds the way the guide's own search box does – the same words and help with a typing slip ("turntabel" finds the
+  Turntable video). Return, then ↑ ↓ and Return open a row; Esc closes the window.
+
+## 0.2.427 – 8 Dec 2026 – A lead motion can run other lead motions (task 0572b)
+
+- **Lead motions made of lead motions – the groundwork in the app:** a lead motion's row can now run another lead
+  motion (all of it, part of it, or backwards) in its part of the slider. Moving such a lead motion moves the joints of
+  the ones it runs, and their own sliders follow, so their ▶ starts where they really are. The window to arrange these
+  rows as bars comes in the next update; projects already keep them.
+- **Delete a lead motion that others run:** it asks first ("“Boom up” is used in Set up – remove its bars there
+  too?"); its bars go, their places on the other sliders stay as pauses, and one Undo brings both back. A renamed lead
+  motion is followed everywhere it is run.
+- **A Lead motion step can go to a named stop** (6 Animation, the step's To row): the step goes to that place on the
+  slider and its name says so ("Set up: where it is → Boom done"). A stop that is no longer there: the step goes to To
+  and Build says so.
+- Your lead motions of joints play exactly as before.
+
+## 0.2.426 – 8 Dec 2026 – A Time test for the Turntable and the Product video too (task 0566)
+
+- **Time test (2 frames)** is now under **Make turntable video** and **Make a product video** (side panel and Make
+  windows): it renders two frames with the quality and size the video will have and says the time per frame and for
+  the whole film – with progress, **Stop** and "Changed – test again", as in Make > Animation. It makes the video first
+  if needed (steps you changed in the Product video are kept). A finished test of the same settings is what the
+  turntable's "about N min" then uses.
 
 ## 0.2.425 – 8 Dec 2026 – One Assets window: materials, environments, 360° photos and props (task 0508)
 

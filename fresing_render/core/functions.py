@@ -84,10 +84,11 @@ _COMMON = (
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
-    "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
+    "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
+    "make.parts_list",               # task 0568: Make > Parts list (CSV)…, under Make in every workspace
 )
 TASK_WORKSPACES = {
     # a first good picture and a simple motion
@@ -103,7 +104,7 @@ TASK_WORKSPACES = {
     "sales": _COMMON + (
         "joints.move", "joints.cad_position", "poses.pose",
         "scene.save", "looks.materials", "looks.picker", "looks.schemes", "looks.decals", "looks.light_look", "scene.surroundings",
-        "scene.assets",                                                                                 # task 0508
+        "scene.assets", "scene.poly_haven",                                                             # tasks 0508, 0509
         "scene.light", "scene.weather", "scene.props", "scene.camera", "scene.blur", "scene.still", "scene.shapes",
         "scene.turntable", "animation.product_video", "animation.build", "animation.finishing", "animation.brand",
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
@@ -232,6 +233,7 @@ READING = {
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
+    "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
 }
 
 
@@ -303,7 +305,7 @@ fn(id="panel.client_view", headline=True, title="Client view: the project locked
    since="0.2.152", changed="0.2.323")   # task 0449: Unlock…, File menu, no hub
 fn(id="panel.client_unlock", title="Unlock…: the one way out of the Client view, after \"Leave the customer view?\"",
    family="panel", panel="TOPBAR_MT_fresing", button="fresing.client_unlock", guide="client-unlock",
-   pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.323")   # task 0449 (owner's pick P1)
+   pccheck=("panel.client_unlock",), workspaces=("client",), since="0.2.323", changed="0.2.439")   # task 0449 (owner's pick P1)
 # task 0294: Essentials as the start, the task workspaces, favourites on top of the drop-down
 fn(id="panel.essentials", headline=True, title="Essentials: where a new user starts – a first picture and a simple motion",
    family="panel", panel="FRESING_PT_workspace", button="fresing.workspace_pick", guide="essentials", tour=("workspace",),
@@ -328,6 +330,10 @@ fn(id="scene.render_view", short="Render this view", title="Render this view: wh
    family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
    tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), lesson="basics_render:2", since="0.2.223",
    changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
+fn(id="make.parts_list", short="Parts list", title="Parts list (CSV): every different part with its count, group, "
+   "material and mass, for Excel", family="panel", panel="FRESING_PT_make", button="fresing.parts_list",
+   guide="parts-list", tour=("parts_list",), pccheck=("make.parts_list",), since="0.2.430",
+   manual_estimate=("part", 2.0, "typing a part's name, count and material into a spreadsheet"))
 fn(id="panel.setup_window", title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.368")   # 0519: Done closes
@@ -340,6 +346,16 @@ fn(id="usage.declutter", title="Offer to hide what you never use", family="panel
 fn(id="usage.tidy", short="Hide unused…", title="Hide what I don't use…: the panels you did not use lately, hidden at any time",
    family="panel", panel="FRESING_PT_workspace", button="fresing.usage_tidy", guide="tidy-up", tour=("usage",),
    pccheck=("app.first_start_view",), since="0.2.368")             # task 0519 (user tests P3)
+
+# task 0481a: the side panel's look
+fn(id="panel.side_look", short="Side panel look", title="The side panel's look: steps as lighter bars with a green edge, "
+   "their functions as darker rows with a green ›, an open function framed with a green line down its left, folds with "
+   "a green arrow and a dashed line to their end; one function of a step open at a time", family="panel",
+   panel="FRESING_PT_tabs", button="fresing.panel_toggle", guide="side-look", tour=("side_look",), pccheck=("panel.side_look",), since="0.2.440")
+fn(id="settings.side_look", short="Side panel ticks", title="Side panel settings: One function open at a time (opening "
+   "a function folds the one open before) and Lines and shaded rows (off: plain boxes, for a slow PC)", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.settings", guide="side-look", tour=("side_look",),
+   pccheck=("panel.side_look",), since="0.2.440")
 
 # task 0260: two panels – the left panel, the Learning hub's switch
 fn(id="panel.left", headline=True, title="The left panel: Live preview, Build & play, Workspace, Learning hub, Favourites, "
@@ -372,6 +388,12 @@ fn(id="learn.show_me", short="Show me", title="Show me: the app does each step o
 fn(id="learn.build", short="Build it", title="Build it yourself: a lesson that waits until you did each step", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.learn_start", text="Build it yourself", guide="learn-build",
    tour=("lessons",), pccheck=("app.lessons",), since="0.2.189", changed="0.2.317")
+
+# task 0537c: one search inside the app (the guide's own rules, task 0537a)
+fn(id="help.search", short="Search", headline=True, title="Search the app: functions, the user guide and the lessons "
+   "in one window – Go there, Show me, Guide; Fresing > Search… or the Learning hub's field", family="help",
+   panel="TOPBAR_MT_fresing", button="fresing.search", guide="app-search", tour=("search",), pccheck=("app.search",),
+   since="0.2.428")
 
 # ----- 1 Import, 2 Structure -----
 fn(id="import.step", short="Import STEP", title="Import a STEP file", family="import", panel="FRESING_PT_import",
@@ -755,8 +777,9 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
-   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types", pccheck=("scene.ocean_types",),
-   since="0.2.360", changed="0.2.412", workspaces=("offshore", "education", "product"))
+   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
+   pccheck=("scene.ocean_types", "scene.sea_horizon"),
+   since="0.2.360", changed="0.2.434", workspaces=("offshore", "education", "product"))
 fn(id="scene.sea_more", title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
    panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
    since="0.2.360", workspaces=("offshore", "education"))
@@ -808,7 +831,7 @@ fn(id="scene.blur", short="Background blur", title="Background blur and sharp sp
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.turntable", title="Turntable video", family="scene", panel="FRESING_PT_turntable",
    button="fresing.turntable", guide="turntable", tour=("turntable",), pccheck=("scene.turntable",), lesson="basics_animate:7", since="0.2.17",
-   changed="0.2.247",                                  # task 0330: Turntable again keeps the steps the user added
+   changed="0.2.426",                                  # task 0566: a Time test (0.2.247: Turntable again keeps the user's steps)
    manual_estimate=("use", 900, "camera on a circle, keys, render settings and the video file"))
 fn(id="scene.still", title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
    guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
@@ -883,7 +906,7 @@ fn(id="lifting.zones", short="Lift zones", title="Reach rings, exclusion zone an
 fn(id="lifting.sheet", short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
-   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.309", workspaces=_LIFT)
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.429", workspaces=_LIFT)
 fn(id="lifting.drawings", short="Lift drawings", title="Lift drawings (DXF): plan and side view of every step in mm "
    "for Inventor, AutoCAD, LibreCAD", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_dxf", guide="lifting-plan", tour=("lifting_plan",), pccheck=("lifting.plan",),
@@ -935,7 +958,7 @@ fn(id="web.light", title="Web 3D model with baked light", family="web", panel="F
    guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89")
 fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
    panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
-   changed="0.2.426")                                  # task 0575: a milled block cut on the page
+   changed="0.2.441")                                  # task 0575: a milled block cut on the page
 fn(id="web.under", title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
    panel="FRESING_PT_web3d", prop="env_mode", guide="web3d-under", pccheck=("web3d.under",), since="0.2.129")
 fn(id="web.welds", title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",
@@ -1066,10 +1089,14 @@ fn(id="animation.clash_model", title="Clash check: overlaps in the model itself"
    since="0.2.285", changed="0.2.301")
 fn(id="animation.product_video", short="Product video", title="One-click product video", family="animation", panel="FRESING_PT_animation",
    fold="fr_product_video", button="fresing.product_video", guide="product-video", tour=("productvideo",),
-   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.374",
+   pccheck=("animation.product_video",), since="0.2.81", changed="0.2.426",     # task 0566: a Time test
    manual_estimate=("use", 3600, "shots, cameras, titles and cuts in a video editor"))
 
 # ----- 7 Render queue -----
+fn(id="queue.output_time_test", short="Output time test", title="Time test for the Turntable and Product video",
+   family="queue", panel="FRESING_PT_turntable", button="fresing.output_time_test", text="Time test (2 frames)",
+   guide="queue-time-test", since="0.2.426",
+   workspaces=("product", "education"))                # task 0566: the same test as the Video box's
 fn(id="queue.still", title="Render queue: a picture", family="queue", panel="FRESING_PT_queue",
    button="fresing.queue_add", guide="queue", tour=("queue",), pccheck=("queue.frame_shown",), lesson="crane:11", since="0.2.12",
    changed="0.2.322")                                  # task 0445: says where it went, quality + size + time left per row
@@ -1103,6 +1130,10 @@ fn(id="queue.start_later", short="Start later", title="Start the queue later", f
 fn(id="queue.one_queue", short="One queue", title="One render queue for the PC: every project's jobs, one start at 22:00",
    family="queue", panel="FRESING_PT_queue", button="fresing.queue_move", guide="queue-pc", tour=("queue",),
    pccheck=("queue.one_queue",), since="0.2.390")
+# task 0567: the graphics card while rendering – load, max temperature, quiet hours, when the queue is done
+fn(id="render.pace", short="Graphics card", title="A quieter graphics card: load, max temperature, quiet hours, when the queue is done",
+   family="queue", panel="FRESING_PT_queue", button="fresing.queue_pace", guide="render-pace", tour=("render_pace",),
+   pccheck=("render.pace",), since="0.2.435")
 fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family="queue", panel="FRESING_PT_queue", fold="fr_queue_schemes",
    button="fresing.queue_schemes", guide="queue", tour=("schemes",), pccheck=("queue.schemes",), since="0.2.60",
    manual_estimate=("use", 600, "switch to each paint scheme and queue its render"))
@@ -1151,7 +1182,7 @@ fn(id="help.view_whole", short="Whole model", title="Show the whole model: the v
 fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.424")
+   pccheck=("app.view_nav",), since="0.2.426")
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -1210,7 +1241,7 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
-   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379", changed="0.2.436")       # tasks 0502, 0551h
 fn(id="settings.part_show", short="Row's parts look", title="Show a row's parts: how a clicked list row shows its "
    "parts in the view, per kind of list – tint + edges, edges only, tint only, see-through, rest faded (Structure: "
    "selection); Reset to standard", family="help", panel="TOPBAR_MT_fresing", button="fresing.settings",
@@ -1270,6 +1301,23 @@ fn(id="scene.assets", short="Assets window", title="The Assets window: Materials
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
    since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the Assets window: its 360° photos (1k · 2k · 4k), "
+   "textures as materials at their real size and models as props – labelled \"from Poly Haven\", CC0; its list read "
+   "at most once a day, searched on this PC, a file downloaded only on Use or Keep…; nothing asked with online access "
+   "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
+   button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
+   since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
+fn(id="looks.texture_folder", short="Texture folder", title="Materials > Add my own: a texture folder… – a folder of "
+   "pictures (colour, roughness, normal, height, AO, metal) becomes a material in Mine, box-mapped at the real size you "
+   "give once", family="looks", panel="FRESING_PT_looks", button="fresing.library_add_texture", guide="texture-folder",
+   tour=("poly_haven",), pccheck=("assets.poly_haven",), since="0.2.433",
+   workspaces=_WORK + ("lifting",))          # task 0509 (owner 0550 P2 (a))
+fn(id="scene.blendkit", short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
+   "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
+   "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
+   "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
+   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
+   since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

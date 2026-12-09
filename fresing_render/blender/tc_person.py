@@ -33,7 +33,7 @@ from mathutils import Matrix, Vector  # noqa: F401
 from ..core import people as PL
 from ..core import tc_person as core
 from ..core import toolchange as TC
-from . import build, gcode, joints, person_rig
+from . import build, gcode, joints, person_rig, tagged
 from ..core import units
 
 TAG = "fr_tc_operator"              # on the operator: "person"; its trolley: "trolley"; its spots: "stand" / "start"
@@ -73,14 +73,14 @@ def _collection(scene) -> bpy.types.Collection:
 
 def operator(scene=None):
     """The operator person (or None)."""
-    for ob in bpy.data.objects:
+    for ob in tagged.objects("tc"):                          # task 0555: the stamped few, no walk over every object
         if ob.get(TAG) == "person" and (scene is None or ob.name in scene.objects):
             return ob
     return None
 
 
 def trolley(scene=None):
-    for ob in bpy.data.objects:
+    for ob in tagged.objects("tc"):
         if ob.get(TAG) == "trolley" and (scene is None or ob.name in scene.objects):
             return ob
     return None
@@ -88,7 +88,7 @@ def trolley(scene=None):
 
 def spot(scene, which: str):
     """The empty the owner moves for the stand spot ("stand") or the start spot ("start"), or None."""
-    for ob in bpy.data.objects:
+    for ob in tagged.objects("tc"):
         if ob.get(TAG) == which and ob.name in scene.objects:
             return ob
     return None
@@ -112,6 +112,7 @@ def ensure_operator(scene, location=None, heading: float = 0.0):
         ob = sur.add_prop(scene, "PERSON")
         ob.name = NAME
         ob[TAG] = "person"
+        tagged.bump()
         _move_to_own(scene, ob)
         ob.location = Vector(location) if location is not None else ob.location
         ob.rotation_euler.z = heading
@@ -139,6 +140,7 @@ def ensure_trolley(scene):
         ob = sur.add_prop(scene, "TOOL_TROLLEY")
         ob.name = TROLLEY
         ob[TAG] = "trolley"
+        tagged.bump()
         _move_to_own(scene, ob)
     return ob
 
@@ -156,6 +158,7 @@ def show_spots(scene) -> tuple:
             ob.empty_display_type = "SINGLE_ARROW" if which == "stand" else "CIRCLE"
             ob.empty_display_size = size
             ob[TAG] = which
+            tagged.bump()
             col.objects.link(ob)
             p = places.get(which)
             if p is not None:
@@ -200,6 +203,7 @@ def _pending(scene) -> dict:
 def _tool_copy(name, src, col, tag, n):
     cp = bpy.data.objects.new(name, src.data)
     cp[gcode.TAG] = "tool"
+    tagged.bump()
     cp[tag] = n
     cp[build.PROP_KIND] = "cnc"
     cp.hide_select = True
@@ -752,7 +756,7 @@ def _cradles(scene, trol, grips: dict, shapes: dict, pend: dict, spindle) -> Non
             wp = near @ W[:3, :3].T + W[:3, 3]
             centre = W[:3, :3] @ np.array((0.0, 0.0, s)) + W[:3, 3]
             boxes.append((centre[:2], axis[:2], across[:2], float(wp[:, 2].min()) - 0.0005))
-    ob = next((o for o in bpy.data.objects if o.get(TAG) == "cradles"), None)
+    ob = next((o for o in tagged.objects("tc") if o.get(TAG) == "cradles"), None)
     if not boxes:
         if ob is not None:
             ob.hide_render = ob.hide_viewport = True
@@ -776,6 +780,7 @@ def _cradles(scene, trol, grips: dict, shapes: dict, pend: dict, spindle) -> Non
     if ob is None:
         ob = bpy.data.objects.new("FR tool cradles", me)
         ob[TAG] = "cradles"
+        tagged.bump()
         _collection(scene).objects.link(ob)
     else:
         old = ob.data
@@ -868,7 +873,7 @@ def _key_carried(pend: dict, frames: list, rows: list) -> None:
 
 def _hide_unused(scene) -> None:
     """No step had the person this Build: the operator and its trolley are hidden (they stay for the next one)."""
-    for ob in [operator(scene), trolley(scene)] + [o for o in bpy.data.objects if o.get(TAG) == "cradles"]:
+    for ob in [operator(scene), trolley(scene)] + [o for o in tagged.objects("tc") if o.get(TAG) == "cradles"]:
         if ob is not None:
             ob.hide_render = ob.hide_viewport = True
 
@@ -889,8 +894,8 @@ def apply_visible(scene) -> None:
     """Show or hide the operator, its trolley and the tools it carries or laid down (``operator_visible``, saved with
     a shot). Hidden, the tools swap in the spindle as without anyone."""
     show = bool(getattr(scene.fresing, "operator_visible", True))
-    obs = [operator(scene), trolley(scene)] + [o for o in bpy.data.objects if o.get(TAG) == "cradles"]
-    obs += [o for o in bpy.data.objects if CARRY in o or ON_TROLLEY in o]
+    obs = [operator(scene), trolley(scene)] + [o for o in tagged.objects("tc") if o.get(TAG) == "cradles"]
+    obs += [o for o in tagged.objects("tc") if CARRY in o or ON_TROLLEY in o]
     for ob in obs:
         if ob is None:
             continue
@@ -1047,7 +1052,7 @@ def check_test_model(scene) -> str:
     j = scene.fresing.joints.get("Door")
     if j is None:
         raise RuntimeError("the door's joint is missing")
-    carried = [o for o in scene.objects if CARRY in o]
+    carried = [o for o in tagged.objects("tc") if CARRY in o and o.name in scene.objects]
     if len(carried) < 2:
         raise RuntimeError("the tool copies the operator carries are missing")
     return words(scene) or "the operator is built"

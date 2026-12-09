@@ -41,8 +41,15 @@ UI_FIELDS = (
 FIELDS = (tuple(("user_interface." + w, f) for w, f in UI_FIELDS)
           + (("user_interface", "panel_active"), ("common.anim", "playhead"), ("file_browser", "selected_file"),
              ("properties", "match"), ("preferences", "match")))
-# task 0481a fills this: (path under the theme, field, shade name of ``Shades`` or a function (shades) -> (r, g, b))
-EXTRA_FIELDS: list = []
+# (path under the theme, field, shade name of ``Shades`` or a function (shades) -> (r, g, b))
+
+
+def _side_frame(shades_):
+    from . import side_look
+    return side_look.frame_field(shades_)
+
+
+EXTRA_FIELDS: list = [("user_interface.wcol_box", "outline", _side_frame)]   # task 0481a: the open function's frame
 
 _S: dict = {"quiet": 0, "applied": None, "busy": False, "ms": 0.0}
 
