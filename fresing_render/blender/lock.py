@@ -63,6 +63,7 @@ ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
     "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
     "fresing.import_row_pick",
+    "fresing.open_app_layout",                          # task 0563: back to the app's layout
     "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.output_time_test", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
     "fresing.asset_use_photo",                          # task 0508: a 360° photo from a strip, as fresing.pick_hdri
     "fresing.camera_activate", "fresing.shot_apply",
@@ -92,6 +93,7 @@ ALLOWED = {
     "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
+    "fresing.part_zoom",                          # task 0476c: the zoom icon on a list row (shows + frames, changes nothing)
     "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
     "fresing.click_pick",                               # task 0553a: a click tells Measure the part (no selection)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries

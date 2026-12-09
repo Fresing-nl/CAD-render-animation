@@ -85,6 +85,7 @@ _COMMON = (
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
+    "help.app_layout",               # task 0563: the line shows in every workspace (the update notice's place)
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
@@ -98,6 +99,7 @@ TASK_WORKSPACES = {
         "joints.rotate", "joints.slide", "joints.hover", "joints.move", "poses.pose",
         "animation.add", "animation.joint_step", "animation.build",
         "scene.still", "scene.turntable", "scene.save",
+        "scene.brochure", "panel.job_cards",                                                           # task 0517
     ),
     # a finished project -> outputs; the model's structure is not shown. Task 0321 (owner 24 Nov): Sales may MOVE the
     # joints (sliders, poses, back to CAD) to pose the machine for a client – adding or changing joints stays hidden
@@ -110,6 +112,7 @@ TASK_WORKSPACES = {
         "animation.watermark", "animation.music", "queue.still", "queue.video", "queue.schemes",
         "animation.lead_motion_step", "animation.quick_look", "animation.piece", "queue.time_first",   # task 0513
         "animation.finish_in_view", "animation.email_clip",                                            # task 0514
+        "scene.brochure", "looks.scheme_from_ral", "queue.each_weather",                               # task 0517
         "web.export", "web.surroundings", "web.light", "web.player", "web.view_names", "web.phone", "web.film",
     ),
     # import a STEP, sort + looks, surroundings, light, one picture or a turntable
@@ -118,6 +121,7 @@ TASK_WORKSPACES = {
         "looks.materials", "looks.picker", "looks.find", "looks.light_look", "scene.surroundings", "scene.light", "scene.camera",
         "scene.blur", "scene.still", "scene.shapes", "scene.turntable", "queue.time_first",
         "animation.email_clip",                                                                        # task 0514
+        "scene.brochure",                                                                              # task 0517
     ),
     # motion and the video
     "animator": _COMMON + (
@@ -126,6 +130,7 @@ TASK_WORKSPACES = {
         "poses.explode", "poses.exploded_views", "machines.cylinder", "machines.mechanism", "panel.setup_window",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.ready_made",
         "animation.product_video",
         "looks.light_look", "scene.surroundings", "scene.camera", "scene.blur", "scene.still",
         "scene.light", "scene.save", "scene.weather", "scene.turntable",      # task 0333 (owner 25 Nov)
@@ -182,6 +187,7 @@ TASK_WORKSPACES = {
         "scene.turntable", "scene.render_view", "joints.move",
         "animation.add", "animation.joint_step", "animation.build", "animation.motor", "animation.camera_path",
         "animation.fade", "animation.trails", "animation.back_to_cad", "animation.xview_step", "animation.sequence",
+        "animation.ready_made",
         "animation.product_video",
         "animation.lead_motion_step", "animation.weather_step", "animation.people",
         "animation.labels", "animation.finishing", "animation.cards", "animation.music", "animation.brand",
@@ -844,8 +850,8 @@ fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures",
    prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
-   guide="saved-scenes", tour=("still",), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
-   changed="0.2.330")                                  # task 0452: the box says the picture and weather Use sets
+   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
+   changed="0.2.443")                                  # task 0517 (V7): the box lists everything Use sets
 
 # ----- House, web 3D -----
 # ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
@@ -956,8 +962,9 @@ fn(id="web.marine_detail", title="Web 3D model: Marine detail Normal / Fine", fa
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
    guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89")
-fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks", family="web",
-   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving",), since="0.2.114", changed="0.2.147")
+fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
+   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
+   changed="0.2.441")                                  # task 0575: a milled block cut on the page
 fn(id="web.under", title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
    panel="FRESING_PT_web3d", prop="env_mode", guide="web3d-under", pccheck=("web3d.under",), since="0.2.129")
 fn(id="web.welds", title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",
@@ -1027,6 +1034,11 @@ fn(id="animation.back_to_cad", title="Back to CAD step", family="animation", pan
 fn(id="animation.xview_step", short="Play a view", title="Play an exploded view (Explode to view step)",
    family="animation", panel="FRESING_PT_animation", prop="xview", guide="play-exploded-view", tour=("play_view",),
    pccheck=("anim.xview",), since="0.2.392", workspaces=("offshore", "product", "education"))
+# task 0480e: ready-made groups of steps in the + (0480 pick B)
+fn(id="animation.ready_made", short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
+   "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",
+   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.444",
+   manual_estimate=("use", 90, "add the steps one by one and set their kinds, targets and times"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
 fn(id="animation.vessel_step", title="Vessel at work step", family="animation", panel="FRESING_PT_animation",
@@ -1120,6 +1132,19 @@ fn(id="animation.finish_in_view", short="In camera view", title="Labels, logo an
 fn(id="animation.email_clip", short="E-mail clip", title="Short clip for e-mail: 5 s, the whole model, your title and logo",
    family="animation", panel="FRESING_PT_make_anim", button="fresing.email_clip", guide="email-clip", tour=("emailclip",),
    pccheck=("video.email_clip",), since="0.2.384")
+# task 0517 (user tests S4, S5, S7, V6, V7): sales in one click
+fn(id="scene.brochure", short="Brochure", title="Brochure picture: weather, light and a fitted camera in one click",
+   family="scene", panel="FRESING_PT_scene", button="fresing.brochure", guide="brochure", tour=("brochure",),
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
+fn(id="looks.scheme_from_ral", short="RAL scheme", title="New paint scheme from RAL numbers",
+   family="looks", panel="FRESING_PT_schemes", button="fresing.scheme_from_ral", guide="scheme-from-ral",
+   tour=("ralscheme",), pccheck=("scene.sales",), since="0.2.443")
+fn(id="queue.each_weather", short="Each weather", title="Queue a picture in each weather",
+   family="queue", panel="FRESING_PT_weather", button="fresing.queue_weathers", guide="each-weather",
+   tour=("eachweather",), pccheck=("scene.sales",), since="0.2.443", workspaces=("offshore", "education"))
+fn(id="panel.job_cards", title="Job cards in What's next: a picture, a turntable video, a part that moves",
+   family="panel", panel="FRESING_PT_next", button="fresing.job_card", guide="job-cards", tour=("jobcards",),
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
 fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
    family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.371")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
@@ -1144,12 +1169,12 @@ fn(id="help.update_window", short="Update window", title="Update window: from Up
    "open, a small window of its own says each step – Downloading … 34 of 120 MB, Installing …, Starting again –, and "
    "on a failure what failed and that the old version still works", family="help", panel="TOPBAR_MT_help",
    button="fresing.update_install", guide="update-window", tour=("update_window",), pccheck=("updates.window",),
-   since="0.2.440")          # task 0520 (P9)
+   since="0.2.446")          # task 0520 (P9)
 fn(id="help.allow_online", short="Online access", title="Allow online access: one button where Settings > Updates "
    "and Assets say online access is off – switches on Blender's own setting and keeps it; a company set-up that keeps "
    "the app off line shows who decides instead", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.allow_online", guide="allow-online", tour=("update_window",), pccheck=("online.allow",),
-   workspaces=_WORK + ("lifting",), since="0.2.440")      # not the Client view: it changes no preference there          # task 0520 (P8)
+   workspaces=_WORK + ("lifting",), since="0.2.446")      # not the Client view: it changes no preference there          # task 0520 (P8)
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
@@ -1264,7 +1289,7 @@ fn(id="view.part_rows", short="List shows parts", title="A click on a row of a l
    "way covers, cuts, cranes and loads, visibility sets, labels, bits and tools … – each kind of list in its own look "
    "(paint groups: edges only, so the paint stays true); 2 Structure still selects", family="looks",
    panel="FRESING_PT_looks", button="fresing.part_show_clear", guide="part-rows", tour=("group_parts",), pccheck=("view.part_rows",),
-   since="0.2.416")          # task 0476b
+   since="0.2.416", changed="0.2.445")          # tasks 0476b, 0476c (the zoom icon on the clicked row)
 fn(id="settings.locations", short="Locations", title="Locations: folders for STEP models, logos, materials, rule "
    "sets, templates … of your company, your department and your own, each item with its badge; one set-up file "
    "(.frsetup) brings a company's folders and settings", family="help", panel="TOPBAR_MT_fresing",
@@ -1361,6 +1386,10 @@ fn(id="help.open_read_only", short="Read-only", title="Open read-only: a project
    "never saved over (\"Read-only – open by jan on PC-7\"); Save As… makes your own copy", family="help",
    panel="FRESING_PT_left_quick", button="fresing.open_read_only", guide="open-read-only",
    pccheck=("project.read_only",), since="0.2.373")
+fn(id="help.app_layout", short="App layout back", title="Started without the Fresing Render layout (a cube, Blender's "
+   "splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; "
+   "New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
+   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442")      # task 0563
 fn(id="help.tools", short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")

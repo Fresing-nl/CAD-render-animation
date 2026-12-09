@@ -225,6 +225,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
                     state=core.PRESETS[w.preset][0] if w.preset in core.PRESETS else "Own settings")
         if body:
             draw_presets(body, context, w)
+        layout.operator("fresing.queue_weathers", icon="RENDER_STILL")      # task 0517 (V6)
         gap(layout)
         draw_change(layout, context)
         if where in PLACE_WORDS:

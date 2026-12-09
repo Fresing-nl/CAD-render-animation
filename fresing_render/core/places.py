@@ -86,6 +86,7 @@ PLACES = {
 
 # panels of the Fresing tab that are no section and no sub-panel of one (above 1 Import, or their own tab / popover)
 OTHER = {
+    "FRESING_PT_app_layout": "Started without the Fresing Render layout",   # task 0563
     "FRESING_PT_update": "Update available",
     "FRESING_PT_tour": "Learning hub stops",
     "FRESING_PT_lesson": "Lesson",

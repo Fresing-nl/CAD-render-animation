@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.440"
+__version__ = "0.2.446"
 
 _modules = []
 
@@ -14,12 +14,14 @@ _modules = []
 def _classes():
     from .blender import joint_show
     from .blender import part_show                  # task 0476a: a list row shows its parts
+    from .blender import ops_part_show              # task 0476c: the zoom icon on a list's clicked row
     from .blender import (ops_callouts, ops_clash, ops_coolant, ops_cylinders, ops_decals, ops_doublearm, ops_fade, ops_gcode,
                           ops_import, ops_linkages, ops_machining, ops_main, ops_motion, ops_panels, ops_waycover,
                           ops_demo, ops_rule_sets, ops_scene, ops_surroundings, ops_toolpath, ops_tour, ops_video, prefs, ui, ui_callouts,
                           ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, pick, ui_machining, ui_motion, ui_tour, ui_video,
                           ui_section, ui_waycover, updates)
     from .blender import ops_section                # task 0086: 3 Looks > Slice
+    from .blender import app_layout, ui_app_layout  # task 0563: started without the app's layout
     from .blender import import_settings            # task 0340: the import settings window
     from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
     from .blender import ops_queue_pc               # task 0515: the PC's one queue – move a job, keep the start at Quit
@@ -31,6 +33,7 @@ def _classes():
     from .blender import ops_drawn                  # task 0240: Draw hose / cable route / drag chain by clicking
     from .blender import ops_route                  # task 0298: Shape the route of a hose (via points)
     from .blender import ops_camera_path            # task 0528: a Fly a path step's curve, edited in the view
+    from .blender import ops_anim_presets           # task 0480e: ready-made steps in 6 Animation's +
     from .blender import ops_product_video       # task 0101: 6 Animation > Make a product video
     from .blender import ops_spool, ui_spool        # task 0080: 4 Motion > Drums and carousels (after Cables and paths)
     from .blender import ops_tracks, ui_tracks      # task 0079: 4 Motion > Tracks and belts (after Drums and carousels)
@@ -88,6 +91,7 @@ def _classes():
     from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     from .blender import search_window              # task 0537c: one search inside the app
+    from .blender import ops_sales                  # task 0517: brochure, RAL scheme, each weather, job cards
     # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
     looks = list(ui.CLASSES)
     at = looks.index(ui.FRESING_PT_structure) + 1
@@ -109,7 +113,7 @@ def _classes():
     # the update notice first: a panel registered first sits on top of the Fresing tab; then the test tour (task
     # 0059, only in a tour project)
     return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + pick.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
-            + ops_cylinders.CLASSES + joint_show.CLASSES + part_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
+            + ops_cylinders.CLASSES + joint_show.CLASSES + part_show.CLASSES + ops_part_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
             + ops_surroundings.CLASSES + ops_scene.CLASSES + ops_machining.CLASSES + ops_gcode.CLASSES
             + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
             + ops_callouts.CLASSES + ops_clash.CLASSES + ops_fade.CLASSES + ops_section.CLASSES + ui_section.CLASSES + ops_toolpath.CLASSES + ops_web3d.CLASSES + ops_product_video.CLASSES + tuple(looks) + ui_web3d.CLASSES + ui_motion.CLASSES + ui_machining.CLASSES
@@ -119,7 +123,7 @@ def _classes():
             + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
-            + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
+            + ui_left.CLASSES + app_layout.CLASSES + ui_app_layout.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
             + ops_libraries.CLASSES + ops_library_keep.CLASSES + online.CLASSES
             + travel_check.CLASSES + lib_blendkit.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
@@ -135,9 +139,11 @@ def _classes():
             + ops_anim_bars.CLASSES
             + ops_from_project.CLASSES
             + ops_camera_path.CLASSES
+            + ops_anim_presets.CLASSES
             + ops_gear.CLASSES
             + view_nav.CLASSES
-            + search_window.CLASSES)
+            + search_window.CLASSES
+            + ops_sales.CLASSES)
 
 
 def _all_classes():
@@ -148,14 +154,14 @@ def _all_classes():
     them given the app's own title row and its ``poll`` (``panels.install``)."""
     import bpy
 
-    from .blender import lock, ops_workspace, panels, ui_left, ui_top
+    from .blender import lock, ops_part_show, ops_workspace, panels, ui_left, ui_top
     from .core import places
     classes = list(_classes())
     for extra in (ops_setup_classes(), ui_top.LEFT + ui_top.LEFT_END):
         classes += [c for c in extra if c not in classes]
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
-    left_order = ["FRESING_PT_left_quick", "FRESING_PT_update", "FRESING_PT_workspace", "FRESING_PT_hub",
+    left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_workspace", "FRESING_PT_hub",
                   "FRESING_PT_tour", "FRESING_PT_lesson", "FRESING_PT_favourites", "FRESING_PT_next"]
     left = sorted((c for c in classes if panels.is_left(c)),
                   key=lambda c: left_order.index(c.__name__) if c.__name__ in left_order else len(left_order))
@@ -181,6 +187,7 @@ def _all_classes():
     rest = [c for c in rest if c not in late]                                 # after the left panel's parts
     out = (list(panels.CLASSES) + list(lock.CLASSES) + list(ops_workspace.CLASSES) + rest + left + ordered
            + list(ui_top.POPOVERS) + late)
+    ops_part_show.install(out)                      # task 0476c: before the panels' wrapping
     panels.install(out)
     return tuple(out)
 
