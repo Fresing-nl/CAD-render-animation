@@ -51,13 +51,25 @@ def brochure_items() -> list:
     return [(k, BROCHURES[k].label, BROCHURES[k].tip, BROCHURES[k].number) for k in BROCHURE_ORDER]
 
 
-def brochure_weather(bid: str, base: weather.State | None = None) -> weather.State | None:
-    """The weather a brochure preset sets (None: weather off)."""
+VIEW_DEPTH = 0.4      # the haze between the camera and the model dims it by at most this much (e^-0.4 = 67 % seen)
+MIST_DEPTH = 0.5      # the low mist the same, measured at the surface (it thins out upwards)
+VIEW_DISTANCE = 2.5   # a fitted three-quarter camera stands about this many times the model's size away
+
+
+def brochure_weather(bid: str, base: weather.State | None = None, size: float | None = None) -> weather.State | None:
+    """The weather a brochure preset sets (None: weather off). ``size`` = the model's size in metres (its box's
+    diagonal): mist and haze are thinned so a big model (a ship 150 m long, the camera ~400 m away) still shows –
+    the preset's numbers suit a machine of a few metres and drowned a ship in white."""
     b = BROCHURES[bid]
     if not b.weather:
         return None
     from dataclasses import replace
-    return replace(weather.preset(b.weather, base), **b.changes)
+    st = replace(weather.preset(b.weather, base), **b.changes)
+    if size and size > 0:
+        km = VIEW_DISTANCE * size / 1000.0
+        st = replace(st, visibility=max(st.visibility, 3.912 * km * 1000.0 / VIEW_DEPTH),
+                     mist=min(st.mist, MIST_DEPTH / (weather.MIST_KM * km)))
+    return st
 
 
 def brochure_preset_name(bid: str) -> str:

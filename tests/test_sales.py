@@ -25,6 +25,17 @@ def test_brochure_numbers_are_unique_and_fixed():
         "MORNING_MIST": 1, "NIGHT_PARK": 2, "CLEAR_NOON": 3, "OVERCAST_STUDIO": 4}
 
 
+def test_brochure_mist_thins_with_the_model_size():
+    small = sales.brochure_weather("MORNING_MIST", size=3.0)
+    ship = sales.brochure_weather("MORNING_MIST", size=160.0)
+    assert small.mist == 0.45 and small.visibility == 4000.0           # a machine of a few metres: the preset as it is
+    assert ship.mist < 0.06 and ship.visibility >= 4000.0               # a ship: thin enough to see it
+    km = sales.VIEW_DISTANCE * 160.0 / 1000.0
+    assert ship.mist * wcore.MIST_KM * km <= sales.MIST_DEPTH + 1e-9
+    assert 3.912 / (ship.visibility / 1000.0) * km <= sales.VIEW_DEPTH + 1e-9
+    assert sales.brochure_weather("CLEAR_NOON", size=160.0).mist == 0.0
+
+
 def test_brochure_weather_and_background():
     assert sales.brochure_weather("OVERCAST_STUDIO") is None
     st = sales.brochure_weather("CLEAR_NOON")

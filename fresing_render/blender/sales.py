@@ -49,7 +49,7 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
                 setattr(s, k, v)
             if not s.weather.enabled:
                 s.weather.enabled = True         # (switched: starts from the project's own sky)
-            st = core.brochure_weather(bid, weather.state(scene))
+            st = core.brochure_weather(bid, weather.state(scene), size=model_size(scene))
             weather.put_state(scene, st)
             w = s.weather
             w["_busy"] = True
@@ -70,6 +70,15 @@ def apply_brochure(scene, bid: str, camera: bool = True) -> dict:
     scene.camera = cam
     s.last_message = core.brochure_words(bid, fitted)
     return {"camera": cam, "fitted": fitted}
+
+
+def model_size(scene) -> float:
+    """The diagonal of the shown model's box, metres."""
+    import numpy as np
+
+    from . import cameras
+    pts = cameras._points(scene)
+    return float(np.linalg.norm(pts.max(axis=0) - pts.min(axis=0)))
 
 
 def brochure_matches(scene, bid: str) -> bool:
