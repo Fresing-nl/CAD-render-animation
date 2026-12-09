@@ -1,6 +1,6 @@
 # 0476c – A zoom icon on the clicked row: shows the parts again and zooms to them
 
-**Who:** worker · **Status:** waits – after **0476b** and **0481a** have merged (0481a changes `ui.py`'s `fold`); then can start · **Branch:** `task/0476c-row-zoom`
+**Who:** worker · **Status:** running · **Branch:** `task/0476c-row-zoom`
 **Started by:** lead, 4 Dec 2026 17:2x (study 0476; the owner's picks 17:20 – zoom by a button, never on a click) ·
 **Model:** Sonnet · effort Medium
 **Area:** the `ui_*.py` that draw the lists in `blender/part_rows.py`'s table (`ui.py`, `ui_motion.py`,
@@ -51,3 +51,17 @@ nothing (today's joints too). The icon shows it again.
 **Running beside it:** the lead writes this block when the task can start (which `ui_*.py` other tasks hold then).
 
 ## Report (filled in by the chat that did the task)
+
+**What changed.** New `blender/ops_part_show.py`: the operator `fresing.part_zoom` (shows the row's parts again with
+`part_rows.show_row`, then zooms with `context_menu.frame`; in `lock.ALLOWED`) and `install(classes)`, which wraps
+`draw_item` of every Fresing list class **once, before registration** (called in `__init__._ordered`): the row's key
+comes from the list's owner class + index property (the `ROWS` table), and only the active row gets the
+`ZOOM_SELECTED` icon (no emboss) at its right end. **No `ui_*.py` was touched** (so no clash with 0480e in
+`ui_motion.py`). Lists with no list class of their own – the lifting cranes / loads / points and a drum's followers
+(drawn as plain rows) – get no icon; the brief's table counted them, they have no active-row list to put it on.
+**Tests:** `tests/test_part_zoom.py` (every table list that has a template list is wrapped; icon on the active row only;
+`ALLOWED`); real app, `ui_test_part_show.py` + 10 checks (53/53 locally): the icon on the active row only, after the
+picture was cleared the button shows it again, the view's centre moves onto the parts' box and zooms in – in the
+normal workspace and in the Client view. Guide: a paragraph in the part-rows section; no new picture (the icon is 16 px).
+**Another way for a plain click on the same row?** Yes, but it costs: draw the row's name as a flat button (operator
+on press) instead of Blender's own label – it would lose the double-click rename and Ctrl+click. Not built; lead decides.
