@@ -85,6 +85,7 @@ _COMMON = (
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
+    "help.app_layout",               # task 0563: the line shows in every workspace (the update notice's place)
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
@@ -958,8 +959,9 @@ fn(id="web.marine_detail", title="Web 3D model: Marine detail Normal / Fine", fa
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
    guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89")
-fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks", family="web",
-   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving",), since="0.2.114", changed="0.2.147")
+fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
+   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
+   changed="0.2.441")                                  # task 0575: a milled block cut on the page
 fn(id="web.under", title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
    panel="FRESING_PT_web3d", prop="env_mode", guide="web3d-under", pccheck=("web3d.under",), since="0.2.129")
 fn(id="web.welds", title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",
@@ -1032,7 +1034,7 @@ fn(id="animation.xview_step", short="Play a view", title="Play an exploded view 
 # task 0480e: ready-made groups of steps in the + (0480 pick B)
 fn(id="animation.ready_made", short="Ready-made steps", title="Ready-made steps: take apart, explode, turn around, fly "
    "through the cameras in one click", family="animation", panel="FRESING_PT_animation", button="fresing.anim_ready",
-   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.440",
+   guide="ready-made-steps", tour=("ready_made",), pccheck=("anim.presets",), since="0.2.443",
    manual_estimate=("use", 90, "add the steps one by one and set their kinds, targets and times"))
 fn(id="animation.weather_step", title="Weather & time step", family="animation", panel="FRESING_PT_animation",
    prop="wx_preset", guide="weather", tour=("weather_step",), pccheck=("weather.step",), since="0.2.88")
@@ -1358,6 +1360,10 @@ fn(id="help.open_read_only", short="Read-only", title="Open read-only: a project
    "never saved over (\"Read-only – open by jan on PC-7\"); Save As… makes your own copy", family="help",
    panel="FRESING_PT_left_quick", button="fresing.open_read_only", guide="open-read-only",
    pccheck=("project.read_only",), since="0.2.373")
+fn(id="help.app_layout", short="App layout back", title="Started without the Fresing Render layout (a cube, Blender's "
+   "splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; "
+   "New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
+   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442")      # task 0563
 fn(id="help.tools", short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")

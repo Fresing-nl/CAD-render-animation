@@ -5,6 +5,36 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.443 – 9 Dec 2026 – Ready-made steps: a good film in one click (task 0480e)
+
+- The **+** next to the steps in 6 Animation now also has **Ready-made**: four groups of steps that make a good film
+  at once. **Take apart · hold · back** takes the selected sub-assembly apart part by part, holds it apart for 2 s and
+  puts it together again. **Explode · hold · back** opens an exploded view (pick one, or make one of the whole model
+  right there), holds it and closes it. **Turn around** sends the camera once round the model. **Fly through the
+  cameras** flies a smooth path through your saved cameras.
+- Each group adds ordinary steps after the last one – change or remove any of them afterwards. One Ctrl+Z takes a
+  group away again. Nothing moves when you click: it plays at Build & play.
+
+## 0.2.442 – 9 Dec 2026 – The app notices when it started as plain Blender (task 0563)
+
+- When Blender crashes, its own box "Blender has stopped working" offers **Restart**. That Restart starts Blender
+  without Fresing Render's layout – you got Blender's cube and splash instead of the app. Fresing cannot change that
+  button, so the app now notices such a start: the left panel shows **"App layout missing – Started without the Fresing
+  Render layout"** with a blue **Open Fresing Render** button. It opens the app again with its layout and your project
+  (it asks first when you have unsaved changes).
+- In such a start, **New project** (and File > New, Ctrl+N) opens the Fresing start, not Blender's cube.
+- Tip: in Blender's crash box press **Close** and start the app from its **Fresing Render** shortcut.
+
+## 0.2.441 – 9 Dec 2026 – A milled block is cut on the 3D page (task 0575)
+
+- **3D web page with milling:** with **Animation** ticked, a block the app mills goes onto the page **as the app cuts
+  it** – faced tops, pockets, contours, holes and chamfers appear as the program plays, with the cut faces' own look,
+  and the block is whole again when the loop starts over. Drag the time bar and the block shows the cut of that moment.
+  Only cuts from above (3-axis programs); a block turned by a rotary axis, chips and coolant still show as at the
+  frame shown. The export takes a little longer for it (it reads the cut at every frame).
+- **The landing page's test mill now machines a part:** face, pocket, contour, chamfer and four holes in an 80 s
+  loop, with its double-arm tool changer between the tools.
+
 ## 0.2.440 – 9 Dec 2026 – A calmer, clearer side panel (task 0481a)
 
 The side panel has a new look. Each step of a section gets a coloured bar at its left, each function a shaded row with a small green arrow, and the function that is open gets a thin green line round it. Only one function is open at a time: opening one folds the others (Ctrl+click keeps the others open). Fresing Settings > Side panel has two ticks to switch this off: "One function open at a time" and "Lines and shaded rows". The shades follow Blender's light or dark theme. If the new look cannot be drawn on a PC, the side panel goes back to the old boxes by itself.
