@@ -81,7 +81,7 @@ last frame (headless). If the app's export changed: its unit tests + the web-mod
 **Result.** The landing page's test mill now machines a part in an 80 s loop: it faces the top, mills a pocket and an
 outside contour, chamfers the top edge, drills four holes, and makes six double-arm tool changes between them. The page
 shows the block **as the app cuts it**: the same cut mesh as the app's view and renders, read at every frame. This is
-also an app feature (version 0.2.426): any project that mills, exported with **Animation** ticked, gets its cut block
+also an app feature (version 0.2.441): any project that mills, exported with **Animation** ticked, gets its cut block
 on the 3D page.
 
 ### Findings (step 1, measured on a first ~120 s program on the test mill, 3,042 frames, 510 straight moves)
@@ -168,18 +168,28 @@ drilled part.
   name the new `fr_stock` key; it is now marked "derived". The run was left to finish its other groups (all green
   but 9 and 10, still queued), then the fix was pushed.
 - `[full run]` 2 (47979619896): green.
-- The claim took ~6 h of tries (07:2x–13:37 Amsterdam; others took 0.2.416 – 0.2.425 first; from the owner's word
-  every 10 min).
-- After the claim: merge `main` (one conflict, `MIN_LINES_FULL`: 224 + 1 mine + 7 main's = 232) + version 0.2.426. That
-  run (48062093621) was a **full** run, not a catch-up, because `main` brought core shared files. Then the reuse run on
-  `main`.
+- First claim (0.2.426, 8 Dec 13:37, after ~6 h of tries): merge `main` + version. That run (48062093621) was a full
+  run (`main` brought core shared files). It went red on one flaky timing test on a slow runner
+  (`test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan`, passed locally); the re-run of the failed jobs
+  went green, but meanwhile the claim ran out and 0566 took it over at 14:39.
+- Tries every 10 min until 21:00 (others took 0.2.427 – 0.2.440 first).
+- Second claim: 0.2.441, 9 Dec 10:42. Merge `main` (conflicts: CHANGELOG, the two version lines, `MIN_LINES_FULL` =
+  main's 238 + 1 = 239), stamps set to 0.2.441, `[full run]` 48274088337: green.
+- `main` moved twice after that with documents / site files only (other models' media of 0574, guide pictures of
+  0481b): merged twice, two docs runs green (the last 48280682190 on 67e7d7f4).
+- `--check` OK, fast-forward of `main` to 67e7d7f4, reuse run 48281410065 published the release.
+
+In all: 1 lane run, 3 full runs on the branch (one red on the saved-field list, one red on a flaky timing test then
+re-run green, one green), 2 docs runs, 1 reuse run on `main`.
 
 No subagents. The independent review was skipped: there is no Windows code.
 
 ### Published
 
-The page went out with the app release: merged to `main` with version 0.2.426, released, and the landing page
-published by the Pages workflow after "Offer the release". Date and time: PUBLISHED.
+The page went out with the app release: merged to `main` with version 0.2.441 (9 Dec 2026), released, and the
+landing page published by the Pages workflow. Date and time: 9 Dec 2026, 11:32 Amsterdam (release run 48281410065,
+every job green; the page built from that commit draws the block whole at 0 s and cut at 40 s and 79 s: 77,361 points
+cut, the height sum falling 1,267,405,263 → 1,153,441,350 → 1,148,864,587).
 
 ### Open points
 
