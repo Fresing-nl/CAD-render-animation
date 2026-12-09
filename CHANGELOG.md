@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.436 – 8 Dec 2026 – Blendkit in the Assets window: Get… / Open, and what you download from them (task 0511)
+## 0.2.437 – 9 Dec 2026 – Blendkit in the Assets window: Get… / Open, and what you download from them (task 0511)
 
 - **Blendkit** is a large online library of models, materials and 360° photos. It is its own add-on that you install
   yourself and sign in to with your own Blendkit account – this app never installs it and never talks to Blendkit.
@@ -16,6 +16,14 @@ installer of that version was built from.
   Blendkit"), and **Use** puts it in the project. A Royalty Free asset is marked "project only": the check before a web page or
   Viewer file asks about it.
 - A company can hide the line and the source with its set-up file (`"assets": {"online": false}`).
+
+## 0.2.436 – 9 Dec 2026 – Joint arrows keep their angle, with the arrow settings beside them; one bend-radius field for cables (task 0551h)
+
+- **A turn arrow's range stays put.** The see-through wedge of a joint's range now keeps its angle when the joint is shown at other values (a luffing boom at 30°, 60° or −10°), also for an L-shaped jib and a slewing ring. Before, it could slide with the moved parts.
+- **Arrow look next to the arrows.** Under "Show joint arrows in the view" (4 Motion > Joints) a closed fold "Arrow look" holds the same settings as Settings > Colours > Joint arrows.
+- **Both ways, with numbers.** A turn arrow has a head at both ends while the joint can still go both ways; at a limit it keeps the head for the way it can go. The ends of the range (and a slide's two bars) show the limits in your units, e.g. "-10°" and "60°".
+- **One minimum-bend field for cables.** The cable's More fold now has one "Min. bend (MBR)" field that follows your units. A 0 still means "no check" for a cable on deck and "10 × Ø" for a cable into the sea (said in the field's help text).
+- **Fix:** a hose or cable object that was remade while hoses were being re-baked could stop the re-bake; the re-bake now skips what is gone.
 
 ## 0.2.435 – 8 Dec 2026 – A quieter graphics card: load, temperature, quiet hours, sleep or shut down when the queue is done (task 0567)
 

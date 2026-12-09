@@ -190,6 +190,9 @@ def projected_box():
     xy = [location_3d_to_region_2d(region, rv3d, Vector(p)) for p in pts]
     xy = np.array([(q.x, region.height - q.y) for q in xy if q is not None])
     box = (xy[:, 0].min(), xy[:, 1].min(), xy[:, 0].max(), xy[:, 1].max())
+    for nx, ny, nw, nh, _t in js._S.get("number_boxes", {}).get(region.as_pointer(), []):   # task 0551h: the limits' numbers
+        box = (min(box[0], nx), min(box[1], region.height - (ny + nh)), max(box[2], nx + nw),
+               max(box[3], region.height - ny))
     lab = js._S["label_box"].get(region.as_pointer())
     lbox = None
     if lab:

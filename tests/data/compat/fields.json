@@ -13233,6 +13233,13 @@
    ],
    "kind": "derived"
   },
+  "fr_joint_arrow_look": {
+   "files": [
+    "blender/ui_motion.py"
+   ],
+   "kind": "name",
+   "why": "the id of a panel fold in the side panel (Arrow look); not saved data"
+  },
   "fr_joint_id": {
    "files": [
     "blender/animation.py"

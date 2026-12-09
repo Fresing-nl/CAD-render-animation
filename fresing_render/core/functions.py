@@ -1230,7 +1230,7 @@ fn(id="settings.joint_arrows", short="Joint arrows", title="Joint arrows: how a 
    "ways with the travel limits or a curved arrow with its range (the start), the line or ring of before, solid 3D "
    "arrows, a travel bar; a dark edge, fainter behind parts, a label with the name and value, the size",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.settings", guide="joint-arrows",
-   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379")       # task 0502
+   tour=("joint",), pccheck=("motion.joint_arrows",), since="0.2.379", changed="0.2.436")       # tasks 0502, 0551h
 fn(id="settings.part_show", short="Row's parts look", title="Show a row's parts: how a clicked list row shows its "
    "parts in the view, per kind of list – tint + edges, edges only, tint only, see-through, rest faded (Structure: "
    "selection); Reset to standard", family="help", panel="TOPBAR_MT_fresing", button="fresing.settings",
@@ -1306,7 +1306,7 @@ fn(id="scene.blendkit", short="Blendkit", title="Blendkit in the Assets window: 
    "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
    "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
    panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
-   since="0.2.436", workspaces=_WORK + ("lifting",))          # task 0511
+   since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511
 fn(id="looks.use_new", short="New looks", title="Use the new Fresing looks: two small pictures from the "
    "camera – now and with the new looks – and the list of what changes; OK saves a backup first and changes the "
    "project as one undo step, every group keeping its own colour, wear, rust and Adjust; also brings a newer pack "

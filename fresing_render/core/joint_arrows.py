@@ -52,6 +52,9 @@ class Shapes:
     dots: list = field(default_factory=list)
     label_at: tuple = (0.0, 0.0, 0.0)
     centre: tuple = (0.0, 0.0, 0.0)
+    numbers: list = field(default_factory=list)     # task 0551h: [(point, text)] – the limits' values at the wedge's /
+    #                                                 the bars' ends (the text comes from the caller: its unit)
+    heads: tuple = (False, False)                   # a turn arrow's heads: (at its start, at its end) – task 0551h
 
     def points(self) -> int:
         return sum(len(x) for x in (self.lines, self.thick, self.thin, self.light, self.dark, self.fill, self.dots))
@@ -188,7 +191,7 @@ def _two_way(sh: Shapes, a, b, d, u, v, h) -> None:
     _tip(sh, a, _mul(d, -1), u, v, h)
 
 
-def _slide(sh: Shapes, o, u, v, d, size, value, limits, style) -> None:
+def _slide(sh: Shapes, o, u, v, d, size, value, limits, style, end_texts=None) -> None:
     now = _add(o, _mul(d, value))
     h = size * 0.15
     if style == "LINE":                     # the arrow of task 0290, unchanged
@@ -223,6 +226,7 @@ def _slide(sh: Shapes, o, u, v, d, size, value, limits, style) -> None:
         _cross_at(sh.lines, now, u, v, bar * 1.2)               # the marker at now
         plus = _add(phi, _mul(d, bar * 1.6))                    # "+" beyond the positive end
         _cross_at(sh.lines, plus, u, _mul(d, 1.0), bar * 0.5)
+        _numbers(sh, end_texts, _add(plo, _mul(u, bar * 0.9)), _add(phi, _mul(u, bar * 0.9)))
         sh.dots.append(now)
         sh.label_at, sh.centre = plus, _mul(_add(plo, phi), 0.5)
         return
@@ -232,6 +236,7 @@ def _slide(sh: Shapes, o, u, v, d, size, value, limits, style) -> None:
     _two_way(sh, a, b, d, u, v, h)
     _cross_at(sh.lines, plo, u, v, bar)
     _cross_at(sh.lines, phi, u, v, bar)
+    _numbers(sh, end_texts, _add(plo, _mul(u, bar * 1.2)), _add(phi, _mul(u, bar * 1.2)))
     sh.dots.append(now)
     sh.label_at, sh.centre = b, _mul(_add(plo, phi), 0.5)
 
@@ -240,8 +245,22 @@ def _slide(sh: Shapes, o, u, v, d, size, value, limits, style) -> None:
 # rotate joints
 # ---------------------------------------------------------------------------
 
-def _curved(sh: Shapes, o, u, v, w, r, start, h) -> tuple:
-    """The ¾ arrow from angle ``start`` the positive way; returns its tip."""
+def heads_for(value: float, limits) -> tuple:
+    """(head at the arrow's start, head at its end) for a turn arrow (task 0551h): a head on each way the joint can
+    still go from its value now – both when it has no limits or room on both sides, one when it stands at a limit (the
+    positive way only at the lower limit, the negative way only at the upper). A joint whose range is one point keeps
+    the positive head."""
+    if limits is None:
+        return (True, True)
+    lo, hi = min(limits), max(limits)
+    tol = 1e-6
+    neg, pos = value > lo + tol, value < hi - tol
+    return (neg, pos) if (neg or pos) else (False, True)
+
+
+def _curved(sh: Shapes, o, u, v, w, r, start, h, heads=(False, True)) -> tuple:
+    """The ¾ arrow from angle ``start`` the positive way, with a head at its end and, with ``heads[0]``, at its start
+    too; returns its tip (the positive end)."""
     pts = [_circle(o, u, v, r, start + ARC * k / ARC_STEPS) for k in range(ARC_STEPS + 1)]
     for p, q in zip(pts, pts[1:]):
         sh.lines += [p, q]
@@ -249,8 +268,20 @@ def _curved(sh: Shapes, o, u, v, w, r, start, h) -> tuple:
     tip = pts[-1]
     t = _tangent(u, v, end)
     radial = _unit(_sub(tip, o))
-    _cone(sh, _add(tip, _mul(t, -h)), _add(tip, _mul(t, h * 0.25)), radial, w, h * 0.34)
+    if heads[1]:
+        _cone(sh, _add(tip, _mul(t, -h)), _add(tip, _mul(t, h * 0.25)), radial, w, h * 0.34)
+    if heads[0]:
+        t0 = _tangent(u, v, start)
+        p0 = pts[0]
+        _cone(sh, _add(p0, _mul(t0, h)), _add(p0, _mul(t0, -h * 0.25)), _unit(_sub(p0, o)), w, h * 0.34)
+    sh.heads = tuple(bool(x) for x in heads)
     return tip
+
+
+def _numbers(sh: Shapes, end_texts, lo_at, hi_at) -> None:
+    """The limits' two numbers at their ends (task 0551h); nothing when the caller gave none."""
+    if end_texts and len(end_texts) == 2:
+        sh.numbers += [(lo_at, str(end_texts[0])), (hi_at, str(end_texts[1]))]
 
 
 def _pivot(sh: Shapes, o, u, v, w, size) -> None:
@@ -259,7 +290,7 @@ def _pivot(sh: Shapes, o, u, v, w, size) -> None:
     _cross_at(sh.lines, o, u, v, size * 0.06)
 
 
-def _rotate(sh: Shapes, o, u, v, w, size, value, limits, style, ref) -> None:
+def _rotate(sh: Shapes, o, u, v, w, size, value, limits, style, ref, end_texts=None) -> None:
     h = size * 0.15
     if style == "RING":                     # the axis arrow + ring of task 0290, unchanged
         a, b = _add(o, _mul(w, -size * 0.6)), _add(o, _mul(w, size))
@@ -278,7 +309,7 @@ def _rotate(sh: Shapes, o, u, v, w, size, value, limits, style, ref) -> None:
         _band(sh, o, u, v, w, r, start, size)
         sh.label_at, sh.centre = _circle(o, u, v, r * 1.25, start + ARC), o
         return
-    tip = _curved(sh, o, u, v, w, r, start, h * 0.8)
+    tip = _curved(sh, o, u, v, w, r, start, h * 0.8, heads_for(value, limits))
     _pivot(sh, o, u, v, w, size)
     sh.label_at, sh.centre = _add(tip, _mul(_unit(_sub(tip, o)), size * 0.08)), o
     if style != "LIMITS" or limits is None:
@@ -289,6 +320,7 @@ def _rotate(sh: Shapes, o, u, v, w, size, value, limits, style, ref) -> None:
     for p, q in zip(pts, pts[1:]):
         sh.fill += [o, p, q]
     sh.thin += [o, pts[0], o, pts[-1]]
+    _numbers(sh, end_texts, _circle(o, u, v, R * 1.16, ref + lo), _circle(o, u, v, R * 1.16, ref + hi))
     for p, q in zip(pts, pts[1:]):
         sh.thin += [p, q]
     end = _circle(o, u, v, R * 1.08, now)
@@ -334,10 +366,12 @@ def _band(sh: Shapes, o, u, v, w, r, start, size) -> None:
 # ---------------------------------------------------------------------------
 
 def shapes(origin, axes, size: float, kind: str, value: float, limits=None, style: Style | None = None,
-           ref: float = 0.0) -> Shapes:
+           ref: float = 0.0, end_texts=None) -> Shapes:
     """The arrow of one joint. ``axes`` = the frame's (x, y, z) in world space (z = the joint's axis); ``size`` = the
     auto size (35 % of the moved parts); ``value`` in m or radians from the CAD position; ``limits`` = (lo, hi) or
-    None; ``ref`` (rotate) = the moved parts' direction in the turning plane."""
+    None; ``ref`` (rotate) = the moved parts' direction in the turning plane. ``end_texts`` (task 0551h) = the two
+    numbers ("−10°", "60°") put at the limits' ends – the lower end's, then the upper's – in the user's unit; the
+    shapes only place them (``Shapes.numbers``)."""
     style = style or Style()
     size = float(size) * SIZES.get(style.size, 1.0)
     u, v, w = plane_axes(*axes)
@@ -345,9 +379,10 @@ def shapes(origin, axes, size: float, kind: str, value: float, limits=None, styl
     sh = Shapes()
     if kind == "ROTATE":
         _rotate(sh, o, u, v, w, size, float(value), limits, style.rotate if style.rotate in ROTATE_STYLES else "LIMITS",
-                float(ref))
+                float(ref), end_texts)
     else:
-        _slide(sh, o, u, v, w, size, float(value), limits, style.slide if style.slide in SLIDE_STYLES else "LIMITS")
+        _slide(sh, o, u, v, w, size, float(value), limits, style.slide if style.slide in SLIDE_STYLES else "LIMITS",
+               end_texts)
     return sh
 
 

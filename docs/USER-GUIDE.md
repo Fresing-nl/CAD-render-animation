@@ -674,6 +674,17 @@ them. The arrow stays yellow: yellow means "this moves".
 Without limits a slide joint's arrow points both ways round where it is now, and a rotate joint shows the curved
 arrow alone. The arrow is only drawn in the view: never in a render, a video or the web 3D page.
 
+**The same six settings sit next to the arrows:** in 4 Motion, under **Show joint arrows in the view**, the closed fold
+**Arrow look** draws them – change one and watch the arrow of the joint you clicked change, without leaving the
+panel. It is the same setting as in Fresing Settings: one place's change shows in the other.
+
+**Heads and numbers.** A turn arrow gets **a head at both ends** when the joint can still turn both ways from where it
+is now (no limits, or room on both sides); at a limit it keeps the head of the way it can go – the positive way at the
+lowest angle, the negative way at the highest. The **limit wedge and the travel bars carry their two numbers** at their
+ends, in your units ("−10°" and "60°"; "0 mm" and "450 mm") – so you can read the range without opening the joint.
+The wedge and the line "now" always lie in the same place on the part, whatever angle the joint had when you clicked
+it.
+
 <a id="part-show"></a>
 ### A list row shows its parts
 
@@ -3304,10 +3315,11 @@ longer).
   [Joint arrows](#joint-arrows)): a rotate joint gets a ¾ curved arrow round its axis, its head the positive way, a
   small cross at the pivot, a see-through wedge from its lowest to its highest angle and a line at the angle now; a
   slide joint a straight arrow with heads at both ends, a short bar at each limit and a dot where it is now (without
-  limits: the arrow both ways round now). A label beside it says **"Boom · 35.0°"** – the name and the value as the
+  limits: the arrow both ways round now); a turn arrow has a head at both ends while the joint can still turn both ways,
+  and the wedge and the bars say their two limit values in your units. A label beside it says **"Boom · 35.0°"** – the name and the value as the
   panel shows it; drag the value and the line, the dot and the label follow. Where a part is in front of the arrow,
   it is drawn fainter.
-- **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers).
+- **Show joint arrows in the view** shows or hides the joints' axes (and the cylinders' pin markers). Its closed fold **Arrow look** has the six [arrow settings](#joint-arrows) right there.
 - **Key**, **×** and **Show its keys** (under CAD (0) / Min / Max) work while an animation is built – see
   [Your own keys with I](#hand-keys) below.
 - **Set-up** (the fold): what moves (**Add** and **Remove** use the selected parts, **Select** selects
@@ -3933,7 +3945,7 @@ touch-down moves aft.
 | **Wire rope** | bright, galvanised | 6 … 64 mm (the series makers list under EN 12385-4); smallest bend 10 × Ø – a sheave at least 20 × the rope's Ø (ISO 4308-1, class M5) |
 
 A size sets the **Diameter** and the **Min. bend (MBR)** (in **More**); change one by hand and the size reads
-**Custom**. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
+**Custom**. **Min. bend (MBR)** is one field for every cable, in the unit shown beside it. A kind sets the **Look** that goes with it (the stripes, the served yarn, the strands, or a plain sheath
 of the colour). **Own look** (every cable from before this version) keeps the look you picked.
 
 <a id="cable-cad-rope"></a>
@@ -4022,8 +4034,9 @@ A problem shows in the list row ("tight bend", "lifted off", "no path"), in the 
 in red.
 
 - **"bends tighter than its smallest bend (MBR … mm)"**: the cable is bent round a sheave tighter than the maker
-  allows; the warning names the sheave. Change **Min. bend (MBR)** to the value of the data sheet (0 = no
-  limit), then use a bigger sheave or a smaller motion.
+  allows; the warning names the sheave. Change **Min. bend (MBR)** (in **More**; the unit shown beside it) to the
+  value of the data sheet (0 = no check; a cable into the sea takes 10 × its diameter and says so), then use a bigger sheave or a
+  smaller motion.
 - **"no longer touches 'SHEAVE 2'"**: at that frame the cable lifts off a sheave and is drawn straight past it.
   Check the motion, or take the sheave off the list with **Remove**.
 - **"goes 250° round 'SHEAVE 1' … check its side and the order of the contacts"**: the cable goes much further

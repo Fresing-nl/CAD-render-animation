@@ -244,6 +244,17 @@ def _draw_move_only(context, layout, s):
         sub.operator("fresing.joint_value", text=label).target = t
 
 
+def _arrow_look(context, layout):
+    """Task 0551h (user tests 0550 F6): the arrows' six settings next to the arrows – the same ones as Fresing Settings >
+    Colours > Joint arrows (drawn by ``ui_settings.draw_joint_arrows``: one source). A closed fold, always there."""
+    from . import prefs, ui_settings
+    body = fold(layout, "fr_joint_arrow_look", "Arrow look", icon="EMPTY_SINGLE_ARROW")
+    if body:
+        p = prefs.get()
+        if p is not None:
+            ui_settings.draw_joint_arrows(body, context, p)
+
+
 def _draw_joints(context, layout, s):
     gap(layout)
     row = layout.row()
@@ -251,6 +262,7 @@ def _draw_joints(context, layout, s):
     side = row.column(align=True)
     side.operator("fresing.joint_remove", text="", icon="REMOVE")
     layout.prop(s, "show_joints", text="Show joint arrows in the view")
+    _arrow_look(context, layout)
 
     j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
     if j is not None:
