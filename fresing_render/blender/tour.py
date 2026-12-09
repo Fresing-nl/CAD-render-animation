@@ -6971,11 +6971,11 @@ stop("ralscheme", LOOK, HUB_SET, "Paint scheme from RAL numbers",
      "3 Looks > Paint schemes & templates, New scheme from RAL numbers…: one field per painted group; type 5015 and "
      "'Sky blue' shows beside it. Save: the scheme 'Customer RAL' is in the list (and in 7 Render queue > Every paint "
      "scheme); the crane keeps its own colours until you click Use scheme.",
-     where=places.where("schemes"), check=_check_ral_scheme, since="0.2.441")
+     where=places.where("schemes"), check=_check_ral_scheme, since="0.2.440")
 stop("usebox", LOOK, HUB_SET, "What Use sets",
      "5 Scene & Render > Saved scenes, the scene 'What Use sets' selected: the box under the list starts 'Use sets:' "
      "and lists the picture (size, quality), the background and weather, and 'Colours / Pose / Visibility: as saved'.",
-     where=places.where("shots"), check=_check_use_box, since="0.2.441")
+     where=places.where("shots"), check=_check_use_box, since="0.2.440")
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
@@ -7988,15 +7988,15 @@ stop("emailclip", OUT, HUB_SET, "Short clip for e-mail",
 stop("brochure", OUT, HUB_SET, "Brochure picture",
      "5 Scene & Render, under Light look: four Brochure picture buttons. Morning mist is pressed: a soft early light "
      "through a thin mist, and the camera 'Brochure camera' shows the whole crane from the front left, a little low. "
-     "Make > Picture (or F12) renders it.", where=places.where("scene"), check=_check_brochure, since="0.2.441")
+     "Make > Picture (or F12) renders it.", where=places.where("scene"), check=_check_brochure, since="0.2.440")
 stop("eachweather", OUT, HUB_SET, "A picture in each weather",
      "5 Scene & Render > Weather & time, Queue a picture in each weather…: tick the weathers, Queue: one picture each "
      "goes into 7 Render queue (named 'Queue weather Storm' …). The crane's own weather stays as it is.",
-     where=places.where("weather"), check=_check_each_weather, since="0.2.441")
+     where=places.where("weather"), check=_check_each_weather, since="0.2.440")
 stop("jobcards", OUT, HUB_SET, "Job cards in What's next",
      "The What's next card (left panel) ends with 'Or a ready job': A picture in morning light, A short turntable "
      "video, Make a part move. Each opens a small window with one or two questions, then does the whole job.",
-     where="Left panel > What's next", check=_check_job_cards, since="0.2.441")
+     where="Left panel > What's next", check=_check_job_cards, since="0.2.440")
 
 
 def _check_web3d(scene):

@@ -11594,6 +11594,13 @@
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
   },
+  "fr_brochure": {
+   "files": [
+    "blender/sales.py"
+   ],
+   "kind": "derived",
+   "why": "marks the camera a brochure preset made, so the next preset replaces it (task 0517)"
+  },
   "fr_c0": {
    "files": [
     "blender/tracks.py"
@@ -12306,6 +12313,7 @@
     "blender/props_scale.py",
     "blender/sea_view_cut.py",
     "blender/surroundings.py",
+    "blender/tagged.py",
     "blender/tour.py",
     "blender/vessel_work.py",
     "blender/weather_fx.py",

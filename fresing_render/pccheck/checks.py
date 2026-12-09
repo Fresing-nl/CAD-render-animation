@@ -8451,7 +8451,7 @@ def video_email_clip(ctx):
     return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
 
 
-@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.441",
+@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.440",
       requires=("import.crane",),
       what="Task 0517: Brochure picture 'Morning mist' sets the weather and a camera that shows the whole crane, and its "
            "picture renders; a paint scheme made from typed RAL numbers keeps the project's colours; 'Queue a picture in "

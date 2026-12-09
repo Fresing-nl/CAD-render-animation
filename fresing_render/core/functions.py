@@ -848,7 +848,7 @@ fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
-   changed="0.2.441")                                  # task 0517 (V7): the box lists everything Use sets
+   changed="0.2.440")                                  # task 0517 (V7): the box lists everything Use sets
 
 # ----- House, web 3D -----
 # ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
@@ -1126,16 +1126,16 @@ fn(id="animation.email_clip", short="E-mail clip", title="Short clip for e-mail:
 # task 0517 (user tests S4, S5, S7, V6, V7): sales in one click
 fn(id="scene.brochure", short="Brochure", title="Brochure picture: weather, light and a fitted camera in one click",
    family="scene", panel="FRESING_PT_scene", button="fresing.brochure", guide="brochure", tour=("brochure",),
-   pccheck=("scene.sales",), since="0.2.441")
+   pccheck=("scene.sales",), since="0.2.440", workspaces=_WORK + ("lifting",))
 fn(id="looks.scheme_from_ral", short="RAL scheme", title="New paint scheme from RAL numbers",
    family="looks", panel="FRESING_PT_schemes", button="fresing.scheme_from_ral", guide="scheme-from-ral",
-   tour=("ralscheme",), pccheck=("scene.sales",), since="0.2.441")
+   tour=("ralscheme",), pccheck=("scene.sales",), since="0.2.440")
 fn(id="queue.each_weather", short="Each weather", title="Queue a picture in each weather",
    family="queue", panel="FRESING_PT_weather", button="fresing.queue_weathers", guide="each-weather",
-   tour=("eachweather",), pccheck=("scene.sales",), since="0.2.441", workspaces=("offshore", "education"))
+   tour=("eachweather",), pccheck=("scene.sales",), since="0.2.440", workspaces=("offshore", "education"))
 fn(id="panel.job_cards", title="Job cards in What's next: a picture, a turntable video, a part that moves",
    family="panel", panel="FRESING_PT_next", button="fresing.job_card", guide="job-cards", tour=("jobcards",),
-   pccheck=("scene.sales",), since="0.2.441")
+   pccheck=("scene.sales",), since="0.2.440", workspaces=_WORK + ("lifting",))
 fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
    family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.371")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
