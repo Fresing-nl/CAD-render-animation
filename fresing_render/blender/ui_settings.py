@@ -38,10 +38,23 @@ def draw_general(layout, context) -> None:
         return _no_prefs(layout)
     prefs.draw_general(layout, p)
     layout.separator()
+    draw_text_size(layout, context)                 # task 0557: the text size, also for a user who skipped the set-up
+    layout.separator()
     draw_import(layout, context, p)                 # task 0342: ask for import settings, the saved ones
     layout.separator()
     from . import gpu_choice
     gpu_choice.draw_settings(layout)                # task 0296: which GPU draws, which renders
+    layout.separator()
+    from . import render_pace
+    render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
+
+
+def draw_text_size(layout, context) -> None:
+    """Task 0557: Settings > General > Text size – the set-up's three buttons, kept over a restart."""
+    from . import view_start
+    col = layout.column()
+    col.label(text="Text size", icon="FONT_DATA")
+    view_start.draw_choice(col, context, later=False)
 
 
 def draw_import(layout, context, p) -> None:
@@ -72,7 +85,7 @@ def draw_materials(layout, context) -> None:
     """Task 0273: where own materials are kept, what the Materials folders hold, the ones that cannot be used."""
     from . import locations
     from . import material_picker as MP
-    layout.operator("fresing.materials", text="Open the Materials window", icon="MATERIAL")
+    layout.operator("fresing.materials", text="Open the Assets window", icon="MATERIAL")
     layout.separator()
     path = locations.save_folder(MP.KIND, make=False)
     ui.wrap(layout, context, ("Save as my material… saves into: " + path) if path
@@ -107,6 +120,9 @@ def draw_side_panel(layout, context) -> None:
         return _no_prefs(layout)
     layout.label(text="Sections", icon="MENU_PANEL")
     prefs.draw_side_panel(layout, p)
+    col = layout.column()                            # task 0481a: the side panel's look
+    col.prop(p, "side_one_open")
+    col.prop(p, "side_lines")
     layout.separator()
     ops_usage.draw_panel_switches(layout, context)
 

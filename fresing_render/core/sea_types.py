@@ -148,6 +148,13 @@ CONTROLS = (
     Control("type", "Ocean type", "Simple",
             "Sets the waves, the swell, the water depth, its clarity and colour of one kind of sea in one click. Change "
             "any number afterwards: the type then says 'changed'"),
+    Control("hs", "Wave height (Hs)", "Simple",
+            "The significant wave height: the mean of the highest third of the waves – the number forecasts and "
+            "vessel limits use. Single waves reach about twice this. Typing it sets 'How rough' to the wind that "
+            "gives such a sea"),
+    Control("tp", "Wave period (Tp)", "Simple",
+            "Seconds between the biggest waves (the spectrum's peak). Long = long, fast, smooth waves; short = choppy. "
+            "The wavelength shows under More"),
     Control("beaufort", "How rough", "Simple",
             "The wind on the Beaufort scale (0 calm … 12 hurricane): it sets the waves' height, period and groups for "
             "the fetch below, and the white caps. Beside it the same sea as a sea state and as Hs and Tp"),
@@ -161,12 +168,6 @@ CONTROLS = (
     Control("sea_foam", "Foam", "Simple", "White caps on the crests; how many follows the wind"),
     Control("sea_clarity", "Water clarity", "Simple",
             "How far you see through the water (m): 3 m murky, 7 m the North Sea, 30 m clear tropical water"),
-    Control("hs", "Wave height (Hs)", "More",
-            "The significant wave height: the mean of the highest third of the waves – the number forecasts and "
-            "vessel limits use. Single waves reach about twice this"),
-    Control("tp", "Wave period (Tp)", "More",
-            "Seconds between the biggest waves (the spectrum's peak). Long = long, fast, smooth waves; short = choppy. "
-            "The wavelength shows beside it"),
     Control("fetch", "Fetch", "More",
             "How far the wind has blown over open water (km). Used with 'How rough': a short fetch gives lower, "
             "shorter waves"),
@@ -309,14 +310,48 @@ def from_sea_state(code: int, fetch_km: float) -> dict:
     return {"hs": round(hs, 4), "tp": round(tp, 4), "beaufort": round(S.beaufort_of(hs, fetch_km * 1000.0), 2)}
 
 
+def typed(v: float) -> str:
+    """A typed number as it was typed (task 0554): 2.5 -> "2.5", 8.0 -> "8", 2.55 -> "2.55" (two decimals at most)."""
+    return f"{round(float(v), 2):g}"
+
+
 def words(values: dict) -> str:
-    """One line: "Bft 5 · sea state 4 Moderate · Hs 2.1 m, Tp 6.8 s" of the whole sea (wind sea and swells)."""
-    spec = spec_of(values)
+    """One line: "Bft 5 · sea state 5 Rough · Hs 2.5 m, Tp 8 s" – the wind sea's Hs and Tp as typed (task 0554: 0550
+    row 11 typed 2.50 / 8 and read "Hs 2.6 m, Tp 7.9 s", the whole sea's); with a swell also the whole sea's Hs; "your
+    own Hs / Tp" when they are not the wind sea that "How rough" gives over the fetch."""
+    v = dict(DEFAULTS)
+    v.update(values)
+    spec = spec_of(v)
+    total = S.hs_total(spec)
+    code = S.sea_state_code(total)
+    hs, tp = float(v["hs"]), float(v["tp"])
+    line = (f"Bft {float(v['beaufort']):.0f} · sea state {code} {S.sea_state_name(code)} · "
+            f"Hs {typed(hs)} m, Tp {typed(tp)} s")
+    if spec.swells:
+        line += f" · with the swell Hs {total:.1f} m"
+    if own_numbers(v):
+        line += " · your own Hs / Tp"
+    return line
+
+
+def own_numbers(values: dict) -> bool:
+    """Hs or Tp is not the wind sea "How rough" gives over the fetch (by more than 5 %): typed by hand."""
+    v = dict(DEFAULTS)
+    v.update(values)
+    want = from_wind(float(v["beaufort"]), float(v["fetch"]))
+    return any(abs(float(v[k]) - want[k]) > 0.05 * max(want[k], 0.1) for k in ("hs", "tp"))
+
+
+def hs_tp_words(type_id: str) -> str:
+    """"Hs 1.6 m, Tp 6.3 s" of an ocean type's whole sea (wind sea and swells; its tooltip, task 0554)."""
+    spec = type_spec(type_id)
     hs = S.hs_total(spec)
-    code = S.sea_state_code(hs)
-    tp = S.peak_period(spec) if hs > 0 else 0.0
-    return (f"Bft {float(values.get('beaufort', 0)):.0f} · sea state {code} {S.sea_state_name(code)} · "
-            f"Hs {hs:.1f} m, Tp {tp:.1f} s")
+    return f"Hs {hs:.1f} m, Tp {S.peak_period(spec) if hs > 0 else 0.0:.1f} s"
+
+
+def beaufort_for(hs: float, fetch_km: float) -> float:
+    """The "How rough" whose wind sea over the fetch has this Hs (Hs typed, task 0554), to 0.1."""
+    return round(S.beaufort_of(float(hs), max(float(fetch_km), 0.1) * 1000.0), 1)
 
 
 def wavelength_words(values: dict) -> str:

@@ -25,7 +25,8 @@ pair on his own PC):
 * button **C** – spotlight: the rest of the side panel dimmed, the button clear with a thin outline; panels named
   with ``keep_clear`` (a Lesson panel) keep their full brightness · **D** – a bar on the button's left edge, the
   button tinted (its label is left as it is, so it stays readable), breathing;
-* section **5** – the header in the colour, a fold arrow that nods slowly · **4** – a bar on the header's left edge;
+* section **5** – the header in the colour, a fold arrow that nods slowly · **4** – a bar on the header's right
+  edge (task 0481a: the left edge is the side-panel look's line);
 * part **3** – everything else faded, the part clear in its own colour · **1** – a see-through glow that breathes.
 
 One colour (``set_colour``, default Fresing Green). A breath takes ``BEAT`` = 1.5 s, so loops join after 3 s.
@@ -54,7 +55,7 @@ LOOKS = {                                   # kind -> its two looks, the default
     "button": {"C": "Spotlight: the rest of the side panel dimmed, the button clear with a thin outline",
                "D": "A bar on the button's left edge, the button tinted, breathing"},
     "section": {"5": "The header in the colour, a fold arrow that nods slowly",
-                "4": "A bar on the header's left edge"},
+                "4": "A bar on the header's right edge"},
     "part": {"3": "The rest faded: everything else greyed, the part clear in its own colour",
              "1": "Glow: the part covered in the colour, see-through, breathing"},
 }
@@ -267,6 +268,16 @@ def fold_open(idname: str) -> bool:
         return False
     _S["fold_next"] = True                              # the fold drawn next is the target's (see _L._folded)
     return True
+
+
+def fold_body(layout, body, forced: bool):
+    """``ui.fold`` drew an open fold (task 0481a: the app's own fold row, no ``layout.panel``): inside the lesson's
+    stand-in layout its body is "inside the target's fold" when the lesson forced it open."""
+    _S["fold_next"] = False                             # (``fold_open`` set it for Blender's panel_prop: none comes)
+    if isinstance(layout, _L):
+        real = object.__getattribute__(body, "_l") if isinstance(body, _L) else body
+        return _L(real, forced or object.__getattribute__(layout, "_in"))
+    return body
 
 
 def mark_header(layout, panel_name: str) -> None:
@@ -660,7 +671,7 @@ def header_box(px, mark) -> tuple:
     col = px[:, cx, :3].astype(np.int16)
     own = col[cy]
     bottom, top = _walk(col, cy, -1, own), _walk(col, cy, 1, own)
-    if top - bottom < (y1 - y0):
+    if top - bottom < (y1 - y0) or top - bottom > 3 * (y1 - y0 + 4):    # (task 0481a: a row with no box of its own)
         bottom, top = max(y0 - 5, 0), min(y1 + 5, h - 1)
     row = px[min(bottom + 1, top), :, :3].astype(np.int16)
     left, right = _walk(row, cx, -1, own), _walk(row, cx, 1, own)
@@ -833,7 +844,7 @@ def _arrow_place(seen):
 def _section_4(px, seen, rw, rh, col, s) -> None:
     l, b, r, t = seen["header"]
     _rect(l, b, r, t + 1, (*col, 0.07 + 0.06 * _pulse()))
-    _rect(l, b, l + round(6 * s), t + 1, (*col, 1.0))
+    _rect(r - round(6 * s), b, r, t + 1, (*col, 1.0))      # task 0481a: on the right (the left edge is the look's line)
 
 
 def _section_5(px, seen, rw, rh, col, s) -> None:
@@ -865,6 +876,64 @@ def _target_region() -> str:
         return "UI"
 
 
+def points_into(region) -> bool:
+    """Task 0481a: a lesson points at something of this region (the side-panel look then draws it on its own read)."""
+    t = _S["target"]
+    return bool(t is not None and t["panel"] and region is not None and region.type == _target_region())
+
+
+def draw_shared(px, rows, region, s, arrows=()) -> None:
+    """Task 0481a: the lesson's look on the pixels the side-panel look already read (``side_look._draw``, ONE read a
+    draw). A header the lesson marks takes the look's row as its box (the new rows have no box to walk), and a marker it
+    paints over takes that row's tint (``rows``: core.side_look.Row). The header marker stands at the row's right end
+    there (the title stays where it is when a lesson starts): ``arrows`` = the look's arrow markers, so a look that
+    draws at the fold arrow (section 5) finds it."""
+    import gpu
+    import numpy as np
+    t0 = time.perf_counter()
+    try:
+        t = _S["target"]
+        kind = "field" if t["prop"] or _S.get("menu") else "button" if t["button"] else ""
+        seen = locate(px, kind, clear=bool(_S["clear"]))
+        if seen["hmark"] is not None:
+            cy = (seen["hmark"][1] + seen["hmark"][3]) // 2
+            r = next((r for r in rows if r.y0 <= cy <= r.y1), None)
+            if r is not None:
+                seen["header"] = (r.x0, r.y0, r.x1, r.y1)
+                a = next((a for a in arrows if a[1] <= cy <= a[3]), None)
+                if a is not None:                     # _arrow_place: the arrow is 2 marker steps left of the marker
+                    x0, y0, x1, y1 = seen["hmark"]
+                    d = max(x1 - x0, y1 - y0) + 1
+                    shift = round((a[0] + a[2]) / 2 + 2.0 * d - (x0 + x1) / 2)
+                    seen["hmark"] = (x0 + shift, y0, x1 + shift, y1)
+        seen["region"] = (region.x, region.y, region.width, region.height)
+        st = _S["stats"]["read"]
+        st[0] += 1
+        st[1] += time.perf_counter() - t0
+        _S["seen"] = seen
+        col = colour()
+        gpu.state.blend_set("ALPHA")
+        for m in seen["cover"]:
+            x0, y0, x1, y1 = m
+            cy = min(max((y0 + y1) // 2, 0), px.shape[0] - 1)
+            d = next((r.delta for r in rows if r.y0 <= cy <= r.y1), 0)
+            c = np.clip((px[cy, max(x0 - 3, 0), :3].astype(np.int16) + d) / 255.0, 0, 1)
+            _rect(x0 - 1, y0 - 1, x1 + 2, y1 + 2, (*c, 1.0))
+        if seen["button"] is not None:
+            _cover(px, seen["mark"])
+            _BUTTON[look("button")](px, seen, region.width, region.height, col, s)
+            _sign(seen["mark"], col)
+        elif seen["header"] is not None:
+            _SECTION[look("section")](px, seen, region.width, region.height, col, s)
+        gpu.state.blend_set("NONE")
+    except Exception as e:  # noqa: BLE001 - drawing must never break the panel
+        import traceback
+        _S["note"] = f"side panel (shared): {e} {traceback.format_exc(limit=3)}"
+    st = _S["stats"]["side"]
+    st[0] += 1
+    st[1] += time.perf_counter() - t0
+
+
 def _draw_side() -> None:
     """Side panel (region UI), after Blender drew it: find the markers in its pixels, draw the look."""
     if _S["target"] is None or not _S["target"]["panel"]:
@@ -872,6 +941,12 @@ def _draw_side() -> None:
     region = bpy.context.region
     if region is None or region.type != _target_region():     # task 0260: the left panel draws here too
         return
+    try:
+        from . import side_look
+        if side_look.owns(region):                    # task 0481a: the side-panel look reads once and draws this too
+            return
+    except Exception:  # noqa: BLE001
+        pass
     t0 = time.perf_counter()
     try:
         import gpu

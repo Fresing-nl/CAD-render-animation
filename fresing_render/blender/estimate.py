@@ -283,7 +283,7 @@ def picture_seconds(scene, quality: str | None = None, resolution: str | None = 
 
 def turntable_seconds(scene, quality: str | None = None, resolution: str | None = None) -> float | None:
     from ..core import studio
-    from . import turntable
+    from . import queue, turntable
     s = scene.fresing
     a = turntable.find_animation(scene)
     fps = int(a.fps) if a is not None else 25
@@ -292,14 +292,36 @@ def turntable_seconds(scene, quality: str | None = None, resolution: str | None 
     q = quality or s.turntable_quality
     frames = studio.turntable_timing(s.turntable_seconds, fps)[0]
     w, h = _video_size(fmt, res)
+    per = None if a is None else _test_per_frame(scene, a, q, w, h, (0, 0))      # task 0566: a finished Time test
+    if per is not None and E.test_facts(queue.last_time_test(scene, a.name).message) in (None, (frames, w, h)):
+        return E.START + per * frames
     sp = measure(scene, q, w, h, video=True)
     return None if sp is None else E.video_seconds(sp, _samples(q), w, h, frames)
 
 
-def queue_seconds(scene) -> float | None:
-    """Every job Start queue renders, one after the other."""
-    from . import queue
+def email_seconds(scene, mode: str | None = None, quality: str | None = None,
+                  resolution: str | None = None) -> float | None:
+    """The e-mail clip's render time, worked out BEFORE anything is made (task 0551e): its picture size, the film's
+    quality (a turn: the turntable's) and its 5 s – the cards are not rendered."""
+    from ..core import email_clip as EC
+    from ..core import studio
+    from . import email_clip
+    s = scene.fresing
+    film = email_clip.film_of(scene) if mode == EC.FILM else None
+    fps = int(film.fps) if film is not None else 25
+    q = quality or (film.quality if film is not None else s.turntable_quality)
+    frames = studio.turntable_timing(EC.SECONDS, fps)[0] if film is None else int(round(EC.SECONDS * fps)) + 1
+    w, h = _video_size("presentation" if film is None else film.out_format, resolution or EC.RESOLUTION)
+    sp = measure(scene, q, w, h, video=True)
+    return None if sp is None else E.video_seconds(sp, _samples(q), w, h, frames)
+
+
+def queue_seconds(scene, pace: dict | None = None) -> float | None:
+    """Every job Start queue renders, one after the other – task 0567: each with its own graphics-card limits from
+    when it starts (a later start at 22:00 counts the quiet hours)."""
+    from . import queue, render_pace
     total, known = 0.0, False
+    start = time.time() + (queue.delay_remaining() if queue.delay_pending() else 0.0)
     for j in queue.pending(scene):
         size = queue.job_size(scene, j)
         if size is None:
@@ -320,9 +342,26 @@ def queue_seconds(scene) -> float | None:
             sp = measure(scene, j.quality or "final", size[0], size[1])
             secs = None if sp is None else E.picture_seconds(sp, _samples(j.quality or "final"), *size)
         if secs is not None:
+            if j.kind == "ANIMATION":             # a picture or a Time test's two frames: no rests
+                secs = render_pace.paced(secs, pace if pace is not None else queue.job_pace(j), start + total,
+                                         cpu=E.START)
             total += secs
             known = True
     return total if known else None
+
+
+def paced(scene, make: Make, secs: float | None, key: str | None = None) -> float | None:
+    """Task 0567: a Make's time with the rests of the graphics card's choice (``key`` = the question's row, None =
+    the standard). A picture is one frame (no rest after it); the queue counts each job's own (``queue_seconds``)."""
+    from . import render_pace
+    if make.what == "QUEUE" and key:
+        return queue_seconds(scene, render_pace.choice_value(key))
+    if secs is None or make.what in ("PICTURE", "QUEUE"):
+        return secs
+    choice = render_pace.choice_value(key) if key else render_pace.for_new_job()
+    from . import queue
+    start = time.time() + (queue.delay_remaining() if queue.delay_pending() else 0.0)
+    return render_pace.paced(secs, choice, start, cpu=E.START)
 
 
 def seconds(scene, make: Make, **change) -> float | None:
@@ -333,6 +372,9 @@ def seconds(scene, make: Make, **change) -> float | None:
     if make.what == "TURNTABLE":
         change.pop("piece", None)
         return turntable_seconds(scene, **change)
+    if make.what == "EMAIL":
+        change.pop("piece", None)
+        return email_seconds(scene, make.props.get("mode"), **change)
     if make.what == "QUEUE":
         return queue_seconds(scene)
     change.pop("piece", None)
@@ -368,39 +410,45 @@ def _piece_choice(scene, a):
 
 def choices(scene, make: Make) -> list[E.Choice]:
     s = scene.fresing
-    if make.what == "QUEUE":
-        return []
+    if make.what in ("QUEUE", "EMAIL"):
+        return []                                  # the clip is small already (960 x 540, 5 s)
     if make.what == "VIDEO":
         a = _anim(scene, make.anim)
         if a is None:
             return []
-        return E.smaller(True, lambda **c: seconds(scene, make, **c), a.quality, a.out_resolution,
+        return E.smaller(True, lambda **c: paced(scene, make, seconds(scene, make, **c)), a.quality, a.out_resolution,
                          _piece_choice(scene, a))
     if make.what == "TURNTABLE":
         from . import turntable
         a = turntable.find_animation(scene)
-        return E.smaller(True, lambda **c: seconds(scene, make, **c), s.turntable_quality,
+        return E.smaller(True, lambda **c: paced(scene, make, seconds(scene, make, **c)), s.turntable_quality,
                          a.out_resolution if a is not None else "hd", None)
     quality = make.props.get("quality", "SETTING")
     quality = s.quality if quality == "SETTING" else quality
     if presets.FORMATS.get(s.out_format, {}).get("kind") == "paper":
-        out = E.smaller(False, lambda **c: seconds(scene, make, **c), quality, "", None)
+        out = E.smaller(False, lambda **c: paced(scene, make, seconds(scene, make, **c)), quality, "", None)
         if s.out_dpi == "300":
-            out.append(E.Choice("HALF", "Half size (150 dpi)", seconds(scene, make, resolution="150dpi")))
+            out.append(E.Choice("HALF", "Half size (150 dpi)", paced(scene, make, seconds(scene, make, resolution="150dpi"))))
         return [c for c in out if c.seconds is not None]
     if s.out_format == "custom":
-        return E.smaller(False, lambda **c: seconds(scene, make, **c), quality, "", None)
-    return E.smaller(False, lambda **c: seconds(scene, make, **c), quality, s.out_resolution, None)
+        return E.smaller(False, lambda **c: paced(scene, make, seconds(scene, make, **c)), quality, "", None)
+    return E.smaller(False, lambda **c: paced(scene, make, seconds(scene, make, **c)), quality, s.out_resolution, None)
 
 
 def before(op, context, make: Make) -> bool:
     """Call at the top of a Make's ``invoke``: True = start it now (``op`` then says its time); False = a question was
     shown and the operator should end (CANCELLED)."""
     op_said[op.bl_idname] = ""
+    if make.what == "PICTURE" and not getattr(op, "checked", False) and not bpy.app.background:
+        from . import render_pace                       # task 0567: the temperature guard before the picture
+        hot = render_pace.too_hot()
+        if hot:
+            render_pace.ask_hot(context, make, hot)
+            return False
     if not active() or getattr(op, "checked", False):
         return True
     scene = context.scene
-    secs = seconds(scene, make)
+    secs = paced(scene, make, seconds(scene, make))   # task 0567: with the graphics card's rests
     if secs is None:
         return True
     _LAST[make.what if make.what != "VIDEO" else "VIDEO:" + make.anim] = (time.time(), E.words(secs))
@@ -432,14 +480,25 @@ def _ask(context, make: Make, secs: float) -> None:
     _PENDING.clear()                  # only the last question can be answered
     _PENDING[token] = make
     opts = choices(scene, make)
-    what = {"PICTURE": "This picture", "VIDEO": "This video", "TURNTABLE": "This turntable video",
+    raw = seconds(scene, make)
+    what = {"PICTURE": "This picture", "VIDEO": "This video", "TURNTABLE": "This turntable video", "EMAIL": "This e-mail clip",
             "QUEUE": "The render queue"}.get(make.what, "This")
     title = f"{what} takes {E.words(secs)}"
 
     def draw(menu, _context):
         layout = menu.layout
         layout.operator_context = "EXEC_DEFAULT"
-        layout.operator("fresing.make_estimate_start", text=f"Start ({E.short(secs)})", icon="PLAY").token = token
+        from . import render_pace                  # task 0567: the graphics card for this render
+        std = render_pace.RP.short(render_pace.for_new_job())
+        mine = "" if make.what in ("PICTURE", "QUEUE") or std == "Full speed" else f" – graphics card {std}"
+        layout.operator("fresing.make_estimate_start", text=f"Start{mine} ({E.short(secs)})", icon="PLAY").token = token
+        for key, text, _tip in render_pace.question_rows(make.what):
+            if key == "STANDARD":
+                continue                               # = Start above
+            t = paced(scene, make, raw, key) if raw is not None else None
+            o = layout.operator("fresing.make_estimate_start_paced", icon="MEMORY",
+                                text=f"Start – graphics card {text}" + (f" ({E.short(t)})" if t else ""))
+            o.token, o.key = token, key
         if opts:
             layout.separator()
             layout.label(text="Make it smaller:")

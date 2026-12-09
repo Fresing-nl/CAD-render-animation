@@ -438,7 +438,9 @@ def test_model_update_when_the_stack_lost_its_parts(scene):
 # ---------------------------------------------------------------------------
 
 
-def test_motion_panel_shows_the_stack(scene):
+def test_motion_panel_shows_the_stack(scene, monkeypatch):
+    from fresing_render.blender import ui as _ui
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)      # task 0481a: the app's own folds – drawn only when open
     from test_blender import FakeLayout
     from fresing_render.blender import ui_motion
     s = scene.fresing

@@ -404,7 +404,9 @@ class _Texts:
         return call
 
 
-def test_panels_draw(scene):
+def test_panels_draw(scene, monkeypatch):
+    from fresing_render.blender import ui as _ui
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)      # task 0481a: the app's own folds – drawn only when open
     from fresing_render.blender import ui_motion
     out = []
     fake = type("P", (), {"layout": _Texts(out)})()

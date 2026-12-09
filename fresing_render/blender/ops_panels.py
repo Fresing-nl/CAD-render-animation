@@ -433,6 +433,28 @@ def face_under_mouse(context, region, rv3d, x: int, y: int):
     return ob, faces.face_of_polygon(ob.data, index)
 
 
+# task 0565: the paint modal really runs. ``face_painting`` is stored in the project, so a Ctrl+Shift+Z can bring a
+# True back while nothing paints – the side panel and the button ask ``painting()``, never the stored flag alone.
+_RUNNING = [False]
+
+
+def painting(scene) -> bool:
+    """'Paint faces' is running in the view now."""
+    return bool(scene.fresing.face_painting) and _RUNNING[0]
+
+
+def undo_step(message: str) -> None:
+    """One undo step now (task 0565). A modal that changes the project on its own clicks and lets Ctrl+Z through to
+    Blender must push a step after every change: Blender's undo takes the project in memory to be exactly its last
+    step, and a part changed after that step is kept as it is – with a material slot pointing at a material the undo
+    has just removed; the next Ctrl+Z read that pointer and Blender stopped (owner, 7 Dec 2026). Blender as a Python
+    module keeps no undo history: the push does nothing there."""
+    try:
+        bpy.ops.ed.undo_push(message=message)
+    except RuntimeError:
+        pass
+
+
 def paint_click(context, ob, face: int, remove: bool = False) -> str:
     """What one click in 'Paint faces' does. Returns a message."""
     s = context.scene.fresing
@@ -451,14 +473,23 @@ def paint_click(context, ob, face: int, remove: bool = False) -> str:
     return msg
 
 
+def click_step(context, ob, face: int, remove: bool = False) -> str:
+    """One click of 'Paint faces' as the user makes it: the paint, then its own undo step (task 0565)."""
+    msg = paint_click(context, ob, face, remove)
+    undo_step("Paint faces: back to the part" if remove else "Paint faces")
+    return msg
+
+
 class FRESING_OT_paint_faces(bpy.types.Operator):
     """Click faces of parts in the view to give them the look of the chosen group (a whole CAD face
-    per click). Shift+click: that face looks like the rest of its part again. Enter, Esc or
-    right-click: done"""
+    per click). Shift+click: that face looks like the rest of its part again. Each click is one step of
+    Ctrl+Z. Enter, Esc or right-click: done"""
 
     bl_idname = "fresing.paint_faces"
     bl_label = "Paint faces"
-    bl_options = {"REGISTER", "UNDO"}
+    # no "UNDO" (task 0565): every click pushes its own step (``undo_step``); a step at the end would come after an
+    # undo made while painting and wipe what Ctrl+Shift+Z could bring back
+    bl_options = {"REGISTER"}
 
     _HINT = "Paint faces: click a face  ·  Shift+click: back to the part  ·  Enter / right-click: done"
 
@@ -471,10 +502,11 @@ class FRESING_OT_paint_faces(bpy.types.Operator):
         if not paint_group(s):
             self.report({"WARNING"}, "Pick a group to paint with first")
             return {"CANCELLED"}
-        if s.face_painting:                       # pressed again: stop
+        if painting(context.scene):               # pressed again: stop
             s.face_painting = False
             return {"CANCELLED"}
         s.face_painting = True
+        _RUNNING[0] = True
         self.painted = 0
         context.window_manager.modal_handler_add(self)
         try:
@@ -490,7 +522,11 @@ class FRESING_OT_paint_faces(bpy.types.Operator):
             if area.type == "VIEW_3D":
                 area.tag_redraw()
 
+    def cancel(self, context):                    # another project opened, the window closed
+        _RUNNING[0] = False
+
     def _finish(self, context):
+        _RUNNING[0] = False
         s = context.scene.fresing
         s.face_painting = False
         try:
@@ -505,7 +541,7 @@ class FRESING_OT_paint_faces(bpy.types.Operator):
 
     def modal(self, context, event):
         s = context.scene.fresing
-        if not s.face_painting:                   # "Done" in the side panel
+        if not s.face_painting:                   # "Done" in the side panel, or Ctrl+Z back to before painting
             return self._finish(context)
         if event.value == "PRESS" and event.type in {"RET", "NUMPAD_ENTER", "ESC", "RIGHTMOUSE"}:
             region, _rv3d = _region_under_mouse(context, event)
@@ -517,7 +553,7 @@ class FRESING_OT_paint_faces(bpy.types.Operator):
                 return {"PASS_THROUGH"}          # buttons in the side panel keep working
             ob, face = face_under_mouse(context, region, rv3d, event.mouse_x - region.x, event.mouse_y - region.y)
             if ob is not None and face >= 0:
-                self.report({"INFO"}, paint_click(context, ob, face, remove=event.shift))
+                self.report({"INFO"}, click_step(context, ob, face, remove=event.shift))
                 self.painted += 1
                 self._redraw(context)
             return {"RUNNING_MODAL"}

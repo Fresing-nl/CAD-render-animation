@@ -170,6 +170,12 @@ def test_open_read_only_keeps_a_colleagues_project_safe(fresh):
     assert bpy.ops.fresing.save_as("EXEC_DEFAULT", name="kraan (1)", folder=os.path.dirname(path)) == {"FINISHED"}
     assert bpy.data.filepath == mine and project_lock.read_only() is None and compat.blocked() == ""
     assert open(path, "rb").read() == before
+    # task 0560 (0550 row 15): the strip and the message row are clean after Save As
+    from fresing_render.blender import ui_left
+    assert project_lock.read_only_title() == "" and project_lock.warning() == ""
+    assert "Read-only" not in bpy.context.scene.fresing.last_message
+    assert not any("Read-only" in t or "In use" in t for _i, t in ui_left.messages(bpy.context))
+    assert project_lock._STATE["read_only"] is None
 
 
 def test_another_project_ends_read_only(fresh):
@@ -199,3 +205,124 @@ def test_save_as_of_a_newer_project_is_refused_with_update_now(fresh):
     assert not os.path.exists(str(fresh / "mine.blend"))
     msg = sc.fresing.last_message
     assert msg.startswith("Made by version 0.2.410 – Update now."), msg
+
+
+# ---------------------------------------------------------------------------
+# task 0560 (0550 F8)
+# ---------------------------------------------------------------------------
+
+def test_save_as_ends_read_only_even_when_blender_names_no_old_file(fresh):
+    """Row 15: the read-only state, its red line and the lock note are gone after Save As; the old file stays."""
+    path = str(fresh / "eva.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    _colleague(path)
+    project_lock.open_read_only()
+    assert "Read-only" in bpy.context.scene.fresing.last_message
+    bpy.ops.wm.save_as_mainfile(filepath=str(fresh / "mine.blend"))
+    assert project_lock._STATE["read_only"] is None and project_lock.read_only_title() == ""
+    assert bpy.context.scene.fresing.last_message == "Saved as mine.blend"
+
+
+class _Rec:
+    """A stand-in layout: every call gives another stand-in; the label texts are kept."""
+    def __init__(self, texts):
+        self.texts = texts
+
+    def __getattr__(self, name):
+        def call(*a, **k):
+            if name == "label" and k.get("text"):
+                self.texts.append(k["text"])
+            return _Rec(self.texts)
+        return call
+
+    def __setattr__(self, name, value):
+        if name != "texts":
+            return
+        object.__setattr__(self, name, value)
+
+
+def test_the_structure_root_row_shows_the_models_name(fresh):
+    from fresing_render.blender import ui
+    root = bpy.data.objects.new("TEST.CRANE", None)
+    root[build.PROP_NAME] = "TEST.CRANE"
+    root[project_name.MODEL_NAME] = "Crane A"
+    bpy.context.scene.collection.objects.link(root)
+    item = type("Item", (), dict(obj=root, depth=0, has_kids=False, expanded=False, label="TEST.CRANE",
+                                 is_part=False, same=1, parts=0))()
+    texts = []
+    data = type("D", (), dict(tree=[item]))()
+    try:
+        ui.FRESING_UL_tree.draw_item(None, bpy.context, _Rec(texts), data, item, 0, None, "", 0)
+    except Exception:  # noqa: BLE001 - the stand-in layout is only for the labels
+        pass
+    assert "Crane A" in texts and "TEST.CRANE" not in texts
+
+
+def test_greyed_tabs_say_why(fresh, monkeypatch):
+    from fresing_render.blender import ui_top
+    said = []
+    monkeypatch.setattr(ui_top, "hint", lambda layout, context, text, *a, **k: said.append(text))
+    assert bpy.context.scene.fresing.model_count == 0
+    try:
+        ui_top.FRESING_PT_tabs.draw(type("P", (), dict(layout=_Rec([])))(), bpy.context)
+    except Exception:  # noqa: BLE001
+        pass
+    assert any(t.startswith("Import a model first – 1 Import") for t in said), said
+
+
+def _dirty(fresh, name="a.blend"):
+    path = str(fresh / name)
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.data.objects.new("My change", None)
+    bpy.context.scene.collection.objects.link(bpy.data.objects["My change"])
+    bpy.context.scene["x"] = 1
+    return path
+
+
+@pytest.mark.parametrize("action", ["NEW", "QUIT"])
+def test_save_before_closing_saves_and_goes_on(fresh, action):
+    """Row D: Save saves a project that has a file, and then goes on to what was asked."""
+    path = _dirty(fresh)
+    project_name.WENT.clear()
+    assert "FINISHED" in bpy.ops.fresing.close_ask("EXEC_DEFAULT", action=action)
+    assert project_name.WENT == [action]
+    if action == "NEW":
+        assert bpy.data.filepath == ""
+    if action == "NEW":                                         # the file holds the change (it is compressed)
+        with bpy.data.libraries.load(path) as (src, _dst):
+            assert "My change" in src.objects
+    else:
+        assert not bpy.data.is_dirty                            # Quit saved first
+
+
+def test_save_before_closing_a_project_without_a_file_asks_for_a_name_then_goes_on(fresh, monkeypatch):
+    """An unsaved project: the save browser opens with the model's proposal (never Untitled.blend); when its file is
+    written the new project follows."""
+    bpy.context.scene["x"] = 1
+    assert bpy.data.filepath == ""
+    opened = []
+    target = str(fresh / "Proposed é.blend")
+    monkeypatch.setattr(project_name, "proposed_path", lambda scene: target)
+
+    def browser(fp):
+        opened.append(fp)
+        return {"RUNNING_MODAL"}
+    monkeypatch.setattr(project_name, "_invoke_browser", browser)
+    project_name.WENT.clear()
+    bpy.ops.fresing.close_ask("EXEC_DEFAULT", action="NEW")
+    assert opened == [target] and "Untitled" not in opened[0] and project_name.WENT == []     # waits for the file
+    bpy.ops.wm.save_as_mainfile(filepath=target)                                              # the user pressed Save
+    project_name.after_save()
+    assert project_name.WENT == ["NEW"] and bpy.data.filepath == ""
+
+
+def test_save_before_closing_then_open_and_dont_save(fresh):
+    other = str(fresh / "other.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=other)
+    _dirty(fresh, "b.blend")
+    project_name.WENT.clear()
+    assert "FINISHED" in bpy.ops.fresing.close_ask("EXEC_DEFAULT", action="OPEN", filepath=other)
+    assert project_name.WENT == ["OPEN"] and bpy.data.filepath == other
+    bpy.context.scene["y"] = 2
+    assert "FINISHED" in bpy.ops.fresing.close_go("EXEC_DEFAULT", action="NEW")
+    assert project_name.WENT[-1] == "NEW" and bpy.data.filepath == ""

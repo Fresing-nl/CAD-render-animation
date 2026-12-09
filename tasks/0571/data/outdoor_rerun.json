@@ -1,0 +1,30 @@
+{
+ "rss_start": 273,
+ "open": 0.05554366111755371,
+ "terrain_numpy": 1.558013677597046,
+ "terrain_mesh": 0.5197467803955078,
+ "objects": 2.3827717304229736,
+ "sources": 3.03,
+ "scatter_eval": 0.37,
+ "instances": {
+  "tree": 42,
+  "conifer": 29,
+  "bush": 44,
+  "rock": 18
+ },
+ "rss_built": 431,
+ "verts_terrain": 271441,
+ "instances_overview": {
+  "tree": 42,
+  "conifer": 29,
+  "bush": 44,
+  "rock": 18
+ },
+ "render_overview": 202.12,
+ "render_overview_stats": "Time: 03:22.11 (Saving: 00:00.11)",
+ "render_overview_mem": "Mem: 204M | Finished",
+ "render_overview_peak_mb": 204.0,
+ "render_overview_first": "Mem: 0M | Synchronizing object | FR terrain",
+ "rss_end": 830,
+ "peak": 1571
+}

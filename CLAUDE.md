@@ -389,6 +389,9 @@ fresing_render/            the Blender extension (Python package)
                            workspaces.py (task 0062: the built-in workspaces worked out from the function list, what
                            shows – families, ticks, hidden panels –, own workspaces as one .json each in the library
                            folder "Workspaces", the text of the "hide what is in use?" question)
+                           side_look.py (task 0481a: the side panel's look without Blender – the marker colours,
+                           the one-pass search ``find_all``, ``plan`` = the bars / rows / frame line / dashes to draw, the
+                           shades as amounts on the theme's ground ``look``, ``one_open``)
                            places.py (task 0062: ONE table of where each side-panel panel sits – sections, sub-panels in
                            the order they show, `where("labels")` = "6 Animation > Labels"; texts that name a place ask
                            it; `tests/test_places.py` compares it with the registered panels)
@@ -437,6 +440,9 @@ fresing_render/            the Blender extension (Python package)
                            compat.py (task 0352: the project format number `FORMAT`, `BASELINE_FORMAT`, the upgrade
                            chain `STEPS` – plain data, `plan` / `run` / `chain_problems` –, the newer-project message,
                            `FAMILY_DATA`, the test projects' `compare` and `NOT_CHOICES`)
+                           guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
+                           of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
+                           the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -492,6 +498,15 @@ fresing_render/            the Blender extension (Python package)
                            `ready` / `stand_in` / `on_ready`; made in a timer step on the graphics card (never blocks the UI),
                            PNGs in `<cache_root>/gear_pictures/v<SHAPES_VERSION>/`, an own item's model read by the import's
                            reader in its own process (`ImportJob`, draft) and keyed by its content hash
+    gear_window.py         task 0546: the **Lifting gear window** (mark `fr_gear`, made like an output window): four areas –
+    ops_gear.py ui_gear.py the cards strip (toolbar region of a 3D view, `ui_gear.FRESING_PT_gear_cards`), 0545's canvas
+                           (`gear_nodes`), the words under it and the load's own 3D view (`parts(win)`); picking lifting
+                           points there (`look` = hover.look + `_through_hole` for a ray along a hole's axis, `pick_ray`, one
+                           undo step per point, markers drawn by a POST_VIEW handler, refusals beside the mouse); `put_on` =
+                           the set read as Rigging's gear (`core/gear_points.as_gear`) and hung on its points; `set_up_example`
+                           = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
+                           its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
+                           = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -519,6 +534,12 @@ fresing_render/            the Blender extension (Python package)
                            is the app's (`is_open`, `set_open`, `open_to`, `show_only` for tests and pictures): sections
                            start folded at every start and load, Ctrl+click keeps one open, the section tabs All · 1…7.
                            It also puts the lock's `poll` on every `fresing.*` operator
+    side_look.py           task 0481a: the side panel's look – a POST_PIXEL handler on the UI region reads the left strip
+                           ONCE a draw, finds the markers `panels.draw_title` / `ui.fold` put in the green arrows (in-memory
+                           icons) and draws step bars, function rows, the open function's green line, the fold's dashes;
+                           hands the same read to the lesson highlight (`highlight.draw_shared`); any error or two misses
+                           = `off()` (one console line, the fallback boxes); Settings > Side panel: One function open at a
+                           time, Lines and shaded rows; the theme's box outline via `app_colour.EXTRA_FIELDS`
     workspaces.py lock.py  task 0062: the project's workspace (`ws_name`, `ws_data`, `ws_ticks`), what a project uses
                            (`in_use`), switching, own-workspace files; lock.py = the Client view's lock (operators
                            refused except `ALLOWED`, objects unclickable + locked and put back, keys swallowed, Outliner
@@ -1297,6 +1318,8 @@ small render of every item shows no pink and no black. OK / one line per problem
   `docs/USER-GUIDE.md` in the same commit, and replaces the pictures of its panels
   (`tools/guide_screens.py`, test crane only). The guide is built into the release by
   `tools/build_release.py` (needs `markdown`); it opens from Help > Fresing Render user guide.
+  **Its search (task 0537a):** a new section whose everyday word is not in its title adds a line to
+  `docs/SEARCH-WORDS.md`; a new function adds a question to `tests/data/guide_questions.json` (it must come in the top 3).
 - Commit messages say what changed and why, in plain words, and end with the attribution
   lines the chat's instructions give.
 
@@ -1943,9 +1966,35 @@ the release → Delete); the next run on `main` publishes it again.
   whole model took 34 s before every render, X-ray on every part 23 s, a mechanism on the whole model 23 s (task 0431:
   0.2 / 0.5 / 0.03 s with one map per operation, `blender/tree_maps.py`; a name map built in the loop that already
   walks `scene.objects`).
+- **Blender 5.2.3's undo takes the project in memory to be exactly its last undo step** (task 0565: Ctrl+Z after Paint
+  faces stopped the owner's app). Memfile undo keeps an object that is the same in the step it leaves and the step it
+  loads AS IT IS IN MEMORY – so a part changed after the last step (painted inside a modal whose one step comes only at
+  its end) kept its new material slot, pointing at a material that undo had just removed; the next Ctrl+Z read that
+  pointer: a crash in `object_foreach_id` (shortest sequence: paint a face, New group, paint, New group, paint, Ctrl+Z
+  twice). Rule: a modal that changes the project on its own clicks and lets keys pass (`PASS_THROUGH`) pushes an undo
+  step after every change (`ops_panels.undo_step`) and has no `UNDO` flag of its own (its step at the end came after
+  an undo made while it ran and wiped the redo). Twelve other modals still change IDs while passing Ctrl+Z through
+  (task 0565's report lists them). A project just opened in a background Blender has an empty undo history: Undo
+  needs two pushed steps before `ed.undo.poll()` is true.
 - Blender 5.2.3 floors on a big model (task 0498, ship test models, bpy module, 4 cores): a Scene / property-group
   property with `update=` makes Blender re-evaluate the whole scene at every set (~150 ms at 25k objects, ~0.7 s at
   100k), even with an empty callback; the same property with `get=` / `set=` costs nothing (the lead slider and the
   Structure row index use get / set). Any change of the depsgraph's relations – a new object, an action assigned or
   removed, `hide_viewport` toggled – costs ~1.7 s at 25k and ~7–8 s at 100k, and any selection change 0.17 / ~0.85 s.
   Build keeps a record of the objects it tagged (`animation.BUILT`) so Stop and Build again touch only those.
+- `bpy.data.temp_data()` + `libraries.load` into it aborts or segfaults Blender 5.2.3 whenever another Python thread
+  runs (the app's helper threads do; reproduced without the app too; task 0551c). Never use `temp_data`: read another
+  project by linking (`libraries.load(link=True)`) and taking the library away again (`bpy.data.libraries.remove`),
+  or append a small datablock into this file and remove it. An append leaves its (empty) library behind: remove it too.
+- Bringing objects in from another project (task 0551c): link its scene, copy only the chosen objects (`o.copy()`),
+  make local copies of the linked meshes / materials / pictures the copies use (`user_map(subset=…)`, then set the
+  pointers yourself – `ID.user_remap` costs ~14 ms per datablock at 30k objects), then remove the library. Linked
+  objects' names count in `bpy.data.objects.keys()`: pick new names from the LOCAL ones. Linking objects into a
+  collection the scene already shows costs ~2.4 ms each at 25k objects: fill a new collection first, then link it
+  into the scene. `libraries.remove` of a big link costs 3 s at 25k, 13 s at 100k objects in this project.
+- `bpy.ops.wm.redraw_timer` draws only the regions that are tagged: a timing loop that does not call
+  `region.tag_redraw()` before each redraw measures nothing (study 0481: the side panel's "1 ms" was no draw at all). The
+  same for a test that redraws to read pixels (`tools/side_look_shots.py`, the PC check's `panel.side_look`).
+- An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
+  rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
+  `side_look.arrow`).

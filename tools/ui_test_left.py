@@ -648,6 +648,7 @@ def s_fav_fold():
 @step
 def s_restart():
     shot("12_favourites_folded")
+    mod("blender.view_start").set_text_size(1.25)          # task 0557: the text size must come back after the restart
     out = os.path.join(TMP, "restart.json")
     env = dict(os.environ, FR_LEFT_RESTART_OUT=out, UITEST_OUT=os.path.join(OUT, "restart"))
     child = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui_test_left_restart.py")
@@ -669,7 +670,21 @@ def s_restart():
               n in got.get("open", {}) and got["open"][n] == S["want"][n], str(got.get("open")))
     check("after a restart What's next is as left", got.get("next_folded") == S["next_folded"],
           f"{got.get('next_folded')}, left {S['next_folded']}")
-    check("after a restart the Favourites header still shows (the pin)", got.get("favourites_poll") is True,
+    check("after a restart the text size is the 125 % chosen (task 0557)", abs(got.get("ui_scale", 0) - 1.25) < 1e-3,
+          str(got.get("ui_scale")))
+    fs = mod("blender.first_setup")
+    big = bpy.context.preferences.view.ui_scale
+    bpy.context.preferences.view.ui_scale = 1.5
+    try:
+        w, h = fs.fit_size((300, 200))                      # a small kept size is never smaller than the content
+    finally:
+        bpy.context.preferences.view.ui_scale = big
+    check("the first-start window is never smaller than its content (task 0557)", w >= fs.SIZE[0] and h >= fs.SIZE[1]
+          or w * 1.5 > 0.9 * 1280 or h * 1.5 > 0.8 * 900, f"{w} x {h}")
+    check("the Settings page has the Text size row (task 0557)", mod("blender.ui_settings").draw_text_size is not None)
+    check("the app's own text-size file holds it", abs((mod("blender.view_start").kept() or 0) - 1.25) < 1e-3,
+          str(mod("blender.view_start").kept()))
+    check("the Favourites header still shows (the pin)", got.get("favourites_poll") is True,
           str(got.get("favourites_poll")))
     return 0.3
 
@@ -684,6 +699,7 @@ def s_fav_back():
     if S.get("pinned"):
         mod("blender.usage").pin("scene.still", False)
     mod("blender.ui_left").store_set(open={})
+    mod("blender.view_start").set_text_size(1.0)            # task 0557: put the text size back
     return 0.3
 
 

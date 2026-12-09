@@ -57,15 +57,20 @@ _SESSION = uuid.uuid4().hex[:8]
 _MIRRORED: set = set()                     # job ids the shown list held after its last pull
 _PULLED = {"stamp": None, "scene": ""}
 _DIRTY: set = set()                        # projects with jobs added since their last copy
-_IDENT = {"last": ""}                      # the open project's key at its load / last save
+_IDENT = {"last": "", "uid": ""}           # the open project's key at its load / last save; an unsaved one's own id
+_REMOVED_HERE: set = set()                 # task 0551a: job ids this app took out (an undo of that may bring one back)
+_RUN = {"last": None}                      # the store's run as last read (kept while the file is busy)
 _EXE = {"path": ""}                        # Blender's program, kept for when the app closes (no bpy then)
+_PACES: dict = {}                          # task 0567: job id -> the graphics-card limits it was given (this app)
 
 
 def use_store(path: str = "", pc: bool | None = True) -> None:
     """Tests: the PC queue in ``path`` (pc=None, path='': back to the default)."""
     _MODE.update(pc=pc, path=path)
     _MIRRORED.clear()
+    _REMOVED_HERE.clear()
     _PULLED.update(stamp=None, scene="")
+    _RUN["last"] = None
 
 
 def pc_mode() -> bool:
@@ -105,9 +110,17 @@ def runs_root() -> str:
     return os.path.join(os.path.dirname(store_path()), "runs")
 
 
-def project_ident() -> str:
-    """The open project's key in the PC queue: its file, or '<unsaved …>' until it is saved."""
-    return os.path.abspath(bpy.data.filepath) if bpy.data.filepath else f"{qs.UNSAVED}{_SESSION}>"
+def project_ident(create: bool = False) -> str:
+    """The open project's key in the PC queue: its file, or '<unsaved …>' until it is saved. Task 0551a (review 0551,
+    0515 #1): every unsaved project has a key of its own – made at its first job (``create``) and forgotten when
+    another project (or File > New) is opened – so a second unsaved project never takes the first one's jobs, nor
+    points them at its own copy. Kept in this app, not in the scene: an undo of that first Add would take it away."""
+    if bpy.data.filepath:
+        return os.path.abspath(bpy.data.filepath)
+    if not _IDENT["uid"] and create:
+        _IDENT["uid"] = f"{_SESSION}-{uuid.uuid4().hex[:8]}"
+        _IDENT["last"] = f"{qs.UNSAVED}{_IDENT['uid']}>"
+    return f"{qs.UNSAVED}{_IDENT['uid'] or _SESSION + '-none'}>"
 
 
 def _model_stem(scene) -> str:
@@ -137,19 +150,49 @@ def project_label(job) -> str:
     return qs.project_name(proj, (stored or {}).get("name", ""))
 
 
+_SEVERAL = {"key": None, "yes": False}
+
+
 def several_projects(scene) -> bool:
-    """The list holds jobs of more than one project (then every row names its project)."""
-    seen: list[str] = []
-    for j in scene.fresing.queue:
-        if not any(qs.same_project(j.project, p) for p in seen):
-            seen.append(j.project)
-            if len(seen) > 1:
-                return True
-    return False
+    """The list holds jobs of more than one project (then every row names its project). Worked out once per list
+    (task 0551a: every row asks it – it walked the whole list per row)."""
+    s = scene.fresing
+    key = (scene.name, len(s.queue), _PULLED["stamp"], s.queue[0].job_id if len(s.queue) else "")
+    if _SEVERAL["key"] != key:
+        _SEVERAL.update(key=key, yes=len({qs.project_key(j.project) for j in s.queue}) > 1)
+    return _SEVERAL["yes"]
 
 
-def store_job(job_id: str) -> dict | None:
-    return qs.find(qs.read(store_path()), job_id) if pc_mode() else None
+def store_job(job_id: str):
+    """A job as the PC queue has it, read-only (None outside the PC queue, when it is not there, or the file is
+    busy)."""
+    if not pc_mode():
+        return None
+    try:
+        return qs.lookup(store_path(), job_id)
+    except qs.Busy:
+        return None
+
+
+def client_view(scene) -> bool:
+    """The Client view's lock is on in this project (task 0551a, review 0551 0515 #7: there the queue's buttons act on
+    this project's own jobs only)."""
+    if not pc_mode() or scene is None:
+        return False
+    try:
+        from . import lock, workspaces
+        return bool(lock.ON[0]) and bool(workspaces.locked(scene))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def may_change(scene, job) -> bool:
+    """Can this job be removed, moved, started or stopped from here? Any project's – except in the Client view, which
+    touches only its own project's jobs."""
+    return not client_view(scene) or is_own(scene, job)
+
+
+CLIENT_WORDS = "In the Client view only this project's own jobs can be changed – this one is another project's"
 
 
 def _job_dict(scene, job) -> dict:
@@ -163,7 +206,8 @@ def _job_dict(scene, job) -> dict:
             "size": list(job_size(scene, job) or []) or None, "out_dir": _out_dir(scene),
             "finished_dir": render.finished_dir(scene), "also_dir": locations.also_dir(scene),
             "status": job.status, "progress": float(job.progress),
-            "message": job.message, "output": job.output}
+            "message": job.message, "output": job.output,
+            **({"pace": _PACES[job.job_id]} if job.job_id in _PACES else {})}
 
 
 def _row_dict(job) -> dict:
@@ -199,7 +243,13 @@ def pull(scene, force: bool = False) -> bool:
     stamp = qs.stamp(path)
     if not force and _PULLED["stamp"] == stamp and _PULLED["scene"] == scene.name:
         return False
-    data = qs.read(path)
+    try:
+        data = qs.view(path)                       # task 0551a: read-only, no copy; a busy file keeps the list
+    except qs.Busy:
+        return False
+    note = qs.take_note(path)
+    if note:
+        scene.fresing.last_message = note
     s = scene.fresing
     sel = s.queue[s.queue_index].job_id if 0 <= s.queue_index < len(s.queue) else ""
     ids = [j["id"] for j in data["jobs"]]
@@ -230,7 +280,8 @@ def _edited(data: dict, rows: dict, own_ids: set) -> dict:
         if r is None or j is None or j.get("status") not in qs.PENDING:
             continue
         mine = _row_dict(r)
-        vals = {k: mine[k] for k in qs.SPEC_KEYS if mine[k] != (j.get(k) if k != "piece" else (j.get("piece") or []))}
+        vals = {k: mine[k] for k in qs.SPEC_KEYS
+                if mine[k] != (j.get(k) if k != "piece" else list(j.get("piece") or []))}
         if vals:
             out[jid] = vals
     return out
@@ -245,13 +296,20 @@ def push(scene, others: bool = False) -> list[str]:
         return []
     path = store_path()
     s = scene.fresing
-    data = qs.read(path)
+    try:
+        data = qs.view(path)
+    except qs.Busy:                                # tried again at the next look (the timer)
+        return []
     rows = {r.job_id: r for r in s.queue}
     own_in_store = {j["id"] for j in data["jobs"] if is_own(scene, j)}
+    if others and client_view(scene):              # task 0551a: the Client view takes out its own jobs only
+        others = False
     takeable = {j["id"] for j in data["jobs"]} if others else own_in_store
     gone = sorted((_MIRRORED & takeable) - rows.keys())
+    # task 0551a (review 0551, 0515 #6): the store is the truth – a row an undo brought back returns only when this
+    # app took it out (an undo of its own Remove); a job another window removed, or that ended there, stays out
     back = [r for r in s.queue if is_own(scene, r) and r.job_id not in own_in_store and r.job_id not in _MIRRORED
-            and qs.find(data, r.job_id) is None]
+            and r.job_id in _REMOVED_HERE and qs.find(data, r.job_id) is None]
     edited = _edited(data, rows, own_in_store)
     if not gone and not back and not edited:
         return []
@@ -265,7 +323,12 @@ def push(scene, others: bool = False) -> list[str]:
             j = qs.find(d, jid)
             if j is not None and j.get("status") in qs.PENDING:
                 j.update(vals)
-    qs.edit(path, change)
+    try:
+        qs.edit(path, change)
+    except qs.Busy:
+        return []
+    _REMOVED_HERE.update(gone)
+    _REMOVED_HERE.difference_update(j["id"] for j in new)
     _MIRRORED.difference_update(gone)
     _MIRRORED.update(j["id"] for j in new)
     for jid in gone:
@@ -292,13 +355,126 @@ def store_set(job_id: str, **fields) -> None:
         qs.edit(store_path(), lambda d: qs.update(d, job_id, **fields))
 
 
+# ---------------------------------------------------------------------------
+# task 0567: the graphics card while rendering – each job's limits, what happens when the queue is done
+# ---------------------------------------------------------------------------
+
+def job_pace(job) -> dict | None:
+    """The limits a job carries (None: a job made before 0.2 of this task – full speed)."""
+    jid = job.get("id") if isinstance(job, dict) else job.job_id
+    if isinstance(job, dict) and "pace" in job:
+        return job.get("pace")
+    if pc_mode():
+        got = store_job(jid)
+        if got is not None:
+            return got.get("pace")
+    return _PACES.get(jid)
+
+
+def set_pace(scene, job_ids, pace: dict) -> int:
+    """A waiting job's limits changed (the queue panel): only jobs not rendering. Returns how many changed."""
+    from ..core import render_pace as RP
+    pace = RP.job_value(pace)
+    ids = {j.job_id for j in scene.fresing.queue if j.job_id in set(job_ids) and j.status in qs.PENDING
+           and may_change(scene, j)}
+    for jid in ids:
+        _PACES[jid] = dict(pace)
+    if pc_mode() and ids:
+        def change(d):
+            for j in d["jobs"]:
+                if j["id"] in ids and j.get("status") in qs.PENDING:
+                    j["pace"] = dict(pace)
+        qs.edit(store_path(), change)
+        _PULLED["stamp"] = None
+    return len(ids)
+
+
+WHEN_KEY = "when_done"                      # the PC queue's file: this queue's choice (gone once it was done)
+
+
+def when_done() -> str:
+    """What happens when the queue is done: this queue's choice, else the user's standard. No bpy needed when the
+    standard was read before (the app may be closing)."""
+    if pc_mode():
+        try:
+            data = qs.view(store_path())
+            if data.get(WHEN_KEY) in ("nothing", "sleep", "shutdown"):
+                return data[WHEN_KEY]
+        except Exception:  # noqa: BLE001
+            pass
+    elif _WHEN["value"]:
+        return _WHEN["value"]
+    try:
+        from . import render_pace
+        return render_pace.when_done_standard()
+    except Exception:  # noqa: BLE001
+        return "nothing"
+
+
+_WHEN = {"value": ""}                       # outside the PC queue (a background Blender): this session's choice
+
+
+def set_when_done(what: str) -> None:
+    what = what if what in ("nothing", "sleep", "shutdown") else "nothing"
+    if not pc_mode():
+        _WHEN["value"] = what
+        return
+    qs.edit(store_path(), lambda d: d.__setitem__(WHEN_KEY, what))
+    _PULLED["stamp"] = None
+
+
+_ENDING: dict = {}
+CANCEL_END = "cancel_end"                   # a file in the renderer's folder: the app's Cancel of sleep / shut down
+
+
+def ending(scene) -> dict:
+    """The renderer that ended the queue and now waits to put the PC to sleep or shut it down: {"what", "at", "dir"}
+    or {}."""
+    qdir = scene.fresing.queue_dir if scene is not None else ""
+    if pc_mode():
+        run = _store_run() or {}
+        qdir = run.get("dir") or qdir
+    if not qdir:
+        return {}
+    hit = _ENDING.get(qdir)
+    if hit is None or time.time() - hit[0] > 1.0:            # the panel asks at every redraw
+        hit = (time.time(), read_status(qdir).get("ending") or {})
+        _ENDING.clear()
+        _ENDING[qdir] = hit
+    end = hit[1]
+    if end.get("what") in ("sleep", "shutdown") and not end.get("over") and end.get("at", 0) > time.time() - 5:
+        return dict(end, dir=qdir)
+    return {}
+
+
+def cancel_ending(scene) -> bool:
+    """Cancel the sleep / shut-down the queue's end started: the renderer reads the file; Windows' own shut-down is
+    aborted here too (``shutdown /a``), in case the renderer cannot."""
+    end = ending(scene)
+    if not end:
+        return False
+    try:
+        with open(os.path.join(end["dir"], CANCEL_END), "w", encoding="ascii") as fh:
+            fh.write("cancel\n")
+    except OSError:
+        pass
+    if end["what"] == "shutdown" and sys.platform == "win32":
+        from ..core import render_pace as RP
+        RP._run_windows(RP.abort_command())
+    return True
+
+
 def remove_jobs(scene, ids) -> None:
-    """Take jobs out of the PC queue (any project's); a running renderer leaves them out."""
+    """Take jobs out of the PC queue (any project's – the Client view: its own only); a running renderer leaves them
+    out. Raises qs.Busy (a RuntimeError) when the queue's file cannot be read."""
     ids = set(ids)
+    if client_view(scene):
+        ids = {r.job_id for r in scene.fresing.queue if r.job_id in ids and is_own(scene, r)}
     for jid in ids:
         skip(scene, jid)
     if pc_mode():
         qs.edit(store_path(), lambda d: qs.remove(d, ids))
+        _REMOVED_HERE.update(ids)
         _MIRRORED.difference_update(ids)
         pull(scene, force=True)
         tidy_copies()
@@ -323,7 +499,13 @@ def move_job(scene, job_id: str, step: int) -> bool:
         s.queue.move(i, k)
         s.queue_index = k
         return True
-    moved = qs.edit(store_path(), lambda d: qs.move(d, job_id, step))
+    if client_view(scene):                       # task 0551a: among its own jobs; the others keep their places
+        own = {r.job_id for r in scene.fresing.queue if is_own(scene, r)}
+        if job_id not in own:
+            return False
+        moved = qs.edit(store_path(), lambda d: qs.move_among(d, job_id, step, own))
+    else:
+        moved = qs.edit(store_path(), lambda d: qs.move(d, job_id, step))
     if moved:
         pull(scene, force=True)
         ids = [j.job_id for j in scene.fresing.queue]
@@ -337,15 +519,22 @@ def on_load(scene) -> None:
     if not pc_mode() or scene is None:
         return
     _MIRRORED.clear()
+    _REMOVED_HERE.clear()
     _PULLED.update(stamp=None, scene="")
+    _IDENT["uid"] = ""                                            # task 0551a: a new unsaved project, a new key
+    note_loaded()
     _IDENT["last"] = project_ident()
     old = [r for r in scene.fresing.queue if not r.project]       # saved by an app before the PC queue
     n = 0
     if old:
-        ident, name = project_ident(), qs.project_name(project_ident(), _model_stem(scene))
+        ident, name = project_ident(create=True), qs.project_name(project_ident(), _model_stem(scene))
         rows = [dict(_row_dict(r), out_dir=_out_dir(scene), finished_dir=render.finished_dir(scene),
                      session=_SESSION) for r in old]
-        n = qs.edit(store_path(), lambda d: qs.move_in(d, rows, ident, name))
+        try:
+            n = qs.edit(store_path(), lambda d: qs.move_in(d, rows, ident, name))
+        except qs.Busy as exc:                                    # moved in at the next open
+            scene.fresing.last_message = str(exc)
+            n = 0
         if n:
             _DIRTY.add(ident)
             _snapshot_soon()
@@ -362,7 +551,7 @@ def snapshot(scene=None) -> str:
     if not pc_mode() or scene is None:
         return ""
     ident = project_ident()
-    data = qs.read(store_path())
+    data = qs.view(store_path())
     if not any(j.get("status") in qs.PENDING for j in qs.of_project(data, ident)):
         _DIRTY.discard(ident)
         return ""
@@ -372,13 +561,12 @@ def snapshot(scene=None) -> str:
     root = os.path.join(_out_dir(scene), "_queue", "copies")
     folder = new_queue_dir(root)
     blend = os.path.join(folder, f"{render._safe(_model_stem(scene))}.blend")
-    undo = _absolute_paths(scene)
+    save_copy(scene, blend)
     try:
-        bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
-    finally:
-        for owner, key, value in undo:
-            owner[key] = value
-    unused = qs.edit(store_path(), lambda d: qs.point_at(d, ident, blend))
+        unused = qs.edit(store_path(), lambda d: qs.point_at(d, ident, blend))
+    except qs.Busy:
+        _remove_copies([blend])                      # made again at the next look
+        raise
     _DIRTY.discard(ident)
     _remove_copies(unused)
     return blend
@@ -392,6 +580,8 @@ def _snapshot_tick():
         if busy_job(scene):
             return 5.0                               # a House bake changes the project for a while
         snapshot(scene)
+    except qs.Busy:
+        return 5.0                                   # the queue's file is held by another program: again soon
     except Exception as exc:  # noqa: BLE001 - the job then renders the saved file
         print("Fresing Render: the queue's copy of the project was not made:", exc)
         _DIRTY.discard(project_ident())
@@ -407,7 +597,7 @@ def _snapshot_soon() -> None:
 
 def _live_blends() -> set[str]:
     """Copies the renderer that runs now reads."""
-    run = qs.read(store_path()).get("run") or {}
+    run = _store_run() or {}
     qdir = run.get("dir", "")
     if not qdir or not _pid_alive(int(run.get("pid", 0) or 0), qdir):
         return set()
@@ -430,12 +620,20 @@ def tidy_copies() -> None:
     """Copies no job that still has to render uses any more."""
     if not pc_mode():
         return
-    data = qs.read(store_path())
+    try:
+        data = qs.view(store_path())
+    except qs.Busy:
+        return
     _remove_copies(qs.unused_copies(data, {j.get("blend", "") for j in data["jobs"]}))
 
 
 def waiting_count() -> int:
-    return len(qs.pending(qs.read(store_path()))) if pc_mode() else 0
+    if not pc_mode():
+        return 0
+    try:
+        return len(qs.pending(qs.view(store_path())))
+    except qs.Busy:
+        return 0
 
 
 # ---------------------------------------------------------------------------
@@ -464,11 +662,18 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
         job.piece_first, job.piece_last = piece_of(s.animations.get(animation))
     relabel(job)
     job.status = "WAITING"
-    job.project = project_ident()                # task 0515: the job's project in the PC's one queue
+    job.project = project_ident(create=True)     # task 0515: the job's project in the PC's one queue
+    from . import render_pace                    # task 0567: the graphics card's limits this job keeps
+    _PACES[job.job_id] = render_pace.for_new_job()
     s.queue_index = len(s.queue) - 1
     if pc_mode():
         entry = _job_dict(scene, job)
-        qs.edit(store_path(), lambda d: qs.add(d, entry))
+        try:
+            qs.edit(store_path(), lambda d: qs.add(d, entry))
+        except qs.Busy:                              # task 0551a: never a row the PC queue does not have
+            s.queue.remove(len(s.queue) - 1)
+            s.queue_index = min(s.queue_index, max(0, len(s.queue) - 1))
+            raise
         _MIRRORED.add(job.job_id)
         _PULLED["stamp"] = None
         _DIRTY.add(project_ident())
@@ -720,7 +925,10 @@ def row_words(scene, job) -> str:
     narrow; the box under the list says it in full)."""
     q = job.quality or "final"
     name = "EEVEE" if q == "eevee" else render.QUALITY_NAMES.get(q, q.title())
-    return f"{qw.short_facts(name, job_size(scene, job))} · {state_words(scene, job)}"
+    from ..core import render_pace as RP           # task 0567: the graphics card's limits, in the fewest words
+    pace = RP.tiny(job_pace(job)) if job.status in qs.PENDING or job.status == "RUNNING" else ""
+    text = f"{qw.short_facts(name, job_size(scene, job))} · {state_words(scene, job)}"
+    return text + (f" · {pace}" if pace else "")
 
 
 def waiting_words(scene, job) -> str:
@@ -759,11 +967,18 @@ def _run_of(scene) -> dict | None:
     queue_pid/queue_dir may not have been saved: starting a queue does not make the file dirty). The PC queue
     (task 0515): the renderer started last, whichever project started it."""
     if pc_mode():
-        run = qs.read(store_path()).get("run") or {}
+        run = _store_run() or {}
         if not run.get("dir"):
             return None
-        return _RUNS.setdefault(run["dir"], {"pid": int(run.get("pid", 0) or 0), "dir": run["dir"], "killed": False,
-                                             "project": run.get("project", ""), "label": run.get("label", "")})
+        pid = int(run.get("pid", 0) or 0)
+        known = _RUNS.get(run["dir"])
+        if known is not None:
+            return known
+        info = {"pid": pid, "dir": run["dir"], "killed": False, "project": run.get("project", ""),
+                "label": run.get("label", "")}
+        if pid:                                  # task 0551a (0515 #5): never keep a pid 0 read while it starts
+            _RUNS[run["dir"]] = info
+        return info
     qdir = scene.fresing.queue_dir
     if qdir and qdir in _RUNS:
         return _RUNS[qdir]
@@ -775,6 +990,15 @@ def _run_of(scene) -> dict | None:
         return None
     live = [r for r in runs if r["pid"]]
     return (live or runs)[-1]
+
+
+def _store_run():
+    """The renderer the PC queue names (read-only); the last one read while its file is busy."""
+    try:
+        _RUN["last"] = qs.view(store_path()).get("run")
+    except qs.Busy:
+        pass
+    return _RUN["last"]
 
 
 def _ours(scene) -> bool:
@@ -972,23 +1196,40 @@ def start(context, only=None) -> str:
                      "finished_dir": render.finished_dir(scene),
                      "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also,
                      "piece": [j.piece_first, j.piece_last] if j.piece_first else [],
-                     "blend": blend, "project": j.project, "name": qs.project_name(j.project)})
+                     "blend": blend, "project": j.project, "name": qs.project_name(j.project),
+                     "pace": _PACES.get(j.job_id)})
     s.queue_dir = qdir
-    undo = _absolute_paths(scene)                # '//…' would point next to the copy (bug hunt row 18)
-    try:
-        bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
-    finally:
-        for owner, key, value in undo:
-            owner[key] = value
+    save_copy(scene, blend)
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": bpy.data.filepath, "host": _host(), "started": time.time(),
-                   "jobs": jobs}, fh, indent=1)
+                   "jobs": jobs, "when_done": when_done()}, fh, indent=1)
     proc = _spawn(qdir)
     s.queue_pid = proc.pid
     _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": _project_key(),
                    "label": os.path.basename(bpy.data.filepath)}
     ensure_polling()
     return qdir
+
+
+def save_copy(scene, blend: str) -> None:
+    """The project saved as a copy for the renderer (never shown in a file browser): '//…' settings made absolute (bug
+    hunt row 18), and no thumbnail – task 0551a (0552 F7): the thumbnail is the 3D view drawn once more, 20.7 of
+    22.8 s at 100,000 parts. The preference is put back as it was, unchanged for Blender's own saving of them."""
+    prefs = bpy.context.preferences
+    fp = getattr(prefs, "filepaths", None)
+    old = getattr(fp, "file_preview_type", None)
+    dirty = prefs.is_dirty
+    undo = _absolute_paths(scene)
+    try:
+        if old is not None and old != "NONE":
+            fp.file_preview_type = "NONE"
+        bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
+    finally:
+        for owner, key, value in undo:
+            owner[key] = value
+        if old is not None and fp.file_preview_type != old:
+            fp.file_preview_type = old
+            prefs.is_dirty = dirty
 
 
 def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
@@ -1014,7 +1255,35 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
 
 _RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "finished_dir", "label", "watermark",
              "scheme",
-             "also_dir", "piece", "blend", "project", "name")
+             "also_dir", "piece", "blend", "project", "name", "pace")
+
+
+def _alive_any(pid: int, qdir: str = "") -> bool:
+    """A renderer (``qdir``: its folder) or another app (no folder) still lives."""
+    return _pid_alive(pid, qdir) if qdir else _pid_alive_os(pid)
+
+
+def _claim(path: str, after_run: bool = False) -> None:
+    """Task 0551a (review 0551, 0515 #5): who starts the renderer is decided under the store's lock – two app windows
+    at the same clock both started one. Raises RuntimeError with the reason when another one starts it."""
+    why = qs.edit(path, lambda d: qs.claim_start(d, os.getpid(), _host(), time.time(), _alive_any, after_run))
+    if why:
+        raise RuntimeError(why)
+
+
+def _unclaim(path: str) -> None:
+    try:
+        qs.edit(path, lambda d: qs.end_start(d, os.getpid()))
+    except Exception:  # noqa: BLE001 - it runs out by itself (STARTING_FOR)
+        pass
+
+
+def own_only(scene, only=None):
+    """The Client view starts its own project's jobs only (task 0551a); elsewhere ``only`` as it is."""
+    if not client_view(scene):
+        return only
+    own = {r.job_id for r in scene.fresing.queue if is_own(scene, r)}
+    return own if only is None else set(only) & own
 
 
 def _start_pc(context, only=None, start_at: float = 0.0) -> str:
@@ -1025,60 +1294,76 @@ def _start_pc(context, only=None, start_at: float = 0.0) -> str:
     if is_running(scene):
         raise RuntimeError("The queue is already running")
     push(scene)
+    only = own_only(scene, only)
     path = store_path()
-    jobs = qs.pending(qs.read(path), only)
-    if not jobs:
+    if not qs.pending(qs.read(path), only):
         raise RuntimeError("Nothing to render: add images or animations to the queue first")
     ident = project_ident()
-    own = [j for j in jobs if qs.same_project(j.get("project", ""), ident)]
-    blend = ""
-    if own:
+    if any(qs.same_project(j.get("project", ""), ident) for j in qs.pending(qs.read(path), only)):
         from . import compat
         if compat.blocked(scene):                # task 0352: its copy would be rendered by an older app
             raise RuntimeError(compat.blocked(scene))
         busy = busy_job(scene)
         if busy:                                 # its temporary state would be copied and rendered (0118 row 11)
             raise RuntimeError(busy_note(busy))
-        _tidy_old_queues(os.path.join(_out_dir(scene), "_queue"))
-    _tidy_runs(runs_root())
-    qdir = new_queue_dir(runs_root())
-    if own:
-        blend = os.path.join(qdir, f"{render._safe(_model_stem(scene))}.blend")
-        out_dir = _out_dir(scene)
-        os.makedirs(out_dir, exist_ok=True)
-        from . import locations
-        also = locations.also_dir(scene)
-        fin = render.finished_dir(scene)        # task 0516: finished outputs to the customer folder
-        for j in own:                            # the open project: its renders go where it says now
-            j.update(blend=blend, out_dir=out_dir, finished_dir=fin, also_dir=also)
-        undo = _absolute_paths(scene)            # '//…' would point next to the copy (bug hunt row 18)
-        try:
-            bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True, compress=False, relative_remap=True)
-        finally:
-            for owner, key, value in undo:
-                owner[key] = value
-    return _launch(qdir, jobs, blend, start_at, scene)
+    _claim(path)
+    try:
+        jobs = qs.pending(qs.read(path), only)   # as they are now that this app starts it
+        if not jobs:
+            raise RuntimeError("Nothing to render: add images or animations to the queue first")
+        own = [j for j in jobs if qs.same_project(j.get("project", ""), ident)]
+        blend = ""
+        if own:
+            _tidy_old_queues(os.path.join(_out_dir(scene), "_queue"))
+        _tidy_runs(runs_root())
+        qdir = new_queue_dir(runs_root())
+        if own:
+            blend = os.path.join(qdir, f"{render._safe(_model_stem(scene))}.blend")
+            out_dir = _out_dir(scene)
+            os.makedirs(out_dir, exist_ok=True)
+            from . import locations
+            also = locations.also_dir(scene)
+            fin = render.finished_dir(scene)        # task 0516: finished outputs to the customer folder
+            for j in own:                            # the open project: its renders go where it says now
+                j.update(blend=blend, out_dir=out_dir, finished_dir=fin, also_dir=also)
+            save_copy(scene, blend)
+        return _launch(qdir, jobs, blend, start_at, scene)
+    except BaseException:
+        _unclaim(path)
+        raise
 
 
-def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scene=None, exe: str | None = None) -> str:
+def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scene=None, exe: str | None = None,
+            after: dict | None = None) -> str:
     """Write the run's queue.json, mark its jobs waiting in the PC queue and start the renderer (no bpy needed: the
-    app may be closing)."""
+    app may be closing). ``after``: the renderer still running ({"dir", "pid"}) – this one waits for it to end."""
     path = store_path()
-    run_jobs = [{k: j.get(k, "") for k in _RUN_KEYS} for j in jobs]
+    run_jobs = [{k: j.get(k, "") if k != "pace" else j.get("pace") for k in _RUN_KEYS} for j in jobs]
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
-                   "store": path, "start_at": float(start_at or 0.0)}, fh, indent=1)
+                   "store": path, "start_at": float(start_at or 0.0), "after": after or {},
+                   "when_done": when_done()}, fh, indent=1)
     ids = {j["id"] for j in jobs}
     msg = "Waiting" if not start_at else f"Waits for the start at {time.strftime('%H:%M', time.localtime(start_at))}"
+    me = os.getpid()
+
+    proc = _spawn(qdir, exe)                     # the store names a renderer only once it runs (independent review)
 
     def change(d):
         for j in d["jobs"]:
             if j["id"] in ids:
                 j.update(status="WAITING", progress=0.0, message=msg)
-        d["run"] = {"dir": qdir, "pid": 0, "host": _host(), "started": time.time(), "start_at": start_at}
-    qs.edit(path, change)
-    proc = _spawn(qdir, exe)
-    qs.edit(path, lambda d: d.__setitem__("run", dict(d.get("run") or {}, dir=qdir, pid=proc.pid)))
+        d["run"] = {"dir": qdir, "pid": proc.pid, "host": _host(), "started": time.time(), "start_at": start_at}
+        if after:
+            d["run"]["after"] = dict(after)
+        qs.end_start(d, me)
+    for n in range(3):                           # it runs now: never an error for it (the poll follows it anyway)
+        try:
+            qs.edit(path, change)
+            break
+        except qs.Busy as exc:
+            if n == 2:
+                print("Fresing Render: the renderer runs, the queue's file could not say so yet:", exc)
     _RUNS[qdir] = {"pid": proc.pid, "dir": qdir, "killed": False, "project": "", "label": ""}
     if scene is not None:
         s = scene.fresing
@@ -1110,14 +1395,40 @@ def spawn_waiting(when: float, exe: str | None = None) -> str:
     Returns its folder ('' when nothing waits)."""
     path = store_path()
     data = qs.read(path)
-    jobs = qs.pending(data)
     run = data.get("run") or {}
-    if not jobs or (run.get("pid") and _pid_alive(int(run["pid"]), run.get("dir", ""))):
+    after, taken = busy_run(run)
+    jobs = [j for j in qs.pending(data) if j["id"] not in taken]
+    if not jobs:
         return ""
-    root = runs_root()
-    _tidy_runs(root)
-    qdir = new_queue_dir(root)
-    return _launch(qdir, jobs, "", when, None, exe or _EXE["path"] or None)
+    _claim(path, after_run=after is not None)
+    try:
+        root = runs_root()
+        _tidy_runs(root)
+        qdir = new_queue_dir(root)
+        return _launch(qdir, jobs, "", when, None, exe or _EXE["path"] or None, after=after)
+    except BaseException:
+        _unclaim(path)
+        raise
+
+
+def busy_run(run) -> tuple[dict | None, set]:
+    """Task 0551a (review 0551, 0515 #2): a renderer still running when the app closes – ({"dir", "pid"}, the ids it
+    still renders itself), or (None, set()). The later start's renderer waits for it, then renders the rest."""
+    run = run or {}
+    pid, qdir = int(run.get("pid", 0) or 0), run.get("dir", "")
+    if not pid or not qdir or not _pid_alive(pid, qdir):
+        return None, set()
+    st = read_status(qdir).get("jobs", {})
+    taken = {q.get("id") for q in _queued_jobs(qdir)
+             if not skipped(qdir, q.get("id", "")) and st.get(q.get("id"), {}).get("status", "WAITING")
+             in ("WAITING", "RUNNING")}
+    return {"dir": qdir, "pid": pid}, taken
+
+
+def renderer_busy_words(clock: str) -> str:
+    """The quit question's line while a render still runs (task 0551a)."""
+    return (f"A render is still running: the jobs that wait start after it, at {clock} at the earliest – "
+            "the PC must stay on")
 
 
 def at_exit() -> None:
@@ -1287,21 +1598,145 @@ def project_saved() -> None:
         _DELAY["project"] = _project_key()
     new = project_ident()
     old, _IDENT["last"] = _IDENT["last"], new
-    if pc_mode() and old.startswith(qs.UNSAVED) and old != new:     # task 0515: its jobs follow its first save
+    if pc_mode() and old and not qs.same_project(old, new) and not _still_open(old):
+        # task 0515: its jobs follow its first save; task 0551a (review 0551, 0515 #4): and every Save As – the old
+        # file keeps none of them (unless another app window still has it open)
         name = qs.project_name(new)
-        qs.edit(store_path(), lambda d: qs.rekey(d, old, new, name))
+        try:
+            qs.edit(store_path(), lambda d: qs.rekey(d, old, new, name))
+        except qs.Busy:
+            _IDENT["last"] = old                 # tried again at the next save
+            return
         try:
             for j in bpy.context.scene.fresing.queue:
-                if j.project == old:
+                if qs.same_project(j.project, old):
                     j.project = new
         except AttributeError:
             pass
+        _PULLED["stamp"] = None
     try:
         run = _RUNS.get(bpy.context.scene.fresing.queue_dir)
     except AttributeError:
         run = None
     if run is not None:
         run["project"], run["label"] = _project_key(), os.path.basename(bpy.data.filepath)
+
+
+def _still_open(path: str) -> bool:
+    """Another app window (or someone else) has this project open now: its jobs stay with it."""
+    if not path or path.startswith(qs.UNSAVED):
+        return False
+    try:
+        from . import project_lock
+        return project_lock.other_user(path) is not None
+    except Exception:  # noqa: BLE001
+        return False
+
+
+# ---------------------------------------------------------------------------
+# memory before a renderer starts (task 0551a, 0552 F7: at 100,000 parts the renderer's copy needed the project's 7 GB
+# a second time, and a 16 GB PC killed the app)
+# ---------------------------------------------------------------------------
+
+MEMORY_FACTOR = 5.0          # MB a project needs opened and worked out, per MB of its uncompressed .blend (measured
+#                              on the web machine: 4.7 – 4.8 for meshes of 2,000 and 10,000 parts – the bulk of a big
+#                              model; a small project with packed pictures needs less)
+RENDERER_MB = 400            # the renderer's own Blender before a project is opened (measured 276 MB, + Cycles)
+_MEM = {"peak_at_load": 0.0}
+
+
+def _app_memory_mb() -> tuple[float, float]:
+    """(memory this app uses now, the most it has used), MB. Windows: the working set and its peak
+    (GetProcessMemoryInfo, as pccheck.heavy); Linux: VmRSS / VmHWM. (0, 0) when it cannot be told."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            class COUNTERS(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+            psapi.GetProcessMemoryInfo.argtypes = [wintypes.HANDLE, ctypes.POINTER(COUNTERS), wintypes.DWORD]
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+            c = COUNTERS()
+            c.cb = ctypes.sizeof(COUNTERS)
+            if psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb):
+                # Windows trims the working set (a window made small): its private memory counts too
+                return (max(c.WorkingSetSize, c.PagefileUsage) / 2 ** 20,
+                        max(c.PeakWorkingSetSize, c.PeakPagefileUsage) / 2 ** 20)
+        except Exception:  # noqa: BLE001
+            pass
+        return 0.0, 0.0
+    now = peak = 0.0
+    try:
+        with open("/proc/self/status", encoding="utf-8") as fh:
+            for ln in fh:
+                if ln.startswith("VmRSS:"):
+                    now = int(ln.split()[1]) / 1024
+                elif ln.startswith("VmHWM:"):
+                    peak = int(ln.split()[1]) / 1024
+    except (OSError, ValueError):
+        pass
+    return now, peak
+
+
+def note_loaded() -> None:
+    """A project was opened: a new top of the app's memory from here on is this project's own."""
+    _MEM["peak_at_load"] = _app_memory_mb()[1]
+
+
+def _own_mb() -> float:
+    """The open project's memory: the app's top since the project was opened when it set one (a render in the app,
+    a Build), else what the app holds now."""
+    now, peak = _app_memory_mb()
+    return peak if peak > _MEM["peak_at_load"] + 1.0 else now
+
+
+def _free_mb() -> float | None:
+    env = os.environ.get("FRESING_QUEUE_FREE_MB", "").strip()       # tests
+    if env.isdigit():
+        return float(env)
+    from ..core import clash_pool
+    free = clash_pool.free_memory()
+    return free / 2 ** 20 if free else None
+
+
+def memory_need_mb(scene, only=None) -> float:
+    """The memory the renderer needs for the jobs it would start (one project open at a time: the biggest)."""
+    if not pc_mode():
+        return _own_mb()
+    try:
+        jobs = qs.pending(qs.view(store_path()), own_only(scene, only))
+    except qs.Busy:
+        return 0.0
+    ident, need = project_ident(), 0.0
+    for j in jobs:
+        if qs.same_project(j.get("project", ""), ident):
+            mb = _own_mb()
+        else:
+            src = j.get("blend") or j.get("project", "")
+            try:
+                mb = os.path.getsize(src) / 2 ** 20 * MEMORY_FACTOR + RENDERER_MB
+            except OSError:
+                mb = 0.0
+        need = max(need, mb)
+    return need
+
+
+def memory_words(scene, only=None) -> str:
+    """'' when the renderer fits in the PC's free memory, else the words that say so before it starts."""
+    try:
+        return qs.memory_words(memory_need_mb(scene, only), _free_mb())
+    except Exception:  # noqa: BLE001 - never stop a start over a guess
+        return ""
 
 
 _AWAKE = {"on": False}
@@ -1523,20 +1958,50 @@ def _tidy_old_queues(root: str) -> None:
                     pass
 
 
-def stop(scene) -> None:
+def stop_own(scene) -> bool:
+    """Task 0551a (review 0551, 0515 #7): Stop in the Client view while the renderer also has other projects' jobs –
+    only this project's jobs stop (the one rendering after its frame, the waiting ones are left out); the others go
+    on. False when this is not the case (then Stop stops the whole renderer, as everywhere else)."""
+    if not client_view(scene):
+        return False
     _pid, qdir = current(scene)
-    if qdir:
+    if not qdir or not is_running(scene):
+        return False
+    queued = {q.get("id") for q in _queued_jobs(qdir)}
+    own = {r.job_id for r in scene.fresing.queue if is_own(scene, r)}
+    if not queued - own:
+        return False
+    for jid in queued & own:
         try:
-            open(os.path.join(qdir, "stop"), "w").close()
+            open(os.path.join(qdir, f"stop_{jid}"), "w").close()
         except OSError:
             pass
+    return True
 
 
-def kill(scene) -> None:
-    """Stop at once (the frame being rendered is lost)."""
-    s = scene.fresing
-    pid, _qdir = current(scene)
-    stop(scene)
+OWN_STOP_WORDS = "This project's jobs stop after this frame – other projects' jobs go on rendering"
+
+
+def stop(scene) -> None:
+    _pid, qdir = current(scene)
+    if stop_own(scene):
+        return
+    for d in (qdir, _after_dir()):
+        if d:
+            try:
+                open(os.path.join(d, "stop"), "w").close()
+            except OSError:
+                pass
+
+
+def _after_dir() -> str:
+    """The renderer a waiting renderer waits for (task 0551a: the app closed while a render ran)."""
+    if not pc_mode():
+        return ""
+    return ((_store_run() or {}).get("after") or {}).get("dir", "")
+
+
+def _kill_pid(pid: int) -> None:
     proc = _PROCS.get(pid)
     try:
         if proc is not None:
@@ -1549,6 +2014,23 @@ def kill(scene) -> None:
                 os.kill(pid, 15)
     except Exception:
         pass
+
+
+def kill(scene) -> None:
+    """Stop at once (the frame being rendered is lost). The Client view with other projects' jobs in the renderer:
+    only this project's jobs stop, after this frame (``stop_own``)."""
+    s = scene.fresing
+    pid, _qdir = current(scene)
+    if stop_own(scene):
+        return
+    after = ((_store_run() or {}).get("after") or {}) if pc_mode() else {}
+    apid = int(after.get("pid", 0) or 0)
+    # independent review: only while its own status still names it – Windows hands out a number again quickly
+    alive_after = bool(apid) and _pid_alive(apid, after.get("dir", ""))
+    stop(scene)
+    _kill_pid(pid)
+    if alive_after:
+        _kill_pid(apid)
     run = _run_of(scene)
     if run is not None:                      # only this project's run: another project's queue keeps going
         run["killed"] = True
@@ -1561,7 +2043,10 @@ def kill(scene) -> None:
             for j in d["jobs"]:
                 if j.get("status") in ("RUNNING", "WAITING"):
                     j.update(status="STOPPED", message="Stopped")
-        qs.edit(store_path(), change)
+        try:
+            qs.edit(store_path(), change)
+        except qs.Busy:                          # the list says it already; the store follows at the next look
+            return
         _PULLED["stamp"] = qs.stamp(store_path())
 
 
@@ -1667,7 +2152,10 @@ def sync(scene) -> bool:
 def _ends_to_store(s) -> None:
     """Jobs that ended (the renderer's own note, Stop now, a renderer that died) are kept in the PC queue too – the
     renderer writes them itself; this is for a write it lost and for a renderer that never got to it."""
-    data = qs.read(store_path())
+    try:
+        data = qs.view(store_path())
+    except qs.Busy:
+        return
     ends = {}
     for j in s.queue:
         if j.status in ("DONE", "FAILED", "STOPPED"):
@@ -1679,7 +2167,10 @@ def _ends_to_store(s) -> None:
         def change(d):
             for jid, vals in ends.items():
                 qs.update(d, jid, **vals)
-        qs.edit(store_path(), change)
+        try:
+            qs.edit(store_path(), change)
+        except qs.Busy:
+            return
         _PULLED["stamp"] = qs.stamp(store_path())     # the list already shows it
 
 def _poll():
@@ -1744,6 +2235,43 @@ def _with_scheme(path: str, scheme: str) -> str:
     return new
 
 
+PACE_IO = {"clock": None, "sleep": None, "gpu": None}   # tests and the PC check: a fake clock / nvidia-smi
+
+
+def pacer_for(job: dict, progress, should_stop):
+    """Task 0567: the graphics card's limits of ``job`` as a pacer (None: full speed – a job of an older app, or no
+    limits). Stop works during a rest at once; the job's status line says when it rests and why."""
+    from ..core import render_pace as RP
+    pace = job.get("pace")
+    if not pace or RP.is_full(pace):
+        return None
+    line = {"pct": 0.0, "msg": ""}
+
+    def stop():
+        if should_stop():
+            raise Stopped()
+        return False
+
+    def say(words):
+        if words:
+            progress(line["pct"], (line["msg"] + " – " if line["msg"] else "") + words)
+        elif line["msg"]:
+            progress(line["pct"], line["msg"])
+
+    def log(text):
+        print(text.strip(), flush=True)
+
+    p = RP.Pacer(pace, log=log, clock=PACE_IO["clock"] or time.time, sleep=PACE_IO["sleep"] or time.sleep,
+                 gpu=PACE_IO["gpu"] or RP.read_gpu, stop=stop, say=say)
+    p.line = line
+    return p
+
+
+def _note(pacer, pct: float, msg: str) -> None:
+    if pacer is not None:
+        pacer.line.update(pct=pct, msg=msg)
+
+
 def run_job(scene, job: dict, progress, should_stop):
     """Returns the output path, or (output path, message) for a time test."""
     from . import states
@@ -1773,6 +2301,10 @@ def run_job(scene, job: dict, progress, should_stop):
             raise Stopped()
         from . import machining                  # milling (task 0027): the cut at this frame
         machining.prepare(scene, progress)
+        pacer = pacer_for(job, progress, should_stop)        # task 0567: one frame – the temperature guard only
+        if pacer is not None:
+            _note(pacer, 5, "Before the picture")
+            pacer.guard()
         progress(5, "Rendering image")
         info = render.render_still(scene, s, job.get("quality") or s.quality, watermark=bool(job.get("watermark")))
         return _with_scheme(info["path"], job.get("scheme", ""))
@@ -1877,20 +2409,32 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
     keep_frames(folder, fingerprint(scene, setup), f_end, progress)
     p0, p1 = job_piece(job, f_end)                # task 0513 (V2): only the From – to piece
     n = p1 - p0 + 1
-    t0 = time.time()
-    done = 0
+    done, busy = 0, 0.0
+    pacer = pacer_for(job, progress, should_stop)     # task 0567: rests after a frame, the temperature, quiet hours
+    todo = [f for f in range(p0, p1 + 1) if not os.path.exists(os.path.join(folder, f"frame_{f:04d}.png"))]
     for f in range(p0, p1 + 1):
         if should_stop():
             raise Stopped()
         final = os.path.join(folder, f"frame_{f:04d}.png")
         if os.path.exists(final):              # resume after a stop (a piece reuses the film's frames too)
             continue
-        _render_frame(scene, setup, f, final)
+        if pacer is not None:
+            pacer.guard()
+        r_s, w_s = _render_frame(scene, setup, f, final)
         done += 1
-        per = (time.time() - t0) / done
-        left = per * (p1 - f)
-        progress(95.0 * (f - p0 + 1) / n, f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, "
-                                          f"about {_duration(left)} left)")
+        busy += r_s + w_s
+        per = busy / done                       # rendering only: the rests are counted by the limits below
+        left = paced_left(per * (len(todo) - done), pacer)
+        pct = 95.0 * (f - p0 + 1) / n
+        msg = (f"Frame {f - p0 + 1} of {n} on {device} ({per:.1f} s per frame, about {_duration(left)} left)")
+        progress(pct, msg)
+        if pacer is not None and done < len(todo):   # no rest after the last frame: the video is made on the CPU
+            _note(pacer, pct, msg)
+            rest = pacer.after_frame(r_s)
+            if rest > 0:
+                print(f"frame {f}: rest {rest:.1f} s ({_rest_reason(pacer)})", flush=True)
+    if pacer is not None and pacer.summary():
+        print(pacer.summary(), flush=True)
     if anim.video == "MP4":
         from . import video
         for w in video.warnings_for(scene, anim):
@@ -1930,6 +2474,19 @@ def render_animation(scene, job: dict, progress, should_stop) -> str:
 
 
 FINGERPRINT = "fingerprint.txt"
+
+
+def paced_left(seconds: float, pacer) -> float:
+    """Task 0567: the time left with the job's rests (quiet hours from the clock now on)."""
+    if pacer is None or seconds <= 0:
+        return seconds
+    from ..core import render_pace as RP
+    return RP.wall_seconds(seconds, 0.0, pacer.clock(), pacer.c)
+
+
+def _rest_reason(pacer) -> str:
+    from ..core import render_pace as RP
+    return RP.resting_words(pacer.c, pacer.clock()).split(" – ", 1)[-1]
 
 
 def fingerprint(scene, setup: dict) -> str:
@@ -2103,6 +2660,9 @@ def _no_frame_cache(enc) -> None:
             setattr(se, name, False)
 
 
+BUFFER_MAX = 2000                             # the encoder's largest buffer size in Blender 5.2.3 (its RNA's maximum)
+
+
 def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int, white_under: bool = False,
                finishing=None, steps=None, last: int | None = None, first: int = 1) -> str:
     """Put numbered PNG frames into an H.264 MP4 with Blender's own video encoder.
@@ -2150,7 +2710,8 @@ def encode_mp4(frames_dir: str, out_path: str, width: int, height: int, fps: int
         if finishing is not None and getattr(finishing, "kbps", 0):     # task 0514: the e-mail clip's fixed size
             ff.constant_rate_factor = "NONE"
             ff.video_bitrate = ff.minrate = ff.maxrate = int(finishing.kbps)
-            ff.buffersize = 2 * int(finishing.kbps)
+            # task 0551a (review 0551, 0514 #4): Blender 5.2.3 takes at most 2,000 here (7,000 was cut to it)
+            ff.buffersize = min(BUFFER_MAX, 2 * int(finishing.kbps))
         ff.gopsize = max(1, fps)
         if plan.music is not None:                        # task 0025: music under the video
             ff.audio_codec = "AAC"

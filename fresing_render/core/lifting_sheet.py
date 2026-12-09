@@ -27,6 +27,7 @@ PAPERS = pdf.PAPERS
 GREY = (0.45, 0.45, 0.45)
 LINE = (0.7, 0.7, 0.7)
 HEAD = (0.93, 0.94, 0.95)
+RED_TEXT = (0.78, 0.12, 0.12)       # a use over 100 % (the window's red)
 GREEN = (0.29, 0.45, 0.20)          # Fresing green for the title
 
 
@@ -50,6 +51,7 @@ class Info:
     picture_note: str = ""                         # why there is none
     units: str = "m"
     signoff: list = field(default_factory=lambda: [(r, "", "") for r in SIGN_ROLES])   # [(role, name, date)]
+    gear: object = None                            # task 0547: a ``core.lifting_gear_list.Gear`` – the set's name + list
 
 
 SIGN_ROLES = ("Prepared by", "Checked by", "Approved by")
@@ -85,9 +87,10 @@ def _status_dot(page, x, y, status, r=1.1):
 
 
 def table(page, x: float, top: float, cols: list, rows: list, size: float = 7.0, bottom: float = 0.0,
-          dots: list | None = None) -> tuple:
+          dots: list | None = None, marks: list | None = None) -> tuple:
     """A table from ``top`` down: ``cols`` [(title, width mm)], ``rows`` [[text]] (words wrap in their cell);
-    ``dots`` a status per row (a coloured dot in the first cell). Stops above ``bottom``: returns (the y under the
+    ``dots`` a status per row (a coloured dot in the first cell); ``marks`` per row '' / 'weakest' (bold) / 'bad' (red,
+    bold) – task 0547. Stops above ``bottom``: returns (the y under the
     table, the rows that did not fit)."""
     lead = size * 1.2 / pdf.MM
     pad = 0.9
@@ -114,7 +117,9 @@ def table(page, x: float, top: float, cols: list, rows: list, size: float = 7.0,
             if k == 0 and dots:
                 _status_dot(page, cx + pad + 1.1, y - pad - lead * 0.5, dots[i])
                 tx += 2.8
-            page.lines(tx, y - pad - lead * 0.8, cells[k], size, lead=lead)
+            mk = marks[i] if marks and i < len(marks) else ""
+            kw = {"bold": True, "colour": RED_TEXT} if mk == "bad" else {"bold": True} if mk == "weakest" else {}
+            page.lines(tx, y - pad - lead * 0.8, cells[k], size, lead=lead, **kw)
             cx += w
         y -= h
         page.line((x, y), (x + width, y), stroke=LINE, width=0.2)
@@ -272,6 +277,35 @@ def sheet_pdf(info: Info, steps: list, paper: str = "A4") -> bytes:
     elif info.picture_note:
         p.text(10.0, y, info.picture_note, fs - 1.0, colour=GREY)
         y -= 4.0
+    # the gear list (task 0547): the set's name, its problem or summary, and one row per kind of item
+    gr = info.gear
+    if gr is not None and (gr.items or gr.problem):
+        from . import lifting_gear_list as GL
+        if y - 22.0 < tb_top:
+            p, y = new_page(True)
+        p.text(10.0, y, "Lifting gear – " + gr.name, fs + 2.0, bold=True)
+        y -= 2.0
+        gw = min(W - 20.0, 150.0)
+        gcols = [(t, w * gw / sum(w for _t, w in GL.COLS)) for t, w in GL.COLS]
+        grows, gmarks = GL.rows(gr), GL.marks(gr)
+        while grows:
+            n0 = len(gmarks)
+            y, left = table(p, 10.0, y, gcols, grows, fs, bottom=tb_top, marks=gmarks)
+            if left:
+                gmarks = gmarks[n0 - len(left):]
+                grows = left
+                p, y = new_page(True)
+                p.text(10.0, y, "Lifting gear – " + gr.name + " (continued)", fs + 2.0, bold=True)
+                y -= 2.0
+                continue
+            grows = []
+        note = gr.problem or gr.summary
+        if note:
+            lines = pdf.wrap(note, W - 20.0, fs - 0.5)
+            if y - len(lines) * (fs - 0.5) * 1.25 / pdf.MM - 2.0 < tb_top:
+                p, y = new_page(True)
+            y = p.lines(10.0, y - 3.0, lines, fs - 0.5, colour=RED_TEXT if gr.problem else GREY) - 3.0
+        y -= 3.0
     # the checks
     p.text(10.0, y, "Checks", fs + 2.0, bold=True)
     y -= 2.0

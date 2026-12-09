@@ -67,10 +67,10 @@ APP_LAYOUT = "Layout"         # the Blender workspace that holds the app's layou
 EDIT_KEEPS = ("ed.undo", "ed.redo", "TOPBAR_MT_undo_history", "fresing.settings")
 EDIT_DROPS = ("wm.call_panel", "wm.batch_rename", "lock_object_mode", "screen.userpref_show", "wm.search_menu")
 # task 0367: what the quiet File / Render / Window menus hold, in order (tests, the PC check) and what they leave out
-FILE_KEEPS = ("wm.read_homefile", "wm.open_mainfile", "TOPBAR_MT_file_open_recent", "wm.revert_mainfile",
+FILE_KEEPS = ("fresing.close_ask", "wm.open_mainfile", "TOPBAR_MT_file_open_recent", "wm.revert_mainfile",
               "TOPBAR_MT_file_recover", "fresing.save", "fresing.save_as", "fresing.save_copy",
               "fresing.import_step", "fresing.import_mesh", "fresing.house_import", "fresing.export_mesh",
-              "wm.quit_blender")
+              "fresing.close_ask")        # task 0560: New project and Quit ask first, then go on
 FILE_DROPS = ("wm.link", "wm.append", "TOPBAR_MT_file_previews", "TOPBAR_MT_file_import", "TOPBAR_MT_file_export",
               "wm.collection_export_all", "TOPBAR_MT_file_external_data", "TOPBAR_MT_file_cleanup",
               "TOPBAR_MT_file_defaults")
@@ -226,6 +226,10 @@ def template() -> str:
 
 
 def new_project(layout, text: str = "New project"):
+    if _has("fresing.close_ask"):             # task 0560: the save question goes on after Save
+        props = layout.operator("fresing.close_ask", text=text, icon="FILE_NEW")
+        props.action = "NEW"
+        return props
     props = layout.operator("wm.read_homefile", text=text, icon="FILE_NEW")
     props.app_template = template()
     return props
@@ -308,6 +312,8 @@ def _file(self, context):
     from . import queue                      # task 0515: a later start of the render queue waits – ask to keep it
     if queue.delay_pending():
         layout.operator("fresing.queue_quit", text="Quit", icon="QUIT")
+    elif _has("fresing.close_ask"):
+        layout.operator("fresing.close_ask", text="Quit", icon="QUIT").action = "QUIT"
     else:
         layout.operator("wm.quit_blender", text="Quit", icon="QUIT")
 
@@ -594,7 +600,7 @@ def _has(idname: str) -> bool:
 def splash_lines() -> list:
     """The operator ids of the splash's Fresing lines, in order (tests, the PC check)."""
     from . import ops_demo
-    out = ["wm.read_homefile", "wm.open_mainfile", "wm.recover_last_session", "fresing.tour_take",
+    out = ["fresing.close_ask", "wm.open_mainfile", "wm.recover_last_session", "fresing.tour_take",
            ops_demo.FRESING_OT_demo_make.bl_idname, "fresing.user_guide"]
     return [i for i in out if not i.startswith("fresing.") or _has(i)]
 

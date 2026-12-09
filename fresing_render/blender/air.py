@@ -20,7 +20,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import air as core
-from . import build
+from . import build, tagged
 from .idprops import store_array
 
 CONE_NAME = "FR air"
@@ -245,6 +245,7 @@ def _cone_copy(scene, ob, n: int, off: float):
     if cp is None or cp.get(TAG) != "cone":
         cp = bpy.data.objects.new(name, ob.data)
         cp[TAG] = "cone"
+        tagged.bump()
         cp[build.PROP_KIND] = "cnc"
         for col in ob.users_collection:
             col.objects.link(cp)
@@ -422,6 +423,7 @@ def cone(scene):
     if ob is None:
         ob = bpy.data.objects.new(CONE_NAME, me)
         ob[TAG] = "cone"
+        tagged.bump()
         ob[build.PROP_KIND] = "cnc"
         scene.collection.objects.link(ob)
     else:
@@ -449,7 +451,7 @@ def cone(scene):
 
 
 def remove_cone() -> None:
-    for ob in [o for o in bpy.data.objects if o.get(TAG) == "cone" and o.name.startswith(CONE_NAME)]:
+    for ob in [o for o in tagged.objects("cone") if o.name.startswith(CONE_NAME)]:
         me = ob.data
         bpy.data.objects.remove(ob)
         if me is not None and me.users == 0:
@@ -457,7 +459,7 @@ def remove_cone() -> None:
 
 
 def _remove_cone_copies() -> None:
-    for ob in [o for o in bpy.data.objects if o.get(TAG) == "cone" and o.name.startswith(CONE_NAME + " T")]:
+    for ob in [o for o in tagged.objects("cone") if o.name.startswith(CONE_NAME + " T")]:
         bpy.data.objects.remove(ob)
 
 

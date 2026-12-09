@@ -449,6 +449,7 @@ class FRESING_OT_place_pick_edge(bpy.types.Operator):
 
     bl_idname = "fresing.place_pick_edge"
     bl_label = "Pick an edge"
+    bl_options = {"REGISTER", "UNDO"}         # task 0551c: the picked edge is a setting of the project – Ctrl+Z
 
     # scripts and tests: the part and a world point on it (no mouse)
     part: StringProperty(options={"SKIP_SAVE", "HIDDEN"})

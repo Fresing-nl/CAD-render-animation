@@ -836,8 +836,16 @@ def draw_running(context, box, scene) -> None:
         r.label(text=run["problem"], icon="ERROR")
     else:
         col.label(text="")
+    marks = gcode.run_marks(scene) if built else []
+    # task 0558 (0550 small row): the time line's marks "T2 (M6)" hide in its default short strip – listed here too
+    # (one row, always drawn: the panel stays still)
+    fps = scene.render.fps / (scene.render.fps_base or 1.0)
+    shown = [f"T{t} at {(f - scene.frame_start) / fps:.1f} s" for f, t, _ln in marks[:4]]
+    if len(marks) > 4:
+        shown.append(f"+{len(marks) - 4}")
+    box.label(text=("Tool changes: " + " · ".join(shown)) if shown else "", icon="MARKER_HLT" if shown else "NONE")
     row = box.row(align=True)
-    n = len(gcode.run_marks(scene)) if built else 0
+    n = len(marks)
     row.operator("fresing.gcode_next_change", text=f"Next tool change ({n})" if n else "Next tool change",
                  icon="NEXT_KEYFRAME")
     on = gcode.looking(getattr(context, "area", None))

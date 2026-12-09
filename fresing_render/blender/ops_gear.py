@@ -1,0 +1,408 @@
+"""The Lifting gear window's buttons (task 0546): open / close it, a card, Load a saved set, Save to my library, Use
+once, Put on the load, Take off, Remove a point, Stop using the set. The window itself: ``gear_window.py``."""
+from __future__ import annotations
+
+import bpy
+from bpy.props import EnumProperty, StringProperty
+
+from ..core import gear_points as GP
+from ..core import lifting_library as LL
+from ..core import lifting_set as LS
+from . import gear_nodes as GN
+from . import gear_window as GW
+from . import lifting, locations
+
+KIND = "lifting"                   # the Locations kind the sets are saved in (the lifting equipment folders)
+
+# the cards: (template, title, picture kind, picture node)
+CARDS = (("1 leg", "1 leg", "group", {"legs": 1}), ("2 legs", "2 legs", "group", {"legs": 2}),
+         ("4 legs", "4 legs", "group", {"legs": 4}), ("spreader", "Spreader + 4", "spreader", None),
+         ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None))
+
+
+def card_picture(card: str) -> tuple:
+    """(kind, node) of a card's picture: a group of legs, or the card's own spreader / hoist."""
+    for name, _title, kind, node in CARDS:
+        if name == card:
+            if node is not None:
+                return kind, node
+            g = LS.template(name)
+            n = next((x for x in g.nodes if x.get("kind") == kind), None)
+            return kind, dict(n) if n is not None else {}
+    return "group", {"legs": 4}
+
+
+def _ld(context):
+    return GW.the_load(context.scene)
+
+
+def _poll_load(cls, context) -> bool:
+    if context.scene is None or not hasattr(context.scene, "fresing"):
+        return False
+    if _ld(context) is None:
+        cls.poll_message_set("Make a load first: 3 Lifting > Load")
+        return False
+    return True
+
+
+def _poll_edit(cls, context) -> bool:
+    if not _poll_load(cls, context):
+        return False
+    if GN.lock_on():
+        cls.poll_message_set(GN.CLIENT)
+        return False
+    return True
+
+
+def own_sets(force: bool = False) -> list:
+    """The saved sets to load: the user's rigging sets and sling sets (Mine / Department / Company), no cranes."""
+    out = []
+    for it in lifting.library(force):
+        k = it.data.get("kind")
+        if it.problems:
+            continue
+        if k == "rigging_set" or (k == "sling"):
+            out.append(it)
+    return sorted(out, key=lambda it: (it.builtin, it.data.get("kind") != "rigging_set", str(it.data.get("name", ""))))
+
+
+def badge(it) -> str:
+    if it.builtin:
+        return "Built-in"
+    try:
+        return locations.badge_of(it.path, KIND) or "Mine"
+    except Exception:  # noqa: BLE001
+        return "Mine"
+
+
+_ITEMS: list = []
+
+
+def _set_items(self, context):
+    _ITEMS.clear()
+    for i, it in enumerate(own_sets()):
+        name = str(it.data.get("name", "")) or "(no name)"
+        what = "a saved set" if it.data.get("kind") == "rigging_set" else "a sling set"
+        _ITEMS.append((it.path or f"#{i}", f"{name} ({badge(it)})", f"Starts from {what}: {name}"))
+    if not _ITEMS:
+        _ITEMS.append(("NONE", "No saved sets yet", "Save a set with Save to my library…"))
+    return _ITEMS
+
+
+def _start(context, g, words: str, name: str = ""):
+    if name:
+        g.extra["name"] = name                  # task 0547: the printed plan names the set (a card's or a saved set's name)
+    ld = _ld(context)
+    if ld.rig_state != "NONE":
+        from . import lifting_rig as RG
+        RG.remove(context.scene, ld)
+    old = GW.clear_points(ld)
+    t = GN.canvas_tree(make=False)
+    if t is None or GN.load_of(t) != ld:
+        GN.canvas(None, ld)                       # the canvas shows this load (also with no window: tests, the tour)
+    GN.set_graph(ld, g, "card")
+    if old:
+        words += f" (the load's {old} earlier lift point{'s' if old != 1 else ''} went: Ctrl+Z brings them back)"
+    GN.select_node(None)
+    GN.say(words)
+    win = GW.window()
+    if win is not None:
+        cv = GW.parts(win)["canvas"]
+        if cv is not None:
+            bpy.app.timers.register(lambda: (GN.home(cv), None)[1], first_interval=0.1)
+    GW.redraw()
+
+
+class FRESING_OT_gear_window(bpy.types.Operator):
+    """Opens the Lifting gear window for the load: cards on top to start from, the set as nodes on the left (drag gear
+    from the strip onto a node), the load on the right – hover a hole or a padeye's eye and click it to make it a
+    lifting point. Put on the load draws the gear and checks it; Hang on the hook then hangs the load on this set"""
+    bl_idname = "fresing.gear_window"
+    bl_label = "Lifting gear…"
+    bl_options = set()
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_load(cls, context)
+
+    def execute(self, context):
+        ld = lifting.active_load(context.scene)
+        why = GW.open_window(context, ld)
+        if why:
+            self.report({"INFO"}, why)
+            return {"CANCELLED"}
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_window_close(bpy.types.Operator):
+    """Closes the Lifting gear window. The set stays on the load; the window opens again where it was"""
+    bl_idname = "fresing.gear_window_close"
+    bl_label = "Close"
+    bl_options = set()
+
+    def execute(self, context):
+        if GW.window_of(context) is not None:
+            bpy.app.timers.register(lambda: (GW.close(), None)[1], first_interval=0.01)
+        else:
+            GW.close()
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_card(bpy.types.Operator):
+    """Starts the set from this card (it replaces the set on the canvas – Ctrl+Z brings the old one back). Then click
+    a node and a piece in the gear strip to add to it, and click the holes on the load"""
+    bl_idname = "fresing.gear_card"
+    bl_label = "Start from a card"
+    bl_options = {"REGISTER", "UNDO"}
+
+    card: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        title = next((t for n, t, _k, _p in CARDS if n == properties.card), properties.card)
+        return f"Starts the set from the card '{title}' (it replaces the set on the canvas – Ctrl+Z brings the old " \
+               "one back). Then add gear from the strip and click the holes on the load"
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        try:
+            g = LS.template(self.card)
+        except (KeyError, ValueError) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        title = next((t for n, t, _k, _p in CARDS if n == self.card), self.card)
+        n = len(GP.numbered(g))
+        _start(context, g, name=title, words=f"'{title}': now click the {n} hole{'s' if n != 1 else ''} on the load, on the right")
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_load_set(bpy.types.Operator):
+    """Starts from a rigging set or sling set saved in your library (Mine, Department or Company)
+    (it replaces the set on the canvas – Ctrl+Z brings the old one back)"""
+    bl_idname = "fresing.gear_load_set"
+    bl_label = "Load a saved set"
+    bl_options = {"REGISTER", "UNDO"}
+    bl_property = "item"
+
+    item: EnumProperty(name="Set", items=_set_items, description="The saved set to start from")
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        it = next((x for x in own_sets() if x.path == self.item), None)
+        if it is None:
+            self.report({"WARNING"}, "That set is not there any more")
+            return {"CANCELLED"}
+        try:
+            g = LL.graph_of(it)
+        except (LL.LibraryError, ValueError, TypeError) as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        _start(context, g, name=str(it.data.get("name", "")), words=f"'{it.data.get('name', '')}' loaded: click the holes on the load, on the right")
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_save(bpy.types.Operator):
+    """Saves this set in your library (Mine, Department or Company – your Lifting equipment folders in Fresing
+    Settings > Locations), so every project can start from it with Load a saved set"""
+    bl_idname = "fresing.gear_save"
+    bl_label = "Save to my library…"
+    bl_options = {"REGISTER"}
+
+    name: StringProperty(name="Name", description="The set's name, for example \"2-leg chain 10 mm with 4.75 t bows\"")
+    where: EnumProperty(name="Save in", items=locations.where_items(KIND),
+                        description="The folder it goes into: your own folders first, then the company's or "
+                                    "department's folders you may write to (Fresing Settings > Locations)")
+
+    @classmethod
+    def poll(cls, context):
+        if not _poll_edit(cls, context):
+            return False
+        if not GW.has_set(_ld(context)):
+            cls.poll_message_set("Start a set from a card first")
+            return False
+        return True
+
+    def invoke(self, context, event):
+        ld = _ld(context)
+        self.name = f"{ld.name} set" if ld is not None else "My set"
+        from . import form_window
+        return form_window.open(self, context, width=460, height=260, title="Save to my library", confirm="Save",
+                                icon="FILE_TICK")
+
+    def draw(self, context):
+        layout = self.layout
+        layout.prop(self, "name")
+        if len(locations.save_choices(KIND)) > 1:
+            layout.prop(self, "where")
+        else:
+            path = locations.save_folder(KIND, make=False)
+            layout.label(text=("It goes into: " + path) if path else locations.no_folder_text(KIND),
+                         icon="FILE_FOLDER" if path else "ERROR")
+
+    def execute(self, context):
+        ld = _ld(context)
+        root = locations.where_value(self.where) or locations.save_folder(KIND)
+        if not root:
+            self.report({"ERROR"}, locations.no_folder_text(KIND))
+            return {"CANCELLED"}
+        name = self.name.strip() or "My set"
+        try:
+            w = LL.write_set(GN.graph(ld), name, root)
+        except (LL.LibraryError, ValueError, OSError) as exc:
+            self.report({"ERROR"}, " ".join(str(exc).split()))
+            return {"CANCELLED"}
+        try:
+            locations.made(root)
+        except Exception:  # noqa: BLE001
+            pass
+        lifting.library(force=True)
+        path = getattr(w, "path", "") or root
+        GN.say(f"Saved '{name}' in your library")
+        self.report({"INFO"}, f"Saved '{name}': {path}")
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_use_once(bpy.types.Operator):
+    """Uses this set for this load only: it is kept in the project (not in your library) and 3 Lifting > Rigging hangs
+    the load on it. Closes the window"""
+    bl_idname = "fresing.gear_use_once"
+    bl_label = "Use once"
+    bl_options = set()
+
+    @classmethod
+    def poll(cls, context):
+        if not _poll_edit(cls, context):
+            return False
+        if not GW.has_set(_ld(context)):
+            cls.poll_message_set("Start a set from a card first")
+            return False
+        return True
+
+    def execute(self, context):
+        ld = _ld(context)
+        self.report({"INFO"}, f"{ld.name}: Rigging uses this set (kept in this project)")
+        if GW.window_of(context) is not None:
+            bpy.app.timers.register(lambda: (GW.close(), None)[1], first_interval=0.01)
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_put_on(bpy.types.Operator):
+    """Puts the set on the load: each end on its picked hole, the shackles turned to their legs, the legs' lengths
+    worked out so the load hangs level, and the gear drawn on the load. What does not fit is said in amber or red
+    under the canvas. Hang on the hook (3 Lifting > Rigging) then hangs the load on it"""
+    bl_idname = "fresing.gear_put_on"
+    bl_label = "Put on the load"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if not _poll_edit(cls, context):
+            return False
+        if not GW.has_set(_ld(context)):
+            cls.poll_message_set("Start a set from a card first")
+            return False
+        return True
+
+    def execute(self, context):
+        ld = _ld(context)
+        try:
+            placed = GW.put_on(context, ld)
+        except ValueError as exc:
+            GW.say(str(exc), True)
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        st = GW.state_of(ld)
+        words = {"ok": "all fits", "warn": "see the amber lines", "bad": "see the red lines"}[st or "ok"]
+        rated = f"rating {placed.rating.rating / 1000:.2f} t" if placed.rating.rating else "not rated"
+        GW.say(f"On the load: tilt {placed.tilt:.1f}°, {rated} – {words}", st == "bad")
+        self.report({"INFO"}, f"{ld.name}: the set is on the load ({words})")
+        GW.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_take_off(bpy.types.Operator):
+    """Takes the drawn gear off the load (and off the hook, if it hangs there). The set and its points stay"""
+    bl_idname = "fresing.gear_take_off"
+    bl_label = "Take off"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if not _poll_edit(cls, context):
+            return False
+        ld = _ld(context)
+        if not (len(ld.rig_objects) or ld.rig_state != "NONE" or ld.get(GW.PUT)):
+            cls.poll_message_set("The set is not on the load")
+            return False
+        return True
+
+    def execute(self, context):
+        GW.take_off(context.scene, _ld(context))
+        GW.say("Taken off: the set and its points stay")
+        GW.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_point_remove(bpy.types.Operator):
+    """Removes this lifting point from the load (the lift point stays in the set: click a hole to give it a new one)"""
+    bl_idname = "fresing.gear_point_remove"
+    bl_label = "Remove"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        ld = _ld(context)
+        n = GW.number_of(ld, self.node)
+        if not GW.remove_point(ld, self.node):
+            self.report({"WARNING"}, "That point is not on the load")
+            return {"CANCELLED"}
+        GN.solve(GN.graph(ld), ld)
+        GW.say(f"Point {n} removed: click a hole to give it a new one")
+        GW.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_stop(bpy.types.Operator):
+    """Stops using the Lifting gear set on this load: Rigging goes back to the sling set, shackles and spreader picked
+    in the panel. The points picked in the window stay as plain lift points"""
+    bl_idname = "fresing.gear_stop"
+    bl_label = "Stop using the set"
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        if not _poll_edit(cls, context):
+            return False
+        if not GW.has_set(_ld(context)):
+            cls.poll_message_set("This load has no Lifting gear set")
+            return False
+        return True
+
+    def execute(self, context):
+        ld = _ld(context)
+        GW.take_off(context.scene, ld)
+        GN.set_graph(ld, LS.Graph(), "stop")
+        if GN.KEY in ld.keys():
+            del ld[GN.KEY]
+        for p in ld.points:
+            p.node = ""
+        lifting._READ.clear()
+        GW.redraw()
+        self.report({"INFO"}, f"{ld.name}: Rigging uses the panel's sling set again")
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_gear_window, FRESING_OT_gear_window_close, FRESING_OT_gear_card, FRESING_OT_gear_load_set,
+           FRESING_OT_gear_save, FRESING_OT_gear_use_once, FRESING_OT_gear_put_on, FRESING_OT_gear_take_off,
+           FRESING_OT_gear_point_remove, FRESING_OT_gear_stop)

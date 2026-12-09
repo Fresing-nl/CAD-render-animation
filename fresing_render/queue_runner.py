@@ -31,6 +31,9 @@ def _keep_awake() -> None:
         pass
 
 
+AFTER_QUIET = 3 * 3600                   # s: an earlier renderer silent this long is taken for gone (task 0551a)
+
+
 def main() -> int:
     qdir, package = _args()
     _keep_awake()
@@ -83,6 +86,10 @@ def main() -> int:
     def should_stop() -> bool:
         return os.path.exists(os.path.join(qdir, "stop"))
 
+    def stopped_alone(job_id) -> bool:
+        """Task 0551a: the Client view stopped its own project's jobs only (``stop_<job>``); the others go on."""
+        return os.path.exists(os.path.join(qdir, "stop_" + job_id))
+
     def to_store(job_id, st):
         """Task 0515: the PC's one queue keeps how each job ended, also when the app is closed."""
         if not q.get("store"):
@@ -105,6 +112,21 @@ def main() -> int:
         for st in status["jobs"].values():
             st["message"] = "Waiting"
 
+    after = q.get("after") or {}
+    if after.get("dir"):                 # task 0551a: the app closed while a render ran – this one waits for it
+        pid = int(after.get("pid", 0) or 0)
+        for st in status["jobs"].values():
+            st["message"] = "Waits for the render before it"
+        write()
+        print("Waiting for the render before it", flush=True)
+        # its own status must still name it and it must still write (a crashed one's number can go to another
+        # program; a frame never takes AFTER_QUIET without a line in its log)
+        while (not should_stop() and queue._status_says_running(after["dir"], pid)
+               and queue._pid_alive_os(pid) and time.time() - queue._last_write(after["dir"]) < AFTER_QUIET):
+            time.sleep(5.0)
+        for st in status["jobs"].values():
+            st["message"] = "Waiting"
+
     write()
     for job in q["jobs"]:
         st = status["jobs"][job["id"]]
@@ -115,6 +137,11 @@ def main() -> int:
         if os.path.exists(os.path.join(qdir, "skip_" + job["id"])):     # taken out of the list in the app
             st.update(status="STOPPED", message="Removed from the queue")
             write()
+            continue
+        if stopped_alone(job["id"]):
+            st.update(status="STOPPED", message="Stopped (start the queue again to continue)")
+            write()
+            to_store(job["id"], st)
             continue
         project = job.get("project") or ""
         blend = job.get("blend") or q.get("blend") or ""
@@ -150,7 +177,8 @@ def main() -> int:
         try:
             # every job starts from the saved project, so jobs do not affect each other
             bpy.ops.wm.open_mainfile(filepath=blend, load_ui=False)
-            res = queue.run_job(bpy.context.scene, job, progress, should_stop)
+            res = queue.run_job(bpy.context.scene, job, progress,
+                                lambda jid=job["id"]: should_stop() or stopped_alone(jid))
             out, msg = res if isinstance(res, tuple) else (res, "Saved " + os.path.basename(res))
             if not isinstance(res, tuple) and out:   # task 0516: "Saved to <project> – for the customer: <file>"
                 _out = importlib.import_module(package + ".core.customer")
@@ -174,6 +202,9 @@ def main() -> int:
         to_store(job["id"], st)
     status["running"] = False
     status["finished"] = time.time()
+    what = _when_done(q, qs, status, should_stop)
+    if what in ("sleep", "shutdown"):
+        status["ending"] = {"what": what, "at": time.time() + 120}
     write(tries=300)
     try:                                     # the copy of the project is not needed any more
         bpy.ops.wm.read_homefile(use_empty=True)
@@ -181,7 +212,78 @@ def main() -> int:
             os.remove(q["blend"])
     except Exception:
         pass
+    if what in ("sleep", "shutdown"):
+        _end_the_queue(qdir, q, qs, status, write, what)
     return 0
+
+
+def _when_done(q, qs, status, should_stop) -> str:
+    """Task 0567: sleep / shut down only after the WHOLE queue: not after Stop, not while another renderer runs or
+    waits, not while the PC queue still has jobs that a renderer was started for. The PC queue's own choice wins (it
+    can be changed while this one renders), else the one the queue started with."""
+    what = q.get("when_done") or "nothing"
+    store = q.get("store")
+    data = None
+    if store:
+        try:
+            data = qs.read(store)
+            if data.get("when_done") in ("nothing", "sleep", "shutdown"):
+                what = data["when_done"]
+        except Exception:  # noqa: BLE001
+            data = None
+    if what not in ("sleep", "shutdown"):
+        return "nothing"
+    if should_stop():
+        print("When the queue is done: it was stopped – the PC stays on", flush=True)
+        return "nothing"
+    if any(st.get("status") == "STOPPED" and "Removed" not in st.get("message", "")
+           for st in status["jobs"].values()):
+        print("When the queue is done: a job was stopped – the PC stays on", flush=True)
+        return "nothing"
+    if data is not None and _another_run(qs, data):
+        print("When the queue is done: another render runs or starts – the PC stays on", flush=True)
+        return "nothing"
+    return what
+
+
+def _another_run(qs, data) -> bool:
+    """The PC queue names another renderer than this one, or one is being started (task 0567: a queue started during
+    the 2-minute warning must not be put to sleep or shut down)."""
+    run = data.get("run") or {}
+    other = run.get("pid") and int(run.get("pid") or 0) != os.getpid()
+    st = data.get("starting") or {}
+    return bool(other or (st and time.time() - float(st.get("time", 0) or 0) < qs.STARTING_FOR))
+
+
+def _end_the_queue(qdir, q, qs, status, write, what) -> None:
+    """The 2-minute warning, then sleep or shut down (Windows; elsewhere a log line). The app's Cancel ends it."""
+    from importlib import import_module
+    package = _args()[1]
+    RP = import_module(package + ".core.render_pace")
+    cancel = os.path.join(qdir, "cancel_end")
+
+    def said(words):
+        print(words, flush=True)
+
+    def cancelled():
+        if os.path.exists(cancel):
+            return True
+        if q.get("store"):                   # a new queue started during the warning: it ends the warning
+            try:
+                if _another_run(qs, qs.read(q["store"])):
+                    print("When the queue is done: a new render started – the PC stays on", flush=True)
+                    return True
+            except Exception:  # noqa: BLE001
+                pass
+        return False
+    done = RP.end_queue(what, cancelled, log=said)
+    status["ending"] = dict(status.get("ending") or {}, over=True, result=done)
+    write(tries=25)
+    if q.get("store") and done in ("cancelled", "sleep", "shutdown", "would sleep", "would shutdown"):
+        try:                                 # this queue's choice is used up: the next one starts from the standard
+            qs.edit(q["store"], lambda d: d.pop("when_done", None))
+        except Exception:  # noqa: BLE001
+            pass
 
 
 if __name__ == "__main__":

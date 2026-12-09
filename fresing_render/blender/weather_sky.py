@@ -33,6 +33,7 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+from ..core import sea as sea_core
 from ..core import weather as core
 
 SUN_ROTATION_ZERO_AZ = 90.0     # scene azimuth of the sky texture's sun at sun_rotation 0 (measured: the back, +Y);
@@ -219,7 +220,7 @@ def world_branch(nt, scene, s, y: float = 0.0):
     b.link(d, sep.inputs["Vector"])
     z = sep.outputs["Z"]
     zpos = b.math("MAXIMUM", z, 0.0)
-    below = b.math("LESS_THAN", z, 0.0)
+    below = b.math("LESS_THAN", z, -sea_core.SKY_BELOW)     # task 0405: the sky down to the curved sea's horizon
 
     # the clear sky: Blender's physical sky (twilight colours below 0°, black from about -12°)
     sky = b.new("ShaderNodeTexSky", label="clear sky")

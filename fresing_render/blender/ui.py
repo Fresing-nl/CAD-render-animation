@@ -150,20 +150,59 @@ _OPEN_FOLDS = bool(os.environ.get("FRESING_UI_OPEN_FOLDS"))     # screenshots of
 HOOKS = {"fold": None, "header": None}
 
 
+FOLDS: dict = {}             # task 0481a: the app's own folds: id -> open (only those clicked; else their code's default)
+
+
+def fold_is_open(idname: str, closed: bool = True) -> bool:
+    if _OPEN_FOLDS:
+        return True
+    return FOLDS.get(idname, not closed)
+
+
+def fold_set(idname: str, on: bool) -> None:
+    FOLDS[idname] = bool(on)
+
+
 def fold(layout, idname: str, title: str, icon: str = "NONE", closed: bool = True, state: str = ""):
     """A foldable part of a panel; returns its body layout or None when folded. ``state``: a short grey text on the
-    right of its title row (e.g. "3 in the cache")."""
+    right of its title row (e.g. "3 in the cache").
+
+    Task 0481a: the app's own fold row (Blender's ``layout.panel`` draws a box round its header and keeps its state per
+    region): the arrow in the app colour, the title beside it, the whole row one button (``fresing.fold_toggle``), the
+    body indented; open or closed is kept in ``FOLDS`` (like ``panels.OPEN``: per session, in the project only with
+    "Keep sections as I left them"). In the side panel the arrow carries a marker, so the overlay draws a dashed line
+    down the body that ends where the body ends (``side_look.close_folds``). A lesson that points into the fold opens
+    it (``HOOKS["fold"]``) and its body stays the lesson's stand-in layout."""
+    from . import side_look
     forced = HOOKS["fold"]
-    if forced is not None and forced(idname):          # a lesson points into this fold: open, whatever it was
-        header, body = layout.panel_prop(context_wm(), "fresing_fold_open")
-    else:
-        header, body = layout.panel(idname, default_closed=closed and not _OPEN_FOLDS)
-    header.label(text=title, icon=icon)
+    forced = forced is not None and forced(idname)     # a lesson points into this fold: open, whatever it was
+    opened = forced or fold_is_open(idname, closed)
+    marks = side_look.marks_here()
+    kind = ("fold" if opened else "foldc") if marks else ""
+    row = layout.row(align=True)
+    left = row.row(align=True)
+    left.alignment = "LEFT"
+    left.operator("fresing.fold_toggle", text="", emboss=False, **side_look.arrow_kw(opened, kind)).key = idname
+    left.operator("fresing.fold_toggle", text=title, emboss=False, icon=icon).key = idname
     if state:
-        r = header.row()
+        r = row.row(align=True)
         r.alignment = "RIGHT"
         r.active = False
-        r.label(text=state)
+        r.operator("fresing.fold_toggle", text=state, emboss=False).key = idname
+    else:
+        row.operator("fresing.fold_toggle", text=" ", emboss=False).key = idname
+    if not opened:
+        return None
+    split = layout.split(factor=0.06)
+    split.label(text="")
+    body = split.column()
+    try:
+        from . import highlight
+        body = highlight.fold_body(layout, body, forced)
+    except Exception:  # noqa: BLE001 - no lesson module: the body as it is
+        pass
+    if marks:
+        side_look.opened_fold(body, idname)
     return body
 
 
@@ -467,6 +506,9 @@ class FRESING_UL_tree(bpy.types.UIList):
             if item.same > 1:
                 tag = f"×{item.same}"
         else:
+            if item.depth == 0 and ob.get("fr_model_name"):
+                from . import project_name         # task 0560 (0550 row 27): the model's name as Import named it
+                name = project_name.label(ob, context.scene)
             row.label(text=name, icon="OUTLINER_COLLECTION" if item.depth == 0 else "FILE_FOLDER")
         # few buttons per row, so long names fit; zoom and lock are under the list
         sub = row.row(align=True)
@@ -517,7 +559,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         from . import tree as tree_mod
         layout = self.layout
         s = context.scene.fresing
-        layout.label(text="A click in the view selects a:", icon="RESTRICT_SELECT_OFF")
+        layout.label(text="A click selects (again = deeper):", icon="RESTRICT_SELECT_OFF")
         row = layout.row(align=True)
         row.prop(s, "pick_mode", expand=True)
 
@@ -893,7 +935,8 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw_header_preset(self, context):
         s = context.scene.fresing
-        if s.face_painting:
+        from .ops_panels import painting
+        if painting(context.scene):
             header_status(self.layout, "painting…", alert=True)
         else:
             n = sum(g.faces for g in s.groups)
@@ -902,10 +945,10 @@ class FRESING_PT_faces(_Panel, bpy.types.Panel):
 
     def draw(self, context):
         from . import faces
-        from .ops_panels import paint_group
+        from .ops_panels import paint_group, painting
         layout = self.layout
         s = context.scene.fresing
-        if s.face_painting:
+        if painting(context.scene):
             box = layout.box()
             wrap(box, context, f"Click faces in the view: they get the look of '{paint_group(s)}'. "
                                "Shift+click: back to the look of the part. Enter or right-click: done.",
@@ -1155,6 +1198,8 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
 
         # -- where the machine stands (choice first, then its settings)
         layout.label(text="Background & surroundings", icon="WORLD")
+        from . import ui_asset_picker                       # task 0508: Factory, Sea, Quay + the last used; More…
+        ui_asset_picker.draw_strip(layout, context, "environment")
         col = split_props(layout)
         col.prop(s, "background", text="Background")
         from .ops_scene import draw_start_scene             # ... and its background (task 0452)
@@ -1362,6 +1407,8 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
         layout = self.layout
         s = context.scene.fresing
         hint(layout, context, "Things everyone knows the size of, next to the machine. Click to add one:")
+        from . import ui_asset_picker                       # task 0508: the last used props + More… (the Assets window)
+        ui_asset_picker.draw_strip(layout, context, "prop")
         grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
         icons = {"PERSON": "USER", "CONTAINER": "PACKAGE", "PALLET": "MESH_GRID", "BARRIER": "CON_TRACKTO",
                  "IBC": "MESH_CUBE", "GAS_RACK": "MOD_ARRAY", "TOOL_TROLLEY": "TOOL_SETTINGS"}
@@ -1439,6 +1486,9 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
         primary(layout, "fresing.render", "Render image", "RENDER_STILL")
         if context.scene.get("fr_render_note"):          # task 0334: the render's message beside its button
             hint(layout, context, context.scene["fr_render_note"])
+        from . import render_pace                         # task 0567: waiting for the graphics card to cool
+        if render_pace.waiting_for_cool():
+            layout.operator("fresing.render_wait_cancel", icon="CANCEL")
         if s.last_render and os.path.exists(s.last_render):
             box = layout.box()
             box.label(text=os.path.basename(s.last_render), icon="CHECKMARK")
@@ -1508,6 +1558,11 @@ class FRESING_PT_turntable(_Panel, bpy.types.Panel):
                 box.operator("fresing.env_simple", icon="MOD_DECIM")
         gap(layout)
         big(layout, "fresing.turntable", "Make turntable video", "FILE_MOVIE", BIG)
+        from . import estimate as _est, ui_video            # task 0566: the Time test, as 6 Animation's
+        fmt = a.out_format if a is not None else "presentation"
+        res = a.out_resolution if a is not None else "hd"
+        w, h = _est._video_size(fmt, res)
+        ui_video.draw_output_time_test(layout, context, a, "TURNTABLE", (s.turntable_quality, w, h, frames))
         if a is not None:
             job = next((j for j in reversed(s.queue) if j.animation == a.name), None)
             if job is not None:

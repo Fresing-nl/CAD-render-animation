@@ -167,3 +167,57 @@ def test_unknown_style_falls_back_to_the_owners_pick():
     a = A.shapes((0, 0, 0), AXES, 1.0, "SLIDE", 0.0, (-1, 1), A.Style(slide="NOPE"))
     b = A.shapes((0, 0, 0), AXES, 1.0, "SLIDE", 0.0, (-1, 1))
     assert a.lines == b.lines
+
+
+# ---------------------------------------------------------------------------
+# task 0551h (user tests 0550 F6): a head at both ends of a turn arrow, the limits' numbers at their ends
+# ---------------------------------------------------------------------------
+
+def test_heads_follow_the_way_the_joint_can_still_go():
+    assert A.heads_for(0.3, None) == (True, True)                       # no limits: both ways
+    assert A.heads_for(0.3, (-0.5, 1.2)) == (True, True)                # room on both sides
+    assert A.heads_for(-0.5, (-0.5, 1.2)) == (False, True)              # at the lower limit: only the positive way
+    assert A.heads_for(1.2, (-0.5, 1.2)) == (True, False)               # at the upper limit: only the negative way
+    assert A.heads_for(0.0, (0.0, 0.0)) == (False, True)                # a range of one point keeps the positive head
+
+
+@pytest.mark.parametrize("rotate", ["LIMITS", "CURVED"])
+def test_a_turn_arrow_has_a_head_at_each_end_when_it_turns_both_ways(rotate):
+    both = A.shapes((0, 0, 0), AXES, 1.0, "ROTATE", 0.2, (-0.5, 1.2), A.Style(rotate=rotate))
+    one = A.shapes((0, 0, 0), AXES, 1.0, "ROTATE", 1.2, (-0.5, 1.2), A.Style(rotate=rotate))
+    pos_only = A.shapes((0, 0, 0), AXES, 1.0, "ROTATE", -0.5, (-0.5, 1.2), A.Style(rotate=rotate))
+    assert both.heads == (True, True) and one.heads == (True, False) and pos_only.heads == (False, True)
+    assert len(both.light) + len(both.dark) > len(one.light) + len(one.dark) > 0
+    assert len(one.light) + len(one.dark) == len(pos_only.light) + len(pos_only.dark)
+
+
+def test_the_head_at_the_start_points_the_negative_way():
+    sh = A.shapes((0, 0, 0), AXES, 1.0, "ROTATE", 0.0, None, A.Style(rotate="CURVED"))
+    r = 1.0 * 0.3
+    start = -A.ARC / 2                                                   # (centred on now = 0, ref 0)
+    p0 = (r * math.cos(start), r * math.sin(start), 0.0)
+    tri = [p for p in sh.light + sh.dark]
+    # the cone's tip is the point of its triangles furthest along the negative tangent at the start
+    t0 = (-math.sin(start), math.cos(start), 0.0)
+    tip = min(tri, key=lambda p: sum((p[k] - p0[k]) * t0[k] for k in range(3)))
+    assert sum((tip[k] - p0[k]) * t0[k] for k in range(3)) < 0
+
+
+@pytest.mark.parametrize("kind,style", [("ROTATE", "LIMITS"), ("SLIDE", "LIMITS"), ("SLIDE", "BAR")])
+def test_the_limits_numbers_sit_at_the_ends_and_only_with_limits(kind, style):
+    st = A.Style(slide=style, rotate=style)
+    lim = (-0.2, 0.5)
+    sh = A.shapes((0, 0, 0), AXES, 1.0, kind, 0.1, lim, st, end_texts=("-10°", "60°"))
+    assert [t for _p, t in sh.numbers] == ["-10°", "60°"]
+    (plo, _), (phi, _) = sh.numbers
+    assert sum((a - b) ** 2 for a, b in zip(plo, phi)) > 0.01          # at the two ends, not on one spot
+    assert not A.shapes((0, 0, 0), AXES, 1.0, kind, 0.1, lim, st).numbers      # no texts given: none placed
+    assert not A.shapes((0, 0, 0), AXES, 1.0, kind, 0.1, None, st, end_texts=("a", "b")).numbers
+
+
+def test_the_rotate_numbers_lie_on_the_wedge_edges():
+    sh = A.shapes((0, 0, 0), AXES, 1.0, "ROTATE", 0.0, (-0.5, 1.0), A.Style(rotate="LIMITS"), ref=0.3,
+                  end_texts=("lo", "hi"))
+    (plo, _), (phi, _) = sh.numbers
+    assert abs(math.atan2(plo[1], plo[0]) - (0.3 - 0.5)) < 1e-9
+    assert abs(math.atan2(phi[1], phi[0]) - (0.3 + 1.0)) < 1e-9

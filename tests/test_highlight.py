@@ -475,11 +475,13 @@ def test_the_fold_the_target_sits_in_opens_by_itself(pointing):
     assert ui.HOOKS["fold"] is hl.fold_open
     assert not hl.fold_open("hl_test_fold")
     plain = draw(HLTEST_PT_main)
-    assert ("panel", "", "hl_test_fold") in plain and not any(e[1] == "hl_test_fold" for e in plain), "folded"
+    assert any(e[2] == "fresing.fold_toggle" for e in plain) and not any(
+        isinstance(e[-1], dict) and e[-1].get("text") == "In the fold" for e in plain), \
+        "folded (task 0481a: the app's own fold row, not Blender's layout.panel)"
     hl.point(panel="HLTEST_PT_main", button="view3d.view_all", fold="hl_test_fold")
     assert hl.fold_open("hl_test_fold") and not hl.fold_open("hl_other_fold") and not hl.fold_open("")
     log = draw(HLTEST_PT_main)
-    assert ("panel_prop", "", "fresing_fold_open") in log and ("panel", "", "hl_test_fold") not in log
+    assert any(e[2] == "fresing.fold_toggle" for e in log), "task 0481a: the app's own fold row, forced open"
     hits = marked(log)
     assert len(hits) == 1 and hits[0][3]["text"] == "In the fold", "not the same button beside the fold"
     assert bpy.context.window_manager.fresing_fold_open is True

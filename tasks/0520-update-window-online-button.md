@@ -1,6 +1,6 @@
 # 0520 – Update progress window and "Allow online access"
 
-**Who:** worker · **Status:** waits – after **0481a** (`prefs.py`, Updates part) and **0506** (`ui_assets.py`) have merged · **Branch:** `task/0520-update-window-online-button`
+**Who:** worker · **Status:** running (9 Dec) · **Branch:** `claude/epic-maxwell-74chqy`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium (Windows code)
 **Area:** `fresing_render/update_helper.py`, `fresing_render/winexe.py` / `appicon.py` only if the window needs them, `blender/updates.py`, the Updates part in `blender/prefs.py`, `blender/ui_assets.py` (one button), `blender/assets_install.py` (the off line); tests (the window's text logic in pure Python).
 **Not:** the update's download / install steps themselves (only their progress is shown).

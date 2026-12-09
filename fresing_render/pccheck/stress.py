@@ -459,7 +459,8 @@ def stress_import_normal(ctx):
 
 @stress_line("stress.lists", "Stress model: sorting, Structure list, groups and search", 2, 10,
              requires=("stress.import_normal",),
-             what="Sort parts into groups again, the Structure list built and drawn (with and without a search), "
+             what="Sort parts into groups again, the Structure list built, five of its rows clicked twice (task 0556: "
+                  "the part tree is kept through a click), the list drawn (with and without a search), "
                   "Find & sort parts searching 'CABLE', a group's parts selected",
              shows="Whether the side panel stays quick with 11,000 parts (each list is worked out at every redraw)",
              not_shown="Drawing the panel on your screen (the check runs without a window)")
@@ -475,6 +476,17 @@ def stress_lists(ctx):
     t0 = time.time()
     logic.rebuild_tree(scene)
     ctx.metric("structure list", time.time() - t0, "s")
+    clicks = []                                         # task 0556: a click on a row keeps the part tree
+    picks = [i for i, it in enumerate(s.tree) if it.obj is not None][1:6]
+    for i in picks + picks:
+        t0 = time.perf_counter()
+        s.tree_index = i
+        _update()
+        clicks.append(time.perf_counter() - t0)
+    if clicks:
+        ctx.metric("a click on a Structure row, slowest of the last 5", max(clicks[len(picks):]) * 1000.0, "ms")
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
     t0 = time.time()
     rows = tree.visible_rows(s, "")
     ctx.metric("one redraw of the list", (time.time() - t0) * 1000.0, "ms")
@@ -555,7 +567,8 @@ def _camera(scene):
                   "0475: only the parts whose box the ray crosses are asked), each also asked Blender's old way (every "
                   "object); the boxes made once first",
              shows="The time per mouse move while picking an axis or a point on a big model, before and after, and "
-                   "that both ways find the same part and spot",
+                   "that both ways find the same part and spot (task 0561: two parts at the same distance – a tie – or a "
+                   "ray along an edge count as the same; a ray that differs is named with both parts)",
              not_shown="Drawing the highlight on your screen (a few faces, the graphics card's)")
 def stress_hover(ctx):
     import math
@@ -584,8 +597,8 @@ def stress_hover(ctx):
     for o, d in rays[:2]:                          # the first rays make Blender's own trees: not counted
         scene.ray_cast(dg, o, d)
         hover.look(scene, dg, o, d)
-    old, new, same = [], [], 0
-    for o, d in rays:
+    old, new, same, ties, edges, differ = [], [], 0, 0, 0, []
+    for k, (o, d) in enumerate(rays, 1):
         t0 = time.perf_counter()
         a = scene.ray_cast(dg, o, d)
         old.append((time.perf_counter() - t0) * 1000.0)
@@ -593,19 +606,79 @@ def stress_hover(ctx):
         hover.look(scene, dg, o, d)
         new.append((time.perf_counter() - t0) * 1000.0)
         b = hover.ray(scene, dg, o, d)
-        an = getattr(a[4], "original", a[4]).name if a[0] else None
-        bn = b[4].name if b[0] else None
-        same += an == bn and (not a[0] or (Vector(a[1]) - Vector(b[1])).length < 1e-4)
-    _check(same == len(rays), f"the boxes found another part or spot than Blender's ray on {len(rays) - same} of "
-                              f"{len(rays)} mouse positions")
-    st = hover.stats()
+        verdict, text = hover_same(a, b, o, d, again=lambda o2, d2: scene.ray_cast(dg, o2, d2))
+        same += verdict == "same"
+        ties += verdict == "tie"
+        edges += verdict == "edge"
+        if verdict == "differ":
+            differ.append(f"ray {k}: {text}")
+    st = hover.stats()                              # task 0561: the numbers first, so a failing run still shows them
     ctx.metric("boxes made", make, "s")
     ctx.metric("before: Blender's ray, mean", statistics.mean(old), "ms")
     ctx.metric("hover a mouse move, mean", statistics.mean(new), "ms")
     ctx.metric("hover a mouse move, slowest", max(new), "ms")
+    ctx.metric("rays the same", same, "")
+    ctx.metric("rays a tie (two parts at the same distance)", ties, "")
+    ctx.metric("rays along an edge (Blender's ray 0.02 mm aside agrees)", edges, "")
+    ctx.metric("rays different", len(differ), "")
+    _check(not differ, f"{len(differ)} of {len(rays)} rays differ – " + "; ".join(differ))
     return (f"{len(parts)} parts: {statistics.mean(new):.1f} ms a mouse move (Blender's whole-scene ray "
-            f"{statistics.mean(old):.1f} ms); boxes made in {make:.2f} s; {same} of {len(rays)} the same part and "
-            f"spot ({st['objects']} objects in boxes)")
+            f"{statistics.mean(old):.1f} ms); boxes made in {make:.2f} s; {same + ties + edges} of {len(rays)} the "
+            f"same part and spot ({ties} ties, {edges} along an edge; {st['objects']} objects in boxes)")
+
+
+def hover_same(a, b, origin, direction, again=None):
+    """Blender's ray ``a`` and the hover's ray ``b`` (as ``scene.ray_cast`` gives them) compared (task 0561):
+    ("same", "") – the same part and spot; ("tie", text) – two parts' faces at the same distance along the ray (within
+    ``hover.TIE``: either answer is right, the hover takes the smaller part); ("edge", text) – the ray runs along an
+    edge: Blender's own ray moved ``EDGE_SHIFT`` (+ ``EDGE_SHIFT_REL`` of its distance from the origin) sideways
+    (``again(origin, direction)`` = ``scene.ray_cast``) gives the hover's answer on one of ``EDGE_TRIES`` tries (the
+    same part at another spot: Blender's own spot jumps) – a part the boxes skipped would never pass this; ("differ",
+    text) –
+    the text names both parts, both distances and how far apart the two spots are."""
+    import random
+
+    from mathutils import Vector
+
+    from ..blender import hover
+    o, d = Vector(origin), Vector(direction).normalized()
+
+    def name(r):
+        return getattr(r[4], "original", r[4]).name if r[0] else None
+    an, bn = name(a), name(b)
+    ta = (Vector(a[1]) - o).dot(d) if a[0] else None
+    tb = (Vector(b[1]) - o).dot(d) if b[0] else None
+    if an == bn and (not a[0] or (Vector(a[1]) - Vector(b[1])).length < 1e-4):
+        return "same", ""
+
+    def one(n, t):
+        return f"{n} at {t:.4f} m" if n is not None else "nothing"
+    text = f"Blender {one(an, ta)}, the boxes {one(bn, tb)}"
+    if ta is not None and tb is not None:
+        text += f", {(Vector(a[1]) - Vector(b[1])).length * 1000.0:.2f} mm apart"
+        if abs(ta - tb) < hover.TIE:
+            return "tie", text
+    if again is not None:
+        far = max(max(abs(x) for x in o), max(abs(x) for x in a[1]) if a[0] else 0.0)
+        shift = EDGE_SHIFT + EDGE_SHIFT_REL * far            # float32 points are this coarse far from the origin
+        rnd = random.Random(561)
+        for _k in range(EDGE_TRIES):
+            e = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), rnd.gauss(0, 1)))
+            e -= d * e.dot(d)
+            if e.length < 1e-9:
+                continue
+            r = again(o + e.normalized() * shift, d)
+            rn, rt = name(r), (Vector(r[1]) - o).dot(d) if r[0] else None
+            if rn == bn and (not r[0] or abs(rt - tb) < 1e-3):
+                return "edge", text                            # Blender's ray says what the boxes said
+            if an == bn and (rn != an or abs(rt - ta) > hover.TIE):
+                return "edge", text                            # the same part: Blender's own answer jumps faces
+    return "differ", text
+
+
+EDGE_SHIFT = 2e-5                   # m: how far "along an edge" moves Blender's ray sideways (task 0561)
+EDGE_SHIFT_REL = 5e-7               # ... plus this share of how far the ray is from the origin (4 float32 steps)
+EDGE_TRIES = 8
 
 
 @stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,

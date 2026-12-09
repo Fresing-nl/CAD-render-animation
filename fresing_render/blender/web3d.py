@@ -378,6 +378,21 @@ def signature(sock, memo: dict | None = None) -> str:
     return h
 
 
+def is_pack_material(mat) -> bool:
+    """Task 0364: a material of the Fresing assets pack – it holds a pack group, or a pack picture (a decal)."""
+    if mat is None:
+        return False
+    from . import assets, assets_looks
+    try:
+        if assets_looks.pack_trees(mat):
+            return True
+        nt = getattr(mat, "node_tree", None)
+        return any(getattr(n, "image", None) is not None and assets.stamp_of(n.image).get("id")
+                   for n in (nt.nodes if nt is not None else ()))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 class Look:
     """One Blender material read for the web: each channel a number or a source to bake."""
 
@@ -1412,6 +1427,7 @@ class Job:
         self.gltf = core.Gltf()
         self.result: dict = {}
         self._baker = None
+        self.lowered_looks = False             # task 0364: a pack look was baked below the asked size
         self._drawn = None                     # task 0142: web3d_drawn.Drawn
         self._bed_track = None                 # task 0143: (times, seabed's world x, y) over the animation
         self._tubes_done = False
@@ -1563,16 +1579,25 @@ class Job:
                 else:
                     keep.append(job)
             jobs = keep
-        per_atlas = max(1, (core.ATLAS_MAX // self.size) ** 2)
+        from ..core import assets_caps          # task 0364
+        # a pack look is baked at most LOOK_PX px per 0.2 m whatever the export asks (its own atlases)
+        pack_jobs = [j for j in jobs if assets_caps.lowered(is_pack_material(j[1]), self.size, "look")]
+        taken = {id(j) for j in pack_jobs}
+        groups = [(self.size, [j for j in jobs if id(j) not in taken]),
+                  (assets_caps.pack_cap(True, self.size, "look"), pack_jobs)]
+        self.lowered_looks = bool(pack_jobs)
+        sized = [(sz, js[i:i + max(1, (core.ATLAS_MAX // sz) ** 2)]) for sz, js in groups if js
+                 for i in range(0, len(js), max(1, (core.ATLAS_MAX // sz) ** 2))]
         own_first = own_groups([own_share_key(ob, self._drawn.mesh(ob), self._drawn.place(ob)) for ob in own_objs])
         n_own = len(set(own_first))           # task 0189: one bake per group of copies
-        n_bakes = math.ceil(len(jobs) / per_atlas) + len(decal_looks) + n_own + len(weld_groups)
+        n_bakes = len(sized) + len(decal_looks) + n_own + len(weld_groups)
         done = 0
-        for start in range(0, len(jobs), per_atlas):
-            batch = jobs[start:start + per_atlas]
-            self.text = f"Baking looks {start + 1}–{start + len(batch)} of {len(jobs)}"
+        first = 0
+        for sz, batch in sized:
+            self.text = f"Baking looks {first + 1}–{first + len(batch)} of {len(jobs)}"
             yield 0.05 + 0.45 * done / max(n_bakes, 1)
-            baked = self._baker.tiles(batch, self.size)
+            baked = self._baker.tiles(batch, sz)
+            first += len(batch)
             for key, mat, sock, kind in batch:
                 tile = baked.pop(key)
                 t = finish_tile(tile, kind)
@@ -1589,7 +1614,7 @@ class Job:
                 continue
             self.text = f"Baking decal {k + 1} of {len(marks)}"
             yield 0.05 + 0.45 * done / max(n_bakes, 1)
-            got = self._baker.decal(ob, lk, self.size)
+            got = self._baker.decal(ob, lk, assets_caps.pack_cap(is_pack_material(lk.mat), self.size, "look"))
             for ch, arr in got.items():
                 kind = KIND[ch]
                 t = finish_tile(arr[..., None] if kind == "value" else arr, kind, decal=True)
@@ -1631,7 +1656,9 @@ class Job:
             from . import lightbake
             area = sum(lightbake._world_area(lightbake._read_mesh(self._drawn.mesh(ob)), self._drawn.place(ob))
                        for ob in own_objs)
-            own_tpm = core.own_tpm(self.size, area, self.marine_detail)
+            own_px = assets_caps.pack_cap(any(is_pack_material(sl.material) for ob in own_objs for sl in ob.material_slots),
+                                          self.size, "look")
+            own_tpm = core.own_tpm(own_px, area, self.marine_detail)
         # task 0189 (0183 row 9): copies that bake the same pictures share one bake (``own_share_key``)
         n_shared = 0
         for i, ob in enumerate(own_objs):
@@ -1700,6 +1727,7 @@ class Job:
                 mat["name"] = f"Look {len(self.gltf.doc['materials']) + 1}"
             mat_index[name] = cache[same] = self.gltf.material(mat)
         own_uv = {mat_index[name] for name, lk in looks.items() if lk.file_image is not None and name in mat_index}
+        self._mat_index = mat_index            # task 0575: the milled block's cut look (web3d_stock)
         light = self._light_textures() if self._lit is not None else None
         self._light_info = light
 
@@ -1785,6 +1813,9 @@ class Job:
             from . import animation
             if animation.has_keys(scene):
                 anim = yield from self._motion()
+                if anim:                       # task 0575: the milled block, cut as the program plays
+                    from . import web3d_stock
+                    yield from web3d_stock.add(self)
         if anim:                               # task 0310: the sliders' parts stand as at the frame shown
             fps = scene.render.fps / scene.render.fps_base
             self.lead_time = max(0.0, (scene.frame_current - scene.frame_start) / fps)
@@ -1793,6 +1824,8 @@ class Job:
             self.text = "Reading the lead motions"
             yield 0.985
             self._lead_block = web3d_lead.read(self)
+            from . import web3d_xview                  # task 0480g: the exploded views as sliders beside them
+            self._lead_block = web3d_xview.read(self, self._lead_block)
         if not self._tubes_done:               # task 0142: the drawn tubes at the frame shown (their looks' stripes)
             self._drawn.read(bpy.context.evaluated_depsgraph_get(), {})
             self._tubes(np.zeros(1))
@@ -2336,6 +2369,9 @@ class Job:
         if self.result.get("lead_motions"):             # task 0310
             from ..core.words import plural
             self.result["text"] += f" · {plural(self.result['lead_motions'], 'lead motion')} as sliders"
+        if self.result.get("xviews"):                   # task 0480g
+            from ..core.words import plural
+            self.result["text"] += f" · {plural(self.result['xviews'], 'exploded view')} as sliders"
         if self.result.get("film_bytes"):               # task 0252
             self.result["text"] += f" · Film: the video's camera, {self.result['film_bytes'] / 1000:.0f} KB"
         if self._lit is not None:
