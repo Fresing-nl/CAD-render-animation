@@ -79,5 +79,9 @@
  ["poly haven", ["poly-haven"]],
  ["free hdri", ["poly-haven"]],
  ["texture folder", ["texture-folder"]],
- ["pbr textures", ["texture-folder"]]
+ ["pbr textures", ["texture-folder"]],
+ ["brochure picture", ["brochure"]],
+ ["ral numbers", ["scheme-from-ral"]],
+ ["picture in each weather", ["each-weather"]],
+ ["job cards", ["job-cards"]]
 ]

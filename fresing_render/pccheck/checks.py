@@ -8451,6 +8451,53 @@ def video_email_clip(ctx):
     return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
 
 
+@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.441",
+      requires=("import.crane",),
+      what="Task 0517: Brochure picture 'Morning mist' sets the weather and a camera that shows the whole crane, and its "
+           "picture renders; a paint scheme made from typed RAL numbers keeps the project's colours; 'Queue a picture in "
+           "each weather' puts one picture per ticked weather into the queue without changing the project; the job "
+           "cards and the Use box of a saved scene answer")
+def scene_sales(ctx):
+    import json
+
+    import bpy
+
+    from ..blender import cameras, queue, sales, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    bpy.ops.fresing.apply_rules()
+    t0 = time.time()
+    res = bpy.ops.fresing.brochure(preset="MORNING_MIST")
+    ctx.metric("brochure", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"Brochure picture returned {res}")
+    _check(s.weather.enabled and scene.camera is not None and scene.camera.name == sales.CAMERA,
+           "Brochure picture set no weather or no camera")
+    fitted = cameras.reach(scene.camera, cameras.aspect_of(scene), cameras._points(scene))
+    _check(0.7 < fitted <= 1.0001, f"the crane reaches {fitted:.2f} of the brochure picture")
+    paint = sales.paint_groups(scene)
+    _check(paint, "the crane has no painted group")
+    before = [g.color for g in s.groups]
+    sch = sales.scheme_from_ral(scene, "PC check RAL", {paint[0].name: "5015"})
+    _check([g.color for g in s.groups] == before, "a scheme from RAL numbers changed the project's colours")
+    _check({lk.group: lk.color for lk in sch.looks}[paint[0].name] == "RAL 5015", "the scheme has not RAL 5015")
+    shot = states.save_shot(scene, "PC check scene")
+    lines = sales.use_lines(scene, shot)
+    _check(any(x.startswith("Picture: ") for x in lines) and any("weather" in x for x in lines),
+           f"the Use box says only {lines}")
+    for i in reversed(range(len(s.queue))):
+        s.queue.remove(i)
+    jobs = sales.queue_weathers(scene, ["STORM", "NIGHT_SHIFT"])
+    _check(len(jobs) == 2 and json.loads(s.shots[jobs[0].shot].world)["weather"]["preset"] == "STORM",
+           "a picture in each weather did not queue one picture per weather")
+    queue.remove_jobs(scene, [j.job_id for j in jobs])
+    _small_output(s)
+    s.quality = "draft"
+    job = _queue_job(ctx, scene, "STILL", shot=states.save_shot(scene, "PC check brochure").name, minutes=10)
+    ctx.picture(job.output, "brochure", "Brochure picture: Morning mist on the crane")
+    return f"brochure fits at {fitted:.2f}; RAL scheme saved; 2 weathers queued; picture: {job.message}"
+
+
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
       what="Task 0445: adding a job says where it is, a second click adds no copy, every row names its quality and "
            "size, All scenes twice adds each scene once, a video can join a later start, − removes a job for good")

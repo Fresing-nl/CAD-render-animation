@@ -192,6 +192,16 @@ def _toolbox_here(context) -> bool:
         return False
 
 
+def draw_jobs(layout, context) -> None:
+    """Task 0517 (S7): the job cards – a whole job in one or two questions, for a newcomer."""
+    from .ops_sales import JOB_ORDER, JOBS
+    ui.gap(layout, size=0.5)
+    layout.label(text="Or a ready job:")
+    col = layout.column(align=True)
+    for job in JOB_ORDER:
+        col.operator("fresing.job_card", text=JOBS[job][0], icon=JOBS[job][1]).job = job
+
+
 class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the left panel
     bl_label = "What's next"
     bl_order = 0
@@ -229,6 +239,8 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
             wrap(box, context, text, inset=14)
             if panel and not panels.is_open(panel):
                 box.operator("fresing.next_go", text=button, icon="TRIA_DOWN").panel = panel
+            if context.scene.fresing.model_count > 0:
+                draw_jobs(box, context)
         _draw_learn(box, context)
 
 

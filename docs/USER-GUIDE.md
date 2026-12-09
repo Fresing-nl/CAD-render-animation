@@ -390,6 +390,19 @@ first render; the **×** hides it for this project. With only a house from House
 5 Scene & Render > House from House Planner instead (a house keeps House Planner's looks – nothing to sort). The small arrow in its title row folds it to that row – it stays
 folded, also in other projects, until you open it again.
 
+<a id="job-cards"></a>
+**Job cards.** Once a model is in, the card ends with **Or a ready job:** – three whole jobs for a first day, each in a
+small window with one or two questions:
+
+- **A picture in morning light** – *Which light?* (a [brochure preset](#brochure), Morning mist first) and *Now, or
+  with the queue?* Make sets the weather, fits a camera to the whole model and renders the picture in the background
+  (or leaves it waiting in 7 Render queue).
+- **A short turntable video** – *Which light?* (as it is now, or a brochure light). Make does the
+  [Short clip for e-mail](#email-clip): the model turns once round in 5 seconds, about 4 MB.
+- **Make a part move** – click the part in the view first; the window names it. *Does it turn or slide?* Make, then
+  click a hole, a shaft or a face on the model: the part turns about it (or slides along it). Its slider is in
+  4 Motion.
+
 <a id="make"></a>
 ### Make: every picture, video and 3D page in one place
 
@@ -3265,6 +3278,13 @@ shape as part type "Seals & O-rings".
 
 - A **paint scheme** stores the material and colour of every group, for example "Customer blue" and
   "Fresing grey". **+** saves the colours you have now; **Use** switches every group at once.
+- <a id="scheme-from-ral"></a>**New scheme from RAL numbers…** (under the list, and in 7 Render queue > Every paint
+  scheme) makes a scheme from a customer's colours without touching yours: one field per painted group (paint, powder
+  coat, coloured plastic …). Type the number – **5015** shows "Sky blue" beside it, a number that is not RAL Classic
+  says so – leave a field empty to keep that group's colour, give the scheme a name and **Save**. Your crane keeps its
+  colours; **Use** switches to the new scheme, and Every paint scheme renders a picture or video in it (it is ticked
+  there already). The colours on screen are the commonly published screen values of the RAL colours; compare with a
+  real RAL fan for an exact match.
 - A **template** keeps the rule set, paint schemes, background and image settings, and the logos and
   stickers on parts ([Logos & stickers](#decals)), for the next project. **Save** writes a template file, **Load** reads one, **Library** picks one from your
   Templates folders.
@@ -5575,6 +5595,24 @@ stays pressed.
 
 <img src="img/looks.jpg" alt="The five light looks on the test crane">
 
+<a id="brochure"></a>
+### Brochure picture
+
+Under the Light look buttons, four **Brochure picture** buttons set the weather, the light **and** a camera in one
+click; then **Make > Picture** (or F12) renders it.
+
+| Brochure | What you get |
+| --- | --- |
+| **Morning mist** | Soft early light (08:00) through a thin mist; seen from the front left, a little low. |
+| **Night in the park** | Late evening: the moon, floodlights on the deck or the quay, a damp sheen; seen from the front right. |
+| **Clear noon** | A clear sky at 12:00, short sharp shadows; seen from a little above the front right. |
+| **Overcast studio** | The Product studio look (soft light, light grey background, soft shadow), the weather off; seen from the front left. |
+
+The camera is called **Brochure camera** (5 Scene & Render > Cameras): it is fitted so the **whole** model is in the
+picture, and every brochure button uses the same one again. The first three need a sky: in a studio or a hall the
+background becomes the plain sky; on the sea, the deck or the quay the background stays. The pressed button is the one
+in use; change anything afterwards as usual (the Weather & time panel shows the weather).
+
 <a id="surroundings"></a>
 ### Background & surroundings
 
@@ -5774,6 +5812,13 @@ wet); **Snow** (snow at the quay: snow falling, a snow layer); **Hot and calm** 
 flat sea when the sea follows the wind); **Night shift** (dark sky with stars and the moon, floodlights, a damp
 sheen). The big picture shows the weather in use: **click it** to see every preset as a picture and click one to use
 it; or click a name under it. The **Preset** list above shows the same choice.
+
+<a id="each-weather"></a>
+**Queue a picture in each weather…** (under the presets) puts the same view into 7 Render queue once per weather:
+tick the weathers in its window (Clear day, Sunrise, Grey sea and Night shift are ticked to start with) and click
+**Queue**. Each picture is the active camera's view of the model as it is now – only the weather differs (on a studio
+or hall background the plain sky is used). Your project keeps its own weather. The jobs are called "Queue weather
+Storm" and so on; Start queue (or Start later) renders them.
 
 **Time**: the clock (sun time: 12:00 is when the sun stands highest – no time zone or summer time needed). It sets
 the sun's height and direction and the sky's colour: sunrise, day, golden hour, dusk, night. **North** turns the
@@ -6160,8 +6205,9 @@ camera, background, weather, and the picture's size and quality.
    is now** (stored with the scene), **Leave as it is** (switching to the scene does not change it)
    or one of your saved schemes, poses or sets.
 3. **Use** switches to the scene; ↻ overwrites it with what you see now. Use sets **all** of it – also the picture's
-   size and quality and the weather. The box under the list says what Use will set, for example "Picture: Presentation
-   16:9, HD (1080p), Final" and "Background, weather: Open sea · Sea mist, 09:00".
+   size and quality and the weather. The box under the list starts **Use sets:** and lists every line, for example
+   "Picture: Presentation 16:9, HD (1080p), Final", "Background, weather: Open sea · Sea mist, 09:00" and "Colours /
+   Pose / Visibility: as saved" (one line each when they differ), and the exploded view and the cuts when it has them.
 4. **Queue this** or **Queue all** put the scene(s) in 7 Render queue: a set of pictures overnight.
 
 <a id="start-scene"></a>

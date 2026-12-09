@@ -67,6 +67,7 @@ WINDOWS = (
     "fresing.add_from_project",                     # task 0523: Add model from project…
     "fresing.gear_save",                            # task 0546: the Lifting gear window's Save to my library…
     "fresing.search",                               # task 0537c: Fresing > Search… (functions, guide, lessons)
+    "fresing.scheme_from_ral", "fresing.queue_weathers", "fresing.job_card",   # task 0517: RAL scheme, weathers, jobs
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks
