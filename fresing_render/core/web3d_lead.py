@@ -200,6 +200,8 @@ def page_places(doc: dict, binary: bytes, block: dict, node_ids: list, moves: li
     """What the page shows these nodes after the slider moves ``moves`` = [(lead motion index, %), …] in that order
     (``block`` = the page's ``ST.lead``)."""
     motions = block["motions"]
+    from . import web3d_xview
+    moves = web3d_xview.one_view(motions, moves)          # task 0480g: one exploded view at a time
     pos, used = [0.0] * len(motions), [0] * len(motions)
     for n, (k, p) in enumerate(moves):
         pos[k], used[k] = float(p), n + 1

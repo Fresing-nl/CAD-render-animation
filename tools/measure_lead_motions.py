@@ -56,8 +56,8 @@ def measure(sc, lm, n=40):
     for p in ps:                                   # the baseline: the joints set one by one, as the joint box does
         vals = lead_motions.values_at(lm, p)
         t0 = time.perf_counter()
-        for r, j in rows:
-            joints.set_value(j, vals[r.joint])
+        for j in rows:
+            joints.set_value(j, vals[j.name])
         bpy.context.view_layer.update()
         base.append((time.perf_counter() - t0) * 1000.0)
     return statistics.median(times), max(times), len(rows), statistics.median(base)

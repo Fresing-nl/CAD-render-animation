@@ -386,22 +386,43 @@ def _limits(j):
     return joints.limits(j)
 
 
+def _part_centre(motion, objs):
+    """The centre of the moved parts' box in the joint's motion empty's own coordinates, or None. The parts are rigid
+    with the empty, so this is the same at every value of the joint (task 0551h) – a box taken in the world moves its
+    centre with the turn (the wedge turned 5° on the luffer, 23° on an L-shaped jib). At value 0 the empty lies on the
+    joint's frame, so its coordinates are the frame's."""
+    from . import logic
+    inv = logic.world(motion).inverted()
+    lo = hi = None
+    for ob in objs:
+        if ob.type != "MESH":
+            continue
+        m = inv @ logic.world(ob)
+        for corner in ob.bound_box:
+            p = m @ Vector(corner)
+            if lo is None:
+                lo, hi = Vector(p), Vector(p)
+            else:
+                for k in range(3):
+                    lo[k] = min(lo[k], p[k])
+                    hi[k] = max(hi[k], p[k])
+    return None if lo is None else (lo + hi) * 0.5
+
+
 def _ref(c, j, frame_m) -> float:
-    """Task 0502: the moved parts' direction in the turning plane at the CAD position (radians from the frame's x), so
-    the line "now" lies along the boom; worked out once per show from the parts' bounds (taken with the arrow's size,
-    at the same moment, so the value then is the value now)."""
+    """Task 0502 / 0551h: the moved parts' direction in the turning plane at the CAD position (radians from the frame's
+    x), so the line "now" lies along the boom – worked out once per show, from a point fixed in the parts (their box
+    in the joint's motion empty's coordinates), so the wedge is the same whatever the value was at the click."""
     from ..core import joint_arrows
-    from . import joints
     if c is None:
         return 0.0
     got = c.get("ref")
     if got is None or got[0] != j.name:
         r = 0.0
-        _arrow_size()                       # the bounds, once: they give the centre too
-        centre = c.get("centre")
-        if centre is not None and j.kind == "ROTATE":
-            local = frame_m.inverted() @ centre
-            r = joint_arrows.ref_angle(local) - joints.get_value(j)
+        if j.kind == "ROTATE" and j.motion is not None:
+            centre = _part_centre(j.motion, c["main"])
+            if centre is not None:
+                r = joint_arrows.ref_angle(centre)
         got = c["ref"] = (j.name, r)
     return got[1]
 
@@ -417,9 +438,30 @@ def _arrow():
     st = style()
     m = j.frame.matrix_world
     axes = tuple(tuple(m.col[k][:3]) for k in range(3))
-    return joint_arrows.shapes(m.translation, axes, _arrow_size(), j.kind, joints.get_value(j), _limits(j),
+    lim = _limits(j)
+    return joint_arrows.shapes(m.translation, axes, _arrow_size(), j.kind, joints.get_value(j), lim,
                                joint_arrows.Style(slide=st["slide"], rotate=st["rotate"], size=st["size"]),
-                               ref=_ref(_held(), j, m) if j.kind == "ROTATE" else 0.0)
+                               ref=_ref(_held(), j, m) if j.kind == "ROTATE" else 0.0,
+                               end_texts=limit_texts(j, lim))
+
+
+def limit_texts(j, limits):
+    """The two numbers at the limits' ends (task 0551h) in the user's unit – ("-10°", "60°") or ("0 mm", "450 mm") –;
+    None without limits. Rotate: ``core/units`` "angle" (the joint's radians), slide: "size" (metres)."""
+    if limits is None:
+        return None
+    from ..core import units
+    kind = "angle" if j.kind == "ROTATE" else "size"
+    lo, hi = min(limits), max(limits)
+    if j.kind == "ROTATE":
+        lo, hi = joint_arrows_clamp(lo, hi)
+    return (units.show(lo, kind, mdec=1, trim=True), units.show(hi, kind, mdec=1, trim=True))
+
+
+def joint_arrows_clamp(lo, hi):
+    """The range as the wedge draws it (at most one whole turn): its ends are the numbers shown."""
+    from ..core import joint_arrows
+    return joint_arrows.clamp_range(lo, hi)
 
 
 def label() -> str:
@@ -443,7 +485,6 @@ def _arrow_size() -> float:
         if c["main"]:
             mn, mx = build.world_bounds(c["main"])
             size = max(0.05, 0.35 * (Vector(mx) - Vector(mn)).length)
-            c["centre"] = (Vector(mn) + Vector(mx)) * 0.5      # task 0502: the rotate arrow's "now" points at it
         c["size"] = size
     return c["size"]
 
@@ -570,7 +611,8 @@ def draw_arrow(sh, st, region) -> None:
 
 
 def _draw_label() -> None:
-    """POST_PIXEL: the label in a small dark box beside the arrow's tip, on the side away from the arrow (task 0502)."""
+    """POST_PIXEL: the label in a small dark box beside the arrow's tip, on the side away from the arrow (task 0502),
+    and the limits' numbers at their ends (task 0551h; also with the label off)."""
     try:
         if not _S["kind"]:
             return
@@ -579,10 +621,8 @@ def _draw_label() -> None:
         if space is None or region is None or not space.overlay.show_overlays:
             return
         text = label()
-        if not text:
-            return
         sh = _arrow()
-        if sh is None:
+        if sh is None or not (text or sh.numbers):
             return
         import blf
         import gpu
@@ -597,23 +637,52 @@ def _draw_label() -> None:
             return
         scale = context.preferences.system.ui_scale or 1.0
         font = 0
-        blf.size(font, LABEL_PT * scale)
-        w, th = blf.dimensions(font, text)
-        pad = 5 * scale
-        x, y = joint_arrows.label_box(tuple(at), tuple(mid) if mid is not None else tuple(at), w + 2 * pad,
-                                      th + 2 * pad, 4 * scale, 10 * scale, region.width, region.height)
-        _S["label_box"][region.as_pointer()] = (x, y, w + 2 * pad, th + 2 * pad, text)   # per view: tests read it
-        box = [(x, y), (x + w + 2 * pad, y), (x + w + 2 * pad, y + th + 2 * pad), (x, y + th + 2 * pad)]
         flat = gpu.shader.from_builtin("UNIFORM_COLOR")
         gpu.state.blend_set("ALPHA")
-        flat.uniform_float("color", LABEL_BOX)
-        batch_for_shader(flat, "TRI_FAN", {"pos": box}).draw(flat)
-        blf.color(font, *LABEL_TEXT)
-        blf.position(font, x + pad, y + pad, 0)
-        blf.draw(font, text)
+        if text:
+            blf.size(font, LABEL_PT * scale)
+            w, th = blf.dimensions(font, text)
+            pad = 5 * scale
+            x, y = joint_arrows.label_box(tuple(at), tuple(mid) if mid is not None else tuple(at), w + 2 * pad,
+                                          th + 2 * pad, 4 * scale, 10 * scale, region.width, region.height)
+            _S["label_box"][region.as_pointer()] = (x, y, w + 2 * pad, th + 2 * pad, text)   # per view: tests read it
+            box = [(x, y), (x + w + 2 * pad, y), (x + w + 2 * pad, y + th + 2 * pad), (x, y + th + 2 * pad)]
+            flat.uniform_float("color", LABEL_BOX)
+            batch_for_shader(flat, "TRI_FAN", {"pos": box}).draw(flat)
+            blf.color(font, *LABEL_TEXT)
+            blf.position(font, x + pad, y + pad, 0)
+            blf.draw(font, text)
+        _draw_numbers(sh, region, rv3d, mid, scale, flat, joint_arrows)
         gpu.state.blend_set("NONE")
     except Exception as e:  # noqa: BLE001 - drawing must never break the view
         print("Fresing Render (joint label):", e)
+
+
+def _draw_numbers(sh, region, rv3d, mid, scale, flat, joint_arrows) -> None:
+    """The limits' two numbers at the wedge's / bars' ends, small and on a dark box like the label (task 0551h);
+    ``_S["number_boxes"]`` keeps what was drawn for the tests."""
+    import blf
+    from bpy_extras.view3d_utils import location_3d_to_region_2d
+    from gpu_extras.batch import batch_for_shader
+    boxes = _S.setdefault("number_boxes", {})
+    boxes[region.as_pointer()] = []
+    font = 0
+    blf.size(font, (LABEL_PT - 1) * scale)
+    pad = 3 * scale
+    for point, text in sh.numbers:
+        at = location_3d_to_region_2d(region, rv3d, Vector(point))
+        if at is None:
+            continue
+        w, th = blf.dimensions(font, text)
+        x, y = joint_arrows.label_box(tuple(at), tuple(mid) if mid is not None else tuple(at), w + 2 * pad,
+                                      th + 2 * pad, 4 * scale, 6 * scale, region.width, region.height)
+        boxes[region.as_pointer()].append((x, y, w + 2 * pad, th + 2 * pad, text))
+        flat.uniform_float("color", LABEL_BOX)
+        batch_for_shader(flat, "TRI_FAN", {"pos": [(x, y), (x + w + 2 * pad, y), (x + w + 2 * pad, y + th + 2 * pad),
+                                                   (x, y + th + 2 * pad)]}).draw(flat)
+        blf.color(font, *LABEL_TEXT)
+        blf.position(font, x + pad, y + pad, 0)
+        blf.draw(font, text)
 
 
 def _draw() -> None:

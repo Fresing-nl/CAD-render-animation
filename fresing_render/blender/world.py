@@ -22,6 +22,7 @@ import os
 import bpy
 import numpy as np
 
+from ..core import sea as sea_core
 from ..core import studio
 from ..core import surroundings as env
 from . import build
@@ -240,7 +241,7 @@ def _env_branch(nt, kind: str, hdri_path: str, rotation_deg: float, strength: fl
         nt.links.new(coord.outputs["Generated"], sep.inputs["Vector"])
         below = nt.nodes.new("ShaderNodeMath")
         below.operation = "LESS_THAN"
-        below.inputs[1].default_value = 0.0
+        below.inputs[1].default_value = -sea_core.SKY_BELOW   # task 0405: the sky meets the curved sea's horizon
         below.location = (-700, y + 120)
         nt.links.new(sep.outputs["Z"], below.inputs[0])
         ground = nt.nodes.new("ShaderNodeMix")
@@ -331,6 +332,23 @@ def apply(scene, settings) -> None:
         nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
 
     scene.view_settings.exposure = s.exposure
+    _surroundings_and_after(scene, s)
+
+
+def apply_sea(scene, settings) -> None:
+    """Task 0554: only the sea's own numbers changed (Hs, Tp, an ocean type, the swell …): the surroundings and what
+    follows them, as ``apply`` – but the world's nodes stay. Making them again (``apply``) made Blender rebuild its
+    relations: 1.4 s at 25k objects, ~5 s at 100k, every time Hs was typed. A scene without the app's world: ``apply``."""
+    world = bpy.data.worlds.get(WORLD_NAME)
+    if world is None or scene.world != world or world.node_tree is None or not len(world.node_tree.nodes):
+        apply(scene, settings)
+        return
+    _surroundings_and_after(scene, settings)
+
+
+def _surroundings_and_after(scene, s) -> None:
+    """The end of ``apply``: the surroundings (at a built animation's first frame), the floor, the weather."""
+    from . import weather
     from . import surroundings
     try:
         if _rebuilt_when_built(scene, s):
@@ -390,13 +408,20 @@ def _floor_material(color) -> bpy.types.Material:
     return mat
 
 
+def _set(ob, attr: str, v) -> None:
+    """``ob.attr = v`` only on a change (task 0554: an object's visibility set again – even to what it is – makes
+    Blender rebuild its relations: 1.7 s at 25k objects, at every change of the sea or the light)."""
+    if getattr(ob, attr) != v:
+        setattr(ob, attr, v)
+
+
 def update_floor(scene, s) -> None:
     from . import surroundings
     floor = bpy.data.objects.get(FLOOR_NAME)
     if s.floor == "NONE" or surroundings.wanted(s):     # the surroundings bring their own floor
         if floor is not None:
-            floor.hide_render = True
-            floor.hide_viewport = True
+            _set(floor, "hide_render", True)
+            _set(floor, "hide_viewport", True)
         return
     from . import logic
     mn, mx = logic.cached_bounds(scene)
@@ -411,17 +436,18 @@ def update_floor(scene, s) -> None:
         floor["fr_helper"] = True
     elif floor.name not in scene.collection.objects and not any(floor.name in c.objects for c in scene.collection.children_recursive):
         scene.collection.objects.link(floor)
-    floor.hide_render = False
-    floor.hide_viewport = False
-    floor.hide_select = True
+    _set(floor, "hide_render", False)
+    _set(floor, "hide_viewport", False)
+    _set(floor, "hide_select", True)
     pin = scene.get("fr_floor_pin_z")          # a queued picture of an animation frame: the video's floor (0060)
     floor.location = (center[0], center[1], float(pin) if pin is not None else mn[2] - s.floor_offset)
     floor.scale = (size * 4, size * 4, 1)
-    floor.is_shadow_catcher = s.floor == "SHADOW"
+    _set(floor, "is_shadow_catcher", s.floor == "SHADOW")
     color = s.floor_color if s.floor_use_own_color else s.background_color
     mat = _floor_material(color)
     if floor.data.materials:
-        floor.data.materials[0] = mat
+        if floor.data.materials[0] != mat:
+            floor.data.materials[0] = mat
     else:
         floor.data.materials.append(mat)
-    floor.display_type = "WIRE" if s.floor == "SHADOW" else "TEXTURED"
+    _set(floor, "display_type", "WIRE" if s.floor == "SHADOW" else "TEXTURED")

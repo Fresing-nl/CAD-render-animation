@@ -245,6 +245,43 @@ def select_objects(context, objs: list, extend: bool = False) -> None:
         vl.objects.active = active
 
 
+def _structure_look(scene) -> str:
+    """'' = the Structure tree selects (its standard, Settings > Colours > Show a row's parts); else the look its
+    picture is drawn in (task 0476b). In the Client view nothing can be selected: always the picture (Tint + edges
+    when Selection is chosen)."""
+    from . import part_show, workspaces
+    from ..core import part_show as ps
+    look = part_show.look_for("structure")
+    try:
+        locked = workspaces.locked(scene)
+    except Exception:  # noqa: BLE001
+        locked = False
+    if look == ps.SELECTION:
+        return ps.TINT_EDGES if locked else ""
+    return look
+
+
+def _show_row(scene, s, item, objs, look) -> None:
+    from . import part_show
+    if bpy.app.background and not _picture_in_background():
+        return
+    index = s.tree_index
+    label = getattr(item, "label", "") or getattr(item, "name", "")
+
+    def still(_context) -> bool:
+        try:
+            return s.tree_index == index
+        except ReferenceError:
+            return False
+    part_show.show(scene, objs, kind="structure", label=label, source=("row:structure", label), still=still,
+                   look=look)
+
+
+def _picture_in_background() -> bool:
+    from . import part_rows
+    return part_rows.ACTIVE[0]
+
+
 def on_index_changed(context) -> None:
     """A click on a row: highlight that subassembly or part in the view."""
     if _STATE["from_view"]:
@@ -254,7 +291,17 @@ def on_index_changed(context) -> None:
     if not (0 <= s.tree_index < len(s.tree)):
         return
     try:
-        select_objects(context, row_objects(scene, s.tree[s.tree_index]))
+        item = s.tree[s.tree_index]
+        objs = row_objects(scene, item)
+        look = _structure_look(scene)
+        if look:                                # task 0476b: a look chosen, or the Client view – a picture, no selection
+            _show_row(scene, s, item, objs, look)
+        else:
+            from . import part_show
+            src = part_show._S.get("source")
+            if src and str(src[0]).startswith("row:"):   # another list's picture ends: the click moved on
+                part_show.clear()
+            select_objects(context, objs)
     except (AttributeError, RuntimeError):
         pass
     for area in getattr(context.screen, "areas", ()) if getattr(context, "screen", None) else ():

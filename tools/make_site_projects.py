@@ -166,6 +166,7 @@ def build_project(model: str, out: str, quality: str = "draft", check: bool = Tr
 
 KIT_FILES = ("Make site pictures.bat", "make_site_pictures.py", "projects.py", "models.ini", "README.txt",
              "kit_run.py", "kit_window.ps1", "fresing_logo.png")       # task 0144: the start window
+APP_FILES = {"render_pace.py": os.path.join(ROOT, "fresing_render", "core", "render_pace.py")}   # task 0567: kit_run's rules
 
 
 def make_kit(path: str, cache: str = "", work: str = "") -> str:
@@ -187,6 +188,8 @@ def make_kit(path: str, cache: str = "", work: str = "") -> str:
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
         for f in KIT_FILES:
             z.write(os.path.join(KIT, f), f"{KIT_FOLDER}/{f}")
+        for f, src in APP_FILES.items():
+            z.write(src, f"{KIT_FOLDER}/{f}")
         for model in MODELS:
             z.write(os.path.join(SHEETS, f"{model}.json"), f"{KIT_FOLDER}/projects/{model}.json")
             z.write(os.path.join(work, f"{model}.step"), f"{KIT_FOLDER}/models/{model}.step")

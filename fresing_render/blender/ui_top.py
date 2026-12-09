@@ -267,6 +267,8 @@ class FRESING_PT_tabs(_Panel, bpy.types.Panel):
             sub = row.row(align=True)
             sub.enabled = shows_section(context, sec)          # greyed out: this project or workspace has no such
             sub.operator("fresing.panel_tab", text=str(i), depress=now == str(i)).tab = str(i)   # section now
+        if context.scene.fresing.model_count == 0:     # task 0560 (0550 D): why 2 … 8 are grey
+            hint(layout, context, "Import a model first – 1 Import. Then tabs 2–8 light up.")
         from . import prefs
         p = prefs.get()
         if p is not None and not p.knows_ctrl_click:
@@ -371,6 +373,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
         if opened:
             draw_make(box, context)
         draw_render_view(box)
+        draw_parts_list(box)
 
 
 def draw_render_view(layout) -> None:
@@ -378,6 +381,17 @@ def draw_render_view(layout) -> None:
     row = layout.row(align=True)
     row.scale_y = 1.15
     row.operator("fresing.render_view", text=VIEW_TEXT, icon=VIEW_ICON)
+
+
+PARTS_TEXT = "Parts list (CSV)…"           # task 0568: every different part for Excel
+PARTS_ICON = "SPREADSHEET"
+
+
+def draw_parts_list(layout) -> None:
+    """Task 0568: Make > Parts list (CSV)… – name, file, count, group, material and mass of every different part."""
+    row = layout.row(align=True)
+    row.scale_y = 1.15
+    row.operator("fresing.parts_list", text=PARTS_TEXT, icon=PARTS_ICON)
 
 
 class _Popover:
@@ -467,6 +481,7 @@ def draw_anim(layout, context) -> None:
     op.kind, op.name, op.start = "TEST", a.name, True
     op = ui.primary(layout, "fresing.queue_add", "Render animation", "RENDER_ANIMATION", ui.MEDIUM)
     op.kind, op.name, op.start = "ANIMATION", a.name, True
+    ui_video.draw_time_test(layout, context, a)           # task 0559: the Time test's result, progress and Stop
     ui_video.draw_time(layout, context, a)
     ui.gap(layout)
     ui_video.draw_email_clip(layout, context)                # task 0514 (V5)
@@ -496,6 +511,7 @@ class FRESING_PT_make_header(bpy.types.Panel):
             row.operator("fresing.make_window", text="", icon="PREFERENCES").key = _key
         layout.separator()
         draw_render_view(layout)
+        draw_parts_list(layout)
 
 
 def _draw_view_header(self, context):

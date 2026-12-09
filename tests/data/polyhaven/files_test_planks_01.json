@@ -1,0 +1,389 @@
+{
+ "Diffuse": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_diff_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_diff_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_diff_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_diff_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_diff_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_diff_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_diff_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_diff_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_diff_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "Rough": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_rough_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_rough_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_rough_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_rough_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_rough_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_rough_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_rough_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_rough_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_rough_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "nor_gl": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_nor_gl_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_nor_gl_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_nor_gl_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_nor_gl_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_nor_gl_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_nor_gl_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_nor_gl_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_nor_gl_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_nor_gl_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "nor_dx": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_nor_dx_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_nor_dx_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_nor_dx_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_nor_dx_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_nor_dx_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_nor_dx_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_nor_dx_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_nor_dx_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_nor_dx_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "Displacement": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_disp_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_disp_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_disp_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_disp_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_disp_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_disp_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_disp_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_disp_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_disp_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "AO": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_ao_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_ao_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_ao_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_ao_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_ao_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_ao_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_ao_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_ao_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_ao_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "arm": {
+  "1k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/test_planks_01/test_planks_01_arm_1k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/test_planks_01/test_planks_01_arm_1k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/1k/test_planks_01/test_planks_01_arm_1k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "2k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_arm_2k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/test_planks_01/test_planks_01_arm_2k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/2k/test_planks_01/test_planks_01_arm_2k.exr",
+    "md5": "",
+    "size": 0
+   }
+  },
+  "4k": {
+   "jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/test_planks_01/test_planks_01_arm_4k.jpg",
+    "md5": "",
+    "size": 0
+   },
+   "png": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/4k/test_planks_01/test_planks_01_arm_4k.png",
+    "md5": "",
+    "size": 0
+   },
+   "exr": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/exr/4k/test_planks_01/test_planks_01_arm_4k.exr",
+    "md5": "",
+    "size": 0
+   }
+  }
+ },
+ "blend": {
+  "2k": {
+   "blend": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/blend/2k/test_planks_01/test_planks_01_2k.blend",
+    "md5": "",
+    "size": 0,
+    "include": {
+     "textures/test_planks_01_diff_2k.jpg": {
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/test_planks_01/test_planks_01_diff_2k.jpg",
+      "md5": "",
+      "size": 0
+     }
+    }
+   }
+  }
+ }
+}

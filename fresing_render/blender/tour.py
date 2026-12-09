@@ -608,7 +608,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.404")
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.439")
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1409,6 +1409,30 @@ def _check_start_later(scene):
     return text
 
 
+def _check_render_pace(scene):
+    """Task 0567: the graphics card while rendering – the Settings section draws, the video job takes Quiet (its row
+    says so), the question offers the choices, When done reads; the user's own standard is never changed here."""
+    import bpy
+
+    from ..core import render_pace as RP
+    from . import queue, render_pace, ui_settings
+    ui_settings.draw_general(ui_settings._Any(), bpy.context)          # the Settings page with its new section
+    _check(render_pace.ui_values() is not None, "Settings > Graphics card while rendering has no values")
+    rows = [r[0] for r in render_pace.question_rows("VIDEO")]
+    _check("QUIET" in rows, f"the question before a video offers {rows}, no Quiet")
+    film = next((j for j in scene.fresing.queue if queue.is_own(scene, j) and j.kind == "ANIMATION"), None)
+    _check(film is not None, "no video waits in the queue")
+    before = queue.job_pace(film)
+    try:
+        queue.set_pace(scene, {film.job_id}, render_pace.choice_value("QUIET"))
+        words = queue.row_words(scene, film)
+        _check(words.endswith(RP.tiny(render_pace.choice_value("QUIET"))), f"the video's row says '{words}'")
+    finally:
+        queue.set_pace(scene, {film.job_id}, before if before is not None else RP.job_value({}))
+    _check(queue.when_done() in RP.WHEN_DONE, "When done has no value")
+    return f"video job: {words}; standard: {RP.short(render_pace.standard())}"
+
+
 def _check_schemes(scene):
     from . import queue
     s = scene.fresing
@@ -1540,7 +1564,7 @@ def _check_shapes(scene):
 
 # ----- the other test models -----
 
-@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.370")
+@tour_set("looks", "Materials", "test_crane_a.step", added="0.2.47", changed="0.2.425")
 def build_materials(b: Build):
     from . import logic
     sc, s = b.scene, b.s
@@ -1585,6 +1609,33 @@ ADJUST = {"shine": -0.5, "dirt": 0.6, "coat": 0.8}
 def _set_up_adjust(scene):
     s = scene.fresing
     s.groups_index = next((i for i, g in enumerate(s.groups) if g.name.startswith("Covers")), s.groups_index)
+
+
+def _group_parts_row(scene) -> int:
+    return next(i for i, g in enumerate(scene.fresing.groups) if g.name.startswith("Welded frames"))
+
+
+def _set_up_group_parts(scene):
+    """Task 0476b: a click on the Welded frames group (the click's own path, also where nothing is drawn)."""
+    from . import part_rows
+    s = scene.fresing
+    i = _group_parts_row(scene)
+    s["groups_index"] = i                         # (the row, without a second show)
+    part_rows.show_row(scene, "groups", s, i)
+
+
+def _check_group_parts(scene):
+    """The group's parts are shown, in Edges only (the paint stays its own colour), the label counts them."""
+    from . import logic, part_show
+    from ..core import part_show as P
+    g = scene.fresing.groups[_group_parts_row(scene)]
+    want = sorted(o.name for o in logic.parts_in_group(scene, g.name))
+    a = part_show.active()
+    _check(a["kind"] == "groups", f"no group is shown ({a['kind']!r})")
+    _check(sorted(a["main"]) == want, f"{len(a['main'])} parts shown, the group has {len(want)}")
+    _check(a["look"] == part_show.look_for("groups"), f"drawn as {a['look']}")
+    _check(part_show.look_for("groups") != P.EDGES or not part_show._S["plan"].tint, "Edges only draws a tint")
+    return f"{g.name}: {len(want)} parts shown, {a['look']}"
 
 
 def _check_adjust(scene):
@@ -6059,7 +6110,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.369")
+          changed="0.2.419")
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -6107,6 +6158,11 @@ def build_lifting(b: Build):
     _shot(b, "@lifting_zones")
     _shot(b, "@lifting_plan")                  # task 0412: the same lift from above, the outlines on the ground
     animation.clear_keys(sc)
+    # task 0546: the IBC on a set of the Lifting gear window – a card, a swivel from the gear strip, two eyes picked
+    _lift_gear(sc)
+    _update()
+    _camera(b, LIFT_VIEW, "Tour lifting gear", lens=35.0, points=_gear_points(sc))
+    _shot(b, "@lifting_gear")
     _lift_rest(sc)
     sc.fresing.lifting.load_index = 0
 
@@ -6144,7 +6200,12 @@ def _lift_loads(scene):
 
 def _lift_rest(scene) -> None:
     """Every load of the set back on the ground, unrigged (the stops before the rigging, and before each hang)."""
-    from . import lifting_rig
+    from . import lifting, lifting_rig
+    gear = _lift_loads(scene).get(GEAR_LOAD)
+    if gear is not None:                     # task 0546: the gear stop's load goes again (its CoG is in no other stop)
+        from . import gear_window
+        gear_window.take_off(scene, gear)
+        lifting.remove_load(scene, gear)
     for ld in _lift_loads(scene).values():
         if ld.rig_state != "NONE":
             lifting_rig.remove(scene, ld)
@@ -6238,6 +6299,62 @@ def _path_points(scene, pr) -> list:
 
 def _lift_spreader(scene) -> None:
     _hang_one(scene, "Container")
+
+
+GEAR_LOAD, GEAR_IBC, GEAR_MASS = "IBC", "IBC ON PALLET.ASM", 1.1      # t: a full 1,000 l IBC on its pallet (estimate)
+
+
+def _lift_gear(scene) -> None:
+    """Task 0546: the IBC as a load and its set made in the Lifting gear window (``gear_window.set_up_example``: the
+    card 'Hoist + 2 legs', a swivel from the gear strip, two opposite eyes clicked, Put on the load)."""
+    from . import build, gear_window, logic
+    _lift_rest(scene)
+    root = build.model_roots(scene)[0]
+    part = next(o for o in logic.descendants(root) if o.get(build.PROP_NAME) == GEAR_IBC)
+    try:
+        gear_window.set_up_example(scene, part, GEAR_LOAD, GEAR_MASS)
+    except ValueError as exc:
+        _check(False, str(exc))
+
+
+def _gear_points(scene):
+    """The IBC's corners and the hoist over it (the camera sees the gear hanging from it)."""
+    import numpy as np
+
+    from . import lifting
+    ld = _lift_loads(scene)[GEAR_LOAD]
+    pts = []
+    for ob in lifting.load_parts(ld) + [r.obj for r in ld.rig_objects if r.obj is not None]:
+        M = np.array(ob.matrix_world)
+        for c in ob.bound_box:
+            pts.append((M @ np.r_[np.asarray(c, float), 1.0])[:3])
+    return np.array(pts)
+
+
+def _check_lifting_gear(scene):
+    from ..core import gear_layout as GL
+    from ..core import gear_points as GP
+    from . import gear_nodes, gear_window
+    ld = _lift_loads(scene).get(GEAR_LOAD)
+    _check(ld is not None, "the IBC is not a load")
+    g = gear_nodes.graph(ld)
+    kinds = [n["kind"] for n in g.nodes]
+    _check(len(g.nodes) == 10 and kinds.count("swivel") == 1 and kinds.count("lift_point") == 2,
+           f"the set has {len(g.nodes)} nodes ({', '.join(kinds)}): 10 with one swivel and two lift points expected")
+    hoist = next(n["id"] for n in g.nodes if n["kind"] == "hoist")
+    sw = next(n["id"] for n in g.nodes if n["kind"] == "swivel")
+    _check(GL.kids(g, hoist) == [sw] and GL.kids(g, sw), "the swivel is not in between the hoist and the master link")
+    have = gear_window.taken(ld)
+    _check(sorted(have) == sorted(GP.numbered(g)), f"{len(have)} of 2 lifting points picked")
+    st = gear_window.state_of(ld)
+    put = gear_window._put(ld)
+    bad = [w for w, s in gear_window.put_words(ld) if s == "bad"]
+    _check(st in ("ok", "warn") and not bad, f"Put on the load: {bad or st or 'not put on'}")
+    drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
+    _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
+    _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    return f"{len(g.nodes)} nodes, 2 points, tilt {put.get('tilt', 0):.1f}°, rating {put.get('rating')} t, {len(drawn)} " \
+           f"pieces drawn, {st}"
 
 
 @tour_set("crane_setup", "Set up a crane from a STEP", "lifting/KB-20/KB-20.step",
@@ -6523,10 +6640,11 @@ stop("material_picker", LOOK, "looks", "Material picker, project list",
      "3 Looks, pick a group: above Material, 'This project's materials' shows four small pictures – chrome, blue "
      "paint RAL 5010, a diamond knurl, black rubber – and after them one more for each material a group uses that is "
      "not on the list (marked in use); a click on one gives the group that material. More materials… "
-     "opens the Materials window: a picture of every material, filters Source / Material / Colour / Look on the left, "
-     "the picked one large on the right with Use for <group>, Add to this project and Save as my material….",
+     "opens the Assets window on its tab Materials: a picture of every material, filters Source / Material / Colour / "
+     "Look on the left, the picked one large on the right with Use for <group>, Add to this project and Save as my "
+     "material….",
      where="3 Looks > a group > This project's materials, More materials…", check=_check_picker, since="0.2.241",
-     changed="0.2.370")
+     changed="0.2.425")
 stop("look_adjust", LOOK, "looks", "Adjust a look",
      "The blue anodised covers look duller and dusty, with a clear coat on top (Shine −0.5, Dirt 0.6, Clear coat "
      "0.8; render to see it). 3 Looks > Covers > More materials…: under 'Use for Covers' the box Adjust shows Shine, "
@@ -6534,6 +6652,13 @@ stop("look_adjust", LOOK, "looks", "Adjust a look",
      "is made again a moment after a slider moves.",
      where="3 Looks > a group > More materials… > Adjust", check=_check_adjust, setup=_set_up_adjust,
      shot="Material picker, project list", since="0.2.245")
+stop("group_parts", LOOK, "looks", "A paint group shows its parts",
+     "3 Looks, a click on the group Welded frames (the yellow boom and pedestal): both parts get a thin green line "
+     "along their sharp edges with a dark rim, fainter where a part is in front; no tint, so the yellow stays exactly "
+     "its own colour. At the top of the view the label 'Welded frames … · 2 parts'. A click on another group shows "
+     "that one instead; Esc clears it. 2 Structure still selects a clicked part (Blender's orange outline).",
+     where="3 Looks > a group (Settings > Colours > Show a row's parts: Paint & look groups)",
+     check=_check_group_parts, setup=_set_up_group_parts, shot="Ready-made materials and Wear", since="0.2.416")
 stop("faces", LOOK, "faces", "Painted faces",
      "The housing's two faces painted in CAD keep their own colours; one face of the cover is painted red by hand, "
      "the rest of the cover keeps its colour.", where="3 Looks > Paint faces", check=_check_faces, since="0.2.47")
@@ -7011,6 +7136,14 @@ stop("lifting_spreader", MOTION, "lifting", "Lifting: container on a frame",
      "– the four bottom ones nearly vertical – and the checks: the top legs (C2), the frame's WLL and each bottom leg "
      "and shackle (C4); none red.",
      where="8 Lifting plan > Rigging", since="0.2.192", check=_check_lifting_spreader, setup=_lift_spreader)
+stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
+     "The IBC on its pallet (1.1 t, an estimate) is a second load. In 8 Lifting plan > Rigging > Lifting gear… the card "
+     "'Hoist + 2 legs' started its set; a click on the hoist and on Swivel in the gear strip snapped a swivel in between "
+     "the hoist and the master link; two opposite lifting eyes on top of the IBC were clicked in the window's 3D view "
+     "(blue markers 1 and 2) and Put on the load drew the gear on it: a 3.25 t bow shackle in each eye, two chain legs "
+     "up to the master link. The IBC hangs level (tilt under 1°); the words under the canvas: nothing red – amber only "
+     "for the 10 mm eye plates in the shackles' wider jaws (spacers keep a shackle in line).",
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.419", check=_check_lifting_gear, setup=_lift_gear)
 
 stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the "
@@ -7708,6 +7841,14 @@ stop("startlater", OUT, HUB_SET, "Render queue: start later",
      "shows 'Starts in … - at …' with Start now and Cancel. Click Cancel. Opening another project keeps a later start; "
      "closing the app with Ctrl+Q or File > Quit asks whether to keep it.",
      where="7 Render queue > Start later", check=_check_start_later, setup=_queue_jobs, since="0.2.49", changed="0.2.378")
+stop("render_pace", OUT, HUB_SET, "Graphics card while rendering",
+     "Fresing > Settings > General, at the bottom: Graphics card while rendering – Load, Max temperature, Quiet hours "
+     "(e.g. 22:00 – 07:00) with their own Load and Max temperature, and When the queue is done. In 7 Render queue the "
+     "video's box says 'Graphics card: …' with Change (pick Quiet: the box says 'Graphics card: 60 % · 70 °C' – your "
+     "quiet hours' values – and the row ends in '60 %'), and under the list "
+     "When done: Nothing, Sleep or Shut down. A long render's question offers the same choices with their times.",
+     where="Fresing > Settings > General; 7 Render queue (a job's Change, When done)", shot="Render queue: start later",
+     check=_check_render_pace, setup=_queue_jobs, since="0.2.435")
 stop("schemes", OUT, HUB_SET, "Render queue: every paint scheme",
      "7 Render queue > Every paint scheme lists the schemes 'Factory colours' and 'Blue', both ticked. Animation "
      "queues the selected animation once per ticked scheme (files named after the scheme); Current view does the same "
@@ -7772,9 +7913,10 @@ def _check_web3d(scene):
     _check(film and len(st.get("films") or []) == 1, "the page has no Film (the camera animation is built)")
     lead = st.get("lead") or {}                         # task 0310: the crane's lead motions as sliders
     want = [lm.name for lm in scene.fresing.lead_motions]
-    _check([m["name"] for m in lead.get("motions", [])] == want,
-           f"the page's Motions are {[m['name'] for m in lead.get('motions', [])]}, not {want}")
-    _check(len(lead.get("joints", [])) == 2, "the page has no clip for the boom and the trolley")
+    views = [v.name for v in scene.fresing.exploded_views]  # task 0480g: the exploded views as sliders after them
+    _check([m["name"] for m in lead.get("motions", [])] == want + views,
+           f"the page's Motions are {[m['name'] for m in lead.get('motions', [])]}, not {want + views}")
+    _check(len(lead.get("joints", [])) == 2 + len(views), "the page has no clip for the boom and the trolley")
     from ..core import web3d_faces as wf                # task 0135: the faces for measuring (the boom pin Ø100)
     faces = wf.read(data)
     _check(faces and out.get("face_bytes", 0) > 0, "the file has no faces for measuring")
@@ -8064,7 +8206,7 @@ stop("workspace", OUT, HUB_SET, "Functions in this project",
      "away). "
      f"Sections 1 to {len(places.SECTIONS)} start folded: click a title to open it, Ctrl+click keeps only that one open, the tabs "
      "All · 1 … 8 under Make show one section at a time.",
-     where="The Workspace row on the left panel", since="0.2.152", changed="0.2.370", shot="Tour view",
+     where="The Workspace row on the left panel", since="0.2.152", changed="0.2.439", shot="Tour view",
      check=_check_workspace, setup=_workspace_open, auto=lambda ctx, scene, st: "")
 stop("make", OUT, HUB_SET, "Make: each output in a window",
      "At the top of the Fresing panel is Make: one row of six large icons – Picture, Product video, Turntable, 3D page, "
@@ -8118,6 +8260,40 @@ stop("render_view", OUT, HUB_SET, "Render this view",
      where="Make, at the top of the Fresing panel (under the icons); Make in the 3D view's header", since="0.2.223",
      changed="0.2.340", shot="Tour view", check=_check_render_view, auto=lambda ctx, scene, st: "")
 
+def _check_parts_list(scene):
+    """Task 0568: Make > Parts list (CSV)… on the crane – saved, read back, every placed part counted once."""
+    import csv
+    import tempfile
+
+    import bpy
+
+    from . import build
+    from . import parts_list as pl
+    _check(hasattr(bpy.ops.fresing, "parts_list"), "the button Parts list (CSV)… is missing")
+    n = sum(1 for ob in build.iter_parts(scene) if not pl.is_hidden(ob))
+    with tempfile.TemporaryDirectory() as d:
+        r = pl.export(scene, os.path.join(d, "crane parts list.csv"), sep=";")
+        with open(r["path"], encoding="utf-8-sig", newline="") as f:
+            rows = list(csv.reader(f, delimiter=";"))
+    _check(rows and rows[0] and rows[0][0].startswith("Parts list"), "the file has no title line")
+    _check(rows[1][:3] == ["Name", "File", "Count"], f"the column titles are wrong: {rows[1]}")
+    body = rows[2:-2]
+    counted = sum(int(x[2]) for x in body)
+    _check(counted == n and rows[-1][0] == "Total", f"the list counts {counted} parts, the crane shows {n}")
+    known = sum(1 for x in body if x[6])
+    return f"{len(body)} rows, {counted} parts, mass known for {known}"
+
+
+stop("parts_list", OUT, HUB_SET, "Parts list (CSV)",
+     "Under the Make row: Parts list (CSV)…. Click it: a file window opens in the project's folder with the name "
+     "'<project> parts list.csv'; on its right Whole model / Selected sub-assembly (greyed while nothing is selected) "
+     "and Hidden parts too. Click Save the parts list: a small box says 'Saved: 13 rows, 20 parts' with Open it. Open "
+     "it in Excel: the columns are split (Name, File, Count, Group, Material, Mass each, Mass total, Mass from), the "
+     "four ISO 4017 bolts are one row with Count 4, the masses say 'estimate (volume x density)', the last line has "
+     "the totals. Select the boom in 2 Structure and save again with Selected sub-assembly: only its parts.",
+     where="Make, at the top of the Fresing panel (under Render this view); Make in the 3D view's header",
+     since="0.2.430", shot="Tour view", check=_check_parts_list, auto=lambda ctx, scene, st: "")
+
 stop("demo", OUT, HUB_SET, "Demo: Vessel in a wind park",
      "Help > Make demo project… opens a small window of its own; Make it there makes the demo 'Vessel in a wind park' "
      "in the background (a minute or two on your PC; "
@@ -8165,16 +8341,25 @@ def _check_whole_model(scene):
     lo, hi = ui_header.frame_box(objs)
     size = max(hi - lo)
     _check(0.5 < size < 200, f"the crane's box is {size:.1f} m")
-    return f"{len(objs)} parts framed, {size:.1f} m across"
+    # task 0564: the wheel zooms into the part under the pointer without stalling, a turn goes about it
+    from . import view_nav
+    try:
+        got = view_nav.check_on(scene)
+    except RuntimeError as exc:
+        _check(False, f"zoom / turn where the pointer is: {exc}")
+    return (f"{len(objs)} parts framed, {size:.1f} m across; the wheel reached {got['closest'] * 1000:.0f} mm from "
+            f"a part")
 
 
 stop("whole_model", OUT, HUB_SET, "Show the whole model",
-     "Turn and zoom the view far away from the crane, then click the button with the magnifier at the right end of "
-     "the 3D view's header (Show the whole model): the view looks at the whole crane again, filling the view – the "
-     "floor and props around it are left out. Zoom with the mouse wheel over the tip of the boom: the view zooms "
-     "towards where the mouse points (Zoom to Mouse Position, switched on once by the app).",
-     where="The 3D view's header, right end", since="0.2.368", shot="Tour view", check=_check_whole_model,
-     auto=lambda ctx, scene, st: "")
+     "Turn and zoom the view far away from the crane, then double-click the middle mouse button (or press Home, or "
+     "click the magnifier at the right end of the 3D view's header): the view looks at the whole crane again, "
+     "filling the view – the floor and props around it are left out. Put the mouse on the tip of the boom and roll "
+     "the wheel forward: the view zooms into the boom tip and keeps going in right up to it (it never stops in front "
+     "of it). Drag with the middle mouse button there: the view turns about the boom tip, which stays under the "
+     "mouse.",
+     where="The 3D view: the middle mouse button and the wheel; the header's right end", since="0.2.368",
+     changed="0.2.424", shot="Tour view", check=_check_whole_model, auto=lambda ctx, scene, st: "")
 
 
 def _check_start_here(scene):
@@ -8231,6 +8416,47 @@ stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      "window takes them away again.",
      where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", shot="Tour view",
      check=_check_keys, auto=lambda ctx, scene, st: "")
+
+def _check_click_pick(scene):
+    """Task 0553a: a click on the trolley's wheel picks its sub-assembly, the same spot again the wheel, once more the
+    sub-assembly again (the click's work without a window: ``pick.click``; the selection is put back)."""
+    import bpy
+
+    from . import logic, pick
+    wheel = next((o for o in scene.objects if o.get("fr_name") == "WHEEL"), None)
+    _check(wheel is not None, "the trolley's wheel is missing")
+    _check(hasattr(bpy.ops.fresing, "click_pick"), "the app's click is missing")
+    ctx = bpy.context
+    vl = ctx.view_layer
+    before = [o for o in ctx.selected_objects]
+    act = vl.objects.active
+    old = scene.fresing.pick_mode
+    try:
+        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.forget()
+        got = [pick.click(ctx, wheel, 400, 300).get("fr_name") for _k in range(3)]
+        n = len(ctx.selected_objects)
+    finally:
+        scene.fresing.pick_mode = old
+        pick.forget()
+        for o in ctx.selected_objects:
+            o.select_set(False)
+        for o in before:
+            o.select_set(True)
+        vl.objects.active = act
+    sub = logic.node_at(wheel, 1).get("fr_name")
+    _check(got == [sub, "WHEEL", sub], f"click, again, again picked {got} (wanted {sub}, WHEEL, {sub})")
+    return f"click: {got[0]} ({n} objects), again: {got[1]}, again: {got[2]}"
+
+
+stop("click_pick", OUT, HUB_SET, "What a click picks",
+     "Click the trolley's wheel: the whole trolley turns orange (2 Structure > Click selects: Subassembly) and the wheel "
+     "is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many "
+     "times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click "
+     "the boom adds it; a drag on empty space is a box select.",
+     where="The 3D view; 2 Structure > Click selects", since="0.2.423", shot="Tour view",
+     check=_check_click_pick, auto=lambda ctx, scene, st: "")
+
 
 def _check_usage(scene):
     """The usage tracker (task 0181): its panel, buttons and menu lines, and its rules on a made-up state (the
@@ -8335,6 +8561,45 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      "opens one A4 page in the browser.",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "")
+
+def _check_search(scene):
+    """Task 0537c: Fresing > Search… – the menu line, the index (functions, the guide's sections, the lessons' steps),
+    a typing slip finding the Turntable's row with Go there / Guide, a reading section first, the window's draw (no
+    window opens in the check)."""
+    import bpy
+
+    from ..core import app_search as A
+    from . import search_window, ui_topbar
+    _check("fresing.search" in ui_topbar.entries(), "Search… is not in the Fresing menu")
+    idx = search_window.index()
+    rows = idx.find("turntabel")
+    _check(bool(rows) and rows[0].kind == "function" and rows[0].guide == "turntable" and rows[0].typo,
+           f"\"turntabel\" did not find the Turntable first ({rows[0].title if rows else 'nothing'})")
+    if idx.sections:
+        first = idx.find("where are my renders")
+        _check(first and first[0].kind == "guide", "\"where are my renders\" did not give the guide's section first")
+    _check(any(s.lesson for s in idx.steps), "no lesson steps in the search")
+
+    class _Lay:
+        def __getattr__(self, name):
+            return lambda *a, **k: self
+
+        def __setattr__(self, name, value):
+            pass
+    search_window.draw_window(_Lay(), bpy.context, "hose")
+    groups = [t for t, _r in A.groups(idx.find("joint"))]
+    return (f"{len(idx.functions)} functions, {len([e for e in idx.sections if 'alias' not in e])} guide sections, "
+            f"{len(idx.steps)} lesson steps; \"joint\" gives " + ", ".join(groups))
+
+
+stop("search", OUT, HUB_SET, "Search the app",
+     "Fresing > Search… opens a small window with one field. Type turntabel (with the slip): the row Turntable shows "
+     "under Functions with Go there and Guide, and the line above says \"Nothing exact – close to: turntable\". Press Go "
+     "there: 5 Scene & Render opens at Turntable and its button is pointed at. Type where are my renders: the User "
+     "guide group comes first. Press Return, then ↓ and Return: the second row opens. Type the boom turns: a Lessons "
+     "row with Show me. The Learning hub's field on the left panel opens the same window with what you typed.",
+     where="Fresing menu > Search…; the Learning hub's field on the left panel", since="0.2.428",
+     shot="Tour view", check=_check_search, auto=lambda ctx, scene, st: "")
 
 def _check_colours(scene):
     """Task 0477a: Settings > Colours – each of the four colours picked and read back (the joint display and the lesson
@@ -8496,6 +8761,106 @@ stop("add_own", OUT, HUB_SET, "+ Add my own 360° photo",
      "Props. Nothing is ever overwritten: the same name twice becomes \"name (2)\".",
      where="5 Scene & Render > Background & surroundings > Photo (the + beside the library button)", since="0.2.389",
      shot="Tour view", check=_check_add_own, auto=lambda ctx, scene, st: "")
+
+
+def _check_asset_picker(scene):
+    """Task 0508: the Assets window – reads only (the tour adds nothing to the project or the user's folders): every
+    tab draws, Fresing's own looks come first on each, the strips under Background & surroundings and Props draw."""
+    import bpy
+
+    from . import libraries, ui_asset_picker, ui_material_picker, ui_settings
+    st = bpy.context.window_manager.fresing_matpick
+    was = st.tab
+    counts = {}
+    try:
+        for tab, kind in (("ENVIRONMENTS", "environment"), ("PHOTOS", "hdri"), ("PROPS", "prop")):
+            st.tab = tab
+            ui_material_picker.draw_window(ui_settings._Any(), bpy.context)
+            items = libraries.items(kind)
+            counts[kind] = len(items)
+            if kind != "hdri":
+                _check(items and items[0].source == "pack", f"the {tab.lower()} tab does not start with Fresing's own")
+    finally:
+        st.tab = was
+    names = [it.code for it in ui_asset_picker.strip_items("environment")]
+    _check(names[:3] == ["FACTORY", "SEA", "QUAY"], f"the environment strip starts with {names[:3]}")
+    for kind in ("environment", "prop"):            # (the prop strip holds only the last used: empty in a new project)
+        ui_asset_picker.draw_strip(ui_settings._Any(), bpy.context, kind)
+    src = open(os.path.join(os.path.dirname(__file__), "ui.py"), encoding="utf-8").read()
+    _check(src.count("draw_strip(") >= 2, "the picture strips are not in Background & surroundings and Props")
+    return (f"{counts['environment']} environments, {counts['hdri']} 360° photos, {counts['prop']} props; "
+            f"Fresing first; the strip {', '.join(names[:3])} …")
+
+
+stop("asset_picker", OUT, HUB_SET, "Assets window",
+     "5 Scene & Render > Background & surroundings: under Environment a strip of small pictures – Factory, Sea, Quay "
+     "and the last ones you used – and More…, which opens the Assets window. Its tabs along the top: Materials · "
+     "Environments · 360° photos · Props. On the left the sources (Fresing first, then libraries by address, "
+     "Company, Department, Mine), Show All / On this PC, a search, + Add my own…; in the middle a picture per item with "
+     "its source and licence badge (FAL, CC0, RF, GPL, own) and a download mark when it is not on this PC yet; on the right the picked "
+     "item large with its source, licence, real size, May travel and On this PC, and Use / Keep…. A second click on a "
+     "picture uses it. Props for scale has a strip of its own.",
+     where="5 Scene & Render > Background & surroundings > More… (the Assets window)", since="0.2.425",
+     shot="Tour view", check=_check_asset_picker, auto=lambda ctx, scene, st: "")
+
+
+def _check_poly_haven(scene):
+    """Task 0509: Poly Haven in the Assets window and "A texture folder…" – reads only and asks the network nothing
+    (the tour may run offline): the source is registered, its tabs draw without a request, and a made-up texture
+    folder on disk is recognised and turned into a material that is removed again."""
+    import tempfile
+
+    import bpy
+
+    from ..core import texture_maps as TM
+    from . import libraries, lib_polyhaven, texture_material
+    _check(libraries.can_download("polyhaven"), "Poly Haven is not a source of the Assets window")
+    for op in ("library_add_texture", "library_add_texture_size", "polyhaven_resolution"):
+        _check(hasattr(bpy.ops.fresing, op), f"the button fresing.{op} is missing")
+    old = lib_polyhaven.OPENER
+    asked = []
+    lib_polyhaven.OPENER = lambda *a, **k: asked.append(a) or (_ for _ in ()).throw(OSError("the tour asks nothing"))
+    try:
+        for kind in ("hdri", "material", "prop"):
+            lib_polyhaven.entries(kind)
+    finally:
+        lib_polyhaven.OPENER = old
+    _check(not asked, "drawing the Poly Haven lists asked the network outside the Assets window")
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = os.path.join(tmp, "Oak planks 2 m")
+        os.makedirs(folder)
+        for n in ("oak_planks_diff_2k.png", "oak_planks_rough_2k.png", "oak_planks_disp_2k.png"):
+            img = bpy.data.images.new("fr tour tex", 4, 4)
+            img.filepath_raw = os.path.join(folder, n)
+            img.file_format = "PNG"
+            img.save()
+            bpy.data.images.remove(img)
+        maps = TM.recognise(TM.folder_files(folder))
+        _check(not TM.usable(maps), f"the made-up texture folder was not usable: {TM.usable(maps)}")
+        size = TM.guess_size(os.path.basename(folder))
+        _check(abs(size - 2.0) < 1e-6, f"the real size read from the folder's name is {size} m, not 2 m")
+        n_mat = len(bpy.data.materials)
+        mat = texture_material.build("fr tour texture", maps, size, pack=False)
+        try:
+            kinds = sorted({n.bl_idname for n in mat.node_tree.nodes})
+            _check("ShaderNodeTexImage" in kinds and "ShaderNodeBump" in kinds, f"the texture's nodes are {kinds}")
+        finally:
+            for im in [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]:
+                bpy.data.images.remove(im)
+            bpy.data.materials.remove(mat)
+        _check(len(bpy.data.materials) == n_mat, "the tour's test material stayed in the project")
+    return f"Poly Haven registered, no request outside the window; {TM.summary(maps)} at {size:g} m"
+
+
+stop("poly_haven", OUT, HUB_SET, "Poly Haven + texture folders",
+     "The Assets window (5 Scene & Render > Background & surroundings > More…) lists Poly Haven as a source on the "
+     "360° photos, Materials and Props tabs, each tile labelled \"from Poly Haven\" with the badge CC0. With "
+     "Blender's online access off, or a company set-up that switches online sources off, it shows one grey line and "
+     "asks nothing. A sky picked there shows 1k · 2k · 4k (2k is set); Use downloads only that one file. On the "
+     "Materials tab \"Add my own: a texture folder…\" asks for a folder of pictures (…_diff, …_rough, …_nor_gl …), then "
+     "its real size (read from the folder's name, else 1 m) and puts the material in Mine.",
+     where="5 Scene & Render > Background & surroundings > More… (Assets window: 360° photos, Materials, Props)",
+     since="0.2.433", shot="Tour view", check=_check_poly_haven, auto=lambda ctx, scene, st: "")
 
 
 def _check_use_new_looks(scene):

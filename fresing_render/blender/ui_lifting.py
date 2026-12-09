@@ -446,19 +446,28 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             hint(layout, context, "Leg 0 = the sling set's leg length.")
         gap(layout)
         layout.label(text="Gear", icon="LINKED")
-        for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
-                                       ("fresing.lifting_shackle", "Shackles", ld.shackle, "picked when hung"),
-                                       ("fresing.lifting_spreader", "Spreader", ld.spreader, "none")):
-            g = RG.gear(path)
-            split = layout.split(factor=0.3, align=True)
-            split.label(text=title)
-            split.operator_menu_enum(op, "item", text=gear_label(g) if g is not None else empty)
-        col = split_props(layout)
-        col.prop(ld, "leg_length", text="Leg length")
-        if ld.spreader:
-            col.prop(ld, "top_length", text="Top legs")
-        if len(ld.points) in (3, 4) and not ld.spreader:
-            col.prop(ld, "leg_mode", text="3 / 4 legs")
+        big(layout, "fresing.gear_window", "Lifting gear…", icon="NODETREE")    # task 0546: the Lifting gear window
+        gset = RG.set_of(ld)
+        if gset is not None:                       # task 0546: a set of the Lifting gear window replaces the three
+            from ..core import gear_points as GP
+            row = layout.row(align=True)
+            n = len(GP.numbered(gset))
+            row.label(text=f"Set of the Lifting gear window · {plural(n, 'lift point')}", icon="NODETREE")
+            row.operator("fresing.gear_stop", text="", icon="X")
+        else:
+            for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
+                                           ("fresing.lifting_shackle", "Shackles", ld.shackle, "picked when hung"),
+                                           ("fresing.lifting_spreader", "Spreader", ld.spreader, "none")):
+                g = RG.gear(path)
+                split = layout.split(factor=0.3, align=True)
+                split.label(text=title)
+                split.operator_menu_enum(op, "item", text=gear_label(g) if g is not None else empty)
+            col = split_props(layout)
+            col.prop(ld, "leg_length", text="Leg length")
+            if ld.spreader:
+                col.prop(ld, "top_length", text="Top legs")
+            if len(ld.points) in (3, 4) and not ld.spreader:
+                col.prop(ld, "leg_mode", text="3 / 4 legs")
         hint(layout, context, f"Rigging {_t(RG.rigging_mass(ld))} (slings, shackles, spreader): added to the gross "
                               "load.")
         gap(layout)

@@ -79,11 +79,8 @@ def explodes_target(context):
     """``ops_motion._target_subassembly`` on the kept part tree (``logic.cached_tree``), for the "Explodes:" line."""
     s = context.scene.fresing
     ob = context.active_object
-    tree = None
     if ob is not None and ob.get(build.PROP_KIND) in build.MODEL_KINDS and ob.select_get():
-        if ob.get(build.PROP_KIND) == "part" and s.pick_mode == "SUBASSEMBLY":
-            ob = logic.subassembly_for_pick(ob, logic.cached_tree(context.scene))
-        return ob
+        return logic.pick_target(context.scene, ob)        # the app's one pick rule (task 0553a)
     if 0 <= s.tree_index < len(s.tree) and s.tree[s.tree_index].obj is not None:
         return s.tree[s.tree_index].obj
     roots = model_roots(context.scene)

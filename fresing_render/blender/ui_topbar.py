@@ -65,6 +65,7 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         else:
             _op(layout, "fresing.tour_take", text="Open the Learning hub", icon="VIEW_CAMERA")
         _op(layout, "fresing.learn_lessons", text="Learn…", icon="LIGHT")    # task 0230: View / Show me / Build
+        _op(layout, "fresing.search", text="Search…", icon="VIEWZOOM")       # task 0537c: functions, guide, lessons
         state = welcome.load()
         pending = welcome.core.whats_new_pending(state)
         _op(layout, "fresing.whats_new", text=f"What's new in {welcome.version()}" + ("  •" if pending else ""),
@@ -260,7 +261,7 @@ def mark_entries() -> list:
 
 def entries() -> list:
     """The menu's operator ids in order (tests, the PC check)."""
-    return ["fresing.tour_take", "fresing.learn_lessons", "fresing.whats_new", "fresing.settings", "fresing.keys", "fresing.first_setup", "fresing.show_panel", "fresing.blender_editors", "fresing.blender_all",
+    return ["fresing.tour_take", "fresing.learn_lessons", "fresing.search", "fresing.whats_new", "fresing.settings", "fresing.keys", "fresing.first_setup", "fresing.show_panel", "fresing.blender_editors", "fresing.blender_all",
             "fresing.demo_make", "fresing.user_guide",
             "fresing.self_test", "fresing.pc_check", "fresing.open_app_folder", "fresing.update_check", "fresing.backups_window", "fresing.usage_window", "fresing.learn_window", "fresing.welcome",
             "fresing.about"]

@@ -3,7 +3,8 @@ Object has been removed)". The re-bake job's pass through the frames (``flex.rea
 places do not depend on and kept Python references to them; a sea, weather or vessel setting changed while the job ran
 makes the surroundings again – those objects were deleted, and putting their visibility back failed.
 
-Now they are kept by name and looked up again (what is gone is skipped), and an object the pass READS that is deleted
+Now they are kept as the objects themselves and asked if they are still there (what is gone is skipped; task 0551h:
+not by name – an object made again under a deleted one's name is not touched), and an object the pass READS that is deleted
 meanwhile makes the job start over (``flex.ReadLost``, ``rebake.steps``).
 
 Model: tests/data/test_moving.step, ``paths.set_up_moving_model`` (a sea cable that moves with the clock).
@@ -103,10 +104,12 @@ def test_an_object_the_pass_reads_is_deleted_the_job_starts_over(tmp_path, monke
     assert np.abs(_shape(sc) - want).max() < 1e-5
 
 
-def test_a_still_object_is_left_shown_and_one_made_again_under_its_name_is_left_alone(tmp_path):
-    """Task 0532a: the pass hides only what costs Blender work at a frame change, and puts visibility back from ONE
-    name map made at that moment: an object deleted and made again under the same name meanwhile (the surroundings
-    made again) is not the pass's – it is neither hidden nor shown by it."""
+@pytest.mark.parametrize("hidden", [False, True])
+def test_a_still_object_is_left_shown_and_one_made_again_under_its_name_is_left_alone(tmp_path, hidden):
+    """Task 0532a / 0551h: the pass hides only what costs Blender work at a frame change and puts visibility back on the
+    objects it hid – kept as the objects themselves, not by name: an object deleted and made again under the same
+    name meanwhile (the surroundings made again) is not the pass's – it is neither hidden nor shown by it, whatever
+    its visibility was (review 0551: by name, one made HIDDEN came out shown, one made shown could be hidden)."""
     sc = _built(tmp_path)
     want = _shape(sc)
     still = _stand_in(sc, "Still stand-in", moving=False)
@@ -117,11 +120,12 @@ def test_a_still_object_is_left_shown_and_one_made_again_under_its_name_is_left_
     assert not still.hide_viewport                                  # (never hidden: it costs nothing per frame)
     assert bpy.data.objects["Sea stand-in"].hide_viewport
     bpy.data.objects.remove(bpy.data.objects["Sea stand-in"])
-    again = _stand_in(sc, "Sea stand-in")                           # (the same name, made again – shown)
+    again = _stand_in(sc, "Sea stand-in")                           # (the same name, made again)
+    again.hide_viewport = hidden
     for _ in gen:
         pass
     assert np.abs(_shape(sc) - want).max() < 1e-5
-    assert not again.hide_viewport and not still.hide_viewport
+    assert again.hide_viewport == hidden and not still.hide_viewport
 
 
 def test_frame_work_rule():

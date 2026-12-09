@@ -6,8 +6,15 @@ The page works offline, can be e-mailed or copied anywhere, and prints well (bro
 Save as PDF). tools/build_release.py puts it inside the extension (fresing_render/guide/) – the
 Help menu opens it from there – and next to Install.bat as "User guide.html".
 
+    ~/venv/bin/python tools/build_guide.py --report      (task 0537a: sections behind their function, no picture)
+
 Needs the Python package "markdown" (pip install markdown).
 Pictures: docs/img/*.png, made with tools/guide_screens.py from the test models only.
+
+Task 0537a: the page has its own search (box at the top of the contents, Ctrl+K or "/") and folding contents. The rules
+live in fresing_render/core/guide_search.py; the page runs the same rules in tools/guide_search.js (inlined here) over
+the index this file writes into the page (one JSON block). The words people type that the guide spells otherwise:
+docs/SEARCH-WORDS.md. Nothing from outside is in the page.
 """
 
 from __future__ import annotations
@@ -16,12 +23,21 @@ import argparse
 import base64
 import datetime
 import html
+import json
 import os
 import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, ROOT)
+from fresing_render.core import guide_search as GS  # noqa: E402
+
 SOURCE = os.path.join(ROOT, "docs", "USER-GUIDE.md")
+SEARCH_WORDS = os.path.join(ROOT, "docs", "SEARCH-WORDS.md")
+SEARCH_JS = os.path.join(ROOT, "tools", "guide_search.js")
+PAGE_JS = os.path.join(ROOT, "tools", "guide_page.js")
+SIZE_WARN = 15_000_000                 # bytes: the page gets heavy to e-mail above this (the test warns)
+INDEX_FILE = "guide_index.json"       # task 0537c: the search index beside it (blender/search_window.INDEX_FILE)
 GUIDE_FILE = "user_guide.html"        # the app template's Help menu looks for <extension>/guide/user_guide.html
 DEFAULT_OUT = os.path.join(ROOT, "dist", "guide", GUIDE_FILE)
 
@@ -29,6 +45,11 @@ DEFAULT_OUT = os.path.join(ROOT, "dist", "guide", GUIDE_FILE)
 def version() -> str:
     init = open(os.path.join(ROOT, "fresing_render", "__init__.py"), encoding="utf-8").read()
     return re.search(r'__version__\s*=\s*"([^"]+)"', init).group(1)
+
+
+def read_source(source: str = SOURCE) -> str:
+    """The guide's text (task 0537a: the one place that reads the source – 0537b splits it into files here)."""
+    return open(source, encoding="utf-8").read()
 
 
 def _embed_images(body: str, base_dir: str) -> tuple[str, list[str]]:
@@ -52,16 +73,56 @@ def _embed_images(body: str, base_dir: str) -> tuple[str, list[str]]:
 
 
 def _toc(body: str) -> str:
-    """Chapters (h2) and their sections (h3) with their anchors, for the contents list (sections since task 0124)."""
+    """Chapters (h2) and their sections (h3) with their anchors, for the contents list (sections since task 0124).
+    Printed as it is; on screen the folding contents below take its place (task 0537a)."""
     items = []
     for m in re.finditer(r'<a id="([^"]+)"></a>\s*<h([23])[^>]*>(.*?)</h\2>', body, re.S):
         anchor, level, title = m.group(1), m.group(2), re.sub(r"<[^>]+>", "", m.group(3)).strip()
         cls = "" if level == "2" else ' class="toc3"'
         items.append(f'<li{cls}><a href="#{anchor}">{title}</a></li>')
-    return "<ol class=\"toc\">" + "".join(items) + "</ol>" if items else ""
+    return "<ol class=\"toc print\">" + "".join(items) + "</ol>" if items else ""
 
 
-def render(md_text: str, base_dir: str, ver: str, date: str) -> tuple[str, list[str]]:
+def _folding_toc(entries: list) -> str:
+    """Task 0537a: chapters as folds with their sections inside (by their names, the whole title as the tooltip) – the
+    page opens the chapter you read. Every chapter's list fits one screen at 1920 x 1080 (tests/test_user_guide.py)."""
+    out, open_ch = ['<ol class="toc fold">'], False
+    for e in entries:
+        if "alias" in e:
+            continue
+        a = f'<a href="#{e["id"]}">{html.escape(e["t"])}</a>'
+        if e["l"] == 2:
+            if open_ch:
+                out.append("</ol></details></li>")
+            out.append(f'<li><details><summary title="{html.escape(e["t"])}">{a}</summary><ol>')
+            open_ch = True
+        elif e["l"] == 3:                    # a section by its name ("Colours: the app colour …" → "Colours")
+            short = GS.name(e["t"])
+            tip = f' title="{html.escape(e["t"])}"' if short != e["t"] else ""
+            out.append(f'<li class="toc3"><a href="#{e["id"]}"{tip}>{html.escape(short)}</a></li>')
+    if open_ch:
+        out.append("</ol></details></li>")
+    out.append("</ol>")
+    return "".join(out)
+
+
+def index_entries(body: str) -> tuple[list, list]:
+    """Task 0537a: the search index of a built body (pictures still as files) – every section, the names of the
+    functions it explains, the own words list. Returns (entries, meanings of the words list that fit no section)."""
+    from fresing_render.core import functions as F
+    entries = GS.sections(body, GS.function_names(F.FUNCTIONS.values()))
+    words_md = open(SEARCH_WORDS, encoding="utf-8").read() if os.path.isfile(SEARCH_WORDS) else ""
+    unused = GS.attach_own_words(entries, GS.read_own_words(words_md))
+    return entries, unused
+
+
+SEARCH_BOX = ('<div id="fr-search" role="search"><input id="fr-q" type="search" placeholder="Search the guide" '
+              'autocomplete="off" spellcheck="false" aria-label="Search the guide" aria-controls="fr-res">'
+              '<kbd class="fr-key">Ctrl+K</kbd></div><div id="fr-res" hidden></div>')
+
+
+def body_html(md_text: str) -> tuple[str, str]:
+    """The guide's text -> (title, page body as HTML, pictures still as files)."""
     import markdown
     md_text = re.sub(r"<!--.*?-->", "", md_text, flags=re.S)        # notes for the chats stay in the source
     # the title line becomes the page header
@@ -70,11 +131,19 @@ def render(md_text: str, base_dir: str, ver: str, date: str) -> tuple[str, list[
     if title_m:
         md_text = md_text[title_m.end():]
     body = markdown.markdown(md_text, extensions=["tables", "sane_lists", "md_in_html"], output_format="html")
-    # anchors written as <a id="x"></a> on their own line come out wrapped in <p>
-    body = re.sub(r'<p>(<a id="[^"]+"></a>)</p>', r"\1", body)
+    # anchors written as <a id="x"></a> on their own line come out wrapped in <p> (two on top of each other too)
+    body = re.sub(r'<p>((?:<a id="[^"]+"></a>\s*)+)</p>', r"\1", body)
+    return title, body
+
+
+def render(md_text: str, base_dir: str, ver: str, date: str) -> tuple[str, list[str]]:
+    title, body = body_html(md_text)
+    entries, _unused = index_entries(body)
     body, used = _embed_images(body, base_dir)
+    script = (GS.page_index_block(entries) + "\n<script>\n" + open(SEARCH_JS, encoding="utf-8").read()
+              + open(PAGE_JS, encoding="utf-8").read() + "</script>")
     page = PAGE.format(title=html.escape(title), version=html.escape(ver), date=html.escape(date),
-                       toc=_toc(body), body=body)
+                       toc=_toc(body), fold=_folding_toc(entries), search=SEARCH_BOX, body=body, script=script)
     return page, used
 
 
@@ -83,13 +152,17 @@ def build(out_path: str = DEFAULT_OUT, source: str = SOURCE) -> str:
         import markdown  # noqa: F401
     except ImportError:
         sys.exit("The user guide needs the Python package 'markdown': ~/venv/bin/pip install markdown")
-    text = open(source, encoding="utf-8").read()
+    text = read_source(source)
     today = datetime.date.today()
     date = f"{today.day} {today:%B %Y}"
     page, _used = render(text, os.path.dirname(source), version(), date)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(page)
+    # task 0537c: the same index beside the page, for the app's own search (Fresing > Search…): read in a few ms
+    # instead of reading a page of 11 MB
+    with open(os.path.join(os.path.dirname(os.path.abspath(out_path)), INDEX_FILE), "w", encoding="utf-8") as f:
+        json.dump(GS.read_page_index(page), f, ensure_ascii=False, separators=(",", ":"))
     return out_path
 
 
@@ -112,11 +185,11 @@ PAGE = """<!doctype html>
 html {{ scroll-padding-top: 16px; }}
 body {{ margin: 0; background: var(--bg); color: var(--text);
        font: 16px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif; }}
-.wrap {{ display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 40px; max-width: 1180px;
+.wrap {{ display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 36px; max-width: 1220px;
         margin: 0 auto; padding: 32px 24px 80px; }}
 nav {{ position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow: auto; }}
 nav .brand {{ font-weight: 700; font-size: 18px; margin: 0 0 2px; }}
-nav .meta {{ color: var(--muted); font-size: 13px; margin: 0 0 18px; }}
+nav .meta {{ color: var(--muted); font-size: 13px; margin: 0 0 12px; }}
 .toc {{ list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }}
 .toc li a {{ display: block; padding: 5px 0 5px 14px; color: var(--muted); text-decoration: none; font-size: 15px; }}
 .toc li a:hover {{ color: var(--accent); }}
@@ -157,11 +230,49 @@ th {{ background: var(--code); }}
   nav {{ position: static; max-height: none; margin-bottom: 18px; }}
   img.panel {{ float: none; display: block; width: 100%; max-width: 360px; margin: 10px 0 18px; }}
 }}
+/* task 0537a: the search box, its results and the folding contents */
+#fr-search {{ position: relative; margin: 0 0 10px; }}
+#fr-q {{ width: 100%; font: inherit; font-size: 15px; padding: 7px 62px 7px 30px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--bg); color: var(--text); }}
+#fr-q:focus {{ outline: 2px solid var(--accent); outline-offset: -1px; }}
+#fr-search::before {{ content: "\\2315"; position: absolute; left: 9px; top: 5px; font-size: 18px; color: var(--muted); }}
+#fr-search .fr-key {{ position: absolute; right: 8px; top: 8px; font-size: 11px; color: var(--muted); pointer-events: none; }}
+#fr-q:not(:placeholder-shown) + .fr-key {{ display: none; }}
+#fr-q:not(:placeholder-shown) {{ padding-right: 10px; }}
+#fr-res {{ position: fixed; z-index: 20; width: min(660px, calc(100vw - 32px)); max-height: 72vh; overflow: auto;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 28px rgba(0,0,0,.28); }}
+#fr-res[hidden] {{ display: none; }}
+#fr-res a {{ display: grid; grid-template-columns: 1fr 104px; gap: 12px; padding: 10px 12px; text-decoration: none;
+  color: var(--text); border-bottom: 1px solid var(--line); }}
+#fr-res a.sel, #fr-res a:hover {{ background: var(--tip); }}
+#fr-res .p {{ font-size: 12px; color: var(--muted); }}
+#fr-res .t {{ font-weight: 650; font-size: 15px; }}
+#fr-res .s {{ font-size: 13px; color: var(--muted); max-width: none; }}
+#fr-res mark {{ background: #ffe58a; color: #000; border-radius: 2px; }}
+#fr-res img {{ width: 104px; height: 70px; object-fit: cover; object-position: top left; border-radius: 4px; cursor: pointer; }}
+#fr-res .none, #fr-res .also {{ padding: 9px 12px; color: var(--muted); font-size: 14px; border-bottom: 1px solid var(--line); }}
+#fr-res .also b {{ color: var(--text); }}
+#fr-res .hint {{ padding: 6px 12px; font-size: 12px; color: var(--muted); }}
+.toc.print {{ display: none; }}
+.toc.fold ol {{ list-style: none; padding: 0; margin: 0 0 4px; }}
+.toc.fold summary {{ list-style: none; cursor: pointer; display: flex; align-items: baseline; }}
+.toc.fold summary::-webkit-details-marker {{ display: none; }}
+.toc.fold summary::before {{ content: "\\25B8"; font-size: 10px; color: var(--muted); padding-left: 6px; width: 14px; flex: none; }}
+.toc.fold details[open] > summary::before {{ content: "\\25BE"; }}
+.toc.fold summary a {{ padding-left: 4px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+.toc.fold li a {{ padding-top: 2px; padding-bottom: 2px; font-size: 13.5px; line-height: 17px; }}
+.toc.fold li.toc3 a {{ padding: 1px 0 1px 30px; font-size: 12.5px; line-height: 15px; white-space: nowrap;
+                      overflow: hidden; text-overflow: ellipsis; }}
+.toc li a.here {{ color: var(--accent); font-weight: 650; }}
+.toc li.toc3 a.here {{ background: var(--tip); border-radius: 0 4px 4px 0; }}
+h2.flash, h3.flash, h4.flash {{ animation: fr-flash 1.6s; }}
+@keyframes fr-flash {{ 0% {{ background: #ffe58a; }} 100% {{ background: transparent; }} }}
 @media print {{
   :root {{ --bg: #fff; --text: #000; }}
   .wrap {{ display: block; padding: 0; max-width: none; }}
-  nav {{ position: static; }}
-  #zoom {{ display: none; }}
+  nav {{ position: static; max-height: none; overflow: visible; }}
+  #zoom, #fr-search, #fr-res, .toc.fold {{ display: none !important; }}
+  .toc.print {{ display: block; }}
   h2 {{ break-before: page; border-top: none; }}
   img {{ break-inside: avoid; box-shadow: none; }}
   a {{ color: inherit; text-decoration: none; }}
@@ -173,6 +284,8 @@ th {{ background: var(--code); }}
 <nav>
 <p class="brand">Fresing Render</p>
 <p class="meta">User guide · version {version}</p>
+{search}
+{fold}
 {toc}
 </nav>
 <main>
@@ -194,15 +307,95 @@ th {{ background: var(--code); }}
   document.addEventListener("keydown", function (e) {{ if (e.key === "Escape") zoom.hidden = true; }});
 }})();
 </script>
+{script}
 </body>
 </html>
 """
 
 
+def _changelog_dates() -> dict:
+    months = {m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
+                                          "Dec"), 1)}
+    text = open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read()
+    return {m.group(1): datetime.date(int(m.group(4)), months[m.group(3)], int(m.group(2)))
+            for m in re.finditer(r"^## (\d+\.\d+\.\d+) – (\d+) (\w{3})\w* (\d{4})", text, re.M)}
+
+
+def _line_dates(source: str) -> list:
+    """The commit date of every line of the guide's source (git blame), [] without the git history."""
+    import subprocess
+    try:
+        raw = subprocess.run(["git", "blame", "--line-porcelain", os.path.relpath(source, ROOT)], cwd=ROOT,
+                             capture_output=True, text=True, check=True, timeout=120).stdout
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [datetime.date.fromtimestamp(int(ln.split()[1])) for ln in raw.split("\n") if ln.startswith("committer-time ")]
+
+
+def report(source: str = SOURCE) -> str:
+    """Task 0537a, ``--report`` (never fails): the sections older than the last change of a function they explain
+    (its ``changed=``, else ``since=``, by the CHANGELOG's date; 2 days of slack – a task edits the guide before its
+    merge), and the chapters and sections with no picture in them or their sub-sections."""
+    from fresing_render.core import functions as F
+    text = read_source(source)
+    _title, body = body_html(text)
+    entries = [e for e in index_entries(body)[0] if "alias" not in e]
+    lines = text.split("\n")
+    at = {}
+    for n, ln in enumerate(lines):
+        m = re.match(r'\s*<a id="([^"]+)"></a>\s*$', ln)
+        if m:
+            at.setdefault(m.group(1), n)
+    out = []
+    dates, blame = _changelog_dates(), _line_dates(source)
+    order = [e for e in entries if e["id"] in at]
+    behind = []
+    if not blame:
+        out.append("Sections behind their function: needs the git history (git fetch --unshallow origin main).")
+    else:
+        for k, e in enumerate(order):
+            end = len(lines)
+            for e2 in order[k + 1:]:
+                if e2["l"] <= e["l"] or e["l"] == GS.SPOT:
+                    end = at[e2["id"]]
+                    break
+            e["_last"] = max(blame[at[e["id"]]:end] or [datetime.date.min])
+        last = {e["id"]: e.get("_last") for e in order}
+        for f in F.FUNCTIONS.values():
+            v = f.changed or f.since
+            if f.guide in last and v in dates and last[f.guide] and (dates[v] - last[f.guide]).days > 2:
+                behind.append(f"  {f.guide:28s} {f.id:34s} {v} ({dates[v]}), section last edited {last[f.guide]}")
+        out.append(f"Sections behind their function ({len(behind)}): the function changed after its section was "
+                   "last edited – read the section, bring it up to date:")
+        out += sorted(behind) or ["  none"]
+    bare = []
+    for k, e in enumerate(entries):
+        if e["l"] not in (2, 3):
+            continue
+        sub = [e]
+        for e2 in entries[k + 1:]:
+            if e2["l"] <= e["l"]:
+                break
+            sub.append(e2)
+        if not any(x.get("img") for x in sub) and "<img" not in "".join(x["x"] for x in sub):
+            bare.append(f"  {e['id']:28s} {e['t'][:70]}")
+    out.append(f"Chapters and sections without a picture ({len(bare)}):")
+    out += bare or ["  none"]
+    return "\n".join(out)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Build the user guide (one HTML page with the pictures inside)")
     ap.add_argument("--out", default=DEFAULT_OUT)
+    ap.add_argument("--report", action="store_true", help="list sections behind their function and sections "
+                    "without a picture (builds nothing, never fails)")
     args = ap.parse_args(argv)
+    if args.report:
+        try:
+            print(report())
+        except Exception as e:  # noqa: BLE001 – a report never fails the caller
+            print("The report could not be made:", e)
+        return 0
     path = build(args.out)
     print("user guide:", path, f"({os.path.getsize(path) / 1e6:.1f} MB)")
     return 0

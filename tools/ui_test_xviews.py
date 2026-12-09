@@ -1,7 +1,7 @@
 """Real-app test, task 0480c: the Exploded views window on the test crane (tests/data/test_crane_a.step).
 
-1. **An old project with an exploded pose opens unchanged** – a pose made with the Poses box's Explode, saved, opened
-   again: the parts where the pose put them, no exploded view made by itself. Then everything back to CAD.
+1. **An old project with an exploded pose opens unchanged** – made by release 0.2.379 with the Poses box's Explode
+   (``tests/data/xviews_old_pose_0.2.379.blend``): the parts where the pose put them, no exploded view made by itself. Then everything back to CAD.
 2. **The window** – Fresing > Exploded views… opens a window of its own; Blender's orange selection outline is off in
    the main 3D view while it is open.
 3. **Explode** – one click: a view in the list, the pieces moved.
@@ -9,12 +9,14 @@
    as the window's piece; the window stays open.
 5. **A simulated drag** – Drag in the view, the mouse moved: at a frame in the middle of the drag ≥ 99 % of the
    piece's visible pixels are tinted towards the highlight colour and the other parts' pixels are unchanged
-   (pictures without / with the tint and a mask in flat colours, as ``ui_test_colours.py``). The click keeps the move
+   (pictures without / with the tint and a mask in flat colours, as ``ui_test_colours.py``), and where the piece lies
+   behind another part, that part's pixels do not change (task 0551b: the prototype's tint, drawn with the depth
+   test off, fails here). The click keeps the move
    as the piece's row; the piece stands where the row says.
 6. **Ctrl+Z** puts the drag back (row and place).
-7. **Save + reopen** – after a save the view still shows and the project is not "changed"; the file holds the CAD
-   places (places are derived); reopened and the window opened again: every place as before (< 1e-5 m). Closing the
-   window puts the outline back.
+7. **Save + reopen** – after a save the view still shows and the project is not "changed"; reopened, the view shows
+   again at once (task 0551b); put away, the file holds the CAD places (places are derived); the window opened again:
+   every place as before (< 1e-5 m). Closing the window puts the outline back.
 8. **A merged sub-assembly** (imported as one object per sub-assembly, 0341) – a click picks it, Explode moves it as a
    whole, the window offers Import settings….
 
@@ -25,6 +27,7 @@ Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews).
 
 import importlib
 import os
+import shutil
 import subprocess
 import time
 import traceback
@@ -35,6 +38,10 @@ from mathutils import Vector
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_xviews"))
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
+# task 0551b (review 0551 #8): the old project is made by an older version – release 0.2.379, before exploded views:
+# the test crane (Draft) with a pose made by the Poses box's Explode at 0.6 (``states.explode`` on the model's top),
+# saved compressed. Projects of older formats go to tests/data/compat/ from the baseline on (empty until then).
+OLD = os.path.join(os.path.dirname(MODEL), "xviews_old_pose_0.2.379.blend")
 os.makedirs(OUT, exist_ok=True)
 LOG = open(os.path.join(OUT, "ui_test_xviews.log"), "w")
 RESULTS = []
@@ -224,38 +231,42 @@ def s_start():
 def s_imported():
     if bpy.context.scene.fresing.model_count == 0:
         return "wait"
-    sc = bpy.context.scene
-    states, logic, build = mod("blender.states"), mod("blender.logic"), mod("blender.build")
     S["cad"] = places()
-    top = logic.top_level(build.model_roots(sc)[0])
-    states.explode(sc, top, 0.6)
-    with override():
-        bpy.ops.fresing.pose_save("EXEC_DEFAULT", True, name="Exploded")
-    S["old"] = places()
-    S["old_path"] = os.path.join(OUT, "old_pose.blend")
-    with override():
-        bpy.ops.wm.save_as_mainfile(filepath=S["old_path"])
+    S["old_path"] = os.path.join(OUT, "old_pose.blend")       # (a copy: the test saves over what it opened)
+    shutil.copyfile(OLD, S["old_path"])
     return 0.5
 
 
 @step
 def s_open_old():
     with override():
-        bpy.ops.wm.open_mainfile(filepath=S["old_path"])
+        bpy.ops.wm.open_mainfile(filepath=S["old_path"], load_ui=False)   # (its own screens: another window)
     return 1.5
 
 
 @step
 def s_old_opened():
     sc = bpy.context.scene
-    d, n = diff(places(), S["old"])
-    check("an old project with an exploded pose opens unchanged (its parts where the pose put them)",
-          d < PLACE and n > 10, f"{d:.2e} m over {n} pieces")
+    opened = places()
+    mod("blender.states").apply_pose(sc, "Exploded")
+    d, n = diff(places(), opened)
+    apart, _n = diff(opened, S["cad"])
+    check("an old project with an exploded pose (made by 0.2.379) opens unchanged (its parts where the pose put them)",
+          d < PLACE and n > 10 and apart > 0.05, f"{d:.2e} m over {n} pieces, {apart:.2f} m apart")
     check("…and no exploded view is made by itself", len(sc.fresing.exploded_views) == 0
           and "Exploded" in sc.fresing.poses, f"{len(sc.fresing.exploded_views)} views")
     mod("blender.states").reset_pose(sc)
     d, n = diff(places(), S["cad"])
     check("back to CAD (Poses > reset)", d < PLACE, f"{d:.2e} m")
+    S["now_path"] = os.path.join(OUT, "old_pose_saved_now.blend")     # saved in this version and opened with its
+    with override():                                                  # screens: the main window as the app makes it
+        bpy.ops.wm.save_as_mainfile(filepath=S["now_path"])
+        bpy.ops.wm.open_mainfile(filepath=S["now_path"])
+    return 1.5
+
+
+@step
+def s_old_settled():
     _w, area, _r = ui()
     sp = area.spaces.active
     sp.show_region_ui = False
@@ -375,7 +386,7 @@ def s_drag_moves():
     tro = one("TROLLEY.ASM")
     S["mid_moved"] = float(np.abs(S["mid"][tro["fr_uid"]] - S["exploded"][tro["fr_uid"]]).max())
     check("the drag moves the piece while the mouse moves", S["mid_moved"] > 0.01, f"{S['mid_moved']:.3f} m")
-    S["jobs"] = ["on", "off", "mask"]
+    S["jobs"] = ["on", "off", "mask", "under_on", "under_off", "under_mask", "under_alone"]
     redraw()
     return 1.2
 
@@ -398,31 +409,80 @@ def _mask(on):
             sc.objects[n].color = c
 
 
+def _alone(on):
+    """Task 0551b (review 0551 #8): the piece alone in flat red, every other part hidden – where it lies behind
+    another part. The study's prototype drew its tint with the depth test off, over the parts in front of the piece."""
+    sc = bpy.context.scene
+    if on:
+        _mask(True)
+        piece = {o.name for o in xv()._piece_objects(one("TROLLEY.ASM"), xv().model(sc))}
+        S["hid"] = [o.name for o in sc.objects if o.type == "MESH" and o.name not in piece and o.visible_get()]
+        for n in S["hid"]:
+            sc.objects[n].hide_set(True)
+    else:
+        for n in S.pop("hid", []):
+            sc.objects[n].hide_set(False)
+        _mask(False)
+
+
+def _under(on):
+    """Task 0551b: the view from below, looking up at the dragged trolley through its boom (the boom in front of it)."""
+    rv = ui()[1].spaces.active.region_3d
+    if on:
+        S["view_was"] = (rv.view_rotation.copy(), rv.view_location.copy(), rv.view_distance)
+        tro = one("TROLLEY.ASM")
+        bpy.context.view_layer.update()
+        objs = [o for o in xv()._piece_objects(tro, xv().model(bpy.context.scene)) if o.type == "MESH"]
+        p = np.concatenate([np.array([c[:] for c in o.bound_box]) @ np.array(o.matrix_world)[:3, :3].T
+                            + np.array(o.matrix_world)[:3, 3] for o in objs])
+        c = Vector(((p.min(axis=0) + p.max(axis=0)) / 2).tolist())
+        d = Vector((0.25, -0.35, -1.0)).normalized()          # the eye below the boom, a little to the side
+        rv.view_perspective = "PERSP"
+        rv.view_rotation = (-d).to_track_quat("-Z", "Y")
+        rv.view_location = c
+        rv.view_distance = 3.0
+    else:
+        rv.view_rotation, rv.view_location, rv.view_distance = S.pop("view_was")
+
+
 @step
 def s_tint():
     if not S["jobs"]:
         return 0.1
     job = S["jobs"][0]
+    if job.startswith("under_") and "view_was" not in S:
+        _under(True)
+    job = job.removeprefix("under_")
     if job == "off":
         S["cur"] = st().current
         st().current = ""                         # the overlay draws nothing: the plain picture
     elif job == "mask":
         _mask(True)
+    elif job == "alone":
+        S["cur"] = st().current
+        st().current = ""                         # (no tint over the mask)
+        _alone(True)
     redraw()
     return 1.0
 
 
 @step
 def s_tint_grab():
-    job = S["jobs"].pop(0)
-    grab_view(f"view_mid_drag_{job}.png")
-    if job == "on":
+    name = S["jobs"].pop(0)
+    grab_view(f"view_mid_drag_{name}.png")
+    job = name.removeprefix("under_")
+    if name == "on":
         full = grab_all("02_mid_drag.png")
         _guide_pictures(full)
     if job == "off":
         st().current = S["cur"]
     if job == "mask":
         _mask(False)
+    if job == "alone":
+        _alone(False)
+        st().current = S["cur"]
+    if name.startswith("under_") and not any(j.startswith("under_") for j in S["jobs"]):
+        _under(False)
     if S["jobs"]:
         _i[0] -= 2
     redraw()
@@ -469,6 +529,18 @@ def _judge():
           and piece.sum() > 500, f"{tinted:.4f} changed, {toward:.4f} towards the highlight of {int(piece.sum())} px")
     check("mid-drag: the parts it does not move are unchanged", changed <= REST_MAX,
           f"{changed:.4f} of {int(rest.sum())} px")
+    # task 0551b (review 0551 #8): where the piece lies BEHIND another part, that part's pixels stay as they are –
+    # the study's prototype drew its tint with the depth test off, over the parts in front (fails here)
+    a = pixels(os.path.join(OUT, "view_mid_drag_under_alone.png"))       # (seen from below, through the boom)
+    m2 = pixels(os.path.join(OUT, "view_mid_drag_under_mask.png"))
+    d2 = np.abs(pixels(os.path.join(OUT, "view_mid_drag_under_on.png"))
+                - pixels(os.path.join(OUT, "view_mid_drag_under_off.png"))).sum(axis=2)
+    rest2 = erode((m2[:, :, 2] > 200) & (m2[:, :, 0] < 60) & (m2[:, :, 1] < 60), 2)
+    behind = erode((a[:, :, 0] > 200) & (a[:, :, 1] < 60) & (a[:, :, 2] < 60), 2) & rest2
+    over = float((d2[behind] > 8).mean()) if behind.any() else 1.0
+    log(f"METRIC tint_behind {over:.4f} ({int(behind.sum())} px of other parts in front of the piece)")
+    check("mid-drag: the tint stays behind the parts in front of the piece", behind.sum() >= 200 and over <= REST_MAX,
+          f"{over:.4f} of {int(behind.sum())} px changed")
 
 
 @step
@@ -589,12 +661,17 @@ def s_saved():
 @step
 def s_reopened():
     sc = bpy.context.scene
+    d, n = diff(places(), S["dragged"])
+    check("reopened: the view shown at save shows again at once (0550 row 2: no assembled crane until the window "
+          "opens)", d < PLACE and xv().shown_now(sc), f"{d:.2e} m over {n}; {xv().STATS.get('load')}")
+    xv().reset(sc)                              # put away: what the file itself holds
     d, n = diff(places(), S["cad"])
     check("the file holds the CAD places (an exploded view's places are worked out, not saved)", d < PLACE,
           f"{d:.2e} m over {n}")
     check("…and its view and the moved row", len(sc.fresing.exploded_views) == 1
           and xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"]) is not None)
-    with override():
+    ui()[1].spaces.active.overlay.show_outline_selected = True     # (the screens this test's session saved come
+    with override():                                                # back with it off: on, so its put-back shows)
         bpy.ops.fresing.xv_window("INVOKE_DEFAULT")
     return 1.0
 

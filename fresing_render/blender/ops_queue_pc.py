@@ -40,7 +40,15 @@ class FRESING_OT_queue_move(bpy.types.Operator):
         if job.status == "RUNNING":
             self.report({"INFO"}, "This job is rendering now")
             return {"CANCELLED"}
-        if not queue.move_job(scene, job.job_id, self.step):
+        if not queue.may_change(scene, job):         # task 0551a: the Client view moves its own jobs only
+            self.report({"INFO"}, queue.CLIENT_WORDS)
+            return {"CANCELLED"}
+        try:
+            moved = queue.move_job(scene, job.job_id, self.step)
+        except qs.Busy as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        if not moved:
             return {"CANCELLED"}
         queue.redraw()
         return {"FINISHED"}
@@ -65,7 +73,10 @@ def keep_and_quit(keep: bool) -> str:
             queue.snapshot(bpy.context.scene)        # the open project's jobs: a copy as it is now
         except Exception as exc:  # noqa: BLE001 - its jobs then render the saved file
             print("Fresing Render: the queue's copy of the project was not made:", exc)
-        qdir = queue.spawn_waiting(when)
+        try:                                         # task 0551a: also while a render still runs (it waits for it)
+            qdir = queue.spawn_waiting(when)
+        except Exception as exc:  # noqa: BLE001 - never stop the app from closing; say why
+            print("Fresing Render: the later start was not kept:", exc)
     queue.cancel_delay()
     return qdir
 
@@ -94,7 +105,10 @@ class FRESING_OT_queue_quit(bpy.types.Operator):
         def draw(menu, _context):
             layout = menu.layout
             layout.operator_context = "EXEC_DEFAULT"
-            layout.label(text="The renderer waits for the time by itself; the PC must stay on", icon="INFO")
+            if queue.is_running(context.scene):     # task 0551a (0515 #2): it waits for the render too
+                layout.label(text=queue.renderer_busy_words(queue.delay_clock()), icon="INFO")
+            else:
+                layout.label(text="The renderer waits for the time by itself; the PC must stay on", icon="INFO")
             o = layout.operator(FRESING_OT_queue_quit.bl_idname, text="Keep the start and quit", icon="TIME")
             o.answer = "KEEP"
             o = layout.operator(FRESING_OT_queue_quit.bl_idname, text="Cancel the start and quit", icon="CANCEL")
@@ -109,7 +123,43 @@ class FRESING_OT_queue_quit(bpy.types.Operator):
         return {"FINISHED"}
 
 
-CLASSES = (FRESING_OT_queue_move, FRESING_OT_queue_quit)
+class FRESING_OT_queue_later(bpy.types.Operator):
+    """Leaves the queue as it is: nothing starts now. Close other programs and start again, or use Start later and
+    close the app – the renderer then has the PC's memory to itself"""
+
+    bl_idname = "fresing.queue_later"
+    bl_label = "Later"
+
+    def execute(self, context):
+        msg = "Not started – the jobs wait in 7 Render queue"
+        context.scene.fresing.last_message = msg
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
+def ask_memory(op, context, prop: str = "memory_ok"):
+    """Task 0551a (0552 F7): before a renderer starts, when the project will not fit in the PC's free memory, say so
+    with Start anyway / Later – never start silently into an out-of-memory kill. Returns {"CANCELLED"} when it asked
+    (the answer runs the operator again), None when it fits."""
+    if getattr(op, prop, False) or bpy.app.background or queue.is_running(context.scene):
+        return None
+    note = queue.memory_words(context.scene)
+    if not note:
+        return None
+    idname = op.bl_idname
+
+    def draw(menu, _context):
+        layout = menu.layout
+        layout.operator_context = "INVOKE_DEFAULT"
+        o = layout.operator(idname, text="Start anyway", icon="PLAY")
+        setattr(o, prop, True)
+        layout.operator(FRESING_OT_queue_later.bl_idname, text="Later", icon="TIME")
+
+    context.window_manager.popup_menu(draw, title=note, icon="ERROR")
+    return {"CANCELLED"}
+
+
+CLASSES = (FRESING_OT_queue_move, FRESING_OT_queue_quit, FRESING_OT_queue_later)
 _KEYMAPS: list = []
 
 

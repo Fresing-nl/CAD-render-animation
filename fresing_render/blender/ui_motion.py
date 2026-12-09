@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from . import render_pace  # task 0567
 from ..core import units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
@@ -102,7 +103,7 @@ class FRESING_UL_joints(bpy.types.UIList):
         if item.follows:
             row.label(text="", icon="LINKED")
         sub = row.row(align=True)
-        sub.ui_units_x = 4.2                   # room for "-1234 mm"; the name gets the rest of the row
+        sub.ui_units_x = 5.0                   # room for "-1234 mm" (4.2 cut "20 mm" to "20 m", 0550); the name the rest
         if item.motion is not None and item.follows:
             sub.enabled = False
             sub.label(text=value_text(item))        # worked out: the driver's copy can be a step behind
@@ -243,6 +244,17 @@ def _draw_move_only(context, layout, s):
         sub.operator("fresing.joint_value", text=label).target = t
 
 
+def _arrow_look(context, layout):
+    """Task 0551h (user tests 0550 F6): the arrows' six settings next to the arrows – the same ones as Fresing Settings >
+    Colours > Joint arrows (drawn by ``ui_settings.draw_joint_arrows``: one source). A closed fold, always there."""
+    from . import prefs, ui_settings
+    body = fold(layout, "fr_joint_arrow_look", "Arrow look", icon="EMPTY_SINGLE_ARROW")
+    if body:
+        p = prefs.get()
+        if p is not None:
+            ui_settings.draw_joint_arrows(body, context, p)
+
+
 def _draw_joints(context, layout, s):
     gap(layout)
     row = layout.row()
@@ -250,6 +262,7 @@ def _draw_joints(context, layout, s):
     side = row.column(align=True)
     side.operator("fresing.joint_remove", text="", icon="REMOVE")
     layout.prop(s, "show_joints", text="Show joint arrows in the view")
+    _arrow_look(context, layout)
 
     j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
     if j is not None:
@@ -289,6 +302,13 @@ def _draw_joints(context, layout, s):
             # the panel stays still (owner 23 Nov 2026): the warning sits on the value row, never on a line of its own
             beyond = j.use_limits and joints.outside_limits(j, joints.get_value(j))
             limits_note(row, beyond)
+        else:
+            # task 0558 (0550 row 12, owner's P6 (b)): a step of the built animation asked more than its limit
+            from . import clamps
+            said = clamps.for_joint(scene, j.name)
+            if said:
+                limits_note(row, True, "Clamped", said + ". Build holds the joint at its limit: change the step, or "
+                                                  "the limits (Limits, below)", keep=False)
         if joints.is_motor(j):
             box.label(text=f"= {joints.get_value(j) / joints.TURN:.2f} turns", icon="FORCE_VORTEX")
         if not j.follows:
@@ -312,6 +332,12 @@ def _draw_joints(context, layout, s):
         if j.kind == "ROTATE":
             box.prop(j, "is_motor")
         _draw_coupling(context, box, s, j, lead)
+        for h in joints.rest_hints_for(scene, j):     # task 0558 (0550 row 14): after a new joint, at the box's end
+            onto = scene.objects.get(h["onto"])
+            name = onto.get(build.PROP_NAME, onto.name) if onto is not None else h["onto"]
+            wrap(box, context, h["text"], icon="INFO", inset=12)
+            op = box.operator("fresing.joint_sits_on", text=f"'{h['sitter']}' sits on {name}", icon="LINKED")
+            op.joint, op.onto = h["sitter"], h["onto"]
 
         # a fold needs the full panel width, so it sits right under the box
         body = fold(layout, "fr_joint_setup", "Set-up: what moves, axis, type", icon="PREFERENCES")
@@ -914,6 +940,7 @@ def _draw_camera_step(context, box, b) -> None:
         box.operator("fresing.path_edit", text="Edit in the view", icon="CURVE_BEZCURVE")   # task 0528
         col = split_props(box)
         col.prop(b, "path_from_here", text="From where it is")
+        col.prop(b, "path_closed", text="Closed loop")              # task 0551d
         col.prop(b, "path_look", text="Look")
     if mode in ("MOVE", "ORBIT", "RIDE"):                   # task 0528: a built step's camera as a curve to edit
         box.operator("fresing.path_make_curve", text="Make it a curve", icon="CURVE_BEZCURVE")
@@ -1146,7 +1173,11 @@ class FRESING_UL_blocks(bpy.types.UIList):
         sub = row.row()
         sub.alignment = "RIGHT"
         if not animation.is_instant(item):
-            sub.label(text=f"{_secs(item.start)}–{_secs(item.start + item.duration)} s")
+            text = f"{_secs(item.start)}–{_secs(item.start + item.duration)} s"
+            tail = float(getattr(data, "tail", 0.0) or 0.0)
+            if getattr(item, "length_rule", "") == "WHOLE" and tail > 0.0:
+                text += f" · {_secs(tail)} s hold"      # task 0558 (0550): "To the end" ends before the film's hold
+            sub.label(text=text)
         else:
             sub.label(text=f"at {_secs(item.start)} s")
 
@@ -1176,6 +1207,8 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
         wrap(layout, context, f"'{a.name}' is {product_video.length_text(a)}. Then Render animation "
                               "(Make, top right).",
              icon="INFO", inset=12)
+    from . import ui_video                                              # task 0566: the Time test, as 6 Animation's
+    ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
@@ -1384,6 +1417,10 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
             col.prop(b, "name", text="Label")
             if problem:                             # (rare: at the bottom of the box, so nothing above it moves)
                 wrap(box, context, problem, icon="ERROR", alert=True, inset=12)
+            if b.kind != "JOINT":                   # task 0558: a joint step says it on its Limits line already
+                from . import clamps
+                for said in clamps.for_step(scene, b):          # (after a Build only: at the bottom of the box)
+                    wrap(box, context, said, icon="ERROR", alert=True, inset=12)
 
         # -- check it: Build & play is on the left panel (task 0278: once, top left); here the state and the X
         gap(layout)
@@ -1421,15 +1458,8 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         secs = animation.length_seconds(a)
         frames = animation.frame_of(a, secs)
         box.label(text=f"{secs:.1f} s · {frames} frames", icon="TIME")
-        test = queue.last_time_test(scene, a.name)
-        if test is not None and test.status == "DONE" and a.get(animation.TEST_OLD) == test.job_id:
-            wrap(box, context, "Time test: a step changed since – run it again", icon="INFO", inset=12)
-        elif test is not None:
-            if test.status == "DONE":
-                wrap(box, context, test.message, icon="CHECKMARK", inset=12)
-            elif test.status in ("WAITING", "RUNNING"):
-                wrap(box, context, "Time test: " + (test.message or "waiting in the queue"), icon="SORTTIME",
-                     inset=12)
+        from . import ui_video                                          # task 0559: progress, Stop, the offer
+        ui_video.draw_time_test(box, context, a)
         gap(box, size=0.5)
         op = box.operator("fresing.queue_add", text="Time test (2 frames)", icon="SORTTIME")
         op.kind, op.name, op.start = "TEST", a.name, True
@@ -1453,6 +1483,8 @@ class FRESING_UL_queue(bpy.types.UIList):
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
         row.alert = item.status == "FAILED"
+        if not queue.may_change(context.scene, item):   # task 0551a: the Client view – another project's job, greyed
+            row.active = False
         # the icon says what kind of job it is, so the name has the row ("Animation: Luff and tra…" was cut off);
         # the box under the list shows the whole label
         text = item.label.split(": ", 1)[-1]
@@ -1571,11 +1603,13 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                  inset=12)
             # task 0515 (V9): the job's project, always on this row (the box keeps its lines in place)
             own = queue.is_own(scene, job)
-            wrap(box, context, f"Project: {queue.project_label(job)}" + ("" if own else
-                 " (another project – remove or move it here, change it in its own project)"),
+            wrap(box, context, f"Project: {queue.project_label(job)}" + ("" if own else " (another project)"
+                 if queue.client_view(scene) else " (another project – remove or move it here, change it in its "
+                 "own project)"),
                  icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
+            render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
                 left = queue.state_words(scene, job)
                 box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
@@ -1635,6 +1669,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.operator("fresing.queue_start_later", text="Start later", icon="TIME")
         if not queue.delay_pending() and queue._DELAY["note"]:
             wrap(layout, context, queue._DELAY["note"], icon="INFO")
+        render_pace.draw_queue_end(layout, context, scene)          # task 0567: sleep / shut down when done
         if s.queue_dir:
             gap(layout)
             layout.operator("fresing.queue_log", text="Open log (time per frame, errors)", icon="TEXT")

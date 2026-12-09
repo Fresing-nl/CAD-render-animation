@@ -1,0 +1,285 @@
+"""Task 0579a: the screens' core rules (core/screens.py) – sizes, glass, brightness, the play plan and its keys, what a
+screen shows at a frame, the video's fit, the rectangle on a face and its corner drag. Pure Python, no Blender."""
+import math
+import random
+
+import pytest
+
+from fresing_render.core import screens as S
+
+# --------------------------------------------------------------------------------------------------------- play plan
+
+
+def _tol(plan):
+    """The keys give the exact frame while paused or when the video plays at the film's rate and speed 1; else they
+    may round to the next video frame."""
+    exact = plan.video_fps == plan.film_fps and all(e.speed == 1.0 for e in plan.events)
+    return 0 if exact else 1
+
+
+def check_plan(plan):
+    """Every frame of the film: the keys give the state and (while a video shows) the video frame of the rule."""
+    keys = S.plan_keys(plan)
+    off, st = keys
+    tol = _tol(plan)
+    for f in range(plan.first_frame, plan.first_frame + plan.film_frames):
+        state, v = S.video_frame_at(plan, f)
+        shown = S.shown_by_keys(plan, keys, f)
+        assert shown.state == state, (f, st)
+        if state == S.VIDEO:
+            d = abs(shown.video_frame - v)
+            if plan.loop:
+                d = min(d, plan.video_frames - d)        # a wrap one frame early / late
+            assert d <= tol, (f, shown, v, off)
+        assert S.shows_at(plan, f) == shown
+    return off, st
+
+
+def test_play_pause_go_on_same_fps():
+    p = S.Plan(25, 25, 300, 250, events=[S.Event(0, S.PLAY, 0.0), S.Event(2, S.PAUSE), S.Event(4, S.GO_ON)])
+    off, _st = check_plan(p)
+    assert S.video_frame_at(p, 1 + 75) == (S.VIDEO, 50)       # 3 s: paused at 2 s of video
+    assert S.video_frame_at(p, 1 + 150) == (S.VIDEO, 100)     # 6 s: 4 s of video
+    assert len(off) <= 4
+
+
+@pytest.mark.parametrize("vf", [24, 25, 29.97, 30, 50, 60])
+def test_other_frame_rates_map_by_time(vf):
+    p = S.Plan(25, vf, int(12 * vf), 250, events=[S.Event(0.4, S.PLAY, 1.5), S.Event(5, S.PAUSE),
+                                                  S.Event(6.2, S.GO_ON)])
+    check_plan(p)
+    a = S.video_frame_at(p, 1 + 25)[1]
+    b = S.video_frame_at(p, 1 + 50)[1]
+    assert abs((b - a) - vf) <= 1                              # 1 s of film = vf video frames
+
+
+def test_states_and_jump():
+    p = S.Plan(25, 25, 300, 300, events=[S.Event(0, S.GO_STANDBY), S.Event(1, S.PLAY, 8.0),
+                                         S.Event(3, S.SHOW_PICTURE), S.Event(5, S.PLAY, 0.0), S.Event(9, S.TURN_OFF)])
+    _off, st = check_plan(p)
+    assert [s for _f, s, _i in st] == [S.STANDBY, S.VIDEO, S.PICTURE, S.VIDEO, S.OFF]
+
+
+def test_off_before_the_first_step():
+    p = S.Plan(25, 25, 100, 100, events=[S.Event(2, S.PLAY, 0.0)])
+    check_plan(p)
+    assert S.shows_at(p, 1).state == S.OFF and S.shows_at(p, 51).state == S.VIDEO
+
+
+def test_end_holds_or_loops():
+    p = S.Plan(25, 25, 50, 200, events=[S.Event(0, S.PLAY, 0.0)])
+    check_plan(p)
+    assert S.video_frame_at(p, 150)[1] == 49
+    p.loop = True
+    check_plan(p)
+    assert S.video_frame_at(p, 1 + 60)[1] == 10
+
+
+def test_speed_and_go_on_keeps_it():
+    p = S.Plan(25, 25, 1000, 300, events=[S.Event(0, S.PLAY, 0.0, speed=2.0), S.Event(2, S.PAUSE),
+                                          S.Event(3, S.GO_ON)])
+    check_plan(p)
+    assert S.video_frame_at(p, 1 + 50)[1] == 100               # 2 s at 2x
+    assert S.video_frame_at(p, 1 + 100)[1] == 150              # paused 1 s, then 1 s more at 2x
+
+
+def test_first_frame_not_one():
+    p = S.Plan(25, 30, 600, 120, first_frame=101, events=[S.Event(0.5, S.PLAY, 2.0)])
+    check_plan(p)
+    assert S.shows_at(p, 101).state == S.OFF
+
+
+def test_unknown_action_is_refused():
+    with pytest.raises(ValueError):
+        S.video_frame_at(S.Plan(25, 25, 10, 10, events=[S.Event(0, "JUMP")]), 5)
+
+
+def _random_plan(rnd):
+    vf = rnd.choice([24, 25, 30, 60])
+    ev, t = [], 0.0
+    for _k in range(rnd.randint(1, 7)):
+        t += rnd.uniform(0.04, 3)
+        what = rnd.choice([S.PLAY, S.PLAY, S.PAUSE, S.GO_ON, S.GO_STANDBY, S.SHOW_PICTURE, S.TURN_OFF])
+        jump = rnd.uniform(0, 9) if what == S.PLAY and rnd.random() < 0.6 else None
+        speed = rnd.choice([1.0, 1.0, 0.25, 0.5, 1.5, 2.0, 4.0]) if what == S.PLAY else 1.0
+        ev.append(S.Event(round(t, 2), what, jump, speed))
+    return S.Plan(rnd.choice([24, 25, 30]), vf, int(rnd.uniform(1, 12) * vf), rnd.randint(50, 400),
+                  first_frame=rnd.choice([1, 1, 0, 37]), loop=rnd.random() < 0.3, events=ev)
+
+
+def test_random_plans_keys_follow_the_rule():
+    rnd = random.Random(579)
+    for _ in range(200):
+        check_plan(_random_plan(rnd))
+
+
+def test_shows_at_is_what_the_keys_give():
+    """'In pictures': one rule everywhere – shows_at equals Blender's evaluation of the keys Build writes."""
+    rnd = random.Random(5791)
+    for _ in range(150):
+        p = _random_plan(rnd)
+        off, st = S.plan_keys(p)
+        for f in rnd.sample(range(p.first_frame - 3, p.first_frame + p.film_frames + 3), 25):
+            shown = S.shows_at(p, f)
+            assert shown.state == S.eval_keys(st, f)
+            raw = f - p.first_frame + S.eval_keys(off, f)
+            want = raw % p.video_frames if p.loop else max(0, min(p.video_frames - 1, raw))
+            assert shown.video_frame == want
+
+
+def test_eval_keys_rounds_halves_up_as_blender():
+    keys = [(1, 0, "LINEAR"), (3, 1, "CONSTANT")]               # 0.5 at frame 2
+    assert S.eval_keys(keys, 2) == 1
+    keys = [(1, 0, "LINEAR"), (3, -1, "CONSTANT")]              # -0.5 at frame 2
+    assert S.eval_keys(keys, 2) == 0
+
+
+def test_frame_of_rounds_halves_up():
+    assert S.frame_of(0.02, 25) == 1 and S.frame_of(0.06, 25) == 2 and S.frame_of(-0.02, 25) == 0
+
+
+def test_mmss():
+    assert S.mmss(0) == "0:00" and S.mmss(65) == "1:05" and S.mmss(12.5) == "0:12.5" and S.mmss(59.9999999) == "1:00"
+    assert S.seconds_of("1:05") == 65 and S.seconds_of("0:12,5") == 12.5 and S.seconds_of("75") == 75
+    assert S.seconds_of("1:02:03") == 3723
+    for bad in ("", "a:b", "-1", "1:2:3:4", "nan"):
+        with pytest.raises(ValueError):
+            S.seconds_of(bad)
+
+
+def test_actions_cover_every_step():
+    assert [a for a, _t in S.ACTIONS] == [S.PLAY, S.PAUSE, S.GO_ON, S.SHOW_PICTURE, S.GO_STANDBY, S.TURN_OFF]
+
+
+# ---------------------------------------------------------------------------------------------- sizes, glass, light
+
+def test_monitor_sizes_keep_their_millimetres():
+    small = S.Monitor(7, (16, 9), S.HMI)
+    big = S.Monitor(21, (16, 9), S.HMI)
+    assert round(small.bezel * 1000) == 17 and 20 < big.bezel * 1000 < 26
+    assert round(S.Monitor(55, (16, 9), S.TV).bezel * 1000) == 13
+    assert small.bezel * 21 / 7 * 1000 > 50                     # a 7" model scaled to 21" would have 51 mm
+    w, h = S.Monitor(24, (16, 9)).active
+    assert abs(w - 0.531) < 0.002 and abs(h - 0.299) < 0.002
+    d = S.Monitor(24, (16, 9), S.DESKTOP)
+    assert d.chin == pytest.approx(1.6 * d.bezel) and d.sizes_mm()["bezel_mm"] == 13.0
+
+
+def test_every_kind_is_complete():
+    for k in S.KINDS:
+        assert k in S.KIND_TITLES and S.SIZES[k] and S.DEFAULT_ASPECT[k] in S.ASPECTS
+        assert S.GLASS_BY_KIND[k] in S.GLASS
+        for size in S.SIZES[k]:
+            m = S.Monitor(size, S.ASPECTS[S.DEFAULT_ASPECT[k]], k)
+            assert m.bezel > 0 and m.depth > 0 and m.outer[0] > m.active[0]
+    assert S.default_size(S.HMI) in (7, 10, 15, 21) and set(S.SIZES[S.HMI]) == {7, 10, 15, 21}
+    assert all(22 <= s <= 27 for s in S.SIZES[S.DESKTOP]) and S.SIZES[S.PENDANT] == (10.0,)
+    assert all(4 <= s <= 5 for s in S.SIZES[S.STATUS])
+
+
+def test_glass_by_kind_follows_pick_4():
+    assert S.GLASS_BY_KIND[S.TV] == "GLOSSY"
+    assert {S.GLASS_BY_KIND[k] for k in (S.HMI, S.DESKTOP, S.PENDANT, S.STATUS)} == {"MATT"}
+    assert len(S.GLASS) == 6 and S.GLASS["RUGGED"].cover and S.GLASS["DARK"].tint < 1
+
+
+def test_brightness():
+    assert set(S.BRIGHTNESS) == set(S.LIGHT_CLASSES)
+    assert S.strength(S.DAY) == 2.5 and S.strength(S.NIGHT) == 1.0 and S.strength(S.OUTDOOR) == 6.0
+    assert S.strength(S.DAY, 2) == 5.0
+    assert S.strength(S.NIGHT, 100) == 4.0 and S.strength(S.NIGHT, 0) == 0.25
+    assert S.strength("UNKNOWN") == 2.5
+
+
+def test_size_text():
+    assert S.size_text(24) == "24″ · 610 mm"
+    assert S.size_text(4.3) == "4.3″ · 109 mm"
+
+
+def test_needs_lighter_copy():
+    assert not S.needs_lighter_copy(1920, 1080) and not S.needs_lighter_copy(1080, 1920)
+    assert S.needs_lighter_copy(3840, 2160) and S.needs_lighter_copy(2560)
+
+
+# ----------------------------------------------------------------------------------------------------- video fit
+
+def test_video_uv():
+    assert S.video_uv(16 / 9, 16 / 9) == (0, 0, 1, 1)
+    u0, v0, u1, v1 = S.video_uv(4 / 3, 16 / 9, S.FIT)
+    assert u0 == 0 and v0 < 0 and v1 > 1                       # bars top and bottom
+    assert (v1 - v0) == pytest.approx((16 / 9) / (4 / 3))
+    u0, v0, u1, v1 = S.video_uv(4 / 3, 16 / 9, S.FILL)
+    assert v0 == 0 and 0 < u0 < 0.2                             # cropped at the sides
+    u0, v0, u1, v1 = S.video_uv(16 / 9, 9 / 16, S.FIT)
+    assert v0 == 0 and u0 < 0                                   # a portrait video: bars left and right
+    assert S.video_uv(1, 2, S.STRETCH) == (0, 0, 1, 1)
+    assert S.DEFAULT_FIT == S.FIT
+    with pytest.raises(ValueError):
+        S.video_uv(1, 2, "CROP")
+
+
+# -------------------------------------------------------------------------------------------- the rectangle on a face
+SQ = [(0, 0), (0.4, 0), (0.4, 0.3), (0, 0.3)]
+L = [(0, 0), (0.4, 0), (0.4, 0.12), (0.15, 0.12), (0.15, 0.3), (0, 0.3)]
+STRIP = [(0, 0), (1.0, 0), (1.0, 0.02), (0, 0.02)]
+
+
+def test_fit_rectangle_l_shape_and_strip():
+    r = S.fit_in(SQ, 16 / 9)
+    assert abs(r.w - 0.4) < 1e-3 and abs(r.w / r.h - 16 / 9) < 1e-6 and S.rect_in(r, SQ)
+    r = S.fit_in(L, 16 / 9)
+    assert S.rect_in(r, L) and r.w > 0.2                        # the wide lower arm
+    r = S.fit_in(STRIP, 16 / 9)
+    assert S.rect_in(r, STRIP) and r.h == pytest.approx(0.02, rel=1e-3)
+    r = S.fit_in(SQ, None)
+    assert (r.w, r.h) == (0.4, 0.3)
+
+
+def test_fit_keeps_the_margin_on_every_side():
+    m = S.face_margin(SQ)
+    assert m == pytest.approx(0.012)
+    r = S.fit_in(SQ, 16 / 9, margin=m)
+    assert r.x0 >= m - 1e-6 and r.y0 >= m - 1e-6 and r.x1 <= 0.4 - m + 1e-6 and r.y1 <= 0.3 - m + 1e-6
+    assert abs(r.w / r.h - 16 / 9) < 1e-6
+
+
+def test_fit_never_leaves_random_faces():
+    rnd = random.Random(7)
+    for _ in range(25):
+        # a rectangle with a random notch cut from one corner (an L) – the screen always lies on it
+        w, h = rnd.uniform(0.1, 2), rnd.uniform(0.1, 2)
+        nx, ny = rnd.uniform(0.1, 0.8) * w, rnd.uniform(0.1, 0.8) * h
+        poly = [(0, 0), (w, 0), (w, h - ny), (w - nx, h - ny), (w - nx, h), (0, h)]
+        asp = rnd.choice(list(S.ASPECTS.values()))
+        r = S.fit_in(poly, asp[0] / asp[1], margin=S.face_margin(poly))
+        assert S.rect_in(r, poly) and r.w > 0
+
+
+def test_drag_corner_keeps_aspect_and_stays_on_face():
+    r = S.Rect(0.05, 0.05, 0.21, 0.14)
+    r2, how = S.drag_corner(r, 2, (0.30, 0.18), SQ, aspect=16 / 9)
+    assert abs(r2.w / r2.h - 16 / 9) < 1e-9 and (r2.x0, r2.y0) == (0.05, 0.05) and how is None
+    r3, how = S.drag_corner(r, 2, (0.9, 0.9), SQ, aspect=16 / 9)
+    assert how == "clamped" and S.rect_in(r3, SQ) and abs(r3.w / r3.h - 16 / 9) < 1e-9
+    r4, how = S.drag_corner(r, 2, (0.396, 0.27), SQ, aspect=None, tol=0.006)
+    assert how == "edge" and abs(r4.x1 - 0.4) < 1e-12
+    r5, how = S.drag_corner(r, 2, (0.397, 0.297), SQ, aspect=None, tol=0.006)
+    assert how == "corner" and (r5.x1, r5.y1) == (0.4, 0.3)
+    r6, how = S.drag_corner(r, 2, (0.35, 0.28), L, aspect=None)
+    assert how == "clamped" and S.rect_in(r6, L)
+
+
+def test_drag_corner_random_never_leaves_the_face():
+    rnd = random.Random(11)
+    starts = [(poly, S.fit_in(poly, 16 / 9, margin=0.01)) for poly in (SQ, L)]
+    for _ in range(300):
+        poly, r = rnd.choice(starts)
+        k = rnd.randrange(4)
+        to = (rnd.uniform(-0.3, 0.7), rnd.uniform(-0.3, 0.6))
+        keep = rnd.random() < 0.6
+        fixed = r.corners()[(k + 2) % 4]
+        r2, _how = S.drag_corner(r, k, to, poly, aspect=16 / 9 if keep else None, tol=rnd.choice([0, 0.006]))
+        assert S.rect_in(r2, poly)
+        assert fixed in r2.corners()                            # the opposite corner stays
+        if keep and r2.h > 0:
+            assert math.isclose(r2.w / r2.h, 16 / 9, rel_tol=1e-9)

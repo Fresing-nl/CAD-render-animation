@@ -75,3 +75,27 @@ def test_the_question_line_names_the_joint_and_the_frames():
     t = HK.moves_text("Boom", [(40.0, 52.0)])
     assert t == "joint 'Boom': your key at frame 40 → 52 (its step got another time)"
     assert "keys at frame 40 → 52, 45 → 57" in HK.moves_text("Boom", [(40.0, 52.0), (45.0, 57.0)])
+
+
+def test_keys_keep_their_order_however_the_step_moves():
+    """Task 0551d (review 0551, 0527 #1): a step moved to start at 0 s flipped the keys – [5, 9, 12, 15] became
+    [5, 9, 3, 6]. Every move of the step – to 0 s, to the end, shorter, longer – keeps the keys in order."""
+    old = [["s1", 10, 20]]
+    keys = [5, 9, 12, 15, 25]
+    assert HK.carry([5, 9, 12, 15], old, {"s1": (1, 11)}) is None     # no room before it: the keys stay as they are
+    assert HK.carry([12, 15], old, {"s1": (1, 11)}) == [3.0, 6.0]     # only keys inside: carried
+    for new in [(1, 11), (2, 12), (40, 50), (200, 210), (10, 14), (10, 60), (3, 30), (1, 2), (60, 61)]:
+        to = HK.carry(keys, old, {"s1": new})
+        if to is None:
+            continue
+        assert all(b > a for a, b in zip(to, to[1:])), (new, to)
+    import random
+    rnd = random.Random(7)
+    for _ in range(2000):                          # two steps, any new times that keep their order
+        a = sorted(rnd.sample(range(1, 200), 4))
+        b = sorted(rnd.sample(range(1, 200), 4))
+        old2 = [["s1", a[0], a[1]], ["s2", a[2], a[3]]]
+        fr = sorted(rnd.sample(range(1, 260), 6))
+        to = HK.carry(fr, old2, {"s1": (b[0], b[1]), "s2": (b[2], b[3])})
+        if to is not None:
+            assert all(y > x for x, y in zip(to, to[1:])), (old2, b, fr, to)

@@ -2263,11 +2263,6 @@ def depends_on(obs) -> set:
     return seen
 
 
-def _objects_by_name() -> dict:
-    """{name: object} of every object in the file now (one pass; task 0532a)."""
-    return {o.name: o for o in bpy.data.objects}
-
-
 def _frame_work(scene) -> set:
     """Task 0532a: the names of the scene's objects Blender works out again at a frame change – keys or drivers (on
     the object, its data or its shape keys), constraints, modifiers – and everything riding on one (children follow
@@ -2375,9 +2370,12 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
                 or any(m.type == "NODES" for m in getattr(o, "modifiers", ())))
            and (not o.hide_viewport or used is not None)]
     # task 0192 (the owner's "StructRNA of type Object has been removed"): a sea, weather or vessel setting changed
-    # while the re-bake job ran makes the surroundings again – the objects this pass hid are deleted meanwhile. Kept by
-    # name and looked up again: what is gone is skipped
-    muted = [(o.name, fc.data_path, fc.array_index) for o, _h in shy if used is not None
+    # while the re-bake job ran makes the surroundings again – the objects this pass hid are deleted meanwhile. Task
+    # 0551h: kept as the OBJECTS themselves and asked whether they are still there (a deleted one raises
+    # ReferenceError: skipped). By NAME (0192's first fix, 0532a's map) an object made again under a hidden object's
+    # name was touched too – given the old visibility, or hidden. The job swallows Ctrl+Z (``longjob``), so no undo
+    # replaces them meanwhile
+    muted = [(o, fc.data_path, fc.array_index) for o, _h in shy if used is not None
              for fc in _hide_curves(o) if not fc.mute]
     for o, _h in shy:
         if used is not None:
@@ -2385,35 +2383,34 @@ def read_steps(scene, obs, first: int, frames: int, keep_shown: bool = True, als
                 fc.mute = True
         if not o.hide_viewport:
             o.hide_viewport = True
-    shy = [(o.name, h) for o, h in shy]
 
-    def _curves(objs):
-        for name, path, index in muted:
-            o = objs.get(name)
-            fc = next((c for c in _hide_curves(o) if c.data_path == path and c.array_index == index), None) \
-                if o is not None else None
+    def _alive(o) -> bool:
+        try:
+            o.name  # noqa: B018 - a freed object raises ReferenceError
+            return True
+        except ReferenceError:
+            return False
+
+    def _curves():
+        for o, path, index in muted:
+            if not _alive(o):
+                continue
+            fc = next((c for c in _hide_curves(o) if c.data_path == path and c.array_index == index), None)
             if fc is not None:
                 yield fc
 
-    # task 0532a: ONE name -> object map per put-back (``bpy.data.objects.get`` searches the whole file: 0.7 ms a call,
-    # 8.3 s for the 11,838 objects beside the stress model); made at that moment, so what was deleted meanwhile is not
-    # in it and is skipped (task 0192)
     def _back():                                 # visibility and keys as they were (also for a save in the job)
-        objs = _objects_by_name()
-        for fc in _curves(objs):
+        for fc in _curves():
             fc.mute = False
-        for name, h in shy:
-            o = objs.get(name)
-            if o is not None and o.hide_viewport != h:
+        for o, h in shy:
+            if _alive(o) and o.hide_viewport != h:
                 o.hide_viewport = h
 
     def _again():
-        objs = _objects_by_name()
-        for fc in _curves(objs):
+        for fc in _curves():
             fc.mute = True
-        for name, _h in shy:
-            o = objs.get(name)
-            if o is not None and not o.hide_viewport:
+        for o, _h in shy:
+            if _alive(o) and not o.hide_viewport:
                 o.hide_viewport = True
 
     # a save meanwhile writes the frame the user had: the one before ``at_first_frame`` showed the first frame (task
