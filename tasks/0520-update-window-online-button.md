@@ -1,6 +1,6 @@
 # 0520 – Update progress window and "Allow online access"
 
-**Who:** worker · **Status:** running (9 Dec) · **Branch:** `claude/epic-maxwell-74chqy`
+**Who:** worker · **Status:** done (0.2.446, 9 Dec) · **Branch:** `claude/epic-maxwell-74chqy`
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium (Windows code)
 **Area:** `fresing_render/update_helper.py`, `fresing_render/winexe.py` / `appicon.py` only if the window needs them, `blender/updates.py`, the Updates part in `blender/prefs.py`, `blender/ui_assets.py` (one button), `blender/assets_install.py` (the off line); tests (the window's text logic in pure Python).
 **Not:** the update's download / install steps themselves (only their progress is shown).
@@ -54,10 +54,68 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 9 Dec 2026 (branch `claude/epic-maxwell-74chqy`).
 
 **What changed:**
+- **Update window (P9).** New `fresing_render/update_window.py`: its own small program (Blender's Python, `-I`, a copy in
+  the update folder) with a Win32 window (ctypes: title, two lines, a bar, Close) that follows `progress.json` in the
+  update folder: the app writes `download` (… 34 of 120 MB), `saving`, `closing` (`blender/updates.py`:
+  `start_window`, `window_stage`, `launch_window`); `update_helper.py` writes `waiting`, `others`, `installing`,
+  `starting`, `failed` (`progress()`, plan key `progress_file`; a heartbeat every 15 s while it waits or installs); the
+  app started again writes `up` (or `open_again` after a failure) in `read_status` – the window closes 3 s later. A
+  failure stays on screen with what failed and "the old version still works" ("Nothing was changed" when it stopped
+  before the install; "start it from the Desktop / Install.bat" when nothing could be put back). Linux: no tkinter in
+  Blender's Python → the program logs "no window on this system" and ends. `FRESING_UPDATE_WINDOW=1` shows it for an
+  app in the background (the Windows CI), `0` never.
+- **Allow online access (P8).** `core/online.py` (texts, who decides), `blender/online.py` (`fresing.allow_online`:
+  sets `preferences.system.use_online_access`, saves Blender's preferences, starts the update and pack checks). The row
+  replaces the three "where the switch is" lines in Settings > Updates (`prefs.draw_updates`) and sits under the
+  "offline" line of Settings > Assets > Libraries by address (`ui_assets`). Company set-up `"assets": {"online": false}`
+  (0507's switch): no button, "your organisation's set-up (<name> [badge]) decides". `--offline-mode`: no button, says so.
+  `updates.ONLINE_OFF`, the Check now tooltip and the pack's off line now point at the button.
+- PC-check lines `updates.window` (a made-up update through the real window, `updates.example_window`) and
+  `online.allow` (MIN_LINES_FULL +2, 244 after merging main); tour stop `update_window` in the crane set (Go shows the example window;
+  MIN_LINES_TOUR / MIN_CHECKS tour +1, 180 after merging main); functions `help.update_window`, `help.allow_online`; guide sections
+  `#update-window`, `#allow-online`; two guide-search questions. Windows CI (`ci_windows_install.ps1` U): the in-app
+  update runs with the window and checks the log ("window: shown", "Installing", "closed (by itself)");
+  `update_test_blender.py` after-phase checks the window was told "up".
+- No saved project data, no new property (no compat line).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Linux):
+- `tests/test_update_window.py` (new, 13: every stage's text, failures, stale texts, the file writers, the helper's
+  stages in a real `update_helper.run` with the fake Blender, the program started as the app starts it; one Windows-only
+  test runs the real window on GitHub's Windows), `tests/test_online_access.py` (new, 6), and the touched files
+  (tour, functions, guide, settings, updates, assets install, libraries, words 0496): 389 passed.
+- PC-check lines locally (bpy module): both OK (Linux: no window).
+- Real Blender 5.2.3 with the app template, background: `use_online_access` saved with `save_userpref` is kept over a
+  restart (off → read off, on → read on).
+- Independent review (a helper agent that did not write it) of the Windows code: the ctypes types / struct / callback
+  are sound; 8 points found and fixed – a stale-file check that would have told the user to start the app during a slow
+  close (fixed by the helper's heartbeat), writes lost while Windows refuses a swap (longer retry + write in place), a
+  refused read showing "Getting ready" (last state kept), `view()` errors never closing the window, a reused window's
+  30-min limit, a lost window pid, "of 0 MB", "still works" after a lost install, text cut off (taller window).
+
+**Version / release:** 0.2.446 – https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.446
+
+**Runs:** 3 full runs + 2 single-job re-runs. Full 1 red (6 own faults, all fixed); full 2 (`[full run]`) green after
+re-running the Linux PC check (a known intermittent segfault in `looks_plain_steel`, see 0537a's report); after the claim,
+the merge of `main` ran full (a hand-settled conflict in `__init__.py`) – red because test suite 5 had 2 skips (0481a's
+`test_side_look` preference test and the meshopt test, put together by the new group balance; no test failed):
+`tools/ci_pytest_summary.py` now counts "no preferences in Blender as a module" as an expected skip; full 3 green after
+re-running "real app ui", whose gear-canvas timing (0545/0546's `ui_test_gear_nodes.py`) read 152 ms against its 150 ms
+limit on a slow runner – a limit for the lead to look at, nothing of this task.
+
+**Owner's check** (on your PC, after the update that brings this):
+1. Fresing > Help > Fresing Render PC check (Full): the line "Update window" shows the small window for ~10 s.
+2. At the next real update: press Update now – the window "Fresing Render update" shows the download, then stays while
+   the app is closed (Installing …) and closes once the app is open again.
+3. Fresing > Show all of Blender > Edit > Preferences > System > Network: untick Allow Online Access; Back to the
+   Fresing window.
+4. Fresing > Settings… > Updates: "Online access is off" with the button Allow online access – click it: the line goes,
+   the app checks for updates.
+5. Close and start the app: online access is still on (Settings > Updates has no "off" line).
 
 **Open points / follow-up tasks:**
+- The window is not DPI-aware (Windows scales it: a little blurry at 125–150 %).
+- Linux has no window (no tkinter in Blender's Python); the panel's bar and the message after the restart stay.
+- Subagents: one independent reviewer (read-only), findings fixed by the worker.
