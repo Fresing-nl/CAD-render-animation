@@ -477,6 +477,7 @@ if ($Uninstall) {
             Remove-Item -LiteralPath $before, $after -Force -ErrorAction SilentlyContinue
             $env:UPDATE_TEST_EXPECT = $Expect
             $env:UPDATE_TEST_OLD = $OldVersion
+            $env:FRESING_UPDATE_WINDOW = "1"      # task 0520: the update's own window, also for an app in the background
             $env:UPDATE_TEST_PROJECT = Join-Path $WorkDir "Projecten é\Kraan – update test.blend"
             $env:UPDATE_TEST_URL = $(if ($url) { $url } elseif ($env:GITHUB_REPOSITORY) { "https://github.com/$($env:GITHUB_REPOSITORY)/releases/latest/download/index.json" } else { "https://github.com/Fresing-nl/CAD-render-animation/releases/latest/download/index.json" })
             $env:FRESING_UPDATE_RESTART = ConvertTo-Json -Compress @($exe.FullName, "--background", "--python-exit-code", "1",
@@ -536,6 +537,8 @@ if ($Uninstall) {
                 "Update: extension $Expect installed (found '$ver')" = ($ver -eq $Expect)
                 "Update: app template = the one in the new extension" = $sameTemplate
                 "Update: log says installed and started again" = ($logText -match "OK: Updated to" -and $logText -match "started again:")
+                "Update: the update window showed, followed the install and closed by itself (task 0520)" = (
+                    $logText -match "window: shown" -and $logText -match "window: Installing" -and $logText -match "window: closed \(by itself\)")
                 "Update: user guide shortcut still opens the guide" = $guideOk
                 "Update: licence files arrived inside the extension" = (Test-Path -LiteralPath (Join-Path $portable "extensions\user_default\fresing_render\licenses\LICENSE"))
             }

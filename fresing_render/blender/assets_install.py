@@ -167,7 +167,8 @@ def check_in_background(index_url: str = "") -> bool:
     if th is not None and th.is_alive():
         return False
     if not bpy.app.online_access:
-        STATE["check"] = {"state": "off", "line": "Blender's online access is off: no pack update check"}
+        STATE["check"] = {"state": "off", "line": "Online access is off: no pack update check (Allow online access "
+                                                  "is under Updates)"}
         return False
     box: dict = {}
 

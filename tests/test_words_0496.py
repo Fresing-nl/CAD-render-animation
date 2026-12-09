@@ -25,10 +25,11 @@ def addon():
 
 
 def test_online_access_off_says_where_the_switch_is():
-    for word in ("Full access", "Preferences", "System", "Network", "Allow Online Access"):
+    # task 0520 (P8): the place is now one button, "Allow online access" in Fresing Settings > Updates
+    for word in ("Allow online access", "Fresing Settings > Updates"):
         assert word in updates.ONLINE_OFF
     doc = updates.FRESING_OT_update_check.__doc__
-    assert "Network" in doc and "\n" not in doc          # the tooltip is whole, one line
+    assert "Allow online access" in doc and "\n" not in doc          # the tooltip is whole, one line
 
 
 def test_each_family_names_its_own_chapter():

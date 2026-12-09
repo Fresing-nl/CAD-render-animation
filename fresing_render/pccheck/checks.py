@@ -11066,6 +11066,74 @@ def updates_check(ctx):
     return f"{__version__} is the newest" if state != "needs_installer" else f"{res['version']} needs a new installer"
 
 
+@line("updates.window", "Update window: each step of an update in a small window of its own", "0.2.442",
+      what="A made-up update (nothing is downloaded or installed) runs through the update window: Downloading … 34 of "
+           "120 MB, closes to install, Installing …, Starting again, open again – then it closes by itself. Windows "
+           "only; on Linux the line checks the texts and that the program ends")
+def updates_window(ctx):
+    import os
+    import sys
+    import time
+
+    from .. import update_window as W
+    from ..blender import updates
+    v = W.view({"stage": "failed", "message": "a test", "from": "0.2.1", "t": time.time()}, time.time(), time.time())
+    _check(v["failed"] and "0.2.1 still works" in v["sub"], f"a failure does not say the old version works: {v}")
+    ex = updates.example_window(os.path.join(ctx.work, "update window é"))
+    end = time.time() + updates.EXAMPLE_SECONDS + 30
+    while time.time() < end and ex["proc"].poll() is None:
+        updates.example_step(ex)
+        time.sleep(0.1)
+    if ex["proc"].poll() is None:
+        ex["proc"].kill()
+        raise RuntimeError("the update window did not close by itself: " + updates.example_log(ex)[-300:])
+    log = updates.example_log(ex)
+    if sys.platform == "win32":
+        _check("window: shown" in log, "the update window did not show: " + log[-300:])
+        _check("Installing 9.9.9" in log and "is open again" in log, "the window did not follow the update: " + log[-300:])
+        _check("closed (by itself)" in log, "the window did not close by itself: " + log[-300:])
+        return f"shown, followed 7 steps, closed by itself ({time.time() - ex['t0']:.1f} s)"
+    _check("no window on this system" in log or "could not show the window" in log, "the window program said: " + log[-300:])
+    return "no window on this system (Windows only); the texts are right"
+
+
+@line("online.allow", "Allow online access: the button where Updates and Assets say it is off", "0.2.442",
+      what="Online access off for a moment: Settings > Updates shows Allow online access, the button switches Blender's "
+           "own setting on (this PC's preferences are not written); with a made-up company set-up that keeps the app "
+           "off line there is no button and the line says who decides. Online access is put back as it was")
+def online_allow(ctx):
+    import os
+
+    import bpy
+
+    from ..blender import libraries, online
+    from ..core import online as core
+    system = bpy.context.preferences.system
+    was, env, policy = system.use_online_access, os.environ.get(online.SAVE_ENV), libraries.policy
+    os.environ[online.SAVE_ENV] = "1"
+    try:
+        system.use_online_access = False
+        s = online.state()
+        if online.started_offline():
+            raise Skipped("Blender was started with --offline-mode")
+        _check(s["button"] and s["lines"][0] == core.OFF, f"no button while online access is off: {s}")
+        _check(bpy.ops.fresing.allow_online() == {"FINISHED"}, "the button did not work")
+        _check(bpy.app.online_access, "online access is still off after the button")
+        system.use_online_access = False
+        libraries.policy = lambda: {"user_addresses": False, "sources": [], "setup_addresses": [], "rows": []}
+        s = online.state()
+        _check(not s["button"] and "decides" in s["lines"][0], f"a company set-up still shows the button: {s}")
+        _check(not bpy.ops.fresing.allow_online.poll(), "the button works against the company set-up")
+    finally:
+        libraries.policy = policy
+        system.use_online_access = was
+        if env is None:
+            os.environ.pop(online.SAVE_ENV, None)
+        else:
+            os.environ[online.SAVE_ENV] = env
+    return "button switches it on; a company set-up: no button, says who decides"
+
+
 @line("updates.safe", "Safe updates (other windows, backup, old notes)", "0.2.42",
       what="Update now finds other Fresing Render windows, can put the old version back, ignores a note left by a "
            "stopped update (nothing is installed)")

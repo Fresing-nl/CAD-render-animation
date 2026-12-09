@@ -79,7 +79,7 @@ _COMMON = (
     "panel.task_workspaces", "panel.workspace_stars", "panel.sections", "panel.next",
     "panel.make", "panel.left", "usage.favourites", "usage.declutter", "learn.hub", "learn.question", "learn.list",
     "learn.next", "learn.window", "learn.show_me", "learn.build",
-    "help.updates", "help.pc_check", "help.tour", "help.demo", "help.start_here", "help.welcome", "help.whats_new",
+    "help.updates", "help.update_window", "help.allow_online", "help.pc_check", "help.tour", "help.demo", "help.start_here", "help.welcome", "help.whats_new",
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
@@ -1140,6 +1140,16 @@ fn(id="queue.schemes", short="Every scheme", title="Every paint scheme", family=
 # ----- Help menu -----
 fn(id="help.updates", title="Updates", family="help", panel="TOPBAR_MT_help", button="fresing.update_check",
    guide="updates", pccheck=("updates.check", "updates.safe"), since="0.2.16", changed="0.2.220")
+fn(id="help.update_window", short="Update window", title="Update window: from Update now until the new version is "
+   "open, a small window of its own says each step – Downloading … 34 of 120 MB, Installing …, Starting again –, and "
+   "on a failure what failed and that the old version still works", family="help", panel="TOPBAR_MT_help",
+   button="fresing.update_install", guide="update-window", tour=("update_window",), pccheck=("updates.window",),
+   since="0.2.442")          # task 0520 (P9)
+fn(id="help.allow_online", short="Online access", title="Allow online access: one button where Settings > Updates "
+   "and Assets say online access is off – switches on Blender's own setting and keeps it; a company set-up that keeps "
+   "the app off line shows who decides instead", family="help", panel="TOPBAR_MT_fresing",
+   button="fresing.allow_online", guide="allow-online", tour=("update_window",), pccheck=("online.allow",),
+   since="0.2.442")          # task 0520 (P8)
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",

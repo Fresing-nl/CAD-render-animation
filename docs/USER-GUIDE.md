@@ -1781,7 +1781,8 @@ a newer version. When there is one, **Update available** appears at the top of t
      restore it – you chose not to keep it –, but it is in **Fresing > Restore a backup…** if you need it.
    - **Cancel** closes the window; nothing is downloaded or changed.
 3. The app downloads the new version (a minute or less), saves your project (or not, as you chose),
-   closes, installs the update and opens again. Nothing else to do.
+   closes, installs the update and opens again. Nothing else to do. A small window **Fresing Render update**
+   shows each step meanwhile, also while the app is closed ([The update window](#update-window)).
 4. At the top of the left panel it says **Updated to …**, with what's new. **Close** hides it.
 
 <img class="panel" src="img/panel_update_done.png" alt="Updated to, after the update">
@@ -1804,8 +1805,8 @@ a newer version. When there is one, **Update available** appears at the top of t
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
-- If **Check now** says Blender's online access is off: it is Blender's own switch. Open **Fresing > Show all of Blender**
-  (Full access), then **Edit > Preferences > System > Network > Allow Online Access**.
+- If **Check now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
+  ([Allow online access](#allow-online)).
 - After an update's restart the questions come one at a time: first the one about work that was never saved
   (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.
 - The check needs internet access to github.com. Switch it off in **Fresing > Settings… > Updates > Check for
@@ -2753,7 +2754,7 @@ not make, check or support Fresing Render.
   it stays usable offline and if Poly Haven ever drops it.
 - **Without internet** the source shows one grey line ("Poly Haven: not reachable now – what is on this PC can still be
   used"); what was downloaded before still works. Nothing waits and no window pops up.
-- **Switched off**: with Blender's online access off (Fresing Settings > General) or a company set-up with **Only
+- **Switched off**: with Blender's online access off ([Allow online access](#allow-online)) or a company set-up with **Only
   Fresing + own assets** ([assets in a set-up file](#setup-assets)) the app sends Poly Haven nothing at all.
 
 <a id="finishes"></a>
@@ -8798,6 +8799,40 @@ time per frame for **Preview** and **Fast preview (EEVEE)** at HD.
 into the lead chat. It holds numbers only: version, processor, graphics card and driver, every line with
 its result and time. No file names, part names or pictures of your model; the report itself stays on
 your PC.
+
+<a id="update-window"></a>
+### The update window
+
+From the moment you press **Update now** until the new version is open, a small window **Fresing Render update**
+says where the update is – it stays on the screen while the app itself is closed:
+
+1. **Downloading Fresing Render 0.2.… – 34 of 120 MB**, with a bar.
+2. **Saving your project …** (when you chose to save), then **Fresing Render closes to install …**.
+3. **Installing … (20 s)** – usually about a minute. Do not start Fresing Render meanwhile.
+4. **Starting Fresing Render … again**, then **Fresing Render … is open again** – the window closes by itself.
+
+- **Close** hides the window; the update goes on all the same.
+- **When something fails** the window says what failed and that the old version still works (it opens again by
+  itself, or "Nothing was changed" when the update stopped before the install). It stays until you close it. The
+  Fresing tab of the app that opens says the same, with **Show the update log**.
+- If another Fresing Render is still open (a second window, a queued render, the PC check), the window says it waits for
+  it to close.
+- On Windows only. On Linux the left panel's download bar and the message after the restart are all there is.
+
+<a id="allow-online"></a>
+### Allow online access
+
+The app checks for updates and fetches libraries (Poly Haven, libraries by address, a newer assets pack) only with
+Blender's own **Allow Online Access** on. The installer switches it on. When it is off, **Fresing > Settings… > Updates**
+and **Settings… > Assets** say "Online access is off" with a button:
+
+- **Allow online access** switches Blender's setting on and keeps it for the next start (it saves Blender's
+  preferences). The app then checks for updates and for a newer assets pack at once.
+- **On a company PC** whose set-up file switches online sources off ([assets in a set-up file](#setup-assets)) there is
+  no button: the line says the online access stays off and which set-up decides – ask whoever gave you that set-up.
+- A Blender started with `--offline-mode` stays off line until it is started normally; the line says so.
+- To switch it off again: **Fresing > Show all of Blender**, then **Edit > Preferences > System > Network > Allow Online
+  Access**.
 
 <a id="updates-not-arriving"></a>
 ### Updates do not arrive

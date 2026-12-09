@@ -56,6 +56,7 @@ def _classes():
     from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
     from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
     from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
+    from .blender import online                     # task 0520: Allow online access (Updates, Assets)
     from .blender import lib_blendkit               # task 0511: Blendkit's own add-on (Get… / Open, its downloads)
     from .blender import travel_check               # task 0512: the travel check, File > Save Copy…
     from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
@@ -119,7 +120,7 @@ def _classes():
             + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
             + project_name.CLASSES
             + ui_left.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
-            + ops_libraries.CLASSES + ops_library_keep.CLASSES
+            + ops_libraries.CLASSES + ops_library_keep.CLASSES + online.CLASSES
             + travel_check.CLASSES + lib_blendkit.CLASSES
             + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
             + import_settings.CLASSES

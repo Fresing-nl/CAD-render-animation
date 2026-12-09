@@ -1,5 +1,7 @@
 [
  ["turntable", ["turntable"]],
+ ["update window", ["update-window"]],
+ ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
  ["exploded view", ["poses", "exploded-views"]],
  ["hose", ["hoses"]],

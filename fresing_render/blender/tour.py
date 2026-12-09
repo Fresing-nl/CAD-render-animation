@@ -8710,6 +8710,54 @@ stop("assets_update", OUT, HUB_SET, "Settings: a newer assets pack",
      shot="Tour view", check=_check_assets_update, auto=lambda ctx, scene, st: "")
 
 
+def _update_window_example(scene):
+    """Task 0520: Go shows the update window on a made-up update (nothing is downloaded or installed): a timer moves it
+    through its steps; it closes by itself after about 10 s. Not in the background (tests read the check only)."""
+    import tempfile
+
+    import bpy
+
+    from . import updates
+    if bpy.app.background:
+        return
+    try:
+        ex = updates.example_window(tempfile.mkdtemp(prefix="fr_update_window_"))
+    except Exception as exc:  # noqa: BLE001 - the stop's text says what to see; Go goes on
+        print("Fresing Render: the example update window could not start:", exc)
+        return
+
+    def step():
+        return 0.2 if updates.example_step(ex) else None
+    bpy.app.timers.register(step, first_interval=0.2)
+
+
+def _check_update_window_online(scene):
+    """Task 0520: Settings > Updates draws, the button Allow online access is there (its row shows only while online
+    access is off), the update window's program and texts are there. Reads only: the tour never switches online access."""
+    import bpy
+
+    from .. import update_window as W
+    from . import online, ui_settings
+    _check("updates" in ui_settings.draw_all(bpy.context), "the tab Updates does not draw")
+    _check(hasattr(bpy.ops.fresing, "allow_online"), "the button Allow online access is missing")
+    _check(os.path.isfile(W.__file__), "the update window's program is missing")
+    v = W.view({"stage": "installing", "to": "9.9.9", "since": 0.0, "t": 10.0}, 10.0, 0.0)
+    _check(v["line"].startswith("Installing 9.9.9"), f"the update window says: {v['line']}")
+    s = online.state()
+    return ("online access on" if not s["show"] else
+            "online access off: " + ("button shown" if s["button"] else "no button – " + s["lines"][0][:60]))
+
+
+stop("update_window", OUT, HUB_SET, "Update window, online access",
+     "Go opens a small window \"Fresing Render update\" on a made-up update (nothing is downloaded or installed): "
+     "Downloading … 34 of 120 MB with a bar, Fresing Render closes to install …, Installing … (s), Starting … again, "
+     "open again – then it closes by itself (Windows; on Linux there is none). Fresing > Settings… > Updates: while "
+     "Blender's online access is off, a line \"Online access is off\" with the button Allow online access and what it "
+     "means; with online access on the row is not there.",
+     where="Fresing menu > Settings… > Updates", since="0.2.442", shot="Tour view",
+     setup=_update_window_example, check=_check_update_window_online, auto=lambda ctx, scene, st: "")
+
+
 def _check_assets_tab(scene):
     """Task 0357: Settings > Assets – reads only (the user's pack, switch and projects are never changed by the tour):
     the tab draws, the check button and the switch are there, the page says whether a pack is on this PC, and what the
