@@ -85,6 +85,7 @@ _COMMON = (
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
+    "help.app_layout",               # task 0563: the line shows in every workspace (the update notice's place)
     "motion.lead_motions",           # task 0309: the top bar's Lead motions, one click away in every workspace
     "view.measure",                  # task 0322: the top bar's Measure (and the keys M / Alt+M), every workspace
     "view.size",                     # task 0395: the selection's size, in the Measure drop-down
@@ -848,7 +849,7 @@ fn(id="scene.shapes", title="Upright 9:16, upright 4:5 and square 1:1 pictures",
    changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
 fn(id="scene.save", title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
    guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
-   changed="0.2.440")                                  # task 0517 (V7): the box lists everything Use sets
+   changed="0.2.443")                                  # task 0517 (V7): the box lists everything Use sets
 
 # ----- House, web 3D -----
 # ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
@@ -959,8 +960,9 @@ fn(id="web.marine_detail", title="Web 3D model: Marine detail Normal / Fine", fa
    prop="marine_detail", guide="web3d-marine", tour=("web3d",), pccheck=("web3d.export",), since="0.2.126")
 fn(id="web.light", title="Web 3D model with baked light", family="web", panel="FRESING_PT_web3d", prop="light",
    guide="web3d-light", tour=("web3d_light",), pccheck=("web3d.bake",), since="0.2.89")
-fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks", family="web",
-   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving",), since="0.2.114", changed="0.2.147")
+fn(id="web.moving", title="Web 3D model: cables, ropes, hoses and tracks move with their looks; a milled block is cut as the program plays", family="web",
+   panel="FRESING_PT_web3d", prop="animation", guide="web3d-moving", pccheck=("web3d.moving", "web3d.milling"), since="0.2.114",
+   changed="0.2.441")                                  # task 0575: a milled block cut on the page
 fn(id="web.under", title="Web 3D model under the sea: seabed, sea cut-away, camera under water", family="web",
    panel="FRESING_PT_web3d", prop="env_mode", guide="web3d-under", pccheck=("web3d.under",), since="0.2.129")
 fn(id="web.welds", title="Web 3D page: welds with their ripples and heat tint", family="web", panel="FRESING_PT_web3d",
@@ -1126,16 +1128,16 @@ fn(id="animation.email_clip", short="E-mail clip", title="Short clip for e-mail:
 # task 0517 (user tests S4, S5, S7, V6, V7): sales in one click
 fn(id="scene.brochure", short="Brochure", title="Brochure picture: weather, light and a fitted camera in one click",
    family="scene", panel="FRESING_PT_scene", button="fresing.brochure", guide="brochure", tour=("brochure",),
-   pccheck=("scene.sales",), since="0.2.440", workspaces=_WORK + ("lifting",))
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
 fn(id="looks.scheme_from_ral", short="RAL scheme", title="New paint scheme from RAL numbers",
    family="looks", panel="FRESING_PT_schemes", button="fresing.scheme_from_ral", guide="scheme-from-ral",
-   tour=("ralscheme",), pccheck=("scene.sales",), since="0.2.440")
+   tour=("ralscheme",), pccheck=("scene.sales",), since="0.2.443")
 fn(id="queue.each_weather", short="Each weather", title="Queue a picture in each weather",
    family="queue", panel="FRESING_PT_weather", button="fresing.queue_weathers", guide="each-weather",
-   tour=("eachweather",), pccheck=("scene.sales",), since="0.2.440", workspaces=("offshore", "education"))
+   tour=("eachweather",), pccheck=("scene.sales",), since="0.2.443", workspaces=("offshore", "education"))
 fn(id="panel.job_cards", title="Job cards in What's next: a picture, a turntable video, a part that moves",
    family="panel", panel="FRESING_PT_next", button="fresing.job_card", guide="job-cards", tour=("jobcards",),
-   pccheck=("scene.sales",), since="0.2.440", workspaces=_WORK + ("lifting",))
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
 fn(id="queue.time_first", short="Time first", title="Every Make says its time first; a long one asks Start / Make it smaller / Cancel",
    family="queue", panel="FRESING_PT_make", button="fresing.make_smaller", guide="time-first", since="0.2.371")
 fn(id="queue.start_later", short="Start later", title="Start the queue later", family="queue", panel="FRESING_PT_queue",
@@ -1367,6 +1369,10 @@ fn(id="help.open_read_only", short="Read-only", title="Open read-only: a project
    "never saved over (\"Read-only – open by jan on PC-7\"); Save As… makes your own copy", family="help",
    panel="FRESING_PT_left_quick", button="fresing.open_read_only", guide="open-read-only",
    pccheck=("project.read_only",), since="0.2.373")
+fn(id="help.app_layout", short="App layout back", title="Started without the Fresing Render layout (a cube, Blender's "
+   "splash – after Blender's own crash box's Restart): the left panel says so, Open Fresing Render starts the app again; "
+   "New project opens the Fresing start", family="help", panel="FRESING_PT_app_layout", button="fresing.open_app_layout",
+   guide="plain-blender", pccheck=("panel.app_layout",), since="0.2.442")      # task 0563
 fn(id="help.tools", short="One shortcut", title="One shortcut only: self-test, PC check and the app's Tools folder in Fresing > Tools and checks",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.open_app_folder", guide="tools-and-checks",
    pccheck=("app.tools",), since="0.2.167")

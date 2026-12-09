@@ -1,0 +1,198 @@
+"""Started without the Fresing Render layout (task 0563).
+
+Blender 5.2.3's crash box on Windows ("Blender has stopped working" – Restart / View Crash Log / Close,
+``BLI_windows_exception_show_dialog`` in Blender's ``source/blender/blenlib/intern/system_win32.cc``) starts Blender
+again with **Restart**: ``blender-launcher.exe`` (or the program that crashed) with only the last project file as its
+argument – never ``--app-template fresing_render``. The extension then loads (it is on in the user's preferences) but
+the app template does not: Blender's own start, a cube, Blender's splash.
+
+The app notices it here: when the extension runs in **the app's own Blender** (Install.bat's install folder – the one
+``appicon.install_dir`` finds by its ``installed.txt``; ``blender.exe`` and ``Fresing Render.exe`` both live in it)
+and the start has no app template, the left panel shows "Started without the Fresing Render layout" with **Open
+Fresing Render**, which closes this window and starts the app again with its layout (``updates.build_restart``). A
+plain Blender where someone installed the extension by hand shows nothing. ``quiet.template()`` asks ``wanted()`` too,
+so New project in such a start opens the Fresing start, not the cube.
+
+Never in a background run. ``FRESING_APP_LAYOUT_DRY`` set: the button only works out its command (tests, the PC
+check) and keeps it in ``STATE`` – nothing is closed or started.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
+import bpy
+
+TEMPLATE = "fresing_render"
+LINE = "Started without the Fresing Render layout"
+TITLE = "App layout missing"           # the panel's title row (LINE is cut off there at the default width)
+BUTTON = "Open Fresing Render"
+DRY_ENV = "FRESING_APP_LAYOUT_DRY"
+STATE: dict = {"command": [], "starts": 0}
+_FOLDER: dict = {}                  # binary path -> the install folder ('' = not the app's own Blender), per session
+
+
+# ---------------------------------------------------------------------------
+# the rule (plain: tested without a window)
+# ---------------------------------------------------------------------------
+
+def app_folder(binary_path: str) -> str:
+    """The install folder when ``binary_path`` is the app's own Blender ('' for any other Blender). Kept per session:
+    the panel asks at every redraw."""
+    if binary_path not in _FOLDER:
+        from .. import appicon
+        try:
+            _FOLDER[binary_path] = appicon.install_dir(binary_path)
+        except Exception:  # noqa: BLE001 - never disturb a redraw
+            _FOLDER[binary_path] = ""
+    return _FOLDER[binary_path]
+
+
+def missing(binary_path: str, template: str, background: bool, template_installed: bool) -> bool:
+    """Did the app's own Blender start without the app's layout? (The one rule of task 0563.)"""
+    return (not background and template != TEMPLATE and template_installed and bool(app_folder(binary_path)))
+
+
+def own_template(binary_path: str, template_installed: bool) -> bool:
+    """Should a fresh start (New project) use the app template? Yes in the app's own Blender with the template
+    installed – also when this start lost it; never in a plain Blender with the extension."""
+    return template_installed and bool(app_folder(binary_path))
+
+
+def _installed() -> bool:
+    try:
+        from . import updates
+        return bool(updates.template_dir())
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def _current_template() -> str:
+    try:
+        return bpy.context.preferences.app_template or ""
+    except AttributeError:
+        return ""
+
+
+def started_without() -> bool:
+    """This window session: the app's own Blender without the app's layout."""
+    return missing(bpy.app.binary_path, _current_template(), bool(bpy.app.background), _installed())
+
+
+def wanted_template() -> str:
+    """The app template a fresh start should use: the one in use, else the app's own in the app's own Blender."""
+    cur = _current_template()
+    if cur:
+        return cur
+    return TEMPLATE if own_template(bpy.app.binary_path, _installed()) else ""
+
+
+def command(project: str = "") -> list:
+    """How Open Fresing Render starts the app again: the app's program (``Fresing Render.exe`` / the launcher on
+    Windows, as Update now's restart), the app template, the open project."""
+    from . import updates
+    return updates.build_restart(bpy.app.binary_path, TEMPLATE, project, sys.platform == "win32")
+
+
+def launch(cmd: list) -> None:
+    kwargs = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True)
+    if sys.platform == "win32":
+        from .. import update_helper
+        flags = update_helper.CREATE_NEW_PROCESS_GROUP
+        try:
+            subprocess.Popen(cmd, creationflags=flags | update_helper.CREATE_BREAKAWAY_FROM_JOB, **kwargs)
+        except OSError:
+            subprocess.Popen(cmd, creationflags=flags, **kwargs)
+    else:
+        subprocess.Popen(cmd, start_new_session=True, **kwargs)
+
+
+# ---------------------------------------------------------------------------
+# the button
+# ---------------------------------------------------------------------------
+
+SAVE_ITEMS = (("SAVE", "Save and open", "Saves your changes first"),
+              ("DONT_SAVE", "Open without saving", "Leaves the unsaved changes out"))
+
+
+def _restart(context, save: str) -> str:
+    """Save (or not), start the app again, close this window. '' or what went wrong."""
+    from . import updates
+    dirty = updates.project_dirty()
+    if save == "SAVE" and dirty:
+        if not bpy.data.filepath:
+            return "This project has never been saved: save it first (File > Save As…), then press Open Fresing Render"
+        err = updates.save_project(context)
+        if err:
+            return err.replace("Update now", BUTTON)
+    elif save == "DONT_SAVE" and dirty:
+        try:
+            from . import backups
+            backups.keep_unsaved_work(context.scene)
+        except Exception as exc:  # noqa: BLE001 - a backup that fails must not stop the restart
+            print("Fresing Render: no backup copy before the restart:", exc)
+    cmd = command(bpy.data.filepath)
+    STATE["command"] = list(cmd)
+    if os.environ.get(DRY_ENV) or bpy.app.background:
+        return ""
+    launch(cmd)
+    STATE["starts"] += 1
+    print("Fresing Render: starting again with its layout:", " ".join(cmd))
+    if save == "SAVE" and dirty:                     # Blender counts the save only after its event loop ran again
+        bpy.app.timers.register(lambda: (updates.quit_app(bpy.context) and None), first_interval=0.5)
+    else:
+        updates.quit_app(context, ask=False)
+    return ""
+
+
+class FRESING_OT_open_app_layout(bpy.types.Operator):
+    """Closes this window and starts Fresing Render again with its own layout and start screen (the project that is
+    open opens again). With unsaved changes it asks first: save them or not"""
+
+    bl_idname = "fresing.open_app_layout"
+    bl_label = BUTTON
+
+    save: bpy.props.EnumProperty(
+        name="Unsaved changes", items=SAVE_ITEMS, default="SAVE", options={"SKIP_SAVE"},
+        description="What happens to unsaved changes: saved first, or left out")
+
+    def invoke(self, context, event):
+        from . import updates
+        if updates.project_dirty() and not os.environ.get(DRY_ENV):
+            return context.window_manager.invoke_popup(self, width=updates.BOX_WIDTH)
+        return self.execute(context)
+
+    def draw(self, context):
+        layout = self.layout
+        layout.label(text=BUTTON, icon="FILE_REFRESH")
+        saved = bool(bpy.data.filepath)
+        col = layout.column(align=True)
+        col.label(text="Fresing Render closes and opens again with its layout. This project has unsaved changes.")
+        if saved:
+            col.label(text="Save and open: your changes are saved first; the project opens again.")
+        else:
+            col.label(text="It has never been saved: Save As first (File > Save As…), or open without saving.")
+        col.label(text="Without saving, the changes since the last save are left out (a backup copy is kept when "
+                       "backups are on).")
+        layout.separator()
+        row = layout.row()
+        row.scale_y = 1.3
+        row.operator_context = "EXEC_DEFAULT"
+        if saved:
+            row.operator(self.bl_idname, text="Save and open", icon="FILE_TICK", depress=True).save = "SAVE"
+        row.operator(self.bl_idname, text="Open without saving", icon="FILE_REFRESH").save = "DONT_SAVE"
+        row.operator("fresing.update_box_cancel", text="Cancel")
+
+    def execute(self, context):
+        err = _restart(context, self.save)
+        if err:
+            self.report({"ERROR"}, err)
+            return {"CANCELLED"}
+        if os.environ.get(DRY_ENV) or bpy.app.background:
+            self.report({"INFO"}, "Would start: " + " ".join(STATE["command"]))
+        return {"FINISHED"}
+
+
+CLASSES = (FRESING_OT_open_app_layout,)

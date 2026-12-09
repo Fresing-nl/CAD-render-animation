@@ -14675,6 +14675,13 @@
    ],
    "kind": "derived"
   },
+  "fr_stock": {
+   "files": [
+    "blender/web3d_stock.py",
+    "pccheck/checks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_strength": {
    "files": [
     "blender/surroundings.py"

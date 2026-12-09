@@ -7318,6 +7318,42 @@ def milling_cut(ctx):
     return f"{len(me.polygons)} faces after the cut"
 
 
+@line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.441",
+      what="The mill's bit cuts a slot into the block; the project saved as a web 3D model with its animation: the "
+           "page gets the block whole at the first frame and cut at every frame after, the same as the app's own cut "
+           "(the slot's volume within 6 %)")
+def web3d_milling(ctx):
+    import numpy as np
+
+    from ..blender import machining, web3d
+    from ..core import web3d as core
+    from ..core import web3d_stock as S
+    scene, frames, _stock = _mill_scene(ctx)
+    machining.sample(scene)
+    scene.frame_set(scene.frame_start)
+    out = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Milled web 3D.glb"), size=512, animation=True,
+                    page=False).run()
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    doc, binary = core.read_glb(data)
+    specs = [nd["extras"]["fr_stock"] for nd in doc["nodes"] if (nd.get("extras") or {}).get("fr_stock")]
+    _check(len(specs) == 1, f"{len(specs)} milled blocks in the file, not 1")
+    sp = specs[0]
+    a = {k: core.accessor_array(doc, binary, sp[k]).ravel() for k in ("h0", "ev", "fo")}
+    a = {"h0": a["h0"].astype(np.uint16), "ev": a["ev"].astype(np.uint32), "fo": a["fo"].astype(np.uint32)}
+    _check(sp["n"] == frames, f"the page has {sp['n']} frames of the block, the animation {frames}")
+    _check(S.removed_volume(sp, a, 0) == 0.0, "the block is not whole at the first frame")
+    want = (50 * 10 + np.pi * 25) * 5 * 1e-9                   # the slot: 50 mm along X, Ø10, 5 mm deep
+    got = S.removed_volume(sp, a, sp["n"] - 1)
+    _check(abs(got - want) < 0.06 * want, f"the page's slot is {got * 1e6:.1f} cm³, the app's {want * 1e6:.1f} cm³")
+    ctx.metric("export", out["seconds"], "s")
+    ctx.metric("block", out["stock"]["seconds"], "s")
+    return (f"{out['text']}; the block on a {sp['nx']} x {sp['ny']} grid, {out['stock']['changes']:,} changes over "
+            f"{frames} frames, slot {got * 1e6:.1f} cm³ (app {want * 1e6:.1f})")
+
+
 @line("milling.cut_look", "Milling: cut faces look freshly cut", "0.2.43",
       what="A slot in a mill-scale steel block: its walls and floor get machined steel, the outside keeps mill scale")
 def milling_cut_look(ctx):
@@ -8451,7 +8487,7 @@ def video_email_clip(ctx):
     return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
 
 
-@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.440",
+@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.443",
       requires=("import.crane",),
       what="Task 0517: Brochure picture 'Morning mist' sets the weather and a camera that shows the whole crane, and its "
            "picture renders; a paint scheme made from typed RAL numbers keeps the project's colours; 'Queue a picture in "
@@ -10866,6 +10902,34 @@ def panel_folds(ctx):
         panels._LEFT_DONE.clear()
 
 
+@line("panel.app_layout", "Started without the app's layout: the left panel says so, Open Fresing Render, New project",
+      "0.2.442",
+      what="Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up "
+           "install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render "
+           "layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template "
+           "fresing_render and the project; New project uses the app's start there. Nothing is closed or started.")
+def panel_app_layout(ctx):
+    from ..blender import app_layout as A
+    from ..blender import panels
+    folder = os.path.join(ctx.work, "app layout", "FresingRender")
+    bdir = os.path.join(folder, "blender-5.2.3-windows-x64")
+    os.makedirs(bdir, exist_ok=True)
+    with open(os.path.join(folder, "installed.txt"), "w", encoding="utf-8") as fh:
+        fh.write("test\n")
+    own = os.path.join(bdir, "blender.exe")
+    other = os.path.join(ctx.work, "app layout", "Blender", "blender.exe")
+    A._FOLDER.pop(own, None)
+    A._FOLDER.pop(other, None)
+    _check(A.missing(own, "", False, True), "the app's own Blender without its layout is not noticed")
+    _check(not A.missing(own, A.TEMPLATE, False, True), "a normal start of the app is taken for one without its layout")
+    _check(not A.missing(other, "", False, True), "another Blender with the extension gets the line")
+    _check(not A.missing(own, "", True, True), "a background run gets the line")
+    _check(A.own_template(own, True) and not A.own_template(other, True), "New project's template rule is wrong")
+    from ..blender import updates
+    cmd = updates.build_restart(own, A.TEMPLATE, "C:\\Projects\\Crane.blend", False)
+    _check(cmd[1:] == ["--app-template", "fresing_render", "C:\\Projects\\Crane.blend"],
+           f"Open Fresing Render would start {cmd}")
+    _check("FRESING_PT_app_layout" in panels.LEFT, "the line is not in the left panel")
 @line("panel.side_look", "Side panel look: step bars, function rows, green lines and arrows; one function open at a time",
       "0.2.440",
       what="Task 0481a: on the crane, with 4 Motion and Cylinders open, the side panel's little coloured markers are "
