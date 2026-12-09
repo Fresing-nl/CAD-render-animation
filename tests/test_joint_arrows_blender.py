@@ -268,6 +268,15 @@ class _Rec:
         self.seen.append("panel:" + idname)
         return _Rec(self.seen), _Rec(self.seen)
 
+    def operator(self, idname, **kw):
+        seen = self.seen
+
+        class _Op:                                       # task 0481a: the app's own fold row is a fold_toggle button
+            def __setattr__(self, k, v):
+                if idname == "fresing.fold_toggle" and k == "key" and "fold:" + v not in seen:
+                    seen.append("fold:" + v)
+        return _Op()
+
     def __getattr__(self, name):
         return lambda *a, **k: _Rec(self.seen)
 
@@ -276,10 +285,12 @@ def test_arrow_look_fold_draws_the_six_arrow_settings(scene, monkeypatch):
     """Task 0551h (user tests 0550 F6): 4 Motion > Joints has the closed fold "Arrow look" with the same six settings as
     Fresing Settings > Colours > Joint arrows – drawn by ``ui_settings.draw_joint_arrows`` (one source)."""
     from fresing_render.blender import prefs, ui_motion, ui_settings
+    from fresing_render.blender import ui as _ui
     monkeypatch.setattr(prefs, "get", lambda: types.SimpleNamespace())
+    monkeypatch.setattr(_ui, "_OPEN_FOLDS", True)      # task 0481a: the app's own folds – drawn only when open
     seen = []
     ui_motion._arrow_look(bpy.context, _Rec(seen))
-    assert "panel:fr_joint_arrow_look" in seen
+    assert "fold:fr_joint_arrow_look" in seen
     want = [f"joint_arrow_{k}" for k in ("slide", "rotate", "edge", "behind", "label", "size")]
     assert [n for n in seen if n.startswith("joint_arrow_")] == want
     assert list(ui_settings.ARROW_SETTINGS) == want
