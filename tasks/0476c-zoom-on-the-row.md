@@ -42,11 +42,11 @@ nothing (today's joints too). The icon shows it again.
 
 ## Done when
 
-- [ ] every list in the table: the zoom icon on its active row; Esc then the icon shows the row again
-- [ ] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
+- [x] every list in the table: the zoom icon on its active row; Esc then the icon shows the row again
+- [x] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged;
       released (CLAUDE.md section 2); report with an **"Owner's check"** line (3 Looks: click a paint group, then its
       zoom icon – the view goes to its parts; Esc; the icon again shows them)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it:** the lead writes this block when the task can start (which `ui_*.py` other tasks hold then).
 
@@ -65,3 +65,14 @@ picture was cleared the button shows it again, the view's centre moves onto the 
 normal workspace and in the Client view. Guide: a paragraph in the part-rows section; no new picture (the icon is 16 px).
 **Another way for a plain click on the same row?** Yes, but it costs: draw the row's name as a flat button (operator
 on press) instead of Blender's own label – it would lose the double-click rename and Ctrl+click. Not built; lead decides.
+
+**Owner's check (3 Looks).** 1. Click a paint group in 3 Looks: its parts light up. 2. Press Esc (the picture goes) –
+now click the small magnifier at the right end of that row: the parts show again and the 3D view moves onto them.
+3. Do the same in the Client view: it works there too.
+
+**Runs.** Released as 0.2.445. Four full runs: (1) red on the allow-list size test (the zoom operator is one more
+entry: limit 168 → 169); (2) red on the side-panel look test (0481a) – my branch was older than a fix on `main`, not my
+change (passes on `main` and after the merge); (3) a lane run after merging `main` (not a proof); (4) the green
+`[full run]`, then the claim, version 0.2.445 merged with `main`: a full run again (a conflict in `tools/ci_real_app.py`
+settled by hand), green, fast-forward, docs run on `main`, release published. Allow-list limit is now 170 (together
+with 0563's operator). Subagents: none. Open: a plain click on the same row (see above) – the lead decides.
