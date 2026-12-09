@@ -8814,6 +8814,36 @@ def backups_makes_one(ctx):
     _check(not (kept & set(gone)), "a backup the keep rule keeps was deleted")
     _check(len(core.listing(keep, "Mill")) == len(kept) and len(kept) >= 5, f"{len(kept)} backups kept")
     ctx.metric("backup", secs, "s")
+    # task 0525: the label in the name, the folder the user picks (a missing share falls back, with one line), the age
+    when = datetime(2026, 12, 9, 10, 30)
+    for label in core.LABELS:
+        name = core.backup_name("Mill", when, label=label)
+        _check(core.parse_full(name, "Mill") == (when, label) and core.label_of(name) == label,
+               f"the label '{label}' is not read back from {name}")
+    _check(core.parse_full(core.backup_name("Mill", when), "Mill") == (when, ""), "an unlabelled name changed")
+    share = os.path.join(ctx.work, "Share é")
+    os.makedirs(share, exist_ok=True)
+    mine = core.custom_folder(share, os.path.join(ctx.work, "Mill.blend"))
+    _check(os.path.dirname(mine) == share and core.folders("", ctx.work, share)[0].startswith(share),
+           "the picked folder is not the first place backups are looked for")
+    from ..blender import prefs
+    p = prefs.get()
+    if p is not None:
+        was = p.backup_folder
+        try:
+            p.backup_folder = os.path.join(ctx.work, "No such share", "x")
+            blocked = os.path.join(ctx.work, "A file é")
+            with open(blocked, "wb") as f:
+                f.write(b"x")
+            p.backup_folder = os.path.join(blocked, "inside")           # cannot be made: like a share that is gone
+            got, note = backups.target_folder(os.path.join(ctx.work, "Mill.blend"))
+            _check(bool(got) and got != p.backup_folder and "cannot be written" in note,
+                   f"a missing backup folder did not fall back with a line: {got!r} {note!r}")
+            p.backup_folder = share
+            got, note = backups.target_folder(os.path.join(ctx.work, "Mill.blend"))
+            _check(got.startswith(share) and not note, f"the picked folder was not used: {got!r} {note!r}")
+        finally:
+            p.backup_folder = was
     return f"a backup of {core.size_text(os.path.getsize(path))} in {secs:.2f} s; {len(gone)} old backups deleted, " \
            f"{len(kept)} kept, other files left alone"
 

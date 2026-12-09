@@ -66,10 +66,12 @@ class FRESING_OT_backups_window(bpy.types.Operator):
         col.separator()
         for b in found[:40]:
             row = col.row(align=True)
-            split = row.split(factor=0.3, align=True)
+            split = row.split(factor=0.27, align=True)
             newer = mt is not None and core.newer_than_saved(b, mt)
             split.label(text=_when_text(b), icon="TIME")
-            split.label(text=core.size_text(b.size) + ("  ·  newer than the saved project" if newer else ""))
+            rest = split.split(factor=0.38, align=True)
+            rest.label(text=core.label_text(b.label))          # task 0525: why it was made
+            rest.label(text=core.size_text(b.size) + ("  ·  newer than the saved project" if newer else ""))
             op = row.operator(FRESING_OT_backup_restore.bl_idname, text="Restore", icon="RECOVER_LAST")
             op.path = b.path
             op = row.operator(FRESING_OT_backup_show.bl_idname, text="", icon="FILE_FOLDER")
@@ -78,6 +80,21 @@ class FRESING_OT_backups_window(bpy.types.Operator):
             col.label(text=f"… and {len(found) - 40} older ones in the folder")
 
     def execute(self, context):
+        return {"FINISHED"}
+
+
+class FRESING_OT_backup_now(bpy.types.Operator):
+    """Makes a backup of the open project now, marked "saved" in the list (the timer's own backups say "automatic").
+    Settings > Backups says where it goes"""
+
+    bl_idname = "fresing.backup_now"
+    bl_label = "Back up now"
+
+    def execute(self, context):
+        path = backups.make(context.scene, force=True, label=core.SAVED)
+        if not path:
+            self.report({"WARNING"}, "No backup made now: " + (backups._S.get("last_reason") or "unknown"))
+            return {"CANCELLED"}
         return {"FINISHED"}
 
 
@@ -244,7 +261,7 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
             self._handled([self.path, self.project_backup if self.project else ""])
 
 
-CLASSES = (FRESING_OT_backups_window, FRESING_OT_backup_restore, FRESING_OT_backup_show, FRESING_OT_backup_offer)
+CLASSES = (FRESING_OT_backups_window, FRESING_OT_backup_now, FRESING_OT_backup_restore, FRESING_OT_backup_show, FRESING_OT_backup_offer)
 
 
 def register() -> None:

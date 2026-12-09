@@ -105,6 +105,8 @@ def s_setup():
     check("the four settings are in Fresing's preferences",
           p is not None and (p.backups_on, p.backup_minutes, p.backup_keep, p.backup_days) == (True, 5, 5, 7),
           str(p and (p.backups_on, p.backup_minutes, p.backup_keep, p.backup_days)))
+    check("task 0525: the backup folder is empty and the pointer switch on, by default",
+          p is not None and p.backup_folder == "" and p.view_pointer is True)
     q, u, lk = mod("blender.queue"), mod("blender.usage"), mod("blender.project_lock")
     for m, name in ((q, "project_saved"), (u, "save"), (lk, "write")):
         real = getattr(m, name)
@@ -267,6 +269,15 @@ def s_restore_check():
     check("the work before Restore was kept as a backup", len(files()) == len(STATE["before_restore"]) + 1,
           str(files()))
     b = mod("blender.backups")
+    core = mod("core.backups")
+    labels = [x.label for x in b.project_backups()]
+    check("task 0525: the copy kept before Restore says 'before Restore', the timer's say 'automatic'",
+          core.BEFORE_RESTORE in labels and "" in labels, str(labels))
+    r = bpy.ops.fresing.backup_now()
+    check("task 0525: Back up now makes a backup labelled 'saved'",
+          r == {"FINISHED"} and any(x.label == core.SAVED for x in b.project_backups()), str(r))
+    check("task 0525: the restore window's list draws with labels (two files with different labels)",
+          len({x.label for x in b.project_backups()}) >= 2)
     newest = b.project_backups()[0]
     future = time.time() + 300
     os.utime(newest.path, (future, future))

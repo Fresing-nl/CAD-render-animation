@@ -1293,8 +1293,18 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
   once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
-  (minutes)** 1–60, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
-  project's backups take. A big project (the demo is about 226 MB) takes that much per backup.
+  (minutes)** 1–30, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
+  project's backups take. A big project (the demo is about 226 MB) takes that much per backup. **Back up now** makes
+  one at once.
+- **A folder of your own (for a team):** **Backup folder** in the same box sends the backups to a folder you pick –
+  for example a folder on the company share – instead of the Backups folder next to the project. Each project gets a
+  folder of its own inside it, so two colleagues' projects of the same name do not mix. When that folder cannot be
+  reached (the share is not there), the backups go to the usual place and the app says so once; they move back by
+  themselves when the share is back. Leave it empty for the usual place.
+- **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
+  Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
+  update** (Update without saving). The label is in the file's name, in brackets.
+- **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
   opened straight from the Backups folder it may miss them.
 
@@ -8852,6 +8862,10 @@ the front when you then zoom in.
 - <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
   <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
 - Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- **Two switches** in Fresing > Settings… > General > **View**: **Zoom where the mouse points** (Blender's own setting,
+  on from the first start) and **Turn and zoom around the point under the pointer** (on; off = Blender's own way,
+  around the middle of the view). <kbd>Home</kbd> and the double-click with the middle mouse button are no switches:
+  they always show the whole model.
 - Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
   as in Blender.
 - On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the

@@ -9095,6 +9095,8 @@ def _check_backups(scene):
     _check(bool(found), "no backup of the tour project: " + (backups._S.get("last_reason") or "none was made"))
     folder = os.path.dirname(found[0].path)
     _check(folder == core.folder_next_to(bpy.data.filepath), f"the backup is not next to the project but in {folder}")
+    _check(found[0].label == "" and core.label_text(found[0].label) == "automatic",
+           f"the timer's backup is labelled '{found[0].label}'")
     others = [n for n in os.listdir(folder) if core.parse(n, core.project_name(bpy.data.filepath)) is None]
     _check(not others, f"other files in the Backups folder: {others}")
     return f"{len(found)} backup(s) of the tour project, {core.size_text(core.total_size(found))}"
@@ -9103,10 +9105,11 @@ def _check_backups(scene):
 stop("backups", OUT, "faces", "Automatic backups",
      "Fresing > Restore a backup… opens a window of its own (it stays open while you work) listing a backup of this "
      "Learning hub project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In "
-     "Fresing Settings > Backups the switch Automatic backups is, every 5 minutes, keep the last 5 "
-     "and one a day for 7 days.",
+     "Fresing Settings > Backups the switch Automatic backups is, every 5 minutes (1–30), keep the last 5 "
+     "and one a day for 7 days; a Backup folder (a share for a team) and Back up now. Each backup in the list says "
+     "why it was made – this one says automatic.",
      where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
-     since="0.2.187", changed="0.2.370", shot="Painted faces", check=_check_backups, setup=_backup_setup)
+     since="0.2.187", changed="0.2.442", shot="Painted faces", check=_check_backups, setup=_backup_setup)
 
 #: task 0521 (T1, B8 F1 row 4): the stops whose look shows only rendered – Go turns Live preview on for them (and back
 #: to solid at the next stop that does not need it, when Go turned it on)

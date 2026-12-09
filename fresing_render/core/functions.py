@@ -1181,7 +1181,7 @@ fn(id="help.view_whole", short="Whole model", title="Show the whole model: the v
 fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.426")
+   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.442")      # task 0525: Settings > General > View switches it off
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -1333,9 +1333,9 @@ fn(id="usage.profiles", title="Profiles: your workspace with the favourites bar 
    panel="TOPBAR_MT_fresing", button="fresing.usage_export", guide="usage-profiles", pccheck=("app.usage",),
    since="0.2.158", changed="0.2.181")
 
-fn(id="help.backups", headline=True, short="Backups", title="Automatic backups every 5 minutes next to the project; "
-   "Fresing > Restore a backup… puts one back", family="help", panel="TOPBAR_MT_fresing", button="fresing.backups_window",
-   guide="backups", tour=("backups",), pccheck=("backups.makes_one",), lesson="basics_app:6", since="0.2.187", changed="0.2.319",
+fn(id="help.backups", headline=True, short="Backups", title="Automatic backups every few minutes (1–30) next to the "
+   "project or in a folder you pick, each labelled; Fresing > Restore a backup… puts one back", family="help", panel="TOPBAR_MT_fresing", button="fresing.backups_window",
+   guide="backups", tour=("backups",), pccheck=("backups.makes_one",), lesson="basics_app:6", since="0.2.187", changed="0.2.442",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.project_names", short="Project names", title="Saving a new project proposes its first model's name; Save "
    "As proposes \"name (1)\", selected to type over", family="help", panel="TOPBAR_MT_file", button="fresing.save",
