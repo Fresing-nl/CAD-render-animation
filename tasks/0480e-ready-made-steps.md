@@ -31,7 +31,7 @@ ready-made groups:
 ## Done when
 
 - [ ] a test per ready-made group (the steps made, their kinds / order / times; Build plays without a clash on the crane)
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
 - [ ] TASKS.md: this row done; 0480h's row "can start"
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
@@ -63,3 +63,62 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report (worker, 9 Dec 2026)
+
+**What changed**
+- The **+** next to 6 Animation's steps is a menu (`ui_motion.FRESING_MT_block_add`): every kind of step as before, then
+  **Ready-made** with four groups (`fresing.anim_ready`, new `blender/ops_anim_presets.py`; the plan in plain Python,
+  new `core/anim_presets.py`). Each adds ordinary steps after the last one (Starts "After above"), one undo step per
+  click, refused in the Client view by the lock's poll like the + (nothing added to `lock.ALLOWED`). Each entry's
+  tooltip says what it adds and how long.
+  - **Take apart · hold · back** – two Assembly sequence steps (Take apart, Put together) of the selected sub-assembly
+    (else the whole model, as the + picks it); time per part chosen so each way is ~4 s (at most 1 s a part, as the
+    product video does); the hold is the 2 s gap: the Put together **starts "At a time"** 2 s after the take-apart
+    ends (no step kind is a "pause" – a typed Start is the one honest hold; the user can change it).
+  - **Explode · hold · back** – three Explode to view steps 0 → 100 %, 100 → 100 % (the hold, 2 s), 100 → 0 %, 3 s each
+    way; the view picked from a submenu, or **Make one now** = a new view of the whole model, Kind by levels (only its row
+    – nothing moves on the click, Build works its places out; the kind is set, never guessed, a guess reads the model).
+  - **Turn around** – Camera Orbit 360°, 8 s, constant speed.
+  - **Fly through the cameras** – Camera Fly a path through the saved cameras in their order, Look "At the model",
+    starting at the first camera, 3 s a leg (at least 6 s); refused in words with fewer than two saved cameras.
+  - Lengths are fixed defaults (not the film's length): the film grows by the group's length. Steps get no names of
+    their own – the list's labels are made from them and follow a renamed view.
+- `animation.py` not changed (nothing was missing).
+- PC-check line **`anim.presets`** (Full; `MIN_LINES_FULL` 238 → 239), tour stop **`ready_made`** in the product-video
+  set (`MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` 173 → 174, set `changed=`, `tour_versions.json` recorded), guide section
+  "Ready-made steps" (6 Animation) + a line in `SEARCH-WORDS.md` + 2 guide questions, function entry
+  `animation.ready_made`.
+
+**Tested (web machine, 4 cores)**
+- `tests/test_anim_presets.py` (8 tests): the plan; each group by its button – kinds, order, starts / lengths, the hold;
+  Build without warnings; the spindle unit apart in the hold and home at the end; explode made now moves nothing on the
+  click, plays out and back; Turn half way round; Fly ends at the last camera; on the **test crane** all four groups in
+  one film (take-apart and explode on the trolley) build with no warning and **0 clashes**; each entry's tooltip.
+- Tour: the product set builds, Go + check of `ready_made` / `play_view` / `productvideo` pass; `test_tour_clash`
+  productvideo 0 clashes. PC check `anim.presets` OK (slowest click 5 ms on the crane).
+- **Click on a big model** (stress model, 11,542 objects, bpy module): the operator's own work 2–60 ms (Turn 2, Explode
+  made now 10, picked 3, take-apart of a cabinet door 39, of the whole model 60). The whole call incl. Blender's undo
+  push: 0.2–0.4 s – the plain + of a Camera / Assembly sequence step costs 0.09 / 0.14 s there. **Fly through the
+  cameras: 1.0 s** – 0.8 s of it is the path's line object (a new object = Blender rebuilds its relations), the same as
+  the existing "Make path from saved cameras". The 100k ship was not measured.
+
+**Found, not fixed (other lanes' files)**
+- On the whole test crane the window's Explode by levels sends the base's cover and its screws down through the base
+  (250 mm) and the boom pins into the boom; an Assembly sequence of the whole crane runs the luff pin into the boom in
+  every Direction / Order (Build says "runs into"). So on the crane the test picks the trolley for both. For the
+  Exploded views lane (0480h / 0480j) or a follow-up: explode by levels on a whole machine.
+- `tools/tooltip_report.py` reads one docstring per operator, so it calls the four entries "same text"; the real
+  tooltips come from `description()` per entry (tested).
+
+**Runs:** lane runs while building; `[full run]` twice – the first red (the tour's background build has no
+`context.active_object` for the + target, now read from the view layer; the stamps were above the branch version),
+the second green (48292856970); then the merge of `main` + version 0.2.443 as a full run (a hand-settled conflict in
+`MIN_LINES_FULL`: 240 on main + this line = 241). Released as **0.2.443**:
+https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.443
+
+**Owner's check:** 1. Help > Open test tour project, stop **"Ready-made steps"** (Product video set) → Go, then Build &
+play: the spindle unit comes apart, holds two seconds, goes together; the exploded view slides out, holds, slides back;
+the camera goes once round. 2. In any project with two saved cameras: 6 Animation → **+** → Ready-made → **Fly through
+the cameras**, Build & play: the camera flies from camera to camera looking at the model. Ctrl+Z once takes the group
+away again.
