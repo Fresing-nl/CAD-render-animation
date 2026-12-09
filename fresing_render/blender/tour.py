@@ -1558,18 +1558,32 @@ def _check_email_clip(scene):
     return f"fits at {info['fitted']:.2f}; {EC.size_words(info['seconds'])}"
 
 
+def _back_to(scene, stop_id: str) -> None:
+    """Put the stop's own scene back after a check that changed the weather or the camera: the stops of one set share
+    the open project, so the next stop's Go must find it as the tour left it (task 0517)."""
+    import bpy
+
+    from . import sales, states
+    for ob in [o for o in scene.objects if o.get(sales.TAG)]:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    states.apply_shot(scene, shot_name(find(stop_id)))
+
+
 def _check_brochure(scene):
     """Task 0517 (S4): Brochure picture sets the weather and a camera that shows the whole crane."""
     import bpy
 
     from . import cameras, sales
-    _check(bpy.ops.fresing.brochure(preset="MORNING_MIST") == {"FINISHED"}, "Brochure picture did not run")
-    w = scene.fresing.weather
-    _check(w.enabled and abs(w.hour - 8.0) < 1e-3, "the weather is not the morning mist")
-    cam = scene.camera
-    _check(cam is not None and cam.name == sales.CAMERA, "the brochure camera is not the scene's camera")
-    fitted = cameras.reach(cam, cameras.aspect_of(scene), cameras._points(scene))
-    _check(0.7 < fitted <= 1.0001, f"the crane reaches {fitted:.2f} of the picture")
+    try:
+        _check(bpy.ops.fresing.brochure(preset="MORNING_MIST") == {"FINISHED"}, "Brochure picture did not run")
+        w = scene.fresing.weather
+        _check(w.enabled and abs(w.hour - 8.0) < 1e-3, "the weather is not the morning mist")
+        cam = scene.camera
+        _check(cam is not None and cam.name == sales.CAMERA, "the brochure camera is not the scene's camera")
+        fitted = cameras.reach(cam, cameras.aspect_of(scene), cameras._points(scene))
+        _check(0.7 < fitted <= 1.0001, f"the crane reaches {fitted:.2f} of the picture")
+    finally:
+        _back_to(scene, "brochure")
     return f"Morning mist, the crane at {fitted:.2f} of the picture"
 
 
@@ -1629,9 +1643,12 @@ def _check_job_cards(scene):
     s = scene.fresing
     _check(len(JOB_ORDER) == 3 and all(JOBS[j][0] for j in JOB_ORDER), "the job cards are not three")
     before = {j.job_id for j in s.queue}
-    res = bpy.ops.fresing.job_card("EXEC_DEFAULT", job="PICTURE", light="CLEAR_NOON", when="LATER")
-    new = [j.job_id for j in s.queue if j.job_id not in before]
-    queue.remove_jobs(scene, new)
+    try:
+        res = bpy.ops.fresing.job_card("EXEC_DEFAULT", job="PICTURE", light="CLEAR_NOON", when="LATER")
+    finally:
+        new = [j.job_id for j in s.queue if j.job_id not in before]
+        queue.remove_jobs(scene, new)
+        _back_to(scene, "jobcards")
     _check(res == {"FINISHED"} and len(new) == 1, f"'A picture in morning light' gave {res}, {len(new)} jobs")
     for ob in bpy.context.selected_objects:
         ob.select_set(False)
