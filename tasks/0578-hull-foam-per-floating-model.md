@@ -1,7 +1,6 @@
 # 0578 – Hull foam per floating model: no white band across the sea when a wind park is loaded
 
-**Who:** worker · **Status:** waits – after **0405** has merged (Sea lane: both change the sea in
-`blender/surroundings.py`) · **Branch:** your own (`task/0578-hull-foam-per-model` or the session's)
+**Who:** worker · **Status:** running 9 Dec (0405 merged in 0.2.434) · **Branch:** your own (`task/0578-hull-foam-per-model` or the session's)
 **Started by:** lead, 8 Dec 2026 (0576's report, open point "an app bug (public)") · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/surroundings.py` (`_waterline` l. ~2338, `_measure_waterline`, the hull-foam strip
 `_hull_foam_mesh` / `_hull_foam_arrays` l. ~2417–2479, the `hull_foam` role), tests; the guide's sea paragraph if it
