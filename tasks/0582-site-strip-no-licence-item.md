@@ -42,4 +42,9 @@ the Download button → **remove it too**.
 
 ## Report
 
-(worker fills in)
+**Done 9 Dec 2026, commit d4b5931 on main (fast-forward of the branch's green run 48329362496, mode docs/lane; main run = reuse, green).**
+- Strip: fourth item removed; three items (STEP in · Cycles · Windows 10 / 11). "· Free" off the `needs` line on the start page and install page. Footer licence lines untouched.
+- Looked at 1280 / 390 / 2560 px: the three items spread across the row, stack on 390 px. No change to `style.css`. Pictures: `tasks/0582/before-*.png`, `after-*.png`.
+- Test `test_strip_has_three_items_and_no_licence_line` in `tests/test_site.py`; `test_site.py` 35 passed locally.
+- Landing page run for d4b5931: 48330206246, success. **Not seen live:** this session's proxy blocks fresing-nl.github.io (403), so the published page was not fetched. Please look at the start page once.
+- Runs: 1 branch run, green first time.
