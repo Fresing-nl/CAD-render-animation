@@ -1,6 +1,6 @@
 # 0517 – Sales in one click: brochure presets, RAL schemes, job cards, each weather, what Use sets
 
-**Who:** worker · **Status:** running (9 Dec; 0481a merged in 0.2.440) · **Branch:** `claude/vigilant-brown-r1i21e` (the web session's branch)
+**Who:** worker · **Status:** done (0.2.443, 9 Dec) · **Branch:** `claude/vigilant-brown-r1i21e` (the web session's branch)
 **Started by:** lead, 4 Dec 2026 (the user tests' picks page, owner 21:52 – all ★) · **Model:** Opus · effort Medium
 **Area:** `core/weather.py` + `blender/weather.py` / `ui_weather.py` (presets, the "each weather" button), `blender/ops_queue_schemes.py` + the paint-scheme files (`rule_sets.py`, `ops_rule_sets.py`), `blender/states.py` (the Use box), `blender/ui_top.py` / `ops_workspace.py` (What's next cards), a new `core/ral.py` (the RAL Classic table – check its licence; RAL's own numbers and names are facts, colour values from an open source with credit, or measured values the owner approves); tests.
 **Not:** the queue's inside (0515); the camera fit itself (0514's helper – call it).
@@ -117,7 +117,7 @@ wrong there): a picture per weather is a hidden saved scene per weather, as Curr
 - Real app `ui_test_sales.py`: 26 / 26 (Morning mist 0.27 s).
 - Brochure pictures 2560 x 1440, Cycles 32 samples + denoise on the CPU: crane 98–125 s each, the crane at 0.94 of the
   picture in all four. The public demo ship (`demo_vessel.step`, 106 parts): 109–137 s each, also at 0.94. The first ship render drowned it in white (the preset's mist suits a 2 m machine): the mist and haze now thin with the model's size (`core.sales.brochure_weather(size=)`), the crane unchanged. Pictures: `tasks/img/0517_crane_*.jpg`, `tasks/img/0517_vessel_*.jpg` (2560 x 1440).
-- GitHub: RUNS_LINE
+- GitHub: 4 runs. 48281256171 cancelled by my own newer push; 48283605919 `[full run]` red on 4 small faults (job cards and brochure shown in the Client view, `fr_brochure` not recorded in fields.json, the crane set's record, a `since=` above the app version); 48300285668 `[full run]` green (72 min, a busy day); after the claim (took 0.2.443 over from 0480e, which had sat 45 min) 48317455334 ran **full**, not catch-up, because two conflicts in `tools/ci_real_app.py` and `tools/ci_check_pccheck.py` (main's applayout test + PC-check line) were settled by hand – green in 35 min; main fast-forwarded to ca6d981a.
 
 **Owner's check** (after the update):
 1. Import the test crane (or your model), open **5 Scene & Render**, under Light look click **Morning mist**: the view
