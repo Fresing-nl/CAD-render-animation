@@ -182,6 +182,19 @@ def s_window():
     if d is not None and fp.kept(SOURCE) is None:
         with override():
             bpy.ops.fresing.from_project_read()
+    # task 0551c: the project was written with no model list inside (as an older version saved it): a background
+    # Blender reads it, the window stays free
+    S["t_read"] = time.time()
+    return 0.3
+
+
+@step
+def s_listed():
+    fp = mod("blender.ops_from_project")
+    if fp.reading(SOURCE) >= 0 and time.time() - S["t_read"] < 120.0:
+        return "wait"
+    check("An older project is read in a background Blender", SOURCE in fp.READ_DONE, str(fp.READ_DONE))
+    d = mod("blender.form_window").data(ID)
     got = fp.kept(SOURCE)
     models = [m for sc in (got or {}).get("scenes", ()) for m in sc["models"]]
     check("It lists the project's model with its part count", len(models) == 1 and models[0]["name"] == "TEST.PATHS"

@@ -276,17 +276,19 @@ def test_faces_with_their_own_look_in_a_background_render(scene, tmp_path):
 
 def test_paint_panel_draws(scene):
     from test_blender import FakeLayout
-    from fresing_render.blender import ui
+    from fresing_render.blender import ops_panels, ui
     s = scene.fresing
     errors = []
     for active in ("HOUSING", "COVER"):
         bpy.context.view_layer.objects.active = part(scene, active)
         for painting in (False, True):
             s.face_painting = painting
+            ops_panels._RUNNING[0] = painting        # task 0565: the panel asks whether the modal really runs
             fake = type("P", (), {"layout": FakeLayout(errors)})()
             ui.FRESING_PT_faces.draw(fake, bpy.context)
             ui.FRESING_PT_faces.draw_header_preset(fake, bpy.context)
     s.face_painting = False
+    ops_panels._RUNNING[0] = False
     assert not errors, errors
 
 

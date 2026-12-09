@@ -57,6 +57,78 @@ def gear(path: str):
     return GR.gear_of(it) if it is not None else None
 
 
+# task 0546: a set of the Lifting gear window on the load replaces the built-in sling set, shackles and spreader
+SET_KEY = "fr_gear_set"                # on the load (``gear_nodes.KEY``): the set's text
+
+
+def set_of(load):
+    """The Lifting gear window's set on the load (``lifting_set.Graph``), or None (the built-in sling sets)."""
+    text = load.get(SET_KEY, "") if load is not None else ""
+    if not text:
+        return None
+    from ..core import lifting_set as LS
+    try:
+        g = LS.Graph.from_json(text)
+    except (ValueError, TypeError):
+        return None
+    return g if g.nodes else None
+
+
+def _set_gear(load):
+    from ..core import gear_points as GP
+    g = set_of(load)
+    if g is None:
+        return None
+    key = load.get(SET_KEY, "")
+    hit = _SET_GEAR.get("key")
+    if hit != key:
+        try:
+            _SET_GEAR.update(key=key, gear=GP.as_gear(g))
+        except Exception as exc:  # noqa: BLE001 – a set that cannot be read: said, never a crash
+            from ..core import lifting_gear as GRR
+            bad = GRR.Gear(name="Lifting gear set", kind="sling", problems=[f"The set cannot be read: {exc}"])
+            _SET_GEAR.update(key=key, gear=(bad, None, None))
+    return _SET_GEAR["gear"]
+
+
+_SET_GEAR: dict = {}
+
+
+def top_length(load) -> float:
+    """m: the legs from the hook to a spreader's top padeyes – the set's (its spreader's ``top_length``, or the legs it
+    hangs from), else the Rigging field."""
+    g = set_of(load)
+    if g is not None:
+        from ..core import lifting_set as LS
+        for n in g.nodes:
+            if n.get("kind") != "spreader":
+                continue
+            if isinstance(n.get("top_length"), (int, float)):
+                return float(n["top_length"])
+            ups = [k["from"] for k in g.ins(n["id"]) if g.kind(k["from"]) in LS.LEGS]
+            if ups:
+                return float(LS.numbers(g.node(ups[0])).length)
+    return float(load.top_length)
+
+
+def sling_of(load):
+    """The legs the load hangs on: the set's (task 0546) or the picked sling set's."""
+    sg = _set_gear(load)
+    return sg[0] if sg is not None else gear(load.sling)
+
+
+def shackle_of(load):
+    sg = _set_gear(load)
+    return sg[1] if sg is not None else gear(load.shackle)
+
+
+def spreader_of(load):
+    sg = _set_gear(load)
+    if sg is not None:
+        return sg[2]
+    return gear(load.spreader) if load.spreader else None
+
+
 def gear_choices(kind: str) -> list:
     """(path, name) of the gear of one kind ('sling', 'shackle', 'spreader': beams and frames), own first."""
     kinds = ("spreader_beam", "lifting_frame") if kind == "spreader" else (kind,)
@@ -219,6 +291,8 @@ def _hook_motion(scene, crane):
 
 def lengths(load, g) -> list:
     base = float(load.leg_length) if load.leg_length > 0 else (g.length if g is not None else GR.DEFAULT_LENGTH)
+    if set_of(load) is not None and g is not None:       # task 0546: the set's own legs (Put on the load: each its own)
+        base = float(g.length)
     return [float(p.length) if p.length > 0 else base for p in load.points]
 
 
@@ -260,8 +334,16 @@ def solve(scene, crane, load):
     mass = m * float(load.contingency)
     if mass <= 0:
         raise ValueError("The load has no mass: enter it under Load first.")
-    sling = gear(load.sling)
-    sp = gear(load.spreader) if load.spreader else None
+    sling = sling_of(load)
+    sp = spreader_of(load)
+    g = set_of(load)
+    if g is not None:                                   # task 0546: the set's own words first
+        from ..core import lifting_set as LS
+        probs = LS.problems(g, len(load.points), solving=True)
+        if probs:
+            raise ValueError(probs[0])
+        if sling is not None and sling.problems:
+            raise ValueError(sling.problems[0])
     if sp is not None and sp.problems:
         raise ValueError(sp.problems[0])
     if sp is not None and len(sp.bottom) != len(load.points):
@@ -283,7 +365,7 @@ def solve(scene, crane, load):
         used = {"spreader": None}
     else:
         sc, top, bottom, M0 = _spreader_rest(load, sp, pts, cog)
-        h = HG.with_spreader(mass, cog, pts, L, sp.mass, sc, top, bottom, float(load.top_length), hook, names)
+        h = HG.with_spreader(mass, cog, pts, L, sp.mass, sc, top, bottom, top_length(load), hook, names)
         used = {"spreader": sp, "spreader_rest": M0}
     if was != "NONE":
         _attach(load)
@@ -303,6 +385,13 @@ def rigging_mass(load) -> float:
     """kg: the slings (legs x mass per m + master link), a shackle per lift point, the spreader and its top legs."""
     if not load.points:
         return 0.0
+    g = set_of(load)
+    if g is not None:                                   # task 0546: every item of the set and its legs
+        from ..core import lifting_set as LS
+        try:
+            return float(LS.mass(g))
+        except Exception:  # noqa: BLE001
+            return 0.0
     out = 0.0
     sl = gear(load.sling)
     if sl is not None and not sl.problems:
@@ -321,12 +410,15 @@ def rigging_mass(load) -> float:
 def _key(scene, load) -> list:
     m, _ = lifting.load_mass(scene, load)
     return [round(m, 3), round(float(load.contingency), 4), load.sling, load.shackle, load.spreader,
+            load.get(SET_KEY, ""),
             round(float(load.leg_length), 4), round(float(load.top_length), 4), load.leg_mode,
             [(p.obj.name if p.obj else "", [round(x, 5) for x in p.co], round(p.length, 4)) for p in load.points]]
 
 
 def _auto_gear(load, h, mass) -> None:
     """Gear not picked yet: the smallest built-in chain sling and shackle that cover the legs' planned forces."""
+    if set_of(load) is not None:                        # task 0546: the set is the gear
+        return
     if not load.sling:
         legs = len([lg for lg in h.legs if lg.at_hook]) if len(h.poses) == 1 else 2
         f = max(HG.design_force(h, lg, mass, MODES[load.leg_mode]) for lg in h.legs) / core.G
@@ -341,8 +433,8 @@ def _auto_gear(load, h, mass) -> None:
 
 
 def results(scene, h, used, load) -> dict:
-    sling = gear(load.sling)
-    shackle = gear(load.shackle)
+    sling = sling_of(load)
+    shackle = shackle_of(load)
     sp = used.get("spreader")
     mass = used["mass"]
     rows = HG.checks(h, mass, leg_wll=sling.wll if sling and not sling.problems else None,
@@ -555,11 +647,11 @@ def rigging_height(scene, crane, load) -> tuple[float, str]:
             M = h.poses[0]
             top = float((P @ M[:3, :3].T + M[:3, 3])[:, 2].max())
             return max(0.0, float(h.hook[2]) - top), "the rigging as it hangs"
-    L = lengths(load, gear(load.sling))
+    L = lengths(load, sling_of(load))
     est = max(L) if L else 0.0
-    if load.spreader:
-        sp = gear(load.spreader)
-        est += float(load.top_length) + (sp.height if sp is not None else 0.0)
+    if spreader_of(load) is not None:
+        sp = spreader_of(load)
+        est += top_length(load) + (sp.height if sp is not None else 0.0)
     return est, "the legs' length (the hang cannot be worked out yet)"
 
 
@@ -792,8 +884,8 @@ def _new(name, vs, fs, coll, mat, parent, tag, load):
 def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     lifting._update()
     coll = crane.root.users_collection[0] if crane.root.users_collection else scene.collection
-    sling = gear(load.sling)
-    shackle = gear(load.shackle)
+    sling = sling_of(load)
+    shackle = shackle_of(load)
     kind = sling.material if sling is not None and not sling.problems else "chain"
     d = sling.diameter if sling is not None and sling.diameter > 0 else 0.016
     rad = d * (0.9 if kind == "chain" else 0.5 if kind == "wire" else 0.45)
@@ -875,16 +967,17 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     lifting._update()
     hook = lifting._hook_block_world(scene, crane)
     cog = lifting.cog_world(load)
-    tol = 0.005 if not load.spreader else 0.05           # with a spreader: the CoG of load + spreader is under it
+    has_sp = spreader_of(load) is not None
+    tol = 0.005 if not has_sp else 0.05           # with a spreader: the CoG of load + spreader is under it
     if np.linalg.norm((cog - hook)[:2]) > tol:
         raise ValueError(f"the CoG is {np.linalg.norm((cog - hook)[:2]) * 1000:.0f} mm beside the hook")
     r = result(load)
     pts = [point_world(p) for p in load.points]
     m = r["mass"]
     hook_legs = [lg for lg in r["legs"] if lg["at_hook"]]
-    if not load.spreader and len(hook_legs) == 2:
+    if not has_sp and len(hook_legs) == 2:
         ref = core.two_leg(m, pts[0], pts[1], hook).details["force"]
-    elif not load.spreader and len(hook_legs) in (3, 4):
+    elif not has_sp and len(hook_legs) in (3, 4):
         ref = core.multi_leg(m, pts, hook, mode=MODES[load.leg_mode]).details["force"]
         got = [lg["planned"] for lg in hook_legs]
         ref = list(ref)

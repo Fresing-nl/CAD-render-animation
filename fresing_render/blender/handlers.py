@@ -161,11 +161,11 @@ def _on_active_changed():
     from . import tree as tree_mod
     if ob is None or ob.get(build.PROP_KIND) not in build.MODEL_KINDS or not ob.select_get():
         return
-    if scene.fresing.pick_mode != "SUBASSEMBLY" or ob.get(build.PROP_KIND) != "part":
+    if ob.get(build.PROP_KIND) != "part":
         tree_mod.follow_view(scene, ob)      # the list opens down to what was clicked
         return
     tree = logic.cached_tree(scene)
-    sub = logic.subassembly_for_pick(ob, tree)
+    sub = logic.pick_target(scene, ob, tree)  # the app's one pick rule (task 0553a): the user's level of its chain
     if sub is None or sub is ob:
         tree_mod.follow_view(scene, ob)
         return

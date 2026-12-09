@@ -1,0 +1,176 @@
+"""Task 0566: the Turntable and the Product video have the Time test too – the button, 0559's progress / Stop /
+result in their windows, a stale result greyed, a finished test feeding the turntable's estimate."""
+
+import os
+import sys
+
+import pytest
+
+from fresing_render.core import estimate as E
+
+bpy = pytest.importorskip("bpy")
+import addon_utils  # noqa: E402
+
+import fresing_render  # noqa: E402
+from fresing_render.blender import estimate, product_video, turntable, ui_video  # noqa: E402
+
+sys.path.insert(0, os.path.dirname(__file__))
+from test_web3d_panel import Rec  # noqa: E402
+
+
+@pytest.fixture(scope="module", autouse=True)
+def addon():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    fresing_render.register()
+    yield
+    fresing_render.unregister()
+
+
+def _output(tag, name):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    a = sc.fresing.animations.add()
+    a.name, a[tag], a.quality, a.out_resolution = name, True, "final", "hd"
+    return sc, a
+
+
+def _job(sc, a, status, message="", progress=0.0, quality="final"):
+    j = sc.fresing.queue.add()
+    j.job_id, j.kind, j.animation, j.status = "t1", "TEST", a.name, status
+    j.message, j.progress, j.quality = message, progress, quality
+    return j
+
+
+def _turn_expect(sc, a):
+    from fresing_render.core import studio
+    s = sc.fresing
+    w, h = estimate._video_size(a.out_format, a.out_resolution)
+    return s.turntable_quality, w, h, studio.turntable_timing(s.turntable_seconds, int(a.fps))[0]
+
+
+def _draw_turn(sc, a):
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, a, "TURNTABLE", _turn_expect(sc, a))
+    return items
+
+
+def _ops(items):
+    return [i[1] for i in items if i[0] == "op"]
+
+
+def _line(sc, a, quality=None):
+    q, w, h, n = _turn_expect(sc, a)
+    return f"130.0 s per frame on X: about 5 min for {n} frames at {w}x{h}"
+
+
+def test_the_turntable_has_the_button_before_anything_is_made():
+    sc, a = _output(turntable.TAG, "Turntable")
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, None, "TURNTABLE", ("final", 1920, 1080, 250))
+    assert "fresing.output_time_test" in _ops(items)
+    assert [i for i in items if i[0] == "label"] == []
+
+
+def test_the_turntable_shows_progress_stop_and_result():
+    sc, a = _output(turntable.TAG, "Turntable")
+    sc.fresing.turntable_quality = "final"
+    job = _job(sc, a, "RUNNING", "", 5)
+    items = _draw_turn(sc, a)
+    assert any("frame 1 of 2" in i[2] for i in items if i[0] == "label")
+    assert "fresing.queue_stop" in _ops(items)
+    btn = [i for i in items if i[0] == "op" and i[1] == "fresing.output_time_test"][0]
+    assert not btn[3], "the button waits while the test renders"
+    job.status, job.message = "DONE", _line(sc, a)
+    items = _draw_turn(sc, a)
+    assert any("130.0 s per frame" in i[2] for i in items if i[0] == "label")
+    assert "fresing.make_quick_look" not in _ops(items)
+
+
+def test_a_changed_turntable_setting_greys_the_result():
+    sc, a = _output(turntable.TAG, "Turntable")
+    sc.fresing.turntable_quality = "final"
+    _job(sc, a, "DONE", _line(sc, a))
+    sc.fresing.turntable_quality = "draft"                      # the panel's own Quality, before Make runs again
+    text = [i for i in _draw_turn(sc, a) if i[0] == "label"]
+    assert any(i[2] == E.CHANGED for i in text)
+    assert all(not i[3] for i in text if "130.0" in i[2])
+    sc.fresing.turntable_quality = "final"
+    sc.fresing.turntable_seconds += 2                           # another length = other frames
+    assert any(i[2] == E.CHANGED for i in _draw_turn(sc, a) if i[0] == "label")
+
+
+def test_a_finished_test_feeds_the_turntable_estimate():
+    sc, a = _output(turntable.TAG, "Turntable")
+    sc.fresing.turntable_quality = "final"
+    n = _turn_expect(sc, a)[3]
+    _job(sc, a, "DONE", _line(sc, a))
+    assert estimate.turntable_seconds(sc) == pytest.approx(E.START + 130.0 * n)
+    sc.fresing.turntable_quality = "draft"                      # not the same settings: no test is used
+    assert estimate.turntable_seconds(sc) != pytest.approx(E.START + 130.0 * n)
+
+
+def test_the_product_video_shows_the_test_too():
+    sc, a = _output(product_video.TAG, "Product video")
+    _job(sc, a, "RUNNING", "", 50)
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, a, "PRODUCT", None)
+    assert any("frame 2 of 2" in i[2] for i in items if i[0] == "label")
+    assert "fresing.queue_stop" in _ops(items)
+    sc.fresing.queue[0].status = "DONE"
+    w, h = estimate._video_size(a.out_format, a.out_resolution)
+    fps, frames = estimate._film(a)
+    sc.fresing.queue[0].message = f"2.0 s per frame on X: about 5 min for {frames} frames at {w}x{h}"
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, a, "PRODUCT", None)
+    assert not any(i[2] == E.CHANGED for i in items if i[0] == "label")
+    a.quality = "draft"
+    items = []
+    ui_video.draw_output_time_test(Rec(items), bpy.context, a, "PRODUCT", None)
+    assert any(i[2] == E.CHANGED for i in items if i[0] == "label")
+
+
+def test_the_panels_draw_it():
+    from fresing_render.blender import ui_motion
+    sc, a = _output(product_video.TAG, "Product video")
+    items = []
+    ui_motion._draw_product_video(Rec(items), bpy.context, window=True)
+    assert "fresing.output_time_test" in _ops(items)
+
+
+# ---- the button itself: it makes the output's animation, then adds the Time test job -------------
+
+def _crane(tmp_path, monkeypatch):
+    from test_studio_cameras import CRANE, _scene
+    from fresing_render.blender import queue
+    sc = _scene(tmp_path, CRANE)
+    started = []
+    monkeypatch.setattr(queue, "start", lambda context, only=None: started.append(only) or str(tmp_path))
+    return sc, started
+
+
+def test_the_turntable_button_makes_it_then_queues_a_test(tmp_path, monkeypatch):
+    sc, started = _crane(tmp_path, monkeypatch)
+    s = sc.fresing
+    s.turntable_quality, s.turntable_seconds = "draft", 3.0
+    assert turntable.find_animation(sc) is None
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="TURNTABLE") == {"FINISHED"}
+    a = turntable.find_animation(sc)
+    assert a is not None and a.quality == "draft"
+    tests = [j for j in s.queue if j.kind == "TEST"]
+    assert len(tests) == 1 and tests[0].animation == a.name and len(started) == 1
+    assert not [j for j in s.queue if j.kind == "ANIMATION"], "a Time test, not the film"
+
+
+def test_the_product_video_button_keeps_steps_the_user_changed(tmp_path, monkeypatch):
+    sc, started = _crane(tmp_path, monkeypatch)
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
+    a = product_video.find_animation(sc)
+    assert a is not None and [j.animation for j in sc.fresing.queue if j.kind == "TEST"] == [a.name]
+    n = len(a.blocks)
+    a.blocks[0].duration += 1.0                                  # the user's own change
+    assert product_video.changed(sc)
+    sc.fresing.queue[0].status = "DONE"
+    assert bpy.ops.fresing.output_time_test("EXEC_DEFAULT", output="PRODUCT") == {"FINISHED"}
+    assert len(a.blocks) == n and product_video.changed(sc), "not made again over the user's steps"

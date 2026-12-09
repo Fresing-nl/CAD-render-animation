@@ -618,6 +618,7 @@ class FRESING_PT_hub(LeftPanel, bpy.types.Panel):
         if not st["in_hub"]:
             ui.big_row(layout, ui.MEDIUM).operator("fresing.tour_take", text="Open the Learning hub", icon="LIGHT")
             ui.hint(layout, context, "Learn the app on sample projects. Your own project is not changed.")
+            _search_field(layout, context)
             return
         if st["title"]:
             ui.wrap(layout, context, st["title"], icon="FILE_BLEND")
@@ -626,6 +627,13 @@ class FRESING_PT_hub(LeftPanel, bpy.types.Panel):
                                      "later update. View shows it finished." if st["set"] else
                                      "Pick a sample (Learn…) for Show me and Build it yourself.")
         layout.operator("fresing.learn_lessons", text="Learn…", icon="BOOKMARKS")
+        _search_field(layout, context)
+
+
+def _search_field(layout, context) -> None:
+    """Task 0537c: the field that opens the app's search window with the typed words."""
+    from . import search_window
+    search_window.draw_hub_field(layout, context)
 
 
 class FRESING_OT_hub_mode(bpy.types.Operator):

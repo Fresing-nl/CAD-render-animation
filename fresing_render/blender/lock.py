@@ -63,13 +63,18 @@ ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
     "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
     "fresing.import_row_pick",
-    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
+    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.output_time_test", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
+    "fresing.asset_use_photo",                          # task 0508: a 360° photo from a strip, as fresing.pick_hdri
     "fresing.camera_activate", "fresing.shot_apply",
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
-    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop",
+    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
+    "fresing.queue_pace", "fresing.queue_end_cancel", "fresing.render_pace_reset",   # task 0567: the graphics card
+    "fresing.render_when_cool", "fresing.render_wait_cancel",                        # (the PC's, never the model)
+    "fresing.queue_later",                       # task 0551a: the memory question's Later (the queue buttons above act
+    #                                              on the Client view's own project only: queue.may_change, own_only)
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
     "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
     # task 0449 (B2 row 3): no demo, test tour or Learning hub – each opens another project and the customer's session
@@ -88,19 +93,24 @@ ALLOWED = {
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
     "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
+    "fresing.click_pick",                               # task 0553a: a click tells Measure the part (no selection)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
     "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
     "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
     "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
+    "fresing.parts_list",                          # task 0568: the parts list only reads the model
+    "fresing.xv_slide",                            # task 0480g: an exploded view's slider shows it (stores nothing)
+    "fresing.gear_window", "fresing.gear_window_close",   # task 0546: the Lifting gear window opens look-only
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
                     "fresing.make_", "fresing.usage_",
                     "fresing.settings", "fresing.presence",     # task 0271: Fresing Settings, the presence mark
                     "fresing.keys", "fresing.key_change", "fresing.key_reset", "fresing.key_sheet",   # task 0295: Keys
                     "fresing.form_",                            # task 0282 (below)
-                    "fresing.measure")                          # task 0322: measuring changes nothing of the model
+                    "fresing.measure",                          # task 0322: measuring changes nothing of the model
+                    "fresing.search")                           # task 0537c: the search window (Show me refuses itself)
 #                                                                 task 0282: a function window's OK / Close (OK runs
 #                                                                 the function's own poll: refused stays refused)
 
@@ -631,6 +641,8 @@ CLIENT_APP_KEYS = (("Object Mode", "EMPTY", "H", {}, "fresing.cv_hide_key", {"mo
                    # too – Blender's own Alt+H clears only the eye, not what the app's Hide took away
                    ("Object Mode", "EMPTY", "H", {"alt": True}, "fresing.show_all_key", {}),
                    ("Frames", "EMPTY", "SPACE", {}, "fresing.space_key", {}),
+                   # task 0559: Esc over the side panel stops a running Time test (its poll lets every other Esc pass)
+                   ("Window", "EMPTY", "ESC", {}, "fresing.time_test_esc", {}),
                    ("Screen", "EMPTY", "F11", {}, "fresing.key_last_render", {}))
 RENDERED = [False]           # task 0421: a render finished in this session (F11 has a picture to show)
 
@@ -875,7 +887,7 @@ def render_animation(op, context) -> set:
             op.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         others = sum(1 for j in s.queue if j.job_id not in new and j.status in ("WAITING", "STOPPED", "FAILED"))
-        msg = f"Rendering {a.name} in the background ({qdir})"
+        msg = f"Rendering {a.name} in the background"
         if others:
             from ..core.words import plural
             msg += f". {plural(others, 'other job')} in 7 Render queue still wait{'s' if others == 1 else ''}"
@@ -1082,6 +1094,14 @@ def _forget_looks(*_args):
     _TRIED.clear()
 
 
+def _xview_hook(scene, on: bool) -> None:
+    try:
+        from . import xview_client
+        (xview_client.lock_on if on else xview_client.lock_off)(scene)
+    except Exception as exc:  # noqa: BLE001 - never stop the lock over an exploded view
+        print("Fresing Render: exploded views under the lock:", exc)
+
+
 def apply(scene, on: bool) -> None:
     """Put the lock on or off for the open project. Safe to call again: only what is not locked yet is locked, and
     only what the lock changed is put back."""
@@ -1096,6 +1116,7 @@ def apply(scene, on: bool) -> None:
             LAST_PICK[0] = ""                # what was selected before the lock is no click in the Client view
             if not bpy.app.background:
                 _add_keys()                  # task 0227: the keys, also when the add-on keymap was not there at start
+            _xview_hook(scene, True)         # task 0480g: the Exploded views window closes, its fields refuse
         else:
             ON[0] = False
             for sc in list(bpy.data.scenes):   # task 0518: leaving the Client view puts the project's own look back
@@ -1106,6 +1127,7 @@ def apply(scene, on: bool) -> None:
                         print("Fresing Render: the project's own look not put back:", exc)
             if marked():
                 _unlock_all()
+            _xview_hook(scene, False)        # task 0480g: the model stands as before the Client view's sliders
             try:                             # task 0253: what the Client view's right-click menu hid in the view
                 from . import context_menu
                 context_menu.unhide_client()

@@ -65,6 +65,8 @@ WINDOWS = (
     "fresing.xv_window",                            # task 0480c: Exploded views
     "fresing.library_add",                          # task 0506: + Add a library… (name + address)
     "fresing.add_from_project",                     # task 0523: Add model from project…
+    "fresing.gear_save",                            # task 0546: the Lifting gear window's Save to my library…
+    "fresing.search",                               # task 0537c: Fresing > Search… (functions, guide, lessons)
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks
@@ -72,6 +74,7 @@ WINDOWS = (
 POPUPS = {
     "fresing.library_keep": "one choice: which of your folders the kept asset goes into (task 0507)",
     "fresing.library_add_own_kind": "one question when a .blend fits both: Environment or Prop (task 0507)",
+    "fresing.library_add_texture_size": "one number: the real size of a texture folder's picture, then Add (task 0509)",
     "fresing.travel_ask": "one question before a page or a project copy leaves the PC: leave out / grey box / "
                           "export anyway (task 0512)",
     "fresing.colleague_workspace": "a notice when a colleague's project opens: OK or Switch to theirs (task 0333)",

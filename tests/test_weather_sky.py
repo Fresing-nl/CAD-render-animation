@@ -58,11 +58,12 @@ OLD_CASES = {
 }
 
 GOLDEN = {                 # world_fingerprint of OLD_CASES, applied in this order, with the world.py of before 0109
-    "sky_sun": "6b68c6cf3bd906a3",
+    # (task 0405: the clear sky's ground starts core.sea.SKY_BELOW under the horizontal, not at it – sky_sun, sea_sun)
+    "sky_sun": "54346372433db696",
     "sky_overcast": "6423eb7273d46765",
     "studio": "92ca1e7258cca6b3",
     "product": "133842cc2e7efb2a",
-    "sea_sun": "5632c1ed0df41a35",
+    "sea_sun": "def466ce002a7976",
     "quay_overcast": "b74caa9f690918fa",
     "transparent": "41a686cae4f69bc4",
 }

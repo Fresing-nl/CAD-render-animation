@@ -639,6 +639,57 @@ def s_client_esc_check():
     return 1.5
 
 
+# task 0476b: the lists themselves – a click on a row in the real app (the index's own setter, not the test hook)
+
+@step
+def s_rows_group():
+    clear()
+    S["rows_none"] = grab_view("rows_none.png")
+    s = bpy.context.scene.fresing
+    s.groups_index = -1
+    s.groups_index = next(i for i, g in enumerate(s.groups) if g.name == GROUP)   # as a click on the row
+    redraw()
+    return 1.0
+
+
+@step
+def s_rows_group_check():
+    a = ps().active()
+    check("0476b: a click on the paint group shows its parts", a["source"] == ("row:groups", GROUP)
+          and sorted(a["main"]) == sorted(S["parts"]), f"{a['source']} {len(a['main'])}")
+    check("0476b: a paint group is Edges only by standard (no tint: the paint stays true)",
+          a["look"] == "EDGES" and not ps()._S["plan"].tint, a["look"])
+    on = pixels(grab_view("rows_group.png"))
+    drawn = int((np.abs(on - pixels(S["rows_none"])).sum(axis=2) > DIFF).sum())
+    check("0476b: its edges are drawn", drawn >= MIN_DRAWN, f"{drawn} px")
+    s = bpy.context.scene.fresing
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    S["tree_row"] = next(i for i, it in enumerate(s.tree) if it.is_part)
+    s.tree_index = -1
+    s.tree_index = S["tree_row"]                    # 2 Structure: a click selects, as always
+    return 0.5
+
+
+@step
+def s_rows_tree_check():
+    s = bpy.context.scene.fresing
+    part = s.tree[S["tree_row"]].obj
+    check("0476b: 2 Structure still selects by standard", part.select_get() and ps().active()["kind"] == "",
+          ps().active()["kind"])
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    prefs().part_show_structure = "TINT_EDGES"
+    s.tree_index = -1
+    s.tree_index = S["tree_row"]
+    a = ps().active()
+    check("0476b: 2 Structure with a look chosen shows the picture, selects nothing",
+          a["kind"] == "structure" and a["main"] == [part.name] and not bpy.context.selected_objects, a["kind"])
+    prefs().part_show_structure = "SELECTION"
+    clear()
+    return 0.5
+
+
 @step
 def s_reopen():
     path = os.path.join(OUT, "part show é.blend")

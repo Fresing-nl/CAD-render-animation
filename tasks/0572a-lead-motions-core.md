@@ -1,6 +1,6 @@
 # 0572a – Lead motions L1: the core – a row may run another lead motion (the later-wins rule, loops and depth, warnings in words, the buttons' maths, stops, the way back, Record; a machine-free Sequence + events for 0573)
 
-**Who:** worker · **Status:** running (7 Dec 2026) · **Branch:** your own (`task/0572a-lead-motions-core` or the
+**Who:** worker · **Status:** done – 0.2.418 (8 Dec 2026) · **Branch:** your own (`task/0572a-lead-motions-core` or the
 session's)
 **Started by:** lead, 7 Dec 2026 21:5x (study 0572 picked 21:46, all ★, no note) · **Model:** Opus · effort High
 **Area:** `fresing_render/core/lead_motions.py`, `tests/test_lead_motions_core.py` (add to it, or a new
@@ -120,3 +120,112 @@ His picks (21:46): `0572 pick: 1 part-and-back · 2 bars · 3 own-pace · 4 late
 - **0573** (study, findings only, `[skip ci]`) starts beside you and reads `tasks/0572/lead_compose.py`; if you rename
   anything of §10 from the prototype, say so in your report.
 - **GitHub is very full tonight** (many full runs waiting): build with lane runs, push your `[full run]` once.
+
+## Report (filled in by the chat that did the task)
+
+**Done 8 Dec 2026** (web session, 4 cores, Opus). Files: `fresing_render/core/lead_motions.py` (308 → ~960 lines, all
+additions behind optional arguments), `tests/test_lead_motions_compose.py` (new, 25 tests). Nothing under `blender/`.
+
+### In short
+
+- A row may now run another lead motion (`ChildRow`: child, window, `child_from` → `child_to` – part of its range or
+  backwards –, easing LINEAR). `values(lm, pct, lib)` works it out; `lib` = a dict, a list of lead motions or a
+  function name → lead motion. **Without `lib`, or without child rows, every function gives today's answer** – tested
+  bit for bit on 200 random lead motions against a copy of the old `values`; the 81 existing lead-motion / 3D-page
+  tests and the lane's other test files pass unchanged.
+- The rule ("the bar that started last has the joint"), the loop / 4-deep refusals, the warning sentences, the
+  buttons' maths, children's positions, stops, the way back, Show in the menu, Record and the 0573 `Sequence` + events
+  are in the module (its docstring has the rule in plain words).
+- **Drag cost** (web session, 4 cores, Python 3.13): `values()` of a parent with 10 children × 10 joints **0.15 ms**,
+  one level deeper **0.35 ms** (test bound 5 ms); `overlaps` + `jumps` **9.0 ms**, the whole warning line
+  (`warnings`) **14.3 ms** – only when a bar is let go (test bound 200 ms).
+- Subagents: none. Independent review: skipped – pure Python, no Windows code, every existing answer unchanged and
+  tested (CLAUDE.md "Saving usage").
+
+### The API (what changed from the prototype – 0573, please note)
+
+| Prototype (`tasks/0572/lead_compose.py`) | Now in `core/lead_motions.py` |
+| --- | --- |
+| `can_hold(...)` → '' or a sentence | `can_hold(parent, child, lib)` → `(ok, sentence)` |
+| `overlaps` → plain tuples | `Overlap` tuples `(joint, first, later, from, to, row a, row b, text)` with `.joint` … `.text` |
+| `jumps` → plain tuples | `jumps(lm, lib, unit_of=None)` → `Jump` `(joint, at, by, row, index, text)`; the first four as before |
+| `problems` = bad rows + overlaps + jumps | `problems` = bad rows only (missing / loop / too deep); `warnings(lm, lib, unit_of)` = all three |
+| `all_at_once(rows)`, `one_after_another(rows, …, pause=)` changed the rows | they **return windows** `[(start, end)]`; `set_windows(lm, windows)` puts them on; `one_after_another(lm, lib, by_time=True, overlap=0, pauses=…)` – `pauses` one number or `{row index: %}` |
+| – | `add_pause(lm, after, size)`, `put_after(lm, i, j)` (windows too) |
+| `stops_at_bar_ends` → "Outriggers done" | "After Outriggers" (a second bar of the same: "After Boom up (2)"), plus "Start" / "End" |
+| `stop_at(stops, name)` → % | `stop_named(lm, name)` → the `Stop` or None; `LeadMotion.stops` |
+| `from_recording(events, gap)` | `from_recording(events, seconds=None, gap=0.25)`: a slider that turns round gives a new bar; `seconds` = how long Record ran (waits before / after count as pauses) |
+| – | `child_positions`, `not_in_menu`, `LeadMotion.in_menu`, `show_every_function(…, leave_out=)` |
+| `Sequence`, `machines_lib`, `Event`, `state_at`, `crossed` | the same names and answers; `Sequence` also has `description`, `stops`, `in_menu` |
+| `page_motion*` | **not moved** (0572e's, still in `tasks/0572/`) |
+
+Existing functions with a new optional last argument `lib`: `values`, `joints_of`, `position_of`, `start_from`,
+`step_values`, `step_values_from`, `samples`. `to_data` / `from_data` round-trip child rows (`{"kind": "LEAD", "child",
+"from", "to", "start", "end", "easing", "stage"}`; a (machine, name) key as a list), `stops` and `in_menu` – both
+written only when they say something, so a plain lead motion's data is exactly today's. `end_labels` of a composite:
+"0 %" / "100 %".
+
+### Words for 0572c (the guide and the warning line)
+
+**The rule, for the guide:** "A bar can run another lead motion – all of it, part of it, or backwards. Before its bar
+starts, that lead motion stands where its bar begins; after the bar, where it ends. When two bars move the same joint,
+the bar that started last has it: the joint stays where the last bar left it until the next bar starts, and then
+follows that bar. If the next bar starts somewhere else, the joint jumps there – the warning line says so. Lead
+motions can sit inside each other up to 4 deep."
+
+**Sentences** (`_` = names, `n` = numbers):
+- overlap: "“_” and “_” both move _ between n % and n %: from n % the later bar (“_”) has it." – two bars of one
+  child: "Two “_” bars both move _ …"
+- jump: "_ jumps at n % (by −0.6): “_” starts it from another place." – the size through `unit_of` (e.g. "by −34.4°")
+- missing: "“_” is no longer there – pick another lead motion or remove the bar."
+- itself: "“_” cannot run itself."
+- loop: "“Set up for work” already runs “Outriggers” (Set up for work › Outriggers): a lead motion cannot end up
+  running itself."
+- too deep: "Too deep: “_” would make 5 lead motions inside each other – at most 4."
+- none such: "There is no lead motion “_”."
+- In a `Sequence` a (machine, name) key is written "Crane 2 › Boom up".
+
+### For 0572b (the app)
+
+- **The lookup:** pass `lib` = a function name → core lead motion (e.g. `lambda n: to_core(scene.fresing.lead_motions.get(n))`
+  with None for a missing one – or build a dict once per call). Every function takes it as its last argument.
+- `values(lm, pct, lib)`, `joints_of(lm, lib)` (= `leaf_joints` for the ~20 `r.joint` places), `position_of(…, lib=)`,
+  `start_from(…, lib=)` / `step_values_from(…, lib=)` for the LEAD step.
+- `child_positions(lm, pct, lib)` → `{child name: %}` (nested too) – set each child's slider and its "moved by".
+- `used_in(name, all_lms)` → the composites that run it (Delete question), `children_of(lm, lib)` (◆ / Delete),
+  `problems(lm, lib)` (one line per bad row), `can_hold(parent, child, lib)` (the Add list).
+- `is_child(row)` reads `row.kind == "LEAD"`: an `FRLeadRow.kind` enum item named `LEAD` works directly; a `ChildRow`
+  has `child`, `child_from`, `child_to`, `start`, `end`, `easing`, `stage`.
+- Stops: `LeadMotion.stops` (`Stop(name, at)`), `stop_named`, `seconds_to(lm, p_from, p_to)`; `in_menu` +
+  `not_in_menu(lms)` → `show_every_function(…, leave_out=)`.
+
+### Tests and runs
+
+- `tests/test_lead_motions_compose.py` 25 tests, 0.7 s: the prototype's cases (the owner's example at 0 / 30 / 60 /
+  87.5 / 100 %, all at once, one after another equal / by time / pauses / overlap, partly / backwards, overlap + jump
+  words incl. units, holds without overlap, a joint row beside children, nesting two levels, loop refused + never
+  hangs, too deep + 5th level skipped, missing child, way back, Record, stops at bar ends, a Sequence over two cranes
+  with events, drag cost) plus: joint rows only = today (200 random, `==`), child rows without a lib, a lib as dict /
+  list / function / failing function, Add pause, Put it after, two bars of one child, `child_positions` nested and
+  with two bars, levels above in the depth check, `position_of` / `start_from` / `samples` / `step_values*` with a
+  lib, stops staying when bars move, `show_every_function(leave_out=)`, `to_data` / `from_data` old (= today's data)
+  and new (+ a Sequence key through JSON).
+- Locally: the 81 tests of `test_lead_motions*.py` + `test_web3d_lead*.py`, and the lane's other files
+  (`test_anim_edits_2`, `test_anim_keeps_edits`, `test_build_tagged_only`, `test_client_view_lock3`,
+  `test_units_texts_cnc_motion`, `test_update_keeps_objects`, `test_user_keys`, `test_workspaces_round3`) and
+  `tasks/0572` (the prototype's 21) – all green.
+- GitHub: no lane run (the code went up in one push), 1 `[full run]` (47933815986, green – 246 min from start to end because
+  GitHub was full: test groups 9 and 10 waited ~3 h for a runner), then after the claim one more full run (47993977240, green, 37 min – main had brought `props.py`, `ui.py`,
+  `animation.py`, so no catch-up) and a docs run on main (47998852197: released 0.2.418, the old-version update check
+  green). The claim took ~3 h to get: five other tasks claimed first.
+
+### Open points
+
+- `jumps` / `overlaps` sample a child at 41 points of its range to see which joints it really moves: a joint that
+  moves and comes back within 1/40 of the child's range could be missed by `overlaps` (`jumps` is exact – it compares
+  the values just before and at each bar's start).
+- `add_pause` stretches a bar that runs across the pause's place (it starts before and ends after the end of the row
+  the pause follows): nothing else moves there, but that bar does. "One after another" with `pauses=` has no such case.
+- One after another "by time": a joint row (no own pace) counts as the default 4 s.
+- `can_hold`'s depth check needs a dict / list `lib` to see the lead motions above the parent; with a function lookup
+  it counts only downwards.
