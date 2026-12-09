@@ -86,8 +86,11 @@ one walk (~0.3 s) and then about nothing, but I did not measure it on the ship**
 `tests/test_tagged.py` (20,000 plain objects + 3 of each kind: only the stamped ones found, one walk serves all hooks,
 none stamped = no more walks, a stamp added later is found after `bump`, a stamp taken off never gives a wrong
 object); `test_people`, `test_tc_person`, `test_tc_person_blender`, `test_vessel_work` pass locally; GitHub full run
-green (run 47844076860). Runs: 2 full runs (the first was cancelled by my own second push that made the walk skip
-objects without stamp keys faster).
+green (run 47844076860). Released as 0.2.438 (9 Dec). Runs: 2 full runs (the first was cancelled by my own second
+push that made the walk skip objects without stamp keys faster), one re-run of an apt-install flake, then the version
+claim was lost twice (0560, and ~25 starved tries behind other tasks), so the merge of main ran full a second time
+(a hand-settled conflict in surroundings.py makes it full): its one failure, a timing test of the lifting drag on a slow
+runner, passed locally and on a re-run of that job.
 
 **Open points / follow-up tasks:** a Build that makes tool copies changes the object count, so the next hook asks one
 fresh walk – 1 instead of 6. Measuring on the 100k ship (`tasks/0552/` driver) is for the owner's / lead's next check.
