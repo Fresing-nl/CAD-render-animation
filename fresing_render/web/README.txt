@@ -16,6 +16,7 @@ three-viewer.min.js      three.js r180 (https://threejs.org, npm three@0.180.0) 
                          meshoptimizer's decoder: MIT, Arseny Kapoulkine.
 fr_math.js               our own: the sea's height and the vessel's motion (the app's formulas).
 fr_tubes.js              our own: moving cables, ropes, hoses and spool ropes (task 0142; the export's maths).
+fr_stock.js              our own (task 0575): the milled block – its top's heights on a grid, played frame by frame.
 fr_page.js               our own: the page (sea, sky, clouds, haze, rain, spray, sun shadows, quality, Auto, drawing
                          only on a change, saved views, the "no graphics card" check).
 fr_player.js             our own (task 0134): the controls – settings menu, playback, views, view tools, keys.

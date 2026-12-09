@@ -71,7 +71,7 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
-MIN_CHECKS = {"ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
+MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
               "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 173, "tour2": 2, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
@@ -112,7 +112,7 @@ GROUPS = {
            "panel", "setup", "firstsetup", "gearnodes"],     # gearnodes: task 0545 (~1.5 min); spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
     "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock", "assetpicker", "blendkit"],   # assetpicker: task 0508 (~1 min)   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
     # setupcrane: task 0203 (~4 min)
-    "motion": ["video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
+    "motion": ["applayout", "video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
                "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear", "clickpick", "viewnav", "leadcomposite", "search", "partslist", "sidelook"],   # sidelook: task 0481a (~1.5 min: two apps)   # partslist: task 0568 (~40 s)   # search: task 0537c (~1 min)   # leadcomposite: task 0572b (~40 s)   # viewnav: task 0564 (~1.5 min)   # clickpick: task 0553a (~1.5 min)   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
     "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
                  "cables", "paths", "undorebake",
@@ -447,6 +447,9 @@ TESTS = {
               "quiet, Help's sub-menu Blender, the Item tab gone with a part selected, another add-on's tab kept, Full "
               "access and back, the Client view's File menu and greyed key settings (ui_test_menus.py)",
               "ui_test_menus.py", True),
+    "applayout": ("Real app: started without the app's layout (as Blender's crash box's Restart does) from a made-up "
+                  "install folder – the left panel's line, Open Fresing Render's command with --app-template, New "
+                  "project opens the Fresing start (ui_test_app_layout.py)", "ui_test_app_layout.py", True),
     "quiet": ("Real app: a quiet window – the 3D view header, tool header, top bar, splash and File > New / Ctrl+N "
               "without Blender's editing parts; Fresing > Show all of Blender / Back, Full access, the Client view, "
               "Edit Mode, a dummy add-on's items kept, projects open quiet, header width measured (ui_test_quiet.py)",
@@ -508,6 +511,28 @@ def install(blender: str, wheels: str, user_res: str, work: str) -> str:
     shutil.copytree(os.path.join(ROOT, "app_template", "fresing_render"), dst,
                     ignore=shutil.ignore_patterns("__pycache__"))
     return zip_path
+
+
+def fake_install(blender: str, folder: str) -> str:
+    """Task 0563: a made-up Install.bat folder (``installed.txt`` beside Blender's folder) whose Blender is this one –
+    its program linked (or copied) in, everything else beside it linked – so ``bpy.app.binary_path`` lies inside."""
+    src = os.path.dirname(os.path.abspath(blender))
+    bdir = os.path.join(folder, "blender-dir")
+    os.makedirs(bdir, exist_ok=True)
+    with open(os.path.join(folder, "installed.txt"), "w", encoding="utf-8") as fh:
+        fh.write("ci\n")
+    for name in os.listdir(src):
+        dst = os.path.join(bdir, name)
+        if os.path.lexists(dst):
+            continue
+        if os.path.join(src, name) == os.path.abspath(blender):
+            try:
+                os.link(blender, dst)
+            except OSError:
+                shutil.copy2(blender, dst)
+        else:
+            os.symlink(os.path.join(src, name), dst)
+    return os.path.join(bdir, os.path.basename(blender))
 
 
 def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
@@ -627,6 +652,11 @@ def main(argv=None) -> int:
         elif gui is None:                            # a driver of its own (own settings folder and screen)
             cmd = [sys.executable, script_path, "--gui", "--blender", blender, "--wheels", os.path.abspath(args.wheels),
                    "--out", folder, "--timeout-min", str(args.timeout_min)]
+        elif key == "applayout":                    # task 0563: the app's own Blender started without its template
+            fake = fake_install(blender, os.path.join(work, "FresingRender é"))
+            env["FRESING_APP_LAYOUT_DRY"] = "1"
+            cmd = ["xvfb-run", "-a", "-s", SCREEN, fake, "--enable-event-simulate", "--python-exit-code", "1",
+                   "--python", script_path]
         elif gui:
             # --python-exit-code: an error while loading the script closes Blender instead of
             # leaving it open with nothing to drive it until the timeout

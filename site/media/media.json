@@ -154,8 +154,8 @@
    "file": "test_atc.page.html",
    "poster": "test_atc_poster.jpg",
    "model": "test_atc",
-   "caption": "An invented test mill: the double-arm changer swaps tools from its 24-pot side magazine, four changes in a loop",
-   "seconds": 10.48,
+   "caption": "An invented test mill machining a part: face, pocket, contour, chamfer, holes, with its double-arm tool changer",
+   "seconds": 80.0,
    "functions": [
     "web.export",
     "cnc.doublearm"

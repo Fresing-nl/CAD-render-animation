@@ -213,11 +213,16 @@ def _draw_right(self, context):
 
 
 def template() -> str:
-    """The app template a fresh start uses ('' = Blender's General, when the extension runs without the app)."""
+    """The app template a fresh start uses: the one in use; in the app's own Blender started without it (Blender's
+    crash box's Restart, task 0563) the app's own; '' = Blender's General, when the extension runs in another Blender."""
     try:
-        return bpy.context.preferences.app_template or ""
-    except AttributeError:
-        return ""
+        from . import app_layout
+        return app_layout.wanted_template()
+    except Exception:  # noqa: BLE001
+        try:
+            return bpy.context.preferences.app_template or ""
+        except AttributeError:
+            return ""
 
 
 def new_project(layout, text: str = "New project"):
