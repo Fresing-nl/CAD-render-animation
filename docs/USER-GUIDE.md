@@ -5612,7 +5612,7 @@ Their settings appear under the choice:
   and directions, as a real sea has them, so the sea never repeats – also seen from high above or towards the
   horizon. White caps form only where waves are steep, in patches that come and go and drift with the wind, about
   as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
-  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel.
+  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
   **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
   **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
   the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see

@@ -12306,6 +12306,7 @@
     "blender/props_scale.py",
     "blender/sea_view_cut.py",
     "blender/surroundings.py",
+    "blender/tagged.py",
     "blender/tour.py",
     "blender/vessel_work.py",
     "blender/weather_fx.py",
@@ -15332,6 +15333,12 @@
    "kind": "derived"
   },
   "fr_wl_key": {
+   "files": [
+    "blender/surroundings.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wl_n": {
    "files": [
     "blender/surroundings.py"
    ],
