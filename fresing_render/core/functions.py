@@ -1144,12 +1144,12 @@ fn(id="help.update_window", short="Update window", title="Update window: from Up
    "open, a small window of its own says each step – Downloading … 34 of 120 MB, Installing …, Starting again –, and "
    "on a failure what failed and that the old version still works", family="help", panel="TOPBAR_MT_help",
    button="fresing.update_install", guide="update-window", tour=("update_window",), pccheck=("updates.window",),
-   since="0.2.442")          # task 0520 (P9)
+   since="0.2.440")          # task 0520 (P9)
 fn(id="help.allow_online", short="Online access", title="Allow online access: one button where Settings > Updates "
    "and Assets say online access is off – switches on Blender's own setting and keeps it; a company set-up that keeps "
    "the app off line shows who decides instead", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.allow_online", guide="allow-online", tour=("update_window",), pccheck=("online.allow",),
-   since="0.2.442")          # task 0520 (P8)
+   workspaces=_WORK + ("lifting",), since="0.2.440")      # not the Client view: it changes no preference there          # task 0520 (P8)
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",

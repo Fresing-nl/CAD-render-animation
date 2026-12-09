@@ -11066,7 +11066,7 @@ def updates_check(ctx):
     return f"{__version__} is the newest" if state != "needs_installer" else f"{res['version']} needs a new installer"
 
 
-@line("updates.window", "Update window: each step of an update in a small window of its own", "0.2.442",
+@line("updates.window", "Update window: each step of an update in a small window of its own", "0.2.440",
       what="A made-up update (nothing is downloaded or installed) runs through the update window: Downloading … 34 of "
            "120 MB, closes to install, Installing …, Starting again, open again – then it closes by itself. Windows "
            "only; on Linux the line checks the texts and that the program ends")
@@ -11097,7 +11097,7 @@ def updates_window(ctx):
     return "no window on this system (Windows only); the texts are right"
 
 
-@line("online.allow", "Allow online access: the button where Updates and Assets say it is off", "0.2.442",
+@line("online.allow", "Allow online access: the button where Updates and Assets say it is off", "0.2.440",
       what="Online access off for a moment: Settings > Updates shows Allow online access, the button switches Blender's "
            "own setting on (this PC's preferences are not written); with a made-up company set-up that keeps the app "
            "off line there is no button and the line says who decides. Online access is put back as it was")

@@ -8721,7 +8721,7 @@ def _update_window_example(scene):
     if bpy.app.background:
         return
     try:
-        ex = updates.example_window(tempfile.mkdtemp(prefix="fr_update_window_"))
+        ex = updates.example_window(tempfile.mkdtemp(prefix="fresing-update-window-"))
     except Exception as exc:  # noqa: BLE001 - the stop's text says what to see; Go goes on
         print("Fresing Render: the example update window could not start:", exc)
         return
@@ -8754,7 +8754,7 @@ stop("update_window", OUT, HUB_SET, "Update window, online access",
      "open again – then it closes by itself (Windows; on Linux there is none). Fresing > Settings… > Updates: while "
      "Blender's online access is off, a line \"Online access is off\" with the button Allow online access and what it "
      "means; with online access on the row is not there.",
-     where="Fresing menu > Settings… > Updates", since="0.2.442", shot="Tour view",
+     where="Fresing menu > Settings… > Updates", since="0.2.440", shot="Tour view",
      setup=_update_window_example, check=_check_update_window_online, auto=lambda ctx, scene, st: "")
 
 
