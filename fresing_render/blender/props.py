@@ -5725,6 +5725,31 @@ def _plan_call(name):
     return update
 
 
+def _ws_get(key):
+    """PREP 0620: a picked room's setting read from the stored JSON (get / set: nothing stored twice, no update=)."""
+    def get(self):
+        from . import maker_workshop as MW
+        scene = self.id_data
+        ws = MW.get(scene)
+        kind, _, rid = self.pick.partition(" ")
+        if ws is None or kind != "room":
+            return 0.0
+        try:
+            return float(getattr(ws.room(rid), key))
+        except Exception:  # noqa: BLE001
+            return 0.0
+    return get
+
+
+def _ws_set(key):
+    def put(self, value):
+        from . import maker_workshop as MW
+        kind, _, rid = self.pick.partition(" ")
+        if kind == "room":
+            MW.set_room(self.id_data, rid, **{key: float(value)})
+    return put
+
+
 class FRPlanLayer(bpy.types.PropertyGroup):
     name: StringProperty(name="Layer", description="A layer of the DXF plan")
     use: BoolProperty(
@@ -5791,6 +5816,19 @@ class FRMaker(bpy.types.PropertyGroup):
         items=[("SIMPLE", "Simple", "The steps and their main buttons"),
                ("MORE", "More", "Every setting: numbers for place and turn, the DXF's layers, what was left out")])
     plan: PointerProperty(type=FRPlan)
+    # ---- PREP 0620 prototype (branch only): the workshop's settings as ONE JSON text (core/workshop.to_data) ----
+    workshop: StringProperty(
+        name="Workshop", default="",
+        description="The workshop's settings (corners, walls, rooms, openings) – everything else is made from them")
+    detail: EnumProperty(
+        name="Detail", default="FULL", description="How much of the building is made",
+        items=[("SIMPLE", "Shell", "Walls with their holes, roofs and floors only – light and quick"),
+               ("FULL", "Full", "Also frames and still doors, columns, lamps, plinths, gutters")])
+    collection: PointerProperty(type=bpy.types.Collection, description="The workshop's own objects")
+    pick: StringProperty(default="", description="What is picked on the Workshop tab: 'room r1', 'wall w2' …")
+    room_eaves: FloatProperty(
+        name="Eaves", subtype="DISTANCE", unit="LENGTH", min=1.8, max=60.0, get=_ws_get("eaves"),
+        set=_ws_set("eaves"), description="How high the walls are at the eaves of the picked room")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
