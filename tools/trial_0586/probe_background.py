@@ -64,8 +64,25 @@ def _devices():
     return found
 
 
+def _use_metal():
+    addon_utils.enable("cycles", default_set=True)
+    cp = bpy.context.preferences.addons["cycles"].preferences
+    cp.compute_device_type = "METAL"
+    cp.refresh_devices()
+    names = []
+    for d in cp.devices:
+        d.use = d.type == "METAL"
+        if d.use:
+            names.append(d.name)
+    if not names:
+        raise RuntimeError("no Metal device offered to Cycles")
+    return names
+
+
 def _scene(engine, device="CPU", res=64, samples=16):
     bpy.ops.wm.read_factory_settings(use_empty=False)
+    if device == "GPU":
+        _use_metal()
     sc = bpy.context.scene
     sc.render.engine = engine
     sc.render.resolution_x = sc.render.resolution_y = res
@@ -86,18 +103,10 @@ def _cpu():
 
 @step("Cycles Metal 64 px still")
 def _metal():
-    addon_utils.enable("cycles", default_set=True)
-    cp = bpy.context.preferences.addons["cycles"].preferences
-    cp.compute_device_type = "METAL"
-    cp.refresh_devices()
-    gpus = [d for d in cp.devices if d.type == "METAL"]
-    if not gpus:
-        raise RuntimeError("no Metal device offered to Cycles")
-    for d in cp.devices:
-        d.use = d.type == "METAL"
     _scene("CYCLES", "GPU")
+    names = _use_metal()
     bpy.ops.render.render(write_still=True)
-    return f"{[d.name for d in gpus]}, {os.path.getsize(bpy.context.scene.render.filepath)} bytes"
+    return f"{names}, {os.path.getsize(bpy.context.scene.render.filepath)} bytes"
 
 
 @step("EEVEE 64 px still in the background")
@@ -128,6 +137,42 @@ def _occ():
 def _mp():
     import multiprocessing as mp
     return mp.get_start_method(allow_none=True) or mp.get_start_method()
+
+
+@step("FBX import path (Blender converts it in a child process)")
+def _fbx():
+    import importlib
+    mods = [m.__name__ for m in addon_utils.modules() if m.__name__.endswith("fresing_render")]
+    mr = importlib.import_module(mods[0] + ".importer.mesh_reader")
+    bpy.ops.wm.read_factory_settings(use_empty=False)
+    fbx = os.path.join(OUT, "cube.fbx")
+    bpy.ops.export_scene.fbx(filepath=fbx)
+    out = tempfile.mkdtemp(prefix="fr_fbx_")
+    glb = mr.convert_with_blender(fbx, out, bpy.app.binary_path, "an FBX file")
+    return f"{os.path.basename(glb)} {os.path.getsize(glb)} bytes"
+
+
+@step("memory numbers the app reads (free memory, peak memory)")
+def _mem():
+    import importlib
+    mods = [m.__name__ for m in addon_utils.modules() if m.__name__.endswith("fresing_render")]
+    sr = importlib.import_module(mods[0] + ".importer.step_reader")
+    cp = importlib.import_module(mods[0] + ".core.clash_pool")
+    hv = importlib.import_module(mods[0] + ".pccheck.heavy")
+    import resource
+    return (f"step_reader._free_memory={sr._free_memory()}, clash_pool.free_memory={cp.free_memory()}, "
+            f"heavy.peak_memory_mb={hv.peak_memory_mb():.0f}, ru_maxrss={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}")
+
+
+@step("Cycles CPU vs Metal on the crane-sized scene: 256 px, 64 samples")
+def _speed():
+    times = {}
+    for dev in ("CPU", "GPU"):
+        _scene("CYCLES", dev, res=256, samples=64)
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        times[dev] = round(time.time() - t0, 1)
+    return times
 
 
 say("RESULT", f"{sum(OK)}/{len(OK)}")

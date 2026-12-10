@@ -16,7 +16,7 @@ env:
 
 jobs:
   pytest-core:
-    name: macOS arm64 - pure-Python tests + a few bpy-module tests
+    name: macOS arm64 - bpy-module tests of the platform-touching code
     if: contains(github.event.head_commit.message, '[mac trial]')
     runs-on: macos-15
     timeout-minutes: 50
@@ -34,22 +34,14 @@ jobs:
           t0=$(date +%s)
           python -m pip install -q -r tools/requirements-dev.txt
           echo "pip install took $(( $(date +%s) - t0 )) s"
-      - name: Pure-Python tests (every tests/test_*.py that never names bpy / blender)
+      - name: bpy-module tests of the platform-touching code (queue, render pace, stress, web3d browser, csv, units, pools, imports, updates, welds, locations)
         continue-on-error: true
         run: |
-          files=$(for f in tests/test_*.py; do grep -qE "bpy|blender|demo_made" "$f" || echo "$f"; done)
+          done1="test_importer.py test_mesh_import.py test_clash_pool.py test_liquid_pool.py test_weld_pool.py test_queue_store.py test_locations_blender.py test_updates.py test_appicon.py test_installed_apps.py test_backups_blender.py test_blender.py"
+          files=$(for f in tests/test_*.py; do b=$(basename $f); echo "$b" | grep -qE "queue|render_pace|stress|heavy|web3d_env|csv|units|proctree|clash_pool|step_reader|mesh_import|liquid_pool|weld|update|app_layout|first_setup|gpu|files|locations|assets_install|lifting_library|demo_kit|import_speed" || continue; grep -qE "bpy|blender|demo_made" "$f" || continue; echo " $done1 " | grep -q " $b " && continue; echo "$f"; done)
           echo "$(echo "$files" | wc -l) files"
           t0=$(date +%s)
-          python -m pytest -q -p no:cacheprovider -rfE --durations=15 $files 2>&1 | tail -150
-          echo "pure-Python tests took $(( $(date +%s) - t0 )) s"
-      - name: bpy-module tests (importer, helper pools, queue store, locations, updates, app icon, installed apps)
-        continue-on-error: true
-        run: |
-          t0=$(date +%s)
-          python -m pytest -q -p no:cacheprovider -rfE --durations=15 tests/test_importer.py tests/test_mesh_import.py \
-            tests/test_clash_pool.py tests/test_liquid_pool.py tests/test_weld_pool.py tests/test_queue_store.py \
-            tests/test_locations_blender.py tests/test_updates.py tests/test_appicon.py tests/test_installed_apps.py \
-            tests/test_backups_blender.py tests/test_blender.py 2>&1 | tail -150
+          python -m pytest -q -p no:cacheprovider -rfE --durations=10 $files 2>&1 | tail -200
           echo "bpy-module tests took $(( $(date +%s) - t0 )) s"
 
   blender-background:
@@ -111,25 +103,22 @@ jobs:
           BLENDER_USER_RESOURCES: /Users/runner/fr_user
         run: |
           ~/blender/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 --python tools/trial_0586/probe_background.py 2>&1 | grep -v "^Fra:" | tail -120
-      - name: Self-test (the installed extension, as its shortcut starts it)
+      - name: Self-test (the installed extension, as its shortcut starts it) – streamed, 15 min at most
         continue-on-error: true
+        timeout-minutes: 15
         env:
           BLENDER_USER_RESOURCES: /Users/runner/fr_user
           FRESING_SELFTEST_NO_GPU: "1"
+          PYTHONUNBUFFERED: "1"
         run: |
-          t0=$(date +%s)
           ~/blender/Blender.app/Contents/MacOS/Blender -b --app-template fresing_render --python-exit-code 1 \
-            --python-expr "import addon_utils,sys,importlib; m=[x.__name__ for x in addon_utils.modules() if x.__name__.endswith('fresing_render')][0]; addon_utils.enable(m, default_set=True); st=importlib.import_module(m+'.selftest'); ok=st.main(report_path='/tmp/fr_selftest.txt'); sys.exit(0 if ok else 1)" 2>&1 | grep -v "^Fra:" | tail -60
-          echo "self-test took $(( $(date +%s) - t0 )) s"
-          cat /tmp/fr_selftest.txt || true
-      - name: Self-test with the graphics card (Metal) asked for
-        continue-on-error: true
-        env:
-          BLENDER_USER_RESOURCES: /Users/runner/fr_user
+            --python-expr "import addon_utils,sys,importlib; m=[x.__name__ for x in addon_utils.modules() if x.__name__.endswith('fresing_render')][0]; addon_utils.enable(m, default_set=True); st=importlib.import_module(m+'.selftest'); ok=st.main(report_path='/tmp/fr_selftest.txt'); sys.exit(0 if ok else 1)" 2>&1 \
+            | grep --line-buffered -v "^Fra:" | while IFS= read -r line; do echo "$(date +%H:%M:%S) $line"; done
+      - name: Self-test report (also after a time-out) + what still runs
+        if: always()
         run: |
-          ~/blender/Blender.app/Contents/MacOS/Blender -b --app-template fresing_render \
-            --python-expr "import addon_utils,sys,importlib; m=[x.__name__ for x in addon_utils.modules() if x.__name__.endswith('fresing_render')][0]; addon_utils.enable(m, default_set=True); st=importlib.import_module(m+'.selftest'); ok=st.main(report_path='/tmp/fr_selftest_gpu.txt'); sys.exit(0 if ok else 1)" > /tmp/gpu.log 2>&1 || true
-          grep -iE "graphics|gpu|metal|RESULT" /tmp/fr_selftest_gpu.txt || tail -30 /tmp/gpu.log
+          cat /tmp/fr_selftest.txt || echo "no report"
+          ps -axo pid,ppid,etime,%cpu,rss,command | grep -iE "blender|python" | grep -v grep | cut -c1-220 || true
 
   real-app:
     name: macOS arm64 - the real app window (left panel width, import, screenshot)
@@ -170,6 +159,16 @@ jobs:
           "$B" --factory-startup --command extension install-file -r user_default -e ~/fr-build/fresing_render-*.zip
           mkdir -p ~/fr_user/scripts/startup/bl_app_templates_user
           cp -R app_template/fresing_render ~/fr_user/scripts/startup/bl_app_templates_user/
+      - name: macOS stand-ins for the tests' screenshot tools (import = screencapture; convert from Homebrew)
+        run: |
+          t0=$(date +%s)
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install -q imagemagick > /dev/null 2>&1 || echo "brew failed"
+          mkdir -p ~/shim
+          printf '#!/bin/bash\n# import -window root <file> (ImageMagick on X11) -> screencapture\nexec screencapture -x "${@: -1}"\n' > ~/shim/import
+          chmod +x ~/shim/import
+          echo "$HOME/shim" >> "$GITHUB_PATH"
+          which convert magick || true
+          echo "tools took $(( $(date +%s) - t0 )) s"
       - name: Screen
         run: system_profiler SPDisplaysDataType | head -30; screencapture -x /tmp/empty.png && sips -g pixelWidth -g pixelHeight /tmp/empty.png || echo "screencapture refused"
       - name: The app window (probe)
@@ -205,4 +204,4 @@ jobs:
           for i in $(seq 1 450); do kill -0 $pid 2>/dev/null || break; sleep 2; done
           kill -9 $pid 2>/dev/null || true
           echo "left-panel test took $(( $(date +%s) - t0 )) s"
-          grep -E "^\[UITEST\]|Traceback|Error" /tmp/left.log | tail -120
+          grep -E "^\[UITEST\]|Traceback|Error|^  File|^\w+Error" /tmp/left.log | tail -200
