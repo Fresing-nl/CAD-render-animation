@@ -121,7 +121,7 @@ def section_today() -> str:
                  f'<a href="https://polyhaven.com/a/{pid}">polyhaven.com/a/{pid}</a> · {esc(AUTHORS[pid])} · CC0</small></h3>')
         h.append('<div class="row3">')
         for m, label in MODELS:
-            src = jpg(f"base/{m}_{pid}.png", f"base_{m}_{pid}.jpg", width=960, q=78)
+            src = jpg(f"base/{m}_{pid}.png", f"base_{m}_{pid}.jpg", width=1280, q=80)
             d = by(BASE, m, pid)
             note = NOTES.get((m, pid), "")
             h.append(fig(src, f"{label}", f'<br><span class="judge">{esc(note)}</span>' if note else ""))
