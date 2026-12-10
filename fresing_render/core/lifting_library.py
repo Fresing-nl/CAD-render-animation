@@ -336,6 +336,8 @@ def validate(data, builtin: bool = False) -> Item:
         p.append("'source' must be text.")
     if data.get("kind") == "rigging_set":
         _check_set(data, p)
+    if data.get("kind") in OWN_KINDS:                       # task 0605: own gear's additions
+        _check_own(data, p)
     charts = _read_charts(data, mass, length, p)
     if charts:
         e, ww = lifting.validate_charts(charts)
@@ -351,6 +353,8 @@ def validate(data, builtin: bool = False) -> Item:
 
 def version_for(data: dict) -> str:
     """The format version a file is written in (task 0479): 1.1 for the kinds 1.1 added, else 1.0."""
+    if isinstance(data, dict) and own_1_1(data):            # task 0605: own gear's additions
+        return READS
     return READS if isinstance(data, dict) and data.get("kind") in KINDS_1_1 else FORMAT_VERSION
 
 
@@ -1171,3 +1175,114 @@ def write_chart_template(path: str, charts=(), name: str = "", sep: str | None =
         fh.write(text)
     os.replace(tmp, path)
     return path
+
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0605 – own lifting gear: format 1.1, only additions (core/lifting_own.py writes and reads them).
+#
+# A spreader beam, lifting frame or lifting tool made from the user's own model may also hold, all optional:
+#   top level   ``mass_from`` "model" | "plate" (which mass the item's ``mass`` is), ``revision`` (1, 2 … – raised at
+#               every save; a project's own copy of the item knows by it that the library has a newer one)
+#   ``rigging`` ``tool`` ("yoke" | "special": what kind of lifting tool), ``top_spare`` (top holes not in use),
+#               ``top_names`` / ``bottom_names``, and beside ``top`` / ``bottom`` / ``top_spare`` the lists
+#               ``<list>_wll`` (t or the file's mass unit; null = the item's own), ``<list>_bore`` (mm, the hole's Ø) and
+#               ``<list>_plate`` (mm, the plate at the hole) – one entry per point, null where not known;
+#               ``positions`` (which bottom points are used together: ``name``, ``bottom`` [[x, y, z] …], ``wll``,
+#               ``top_sling_angle_max``, ``bottom_wll`` / ``bottom_bore`` / ``bottom_plate`` / ``bottom_names``) and
+#               ``position`` (the one in use: ``bottom`` repeats it); ``top_sling_angle_max`` (degrees, the largest
+#               angle of a top sling to the plumb – the "sling to vertical" angle of a beam's plate).
+# An app that does not know these reads the item as before: ``wll`` is the lowest of its positions, ``top`` the top
+# points in use, ``bottom`` the position in use. A file with none of them stays 1.0.
+
+OWN_KINDS = ("spreader_beam", "lifting_frame", "lifting_tool")
+OWN_FIELDS = ("mass_from", "revision")
+OWN_RIGGING = ("tool", "top_spare", "top_names", "bottom_names", "positions", "position", "top_sling_angle_max",
+               "top_wll", "top_bore", "top_plate", "bottom_wll", "bottom_bore", "bottom_plate",
+               "top_spare_wll", "top_spare_bore", "top_spare_plate")
+MASS_FROM = ("model", "plate")
+FIELDS = FIELDS + OWN_FIELDS
+
+
+def own_1_1(data) -> bool:
+    """Does a spreader's, frame's or lifting tool's file hold what format 1.1 added for own gear?"""
+    if not isinstance(data, dict) or data.get("kind") not in OWN_KINDS:
+        return False
+    r = data.get("rigging")
+    return any(k in data for k in OWN_FIELDS) or (isinstance(r, dict) and any(k in r for k in OWN_RIGGING))
+
+
+def _vec_list(v) -> bool:
+    return isinstance(v, list) and all(_check_vec(x) for x in v)
+
+
+def _whole(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool)
+
+
+def _check_beside(r: dict, base: str, where: str, problems: list) -> None:
+    """The lists beside a list of points: one entry per point, null where a number is not known."""
+    pts = r.get(base)
+    n = len(pts) if isinstance(pts, list) else 0
+    for key, what in (("wll", "a WLL above 0"), ("bore", "a hole Ø above 0 (mm)"),
+                      ("plate", "a plate thickness above 0 (mm)")):
+        v = r.get(f"{base}_{key}")
+        if v is None:
+            continue
+        if not isinstance(v, list) or len(v) != n or not all(x is None or (_num(x) and x > 0) for x in v):
+            problems.append(f"'{base}_{key}'{where} must have one entry per point of '{base}': {what}, or null where "
+                            f"it is not known.")
+    if base != "top_spare":
+        v = r.get(f"{base}_names")
+        if v is not None and (not isinstance(v, list) or len(v) != n or not all(isinstance(x, str) for x in v)):
+            problems.append(f"'{base}_names'{where} must have one name per point of '{base}'.")
+
+
+def _angle_ok(v) -> bool:
+    return _num(v) and 0 < v < 90
+
+
+def _check_own(data: dict, problems: list) -> None:
+    """What format 1.1 added for own gear (task 0605); a file without any of it passes untouched."""
+    mf = data.get("mass_from")
+    if mf is not None and mf not in MASS_FROM:
+        problems.append("'mass_from' must be \"model\" or \"plate\".")
+    rev = data.get("revision")
+    if rev is not None and not (_whole(rev) and rev >= 1):
+        problems.append("'revision' must be a whole number of 1 or more.")
+    r = data.get("rigging")
+    if not isinstance(r, dict):
+        return
+    if "tool" in r and not isinstance(r["tool"], str):
+        problems.append("'tool' must be text (\"yoke\" or \"special\").")
+    if r.get("top_spare") is not None and not _vec_list(r["top_spare"]):
+        problems.append("'top_spare' must be a list of [x, y, z] in metres.")
+    for base in ("top", "bottom", "top_spare"):
+        _check_beside(r, base, "", problems)
+    a = r.get("top_sling_angle_max")
+    if a is not None and not _angle_ok(a):
+        problems.append("'top_sling_angle_max' must be above 0 and below 90: the largest angle of a top sling to the "
+                        "plumb, in degrees.")
+    pos = r.get("positions")
+    if pos is not None:
+        if not isinstance(pos, list) or not pos or not all(isinstance(x, dict) for x in pos):
+            problems.append("'positions' must be a list of positions, each with its bottom points.")
+            return
+        for i, row in enumerate(pos):
+            where = f" of position {i + 1}"
+            if not _vec_list(row.get("bottom")) or not row["bottom"]:
+                problems.append(f"Position {i + 1} needs its bottom points: 'bottom' must be a list of [x, y, z] in "
+                                f"metres.")
+                continue
+            if "name" in row and not isinstance(row["name"], str):
+                problems.append(f"The name{where} must be text.")
+            if row.get("wll") is not None and not (_num(row["wll"]) and row["wll"] > 0):
+                problems.append(f"The WLL{where} must be a number above 0.")
+            if row.get("top_sling_angle_max") is not None and not _angle_ok(row["top_sling_angle_max"]):
+                problems.append(f"The sling angle limit{where} must be above 0 and below 90 (degrees to the plumb).")
+            _check_beside(row, "bottom", where, problems)
+    at = r.get("position")
+    if at is not None:
+        n = len(pos) if isinstance(pos, list) else 0
+        if not (_whole(at) and 0 <= at < max(n, 1)):
+            problems.append("'position' must be the number of one of the positions (the first is 0).")

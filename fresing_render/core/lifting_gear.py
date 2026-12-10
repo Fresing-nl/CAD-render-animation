@@ -156,6 +156,18 @@ class Gear:
     cog: tuple = (0.0, 0.0, 0.0)
     sample: bool = False
     problems: list = field(default_factory=list)
+    # task 0605 – own gear (format 1.1; all empty for a 1.0 item): see ``_read_own``
+    tool: str = ""                                # a lifting tool's kind: "yoke" | "special"
+    top_spare: list = field(default_factory=list)     # m: top holes not in use
+    top_wll: list = field(default_factory=list)       # kg per top point, None = the item's own
+    bottom_wll: list = field(default_factory=list)    # kg per bottom point, None = the item's own
+    top_bore: list = field(default_factory=list)      # m per top point: the hole's Ø, None = not known
+    bottom_bore: list = field(default_factory=list)
+    top_plate: list = field(default_factory=list)     # m per top point: the plate at the hole, None = not known
+    bottom_plate: list = field(default_factory=list)
+    positions: list = field(default_factory=list)     # [OwnPosition]: which bottom points are used together
+    position: int = 0                             # the one in use (``bottom`` is its points)
+    top_sling_angle_max: float | None = None      # degrees to the plumb, the item's; a position may have its own
 
     def sling_mass(self, lengths=None) -> float:
         """A sling set's mass (kg): its legs' lengths x mass per metre + the master link."""
@@ -177,7 +189,7 @@ def gear_of(item) -> Gear:
     if getattr(item, "problems", None):
         g.problems = list(item.problems)
         return g
-    if g.kind not in KINDS:
+    if g.kind not in KINDS and not is_own_tool(d):          # task 0605: a lifting tool made from an own model
         g.problems.append(f"'{g.name}' is not rigging gear (kind '{g.kind}').")
         return g
     fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
@@ -220,6 +232,7 @@ def gear_of(item) -> Gear:
                 g.problems.append("A spreader needs its top and bottom padeyes.")
             g.height = float(r.get("height", 0.3))
             g.cog = tuple(float(x) for x in r.get("cog", (0.0, 0.0, 0.0)))
+            _read_own(g, d, r)                              # task 0605: positions, spare holes, the sling angle limit
     except (TypeError, ValueError, LL.LibraryError) as e:
         g.problems.append(f"'{g.name}': {e}")
     return g
@@ -390,3 +403,67 @@ def chain_wll(diameter_mm: float, grade: int = 8) -> float | None:
     """One chain leg's WLL (t) by size and grade, None for a size not in the table."""
     table = CHAIN10 if int(grade) == 10 else CHAIN_LEGS
     return next((w for d, w, _ in table if abs(d - diameter_mm) < 1e-6), None)
+
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0605 – own lifting gear (format 1.1 additions, ``core/lifting_own.py`` makes the items)
+
+@dataclass
+class OwnPosition:
+    """One position of an own spreader / frame / tool: the bottom points used together, SI."""
+    name: str
+    bottom: list                                  # m
+    wll: float | None = None                      # kg, None = the item's
+    top_sling_angle_max: float | None = None      # degrees to the plumb, None = the item's
+    bottom_wll: list = field(default_factory=list)
+    bottom_bore: list = field(default_factory=list)
+    bottom_plate: list = field(default_factory=list)
+
+
+def is_own_tool(data) -> bool:
+    """A library item of kind ``lifting_tool`` that says what tool it is (``rigging.tool``: a yoke, a special tool) and
+    so has top and bottom points like a spreader. A lifting tool without it is not rigging gear, as before."""
+    r = data.get("rigging") if isinstance(data, dict) else None
+    return (isinstance(data, dict) and data.get("kind") == "lifting_tool" and isinstance(r, dict)
+            and isinstance(r.get("tool"), str) and bool(r["tool"].strip()))
+
+
+def _beside(v, n: int, factor: float) -> list:
+    """A list beside a list of points as SI numbers (None where not known); [] when the file has none."""
+    if not isinstance(v, list) or len(v) != n:
+        return []
+    return [None if x is None else float(x) * factor for x in v]
+
+
+def _read_own(g: Gear, d: dict, r: dict) -> None:
+    """Format 1.1's additions of a spreader, frame or lifting tool into its Gear; a 1.0 item leaves them empty."""
+    fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
+    g.tool = str(r.get("tool", "") or "")
+    if r.get("top_spare") is not None:
+        g.top_spare = _vecs(r.get("top_spare"))
+    for base, pts in (("top", g.top), ("bottom", g.bottom)):
+        setattr(g, f"{base}_wll", _beside(r.get(f"{base}_wll"), len(pts), fm))
+        setattr(g, f"{base}_bore", _beside(r.get(f"{base}_bore"), len(pts), 0.001))
+        setattr(g, f"{base}_plate", _beside(r.get(f"{base}_plate"), len(pts), 0.001))
+    a = r.get("top_sling_angle_max")
+    g.top_sling_angle_max = float(a) if LL._num(a) else None
+    for row in r.get("positions") or []:
+        pts = _vecs(row.get("bottom"))
+        w, lim = row.get("wll"), row.get("top_sling_angle_max")
+        g.positions.append(OwnPosition(
+            str(row.get("name", "")), pts, float(w) * fm if LL._num(w) else None,
+            float(lim) if LL._num(lim) else None, _beside(row.get("bottom_wll"), len(pts), fm),
+            _beside(row.get("bottom_bore"), len(pts), 0.001), _beside(row.get("bottom_plate"), len(pts), 0.001)))
+    at = r.get("position", 0)
+    g.position = int(at) if isinstance(at, int) and 0 <= at < max(len(g.positions), 1) else 0
+
+
+def own_limits(g: Gear, position: int | None = None) -> tuple:
+    """(WLL kg or None, largest top sling angle to the plumb in degrees or None) of a spreader / frame / tool in a
+    position (default: the one in use). An item without positions: its own WLL and limit."""
+    if g.positions:
+        p = g.positions[g.position if position is None else position]
+        return (p.wll if p.wll is not None else g.wll,
+                p.top_sling_angle_max if p.top_sling_angle_max is not None else g.top_sling_angle_max)
+    return g.wll, g.top_sling_angle_max
