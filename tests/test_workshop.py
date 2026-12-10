@@ -271,9 +271,10 @@ def test_the_prototypes_workshop_comes_out_as_it_did():
 def test_a_wall_is_cut_round_its_openings():
     ws = W.rectangle(20, 10, 6.0, "flat", doors=False)
     plain = W.parts(ws, "simple")
-    outer = 20.3 * 6.5 + 19.7 * 0.5       # the outer face corner to corner, eaves + parapet; the parapet's inner face
+    # the outer face corner to corner, eaves + parapet; the parapet's inner face above the roof slab (0.15 thick)
+    outer = 20.3 * 6.5 + 19.7 * 0.35
     assert area_of(plain, {"wall_out"}, "wall wAB") == pytest.approx(outer)
-    assert area_of(plain, {"wall_in"}, "wall wAB") == pytest.approx(19.7 * 6.0)
+    assert area_of(plain, {"wall_in"}, "wall wAB") == pytest.approx(19.7 * 6.15)   # up to the top of the roof slab
     ws.add_opening("wAB", 6.0, "roller", width=4.0, height=4.5)
     ws.add_opening("wAB", 14.0, "window", width=3.0, height=1.5, sill=1.0)
     ws.add_opening("wAB", 14.0, "window", width=2.0, height=1.0, sill=3.5, id="top")     # above the other window
@@ -281,7 +282,7 @@ def test_a_wall_is_cut_round_its_openings():
     cut = W.parts(ws, "simple")
     holes = 4.0 * 4.5 + 3.0 * 1.5 + 2.0 * 1.0
     assert area_of(cut, {"wall_out"}, "wall wAB") == pytest.approx(outer - holes)
-    assert area_of(cut, {"wall_in"}, "wall wAB") == pytest.approx(19.7 * 6.0 - holes)
+    assert area_of(cut, {"wall_in"}, "wall wAB") == pytest.approx(19.7 * 6.15 - holes)
     # the sides of the holes: the door has two jambs and a head, a window four sides – all 0.30 deep
     assert area_of(cut, {"reveal"}, "wall wAB") == pytest.approx(0.3 * ((4.5 * 2 + 4.0) + (1.5 * 2 + 3.0 * 2)
                                                                          + (1.0 * 2 + 2.0 * 2)))
@@ -295,7 +296,7 @@ def test_a_wall_is_cut_round_its_openings():
     # full detail: the plinth and the dado are cut out of the same faces, nothing is added or lost
     full = W.parts(ws, "full")
     assert area_of(full, {"wall_out", "plinth"}, "wall wAB") == pytest.approx(outer - holes)
-    assert area_of(full, {"wall_in", "dado"}, "wall wAB") == pytest.approx(19.7 * 6.0 - holes)
+    assert area_of(full, {"wall_in", "dado"}, "wall wAB") == pytest.approx(19.7 * 6.15 - holes)
     assert area_of(full, {"plinth"}, "wall wAB") == pytest.approx((20.3 - 4.0) * 0.6)
 
 

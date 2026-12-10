@@ -34,12 +34,15 @@ carries its numbers (``Problem.values``) and the window formats them through ``c
 
 from __future__ import annotations
 
+import copy
 import math
+import re
 from dataclasses import dataclass, field, fields
 
 FORMAT = 1                 # the settings dict's format number (to_data / from_data)
 
 EPS = 1e-6
+HIGHEST = 1000.0           # no wall is built higher (a typing slip must not make a wall to the moon)
 SINK = 0.02                # a sloped roof lies this deep in its eaves walls: no slit of light
 SLAB = 0.20                # the floor slab's thickness
 FREE_WALL = 2.5            # the height of a wall that bounds no room
@@ -52,6 +55,8 @@ DOWNPIPE = 0.045           # a downpipe's radius
 MIN_WALL = 0.20            # a shorter wall is a slip of the hand
 BULGE_MAX = 2.0            # a curved wall turns at most this far (bulge 1 = half a circle)
 NEAR = 0.5                 # a wall's loose end this close to a corner or wall: meant to close the room
+CLOSEST = 0.5              # lamps and columns stand at least this far apart
+MOST = 4000                # … and a room has at most about this many lamps, and as many columns
 
 
 class WorkshopError(ValueError):
@@ -288,53 +293,87 @@ class Workshop:
         return _arc_length(self.nodes[w.a], self.nodes[w.b], w.bulge)
 
     def new_id(self, prefix: str) -> str:
-        used = {x.id for x in self.walls + self.rooms + self.openings + self.columns} | set(self.nodes)
+        used = self._ids()
         n = 1
         while f"{prefix}{n}" in used:
             n += 1
         return f"{prefix}{n}"
 
     # -- edits (what drawing in the tab does) ----------------------------------------------------------------------
+    def _ids(self) -> set:
+        return {x.id for x in self.walls + self.rooms + self.openings + self.columns} | set(self.nodes)
+
     def add_node(self, x: float, y: float, nid: str | None = None) -> str:
+        if not (_is_num(x) and _is_num(y)):
+            raise WorkshopError("A corner needs a place: two numbers.")
+        if nid is not None and not (isinstance(nid, str) and nid):
+            raise WorkshopError("A corner's id is text.")
         nid = nid or self.new_id("n")
-        if nid in self.nodes:
-            raise WorkshopError(f"There is a corner \"{nid}\" already.")
+        if nid in self._ids():
+            raise WorkshopError(f"There is a \"{nid}\" already.")
         self.nodes[nid] = (float(x), float(y))
         return nid
 
     def node_at(self, x: float, y: float, reach: float = 0.05) -> str:
         """The corner at this point, made when there is none within ``reach``."""
+        if not (_is_num(x) and _is_num(y) and _is_num(reach)):
+            raise WorkshopError("A corner needs a place: two numbers.")
         best, bd = None, reach
-        for k, (px, py) in self.nodes.items():
-            d = math.hypot(px - x, py - y)
+        for k, p in self.nodes.items():
+            p = _place(p)
+            if p is None:
+                continue
+            d = math.hypot(p[0] - x, p[1] - y)
             if d <= bd:
                 best, bd = k, d
         return best if best is not None else self.add_node(x, y)
 
+    def _new(self, cls, what: str, settings: dict, **given):
+        """A new wall or opening from the helper's own arguments and the caller's settings – refused in words."""
+        known = set(_SETTINGS[cls.__name__]) - set(given)
+        for k in settings:
+            if k not in known and k != "id":
+                raise WorkshopError(f"{what} has no setting \"{k}\".")
+        oid = settings.get("id")
+        if oid is not None and not (isinstance(oid, str) and oid):
+            raise WorkshopError(f"{what}'s id is text.")
+        if oid is not None and oid in self._ids():
+            raise WorkshopError(f"There is a \"{oid}\" already.")
+        obj = cls(**{**settings, **given, "id": oid or self.new_id("w" if cls is Wall else "o")})
+        _accept(obj, what)
+        for k in _SETTINGS[cls.__name__]:
+            v = getattr(obj, k)
+            if isinstance(v, int) and not isinstance(v, bool):
+                setattr(obj, k, float(v))
+        return obj
+
     def add_wall(self, a: str, b: str, thickness: float = 0.30, sync: bool = True, **settings) -> Wall:
-        if a not in self.nodes or b not in self.nodes:
+        if not (isinstance(a, str) and isinstance(b, str)) or a not in self.nodes or b not in self.nodes:
             raise WorkshopError("A wall runs between two corners that are there.")
         if a == b:
             raise WorkshopError("A wall needs two different corners.")
-        w = Wall(settings.pop("id", None) or self.new_id("w"), a, b, float(thickness), **settings)
+        w = self._new(Wall, "A wall", settings, a=a, b=b, thickness=thickness)
         self.walls.append(w)
         if sync:
             self.sync_rooms()
         return w
 
     def add_opening(self, wall: str, at: float, kind: str = "door", **settings) -> Opening:
-        if kind not in OPENINGS:
+        if not isinstance(kind, str) or kind not in OPENINGS:
             raise WorkshopError(f"\"{kind}\" is not a kind of opening ({', '.join(OPENINGS)}).")
         self.wall(wall)
         k = OPENINGS[kind]
-        o = Opening(settings.pop("id", None) or self.new_id("o"), wall, float(at), settings.pop("width", k.width),
-                    settings.pop("height", k.height), settings.pop("sill", k.sill), kind, **settings)
+        for key, v in (("width", k.width), ("height", k.height), ("sill", k.sill)):
+            settings.setdefault(key, v)
+        o = self._new(Opening, "An opening", settings, wall=wall, at=at, kind=kind)
         self.openings.append(o)
         return o
 
     def move_node(self, nid: str, x: float, y: float) -> None:
         if nid not in self.nodes:
             raise WorkshopError(f"There is no corner \"{nid}\".")
+        if not (_is_num(x) and _is_num(y)):
+            raise WorkshopError("A corner needs a place: two numbers.")
         self.nodes[nid] = (float(x), float(y))
 
     def remove_wall(self, wid: str, sync: bool = True) -> None:
@@ -348,6 +387,8 @@ class Workshop:
             self.sync_rooms()
 
     def remove_node(self, nid: str) -> None:
+        if nid not in self.nodes:
+            raise WorkshopError(f"There is no corner \"{nid}\".")
         for w in [w for w in self.walls if nid in (w.a, w.b)]:
             self.remove_wall(w.id, sync=False)
         self.nodes.pop(nid, None)
@@ -357,19 +398,27 @@ class Workshop:
         """A new corner on a straight wall, ``at`` metres from its corner a; its openings stay where they are.
         Returns the new corner's id."""
         w = self.wall(wid)
+        if not _is_num(at):
+            raise WorkshopError("The new corner needs a place along the wall: a number.")
+        if _wrong(w) or _place(self.nodes.get(w.a)) is None or _place(self.nodes.get(w.b)) is None:
+            raise WorkshopError("This wall cannot be split: one of its settings is not a number.")
         if abs(w.bulge) > EPS:
             raise WorkshopError("A curved wall cannot be split yet – make it straight first.")
         (ax, ay), (bx, by) = self.nodes[w.a], self.nodes[w.b]
         L = math.hypot(bx - ax, by - ay)
         if not MIN_WALL <= at <= L - MIN_WALL:
             raise WorkshopError("The new corner is too close to an end of the wall.")
+        for o in self.openings:
+            if o.wall == wid and not _wrong(o) and o.at - o.width / 2 - EPS < at < o.at + o.width / 2 + EPS:
+                raise WorkshopError(f"The new corner would lie in the {_opening_words(self, o)} of this wall. "
+                                    f"Move the opening or pick another place.")
         nid = self.add_node(ax + (bx - ax) * at / L, ay + (by - ay) * at / L)
         new = Wall(self.new_id("w"), nid, w.b, w.thickness, 0.0, w.height, w.plinth, w.material, w.lining,
                    dict(w.more))
         w.b = nid
         self.walls.insert(self.walls.index(w) + 1, new)
         for o in self.openings:
-            if o.wall == wid and o.at > at:
+            if o.wall == wid and _is_num(o.at) and o.at > at:
                 o.wall, o.at = new.id, o.at - at
         self.sync_rooms()
         return nid
@@ -397,6 +446,105 @@ class Workshop:
         return out
 
 
+# What each setting holds: "num" a number, "opt" a number or None, "text", "bool", "int" a whole number, "ridge",
+# or the choices it takes. One table for reading a dict, for the editing helpers, for the checks and for building.
+LIMIT = 1e6                         # no number in a workshop is larger than this (metres, degrees)
+_SETTINGS = {
+    "Wall": {"a": "text", "b": "text", "thickness": "num", "bulge": "num", "height": "opt", "plinth": "opt",
+             "material": "text", "lining": "text"},
+    "Room": {"name": "text", "eaves": "num", "roof": ROOFS, "pitch": "num", "ridge": "ridge", "roof_lights": "int",
+             "light_width": "opt", "parapet": "opt", "overhang": "opt", "roof_material": "text", "floor": "text",
+             "columns": COLUMN_LAYOUTS, "column_bay": "opt", "column_across": "opt", "column_section": "text",
+             "lamps": LAMP_KINDS, "lamp_spacing": "opt", "lamp_drop": "opt"},
+    "Opening": {"wall": "text", "at": "num", "width": "num", "height": "num", "sill": "num", "kind": tuple(OPENINGS),
+                "open": "num", "flip": "bool", "material": "text"},
+    "Column": {"x": "num", "y": "num", "section": "text", "height": "opt", "turn": "num"},
+}
+_SAFE = {"eaves": 6.0, "pitch": 6.0, "thickness": 0.0, "bulge": 0.0, "roof": "flat", "ridge": "long", "columns": "none",
+         "lamps": "none", "kind": "door", "flip": False}        # what building takes for a setting that does not fit
+_SETTING_WORDS = {"eaves": "the eaves height", "pitch": "the roof angle", "thickness": "its thickness",
+                  "bulge": "its curve", "height": "its height", "plinth": "the plinth's height",
+                  "at": "its place along the wall", "width": "its width", "sill": "its sill height",
+                  "open": "how far it stands open", "x": "its place", "y": "its place", "turn": "its turn",
+                  "roof_lights": "the number of roof lights", "light_width": "the roof lights' width",
+                  "parapet": "the parapet's height", "overhang": "the roof's overhang",
+                  "column_bay": "the distance between columns", "column_across": "the distance between columns",
+                  "lamp_spacing": "the distance between lamps", "lamp_drop": "how far the lamps hang down",
+                  "roof": "the kind of roof", "ridge": "the ridge's direction", "columns": "the columns' layout",
+                  "lamps": "the kind of lamp", "kind": "its kind", "flip": "its side"}
+_KIND_WORDS = {"num": "a number", "opt": "a number", "int": "a whole number", "text": "text", "bool": "yes or no",
+               "ridge": "\"long\", \"short\" or an angle"}
+
+
+def _is_num(v) -> bool:
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and -LIMIT <= v <= LIMIT
+
+
+def _fits(v, kind) -> bool:
+    if kind == "num":
+        return _is_num(v)
+    if kind == "opt":
+        return v is None or _is_num(v)
+    if kind == "text":
+        return isinstance(v, str)
+    if kind == "bool":
+        return isinstance(v, bool)
+    if kind == "int":
+        return isinstance(v, int) and not isinstance(v, bool) and -LIMIT <= v <= LIMIT
+    if kind == "ridge":
+        return v in ("long", "short") if isinstance(v, str) else _is_num(v)
+    return isinstance(v, str) and v in kind
+
+
+def _wrong(obj, loose: bool = True) -> list:
+    """The settings of a wall, room, opening or column that do not hold what they should (``loose``: a choice that
+    is text but not one of the choices counts as right – ``check`` names it)."""
+    out = []
+    for k, kind in _SETTINGS[type(obj).__name__].items():
+        v = getattr(obj, k, None)
+        if not _fits(v, kind) and not (loose and isinstance(kind, tuple) and isinstance(v, str)):
+            out.append(k)
+    return out
+
+
+def _setting_words(k: str) -> str:
+    return _SETTING_WORDS.get(k, f"the setting \"{k}\"")
+
+
+def _accept(obj, what: str) -> None:
+    """Refuses in words a wall, room, opening or column with a setting that does not hold what it should."""
+    for k in _wrong(obj, loose=False):
+        kind = _SETTINGS[type(obj).__name__][k]
+        if isinstance(kind, tuple):
+            raise WorkshopError(f"{what}: {_setting_words(k)} is one of {', '.join(kind)}.")
+        raise WorkshopError(f"{what}: {_setting_words(k)} is not {_KIND_WORDS[kind]}.")
+
+
+def _clean(obj):
+    """The thing itself when all its settings hold what they should – else a copy that building can work with, and
+    in ``bad`` which settings were replaced."""
+    bad = _wrong(obj)
+    if not bad:
+        return obj
+    c = copy.copy(obj)
+    spec = _SETTINGS[type(obj).__name__]
+    for k in bad:
+        kind = spec[k]
+        setattr(c, k, _SAFE[k] if k in _SAFE else None if kind == "opt" else "" if kind == "text" else
+                False if kind == "bool" else 0 if kind == "int" else math.nan)
+    c.bad = bad
+    return c
+
+
+def _place(p):
+    """A corner's place as two numbers, or None."""
+    try:
+        x, y = p
+    except (TypeError, ValueError):
+        return None
+    return (float(x), float(y)) if _is_num(x) and _is_num(y) else None
+
+
 def to_data(ws: Workshop) -> dict:
     """The workshop as ONE plain dict (JSON-ready): what a project, a preset and a saved workshop hold."""
     def dump(obj):
@@ -421,24 +569,36 @@ def to_data(ws: Workshop) -> dict:
 def _num(v, what: str, none: bool = False):
     if v is None and none:
         return None
-    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
-        raise WorkshopError(f"{what} is not a number: {v!r}.")
+    if not _is_num(v):
+        text = repr(v)
+        raise WorkshopError(f"{what} is not a number: {text if len(text) <= 40 else text[:37] + '...'}.")
     return float(v)
 
 
-def _load(cls, d, what: str, numbers: tuple, optional: tuple = ()):
+def _load(cls, d, what: str):
     if not isinstance(d, dict) or "id" not in d:
         raise WorkshopError(f"{what}: an entry without an id.")
+    spec = _SETTINGS[cls.__name__]
     known = {f.name for f in fields(cls)} - {"more"}
     kw = {k: v for k, v in d.items() if k in known}
-    for k in numbers:
-        if k in kw:
-            kw[k] = _num(kw[k], f"{what} \"{d['id']}\": {k}", k in optional)
     kw["id"] = str(kw["id"])
+    me = f"{what} \"{kw['id']}\""
+    for k in ("a", "b", "wall", "kind"):
+        if k in kw and k in spec and isinstance(kw[k], (str, int)) and not isinstance(kw[k], bool):
+            kw[k] = str(kw[k])
+    for k, kind in spec.items():
+        if k not in kw:
+            continue
+        if kind in ("num", "opt"):
+            kw[k] = _num(kw[k], f"{me}: {k}", kind == "opt")
+        elif not _fits(kw[k], kind) and not (isinstance(kind, tuple) and isinstance(kw[k], str)):
+            if isinstance(kind, tuple):
+                raise WorkshopError(f"{me}: {_setting_words(k)} is one of {', '.join(kind)}.")
+            raise WorkshopError(f"{me}: {_setting_words(k)} is not {_KIND_WORDS[kind]}.")
     try:
         obj = cls(**kw)
     except TypeError:
-        raise WorkshopError(f"{what} \"{d['id']}\" misses a setting.") from None
+        raise WorkshopError(f"{me} misses a setting.") from None
     obj.more = {k: v for k, v in d.items() if k not in known}
     return obj
 
@@ -452,7 +612,7 @@ def from_data(data: dict) -> Workshop:
         return _from_data(data)
     except WorkshopError:
         raise
-    except (TypeError, ValueError, AttributeError, KeyError, IndexError):
+    except (TypeError, ValueError, AttributeError, KeyError, IndexError, OverflowError, RecursionError):
         raise WorkshopError("This workshop's settings cannot be read.") from None
 
 
@@ -463,7 +623,8 @@ def _from_data(data: dict) -> Workshop:
     if fmt > FORMAT:
         raise WorkshopError(f"This workshop was saved by a newer Fresing Render (workshop format {fmt}, this "
                             f"version reads up to {FORMAT}). Update the app to open it.")
-    ws = Workshop(name=str(data.get("name", "")))
+    name = data.get("name", "")
+    ws = Workshop(name=name if isinstance(name, str) else "")
     nodes = data.get("nodes", {})
     if not isinstance(nodes, dict):
         raise WorkshopError("This workshop's corners cannot be read.")
@@ -475,36 +636,32 @@ def _from_data(data: dict) -> Workshop:
         if not isinstance(data.get(key, []), list):
             raise WorkshopError(f"This workshop's {key} cannot be read.")
     for d in data.get("walls", []):
-        w = _load(Wall, d, "Wall", ("thickness", "bulge", "height", "plinth"), ("height", "plinth"))
-        w.a, w.b = str(w.a), str(w.b)
+        w = _load(Wall, d, "Wall")
         if w.a not in ws.nodes or w.b not in ws.nodes:
             raise WorkshopError(f"Wall \"{w.id}\" names a corner that is not there.")
         ws.walls.append(w)
     if len({w.id for w in ws.walls}) != len(ws.walls):
         raise WorkshopError("Two walls in this workshop have the same id.")
     for d in data.get("rooms", []):
-        r = _load(Room, d, "Room", ("eaves", "pitch", "light_width", "parapet", "overhang", "column_bay",
-                                    "column_across", "lamp_spacing", "lamp_drop"),
-                  ("light_width", "parapet", "overhang", "column_bay", "column_across", "lamp_spacing", "lamp_drop"))
-        r.nodes = tuple(str(k) for k in (r.nodes or ()))
+        r = _load(Room, d, "Room")
+        if isinstance(r.nodes, str) or not isinstance(r.nodes, (list, tuple)):
+            raise WorkshopError(f"Room \"{r.id}\": its corners cannot be read.")
+        r.nodes = tuple(str(k) for k in r.nodes)
         if not isinstance(r.ridge, str):
-            r.ridge = _num(r.ridge, f"Room \"{r.id}\": ridge")
-        if isinstance(r.roof_lights, bool) or not isinstance(r.roof_lights, int):
-            raise WorkshopError(f"Room \"{r.id}\": the number of roof lights is not a whole number.")
-        if not isinstance(r.roof, str) or r.roof not in ROOFS:
+            r.ridge = float(r.ridge)
+        if r.roof not in ROOFS:
             raise WorkshopError(f"Room \"{r.id}\": \"{r.roof}\" is not a kind of roof ({', '.join(ROOFS)}).")
         ws.rooms.append(r)
     walls = {w.id for w in ws.walls}
     for d in data.get("openings", []):
-        o = _load(Opening, d, "Opening", ("at", "width", "height", "sill", "open"))
-        o.wall, o.kind = str(o.wall), str(o.kind)
+        o = _load(Opening, d, "Opening")
         if o.wall not in walls:
             raise WorkshopError(f"Opening \"{o.id}\" names a wall that is not there.")
         if o.kind not in OPENINGS:
             raise WorkshopError(f"Opening \"{o.id}\": \"{o.kind}\" is not a kind of opening.")
         ws.openings.append(o)
     for d in data.get("columns", []):
-        ws.columns.append(_load(Column, d, "Column", ("x", "y", "height", "turn"), ("height",)))
+        ws.columns.append(_load(Column, d, "Column"))
     ids = [x.id for x in ws.walls + ws.rooms + ws.openings + ws.columns]
     if len(set(ids)) != len(ids):
         raise WorkshopError("Two things in this workshop have the same id.")
@@ -974,7 +1131,11 @@ class _Seg:
 
 class _Shape:
     """A room as built: its settings, its outline and what lies round it."""
-    __slots__ = ("room", "keys", "hedges", "poly", "area", "holes", "inside", "made", "_frame", "topo")
+    __slots__ = ("room", "r", "keys", "hedges", "spurs", "poly", "area", "holes", "inside", "under", "made", "_frame",
+                 "topo")
+    # room = the settings as the workshop holds them; r = the same, or a copy building can work with (``_clean``);
+    # spurs = the half-edges of walls that end inside the room; inside = the room it stands in; under = it stands
+    # under another room's roof
 
     @property
     def frame(self) -> "_Frame":
@@ -987,7 +1148,7 @@ class _Frame:
     """A room's own directions: u along the ridge (or its long side), v across; and its roof's heights."""
 
     def __init__(self, sh: _Shape):
-        room, poly = sh.room, sh.poly
+        room, poly = sh.r, sh.poly
         best, e = -1.0, (1.0, 0.0)
         for i in range(len(poly)):
             (ax, ay), (bx, by) = poly[i], poly[(i + 1) % len(poly)]
@@ -1039,20 +1200,29 @@ class _Topo:
 
     def __init__(self, ws: Workshop):
         self.ws = ws
-        self.P = P = {k: (float(p[0]), float(p[1])) for k, p in ws.nodes.items()
-                      if math.isfinite(p[0]) and math.isfinite(p[1])}
+        self.P = P = {}
+        for k, p in ws.nodes.items():
+            p = _place(p)
+            if p is not None:
+                P[k] = p
         self.segs = segs = []
         self.of_wall = {}                 # wall id -> its pieces' indices
-        self.walls = {}
+        self.walls = {}                   # wall id -> the wall (``_clean``)
         self.unbuilt = []                 # walls that cannot be drawn: (wall, why)
-        for w in ws.walls:
+        self.all_walls = [_clean(w) for w in ws.walls]
+        self.openings = []                # the openings that can be built (``_clean``: all their numbers are numbers)
+        self.bad_openings = []
+        for o in ws.openings:
+            (self.bad_openings if _wrong(o) else self.openings).append(o)
+        self.columns = [c for c in ws.columns if not _wrong(c)]
+        for w in self.all_walls:
             if w.id in self.walls:
                 self.unbuilt.append((w, "id"))
                 continue
             if w.a not in P or w.b not in P:
                 self.unbuilt.append((w, "corner"))
                 continue
-            if not (w.thickness > 1e-4 and math.isfinite(w.thickness) and math.isfinite(w.bulge)):
+            if not w.thickness > 1e-4:
                 self.unbuilt.append((w, "thin"))
                 continue
             pts = _arc_points(P[w.a], P[w.b], w.bulge) if w.a != w.b else []
@@ -1116,12 +1286,14 @@ class _Topo:
             if area <= 1e-6:
                 continue
             loop = list(loop)
+            spurs = []
             again = True
             while again and len(loop) > 2:           # a wall that ends inside the room: not part of its outline
                 again = False
                 for i in range(len(loop)):
                     h0, h1 = loop[i][1], loop[(i + 1) % len(loop)][1]
                     if h0[0] == h1[0] and h0[1] != h1[1]:
+                        spurs += [h0, h1]
                         for k in sorted((i, (i + 1) % len(loop)), reverse=True):
                             del loop[k]
                         again = True
@@ -1129,6 +1301,7 @@ class _Topo:
             if len(loop) < 3:
                 continue
             sh = _Shape()
+            sh.spurs, sh.under, sh.r = spurs, False, None
             sh.keys = [k for k, _h in loop]
             sh.hedges = [h for _k, h in loop]
             sh.poly = [P[k] for k in sh.keys]
@@ -1139,7 +1312,10 @@ class _Topo:
         pairs = []
         for fi, rs in enumerate(real):
             for ri, r in enumerate(ws.rooms):
-                rn = set(r.nodes)
+                try:
+                    rn = set(r.nodes)
+                except TypeError:
+                    continue
                 both = len(rs & rn)
                 if both:
                     pairs.append((-both / len(rs | rn), ri, fi))
@@ -1152,24 +1328,24 @@ class _Topo:
         for fi, sh in enumerate(shapes):
             if sh.room is None:
                 like = next((ws.rooms[ri] for _s, ri, f in pairs if f == fi), None)
-                r = Room("r:" + "+".join(sorted(real[fi])))
+                r = Room("r:" + "+".join(sorted(str(k) for k in real[fi])))
                 if like is not None:
                     for f in fields(Room):
                         if f.name not in ("id", "nodes", "name", "more"):
                             setattr(r, f.name, getattr(like, f.name))
                 r.nodes = tuple(k for k in sh.keys if not isinstance(k, tuple))
                 sh.room, sh.made = r, True
+        for sh in shapes:
+            sh.r = _clean(sh.room)
         shapes.sort(key=lambda sh: ws.rooms.index(sh.room) if not sh.made else len(ws.rooms))
         self.shapes = shapes
-        self.shape_of = {sh.room.id: sh for sh in shapes}
+        self.shape_of = {sh.r.id: sh for sh in shapes}
         self.side = side = {}             # (piece, forward) -> the room on the left of that direction
         for sh in shapes:
             for h in sh.hedges:
                 side[h] = sh
-        for area, loop in self.loops:     # a loop with no room on its left: outdoors, or inside another room
-            if area > 1e-6:
-                for _k, h in loop:
-                    side.setdefault(h, side.get((h[0], not h[1])))        # a wall that ends inside its room
+            for h in sh.spurs:            # a wall that ends inside the room: the room is on both its sides
+                side[h] = sh
         self.around = around = {}         # (piece, forward) -> the room this side stands in (an island's outside)
         for area, loop in self.loops:
             if area > 1e-6 or not shapes:
@@ -1191,21 +1367,51 @@ class _Topo:
                     inner.inside = encl
             if area < -1e-6:
                 encl.holes.append([P[k] for k, _h in loop])
+        for sh in shapes:
+            sh.under = self._roofed(sh.inside) is not None
+
+    @staticmethod
+    def _roofed(sh):
+        """The room whose roof is over this room: itself, or for a yard the roofed room it stands in (None: the
+        open air)."""
+        n = 0
+        while sh is not None and sh.r.roof == "open" and n < 64:
+            sh, n = sh.inside, n + 1
+        return sh if sh is not None and sh.r.roof != "open" else None
+
+    def cover(self, h):
+        """The roofed room this side of a wall piece stands in (h = (piece, forward): its left side), or None for
+        the open air – a yard has no roof."""
+        sh = self.side.get(h)
+        return self._roofed(sh if sh is not None else self.around.get(h))
 
     def parapet(self, sh: _Shape) -> float:
-        r = sh.room
+        r = sh.r
         if r.roof != "flat":
             return 0.0
         if r.parapet is not None:
-            return max(0.0, r.parapet)
-        return 0.0 if sh.inside is not None else sizes(r.eaves).parapet
+            return min(max(0.0, r.parapet), 20.0)
+        return 0.0 if sh.under else sizes(r.eaves).parapet
+
+    def par_at(self, sh: _Shape, h) -> float:
+        """The parapet a flat roof gets on one wall piece (h = the room's side of it): where the other side is the
+        open air, a yard or a lower room."""
+        p = self.parapet(sh)
+        if p <= 0:
+            return 0.0
+        other = self.side.get((h[0], not h[1]))
+        if other is sh:
+            return 0.0
+        if other is None or other.r.roof == "open" or other.r.eaves < sh.r.eaves - 0.01:
+            return p
+        return 0.0
 
     def _heights(self) -> None:
         self.H = H = {}
         for wid, mine in self.of_wall.items():
             w = self.walls[wid]
             if w.height is not None:
-                H[wid] = max(0.05, w.height)
+                H[wid] = min(max(0.05, w.height), HIGHEST)
                 continue
             best = None
             for j in mine:
@@ -1213,11 +1419,9 @@ class _Topo:
                     sh = self.side.get((j, fwd))
                     if sh is None:
                         continue
-                    h = sh.room.eaves
-                    if self.side.get((j, not fwd)) is None:
-                        h += self.parapet(sh)
+                    h = sh.r.eaves + self.par_at(sh, (j, fwd))
                     best = h if best is None else max(best, h)
-            H[wid] = max(0.05, FREE_WALL if best is None else best)
+            H[wid] = min(max(0.05, FREE_WALL if best is None else best), HIGHEST)
 
     # -- where the walls' corners lie ------------------------------------------------------------------------------
     def _corners(self) -> None:
@@ -1313,7 +1517,7 @@ class _Topo:
             left, right = self.side.get((mine[0], True)), self.side.get((mine[0], False))
             if left is None and right is not None:
                 side = -1.0
-            elif left is not None and right is not None and right.room.eaves > left.room.eaves + EPS:
+            elif left is not None and right is not None and right.r.eaves > left.r.eaves + EPS:
                 side = -1.0
         return -side if o.flip else side
 
@@ -1321,18 +1525,6 @@ class _Topo:
 # ----------------------------------------------------------------------------------------------------------------------
 # walls
 # ----------------------------------------------------------------------------------------------------------------------
-
-def _bands(T: _Topo, w: Wall, sh, encl, H: float, full: bool) -> list:
-    """What one side of a wall is, from the floor up: (z0, z1, kind, material choice)."""
-    pl = T.plinth(w, H) if full else 0.0
-    if sh is not None and sh.room.roof != "open":
-        top = min(H, sh.room.eaves)
-        return [(0.0, min(pl, top), "dado", w.lining), (min(pl, top), top, "wall_in", w.lining),
-                (top, math.inf, "wall_out", w.material)]
-    if sh is None and encl is not None:
-        return [(0.0, pl, "dado", w.lining), (pl, math.inf, "wall_in", w.lining)]
-    return [(0.0, pl, "plinth", ""), (pl, math.inf, "wall_out", w.material)]
-
 
 def _runs(holes, H: float) -> list:
     """The solid stretches of a wall's column from the floor to H, given the holes in it."""
@@ -1373,7 +1565,7 @@ def _wall_holes(T: _Topo, w: Wall, H: float) -> list:
     la, ra, lb, rb = _ends(s)
     lo, hi = max(la, ra) + 0.01, min(lb, rb) - 0.01
     out = []
-    for o in T.ws.openings:
+    for o in T.openings:
         if o.wall != w.id or not (o.width > EPS and o.height > EPS):
             continue
         s0, s1 = max(o.at - o.width / 2, lo), min(o.at + o.width / 2, hi)
@@ -1389,58 +1581,133 @@ def _ends(s: _Seg) -> tuple:
             (s.LB[0] - s.ax) * s.dx + (s.LB[1] - s.ay) * s.dy, (s.RB[0] - s.ax) * s.dx + (s.RB[1] - s.ay) * s.dy)
 
 
-def _roofline(sh, s: _Seg):
-    """A sloped roof's underside along a wall piece's centre line: [(s, z)] knots, or None."""
-    if sh is None or sh.room.roof not in PITCH_RANGE:
+def _roof_fn(sh, s: _Seg, off: float):
+    """A sloped roof's underside along a wall piece, ``off`` metres to the left of its centre line: (the height at
+    k metres along the piece, where the ridge crosses the piece or None). None when the room's roof is not sloped."""
+    if sh is None or sh.r.roof not in PITCH_RANGE:
         return None
     fr = sh.frame
-    v0 = s.ax * fr.vx + s.ay * fr.vy
+    v0 = (s.ax - s.dy * off) * fr.vx + (s.ay + s.dx * off) * fr.vy
     dv = s.dx * fr.vx + s.dy * fr.vy
-    ks = [0.0, s.L]
-    if fr.kind == "pitched" and abs(dv) > 1e-9:
-        c = (fr.vm - v0) / dv
-        if EPS < c < s.L - EPS:
-            ks.insert(1, c)
-    return [(k, fr.under(v0 + dv * k)) for k in ks]
+    knot = (fr.vm - v0) / dv if fr.kind == "pitched" and abs(dv) > 1e-9 else None
+    return (lambda k: fr.under(v0 + dv * k)), knot
 
 
-def _at(line, s: float) -> float:
-    for (s0, z0), (s1, z1) in zip(line[:-1], line[1:]):
-        if s <= s1 + 1e-12:
-            return z0 + (z1 - z0) * ((s - s0) / (s1 - s0) if s1 - s0 > 1e-12 else 0.0)
-    return line[-1][1]
+class _Tops:
+    """How high one wall piece stands: its wall's own height, and above that up to the sloped roofs of the rooms
+    beside it – at every point of the wall's footprint the higher of the two roofs' undersides there. ``zc`` at
+    its centre line, ``zl`` / ``zr`` at its left / right face (so the top follows a roof across the wall's
+    thickness too: no groove between a wall and a steep roof, and two walls agree where they meet)."""
+
+    def __init__(self, T: _Topo, s: _Seg):
+        self.H = T.H[s.wall.id]
+        left, right = T.side.get((s.j, True)), T.side.get((s.j, False))
+        rooms = []
+        for sh in (left, right):
+            if sh is not None and sh.r.roof in PITCH_RANGE and sh not in rooms:
+                rooms.append(sh)
+        self.level = not rooms
+        self.fl = [_roof_fn(sh, s, s.h) for sh in rooms]
+        self.fc = [_roof_fn(sh, s, 0.0) for sh in rooms]
+        self.fr = [_roof_fn(sh, s, -s.h) for sh in rooms]
+        self.el = self.fl[rooms.index(left)] if left in rooms else None        # each side's own roof at its face
+        self.er = self.fr[rooms.index(right)] if right in rooms else None
+
+    def zc(self, k: float) -> float:
+        return max([self.H] + [f[0](k) for f in self.fc])
+
+    def zl(self, k: float) -> float:
+        return max([self.H] + [f[0](k) for f in self.fl])
+
+    def zr(self, k: float) -> float:
+        return max([self.H] + [f[0](k) for f in self.fr])
+
+    def knots(self, L: float, cuts=()) -> list:
+        """Where along the piece something changes: its ends, the openings' edges, the ridges, and where two of the
+        lines that shape its top cross – between two knots every line is straight."""
+        ks = [0.0, L] + [c for c in cuts if EPS < c < L - EPS]
+        fns = self.fl + self.fc + self.fr
+        if fns:
+            ks += [f[1] for f in fns if f[1] is not None and EPS < f[1] < L - EPS]
+            ks.sort()
+            fs = [f[0] for f in fns]
+            more = []
+            for k0, k1 in zip(ks[:-1], ks[1:]):
+                if k1 - k0 < EPS:
+                    continue
+                v0 = [self.H] + [f(k0) for f in fs]
+                v1 = [self.H] + [f(k1) for f in fs]
+                for a in range(len(v0)):
+                    for b in range(a + 1, len(v0)):
+                        d0, d1 = v0[a] - v0[b], v1[a] - v1[b]
+                        if (d0 > EPS and d1 < -EPS) or (d0 < -EPS and d1 > EPS):
+                            more.append(k0 + (k1 - k0) * d0 / (d0 - d1))
+            ks += more
+        ks.sort()
+        out = [0.0]
+        for k in ks[1:]:
+            if k - out[-1] > 1e-5 and L - k > 1e-5:
+                out.append(k)
+        out.append(L)
+        return out
 
 
-def _crown(s: _Seg, H: float, left, right) -> list:
-    """The wall above its own height, up to the sloped roofs beside it: [(s0, s1, z0, z1, left inside?, right
-    inside?)]."""
-    ll, lr = _roofline(left, s), _roofline(right, s)
-    if ll is None and lr is None:
-        return []
-    lines = [ln for ln in (ll, lr) if ln is not None]
-    ks = sorted({k for ln in lines for k, _z in ln})
-    more = []
-    for k0, k1 in zip(ks[:-1], ks[1:]):
-        fs = [(_at(ln, k0), _at(ln, k1)) for ln in lines] + [(H, H)]
-        for i in range(len(fs)):
-            for j in range(i + 1, len(fs)):
-                d0, d1 = fs[i][0] - fs[j][0], fs[i][1] - fs[j][1]
-                if (d0 > EPS and d1 < -EPS) or (d0 < -EPS and d1 > EPS):
-                    more.append(k0 + (k1 - k0) * d0 / (d0 - d1))
-    ks = sorted(set(ks) | set(more))
-    out = []
-    for k0, k1 in zip(ks[:-1], ks[1:]):
-        if k1 - k0 < EPS:
+def _side_look(T: _Topo, w: Wall, h, e) -> tuple:
+    """What one side of a wall piece shows from the floor up: (the foot's kind, its material choice, how high the
+    room's lining goes – a height, a function along the piece, or None for all the way up –, the kind above that,
+    its material choice). h = (piece, forward): the piece's left side; e = that room's sloped roof at this face."""
+    sh = T.side.get(h)
+    if sh is not None and sh.r.roof != "open":
+        th = sh.frame.th                             # the lining ends inside the roof's thickness, out of sight
+        if e is not None:
+            f = e[0]
+            top = lambda k: f(k) + th                # noqa: E731
+        else:
+            top = sh.r.eaves + th
+        return ("dado", w.lining, top) + (("wall_in", w.lining) if sh.under else ("wall_out", w.material))
+    if T.cover(h) is not None:
+        return "dado", w.lining, None, "wall_in", w.lining
+    return "plinth", "", -math.inf, "wall_out", w.material
+
+
+def _face3(part: Part, pts, kind: str, m: str = "") -> None:
+    """A flat face anywhere in space, without the corners that fall together; nothing when no area is left."""
+    P = []
+    for q in pts:
+        if P and abs(q[0] - P[-1][0]) < 1e-6 and abs(q[1] - P[-1][1]) < 1e-6 and abs(q[2] - P[-1][2]) < 1e-6:
             continue
-        m = (k0 + k1) / 2
-        zl = _at(ll, m) if ll is not None else -math.inf
-        zr = _at(lr, m) if lr is not None else -math.inf
-        top = max(zl, zr)
-        if top <= H + EPS:
-            continue
-        ln = ll if zl >= zr else lr
-        out.append((k0, k1, max(H, _at(ln, k0)), max(H, _at(ln, k1)), zl >= top - EPS, zr >= top - EPS))
-    return out
+        P.append(q)
+    while len(P) > 1 and abs(P[0][0] - P[-1][0]) < 1e-6 and abs(P[0][1] - P[-1][1]) < 1e-6 \
+            and abs(P[0][2] - P[-1][2]) < 1e-6:
+        P.pop()
+    if len(P) < 3:
+        return
+    nx = ny = nz = 0.0
+    for i in range(len(P)):
+        (x0, y0, z0), (x1, y1, z1) = P[i - 1], P[i]
+        nx += (y0 - y1) * (z0 + z1)
+        ny += (z0 - z1) * (x0 + x1)
+        nz += (x0 - x1) * (y0 + y1)
+    if nx * nx + ny * ny + nz * nz < 4e-14:          # less than a tenth of a square millimetre
+        return
+    part.auto(P, kind, m)
+
+
+def _quad(part: Part, a, b, c, d, kind: str, m: str = "") -> None:
+    """The face a-b-c-d; as two triangles when its four corners do not lie in one plane."""
+    ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+    vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+    nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+    n = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if n < 1e-12:
+        ux, uy, uz = d[0] - a[0], d[1] - a[1], d[2] - a[2]
+        nx, ny, nz = vy * uz - vz * uy, vz * ux - vx * uz, vx * uy - vy * ux
+        n = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if n < 1e-12 or abs((d[0] - a[0]) * nx + (d[1] - a[1]) * ny + (d[2] - a[2]) * nz) / n < 1e-7:
+        _face3(part, (a, b, c, d), kind, m)
+    else:
+        _face3(part, (a, b, c), kind, m)
+        _face3(part, (a, c, d), kind, m)
 
 
 def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
@@ -1448,15 +1715,22 @@ def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
     H = T.H[w.id]
     holes = _wall_holes(T, w, H)
     mine = T.of_wall[w.id]
+    pl = T.plinth(w, H) if full else 0.0
+    inf = math.inf
     for j in mine:
         s = T.segs[j]
-        left, right = T.side.get((j, True)), T.side.get((j, False))
-        el, er = T.around.get((j, True)), T.around.get((j, False))
         la, ra, lb, rb = _ends(s)
         if lb - la < EPS or rb - ra < EPS:
             continue
         LA, RA, LB, RB = s.LA, s.RA, s.LB, s.RB
-        u0 = s.s0
+        MA = ((LA[0] + RA[0]) / 2, (LA[1] + RA[1]) / 2)
+        MB = ((LB[0] + RB[0]) / 2, (LB[1] + RB[1]) / 2)
+        ma, mb = (la + ra) / 2, (lb + rb) / 2
+        u0, L = s.s0, s.L
+        tops = _Tops(T, s)
+        looks = (_side_look(T, w, (j, True), tops.el), _side_look(T, w, (j, False), tops.er))
+        outdoors = T.cover((j, True)) is None or T.cover((j, False)) is None
+        end_kind, end_m = ("wall_out", w.material) if outdoors else ("wall_in", w.lining)
 
         def lp(x, la=la, lb=lb, LA=LA, LB=LB):
             t = (x - la) / (lb - la)
@@ -1466,86 +1740,162 @@ def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
             t = (x - ra) / (rb - ra)
             return (RA[0] + (RB[0] - RA[0]) * t, RA[1] + (RB[1] - RA[1]) * t)
 
-        bl = _bands(T, w, left, el, H, full)
-        br = _bands(T, w, right, er, H, full)
-        outdoors = (left is None and el is None) or (right is None and er is None)
-        end_kind, end_m = ("wall_out", w.material) if outdoors else ("wall_in", w.lining)
-        # columns along the wall between the openings' edges; each with its solid stretches
-        cuts = sorted({c for h in holes for c in (h[0], h[1])})
-        cols = []
-        edges = [None] + cuts + [None]
-        for k in range(len(edges) - 1):
-            lo, hi = edges[k], edges[k + 1]
-            zs = [(h[2], h[3]) for h in holes if lo is not None and hi is not None
-                  and h[0] <= lo + EPS and h[1] >= hi - EPS]
-            runs = _runs(zs, H)
-            if cols and cols[-1][2] == runs:
-                cols[-1][1] = hi
+        def put(poly, kind, m, pt, flip, u0=u0):
+            """A face of the wall's side from its outline in (metres along the piece, height)."""
+            if len(poly) < 3:
+                return
+            if flip:
+                poly = poly[::-1]
+            pts, uvs = [], []
+            for x, z in poly:
+                px, py = pt(x)
+                pts.append((px, py, z))
+                uvs.append((u0 + x, z))
+            part.poly(pts, uvs, kind, m)
+
+        def side(poly, look, x0, x1, pt, flip):
+            """One piece of a side, cut into its foot, the room's lining and what shows above the roof."""
+            foot, fm, top, ak, am = look
+            if pl > EPS:
+                put(_clip(poly, 0.0, 1.0, -inf, pl), foot, fm, pt, flip)
+                poly = _clip(poly, 0.0, 1.0, pl, inf)
             else:
-                cols.append([lo, hi, runs])
-        for k, (lo, hi, runs) in enumerate(cols):
-            l0, l1 = (la if lo is None else lo), (lb if hi is None else hi)
-            r0, r1 = (ra if lo is None else lo), (rb if hi is None else hi)
+                poly = _clip(poly, 0.0, 1.0, -inf, inf)
+            if not poly:
+                return
+            if top is None:
+                put(poly, "wall_in", w.lining, pt, flip)
+            elif top == -inf:
+                put(poly, ak, am, pt, flip)
+            else:
+                i0, i1 = (top(x0), top(x1)) if callable(top) else (top, top)
+                b = (i1 - i0) / (x1 - x0)
+                lim = i0 - b * x0
+                put(_clip(poly, -b, 1.0, -inf, lim), "wall_in", w.lining, pt, flip)
+                put(_clip(poly, -b, 1.0, lim, inf), ak, am, pt, flip)
+
+        def rect(x0, x1, z0, z1, look, pt, flip):
+            """The same for an upright rectangle under a level roof line: no cutting needed."""
+            foot, fm, top, ak, am = look
+            p, q = (pt(x1), pt(x0)) if flip else (pt(x0), pt(x1))
+            up, uq = (u0 + x1, u0 + x0) if flip else (u0 + x0, u0 + x1)
+            if pl > EPS and z0 < pl:
+                part.wallrect(p, q, z0, min(z1, pl), up, uq, foot, fm)
+                z0 = pl
+            if z1 - z0 < EPS:
+                return
+            if top is None:
+                part.wallrect(p, q, z0, z1, up, uq, "wall_in", w.lining)
+            elif top <= z0 + EPS:
+                part.wallrect(p, q, z0, z1, up, uq, ak, am)
+            else:
+                part.wallrect(p, q, z0, min(z1, top), up, uq, "wall_in", w.lining)
+                part.wallrect(p, q, top, z1, up, uq, ak, am)
+
+        flat_l, flat_r = not callable(looks[0][2]), not callable(looks[1][2])
+        ks = tops.knots(L, sorted({c for h in holes for c in (h[0], h[1])}))
+        before = first = last = None
+        level_top = True
+        for k0, k1 in zip(ks[:-1], ks[1:]):
+            zs = [(h[2], h[3]) for h in holes if h[0] <= k0 + 1e-5 and h[1] >= k1 - 1e-5]
+            runs = _runs(zs, H)
+            l0 = la if k0 <= EPS else min(max(k0, la), lb)
+            l1 = lb if k1 >= L - EPS else min(max(k1, la), lb)
+            r0 = ra if k0 <= EPS else min(max(k0, ra), rb)
+            r1 = rb if k1 >= L - EPS else min(max(k1, ra), rb)
             pl0, pl1, pr0, pr1 = lp(l0), lp(l1), rp(r0), rp(r1)
+            m0 = ma if k0 <= EPS else min(max(k0, ma), mb)   # over the centre line; at an end: the end face's middle
+            m1 = mb if k1 >= L - EPS else min(max(k1, ma), mb)
+            if tops.level:
+                zc0 = zc1 = zl0 = zl1 = zr0 = zr1 = H
+            else:
+                zc0, zc1 = tops.zc(m0), tops.zc(m1)
+                zl0, zl1, zr0, zr1 = tops.zl(l0), tops.zl(l1), tops.zr(r0), tops.zr(r1)
+            over = max(zc0, zc1, zl0, zl1, zr0, zr1) > H + EPS
+            topped = bool(runs) and runs[-1][1] >= H - EPS
+            if before is not None:                   # the sides of the holes between the last stretch and this one
+                t = math.hypot(pl0[0] - pr0[0], pl0[1] - pr0[1])
+                for z0, z1 in _minus(before, runs):
+                    part.wallrect(pr0, pl0, z0, z1, 0.0, t, "reveal", w.material)
+                for z0, z1 in _minus(runs, before):
+                    part.wallrect(pl0, pr0, z0, z1, 0.0, t, "reveal", w.material)
+            before = runs
+            if first is None:
+                first = runs
+            last = runs
+            quad = [pr0, pr1, pl1, pl0]
+            # the two sides
             for z0, z1 in runs:
-                for b0, b1, kind, m in bl:
-                    part.wallrect(pl1, pl0, max(z0, b0), min(z1, b1), u0 + l1, u0 + l0, kind, m)
-                for b0, b1, kind, m in br:
-                    part.wallrect(pr0, pr1, max(z0, b0), min(z1, b1), u0 + r0, u0 + r1, kind, m)
-                quad = [pr0, pr1, pl1, pl0]
-                part.flat(quad, z1, "wall_top" if z1 >= H - EPS else "reveal", w.material, True, (s.ax, s.ay),
-                          (s.dx, s.dy), u0)
+                up = over and z1 >= H - EPS
+                if l1 - l0 > EPS:
+                    if flat_l and not up:
+                        rect(l0, l1, z0, z1, looks[0], lp, True)
+                    else:
+                        side([(l0, z0), (l1, z0), (l1, zl1 if up else z1), (l0, zl0 if up else z1)], looks[0], l0, l1,
+                             lp, True)
+                if r1 - r0 > EPS:
+                    if flat_r and not up:
+                        rect(r0, r1, z0, z1, looks[1], rp, False)
+                    else:
+                        side([(r0, z0), (r1, z0), (r1, zr1 if up else z1), (r0, zr0 if up else z1)], looks[1], r0, r1,
+                             rp, False)
+                if z1 < H - EPS:
+                    part.flat(quad, z1, "reveal", w.material, True, (s.ax, s.ay), (s.dx, s.dy), u0)
                 if z0 > EPS:
                     part.flat(quad, z0, "reveal", w.material, False, (s.ax, s.ay), (s.dx, s.dy), u0)
-            if k + 1 < len(cols):                    # the sides of the holes between this column and the next
-                nxt = cols[k + 1][2]
-                pr, pl = rp(hi), lp(hi)
-                t = math.hypot(pl[0] - pr[0], pl[1] - pr[1])
-                for z0, z1 in _minus(runs, nxt):
-                    part.wallrect(pr, pl, z0, z1, 0.0, t, "reveal", w.material)
-                for z0, z1 in _minus(nxt, runs):
-                    part.wallrect(pl, pr, z0, z1, 0.0, t, "reveal", w.material)
-        if s.capa is not None and cols:
-            for z0, z1 in cols[0][2]:
-                part.wallrect(LA, RA, max(z0, s.capa), z1, 0.0, math.hypot(LA[0] - RA[0], LA[1] - RA[1]), end_kind,
-                              end_m)
-        if s.capb is not None and cols:
-            for z0, z1 in cols[-1][2]:
-                part.wallrect(RB, LB, max(z0, s.capb), z1, 0.0, math.hypot(LB[0] - RB[0], LB[1] - RB[1]), end_kind,
-                              end_m)
-        # the gable under a sloped roof
-        crown = _crown(s, H, left, right)
-        for c0, c1, z0, z1, lin, rin in crown:
-            a0 = la if c0 <= EPS else min(max(c0, la), lb)
-            a1 = lb if c1 >= s.L - EPS else min(max(c1, la), lb)
-            b0 = ra if c0 <= EPS else min(max(c0, ra), rb)
-            b1 = rb if c1 >= s.L - EPS else min(max(c1, ra), rb)
-            pl0, pl1, pr0, pr1 = lp(a0), lp(a1), rp(b0), rp(b1)
-            kl, ml = ("wall_in", w.lining) if lin or (left is None and el is not None) else ("wall_out", w.material)
-            kr, mr = ("wall_in", w.lining) if rin or (right is None and er is not None) else ("wall_out", w.material)
-            if a1 - a0 > EPS:
-                pts = [(pl1[0], pl1[1], H), (pl0[0], pl0[1], H), (pl0[0], pl0[1], z0), (pl1[0], pl1[1], z1)]
-                uvs = [(u0 + a1, H), (u0 + a0, H), (u0 + a0, z0), (u0 + a1, z1)]
-                _poly_clean(part, pts, uvs, kl, ml)
-            if b1 - b0 > EPS:
-                pts = [(pr0[0], pr0[1], H), (pr1[0], pr1[1], H), (pr1[0], pr1[1], z1), (pr0[0], pr0[1], z0)]
-                uvs = [(u0 + b0, H), (u0 + b1, H), (u0 + b1, z1), (u0 + b0, z0)]
-                _poly_clean(part, pts, uvs, kr, mr)
-            top = [(pr0[0], pr0[1], z0), (pr1[0], pr1[1], z1), (pl1[0], pl1[1], z1), (pl0[0], pl0[1], z0)]
-            if abs(z1 - z0) < EPS or abs((pl0[0] - pr0[0]) * s.dx + (pl0[1] - pr0[1]) * s.dy) < EPS \
-                    and abs((pl1[0] - pr1[0]) * s.dx + (pl1[1] - pr1[1]) * s.dy) < EPS:
-                part.auto(top, "wall_top", w.material)
-            else:                                    # a mitred end under a slope: not flat as one face
-                part.auto(top[:3], "wall_top", w.material)
-                part.auto([top[0], top[2], top[3]], "wall_top", w.material)
-            if c0 <= EPS and z0 > H + EPS and j == mine[0]:
-                part.wallrect(LA, RA, H, z0, 0.0, math.hypot(LA[0] - RA[0], LA[1] - RA[1]), "wall_out", w.material)
-            if c1 >= s.L - EPS and z1 > H + EPS and j == mine[-1]:
-                part.wallrect(RB, LB, H, z1, 0.0, math.hypot(LB[0] - RB[0], LB[1] - RB[1]), "wall_out", w.material)
+            if over and not topped:                  # an opening up to the wall's own height, the gable above it
+                if l1 - l0 > EPS:
+                    side([(l0, H), (l1, H), (l1, zl1), (l0, zl0)], looks[0], l0, l1, lp, True)
+                if r1 - r0 > EPS:
+                    side([(r0, H), (r1, H), (r1, zr1), (r0, zr0)], looks[1], r0, r1, rp, False)
+                part.flat(quad, H, "reveal", w.material, False, (s.ax, s.ay), (s.dx, s.dy), u0)
+            # the top
+            if l1 - l0 < EPS and r1 - r0 < EPS and m1 - m0 < EPS:
+                continue
+            if not over and l1 - l0 > EPS and r1 - r0 > EPS:
+                if topped:
+                    part.flat(quad, H, "wall_top", w.material, True, (s.ax, s.ay), (s.dx, s.dy), u0)
+                continue
+            if not over and not topped:
+                continue
+            level_top = level_top and not over
+            c0 = (s.ax + s.dx * m0, s.ay + s.dy * m0)
+            c1 = (s.ax + s.dx * m1, s.ay + s.dy * m1)
+            R0, R1 = (pr0[0], pr0[1], zr0), (pr1[0], pr1[1], zr1)
+            L0, L1 = (pl0[0], pl0[1], zl0), (pl1[0], pl1[1], zl1)
+            if abs(zc0 - (zl0 + zr0) / 2) < EPS and abs(zc1 - (zl1 + zr1) / 2) < EPS:
+                _quad(part, R0, R1, L1, L0, "wall_top", w.material)
+            else:                                    # a face that goes up to its room's roof: the top in two strips
+                C0, C1 = (c0[0], c0[1], zc0), (c1[0], c1[1], zc1)
+                _quad(part, R0, R1, C1, C0, "wall_top", w.material)
+                _quad(part, C0, C1, L1, L0, "wall_top", w.material)
+        # the ends
+        ta = math.hypot(LA[0] - RA[0], LA[1] - RA[1])
+        tb = math.hypot(LB[0] - RB[0], LB[1] - RB[1])
+        if s.capa is not None and first:
+            for z0, z1 in first:
+                part.wallrect(LA, RA, max(z0, s.capa), z1, 0.0, ta, end_kind, end_m)
+        if s.capb is not None and last:
+            for z0, z1 in last:
+                part.wallrect(RB, LB, max(z0, s.capb), z1, 0.0, tb, end_kind, end_m)
+        if not tops.level:                           # a free end: the end of the gable above the wall's own height
+            if j == mine[0] and s.capa == 0.0:
+                zc, zl, zr = tops.zc((la + ra) / 2), tops.zl(la), tops.zr(ra)
+                _face3(part, ((LA[0], LA[1], H), (MA[0], MA[1], H), (MA[0], MA[1], zc), (LA[0], LA[1], zl)), end_kind,
+                       end_m)
+                _face3(part, ((MA[0], MA[1], H), (RA[0], RA[1], H), (RA[0], RA[1], zr), (MA[0], MA[1], zc)), end_kind,
+                       end_m)
+            if j == mine[-1] and s.capb == 0.0:
+                zc, zl, zr = tops.zc((lb + rb) / 2), tops.zl(lb), tops.zr(rb)
+                _face3(part, ((MB[0], MB[1], H), (LB[0], LB[1], H), (LB[0], LB[1], zl), (MB[0], MB[1], zc)), end_kind,
+                       end_m)
+                _face3(part, ((RB[0], RB[1], H), (MB[0], MB[1], H), (MB[0], MB[1], zc), (RB[0], RB[1], zr)), end_kind,
+                       end_m)
         # a coping on a parapet
-        if full and outdoors and not crown:
-            for sh in (left, right):
-                if sh is not None and sh.room.roof == "flat" and H > sh.room.eaves + 0.05:
+        if full and level_top:
+            for fwd in (True, False):
+                sh = T.side.get((j, fwd))
+                if sh is not None and T.par_at(sh, (j, fwd)) > 0 and H > sh.r.eaves + 0.05:
                     e = 0.02
                     nx, ny = -s.dy, s.dx
                     cap = [(RA[0] - nx * e, RA[1] - ny * e), (RB[0] - nx * e, RB[1] - ny * e),
@@ -1555,19 +1905,21 @@ def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
     return part
 
 
-def _poly_clean(part: Part, pts, uvs, kind: str, m: str) -> None:
-    """A face without the corners that fall together (a gable's triangle)."""
-    P, U = [], []
-    for p, u in zip(pts, uvs):
-        if P and abs(p[0] - P[-1][0]) < EPS and abs(p[1] - P[-1][1]) < EPS and abs(p[2] - P[-1][2]) < EPS:
-            continue
-        P.append(p)
-        U.append(u)
-    if len(P) > 1 and abs(P[0][0] - P[-1][0]) < EPS and abs(P[0][1] - P[-1][1]) < EPS and abs(P[0][2] - P[-1][2]) < EPS:
-        P.pop()
-        U.pop()
-    if len(P) >= 3:
-        part.poly(P, U, kind, m)
+def _end_tops(T: _Topo, entry) -> tuple:
+    """How high a wall piece stands at one of its ends: over its left corner, the middle of its end face and its
+    right corner (entry = the corner's (angle, piece, leaves the corner there?)) – with those three floor points."""
+    _a, j, out = entry
+    s = T.segs[j]
+    la, ra, lb, rb = _ends(s)
+    tops = _Tops(T, s)
+    if out:
+        k, kl, kr, lpt, rpt = (la + ra) / 2, la, ra, s.LA, s.RA
+    else:
+        k, kl, kr, lpt, rpt = (lb + rb) / 2, lb, rb, s.LB, s.RB
+    mid = (s.ax + s.dx * k, s.ay + s.dy * k)
+    if tops.level:
+        return (lpt, tops.H), (mid, tops.H), (rpt, tops.H)
+    return (lpt, tops.zl(kl)), (mid, tops.zc(k)), (rpt, tops.zr(kr))
 
 
 def _build_node(T: _Topo, v) -> Part:
@@ -1578,9 +1930,9 @@ def _build_node(T: _Topo, v) -> Part:
     if _area(pts) < 0:
         return part
     walls = [T.segs[j].wall for _a, j, _o in T.inc[v]]
-    top = max(T.H[w.id] for w in walls)
-    outdoors = any(T.side.get((j, f)) is None and T.around.get((j, f)) is None
-                   for _a, j, _o in T.inc[v] for f in (True, False))
+    ends = {(e[1], e[2]): _end_tops(T, e) for e in T.inc[v]}
+    top = max(z for three in ends.values() for _p, z in three)
+    outdoors = any(T.cover((j, f)) is None for _a, j, _o in T.inc[v] for f in (True, False))
     kind = "wall_out" if outdoors else "wall_in"
     m = walls[0].material if outdoors else walls[0].lining
     for piece in _convex_pieces(pts):
@@ -1592,8 +1944,19 @@ def _build_node(T: _Topo, v) -> Part:
         L = math.hypot(q[0] - p[0], q[1] - p[1])
         if L < EPS:
             continue
-        z0 = 0.0 if entry is None else T.H[T.segs[entry[1]].wall.id]
-        part.wallrect(p, q, z0, top, 0.0, L, kind, m)
+        if entry is None:
+            part.wallrect(p, q, 0.0, top, 0.0, L, kind, m)
+            continue
+        (lpt, zl), (mid, zm), (rpt, zr) = ends[(entry[1], entry[2])]
+        if zl == zm == zr:
+            part.wallrect(p, q, zm, top, 0.0, L, kind, m)
+            continue
+        if math.hypot(p[0] - lpt[0], p[1] - lpt[1]) <= math.hypot(p[0] - rpt[0], p[1] - rpt[1]):
+            zp, zq = zl, zr
+        else:
+            zp, zq = zr, zl
+        _face3(part, ((p[0], p[1], zp), (mid[0], mid[1], zm), (mid[0], mid[1], top), (p[0], p[1], top)), kind, m)
+        _face3(part, ((mid[0], mid[1], zm), (q[0], q[1], zq), (q[0], q[1], top), (mid[0], mid[1], top)), kind, m)
     return part
 
 
@@ -1603,25 +1966,22 @@ def _build_node(T: _Topo, v) -> Part:
 
 def _roof_reach(T: _Topo, sh: _Shape) -> list:
     """How far the roof reaches past each edge of the room's outline (less than 0: it stops short)."""
-    room = sh.room
+    room = sh.r
     sloped = room.roof in PITCH_RANGE
     over = room.overhang if room.overhang is not None else sizes(room.eaves).overhang
-    par = T.parapet(sh)
+    over = min(max(0.0, over), 20.0)
     out = []
     for j, fwd in sh.hedges:
         s = T.segs[j]
         t2 = s.h
         other = T.side.get((j, not fwd))
-        if other is None or other is sh or other.room.roof == "open":
-            if sh.inside is not None and other is None:
-                out.append(t2 if sloped or par <= 0 else -t2)
-            elif sloped or par <= 0:
-                out.append(t2 + max(0.0, over))
-            else:
-                out.append(-t2)
-        elif other.room.eaves > room.eaves + 0.01:
+        if T.par_at(sh, (j, fwd)) > 0:               # a flat roof inside its parapet
             out.append(-t2)
-        elif other.room.eaves < room.eaves - 0.01:
+        elif other is None or other is sh or other.r.roof == "open":
+            out.append(t2 if sh.under and other is None else t2 + over)
+        elif other.r.eaves > room.eaves + 0.01:
+            out.append(-t2)
+        elif other.r.eaves < room.eaves - 0.01:
             out.append(t2)
         else:
             out.append(0.0)
@@ -1630,7 +1990,7 @@ def _roof_reach(T: _Topo, sh: _Shape) -> list:
 
 def _light_bands(sh: _Shape) -> list:
     """The strips of roof light across a sloped roof: [(v0, v1)] in the room's own v."""
-    room, fr = sh.room, sh.frame
+    room, fr = sh.r, sh.frame
     n = max(0, min(int(room.roof_lights), 6))
     if n == 0 or room.roof not in PITCH_RANGE:
         return []
@@ -1650,7 +2010,7 @@ def _light_bands(sh: _Shape) -> list:
 
 def _build_roof(T: _Topo, sh: _Shape, full: bool):
     """A room's roof, and (full detail) its gutters, downpipes and ridge cap."""
-    room, fr = sh.room, sh.frame
+    room, fr = sh.r, sh.frame
     roof = Part(f"roof {room.id}", "roof")
     trim = Part(f"trim {room.id}", "trim")
     m = room.roof_material
@@ -1762,7 +2122,7 @@ def _build_roof(T: _Topo, sh: _Shape, full: bool):
     gw, gh = GUTTER
     for i, (j, fwd) in enumerate(sh.hedges):
         s = T.segs[j]
-        if abs(s.dx * ux + s.dy * uy) < 0.999 or T.side.get((j, not fwd)) not in (None, sh) or sh.inside is not None:
+        if abs(s.dx * ux + s.dy * uy) < 0.999 or T.side.get((j, not fwd)) not in (None, sh) or sh.under:
             continue
         v = s.ax * vx + s.ay * vy
         low = abs(v - fr.vmin) < 1e-3 or (room.roof == "pitched" and abs(v - fr.vmax) < 1e-3)
@@ -1804,11 +2164,11 @@ def _floor_reach(T: _Topo, sh: _Shape) -> list:
 
 
 def _build_floor(T: _Topo, sh: _Shape) -> Part:
-    part = Part(f"floor {sh.room.id}", "floor")
+    part = Part(f"floor {sh.r.id}", "floor")
     Q, _spans = _offset(sh.poly, _floor_reach(T, sh))
     if abs(_area(Q)) < 1e-6:
         return part
-    m = sh.room.floor
+    m = sh.r.floor
     outline = _with_holes(Q, sh.holes) if sh.holes else Q
     for piece in _convex_pieces(outline):
         part.flat(piece, 0.0, "floor", m)
@@ -1827,10 +2187,10 @@ def _wall_gap(T: _Topo, sh: _Shape) -> float:
     return max((T.segs[j].h for j, _f in sh.hedges), default=0.15)
 
 
-def _spread(lo: float, hi: float, step: float) -> list:
+def _spread(lo: float, hi: float, step: float, most: int = 1000) -> list:
     if hi - lo < EPS:
         return [(lo + hi) / 2]
-    n = max(1, int(round((hi - lo) / max(step, 0.2))))
+    n = max(1, min(int(round((hi - lo) / max(step, CLOSEST))), most))
     return [lo + (hi - lo) * k / n for k in range(n + 1)]
 
 
@@ -1842,7 +2202,7 @@ def _section(name: str, eaves: float) -> tuple:
 
 def _column_points(T: _Topo, sh: _Shape) -> list:
     """Where a room's columns stand: (x, y, height). Along its two long walls, or on a grid."""
-    room, fr = sh.room, sh.frame
+    room, fr = sh.r, sh.frame
     if room.columns not in ("walls", "grid"):
         return []
     sz = sizes(room.eaves)
@@ -1851,11 +2211,12 @@ def _column_points(T: _Topo, sh: _Shape) -> list:
     iu, iv = gap + b / 2 + 0.02, gap + h / 2
     if fr.umax - fr.umin < 2 * iu + 0.5 or fr.vmax - fr.vmin < 2 * iv + 0.5:
         return []
-    us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay)
     if room.columns == "walls":
+        us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay, MOST // 2)
         vs = [fr.vmin + iv, fr.vmax - iv]
     else:
-        vs = _spread(fr.vmin + iv, fr.vmax - iv, room.column_across or room.column_bay or sz.bay)
+        us = _spread(fr.umin + iu, fr.umax - iu, room.column_bay or sz.bay, 64)
+        vs = _spread(fr.vmin + iv, fr.vmax - iv, room.column_across or room.column_bay or sz.bay, 64)
     out = []
     n = len(sh.poly)
     lim = min(iu, iv) - 1e-3
@@ -1884,8 +2245,8 @@ def _h_column(part: Part, x: float, y: float, top: float, sec: tuple, u, full: b
 
 
 def _build_columns(T: _Topo, sh: _Shape, pts: list) -> Part:
-    part = Part(f"columns {sh.room.id}", "frame")
-    sec = _section(sh.room.column_section, sh.room.eaves)
+    part = Part(f"columns {sh.r.id}", "frame")
+    sec = _section(sh.r.column_section, sh.r.eaves)
     fr = sh.frame
     for x, y, top in pts:
         _h_column(part, x, y, top, sec, (fr.ux, fr.uy), True)
@@ -1894,11 +2255,11 @@ def _build_columns(T: _Topo, sh: _Shape, pts: list) -> Part:
 
 def _build_single_columns(T: _Topo) -> Part:
     part = Part("columns", "frame")
-    for c in T.ws.columns:
+    for c in T.columns:
         sh = next((s for s in T.shapes if _point_in(s.poly, c.x, c.y)), None)
-        eaves = sh.room.eaves if sh is not None else FREE_WALL
+        eaves = sh.r.eaves if sh is not None else FREE_WALL
         top = c.height if c.height is not None else (sh.frame.under_at(c.x, c.y) if sh is not None
-                                                     and sh.room.roof != "open" else eaves)
+                                                     and sh.r.roof != "open" else eaves)
         if top < 0.05:
             continue
         a = math.radians(c.turn)
@@ -1908,18 +2269,19 @@ def _build_single_columns(T: _Topo) -> Part:
 
 def _lamp_points(T: _Topo, sh: _Shape) -> list:
     """Where a room's lamps hang: (x, y, z of the light, z of the roof above)."""
-    room, fr = sh.room, sh.frame
+    room, fr = sh.r, sh.frame
     if room.lamps not in ("highbay", "line") or room.roof == "open":
         return []
     sz = sizes(room.eaves)
-    step = room.lamp_spacing or sz.lamp_spacing
+    du, dv = fr.umax - fr.umin, fr.vmax - fr.vmin
+    step = max(room.lamp_spacing or sz.lamp_spacing, CLOSEST, math.sqrt(du * dv / MOST))
     drop = room.lamp_drop if room.lamp_drop is not None else sz.lamp_drop
     z = max(1.9, room.eaves - drop)
     gap = _wall_gap(T, sh)
     out = []
     n = len(sh.poly)
-    nu = max(1, int(round((fr.umax - fr.umin) / step)))
-    nv = max(1, int(round((fr.vmax - fr.vmin) / step)))
+    nu = max(1, int(round(du / step)))
+    nv = max(1, int(round(dv / step)))
     for i in range(nu):
         for k in range(nv):
             u = fr.umin + (fr.umax - fr.umin) * (i + 0.5) / nu
@@ -1935,11 +2297,11 @@ def _lamp_points(T: _Topo, sh: _Shape) -> list:
 
 
 def _build_lamps(T: _Topo, sh: _Shape, pts: list) -> Part:
-    part = Part(f"lamps {sh.room.id}", "lamps")
+    part = Part(f"lamps {sh.r.id}", "lamps")
     fr = sh.frame
     u = (fr.ux, fr.uy)
     for x, y, z, top in pts:
-        if sh.room.lamps == "highbay":
+        if sh.r.lamps == "highbay":
             part.tube((x, y, z), (x, y, z + 0.16), 0.20, "lamp_body", 8, r1=0.09, cap0="lamp_glow")
             if top - (z + 0.16) > 0.02:
                 part.beam((x, y, z + 0.16), (x, y, top), 0.02, 0.02, "lamp_body", (1.0, 0.0, 0.0), ends=False)
@@ -1963,7 +2325,11 @@ def opening_spec(ws: Workshop, oid: str, topo: "_Topo | None" = None) -> dict:
     width / height / sill / kind / open, the wall's ``thickness`` and ``hinges`` (floor points, one per leaf)."""
     T = topo or _Topo(ws)
     o = ws.opening(oid)
+    if _wrong(o) or o.kind not in OPENINGS:
+        raise WorkshopError("This opening has a setting that does not hold what it should – see the checks.")
     mine = T.of_wall.get(o.wall, ())
+    if not mine:
+        raise WorkshopError("This opening's wall is not there (or cannot be built).")
     if len(mine) != 1:
         raise WorkshopError("An opening cannot sit in a curved wall yet – make the wall straight or move the opening.")
     s = T.segs[mine[0]]
@@ -2095,9 +2461,9 @@ def _plan(T: _Topo, detail: str) -> dict:
         if not isinstance(v, tuple) and _area([p for p, _e in T.fills[v]]) > 0:
             plan[f"node {v}"] = lambda v=v: _build_node(T, v)
     for sh in T.shapes:
-        rid = sh.room.id
+        rid = sh.r.id
         plan[f"floor {rid}"] = lambda sh=sh: _build_floor(T, sh)
-        if sh.room.roof != "open":
+        if sh.r.roof != "open":
             cache = {}
 
             def both(sh=sh, cache=cache):
@@ -2105,7 +2471,7 @@ def _plan(T: _Topo, detail: str) -> dict:
                     cache["r"] = _build_roof(T, sh, full)
                 return cache["r"]
             plan[f"roof {rid}"] = lambda both=both: both()[0]
-            if full and sh.room.roof in PITCH_RANGE and _has_trim(T, sh):
+            if full and sh.r.roof in PITCH_RANGE and _has_trim(T, sh):
                 plan[f"trim {rid}"] = lambda both=both: both()[1]
         if full:
             cols = _column_points(T, sh)
@@ -2115,9 +2481,9 @@ def _plan(T: _Topo, detail: str) -> dict:
             if lamps:
                 plan[f"lamps {rid}"] = lambda sh=sh, lamps=lamps: _build_lamps(T, sh, lamps)
     if full:
-        if any(c for c in T.ws.columns):
+        if T.columns:
             plan["columns"] = lambda: _build_single_columns(T)
-        for o in T.ws.openings:
+        for o in T.openings:
             if len(T.of_wall.get(o.wall, ())) != 1 or o.kind not in OPENINGS:
                 continue
             w = T.walls[o.wall]
@@ -2149,13 +2515,13 @@ def _wall_holes_of(T: _Topo, w: Wall, o: Opening) -> list:
 
 
 def _has_trim(T: _Topo, sh: _Shape) -> bool:
-    if sh.room.roof == "pitched":
+    if sh.r.roof == "pitched":
         return True
     fr = sh.frame
     for j, fwd in sh.hedges:
         s = T.segs[j]
         if abs(s.dx * fr.ux + s.dy * fr.uy) >= 0.999 and T.side.get((j, not fwd)) in (None, sh) \
-                and sh.inside is None and abs(s.ax * fr.vx + s.ay * fr.vy - fr.vmin) < 1e-3 and s.L >= 0.5:
+                and not sh.under and abs(s.ax * fr.vx + s.ay * fr.vy - fr.vmin) < 1e-3 and s.L >= 0.5:
             return True
     return False
 
@@ -2171,8 +2537,17 @@ def parts(ws: Workshop, detail: str = "full", only=None, problems: list | None =
     ``detail``: "simple" = the shell (walls, roofs, floors, openings as holes), "full" = also frames and still
     leaves, columns, lamps, the plinth, gutters and trims. ``only``: build just these names (from ``changes``).
     A part that cannot be made is left out; with ``problems`` (a list) it is named there instead of raising."""
-    T = _Topo(ws)
-    plan = _plan(T, detail)
+    if detail not in DETAILS:
+        raise WorkshopError(f"The level of detail is \"simple\" or \"full\", not \"{detail}\".")
+    if problems is None:
+        plan = _plan(_Topo(ws), detail)
+    else:
+        try:
+            plan = _plan(_Topo(ws), detail)
+        except Exception as e:                       # noqa: BLE001 – a redraw must never stop
+            problems.append(Problem("build", f"The workshop could not be drawn ({type(e).__name__}).",
+                                    ("workshop", "")))
+            return {}
     want = plan if only is None else [n for n in plan if n in set(only)]
     out = {}
     for name in want:
@@ -2182,8 +2557,8 @@ def parts(ws: Workshop, detail: str = "full", only=None, problems: list | None =
             try:
                 part = plan[name]()
             except Exception as e:                   # noqa: BLE001 – a redraw must never stop on one part
-                problems.append(Problem("build", f"The part \"{name}\" could not be drawn ({type(e).__name__}).",
-                                        ("part", name)))
+                problems.append(Problem("build", f"The part \"{_q(name)}\" could not be drawn "
+                                                 f"({type(e).__name__}).", ("part", name)))
                 continue
         part.name = name
         out[name] = part
@@ -2194,7 +2569,7 @@ def topology(ws: Workshop) -> frozenset:
     """Which rooms there are and which walls go round each – to see whether a change made rooms appear, vanish or
     swap walls (a corner dragged across a wall): take it before the change and hand it to ``changes(was=…)``."""
     T = _Topo(ws)
-    rooms = {(sh.room.id, tuple(T.loop_walls(sh)), sh.inside.room.id if sh.inside is not None else "") for sh in T.shapes}
+    rooms = {(sh.r.id, tuple(T.loop_walls(sh)), sh.inside.r.id if sh.inside is not None else "") for sh in T.shapes}
     loose = {("", wid, "") for wid, mine in T.of_wall.items()
              if not any(T.side.get((j, f)) is not None for j in mine for f in (True, False))}
     return frozenset(rooms | loose)
@@ -2263,7 +2638,7 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
         if o.wall in door_walls or o.id in ops:
             out.update((f"opening {o.id} frame", f"opening {o.id} leaf"))
     for sh in shapes:
-        rid = sh.room.id
+        rid = sh.r.id
         out.update((f"floor {rid}", f"roof {rid}", f"trim {rid}", f"columns {rid}", f"lamps {rid}"))
     if shapes:
         out.add("columns")
@@ -2294,7 +2669,7 @@ def layout(ws: Workshop) -> list:
     """The rooms as built: one ``RoomInfo`` per closed face of the walls."""
     T = _Topo(ws)
     return [RoomInfo(sh.room, list(sh.poly), sh.area, T.loop_walls(sh),
-                     sh.inside.room.id if sh.inside is not None else None, (sh.frame.ux, sh.frame.uy), not sh.made)
+                     sh.inside.r.id if sh.inside is not None else None, (sh.frame.ux, sh.frame.uy), not sh.made)
             for sh in T.shapes]
 
 
@@ -2325,7 +2700,7 @@ def column_points(ws: Workshop, rid: str) -> list:
 class Problem:
     """Something the window tells the user. ``text`` is the sentence; where it holds ``{name}`` the number is in
     ``values`` as (value, kind) with kind "distance", "size" or "angle" (``core/units.py``): ``sentence(show)``
-    fills them in. ``where`` = ("wall" | "room" | "opening" | "node" | "part" | "workshop", id). ``stops`` = the
+    fills them in (a brace that belongs to a name stands doubled in ``text``, as ``str.format`` wants it). ``where`` = ("wall" | "room" | "opening" | "node" | "part" | "workshop", id). ``stops`` = the
     workshop cannot be built right until it is solved (else it is a remark)."""
     code: str
     text: str
@@ -2335,7 +2710,16 @@ class Problem:
 
     def sentence(self, show=None) -> str:
         show = show or _plain
-        return self.text.format(**{k: show(v, kind) for k, (v, kind) in self.values.items()})
+
+        def fill(m):
+            k = m.group(1)
+            if k is None:
+                return m.group(0)[0]                     # "{{" and "}}" stand for a brace in a name
+            if k not in self.values:
+                return m.group(0)
+            v, kind = self.values[k]
+            return show(v, kind)
+        return re.sub(r"\{\{|\}\}|\{(\w+)\}", fill, self.text)
 
 
 def _plain(value: float, kind: str) -> str:
@@ -2346,8 +2730,13 @@ def _cap(text: str) -> str:
     return text[:1].upper() + text[1:]
 
 
+def _q(text) -> str:
+    """A name as it goes into a ``Problem``'s text: its braces doubled, so they are not taken for a number's place."""
+    return str(text).replace("{", "{{").replace("}", "}}")
+
+
 def _wall_words(ws: Workshop, w: Wall) -> str:
-    return f"the wall from {w.a} to {w.b}"
+    return f"the wall from {_q(w.a)} to {_q(w.b)}"
 
 
 def _opening_words(ws: Workshop, o: Opening) -> str:
@@ -2366,23 +2755,54 @@ def _cross_at(a, b, c, d) -> bool:
 
 def check(ws: Workshop) -> list:
     """What is wrong with the workshop, each as a ``Problem`` with a plain sentence. Empty = it can be built as
-    drawn. Never raises on a workshop made of the classes here."""
+    drawn. Never raises on a workshop made of the classes here, whatever their settings hold."""
+    try:
+        return _check(ws)
+    except (TypeError, ValueError, KeyError, IndexError, AttributeError, ArithmeticError, RecursionError):
+        return [Problem("broken", "This workshop cannot be checked: one of its settings holds something that is "
+                                  "not a number, a text or a choice.", ("workshop", ""))]
+
+
+def _unfit(out: list, obj, what: str, where: tuple, codes: dict | None = None) -> None:
+    """The problems for the settings of one thing that do not hold what they should."""
+    spec = _SETTINGS[type(obj).__name__]
+    for k in _wrong(obj):
+        out.append(Problem((codes or {}).get(k, "number"), f"{what}: {_setting_words(k)} is not "
+                                                           f"{_KIND_WORDS[spec[k]]}.", where))
+
+
+def _check(ws: Workshop) -> list:
     out = []
     T = _Topo(ws)
     P = T.P
+    # settings that do not hold what they should
+    for k, p in ws.nodes.items():
+        if _place(p) is None:
+            out.append(Problem("number", f"The corner {_q(k)} has no place: it needs two numbers.", ("node", k)))
+    for w in ws.walls:
+        _unfit(out, w, f"Wall \"{_q(w.id)}\"", ("wall", w.id), {"thickness": "thickness"})
+    for r in ws.rooms:
+        _unfit(out, r, f"\"{_q(r.name)}\"" if isinstance(r.name, str) and r.name else f"Room \"{_q(r.id)}\"",
+               ("room", r.id), {"eaves": "eaves", "pitch": "roof_angle", "roof": "roof", "columns": "columns",
+                                "lamps": "lamps"})
+    for o in ws.openings:
+        _unfit(out, o, f"Opening \"{_q(o.id)}\"", ("opening", o.id), {"width": "opening_size", "height": "opening_size"})
+    for c in ws.columns:
+        _unfit(out, c, f"Column \"{_q(c.id)}\"", ("part", "columns"))
     # things that name what is not there
     for w, why in T.unbuilt:
         if why == "corner":
-            out.append(Problem("missing", f"Wall \"{w.id}\" names a corner that is not there.", ("wall", w.id)))
+            out.append(Problem("missing", f"Wall \"{_q(w.id)}\" names a corner that is not there.", ("wall", w.id)))
         elif why == "id":
-            out.append(Problem("missing", f"Two walls are called \"{w.id}\".", ("wall", w.id)))
+            out.append(Problem("missing", f"Two walls are called \"{_q(w.id)}\".", ("wall", w.id)))
         elif why == "thin":
-            out.append(Problem("thickness", f"{_cap(_wall_words(ws, w))} has no thickness.", ("wall", w.id)))
+            if "thickness" not in getattr(w, "bad", ()):
+                out.append(Problem("thickness", f"{_cap(_wall_words(ws, w))} has no thickness.", ("wall", w.id)))
         else:
             out.append(Problem("short_wall", f"{_cap(_wall_words(ws, w))} has no length. Remove it or move "
                                              f"one of its corners.", ("wall", w.id)))
-    for w in ws.walls:
-        if w.id not in T.of_wall:
+    for w in T.all_walls:
+        if w.id not in T.of_wall or T.walls[w.id] is not w:
             continue
         L = _arc_length(P[w.a], P[w.b], w.bulge)
         lo, hi = THICKNESS_RANGE
@@ -2390,14 +2810,23 @@ def check(ws: Workshop) -> list:
             out.append(Problem("thickness", f"{_cap(_wall_words(ws, w))} is {{thickness}} thick – use "
                                             f"{{low}} to {{high}}.", ("wall", w.id),
                                {"thickness": (w.thickness, "size"), "low": (lo, "size"), "high": (hi, "size")}))
-        if L < max(MIN_WALL, w.thickness):
+        if L < w.thickness:
             out.append(Problem("short_wall", f"{_cap(_wall_words(ws, w))} is only {{length}} long – shorter "
                                              f"than it is thick ({{thickness}}). Remove it or move one of its "
                                              f"corners.", ("wall", w.id),
-                               {"length": (L, "distance"), "thickness": (max(MIN_WALL, w.thickness), "size")}))
+                               {"length": (L, "distance"), "thickness": (w.thickness, "size")}))
+        elif L < MIN_WALL:
+            out.append(Problem("short_wall", f"{_cap(_wall_words(ws, w))} is only {{length}} long – a wall is "
+                                             f"at least {{least}} long. Remove it or move one of its corners.",
+                               ("wall", w.id), {"length": (L, "distance"), "least": (MIN_WALL, "distance")}))
         if abs(w.bulge) > BULGE_MAX + EPS:
             out.append(Problem("curve", f"{_cap(_wall_words(ws, w))} is curved further than a wall can be "
                                         f"built. Make its curve flatter.", ("wall", w.id)))
+        if w.height is not None and not 0.05 - EPS <= w.height <= HIGHEST + EPS:
+            out.append(Problem("wall_height", f"{_cap(_wall_words(ws, w))} is set to {{height}} high – use "
+                                              f"{{low}} to {{high}}, or leave its height to the rooms beside it.",
+                               ("wall", w.id), {"height": (w.height, "distance"), "low": (0.05, "distance"),
+                                                "high": (HIGHEST, "distance")}))
     for v, lst in T.inc.items():                     # a loose end close to a corner or a wall: meant to meet it
         if len(lst) != 1 or isinstance(v, tuple):
             continue
@@ -2408,29 +2837,32 @@ def check(ws: Workshop) -> list:
             if k != v and not isinstance(k, tuple) and k not in (w.a, w.b) and T.inc.get(k):
                 d = math.hypot(qx - x, qy - y)
                 if d <= NEAR and (best is None or d < best[0]):
-                    best = (d, f"the corner {k}")
+                    best = (d, f"the corner {_q(k)}", True)
         if best is None:
             for sg in T.segs:
                 if sg.wall is w:
                     continue
                 d = _seg_dist(x, y, sg.ax, sg.ay, sg.bx, sg.by)
                 if d <= NEAR and (best is None or d < best[0]):
-                    best = (d, _wall_words(ws, sg.wall))
+                    best = (d, _wall_words(ws, sg.wall), False)
         if best is not None:
             if best[0] > 1e-4:
                 text = (f"{_cap(_wall_words(ws, w))} ends {{gap}} from {best[1]} – they do not meet, so no "
                         f"room is closed there. Drag its end onto it.")
+            elif best[2]:
+                text = (f"{_cap(_wall_words(ws, w))} ends at the same place as {best[1]}, but its end is a corner "
+                        f"of its own ({_q(v)}): the two do not meet. Let the wall end on {best[1]}.")
             else:
                 text = (f"{_cap(_wall_words(ws, w))} ends on {best[1]} without a corner there. Put a corner "
                         f"where they meet.")
             out.append(Problem("gap", text, ("node", v), {"gap": (best[0], "distance")}))
     seen = {}
-    for w in ws.walls:
-        if w.id in T.of_wall and abs(w.bulge) < EPS:
+    for w in T.all_walls:
+        if w.id in T.of_wall and T.walls[w.id] is w and abs(w.bulge) < EPS:
             key = frozenset((w.a, w.b))
             if key in seen:
-                out.append(Problem("double_wall", f"Two walls lie on top of each other between {w.a} and {w.b}. "
-                                                  f"Remove one of them.", ("wall", w.id)))
+                out.append(Problem("double_wall", f"Two walls lie on top of each other between {_q(w.a)} and "
+                                                  f"{_q(w.b)}. Remove one of them.", ("wall", w.id)))
             seen[key] = w
     segs = T.segs
     for i in range(len(segs)):
@@ -2453,55 +2885,76 @@ def check(ws: Workshop) -> list:
             continue
         done.add(key)
         out.append(Problem("sharp", f"{_cap(_wall_words(ws, w1))} and {_wall_words(ws, w2)} meet at a very "
-                                    f"sharp angle ({{angle}}) at {v}: their ends are cut square.", ("node", v),
+                                    f"sharp angle ({{angle}}) at {_q(v)}: their ends are cut square.", ("node", v),
                            {"angle": (ang, "angle")}, stops=False))
     # rooms
-    if ws.walls and not T.shapes:
+    if T.of_wall and not T.shapes:
         out.append(Problem("no_room", "The walls do not close a room yet. A room is closed when its last wall ends "
                                       "on a corner that is already there.", ("workshop", "")))
+    spurs = {}
+    for sh in T.shapes:
+        for j, _f in sh.spurs:
+            spurs.setdefault(T.segs[j].wall.id, sh)
     for wid, mine in T.of_wall.items():
-        if T.shapes and not any(T.side.get((j, f)) is not None or T.around.get((j, f)) is not None
-                                for j in mine for f in (True, False)):
-            w = T.walls[wid]
+        w = T.walls[wid]
+        if wid in spurs:
+            r = spurs[wid].r
+            where = f"\"{_q(r.name)}\"" if r.name else "a room"
+            out.append(Problem("open_wall", f"{_cap(_wall_words(ws, w))} ends in the middle of {where}: it closes "
+                                            f"no room of its own. It is built as a wall inside that room.",
+                               ("wall", wid), stops=False))
+        elif T.shapes and not any(T.side.get((j, f)) is not None or T.around.get((j, f)) is not None
+                                  for j in mine for f in (True, False)):
             out.append(Problem("open_wall", f"{_cap(_wall_words(ws, w))} is not part of a closed room. "
                                             f"It is built as a wall on its own.", ("wall", wid), stops=False))
     for sh in T.shapes:
-        r = sh.room
-        name = f"\"{r.name}\"" if r.name else "A room"
+        r = sh.r
+        bad = getattr(r, "bad", ())
+        name = f"\"{_q(r.name)}\"" if r.name else "A room"
         lo, hi = EAVES_RANGE
-        if not lo - EPS <= r.eaves <= hi + EPS:
+        if "eaves" not in bad and not lo - EPS <= r.eaves <= hi + EPS:
             out.append(Problem("eaves", f"{name}: the eaves are {{eaves}} high – use {{low}} to {{high}}.",
                                ("room", r.id), {"eaves": (r.eaves, "distance"), "low": (lo, "distance"),
                                                 "high": (hi, "distance")}))
-        if r.roof not in ROOFS:
-            out.append(Problem("roof", f"{name}: \"{r.roof}\" is not a kind of roof.", ("room", r.id)))
-        elif r.roof in PITCH_RANGE:
+        raw = sh.room
+        if isinstance(raw.roof, str) and raw.roof not in ROOFS:
+            out.append(Problem("roof", f"{name}: \"{_q(raw.roof)}\" is not a kind of roof.", ("room", r.id)))
+        elif r.roof in PITCH_RANGE and "pitch" not in bad:
             lo, hi = PITCH_RANGE[r.roof]
             if not lo - EPS <= r.pitch <= hi + EPS:
                 out.append(Problem("roof_angle", f"{name}: the roof angle is {{angle}} – a "
                                                  f"{ROOF_WORDS[r.roof].lower()} roof takes {{low}} to {{high}}.",
                                    ("room", r.id), {"angle": (r.pitch, "angle"), "low": (lo, "angle"),
                                                     "high": (hi, "angle")}))
-        if r.columns not in COLUMN_LAYOUTS:
-            out.append(Problem("columns", f"{name}: \"{r.columns}\" is not a way to place columns.", ("room", r.id)))
-        if r.lamps not in LAMP_KINDS:
-            out.append(Problem("lamps", f"{name}: \"{r.lamps}\" is not a kind of lamp.", ("room", r.id)))
+        if isinstance(raw.columns, str) and raw.columns not in COLUMN_LAYOUTS:
+            out.append(Problem("columns", f"{name}: \"{_q(raw.columns)}\" is not a way to place columns.",
+                               ("room", r.id)))
+        if isinstance(raw.lamps, str) and raw.lamps not in LAMP_KINDS:
+            out.append(Problem("lamps", f"{name}: \"{_q(raw.lamps)}\" is not a kind of lamp.", ("room", r.id)))
+        for key, code, what in (("lamp_spacing", "lamps", "lamps"), ("column_bay", "columns", "columns"),
+                                ("column_across", "columns", "columns")):
+            v = getattr(r, key)
+            if v is not None and v < CLOSEST - EPS and (v > 0 or key == "lamp_spacing" and v < 0) \
+                    and getattr(r, what) != "none":
+                out.append(Problem(code, f"{name}: the {what} are set {{apart}} apart – use {{least}} or more.",
+                                   ("room", r.id), {"apart": (v, "distance"), "least": (CLOSEST, "distance")}))
     live = {id(sh.room) for sh in T.shapes}
     for r in ws.rooms:
         if id(r) not in live:
-            name = f"\"{r.name}\"" if r.name else f"Room \"{r.id}\""
+            name = f"\"{_q(r.name)}\"" if isinstance(r.name, str) and r.name else f"Room \"{_q(r.id)}\""
             out.append(Problem("lost_room", f"{name} has no closed walls round it any more.", ("room", r.id),
                                stops=False))
     # openings
     by_wall = {}
-    for o in ws.openings:
+    for o in T.openings:
         w = T.walls.get(o.wall)
         what = _cap(_opening_words(ws, o))
         if w is None or o.wall not in T.of_wall:
-            out.append(Problem("missing", f"{what} \"{o.id}\" names a wall that is not there.", ("opening", o.id)))
+            out.append(Problem("missing", f"{what} \"{_q(o.id)}\" names a wall that is not there.",
+                               ("opening", o.id)))
             continue
         if o.kind not in OPENINGS:
-            out.append(Problem("missing", f"Opening \"{o.id}\": \"{o.kind}\" is not a kind of opening.",
+            out.append(Problem("missing", f"Opening \"{_q(o.id)}\": \"{_q(o.kind)}\" is not a kind of opening.",
                                ("opening", o.id)))
             continue
         where = f"The {_opening_words(ws, o)} in {_wall_words(ws, w)}"

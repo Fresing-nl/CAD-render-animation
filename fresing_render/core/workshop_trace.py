@@ -5,8 +5,12 @@ chords. Nothing here reads a file or knows about a picture's scale.
 
 * ``walls_from_layer`` – an architect draws a wall as its two faces. Pairs of parallel lines that face each other
   0.08–0.6 m apart become a wall on their centre line with that thickness; pieces on one line with gaps up to 6 m are
-  one wall and each gap is an opening; a "gap" where another wall joins (a T-joint) is not an opening; the walls' ends
-  are brought together into corners (L, T and X joints, a wall running through a corner is split there).
+  one wall and each gap is an opening; a "gap" where another wall joins (a T-joint) is not an opening, nor is the
+  space between two walls that both turn a corner there (a recess, an alley: an opening has a jamb – both faces
+  ending together – on at least one side); a piece of wall from 0.1 m long counts next to a longer piece of the same
+  wall (a door near a corner); the walls' ends are brought together into corners (L, T and X joints, a wall running
+  through a corner or crossing another is split there). A wall's two faces drawn parallel (within 0.05 degrees) keep
+  their own direction; looser pairs (up to ``angle``) are tried with what is left.
   ``Traced.to_workshop`` makes the workshop from it. A curved wall drawn as two arcs comes out as short straight
   walls when its chords are long enough to pair, else its lines are counted in ``Traced.unused``.
 * ``Snapper`` – where a click lands while drawing: a corner of the workshop, a line's end, a crossing, a line's
@@ -79,8 +83,18 @@ class Traced:
 
 
 def _lines(segments, layer=None):
-    rows = [s[1:5] for s in segments if layer is None or s[0] == layer]
-    S = np.asarray(rows, float).reshape(-1, 4)
+    try:
+        rows = [s[1:5] for s in segments if layer is None or s[0] == layer]
+        S = np.asarray(rows, float).reshape(-1, 4)
+    except (TypeError, ValueError, IndexError, KeyError):     # a row that is no line: left out, the others stay
+        rows = []
+        for s in segments:
+            try:
+                if layer is None or s[0] == layer:
+                    rows.append([float(v) for v in (s[1], s[2], s[3], s[4])])
+            except (TypeError, ValueError, IndexError, KeyError):
+                continue
+        S = np.asarray(rows, float).reshape(-1, 4)
     if len(S):
         S = S[np.isfinite(S).all(axis=1)]
     d = S[:, 2:4] - S[:, 0:2]
@@ -103,6 +117,33 @@ def _covered(spans, a: float, b: float) -> float:
     return got / (b - a)
 
 
+TIGHT = 0.05                 # degrees: the two faces of one wall are drawn this parallel (a looser pair: second pass)
+PIER = 0.1                   # a piece of wall this short still counts next to a longer piece of the same wall
+JAMB = 0.03                  # a wall's two faces that end this close together end square (a jamb), else in a corner
+
+
+def _clusters(ang, idx, tol):
+    """The lines ``idx`` grouped by direction ``ang`` (0 … pi): [(their indices, the group's direction)]. Directions
+    wrap (179.9 degrees is next to 0.1), and a group is no wider than ``tol``."""
+    if not len(idx):
+        return []
+    order = idx[np.argsort(ang[idx], kind="stable")]
+    a = ang[order]
+    if len(a) > 1:
+        step = np.diff(np.concatenate([a, [a[0] + math.pi]]))
+        k = int(np.argmax(step)) + 1                          # start after the widest gap, so no group is cut at 0
+        if k < len(a):
+            order = np.concatenate([order[k:], order[:k]])
+            a = np.concatenate([a[k:], a[:k] + math.pi])
+    out, start = [], 0
+    for k in range(1, len(a) + 1):
+        if k == len(a) or a[k] - a[start] > tol:
+            out.append((order[start:k], float(np.mean(a[start:k]))))
+            start = k
+    out.sort(key=lambda c: (c[1] + 1e-6) % math.pi)
+    return out
+
+
 def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, gap: float = GAP,
                  angle: float = ANGLE):
     """The first half of ``walls_from_layer``: wall centre lines ``[(p0, p1, thickness)]`` (points as (x, y)) and the
@@ -112,22 +153,14 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
     n = len(S)
     if n == 0:
         return [], [], total, total
-    tol = math.radians(angle)
     ang = np.arctan2(D[:, 1], D[:, 0]) % math.pi
-    ang[ang > math.pi - tol / 2] -= math.pi                  # one direction per line: 179.9° is -0.1°
-    order = np.argsort(ang, kind="stable")
-    clusters, start = [], 0
-    for k in range(1, n + 1):
-        if k == n or ang[order[k]] - ang[order[start]] > tol:
-            clusters.append(order[start:k])
-            start = k
     used = np.zeros(n, bool)
     lines, gaps = [], []
-    for idx in clusters:
-        if len(idx) < 2:
-            continue
-        a = float(np.mean(ang[idx]))
+
+    def walls_of(idx, a):
         u = np.array([math.cos(a), math.sin(a)])
+        if u[0] < -1e-9 or (abs(u[0]) <= 1e-9 and u[1] < 0):     # walls run left to right, or bottom to top
+            u = -u
         nr = np.array([-u[1], u[0]])
         mid = (S[idx, 0:2] + S[idx, 2:4]) / 2
         off = mid @ nr
@@ -137,20 +170,22 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
         off, s0, s1, ids = off[by], s0[by], s1[by], idx[by]
         lo = np.searchsorted(off, off + tmin - 1e-9, "left")
         hi = np.searchsorted(off, off + tmax + 1e-9, "right")
-        pieces = []                                          # (centre offset, thickness, s0, s1)
+        # a piece: (centre offset, thickness, s0, s1, its ends square, long enough to be a wall by itself, its lines)
+        pieces = []
         for i in range(len(off)):
             if hi[i] <= lo[i]:
                 continue
             j = np.arange(lo[i], hi[i])
             t = off[j] - off[i]
             a0, a1 = np.maximum(s0[i], s0[j]), np.minimum(s1[i], s1[j])
-            ok = (a1 - a0) >= np.maximum(0.5, 1.5 * t) - 1e-6    # two door jambs facing each other are not a wall
-            for k in np.nonzero(ok)[0]:
-                pieces.append(((off[i] + off[j[k]]) / 2, float(t[k]), float(a0[k]), float(a1[k])))
-                used[ids[i]] = used[ids[j[k]]] = True
-        if not pieces:
-            continue
-        pieces.sort()
+            own = (a1 - a0) >= np.maximum(0.5, 1.5 * t) - 1e-6   # two door jambs facing each other are not a wall
+            for k in np.nonzero((a1 - a0) >= PIER - 1e-6)[0]:
+                pieces.append(((off[i] + off[j[k]]) / 2, float(t[k]), float(a0[k]), float(a1[k]),
+                               abs(s0[i] - s0[j[k]]) < JAMB, abs(s1[i] - s1[j[k]]) < JAMB, bool(own[k]),
+                               (int(ids[i]), int(ids[j[k]]))))
+        if not any(pc[6] for pc in pieces):
+            return
+        pieces.sort(key=lambda pc: (not pc[6], pc[0], pc[1], pc[2]))      # the walls first, then the short pieces
         groups = []
         for pc in pieces:
             for g in groups:
@@ -158,7 +193,8 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
                     g.append(pc)
                     break
             else:
-                groups.append([pc])
+                if pc[6]:
+                    groups.append([pc])
         spans = {}                                           # face lines by offset, to see whether a gap is drawn shut
 
         def face(o):
@@ -169,26 +205,48 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
             return spans[key]
 
         for g in groups:
-            o = float(np.mean([pc[0] for pc in g]))
-            t = float(np.mean([pc[1] for pc in g]))
-            iv = sorted((pc[2], pc[3]) for pc in g)
-            runs, holes = [list(iv[0])], [[]]
-            for a0, a1 in iv[1:]:
-                if a0 - runs[-1][1] <= gap:
-                    if a0 > runs[-1][1] + SHORT:
-                        holes[-1].append((runs[-1][1], a0))
-                    runs[-1][1] = max(runs[-1][1], a1)
-                else:
-                    runs.append([a0, a1])
-                    holes.append([])
-            for (r0, r1), hs in zip(runs, holes):
+            o = float(np.mean([pc[0] for pc in g if pc[6]]))
+            t = float(np.mean([pc[1] for pc in g if pc[6]]))
+            g.sort(key=lambda pc: (pc[2], pc[3]))
+            # runs: [s0, s1, the end at s1 is square, a wall by itself, lines], and the gaps inside each run
+            runs, holes = [], []
+            for pc in g:
+                r = runs[-1] if runs else None
+                if r is not None and pc[2] <= r[1] + SHORT:
+                    if pc[3] > r[1]:
+                        r[1], r[2] = pc[3], pc[5]
+                    r[3] = r[3] or pc[6]
+                    r[4] += pc[7]
+                    continue
+                if r is not None and pc[2] - r[1] <= gap + 1e-6:
+                    h0, h1 = r[1], pc[2]
+                    # a gap one of the wall's faces is drawn across: another wall joins there (a T-joint), no opening
+                    shut = max(_covered(face(o - t / 2), h0, h1), _covered(face(o + t / 2), h0, h1)) > 0.5
+                    # a gap whose two sides both turn a corner (the faces go on as other walls) is the space between
+                    # two walls – a recess, an alley –, not an opening: an opening has a jamb on at least one side
+                    if shut or r[2] or pc[4]:
+                        if not shut:
+                            holes[-1].append((h0, h1))
+                        r[1], r[2] = pc[3], pc[5]
+                        r[3] = r[3] or pc[6]
+                        r[4] += pc[7]
+                        continue
+                runs.append([pc[2], pc[3], pc[5], pc[6], list(pc[7])])
+                holes.append([])
+            for (r0, r1, _sq, own, mine), hs in zip(runs, holes):
+                if not own:                                      # short pieces with no wall near them: jambs, notes
+                    continue
+                used[list(mine)] = True
                 li = len(lines)
                 lines.append((tuple(u * r0 + nr * o), tuple(u * r1 + nr * o), t))
-                for h0, h1 in hs:
-                    # a gap one of the wall's faces is drawn across: another wall joins there (a T-joint), no opening
-                    if max(_covered(face(o - t / 2), h0, h1), _covered(face(o + t / 2), h0, h1)) > 0.5:
-                        continue
-                    gaps.append((li, tuple(u * h0 + nr * o), tuple(u * h1 + nr * o)))
+                gaps.extend((li, tuple(u * h0 + nr * o), tuple(u * h1 + nr * o)) for h0, h1 in hs)
+
+    # the two faces of a wall are drawn parallel: first the lines that are (so a wall a little out of square keeps its
+    # own direction), then what is left with the wider tolerance (a plan drawn by hand)
+    for tol in sorted({min(TIGHT, angle), angle}):
+        for idx, a in _clusters(ang, np.nonzero(~used)[0], math.radians(tol)):
+            if len(idx) >= 2:
+                walls_of(idx, a)
     return lines, gaps, total, int(total - used.sum())
 
 
@@ -249,6 +307,18 @@ def corners(lines, reach: float = REACH, merge: float = MERGE):
         i, j = node(a), node(b)
         if i != j:
             out.append((i, j, Wl[k][2], k))
+    if len(moved) > 1:                                        # where two walls run through each other: a corner too
+        M = np.asarray([(a[0], a[1], b[0], b[1]) for a, b in moved], float)
+        d = M[:, 2:4] - M[:, 0:2]
+        for k in range(len(M) - 1):
+            w = M[k + 1:, 0:2] - M[k, 0:2]
+            den = d[k, 0] * d[k + 1:, 1] - d[k, 1] * d[k + 1:, 0]
+            ok = np.abs(den) > 1e-9
+            den = np.where(ok, den, 1.0)
+            s = (w[:, 0] * d[k + 1:, 1] - w[:, 1] * d[k + 1:, 0]) / den
+            r = (w[:, 0] * d[k, 1] - w[:, 1] * d[k, 0]) / den
+            for m in np.nonzero(ok & (s > 0) & (s < 1) & (r > 0) & (r < 1))[0]:
+                node((float(M[k, 0] + d[k, 0] * s[m]), float(M[k, 1] + d[k, 1] * s[m])))
     split = []
     for i, j, t, k in out:
         a, b = nodes[i], nodes[j]
@@ -374,10 +444,12 @@ class Snapper:
             return None
         _q, d = self._on(both, p)
         near = np.nonzero(d <= radius)[0][:40]
-        best = None
+        best, n = None, len(self.S)
         for a in range(len(near)):
             x1, y1, x2, y2 = both[near[a]]
             for b in range(a + 1, len(near)):
+                if near[a] >= n and self.wall_ids[near[a] - n] == self.wall_ids[near[b] - n]:
+                    continue                                  # two pieces of one curved wall do not cross
                 x3, y3, x4, y4 = both[near[b]]
                 den = (x2 - x1) * (y4 - y3) - (y2 - y1) * (x4 - x3)
                 if abs(den) < 1e-9:
@@ -456,7 +528,7 @@ def square(p, last, along=None, tol: float = SQUARE):
         return None
     dirs = [(1.0, 0.0)]
     if along is not None:
-        many = along if isinstance(along[0], (tuple, list)) else [along]
+        many = along if len(along) and isinstance(along[0], (tuple, list, np.ndarray)) else [along] if len(along) else []
         for dx, dy in many:
             n = math.hypot(dx, dy)
             if n > 1e-9:

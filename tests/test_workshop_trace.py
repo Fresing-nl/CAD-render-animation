@@ -73,8 +73,8 @@ def test_the_study_plan_gives_seven_of_seven_walls_and_every_door(plan):
     got = {frozenset((name[i], name[j])): t_ for i, j, t_ in traced.walls}
     assert got == {frozenset(k): pytest.approx(v, abs=0.001) for k, v in WALLS.items()}      # 7 of 7, none extra
     assert doors_of(traced) == sorted(DOORS)                # every door gap; none at B and E where the walls join
-    assert traced.lines == 126 and traced.unused == 66      # jambs, the sills' ends, the corners' diagonals
-    assert traced.words() == "7 walls and 7 openings found. 66 other lines on the layer left out (door jambs and the like)."
+    assert traced.lines == 126 and traced.unused == 62      # jambs, the sills' ends, the corners' diagonals
+    assert traced.words() == "7 walls and 7 openings found. 62 other lines on the layer left out (door jambs and the like)."
     assert took < 0.5
 
 
