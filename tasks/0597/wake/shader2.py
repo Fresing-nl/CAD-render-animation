@@ -306,7 +306,11 @@ def wake_nodes(b, x, y, time, dist, cfg: dict) -> dict:
         f = field_nodes(b, d, T, s, U, time, s_now, hull, meta["reach"], wob)
         f.update(d=d, T=T, s=s, U=U)
         lace = b.ramp(lace_n, b.math("ADD", f["late"], 0.36), b.math("ADD", f["late"], 0.64), 0.0, 1.0)
-        f["white"] = b.math("MULTIPLY", b.ramp(b.math("MAXIMUM", f["foam"], f["arms"]), 0.0, 0.8, 0.0, 1.0), lace)
+        arm = f["arms"]
+        if cfg.get("fast"):                                   # wake2.fast_arms
+            arm = b.math("MULTIPLY", arm, b.math("MULTIPLY_ADD", _sm(b, f["fr"], W.FAST_MUTE[0], W.FAST_MUTE[1]),
+                                                 W.FAST_ARMS, 1.0))
+        f["white"] = b.math("MULTIPLY", b.ramp(b.math("MAXIMUM", f["foam"], arm), 0.0, 0.8, 0.0, 1.0), lace)
         layers.append(f)
     last = layers[0]
     out = {k: last[k] for k in ("white", "bubbles", "slick")}
@@ -325,6 +329,10 @@ def wake_nodes(b, x, y, time, dist, cfg: dict) -> dict:
     height = b.math("MULTIPLY", kelvin2_nodes(b, b.math("ADD", xs, hull.length), d, U, hull, dist,
                                               fast=cfg.get("fast", False)),
                     b.math("MULTIPLY", edge, _sm(b, speed, W.KELVIN_NOW[0], W.KELVIN_NOW[1])))
+    if cfg.get("fast"):                                       # wake2.fast_mute
+        frn = b.math("DIVIDE", U, math.sqrt(W.G * hull.length))
+        height = b.math("MULTIPLY", height, b.math("MULTIPLY_ADD", _sm(b, frn, W.FAST_MUTE[0], W.FAST_MUTE[1]),
+                                                   -W.FAST_MUTE[2], 1.0))
     # streaks along the track, patches in the bubbles
     streak = _noise(b, b.comb(b.math("MULTIPLY", s, STREAK[0]), b.math("MULTIPLY", d, STREAK[1]), 0.0), 1.0, 3.0, 0.55)
     streak = b.ramp(streak, 0.3, 0.7, 1.0 - STREAK[2], 1.0)
