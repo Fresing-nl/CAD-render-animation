@@ -21,9 +21,9 @@ import sys
 
 ROW = re.compile(r"^(?:NEW )?\[(?P<tag> OK |FAIL|SKIP)\] (?P<id>[\w.]+) (?P<secs>[\d.]+) s(?P<rest>.*)$")
 ALLOWED_SKIP = "no graphics card"
-MIN_LINES_FULL = 229          # raise it when the check gets new lines
+MIN_LINES_FULL = 245          # raise it when the check gets new lines
 MIN_LINES_HEAVY = 26         # the Heavy lines (task 0033)
-MIN_LINES_TOUR = 166          # the test tour: Make test tour project + one line per stop (task 0059)
+MIN_LINES_TOUR = 181          # the test tour: Make test tour project + one line per stop (task 0059)
 
 
 def judge(text: str, min_lines: int = MIN_LINES_FULL) -> tuple[list[tuple[str, str, str, str]], list[str]]:
@@ -55,6 +55,15 @@ def judge(text: str, min_lines: int = MIN_LINES_FULL) -> tuple[list[tuple[str, s
     return rows, problems
 
 
+def print_line_secs(rows, platform: str) -> None:
+    """Task 0583a: one log line with the seconds of every line that ran (OK), read by ``ci_status.py --record`` into
+    tools/ci_layout_times.json (pcc_linux / pcc_windows) – the planner packs the pieces by them."""
+    import json
+    secs = {lid: float(s) for state, lid, s, _d in rows if state == "OK"}
+    if secs:
+        print(f"PCC_LINE_SECS {platform} " + json.dumps(secs, sort_keys=True), flush=True)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("block")
@@ -78,6 +87,7 @@ def main(argv=None) -> int:
     summary = "\n".join(out) + "\n"
     print(text)
     print(summary)
+    print_line_secs(rows, "windows" if os.name == "nt" else "linux")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
             fh.write(summary + "\n")

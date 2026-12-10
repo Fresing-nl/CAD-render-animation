@@ -98,3 +98,70 @@ pytest above + the queue's pacing with a fake renderer (frames of known length) 
 - `estimate.py` / `core/estimate.py`: 0559 (running) adds the Time test's helpers, 0566 waits for it – add your own
   functions, whoever merges later merges `main`.
 - `site/render_kit/`: no running branch.
+
+## Report
+
+**Chat / date:** Claude Code on the web, 8 Dec 2026 · branch `claude/great-franklin-u21lti` · version 0.2.435
+
+**What changed:**
+- **One set of rules** in `core/render_pace.py` (no Blender): load 40–100 % = a rest of t × (100/load − 1) after each
+  frame; max temperature 70–85 °C or off, read only with `nvidia-smi` (waits until 3 °C cooler, reads every 10 s; no
+  NVIDIA card = one note, the guard off); quiet hours with their own load and °C, across midnight, switching frame by
+  frame; `wall_seconds` for the estimates; the words; the end of the queue. `site/render_kit/kit_run.py` now takes its
+  rules from this file (the kit zip carries a copy made at kit build; a test checks the kit's functions ARE the file's).
+- **Where it is chosen:** Settings > General > "Graphics card while rendering" (drawn by `blender/render_pace.py`, one
+  call in `ui_settings.py`; kept in `<config>/fresing_render_pace.json`, so it survives a restart; nothing in a
+  project); the question before a video / the queue has rows Full speed and Quiet beside the standard, each with its
+  time; every queue job carries its limits (`pace` in the PC queue's file), Change on a waiting job, the row's few words
+  ("70 % · quiet"); a job of an older app renders at full speed and says so.
+- **The queue** (`blender/queue.py`): a guard before every frame (stills too), a rest after every frame but the last,
+  Stop works at once during a rest, the status line says why ("resting – quiet hours, 60 %", "waiting for the card to
+  cool: 84 °C …"), the time left counts the rests, the log has a line per rest and a summary. A picture rendered in the
+  app only waits for the temperature (Wait / Start now anyway / Cancel). The Time test is never paced.
+- **When the queue is done** (Nothing / Sleep / Shut down; the queue's own choice under the list, starting as the
+  standard, used once): only after the WHOLE queue – not after Stop, a stopped job, or with another renderer running /
+  starting. A 2-minute warning in the queue panel with Cancel, then the PC sleeps or Windows shuts down. On Linux only a
+  log line.
+- **Independent review** (a subagent that did not write the code) of the Windows parts found that `shutdown /s /t 120`
+  is taken by Windows as forced (`/f` is implied for any delay above 0 – Microsoft's documentation), so unsaved work
+  would have been closed. Changed: the 2-minute wait runs in the renderer, then `shutdown /s /t 0` (not forced: a
+  program with unsaved work asks and keeps the PC on) – **the brief's `/t 120` is deliberately not used.** Also fixed
+  from the review: a new render started during the warning now ends it; shutdown.exe's error text in the OEM code page
+  no longer crashes the renderer; `SetSuspendState`'s one-byte return; `shutdown` and `nvidia-smi` called by full path
+  (System32, the old NVSMI folder); nvidia-smi is read in a helper thread, never from a panel's draw.
+- Estimates (`blender/estimate.py`) count the rests per job, from the job's start time (quiet hours included).
+- Guide section "Rendering over night: a quieter graphics card" (`#render-pace`), search words + 3 guide questions,
+  function `render.pace`, tour stop `render_pace` (crane set), PC check line `render.pace` (fake nvidia-smi + fake
+  clock), tooltips on every new button and setting (tooltip report: 0 missing).
+
+**Tested and measured** (4-core web machine, no graphics card; the fake renderer / fake clock / fake nvidia-smi):
+- `tests/test_render_pace.py` (11), `test_render_pace_queue.py` (9), `test_render_pace_app.py` (5): all pass. A film of
+  60 s frames from 21:30 to 07:30 at 50 % in the quiet hours: no rest before 22:00, a rest as long as the frame from
+  22:00, none from 07:00, wall time = `wall_seconds` within 1 %. Load 40 and 100: card share 40 % / 100 % exactly.
+  Temperature 84 → 76 °C with max 80: 30 s wait (three reads). A queue film starting 21:55: rests start at 22:00.
+- PC check `render.pace` OK (3 frames of 20 s at 50 %: 40 s rest; 84 °C waited 30 s). Tour stop OK.
+- Not tested anywhere yet: a real NVIDIA card, a real sleep / shut-down (Windows only, your PC). GitHub runs: 4 full runs – 48105517138 red (a `since=` above the branch's version, tour versions not recorded, a test folder name the saved-fields check read as an `fr_` key, the Client view needed the new buttons on its allow list; plus a lifting drag timing known to flake, 0.469 vs 0.466 s), 48126712687 red (the allow-list count test), 48138984948 green, 48170121400 green after the merge of main (full, not a catch-up: the merge's conflicts in the PC-check / tour counts were settled by hand); then the fast-forward to main (docs run + release).
+
+**Owner's check** (your PC, RTX 3090, after Update now):
+1. Fresing > **Settings** > **General** > *Graphics card while rendering*: tick **Quiet hours**, From **22**:00 To
+   **07**:00, its Load **60 %**, tick its **Max temperature**, **75** °C. Close Settings.
+2. Make a short film (a minute is enough) and **Add to queue** in 7 Render queue. Click the job: the box says
+   "Graphics card: Full · quiet 22:00–07:00".
+3. Under the list set **When done** to **Shut down**, then **Start later** → **At** 22:00 → **Start later**. Save, leave
+   the PC on (you may close the app).
+4. To see it work earlier: do the same with Load 50 % in the standard and Start queue now – the job's line says
+   "resting – 50 % load" between frames, and the card's fans stay calmer.
+5. Next morning: the PC is off. **Open log** on the job: lines "frame N: rest … s (quiet hours, 60 %)" and at the end
+   "Graphics card: … rests …". Before trying with unsaved work in another program: it should ask and stay on.
+
+**Open points / follow-up tasks:**
+- The Settings section is drawn from this task's own module (0481a had not merged); whoever merges second keeps the
+  one call in `ui_settings.draw_general`.
+- **Render this view** and the in-app film render (Render animation in 6) are not paced – only the render queue and
+  the in-app picture's temperature wait. Rests in the app's own window would block the UI.
+- No real-app (simulated click) test of the Settings section of its own: the tour stop draws it in the real app.
+- A shut-down does not check other programs of this app (a second Fresing window with unsaved work asks Windows' own
+  question, as every program does).
+- Subagents: one independent reviewer of the Windows code (read-only); its 3 problems and 3 small points were fixed by
+  the worker.
+

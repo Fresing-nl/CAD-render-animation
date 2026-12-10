@@ -1,6 +1,6 @@
 # 0510 – Asset libraries 5: ambientCG inside the picker – gentle on a one-person server
 
-**Who:** worker · **Status:** waits – after **0509** has merged · **Branch:** `task/0510-ambientcg`
+**Who:** worker · **Status:** open – 0509 merged in 0.2.433 (reuse `core/texture_maps.py` + `blender/texture_material.py`); still waits for ambientCG's answer unless the owner has it · **Branch:** `task/0510-ambientcg`
 **Started by:** lead, 4 Dec 2026 (study 0286 picked 20:48, pick ambientcg; owner 21:1x: no permission mail needed – a
 heads-up mail when the app goes public) · **Model:** Sonnet · effort Medium
 **Area:** new `core/ambientcg.py`, new `blender/lib_ambientcg.py` (0508's source hook), `__init__.py` (one line),

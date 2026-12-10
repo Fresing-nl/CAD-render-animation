@@ -1,0 +1,35 @@
+group                               total s   python  blender    numpy      cpp     wait
+Build (251 frames)                     17.5      0.1     17.3      0.1      0.0      0.0
+draw + wind + hang the cable           14.1      1.0     12.1      1.1      0.0      0.0
+import                                 11.0      4.4      5.0      1.3      0.1      0.3
+(rest)                                 10.8      0.6      9.6      0.5      0.0      0.0
+playing                                 5.4      0.0      5.4      0.0      0.0      0.0
+(other threads of the app)              1.4      1.4      0.0      0.0      0.0      0.0
+ALL                                    60.2      7.4     49.4      3.0      0.1      0.3
+
+Top app functions by pure-Python seconds (the app frame nearest the work):
+   0.80 py   0.00 bl   0.00 np  import                 prune_old_caches (importer/runner.py)
+   0.80 py   0.00 bl   0.00 np  (other threads of the  (outside the app)
+   0.50 py   0.32 bl   0.00 np  import                 (outside the app)
+   0.38 py   5.90 bl   0.00 np  (rest)                 (outside the app)
+   0.36 py   0.00 bl   0.02 np  import                 prepare (blender/build.py)
+   0.34 py   0.00 bl   0.00 np  (other threads of the  ImportJob._read_stdout (importer/runner.py)
+   0.28 py   0.00 bl   0.00 np  import                 tree_of (blender/import_settings.py)
+   0.24 py   0.00 bl   0.00 np  (other threads of the  ImportJob._read_stderr (importer/runner.py)
+   0.18 py   0.00 bl   0.00 np  import                 analyse (core/part_types.py)
+   0.16 py   0.10 bl   0.12 np  import                 _points (blender/cameras.py)
+   0.14 py   0.00 bl   0.00 np  import                 <module> (core/settings_file.py)
+   0.12 py   0.00 bl   0.00 np  import                 ancestors_of (core/part_types.py)
+   0.12 py   0.00 bl   0.04 np  draw + wind + hang the _Near.__init__ (blender/flex.py)
+   0.10 py   0.00 bl   0.16 np  draw + wind + hang the Loop.point2 (core/tracks.py)
+   0.08 py   0.00 bl   0.14 np  import                 world_bounds (blender/build.py)
+   0.08 py   0.00 bl   0.00 np  import                 confirm (blender/hidden_check.py)
+   0.06 py   0.84 bl   0.00 np  import                 make_objects (blender/build.py)
+   0.06 py   0.10 bl   0.00 np  import                 logical_parent (blender/build.py)
+   0.06 py   0.08 bl   0.00 np  draw + wind + hang the iter_parts (blender/build.py)
+   0.06 py   0.10 bl   0.00 np  draw + wind + hang the logical_parent (blender/build.py)
+   0.06 py   0.02 bl   0.02 np  draw + wind + hang the _rounds (blender/paths.py)
+   0.06 py   0.00 bl   0.00 np  import                 <module> (blender/ui_coolant.py)
+   0.06 py   0.00 bl   0.00 np  import                 type_of (core/part_types.py)
+   0.04 py   0.02 bl   0.00 np  import                 assign (blender/materials.py)
+   0.04 py   0.00 bl   0.02 np  draw + wind + hang the _fit_line (core/paths.py)

@@ -1,5 +1,7 @@
 [
  ["turntable", ["turntable"]],
+ ["update window", ["update-window"]],
+ ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
  ["exploded view", ["poses", "exploded-views"]],
  ["hose", ["hoses"]],
@@ -70,5 +72,21 @@
  ["person for scale", ["props"]],
  ["toolpath", ["toolpath"]],
  ["tool change", ["tool-changes"]],
- ["coolant", ["coolant", "coolant-liquid"]]
+ ["coolant", ["coolant", "coolant-liquid"]],
+ ["find a function", ["app-search"]],
+ ["search the app", ["app-search"]],
+ ["graphics card too hot", ["render-pace"]],
+ ["shut down pc after render", ["render-pace"]],
+ ["fan too loud at night", ["render-pace"]],
+ ["poly haven", ["poly-haven"]],
+ ["free hdri", ["poly-haven"]],
+ ["texture folder", ["texture-folder"]],
+ ["pbr textures", ["texture-folder"]],
+ ["ready-made steps", ["ready-made-steps"]],
+ ["quick film", ["ready-made-steps"]],
+ ["brochure picture", ["brochure"]],
+ ["ral numbers", ["scheme-from-ral"]],
+ ["picture in each weather", ["each-weather"]],
+ ["job cards", ["job-cards"]],
+ ["screws turn out", ["unscrew-fasteners"]]
 ]

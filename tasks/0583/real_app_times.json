@@ -1,0 +1,4058 @@
+{
+"tests": {
+"applayout": [
+19.0,
+19.0,
+20.0
+],
+"video": [
+167.0,
+156.0,
+289.0
+],
+"studio": [
+87.0,
+85.0,
+129.0
+],
+"update": [
+86.0,
+86.0,
+101.0
+],
+"ui2": [
+48.0,
+47.0,
+52.0
+],
+"faces": [
+14.0,
+14.0,
+16.0
+],
+"lifting": [
+166.0,
+164.0,
+206.0
+],
+"liftingmake": [
+29.0,
+28.0,
+34.0
+],
+"leadmotions": [
+62.0,
+62.0,
+68.0
+],
+"uselooks": [
+23.0,
+23.0,
+31.0
+],
+"renderview": [
+20.0,
+19.0,
+22.0
+],
+"colours": [
+28.0,
+28.0,
+30.0
+],
+"quicklook": [
+31.0,
+31.0,
+38.0
+],
+"xviews": [
+47.0,
+47.0,
+50.0
+],
+"steps": [
+11.0,
+11.0,
+13.0
+],
+"libraries": [
+25.0,
+25.0,
+31.0
+],
+"queuepc": [
+23.0,
+23.0,
+24.0
+],
+"jointarrows": [
+31.0,
+31.0,
+35.0
+],
+"handkeys": [
+22.0,
+22.0,
+23.0
+],
+"cameracurve": [
+19.0,
+18.0,
+20.0
+],
+"customer": [
+67.0,
+66.0,
+108.0
+],
+"anim_bars": [
+26.0,
+26.0,
+30.0
+],
+"layline": [
+52.0,
+52.0,
+63.0
+],
+"partshow": [
+85.0,
+85.0,
+113.0
+],
+"paintundo": [
+31.0,
+31.0,
+34.0
+],
+"gear": [
+67.0,
+67.0,
+81.0
+],
+"clickpick": [
+77.0,
+76.0,
+108.0
+],
+"viewnav": [
+54.0,
+53.0,
+64.0
+],
+"leadcomposite": [
+15.0,
+14.0,
+16.0
+],
+"search": [
+25.0,
+24.0,
+27.0
+],
+"partslist": [
+16.0,
+16.0,
+19.0
+],
+"sidelook": [
+51.0,
+51.0,
+58.0
+],
+"sales": [
+22.0,
+22.0,
+25.0
+],
+"sea": [
+87.0,
+87.0,
+82.0
+],
+"milling": [
+33.0,
+36.0,
+34.0
+],
+"cylinder": [
+24.0,
+27.0,
+25.0
+],
+"linkage": [
+27.0,
+28.0,
+27.0
+],
+"waycover": [
+18.0,
+19.0,
+18.0
+],
+"gcode": [
+34.0,
+37.0,
+35.0
+],
+"tourui": [
+222.0,
+289.0,
+226.0
+],
+"doublearm": [
+25.0,
+28.0,
+26.0
+],
+"clash": [
+17.0,
+19.0,
+18.0
+],
+"flex": [
+36.0,
+38.0,
+37.0
+],
+"cables": [
+46.0,
+48.0,
+47.0
+],
+"paths": [
+100.0,
+185.0,
+147.0
+],
+"undorebake": [
+17.0,
+18.0,
+17.0
+],
+"callouts": [
+327.0,
+592.0,
+452.0
+],
+"importagain": [
+19.0,
+21.0,
+19.0
+],
+"importsettings": [
+29.0,
+34.0,
+31.0
+],
+"place": [
+25.0,
+29.0,
+26.0
+],
+"copy": [
+31.0,
+32.0,
+32.0
+],
+"names": [
+26.0,
+29.0,
+27.0
+],
+"materials": [
+52.0,
+64.0,
+58.0
+],
+"measure": [
+32.0,
+34.0,
+32.0
+],
+"menus": [
+23.0,
+23.0,
+24.0
+],
+"renderstop": [
+90.0,
+132.0,
+107.0
+],
+"lessonb": [
+45.0,
+51.0,
+45.0
+],
+"pccheck2": [
+923.0,
+604.0,
+655.0
+],
+"lock": [
+31.0,
+28.0,
+29.0
+],
+"clientkeys": [
+39.0,
+34.0,
+35.0
+],
+"keys": [
+43.0,
+38.0,
+39.0
+],
+"demokits": [
+45.0,
+34.0,
+36.0
+],
+"drawn": [
+32.0,
+30.0,
+30.0
+],
+"quiet": [
+130.0,
+93.0,
+97.0
+],
+"lesson": [
+84.0,
+69.0,
+75.0
+],
+"move": [
+55.0,
+49.0,
+50.0
+],
+"jointfold": [
+22.0,
+19.0,
+19.0
+],
+"tour2": [
+639.0,
+999.0,
+646.0
+],
+"highlight": [
+85.0,
+95.0,
+85.0
+],
+"start": [
+193.0,
+282.0,
+196.0
+],
+"route": [
+17.0,
+21.0,
+17.0
+],
+"workspaces2": [
+26.0,
+29.0,
+26.0
+],
+"fromproject": [
+20.0,
+25.0,
+21.0
+],
+"surroundings": [
+269.0,
+269.0,
+385.0
+],
+"vessel": [
+18.0,
+19.0,
+21.0
+],
+"rulesets": [
+31.0,
+31.0,
+35.0
+],
+"decals": [
+16.0,
+16.0,
+18.0
+],
+"usage": [
+34.0,
+34.0,
+39.0
+],
+"setupcrane": [
+153.0,
+155.0,
+201.0
+],
+"backups": [
+99.0,
+99.0,
+100.0
+],
+"lessoni": [
+184.0,
+185.0,
+199.0
+],
+"projectlock": [
+70.0,
+70.0,
+75.0
+],
+"assetpicker": [
+25.0,
+25.0,
+27.0
+],
+"blendkit": [
+15.0,
+15.0,
+17.0
+],
+"pccheck": [
+1470.0,
+864.0,
+1484.0
+],
+"pccheckheavy": [
+631.0,
+413.0,
+636.0
+],
+"tour": [
+825.0,
+845.0,
+689.0
+],
+"toolbox": [
+67.0,
+69.0,
+63.0
+],
+"forms": [
+40.0,
+40.0,
+39.0
+],
+"welds": [
+30.0,
+31.0,
+29.0
+],
+"trackdrive": [
+23.0,
+23.0,
+22.0
+],
+"ui1": [
+762.0,
+755.0,
+621.0
+],
+"spool": [
+51.0,
+49.0,
+46.0
+],
+"layout": [
+40.0,
+41.0,
+51.0
+],
+"left": [
+67.0,
+68.0,
+59.0
+],
+"settings": [
+116.0,
+118.0,
+110.0
+],
+"locations": [
+31.0,
+31.0,
+30.0
+],
+"panel": [
+37.0,
+38.0,
+33.0
+],
+"setup": [
+54.0,
+53.0,
+45.0
+],
+"firstsetup": [
+63.0,
+63.0,
+55.0
+],
+"gearnodes": [
+53.0,
+52.0,
+51.0
+]
+},
+"setup": [
+72.0,
+65.0,
+60.0,
+65.0,
+84.0,
+58.0,
+70.0,
+61.0,
+71.0,
+54.0,
+94.0,
+55.0,
+78.0,
+51.0,
+53.0,
+64.0,
+73.0,
+60.0,
+56.0,
+108.0,
+48.0,
+55.0,
+85.0,
+68.0
+],
+"pccheck_lines": {
+"linux": {
+"Import + sorting: test crane": [
+2.0,
+1.9,
+1.3,
+1.2,
+1.6,
+1.9
+],
+"Weather: time of day, sunrise to night": [
+7.1,
+4.7,
+5.1
+],
+"Weather: rain and the wet look": [
+7.0,
+4.7,
+5.0
+],
+"Weather: snow layer and falling snow": [
+5.6,
+3.8,
+4.0
+],
+"Weather: fog and haze": [
+7.4,
+4.8,
+5.1
+],
+"Weather: thunderstorm, lightning": [
+6.2,
+4.3,
+4.6
+],
+"Weather: fog and sea mist": [
+4.5,
+3.1,
+3.3
+],
+"Weather: sunrise": [
+4.3,
+2.9,
+3.1
+],
+"Weather: sunset": [
+3.8,
+2.6,
+2.8
+],
+"Weather: hail and sleet": [
+6.5,
+4.5,
+4.9
+],
+"Weather: hot and calm, heat shimmer": [
+4.2,
+2.9,
+3.1
+],
+"A house from House Planner by itself (Toolbox folder)": [
+44.2,
+28.8,
+30.9
+],
+"Turntable video (queue)": [
+53.9,
+31.1,
+34.2
+],
+"EEVEE: time per frame at HD": [
+110.2,
+81.8,
+90.0
+],
+"Short MP4 video through the queue": [
+88.4,
+51.1,
+56.7
+],
+"Labels with lines on a picture and an MP4 with music": [
+176.4,
+99.9,
+112.8
+],
+"Short EEVEE video through the queue": [
+135.4,
+112.2,
+121.3
+],
+"Time test": [
+60.8,
+36.6,
+39.7
+],
+"Quick look, a piece of the film, the time first, 4:5": [
+90.7,
+53.6,
+58.4
+],
+"Short clip for e-mail, labels and logo before the video": [
+102.1,
+59.8,
+65.4
+],
+"Make the Learning hub": [
+173.3,
+176.9,
+237.4,
+180.8,
+173.3,
+180.6
+],
+"2. Material picker, project list": [
+2.9,
+5.1,
+2.9
+],
+"4. A paint group shows its parts": [
+2.8,
+5.0,
+2.9
+],
+"6. Logos and stickers": [
+2.5,
+4.4,
+2.5
+],
+"8. Welds from the CAD file": [
+2.5,
+4.5,
+2.5
+],
+"10. Slice: the pedestal opens up": [
+6.9,
+12.9,
+7.1
+],
+"12. Size line and Export mesh": [
+2.8,
+5.0,
+2.8
+],
+"14. Marine growth, streaks, concrete": [
+3.0,
+5.0,
+3.0
+],
+"16. Served cable with marker bands": [
+13.4,
+21.0,
+13.5
+],
+"18. The fine sea: Quality Medium": [
+4.4,
+7.2,
+4.5
+],
+"20. Weather changes in a video": [
+9.5,
+15.7,
+9.5
+],
+"22. Night shift": [
+3.1,
+5.3,
+3.2
+],
+"24. Sunrise": [
+2.7,
+4.8,
+2.8
+],
+"26. Sea mist": [
+2.7,
+4.8,
+2.8
+],
+"28. Hot and calm": [
+2.0,
+3.7,
+2.0
+],
+"30. Light looks": [
+2.9,
+5.1,
+2.9
+],
+"32. Import again and Up axis": [
+2.7,
+4.6,
+2.8
+],
+"34. Painted, bare, partly painted": [
+2.4,
+4.1,
+2.4
+],
+"36. Paint scheme from RAL numbers": [
+2.4,
+4.3,
+2.4
+],
+"38. Joint: the boom turns": [
+7.2,
+12.9,
+7.2
+],
+"40. Fade, X-ray and trail": [
+7.2,
+13.2,
+7.3
+],
+"42. The camera rides the whole lift": [
+7.1,
+13.1,
+7.2
+],
+"44. Your own key with I": [
+7.2,
+13.0,
+7.3
+],
+"46. Lead motions: a slider each": [
+7.1,
+13.0,
+7.3
+],
+"48. Exploded views window": [
+2.3,
+4.3,
+2.4
+],
+"50. Mechanisms: lift, 4-bar, crank": [
+7.4,
+12.8,
+7.5
+],
+"52. Two way covers on one axis": [
+7.3,
+12.7,
+7.4
+],
+"54. Drag chains roll with the axes": [
+7.6,
+12.9,
+7.7
+],
+"56. A hose lies on a block": [
+12.8,
+21.9,
+13.1
+],
+"58. A hose in the clash check": [
+2.7,
+4.6,
+2.8
+],
+"60. A drawn drag chain": [
+8.7,
+14.4,
+8.9
+],
+"62. Replaced CAD parts are hidden": [
+2.8,
+4.8,
+2.9
+],
+"64. Drag chain types": [
+11.6,
+18.5,
+12.0
+],
+"66. Tensioner tracks and a belt": [
+7.6,
+13.4,
+7.6
+],
+"68. Cable into the sea": [
+9.4,
+16.4,
+9.5
+],
+"70. A cable on a moving part": [
+12.4,
+20.9,
+12.5
+],
+"72. Sheave turns to follow its wire": [
+7.6,
+12.7,
+7.6
+],
+"74. Model update A → B": [
+2.5,
+4.2,
+2.6
+],
+"76. Lifting: a crane placed": [
+2.0,
+3.6,
+2.0
+],
+"78. Lifting: Hook to here, crane use": [
+2.4,
+4.2,
+2.4
+],
+"80. Lifting: container on a frame": [
+2.7,
+4.6,
+2.7
+],
+"82. Lifting: lift path and checks": [
+3.8,
+6.5,
+3.7
+],
+"84. Lifting: plan and drawings": [
+15.7,
+14.3,
+16.1
+],
+"86. Lifting: a crane from numbers": [
+2.6,
+4.3,
+2.6
+],
+"88. Assembly sequence": [
+6.0,
+10.8,
+6.1
+],
+"90. Spindle taken apart, realistic": [
+2.4,
+4.2,
+2.4
+],
+"92. Play an exploded view": [
+7.0,
+12.6,
+7.0
+],
+"94. Sequence round a frame, a rider": [
+7.0,
+12.5,
+7.1
+],
+"96. People walk, carry and meet": [
+6.2,
+11.6,
+6.3
+],
+"98. Remove: the trolley is gone": [
+2.4,
+4.3,
+2.4
+],
+"100. Add model from project": [
+2.6,
+4.5,
+2.7
+],
+"102. Basics: crane moved and turned": [
+2.4,
+4.2,
+2.4
+],
+"104. A person changes the tool": [
+9.9,
+17.5,
+10.2
+],
+"106. Acceleration: slow short moves": [
+7.8,
+13.8,
+8.0
+],
+"108. Tool change by hand (BT40)": [
+3.1,
+5.2,
+3.2
+],
+"110. Tool marks on cut faces": [
+3.6,
+6.2,
+3.7
+],
+"112. Double-arm tool change": [
+10.4,
+16.2,
+10.4
+],
+"114. 5th axis: tilt and turn (TCP)": [
+8.8,
+14.9,
+9.0
+],
+"116. Chips fly": [
+8.8,
+15.3,
+8.8
+],
+"118. Air blast": [
+9.9,
+17.3,
+10.1
+],
+"120. Coolant liquid on the 4th axis": [
+45.4,
+63.4,
+46.5
+],
+"122. Coolant liquid on the machine": [
+21.0,
+32.0,
+21.6
+],
+"124. Liquid: open slot drains": [
+2.5,
+4.4,
+2.6
+],
+"126. Liquid: tray runs to its drain": [
+2.7,
+4.7,
+2.7
+],
+"128. Liquid: no leak through a wall": [
+2.5,
+4.4,
+2.5
+],
+"130. Still picture": [
+2.4,
+4.3,
+2.4
+],
+"132. Turntable video": [
+7.1,
+12.7,
+7.2
+],
+"134. Labels with lines": [
+2.4,
+4.3,
+2.4
+],
+"136. Render queue: start later": [
+2.4,
+4.3,
+2.4
+],
+"138. Render queue: every paint scheme": [
+2.3,
+4.2,
+2.4
+],
+"140. Quick look and a piece of film": [
+2.4,
+4.2,
+2.4
+],
+"142. Short clip for e-mail": [
+2.4,
+4.3,
+2.4
+],
+"144. A picture in each weather": [
+2.4,
+4.3,
+2.4
+],
+"146. Web 3D model": [
+4.1,
+6.5,
+4.1
+],
+"148. Web 3D model with baked light": [
+15.9,
+23.3,
+15.7
+],
+"150. A house arrives by itself": [
+0.1,
+0.2,
+0.1
+],
+"152. Make: each output in a window": [
+0.1,
+0.1,
+0.1
+],
+"154. Parts list (CSV)": [
+0.0,
+0.0,
+0.0
+],
+"156. Fresing panel always back": [
+0.0,
+0.0,
+0.0
+],
+"158. Start here: the Fresing menu": [
+0.0,
+0.0,
+0.0
+],
+"160. What a click picks": [
+0.0,
+0.0,
+0.0
+],
+"162. Fresing Settings": [
+0.0,
+0.0,
+0.0
+],
+"164. Search the app": [
+0.2,
+0.2,
+0.2
+],
+"166. Side panel: bars and rows": [
+0.0,
+0.0,
+0.0
+],
+"168. Settings: the assets pack": [
+0.0,
+0.0
+],
+"170. + Add my own 360° photo": [
+0.0,
+0.0
+],
+"172. Poly Haven + texture folders": [
+0.0,
+0.0
+],
+"174. Locations and Exports": [
+0.0,
+0.0
+],
+"176. Learn as you go": [
+0.0,
+0.0
+],
+"178. Automatic backups": [
+2.4,
+4.2
+],
+"App starts, test models present": [
+0.0,
+0.0,
+0.0
+],
+"Graphics card found": [
+0.0,
+0.0,
+0.0
+],
+"Graphics card used: window and renders": [
+0.0,
+0.0,
+0.0
+],
+"Import + sorting: fasteners and colours": [
+1.4,
+1.0,
+1.5
+],
+"Unnamed washer, nut and O-ring sorted by their shape": [
+2.2,
+1.4,
+2.4
+],
+"CAD material names": [
+1.4,
+1.0,
+1.7
+],
+"A dropped STEP file comes in as with Import STEP…": [
+1.9,
+1.2,
+1.9
+],
+"Imported models: Import again, Remove from cache": [
+1.9,
+1.2,
+1.9
+],
+"Import settings: painted, bare and partly painted parts": [
+9.1,
+5.2,
+9.5
+],
+"Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor": [
+5.0,
+3.3,
+5.1
+],
+"Import speed options: one object per sub-assembly, parts hidden inside left out": [
+7.9,
+5.1,
+8.1
+],
+"Up axis changed after the import": [
+0.7,
+0.4,
+0.7
+],
+"Mesh model (glTF): import, faces, a joint on a facetted ring": [
+0.9,
+0.6,
+1.1
+],
+"Mesh model (FBX) through Blender's own importer": [
+1.9,
+1.2,
+2.0
+],
+"Painted faces": [
+1.4,
+1.0,
+1.5
+],
+"Painted faces: Ctrl+Z and Ctrl+Shift+Z": [
+0.7,
+0.5,
+0.7
+],
+"Lifting plan: place a crane from the library": [
+3.4,
+2.1,
+3.7
+],
+"Lifting plan: set up an own crane from its STEP": [
+5.4,
+3.6,
+5.6
+],
+"Lifting plan: load, CoG and Hook to here": [
+1.4,
+0.8,
+1.4
+],
+"Lifting plan: rig the pump skid and hang it on the hook": [
+3.0,
+1.9,
+3.1
+],
+"Lifting sample: the hung load is above the ground": [
+2.0,
+1.1,
+2.0
+],
+"Lifting gear window: a set made from a card, two eyes picked, Put on the load": [
+0.8,
+0.5,
+0.8
+],
+"Lifting plan: the AT-100's rope reeved in 8 falls": [
+3.1,
+1.9,
+3.2
+],
+"Lifting plan: lift path and the checks along it": [
+8.1,
+3.7,
+8.2
+],
+"Lifting plan: clearance, reach rings, exclusion zone, ground footprint, plan sheet": [
+3.4,
+1.8,
+3.5
+],
+"Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)": [
+11.6,
+9.0,
+11.6
+],
+"Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form": [
+2.7,
+2.2,
+2.7
+],
+"Lifting plan: make a crane from numbers": [
+5.1,
+3.2,
+5.2
+],
+"Decals: text and stickers on the model": [
+4.4,
+2.7,
+4.5
+],
+"Welds: two picked faces give a bead": [
+6.8,
+3.7,
+7.0
+],
+"Welds: a copy takes its welds; ISO 2553 symbols; the weld list": [
+3.8,
+1.9,
+3.9
+],
+"Welds from the CAD file: the beads of an Inventor-like STEP become welds": [
+4.5,
+2.6,
+4.5
+],
+"Welds from the CAD file: a square groove with a 3 mm root gap is a butt weld": [
+1.5,
+1.0,
+1.5
+],
+"Materials: the material sheet": [
+29.2,
+14.3,
+29.5
+],
+"Plain steel: bare plate, one look per weldment, no second group": [
+3.2,
+1.9,
+3.2
+],
+"Material picker: pictures, this project's list, an own material": [
+7.2,
+4.4,
+7.4
+],
+"Adjust a look: sliders, live, Reset, kept in an own material": [
+6.5,
+3.8,
+6.8
+],
+"Marine looks: growth at the waterline, streaks, concrete": [
+2.7,
+1.6,
+2.7
+],
+"Finishes: knurls, spun, plates, blasted, grains": [
+12.9,
+7.1,
+13.4
+],
+"Rust slider and carbon fibre": [
+12.2,
+6.5,
+12.5
+],
+"Served cable look: yarn and marker bands": [
+9.1,
+5.4,
+9.2
+],
+"Slice: a slice through the pedestal": [
+8.2,
+4.6,
+8.2
+],
+"Rule sets: switch and back": [
+0.7,
+0.4,
+0.7
+],
+"Your own Blender material stays on its part": [
+0.7,
+0.4,
+0.7
+],
+"Workspaces: families hidden and shown, an own workspace, the Client view's lock": [
+1.4,
+0.7,
+1.4
+],
+"Client view: the customer stays in the project – no Learning hub, File menu with only Save, Unlock… the one way out": [
+0.7,
+0.4,
+0.7
+],
+"Workspaces round 2: Essentials as the start, Sales, Quick render, Animator, Reviewer, favourites on top": [
+0.6,
+0.4,
+0.7
+],
+"Workspaces round 3: Welding, Machine builder, Video producer, Houses; Sales moves joints": [
+0.7,
+0.4,
+0.7
+],
+"Joint: rotate": [
+0.7,
+0.4,
+0.7
+],
+"Joints: slide riding on a rotate (stack)": [
+0.7,
+0.4,
+0.7
+],
+"Joints: a clicked joint shows what it moves": [
+0.7,
+0.4,
+0.7
+],
+"Joints: the arrow styles of a clicked joint": [
+0.7,
+0.4,
+0.8
+],
+"A list row shows its parts in the 3D view": [
+0.7,
+0.4,
+0.7
+],
+"Every list shows its parts on a click": [
+2.5,
+1.6,
+2.6
+],
+"Cylinder: follows the arm, the stroke drives it": [
+1.9,
+1.2,
+2.1
+],
+"Mechanisms: scissor lift height, slider-crank": [
+2.0,
+1.2,
+2.0
+],
+"Hoses, a cable and drag chains follow the motion": [
+6.6,
+4.0,
+6.8
+],
+"Hoses, a drag chain and a cable route drawn by clicking": [
+4.6,
+2.9,
+4.7
+],
+"A hose avoids other parts; a route shaped by a via point": [
+21.7,
+10.4,
+21.9
+],
+"Hose and cable kinds, chain types and standard sizes": [
+5.1,
+3.0,
+5.2
+],
+"A cable runs over sheaves, rollers and a chute": [
+4.4,
+2.4,
+4.5
+],
+"A drum and a carousel spool their cable layer by layer": [
+6.4,
+3.6,
+6.4
+],
+"A cable hangs into the sea and a CPS set rides down on it": [
+6.1,
+3.6,
+6.3
+],
+"Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning": [
+4.6,
+2.6,
+4.6
+],
+"A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea": [
+4.3,
+2.6,
+4.3
+],
+"A cable on a moving part: kept tight, hung on, let go, settles": [
+8.9,
+4.8,
+8.9
+],
+"A sheave on a swivel turns to follow its wire": [
+4.5,
+2.6,
+4.6
+],
+"Tensioner tracks and a belt run with the cable": [
+5.6,
+3.3,
+5.7
+],
+"A belt that follows a motor": [
+1.7,
+1.0,
+1.8
+],
+"Every hose in the clash check": [
+18.7,
+8.6,
+18.6
+],
+"G-code program drives X, Y, Z and the tool change": [
+4.6,
+2.6,
+4.6
+],
+"CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…": [
+2.4,
+1.7,
+2.5
+],
+"G-code timed with acceleration (G64 / G61, LinuxCNC INI)": [
+0.9,
+0.5,
+1.0
+],
+"Tool changes: by hand, and a tool changer with 8 pockets": [
+6.7,
+3.8,
+6.8
+],
+"Double-arm tool changer: grip, pull, half turn, push": [
+9.5,
+5.7,
+9.6
+],
+"4th and 5th axis: rotary table and trunnion": [
+17.7,
+11.1,
+18.5
+],
+"Way covers follow a machine axis": [
+2.4,
+1.4,
+2.4
+],
+"Two way covers on one axis": [
+2.1,
+1.4,
+2.1
+],
+"Clash check: parts that run into each other": [
+2.4,
+1.4,
+2.4
+],
+"Clash check: overlaps in the model itself": [
+1.8,
+1.0,
+1.9
+],
+"Clash check: pair tests in helper programs": [
+2.3,
+1.3,
+2.3
+],
+"Assembly sequence: take apart, put together": [
+2.5,
+1.2,
+2.5
+],
+"One-click product video": [
+0.8,
+0.5,
+0.9
+],
+"Assembly sequence round a frame, a part riding on another": [
+3.1,
+1.7,
+3.2
+],
+"Back to CAD step": [
+0.7,
+0.4,
+0.7
+],
+"Coupling + motor + Run motor step": [
+0.7,
+0.4,
+0.7
+],
+"Measure in the 3D view: the crane's base measures its drawn sizes": [
+0.8,
+0.4,
+0.8
+],
+"Size line and File > Export mesh (STL / OBJ / glTF)": [
+0.8,
+0.4,
+0.8
+],
+"Lead motions: one slider per function": [
+0.7,
+0.4,
+0.7
+],
+"Build keeps your own keys and steps": [
+0.7,
+0.4,
+0.7
+],
+"Your own key with I, kept by Build; Show its keys": [
+0.7,
+0.4,
+0.7
+],
+"Steps that start together and last to the end": [
+0.7,
+0.4,
+0.7
+],
+"Your own keys survive a rename, a lead slider and a new duration": [
+0.7,
+0.4,
+0.7
+],
+"Poses, explode, visibility, saved scenes": [
+0.7,
+0.4,
+0.7
+],
+"Exploded views: Explode, move a piece, Save + reopen": [
+7.6,
+4.3,
+7.7
+],
+"Play an exploded view: a step, a saved scene, the turntable": [
+7.4,
+4.2,
+7.5
+],
+"Ready-made steps: take apart, explode, turn around, fly through the cameras": [
+0.7,
+0.4,
+0.7
+],
+"Exploded views: realistic take-apart (each piece its own way out, in order)": [
+9.8,
+5.6,
+10.0
+],
+"Model update A → B keeps the work": [
+0.8,
+0.5,
+0.8
+],
+"Model update keeps the parts that did not change": [
+0.8,
+0.4,
+0.8
+],
+"Model update across two models, labels, all or nothing": [
+0.8,
+0.5,
+0.9
+],
+"The same STEP twice: two separate cranes": [
+0.8,
+0.5,
+0.8
+],
+"Save + reopen a project": [
+0.8,
+0.4,
+0.8
+],
+"Never save over a colleague's open project": [
+0.7,
+0.4,
+0.8
+],
+"Open read-only: a colleague's project is looked at, never saved over": [
+0.7,
+0.4,
+0.8
+],
+"A project from a newer app is only looked at": [
+0.8,
+0.5,
+0.8
+],
+"Fade to X-ray and a trail line": [
+39.0,
+22.2,
+39.8
+],
+"Hover highlight when picking": [
+0.7,
+0.4,
+0.7
+],
+"Surroundings: open sea": [
+3.6,
+1.9,
+3.7
+],
+"Sea: 64-wave sea matches its Hs / Tp; ms a frame": [
+12.7,
+7.7,
+12.7
+],
+"Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged": [
+24.1,
+12.7,
+23.9
+],
+"Sea: the fine sea (Medium) made for a shot – its time, size and picture": [
+33.0,
+19.6,
+33.5
+],
+"Sea: the horizon from 20 m up – no grey band; the fine water follows the camera": [
+5.1,
+2.7,
+5.2
+],
+"Sea cut-away: the ground and a pile below the seabed": [
+3.9,
+2.1,
+3.9
+],
+"Weather: the sea follows the wind": [
+3.4,
+1.7,
+3.5
+],
+"Weather: a Weather & time step in a video": [
+1.9,
+1.0,
+1.9
+],
+"House from House Planner: import, bake, export": [
+43.9,
+25.8,
+44.1
+],
+"Web 3D model: export with baked looks": [
+34.4,
+18.6,
+20.8
+],
+"Web 3D model: smaller file – packed motion, WebP, model packed in the page": [
+5.6,
+3.6,
+5.8
+],
+"Web 3D model: Film – the video's camera on the page": [
+8.8,
+5.5,
+8.9
+],
+"For the customer: one folder, the 3D page as one file, Film ticked by itself": [
+2.9,
+1.7,
+3.0
+],
+"Web 3D model: the lead motions as sliders": [
+5.7,
+3.7,
+5.9
+],
+"Web 3D model: exploded views as sliders": [
+5.5,
+3.7,
+5.7
+],
+"Web 3D model: cables, ropes and coils move with their looks": [
+11.2,
+6.8,
+11.5
+],
+"Web 3D model under the sea: seabed, cut-away, the camera under water": [
+8.8,
+5.2,
+9.1
+],
+"Web 3D model: welds with their ripples and heat tint": [
+10.0,
+6.0,
+10.1
+],
+"Web 3D model with baked light": [
+36.0,
+20.5,
+36.8
+],
+"Web 3D model with its surroundings": [
+12.0,
+7.3,
+11.9
+],
+"Vessel motion at sea": [
+3.8,
+2.0,
+3.9
+],
+"Vessel at work: wake, waves, thruster jets": [
+11.5,
+6.2,
+11.7
+],
+"Surroundings: CNC hall": [
+3.3,
+1.9,
+3.4
+],
+"Props for scale and people in detail": [
+4.5,
+2.6,
+4.6
+],
+"A person changes the tool": [
+8.5,
+5.1,
+8.9
+],
+"People walk, carry and meet": [
+5.4,
+2.9,
+5.5
+],
+"Light looks": [
+4.6,
+2.5,
+4.6
+],
+"Render this view": [
+3.2,
+1.9,
+3.3
+],
+"Render this view: its settings window": [
+1.9,
+1.1,
+2.0
+],
+"Camera views": [
+0.7,
+0.4,
+0.7
+],
+"A new picture shape keeps the model in the picture": [
+0.7,
+0.4,
+0.7
+],
+"Background blur + sharp spot": [
+0.7,
+0.4,
+0.7
+],
+"Camera rides along a part and flies a path": [
+14.6,
+7.9,
+14.8
+],
+"The camera path as a curve you drag": [
+0.8,
+0.5,
+0.8
+],
+"Logo and watermark on a picture (brand kit)": [
+10.4,
+5.9,
+10.6
+],
+"Milling: material disappears where the bit cuts": [
+1.0,
+0.6,
+1.0
+],
+"Web 3D model: the milled block is cut on the page as the program plays": [
+8.0,
+5.3,
+8.2
+],
+"Milling: cut faces look freshly cut": [
+1.0,
+0.6,
+1.0
+],
+"Milling: chips fly": [
+1.6,
+0.9,
+1.7
+],
+"Milling: air blast blows the chips away": [
+6.2,
+3.1,
+6.2
+],
+"Milling: coolant floods the tool": [
+20.1,
+11.4,
+20.5
+],
+"Milling: each tool of the tool list cuts with its own shape": [
+1.1,
+0.7,
+1.1
+],
+"Milling: tool marks on the cut faces": [
+22.5,
+12.5,
+22.7
+],
+"Milling: the block shows what the program does": [
+4.5,
+2.6,
+4.5
+],
+"Milling: the app makes the toolpath": [
+24.6,
+14.2,
+24.8
+],
+"Milling: a long finishing program as a height map": [
+8.4,
+5.1,
+8.5
+],
+"Milling: coolant collects on the machine": [
+42.7,
+26.5,
+43.1
+],
+"Still on the graphics card (Cycles, HD)": [
+0.0,
+0.0,
+0.0
+],
+"Still on the processor (Cycles)": [
+15.4,
+8.5,
+15.6
+],
+"A picture can be stopped; time left; where it was saved": [
+1.7,
+1.0,
+1.7
+],
+"Queued picture of an animation frame = the view": [
+5.6,
+3.2,
+5.7
+],
+"Queued pictures in every paint scheme": [
+5.5,
+3.2,
+5.6
+],
+"Sales in one click: brochure picture, RAL scheme, each weather, job cards": [
+7.0,
+5.1,
+7.0
+],
+"The render queue says what it is doing": [
+0.7,
+0.4,
+0.7
+],
+"Graphics card while rendering: rests, quiet hours, temperature": [
+0.0,
+0.0,
+0.0
+],
+"One render queue for the PC: two projects, the start kept, a deleted project fails alone": [
+6.5,
+4.4,
+6.5
+],
+"The Fresing panel always comes back (layout on open, Live preview kept, header button)": [
+0.0,
+0.0,
+0.0
+],
+"Blender's Outliner and Properties hidden, Fresing > Show Blender's editors brings them back, a solid side panel": [
+0.0,
+0.0,
+0.0
+],
+"A model is named after its file, with its file and date; Rename": [
+0.7,
+0.4,
+0.7
+],
+"Project names: a new project proposes its first model's name, Save As proposes \"(1)\"": [
+0.7,
+0.4,
+0.7
+],
+"Automatic backups: a copy of the open project, the keep rule, nothing else deleted": [
+0.0,
+0.0,
+0.0
+],
+"A quiet window: the 3D view header shows View, shading and Make, no Object / Add menus; the splash shows Fresing's lines": [
+0.0,
+0.0,
+0.0
+],
+"Blender's keys: Delete, Shift+D, Ctrl+J … do nothing outside Full access and say how to get them; F12 / Ctrl+F12 render ": [
+0.0,
+0.0,
+0.0
+],
+"A click on a part picks the front part under the pointer, at the level 2 Structure says; the same spot again goes one le": [
+0.7,
+0.4,
+0.7
+],
+"Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a sub-menu Blender); Blen": [
+0.0,
+0.0,
+0.0
+],
+"Move and turn with G / R: what is locked in place says so, Unlock so it can move, the move stays": [
+0.7,
+0.4,
+0.7
+],
+"G / R on a locked subassembly: the Unlock popup unlocks it, Lock it again after the move locks exactly that": [
+0.7,
+0.4,
+0.7
+],
+"Place: a model moved 1 m and turned 90° builds the same motion; the boom moved 100 mm takes its joint along; Back to the": [
+1.5,
+0.9,
+1.5
+],
+"Copy and paste: the crane copied with its joints and cylinder, both move by themselves": [
+1.6,
+1.0,
+1.6
+],
+"Copy and paste: a model with a wire rope and its winch drum – the copy's rope runs by itself": [
+2.6,
+1.4,
+2.7
+],
+"Add model from project: the winch with its wire rope and drum brought from another project": [
+4.4,
+2.5,
+4.5
+],
+"Paste in another project: the winch with its wire rope and drum copied, pasted in a new project": [
+3.4,
+2.0,
+3.5
+],
+"Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing": [
+1.5,
+1.0,
+1.5
+],
+"Start here: the Fresing menu, the welcome and What's new after an update": [
+0.0,
+0.0,
+0.0
+],
+"First-start set-up: no Blender quick set-up, every step, Skip, a company's skip": [
+0.0,
+0.0,
+0.0
+],
+"First start and the view: joined workspace, the house, tidy up, text size, zoom, whole model, Done": [
+0.7,
+0.4,
+0.7
+],
+"App windows: the first one beside the side panel, the next ones offset; the set-up stays": [
+0.0,
+0.0,
+0.0
+],
+"One shortcut only: Fresing Render on the Desktop and in the Start menu, the extras in the Tools folder and in Fresing > ": [
+0.0,
+0.0,
+0.0
+],
+"Licence files in this install, About Fresing Render, Blender's extension sync off": [
+0.0,
+0.0,
+0.0
+],
+"The Fr mark stands at the left of the top bar in place of Blender's logo; its menu has About Fresing Render…, Fresing Se": [
+0.0,
+0.0,
+0.0
+],
+"Fresing Settings: one window with tabs; only your own input counts as time in My usage": [
+0.0,
+0.0,
+0.0
+],
+"Keys: every key of the app in one list; Fresing's own keys changed, refused on a clash, reset": [
+0.0,
+0.0,
+0.0
+],
+"Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the switch for new projects": [
+2.9,
+2.2,
+3.0
+],
+"Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the next start": [
+7.0,
+5.2,
+7.1
+],
+"Function windows: Make a crane and the other forms in a window of their own": [
+0.2,
+0.1,
+0.2
+],
+"Settings kept over a restart: the app's own settings file": [
+0.0,
+0.0,
+0.0
+],
+"Locations: folders of the company, a department and your own; set-up files; export places": [
+0.1,
+0.1,
+0.1
+],
+"Usage tracker: counting on this PC, the favourites bar, unused panels, My usage": [
+0.7,
+0.4,
+0.7
+],
+"Learn as you go: the question teaches, the learning list, next to learn": [
+0.7,
+0.4,
+0.7
+],
+"Search the app: functions, the guide and the lessons in one window (Fresing > Search…)": [
+0.6,
+0.5,
+0.6
+],
+"Lessons: the crane in Build it yourself to the end, Show me's first three steps": [
+4.2,
+2.4,
+4.3
+],
+"Fresing assets pack: the small looks and the Fresing projects in the Learn window": [
+4.6,
+3.2,
+4.7
+],
+"Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it": [
+4.5,
+3.1,
+4.6
+],
+"Use the new Fresing looks: two Draft pictures, the list, OK with a backup": [
+10.8,
+6.7,
+11.0
+],
+"Two panels: the work on the right, the rest on the left; Make's windows; the Learning hub switch": [
+0.7,
+0.4,
+0.7
+],
+"Left panel: Live preview and Build & play once, top left; every section keeps its fold": [
+0.0,
+0.0,
+0.0
+],
+"Started without the app's layout: the left panel says so, Open Fresing Render, New project": [
+0.0,
+0.0,
+0.0
+],
+"Side panel look: step bars, function rows, green lines and arrows; one function open at a time": [
+0.7,
+0.4,
+0.7
+],
+"Learning hub: the projects are made, every stop's Go works": [
+405.2,
+241.6,
+413.4
+],
+"Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry": [
+4.5,
+2.5,
+4.5
+],
+"Demo kits: add a kit, make its demo, remove it": [
+2.5,
+2.0,
+2.5
+],
+"Demo project: Cancel stops every program of the build": [
+2.0,
+1.4,
+2.0
+],
+"Update check": [
+0.6,
+0.4,
+0.4
+],
+"Safe updates (other windows, backup, old notes)": [
+0.0,
+0.0,
+0.0
+],
+"Colours: the app colour and the highlight colour": [
+0.0,
+0.0,
+0.0
+],
+"Asset libraries: Blender's Online Essentials off at the start, a library by address added, read from Blender's cache and": [
+0.0,
+0.0,
+0.0
+],
+"Asset libraries: Keep… a downloaded asset, + Add my own (a photo and a .blend), the stamp fr_lib, the company switch": [
+0.0,
+0.0,
+0.0
+],
+"Travel check: an asset that may not be passed on is asked about before a web page or a project copy leaves the PC": [
+0.7,
+0.4,
+0.7
+],
+"Blendkit: Get… or Open under the Assets window's Source list, and what you downloaded from Blendkit listed with its lice": [
+0.0,
+0.0,
+0.0
+],
+"Steps as bars on the time line: drag, stretch, scrub one step": [
+0.8,
+0.4,
+0.8
+],
+"Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo": [
+1.1,
+0.5,
+1.1
+],
+"Poly Haven: reachable or not checked; a texture folder of your own becomes a material": [
+0.1,
+0.1,
+0.0
+],
+"Moving the view: zoom into the part under the mouse, turn about it, a way home": [
+1.2,
+0.6,
+1.2
+],
+"Parts list (CSV)": [
+0.7,
+0.4,
+0.7
+],
+"Big test machine is made": [
+2.8,
+1.9,
+2.8
+],
+"Big machine: where the import time goes": [
+3.5,
+2.3,
+3.5
+],
+"Big machine: import, build, sort": [
+4.3,
+2.8,
+4.4
+],
+"Big machine: tree, search, show only, explode, pose, save": [
+0.4,
+0.3,
+0.4
+],
+"Big machine: exploded views": [
+0.1,
+0.0,
+0.1
+],
+"Big machine: a list row shows its parts": [
+0.9,
+0.5,
+1.0
+],
+"Big machine: realistic take-apart": [
+2.0,
+0.9,
+2.2
+],
+"Big machine: Cycles pictures, HD and 4K": [
+0.0,
+0.0,
+0.0
+],
+"Big machine: EEVEE per frame, HD and 4K": [
+92.0,
+56.1,
+93.5
+],
+"Big machine: 10 s EEVEE video, rendered fully": [
+207.1,
+135.9,
+206.6
+],
+"Big machine: Cycles Preview clip": [
+0.0,
+0.0,
+0.0
+],
+"Big machine: CNC hall and open sea, Detailed": [
+0.0,
+0.0,
+0.0
+],
+"Milling: a long cut with chips": [
+1.7,
+1.0,
+1.7
+],
+"Milling: a long finishing program (height map)": [
+5.7,
+3.3,
+5.8
+],
+"Milling: coolant liquid of a 10-minute program": [
+31.5,
+21.2,
+32.2
+],
+"Milling: coolant liquid on the 4th axis, a long program": [
+123.5,
+80.2,
+124.3
+],
+"Big machine: playback under load": [
+1.2,
+0.8,
+1.2
+],
+"Big machine: clash check of a 10 s animation": [
+1.0,
+0.7,
+1.0
+],
+"Big machine: vessel motion on the open sea": [
+3.6,
+2.0,
+3.6
+],
+"Big machine: weather and time of day": [
+0.0,
+0.0,
+0.0
+],
+"Big machine: web 3D model": [
+4.5,
+2.8,
+4.5
+],
+"Big machine: web 3D model with baked light": [
+40.0,
+25.2,
+40.5
+],
+"Demo project: Vessel in a wind park": [
+85.1,
+63.0,
+86.9
+],
+"Big mesh model: import, split into parts, faces": [
+1.5,
+0.9,
+1.5
+],
+"Big coil: a carousel of kilometres, every layer cable": [
+7.7,
+4.3,
+7.7
+],
+"Welded frame: how fast the welds are found": [
+7.9,
+5.4,
+7.9
+],
+"1. Ready-made materials and Wear": [
+3.9,
+4.0,
+3.0
+],
+"3. Adjust a look": [
+3.8,
+3.8,
+2.9
+],
+"5. Painted faces": [
+3.2,
+3.3,
+2.4
+],
+"7. Welds": [
+3.4,
+3.5,
+2.5
+],
+"9. The workspace Welding": [
+0.0,
+0.0,
+0.0
+],
+"11. Measure in the 3D view": [
+3.9,
+3.9,
+2.9
+],
+"13. Cut faces and raw stock": [
+4.6,
+4.7,
+3.6
+],
+"15. Finishes, carbon fibre and rust": [
+3.8,
+3.8,
+2.9
+],
+"17. Vessel motion at sea": [
+9.2,
+9.3,
+7.2
+],
+"19. Weather: grey North Sea": [
+4.2,
+4.2,
+3.5
+],
+"21. Save into start scene": [
+3.9,
+3.9,
+3.1
+],
+"23. Thunderstorm in a video": [
+11.5,
+11.5,
+9.3
+],
+"25. Sunset": [
+3.1,
+3.1,
+2.4
+],
+"27. Hail / sleet": [
+6.1,
+6.3,
+5.5
+],
+"29. Props for scale and people": [
+3.7,
+3.8,
+2.9
+],
+"31. Your own Blender material stays": [
+3.3,
+3.4,
+2.4
+],
+"33. A model named after its file": [
+3.5,
+3.6,
+2.8
+],
+"35. Import options: simple bolts": [
+3.3,
+3.3,
+2.6
+],
+"37. What Use sets": [
+3.3,
+3.4,
+2.4
+],
+"39. Stacked joints: boom + trolley": [
+10.0,
+10.1,
+7.3
+],
+"41. Camera rides and flies": [
+9.8,
+10.0,
+7.2
+],
+"43. Steps as bars on the time line": [
+10.0,
+10.2,
+7.3
+],
+"45. The camera flies a curve": [
+9.8,
+10.1,
+7.2
+],
+"47. Exploded view": [
+3.3,
+3.3,
+2.4
+],
+"49. Cylinder: stroke drives the arm": [
+10.3,
+10.6,
+8.2
+],
+"51. Way cover follows the axis": [
+9.4,
+9.6,
+7.4
+],
+"53. Hoses and a cable follow the arm": [
+10.0,
+10.3,
+7.9
+],
+"55. Cable over sheaves and rollers": [
+10.9,
+11.4,
+8.8
+],
+"57. A route shaped by a via point": [
+22.7,
+22.8,
+18.5
+],
+"59. A drawn hose through two clips": [
+11.5,
+11.7,
+9.3
+],
+"61. A drawn cable route": [
+11.6,
+11.8,
+9.2
+],
+"63. Hose and cable kinds and sizes": [
+3.7,
+3.8,
+3.0
+],
+"65. Drum and carousel spooling": [
+11.6,
+12.0,
+8.9
+],
+"67. A belt that follows a motor": [
+10.4,
+10.7,
+7.8
+],
+"69. Vessel at work: wake and jets": [
+16.3,
+16.4,
+14.2
+],
+"71. Sea cable in metres, bend radii": [
+5.0,
+5.0,
+4.2
+],
+"73. Two copies of one STEP": [
+3.3,
+3.4,
+2.7
+],
+"75. Mesh model: joint on a ring": [
+9.3,
+9.5,
+7.3
+],
+"77. Lifting: the load and its CoG": [
+2.5,
+2.5,
+1.8
+],
+"79. Lifting: skid on a 4-leg sling": [
+3.3,
+3.4,
+2.6
+],
+"81. Lifting: the Lifting gear window": [
+2.6,
+2.7,
+2.0
+],
+"83. Lifting: clearance and zones": [
+4.2,
+4.3,
+3.3
+],
+"85. Set up a crane: KB-20 rigged": [
+2.7,
+2.7,
+2.0
+],
+"87. Clash check: two arms meet": [
+3.5,
+3.6,
+2.8
+],
+"89. Exploded view along a shaft": [
+3.3,
+3.4,
+2.4
+],
+"91. One-click product video": [
+9.7,
+10.0,
+7.1
+],
+"93. Ready-made steps": [
+9.6,
+9.8,
+7.1
+],
+"95. Back to CAD step": [
+9.7,
+9.9,
+7.0
+],
+"97. Place: crane moved and turned": [
+3.3,
+3.4,
+2.4
+],
+"99. Copy: crane and its own joints": [
+3.4,
+3.4,
+2.5
+],
+"101. Paste in another project": [
+3.5,
+3.6,
+2.6
+],
+"103. Basics: the camera flies a path": [
+9.0,
+9.2,
+6.5
+],
+"105. G-code program runs the machine": [
+11.9,
+12.3,
+9.2
+],
+"107. Three tools with M6 and G43": [
+10.9,
+11.2,
+8.4
+],
+"109. Program on the time line": [
+3.4,
+3.5,
+2.6
+],
+"111. Tool changer: 8-pocket carousel": [
+9.9,
+10.2,
+7.5
+],
+"113. 4th axis: the bar turns": [
+14.8,
+15.3,
+12.9
+],
+"115. Make a toolpath: rough + finish": [
+22.7,
+23.2,
+19.8
+],
+"117. The mill taken apart, halfway": [
+4.6,
+4.6,
+3.5
+],
+"119. Coolant (flood)": [
+11.7,
+12.0,
+9.0
+],
+"121. Coolant liquid on the trunnion": [
+28.8,
+29.5,
+24.9
+],
+"123. Liquid: closed pocket": [
+3.4,
+3.5,
+2.6
+],
+"125. Liquid: tilted plate spills": [
+3.5,
+3.5,
+2.6
+],
+"127. Liquid: box stopped sloshes": [
+3.4,
+3.5,
+2.5
+],
+"129. Set-up window: step by step": [
+1.2,
+1.3,
+1.2
+],
+"131. Camera views and blur": [
+3.3,
+3.4,
+2.5
+],
+"133. Finished video: cards, captions": [
+67.9,
+69.5,
+48.7
+],
+"135. Render queue: picture + video": [
+69.7,
+70.9,
+49.3
+],
+"137. Graphics card while rendering": [
+3.2,
+3.3,
+2.4
+],
+"139. Upright 9:16 and square 1:1": [
+6.2,
+6.3,
+4.3
+],
+"141. Labels and logo in camera view": [
+3.3,
+3.3,
+2.4
+],
+"143. Brochure picture": [
+3.3,
+3.4,
+2.5
+],
+"145. Job cards in What's next": [
+3.3,
+3.3,
+2.4
+],
+"147. Web 3D model with surroundings": [
+8.3,
+8.4,
+7.2
+],
+"149. House from House Planner": [
+2.8,
+2.9,
+2.1
+],
+"151. Functions in this project": [
+0.1,
+0.1,
+0.1
+],
+"153. Render this view": [
+0.0,
+0.0,
+0.0
+],
+"155. Demo: Vessel in a wind park": [
+0.0,
+0.0,
+0.0
+],
+"157. Show the whole model": [
+0.0,
+0.0,
+0.0
+],
+"159. Keys and the right-click menu": [
+0.0,
+0.0,
+0.0
+],
+"161. Favourites bar and My usage": [
+0.0,
+0.0,
+0.0
+],
+"163. All keys in one list": [
+0.0,
+0.0,
+0.0
+],
+"165. Colours: app and highlight": [
+0.0,
+0.0,
+0.0
+],
+"167. Settings: a newer assets pack": [
+0.0,
+0.0,
+0.0
+],
+"169. Settings: libraries by address": [
+0.0,
+0.0
+],
+"171. Assets window": [
+0.0,
+0.0
+],
+"173. Use the new Fresing looks": [
+0.0,
+0.0
+],
+"175. The Fr mark in the top bar": [
+0.0,
+0.0
+],
+"177. Learn: Show me, Build it": [
+0.0,
+0.0
+],
+"168. Update window, online access": [
+0.0
+],
+"170. Settings: libraries by address": [
+0.0
+],
+"172. Assets window": [
+0.0
+],
+"174. Use the new Fresing looks": [
+0.0
+],
+"176. The Fr mark in the top bar": [
+0.0
+],
+"178. Learn: Show me, Build it": [
+0.0
+],
+"Update window: each step of an update in a small window of its own": [
+0.1
+],
+"Allow online access: the button where Updates and Assets say it is off": [
+0.0
+],
+"169. Settings: the assets pack": [
+0.0
+],
+"171. + Add my own 360° photo": [
+0.0
+],
+"173. Poly Haven + texture folders": [
+0.0
+],
+"175. Locations and Exports": [
+0.0
+],
+"177. Learn as you go": [
+0.0
+],
+"179. Automatic backups": [
+2.4
+]
+},
+"windows": {
+"App starts, test models present": [
+0.0,
+0.0,
+0.0
+],
+"Graphics card found": [
+0.0,
+0.0,
+0.0
+],
+"Graphics card used: window and renders": [
+0.0,
+0.0,
+0.0
+],
+"Import + sorting: test crane": [
+1.8,
+1.5,
+1.9
+],
+"Import + sorting: fasteners and colours": [
+1.6,
+1.2,
+1.6
+],
+"Unnamed washer, nut and O-ring sorted by their shape": [
+2.1,
+1.7,
+2.2
+],
+"CAD material names": [
+1.6,
+1.2,
+1.6
+],
+"A dropped STEP file comes in as with Import STEP…": [
+1.8,
+1.7,
+1.8
+],
+"Imported models: Import again, Remove from cache": [
+2.0,
+1.5,
+1.8
+],
+"Import settings: painted, bare and partly painted parts": [
+8.1,
+5.7,
+8.1
+],
+"Import options: small parts, bolts and sub-assemblies left out, simple bolts, floor": [
+4.9,
+4.0,
+4.9
+],
+"Import speed options: one object per sub-assembly, parts hidden inside left out": [
+7.9,
+6.0,
+8.2
+],
+"Up axis changed after the import": [
+0.6,
+0.4,
+0.6
+],
+"Mesh model (glTF): import, faces, a joint on a facetted ring": [
+1.0,
+0.6,
+1.0
+],
+"Mesh model (FBX) through Blender's own importer": [
+2.1,
+1.5,
+2.1
+],
+"Painted faces": [
+1.6,
+1.2,
+1.6
+],
+"Painted faces: Ctrl+Z and Ctrl+Shift+Z": [
+0.6,
+0.5,
+0.7
+],
+"Lifting plan: place a crane from the library": [
+3.2,
+2.5,
+3.3
+],
+"Lifting plan: set up an own crane from its STEP": [
+5.1,
+4.1,
+5.6
+],
+"Lifting plan: load, CoG and Hook to here": [
+1.2,
+0.9,
+1.2
+],
+"Lifting plan: rig the pump skid and hang it on the hook": [
+2.8,
+2.3,
+2.9
+],
+"Lifting sample: the hung load is above the ground": [
+1.7,
+1.2,
+1.8
+],
+"Lifting gear window: a set made from a card, two eyes picked, Put on the load": [
+0.7,
+0.6,
+0.8
+],
+"Lifting plan: the AT-100's rope reeved in 8 falls": [
+2.9,
+2.3,
+3.1
+],
+"Lifting plan: lift path and the checks along it": [
+6.4,
+4.5,
+7.1
+],
+"Lifting plan: clearance, reach rings, exclusion zone, ground footprint, plan sheet": [
+2.8,
+2.0,
+3.3
+],
+"Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)": [
+11.1,
+8.1,
+12.0
+],
+"Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form": [
+2.3,
+1.7,
+2.3
+],
+"Lifting plan: make a crane from numbers": [
+5.4,
+4.2,
+5.3
+],
+"Decals: text and stickers on the model": [
+3.9,
+2.9,
+3.9
+],
+"Welds: two picked faces give a bead": [
+5.7,
+4.2,
+5.8
+],
+"Welds: a copy takes its welds; ISO 2553 symbols; the weld list": [
+3.1,
+2.3,
+3.2
+],
+"Welds from the CAD file: the beads of an Inventor-like STEP become welds": [
+3.8,
+2.9,
+3.9
+],
+"Welds from the CAD file: a square groove with a 3 mm root gap is a butt weld": [
+1.6,
+1.2,
+1.6
+],
+"Plain steel: bare plate, one look per weldment, no second group": [
+2.9,
+2.3,
+3.2
+],
+"Material picker: pictures, this project's list, an own material": [
+6.9,
+5.2,
+7.2
+],
+"Adjust a look: sliders, live, Reset, kept in an own material": [
+6.4,
+4.6,
+6.6
+],
+"Marine looks: growth at the waterline, streaks, concrete": [
+2.2,
+1.5,
+2.3
+],
+"Finishes: knurls, spun, plates, blasted, grains": [
+10.6,
+7.2,
+11.1
+],
+"Rust slider and carbon fibre": [
+9.7,
+6.5,
+10.2
+],
+"Served cable look: yarn and marker bands": [
+7.7,
+5.8,
+7.8
+],
+"Slice: a slice through the pedestal": [
+6.3,
+4.5,
+6.6
+],
+"Rule sets: switch and back": [
+0.6,
+0.4,
+0.6
+],
+"Your own Blender material stays on its part": [
+0.6,
+0.4,
+0.6
+],
+"Workspaces: families hidden and shown, an own workspace, the Client view's lock": [
+1.2,
+0.9,
+1.2
+],
+"Client view: the customer stays in the project – no Learning hub, File menu with only Save, Unlock… the one way out": [
+0.6,
+0.4,
+0.6
+],
+"Workspaces round 2: Essentials as the start, Sales, Quick render, Animator, Reviewer, favourites on top": [
+0.6,
+0.4,
+0.6
+],
+"Workspaces round 3: Welding, Machine builder, Video producer, Houses; Sales moves joints": [
+0.6,
+0.5,
+0.6
+],
+"Joint: rotate": [
+0.6,
+0.5,
+0.6
+],
+"Joints: slide riding on a rotate (stack)": [
+0.6,
+0.4,
+0.6
+],
+"Joints: a clicked joint shows what it moves": [
+0.6,
+0.5,
+0.6
+],
+"Joints: the arrow styles of a clicked joint": [
+0.6,
+0.5,
+0.7
+],
+"A list row shows its parts in the 3D view": [
+0.6,
+0.5,
+0.6
+],
+"Every list shows its parts on a click": [
+2.4,
+2.1,
+2.6
+],
+"Cylinder: follows the arm, the stroke drives it": [
+2.0,
+1.7,
+2.1
+],
+"Mechanisms: scissor lift height, slider-crank": [
+1.9,
+1.5,
+2.2
+],
+"Hoses, a cable and drag chains follow the motion": [
+5.9,
+4.6,
+6.2
+],
+"Hoses, a drag chain and a cable route drawn by clicking": [
+4.1,
+3.3,
+4.4
+],
+"A hose avoids other parts; a route shaped by a via point": [
+10.6,
+7.5,
+10.8
+],
+"Hose and cable kinds, chain types and standard sizes": [
+4.2,
+3.0,
+4.4
+],
+"A cable runs over sheaves, rollers and a chute": [
+3.5,
+2.5,
+3.7
+],
+"A drum and a carousel spool their cable layer by layer": [
+5.3,
+3.7,
+5.8
+],
+"A cable hangs into the sea and a CPS set rides down on it": [
+5.3,
+3.9,
+6.1
+],
+"Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning": [
+3.9,
+2.9,
+4.2
+],
+"A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea": [
+4.1,
+3.1,
+4.3
+],
+"A cable on a moving part: kept tight, hung on, let go, settles": [
+7.4,
+5.2,
+8.5
+],
+"A sheave on a swivel turns to follow its wire": [
+4.3,
+3.0,
+4.8
+],
+"Tensioner tracks and a belt run with the cable": [
+6.0,
+3.8,
+6.2
+],
+"A belt that follows a motor": [
+1.7,
+1.1,
+1.8
+],
+"Every hose in the clash check": [
+8.5,
+5.4,
+8.2
+],
+"G-code program drives X, Y, Z and the tool change": [
+4.4,
+2.9,
+4.0
+],
+"CNC: tool-change marks, the running line, travel warning, Look at the tool, Save as…": [
+2.6,
+2.0,
+2.5
+],
+"G-code timed with acceleration (G64 / G61, LinuxCNC INI)": [
+0.9,
+0.6,
+0.8
+],
+"Tool changes: by hand, and a tool changer with 8 pockets": [
+7.4,
+3.8,
+5.6
+],
+"Double-arm tool changer: grip, pull, half turn, push": [
+8.7,
+6.2,
+8.4
+],
+"4th and 5th axis: rotary table and trunnion": [
+16.1,
+12.3,
+16.1
+],
+"Way covers follow a machine axis": [
+2.2,
+1.9,
+2.5
+],
+"Two way covers on one axis": [
+2.2,
+1.7,
+2.2
+],
+"Clash check: parts that run into each other": [
+2.3,
+1.7,
+2.4
+],
+"Clash check: overlaps in the model itself": [
+1.6,
+1.1,
+1.6
+],
+"Clash check: pair tests in helper programs": [
+2.1,
+1.5,
+2.2
+],
+"Assembly sequence: take apart, put together": [
+2.1,
+1.4,
+2.1
+],
+"One-click product video": [
+0.7,
+0.5,
+0.8
+],
+"Assembly sequence round a frame, a part riding on another": [
+2.7,
+2.0,
+2.8
+],
+"Back to CAD step": [
+0.6,
+0.4,
+0.6
+],
+"Coupling + motor + Run motor step": [
+0.6,
+0.5,
+0.6
+],
+"Measure in the 3D view: the crane's base measures its drawn sizes": [
+0.7,
+0.5,
+0.7
+],
+"Size line and File > Export mesh (STL / OBJ / glTF)": [
+0.7,
+0.5,
+1.0
+],
+"Lead motions: one slider per function": [
+0.7,
+0.5,
+0.7
+],
+"Build keeps your own keys and steps": [
+0.7,
+0.5,
+0.7
+],
+"Your own key with I, kept by Build; Show its keys": [
+0.7,
+0.5,
+0.7
+],
+"Steps that start together and last to the end": [
+0.7,
+0.5,
+0.7
+],
+"Your own keys survive a rename, a lead slider and a new duration": [
+0.6,
+0.5,
+0.7
+],
+"Poses, explode, visibility, saved scenes": [
+0.6,
+0.5,
+0.7
+],
+"Exploded views: Explode, move a piece, Save + reopen": [
+6.3,
+4.3,
+6.4
+],
+"Play an exploded view: a step, a saved scene, the turntable": [
+6.1,
+4.2,
+6.3
+],
+"Ready-made steps: take apart, explode, turn around, fly through the cameras": [
+0.7,
+0.5,
+0.7
+],
+"Exploded views: realistic take-apart (each piece its own way out, in order)": [
+8.3,
+5.8,
+8.5
+],
+"Model update A → B keeps the work": [
+0.7,
+0.5,
+0.7
+],
+"Model update keeps the parts that did not change": [
+0.7,
+0.5,
+0.7
+],
+"Model update across two models, labels, all or nothing": [
+0.8,
+0.6,
+0.8
+],
+"The same STEP twice: two separate cranes": [
+0.7,
+0.5,
+0.8
+],
+"Save + reopen a project": [
+0.7,
+0.5,
+0.7
+],
+"Never save over a colleague's open project": [
+0.7,
+0.5,
+0.7
+],
+"Open read-only: a colleague's project is looked at, never saved over": [
+0.7,
+0.5,
+0.7
+],
+"A project from a newer app is only looked at": [
+0.7,
+0.5,
+0.7
+],
+"Hover highlight when picking": [
+0.6,
+0.5,
+0.6
+],
+"Surroundings: open sea": [
+2.9,
+2.0,
+2.9
+],
+"Sea: 64-wave sea matches its Hs / Tp; ms a frame": [
+10.7,
+7.8,
+10.9
+],
+"Sea: the 11 ocean types, Hs / Tp back; an old project's sea unchanged": [
+19.0,
+13.4,
+19.6
+],
+"Sea: the fine sea (Medium) made for a shot – its time, size and picture": [
+36.2,
+29.1,
+39.4
+],
+"Sea: the horizon from 20 m up – no grey band; the fine water follows the camera": [
+4.1,
+2.9,
+4.2
+],
+"Sea cut-away: the ground and a pile below the seabed": [
+3.1,
+2.2,
+3.1
+],
+"Weather: time of day, sunrise to night": [
+4.5,
+3.1,
+4.6
+],
+"Weather: rain and the wet look": [
+5.5,
+3.8,
+5.7
+],
+"Weather: snow layer and falling snow": [
+4.3,
+3.1,
+4.4
+],
+"Weather: fog and haze": [
+5.6,
+4.1,
+5.8
+],
+"Weather: the sea follows the wind": [
+2.5,
+1.7,
+2.6
+],
+"Weather: a Weather & time step in a video": [
+1.5,
+1.1,
+1.6
+],
+"Weather: thunderstorm, lightning": [
+4.6,
+3.4,
+4.9
+],
+"Weather: fog and sea mist": [
+3.4,
+2.4,
+3.5
+],
+"Weather: sunrise": [
+3.2,
+2.2,
+3.3
+],
+"Weather: sunset": [
+2.9,
+2.0,
+2.9
+],
+"Weather: hail and sleet": [
+5.0,
+3.7,
+5.2
+],
+"Weather: hot and calm, heat shimmer": [
+3.2,
+2.2,
+3.2
+],
+"House from House Planner: import, bake, export": [
+31.8,
+23.6,
+33.6
+],
+"A house from House Planner by itself (Toolbox folder)": [
+32.9,
+24.2,
+32.1
+],
+"Web 3D model: export with baked looks": [
+17.1,
+18.3,
+22.2
+],
+"Web 3D model: smaller file – packed motion, WebP, model packed in the page": [
+6.2,
+4.4,
+7.1
+],
+"Web 3D model: Film – the video's camera on the page": [
+11.4,
+7.5,
+14.6
+],
+"For the customer: one folder, the 3D page as one file, Film ticked by itself": [
+2.4,
+1.8,
+2.4
+],
+"Web 3D model: the lead motions as sliders": [
+22.9,
+4.8,
+7.3
+],
+"Web 3D model: exploded views as sliders": [
+7.6,
+4.6,
+6.4
+],
+"Web 3D model: cables, ropes and coils move with their looks": [
+10.9,
+24.1,
+12.8
+],
+"Web 3D model under the sea: seabed, cut-away, the camera under water": [
+8.4,
+7.0,
+9.6
+],
+"Web 3D model: welds with their ripples and heat tint": [
+10.1,
+7.7,
+11.9
+],
+"Web 3D model with baked light": [
+29.9,
+21.7,
+30.0
+],
+"Web 3D model with its surroundings": [
+11.3,
+8.5,
+11.3
+],
+"Vessel motion at sea": [
+3.0,
+2.0,
+3.0
+],
+"Vessel at work: wake, waves, thruster jets": [
+9.4,
+6.8,
+9.3
+],
+"Surroundings: CNC hall": [
+2.7,
+1.9,
+2.7
+],
+"Props for scale and people in detail": [
+3.8,
+2.6,
+3.7
+],
+"A person changes the tool": [
+7.7,
+5.8,
+7.6
+],
+"People walk, carry and meet": [
+4.6,
+3.1,
+4.7
+],
+"Light looks": [
+3.9,
+2.7,
+3.8
+],
+"Render this view": [
+2.6,
+1.8,
+2.6
+],
+"Render this view: its settings window": [
+1.6,
+1.2,
+1.6
+],
+"Camera views": [
+0.6,
+0.5,
+0.7
+],
+"A new picture shape keeps the model in the picture": [
+0.6,
+0.5,
+0.6
+],
+"Background blur + sharp spot": [
+0.6,
+0.4,
+0.6
+],
+"Camera rides along a part and flies a path": [
+11.7,
+8.2,
+11.7
+],
+"The camera path as a curve you drag": [
+0.7,
+0.5,
+0.7
+],
+"Logo and watermark on a picture (brand kit)": [
+8.4,
+5.8,
+8.6
+],
+"Milling: material disappears where the bit cuts": [
+0.9,
+0.6,
+0.9
+],
+"Web 3D model: the milled block is cut on the page as the program plays": [
+7.7,
+5.7,
+7.6
+],
+"Milling: cut faces look freshly cut": [
+0.8,
+0.6,
+0.8
+],
+"Milling: chips fly": [
+1.4,
+1.0,
+1.4
+],
+"Milling: air blast blows the chips away": [
+5.1,
+3.7,
+5.0
+],
+"Milling: each tool of the tool list cuts with its own shape": [
+1.0,
+0.7,
+0.9
+],
+"Milling: tool marks on the cut faces": [
+18.2,
+12.5,
+17.7
+],
+"Milling: the block shows what the program does": [
+4.2,
+3.1,
+4.1
+],
+"Milling: a long finishing program as a height map": [
+7.6,
+5.6,
+7.5
+],
+"Milling: coolant collects on the machine": [
+38.1,
+26.8,
+36.6
+],
+"Still on the graphics card (Cycles, HD)": [
+0.0,
+0.0,
+0.0
+],
+"Still on the processor (Cycles)": [
+12.6,
+8.5,
+12.6
+],
+"A picture can be stopped; time left; where it was saved": [
+1.4,
+1.0,
+1.4
+],
+"EEVEE: time per frame at HD": [
+5.2,
+4.5,
+4.7
+],
+"Queued picture of an animation frame = the view": [
+4.5,
+3.2,
+4.5
+],
+"Queued pictures in every paint scheme": [
+4.5,
+3.2,
+4.4
+],
+"Short EEVEE video through the queue": [
+4.7,
+4.0,
+4.7
+],
+"Quick look, a piece of the film, the time first, 4:5": [
+82.4,
+55.5,
+80.6
+],
+"Short clip for e-mail, labels and logo before the video": [
+92.6,
+62.7,
+91.0
+],
+"Sales in one click: brochure picture, RAL scheme, each weather, job cards": [
+6.8,
+5.6,
+6.8
+],
+"The render queue says what it is doing": [
+0.6,
+0.5,
+0.6
+],
+"Graphics card while rendering: rests, quiet hours, temperature": [
+0.0,
+0.0,
+0.0
+],
+"One render queue for the PC: two projects, the start kept, a deleted project fails alone": [
+6.7,
+5.2,
+7.2
+],
+"The Fresing panel always comes back (layout on open, Live preview kept, header button)": [
+0.0,
+0.0,
+0.0
+],
+"Blender's Outliner and Properties hidden, Fresing > Show Blender's editors brings them back, a solid side panel": [
+0.0,
+0.0,
+0.0
+],
+"A model is named after its file, with its file and date; Rename": [
+0.6,
+0.5,
+0.6
+],
+"Project names: a new project proposes its first model's name, Save As proposes \"(1)\"": [
+0.7,
+0.5,
+0.7
+],
+"Automatic backups: a copy of the open project, the keep rule, nothing else deleted": [
+0.0,
+0.0,
+0.0
+],
+"A quiet window: the 3D view header shows View, shading and Make, no Object / Add menus; the splash shows Fresing's lines": [
+0.0,
+0.0,
+0.0
+],
+"Blender's keys: Delete, Shift+D, Ctrl+J … do nothing outside Full access and say how to get them; F12 / Ctrl+F12 render ": [
+0.0,
+0.0,
+0.0
+],
+"A click on a part picks the front part under the pointer, at the level 2 Structure says; the same spot again goes one le": [
+0.6,
+0.5,
+0.6
+],
+"Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a sub-menu Blender); Blen": [
+0.0,
+0.0,
+0.0
+],
+"Move and turn with G / R: what is locked in place says so, Unlock so it can move, the move stays": [
+0.7,
+0.5,
+0.6
+],
+"G / R on a locked subassembly: the Unlock popup unlocks it, Lock it again after the move locks exactly that": [
+0.6,
+0.5,
+0.6
+],
+"Place: a model moved 1 m and turned 90° builds the same motion; the boom moved 100 mm takes its joint along; Back to the": [
+1.4,
+1.0,
+1.3
+],
+"Copy and paste: the crane copied with its joints and cylinder, both move by themselves": [
+1.4,
+1.0,
+1.4
+],
+"Copy and paste: a model with a wire rope and its winch drum – the copy's rope runs by itself": [
+2.1,
+1.6,
+2.1
+],
+"Add model from project: the winch with its wire rope and drum brought from another project": [
+3.7,
+2.7,
+3.7
+],
+"Paste in another project: the winch with its wire rope and drum copied, pasted in a new project": [
+2.9,
+2.1,
+2.8
+],
+"Remove: a subassembly and a model with what lives on them; nothing left pointing at nothing": [
+1.4,
+1.0,
+1.3
+],
+"Start here: the Fresing menu, the welcome and What's new after an update": [
+0.0,
+0.0,
+0.0
+],
+"First-start set-up: no Blender quick set-up, every step, Skip, a company's skip": [
+0.0,
+0.0,
+0.0
+],
+"First start and the view: joined workspace, the house, tidy up, text size, zoom, whole model, Done": [
+0.6,
+0.4,
+0.6
+],
+"App windows: the first one beside the side panel, the next ones offset; the set-up stays": [
+0.0,
+0.0,
+0.0
+],
+"One shortcut only: Fresing Render on the Desktop and in the Start menu, the extras in the Tools folder and in Fresing > ": [
+0.0,
+0.0,
+0.0
+],
+"Licence files in this install, About Fresing Render, Blender's extension sync off": [
+0.0,
+0.0,
+0.0
+],
+"The Fr mark stands at the left of the top bar in place of Blender's logo; its menu has About Fresing Render…, Fresing Se": [
+0.0,
+0.0,
+0.0
+],
+"Fresing Settings: one window with tabs; only your own input counts as time in My usage": [
+0.0,
+0.0,
+0.0
+],
+"Keys: every key of the app in one list; Fresing's own keys changed, refused on a clash, reset": [
+0.0,
+0.0,
+0.0
+],
+"Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the switch for new projects": [
+2.3,
+1.7,
+2.2
+],
+"Fresing assets pack update: offered under Updates, downloaded, checked, put in place at the next start": [
+5.4,
+4.0,
+5.2
+],
+"Function windows: Make a crane and the other forms in a window of their own": [
+0.2,
+0.1,
+0.2
+],
+"Settings kept over a restart: the app's own settings file": [
+0.0,
+0.0,
+0.1
+],
+"Locations: folders of the company, a department and your own; set-up files; export places": [
+0.1,
+0.1,
+0.1
+],
+"Usage tracker: counting on this PC, the favourites bar, unused panels, My usage": [
+0.6,
+0.5,
+0.6
+],
+"Learn as you go: the question teaches, the learning list, next to learn": [
+0.7,
+0.4,
+0.6
+],
+"Search the app: functions, the guide and the lessons in one window (Fresing > Search…)": [
+0.7,
+0.5,
+0.7
+],
+"Lessons: the crane in Build it yourself to the end, Show me's first three steps": [
+3.9,
+2.7,
+3.8
+],
+"Fresing assets pack: the small looks and the Fresing projects in the Learn window": [
+3.8,
+2.7,
+3.6
+],
+"Fresing assets pack: materials and finishes take the pack's look; kept at a reload; none without it": [
+3.5,
+2.6,
+3.5
+],
+"Use the new Fresing looks: two Draft pictures, the list, OK with a backup": [
+9.6,
+6.6,
+9.7
+],
+"Two panels: the work on the right, the rest on the left; Make's windows; the Learning hub switch": [
+0.6,
+0.4,
+0.6
+],
+"Left panel: Live preview and Build & play once, top left; every section keeps its fold": [
+0.0,
+0.0,
+0.0
+],
+"Started without the app's layout: the left panel says so, Open Fresing Render, New project": [
+0.0,
+0.0,
+0.0
+],
+"Side panel look: step bars, function rows, green lines and arrows; one function open at a time": [
+0.6,
+0.4,
+0.6
+],
+"Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry": [
+4.0,
+2.8,
+4.0
+],
+"Demo kits: add a kit, make its demo, remove it": [
+3.2,
+2.3,
+3.2
+],
+"Demo project: Cancel stops every program of the build": [
+2.2,
+1.8,
+2.3
+],
+"Update check": [
+0.0,
+0.0,
+0.0,
+0.0,
+0.0,
+0.0
+],
+"Safe updates (other windows, backup, old notes)": [
+0.1,
+0.0,
+0.0
+],
+"Colours: the app colour and the highlight colour": [
+0.0,
+0.0,
+0.0
+],
+"Asset libraries: Blender's Online Essentials off at the start, a library by address added, read from Blender's cache and": [
+0.0,
+0.0,
+0.0
+],
+"Asset libraries: Keep… a downloaded asset, + Add my own (a photo and a .blend), the stamp fr_lib, the company switch": [
+0.0,
+0.0,
+0.0
+],
+"Travel check: an asset that may not be passed on is asked about before a web page or a project copy leaves the PC": [
+0.8,
+0.5,
+0.6
+],
+"Blendkit: Get… or Open under the Assets window's Source list, and what you downloaded from Blendkit listed with its lice": [
+0.0,
+0.0,
+0.0
+],
+"Steps as bars on the time line: drag, stretch, scrub one step": [
+0.7,
+0.5,
+0.7
+],
+"Assets window: the tabs, ~200 items of your own, Use a prop at its real size and a 360° photo": [
+1.1,
+0.8,
+1.1
+],
+"Poly Haven: reachable or not checked; a texture folder of your own becomes a material": [
+0.2,
+0.2,
+0.3
+],
+"Moving the view: zoom into the part under the mouse, turn about it, a way home": [
+1.0,
+0.7,
+1.0
+],
+"Parts list (CSV)": [
+0.7,
+0.5,
+0.6
+],
+"STEP reader (OpenCascade)": [
+0.6,
+0.5,
+0.6
+],
+"Fast import (all cores)": [
+2.4,
+2.0,
+3.0
+],
+"CAD material names and part types": [
+0.9,
+0.7,
+0.9
+],
+"Rule sets folder": [
+0.0,
+0.0,
+0.0
+],
+"Milling (Manifold library)": [
+0.2,
+0.2,
+0.2
+],
+"App start (Desktop shortcut)": [
+2.5,
+2.0,
+2.7
+],
+"Windows: in Installed apps": [
+0.0,
+0.0,
+0.0
+],
+"Windows: Uninstall shortcut in the install folder": [
+0.0,
+0.0,
+0.0
+],
+"Import and sort test model": [
+1.6,
+1.3,
+1.7
+],
+"Small render on processor (for comparison)": [
+11.1,
+7.4,
+11.3
+],
+"Joints and animation": [
+0.0,
+0.0,
+0.0
+],
+"Video encoder (MP4)": [
+0.0,
+0.0,
+0.0
+],
+"Render queue (second Blender in the background)": [
+14.1,
+10.1,
+15.1
+],
+"Animation time test (queue)": [
+83.7,
+56.4,
+86.7
+],
+"Update window: each step of an update in a small window of its own": [
+10.3
+],
+"Allow online access: the button where Updates and Assets say it is off": [
+0.0
+]
+}
+},
+"unmapped": []
+}

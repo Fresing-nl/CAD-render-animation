@@ -23,8 +23,10 @@ import xml.etree.ElementTree as ET
 
 # task 0321: + the web 3D page tests that need a browser (task 0310's test_web3d_lead_blender.py): GitHub's Linux
 # runners have none – with the groups balanced anew it shared a group with another skip and failed the run
+# task 0520: + the side panel's preference test (task 0481a), which Blender as a Python module always skips – the
+# groups balanced anew put it beside the meshopt test's skip and failed the run
 EXPECTED_SKIPS = ("EEVEE cannot start here (no GL context)", "no real Blender here",
-                  "no browser (GitHub's Linux runners)")
+                  "no browser (GitHub's Linux runners)", "no preferences in Blender as a module")
 
 
 def file_seconds(path: str) -> dict[str, float]:

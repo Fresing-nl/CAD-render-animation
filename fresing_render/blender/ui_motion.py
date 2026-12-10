@@ -11,6 +11,7 @@ import math
 import bpy
 
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
+from . import render_pace  # task 0567
 from ..core import units
 from ..core.words import plural
 from .ui import (BIG, MEDIUM, _has_model, _Panel, big, big_row, fold, gap, header_status, hint, list_rows, missing,
@@ -243,6 +244,17 @@ def _draw_move_only(context, layout, s):
         sub.operator("fresing.joint_value", text=label).target = t
 
 
+def _arrow_look(context, layout):
+    """Task 0551h (user tests 0550 F6): the arrows' six settings next to the arrows – the same ones as Fresing Settings >
+    Colours > Joint arrows (drawn by ``ui_settings.draw_joint_arrows``: one source). A closed fold, always there."""
+    from . import prefs, ui_settings
+    body = fold(layout, "fr_joint_arrow_look", "Arrow look", icon="EMPTY_SINGLE_ARROW")
+    if body:
+        p = prefs.get()
+        if p is not None:
+            ui_settings.draw_joint_arrows(body, context, p)
+
+
 def _draw_joints(context, layout, s):
     gap(layout)
     row = layout.row()
@@ -250,6 +262,7 @@ def _draw_joints(context, layout, s):
     side = row.column(align=True)
     side.operator("fresing.joint_remove", text="", icon="REMOVE")
     layout.prop(s, "show_joints", text="Show joint arrows in the view")
+    _arrow_look(context, layout)
 
     j = s.joints[s.joints_index] if 0 <= s.joints_index < len(s.joints) else None
     if j is not None:
@@ -852,28 +865,19 @@ class FRESING_PT_shots(_Panel, bpy.types.Panel):
             gap(layout)
             box = layout.box()
 
-            def what(v):
-                return "as saved" if v == "__current__" else (v or "left as it is")
-
             col = split_props(box)
             col.prop(shot, "camera", text="Camera")
-            info = box.column(align=True)                      # names can be long: wrapped, never cut off
-            wrap(info, context, f"Colours: {what(shot.scheme)}", inset=12)
-            wrap(info, context, f"Pose: {what(shot.pose)}", inset=12)
-            wrap(info, context, f"Visibility: {what(shot.visibility)}", inset=12)
-            from . import states                               # task 0452: Use sets these too – say so
             row = col.row(align=True)                          # task 0480f: the exploded view it shows, and how far
             row.prop_search(shot, "xview", s, "exploded_views", text="Exploded view", icon="FULLSCREEN_ENTER")
             sub = row.row(align=True)
             sub.active = bool(shot.xview)
             sub.ui_units_x = 3.2
             sub.prop(shot, "xview_shown", text="")
-            picture = states.shot_picture_words(shot)
-            if picture:
-                wrap(info, context, f"Picture: {picture}", inset=12)
-            surroundings = states.shot_weather_words(shot)
-            if surroundings:
-                wrap(info, context, f"Background, weather: {surroundings}", inset=12)
+            from . import sales                                # task 0517 (V7): everything Use sets, line by line
+            info = box.column(align=True)                      # names can be long: wrapped, never cut off
+            info.label(text="Use sets:", icon="CHECKMARK")
+            for line in sales.use_lines(context.scene, shot):
+                wrap(info, context, line, inset=12)
         gap(layout)
         row = big_row(layout, MEDIUM)
         op = row.operator("fresing.queue_add", text="Queue this", icon="ADD")
@@ -1194,6 +1198,8 @@ def _draw_product_video(layout, context, window: bool = False) -> None:
         wrap(layout, context, f"'{a.name}' is {product_video.length_text(a)}. Then Render animation "
                               "(Make, top right).",
              icon="INFO", inset=12)
+    from . import ui_video                                              # task 0566: the Time test, as 6 Animation's
+    ui_video.draw_output_time_test(layout, context, a, "PRODUCT", None)
 
 
 class FRESING_PT_animation(_Panel, bpy.types.Panel):
@@ -1245,7 +1251,7 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
         row.template_list("FRESING_UL_blocks", "", a, "blocks", a, "blocks_index",
                           rows=list_rows(len(a.blocks), 3, 8))
         col = row.column(align=True)
-        col.operator_menu_enum("fresing.block_add", "kind", text="", icon="ADD")
+        col.menu("FRESING_MT_block_add", text="", icon="ADD")          # task 0480e: the kinds + Ready-made
         col.operator("fresing.block_remove", text="", icon="REMOVE")
         col.separator()
         col.operator("fresing.block_move", text="", icon="TRIA_UP").direction = "UP"
@@ -1511,6 +1517,7 @@ def _draw_every_scheme(layout, context, scene) -> None:
     if not s.schemes:
         missing(body, context, f"No paint schemes yet ({where('schemes')})", op="fresing.scheme_save",
                 op_text="Save paint scheme", op_icon="ADD")
+        body.operator("fresing.scheme_from_ral", text="New scheme from RAL numbers…", icon="ADD")   # task 0517 (S5)
         return
     row = body.row(align=True)
     row.label(text="Render in:")
@@ -1519,6 +1526,7 @@ def _draw_every_scheme(layout, context, scene) -> None:
     flow = body.grid_flow(columns=2, even_columns=True, align=True)
     for sch in s.schemes:
         flow.prop(sch, "queue_on", text=sch.name)
+    body.operator("fresing.scheme_from_ral", text="New scheme from RAL numbers…", icon="ADD")   # task 0517 (S5)
     a = animation.active(scene)
     gap(body, size=0.5)
     row = big_row(body, MEDIUM)
@@ -1594,6 +1602,7 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
                  icon="FILE_BLEND", inset=12)
             wrap(box, context, queue.job_facts(scene, job), icon="IMAGE_DATA" if job.kind == "STILL"
                  else "RENDER_ANIMATION", inset=12)       # task 0445: what it renders, at what size
+            render_pace.draw_queue_job(box, context, scene, job)    # task 0567: the graphics card's limits
             if job.status == "RUNNING":
                 left = queue.state_words(scene, job)
                 box.progress(factor=job.progress / 100.0, text=left + (" left" if " · " in left else ""))
@@ -1653,12 +1662,51 @@ class FRESING_PT_queue(_Panel, bpy.types.Panel):
             box.operator("fresing.queue_start_later", text="Start later", icon="TIME")
         if not queue.delay_pending() and queue._DELAY["note"]:
             wrap(layout, context, queue._DELAY["note"], icon="INFO")
+        render_pace.draw_queue_end(layout, context, scene)          # task 0567: sleep / shut down when done
         if s.queue_dir:
             gap(layout)
             layout.operator("fresing.queue_log", text="Open log (time per frame, errors)", icon="TEXT")
 
 
+
+class FRESING_MT_block_add(bpy.types.Menu):
+    """The + of 6 Animation's steps: every kind of step, then the ready-made groups (task 0480e)."""
+
+    bl_label = "Add step"
+    bl_idname = "FRESING_MT_block_add"
+
+    def draw(self, context):
+        from ..core import anim_presets as P
+        layout = self.layout
+        layout.operator_enum("fresing.block_add", "kind")
+        layout.separator()
+        layout.label(text="Ready-made", icon="PRESET")
+        layout.operator("fresing.anim_ready", text=P.TITLES[P.APART], icon="MOD_EXPLODE").preset = P.APART
+        layout.menu("FRESING_MT_ready_explode", text=P.TITLES[P.EXPLODE], icon="FULLSCREEN_ENTER")
+        layout.operator("fresing.anim_ready", text=P.TITLES[P.TURN], icon="ORIENTATION_GIMBAL").preset = P.TURN
+        layout.operator("fresing.anim_ready", text=P.TITLES[P.FLY], icon="VIEW_CAMERA").preset = P.FLY
+
+
+class FRESING_MT_ready_explode(bpy.types.Menu):
+    """Explode · hold · back (task 0480e): the project's exploded views, or one made now."""
+
+    bl_label = "Explode · hold · back"
+    bl_idname = "FRESING_MT_ready_explode"
+
+    def draw(self, context):
+        from ..core import anim_presets as P
+        from . import ops_anim_presets
+        layout = self.layout
+        for v in context.scene.fresing.exploded_views:
+            op = layout.operator("fresing.anim_ready", text=v.name, icon="FULLSCREEN_ENTER")
+            op.preset, op.view = P.EXPLODE, v.name
+        if len(context.scene.fresing.exploded_views):
+            layout.separator()
+        op = layout.operator("fresing.anim_ready", text="Make one now (by assembly level)", icon="ADD")
+        op.preset, op.view = P.EXPLODE, ops_anim_presets.MAKE_NEW
+
 CLASSES = (
+    FRESING_MT_block_add, FRESING_MT_ready_explode,
     FRESING_UL_joints, FRESING_UL_cylinders, FRESING_UL_poses, FRESING_UL_shots, FRESING_UL_anims, FRESING_UL_blocks,
     FRESING_UL_queue, FRESING_UL_mechanisms, FRESING_PT_motion, FRESING_PT_joints, FRESING_PT_cylinders, FRESING_PT_mechanisms,
     FRESING_PT_poses, FRESING_PT_shots, FRESING_PT_animation, FRESING_PT_queue,

@@ -16,6 +16,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | people type | it means |
 | --- | --- |
 | arrow, arrows, pointer, callout, callouts, leader line, annotation | #labels |
+| preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
 | colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces |
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
@@ -24,7 +25,9 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
+| unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
 | overnight, batch, later, background | #queue |
+| fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
 | linkage, scissor, four bar, lever | #mechanisms |
@@ -36,7 +39,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
+| polyhaven, free hdri, free sky, free textures, cc0 | #poly-haven |
+| pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
+| find a function, where is the button, look up, lookup, find a button | #app-search |
 | cut, section view, cross section, cutaway | #slice |
 | ruler, distance, dimension, dimensions | #measure |
 | website, web page, browser, html, glb, online, viewer, share 3d | #web3d |
@@ -67,3 +73,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | centre of gravity, cog, center of gravity | #lifting-cog |
 | e-mail, email, whatsapp, small video | #email-clip |
 | watermark, company logo | #watermark, #brand-kit |
+| hero shot, marketing picture, sales picture, catalogue picture | #brochure |
+| customer colours, colour code, colour numbers | #scheme-from-ral |
+| several weathers, all weathers, weather variants | #each-weather |
+| first job, beginner, quick job, newcomer | #job-cards |

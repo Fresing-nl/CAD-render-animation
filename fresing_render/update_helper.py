@@ -9,7 +9,8 @@ plan next to it and starts it with Blender's own Python:
 Plan (JSON): blender (blender program), wait_pid (the app's process), zip, expected_version,
 old_version, repo (extension repository the app is installed in, e.g. "user_default"),
 ext_dir (installed extension folder), template_dir (installed app template, "" = none),
-restart (command line to start the app again, [] = none), status_file, log_file.
+restart (command line to start the app again, [] = none), status_file, log_file, progress_file (task 0520: the
+small progress file the update's own window follows, ``update_window.py``; "" = none).
 
 Steps: wait until the app has closed, and every other Blender of the same install (a second window, a
 queued render, the PC check) -> copy the installed extension to a backup -> ``blender --command extension
@@ -451,6 +452,71 @@ def busy_helper(path: str, now: float | None = None) -> dict | None:
     return info
 
 
+def progress(plan: dict, stage: str, **fields) -> None:
+    """Task 0520: tell the update's window (``update_window.py``, its own program) where the update is. The same file
+    format as ``update_window.set_stage`` (this file runs on its own, so it cannot import that one): the old content
+    kept, ``stage`` and ``fields`` changed, ``since`` = when the stage began, ``t`` = now. Never stops the update."""
+    path = plan.get("progress_file") or ""
+    if not path:
+        return
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+        data = data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        data = {}
+    now = time.time()
+    if data.get("stage") != stage:
+        data["since"] = now
+    data.update(fields, stage=stage, t=now)
+    data.setdefault("to", plan.get("expected_version", ""))
+    data.setdefault("from", plan.get("old_version", ""))
+    plan["_stage"] = stage
+    tmp = f"{path}.{os.getpid()}.new"
+    try:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(data, fh)
+    except OSError:
+        return
+    swapped = False
+    for i in range(12):                  # the window reads the file 4 times a second: Windows may refuse ~0.5 s
+        try:
+            os.replace(tmp, path)
+            swapped = True
+            break
+        except OSError:
+            time.sleep(min(0.3, 0.03 * (i + 1)))
+    if not swapped:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        try:                             # in place: works while a reader has it open
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+        except OSError:
+            pass
+    if stage in ("waiting", "others", "installing") and not plan.get("_beat"):
+        _start_beat(plan)
+
+
+BEAT_SECONDS = 15.0
+
+
+def _start_beat(plan: dict) -> None:
+    """While the helper waits or installs, ``t`` is written again every 15 s: the window takes a file that has not
+    moved for minutes as a helper that died – never a slow close or a slow install (independent review of 0520)."""
+    import threading
+    plan["_beat"] = True
+
+    def beat():
+        while plan.get("_stage") in ("waiting", "others", "installing"):
+            time.sleep(BEAT_SECONDS)
+            if plan.get("_stage") in ("waiting", "others", "installing"):
+                progress(plan, plan["_stage"])
+    threading.Thread(target=beat, name="fresing-update-beat", daemon=True).start()
+
+
 def write_status(plan: dict, ok: bool, message: str, version: str) -> None:
     path = plan.get("status_file")
     if not path:
@@ -473,10 +539,12 @@ def run(plan: dict) -> bool:
     pid = int(plan.get("wait_pid") or 0)
     if pid:
         _log(plan, f"waiting for Fresing Render (process {pid}) to close")
+        progress(plan, "waiting")
         if not wait_for_exit(pid, float(plan.get("wait_seconds") or WAIT_SECONDS)):
             _log(plan, "it did not close: nothing was changed")
-            write_status(plan, False, "Fresing Render did not close, so the update was not installed. "
-                                      "Press Update now again.", plan.get("old_version", ""))
+            message = "Fresing Render did not close, so the update was not installed. Press Update now again."
+            write_status(plan, False, message, plan.get("old_version", ""))
+            progress(plan, "failed", message=message, changed=False)
             return False
         time.sleep(1.0)                       # let Windows release the files
     mark_busy(plan, True)            # an app started from the Desktop meanwhile says "being installed"
@@ -485,6 +553,7 @@ def run(plan: dict) -> bool:
             blocked = True
         else:
             blocked = False
+            progress(plan, "installing")
             backup = make_backup(plan)
             plan["_backup"] = backup
             ok, message, version = _install_with_retries(plan)
@@ -495,9 +564,10 @@ def run(plan: dict) -> bool:
     finally:
         mark_busy(plan, False)
     if blocked:
-        write_status(plan, False, "Another Fresing Render was still open (a second window, a queued render or "
-                                  "the PC check), so the update was not installed. Close it, then press Update now "
-                                  "again.", plan.get("old_version", ""))
+        message = ("Another Fresing Render was still open (a second window, a queued render or the PC check), so the "
+                   "update was not installed. Close it, then press Update now again.")
+        write_status(plan, False, message, plan.get("old_version", ""))
+        progress(plan, "failed", message=message, changed=False)
         _start_again(plan)
         return False
     if not version:
@@ -523,6 +593,10 @@ def run(plan: dict) -> bool:
             _log(plan, note)
     _log(plan, ("OK: " if ok else "FAILED: ") + message)
     write_status(plan, ok, message, version)
+    if ok:
+        progress(plan, "starting", installed=version)
+    else:
+        progress(plan, "failed", message=message, installed=version)
     _start_again(plan)
     return ok
 
@@ -688,6 +762,7 @@ def wait_for_others(plan: dict, app_pid: int) -> bool:
     if not others:
         return True
     _log(plan, "waiting for the other Blender(s) of this install to close: process " + ", ".join(map(str, others)))
+    progress(plan, "others")
     end = time.time() + float(plan.get("wait_seconds") or WAIT_SECONDS)
     for other in others:
         wait_for_exit(other, max(0.0, end - time.time()))
@@ -806,6 +881,7 @@ def main(argv: list[str] | None = None) -> int:
         if not plan.get("_restarted"):           # an error after the restart must not undo a good result
             write_status(plan, False, f"The update stopped with an error ({exc}).",
                          installed_version(plan.get("ext_dir", "")))
+            progress(plan, "failed", message=f"the update stopped with an error ({exc})")
         mark_busy(plan, False)
         try:
             restart(plan)

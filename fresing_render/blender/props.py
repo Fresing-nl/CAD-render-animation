@@ -701,6 +701,8 @@ def _renamer(kind: str):
                 for b in a.blocks:
                     if b.lead == old:
                         b.lead = new
+            from . import lead_motions               # task 0572b: rows that run it follow too
+            lead_motions.child_renamed(context.scene, old, new)
         elif kind == "xview":                        # task 0480f: steps, scenes and the turntable name a view
             for a in s.animations:
                 for b in a.blocks:
@@ -1493,6 +1495,42 @@ class FRLeadRow(bpy.types.PropertyGroup):
     stage: IntProperty(name="Stage", default=1, min=1, max=9,
                        description="Which stage this joint moves in (1 first, then 2, 3 …). Set the stages, then "
                                    "Order by stages gives every stage its part of the slider")
+    # task 0572b (study 0572, pick 1): a row may run another lead motion instead of one joint. Explicit enum numbers
+    # (Blender stores the number): JOINT = 0 is what every older row reads.
+    kind: EnumProperty(name="Runs", default="JOINT", update=_lead_rows_changed,
+                       items=[("JOINT", "A joint", "This row moves one joint from its value at 0 % to its value at "
+                                               "100 %", 0),
+                              ("LEAD", "A lead motion", "This row runs another lead motion – all of it, part of it "
+                                                        "or backwards – in its part of the slider", 1)],
+                       description="What this row runs: one joint, or another lead motion (a bar that plays that "
+                                   "lead motion in its part of the slider)")
+    child: StringProperty(name="Lead motion", update=_lead_rows_changed,
+                          description="The lead motion this row runs. Its own slider follows while this one moves")
+    child_from: FloatProperty(name="From", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
+                              update=_lead_rows_changed,
+                              description="Where the lead motion this row runs starts, on its own slider, in %. "
+                                          "Before this row's part of the slider it stands there")
+    child_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
+                            update=_lead_rows_changed,
+                            description="Where the lead motion this row runs ends, on its own slider, in %. Lower "
+                                        "than From: it runs backwards. After this row's part of the slider it stays "
+                                        "there")
+
+
+def _lead_stop_renamed(self, context):
+    """A stop was renamed: Lead motion steps that go to it follow (task 0572b)."""
+    from . import lead_motions
+    lead_motions.stop_item_renamed(self)
+
+
+class FRLeadStop(bpy.types.PropertyGroup):
+    """A named place on a lead motion's slider (task 0572b, study 0572 pick 6): Stowed 0 %, Transport 40 % …"""
+
+    name: StringProperty(name="Name", default="Stop", update=_lead_stop_renamed,
+                         description="The stop's name, as a Lead motion step that goes to it shows it (Stowed, "
+                                     "Transport, Working)")
+    at: FloatProperty(name="At", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=1,
+                      description="Where on the slider this stop is, in %")
 
 
 class FRLeadMotion(bpy.types.PropertyGroup):
@@ -1512,6 +1550,10 @@ class FRLeadMotion(bpy.types.PropertyGroup):
     rows: CollectionProperty(type=FRLeadRow)
     rows_index: IntProperty(name="Lead motion row", default=0, **_row_shows("lead_rows", "rows_index"),
                             description="Which row of the lead motion's joint list is selected")
+    stops: CollectionProperty(type=FRLeadStop)       # task 0572b: named stops on the slider (pick 6)
+    in_menu: BoolProperty(name="Show in the menu", default=True,
+                          description="Shows this lead motion in the Lead motions menu on the top bar. Untick it for "
+                                      "a lead motion that is only a part of others")
 
 
 
@@ -1964,6 +2006,9 @@ class FRAnimBlock(bpy.types.PropertyGroup):
                              description="The slider position the step starts at, in % (0 = start, 100 = end)")
     lead_to: FloatProperty(name="To", subtype="PERCENTAGE", default=100.0, min=0.0, max=100.0, precision=0,
                            description="The slider position the step moves to, in % (0 = start, 100 = end)")
+    lead_stop: StringProperty(name="To stop",
+                              description="A named stop of the lead motion the step moves to (task 0572b). Empty: "
+                                          "the % in To")
 
     # ---- Vessel at work step (task 0154): what the vessel does at the step's end (it starts from what it did) ----
     vw_mode: EnumProperty(
@@ -3602,8 +3647,10 @@ class FRCable(bpy.types.PropertyGroup):
                     "paint gone from the grooves and smudged black in places")
     mbr: FloatProperty(
         name="Smallest bend", unit="LENGTH", default=0.0, min=0.0, soft_max=10.0, precision=4, update=_cable_edited,
-        description="The tightest bend the cable may make (its minimum bend radius, MBR), in mm, measured to the "
-                    "middle of the cable. You get a warning naming the sheave or bend that is tighter. 0 = no check")
+        description="The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middle of "
+                    "the cable; stored in metres – type it in the field 'Smallest bend', in the unit shown there. You "
+                    "get a warning naming the sheave or bend that is tighter. 0 = no check – except for a cable into "
+                    "the sea, where 0 means 10 times the cable's diameter (a usual figure; type the data sheet's)")
     still: BoolProperty(
         name="Stays as drawn", default=False, update=_cable_changed,
         description="Off: the cable follows the sheaves and chutes it lies on when they move against each other "
@@ -3723,9 +3770,9 @@ class FRCable(bpy.types.PropertyGroup):
     mbr_m: FloatProperty(
         name="Smallest bend (m)", min=0.0, soft_max=10.0, precision=2, step=1,
         get=_shown_get("mbr", "bend"), set=_shown_set("mbr", "bend"),
-        description="The cable's minimum bend radius (MBR) from its data sheet, in metres, measured to the middle of "
-                    "the cable. The panel warns when the chute, a sheave or the touch-down bends it tighter. 0 = 10 "
-                    "times the cable's diameter (a usual figure; type the data sheet's)")
+        description="The cable's minimum bend radius (MBR) from its data sheet, in the unit shown beside it, measured "
+                    "to the middle of the cable. The panel warns when the chute, a sheave or the touch-down bends it "
+                    "tighter. 0 = 10 times the cable's diameter (a usual figure; type the data sheet's)")
     sea_mark: FloatProperty(default=0.0)                   # metres along the cable (from its start, nothing paid out)
     #                                                        of the cable's end lying on the seabed
     sea_start: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))   # that end, in the seabed's coordinates (m)
@@ -5554,6 +5601,10 @@ class FRExplodedPart(bpy.types.PropertyGroup):
                              description="Where on the Shown slider this piece starts to leave")
     win_end: FloatProperty(name="To", default=100.0, min=0.0, max=100.0, subtype="PERCENTAGE",
                            description="Where on the Shown slider this piece has left")
+    # task 0551b (0550 row 23): a hand move grows and shrinks with the view's Spread, as Explode's own offsets do
+    spread_at: FloatProperty(name="Made at Spread", default=0.0, min=0.0,
+                             description="The view's Spread when this piece was moved by hand: at another Spread its "
+                                         "move is that much longer or shorter (0 = it stays as it is)")
 
 
 def _xv_clicked(self, context):
@@ -5587,6 +5638,35 @@ def _xv_kinds():
     return [(k, label, tip, n) for k, label, tip, n in _xv.KINDS]
 
 
+def _xv_unscrew_get(self):
+    """Task 0480j: "Unscrew fasteners" as drawn – As the kind says = on for a realistic take-apart."""
+    from . import xviews
+    return xviews.unscrew_on(self)
+
+
+def _xv_unscrew_set(self, value):
+    from . import xview_client, xviews
+    scene = bpy.context.scene
+    if xview_client.refuse(scene):
+        return
+    self.unscrew_mode = "ON" if value else "OFF"
+    try:
+        if self == xviews.active_view(scene) and xviews.shown_now(scene):
+            xviews.show(scene)
+        xviews.redraw()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _xv_trail_changed(self, context):
+    """Task 0480h: a trail line setting changed: the 3D view draws again."""
+    try:
+        from . import xviews
+        xviews.redraw()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 class FRExplodedView(bpy.types.PropertyGroup):
     """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
     name: StringProperty(name="Name", default="Exploded view", update=_xv_renamed,
@@ -5599,6 +5679,32 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")
     parts: CollectionProperty(type=FRExplodedPart)
+    # task 0480h: trail lines (additions only)
+    trail: BoolProperty(name="Trail lines", default=False, update=_xv_trail_changed,
+                        description="Draws a thin line from where each piece stands in its parent to where this view "
+                                    "puts it. Also in stills, saved scenes, the turntable and the video; "
+                                    "never saved as geometry")
+    trail_dashed: BoolProperty(name="Dashed", default=False, update=_xv_trail_changed,
+                               description="Draws the trail lines dashed instead of solid")
+    trail_width: FloatProperty(name="Width", default=1.0, min=0.3, soft_max=4.0, precision=1,
+                               update=_xv_trail_changed,
+                               description="How thick the trail lines are: 1 = thin (about one pixel in a 2560 px "
+                                           "picture), 2 = twice as thick")
+    trail_colour: FloatVectorProperty(name="Colour", subtype="COLOR", size=3, min=0.0, max=1.0,
+                                      default=(0.278, 0.608, 0.161),
+                                      update=_xv_trail_changed,
+                                      description="The colour of the trail lines (starts as Fresing Green)")
+    # task 0480j: screws and nuts turn out along their thread (additions only)
+    unscrew_mode: EnumProperty(name="Unscrew fasteners", default="AUTO",
+                               items=[("AUTO", "As the kind says", "On for a realistic take-apart, off for the others", 0),
+                                      ("ON", "On", "Screws and nuts turn out along their thread", 1),
+                                      ("OFF", "Off", "Screws and nuts slide out without turning", 2)],
+                               description="Whether screws and nuts turn out along their thread while they move")
+    unscrew: BoolProperty(name="Unscrew fasteners", get=_xv_unscrew_get, set=_xv_unscrew_set,
+                          description="Screws and nuts turn about their axis while they move out along it, as many "
+                                      "turns as their thread is long for its pitch (at most 8). On by itself for a "
+                                      "realistic take-apart. Shown on the slider, in the video, saved scenes and the "
+                                      "3D web page")
 
 
 def _anim_bars_toggled(self, context):
@@ -5713,9 +5819,11 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     isolated: StringProperty(description="What 'Show only' is showing now ('' = everything)")
     pick_mode: EnumProperty(
         name="Click selects", default="SUBASSEMBLY",
-        description="What a click on the model selects: its whole subassembly (like Inventor) or one part",
-        items=[("SUBASSEMBLY", "Subassembly", "A click selects the whole subassembly"),
-               ("PART", "Part", "A click selects one part")])
+        description="What a click on the model selects: the part right under the pointer, or its whole subassembly "
+                    "(like Inventor). Click the same part again to go one level deeper, down to the part, then back",
+        items=[("SUBASSEMBLY", "Subassembly", "A click selects the whole subassembly of the part under the pointer; "
+                "click it again to go one level deeper"),
+               ("PART", "Part", "A click selects the one part under the pointer")])
     small_part_mm: FloatProperty(name="Smaller than", default=6.0, min=0.1, soft_max=100.0, unit="NONE",
                                  description="Parts whose biggest side is smaller than this (in mm) are selected "
                                              "by 'Select the small parts'")
@@ -6286,7 +6394,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
 
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
-           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
+           FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
            FRAnimation, FRQueueJob, FRReportLine, FRMillBit, FRMilling, FRWayCoverSection, FRWayCover, FRCncTool,
            FRCncPocket, FRCoolantNozzle, FRCoolant, FRCnc, FRClashRow, FRClash, FRToolpath, FRVesselStill, FRVessel, FRVesselThruster, FRVesselWork, FRWeb3D, FRSea, FRWeather,

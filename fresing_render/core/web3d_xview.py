@@ -24,11 +24,17 @@ SECONDS = 4.0                # ▶ on the page: together → apart in this time
 ENDS = ["Together", "Apart"]
 
 
-def moments(windows, cap: int = MOMENTS_MAX, even: int = 0) -> np.ndarray:
+def moments(windows, cap: int = MOMENTS_MAX, even: int = 0, turning=()) -> np.ndarray:
     """The shares (0 … 1, sorted) the clip is read at: 0, 1, every window's start and end, and ``even`` even steps (a
     piece hung on a cylinder's frame turns with the pins the view moves – not in a straight line; the keys are thinned
-    afterwards, so a straight track keeps its two)."""
+    afterwards, so a straight track keeps its two). ``turning`` = (window, Thread) of each screw or nut that
+    turns out (task 0480j): ``unscrew.STEPS_PER_TURN`` keys per turn while it turns (never half a turn between two
+    keys); they are not capped (a cap would put the turns' keys too far apart)."""
+    from . import unscrew
     pts = {0.0, 1.0} | {round(i / even, 6) for i in range(1, even)} if even > 1 else {0.0, 1.0}
+    spun = set()
+    for w, th in turning:
+        spun.update(round(x, 6) for x in unscrew.key_shares(w, th))
     for w in windows:
         if w is None:
             continue
@@ -37,6 +43,8 @@ def moments(windows, cap: int = MOMENTS_MAX, even: int = 0) -> np.ndarray:
     out = np.array(sorted(pts), np.float64)
     if len(out) > cap + 1:
         out = np.linspace(0.0, 1.0, cap + 1)
+    if spun:
+        out = np.array(sorted(set(out.tolist()) | spun), np.float64)
     return out
 
 

@@ -111,6 +111,9 @@ def why_not(context, mode: str) -> tuple:
     held = [o for o in obs if _locked(o, mode)]
     if not held:
         return "", 0
+    if mode == "TRANSLATE" and _exploded_window():         # task 0551b (0550, A's small rows): a piece of an
+        return ("Drag the piece in the view: click it, then Drag in the view in the Exploded views window (G moves "
+                "no piece of an exploded view)"), len(held)   # exploded view moves by its row, not by G
     if mode == "RESIZE":
         return "Parts keep their size from the CAD model: S does not scale them", len(held)
     owner = lock_owner(held[0]) or held[0]
@@ -160,11 +163,18 @@ class FRESING_OT_move_key(bpy.types.Operator):
         return {"FINISHED"} if res == {"PASS_THROUGH"} else res
 
 
+def _exploded_window() -> bool:
+    from . import form_window, xviews
+    return form_window.is_open(xviews.WINDOW)
+
+
 def popup(context, mode: str) -> bool:
     """Task 0338: when what is selected is held only by "Locked in place" (not a built animation, not the Client
     view, not S), open the small Unlock popup by the mouse. True when it opened."""
     from . import animation, lock, place_popups
     if lock.ON[0] or mode not in ("TRANSLATE", "ROTATE", "WINDOW") or animation.has_keys(context.scene):
+        return False
+    if mode == "TRANSLATE" and _exploded_window():      # task 0551b: the status bar says "Drag the piece in the view"
         return False
     owners = place_popups.held_owners(context, mode)
     if not owners:

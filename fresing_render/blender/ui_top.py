@@ -19,7 +19,7 @@ from ..core import functions as F
 from ..core import places
 from ..core import workspaces as W
 from ..core.words import plural
-from . import panels, ui, workspaces
+from . import panels, side_look, ui, workspaces
 from .ui import _Panel, big_row, header_status, hint, wrap
 from .ui_left import LeftPanel
 
@@ -46,7 +46,7 @@ class FRESING_PT_workspace(LeftPanel, bpy.types.Panel):   # task 0260: on the le
         left = row.row(align=True)
         left.alignment = "LEFT"
         op = left.operator("fresing.panel_toggle", text="", emboss=False,
-                           icon="DOWNARROW_HLT" if opened else "RIGHTARROW")
+                           **side_look.arrow_kw(opened))
         op.name = "FRESING_PT_workspace"
         left.label(text="", icon="LOCKED" if ws.lock else "WORKSPACE")
         row.menu("FRESING_MT_workspaces", text=name)       # task 0294: favourites on top, a star beside each
@@ -192,6 +192,16 @@ def _toolbox_here(context) -> bool:
         return False
 
 
+def draw_jobs(layout, context) -> None:
+    """Task 0517 (S7): the job cards – a whole job in one or two questions, for a newcomer."""
+    from .ops_sales import JOB_ORDER, JOBS
+    ui.gap(layout, size=0.5)
+    layout.label(text="Or a ready job:")
+    col = layout.column(align=True)
+    for job in JOB_ORDER:
+        col.operator("fresing.job_card", text=JOBS[job][0], icon=JOBS[job][1]).job = job
+
+
 class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the left panel
     bl_label = "What's next"
     bl_order = 0
@@ -216,7 +226,7 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
         opened = not ui_left.next_folded()        # task 0260: a fold arrow, open for a new user, kept per user
         left = row.row(align=True)
         left.alignment = "LEFT"
-        left.operator("fresing.next_fold", text="", icon="DOWNARROW_HLT" if opened else "RIGHTARROW", emboss=False)
+        left.operator("fresing.next_fold", text="", **side_look.arrow_kw(opened), emboss=False)
         left.operator("fresing.next_fold", text="What's next", icon="LIGHT", emboss=False)
         if _show_step(context.scene.fresing):
             right = row.row(align=True)
@@ -229,6 +239,8 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
             wrap(box, context, text, inset=14)
             if panel and not panels.is_open(panel):
                 box.operator("fresing.next_go", text=button, icon="TRIA_DOWN").panel = panel
+            if context.scene.fresing.model_count > 0:
+                draw_jobs(box, context)
         _draw_learn(box, context)
 
 
@@ -363,7 +375,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
         row = box.row(align=True)
         left = row.row(align=True)
         left.alignment = "LEFT"
-        left.operator("fresing.make_fold", text="Make", icon="DOWNARROW_HLT" if opened else "RIGHTARROW",
+        left.operator("fresing.make_fold", text="Make", **side_look.arrow_kw(opened),
                       emboss=False)
         n = len(context.scene.fresing.queue)
         if not opened:
@@ -373,6 +385,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
         if opened:
             draw_make(box, context)
         draw_render_view(box)
+        draw_parts_list(box)
 
 
 def draw_render_view(layout) -> None:
@@ -380,6 +393,17 @@ def draw_render_view(layout) -> None:
     row = layout.row(align=True)
     row.scale_y = 1.15
     row.operator("fresing.render_view", text=VIEW_TEXT, icon=VIEW_ICON)
+
+
+PARTS_TEXT = "Parts list (CSV)…"           # task 0568: every different part for Excel
+PARTS_ICON = "SPREADSHEET"
+
+
+def draw_parts_list(layout) -> None:
+    """Task 0568: Make > Parts list (CSV)… – name, file, count, group, material and mass of every different part."""
+    row = layout.row(align=True)
+    row.scale_y = 1.15
+    row.operator("fresing.parts_list", text=PARTS_TEXT, icon=PARTS_ICON)
 
 
 class _Popover:
@@ -499,6 +523,7 @@ class FRESING_PT_make_header(bpy.types.Panel):
             row.operator("fresing.make_window", text="", icon="PREFERENCES").key = _key
         layout.separator()
         draw_render_view(layout)
+        draw_parts_list(layout)
 
 
 def _draw_view_header(self, context):

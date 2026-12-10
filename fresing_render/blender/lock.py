@@ -63,13 +63,17 @@ ALLOWED = {
     "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
     "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
     "fresing.import_row_pick",
-    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
+    "fresing.open_app_layout",                          # task 0563: back to the app's layout
+    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.output_time_test", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
+    "fresing.asset_use_photo",                          # task 0508: a 360° photo from a strip, as fresing.pick_hdri
     "fresing.camera_activate", "fresing.shot_apply",
     "fresing.save",                                     # task 0291: Save (a new project's name proposed)
     "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
     "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
     "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
     "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
+    "fresing.queue_pace", "fresing.queue_end_cancel", "fresing.render_pace_reset",   # task 0567: the graphics card
+    "fresing.render_when_cool", "fresing.render_wait_cancel",                        # (the PC's, never the model)
     "fresing.queue_later",                       # task 0551a: the memory question's Later (the queue buttons above act
     #                                              on the Client view's own project only: queue.may_change, own_only)
     "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
@@ -89,22 +93,27 @@ ALLOWED = {
     "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
     "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
     "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
+    "fresing.part_zoom",                          # task 0476c: the zoom icon on a list row (shows + frames, changes nothing)
     "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
+    "fresing.click_pick",                               # task 0553a: a click tells Measure the part (no selection)
     "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
     "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
     "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
     "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
     "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
     "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
+    "fresing.parts_list",                          # task 0568: the parts list only reads the model
     "fresing.xv_slide",                            # task 0480g: an exploded view's slider shows it (stores nothing)
     "fresing.gear_window", "fresing.gear_window_close",   # task 0546: the Lifting gear window opens look-only
 }
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
+                    "fresing.fold_",                            # task 0481a: the app's own fold rows
                     "fresing.make_", "fresing.usage_",
                     "fresing.settings", "fresing.presence",     # task 0271: Fresing Settings, the presence mark
                     "fresing.keys", "fresing.key_change", "fresing.key_reset", "fresing.key_sheet",   # task 0295: Keys
                     "fresing.form_",                            # task 0282 (below)
-                    "fresing.measure")                          # task 0322: measuring changes nothing of the model
+                    "fresing.measure",                          # task 0322: measuring changes nothing of the model
+                    "fresing.search")                           # task 0537c: the search window (Show me refuses itself)
 #                                                                 task 0282: a function window's OK / Close (OK runs
 #                                                                 the function's own poll: refused stays refused)
 
@@ -670,8 +679,8 @@ LEFT = [0]                   # task 0449: times Unlock… left the Client view (
 
 
 class FRESING_OT_client_unlock(bpy.types.Operator):
-    """Leaves the customer view: asks first, then switches this project to Workspace Full access – every function,
-    and the model can be changed again. Workspace > Client view locks it again"""
+    """Leaves the customer view: asks first, then switches this project back to the workspace you came from (the
+    default one when there is none) – the model can be changed again. Workspace > Client view locks it again"""
 
     bl_idname = "fresing.client_unlock"
     bl_label = "Unlock…"
@@ -685,15 +694,17 @@ class FRESING_OT_client_unlock(bpy.types.Operator):
         return True
 
     def invoke(self, context, event):
+        from . import workspaces
+        scene = context.scene
+        gone = " (The workspace you came from is gone.)" if workspaces.came_from_gone(scene) else ""
         return context.window_manager.invoke_confirm(
             self, event, title="Leave the customer view?", confirm_text="Leave it",
-            message="The project switches to Full access: every function shows and the model can be changed. "
-                    "Workspace > Client view locks it again.", icon="WARNING")
+            message=f"The project goes back to Workspace {workspaces.came_from(scene)}: the model can be changed "
+                    f"again. Workspace > Client view locks it again.{gone}", icon="WARNING")
 
     def execute(self, context):
-        from ..core import workspaces as W
-        from . import ops_workspace
-        res = ops_workspace.pick(self, context, W.NAMES["full"], leave=True)
+        from . import ops_workspace, workspaces
+        res = ops_workspace.pick(self, context, workspaces.came_from(context.scene), leave=True)
         if "FINISHED" in res:
             LEFT[0] += 1
         return res

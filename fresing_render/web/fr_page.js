@@ -1507,6 +1507,252 @@
     document.documentElement.dataset.frTubes = JSON.stringify(out);
   }
 
+  // ---------------------------------------------------------------- the milled block (task 0575)
+  // A workpiece with userData.fr_stock is drawn by the page: fr_stock.js keeps the heights of its top on a grid (the
+  // app's own cut, read at every frame of the export) and plays the program's changes up to the frame shown. The grid
+  // is one mesh of points that move up and down (the top, a skirt down the block's sides, its bottom), drawn twice
+  // with the same points: the block's own look where it is not cut, the cut look where a corner of the cell was cut.
+  // The file's own mesh of the block (the frame shown) is not drawn.
+  var stocks = [];
+  var wantStock = Q.get('stock') === '1';      // tests: the milled blocks' heights into data-fr-stock (task 0575)
+  function setupStock(gltf) {
+    var holders = [];
+    gltf.scene.traverse(function (o) { if (o.userData && o.userData.fr_stock) holders.push(o); });
+    if (!holders.length || !window.FRStock) return Promise.resolve();
+    var parser = gltf.parser;
+    return Promise.all(holders.map(function (o) {
+      var spec = o.userData.fr_stock;
+      var keys = window.FRStock.KEYS;
+      var deps = keys.map(function (k) { return parser.getDependency('accessor', spec[k]); });
+      deps.push(typeof spec.cut === 'number' && spec.cut >= 0 ? parser.getDependency('material', spec.cut) : null);
+      return Promise.all(deps).then(function (got) {
+        var a = {};
+        keys.forEach(function (k, i) { a[k] = got[i].array; });
+        var st = window.FRStock.make(spec, a);
+        var src = null, srcGeo = null;
+        o.traverse(function (c) {
+          if (c.isMesh && !c.userData.frStock) {
+            if (!src) { src = Array.isArray(c.material) ? c.material[0] : c.material; srcGeo = c.geometry; }
+            c.geometry.setDrawRange(0, 0);          // the file's own shape of it (the frame shown): not drawn
+            c.castShadow = false;
+            c.userData.frStockHidden = true;
+          }
+        });
+        src = src || new T.MeshStandardMaterial({ color: 0xb8bcc0, metalness: 0.6, roughness: 0.45 });
+        var look = stockLook(src, src);           // a copy: the block's look may be shared with other parts
+        var cut = got[keys.length] ? stockLook(got[keys.length], src) : look;
+        buildStock(st, o, look, cut, srcGeo);
+        stocks.push(st);
+      });
+    })).then(function () {
+      page.info.stocks = stocks.length;
+      stocks.forEach(function (st) { page.duration = Math.max(page.duration, st.duration); });
+      page.animated = !!ST.animated && page.duration > 0;
+      updateStock(0);
+    });
+  }
+
+  // a look for the drawn block: a copy of m (the block's or the cut look) with the block's baked light (bakedLight
+  // patched the block's own material) and the block's shade: its indirect light times frOcc per point. The baked
+  // light holds no direction (it lights a pocket's floor as the top), so without it a cut hardly shows in the soft
+  // light; frOcc darkens what lies deeper than the block's first top and what faces sideways (stockShade).
+  function stockLook(m, src) {
+    var c = m.clone();
+    var base = null, key = null;
+    if (src.onBeforeCompile && src.customProgramCacheKey) {
+      if (src.aoMap && src.aoMap.channel === 1) { c.aoMap = src.aoMap; }
+      base = src.onBeforeCompile;
+      key = src.customProgramCacheKey;
+    }
+    c.onBeforeCompile = function (sh, r) {
+      if (base) base.call(this, sh, r);
+      var f = sh.fragmentShader;
+      if (f.indexOf('vec3 frF = uFrScale * ') >= 0) {        // the baked light: its light (and reflections) shaded
+        f = f.replace('vec3 frF = uFrScale * ', 'vec3 frF = vFrOcc * uFrScale * ');
+      } else {                                               // live light: the sky's light and reflections
+        f = f.replace('#include <lights_fragment_maps>', T.ShaderChunk.lights_fragment_maps.replace(
+          IBL_DIFFUSE, 'iblIrradiance += vFrOcc * getIBLIrradiance( geometryNormal );') +
+          '\n#if defined( RE_IndirectSpecular )\n  radiance *= vFrOcc;\n#endif');
+      }
+      sh.fragmentShader = 'varying float vFrOcc;\n' + f;
+      sh.vertexShader = 'attribute float frOcc;\nvarying float vFrOcc;\n' +
+        sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFrOcc = frOcc;');
+    };
+    c.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '-fr-stock'; };
+    c.needsUpdate = true;
+    return c;
+  }
+
+  // the shade of top point c: deeper than the block's first top (up to 8 mm: x 0.6) and facing sideways (x 0.5)
+  var STOCK_DEEP = 0.008;
+  function stockShade(st, c) {
+    var depth = (st.h0[c] - st.h[c]) / ((1 << window.FRStock.HEIGHT_BITS) - 1) * (st.z1 - st.z0);
+    var up = st.nrm.array[c * 3 + 2];
+    st.occ.array[c] = (1 - 0.4 * Math.min(Math.max(depth / STOCK_DEEP, 0), 1)) * (0.5 + 0.5 * up);
+  }
+
+  function buildStock(st, node, look, cutLook, srcGeo) {
+    var nx = st.nx, ny = st.ny, G = nx * ny, i, j, c;
+    var ring = [];                                 // the outline's points in order (the skirt)
+    for (i = 0; i < nx; i++) ring.push(i);
+    for (j = 1; j < ny; j++) ring.push(j * nx + nx - 1);
+    for (i = nx - 2; i >= 0; i--) ring.push((ny - 1) * nx + i);
+    for (j = ny - 2; j > 0; j--) ring.push(j * nx);
+    var P = ring.length, V = G + 2 * P + 4;
+    var pos = new Float32Array(V * 3), nrm = new Float32Array(V * 3), uv = new Float32Array(V * 2);
+    var TILE = 0.2;
+    for (j = 0; j < ny; j++) {
+      for (i = 0; i < nx; i++) {
+        c = j * nx + i;
+        pos[c * 3] = st.x(i); pos[c * 3 + 1] = st.y(j); pos[c * 3 + 2] = st.z(c);
+        uv[c * 2] = pos[c * 3] / TILE; uv[c * 2 + 1] = -pos[c * 3 + 1] / TILE;
+      }
+    }
+    var cx = (st.x(0) + st.x(nx - 1)) / 2, cy = (st.y(0) + st.y(ny - 1)) / 2;
+    var along = 0;
+    for (var r = 0; r < P; r++) {                 // the skirt: a point at the top (moves) and one at the bottom
+      c = ring[r];
+      var x = pos[c * 3], y = pos[c * 3 + 1];
+      if (r) along += Math.hypot(x - pos[ring[r - 1] * 3], y - pos[ring[r - 1] * 3 + 1]);
+      var ex = 0, ey = 0;
+      var ci = c % nx, cj = (c - ci) / nx;
+      if (ci === 0) ex = -1; else if (ci === nx - 1) ex = 1;
+      if (cj === 0) ey = -1; else if (cj === ny - 1) ey = 1;
+      var el = Math.hypot(ex, ey) || 1;
+      for (var k = 0; k < 2; k++) {
+        var v = G + 2 * r + k;
+        pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = k ? st.z0 : st.z(c);
+        nrm[v * 3] = ex / el; nrm[v * 3 + 1] = ey / el;
+        uv[v * 2] = along / TILE; uv[v * 2 + 1] = -pos[v * 3 + 2] / TILE;
+      }
+    }
+    var B = G + 2 * P, corners = [0, nx - 1, G - 1, G - nx];
+    for (k = 0; k < 4; k++) {                      // the bottom
+      pos[(B + k) * 3] = pos[corners[k] * 3]; pos[(B + k) * 3 + 1] = pos[corners[k] * 3 + 1];
+      pos[(B + k) * 3 + 2] = st.z0; nrm[(B + k) * 3 + 2] = -1;
+      uv[(B + k) * 2] = pos[corners[k] * 3] / TILE; uv[(B + k) * 2 + 1] = pos[corners[k] * 3 + 1] / TILE;
+    }
+    var Q4 = (nx - 1) * (ny - 1);
+    var IdxT = V > 65535 ? Uint32Array : Uint16Array;
+    var top = new IdxT(Q4 * 6), topCut = new IdxT(Q4 * 6);
+    var rest = new IdxT(P * 6 + 6), n = 0;
+    for (r = 0; r < P; r++) {
+      var a0 = G + 2 * r, b0 = G + 2 * ((r + 1) % P);
+      rest[n++] = a0; rest[n++] = a0 + 1; rest[n++] = b0 + 1;
+      rest[n++] = a0; rest[n++] = b0 + 1; rest[n++] = b0;
+    }
+    rest[n++] = B; rest[n++] = B + 2; rest[n++] = B + 1; rest[n++] = B; rest[n++] = B + 3; rest[n++] = B + 2;
+    var posA = new T.BufferAttribute(pos, 3), nrmA = new T.BufferAttribute(nrm, 3), uvA = new T.BufferAttribute(uv, 2);
+    posA.setUsage(T.DynamicDrawUsage); nrmA.setUsage(T.DynamicDrawUsage);
+    var occA = new T.BufferAttribute(new Float32Array(V).fill(1), 1);
+    occA.setUsage(T.DynamicDrawUsage);
+    var extra = { frOcc: occA };
+    if (srcGeo && srcGeo.getAttribute('frLight')) {     // a baked light on the block: its mean on every point
+      var fl = srcGeo.getAttribute('frLight'), m3 = [0, 0, 0];
+      for (k = 0; k < fl.count; k++) { m3[0] += fl.getX(k); m3[1] += fl.getY(k); m3[2] += fl.getZ(k); }
+      var lt = new Float32Array(V * 3);
+      for (k = 0; k < V; k++) { lt[k * 3] = m3[0] / fl.count; lt[k * 3 + 1] = m3[1] / fl.count; lt[k * 3 + 2] = m3[2] / fl.count; }
+      extra.frLight = new T.BufferAttribute(lt, 3);
+    } else if (srcGeo && srcGeo.getAttribute('uv1')) {   // ... or a light map: its middle texel
+      var u1 = srcGeo.getAttribute('uv1'), mu = [0, 0];
+      for (k = 0; k < u1.count; k++) { mu[0] += u1.getX(k); mu[1] += u1.getY(k); }
+      var uv1 = new Float32Array(V * 2);
+      for (k = 0; k < V; k++) { uv1[k * 2] = mu[0] / u1.count; uv1[k * 2 + 1] = mu[1] / u1.count; }
+      extra.uv1 = new T.BufferAttribute(uv1, 2);
+    }
+    function geo(index) {
+      var g = new T.BufferGeometry();
+      g.setAttribute('position', posA); g.setAttribute('normal', nrmA); g.setAttribute('uv', uvA);
+      Object.keys(extra).forEach(function (key) { g.setAttribute(key, extra[key]); });
+      g.setIndex(new T.BufferAttribute(index, 1));
+      g.computeBoundingBox(); g.computeBoundingSphere();
+      return g;
+    }
+    var gTop = geo(top), gCut = geo(topCut), gRest = geo(rest);
+    st.index = [gTop.index, gCut.index];
+    var made = [[gTop, look, 'top'], [gCut, cutLook, 'cut'], [gRest, look, 'sides']].map(function (it) {
+      var mesh = new T.Mesh(it[0], it[1]);
+      mesh.userData.frStock = true;
+      mesh.name = (node.name || 'block') + ' (' + it[2] + ')';
+      mesh.castShadow = mesh.receiveShadow = !!ST.shadows;
+      node.add(mesh);
+      meshes.push(mesh);
+      return mesh;
+    });
+    st.meshes = made;
+    st.node = node;
+    st.pos = posA; st.nrm = nrmA; st.occ = occA;
+    st.ringOf = new Int32Array(G).fill(-1);
+    for (r = 0; r < P; r++) st.ringOf[ring[r]] = r;
+    st.G = G;
+    st.shown = -1;
+    for (c = 0; c < G; c++) { stockNormal(st, c); stockShade(st, c); }
+    for (j = 0; j < ny - 1; j++) for (i = 0; i < nx - 1; i++) stockQuad(st, j * (nx - 1) + i);
+  }
+
+  // the normal of point c from its neighbours' heights (one-sided at the outline)
+  function stockNormal(st, c) {
+    var nx = st.nx, ny = st.ny, i = c % nx, j = (c - i) / nx, p = st.pos.array, n = st.nrm.array;
+    var a = i > 0 ? c - 1 : c, b = i < nx - 1 ? c + 1 : c, d = j > 0 ? c - nx : c, e = j < ny - 1 ? c + nx : c;
+    var gx = (p[b * 3 + 2] - p[a * 3 + 2]) / Math.max(p[b * 3] - p[a * 3], 1e-12);
+    var gy = (p[e * 3 + 2] - p[d * 3 + 2]) / Math.max(p[e * 3 + 1] - p[d * 3 + 1], 1e-12);
+    var l = Math.sqrt(gx * gx + gy * gy + 1);
+    n[c * 3] = -gx / l; n[c * 3 + 1] = -gy / l; n[c * 3 + 2] = 1 / l;
+  }
+
+  // quad q (its lower left point (i, j)): in the cut look's index when a corner of it was cut, else in the block's
+  function stockQuad(st, q) {
+    var nx = st.nx, w = nx - 1, i = q % w, j = (q - i) / w, c = j * nx + i;
+    var a = c, b = c + 1, d = c + nx + 1, e = c + nx;
+    var cut = st.isCut(a) || st.isCut(b) || st.isCut(d) || st.isCut(e);
+    var on = st.index[cut ? 1 : 0].array, off = st.index[cut ? 0 : 1].array, o = q * 6;
+    on[o] = a; on[o + 1] = b; on[o + 2] = d; on[o + 3] = a; on[o + 4] = d; on[o + 5] = e;
+    off[o] = off[o + 1] = off[o + 2] = off[o + 3] = off[o + 4] = off[o + 5] = 0;
+  }
+
+  function updateStock(t) {
+    for (var s = 0; s < stocks.length; s++) {
+      var st = stocks[s], k = st.frameAt(t);
+      if (k === st.shown) continue;
+      var list = st.seek(k), nx = st.nx, ny = st.ny, p = st.pos.array, G = st.G, i, c;
+      if (list === null) {                          // a step back: every point again
+        list = [];
+        for (c = 0; c < G; c++) if (p[c * 3 + 2] !== Math.fround(st.z(c))) list.push(c);
+      }
+      st.shown = k;
+      if (!list.length) continue;
+      var touched = new Set(), quads = new Set();
+      for (i = 0; i < list.length; i++) {
+        c = list[i];
+        p[c * 3 + 2] = st.z(c);
+        var r = st.ringOf[c];
+        if (r >= 0) p[(G + 2 * r) * 3 + 2] = st.z(c);
+        var ci = c % nx, cj = (c - ci) / nx;
+        for (var dj = -1; dj <= 1; dj++) {
+          for (var di = -1; di <= 1; di++) {
+            var ii = ci + di, jj = cj + dj;
+            if (ii < 0 || jj < 0 || ii >= nx || jj >= ny) continue;
+            touched.add(jj * nx + ii);
+            if (di <= 0 && dj <= 0 && ii < nx - 1 && jj < ny - 1) quads.add(jj * (nx - 1) + ii);
+          }
+        }
+      }
+      touched.forEach(function (cc) { stockNormal(st, cc); stockShade(st, cc); });
+      quads.forEach(function (q) { stockQuad(st, q); });
+      st.pos.needsUpdate = true; st.nrm.needsUpdate = true; st.occ.needsUpdate = true;
+      st.index[0].needsUpdate = true; st.index[1].needsUpdate = true;
+    }
+  }
+
+  // tests (?stock=1): each milled block's frame shown, its height sum (quantised units) and its cut points
+  function stockProbe() {
+    document.documentElement.dataset.frStock = JSON.stringify(stocks.map(function (st) {
+      var sum = 0, cut = 0;
+      for (var c = 0; c < st.G; c++) { sum += st.h[c]; if (st.isCut(c)) cut++; }
+      return { name: st.node.name, frame: st.k, sum: sum, cut: cut };
+    }));
+  }
+
   // ?places=1 (task 0175): every animated node's place as three.js plays it – {node index: [x y z, qx qy qz qw,
   // sx sy sz]} in the file's own coordinates – so the tests compare the packed keys with the app's frames
   var placed = null;
@@ -2578,6 +2824,12 @@
       updateTubes(tt);
       if (wantTubes) tubeProbe();
     }
+    if (stocks.length) {           // task 0575: the milled block at the moment the mixer shows
+      var ts = leadOn ? LEAD.t : ST.animated ? t : 0;
+      if (page.duration > 0) ts = ts % page.duration;
+      updateStock(ts);
+      if (wantStock) stockProbe();
+    }
     var vOn = ST.vessel && on.vessel !== false;
     if (ST.vessel) {
       vesselGroup.matrix.copy(vOn ? toThree(M.vesselMatrix(ST.vessel, tScene)) : ONE);
@@ -2827,7 +3079,8 @@
           try {
             judgeModel(gltf);
             prepare(gltf);
-            setupTubes(gltf).then(function () { resize(); oneLess(); }, bad);   // task 0142
+            setupTubes(gltf).then(function () { return setupStock(gltf); })   // tasks 0142, 0575
+              .then(function () { resize(); oneLess(); }, bad);
           } catch (e) { bad(e); }
         }, bad);
       } catch (e) { bad(e); }

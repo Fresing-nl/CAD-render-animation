@@ -101,7 +101,21 @@ def is_open(name: str) -> bool:
 
 
 def set_open(name: str, on: bool = True) -> None:
+    """Open or fold a panel. Task 0481a: with Settings > Side panel "One function open at a time" (on), opening a
+    function folds the other functions of its step (Ctrl+click and ``show_only`` keep their own rules)."""
     (OPEN.add if on else OPEN.discard)(name)
+    if on and _one_open():
+        from ..core import side_look
+        for other in side_look.one_open(name, PARENT, level_of(name)):
+            OPEN.discard(other)
+
+
+def _one_open() -> bool:
+    try:
+        from . import side_look
+        return side_look.one_open()
+    except Exception:  # noqa: BLE001 - no settings (Blender as a module): on
+        return True
 
 
 # task 0278: the sections of the left panel keep the fold the user gave them – per user, in a small file in Blender's
@@ -144,7 +158,7 @@ def open_to(name: str) -> None:
     seen = set()
     while name and name not in seen:
         seen.add(name)
-        OPEN.add(name)
+        set_open(name, True)                           # task 0481a: one function open at a time here too
         name = PARENT.get(name, "")
     redraw()
 
@@ -193,13 +207,26 @@ def show_only(names=(), opened: bool = True) -> None:
 NOTHING = "-"                # the saved open set of a project with everything folded ("" = nothing was saved)
 
 
+FOLD = "fold:"               # task 0481a: an app fold's state in the saved text ("fold:<id>=1" open, "=0" closed)
+
+
 def saved_text() -> str:
-    return ",".join(sorted(OPEN)) or NOTHING
+    from . import ui
+    folds = [f"{FOLD}{k}={int(v)}" for k, v in sorted(ui.FOLDS.items())]
+    return ",".join(sorted(OPEN) + folds) or NOTHING
 
 
 def restore(text: str) -> None:
+    from . import ui
     OPEN.clear()
-    OPEN.update(n for n in (text or "").split(",") if n in PARENT)
+    ui.FOLDS.clear()
+    for n in (text or "").split(","):
+        if n in PARENT:
+            OPEN.add(n)
+        elif n.startswith(FOLD) and "=" in n:
+            key, _, v = n[len(FOLD):].rpartition("=")
+            if key:
+                ui.FOLDS[key] = v == "1"
 
 
 def tab_check(scene) -> None:
@@ -242,6 +269,8 @@ def on_load(scene) -> None:
     else:
         OPEN.clear()
         OPEN.update(DEFAULT_OPEN)
+        from . import ui
+        ui.FOLDS.clear()                               # task 0481a: the app's own folds start as their code says
     apply_left()
     _TAB["v"] = "ALL"
     wm = getattr(bpy.context, "window_manager", None)
@@ -349,28 +378,77 @@ def level_of(name: str) -> int:
     return n
 
 
+def role(name: str) -> str:
+    """Task 0481a: step (a section 1–8) · fn (a function of a step) · sub (a function's sub-function) · left (a part of
+    the left panel) · other (the rest: notices above the steps …)."""
+    if name in LEFT:
+        return "left"
+    if not section_of(name):
+        return "other"
+    lvl = level_of(name)
+    return "step" if lvl == 0 else "fn" if lvl == 1 else "sub"
+
+
+def has_kids(name: str) -> bool:
+    return any(p == name for p in PARENT.values())
+
+
+def _title_px(text: str, context) -> float:
+    try:
+        import blf
+        s = context.preferences.system.ui_scale or 1.0
+        blf.size(0, 11 * s)
+        return blf.dimensions(0, text)[0]
+    except Exception:  # noqa: BLE001
+        return 7.0 * len(text)
+
+
 def draw_title(self, context, cls) -> bool:
-    """The title row of a panel; True when its body is to be drawn."""
+    """The title row of a panel; True when its body is to be drawn.
+
+    Task 0481a (the owner's picks of study 0481): the arrow in the app colour, the title at the left after the arrow and
+    the icon, the rest of the row one button (a filler). On the right side panel a step's row and a function's row
+    carry a marker on their arrow's left edge (``side_look``): the overlay makes the step's bar lighter with a line on
+    its left and a closed function's row darker, indented; without the overlay (fallback) a step is drawn in a box."""
+    from . import side_look
     name = cls.__name__
     layout = self.layout
-    level = level_of(name)
+    r = role(name)
     section = name in places.SECTIONS
     fixed = section and name == tab_section()          # the tab's own section cannot be folded
     opened = is_open(name)
-    box = layout.box()
-    row = box.row(align=True)
-    if level == 0:
+    marks = r in ("step", "fn", "sub") and side_look.marks_here(context)
+    kind = ""
+    if marks:
+        kind = {"step": "step", "fn": "fnk" if has_kids(name) else "fn"}.get(r, "fold" if opened else "foldc")
+        side_look.expect(context)
+    boxed = r == "other" or (r == "step" and not marks)
+    holder = layout.box() if boxed else layout
+    row = holder.row(align=True)
+    if r in ("step", "left") or (r == "other" and level_of(name) == 0):
         row.scale_y = 1.15
-    for _ in range(max(0, level - 1)):
-        row.separator(factor=1.6)
     left = row.row(align=True)
     left.alignment = "LEFT"
-    if fixed:
-        left.label(text="", icon="BLANK1")
+    if r == "fn":
+        left.separator(factor=1.0)                     # the indent of a function row (~10 px)
+    elif r == "sub":
+        left.separator(factor=2.6)
+    elif r == "other":
+        for _ in range(max(0, level_of(name) - 1)):
+            left.separator(factor=1.6)
+    if fixed:                                          # the tab's own section cannot fold: no arrow, its marker stays
+        if kind:                                       # (a button: a label's icon is drawn dimmed – study 0244)
+            op = left.operator("fresing.panel_toggle", text="", emboss=False,
+                               **side_look.arrow_kw(True, kind, chevron=False))
+            op.name = ""
+        else:
+            left.label(text="", icon="BLANK1")
     else:
-        op = left.operator("fresing.panel_toggle", text="", emboss=False,
-                           icon="DOWNARROW_HLT" if opened else "RIGHTARROW")
+        op = left.operator("fresing.panel_toggle", text="", emboss=False, **side_look.arrow_kw(opened, kind))
         op.name = name
+    if kind:                                           # task 0481a: a lesson's header marker goes after the title (below)
+        from . import highlight
+        highlight._HOOKED.add(name)
     head = getattr(cls, "draw_header", None)
     if head is not None:
         head(_Stand(self, _Toggling(left, name, fixed)), context)
@@ -379,19 +457,44 @@ def draw_title(self, context, cls) -> bool:
     if hook is not None:
         hook(left, name)
     title = TITLE.get(name, getattr(cls, "bl_label", name))
-    mid = row.row(align=True)                          # the title takes the rest of the row: all of it is the toggle
+    mid = row.row(align=True)                          # the title at the left; the rest of the row opens / folds too
+    mid.alignment = "LEFT"
     if fixed:
-        mid.alignment = "LEFT"
         mid.label(text=title)
     else:
         op = mid.operator("fresing.panel_toggle", text=title, emboss=False)
         op.name = name
-    right = row.row(align=True)
-    right.alignment = "RIGHT"
+    if kind:                                           # in the filler's room: nothing on the row moves when a lesson starts
+        highlight.mark_header(mid, name)
+    if not fixed:
+        fill = row.row(align=True)                     # takes what is left; asks for little, so a long title and its
+        fill.scale_x = 0.3                             # state are not squeezed ("5 Scene & Render  Solid colour")
+        op = fill.operator("fresing.panel_toggle", text=" ", emboss=False)
+        op.name = name
     preset = getattr(cls, "draw_header_preset", None)
-    if preset is not None:
+    if preset is not None and (not boxed or r != "step" or _state_fits(context, title)):
+        right = row.row(align=True)
+        right.alignment = "RIGHT"
         preset(_Stand(self, _Toggling(right, name, fixed)), context)
+        if fixed:
+            right.label(text="", icon="BLANK1")        # the usual right margin (the arrow's place on other rows)
     return opened
+
+
+def _state_fits(context, title: str) -> bool:
+    """A step in a box (the fallback): its state only where it leaves the title whole ("5 Scene & Render" at the
+    default width – a cut title "Scene & Rend…" was the study's finding)."""
+    from ..core import side_look as L
+    region = getattr(context, "region", None)
+    if region is None:
+        return True
+    s = context.preferences.system.ui_scale or 1.0
+    return L.title_room(region.width, s, _title_px(title, context), True) >= 70 * s
+
+
+def _frames(name: str) -> bool:
+    """An open function of a step is drawn in a frame (task 0481a: its title and body in one box)."""
+    return role(name) == "fn" and is_open(name)
 
 
 def _make_draw(cls, body):
@@ -409,13 +512,21 @@ def _make_draw(cls, body):
                 _DRAWN.setdefault(context.region.as_pointer(), {})[cls.__name__] = self.as_pointer()
             except (AttributeError, ReferenceError):
                 pass
-        if draw_title(self, context, cls):
+        me = self
+        if _frames(cls.__name__):                      # task 0481a: the open function in its frame
+            me = _Stand(self, self.layout.box())
+        if draw_title(me, context, cls):
             scene = getattr(context, "scene", None)
             if scene is not None:
                 from . import workspaces
                 if workspaces.panel_title_only(scene, cls.__name__):
                     return None            # shown for the sub-panels under it; its own functions are hidden
-            return body(self, context)
+            from . import side_look
+            start = side_look.start_panel()
+            try:
+                return body(me, context)
+            finally:
+                side_look.close_folds(start)           # each open fold's end marker, after the body
         return None
     draw.__doc__ = body.__doc__
     draw._fr_body = body

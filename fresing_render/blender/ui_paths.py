@@ -559,7 +559,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         if body:
             col = split_props(body)                 # (labels of up to 15 letters fit beside their field)
             col.prop(cb, "diameter", text="Diameter")
-            col.prop(cb, "mbr", text="Min. bend (MBR)")
+            col.prop(cb, "mbr_m", text=U.label("Min. bend (MBR)", "bend"))      # task 0551h: the one field
             if cb.a_free_end:
                 col.prop(cb, "a_free", text="Free at start")
             if cb.b_free_end and cb.b_kind != "SEA":

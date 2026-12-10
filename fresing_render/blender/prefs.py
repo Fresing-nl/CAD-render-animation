@@ -17,6 +17,11 @@ def _colour_changed(self, context):
     app_colour.on_change(self, context)
 
 
+def _side_lines_changed(self, context):
+    from . import side_look
+    side_look.reset()
+
+
 def _arrow_changed(self, context):
     from . import joint_show
     joint_show.redraw()
@@ -83,6 +88,15 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description=f"Off: sections 1 to {len(places.SECTIONS)} start folded every time the app starts or a project opens, so the side "
                     "panel is calm and each title shows its state. On: a project opens with the sections and "
                     "sub-panels that were open when it was saved")
+    side_one_open: BoolProperty(                    # task 0481a (owner's pick 4 Dec 2026)
+        name="One function open at a time", default=True,
+        description="Opening a function of a step folds the other functions of that step, so the panel stays short. "
+                    "Ctrl+click a title still keeps several open. Off: each function stays open until you fold it")
+    side_lines: BoolProperty(                       # task 0481a: the safe way back (a slow PC, a broken driver)
+        name="Lines and shaded rows", default=True, update=_side_lines_changed,
+        description="Steps on a lighter bar with a line in the app colour, functions on darker rows, an open function "
+                    "with the line down its left. Off: steps in plain boxes, the same arrows and frames – for a slow PC "
+                    "or a graphics driver that draws it wrong")
     keep_howto: BoolProperty(
         name="Keep How it works open", default=False,
         description="The numbered how-to of a function folds away by itself once the project has one (a cut, a "
@@ -379,10 +393,9 @@ def draw_updates(layout, p) -> None:
     row = box.row()
     row.prop(p, "check_updates")
     row.operator("fresing.update_check", text="Check now", icon="FILE_REFRESH")
-    if not bpy.app.online_access:
-        box.label(text="Blender's online access is off: no update checks.", icon="ERROR")
-        box.label(text="Switch it on in Full access (Fresing > Show all of Blender):")
-        box.label(text="Edit > Preferences > System > Network > Allow Online Access")
+    if not bpy.app.online_access:                   # task 0520 (P8): a button instead of where the switch is
+        from . import online
+        online.draw(box, bpy.context)
     url, source = updates.index_url()
     box.label(text=f"Update address: {url}" + ("" if source == "GitHub" else f"  (from {source})"))
     state = updates._check.get("state")

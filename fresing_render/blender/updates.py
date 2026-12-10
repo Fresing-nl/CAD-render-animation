@@ -32,7 +32,7 @@ import time
 import bpy
 
 from .. import __version__ as INSTALLED
-from .. import update_helper
+from .. import update_helper, update_window
 from ..core import updates as core
 
 PKG_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -65,6 +65,11 @@ def status_path() -> str:
 
 def log_path() -> str:
     return os.path.join(update_dir(), "update.log")
+
+
+def progress_path() -> str:
+    """Task 0520: the small file the update's own window follows (``update_window.py``)."""
+    return os.path.join(update_dir(), update_window.PROGRESS_FILE)
 
 
 def index_url() -> tuple[str, str]:
@@ -122,9 +127,9 @@ def _redraw() -> None:
                 area.tag_redraw()
 
 
-# Row 16 of 0483 B7: says where the switch is, in words (a button waits for the owner's pick P8).
-ONLINE_OFF = ("Blender's online access is off. Switch it on in Full access (Fresing > Show all of Blender): "
-              "Edit > Preferences > System > Network > Allow Online Access")
+# Row 16 of 0483 B7; task 0520 (P8): the button "Allow online access" in Fresing Settings > Updates.
+ONLINE_OFF = ("Blender's online access is off. Allow online access in Fresing Settings > Updates (one button), "
+              "then check again.")
 
 
 def check_now(manual: bool = False, timeout: float = core.TIMEOUT) -> dict:
@@ -337,9 +342,136 @@ def build_restart(exe: str, template: str, filepath: str, windows: bool) -> list
     return cmd
 
 
+# ---------------------------------------------------------------------------
+# the update's own window (task 0520, owner's pick P9)
+# ---------------------------------------------------------------------------
+
+WINDOW_ENV = "FRESING_UPDATE_WINDOW"         # "1": the window also in the background (tests); "0": never
+
+
+def window_wanted() -> bool:
+    flag = os.environ.get(WINDOW_ENV, "")
+    if flag == "0":
+        return False
+    return flag == "1" or not bpy.app.background
+
+
+def start_window(version: str, total: int = 0) -> str:
+    """Show the update's own small window (its own program, so it stays while the app is closed): the progress
+    file starts at "download"; a window still open from an earlier try (a failure it still shows) takes the new
+    update over instead of a second window. Returns how it went, in words ('' = no window wanted)."""
+    if not window_wanted():
+        return ""
+    path = progress_path()
+    old = update_window.read(path) or {}
+    update_window.write(path, stage="download", since=time.time(), to=version, **{"from": INSTALLED},
+                        done=0, total=total, window_pid=old.get("window_pid", 0))
+    try:
+        pid = int(old.get("window_pid") or 0)
+        if pid and update_helper.pid_alive(pid) and "python" in os.path.basename(
+                update_helper.process_image(pid) or "python").lower():
+            return f"the window of process {pid} follows this update"
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        proc = launch_window(path, log_path())
+        return f"window started (process {proc.pid})"
+    except Exception as exc:  # noqa: BLE001 - the window is a help; the update goes on without it
+        print("Fresing Render: the update window could not start:", exc)
+        return f"no window ({exc})"
+
+
+def launch_window(progress: str, log: str):
+    """Start ``update_window.py`` – a copy next to ``progress`` (the update replaces the extension folder) – with
+    Blender's own Python, on its own (it outlives the app). Returns the process."""
+    from ..importer.runner import python_executable
+    import subprocess
+    work = os.path.dirname(os.path.abspath(progress))
+    os.makedirs(work, exist_ok=True)
+    script = os.path.join(work, "update_window.py")
+    shutil.copy2(update_window.__file__, script)
+    cmd = [python_executable(), "-I", "-X", "utf8", script, progress, log]
+    kwargs = dict(cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                  close_fds=True)
+    if sys.platform == "win32":
+        flags = update_helper.CREATE_NO_WINDOW | update_helper.CREATE_NEW_PROCESS_GROUP
+        try:
+            return subprocess.Popen(cmd, creationflags=flags | update_helper.CREATE_BREAKAWAY_FROM_JOB, **kwargs)
+        except OSError:
+            return subprocess.Popen(cmd, creationflags=flags, **kwargs)
+    return subprocess.Popen(cmd, start_new_session=True, **kwargs)
+
+
+# A made-up update for the PC check and the test tour (nothing is downloaded or installed): seconds into the example,
+# stage, fields.
+EXAMPLE = ((0.0, "download", {"done": 0, "total": 120e6}), (1.0, "download", {"done": 34e6, "total": 120e6}),
+           (2.0, "download", {"done": 120e6, "total": 120e6}), (2.5, "closing", {}), (3.5, "installing", {}),
+           (6.0, "starting", {}), (7.0, "up", {"running": "9.9.9"}))
+EXAMPLE_SECONDS = EXAMPLE[-1][0] + update_window.UP_CLOSE_SECONDS
+
+
+def example_window(folder: str) -> dict:
+    """Start the update window on a made-up update in ``folder`` (never the real update folder): returns {"progress",
+    "log", "proc", "t0"}; ``example_step`` moves it on. Version 9.9.9 from the installed one."""
+    progress = os.path.join(folder, update_window.PROGRESS_FILE)
+    log = os.path.join(folder, "update example.log")
+    for f in (progress, log):
+        try:
+            os.remove(f)
+        except OSError:
+            pass
+    update_window.write(progress, stage="download", since=time.time(), to="9.9.9", **{"from": INSTALLED},
+                        done=0, total=120e6)
+    return {"progress": progress, "log": log, "proc": launch_window(progress, log), "t0": time.time(), "at": 0}
+
+
+def example_step(ex: dict) -> bool:
+    """Write every stage of ``EXAMPLE`` that is due; True while some are still to come."""
+    now = time.time() - ex["t0"]
+    while ex["at"] < len(EXAMPLE) and EXAMPLE[ex["at"]][0] <= now:
+        _t, stage, fields = EXAMPLE[ex["at"]]
+        update_window.set_stage(ex["progress"], stage, **fields)
+        ex["at"] += 1
+    return ex["at"] < len(EXAMPLE)
+
+
+def example_log(ex: dict) -> str:
+    try:
+        with open(ex["log"], encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return ""
+
+
+_last_write = [0.0]
+
+
+def window_stage(stage: str, **fields) -> None:
+    """The next stage for the window (only while an update has one: the progress file is there)."""
+    path = progress_path()
+    if stage == "download":                       # every 0.25 s at most (the download's thread calls it often)
+        now = time.time()
+        if now - _last_write[0] < 0.25 and fields.get("done") != fields.get("total"):
+            return
+        _last_write[0] = now
+    if not os.path.isfile(path):
+        return
+    try:
+        update_window.set_stage(path, stage, **fields)
+    except Exception:  # noqa: BLE001 - never stop the update for its window
+        pass
+
+
+def _failed(text: str, changed: bool = False) -> None:
+    """The update stopped before the app closed: the panel and the window say so."""
+    _dl.update(active=False, error=text)
+    window_stage("failed", message=text, changed=changed)
+
+
 def _download_worker(info: dict, dest: str) -> None:
     def progress(done, total):
         _dl["done"], _dl["total"] = done, total
+        window_stage("download", done=done, total=total)
 
     try:
         core.download(info["url"], dest, size=info.get("size", 0), sha256=info.get("sha256", ""),
@@ -363,6 +495,7 @@ def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> No
     _dl.clear()
     _dl.update(active=True, version=info["version"], done=0, total=info.get("size", 0), error="", path="",
                stop=False, save=save)
+    _dl["window"] = start_window(info["version"], info.get("size", 0))
     if blocking:
         _download_worker(info, dest)
         return
@@ -400,7 +533,9 @@ def launch_helper(context, zip_path: str, version: str) -> dict:
         "restart": restart_command(context),
         "status_file": status_path(),
         "log_file": log_path(),
+        "progress_file": progress_path() if os.path.isfile(progress_path()) else "",
     }
+    window_stage("closing")
     plan_path = os.path.join(work, "plan.json")
     with open(plan_path, "w", encoding="utf-8") as fh:
         json.dump(plan, fh, indent=1)
@@ -450,6 +585,7 @@ def finish_update(context=None) -> str:
         err = save_project(context)
         if err:
             return err
+        window_stage("saving")
         if not bpy.app.background:
             _dl.update(active=True, saving=time.time())
             bpy.app.timers.register(_close_when_saved, first_interval=0.3)
@@ -583,13 +719,13 @@ def _close_when_saved():
     if project_dirty():
         if time.time() - _dl.get("saving", 0) < 5.0:
             return 0.3
-        _dl.update(active=False, error="The project could not be saved: save it yourself, then press Update now")
+        _failed("The project could not be saved: save it yourself, then press Update now")
         _redraw()
         return None
     try:
         launch_and_quit(bpy.context)
     except Exception as exc:  # noqa: BLE001
-        _dl.update(active=False, error=f"The update could not start ({exc})")
+        _failed(f"The update could not start ({exc})")
         _redraw()
     return None
 
@@ -616,11 +752,15 @@ def _poll_download():
         return 0.25
     if _dl.get("stop") or _dl.get("error"):
         _dl["active"] = False
+        if _dl.get("error"):
+            window_stage("failed", message=_dl["error"], changed=False)
+        else:
+            window_stage("cancelled")
         _redraw()
         return None
     err = finish_update()
     if err:
-        _dl.update(active=False, error=err)
+        _failed(err)
         _redraw()
     return None
 
@@ -640,6 +780,12 @@ def read_status() -> None:
                               "window without saving; the app opens again by itself in a moment."}
         print("Fresing Render: an update is being installed")
         return
+    try:                                   # task 0520: the update's window closes (or keeps a failure)
+        up = update_window.mark_up(progress_path(), INSTALLED)
+        if up:
+            print(f"Fresing Render: told the update window: {up}")
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: could not tell the update window:", exc)
     path = status_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -684,7 +830,7 @@ def _draw_changes(layout, context, entries: list, limit: int = 40) -> None:
 
 
 class FRESING_OT_update_check(bpy.types.Operator):
-    """Looks on GitHub for a newer Fresing Render now. If there is one, the Fresing tab shows "Update available" with what's new and an Update now button. Needs Blender's online access: Full access > Edit > Preferences > System > Network"""
+    """Looks on GitHub for a newer Fresing Render now. If there is one, the Fresing tab shows "Update available" with what's new and an Update now button. Needs online access: the button Allow online access in Fresing Settings > Updates"""
 
     bl_idname = "fresing.update_check"
     bl_label = "Check for Fresing Render updates"
@@ -811,10 +957,11 @@ class FRESING_OT_update_install(bpy.types.Operator):
             start_download(info, blocking=True, save=self.save)
             if _dl.get("error"):
                 self.report({"ERROR"}, _dl["error"])
-                _dl["active"] = False
+                _failed(_dl["error"])
                 return {"CANCELLED"}
             err = finish_update(context)
             if err:
+                _failed(err)
                 self.report({"ERROR"}, err)
                 return {"CANCELLED"}
             return {"FINISHED"}

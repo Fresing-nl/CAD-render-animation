@@ -983,10 +983,13 @@ def _shoot(cmd: list[str], png: str, dst: str) -> bool:
     return True
 
 
-def poster_of_model(src: str, dst: str) -> bool:
+def poster_of_model(src: str, dst: str, poster: dict | None = None) -> bool:
     """A poster picture of a web model as its page shows it at its first moment (headless Chromium:
-    tools/web3d_shot.js for a .glb, tools/web3d_env_shot.js for an export's own page). False when Node with
-    Playwright is not there."""
+    tools/web3d_shot.js for a .glb, tools/web3d_env_shot.js for an export's own page). ``poster`` (an export's page
+    only, task 0575): {"t": seconds into the animation, "view": a saved view's number from 0}. The page is told it
+    has a graphics card (soft=0): Chromium without one would put its "no graphics card" bar on the poster. False
+    when Node with Playwright is not there."""
+    poster = poster or {}
     import tempfile
     tmp = tempfile.mkdtemp()
     png = os.path.join(tmp, "shot.png")
@@ -994,8 +997,10 @@ def poster_of_model(src: str, dst: str) -> bool:
         if src.endswith(".html"):
             page = os.path.join(tmp, "page.html")
             shutil.copy2(src, page)
+            extra = [f"--eval=frPage.goView({int(poster['view'])})"] if "view" in poster else []
             return _shoot(["node", os.path.join(ROOT, "tools", "web3d_env_shot.js"), page, png, "1200", "800",
-                           "--query=auto=0&t=0&quality=BEST", "--hide-ui", "--wait=2500"], png, dst)
+                           f"--query=auto=0&t={float(poster.get('t', 0)):g}&quality=BEST&soft=0", "--hide-ui",
+                           "--wait=2500"] + extra, png, dst)
         page = os.path.join(tmp, "page.html")
         with open(page, "w", encoding="utf-8") as fh:
             fh.write(web3d.viewer_html("", glb=open(src, "rb").read()))
@@ -1036,7 +1041,7 @@ def animation_seconds(data: bytes) -> float:
     return round(longest, 2)
 
 
-def web_model(src: str, model: str, caption: str, title: str = "", order: int = 0) -> dict:
+def web_model(src: str, model: str, caption: str, title: str = "", order: int = 0, poster_at: dict | None = None) -> dict:
     """Add or replace one model of "Turn it yourself": its .glb (or its export's own page) into site/media, its
     poster, its card in media.json "web_models" (``order``: 1 = first; 0 = where it was, or last)."""
     if not model:
@@ -1065,7 +1070,7 @@ def web_model(src: str, model: str, caption: str, title: str = "", order: int = 
     wid = re.sub(r"[^a-z0-9]+", "_", model.lower()).strip("_")
     name = wid + (PAGE_SUFFIX if page else ".glb")
     poster = wid + "_poster.jpg"
-    if not poster_of_model(page or glb, os.path.join(MEDIA, poster)):
+    if not poster_of_model(page or glb, os.path.join(MEDIA, poster), poster_at if page else None):
         raise SystemExit("no poster picture could be made: needs Node with Playwright (the web sessions have it)")
     shutil.copy2(page or glb, os.path.join(MEDIA, name))
     item = {"id": wid, "file": name, "poster": poster, "model": model,

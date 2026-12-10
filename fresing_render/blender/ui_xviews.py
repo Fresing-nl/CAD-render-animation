@@ -56,11 +56,16 @@ def draw_page(layout, context) -> None:
     col.operator("fresing.xv_new", text="", icon="ADD")
     col.operator("fresing.xv_duplicate", text="", icon="DUPLICATE")
     col.operator("fresing.xv_remove", text="", icon="REMOVE")
+    col.separator()
+    col.menu("FRESING_MT_xv_from_pose", text="", icon="ARMATURE_DATA")     # task 0551b: New from a saved pose
     v = xviews.active_view(scene)
     if v is None:
         ui.hint(layout, context, "Explode makes an exploded view of the whole model in one click. Then click any part "
-                                 "or sub-assembly in the 3D view to move it.")
-        ui.primary(layout, "fresing.xv_explode", "Explode", "FULLSCREEN_EXIT")
+                                 "or sub-assembly in the 3D view to move it. Or start from a saved pose that moved "
+                                 "parts apart: From pose.")
+        row = ui.big_row(layout, ui.BIG)
+        row.operator("fresing.xv_explode", text="Explode", icon="FULLSCREEN_EXIT", depress=True)
+        row.menu("FRESING_MT_xv_from_pose", text="From pose", icon="ARMATURE_DATA")
         return
     mdl = xviews.model(scene)
     ui.gap(layout)
@@ -90,6 +95,18 @@ def draw_page(layout, context) -> None:
         else:
             row.label(text=freeways.summary(scene, v), icon="SORT_ASC")
     layout.prop(st, "shown", text="Shown", slider=True)
+    row = layout.row(align=True)                                # task 0480h: trail lines (always drawn: panel stays still)
+    row.prop(v, "trail", text="Trail lines", toggle=True, icon="IPO_LINEAR")
+    sub = row.row(align=True)
+    sub.enabled = bool(v.trail)
+    sub.prop(v, "trail_dashed", text="Dashed", toggle=True)
+    sub.prop(v, "trail_width", text="Width")
+    sub.prop(v, "trail_colour", text="")
+    row = layout.row(align=True)                                # task 0480j: always drawn (panel stays still)
+    row.prop(v, "unscrew", text="Unscrew fasteners", toggle=True, icon="FILE_REFRESH")
+    sub = row.row(align=True)
+    sub.alignment = "RIGHT"
+    sub.label(text=xviews.unscrew_words(scene, v))
     moved, kept = X.counts(v.parts)
     ui.hint(layout, context, f"{plural(moved, 'piece')} moved by you · {kept} kept in place")
     ui.gap(layout)
@@ -110,7 +127,7 @@ def draw_page(layout, context) -> None:
                 op = row.operator("fresing.xv_level", text=xviews.name_of(o)[:16], depress=(uid == st.current))
                 op.uid = uid
         off = xviews.current_offset(scene)
-        dist = off.length if off is not None else 0.0
+        dist = off.length * xviews.drawn_share(scene, st.current) if off is not None else 0.0      # as drawn (#7)
         box.label(text=f"{xviews.name_of(cur)}: {ut.mm(dist)}, {xviews.why_of(scene, st.current)}",
                   icon="OBJECT_DATA")
         way_text, way = xviews.way_of(cur)

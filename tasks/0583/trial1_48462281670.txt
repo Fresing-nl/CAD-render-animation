@@ -1,0 +1,61 @@
+run 48462281670 (task/0583-study-ci-500-jobs): 53 jobs, wall 19.3 min (created 03:10:25 -> last job 03:29:43)
+runner minutes: build 1, demo 5, other 0, pytest 250, realapp 189, windows 41; total 487
+  set-up before the tests, build: median 0.47 min (min 0.47, max 0.47)
+  set-up before the tests, demo: median 0.35 min (min 0.35, max 0.35)
+  set-up before the tests, pytest: median 0.40 min (min 0.30, max 0.60)
+  set-up before the tests, realapp: median 0.87 min (min 0.48, max 1.13)
+  set-up before the tests, windows: median 0.55 min (min 0.45, max 0.67)
+minutes  start  setup  job
+   15.0    0.3   0.40  pytest 10
+   14.6    1.7   0.50  Windows p2: PC check Full, 131 lines
+   13.3    0.3   0.52  real app r1
+   12.7    6.6   0.60  pytest 23
+   12.2    0.3   0.32  pytest 2
+   11.6    0.3   0.48  real app r4
+   11.6    7.2   0.68  real app r19
+   11.6    0.3   0.40  pytest 17
+   11.5    1.7   0.55  Windows p1: PC check Full, 105 lines
+   11.1    0.3   0.48  real app r17
+   11.1    0.3   0.37  pytest 16
+   10.6    0.3   0.38  pytest 8
+   10.6    0.3   0.42  pytest 12
+   10.5    0.3   0.47  pytest 21
+   10.3    0.3   0.32  pytest 5
+   10.3    0.3   0.85  real app r16  [failure]
+   10.2    0.3   0.38  pytest 11
+   10.2    4.5   0.88  real app r18
+    9.9    0.3   1.08  real app r12
+    9.9    0.3   0.40  pytest 20
+    9.9    0.3   0.33  pytest 15  [failure]
+    9.9    0.3   0.55  pytest 22
+    9.8    0.3   0.68  real app r5
+    9.8    0.3   1.13  real app r11
+    9.8    0.3   0.87  real app r14
+    9.5    0.3   0.30  pytest 14
+    9.4    0.3   0.85  real app r13
+    9.4    0.3   0.55  pytest 19
+    9.4    0.3   1.10  real app r20
+    9.4    0.3   0.33  pytest 13
+    9.4    0.3   0.52  pytest 3
+    9.2    0.3   0.57  pytest 9
+    9.2    0.3   0.48  pytest 1
+    9.1    9.0   0.43  pytest 25
+    9.1    8.2   0.42  pytest 24
+    8.9    0.3   0.40  pytest 7
+    8.8    0.3   1.08  real app r7
+    8.8    0.3   1.07  real app r9  [failure]
+    8.7    0.3   0.87  real app r8
+    8.7    0.3   1.08  real app r2
+    8.6    0.3   0.48  pytest 18
+    8.6    0.4   0.87  real app r3
+    8.5    0.3   0.78  real app r15
+    7.8    0.3   0.33  pytest 4
+    7.4    1.7   0.67  Windows b1: PC check Heavy (scaled down), 26 lines
+    6.8    0.3   0.60  real app r6
+    6.2    0.3   0.40  pytest 6
+    5.9    1.7   0.45  Windows i: install, repair, icons, toolbox W2/W3, self-test, uninstall
+    4.7    0.3   0.35  pytest demo 1
+    4.2    0.3   0.50  real app r10
+    1.6    1.7   0.67  Windows u: the in-app update
+    1.4    0.3   0.47  Build the Windows installer zip
+    0.2    0.1   0.00  Plan (tools/ci_layout.py)

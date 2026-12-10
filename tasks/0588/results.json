@@ -1,0 +1,461 @@
+{
+ "machine": "Claude Code on the web: 4 cores, no graphics card; own solver and Newton one process each, NumPy 2.5.5, newton 1.8.0 + warp-lang 1.20.0 (CPU), Blender 5.2.3 bpy module; 3 s of motion = 90 frames at 30 fps; strap 60 x 6 mm x 1.2 m, 5 mm grid (3,133 points) unless named",
+ "own_xpbd": {
+  "driven_sharp_2t|direct1_edge_contact1_substeps32": {
+   "deepest_into_box_mm": 0.01,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 1.75,
+   "top_face_gap_mm": [
+    -0.0,
+    0.05
+   ],
+   "side_face_gap_mm": [
+    0.24,
+    1.11
+   ],
+   "strain_top_leg_pct": 0.26,
+   "strain_side_leg_pct": 4.51,
+   "strain_p99_pct": 53.19,
+   "strain_max_pct": 80.11,
+   "options": {
+    "direct": 1,
+    "substeps": 32,
+    "edge_contact": 1
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "substeps": 32,
+   "wall_s": 13.69,
+   "frames_per_s": 6.57,
+   "max_strain_pct": 80.112,
+   "pulled_mm": 37.1,
+   "expected_strain_pct": 3.018,
+   "load_end_z_every_half_s": [
+    -0.4921,
+    -0.7001,
+    -0.7251,
+    -0.7371,
+    -0.7371,
+    -0.7371
+   ]
+  },
+  "driven_sharp_2t_slant30|direct1_edge_contact1_substeps32": {
+   "deepest_into_box_mm": 0.98,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 1.61,
+   "top_face_gap_mm": [
+    -0.0,
+    0.32
+   ],
+   "side_face_gap_mm": [
+    0.0,
+    0.95
+   ],
+   "strain_top_leg_pct": 1.21,
+   "strain_side_leg_pct": 3.95,
+   "strain_p99_pct": 33.08,
+   "strain_max_pct": 87.97,
+   "options": {
+    "direct": 1,
+    "substeps": 32,
+    "edge_contact": 1
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "substeps": 32,
+   "wall_s": 13.36,
+   "frames_per_s": 6.73,
+   "max_strain_pct": 87.969,
+   "pulled_mm": 37.1,
+   "expected_strain_pct": 3.018,
+   "load_end_z_every_half_s": [
+    -0.4152,
+    -0.5913,
+    -0.6129,
+    -0.6233,
+    -0.6233,
+    -0.6233
+   ]
+  },
+  "driven_round_2t|direct1_edge_contact1_substeps32": {
+   "deepest_into_box_mm": 0.1,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 0.24,
+   "top_face_gap_mm": [
+    -0.0,
+    0.0
+   ],
+   "side_face_gap_mm": [
+    -0.0,
+    0.8
+   ],
+   "strain_top_leg_pct": 0.04,
+   "strain_side_leg_pct": 5.55,
+   "strain_p99_pct": 15.72,
+   "strain_max_pct": 20.74,
+   "options": {
+    "direct": 1,
+    "substeps": 32,
+    "edge_contact": 1
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "substeps": 32,
+   "wall_s": 13.25,
+   "frames_per_s": 6.79,
+   "max_strain_pct": 20.743,
+   "pulled_mm": 42.7,
+   "expected_strain_pct": 3.018,
+   "load_end_z_every_half_s": [
+    -0.4921,
+    -0.7001,
+    -0.7251,
+    -0.7427,
+    -0.7427,
+    -0.7427
+   ]
+  },
+  "xpbd_sharp_50kg|direct1_edge_contact1_substeps32": {
+   "deepest_into_box_mm": 89.38,
+   "middle_surface_inside_box": true,
+   "edge_gap_max_mm": null,
+   "top_face_gap_mm": [
+    0.0,
+    6312.43
+   ],
+   "side_face_gap_mm": [
+    -0.0,
+    0.0
+   ],
+   "strain_top_leg_pct": 550.67,
+   "strain_side_leg_pct": 534.8,
+   "strain_p99_pct": 1174.11,
+   "strain_max_pct": 5224.81,
+   "options": {
+    "direct": 1,
+    "substeps": 32,
+    "edge_contact": 1
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "substeps": 32,
+   "wall_s": 12.47,
+   "frames_per_s": 7.22,
+   "max_strain_pct": 5224.812,
+   "pulled_mm": null,
+   "expected_strain_pct": null,
+   "load_end_z_every_half_s": [
+    -1.1164,
+    -3.9547,
+    -7.2914,
+    -9.2186,
+    -8.9436,
+    -7.1154
+   ]
+  },
+  "xpbd_sharp_2kg|direct1_edge_contact1_substeps32": {
+   "deepest_into_box_mm": 0.03,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 7.3,
+   "top_face_gap_mm": [
+    -0.0,
+    1.16
+   ],
+   "side_face_gap_mm": [
+    13.48,
+    18.18
+   ],
+   "strain_top_leg_pct": 14.1,
+   "strain_side_leg_pct": 3.22,
+   "strain_p99_pct": 60.32,
+   "strain_max_pct": 101.76,
+   "options": {
+    "direct": 1,
+    "substeps": 32,
+    "edge_contact": 1
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "substeps": 32,
+   "wall_s": 14.07,
+   "frames_per_s": 6.4,
+   "max_strain_pct": 101.764,
+   "pulled_mm": null,
+   "expected_strain_pct": null,
+   "load_end_z_every_half_s": [
+    -0.9228,
+    -1.1423,
+    -0.5673,
+    -0.8174,
+    -0.9313,
+    -0.7307
+   ]
+  },
+  "driven_sharp_2t_cell2.5|direct1_edge_contact1_substeps32": {
+   "deepest_into_box_mm": 0.24,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 0.56,
+   "top_face_gap_mm": [
+    -0.0,
+    0.23
+   ],
+   "side_face_gap_mm": [
+    0.02,
+    0.85
+   ],
+   "strain_top_leg_pct": 1.07,
+   "strain_side_leg_pct": 4.17,
+   "strain_p99_pct": 18.09,
+   "strain_max_pct": 103.92,
+   "options": {
+    "direct": 1,
+    "substeps": 32,
+    "edge_contact": 1
+   },
+   "points": 12025,
+   "triangles": 23040,
+   "frames": 90,
+   "substeps": 32,
+   "wall_s": 49.37,
+   "frames_per_s": 1.82,
+   "max_strain_pct": 103.921,
+   "pulled_mm": 37.1,
+   "expected_strain_pct": 3.018,
+   "load_end_z_every_half_s": [
+    -0.4921,
+    -0.7001,
+    -0.7251,
+    -0.7371,
+    -0.7371,
+    -0.7371
+   ]
+  }
+ },
+ "newton_vbd": {
+  "vbd_driven_sharp_2t|ke1e9_s20_i10": {
+   "deepest_into_box_mm": 1.68,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 2.17,
+   "top_face_gap_mm": [
+    -0.0,
+    0.0
+   ],
+   "side_face_gap_mm": [
+    -0.0,
+    9.45
+   ],
+   "strain_top_leg_pct": 7.4,
+   "strain_side_leg_pct": 6.04,
+   "strain_p99_pct": 14.09,
+   "strain_max_pct": 18.31,
+   "options": {
+    "substeps": 20,
+    "iterations": 10,
+    "ke": 9
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "first_frame_s": 1.5,
+   "wall_s_after_first": 114.57,
+   "frames_per_s": 0.78,
+   "finite": true,
+   "threads": "default"
+  },
+  "vbd_free_sharp_50kg|ke1e9_s20_i10": {
+   "deepest_into_box_mm": 1.68,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 2.3,
+   "top_face_gap_mm": [
+    -0.0,
+    0.0
+   ],
+   "side_face_gap_mm": [
+    -0.0,
+    10.98
+   ],
+   "strain_top_leg_pct": 7.53,
+   "strain_side_leg_pct": 6.82,
+   "strain_p99_pct": 14.77,
+   "strain_max_pct": 18.33,
+   "options": {
+    "substeps": 20,
+    "iterations": 10,
+    "ke": 9
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "first_frame_s": 2.0,
+   "wall_s_after_first": 112.67,
+   "frames_per_s": 0.79,
+   "finite": true,
+   "threads": "default"
+  },
+  "vbd_driven_sharp_2t_slant30|ke1e9_s20_i10": {
+   "deepest_into_box_mm": 1.81,
+   "middle_surface_inside_box": false,
+   "edge_gap_max_mm": 4.09,
+   "top_face_gap_mm": [
+    -0.0,
+    0.0
+   ],
+   "side_face_gap_mm": [
+    -0.0,
+    11.33
+   ],
+   "strain_top_leg_pct": 8.62,
+   "strain_side_leg_pct": 7.55,
+   "strain_p99_pct": 16.07,
+   "strain_max_pct": 42.55,
+   "options": {
+    "substeps": 20,
+    "iterations": 10,
+    "ke": 9
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "first_frame_s": 1.2,
+   "wall_s_after_first": 107.19,
+   "frames_per_s": 0.83,
+   "finite": true,
+   "threads": "default"
+  }
+ },
+ "blender_cloth": {
+  "blender_driven_round_2t": {
+   "deepest_into_box_mm": 37.48,
+   "middle_surface_inside_box": true,
+   "edge_gap_max_mm": null,
+   "top_face_gap_mm": [
+    -28.41,
+    9.29
+   ],
+   "side_face_gap_mm": [
+    -27.57,
+    9.75
+   ],
+   "strain_top_leg_pct": 2.06,
+   "strain_side_leg_pct": 2.13,
+   "strain_p99_pct": 16.94,
+   "strain_max_pct": 126.2,
+   "options": {
+    "quality": 10,
+    "tension": 1000,
+    "cq": 2
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "wall_s": 13.35,
+   "frames_per_s": 6.74,
+   "pulled_mm": 42.7
+  },
+  "blender_driven_sharp_2t_slant30": {
+   "deepest_into_box_mm": 39.13,
+   "middle_surface_inside_box": true,
+   "edge_gap_max_mm": null,
+   "top_face_gap_mm": [
+    -29.94,
+    7.68
+   ],
+   "side_face_gap_mm": [
+    -34.53,
+    8.19
+   ],
+   "strain_top_leg_pct": 2.52,
+   "strain_side_leg_pct": 2.37,
+   "strain_p99_pct": 26.12,
+   "strain_max_pct": 124.86,
+   "options": {
+    "quality": 10,
+    "tension": 1000,
+    "cq": 2
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "wall_s": 12.9,
+   "frames_per_s": 6.98,
+   "pulled_mm": 37.1
+  },
+  "blender_driven_sharp_slack": {
+   "deepest_into_box_mm": 14.5,
+   "middle_surface_inside_box": true,
+   "edge_gap_max_mm": 6.15,
+   "top_face_gap_mm": [
+    1.06,
+    7.89
+   ],
+   "side_face_gap_mm": [
+    0.94,
+    10.09
+   ],
+   "strain_top_leg_pct": 1.73,
+   "strain_side_leg_pct": 1.85,
+   "strain_p99_pct": 23.67,
+   "strain_max_pct": 93.26,
+   "options": {
+    "quality": 10,
+    "tension": 1000,
+    "cq": 2
+   },
+   "points": 3133,
+   "triangles": 5760,
+   "frames": 90,
+   "wall_s": 12.92,
+   "frames_per_s": 6.97,
+   "pulled_mm": 0.9
+  },
+  "blender_driven_sharp_2t|quality30_cq5": {
+   "deepest_into_box_mm": 32.28,
+   "middle_surface_inside_box": true,
+   "edge_gap_max_mm": 3.61,
+   "top_face_gap_mm": [
+    0.22,
+    10.11
+   ],
+   "side_face_gap_mm": [
+    -3.32,
+    10.02
+   ],
+   "wall_s": 34.39,
+   "frames_per_s": 2.62
+  },
+  "blender_driven_sharp_2t|quality10_tension15": {
+   "deepest_into_box_mm": 33.0,
+   "middle_surface_inside_box": true,
+   "wall_s": 11.14
+  },
+  "blender_driven_sharp_2t|quality10_tension1000": {
+   "deepest_into_box_mm": 37.96,
+   "middle_surface_inside_box": true,
+   "wall_s": 10.7,
+   "frames_per_s": 8.41
+  }
+ },
+ "own_xpbd_early_tries": {
+  "free 50 kg, Gauss-Seidel only, 64 substeps": {
+   "max_strain_pct": 1752,
+   "frames_per_s": 5.1
+  },
+  "free 2 kg, Gauss-Seidel only": {
+   "max_strain_pct": 111,
+   "deepest_into_box_mm": 3.17
+  },
+  "driven 2 t, no edge contact, sharp edge": {
+   "deepest_into_box_mm": 3.82,
+   "middle_surface_inside_box": true,
+   "max_strain_pct": 139
+  },
+  "driven 2 t, tension feedback on the last rows": {
+   "note": "kept pulling (82-91 mm instead of 37): the tension reaches the end rows too slowly"
+  }
+ }
+}

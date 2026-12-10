@@ -426,7 +426,8 @@ def test_the_water_reads_the_rest_point_and_stays_scripts_off(scene):
     # Simple: the same material, no geometry: the shader reads the waves where it shades
     scene.fresing.env_detail = "SIMPLE"
     _apply(scene, spec)
-    assert not _env("sea")[0].modifiers and _env("sea")[0].data.materials[0]["fr_chop"] > 0
+    assert [m.name for m in _env("sea")[0].modifiers] == ["Horizon"]     # (task 0405: only the rings' place)
+    assert _env("sea")[0].data.materials[0]["fr_chop"] > 0
 
 
 def test_today_s_sea_has_no_new_nodes(scene):
@@ -435,7 +436,7 @@ def test_today_s_sea_has_no_new_nodes(scene):
         s.sea_state = state
         _apply(scene)
         sea_ob = _env("sea")[0]
-        ng = sea_ob.modifiers[0].node_group
+        ng = sea_ob.modifiers["Waves"].node_group
         kinds = {n.bl_idname for n in ng.nodes}
         assert "GeometryNodeStoreNamedAttribute" not in kinds and "GeometryNodeGroup" not in kinds
         mat = sea_ob.data.materials[0]

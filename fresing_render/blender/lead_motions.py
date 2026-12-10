@@ -81,17 +81,57 @@ def scene_of(lm):
     return lm.id_data
 
 
+def is_child(r) -> bool:
+    """A row that runs another lead motion (task 0572b: ``FRLeadRow.kind`` LEAD)."""
+    return r.kind == "LEAD"
+
+
 def to_core(lm) -> core.LeadMotion:
-    rows = [core.Row(r.joint, float(r.v0), float(r.v1), float(r.start), float(r.end), r.easing, int(r.stage))
-            for r in lm.rows]
-    return core.LeadMotion(lm.name, rows, float(lm.seconds), lm.description)
+    """The lead motion as the core reads it: joint rows as ``core.Row``, rows that run another lead motion as
+    ``core.ChildRow`` (task 0572b), its stops and "Show in the menu". A joint-only lead motion gives exactly what it
+    gave before."""
+    rows = []
+    for r in lm.rows:
+        if is_child(r):
+            rows.append(core.ChildRow(r.child, float(r.start), float(r.end), float(r.child_from), float(r.child_to),
+                                      r.easing, int(r.stage)))
+        else:
+            rows.append(core.Row(r.joint, float(r.v0), float(r.v1), float(r.start), float(r.end), r.easing,
+                                 int(r.stage)))
+    stops = [core.Stop(st.name, float(st.at)) for st in lm.stops]
+    return core.LeadMotion(lm.name, rows, float(lm.seconds), lm.description, stops, bool(lm.in_menu))
 
 
-def row_problem(scene, r) -> str:
-    """'' when the row's joint can be moved; else a short reason in plain words (shown in red)."""
-    if not r.joint:
+def lib_of(scene):
+    """The lookup every core call that works a composite out takes (``lib``): a lead motion's name → its core form,
+    or None when there is none. Each lead motion is read once per lookup (a drag event makes one): a joint-only lead
+    motion never asks it."""
+    lms = scene.fresing.lead_motions
+    seen: dict = {}
+
+    def look(name):
+        if name not in seen:
+            m = lms.get(name) if isinstance(name, str) and name else None
+            seen[name] = to_core(m) if m is not None else None
+        return seen[name]
+    return look
+
+
+def all_core(scene) -> dict:
+    """{name: core lead motion} of every lead motion – the lookup as a dict, for the checks that look upwards (a loop,
+    too deep) and the Delete question (``core.used_in``)."""
+    return {m.name: to_core(m) for m in scene.fresing.lead_motions}
+
+
+def leaf_joints(scene, lm, lib=None) -> list:
+    """The joint names this lead motion moves, children's included, each once in row order (missing ones too)."""
+    return [n for n in core.joints_of(to_core(lm), lib or lib_of(scene)) if n]
+
+
+def _joint_problem(scene, name: str) -> str:
+    if not name:
         return "pick a joint"
-    j = joints.find(scene, r.joint)
+    j = joints.find(scene, name)
     if j is None or j.motion is None:
         return "missing"
     if j.follows:
@@ -99,13 +139,57 @@ def row_problem(scene, r) -> str:
     return ""
 
 
-def usable(scene, lm) -> list:
-    """The rows' joints that can be moved: [(row, joint)]."""
+def child_problem(scene, lm, r) -> str:
+    """A row that runs another lead motion: '' or 0572a's sentence (missing, itself, a loop, too deep)."""
+    if not r.child:
+        return "pick a lead motion"
+    lib = all_core(scene)
+    if lm is not None:
+        lib[lm.name] = to_core(lm)
+    if r.child not in lib:
+        return f"“{r.child}” is no longer there – pick another lead motion or remove the bar."
+    ok, why = core.can_hold(lm.name if lm is not None else "", r.child, lib)
+    return "" if ok else why
+
+
+def row_problem(scene, r, lm=None) -> str:
+    """'' when the row's joint can be moved; else a short reason in plain words (shown in red). A row that runs a
+    lead motion: '' or the reason it is skipped (``child_problem``)."""
+    if is_child(r):
+        return child_problem(scene, lm if lm is not None else owner_of(r), r)
+    return _joint_problem(scene, r.joint)
+
+
+def problems(scene, lm) -> list:
+    """One line per bad row that runs a lead motion (0572a's ``core.problems``, word for word)."""
+    if not any(is_child(r) for r in lm.rows):
+        return []
+    lib = all_core(scene)
+    c = to_core(lm)
+    lib[lm.name] = c
+    return core.problems(c, lib)
+
+
+def usable(scene, lm, lib=None) -> list:
+    """The joints this lead motion moves (children's included) that can be moved: [joint item], in row order."""
     out = []
-    for r in lm.rows:
-        if row_problem(scene, r):
-            continue
-        out.append((r, joints.find(scene, r.joint)))
+    for n in leaf_joints(scene, lm, lib):
+        if not _joint_problem(scene, n):
+            out.append(joints.find(scene, n))
+    return out
+
+
+def left_out(scene, lm, lib=None) -> list:
+    """What a lead motion leaves out: [(name, reason)] – its rows that run a missing / looping lead motion, then every
+    joint (its own or a child's) that is missing or follows another joint."""
+    out = [(r.child or "?", child_problem(scene, lm, r)) for r in lm.rows if is_child(r)]
+    out = [(n, w) for n, w in out if w]
+    if any(not r.joint for r in lm.rows if not is_child(r)):
+        out.append(("?", "pick a joint"))
+    for n in leaf_joints(scene, lm, lib):
+        w = _joint_problem(scene, n)
+        if w:
+            out.append((n, w))
     return out
 
 
@@ -135,9 +219,10 @@ def unit_text(scene, joint: str, v: float) -> str:
 # moving the model
 # ---------------------------------------------------------------------------
 
-def values_at(lm, pct: float) -> dict:
-    """{joint: value} of this lead motion at slider position ``pct`` (missing joints included: callers filter)."""
-    return core.values(to_core(lm), pct)
+def values_at(lm, pct: float, lib=None) -> dict:
+    """{joint: value} of this lead motion at slider position ``pct`` (missing joints included: callers filter); a
+    composite's children through the lookup (task 0572b)."""
+    return core.values(to_core(lm), pct, lib or lib_of(scene_of(lm)))
 
 
 def apply(scene, lm, pct: float | None = None, refresh: bool | None = None) -> int:
@@ -147,14 +232,16 @@ def apply(scene, lm, pct: float | None = None, refresh: bool | None = None) -> i
     import time
     t0 = time.perf_counter()
     pct = float(lm.position) if pct is None else float(pct)
-    vals = values_at(lm, pct)
+    lib = lib_of(scene)
+    c = to_core(lm)
+    vals = core.values(c, pct, lib)
     n = 0
-    took_off(scene, any(r.joint in vals and abs(joints.get_value(j) - vals[r.joint]) > 1e-7
-                        for r, j in usable(scene, lm)))
-    for r, j in usable(scene, lm):
-        if r.joint in vals:
-            joints.set_value(j, vals[r.joint])
-            n += 1
+    js = [j for j in usable(scene, lm, lib) if j.name in vals]
+    took_off(scene, any(abs(joints.get_value(j) - vals[j.name]) > 1e-7 for j in js))
+    for j in js:
+        joints.set_value(j, vals[j.name])
+        n += 1
+    _children_follow(scene, c, pct, lib)
     _moved(scene, lm)
     if refresh is None:
         refresh = bpy.app.background
@@ -203,6 +290,17 @@ def took_off(scene, moves: bool) -> bool:
     except (AttributeError, TypeError):
         pass
     return True
+
+
+def _children_follow(scene, c, pct: float, lib) -> None:
+    """Pick 8 (task 0572b): the sliders of the lead motions a composite runs follow it (children of children too), so
+    their ▶ starts where they really are. Only the slider is set: the child's own update does not run."""
+    if not any(core.is_child(r) for r in c.rows):
+        return
+    for name, p in core.child_positions(c, pct, lib).items():
+        m = find(scene, name)
+        if m is not None:
+            m["position"] = min(max(float(p), 0.0), 100.0)
 
 
 def follow(scene) -> None:
@@ -294,20 +392,31 @@ def _moved(scene, lm) -> None:
     scene.fresing.lead_last = json.dumps(last[:LAST_KEEP])
 
 
+def _span(lm) -> dict:
+    """{joint: how far the lead motion's own joint rows move it} – the tolerance of ``status`` (a child's joints: 1)."""
+    out: dict = {}
+    for r in lm.rows:
+        if not is_child(r):
+            out.setdefault(r.joint, abs(r.v1 - r.v0))
+    return out
+
+
 def status(scene, lm) -> str:
     """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand"."""
-    rows = usable(scene, lm)
-    if not rows:
+    lib = lib_of(scene)
+    js = usable(scene, lm, lib)
+    if not js:
         return ""
-    want = values_at(lm, lm.position)
-    for r, j in rows:
-        if abs(joints.get_value(j) - want.get(r.joint, 0.0)) > 1e-5 * max(1.0, abs(r.v1 - r.v0)):
+    want = values_at(lm, lm.position, lib)
+    span = _span(lm)
+    for j in js:
+        if abs(joints.get_value(j) - want.get(j.name, 0.0)) > 1e-5 * max(1.0, span.get(j.name, 1.0)):
             break
     else:
         return ""
     s = scene.fresing
-    pairs = [(n, core.joints_of(to_core(s.lead_motions[n]))) for n in _last(scene) if n in s.lead_motions]
-    who = core.moved_by(lm.name, [r.joint for r, _j in rows], pairs)
+    pairs = [(n, core.joints_of(to_core(s.lead_motions[n]), lib)) for n in _last(scene) if n in s.lead_motions]
+    who = core.moved_by(lm.name, [j.name for j in js], pairs)
     return f"moved by {who}" if who else "moved by hand"
 
 
@@ -340,14 +449,51 @@ def add(scene, name: str = "", rows=(), seconds: float = core.SECONDS, descripti
 
 
 def set_rows(lm, rows) -> None:
-    """Replace the rows (core.Row items) without moving the model."""
+    """Replace the rows (core.Row items, or core.ChildRow for a row that runs a lead motion) without moving the
+    model."""
     with quiet():
         lm.rows.clear()
         for r in rows:
             x = lm.rows.add()
-            x.joint = r.joint
-            x["v0"], x["v1"] = float(r.v0), float(r.v1)
+            if core.is_child(r):
+                x.kind = "LEAD"
+                x.child = str(r.child)
+                x.child_from, x.child_to = float(r.child_from), float(r.child_to)
+            else:
+                x.joint = r.joint
+                x["v0"], x["v1"] = float(r.v0), float(r.v1)
             x.start, x.end, x.easing, x.stage = float(r.start), float(r.end), r.easing, int(r.stage)
+
+
+def set_stops(lm, stops) -> None:
+    """Replace the named stops (core.Stop items: name, at %) – the model does not move."""
+    lm.stops.clear()
+    for st in stops:
+        x = lm.stops.add()
+        x["_old_name"] = x.name = str(st.name)
+        x.at = float(st.at)
+
+
+def add_child_row(scene, lm, child: str, start: float = 0.0, end: float = 100.0, p_from: float = 0.0,
+                  p_to: float = 100.0):
+    """A row that runs the lead motion ``child`` (task 0572b; 0572c's Add calls it): constant speed (LINEAR), so the
+    child moves as its own slider moves it. Refused with 0572a's sentence (itself, missing, a loop, too deep) as a
+    RuntimeError. Returns the row; the model follows where the slider stands."""
+    lib = all_core(scene)
+    lib[lm.name] = to_core(lm)
+    ok, why = core.can_hold(lm.name, child, lib)
+    if not ok:
+        raise RuntimeError(why)
+    with quiet():
+        r = lm.rows.add()
+        r.kind = "LEAD"
+        r.child = child
+        r.child_from, r.child_to = float(p_from), float(p_to)
+        r.start, r.end = float(start), float(end)
+        r.easing = "LINEAR"
+    lm.rows_index = len(lm.rows) - 1
+    row_changed(r)
+    return r
 
 
 def _order(scene) -> list:
@@ -445,8 +591,88 @@ def joint_renamed(scene, old: str, new: str) -> None:
     with quiet():
         for lm in scene.fresing.lead_motions:
             for r in lm.rows:
-                if r.joint == old:
+                if not is_child(r) and r.joint == old:
                     r.joint = new
+
+
+def child_renamed(scene, old: str, new: str) -> None:
+    """A lead motion was renamed (``props._renamer("lead")``): the rows that run it follow (task 0572b)."""
+    if scene is None or not old or old == new:
+        return
+    with quiet():
+        for lm in scene.fresing.lead_motions:
+            for r in lm.rows:
+                if is_child(r) and r.child == old:
+                    r.child = new
+
+
+def stop_renamed(scene, lm_name: str, old: str, new: str) -> int:
+    """A stop of ``lm_name`` was renamed: Lead motion steps that go to it follow (task 0572b; 0572c's window renames
+    stops through it, a rename in any list too – ``FRLeadStop.name``'s update). Returns how many steps changed."""
+    n = 0
+    if scene is None or not old or old == new:
+        return 0
+    for a in scene.fresing.animations:
+        for b in a.blocks:
+            if b.kind == "LEAD" and b.lead == lm_name and b.lead_stop == old:
+                b.lead_stop = new
+                n += 1
+    return n
+
+
+def stop_item_renamed(stop) -> None:
+    """``FRLeadStop.name``'s update: the old name is kept on the item (as ``props._renamer`` keeps it)."""
+    old = stop.get("_old_name", "")
+    new = stop.name
+    stop["_old_name"] = new
+    try:
+        path = stop.path_from_id()
+    except (ValueError, AttributeError):
+        return
+    if not path.startswith("fresing.lead_motions["):
+        return
+    scene = stop.id_data
+    i = int(path[len("fresing.lead_motions["):].split("]", 1)[0])
+    lms = scene.fresing.lead_motions
+    if 0 <= i < len(lms):
+        stop_renamed(scene, lms[i].name, old, new)
+
+
+def used_in(scene, name: str) -> list:
+    """The lead motions that run ``name`` (directly or deeper), in list order – the Delete question names them."""
+    return core.used_in(name, all_core(scene))
+
+
+def remove(scene, index: int) -> list:
+    """Delete the lead motion at ``index`` (task 0572b): the rows that run it in other lead motions go too – their
+    places on those sliders stay as pauses (the other rows keep their windows). Returns the names of the lead motions
+    that lost a row. One undo step brings both back (the operator's)."""
+    s = scene.fresing
+    if not 0 <= index < len(s.lead_motions):
+        return []
+    name = s.lead_motions[index].name
+    changed = []
+    with quiet():
+        for lm in s.lead_motions:
+            if lm.name == name:
+                continue
+            gone = [i for i, r in enumerate(lm.rows) if is_child(r) and r.child == name]
+            for i in reversed(gone):
+                lm.rows.remove(i)
+            if gone:
+                lm.rows_index = min(lm.rows_index, len(lm.rows) - 1)
+                changed.append(lm.name)
+    s.lead_motions.remove(index)
+    s.lead_index = min(s.lead_index, len(s.lead_motions) - 1)
+    return changed
+
+
+def delete_question(scene, name: str) -> str:
+    """Delete's question when other lead motions run ``name`` ('' when none does)."""
+    users = used_in(scene, name)
+    if not users:
+        return ""
+    return f"“{name}” is used in {', '.join(users)} – remove its bars there too?"
 
 
 # ---------------------------------------------------------------------------
@@ -496,7 +722,21 @@ def show_every_function(scene, anim) -> int:
 
 def step_label(b) -> str:
     a = "where it is" if b.lead_use_from else f"{b.lead_from:.0f} %"
-    return f"{b.lead or 'Lead motion'}: {a} → {b.lead_to:.0f} %"
+    to = b.lead_stop if b.lead_stop else f"{b.lead_to:.0f} %"
+    return f"{b.lead or 'Lead motion'}: {a} → {to}"
+
+
+def step_to(scene, b, lm=None) -> tuple[float, str]:
+    """(slider % a Lead motion step goes to, '' or the warning): its stop when it names one (``core.stop_named``,
+    task 0572b), else To. A stop that is gone: the step goes to To, and says so."""
+    if not b.lead_stop:
+        return float(b.lead_to), ""
+    lm = lm if lm is not None else find(scene, b.lead)
+    st = core.stop_named(to_core(lm), b.lead_stop) if lm is not None else None
+    if st is not None:
+        return min(max(float(st.at), 0.0), 100.0), ""
+    return float(b.lead_to), (f"the stop “{b.lead_stop}” of “{b.lead}” is no longer there – the step goes to "
+                              f"{b.lead_to:.0f} %")
 
 
 def _moves(scene, x) -> set:
@@ -506,7 +746,7 @@ def _moves(scene, x) -> set:
         return {x.joint} if x.joint else set()
     if x.kind == "LEAD":
         lm = find(scene, x.lead)
-        return {r.joint for r in lm.rows} if lm is not None else set()
+        return set(leaf_joints(scene, lm)) if lm is not None else set()
     if x.kind == "POSE":
         pose = s.poses.get(x.pose)
         return {v.joint for v in pose.joints} if pose is not None else set()
@@ -582,25 +822,28 @@ def places_before(scene, anim, b) -> tuple[dict, dict]:
             lm = find(scene, x.lead)
             if lm is None:
                 continue
-            names = {j.name for _r, j in usable(scene, lm)}
-            end = core.values(to_core(lm), float(x.lead_to))
+            lib = lib_of(scene)
+            names = {j.name for j in usable(scene, lm, lib)}
+            to, _w = step_to(scene, x, lm)
+            end = core.values(to_core(lm), to, lib)
             for n, v in end.items():
                 if n in names and n in st:
                     st[n] = v
-            pos[lm.name] = float(x.lead_to)
+            pos[lm.name] = to
     return st, pos
 
 
 def step_start(scene, lm, b, current: dict, lead_pos: dict) -> tuple[float, dict]:
     """(slider % the step starts at, {joint: offset} it eases away): From where it is = from the joints' places
     (``core.start_from``); From % = that position, and offsets are where the joints jump."""
-    names = {j.name for _r, j in usable(scene, lm)}
+    lib = lib_of(scene)
+    names = {j.name for j in usable(scene, lm, lib)}
     cur = {n: v for n, v in current.items() if n in names}
     c = to_core(lm)
     if b.lead_use_from:
-        return core.start_from(c, cur, near=lead_pos.get(lm.name, float(lm.position)))
+        return core.start_from(c, cur, near=lead_pos.get(lm.name, float(lm.position)), lib=lib)
     p0 = float(b.lead_from)
-    v = core.values(c, p0)
+    v = core.values(c, p0, lib)
     return p0, {n: cur[n] - v[n] for n in cur if n in v and abs(cur[n] - v[n]) > core.SAME}
 
 
@@ -639,20 +882,21 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
     if lm is None:
         warnings.append(f"'{label}': lead motion '{b.lead}' not found" if b.lead else f"'{label}': pick a lead motion")
         return
-    rows = usable(scene, lm)
-    for r in lm.rows:
-        why = row_problem(scene, r)
-        if why:
-            warnings.append(f"'{label}': the row '{r.joint or '?'}' of '{lm.name}' is left out ({why})")
+    lib = lib_of(scene)
+    rows = usable(scene, lm, lib)
+    for n, why in left_out(scene, lm, lib):
+        warnings.append(f"'{label}': the row '{n}' of '{lm.name}' is left out ({why})")
+    p1, why = step_to(scene, b, lm)
+    if why:
+        warnings.append(f"'{label}': {why}")
     if not rows:
         return
     c = to_core(lm)
     names = []
-    for _r, j in rows:
+    for j in rows:
         if j.name not in names and j.name in jstate:
             names.append(j.name)
     p0, off = step_start(scene, lm, b, {n: jstate[n] for n in names}, lead_pos)
-    p1 = float(b.lead_to)
     span = max(1, f1 - f0)
     for n in names:
         if busy_until.get(n, 0) > f0:
@@ -670,7 +914,7 @@ def bake_step(scene, anim, b, f0: int, f1: int, jstate: dict, jkeys: dict, busy_
     keep = off if b.lead_use_from else {}       # From %: the step starts at the slider's own values (a jump)
     per_frame = {n: [] for n in names}
     for f in range(f0, f0 + span + 1):
-        v = core.step_values_from(c, p0, p1, b.easing, (f - f0) / span, keep)
+        v = core.step_values_from(c, p0, p1, b.easing, (f - f0) / span, keep, lib)
         for n in names:
             per_frame[n].append((f, v[n]))
     from . import clamps

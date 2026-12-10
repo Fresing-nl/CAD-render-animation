@@ -293,7 +293,8 @@ class FRESING_OT_lead_new(bpy.types.Operator):
 
 class FRESING_OT_lead_remove(bpy.types.Operator):
     """Deletes the lead motion picked in the list. The joints stay where they are; animation steps that use it say
-    so when you Build"""
+    so when you Build. When other lead motions run it, it asks first: their bars of it go too, and their places stay
+    as pauses"""
 
     bl_idname = "fresing.lead_remove"
     bl_label = "Delete lead motion"
@@ -303,10 +304,20 @@ class FRESING_OT_lead_remove(bpy.types.Operator):
     def poll(cls, context):
         return lead_motions.active(context.scene) is not None
 
+    def invoke(self, context, event):
+        lm = lead_motions.active(context.scene)
+        ask = lead_motions.delete_question(context.scene, lm.name) if lm is not None else ""
+        if ask and not bpy.app.background:      # task 0572b: other lead motions run it – ask first
+            return context.window_manager.invoke_confirm(self, event, title=f"Delete “{lm.name}”?", message=ask,
+                                                         confirm_text="Remove", icon="WARNING")
+        return self.execute(context)
+
     def execute(self, context):
         s = context.scene.fresing
-        s.lead_motions.remove(s.lead_index)
-        s.lead_index = min(s.lead_index, len(s.lead_motions) - 1)
+        name = s.lead_motions[s.lead_index].name
+        changed = lead_motions.remove(context.scene, s.lead_index)
+        if changed:
+            self.report({"INFO"}, f"Deleted '{name}' and its bars in {', '.join(changed)}")
         return {"FINISHED"}
 
 
@@ -480,13 +491,17 @@ class FRESING_OT_lead_row_here(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         lm = lead_motions.active(context.scene)
-        return lm is not None and 0 <= lm.rows_index < len(lm.rows)
+        return lm is not None and 0 <= lm.rows_index < len(lm.rows) and not lead_motions.is_child(
+            lm.rows[lm.rows_index])
 
     def execute(self, context):
         from . import joints
         sc = context.scene
         lm = lead_motions.active(sc)
         r = lm.rows[lm.rows_index]
+        if lead_motions.is_child(r):            # task 0572b: a row that runs a lead motion has no joint value
+            self.report({"WARNING"}, f"This row runs the lead motion '{r.child}': it has no joint value to take")
+            return {"CANCELLED"}
         j = joints.find(sc, r.joint)
         if j is None:
             self.report({"WARNING"}, f"The joint '{r.joint}' is missing")

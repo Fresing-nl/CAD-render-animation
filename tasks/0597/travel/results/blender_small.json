@@ -1,0 +1,126 @@
+{
+ "machine": "Claude Code web machine, 4 cores, no graphics card, SHARED with other agents (one rendering on cores 2-3); timed runs pinned to core 1 (taskset -c 1)",
+ "mode": "small",
+ "blender": "5.2.3 LTS",
+ "frame_change_ms": {
+  "none": 0.001,
+  "sine": 0.651,
+  "keys": 0.606,
+  "keys thinned": 0.598,
+  "sine x3": 1.276,
+  "keys x3": 1.239,
+  "keys thinned x3": 1.305
+ },
+ "setup": {
+  "none": {
+   "objects": 201,
+   "probe_moved_m_frame1_to_200": 0.0
+  },
+  "sine": {
+   "objects": 203,
+   "rigs": [
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 0.065
+  },
+  "keys": {
+   "objects": 203,
+   "rigs": [
+    {
+     "keys": 90006
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.954
+  },
+  "keys thinned": {
+   "objects": 203,
+   "rigs": [
+    {
+     "keys": 4563
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.956
+  },
+  "sine x3": {
+   "objects": 329,
+   "rigs": [
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    },
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    },
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 0.065
+  },
+  "keys x3": {
+   "objects": 329,
+   "rigs": [
+    {
+     "keys": 90006
+    },
+    {
+     "keys": 90006
+    },
+    {
+     "keys": 90006
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.954
+  },
+  "keys thinned x3": {
+   "objects": 329,
+   "rigs": [
+    {
+     "keys": 4563
+    },
+    {
+     "keys": 4510
+    },
+    {
+     "keys": 4329
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.956
+  }
+ },
+ "build_one_vessel_motion_plus_keys": {
+  "60 s every frame": {
+   "keys": 9006,
+   "seconds_one_vessel": 0.033
+  },
+  "60 s thinned": {
+   "keys": 680,
+   "seconds_one_vessel": 0.062
+  },
+  "600 s every frame": {
+   "keys": 90006,
+   "seconds_one_vessel": 0.245
+  },
+  "600 s thinned": {
+   "keys": 4563,
+   "seconds_one_vessel": 0.423
+  }
+ }
+}

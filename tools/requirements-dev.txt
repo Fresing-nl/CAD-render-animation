@@ -8,6 +8,9 @@ manifold3d==3.5.4
 numpy==2.5.4
 pillow==13.0.0
 pytest==9.2.0
+# pytest-xdist: the test suite's jobs run their files on 4 workers (task 0583a, --dist loadfile); execnet is its own
+pytest-xdist==3.8.0
+execnet==2.1.2
 # markdown: the user guide (tools/build_guide.py), built into every extension zip
 markdown==3.11.2
 # jsonschema: the house scene format's checker (tests/data/house/hsf-v1.0.2/check.py, task 0114; the format's own pin)

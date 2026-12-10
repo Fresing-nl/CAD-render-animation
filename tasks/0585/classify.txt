@@ -1,0 +1,75 @@
+646 merges in the window, 236 tasks merged main into their branch
+   401  clean
+   132  version + shared entries only
+    97  version files only
+    16  real code
+merges per task: median 2 max 29 | tasks with >= 5: 23
+conflicted files in the 'real code' merges:
+    1  fresing_render/blender/surroundings.py
+    1  fresing_render/blender/libraries.py
+    1  fresing_render/blender/ops_motion.py
+    1  fresing_render/blender/ops_web3d.py
+    1  fresing_render/blender/ops_drawn.py
+    1  fresing_render/blender/xviews.py
+    1  fresing_render/blender/lessons/crane.py
+    1  fresing_render/blender/ui_motion.py
+    1  tests/test_toolbox_forward.py
+    1  tests/test_tour.py
+    1  tests/test_stress.py
+    1  THIRD-PARTY-NOTICES.md
+    1  fresing_render/licenses/COMPANY-USE.md
+    1  docs/COMPANY-USE.md
+    1  fresing_render/core/house_hash.py
+    1  fresing_render/core/house_snow.py
+    1  fresing_render/core/tbf/__init__.py
+    1  fresing_render/core/toolbox.py
+    1  fresing_render/core/house_scene.py
+    1  fresing_render/licenses/THIRD-PARTY-NOTICES.md
+    1  tests/test_learning.py
+    1  tests/test_toolbox_blender.py
+    1  fresing_render/blender/gcode.py
+    1  docs/img/panel_8_lifting_path.png
+    1  tools/ci_groups.py
+tasks that hit a conflict at least once: 131
+
+Since 29 Nov (version claim + catch-up runs in use):
+  467 merges, 193 tasks
+   344  clean
+    91  version + shared entries only
+    18  version files only
+    14  real code
+  conflicted file: merges / tasks
+    64   50  tools/ci_real_app.py
+    61   49  tools/ci_check_pccheck.py
+    36   29  tests/data/tour_versions.json
+    29   27  fresing_render/__init__.py
+    27   24  CHANGELOG.md
+    20   16  fresing_render/blender/tour.py
+    18   16  fresing_render/blender_manifest.toml
+    12   12  TASKS.md
+     7    7  fresing_render/blender/lock.py
+     6    6  fresing_render/core/functions.py
+     4    4  fresing_render/pccheck/checks.py
+     4    4  fresing_render/blender/form_window.py
+     3    3  tests/test_workspaces_independent.py
+     3    3  docs/USER-GUIDE.md
+     2    2  tests/data/guide_questions.json
+     1    1  CLAUDE.md
+     1    1  fresing_render/blender/surroundings.py
+     1    1  fresing_render/blender/libraries.py
+     1    1  fresing_render/blender/ops_motion.py
+     1    1  fresing_render/pccheck/heavy.py
+
+Last merge of main per task since 29 Nov: 193 tasks; 22 had a conflict the precheck counts as 'settled by hand' (a full run instead of a catch-up):
+    11  tools/ci_check_pccheck.py
+    11  tools/ci_real_app.py
+     5  fresing_render/blender/tour.py
+     4  fresing_render/__init__.py
+     3  fresing_render/blender_manifest.toml
+     2  fresing_render/pccheck/checks.py
+     2  fresing_render/blender/lock.py
+     1  tests/test_workspaces_independent.py
+     1  tests/test_toolbox_blender.py
+     1  tests/test_stress.py
+     1  tests/test_tour.py
+     1  fresing_render/blender/form_window.py
