@@ -1,0 +1,146 @@
+{
+ "hoses": {
+  "build the set": 3.7695938130000286,
+  "Build again (every animation)": 0.24319824900021558,
+  "clash check (every animation)": 3.2472247020000395,
+  "animations": 1
+ },
+ "flex_avoid": {
+  "build the set": 3.29627513000014,
+  "Build again (every animation)": 3.339445154000259,
+  "clash check (every animation)": 0.13652118999971208,
+  "animations": 1
+ },
+ "chains": {
+  "build the set": 3.0898851769998146,
+  "Build again (every animation)": 0.19766750999997384,
+  "clash check (every animation)": 2.060641628999747,
+  "animations": 1
+ },
+ "cables": {
+  "build the set": 3.73062376200005,
+  "Build again (every animation)": 0.2654087620003338,
+  "clash check (every animation)": 2.488554706999821,
+  "animations": 1
+ },
+ "spool": {
+  "build the set": 5.021850923999864,
+  "Build again (every animation)": 0.8080142970002271,
+  "clash check (every animation)": 4.104549244999816,
+  "animations": 1
+ },
+ "sea_cable": {
+  "build the set": 5.232406396999977,
+  "Build again (every animation)": 0.2832532719999108,
+  "clash check (every animation)": 0.390679050000017,
+  "animations": 1
+ },
+ "moving_cable": {
+  "build the set": 9.61912871100003,
+  "Build again (every animation)": 1.0577107839999371,
+  "clash check (every animation)": 20.27886469899977,
+  "animations": 1
+ },
+ "tracks": {
+  "build the set": 3.581597955000234,
+  "Build again (every animation)": 0.16801073900023766,
+  "clash check (every animation)": 9.590001650999511,
+  "animations": 2
+ },
+ "vessel_work": {
+  "build the set": 8.15264239599992,
+  "Build again (every animation)": 0.025223543999800313,
+  "clash check (every animation)": 4.043392441999913,
+  "animations": 1
+ },
+ "clash": {
+  "build the set": 2.5130112470001222,
+  "Build again (every animation)": 0.011852715999793872,
+  "clash check (every animation)": 0.35913009900014004,
+  "animations": 1
+ },
+ "sequence": {
+  "build the set": 2.5349880590001703,
+  "Build again (every animation)": 0.10811094799964849,
+  "clash check (every animation)": 1.1172307790002378,
+  "animations": 1
+ },
+ "toolpath": {
+  "build the set": 7.291109940000297,
+  "Build again (every animation)": 0.586761228999876,
+  "clash check (every animation)": 55.84408858000006,
+  "animations": 1
+ },
+ "tools": {
+  "build the set": 2.980833229000382,
+  "Build again (every animation)": 0.3304402519997893,
+  "clash check (every animation)": 2.7064068820000102,
+  "animations": 1
+ },
+ "marks": {
+  "build the set": 2.074580576000244,
+  "Build again (every animation)": 0.042007517000001826,
+  "clash check (every animation)": 2.7357985389999158,
+  "animations": 1
+ },
+ "air": {
+  "build the set": 2.328835587999947,
+  "Build again (every animation)": 0.3371884090001913,
+  "clash check (every animation)": 2.4287576619999527,
+  "animations": 1
+ },
+ "coolant": {
+  "build the set": 1.717913087999932,
+  "Build again (every animation)": 0.3001165220002804,
+  "clash check (every animation)": 1.9619259189998957,
+  "animations": 1
+ },
+ "liquid": {
+  "build the set": 4.794260558000133,
+  "Build again (every animation)": 0.053873463999934756,
+  "clash check (every animation)": 6.48180211700037,
+  "animations": 1
+ },
+ "liquid4": {
+  "build the set": 12.686275131999992,
+  "Build again (every animation)": 0.15219201199988674,
+  "clash check (every animation)": 12.316442757999994,
+  "animations": 1
+ },
+ "welds": {
+  "build the set": 6.295852158999878,
+  "Build again (every animation)": 0.0,
+  "clash check (every animation)": 0.0,
+  "animations": 0
+ },
+ "lifting": {
+  "build the set": 7.2906065360002685,
+  "Build again (every animation)": 0.01660818400023345,
+  "clash check (every animation)": 5.138284094000028,
+  "animations": 1
+ },
+ "fine_sea": {
+  "build the set": 11.001966728000298,
+  "Build again (every animation)": 0.0,
+  "clash check (every animation)": 0.0,
+  "animations": 0
+ },
+ "vessel": {
+  "build the set": 5.907156026999928,
+  "Build again (every animation)": 0.05785590499999671,
+  "clash check (every animation)": 6.077485196999987,
+  "animations": 1
+ },
+ "people": {
+  "build the set": 3.682090021000022,
+  "Build again (every animation)": 0.8480317980001928,
+  "clash check (every animation)": 1.0399049539996668,
+  "animations": 1
+ },
+ "operator": {
+  "build the set": 3.6427781960001084,
+  "Build again (every animation)": 2.2727288720002434,
+  "clash check (every animation)": 12.253294229999938,
+  "animations": 1
+ }
+}
