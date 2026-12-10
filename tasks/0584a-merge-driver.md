@@ -1,6 +1,6 @@
 # 0584a – The counts settle themselves: a merge driver for the "everybody appends" files
 
-**Who:** worker · **Status:** running · **Branch:** `task/0584a-merge-driver`
+**Who:** worker · **Status:** done · **Branch:** `task/0584a-merge-driver`
 **Started by:** lead, 10 Dec 2026 (owner's 0584 picks, all ★: "0584a + 0584b this week") · **Model:** Sonnet · effort
 Medium
 **Area (Quality & delivery lane, CI tools – no app code):** new `tools/merge_train.py` (the **driver part only**),
@@ -49,10 +49,10 @@ and adds the two raises git merges silently today (240 → 241 on both sides mus
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 10 Dec 2026.
 
-**What changed:**
+**What changed:** `tools/merge_train.py` (driver part only: `merge_files` / `merge_lines` / `merge_text`, `recount`, `--merge-driver %O %A %B %P`, `--install-driver`, `--recount`); `.gitattributes` `merge=frcounts` on the six files: `tools/ci_check_pccheck.py`, `tools/ci_real_app.py`, `fresing_render/__init__.py`, `fresing_render/blender/tour.py`, `fresing_render/pccheck/checks.py`, `fresing_render/core/functions.py` (same six as study 0584's check); `tools/web_setup.sh` runs `--install-driver`; `tests/test_merge_driver.py`; CLAUDE.md section 2 (merge step) and section 8 (one bullet); `tasks/0584a_check/` (the real-merge check + its numbers). The driver also gets the path (`%P`): two equal raises are added only in the two count files, never in version lines or stamps (`changed="0.2.5"` on both sides stays one change).
 
-**Tested and measured:**
+**Tested and measured:** 17 tests (1.8 s): driver cases + real `git merge` in a temp repo (counts settle, real conflict stops, no driver = git as before, install idempotent, `--recount`). Real merges (`tasks/0584a_check/driver_check.py`, 68 merges, 96 with a git conflict): 94 settled as the sessions did by hand (75 identical, 19 same with both sides in the other order), 2 differ (`ci_real_app.py` 0506 / 0508, as in the prototype); 130 clean merges the same. Full run on the branch green (run 48608572666, 15.4 min, 61 jobs). Used on this task's own merge of main (docs only).
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** a clone must run `--install-driver` once (web_setup does it; sessions opened earlier: CLAUDE.md step). 0584b may now start (also waits for 0583d). One run was needed.
