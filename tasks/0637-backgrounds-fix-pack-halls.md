@@ -1,6 +1,6 @@
 # 0637 – Backgrounds fix pack · halls: used floors, racks as copies of a few bays, one bounded try at hall light
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's branch
+**Who:** worker · **Status:** running · **Branch:** `claude/loving-franklin-2lzll5`
 **Started by:** lead, 10 Dec 2026 (study 0570 picked 22:44 – picks table at the top of
 `tasks/0570-study-backgrounds-round-2.md`) · **Model:** Opus · effort Medium
 **Area (only these):** `fresing_render/core/surroundings.py` – the halls only (`HALL_FLOORS`, `_hall`, `_factory`,
