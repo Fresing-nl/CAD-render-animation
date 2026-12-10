@@ -23,8 +23,10 @@ def say(*a):
     print("[PROBE]", *a, flush=True)
 
 
-def step(name):
+def step(name, gpu=False):
     def deco(fn):
+        if (os.environ.get("PROBE", "cpu") == "metal") != gpu:
+            return fn
         t0 = time.time()
         try:
             r = fn()
@@ -48,8 +50,7 @@ say("tempdir", bpy.app.tempdir, "home", os.path.expanduser("~"))
 say("gpu backend", getattr(bpy.app, "build_options", None) and "", os.environ.get("BLENDER_USER_RESOURCES"))
 
 
-@step("enable Cycles + list devices")
-def _devices():
+def _devices_impl():
     addon_utils.enable("cycles", default_set=True)
     cp = bpy.context.preferences.addons["cycles"].preferences
     found = {}
@@ -62,6 +63,18 @@ def _devices():
         except TypeError as e:
             found[t] = f"not offered ({e})"
     return found
+
+
+@step("enable Cycles + list devices")
+def _devices_cpu():
+    return _devices_impl()
+
+
+@step("enable Cycles + list devices (metal run)", gpu=True)
+def _devices_gpu():
+    return _devices_impl()
+
+
 
 
 def _use_metal():
@@ -101,7 +114,7 @@ def _cpu():
     return os.path.getsize(bpy.context.scene.render.filepath)
 
 
-@step("Cycles Metal 64 px still")
+@step("Cycles Metal 64 px still (the first Metal render compiles Cycles' kernels)", gpu=True)
 def _metal():
     _scene("CYCLES", "GPU")
     names = _use_metal()
@@ -109,7 +122,7 @@ def _metal():
     return f"{names}, {os.path.getsize(bpy.context.scene.render.filepath)} bytes"
 
 
-@step("EEVEE 64 px still in the background")
+@step("EEVEE 64 px still in the background", gpu=True)
 def _eevee():
     _scene("BLENDER_EEVEE")
     bpy.ops.render.render(write_still=True)
@@ -164,7 +177,7 @@ def _mem():
             f"heavy.peak_memory_mb={hv.peak_memory_mb():.0f}, ru_maxrss={resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}")
 
 
-@step("Cycles CPU vs Metal on the crane-sized scene: 256 px, 64 samples")
+@step("Cycles CPU vs Metal on a 256 px scene, 64 samples (kernels already compiled)", gpu=True)
 def _speed():
     times = {}
     for dev in ("CPU", "GPU"):
