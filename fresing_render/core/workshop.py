@@ -480,6 +480,8 @@ def _from_data(data: dict) -> Workshop:
         if w.a not in ws.nodes or w.b not in ws.nodes:
             raise WorkshopError(f"Wall \"{w.id}\" names a corner that is not there.")
         ws.walls.append(w)
+    if len({w.id for w in ws.walls}) != len(ws.walls):
+        raise WorkshopError("Two walls in this workshop have the same id.")
     for d in data.get("rooms", []):
         r = _load(Room, d, "Room", ("eaves", "pitch", "light_width", "parapet", "overhang", "column_bay",
                                     "column_across", "lamp_spacing", "lamp_drop"),
@@ -1828,7 +1830,7 @@ def _wall_gap(T: _Topo, sh: _Shape) -> float:
 def _spread(lo: float, hi: float, step: float) -> list:
     if hi - lo < EPS:
         return [(lo + hi) / 2]
-    n = max(1, int(math.ceil((hi - lo) / max(step, 0.2) - 1e-6)))
+    n = max(1, int(round((hi - lo) / max(step, 0.2))))
     return [lo + (hi - lo) * k / n for k in range(n + 1)]
 
 
@@ -1915,21 +1917,20 @@ def _lamp_points(T: _Topo, sh: _Shape) -> list:
     z = max(1.9, room.eaves - drop)
     gap = _wall_gap(T, sh)
     out = []
-    for axis0, axis1, n_min in ((fr.umin, fr.umax, 1),):
-        nu = max(n_min, int(round((axis1 - axis0) / step)))
-        nv = max(1, int(round((fr.vmax - fr.vmin) / step)))
-        for i in range(nu):
-            for k in range(nv):
-                u = fr.umin + (fr.umax - fr.umin) * (i + 0.5) / nu
-                v = fr.vmin + (fr.vmax - fr.vmin) * (k + 0.5) / nv
-                x, y = u * fr.ux + v * fr.vx, u * fr.uy + v * fr.vy
-                if not _point_in(sh.poly, x, y):
-                    continue
-                n = len(sh.poly)
-                if any(_seg_dist(x, y, *sh.poly[e], *sh.poly[(e + 1) % n]) < gap + 0.2 for e in range(n)):
-                    continue
-                top = fr.under(v)
-                out.append((x, y, min(z, top - 0.05), top))
+    n = len(sh.poly)
+    nu = max(1, int(round((fr.umax - fr.umin) / step)))
+    nv = max(1, int(round((fr.vmax - fr.vmin) / step)))
+    for i in range(nu):
+        for k in range(nv):
+            u = fr.umin + (fr.umax - fr.umin) * (i + 0.5) / nu
+            v = fr.vmin + (fr.vmax - fr.vmin) * (k + 0.5) / nv
+            x, y = u * fr.ux + v * fr.vx, u * fr.uy + v * fr.vy
+            if not _point_in(sh.poly, x, y) or any(_point_in(hole, x, y) for hole in sh.holes):
+                continue
+            if any(_seg_dist(x, y, *sh.poly[e], *sh.poly[(e + 1) % n]) < gap + 0.2 for e in range(n)):
+                continue
+            top = fr.under(v)
+            out.append((x, y, min(z, top - 0.05), top))
     return out
 
 
@@ -2012,10 +2013,7 @@ def _build_opening(T: _Topo, o: Opening):
             s = -wd / 2 + wd * (k + 1) / (n + 1)
             frame.beam(at(s, 0, sill + f), at(s, 0, sill + ht - f), 0.05, dep * 0.8, "frame", inward, ends=False)
         a, b = fl(wd / 2 - f, 0.0), fl(-wd / 2 + f, 0.0)
-        if sp["inner"] != (ix, iy):
-            a, b = b, a
-        # seen from outside (the side away from ``inner``)
-        if (b[0] - a[0]) * iy - (b[1] - a[1]) * ix > 0:
+        if (b[0] - a[0]) * iy - (b[1] - a[1]) * ix < 0:          # one pane, seen from outside (away from ``inner``)
             a, b = b, a
         frame.wallrect(a, b, sill + f, sill + ht - f, 0.0, wd - 2 * f, "glass", m)
         return frame, None

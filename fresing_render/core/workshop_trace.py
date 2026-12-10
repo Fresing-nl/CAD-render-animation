@@ -144,7 +144,7 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
             j = np.arange(lo[i], hi[i])
             t = off[j] - off[i]
             a0, a1 = np.maximum(s0[i], s0[j]), np.minimum(s1[i], s1[j])
-            ok = (a1 - a0) >= np.maximum(0.5, 1.5 * t)       # two door jambs facing each other are not a wall
+            ok = (a1 - a0) >= np.maximum(0.5, 1.5 * t) - 1e-6    # two door jambs facing each other are not a wall
             for k in np.nonzero(ok)[0]:
                 pieces.append(((off[i] + off[j[k]]) / 2, float(t[k]), float(a0[k]), float(a1[k])))
                 used[ids[i]] = used[ids[j[k]]] = True
