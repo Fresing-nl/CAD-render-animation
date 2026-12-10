@@ -136,7 +136,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 
 | Prep | For task | What to work out | Model · effort | Status |
 | --- | --- | --- | --- | --- |
-| P0403 | 0403 Sea S3 | vessel motion, Vessel at work and the cables on the new sea (0396 S3, 0550 P7 a): ω per wave, the hull's response, what the cables' re-bake needs | Opus · High | open – can start |
+| P0403 | 0403 Sea S3 | vessel motion, Vessel at work and the cables on the new sea (0396 S3, 0550 P7 a): ω per wave, the hull's response, what the cables' re-bake needs | Opus · High | running (10 Dec) – prep branch `prep/0403-sea-s3` |
 | P0532c | 0532c Cable-lay L2 | the tensioner as a GRIP on the one cable (0532 picks): contact kind, pads closing, the cable's speed through it; on `make_test_lay.py` | Opus · High | running (10 Dec) – prep branch `prep/0532c-grip` |
 | P0534 | 0534 Assembly instructions | a picture per Build step + a PDF with each step's part list (user tests); what 0480's exploded views give | Opus · Medium | running (10 Dec) – prep branch `prep/0534-assembly-instructions` |
 | P0536b | 0536b Units choice | the Units menu, presets, the decimal sign (0536 picks) on the Settings code after 0481a / 0525 | Opus · High | running (10 Dec) – prep branch `prep/0536b-units-choice` |
