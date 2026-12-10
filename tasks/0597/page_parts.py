@@ -185,7 +185,7 @@ def shore():
                    "towards the shallow water.", "h"),
                fig("img/surface_t.png", "North Sea type on that coast, one moment from above: breaking on the sandbar "
                    "and the beach, wet sand darker. A drawing from the numbers – not a render yet.", "h"))
-        + pics(video("img/shore.mp4", "The same from above, moving (a drawing from the numbers)."))
+        + pics(video("img/shore.mp4", "The same from above, moving (a drawing from the numbers).", "h"))
         + brk
         + pics(fig("img/runup.png", "A cut across the bay: where the waves start to break and how far the water runs "
                    "up.", "w"))

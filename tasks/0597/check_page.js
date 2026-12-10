@@ -12,7 +12,7 @@ const path = require('path');
     const errors = [];
     page.on('pageerror', e => errors.push('script: ' + e.message));
     page.on('console', m => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-    page.on('requestfailed', r => errors.push('failed: ' + r.url()));
+    page.on('requestfailed', r => { if (!/\.mp4$/.test(r.url())) errors.push('failed: ' + r.url()); });  // a clip's load is cut off once its head is read; clips are judged by readyState below
     await page.goto('file://' + file);
     // lazy pictures: scroll through the page so every one is asked for
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
