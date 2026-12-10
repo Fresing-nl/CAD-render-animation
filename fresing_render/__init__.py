@@ -290,6 +290,8 @@ def register():
     search_window.register()                 # task 0537c: the search window's keys, the Learning hub's field
     from .blender import xviews
     xviews.register()                        # task 0480c: the Exploded views window's state, click, save handlers
+    from .blender import xview_trails
+    xview_trails.register()                  # task 0480h: trail lines in a render
     from .blender import xview_client
     xview_client.register()                  # task 0480g: the Client view's sliders (nothing stored)
     from .blender import anim_bars, ops_anim_bars
@@ -515,6 +517,8 @@ def unregister():
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
     xviews.unregister()                      # task 0480c
+    from .blender import xview_trails
+    xview_trails.unregister()                # task 0480h
     from .blender import xview_client
     xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars

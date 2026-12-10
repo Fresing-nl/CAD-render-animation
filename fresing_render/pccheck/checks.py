@@ -4526,7 +4526,8 @@ def states_all(ctx):
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
            "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
            "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
-           "places, and put away every part is where the CAD file has it; rendered small (processor, draft): judge "
+           "places, and put away every part is where the CAD file has it; Trail lines make a line for each moved "
+           "piece and none stay after the render (task 0480h); rendered small (processor, draft): judge "
            "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
@@ -4597,6 +4598,12 @@ def motion_exploded_views(ctx):
     _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.show(scene, 1.0)
     _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
+    from ..blender import xview_trails              # task 0480h: trail lines – real geometry only while a render runs
+    scene.fresing.exploded_views[0].trail = True
+    n_dash = xview_trails.begin(scene)
+    _check(n_dash >= 3 and xview_trails.active(), "Trail lines made no lines for the moved pieces")
+    xview_trails.end()
+    _check(not xview_trails.leftovers(), "the trail lines were not taken away after the render")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
     _small_output(scene.fresing, 640, 360)
     scene.fresing.use_gpu = False

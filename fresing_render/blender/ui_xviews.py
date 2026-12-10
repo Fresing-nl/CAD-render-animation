@@ -95,6 +95,13 @@ def draw_page(layout, context) -> None:
         else:
             row.label(text=freeways.summary(scene, v), icon="SORT_ASC")
     layout.prop(st, "shown", text="Shown", slider=True)
+    row = layout.row(align=True)                                # task 0480h: trail lines (always drawn: panel stays still)
+    row.prop(v, "trail", text="Trail lines", toggle=True, icon="IPO_LINEAR")
+    sub = row.row(align=True)
+    sub.enabled = bool(v.trail)
+    sub.prop(v, "trail_dashed", text="Dashed", toggle=True)
+    sub.prop(v, "trail_width", text="Width")
+    sub.prop(v, "trail_colour", text="")
     moved, kept = X.counts(v.parts)
     ui.hint(layout, context, f"{plural(moved, 'piece')} moved by you · {kept} kept in place")
     ui.gap(layout)

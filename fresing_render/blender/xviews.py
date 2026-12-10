@@ -1058,6 +1058,8 @@ def _draw() -> None:
                 sh.uniform_float("color", joint_show.ARROW)
                 a, e = m @ (c - d * size), m @ (c + d * size)
                 batch_for_shader(sh, "LINES", {"pos": [a[:], e[:]]}).draw(sh)
+        from . import xview_trails
+        xview_trails.draw(context, scene)            # task 0480h: the trail lines
         gpu.state.depth_test_set("NONE")
         gpu.state.blend_set("NONE")
     except Exception as e:  # noqa: BLE001 - drawing must never break the view
