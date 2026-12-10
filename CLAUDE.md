@@ -156,7 +156,7 @@ The owner's AI usage is limited; every chat works economically:
 ### Working efficiently with the automatic tests (owner's request, 6 Nov 2026)
 
 GitHub's minutes are free (public repository); the owner's *waiting time* and AI usage are not. **Since task 0583a
-(10 Dec 2026, GitHub Enterprise: 500 jobs at once) a full run is ~40 short jobs of ≤ ~12 min each, all at once: about
+(10 Dec 2026, GitHub Enterprise: 500 jobs at once) a full run is ~50 short jobs of ≤ ~12 min each, all at once: about
 16 minutes** (section 5, "Jobs"). Before it a full run took 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
 and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (since 1 Dec 2026 the organization `Fresing-nl` is on GitHub Team: 60, task 0470). With ≤ 6 tasks a full run took 30–35 min; with more,
 55–75 min, and its jobs waited ~10 min on average (up to 24) for a runner. That day: 31 green, 9 red, **14
@@ -978,7 +978,7 @@ cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --
 `.github/workflows/tests.yml` runs at every push (any branch) and pull request – except a push that
 changes only the task list (`TASKS.md`, `tasks/`): that starts no run, and `ci_status.py` says so –, on GitHub's
 free runners (4 cores, no graphics card). A newer push to the same branch cancels the older
-run; runs on `main` always finish. **Since task 0583a (10 Dec 2026) a full run is ~40 short jobs ("pieces") that
+run; runs on `main` always finish. **Since task 0583a (10 Dec 2026) a full run is ~50 short jobs ("pieces") that
 all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 16 minutes: as long
 as its longest piece plus the precheck and the build. The planner `tools/ci_layout.py` (run inside the precheck) packs
 every piece up to `TARGET_MIN` (12) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest

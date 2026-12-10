@@ -377,7 +377,29 @@ def _shot(b: Build, name: str):
         st = find(name[1:])
         _check(st is not None, f"no stop '{name[1:]}'")
         name = shot_name(st)
-    return states.save_shot(b.scene, name)
+    shot = states.save_shot(b.scene, name)
+    cam = b.scene.camera
+    _update()                            # (a new camera has no world matrix before the update)
+    if cam is not None:                  # task 0583b: a render moves the camera (the picture's shape); Go puts it back
+        cam[CAM_KEY + name] = [float(v) for row in cam.matrix_world for v in row]
+    return shot
+
+
+CAM_KEY = "tour_cam_"          # task 0583b: the camera's place of a stop's saved scene, on the camera object
+
+
+def _restore_camera(scene, shot: str) -> None:
+    """Task 0583b: a stop's Go puts the camera where its saved scene had it – a stop rendered before (the automatic
+    run, the owner's Render) leaves the camera refitted to its picture's shape, and the next stop that shares the
+    camera then looked from another place (a boom between the camera and the CoG)."""
+    from mathutils import Matrix
+    cam = scene.camera
+    vals = cam.get(CAM_KEY + shot) if cam is not None else None
+    if vals is None or len(vals) != 16:
+        return
+    m = Matrix([list(vals[i:i + 4]) for i in range(0, 16, 4)])
+    if any(abs(a - b) > 1e-6 for ra, rb in zip(cam.matrix_world, m) for a, b in zip(ra, rb)):
+        cam.matrix_world = m
 
 
 def _look(look: str = "PRODUCT") -> None:
@@ -9602,6 +9624,7 @@ def apply(st: Stop, scene=None) -> list[str]:
         if s.shots.get(shot) is None:
             return [f"the saved scene '{shot}' is missing"]
         warnings += states.apply_shot(scene, shot)
+        _restore_camera(scene, shot)
         scene.frame_set(scene.frame_start)
     if len(s.callouts):
         s.callouts_on = False             # labels only on their own stop (they show in every render)

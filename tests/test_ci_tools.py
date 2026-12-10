@@ -1634,6 +1634,14 @@ def test_widths_with_the_organizations_500_slots():
         busy += n
 
 
+def test_ten_tasks_building_each_get_a_full_runs_jobs():
+    """Task 0583s, in 0583a's terms: with seven other full runs going, a work-in-progress full run still runs wide."""
+    P = _pre()
+    n = len(_layout().plan()["jobs"])
+    for claim in (None, {"task": "0001"}):
+        assert P.share(False, claim, 7 * n, n) == 0
+
+
 def test_split_width_shares_a_run_over_its_matrices():
     P = _pre()
     sizes = {"pytest": 10, "demo": 1, "realapp": 8, "windows": 2}

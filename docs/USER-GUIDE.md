@@ -4533,6 +4533,16 @@ Parts inside a sub-assembly move the same way: above, Explode took the crane apa
 were dragged out along their axles and the pins out of their holes. Each moved part keeps its place relative to its
 sub-assembly: drag the trolley and its wheels go with it.
 
+**Trail lines.** Tick **Trail lines** under **Shown** and every piece you see moved gets a thin line from where it
+stands in its sub-assembly to where the view draws it – the look of an assembly drawing. A line grows with the piece
+(it follows **Shown**, a saved scene, the turntable and an **Explode to view** step), pieces that leave together share
+one line, and a part inside a moved sub-assembly starts its line where the sub-assembly put it. **Dashed**, **Width**
+and the colour next to it change the look; the colour starts as Fresing Green. The 3D view draws the lines while the
+window is open; a still, the turntable and a video draw them as real thin tubes (Cycles and EEVEE) that exist only
+while the picture is made – they are never part of your project.
+
+<img src="img/xviews_trails.jpg" alt="The spindle unit taken apart with thin dashed trail lines from each piece back to where it came from">
+
 - **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
   back to the whole model).
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),

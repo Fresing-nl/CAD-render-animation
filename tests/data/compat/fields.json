@@ -4338,6 +4338,34 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRExplodedView.trail": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedView.trail_colour": {
+   "default": [
+    0.278,
+    0.608,
+    0.161
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedView.trail_dashed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedView.trail_width": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRFlex.a_dir": {
    "default": [
     1.0,
@@ -14877,7 +14905,8 @@
   },
   "fr_trail": {
    "files": [
-    "blender/trails.py"
+    "blender/trails.py",
+    "blender/xview_trails.py"
    ],
    "kind": "derived"
   },
