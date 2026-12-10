@@ -1,6 +1,6 @@
 # 0602 – Slings round a part W1: the core (wrap, hitch, ratings, texts)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0602-sling-wrap-core`
+**Who:** worker · **Status:** running · **Branch:** `claude/zealous-johnson-43b9p2`
 **Started by:** lead, 10 Dec 2026 (study 0504 picked 21:40 – picks table at the top of
 `tasks/0504-study-slings-round-a-part.md`) · **Model:** Opus · effort High
 **Area (only these):** new `fresing_render/core/lifting_wrap.py`; `core/lifting_set.py`, `core/lifting_gear.py`
