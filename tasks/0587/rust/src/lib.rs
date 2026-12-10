@@ -141,8 +141,16 @@ fn rings(py: Python<'_>, rows: PyReadonlyArray3<f64>, gap_mm: f64) -> PyResult<V
     Ok(py.allow_threads(|| rings_impl(&rw, d, gap_mm)))
 }
 
+/// Task 0587: a deliberate fault (an index past the end), to see what a bug in Rust does inside Blender.
+#[pyfunction]
+fn fault(n: usize) -> usize {
+    let v = vec![1usize; 3];
+    v[n]
+}
+
 #[pymodule]
 fn fr_fast(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(rings, m)?)?;
+    m.add_function(wrap_pyfunction!(fault, m)?)?;
     Ok(())
 }

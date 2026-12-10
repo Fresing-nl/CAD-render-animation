@@ -98,6 +98,14 @@ def group_of(frames: list[str], mode: str, lines: dict) -> str:
             if m and "pccheck/stress.py" in m.group("where") and m.group("name") in lines:
                 return lines[m.group("name")]
         return "(set-up)"
+    if mode == "lay":                                    # tasks/0532/run_big.py: which step of the study
+        names = ";".join(frames)
+        for key, tag in (("bake (fresing_render/blender/animation.py", "Build (251 frames)"),
+                         ("set_up (lay_set_up.py", "draw + wind + hang the cable"),
+                         ("import", "import"), ("_play", "playing"), ("frame_set", "playing")):
+            if key in names:
+                return tag
+        return "(rest)"
     if mode == "case":
         for fr in frames:
             m = FRAME.match(fr)
