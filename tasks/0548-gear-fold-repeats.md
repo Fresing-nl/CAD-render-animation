@@ -1,6 +1,6 @@
 # 0548 – Lifting G2f: fold repeated legs into one "× 4" node on the gear canvas
 
-**Who:** worker · **Status:** running – waiting for the owner's OK on the pictures · **Branch:** your own (`task/0548-gear-fold-repeats` or the
+**Who:** worker · **Status:** done (0.2.450, 10 Dec 2026) · **Branch:** your own (`task/0548-gear-fold-repeats` or the
 session's)
 **Started by:** lead, 8 Dec 2026 (0503 pick 4 "fold", 5 Dec 17:17; 0503's open point "very wide sets: fold repeated
 branches") · **Model:** Opus · effort Medium
@@ -87,7 +87,8 @@ unfolded. `ui_test_gear.py` (the window; its "Spreader + 4" card now folds) 44/4
 
 **Runs:** `[full run]` 1 red (the new PC-check line's `since=` was older than the branch's version – fixed), `[full run]` 2
 red only on an unrelated timing check (`test_drum_side_0409_independent` wind speed 1.59 s > 1.5 s on a runner 1.75 x slow) –
-the failed job re-run.
+the failed job re-run. The owner OK'd the pictures (10 Dec). Then the merge of `main` + 0.2.450: a full run (`main` had brought
+shared files), green; `main` moved by task-list pushes meanwhile, so one more merge (task list only) before the fast-forward.
 
 **Open points:** a node is lit on the load for a hovered / selected folded node, not the parts of the legs themselves
 (0546 lights points only). Moving a piece out of / into a folded branch changes that one branch (it breaks out of the
