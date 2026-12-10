@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.449 – 10 Dec 2026 – Screws and nuts unscrew as a view comes apart (task 0480j)
+
+- **Unscrew fasteners.** In a realistic take-apart (Fresing > Exploded views…, Kind Realistic take-apart) the screws,
+  bolts and nuts now **turn out** along their thread as they leave, instead of just sliding: as many turns as their
+  thread is long for its pitch (the pitch from the name, else the standard one for the size), at most 8 so a long bolt
+  does not spin a hundred times. Left-hand threads (LH in the name) turn the other way; washers and pins still slide.
+- The row **Unscrew fasteners** under Shown switches it on or off for a view (on by itself for Realistic take-apart)
+  and says how many turn out. The turning plays on the Shown slider, in the Explode to view step of a video, in saved
+  scenes, the turntable, the Client view's slider and the 3D web page.
+
 ## 0.2.448 – 10 Dec 2026 – Trail lines on an exploded view (task 0480h)
 
 - **Trail lines.** In Fresing > Exploded views…, tick **Trail lines** under **Shown**: every piece that moved gets a thin
