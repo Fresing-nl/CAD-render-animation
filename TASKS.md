@@ -142,7 +142,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | P0536b | 0536b Units choice | the Units menu, presets, the decimal sign (0536 picks) on the Settings code after 0481a / 0525 | Opus · High | running (10 Dec) – prep branch `prep/0536b-units-choice` |
 | P0549a | 0549a Modes M1 | one place for the app's colours (0549 picks, all ★) | Opus · Medium | running (10 Dec, prep branch `prep/0549a-colours`) |
 | P0553bd | 0553b + 0553d Click pick | the level row in the header (T2) and big levels fast (T4) after 0553a | Opus · Medium | running (10 Dec, prep branch `prep/0553bd-click-pick`) |
-| P0572c | 0572c Lead motions L3 | the edit window with bars (0572 picks 2, 3, 4, 7, 10) on 0572b's data | Opus · High | open – can start |
+| P0572c | 0572c Lead motions L3 | the edit window with bars (0572 picks 2, 3, 4, 7, 10) on 0572b's data | Opus · High | running (10 Dec, prep branch `prep/0572c-edit-bars`) |
 | P0579b | 0579b Screens S2 | a screen on a face + the Screens window (0579 picks), decals' anchoring shared, a new saved family | Opus · High | running (10 Dec) – branch `prep/0579b-screens-s2` |
 
 ## Open and running
