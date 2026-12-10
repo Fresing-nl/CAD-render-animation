@@ -1186,8 +1186,8 @@ def write_chart_template(path: str, charts=(), name: str = "", sep: str | None =
 #               every save; a project's own copy of the item knows by it that the library has a newer one)
 #   ``rigging`` ``tool`` ("yoke" | "special": what kind of lifting tool), ``top_spare`` (top holes not in use),
 #               ``top_names`` / ``bottom_names``, and beside ``top`` / ``bottom`` / ``top_spare`` the lists
-#               ``<list>_wll`` (t or the file's mass unit; null = the item's own), ``<list>_bore`` (mm, the hole's Ø) and
-#               ``<list>_plate`` (mm, the plate at the hole) – one entry per point, null where not known;
+#               ``<list>_wll`` (the file's mass unit; null = the item's own), ``<list>_bore`` (mm, the hole's Ø)
+#               and ``<list>_plate`` (mm, the plate at the hole) – one entry per point, null where not known;
 #               ``positions`` (which bottom points are used together: ``name``, ``bottom`` [[x, y, z] …], ``wll``,
 #               ``top_sling_angle_max``, ``bottom_wll`` / ``bottom_bore`` / ``bottom_plate`` / ``bottom_names``) and
 #               ``position`` (the one in use: ``bottom`` repeats it); ``top_sling_angle_max`` (degrees, the largest

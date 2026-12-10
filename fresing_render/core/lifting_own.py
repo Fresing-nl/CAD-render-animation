@@ -272,6 +272,13 @@ def refuses(checks) -> bool:
 # ---------------------------------------------------------------------------------------------------------------------
 # The round faces of all parts, measured at once
 
+def _mesh_key(pt: Part) -> tuple:
+    """The same for every part that holds the same mesh arrays (the same memory): a mesh placed several times."""
+    return (pt.points.__array_interface__["data"][0], pt.points.shape, pt.points.strides,
+            pt.triangles.__array_interface__["data"][0], pt.triangles.shape, pt.triangles.strides)
+
+
+
 def _round_faces(parts: list) -> dict | None:
     """Every round face about a level axis of every part with a mesh, measured in world coordinates: per face its
     part, axis (origin, direction), the distances of its points from the axis (lo, hi), its length along the axis
@@ -299,7 +306,7 @@ def _round_faces(parts: list) -> dict | None:
         G = R @ R.T
         scale = math.sqrt(max(float(G[0, 0] + G[1, 1] + G[2, 2]) / 3.0, 1e-30))
         rigid = bool(np.abs(G - np.eye(3) * scale * scale).max() <= 1e-6 * scale * scale)
-        key = (id(pt.points), id(pt.triangles), af.tobytes()) if rigid else (ip,)
+        key = _mesh_key(pt) + (af.tobytes(),) if rigid else (ip,)
         at = todo.get(key)
         if at is None:
             cnt = af[:, 1]
@@ -459,7 +466,8 @@ def _candidates(parts: list) -> tuple:
         m = np.sum([F["m"][i] * F["A"][i] for i in ids], axis=0)
         o, d = F["o"][ids[0]], F["d"][ids[0]]
         tmid = 0.5 * (min(F["t0"][i] for i in ids) + max(F["t1"][i] for i in ids))
-        bars.append({"part": ip, "o": o + d * tmid, "d": d, "R": R0, "bar": b0, "inner": float(min(F["lo"][i] for i in ids)),
+        bars.append({"part": ip, "o": o + d * tmid, "d": d, "R": R0, "bar": b0,
+                     "inner": float(min(F["lo"][i] for i in ids)),
                      "turn": A / max(2 * math.pi * b0 * R0, 1e-12),
                      "m": m / max(float(np.linalg.norm(m)), 1e-12), "even": float(np.linalg.norm(m)) / A})
     return holes, seats, bars
@@ -839,7 +847,7 @@ def mass_cog(parts: list, density: float | None = None) -> tuple:
         if not pt.has_mesh:
             opened.append(pt.name)
             continue
-        key = (id(pt.points), id(pt.triangles))
+        key = _mesh_key(pt)
         if key not in seen:
             sol = LD.solid(pt.points, pt.triangles)
             seen[key] = (sol, sol.closed or _seam_only(pt.points, pt.triangles))
