@@ -1,6 +1,6 @@
 # 0600 – Exploded views: "Drag in the view" traps the mouse in the window
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0600-xviews-drag-mouse`
+**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0600-mjvnpq`
 **Started by:** lead, 10 Dec 2026 (owner 19:55, on his PC, screenshot in the lead chat: "trying to do Drag in view,
 mouse is not able to leave the exploded view 3D viewport window … not allowing me to press other buttons. Every time
 the mouse gets out of the view it goes back in the box") · **Model:** Opus · effort High
