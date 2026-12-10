@@ -114,3 +114,30 @@ def camera(scene, eye, at, lens=18.0):
     cam.matrix_world = m
     cam.data.clip_start = 0.05
     return cam
+
+
+def far_wall(scene, radius: float = 3000.0, top: float = -0.3, bottom: float = -400.0):
+    """A ring wall far out under the water that ends horizontal rays in the water's colour. Without it a ray that runs
+    level under the surface meets the sea's curved far rings from below (0405 bends them down by the earth's curve,
+    ~7 km out at 3.6 m deep) and comes out as a white line at the eye's height (seen in trial 1). Only camera rays see
+    it; above water it lies under the opaque surface."""
+    n = 64
+    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    v = [(radius * math.cos(t), radius * math.sin(t), z) for z in (bottom, top) for t in a]
+    f = [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
+    me = bpy.data.meshes.new("UW far wall")
+    me.from_pydata(v, [], f)
+    ob = bpy.data.objects.new("UW far wall", me)
+    scene.collection.objects.link(ob)
+    mat = bpy.data.materials.new("UW far wall")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    em = _n(nt, "ShaderNodeEmission", Strength=1.0)
+    em.inputs["Color"].default_value = (*haze_colour(sea_object().data.materials[0]), 1)
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(em.outputs[0], out.inputs["Surface"])
+    me.materials.append(mat)
+    for k in ("visible_diffuse", "visible_glossy", "visible_transmission", "visible_shadow", "visible_volume_scatter"):
+        setattr(ob, k, False)
+    return ob
