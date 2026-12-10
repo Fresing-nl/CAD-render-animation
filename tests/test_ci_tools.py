@@ -2093,6 +2093,25 @@ def test_real_app_queue_small_frames_writes_the_scale_and_sizes_as_the_queue(tmp
         assert "ui_queue_small.small_frames(" in open(os.path.join(ROOT, "tools", script), encoding="utf-8").read()
 
 
+def test_the_start_and_surroundings_tests_are_two_tests_each_and_clean_up():
+    """Task 0583d: "start" and "surroundings" are two real-app tests each (one script, a part chosen by an environment
+    variable); both start tests begin as a new user and the update half takes away the Learning hub it made, so the
+    two run in either order in one job (found on the web machine: the main half's Take the test tour opened the hub
+    the update half had made)."""
+    import ci_real_app as R
+    for key, script in (("start", "ui_test_start.py"), ("startupdate", "ui_test_start_update.py"),
+                        ("surroundings", "ui_test_surroundings.py"),
+                        ("surroundingshall", "ui_test_surroundings_hall.py")):
+        assert R.TESTS[key][1] == script and key in R.MIN_CHECKS
+    tools = os.path.join(ROOT, "tools")
+    start = open(os.path.join(tools, "ui_test_start.py"), encoding="utf-8").read()
+    assert 'UITEST_START_PART' in start and "tour.hub_path(folder, w.version())" in start
+    assert 'os.environ["UITEST_START_PART"] = "update"' in open(os.path.join(tools, "ui_test_start_update.py"),
+                                                                encoding="utf-8").read()
+    runner = open(os.path.join(tools, "ci_real_app.py"), encoding="utf-8").read()
+    assert 'if key in ("start", "startupdate"):' in runner and '"fresing_start.json"' in runner
+
+
 def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
     tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
