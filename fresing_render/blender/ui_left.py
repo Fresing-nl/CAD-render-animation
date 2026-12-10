@@ -522,6 +522,7 @@ class FRESING_OT_left_fold(bpy.types.Operator):
     Your choice is kept for every project and the next start"""
 
     bl_idname = "fresing.left_fold"
+    fr_client_view = "the left panel folds (task 0260)"
     bl_label = "Fold the left panel"
     bl_options = {"INTERNAL"}
 

@@ -795,6 +795,7 @@ def install(classes) -> None:
         cls.poll = _make_poll(cls, own)
         if not plain:
             cls.draw = _make_draw(cls, cls.draw)
+    lock.collect()                                     # task 0585c: the Client view's set, from the classes
     for cls in classes:
         if not (isinstance(cls, type) and issubclass(cls, bpy.types.Operator)):
             continue

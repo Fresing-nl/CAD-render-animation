@@ -213,6 +213,7 @@ class FRESING_OT_email_clip(bpy.types.Operator):
     the first 5 s of your film, with the brand kit's title card, end card and logo. The camera is fitted so the whole
     model stays in the picture. It says how long it takes first, then renders in the background (7 Render queue)"""
     bl_idname = "fresing.email_clip"
+    fr_client_view = "makes a small clip to send – changes nothing in the model"
     bl_label = "Short clip for e-mail"
     bl_options = {"REGISTER", "UNDO"}
 

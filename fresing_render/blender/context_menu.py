@@ -344,6 +344,7 @@ class FRESING_OT_view_menu(bpy.types.Operator):
     and Show all. Fresing > Show all of Blender gives you Blender's own right-click menu"""
 
     bl_idname = "fresing.view_menu"
+    fr_client_view = "the right-click menu's viewing entries (task 0253)"
     bl_label = "Fresing menu"
     bl_options = {"INTERNAL"}
 
@@ -380,6 +381,7 @@ class FRESING_OT_ctx_zoom(_OnPart, bpy.types.Operator):
     changes how you look at the model"""
 
     bl_idname = "fresing.ctx_zoom"
+    fr_client_view = "the right-click menu's viewing entries (task 0253)"
     bl_label = "Zoom to it"
 
     @classmethod
@@ -408,6 +410,7 @@ class FRESING_OT_ctx_tree(_OnPart, bpy.types.Operator):
     """Shows this part in 2 Structure: its row is opened, picked and scrolled into view in the side panel"""
 
     bl_idname = "fresing.ctx_tree"
+    fr_client_view = "the right-click menu's viewing entries (task 0253)"
     bl_label = "Show in 2 Structure"
 
     def execute(self, context):
@@ -454,6 +457,7 @@ class FRESING_OT_ctx_hide(_OnPart, bpy.types.Operator):
     animation off: Build again. In the Client view it only hides it in the view"""
 
     bl_idname = "fresing.ctx_hide"
+    fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Hide"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -479,6 +483,7 @@ class FRESING_OT_ctx_only(_OnPart, bpy.types.Operator):
     it takes the built animation off: Build again. In the Client view it only hides the rest in the view"""
 
     bl_idname = "fresing.ctx_only"
+    fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show only this"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -510,6 +515,7 @@ class FRESING_OT_ctx_show_all(bpy.types.Operator):
     the built animation off: Build again. In the Client view it shows what this menu hid"""
 
     bl_idname = "fresing.ctx_show_all"
+    fr_client_view = "in the Client view they hide in the view only (task 0253)"
     bl_label = "Show all"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -584,6 +590,7 @@ class FRESING_OT_cv_hide_key(bpy.types.Operator):
     stays as it is: leaving the Client view shows those parts again. Outside the Client view the keys are Blender's"""
 
     bl_idname = "fresing.cv_hide_key"
+    fr_client_view = "H keys hide in the view only (task 0421)"
     bl_label = "Hide in the view"
     bl_options = {"INTERNAL"}
 

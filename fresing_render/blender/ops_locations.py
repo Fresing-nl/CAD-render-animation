@@ -123,6 +123,7 @@ class FRESING_OT_loc_setup_update(bpy.types.Operator):
     showing what changes. Keep the old one: cancel"""
 
     bl_idname = "fresing.loc_setup_update"
+    fr_form = "popup"                 # a question: Update the set-up (with what changes) or keep the old one
     bl_label = "Update the set-up"
     bl_options = {"INTERNAL"}
 
@@ -219,6 +220,7 @@ class FRESING_OT_loc_setup_changes(bpy.types.Operator):
     """Shows what the last update of this set-up changed"""
 
     bl_idname = "fresing.loc_setup_changes"
+    fr_form = "popup"                 # a short list of what the last update changed
     bl_label = "Show changes"
     bl_options = {"INTERNAL"}
 
