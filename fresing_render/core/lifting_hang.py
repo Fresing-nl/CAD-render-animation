@@ -20,6 +20,12 @@ negative one means the slightest push makes the load roll over (a CoG above its 
 between two lift points). Both are said in plain words (``Hang.problems`` / ``Hang.notes``), as are slack legs and
 legs too short to reach.
 
+**Several hooks, a start pose, supports** (task 0609, multi-crane lifts – all optional, a one-hook hang is worked out
+exactly as before). ``solve(start=)`` starts each body from a given pose instead of level under its tops (a load being
+upended on two hooks is tilted on purpose). A ``Support`` is a point of a body resting on something below it: it only
+pushes up, with a stiffness of its own (soft: a saddle that lets go over a few centimetres), and never holds the load
+sideways. ``several_hooks=True`` words the notes for a load held by several hooks.
+
 Units: m, kg, N, degrees at the interface. Study 0180 section 3 (C2, C3) has the hand cases the tests use.
 """
 
@@ -71,6 +77,25 @@ class Leg:
 
 
 @dataclass
+class Support:
+    """Task 0609: a point of a body resting on something below it (a saddle, the ground): it **only pushes up** – with
+    ``stiffness`` × how far the point is below ``height`` (world z, m) – and holds nothing sideways. ``stiffness`` is
+    per unit of the whole weight, 1/m (as ``STIFF``: 1 / stiffness = how far the point sinks under the whole weight)."""
+    name: str
+    point: tuple               # (body index, point) – world coordinates of the body at rest (m)
+    height: float              # world z of the support's free surface (m)
+    stiffness: float = STIFF
+
+
+@dataclass
+class SupportResult:
+    name: str
+    point: np.ndarray          # world, as the body now lies (m)
+    force: float               # N, pushing up (0 when the point is clear of it)
+    sunk: float                # m its point is pressed below the free surface (0 when clear of it)
+
+
+@dataclass
 class LegResult:
     name: str
     top: np.ndarray            # world, hanging (m)
@@ -97,6 +122,8 @@ class Hang:
     notes: list = field(default_factory=list)
     problems: list = field(default_factory=list)
     iterations: int = 0
+    supports: list = field(default_factory=list)   # SupportResult (task 0609)
+    residual: float = 0.0      # the largest out-of-balance force / moment left, per unit of the weight (task 0609)
 
     @property
     def ok(self) -> bool:
@@ -128,9 +155,11 @@ def _rot(r):
 class _System:
     """The bodies' poses as (R, c): a rest point p of body b lies at R_b (p - cog_b) + c_b."""
 
-    def __init__(self, bodies, legs, hook):
+    def __init__(self, bodies, legs, hook, supports=()):
         self.bodies = list(bodies)
         self.legs = list(legs)
+        self.supports = list(supports)
+        self.frozen = bool(self.supports)             # see ``hessian``; ``solve`` sets it for several hooks too
         self.hook = np.asarray(hook, float)
         self.M = sum(float(b.mass) for b in self.bodies)
         if self.M <= 0:
@@ -169,21 +198,26 @@ class _System:
             s = float(np.linalg.norm(d)) - float(lg.length)
             if s > 0:
                 e += 0.5 * STIFF * s * s
+        for sp in self.supports:
+            s = float(sp.height) - float(self.point(sp.point, x=x)[2])
+            if s > 0:
+                e += 0.5 * float(sp.stiffness) * s * s
         return e + 0.5 * YAW * self.yaw(x) ** 2
 
-    def gradient(self, x):
-        """dE/dx (translations, then rotation vectors about each CoG); exact where x's turns are 0."""
+    def gradient(self, x, held=None):
+        """dE/dx (translations, then rotation vectors about each CoG); exact where x's turns are 0. ``held`` (task
+        0609): (the legs, the supports) that pull / push whatever their stretch at ``x`` – see ``hessian``."""
         n = len(self.bodies)
         g = np.zeros(6 * n)
         for b in range(n):
             g[6 * b + 2] += self.w[b]
         g[5] += YAW * self.yaw(x)
-        for lg in self.legs:
+        for i, lg in enumerate(self.legs):
             P, Q = self.point(lg.top, x=x), self.point(lg.bottom, x=x)
             d = P - Q
             L = float(np.linalg.norm(d))
             s = L - float(lg.length)
-            if s <= 0 or L < 1e-15:
+            if (s <= 0 if held is None else i not in held[0]) or L < 1e-15:
                 continue
             f = STIFF * s * d / L                     # dE/dP; dE/dQ = -f
             for end, sign, X in ((lg.top, 1.0, P), (lg.bottom, -1.0, Q)):
@@ -193,15 +227,37 @@ class _System:
                 cb = self.c[b] + x[6 * b:6 * b + 3]
                 g[6 * b:6 * b + 3] += sign * f
                 g[6 * b + 3:6 * b + 6] += np.cross(X - cb, sign * f)
+        for i, sp in enumerate(self.supports):
+            Q = self.point(sp.point, x=x)
+            s = float(sp.height) - float(Q[2])
+            if s <= 0 if held is None else i not in held[1]:
+                continue
+            f = np.array([0.0, 0.0, -float(sp.stiffness) * s])   # dE/dQ: the support pushes the point up
+            b = sp.point[0]
+            g[6 * b:6 * b + 3] += f
+            g[6 * b + 3:6 * b + 6] += np.cross(Q - (self.c[b] + x[6 * b:6 * b + 3]), f)
         return g
 
     def hessian(self, x):
+        """The gradient's change per step, by differences. ``self.frozen`` (task 0609: supports, or several hooks):
+        the legs that pull and the supports that push at ``x`` stay the same ones at the steps either side – a rope
+        only just tight (a load still on its supports) is stretched by less than the step, and the differences
+        otherwise mix "tight" and "slack" and the search creeps for hundreds of steps."""
         n = x.size
+        held = None
+        if self.frozen:
+            legs = set()
+            for i, lg in enumerate(self.legs):
+                d = self.point(lg.top, x=x) - self.point(lg.bottom, x=x)
+                if float(np.linalg.norm(d)) - float(lg.length) > 0:
+                    legs.add(i)
+            held = (legs, {i for i, sp in enumerate(self.supports)
+                           if float(sp.height) - float(self.point(sp.point, x=x)[2]) > 0})
         H = np.zeros((n, n))
         for i in range(n):
             e = np.zeros(n)
             e[i] = _H
-            H[:, i] = (self.gradient(x + e) - self.gradient(x - e)) / (2 * _H)
+            H[:, i] = (self.gradient(x + e, held) - self.gradient(x - e, held)) / (2 * _H)
         return 0.5 * (H + H.T)
 
     def take(self, x):
@@ -258,11 +314,19 @@ def _start(sys: _System) -> None:
         sys.c[b] = sys.rest[b] + shift
 
 
-def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400) -> Hang:
+def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400, start=None, supports=(),
+          several_hooks: bool = False, tol: float = 1e-10) -> Hang:
     """Hang the bodies from the hook point (world, m). Raises ValueError for input that cannot hang (no mass, a leg
-    of no length, a body nothing holds)."""
+    of no length, a body nothing holds).
+
+    Task 0609 (all optional): ``start`` = one 4 x 4 per body (rest -> where it starts, m) instead of "level under its
+    tops"; ``supports`` = ``Support`` s the bodies may rest on (they only push up); ``several_hooks`` = the load is held
+    by several hooks (fixed tops): its notes are worded for that – a load tilted between two hooks is tilted on purpose,
+    so nothing is said about the tilt or about lift points above the CoG, only whether it is steady; ``tol`` = the
+    largest force left unbalanced (per unit of the weight) at which the search stops."""
     bodies = list(bodies)
     legs = list(legs)
+    supports = list(supports or ())
     if not bodies:
         raise ValueError("Nothing to hang.")
     if not legs:
@@ -270,15 +334,29 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400) -> Hang:
     for lg in legs:
         if not (float(lg.length) > 0 and math.isfinite(float(lg.length))):
             raise ValueError(f"Leg {lg.name}: its length must be above 0.")
-    held = {lg.bottom[0] for lg in legs}
+    for sp in supports:
+        if not (float(sp.stiffness) > 0 and math.isfinite(float(sp.stiffness))):
+            raise ValueError(f"Support {sp.name}: its stiffness must be above 0.")
+    if start is not None and len(start) != len(bodies):
+        raise ValueError(f"The start has {len(start)} poses for {len(bodies)} bodies: they must be as many.")
+    held = {lg.bottom[0] for lg in legs} | {sp.point[0] for sp in supports}
     for b in range(len(bodies)):
         if b not in held:
             raise ValueError(f"Nothing holds the {bodies[b].name}.")
     o = np.asarray(hook, float)                       # worked out round the hook (small numbers: less rounding)
     sh = lambda end: None if end is None else (end[0], np.asarray(end[1], float) - o)   # noqa: E731
     sys = _System([Body(b.mass, tuple(np.asarray(b.cog, float) - o), b.name) for b in bodies],
-                  [Leg(lg.name, sh(lg.top), sh(lg.bottom), lg.length) for lg in legs], np.zeros(3))
-    _start(sys)
+                  [Leg(lg.name, sh(lg.top), sh(lg.bottom), lg.length) for lg in legs], np.zeros(3),
+                  [Support(sp.name, sh(sp.point), float(sp.height) - float(o[2]), float(sp.stiffness))
+                   for sp in supports])
+    sys.frozen = sys.frozen or bool(several_hooks)
+    if start is None:
+        _start(sys)
+    else:
+        for b, M in enumerate(start):
+            M = np.asarray(M, float)
+            sys.R[b] = M[:3, :3].copy()
+            sys.c[b] = M[:3, :3] @ np.asarray(bodies[b].cog, float) + M[:3, 3] - o
     n = 6 * len(bodies)
     mu = 1e-9
     it = 0
@@ -286,7 +364,7 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400) -> Hang:
     for it in range(1, max_iter + 1):
         x0 = np.zeros(n)
         g = sys.gradient(x0)
-        if float(np.max(np.abs(g))) < 1e-10:
+        if float(np.max(np.abs(g))) < tol:
             break
         H = sys.hessian(x0)
         e0 = sys.energy(x0)
@@ -314,10 +392,10 @@ def solve(bodies, legs, hook=(0.0, 0.0, 0.0), max_iter: int = 400) -> Hang:
         mu = max(mu / 4.0, 1e-12)
         if float(np.max(np.abs(step))) < 1e-13:
             break
-    return _result(sys, it, o)
+    return _result(sys, it, o, several_hooks)
 
 
-def _result(sys: _System, iterations: int, o) -> Hang:
+def _result(sys: _System, iterations: int, o, several_hooks: bool = False) -> Hang:
     W = sys.M * G
     poses = []
     for b in range(len(sys.bodies)):
@@ -345,8 +423,16 @@ def _result(sys: _System, iterations: int, o) -> Hang:
         tilts.append(math.degrees(math.acos(max(-1.0, min(1.0, float(up[2]))))))
     h = Hang(poses=poses, legs=legs, cogs=[c + o for c in sys.c], tilts=tilts, hook=sys.hook + o, weight=W,
              iterations=iterations)
+    for sp in sys.supports:
+        Q = sys.point(sp.point)
+        s = float(sp.height) - float(Q[2])
+        h.supports.append(SupportResult(sp.name, Q + o, float(sp.stiffness) * s * W if s > 0 else 0.0, max(s, 0.0)))
     # stability: the curvature of the energy at the answer
     x0 = np.zeros(6 * len(sys.bodies))
+    if sys.supports or several_hooks:
+        h.residual = float(np.max(np.abs(sys.gradient(x0))))
+    if several_hooks:
+        return _result_several(sys, h, problems, notes)
     H = sys.hessian(x0)
     lam = np.linalg.eigvalsh(H)
     neg = int(np.sum(lam < -FLAT))
@@ -363,12 +449,34 @@ def _result(sys: _System, iterations: int, o) -> Hang:
         h.stable = False
         problems.append("The load would roll over: its CoG lies above its lift points, so the slightest push turns it "
                         "over. Lift it at points above its CoG, or with a spreader frame.")
-    elif zero > 1:
+    elif zero > 1 and not any(sp.force > 0 for sp in h.supports):
         h.neutral = True
         notes.append("The load turns freely about the line between its lift points (its CoG lies on that line): "
                      "steady it with tag lines.")
     if not h.rolled and tilts[0] > TILT_NOTE:
         notes.append(f"The load hangs tilted by {tilts[0]:.1f}°: its CoG is not under the middle of its lift points.")
+    h.problems, h.notes = problems, notes
+    return h
+
+
+def _result_several(sys: _System, h: Hang, problems: list, notes: list) -> Hang:
+    """Task 0609: the words for a load held by several hooks. It is tilted on purpose (an upending) and its CoG need
+    not lie under "the middle of its lift points", so neither is said; what is said: slack legs, legs too short (both
+    found by the caller already), and whether the load is steady where it hangs."""
+    slack = [lg.name for lg in h.legs if not lg.taut]
+    if slack:
+        notes.append(f"Leg {slack[0]} is slack: it carries nothing." if len(slack) == 1 else
+                     "Legs " + ", ".join(slack) + " are slack: they carry nothing.")
+    resting = any(sp.force > 0 for sp in h.supports)     # what it rests on holds it: nothing is said about steadiness
+    lam = np.linalg.eigvalsh(sys.hessian(np.zeros(6 * len(sys.bodies))))
+    if not resting and int(np.sum(lam < -FLAT)):
+        h.stable = False
+        problems.append("The load is not steady between its hooks: the slightest push turns it over (its CoG lies "
+                        "above the line between its lift points). Hold it at points above its CoG.")
+    elif not resting and int(np.sum(np.abs(lam) <= FLAT)) > 1:
+        h.neutral = True
+        notes.append("The load turns freely about the line between its lift points (its CoG lies on that line): "
+                     "steady it with tag lines.")
     h.problems, h.notes = problems, notes
     return h
 
