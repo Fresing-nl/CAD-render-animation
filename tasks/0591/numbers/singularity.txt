@@ -1,0 +1,7 @@
+1. tool turns 40 deg in 1 s, passing the wrist line-up at:
+     10 deg: A4 needs 0.63 x its top speed, A6 0.48 x
+      5 deg: A4 needs 1.26 x its top speed, A6 0.97 x
+      2 deg: A4 needs 3.16 x its top speed, A6 2.43 x
+    0.5 deg: A4 needs 12.63 x its top speed, A6 9.73 x
+2. numeric way from all zeros, 200 random poses inside the limits:
+   reached the pose: 184/200; in the taught configuration: 32/200; steps median 15, max 200
