@@ -285,6 +285,14 @@ def s_wait_tour():
     st["last_run"] = "9.9.9"
     w.save(st)
     check("after a downgrade nothing shows", w.at_start(force=True) == "")
+    # task 0583d: take away what it made – a test after it in the same job ("start": Take the test tour must start a
+    # build) would otherwise find this version's Learning hub made and open it
+    import shutil
+    shutil.rmtree(tour.files_dir(folder, w.version()), ignore_errors=True)
+    try:
+        os.remove(tour.hub_path(folder, w.version()))
+    except OSError:
+        pass
     return 0.5
 
 
