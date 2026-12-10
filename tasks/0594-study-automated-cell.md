@@ -1,6 +1,6 @@
 # 0594 – Study: an automated cell end to end – a robot loads a CNC mill, conveyors bring and take the parts, a PLC holds it together (findings only)
 
-**Who:** worker · **Status:** running (10 Dec) · **Branch:** `claude/pensive-volta-4anr74`
+**Who:** worker · **Status:** done – findings (10 Dec; waits for the owner's picks, page `tasks/0594_page/`) · **Branch:** `claude/pensive-volta-4anr74`
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: "with the research tasks done to robot arm and PLC code … we will soon
 be able to do factory simulation, custom systems and machines and fully automatic CNC milling system simulation";
 box 18:4x: start after 0592's report) · **Model:** Opus · effort High
@@ -63,8 +63,8 @@ owner can pick the order of the whole "Automation" line in one go.
 
 ## Done when
 
-- [ ] report + pick page as above; prototype numbers measured (machine named); pictures at 2560 px
-- [ ] TASKS.md: this row "done – findings" (or "waits for the owner's picks"); pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] report + pick page as above; prototype numbers measured (machine named); pictures at 2560 px
+- [x] TASKS.md: this row "done – findings" (or "waits for the owner's picks"); pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
@@ -208,6 +208,7 @@ blocks on the outfeed at the end; `crop_100.png` a 100 % crop of the cut block o
 `clip.mp4` the whole 170 s at 10× speed (every 10th frame, 640 px, 8 samples).
 
 **Found on the way:**
+
 - The work zero belongs to the **fixture** (the vise), not to the block: then every block placed in it is cut right, and
   the app's `set_zero_point` already does it.
 - The robot's arm reaches through the door opening (checked by numbers at the vise: the elbow stays outside the panel,
@@ -281,17 +282,17 @@ The pick page: `tasks/0594_page/index.html` (one offline file; the bar at the bo
 ### For the lead
 
 - **Shared files:**
-  - `props.py` – additive only: `FRCell` (name, machines), `FRCellMachine` (kind ROBOT / MILL / BELT / MOTION, the
-    object or joint, the program file, real-time stretch), `FRCellRow` (DO / UNTIL / WAIT / SAY, what, seconds, signal),
-    `FRCellPart` (object, start holder); `MillingSettings.workpieces` (CL1, a collection beside today's `workpiece`, which
-    stays and is the list's first); `FRAnimBlock.cell` (the step's cell name).
-  - `animation.py` – additive: step kind `CELL` **appended at the end** of `BLOCK_KINDS` (enum numbers are frozen,
-    `fields.json`) + one bake hook, as `GCODE` has; CL2's holder-chain keys in the same hook.
-  - `lead_motions.py` – no change: `core/cell.py` imports `Event` and reads a lead motion's seconds and values; offering
-    the solved cell as a `Sequence` is a later extra.
-  - `machining.py` – **edits** (one workpiece → a list; runtime per part; the shared path read): CL1 needs the Machining
-    lane free and a full run; `gcode.set_zero_point` on a fixture works unchanged.
-  - `clash.py` – CL6 in the Clash lane.
+    - `props.py` – additive only: `FRCell` (name, machines), `FRCellMachine` (kind ROBOT / MILL / BELT / MOTION, the
+      object or joint, the program file, real-time stretch), `FRCellRow` (DO / UNTIL / WAIT / SAY, what, seconds, signal),
+      `FRCellPart` (object, start holder); `FRMilling.workpieces` (CL1, a collection beside today's `workpiece`, which
+      stays and is the list's first); `FRAnimBlock.cell` (the step's cell name).
+    - `animation.py` – additive: step kind `CELL` **appended at the end** of `BLOCK_KINDS` (enum numbers are frozen,
+      `fields.json`) + one bake hook, as `GCODE` has; CL2's holder-chain keys in the same hook.
+    - `lead_motions.py` – no change: `core/cell.py` imports `Event` and reads a lead motion's seconds and values; offering
+      the solved cell as a `Sequence` is a later extra.
+    - `machining.py` – **edits** (one workpiece → a list; runtime per part; the shared path read): CL1 needs the Machining
+      lane free and a full run; `gcode.set_zero_point` on a fixture works unchanged.
+    - `clash.py` – CL6 in the Clash lane.
 - **Saved fields → `fields.json` kinds** (all additive after the baseline): every `FRCell*` setting = **choice**; the
   machines' and parts' object pointers = **name**; `workpieces` = choice; the solved timetable, holder chains, part
   keys and cut meshes = **derived** (rebuilt by Build, never upgraded); a cell's "built with" stamp = **stamp**.
