@@ -47,6 +47,7 @@ summary. Exit code 1 when any test failed, did not finish, or reported no RESULT
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -541,7 +542,7 @@ def fake_install(blender: str, folder: str) -> str:
     return os.path.join(bdir, os.path.basename(blender))
 
 
-def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
+def judge(key: str, code, text: str, timeout_min: float, quick: bool = False, minimum: int | None = None):
     """Verdict of one test from its exit code (None = stopped at the timeout) and its output.
 
     Returns (passed, detail, failure lines)."""
@@ -556,8 +557,11 @@ def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
     if key == "blendkit":             # their add-on's own tracebacks (its helper program is not running here) are theirs
         stray = [i for i in stray if "fresing_render" in "\n".join(lines[i:i + 80])
                  or "blenderkit/" not in "\n".join(lines[i:i + 80])]
+    fixed = minimum
     minimum = (MIN_CHECKS_QUICK if quick else {}).get(key, MIN_CHECKS[key])
-    if key in ("tour", "tour2"):                  # each job runs its half of the stops (task 0108): all of that half
+    if fixed is not None:                         # task 0583: a piece of the PC check / tour – every line of the piece
+        minimum = fixed
+    elif key in ("tour", "tour2"):                  # each job runs its half of the stops (task 0108): all of that half
         import ci_pccheck_lines
         minimum = len(ci_pccheck_lines.ids_for("tour1" if key == "tour" else "tour2"))
     if code is None:
@@ -587,6 +591,9 @@ def main(argv=None) -> int:
     ap.add_argument("--only", default=",".join(TESTS), help="tests to run, comma-separated (default: all)")
     ap.add_argument("--group", help="run one group of GROUPS (a parallel job on GitHub) instead of --only")
     ap.add_argument("--timeout-min", type=float, default=15, help="per test (they take 1-7 minutes)")
+    ap.add_argument("--pcc", default="", help="task 0583 (prototype): pieces of the PC check / Heavy / test tour as "
+                    "JSON [{\"pcc\": \"full\"|\"heavy\"|\"tour\", \"ids\": [line ids], \"sets\": [tour sets]}] "
+                    "(tools/ci_layout.py), each run like its whole test with only those lines")
     args = ap.parse_args(argv)
 
     blender = os.path.abspath(args.blender)
@@ -603,9 +610,18 @@ def main(argv=None) -> int:
                     TOOLBOX_HOME=os.path.join(work, "Toolbox é"))   # task 0217: never the runner's own home folder
     rows = []
     keys = GROUPS[args.group] if args.group else [k.strip() for k in args.only.split(",") if k.strip()]
+    pieces = {}                                      # task 0583: "pccheck#3" -> {"pcc", "ids", "sets"}
+    for n, piece in enumerate(json.loads(args.pcc) if args.pcc else [], 1):
+        base = {"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}[piece["pcc"]]
+        pieces[f"{base}#{n}"] = piece
+        keys.append(f"{base}#{n}")
     for key in keys:
+        piece = pieces.get(key)
+        key, part = (key.split("#")[0], key) if piece else (key, key)
         title, script, gui = TESTS[key]
-        folder = os.path.join(out, key)
+        if piece:
+            title = f"{title} – piece {part.split('#')[1]}: {len(piece['ids'])} lines"
+        folder = os.path.join(out, part)
         os.makedirs(folder, exist_ok=True)
         env = dict(base_env, UITEST_OUT=folder)
         # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
@@ -655,6 +671,10 @@ def main(argv=None) -> int:
                 env["FRESING_PCCHECK_ONLY"] = ",".join(ci_pccheck_lines.ids_for("tour1" if key == "tour" else "tour2"))
             if key == "pccheckheavy":
                 env["FRESING_PCCHECK_HEAVY_SMALL"] = "1"
+            if piece:                                  # task 0583: only this piece's lines (and the tour sets they use)
+                env["FRESING_PCCHECK_ONLY"] = ",".join(piece["ids"])
+                if piece.get("sets"):
+                    env["FRESING_TOUR_SETS"] = ",".join(piece["sets"])
         elif gui is None:                            # a driver of its own (own settings folder and screen)
             cmd = [sys.executable, script_path, "--gui", "--blender", blender, "--wheels", os.path.abspath(args.wheels),
                    "--out", folder, "--timeout-min", str(args.timeout_min)]
@@ -690,7 +710,8 @@ def main(argv=None) -> int:
                 if os.path.isfile(cf):
                     with open(cf, encoding="utf-8", errors="replace") as fh:
                         print(f"-- Blender's crash file {cf} (exit code {code}):\n" + fh.read()[:6000], flush=True)
-        verdict, detail, fails = judge(key, code, text, minutes, bool(os.environ.get("UITEST_QUICK")))
+        verdict, detail, fails = judge(key, code, text, minutes, bool(os.environ.get("UITEST_QUICK")),
+                                       len(piece["ids"]) if piece else None)
         if gui == "pccheck":                         # skips only for "no graphics card", every line there
             import ci_check_pccheck
             block = os.path.join(folder, "history", "last_run.txt")
@@ -701,7 +722,8 @@ def main(argv=None) -> int:
                              "tour": len(ci_pccheck_lines.ids_for("tour1")),
                              "tour2": len(ci_pccheck_lines.ids_for("tour2")),
                              "pccheck": len(ci_pccheck_lines.ids_for("linux1")),
-                             "pccheck2": len(ci_pccheck_lines.ids_for("linux2"))}.get(key, ci_check_pccheck.MIN_LINES_FULL))
+                             "pccheck2": len(ci_pccheck_lines.ids_for("linux2"))}.get(key, ci_check_pccheck.MIN_LINES_FULL)
+                if not piece else len(piece["ids"]))
             if problems:
                 verdict = False
                 detail += "; " + "; ".join(problems[:3])

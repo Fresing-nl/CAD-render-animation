@@ -1,0 +1,475 @@
+name: Trial 0583
+
+# Task 0583 (study, branch task/0583-* only – never on main): the automatic tests cut for up to 500 jobs at once.
+#   "[trial layout N]" in the commit message: one full run of tools/ci_layout.py's layout for N minutes of work per job,
+#                      at most MAXJOBS jobs at once (the brief: <= 50 until the lead says "Enterprise is on")
+#   "[trial xdist]":   two of today's pytest groups, each once plainly and once with pytest-xdist (-n 4), and the
+#                      Windows zip built on a Windows runner (how long, compared with the Linux build)
+# Each job writes its minutes and set-up into the summary; tasks/0583/fetch_jobs.py reads the step times.
+
+on:
+  push:
+    branches: ["task/0583-*"]
+  workflow_dispatch:
+
+concurrency:
+  group: trial-0583-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  PYTHONUNBUFFERED: "1"
+  PYTHONUTF8: "1"
+  FRESING_SELFTEST_NO_GPU: "1"
+  FRESING_PCCHECK_NO_OPEN: "1"
+  OCP_VERSION: "8.0.1.1.0"
+  MANIFOLD_VERSION: "3.5.4"
+  MAXJOBS: "48"                     # jobs at once for the whole trial (precheck-like plan + build included: 50)
+
+jobs:
+  plan:
+    name: Plan (tools/ci_layout.py)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      kind: ${{ steps.p.outputs.kind }}
+      pytest: ${{ steps.p.outputs.pytest }}
+      demo: ${{ steps.p.outputs.demo }}
+      realapp: ${{ steps.p.outputs.realapp }}
+      windows: ${{ steps.p.outputs.windows }}
+      xdist: ${{ steps.p.outputs.xdist }}
+      par: ${{ steps.p.outputs.par }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Plan
+        id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          kind=none; target=12
+          if echo "$MSG" | grep -qE '\[trial layout [0-9.]+\]'; then
+            kind=layout; target=$(echo "$MSG" | sed -nE 's/.*\[trial layout ([0-9.]+)\].*/\1/p' | head -1)
+          fi
+          if echo "$MSG" | grep -q '\[trial xdist\]'; then kind=xdist; fi
+          echo "kind=$kind" >> "$GITHUB_OUTPUT"
+          export KIND=$kind
+          python tools/ci_layout.py --target "$target" --json > plan.json
+          python tools/ci_layout.py --target "$target" --show | tail -1
+          python - <<'EOF'
+          import json, os, sys
+          sys.path.insert(0, "tools")
+          import ci_groups
+          p = json.load(open("plan.json"))
+          kind = os.environ["KIND"]
+          out = {k: (p[k] if kind == "layout" else []) for k in ("pytest", "demo", "realapp", "windows")}
+          # xdist: today's groups 6 and 9, each plainly and with -n 4 (the same files)
+          groups = {g["name"]: g for g in ci_groups.matrix_pytest()}
+          out["xdist"] = ([{"name": f"{n} {m}", "files": groups[n]["files"], "xdist": m == "xdist"}
+                           for n in ("6", "9") for m in ("plain", "xdist")] if kind == "xdist" else [])
+          cap = int(os.environ["MAXJOBS"]) - 2
+          n = {k: len(v) for k, v in out.items()}
+          win = min(n["windows"], 12)                  # Windows starts after the build: Linux may fill up first
+          rest = max(1, cap - win - n["demo"])
+          lin = n["pytest"] + n["realapp"]
+          par = {"pytest": max(1, round(rest * n["pytest"] / max(1, lin))), "realapp": 1, "demo": 1,
+                 "windows": max(1, win), "xdist": max(1, n["xdist"])}
+          par["realapp"] = max(1, rest - par["pytest"])
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              for k, v in out.items():
+                  fh.write(f"{k}={json.dumps(v)}\n")
+              fh.write(f"par={json.dumps(par)}\n")
+          print("jobs:", n, "at once:", par)
+          EOF
+
+  suite:
+    name: "pytest ${{ matrix.group.name }}"
+    needs: plan
+    if: ${{ needs.plan.outputs.kind == 'layout' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.par).pytest }}
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.pytest) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+      - name: Python packages from the cache
+        id: cache-venv
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+      - name: Install packages (only when not cached)
+        if: steps.cache-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv ~/venv
+          ~/venv/bin/python -m pip install -q -r tools/requirements-dev.txt
+      - name: Use the venv
+        run: echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+      - name: Test suite (pytest, this piece's files)
+        if: ${{ matrix.group.files != '' }}
+        env:
+          FILES: ${{ matrix.group.files }}
+          FR_SHARDS: ${{ matrix.group.shards }}
+          PYTHONPATH: tools
+        run: >
+          python -m pytest $FILES -p ci_shard -q -rfE --durations=10 --disable-warnings -p no:cacheprovider
+          --junitxml=test-results/pytest.xml
+      - name: Test suite verdict
+        if: ${{ !cancelled() && matrix.group.files != '' }}
+        run: python tools/ci_pytest_summary.py test-results/pytest.xml --max-skipped 2 --title "piece ${{ matrix.group.name }}"
+      - name: Packaged self-test
+        if: ${{ !cancelled() && matrix.group.selftest }}
+        env:
+          BLENDER_USER_RESOURCES: ${{ runner.temp }}/fr_user
+        run: |
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 \
+            -d "$RUNNER_TEMP/linux-wheels"
+          python tools/test_install_linux.py "$RUNNER_TEMP/linux-wheels" test-results/selftest-linux.txt || true
+          python tools/ci_check_selftest.py test-results/selftest-linux.txt --title "Linux packaged self-test"
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ pytest ${{ matrix.group.name }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  demo:
+    name: "pytest ${{ matrix.group.name }}"
+    needs: plan
+    if: ${{ needs.plan.outputs.kind == 'layout' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.demo) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+      - run: echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+      - name: Make the demo project
+        run: python tests/demo_made.py "$RUNNER_TEMP/demo-made"
+      - name: Test suite (pytest, the demo's files)
+        env:
+          FILES: ${{ matrix.group.files }}
+          FRESING_DEMO_MADE: ${{ runner.temp }}/demo-made
+        run: python -m pytest $FILES -q -rfE --durations=10 --disable-warnings -p no:cacheprovider --junitxml=test-results/pytest.xml
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ demo: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  real-app:
+    name: "real app ${{ matrix.group.name }}"
+    needs: plan
+    if: ${{ needs.plan.outputs.kind == 'layout' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.par).realapp }}
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.realapp) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7          # task 0583: no pip cache here – the job only installs markdown (the
+        with:                                  # 473 MB pip cache of the whole requirements list cost 4-6 s a job)
+          python-version: "3.13"
+      - name: Blender version (pinned in the installer)
+        id: pin
+        run: |
+          v=$(sed -nE 's/^\$BlenderVersion *= *"([^"]+)".*/\1/p' installer/Install-FresingRender.ps1)
+          test -n "$v"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+      - name: Blender from the cache
+        uses: actions/cache/restore@v6
+        with:
+          fail-on-cache-miss: true
+          path: ~/blender
+          key: blender-${{ steps.pin.outputs.version }}-linux-x64
+      - name: Virtual screen and screenshot tools
+        run: |
+          PKGS="xvfb xauth imagemagick libgl1 libglx-mesa0 libgl1-mesa-dri libegl1 libxi6 libxxf86vm1 libxfixes3 \
+            libxrender1 libxkbcommon0 libsm6 libice6 libvulkan1"
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends $PKGS
+      - name: "Real-app tests (${{ matrix.group.tests }})"
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+          TESTS: ${{ matrix.group.tests }}
+          PCC: ${{ matrix.group.pcc }}
+        run: |
+          python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 \
+            -d "$RUNNER_TEMP/linux-wheels"
+          python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
+            --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --only "$TESTS" --pcc "$PCC" --timeout-min 15
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ real app ${{ matrix.group.name }}: %.1f min (planned ${{ matrix.group.minutes }})\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  build:
+    name: Build the Windows installer zip
+    needs: plan
+    if: ${{ needs.plan.outputs.kind != 'none' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements-dev.txt
+      - name: Build (tools/build_release.py, as for a release)
+        run: |
+          python -m pip install "$(grep -E '^bpy==' tools/requirements-dev.txt)" "$(grep -E '^markdown==' tools/requirements-dev.txt)"
+          python tools/build_release.py
+      - name: Build an old version to update from
+        run: python tools/build_release.py --dist dist-old --version-as 0.0.1 --template-from tests/data/old_app_template
+      - name: The assets test pack
+        run: python tools/make_test_assets_zip.py dist/assets-test
+      - uses: actions/upload-artifact@v7
+        with: {name: windows-installer, path: dist/FresingRender-*-windows.zip, retention-days: 2}
+      - uses: actions/upload-artifact@v7
+        with: {name: update-listing, path: dist/update-repo/, retention-days: 2}
+      - uses: actions/upload-artifact@v7
+        with: {name: windows-installer-old, path: dist-old/FresingRender-0.0.1-windows.zip, retention-days: 2}
+      - uses: actions/upload-artifact@v7
+        with: {name: assets-test-pack, path: dist/assets-test/, retention-days: 2}
+      - name: Minutes
+        if: always()
+        run: |
+          awk -v s="$(( $(date +%s) - JOB_T0 ))" 'BEGIN { printf "⏱️ Build: %.1f min\n", s / 60 }' | tee -a "$GITHUB_STEP_SUMMARY"
+
+  windows:
+    name: "Windows ${{ matrix.part.name }}: ${{ matrix.part.what }}"
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.plan.outputs.kind == 'layout' }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(needs.plan.outputs.par).windows }}
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.windows) }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Start the clock
+        run: '"JOB_T0=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: actions/download-artifact@v8
+        with: {name: windows-installer, path: "${{ runner.temp }}/release"}
+      - uses: actions/download-artifact@v8
+        if: ${{ matrix.part.part == 'u' }}
+        with: {name: windows-installer-old, path: "${{ runner.temp }}/release-old"}
+      - uses: actions/download-artifact@v8
+        if: ${{ matrix.part.part == 'u' }}
+        with: {name: update-listing, path: "${{ runner.temp }}/update-listing"}
+      - uses: actions/download-artifact@v8
+        with: {name: assets-test-pack, path: "${{ runner.temp }}/assets-test"}
+      # Task 0358: the pack the installer gets – the one installer/assets_pin.json names (GitHub's cache, else the public
+      # release, checked like Blender's zip), and until a real pack is pinned (task 0365) the made-up test pack + its pin
+      - name: The assets pack for the install (pinned, or the test pack)
+        id: pack
+        run: |
+          if (Test-Path -LiteralPath installer/assets_pin.json) {
+            $pinPath = (Resolve-Path installer/assets_pin.json).Path
+            $dir = Join-Path $env:RUNNER_TEMP "assets-pack"
+            "real=true" >> $env:GITHUB_OUTPUT
+          } else {
+            $pinPath = Join-Path $env:RUNNER_TEMP "assets-test\assets_pin.json"
+            $dir = Join-Path $env:RUNNER_TEMP "assets-test"
+            "real=false" >> $env:GITHUB_OUTPUT
+          }
+          $pin = Get-Content -LiteralPath $pinPath -Raw | ConvertFrom-Json
+          "pin=$pinPath" >> $env:GITHUB_OUTPUT
+          "zip=$(Join-Path $dir $pin.file)" >> $env:GITHUB_OUTPUT
+          "version=$($pin.version)" >> $env:GITHUB_OUTPUT
+          "sha256=$($pin.sha256)" >> $env:GITHUB_OUTPUT
+          "url=$($pin.url)" >> $env:GITHUB_OUTPUT
+          "Assets pack for the install: $($pin.file) $(if ($dir -like '*assets-test') { '(the made-up test pack)' } else { '(pinned)' })"
+
+      - name: The pinned assets pack from the cache
+        if: steps.pack.outputs.real == 'true'
+        id: cache-pack
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/assets-pack
+          key: assets-windows-${{ steps.pack.outputs.version }}-${{ steps.pack.outputs.sha256 }}
+
+      - name: Download the pinned assets pack (only when not cached)
+        if: steps.pack.outputs.real == 'true' && steps.cache-pack.outputs.cache-hit != 'true'
+        env:
+          ZIP: ${{ steps.pack.outputs.zip }}
+          URL: ${{ steps.pack.outputs.url }}
+          SHA: ${{ steps.pack.outputs.sha256 }}
+        run: |
+          New-Item -ItemType Directory -Force -Path (Split-Path -Parent $env:ZIP) | Out-Null
+          curl.exe -sSfL --retry 3 -o $env:ZIP $env:URL
+          if ($LASTEXITCODE -ne 0) { throw "download failed" }
+          $hash = (Get-FileHash -Algorithm SHA256 -LiteralPath $env:ZIP).Hash.ToLower()
+          if ($hash -ne $env:SHA) { Remove-Item $env:ZIP; throw "checksum mismatch: $hash" }
+
+      - name: Blender version and checksum (pinned in the installer)
+        id: pin
+        run: |
+          $ps1 = Get-Content -Raw installer/Install-FresingRender.ps1
+          $v = [regex]::Match($ps1, '\$BlenderVersion\s*=\s*"([^"]+)"').Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Blender zip from the cache
+        uses: actions/cache/restore@v6
+        with:
+          fail-on-cache-miss: true
+          path: ${{ runner.temp }}/blender-zip
+          key: blender-${{ steps.pin.outputs.version }}-windows-x64-zip
+      - name: "Part ${{ matrix.part.name }}"
+        env:
+          BLENDER_VERSION: ${{ steps.pin.outputs.version }}
+          PART: ${{ matrix.part.part }}
+          ONLY: ${{ matrix.part.only }}
+          ASSETS_ZIP: ${{ steps.pack.outputs.zip }}
+          ASSETS_PIN: ${{ steps.pack.outputs.pin }}
+        run: |
+          $release = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
+          $blender = Join-Path $env:RUNNER_TEMP "blender-zip\blender-$($env:BLENDER_VERSION)-windows-x64.zip"
+          $more = @{ AssetsZip = $env:ASSETS_ZIP; AssetsPin = $env:ASSETS_PIN; PcCheckOnly = $env:ONLY }
+          if ($env:PART -eq "u") {
+            $old = Get-ChildItem (Join-Path $env:RUNNER_TEMP "release-old") -Filter "FresingRender-*-windows.zip" | Select-Object -First 1
+            $more += @{ OldReleaseZip = $old.FullName; UpdateRepo = (Join-Path $env:RUNNER_TEMP "update-listing") }
+          }
+          ./tools/ci_windows_install.ps1 -Part $env:PART -ReleaseZip $release.FullName -BlenderZip $blender `
+            -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results @more
+      - name: Self-test verdict
+        if: ${{ !cancelled() && matrix.part.part == 'i' }}
+        run: python tools/ci_check_selftest.py "windows-results/Fresing Render self-test.txt" --title "Windows self-test" --strict
+      - name: PC check verdict (Full lines of this piece)
+        if: ${{ !cancelled() && matrix.part.part == 'p' }}
+        env:
+          ONLY: ${{ matrix.part.only }}
+        run: |
+          $n = ($env:ONLY -split ",").Count
+          python tools/ci_check_pccheck.py "windows-results/pccheck_last_run.txt" --title "Windows PC check piece" --min-lines $n
+      - name: PC check verdict (Heavy lines of this piece)
+        if: ${{ !cancelled() && matrix.part.part == 'b' }}
+        env:
+          ONLY: ${{ matrix.part.only }}
+        run: |
+          $n = ($env:ONLY -split ",").Count
+          python tools/ci_check_pccheck.py "windows-results/pccheck_heavy_last_run.txt" --title "Windows PC check Heavy piece" --min-lines $n
+      - name: Uninstall (Installed apps entry)
+        if: ${{ !cancelled() && matrix.part.part == 'i' }}
+        run: ./tools/ci_windows_install.ps1 -Uninstall -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results
+      - name: Minutes
+        if: always()
+        run: |
+          if (-not $env:JOB_T0) { return }
+          $m = ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$env:JOB_T0) / 60
+          $line = "⏱️ Windows ${{ matrix.part.name }}: {0:N1} min (planned ${{ matrix.part.minutes }})" -f $m
+          $line; $line >> $env:GITHUB_STEP_SUMMARY
+
+  xdist:
+    name: "xdist group ${{ matrix.group.name }}"
+    needs: plan
+    if: ${{ needs.plan.outputs.kind == 'xdist' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.xdist) }}
+    steps:
+      - name: Start the clock
+        run: echo "JOB_T0=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        id: py
+        with:
+          python-version: "3.13"
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/venv
+          key: venv-${{ runner.os }}-py${{ steps.py.outputs.python-version }}-${{ hashFiles('tools/requirements-dev.txt') }}
+      - run: |
+          echo "$HOME/venv/bin" >> "$GITHUB_PATH"
+          ~/venv/bin/python -m pip install -q pytest-xdist==3.8.0
+          lscpu | grep -E "Model name|^CPU\(s\)|Thread"
+      - name: pytest
+        env:
+          FILES: ${{ matrix.group.files }}
+          N: ${{ matrix.group.xdist && '-n 4 --dist loadfile' || '' }}
+        run: |
+          t0=$(date +%s)
+          python -m pytest $FILES $N -q -rfE --durations=10 --disable-warnings -p no:cacheprovider --junitxml=test-results/pytest.xml || rc=$?
+          echo "⏱️ pytest step: $(( $(date +%s) - t0 )) s, exit ${rc:-0}" | tee -a "$GITHUB_STEP_SUMMARY"
+          python tools/ci_pytest_summary.py test-results/pytest.xml --max-skipped 1 --title "group ${{ matrix.group.name }}"
+
+  windows-build:
+    name: Windows zip built on a Windows runner (timing only)
+    needs: plan
+    if: ${{ needs.plan.outputs.kind == 'xdist' }}
+    runs-on: windows-2025
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Start the clock
+        run: '"JOB_T0=$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" >> $env:GITHUB_ENV'
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements-dev.txt
+      - name: Build
+        run: |
+          $t0 = Get-Date
+          python -m pip install "$((Select-String -Path tools/requirements-dev.txt -Pattern '^bpy==').Line)" "$((Select-String -Path tools/requirements-dev.txt -Pattern '^markdown==').Line)"
+          $t1 = Get-Date
+          python tools/build_release.py
+          $t2 = Get-Date
+          python tools/build_release.py --dist dist-old --version-as 0.0.1 --template-from tests/data/old_app_template
+          python tools/make_test_assets_zip.py dist/assets-test
+          $t3 = Get-Date
+          $line = "⏱️ Windows build: pip {0:N0} s, build {1:N0} s, old build + test pack {2:N0} s" -f ($t1 - $t0).TotalSeconds, ($t2 - $t1).TotalSeconds, ($t3 - $t2).TotalSeconds
+          $line; $line >> $env:GITHUB_STEP_SUMMARY
+      - name: Minutes
+        if: always()
+        run: |
+          $m = ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() - [long]$env:JOB_T0) / 60
+          $line = "⏱️ Windows build job: {0:N1} min" -f $m
+          $line; $line >> $env:GITHUB_STEP_SUMMARY

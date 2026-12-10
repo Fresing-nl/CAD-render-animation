@@ -61,7 +61,9 @@ param(
     [string]$Expect = "",            # the version the update must bring (default: the one in -ReleaseZip)
     [switch]$OnlyUpdate,
     [string]$PcCheckOnly = "",       # run only these lines of the PC check (Full): comma-separated ids (task 0063)
-    [ValidateSet("all", "a", "b")] [string]$Part = "all",  # task 0171: which part of the test (see above)
+    [ValidateSet("all", "a", "b", "u", "i", "p")] [string]$Part = "all",  # task 0171: which part of the test (see above)
+                                     # task 0583 (prototype): u = the in-app update only, i = part a without the update
+                                     # and the PC check, p = installed as b + the PC check Full's lines -PcCheckOnly
     [string]$AssetsZip = "",         # task 0358: FresingAssets-<version>.zip the pin below names
     [string]$AssetsPin = ""          # ...and its pin (assets_pin.json)
 )
@@ -221,7 +223,7 @@ function Check-Pack([string]$round, $r) {
     $got = ""
     if (Test-Path -LiteralPath $packJson) { $got = [string](Get-Content -LiteralPath $packJson -Raw -Encoding utf8 | ConvertFrom-Json).version }
     $bad = @()
-    if ($Part -eq "b" -and $round -eq "install") {
+    if ($Part -in @("b", "p") -and $round -eq "install") {
         if ($got) { $bad += "a pack $got is there although none was reachable" }
         if ($r.Text -notmatch "The Fresing assets pack was not installed") { $bad += "the install did not say that the pack was not installed" }
         if ($r.Text -notmatch "Fresing Settings > Updates") { $bad += "the install did not say where the app offers the pack" }
@@ -290,7 +292,7 @@ New-Item -ItemType Directory -Force -Path $LocalAppData | Out-Null
 # it must parse there, and its expected-time loop must give the numbers of kit_run.wall_seconds (tests/test_kit_window.py).
 $KitWindow = Join-Path $PSScriptRoot "..\site\render_kit\kit_window.ps1"
 $KitLayoutRuns = @("1.0 1920x1080", "1.25 1920x1080", "1.5 1366x768", "1.5 1920x1080", "1.75 1920x1080", "2.0 1920x1080")
-if (-not $Uninstall -and $Part -ne "b" -and (Test-Path -LiteralPath $KitWindow)) {
+if (-not $Uninstall -and $Part -in @("all", "a", "i") -and (Test-Path -LiteralPath $KitWindow)) {
     Note "Render kit window: parse and expected time in Windows PowerShell 5.1"
     $probe = Join-Path $WorkDir "kit_window_probe.ps1"
     $kitPath = (Resolve-Path -LiteralPath $KitWindow).Path
@@ -435,8 +437,8 @@ if ($Uninstall) {
         if ($BlenderZip) { Copy-Item -LiteralPath $BlenderZip -Destination $Here }
         # task 0358: the pin next to Install.bat; part A also the zip (offline), part B none (no pack reachable)
         if ($AssetsPin) { Copy-Item -LiteralPath $AssetsPin -Destination (Join-Path $Here "assets_pin.json") -Force }
-        if ($AssetsZip -and $Part -ne "b") { Copy-Item -LiteralPath $AssetsZip -Destination $Here -Force }
-        if ($AssetsPin -and $Part -eq "b") { $env:FRESING_INSTALL_ASSETS_URL = "http://127.0.0.1:9/FresingAssets-unreachable.zip" }
+        if ($AssetsZip -and $Part -notin @("b", "p")) { Copy-Item -LiteralPath $AssetsZip -Destination $Here -Force }
+        if ($AssetsPin -and $Part -in @("b", "p")) { $env:FRESING_INSTALL_ASSETS_URL = "http://127.0.0.1:9/FresingAssets-unreachable.zip" }
     }
     if (-not $Expect) { $Expect = $Expected }
 
@@ -556,9 +558,9 @@ if ($Uninstall) {
             Problem "no blender.exe after installing the old version"
         }
     }
-    if (-not $OnlyUpdate) {
+    if (-not $OnlyUpdate -and $Part -ne "u") {
         # ---- 2. install twice: fresh, then repair over it ----------------------------------
-        foreach ($round in $(if ($Part -eq "b") { @("install") } else { @("install", "repair") })) {
+        foreach ($round in $(if ($Part -in @("b", "p")) { @("install") } else { @("install", "repair") })) {
             # task 0212: the repair runs over an older install's shortcuts, one of them someone else's
             if ($round -eq "repair") { Make-OldLayout -Foreign }
             Note "Install.bat ($round)"
@@ -579,7 +581,7 @@ if ($Uninstall) {
             Check-OneShortcut "after Install.bat ($round)"
             if ($AssetsPin) { Check-Pack $round $r }
         }
-        if ($AssetsPin -and $Part -eq "b") {
+        if ($AssetsPin -and $Part -in @("b", "p")) {
             # no pack reachable at the first install; now a repair downloads it (a local server stands in for GitHub)
             $serveDir = Split-Path -Parent $AssetsZip
             $port = 8735
@@ -650,7 +652,7 @@ if ($Uninstall) {
             # task 0217: the Toolbox folder and the app's manifest, and what only Windows shows (tools/ci_toolbox_windows.py)
             $checks["Toolbox folder and manifest under %USERPROFILE%"] = (Test-Path -LiteralPath (Join-Path $ToolboxHome "toolbox-folder.json")) -and
                 (Test-Path -LiteralPath (Join-Path $ToolboxHome "tools\nl.fresing.render\toolbox.json"))
-            if ($Part -ne "b") {                  # (part A only: these checks run once, after the install and repair)
+            if ($Part -notin @("b", "p")) {       # (part A only: these checks run once, after the install and repair)
                 $tbScript = Join-Path $PSScriptRoot "ci_toolbox_windows.py"
                 $oldEap = $ErrorActionPreference; $ErrorActionPreference = "Continue"
                 $realProfile = $env:USERPROFILE
@@ -708,7 +710,7 @@ if ($Uninstall) {
             $Summary += "| $k | $(if ($checks[$k]) { '✅' } else { '❌' }) | |"
         }
 
-        if ($Part -ne "b") {             # part b: only what the PC check Heavy needs
+        if ($Part -notin @("b", "p")) {  # part b: only what the PC check Heavy needs
         # ---- 3b. the Fresing icon (task 0169) ------------------------------------------------
         $IconFile = Join-Path $InstallDir "fresing-render.ico"
         $sh = New-Object -ComObject WScript.Shell
@@ -853,8 +855,8 @@ if ($Uninstall) {
 
         # ---- 4. the self-test, started exactly like its shortcut in the Tools folder (task 0212) ---------
         $lnkPath = Join-Path $ToolsDir "Self test.lnk"
-        if ($Part -ne "b" -and -not (Test-Path -LiteralPath $lnkPath)) { Problem "no self-test shortcut in the Tools folder" }
-        if ($Part -ne "b" -and (Test-Path -LiteralPath $lnkPath)) {
+        if ($Part -notin @("b", "p") -and -not (Test-Path -LiteralPath $lnkPath)) { Problem "no self-test shortcut in the Tools folder" }
+        if ($Part -notin @("b", "p") -and (Test-Path -LiteralPath $lnkPath)) {
             $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($lnkPath)
             Note "Self-test: `"$($lnk.TargetPath)`" $($lnk.Arguments)"
             $report = Join-Path $Desktop "Fresing Render self-test.txt"
@@ -883,13 +885,13 @@ if ($Uninstall) {
 
         # ---- 6. the PC check (Full), then Heavy scaled down (task 0033), each started exactly like its
         #         shortcut in the Tools folder (task 0212) ----------------------------------------------
-        $pcModes = switch ($Part) { "a" { @("full") } "b" { @("heavy") } default { @("full", "heavy") } }
+        $pcModes = switch ($Part) { "a" { @("full") } "p" { @("full") } "b" { @("heavy") } "i" { @() } default { @("full", "heavy") } }
         foreach ($pcMode in $pcModes) {
         $pcLnk = Join-Path $ToolsDir "PC check ($pcMode).lnk"
         if ($BlenderExe -and -not (Test-Path -LiteralPath $pcLnk)) { Problem "no PC check ($pcMode) shortcut in the Tools folder" }
         $pcTag = if ($pcMode -eq "heavy") { "pccheck_heavy" } else { "pccheck" }
         $env:FRESING_PCCHECK_HEAVY_SMALL = if ($pcMode -eq "heavy") { "1" } else { "" }
-        $env:FRESING_PCCHECK_ONLY = if ($pcMode -eq "full") { $PcCheckOnly } else { "" }
+        $env:FRESING_PCCHECK_ONLY = if ($pcMode -eq "full" -or $Part -eq "b") { $PcCheckOnly } else { "" }   # 0583: Heavy pieces too
         if ($BlenderExe -and (Test-Path -LiteralPath $pcLnk)) {
             $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut($pcLnk)
             Note "PC check: `"$($lnk.TargetPath)`" $($lnk.Arguments)"
