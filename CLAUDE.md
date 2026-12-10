@@ -248,7 +248,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      `--claim --no-version`). It takes the next number after `main` and every release. **Held by another task:** it
      says who and since when; do not merge `main`, do not raise the version, do not push code; finish the report and
      the guide and try again about every 15 min (`--claimed` only shows it).
-  3. **Merge `main` once + raise the version** to the claimed number (both files, CHANGELOG heading, tour / function
+  3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`) to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
   4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim: do
@@ -773,7 +773,7 @@ fresing_render/            the Blender extension (Python package)
                            Record / a picked joint, stages, the Lead motion step (``bake_step``: a key per frame, the
                            slider's own values); the top bar's **Lead motions ▾** is a popover (``TOPBAR_PT_fresing_lead``)
                            drawn by ``ui_topbar`` after the Fresing menu – every workspace, the Client view (▶, Back to
-                           start, Keep open in ``lock.ALLOWED``); the editor and Keep open are function windows
+                           start, Keep open: ``fr_client_view`` on their classes); the editor and Keep open are function windows
     compat.py              task 0352: the format stamp on every save (`save_pre`, first), the upgrade chain on load
                            (`load_post`, FIRST – put back in front at every `load_pre`), a project from a newer app look-only
                            (`blocked()`: the app's Save, backups, the queue and a model update ask it; Blender's own save
@@ -788,8 +788,8 @@ fresing_render/            the Blender extension (Python package)
                            (refused / failed: the window stays and says why); the window is 0271's kind (mark ``fr_form`` =
                            the operator id, ``ops_setup.PAGE_MARKS``); size + place in the settings file
                            (``prefs.window_places``, ``ops_make.remember`` / ``kept_size``); Esc / Return over it;
-                           another project closes them. ``WINDOWS`` / ``POPUPS`` = the inventory: a new dialog must be in
-                           one of them (``tests/test_form_window.py``)
+                           another project closes them. ``WINDOWS`` / ``POPUPS`` = the inventory, built at register from
+                           each operator's ``fr_form`` (task 0585c; ``tests/test_form_window.py``)
     editors.py             task 0221: Blender's right-hand column (Outliner + Properties next to the main 3D view) closed on
                            every load the app tidies, Fresing > Show / Hide Blender's editors, the choice in
                            `<config>/fresing_layout.json` (default hidden; always hidden in the Client view: `lock.apply`
@@ -1270,9 +1270,14 @@ small render of every item shows no pink and no black. OK / one line per problem
   draws the title and keeps what is open). Add it to `core/places.py` (parent, title, at its place in
   the order: sub-panels show in that order) and name it in a `core/functions.py` entry with the right
   `family` – and `workspaces=` when it belongs to some kinds of work only. A text that names a place in
-  the side panel asks `places.where()` / `ui.where()`. An operator that must still work in the Client
-  view goes into `lock.ALLOWED`. Real-app tests and pictures open panels with `panels.open_to()` /
+  the side panel asks `places.where()` / `ui.where()`. Real-app tests and pictures open panels with `panels.open_to()` /
   `panels.show_only()`, never by registering a class again.
+- **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
+  must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
+  refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says
+  `fr_form = "window"` (its `invoke` ends in `form_window.open`) or `fr_form = "popup"` with the reason in a comment
+  (`form_window.WINDOWS` / `POPUPS` are built from them). Any other value fails `tests/test_client_view_frozen.py`;
+  that test also holds today's Client view list frozen – a new allowed operator is added to its list too, on purpose.
 - **Tooltips:** every button and setting has one (operator docstring/`description`, property
   `description`): first what it does, then how to use it or what happens next, in plain words
   ("Puts the ticked parts in a new group named after your search. Then pick its material
@@ -2011,3 +2016,10 @@ the release → Delete); the next run on `main` publishes it again.
 - An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
   rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
   `side_look.arrow`).
+- **Git merges two equal raises of a count silently into one** (task 0584a, found by study 0584): two tasks that both
+  raise `MIN_LINES_FULL` 240 → 241 merge with no conflict to 241 – the floor stays one too low. The counts merge driver
+  (`tools/merge_train.py`, `.gitattributes` `merge=frcounts` on `ci_check_pccheck.py`, `ci_real_app.py`, the package's
+  `__init__.py`, `tour.py`, `pccheck/checks.py`, `core/functions.py`; installed in `.git/config` by `--install-driver`)
+  adds them (242) in the two count files; `--recount` does the same after a merge made without the driver. Two
+  insertions at one place keep both, version lines take the higher, anything else stays a real conflict. A clone
+  without the driver merges as git always did.

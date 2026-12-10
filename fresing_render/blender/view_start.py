@@ -218,6 +218,7 @@ class FRESING_OT_text_size_pick(bpy.types.Operator):
     at once, so you see how it reads"""
 
     bl_idname = "fresing.text_size_pick"
+    fr_client_view = "the view and the text size (task 0519)"
     bl_label = "Text size"
     bl_options = {"INTERNAL"}
 
@@ -241,6 +242,8 @@ class FRESING_OT_text_size(bpy.types.Operator):
     you see how it reads. Fresing > Settings > General > Text size changes it later"""
 
     bl_idname = "fresing.text_size"
+    fr_client_view = "the view and the text size (task 0519)"
+    fr_form = "window"
     bl_label = "Text size"
     bl_options = {"INTERNAL"}
 

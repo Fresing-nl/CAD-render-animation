@@ -535,6 +535,7 @@ class FRESING_OT_place_window(bpy.types.Operator):
     Back to the CAD place. The window stays open while you click in the view (select something else: it follows)"""
 
     bl_idname = "fresing.place_window"
+    fr_form = "window"
     bl_label = "Move / turn…"
 
     @classmethod
@@ -561,6 +562,7 @@ class FRESING_OT_remove(bpy.types.Operator):
     first. Ctrl+Z brings it all back; the import stays (1 Import > Imported models). Clean-up only hides parts"""
 
     bl_idname = "fresing.remove"
+    fr_form = "window"
     bl_label = "Remove…"
     bl_options = {"REGISTER", "UNDO"}
 

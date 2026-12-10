@@ -1,0 +1,239 @@
+{
+ "record_80s_ctv": {
+  "ms_per_simulated_s": 0.3774375124976359,
+  "samples": 2401,
+  "note": "0312's scripted person replayed through ControlsMap + VesselModel, ticks 1/60 s, sub-steps <= 20 ms, 30 Hz rows",
+  "path_points": 18,
+  "speed_keys": 13,
+  "crab_keys": 11,
+  "max_off_m": 0.7381914999001433,
+  "mean_off_m": 0.15043272415290798,
+  "length_m": 655.6302524042418,
+  "top_knots": 23.286956501590574
+ },
+ "sbend_TUG": {
+  "seconds": 128.63333333332784,
+  "off_mean_m": 3.1817703306717466,
+  "off_max_m": 8.79213473394357,
+  "bow_off_max_m": 7.490833522009392,
+  "stern_off_max_m": 7.062361515052541,
+  "heading_off_path_rms_deg": 3.6581396255637366,
+  "heading_off_path_max_deg": 10.702778011104042,
+  "share_heading_off_over_1_5_deg": 0.5261498028909329,
+  "end_miss_m": 0.40929447223433135,
+  "notes": [
+   "followed in 129 s; off the path mean 3.2 m, max 8.8 m"
+  ],
+  "ms_plan": 810.1035250001587,
+  "ms_per_simulated_s": 6.297772933403938,
+  "r_min_at_cruise": 18.79750543020308,
+  "r_helm": 25.6,
+  "planned_min_kn_inside": 9.0
+ },
+ "sbend_CTV": {
+  "seconds": 63.36666666666435,
+  "off_mean_m": 1.4926571665386295,
+  "off_max_m": 3.9682181907160583,
+  "bow_off_max_m": 3.0827092629002766,
+  "stern_off_max_m": 2.940443931135958,
+  "heading_off_path_rms_deg": 1.3605087103771414,
+  "heading_off_path_max_deg": 5.079113279968166,
+  "share_heading_off_over_1_5_deg": 0.15188528943175783,
+  "end_miss_m": 0.4173773866882797,
+  "notes": [
+   "followed in 63 s; off the path mean 1.5 m, max 4.0 m"
+  ],
+  "ms_plan": 355.31310299847974,
+  "ms_per_simulated_s": 5.607255702238181,
+  "r_min_at_cruise": 36.945358695474496,
+  "r_helm": 45.5,
+  "planned_min_kn_inside": 20.0
+ },
+ "sbend_PSV": {
+  "seconds": 176.40000000003252,
+  "off_mean_m": 10.812834796220086,
+  "off_max_m": 37.41608819874031,
+  "bow_off_max_m": 30.90644609886468,
+  "stern_off_max_m": 36.84997860065345,
+  "heading_off_path_rms_deg": 11.85138423296619,
+  "heading_off_path_max_deg": 30.338740869428285,
+  "share_heading_off_over_1_5_deg": 0.882,
+  "end_miss_m": 0.7916838865459367,
+  "notes": [
+   "followed in 176 s; off the path mean 10.8 m, max 37.4 m"
+  ],
+  "ms_plan": 1200.2708290001465,
+  "ms_per_simulated_s": 6.8042564002263335,
+  "r_min_at_cruise": 101.96883684437168,
+  "r_helm": 148.75,
+  "planned_min_kn_inside": 5.065560370498065
+ },
+ "cross_current_0_6": {
+  "CTV": {
+   "knots": 10.0,
+   "crab_deg_mid": -6.652395940006186,
+   "crab_deg_expected": -6.652395945928288,
+   "off_mean_mid_m": 3.5083532859023935e-09,
+   "off_max_mid_m": 8.37005850722744e-08,
+   "off_max_whole_m": 1.5342344641542758,
+   "where_whole_max": "end (stopping: drifts with the current)",
+   "seconds": 298.33333333339067
+  },
+  "PSV": {
+   "knots": 8.0,
+   "crab_deg_mid": -8.297648260209817,
+   "crab_deg_expected": -8.294627603739585,
+   "off_mean_mid_m": 0.0044899432026017354,
+   "off_max_mid_m": 0.03168523563499748,
+   "off_max_whole_m": 17.475335597907762,
+   "where_whole_max": "end (stopping: drifts with the current)",
+   "seconds": 439.76666666659537
+  },
+  "TUG": {
+   "knots": 6.0,
+   "crab_deg_mid": -11.000237877058066,
+   "crab_deg_expected": -11.000237845689242,
+   "off_mean_mid_m": 2.2406145725528528e-08,
+   "off_max_mid_m": 4.2339087797001185e-07,
+   "off_max_whole_m": 2.4790834980099734,
+   "where_whole_max": "end (stopping: drifts with the current)",
+   "seconds": 497.699999999876
+  }
+ },
+ "sbend_CTV_current_0_6": {
+  "seconds": 63.33333333333102,
+  "off_mean_m": 1.570467542466248,
+  "off_max_m": 3.8504148223213854,
+  "bow_off_max_m": 3.6940987449846334,
+  "stern_off_max_m": 2.7564635991980473,
+  "heading_off_path_rms_deg": 4.897963395457642,
+  "heading_off_path_max_deg": 16.823763381672023,
+  "share_heading_off_over_1_5_deg": 0.8087141339001063,
+  "end_miss_m": 2.749375026879747,
+  "notes": [
+   "followed in 63 s; off the path mean 1.6 m, max 3.9 m"
+  ]
+ },
+ "dp_hold_psv_current_0_3": {
+  "t_hold_starts_s": 66.49999999999751,
+  "drift_first_120s_max_m": 1.733415921619098,
+  "after_120s_max_m": 0.010024902852233524,
+  "heading_max_deg": 0.0
+ },
+ "stern_from_track": {
+  "psv_sbend_current_0_3": true,
+  "stern_speed_error_max_ms": 0.006409767914142776,
+  "stern_speed_mean_ms": 2.7843897433627904,
+  "allocation_example_every_5s": [
+   [
+    [
+     1.0,
+     -165
+    ],
+    [
+     1.0,
+     -165
+    ],
+    [
+     0.52,
+     90
+    ],
+    [
+     0.52,
+     90
+    ]
+   ],
+   [
+    [
+     1.0,
+     -152
+    ],
+    [
+     1.0,
+     -152
+    ],
+    [
+     0.0,
+     -90
+    ],
+    [
+     0.0,
+     -90
+    ]
+   ],
+   [
+    [
+     1.0,
+     179
+    ],
+    [
+     1.0,
+     179
+    ],
+    [
+     0.0,
+     -90
+    ],
+    [
+     0.0,
+     -90
+    ]
+   ],
+   [
+    [
+     1.0,
+     162
+    ],
+    [
+     1.0,
+     162
+    ],
+    [
+     0.0,
+     -90
+    ],
+    [
+     0.0,
+     -90
+    ]
+   ],
+   [
+    [
+     1.0,
+     159
+    ],
+    [
+     1.0,
+     159
+    ],
+    [
+     0.0,
+     -90
+    ],
+    [
+     0.0,
+     -90
+    ]
+   ],
+   [
+    [
+     1.0,
+     162
+    ],
+    [
+     1.0,
+     162
+    ],
+    [
+     0.0,
+     -90
+    ],
+    [
+     0.0,
+     -90
+    ]
+   ]
+  ]
+ },
+ "machine": "web machine, 4 cores, core 1 only, one thread (round 2: taskset -c 1, OMP_NUM_THREADS=1); median of 5 for the timed lines"
+}

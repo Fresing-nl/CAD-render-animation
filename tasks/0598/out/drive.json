@@ -1,0 +1,714 @@
+{
+ "kinds": {
+  "car": {
+   "model": "Test car",
+   "follows": "exact",
+   "axes": {
+    "go": "pedal",
+    "steer": "return"
+   },
+   "r_min_m": 4.8,
+   "samples": 1021,
+   "ticks": 1971,
+   "step_us": 18.8,
+   "driven_m": 241.0,
+   "pieces": 3,
+   "points": 43,
+   "speed_keys": 14,
+   "heading_keys": 0,
+   "max_dev_mm": 46.8,
+   "mean_dev_mm": 15.7,
+   "fit_ms": 103,
+   "plan_ms": 7,
+   "plan_frames": 792,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 0.66,
+    "same_moment_m_max": 2.2,
+    "line_mm_mean": 10.1,
+    "line_mm_max": 61.9,
+    "seconds_driven": 34.0,
+    "seconds_replayed": 32.7
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 5.0,
+    "line_mm_max": 10.4,
+    "seconds_driven": 34.0,
+    "seconds_replayed": 34.0
+   },
+   "notes": [],
+   "bytes": {
+    "form": 528,
+    "recording": 49008,
+    "recording_zlib": 20353
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 183.9,
+     "points": 29,
+     "max_dev_mm": 24.4,
+     "mean_dev_mm": 10.9,
+     "speed_keys": 6,
+     "heading_keys": 0,
+     "wait_s": 0.4
+    },
+    {
+     "reverse": true,
+     "driven_m": 6.8,
+     "points": 2,
+     "max_dev_mm": 46.8,
+     "mean_dev_mm": 25.6,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    },
+    {
+     "reverse": false,
+     "driven_m": 50.3,
+     "points": 12,
+     "max_dev_mm": 25.0,
+     "mean_dev_mm": 10.6,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.37
+    }
+   ]
+  },
+  "truck": {
+   "model": "Test truck",
+   "follows": "exact",
+   "axes": {
+    "go": "pedal",
+    "steer": "return"
+   },
+   "r_min_m": 6.7,
+   "samples": 1381,
+   "ticks": 2644,
+   "step_us": 13.0,
+   "driven_m": 166.5,
+   "pieces": 4,
+   "points": 43,
+   "speed_keys": 16,
+   "heading_keys": 0,
+   "max_dev_mm": 83.0,
+   "mean_dev_mm": 11.7,
+   "fit_ms": 52,
+   "plan_ms": 4,
+   "plan_frames": 1108,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 0.49,
+    "same_moment_m_max": 1.26,
+    "line_mm_mean": 11.4,
+    "line_mm_max": 79.9,
+    "seconds_driven": 46.0,
+    "seconds_replayed": 45.9
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 4.8,
+    "line_mm_max": 10.1,
+    "seconds_driven": 46.0,
+    "seconds_replayed": 46.0
+   },
+   "notes": [],
+   "bytes": {
+    "form": 568,
+    "recording": 66288,
+    "recording_zlib": 26988
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 117.9,
+     "points": 17,
+     "max_dev_mm": 83.0,
+     "mean_dev_mm": 19.8,
+     "speed_keys": 6,
+     "heading_keys": 0,
+     "wait_s": 0.47
+    },
+    {
+     "reverse": true,
+     "driven_m": 14.8,
+     "points": 11,
+     "max_dev_mm": 22.4,
+     "mean_dev_mm": 3.3,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.43
+    },
+    {
+     "reverse": false,
+     "driven_m": 32.5,
+     "points": 13,
+     "max_dev_mm": 25.0,
+     "mean_dev_mm": 11.5,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.4
+    },
+    {
+     "reverse": true,
+     "driven_m": 1.3,
+     "points": 2,
+     "max_dev_mm": 25.1,
+     "mean_dev_mm": 12.1,
+     "speed_keys": 2,
+     "heading_keys": 0,
+     "wait_s": 0.43
+    }
+   ]
+  },
+  "forklift": {
+   "model": "Rear-steer test machine (Test car's size)",
+   "follows": "exact",
+   "axes": {
+    "go": "pedal",
+    "steer": "return"
+   },
+   "r_min_m": 4.8,
+   "samples": 901,
+   "ticks": 1696,
+   "step_us": 12.0,
+   "driven_m": 61.9,
+   "pieces": 6,
+   "points": 30,
+   "speed_keys": 24,
+   "heading_keys": 0,
+   "max_dev_mm": 26.4,
+   "mean_dev_mm": 11.5,
+   "fit_ms": 20,
+   "plan_ms": 3,
+   "plan_frames": 698,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 0.14,
+    "same_moment_m_max": 0.47,
+    "line_mm_mean": 8.5,
+    "line_mm_max": 41.6,
+    "seconds_driven": 30.0,
+    "seconds_replayed": 29.8
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 4.1,
+    "line_mm_max": 9.7,
+    "seconds_driven": 30.0,
+    "seconds_replayed": 30.0
+   },
+   "notes": [],
+   "bytes": {
+    "form": 576,
+    "recording": 43248,
+    "recording_zlib": 17440
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 17.8,
+     "points": 6,
+     "max_dev_mm": 22.2,
+     "mean_dev_mm": 5.2,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.37
+    },
+    {
+     "reverse": true,
+     "driven_m": 11.5,
+     "points": 8,
+     "max_dev_mm": 25.2,
+     "mean_dev_mm": 15.9,
+     "speed_keys": 5,
+     "heading_keys": 0,
+     "wait_s": 0.37
+    },
+    {
+     "reverse": false,
+     "driven_m": 11.0,
+     "points": 4,
+     "max_dev_mm": 26.4,
+     "mean_dev_mm": 11.1,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    },
+    {
+     "reverse": true,
+     "driven_m": 11.7,
+     "points": 8,
+     "max_dev_mm": 22.1,
+     "mean_dev_mm": 5.4,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    },
+    {
+     "reverse": false,
+     "driven_m": 5.9,
+     "points": 2,
+     "max_dev_mm": 25.1,
+     "mean_dev_mm": 15.2,
+     "speed_keys": 4,
+     "heading_keys": 0,
+     "wait_s": 0.33
+    },
+    {
+     "reverse": true,
+     "driven_m": 4.0,
+     "points": 2,
+     "max_dev_mm": 24.5,
+     "mean_dev_mm": 16.2,
+     "speed_keys": 3,
+     "heading_keys": 0,
+     "wait_s": 0.37
+    }
+   ]
+  },
+  "crane (crab)": {
+   "model": "Test crane carrier (Test truck's size)",
+   "follows": "exact",
+   "axes": {
+    "go": "pedal",
+    "steer": "return",
+    "side": "hold"
+   },
+   "r_min_m": 6.7,
+   "samples": 1321,
+   "ticks": 2545,
+   "step_us": 14.5,
+   "driven_m": 282.9,
+   "pieces": 2,
+   "points": 39,
+   "speed_keys": 12,
+   "heading_keys": 22,
+   "max_dev_mm": 93.9,
+   "mean_dev_mm": 14.9,
+   "fit_ms": 160,
+   "plan_ms": 5,
+   "plan_frames": 1079,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 0.55,
+    "same_moment_m_max": 0.93,
+    "line_mm_mean": 14.0,
+    "line_mm_max": 93.6,
+    "seconds_driven": 44.0,
+    "seconds_replayed": 43.9
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 4.9,
+    "line_mm_max": 10.0,
+    "seconds_driven": 44.0,
+    "seconds_replayed": 44.0
+   },
+   "notes": [],
+   "bytes": {
+    "form": 632,
+    "recording": 63408,
+    "recording_zlib": 21631
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 281.3,
+     "points": 37,
+     "max_dev_mm": 93.9,
+     "mean_dev_mm": 19.3,
+     "speed_keys": 10,
+     "heading_keys": 22,
+     "wait_s": 0.47
+    },
+    {
+     "reverse": true,
+     "driven_m": 1.6,
+     "points": 2,
+     "max_dev_mm": 22.6,
+     "mean_dev_mm": 10.4,
+     "speed_keys": 2,
+     "heading_keys": 0,
+     "wait_s": 0.4
+    }
+   ]
+  },
+  "tracked": {
+   "model": "Test crawler",
+   "follows": "exact",
+   "axes": {
+    "go": "lever",
+    "steer": "return",
+    "spin": "hold"
+   },
+   "r_min_m": 0.0,
+   "samples": 4501,
+   "ticks": 8525,
+   "step_us": 11.9,
+   "driven_m": 37.4,
+   "pieces": 2,
+   "points": 10,
+   "speed_keys": 15,
+   "heading_keys": 21,
+   "max_dev_mm": 98.9,
+   "mean_dev_mm": 33.3,
+   "fit_ms": 10,
+   "plan_ms": 2,
+   "plan_frames": 2847,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 0.09,
+    "same_moment_m_max": 0.15,
+    "line_mm_mean": 37.6,
+    "line_mm_max": 97.4,
+    "seconds_driven": 150.0,
+    "seconds_replayed": 140.6
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 2.6,
+    "line_mm_max": 10.0,
+    "seconds_driven": 150.0,
+    "seconds_replayed": 150.0
+   },
+   "notes": [],
+   "bytes": {
+    "form": 416,
+    "recording": 216048,
+    "recording_zlib": 58497
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 27.1,
+     "points": 7,
+     "max_dev_mm": 98.9,
+     "mean_dev_mm": 37.7,
+     "speed_keys": 8,
+     "heading_keys": 11,
+     "wait_s": 1.47
+    },
+    {
+     "reverse": false,
+     "driven_m": 10.3,
+     "points": 3,
+     "max_dev_mm": 65.2,
+     "mean_dev_mm": 28.9,
+     "speed_keys": 7,
+     "heading_keys": 10,
+     "wait_s": 25.33
+    }
+   ]
+  },
+  "harbour tug": {
+   "model": "Harbour tug (ASD)",
+   "follows": "piloted",
+   "axes": {
+    "go": "lever",
+    "steer": "return",
+    "side": "hold",
+    "spin": "hold"
+   },
+   "r_min_m": 25.6,
+   "samples": 7201,
+   "ticks": 13772,
+   "step_us": 12.7,
+   "driven_m": 1058.7,
+   "pieces": 1,
+   "points": 37,
+   "speed_keys": 18,
+   "heading_keys": 51,
+   "max_dev_mm": 874.4,
+   "mean_dev_mm": 153.8,
+   "fit_ms": 984,
+   "plan_ms": 1727,
+   "plan_frames": 7594,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 129.53,
+    "same_moment_m_max": 246.04,
+    "line_mm_mean": 3331.0,
+    "line_mm_max": 14041.4,
+    "seconds_driven": 240.0,
+    "seconds_replayed": 305.6
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 5.0,
+    "line_mm_max": 10.0,
+    "seconds_driven": 240.0,
+    "seconds_replayed": 240.0
+   },
+   "notes": [
+    "piece 1: 14 % of the path bends tighter than R 26 m (the Harbour tug (ASD)'s turning circle at speed): slowed to 1.0 kn there and turned with its thrusters",
+    "piece 1: followed in 304 s; off the path mean 4.5 m, max 25.3 m"
+   ],
+   "bytes": {
+    "form": 872,
+    "recording": 345648,
+    "recording_zlib": 157388
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 1058.7,
+     "points": 37,
+     "max_dev_mm": 874.4,
+     "mean_dev_mm": 153.8,
+     "speed_keys": 18,
+     "heading_keys": 51,
+     "wait_s": 1.83
+    }
+   ]
+  },
+  "supply vessel": {
+   "model": "Platform supply vessel",
+   "follows": "piloted",
+   "axes": {
+    "go": "lever",
+    "steer": "return",
+    "side": "hold",
+    "spin": "hold"
+   },
+   "r_min_m": 148.8,
+   "samples": 12601,
+   "ticks": 24102,
+   "step_us": 12.5,
+   "driven_m": 1893.0,
+   "pieces": 1,
+   "points": 19,
+   "speed_keys": 14,
+   "heading_keys": 24,
+   "max_dev_mm": 1779.6,
+   "mean_dev_mm": 441.4,
+   "fit_ms": 658,
+   "plan_ms": 7945,
+   "plan_frames": 16801,
+   "replay_of_the_form": {
+    "same_moment_m_mean": 437.17,
+    "same_moment_m_max": 702.59,
+    "line_mm_mean": 7220.7,
+    "line_mm_max": 22376.7,
+    "seconds_driven": 420.0,
+    "seconds_replayed": 674.5
+   },
+   "replay_of_the_recording": {
+    "same_moment_m_mean": 0.0,
+    "same_moment_m_max": 0.0,
+    "line_mm_mean": 5.0,
+    "line_mm_max": 11.9,
+    "seconds_driven": 420.0,
+    "seconds_replayed": 420.0
+   },
+   "notes": [
+    "piece 1: 14 % of the path bends tighter than R 149 m (the Platform supply vessel's turning circle at speed): slowed to 0.1 kn there and turned with its thrusters",
+    "piece 1: followed in 672 s; off the path mean 11.5 m, max 67.2 m"
+   ],
+   "bytes": {
+    "form": 480,
+    "recording": 604848,
+    "recording_zlib": 259107
+   },
+   "per_piece": [
+    {
+     "reverse": false,
+     "driven_m": 1893.0,
+     "points": 19,
+     "max_dev_mm": 1779.6,
+     "mean_dev_mm": 441.4,
+     "speed_keys": 14,
+     "heading_keys": 24,
+     "wait_s": 2.47
+    }
+   ]
+  }
+ },
+ "drawn": {
+  "car": {
+   "path_m": 155.2,
+   "frames": 539,
+   "seconds": 21.5,
+   "plan_ms": 7,
+   "off_path_m_mean": 0.0,
+   "off_path_m_max": 0.0,
+   "notes": [
+    "piece 1: bends slow it on 81 % of the way, down to 24 km/h (asked 54)"
+   ]
+  },
+  "truck": {
+   "path_m": 155.2,
+   "frames": 738,
+   "seconds": 29.5,
+   "plan_ms": 5,
+   "off_path_m_mean": 0.0,
+   "off_path_m_max": 0.0,
+   "notes": [
+    "piece 1: bends slow it on 85 % of the way, down to 19 km/h (asked 48)"
+   ]
+  },
+  "forklift": {
+   "path_m": 155.2,
+   "frames": 539,
+   "seconds": 21.5,
+   "plan_ms": 5,
+   "off_path_m_mean": 0.0,
+   "off_path_m_max": 0.0,
+   "notes": [
+    "piece 1: bends slow it on 81 % of the way, down to 24 km/h (asked 54)"
+   ]
+  },
+  "crane (crab)": {
+   "path_m": 155.2,
+   "frames": 738,
+   "seconds": 29.5,
+   "plan_ms": 5,
+   "off_path_m_mean": 0.0,
+   "off_path_m_max": 0.0,
+   "notes": [
+    "piece 1: bends slow it on 85 % of the way, down to 19 km/h (asked 48)"
+   ]
+  },
+  "tracked": {
+   "path_m": 155.2,
+   "frames": 12964,
+   "seconds": 518.5,
+   "plan_ms": 6,
+   "off_path_m_mean": 0.0,
+   "off_path_m_max": 0.0,
+   "notes": []
+  },
+  "harbour tug": {
+   "path_m": 1241.5,
+   "frames": 9638,
+   "seconds": 385.5,
+   "plan_ms": 3277,
+   "off_path_m_mean": 2.84,
+   "off_path_m_max": 15.95,
+   "notes": [
+    "piece 1: followed in 385 s; off the path mean 2.8 m, max 16.0 m"
+   ]
+  },
+  "supply vessel": {
+   "path_m": 1241.5,
+   "frames": 11374,
+   "seconds": 454.9,
+   "plan_ms": 3775,
+   "off_path_m_mean": 19.37,
+   "off_path_m_max": 69.98,
+   "notes": [
+    "piece 1: 9 % of the path bends tighter than R 149 m (the Platform supply vessel's turning circle at speed): slowed to 3.8 kn there and turned with its thrusters",
+    "piece 1: followed in 455 s; off the path mean 19.4 m, max 70.0 m"
+   ]
+  }
+ },
+ "where_a_key_lives": {
+  "move point 3 (far before the key) 8 m sideways": {
+   "length_before_m": 204.9,
+   "length_after_m": 211.4,
+   "key_moved_m": {
+    "path points (at)": 0.01,
+    "metres from the start": 6.46,
+    "share of the length": 1.22
+   }
+  },
+  "move point 7 (the point before the key) 3 m sideways": {
+   "length_before_m": 204.9,
+   "length_after_m": 203.8,
+   "key_moved_m": {
+    "path points (at)": 1.86,
+    "metres from the start": 2.08,
+    "share of the length": 1.86
+   }
+  },
+  "add a detour of two points before the key": {
+   "length_before_m": 204.9,
+   "length_after_m": 232.3,
+   "key_moved_m": {
+    "path points (at)": 0.03,
+    "metres from the start": 27.03,
+    "share of the length": 5.16
+   }
+  },
+  "delete point 4": {
+   "length_before_m": 204.9,
+   "length_after_m": 203.1,
+   "key_moved_m": {
+    "path points (at)": 0.07,
+    "metres from the start": 1.81,
+    "share of the length": 0.35
+   }
+  }
+ },
+ "redrive": {
+  "round a parked thing and back": {
+   "rejoined": true,
+   "points_before": 7,
+   "points_after": 15,
+   "rejoin_at_old_m": 119.7,
+   "cut_at_m": 60.1,
+   "redrive_ms": 31,
+   "driven_m": 110.9,
+   "old_part_before_the_cut_moved_mm": 4.1,
+   "new_line_off_the_driven_mm": 346.4,
+   "speed_keys": [
+    3,
+    5
+   ],
+   "old_part_after_the_rejoin_moved_mm": 94.2,
+   "without_pins": {
+    "points_after": 11,
+    "before_the_cut_moved_mm": 21.7,
+    "after_the_rejoin_moved_mm": 1227.9
+   }
+  },
+  "off to another end": {
+   "rejoined": false,
+   "points_before": 7,
+   "points_after": 12,
+   "rejoin_at_old_m": null,
+   "cut_at_m": 60.1,
+   "redrive_ms": 48,
+   "driven_m": 94.9,
+   "old_part_before_the_cut_moved_mm": 10.3,
+   "new_line_off_the_driven_mm": 44.5,
+   "speed_keys": [
+    3,
+    4
+   ],
+   "without_pins": {
+    "points_after": 10,
+    "before_the_cut_moved_mm": 109.5
+   }
+  }
+ },
+ "fit_by_curve_kind": {
+  "c2": {
+   "points": [
+    28,
+    4,
+    12
+   ],
+   "max_dev_mm": [
+    35.0,
+    24.9,
+    22.4
+   ],
+   "steer_jump_10cm_deg": 0.46
+  },
+  "catmull": {
+   "points": [
+    42,
+    3,
+    17
+   ],
+   "max_dev_mm": [
+    44.6,
+    45.2,
+    33.4
+   ],
+   "steer_jump_10cm_deg": 41.0
+  }
+ }
+}

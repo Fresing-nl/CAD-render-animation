@@ -369,6 +369,7 @@ class FRESING_OT_xv_slide(bpy.types.Operator):
     """Plays this exploded view: its pieces move apart to 100 % (at 100 %: back together). Shows the view only – the
     project keeps every place, nothing is saved. Press again to stop"""
     bl_idname = "fresing.xv_slide"
+    fr_client_view = "an exploded view's slider shows it, stores nothing (task 0480g)"
     bl_label = "Play the exploded view"
     bl_options = {"INTERNAL"}
 

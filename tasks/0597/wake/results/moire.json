@@ -1,0 +1,8 @@
+{
+ "full_24_s": 20.4,
+ "full_96_s": 72.8,
+ "full_24_low_s": 20.1,
+ "quarter_12_s": 1.4,
+ "what": "the corner x 0.30-0.55, y 0.05-0.30 of today's stern_close (render_final.py --moire): full size (2560 x 1440) with 24 and 96 samples (the sea's Medium detail), full size with 24 samples and Low detail, a quarter of the size with 12 samples; 4 threads, the machine free; pictures trials/moire_*.jpg",
+ "answer": "the lines are in today's sea itself: the same at 24 and 96 samples and with Low and Medium detail"
+}
