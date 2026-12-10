@@ -24,7 +24,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 for p in (ROOT, HERE):
     if p not in sys.path:
         sys.path.insert(0, p)
