@@ -194,3 +194,19 @@ def test_the_size_offer():
     assert off and off[0][0] == "SMALLER" and "4096 × 2731" in off[0][1]
     assert P.offers(12 * 1024 * 1024, 3000, 2000) == []                    # big file but not many pixels: nothing to win
     assert P.smaller_size(6000, 4000) == (4096, 2731) and P.smaller_size(100, 50) == (100, 50)
+
+
+def test_dxf_lines_are_drawn_wide_enough_to_see_the_whole_plan():
+    """Task 0619: a 40 m hall's picture is 4096 px; lines 2 px wide vanished when the whole plan was in view."""
+    import numpy as np
+    f = P.dxf_frame((0, 0, 40.3, 22.3))
+    assert P.line_px(f) == 5
+    img = P.draw_lines([("A", 1, 1, 39, 1), ("B", 20, 0, 20, 20)], f, {"B": (0.7, 0.1, 0.1)})
+    col = img[:, int((10 - f.u0) * f.px_per_m), 0]
+    assert int((col < 0.5).sum()) == 5                   # one line, 5 px across
+    for w in (1, 2, 3, 4):
+        im = P.draw_lines([("A", 1, 1, 39, 1)], f, width=w)
+        assert int((im[:, 2000, 0] < 0.5).sum()) == w
+    x = int((20 - f.u0) * f.px_per_m)
+    y = int((10 - f.v0) * f.px_per_m)
+    assert np.allclose(img[y, x, :3], (0.7, 0.1, 0.1))  # the second layer keeps its own colour

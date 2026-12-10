@@ -1,0 +1,718 @@
+"""Your floor plan under the floor (task 0619, Surroundings W1b; study 0571 §2.1).
+
+The Workshop tab's first step, **Plan**: a picture, a PDF page or a DXF of the real workshop lies on the floor, 2 mm
+up, so walls can be drawn over it (0620). Everything about it is in ``scene.fresing.maker.plan`` (``props.FRPlan``):
+
+* **the choices** – file name, page, scale (``unit_m`` = metres per native unit), turn, place, fade, Show in the
+  picture, the DXF layers ticked;
+* **the plan packed in the project** (it opens on a client's PC): a photo as it came (``Image.pack``), a PDF page as its
+  150 dpi picture (made here, packed as PNG) with its line art for snapping (``LINES`` on the picture), a DXF as its
+  text (a Text datablock) + its drawn picture.
+
+**The object** is one image empty ("FR plan") – drawn by Blender's overlay in every shading mode, never lit, never in a
+render, cheap however big the model (one object; nothing here walks the scene: study 0468). Its place is the
+placement: location (x, y, ``LIFT``), turn about z, scale ``unit_m``; the picture covers the native rectangle
+(u0, v0, w, h). **Show in the picture** adds a child plane ("FR plan picture") with an emission material that renders;
+it is never shown in the view (the empty is), and goes again when the tick goes.
+
+**Native units:** a picture's / PDF page's pixels (y up), a DXF's metres (``core/dxf_read`` reads them in metres: it
+lands to scale, ``unit_m`` 1). ``floor_lines`` gives 0620 the plan's lines on the floor in the format of
+``core/dxf_read`` (layer, x0, y0, x1, y1) in metres.
+"""
+
+from __future__ import annotations
+
+import math
+import os
+
+import bpy
+import numpy as np
+
+from ..core import dxf_read
+from ..core import plan as P
+
+NAME = "FR plan"                 # the image empty
+TWIN = "FR plan picture"         # its render twin (only with Show in the picture)
+LINES = "fr_plan_lines"          # on the picture: a PDF page's line art, float32 x0 y0 x1 y1 in pixels (y up)
+TWIN_KEY = "fr_plan_twin"       # on the empty: its twin (an ID pointer)
+TAG = "fr_plan"                  # on the empty and its twin: what they are (the travel check, tests)
+_QUIET = [0]                     # > 0 while load / remove set the choices themselves (their update calls wait)
+_DRAWINGS: dict = {}             # text name -> (signature, Drawing): a DXF read again only when its text changed
+
+
+def state(scene):
+    return scene.fresing.maker.plan
+
+
+def plan_object(scene):
+    """The plan's empty, or None (a deleted object clears the pointer by itself – no search)."""
+    try:
+        return state(scene).object
+    except (AttributeError, ReferenceError):
+        return None
+
+
+def has_plan(scene) -> bool:
+    return plan_object(scene) is not None
+
+
+def placement(scene) -> P.Placement:
+    p = state(scene)
+    return P.Placement(p.unit_m or 1.0, p.turn, p.x, p.y)
+
+
+def _store_place(scene, place: P.Placement) -> None:
+    p = state(scene)
+    _QUIET[0] += 1                               # (four values, one placement: their update calls wait)
+    try:
+        p.unit_m, p.turn, p.x, p.y = place.unit_m, place.turn, place.x, place.y
+    finally:
+        _QUIET[0] -= 1
+
+
+# -------------------------------------------------------------------------------------------------------- the object
+
+def _model_centre(scene) -> tuple:
+    """The model's middle from the cached bounds (never a walk over the scene)."""
+    s = scene.fresing
+    if getattr(s, "bounds_valid", False):
+        lo, hi = s.bounds_min, s.bounds_max
+        return ((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2)
+    return (0.0, 0.0)
+
+
+def apply_place(scene, place: P.Placement | None = None) -> None:
+    """Put the empty where the stored placement (or ``place``, for the moment: Move / Turn while the mouse moves)
+    says, and the twin with it (it is the empty's child)."""
+    if _QUIET[0] and place is None:
+        return
+    ob = plan_object(scene)
+    if ob is None:
+        return
+    p = state(scene)
+    place = place if place is not None else placement(scene)
+    ob.location = (place.x, place.y, P.LIFT)
+    ob.rotation_mode = "XYZ"
+    ob.rotation_euler = (0.0, 0.0, place.turn)
+    s = place.unit_m or 1.0
+    ob.scale = (s, s, s)
+    w, h = max(p.w, 1e-9), max(p.h, 1e-9)
+    ob.empty_display_size = max(w, h)
+    ob.empty_image_offset = (p.u0 / w, p.v0 / h)
+
+
+def _make_object(scene, img):
+    ob = plan_object(scene)
+    if ob is None:
+        ob = bpy.data.objects.new(NAME, None)
+        scene.collection.objects.link(ob)
+        state(scene).object = ob
+    ob[TAG] = "plan"
+    ob.empty_display_type = "IMAGE"
+    ob.data = img
+    ob.use_empty_image_alpha = True
+    ob.color = (1.0, 1.0, 1.0, state(scene).fade)
+    ob.empty_image_depth = "DEFAULT"
+    ob.empty_image_side = "DOUBLE_SIDED"
+    ob.show_empty_image_orthographic = True
+    ob.show_empty_image_perspective = True
+    ob.show_empty_image_only_axis_aligned = False
+    ob.hide_select = True                      # a click in the view never picks the plan instead of a part
+    ob.hide_render = True                      # never in a render (Show in the picture adds the twin)
+    return ob
+
+
+def _image_from(rgba, name: str):
+    """A packed picture from RGBA rows (bottom up; uint8 0–255 or float 0–1)."""
+    h, w = rgba.shape[:2]
+    img = bpy.data.images.new(name, w, h, alpha=True)
+    data = rgba.astype(np.float32, copy=False)
+    if rgba.dtype == np.uint8:
+        data = data * np.float32(1.0 / 255.0)
+    img.pixels.foreach_set(np.ascontiguousarray(data).reshape(-1))
+    img.pack()
+    return img
+
+
+def _replace_pixels(img, rgba) -> None:
+    h, w = rgba.shape[:2]
+    if tuple(img.size) != (w, h):
+        img.scale(w, h)
+    img.pixels.foreach_set(np.ascontiguousarray(rgba.astype(np.float32, copy=False)).reshape(-1))
+    img.pack()
+
+
+# -------------------------------------------------------------------------------------------------------- loading
+
+def load(scene, path: str, page: int = 1) -> str:
+    _QUIET[0] += 1
+    try:
+        return _load(scene, path, page)
+    finally:
+        _QUIET[0] -= 1
+
+
+def _load(scene, path: str, page: int = 1) -> str:
+    """Load ``path`` as the plan (a picture, a PDF page – 1 = the first –, or a DXF). Replaces a plan that was there.
+    Returns the line the step shows; raises ``P.PlanError`` / ``dxf_read.DxfError`` with a plain sentence."""
+    kind = P.kind_of(path)
+    if not os.path.isfile(path):
+        raise P.PlanError(f"The file is not there any more: {os.path.basename(path)}")
+    size = os.path.getsize(path)
+    fade = state(scene).fade
+    remove(scene, keep_choices=True)
+    p = state(scene)
+    p.fade = fade
+    name = os.path.basename(path)
+    if kind == "PICTURE":
+        img = bpy.data.images.load(path, check_existing=False)
+        if img.size[0] <= 0 or img.size[1] <= 0:
+            bpy.data.images.remove(img)
+            raise P.PlanError(f"{name} could not be read as a picture")
+        img.name = NAME
+        img.pack()
+        w, h = img.size
+        frame = (0.0, 0.0, float(w), float(h))
+        unit = None
+        what = f"{w} × {h} px"
+    elif kind == "PDF":
+        if not P.have_pdf():
+            raise P.PlanError(P.PDF_MISSING)
+        pages = P.pdf_pages(path)
+        page = max(1, min(int(page), pages))
+        rgba, lines = P.pdf_page(path, page - 1)
+        img = _image_from(rgba, NAME)
+        _store_lines(img, lines)
+        h, w = rgba.shape[:2]
+        frame = (0.0, 0.0, float(w), float(h))
+        unit = None
+        p.pages = pages
+        p.page = page
+        what = f"page {page} of {pages}, {len(lines)} lines"
+    else:
+        with open(path, "rb") as f:
+            raw = f.read()
+        d = dxf_read.read_bytes(raw)
+        if not d.segments:
+            raise P.PlanError(f"{name} has no lines the app can draw (only {d.skipped_text() or 'nothing'})")
+        text = bpy.data.texts.new(NAME + ".dxf")
+        text.from_string(dxf_read.decode(raw))
+        p.text = text
+        _DRAWINGS[text.name] = (_signature(text), d)
+        p.layers.clear()
+        for ly in sorted(d.layer_info.values(), key=lambda x: x.name.casefold()):
+            if ly.count <= 0:
+                continue
+            item = p.layers.add()
+            item.name = ly.name
+            item.count = ly.count
+            item.use = not (ly.off or ly.frozen)
+        fr = P.dxf_frame(d.bounds())
+        rgba = P.draw_lines(d.only(_ticked(p)), fr, P.layer_colours(d.layer_info))
+        img = _image_from(rgba, NAME)
+        frame = (fr.u0, fr.v0, fr.w, fr.h)
+        unit = 1.0
+        p.unit_text = d.unit_text
+        p.left_out = d.skipped_text()
+        what = f"{len(d.segments)} lines on {len(p.layers)} layers, {d.unit_text}"
+    p.kind = kind
+    p.file_name = name
+    p.source_path = path
+    p.file_bytes = min(size, 2**31 - 1)
+    p.image = img
+    p.u0, p.v0, p.w, p.h = frame
+    place = P.first_placement(frame[2], frame[3], unit, _model_centre(scene))
+    place = P.centred(place, frame[2], frame[3], _model_centre(scene), frame[0], frame[1])
+    _store_place(scene, place)
+    p.scaled = kind == "DXF"
+    _make_object(scene, img)
+    apply_place(scene, placement(scene))
+    if p.in_picture:
+        _twin(scene, True)
+    return f"{name}: {what}"
+
+
+def _signature(text) -> tuple:
+    body = text.as_string()
+    return (len(body), hash(body[:4096]), hash(body[-4096:]))
+
+
+def drawing(scene):
+    """The DXF plan's drawing (read again from its packed text only when the text changed), or None."""
+    p = state(scene)
+    text = p.text if p.kind == "DXF" else None
+    if text is None:
+        return None
+    sig = _signature(text)
+    got = _DRAWINGS.get(text.name)
+    if got is not None and got[0] == sig:
+        return got[1]
+    try:
+        d = dxf_read.read_text(text.as_string())
+    except dxf_read.DxfError as exc:
+        print("Fresing Render: the plan's DXF could not be read again:", exc)
+        return None
+    _DRAWINGS[text.name] = (sig, d)
+    return d
+
+
+def _ticked(p) -> list:
+    return [ly.name for ly in p.layers if ly.use]
+
+
+def layers_changed(scene) -> None:
+    """A layer ticked or unticked: the DXF's picture drawn again with the ticked layers (same frame, same place)."""
+    if _QUIET[0]:
+        return
+    p = state(scene)
+    d = drawing(scene)
+    img = p.image
+    if d is None or img is None:
+        return
+    fr = P.dxf_frame(d.bounds())
+    _replace_pixels(img, P.draw_lines(d.only(_ticked(p)), fr, P.layer_colours(d.layer_info)))
+
+
+def page_changed(scene) -> str:
+    """Another page of the PDF: read again from the file it came from (it must still be there)."""
+    if _QUIET[0]:
+        return ""
+    p = state(scene)
+    if p.kind != "PDF" or not p.source_path:
+        return ""
+    if not os.path.isfile(p.source_path):
+        return f"The PDF is not on this PC any more ({p.file_name}): load it again to pick another page"
+    if not P.have_pdf():
+        return P.PDF_MISSING
+    rgba, lines = P.pdf_page(p.source_path, p.page - 1)
+    _replace_pixels(p.image, rgba.astype(np.float32) * np.float32(1.0 / 255.0))
+    _store_lines(p.image, lines)
+    h, w = rgba.shape[:2]
+    if (w, h) != (round(p.w), round(p.h)):
+        place = placement(scene)
+        p.w, p.h = float(w), float(h)
+        _store_place(scene, P.centred(place, w, h, place.to_floor(p.u0 + p.w / 2, p.v0 + p.h / 2)))
+    apply_place(scene)
+    return f"Page {p.page} of {p.pages}"
+
+
+def _store_lines(img, lines) -> None:
+    from . import idprops
+    arr = np.asarray(lines[:P.MOST_LINES], np.float32).reshape(-1) if lines else np.zeros(0, np.float32)
+    idprops.store_array(img, LINES, arr, dtype=np.float32)
+
+
+# -------------------------------------------------------------------------------------------------------- the lines
+
+def native_lines(scene) -> np.ndarray:
+    """The plan's lines for snapping, (n, 4) in native units: a DXF's ticked layers, a PDF page's line art, none for
+    a photo."""
+    p = state(scene)
+    if p.kind == "DXF":
+        d = drawing(scene)
+        if d is None:
+            return np.zeros((0, 4))
+        return np.asarray(P.native_lines(d.only(_ticked(p))), np.float64).reshape(-1, 4)
+    img = p.image
+    if p.kind == "PDF" and img is not None and LINES in img:
+        return np.asarray(img[LINES], np.float64).reshape(-1, 4)
+    return np.zeros((0, 4))
+
+
+def floor_lines(scene) -> list:
+    """The plan's lines on the floor for drawing walls over them (0620): [(layer, x0, y0, x1, y1)] in world metres –
+    the format of ``core/dxf_read`` (a PDF page's lines have the layer "")."""
+    p = state(scene)
+    if not has_plan(scene):
+        return []
+    place = placement(scene)
+    out = []
+    if p.kind == "DXF":
+        d = drawing(scene)
+        segs = d.only(_ticked(p)) if d is not None else []
+    else:
+        segs = [("",) + tuple(r) for r in native_lines(scene)]
+    for lay, x0, y0, x1, y1 in segs:
+        a = place.to_floor(x0, y0)
+        b = place.to_floor(x1, y1)
+        out.append((lay, a[0], a[1], b[0], b[1]))
+    return out
+
+
+def snap(scene, floor_xy, radius_m: float):
+    """(kind, floor point) of the plan's nearest line end / middle / line within ``radius_m`` of ``floor_xy``."""
+    lines = native_lines(scene)
+    if not len(lines):
+        return "none", tuple(floor_xy)
+    place = placement(scene)
+    u = place.from_floor(*floor_xy)
+    kind, q = P.snap(lines, u, radius_m / place.unit_m)
+    if kind == "none":
+        return "none", tuple(floor_xy)
+    return kind, place.to_floor(*q)
+
+
+def corners(scene) -> list:
+    """The plan picture's four corners on the floor (anticlockwise from lower left)."""
+    p = state(scene)
+    return placement(scene).corners(p.w, p.h, p.u0, p.v0)
+
+
+def centre(scene) -> tuple:
+    p = state(scene)
+    return placement(scene).to_floor(p.u0 + p.w / 2, p.v0 + p.h / 2)
+
+
+# -------------------------------------------------------------------------------------------------------- the steps
+
+def set_scale(scene, a_floor, b_floor, metres: float, straighten: bool = True) -> P.ScaleResult:
+    """Two clicks + the typed distance: the plan scaled (and straightened) about the first click."""
+    r = P.two_clicks(placement(scene), a_floor, b_floor, metres, straighten)
+    _store_place(scene, r.place)
+    state(scene).scaled = True
+    apply_place(scene)
+    return r
+
+
+def move_to(scene, dx: float, dy: float) -> None:
+    p = state(scene)
+    p.x += dx
+    p.y += dy
+    apply_place(scene)
+
+
+def turn_by(scene, angle: float, about=None) -> None:
+    place = P.turned_about(placement(scene), angle, about if about is not None else centre(scene))
+    _store_place(scene, place)
+    apply_place(scene)
+
+
+def fade_changed(scene) -> None:
+    if _QUIET[0]:
+        return
+    ob = plan_object(scene)
+    p = state(scene)
+    if ob is not None:
+        ob.color = (1.0, 1.0, 1.0, p.fade)
+    tw = _twin_of(ob)
+    if tw is not None and tw.active_material is not None:
+        _set_twin_fade(tw.active_material, p.fade)
+
+
+def in_picture_changed(scene) -> None:
+    if _QUIET[0]:
+        return
+    _twin(scene, state(scene).in_picture)
+
+
+def _twin_of(ob):
+    if ob is None:
+        return None
+    tw = ob.get(TWIN_KEY)                        # (a pointer kept on the empty: never a search of the file)
+    return tw if isinstance(tw, bpy.types.Object) and tw.get(TAG) == "picture" else None
+
+
+def _set_twin_fade(mat, fade: float) -> None:
+    mix = mat.node_tree.nodes.get("Fade") if mat.node_tree is not None else None
+    if mix is not None:
+        mix.inputs[0].default_value = fade
+
+
+def _twin(scene, on: bool) -> None:
+    """Show in the picture: a plane under the empty with the plan as light of its own (never lit), in renders only."""
+    ob = plan_object(scene)
+    tw = _twin_of(ob)
+    if not on or ob is None:
+        if tw is not None:
+            me, mat = tw.data, tw.active_material
+            if TWIN_KEY in ob:
+                del ob[TWIN_KEY]
+            bpy.data.objects.remove(tw)
+            if me is not None and me.users == 0:
+                bpy.data.meshes.remove(me)
+            if mat is not None and mat.users == 0:
+                bpy.data.materials.remove(mat)
+        return
+    p = state(scene)
+    if tw is None:
+        u0, v0, w, h = p.u0, p.v0, p.w, p.h
+        me = bpy.data.meshes.new(TWIN)
+        me.from_pydata([(u0, v0, 0.0), (u0 + w, v0, 0.0), (u0 + w, v0 + h, 0.0), (u0, v0 + h, 0.0)], [],
+                       [(0, 1, 2, 3)])
+        uv = me.uv_layers.new()
+        for i, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))):
+            uv.data[i].uv = c
+        mat = bpy.data.materials.new(TWIN)
+        _twin_material(mat, p.image, p.fade)
+        me.materials.append(mat)
+        tw = bpy.data.objects.new(TWIN, me)
+        for coll in ob.users_collection:
+            coll.objects.link(tw)
+        tw.parent = ob
+        tw[TAG] = "picture"
+        ob[TWIN_KEY] = tw
+        tw.hide_select = True
+        tw.hide_viewport = True                  # the view shows the empty; only a render shows the plane
+        tw.visible_shadow = False
+    tw.hide_render = False
+
+
+def _twin_material(mat, img, fade: float) -> None:
+    if mat.node_tree is None:
+        mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Linear"
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 1.0
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.name = "Fade"
+    mix.inputs[0].default_value = fade
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    nt.links.new(tex.outputs["Color"], em.inputs["Color"])
+    nt.links.new(tr.outputs[0], mix.inputs[1])
+    nt.links.new(em.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    mat.diffuse_color = (0.9, 0.9, 0.9, 1.0)
+    try:
+        mat.surface_render_method = "BLENDED"
+    except (AttributeError, TypeError):
+        pass
+
+
+def remove(scene, keep_choices: bool = False) -> bool:
+    """Take the plan away: the empty, its twin, its packed picture and its DXF text. True when there was one."""
+    _QUIET[0] += 1
+    try:
+        return _remove(scene, keep_choices)
+    finally:
+        _QUIET[0] -= 1
+
+
+def _remove(scene, keep_choices: bool) -> bool:
+    p = state(scene)
+    ob = plan_object(scene)
+    had = ob is not None
+    _twin(scene, False)
+    img, text = p.image, p.text
+    if ob is not None:
+        bpy.data.objects.remove(ob)
+    p.object = None
+    p.image = None
+    p.text = None
+    if img is not None and img.users == 0:
+        bpy.data.images.remove(img)
+    if text is not None:
+        _DRAWINGS.pop(text.name, None)
+        bpy.data.texts.remove(text)
+    p.layers.clear()
+    p.left_out = ""
+    p.unit_text = ""
+    p.pages = 0
+    p.page = 1
+    p.scaled = False
+    if not keep_choices:
+        p.file_name = ""
+        p.source_path = ""
+        p.file_bytes = 0
+    return had
+
+
+def make_smaller(scene) -> str:
+    """The offer for a big photo: the packed picture made ``P.SMALLER_PX`` on its long side (the plan keeps its size
+    on the floor)."""
+    p = state(scene)
+    img = p.image
+    if img is None or p.kind != "PICTURE":
+        return ""
+    w, h = img.size
+    nw, nh = P.smaller_size(w, h)
+    if (nw, nh) == (w, h):
+        return ""
+    f = w / nw
+    img.scale(nw, nh)
+    img.pack()
+    p.unit_m *= f
+    p.w, p.h = float(nw), float(nh)
+    p.file_bytes = 0                                # (the offer is answered)
+    apply_place(scene)
+    return f"The picture is now {nw} × {nh} px"
+
+
+def offers(scene) -> list:
+    p = state(scene)
+    img = p.image
+    if p.kind != "PICTURE" or img is None:
+        return []
+    return P.offers(p.file_bytes, *img.size)
+
+
+def summary(scene) -> str:
+    """The Plan step's state: "workshop_plan.dxf · to scale" / "photo.jpg · not scaled yet"."""
+    p = state(scene)
+    if not has_plan(scene):
+        return "none"
+    if not p.scaled:
+        return f"{p.file_name} · not scaled yet"
+    return f"{p.file_name} · scaled"
+
+
+def long_side_m(scene) -> float:
+    p = state(scene)
+    return max(p.w, p.h) * (p.unit_m or 1.0)
+
+
+# -------------------------------------------------------------------------------------------------------- travel check
+
+def travel_item(scene):
+    """The plan as an item of the travel check (kind "floor plan"): the company's own drawing, listed every time."""
+    from ..core import travel_check as core
+    if not has_plan(scene):
+        return None
+    ob = plan_object(scene)
+    return core.Item(name=state(scene).file_name or NAME, kind="floor_plan", source="own",
+                     ref=("objects", ob.name, ""))
+
+
+def leave_out(a, scene, target: str) -> None:
+    """The travel check's Leave out / Grey box for the plan: nothing of it goes into the copy or the page. ``a`` is
+    the check's ``Applied`` – every change is put back by ``a.restore()``."""
+    p = state(scene)
+    ob = plan_object(scene)
+    if ob is None:
+        return
+    tw = _twin_of(ob)
+    for o in (tw, ob):
+        if o is None:
+            continue
+        if target != "project":
+            was = o.hide_render, o.hide_viewport
+            o.hide_render = o.hide_viewport = True
+            a._undo.append(lambda o=o, was=was: (setattr(o, "hide_render", was[0]),
+                                                 setattr(o, "hide_viewport", was[1])))
+            continue
+        for coll in list(o.users_collection):
+            coll.objects.unlink(o)
+            a._undo.append(lambda c=coll, o=o: c.objects.link(o))
+    if target != "project":
+        return
+    img = p.image
+    if img is not None:                              # (the picture would still be written through the pointer)
+        blank = bpy.data.images.new("FR plan left out", 4, 4)
+        a._temp.append((bpy.data.images, blank))
+        img.user_remap(blank)
+        a._undo.append(lambda: blank.user_remap(img))
+    text = p.text
+    if text is not None:
+        body = text.as_string()
+        text.clear()
+        a._undo.append(lambda: (text.clear(), text.write(body)))
+
+
+# -------------------------------------------------------------------------------------------------------- the view
+
+def frame_view(region_3d, scene, size=(1.0, 1.0)) -> None:
+    """A view straight down on the plan (or on the model when there is none); ``size`` = the view's (width, height)
+    in pixels (an orthographic view spans about 1.44 x its distance along its longer side)."""
+    from mathutils import Quaternion, Vector
+    if has_plan(scene):
+        cs = corners(scene)
+        xs, ys = [c[0] for c in cs], [c[1] for c in cs]
+    else:
+        s = scene.fresing
+        if not getattr(s, "bounds_valid", False):
+            xs, ys = [-10.0, 10.0], [-10.0, 10.0]
+        else:
+            xs, ys = [s.bounds_min[0], s.bounds_max[0]], [s.bounds_min[1], s.bounds_max[1]]
+    w, h = max(xs) - min(xs), max(ys) - min(ys)
+    rw, rh = max(1.0, size[0]), max(1.0, size[1])
+    need = max(w * max(1.0, rh / rw), h * max(1.0, rw / rh))
+    region_3d.view_perspective = "ORTHO"
+    region_3d.view_rotation = Quaternion((1.0, 0.0, 0.0, 0.0))
+    region_3d.view_location = Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, 0.0))
+    region_3d.view_distance = max(2.0, need * 1.1 / 1.44)
+
+
+# ------------------------------------------------------------------------------------------- the tour and the PC check
+
+TEST_HALL = (40.3, 22.3)           # m: the made-up hall the tour stop and the PC check put under the test mill
+
+
+def write_test_hall(folder: str, kind: str = "DXF") -> str:
+    """A made-up machine hall of 40.3 x 22.3 m (walls 300 mm thick, a roller door, a column grid, a text):
+    ``DXF`` drawn in mm, or ``PDF`` drawn 1:200 on an A3 page (no layers, so it lands unscaled)."""
+    L, H = TEST_HALL[0] * 1000.0, TEST_HALL[1] * 1000.0
+    if kind == "DXF":
+        from ..core import dxf
+        w = dxf.Writer({"A-WALL": (7,), "A-DOOR": (1,), "S-GRID": (8,), "A-TEXT": (3,)})
+        w.polyline([(0, 0), (L, 0), (L, H), (0, H)], closed=True, layer="A-WALL")
+        w.polyline([(300, 300), (L - 300, 300), (L - 300, H - 300), (300, H - 300)], closed=True, layer="A-WALL")
+        w.line((6000, 0), (11000, 0), layer="A-DOOR")
+        w.arc((6000, 0), 5000, 0, 90, layer="A-DOOR")
+        for k in range(1, 6):
+            w.line((k * L / 6, 300), (k * L / 6, H - 300), layer="S-GRID")
+        w.text((2000, 2000), "MACHINE HALL (made up)", 600, layer="A-TEXT")
+        return w.write(os.path.join(folder, "made_up_hall.dxf"))
+    from ..core import pdf
+    doc = pdf.Document(title="Made-up machine hall")
+    pg = doc.page(pdf.A3)
+    s = 1.0 / 200.0                                       # mm on paper per mm in the hall
+    ox, oy = 40.0, 60.0
+    def at(x, y):
+        return (ox + x * s, oy + y * s)
+    pg.path([at(0, 0), at(L, 0), at(L, H), at(0, H)], closed=True, width=0.5)
+    pg.path([at(300, 300), at(L - 300, 300), at(L - 300, H - 300), at(300, H - 300)], closed=True, width=0.5)
+    for k in range(1, 6):
+        pg.line(at(k * L / 6, 300), at(k * L / 6, H - 300), width=0.18, dash=(2, 1))
+    pg.text(ox + 10, oy + 10, "MACHINE HALL (made up)  1:200", size=8)
+    return doc.write(os.path.join(folder, "made_up_hall.pdf"))
+
+
+def _longest_wall(scene) -> tuple:
+    """The plan's longest line on the floor (its outer wall): (a, b)."""
+    best = max(floor_lines(scene), key=lambda r: (r[3] - r[1]) ** 2 + (r[4] - r[2]) ** 2)
+    return (best[1], best[2]), (best[3], best[4])
+
+
+def set_up_test(scene, folder: str, kind: str = "DXF", in_picture: bool = True) -> dict:
+    """The tour stop's and the PC check's plan: the made-up hall loaded under the model, scaled by two clicks on its
+    long outer wall (as a user would, the clicks snapped to the wall's ends) to 40.3 m, put round the model and shown
+    in the picture. Returns what was done (times in s, the wall's length as read back)."""
+    import time
+    t0 = time.perf_counter()
+    load(scene, write_test_hall(folder, kind))
+    t_load = time.perf_counter() - t0
+    a, b = _longest_wall(scene)
+    r = set_scale(scene, a, b, TEST_HALL[0], straighten=True)
+    p = state(scene)
+    cx, cy = centre(scene)
+    mx, my = _model_centre(scene)
+    move_to(scene, mx - cx, my - cy)
+    p.in_picture = in_picture
+    a, b = _longest_wall(scene)
+    wall = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+    return {"load": t_load, "wall": wall, "kind": kind, "result": r}
+
+
+def check_test(scene) -> str:
+    """What the tour stop checks: one plan, scaled, its long outer wall 40.3 m (±0.1 m) and lying along x."""
+    _need(has_plan(scene), "there is no floor plan under the model")
+    p = state(scene)
+    _need(p.scaled, "the plan is not scaled")
+    a, b = _longest_wall(scene)
+    wall = ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2) ** 0.5
+    _need(abs(wall - TEST_HALL[0]) < 0.1, f"the hall's long wall reads {wall:.2f} m, its drawing says 40.30 m")
+    ang = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0])) % 180.0
+    _need(min(ang, 180.0 - ang) < 0.5, f"the hall stands {ang:.1f}° turned, not straight")
+    ob = plan_object(scene)
+    _need(ob is not None and ob.hide_render, "the plan itself would show in renders")
+    _need(abs(ob.location.z - P.LIFT) < 1e-6, f"the plan lies {ob.location.z * 1000:.1f} mm up, not {P.LIFT * 1000:.0f} mm")
+    return f"{p.file_name}: long wall {wall:.2f} m, {len(floor_lines(scene))} lines on the floor"
+
+
+def _need(ok: bool, why: str) -> None:
+    if not ok:
+        raise RuntimeError(why)

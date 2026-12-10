@@ -210,9 +210,16 @@ def dxf_frame(bounds) -> Frame:
     return Frame(x0 - m, y0 - m, pw / ppm, ph / ppm, pw, ph)
 
 
-def draw_lines(segments, frame: Frame, colours: dict | None = None):
+def line_px(frame: Frame) -> int:
+    """How wide a DXF's lines are drawn, in pixels: 1/800 of the picture's long side (5 px on 4096), at least 2 – so
+    the walls still show when the whole plan is in view (2 px vanished there: task 0619's first pictures)."""
+    return max(2, int(round(max(frame.px_w, frame.px_h) / 800.0)))
+
+
+def draw_lines(segments, frame: Frame, colours: dict | None = None, width: int | None = None):
     """The segments [(layer, x0, y0, x1, y1), …] (metres) drawn into an RGBA float picture (rows bottom up, as Blender
-    keeps them): light paper, dark lines about 2 px wide; ``colours`` = {layer: (r, g, b)} (else dark grey)."""
+    keeps them): light paper, dark lines ``width`` px wide (``line_px``); ``colours`` = {layer: (r, g, b)} (else dark
+    grey). Where lines of two colours lie on each other (a door on a wall), the layer drawn later shows."""
     import numpy as np
     W, H = frame.px_w, frame.px_h
     img = np.empty((H, W, 4), np.float32)
@@ -225,8 +232,10 @@ def draw_lines(segments, frame: Frame, colours: dict | None = None):
     for s in segments:
         c = (colours or {}).get(s[0], (0.13, 0.13, 0.15))
         by_colour.setdefault(tuple(c), []).append(s[1:5])
-    for col, segs in by_colour.items():
-        S = np.asarray(segs, np.float64)
+    pal = list(by_colour)
+    ink = np.zeros((H, W), np.uint8 if len(pal) < 255 else np.uint16)       # 0 = paper, k = colour pal[k - 1]
+    for k, col in enumerate(pal, 1):
+        S = np.asarray(by_colour[col], np.float64)
         x0 = (S[:, 0] - frame.u0) * ppm
         y0 = (S[:, 1] - frame.v0) * ppm
         x1 = (S[:, 2] - frame.u0) * ppm
@@ -236,13 +245,31 @@ def draw_lines(segments, frame: Frame, colours: dict | None = None):
         idx = np.repeat(np.arange(len(S)), n + 1)
         start = np.repeat(np.cumsum(n + 1) - (n + 1), n + 1)
         t = (np.arange(idx.size) - start) / np.repeat(n, n + 1)
-        xs = x0[idx] + (x1[idx] - x0[idx]) * t
-        ys = y0[idx] + (y1[idx] - y0[idx]) * t
-        for dx, dy in ((0, 0), (0.5, 0), (0, 0.5), (0.5, 0.5)):          # about 2 px wide, any direction
-            xi = np.floor(xs + dx).astype(np.int64)
-            yi = np.floor(ys + dy).astype(np.int64)
-            ok = (xi >= 0) & (xi < W) & (yi >= 0) & (yi < H)
-            img[yi[ok], xi[ok], :3] = col
+        xi = np.floor(x0[idx] + (x1[idx] - x0[idx]) * t).astype(np.int64)
+        yi = np.floor(y0[idx] + (y1[idx] - y0[idx]) * t).astype(np.int64)
+        ok = (xi >= 0) & (xi < W) & (yi >= 0) & (yi < H)
+        ink[yi[ok], xi[ok]] = k
+    w = line_px(frame) if width is None else max(1, int(width))
+    lo, hi = (w - 1) // 2, w // 2                     # a square pen w px wide round each drawn pixel
+    for axis in (1, 0):
+        grown = ink.copy()
+        for d in list(range(1, lo + 1)) + list(range(-hi, 0)):
+            sh = np.zeros_like(ink)
+            if axis == 1:
+                if d > 0:
+                    sh[:, d:] = ink[:, :-d]
+                else:
+                    sh[:, :d] = ink[:, -d:]
+            elif d > 0:
+                sh[d:, :] = ink[:-d, :]
+            else:
+                sh[:d, :] = ink[-d:, :]
+            take = (grown == 0) & (sh != 0)
+            grown[take] = sh[take]
+        ink = grown
+    cols = np.asarray([(0.0, 0.0, 0.0)] + [tuple(c) for c in pal], np.float32)
+    on = ink != 0
+    img[on, :3] = cols[ink[on]]
     return img
 
 
