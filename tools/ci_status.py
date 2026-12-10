@@ -8,6 +8,8 @@
     python3 tools/ci_status.py --run 123456789 --log "Windows"   # whole log of the job(s) matching "Windows"
     python3 tools/ci_status.py --run 123456789 --record   # copy a green full run's times into tools/ci_times.json and
                                                     # tools/ci_layout_times.json (the planner packs the jobs by them)
+    python3 tools/ci_status.py --run 123456789 --record --fresh tests/test_x.py   # the same, the older times of a
+                                                    # test made shorter on purpose forgotten first (task 0583d)
     python3 tools/ci_status.py --run 123456789 --pieces   # every job of the run with its result and planned minutes
                                                     # (the verdict job prints this; task 0583a)
     python3 tools/ci_status.py --claimed             # the version claim (tasks/MERGING.md on main) and its age
@@ -333,10 +335,37 @@ def layout_times_of(jobs, log) -> dict:
     return out
 
 
-def merge_layout_times(lt: dict, new: dict) -> None:
+def forget(lt: dict, times: dict, fresh) -> list[str]:
+    """Task 0583d: drop the recorded history of tests made shorter on purpose, so the next record counts only the new
+    time (the slowest of the last HISTORY runs kept a test cut by 0583c at its old length for two more runs). ``fresh``:
+    test files (``tests/test_x.py``: the file and its single tests), single tests (``file::name``), real-app tests and
+    PC-check line ids. Returns the keys dropped."""
+    gone = []
+    for want in fresh or ():
+        for kind in ("real_app", "pcc_linux", "pcc_windows", "pytest_big"):
+            for d in (lt.get(kind, {}), lt.get("_history", {}).get(kind, {})):
+                for key in [k for k in d if k == want or k.startswith(want + "::")]:
+                    del d[key]
+                    gone.append(f"{kind}:{key}")
+        for d in (times.get("pytest_files", {}), times.get("pytest_history", {})):
+            if want in d:
+                del d[want]
+                gone.append(f"pytest_files:{want}")
+    return sorted(set(gone))
+
+
+def merge_layout_times(lt: dict, new: dict, ran_files=None) -> None:
     """Keep the last HISTORY values of every key (``_history``) and the slowest of them as the planner's value; a key
-    missing from this run keeps what it had (a test that was not run here is not forgotten)."""
+    missing from this run keeps what it had (a test that was not run here is not forgotten). Task 0583d: a single
+    pytest test (``pytest_big``) whose file ran in this run (``ran_files``) but which is not among this run's long tests
+    is dropped – it got shorter than BIG_SECS, or it was renamed or removed."""
     hist = lt.setdefault("_history", {})
+    if ran_files:
+        ran = set(ran_files)
+        big = new.get("pytest_big", {})
+        for d in (lt.get("pytest_big", {}), hist.get("pytest_big", {})):
+            for key in [k for k in d if k.split("::")[0] in ran and k not in big]:
+                del d[key]
     for kind, values in new.items():
         h = hist.setdefault(kind, {})
         have = lt.setdefault(kind, {})
@@ -365,8 +394,9 @@ def merge_file_times(times: dict, files: dict) -> None:
             times["pytest_files"][name] = round(max(values), 1)
 
 
-def record(run) -> int:
-    """Copy a green run's job minutes and pytest file seconds into tools/ci_times.json (balances the groups)."""
+def record(run, fresh=()) -> int:
+    """Copy a green run's job minutes and pytest file seconds into tools/ci_times.json (balances the groups).
+    ``fresh``: tests whose older times are forgotten first (``forget``)."""
     if run.get("conclusion") != "success":
         print(f"Run {run['id']} is not green: its times are not recorded.")
         return 1
@@ -395,11 +425,13 @@ def record(run) -> int:
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None
                 if m:
                     files["packaged self-test"] = round(m * 60, 1)
-    merge_file_times(times, files)
-    layout = layout_times_of(jobs, _log)
     with open(LAYOUT_TIMES, encoding="utf-8") as fh:
         lt = json.load(fh)
-    merge_layout_times(lt, layout)
+    for key in forget(lt, times, fresh):
+        print(f"Forgot the older times of {key}")
+    merge_file_times(times, files)
+    layout = layout_times_of(jobs, _log)
+    merge_layout_times(lt, layout, ran_files=files)
     lt["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
     with open(LAYOUT_TIMES, "w", encoding="utf-8") as fh:
         json.dump(lt, fh, indent=1, ensure_ascii=False, sort_keys=False)
@@ -787,6 +819,9 @@ def main() -> int:
     ap.add_argument("--log", metavar="JOB_NAME_PART")
     ap.add_argument("--record", action="store_true", help="copy this green full run's times into tools/ci_times.json "
                     "and tools/ci_layout_times.json")
+    ap.add_argument("--fresh", action="append", metavar="TEST",
+                    help="with --record: forget the older times of this test file, single test, real-app test or "
+                         "PC-check line first (one made shorter on purpose; repeat for several)")
     ap.add_argument("--pieces", action="store_true", help="every test job of the run (--run) with its result and "
                     "planned minutes, as a table (the verdict job's summary; task 0583a)")
     ap.add_argument("--claim", action="store_true", help="take the version claim (tasks/MERGING.md on main)")
@@ -852,7 +887,7 @@ def wait(args) -> int:
         code = show(run, args.log)
         if args.wait and run["status"] != "completed":
             print(still_running_note())
-        return record(run) if args.record and run["status"] == "completed" else code
+        return record(run, args.fresh or ()) if args.record and run["status"] == "completed" else code
 
 
 if __name__ == "__main__":

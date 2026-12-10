@@ -27,8 +27,8 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Not run on Windows (they run on Linux): long renders of the app's own code. The Windows-specific parts stay: install,
 # start, import, a CPU render, the queue's background Blender (queue.frame_shown), the update check, the launch from the
 # Tools-folder shortcut and the report.
-WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turntable", "tour.make",
-                 "looks.materials", "milling.coolant",
+WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turntable", "tour.make_1",
+                 "tour.make_2", "tour.make_3", "tour.make_4", "looks.materials", "milling.coolant",
                  "milling.toolpath", "motion.fade")     # task 0108: 51 + 33 s of pure app code on the Windows runner
 
 

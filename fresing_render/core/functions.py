@@ -1178,7 +1178,7 @@ fn(id="help.allow_online", short="Online access", title="Allow online access: on
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
-   guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.370")
+   guide="tour", pccheck=("tour.make_1", "tour.make_2", "tour.make_3", "tour.make_4"), since="0.2.47", changed="0.2.370")
 fn(id="help.tour_test", short="Test the app",
    title="Test the app – OK / Problem…: the Learning hub with OK, Problem and notes; Go shows the look and makes the file, "
          "Find stop no.", family="help", panel="TOPBAR_MT_help", button="fresing.tour_test", guide="tour-test",

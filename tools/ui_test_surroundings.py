@@ -15,12 +15,16 @@ UITEST_QUICK=1 skips the queue. Log and pictures go to $UITEST_OUT (default ~/fr
 import math
 import os
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
 from bpy_extras import view3d_utils
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_queue_small  # noqa: E402  task 0583d: the queued animation in small frames
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_surroundings"))
 CRANE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
@@ -338,6 +342,7 @@ def s_queue():
         s.out_resolution = "preview"
         bpy.ops.fresing.queue_add(kind="ANIMATION", name="Deck video")
         bpy.ops.fresing.queue_add(kind="ANIMATION", name="Hall video")
+        ui_queue_small.small_frames(mod("blender.queue"))   # task 0583d: the queue took 5.3 of the test's 6.5 min
         res = bpy.ops.fresing.queue_start()
     check("queue starts a background Blender", res == {"FINISHED"} and s.queue_pid > 0, res)
     STATE["qt0"] = time.time()

@@ -53,9 +53,10 @@ CHECKS = os.path.join(ROOT, "fresing_render", "pccheck", "checks.py")
 HEAVY = os.path.join(ROOT, "fresing_render", "pccheck", "heavy.py")
 TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 
-# Minutes of work per job. Task 0583a: 12 (~50 jobs, a full run ~16 min). Task 0583d lowers it to ~6 (~125 jobs,
-# ~8 min) once the long single tests are cut (0583c pytest, 0583d real app) – below 12 nothing gets shorter before that.
-TARGET_MIN = 12.0
+# Minutes of work per job. Task 0583a: 12 (~50 jobs, a full run ~16 min). Task 0583d: 6 (~125 jobs, ~8 min) – the long
+# single tests cut (0583c pytest; 0583d the real-app tests' queued videos in small frames, the Learning hub's PC-check
+# line in four).
+TARGET_MIN = 6.0
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
@@ -108,7 +109,8 @@ WIN_UPDATE = 1.6                   # Windows u: old build installed, Update now,
 WIN_INSTALL = 4.6                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
                                    # self-test 2.1, uninstall 0.2
 DEMO_MAKE = 1.5                    # the demo project made before its files (tests/demo_made.py)
-TIMEOUT_MIN = 20                   # a job's timeout (was 40): a stuck job fails within this; a piece planned longer gets
+TIMEOUT_MIN = 15                   # a job's timeout (40 before 0583a, 20 before 0583d): a stuck job fails within this; a
+                                   # piece planned longer gets
 SLOW_RUNNER = 1.5                  # 1.5 x its plan (a slow runner is ~1.4 x slower)
 WIN_BUILD_WAIT = 15                # min: a Windows job starts with the precheck and may wait this long for the build
                                    # (a runner for it on a busy day + ~1.5 min); its timeout gets it on top
@@ -121,8 +123,9 @@ SELFTEST_SECS = 150.0              # the packaged self-test when not recorded
 # machine: the whole PC check / Heavy / tour).
 PCC = {"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}
 # Tour stops that fail when the first runs before the second in one piece (a stop's Go leans on what ran before it):
-# kept in different pieces until the stop is fixed. Take a pair out when its task is merged.
-TOUR_APART = (("tour.lifting_zones", "tour.lifting_plan"),)   # task 0583b
+# kept in different pieces until the stop is fixed. Take a pair out when its task is merged. (Task 0583d: empty – the
+# lifting pair of task 0583b is fixed.)
+TOUR_APART: tuple = ()
 PCC_KEYS = set(PCC.values())
 
 

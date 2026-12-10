@@ -11035,21 +11035,39 @@ def panel_side_look(ctx):
         panels.OPEN.update(kept)
 
 
-@line("tour.make", "Learning hub: the projects are made, every stop's Go works", "0.2.47",
-      what="Makes the Learning hub (a small project per test model) and does Go and the number check of every stop, "
-           "without pictures (the PC check's mode Learning hub renders them)")
-def tour_make(ctx):
+# Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is four lines
+# now – each makes the projects of a quarter of the stops (in the tour's order) and does Go and the number check of
+# those stops; together they make every project and try every stop, as the one line did.
+TOUR_MAKE_PARTS = 4
+
+
+def _tour_make_part(k: int):
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a quarter of the stops in the
+    tour's order and the sets they live in; the last part also makes any set no stop lives in."""
+    from ..blender import tour
+    stops = list(tour.STOPS)
+    n = TOUR_MAKE_PARTS
+    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
+    sets = {st.set for st in mine}
+    if k == n:
+        sets |= set(tour.SETS) - {st.set for st in stops}
+    return mine, tuple(s for s in tour.SETS if s in sets)
+
+
+def _tour_make(ctx, k: int):
     import bpy
 
     from .. import __version__
     from ..blender import tour
+    stops, sets = _tour_make_part(k)
     folder = os.path.join(ctx.work, "Test tour")
     t0 = time.time()
-    out = tour.build_all(folder, __version__)
+    out = tour.build_all(folder, __version__, only=sets)
     ctx.metric("make", time.time() - t0, "s")
-    _check(not out["errors"], "; ".join(f"{tour.SETS[k].title}: {v}" for k, v in out["errors"].items()))
+    _check(not out["errors"], "; ".join(f"{tour.SETS[s].title}: {v}" for s, v in out["errors"].items()))
+    _check(set(out["files"]) == set(sets), f"made {len(out['files'])} of the {len(sets)} projects")
     bad = []
-    for st in tour.STOPS:
+    for st in stops:
         from . import runner
         runner.check_cancel()
         tour.open_set(folder, __version__, st.set)
@@ -11061,7 +11079,37 @@ def tour_make(ctx):
         except Exception as exc:  # noqa: BLE001 - every stop is tried; the failures are listed
             bad.append(f"{st.number}. {st.title}: {exc}")
     _check(not bad, " | ".join(bad[:4]))
-    return f"{len(out['files'])} projects in {time.time() - t0:.0f} s, {len(tour.STOPS)} stops"
+    return (f"{len(out['files'])} projects in {time.time() - t0:.0f} s, stops {stops[0].number}–{stops[-1].number}"
+            if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
+
+
+_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a quarter of the stops (a small project per test model) and does "
+                   "Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub "
+                   "renders them). The four parts together make every project and try every stop")
+
+
+@line("tour.make_1", "Learning hub (1 of 4): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_1(ctx):
+    return _tour_make(ctx, 1)
+
+
+@line("tour.make_2", "Learning hub (2 of 4): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_2(ctx):
+    return _tour_make(ctx, 2)
+
+
+@line("tour.make_3", "Learning hub (3 of 4): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_3(ctx):
+    return _tour_make(ctx, 3)
+
+
+@line("tour.make_4", "Learning hub (4 of 4): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_4(ctx):
+    return _tour_make(ctx, 4)
 
 
 @line("tour.go_shows", "Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry",

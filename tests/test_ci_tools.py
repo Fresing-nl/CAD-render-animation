@@ -273,7 +273,7 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
-    assert s["wall"] <= 20 and s["jobs"] <= 60                                          # ~16 min, ~40-50 jobs
+    assert s["wall"] <= 10 and 80 <= s["jobs"] <= 160                                   # task 0583d: ~8 min, ~100-125 jobs
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
@@ -314,11 +314,12 @@ def test_cover_check_finds_a_lost_or_doubled_piece():
     L = _layout()
     p = L.plan()
     lost = copy.deepcopy(p)
-    files = lost["pytest"][0]["files"].split()
-    lost["pytest"][0]["files"] = " ".join(files[1:])
+    k = next(i for i, g in enumerate(lost["pytest"]) if not g["shards"])     # a piece of whole files (not a cut file)
+    files = lost["pytest"][k]["files"].split()
+    lost["pytest"][k]["files"] = " ".join(files[1:])
     assert any(files[0] in x and "in 0 pytest jobs" in x for x in L.cover_problems(lost))
     twice = copy.deepcopy(p)
-    twice["pytest"][1]["files"] += " " + files[0]
+    twice["pytest"][k + 1 if k + 1 < len(p["pytest"]) else k - 1]["files"] += " " + files[0]
     assert any("in 2 pytest jobs" in x for x in L.cover_problems(twice))
     real = copy.deepcopy(p)
     g = next(g for g in real["realapp"] if g["tests"])
@@ -1624,22 +1625,24 @@ def test_merge_path_runs_every_job_work_in_progress_gets_all_its_jobs_when_they_
 
 
 def test_widths_with_the_organizations_500_slots():
-    """Task 0583a (GitHub Enterprise, 500 jobs at once): a full run of the layout fits several times over."""
+    """Task 0583a (GitHub Enterprise, 500 jobs at once): a full run of the layout fits several times over. Task 0583d:
+    ~125 jobs a run – three full runs side by side, a claim held, each still runs every job at once."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
-    assert n <= 60, n
+    assert n <= 145, n
     busy = 0
-    for _ in range(7):                                                # seven full runs side by side, a claim held
+    for _ in range(3):                                                # three full runs side by side, a claim held
         assert P.share(False, {"task": "0001"}, busy, n) == 0
         busy += n
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
-    """Task 0583s, in 0583a's terms: with seven other full runs going, a work-in-progress full run still runs wide."""
+    """Task 0583s, in 0583a's terms: with other full runs going, a work-in-progress full run still runs wide (task
+    0583d: ~125 jobs a run – two others beside it; lane runs, a few jobs each, fit beside them)."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
-        assert P.share(False, claim, 7 * n, n) == 0
+        assert P.share(False, claim, 2 * n, n) == 0
 
 
 def test_split_width_shares_a_run_over_its_matrices():
@@ -1959,12 +1962,15 @@ def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live()
         assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w
 
 
-def test_tour_stops_that_lean_on_each_other_never_share_a_piece():
+def test_tour_stops_that_lean_on_each_other_never_share_a_piece(monkeypatch):
     """Run 48521767983: 'Lifting: plan and drawings' failed right after 'Lifting: clearance and zones' in one piece
-    (task 0583b): the planner keeps TOUR_APART pairs in different pieces; pack() keeps any 'apart' pair apart."""
+    (task 0583b): the planner keeps TOUR_APART pairs in different pieces; pack() keeps any 'apart' pair apart. Task
+    0583d: 0583b fixed that pair (a stop's Go puts its camera back), so TOUR_APART is empty; the rule is tried here
+    with that pair put back."""
     import json as _json
     L = _layout()
-    assert ("tour.lifting_zones", "tour.lifting_plan") in L.TOUR_APART
+    assert L.TOUR_APART == ()
+    monkeypatch.setattr(L, "TOUR_APART", (("tour.lifting_zones", "tour.lifting_plan"),))
     for target in (16, 12, 9, 6):
         p = L.plan(target=target)
         for g in p["realapp"]:
@@ -2002,3 +2008,66 @@ def test_times_measured_under_xdist_are_recorded_as_one_core_times():
     got = S.layout_times_of(jobs, lambda j: logs[j])["pytest_big"]
     assert got == {"tests/test_a.py::test_x": round(L.one_core(95.0), 1), "tests/test_b.py::test_y": 95.0}
     assert L.one_core(95.0) < 95.0
+
+
+def test_record_forgets_a_test_made_shorter_and_drops_a_long_test_that_got_short(tmp_path):
+    """Task 0583d: the slowest of the last 3 runs kept the tests 0583c had cut at their old length (test_node_sockets
+    386 s for a test of 0.8 s); ``--fresh`` forgets a test's older times, and a single test whose file ran but which is
+    no longer among the long ones (renamed, or now under BIG_SECS) leaves pytest_big."""
+    S = _status()
+    lt = {"pytest_big": {"tests/test_a.py::test_x": 400.0, "tests/test_a.py::test_gone": 300.0,
+                         "tests/test_b.py::test_y": 50.0},
+          "real_app": {"ui1": 760.0}, "pcc_linux": {"tour.make": 445.0},
+          "_history": {"pytest_big": {"tests/test_a.py::test_x": [400.0, 30.0]}, "real_app": {"ui1": [760.0]},
+                       "pcc_linux": {"tour.make": [445.0, 0.1]}}}
+    times = {"pytest_files": {"tests/test_a.py": 700.0, "tests/test_b.py": 60.0},
+             "pytest_history": {"tests/test_a.py": [700.0, 40.0], "tests/test_b.py": [60.0]}}
+    gone = S.forget(lt, times, ["tests/test_a.py", "ui1"])
+    assert "pytest_big:tests/test_a.py::test_x" in gone and "real_app:ui1" in gone and "pytest_files:tests/test_a.py" in gone
+    assert "tests/test_a.py" not in times["pytest_files"] and times["pytest_files"]["tests/test_b.py"] == 60.0
+    assert lt["pytest_big"] == {"tests/test_b.py::test_y": 50.0} and "ui1" not in lt["real_app"]
+    S.merge_file_times(times, {"tests/test_a.py": 45.0})
+    assert times["pytest_files"]["tests/test_a.py"] == 45.0                       # the new time alone
+    lt2 = {"pytest_big": {"tests/test_a.py::test_x": 400.0, "tests/test_c.py::test_z": 90.0},
+           "_history": {"pytest_big": {"tests/test_a.py::test_x": [400.0], "tests/test_c.py::test_z": [90.0]}}}
+    S.merge_layout_times(lt2, {"pytest_big": {"tests/test_a.py::test_new": 25.0}}, ran_files={"tests/test_a.py": 1})
+    assert lt2["pytest_big"] == {"tests/test_a.py::test_new": 25.0, "tests/test_c.py::test_z": 90.0}   # c did not run
+    assert "tests/test_a.py::test_x" not in lt2["_history"]["pytest_big"]
+
+
+def test_real_app_queue_small_frames_writes_the_scale_and_sizes_as_the_queue(tmp_path):
+    """Task 0583d: the real-app tests' queued animations in small frames – the job key the queue reads, written into
+    queue.json just before the runner starts; the size the tests expect is the queue's own rounding."""
+    import json as _json
+    import types
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ui_queue_small as Q
+    started = []
+    queue = types.SimpleNamespace(_spawn=lambda qdir, exe=None: started.append((qdir, exe)) or "proc")
+    (tmp_path / "queue.json").write_text(_json.dumps({"jobs": [{"kind": "ANIMATION"}, {"kind": "STILL"}]}))
+    Q.small_frames(queue)
+    Q.small_frames(queue)                                                   # a second call keeps one wrapper
+    assert queue._spawn(str(tmp_path)) == "proc" and started == [(str(tmp_path), None)]
+    assert [j["scale"] for j in _json.loads((tmp_path / "queue.json").read_text())["jobs"]] == [Q.SCALE, Q.SCALE]
+    assert Q.size(960, 540) == (240, 136) and Q.size(540, 540) == (136, 136) and Q.size(40, 40) == (16, 16)
+    src = open(os.path.join(ROOT, "fresing_render", "blender", "queue.py"), encoding="utf-8").read()
+    assert "max(16, round(size.width * k / 2) * 2)" in src and "max(16, round(size.height * k / 2) * 2)" in src
+    for script in ("ui_test_app.py", "ui_test_callouts.py", "ui_test_surroundings.py", "ui_test_video.py"):
+        assert "ui_queue_small.small_frames(" in open(os.path.join(ROOT, "tools", script), encoding="utf-8").read()
+
+
+def test_learning_hub_pc_check_line_is_four_lines_over_every_stop():
+    """Task 0583d: the PC check's Learning hub line (7.4 min) is four lines; together they take every stop once, in the
+    tour's order, and their projects cover every set; Windows leaves all four out as it left the one."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ci_pccheck_lines
+    L = _layout()
+    ids = [f"tour.make_{k}" for k in range(1, 5)]
+    assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
+    assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
+    src = open(L.CHECKS, encoding="utf-8").read()
+    assert "TOUR_MAKE_PARTS = 4" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
+    stops = [i for i, _ in L.tour_stops()]
+    n = 4
+    parts = [stops[(k - 1) * len(stops) // n: k * len(stops) // n] for k in range(1, n + 1)]
+    assert sum(parts, []) == stops
