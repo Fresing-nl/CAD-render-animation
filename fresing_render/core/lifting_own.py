@@ -14,10 +14,14 @@ one part and named "Part1":
   middle of the hole on its axis; its real Ø (``bore``) and the plate's thickness are measured from the face itself.
   At the top quarter of the item's height it is a top point, at the bottom quarter a bottom point, in between a grey
   row ("one click to add").
+* a hole a shackle cannot use is a grey row too, never ticked: a **blind** hole or one another part closes (something
+  crosses its middle within its length and 0.75 x its radius beyond), a hole with another part's bar in it (a bolt, a
+  hinge pin – a part named like a shackle leaves it a lift point), the bore of a **sleeve or bush** (its own part
+  round all the way within 1.75 x the hole's radius) and a hole longer than 1.5 x its Ø.
 * three or more equal holes of one plate that do not lie on one line are a **bolt pattern**: one grey row, never ticked.
 * a **hook** or a **bow** = a round bar bent about a level axis (a torus piece): open at the top and low on the item
   → a bottom point at the bowl's inside bottom; closed over the top and high on the item → a top point at its inside
-  top. A bent *tube* is left alone.
+  top. A bent *tube* is left alone; a bow of a much thinner bar than the item's thickest bow is a handle: not ticked.
 * names (HOOK / HAAK / HAKEN, PADEYE / HIJSOOG / ANSCHLAGLASCHE … whole words, English / Dutch / German) only add
   "and its name"; a part named like a lift point in which nothing was found is a grey row.
 * several close top holes in one plate (a yoke) are alternatives: the one most nearly over the centre of gravity is
@@ -58,6 +62,9 @@ HOOK_WORDS = ("HOOK", "HOOKS", "HAAK", "HAKEN", "HIJSHAAK", "LASTHAKEN", "KRANHA
 EYE_WORDS = ("PADEYE", "PAD EYE", "LIFTING EYE", "LIFTING LUG", "LUG", "EYE", "OOG", "HIJSOOG", "OGEN", "OESE", "OSE",
              "ANSCHLAGOESE", "ANSCHLAGOSE", "LASCHE", "ANSCHLAGLASCHE", "ANSCHLAGPUNKT", "LIFT POINT",
              "LIFTING POINT", "HIJSPUNT", "SHACKLE", "SLUITING", "SCHAKEL", "SCHAEKEL")
+# a part of this name sitting in a hole leaves the hole a lift point (anything else in it: a bolt, a hinge pin)
+SHACKLE_WORDS = ("SHACKLE", "SHACKLES", "BOW SHACKLE", "D SHACKLE", "SLUITING", "HARPSLUITING", "D SLUITING",
+                 "SCHAKEL", "SCHAEKEL", "HARP")
 # names a CAD program gives by itself: they say nothing, so a point is called "A", "B" … instead
 DEFAULT_NAME = re.compile(r"^(PART|BODY|SOLID|COMPONENT|EXTRUDE|EXTRUSION|FEATURE|SHAPE|OBJECT|VOLUMENKOERPER|"
                           r"KOERPER|BAUTEIL|TEIL|ONDERDEEL|LICHAAM|ASSEMBLY|BAUGRUPPE|SAMENSTELLING)[ _\-.:]*\d*$")
@@ -70,6 +77,10 @@ PLATE_MIN = 0.002                        # m: thinner is a sheet's edge
 WHOLE = 0.85                             # of a full turn: a hole goes all the way round
 FORK = 3.0                               # two cheeks on one axis less than 3 x Ø apart are one point (a fork)
 CLOSE_ROW = 10.0                         # top holes of one plate less than 10 x Ø apart are alternatives (a yoke)
+LONG = 1.5                               # … and ticked only up to 1.5 x its Ø long (a lift point's plate is thinner)
+SLEEVE = 1.75                            # a round outside within 1.75 x the hole's radius all round it: a sleeve, a bush
+CLEAR = 0.75                             # a hole is free this many radii beyond both its ends, or it is blind / closed
+BOW_THIN = 0.7                           # a bow of a bar thinner than 0.7 x the thickest bow's is a handle
 BAR_MIN = 0.008                          # m: a bow's or hook's bar is at least Ø 16 mm
 BOW_SLIM = 6.0                           # … and its bend at most 6 x the bar's radius (a handrail is slimmer)
 ARC_MIN = math.radians(120.0)            # a bow / bowl goes at least 120° round
@@ -117,6 +128,18 @@ def is_default_name(name: str) -> bool:
     return bool(DEFAULT_NAME.match(w)) or not w
 
 
+def _number(x) -> bool:
+    """A real, finite number (a whole number too large for a float is none)."""
+    try:
+        return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    except OverflowError:
+        return False
+
+
+def _positive(x) -> bool:
+    return _number(x) and x > 0
+
+
 def from_level(alpha: float) -> float:
     """A sling angle given from the level (US plates: "base to sling") as the angle to the plumb, and back."""
     return 90.0 - float(alpha)
@@ -149,6 +172,7 @@ class Part:
     axis_faces: np.ndarray = None
     material: str = ""
     uid: str = ""
+    boxed: bool = True               # False: no mesh and no box handed over – where the part lies is not known
 
     def __post_init__(self):
         self.M = np.eye(4) if self.M is None else np.asarray(self.M, float).reshape(4, 4)
@@ -167,6 +191,7 @@ class Part:
                 self.lo, self.hi = w.min(axis=0), w.max(axis=0)
             else:
                 self.lo = self.hi = self.M[:3, 3].copy()
+                self.boxed = False
         self.lo, self.hi = np.asarray(self.lo, float), np.asarray(self.hi, float)
 
     @property
@@ -321,7 +346,10 @@ def _round_faces(parts: list) -> dict | None:
                 pts = pts @ R.T + t
                 fo.append(ax[:, 0:3] @ R.T + t)
                 fd.append(ax[:, 3:6] @ R.T)
-            V.append(np.take(pts, pt.triangles[idx].ravel(), axis=0))              # corners, three per triangle
+            tri = pt.triangles[idx]
+            if not rigid and float(np.linalg.det(R)) < 0:   # mirrored: its faces would read inside out
+                tri = tri[:, ::-1]
+            V.append(np.take(pts, tri.ravel(), axis=0))    # corners, three per triangle
             cnts.append(cnt)
             at = todo[key] = nf
             nf += len(af)
@@ -450,7 +478,42 @@ def _candidates(parts: list) -> tuple:
                        "turn": turn, "m": m / max(float(np.linalg.norm(m)), 1e-12), "fork": len(cl) > 1}
                 if covered < PLATE_MIN or covered > PLATE_MAX * 2 * rr:
                     continue
-                (holes if turn >= WHOLE * 2 * math.pi else seats).append(row)
+                if turn >= WHOLE * 2 * math.pi:
+                    row.update(o=o, a=a, b=b)
+                    holes.append(row)
+                else:
+                    seats.append(row)
+    # --- what sits in a hole or lies round it: the round OUTSIDES on the hole's own line
+    pins = np.flatnonzero(level & cyl & (F["hollow"] > 0.5))
+    if len(pins) and holes:
+        po, pd, pr, pp = F["o"][pins], F["d"][pins], r[pins], F["part"][pins]
+        pt0, pt1, pA = F["t0"][pins], F["t1"][pins], F["A"][pins]
+        for h in holes:
+            along = pd @ h["d"]
+            rel = po - h["o"]
+            s0 = rel @ h["d"]
+            off = rel - np.outer(s0, h["d"])                # the pin's line from the hole's, at the hole's origin
+            dist = np.sqrt(np.einsum("ij,ij->i", off, off))
+            e0, e1 = s0 + along * pt0, s0 + along * pt1
+            lo_, hi_ = np.minimum(e0, e1), np.maximum(e0, e1)
+            over = np.minimum(hi_, h["b"]) - np.maximum(lo_, h["a"])
+            same_line = np.abs(along) > 0.999
+            # another part's round bar in the hole: a bolt, a pin, a shackle
+            inn = (same_line & (pp != h["part"]) & (pr <= 1.02 * h["r"]) & (over > min(0.001, 0.25 * h["plate"]))
+                   & (dist <= np.maximum(h["r"] - pr, 0.0) + 0.1 * h["r"] + 0.0005))
+            if inn.any():
+                h["inside"] = int(pp[np.flatnonzero(inn)[np.argmax(pr[inn])]])
+            # the hole's own part round all the way close about it: a sleeve, a bush, a pipe
+            own = (same_line & (pp == h["part"]) & (pr > 1.02 * h["r"]) & (pr <= SLEEVE * h["r"])
+                   & (dist <= 0.05 * h["r"] + 0.0002) & (over > 0))
+            if own.any():
+                k = np.flatnonzero(own)
+                Rm = float(pr[k].min())
+                k = k[pr[k] <= 1.03 * Rm + 0.0002]
+                turn = float(pA[k].sum()) / max(Rm * float(np.maximum(hi_[k] - lo_[k], 1e-9).max()), 1e-12)
+                covered_by = float(np.clip(over[k], 0.0, None).max())
+                if turn >= WHOLE * 2 * math.pi and covered_by >= 0.8 * h["plate"]:
+                    h["sleeve"] = Rm
     # --- bars bent about a level axis: hooks' bowls, bows, rings
     groups = {}
     for i in np.flatnonzero(torus):
@@ -471,6 +534,70 @@ def _candidates(parts: list) -> tuple:
                      "turn": A / max(2 * math.pi * b0 * R0, 1e-12),
                      "m": m / max(float(np.linalg.norm(m)), 1e-12), "even": float(np.linalg.norm(m)) / A})
     return holes, seats, bars
+
+
+def _crossed(pt: Part, A: np.ndarray, B: np.ndarray, kept: dict) -> bool:
+    """Does the part's surface cross one of the straight pieces A[k] → B[k] (world)? Read in the part's own
+    coordinates; ``kept`` holds each mesh's triangle boxes (a mesh placed many times: once)."""
+    if not pt.has_mesh:
+        return False
+    try:
+        Mi = np.linalg.inv(pt.M)
+    except np.linalg.LinAlgError:
+        return False
+    a, b = A @ Mi[:3, :3].T + Mi[:3, 3], B @ Mi[:3, :3].T + Mi[:3, 3]
+    key = _mesh_key(pt)
+    got = kept.get(key)
+    if got is None:
+        P = np.asarray(pt.points, float)
+        T = np.asarray(pt.triangles, np.int64)
+        T = T[(T >= 0).all(axis=1) & (T < len(P)).all(axis=1)]
+        C = P[T]                                            # triangles x corners x 3
+        got = kept[key] = (C, C.min(axis=1), C.max(axis=1))
+    C, tlo, thi = got
+    lo, hi = np.minimum(a, b).min(axis=0), np.maximum(a, b).max(axis=0)
+    pad = 1e-9 + 1e-6 * float(np.abs(hi - lo).max())
+    near = np.flatnonzero((thi >= lo - pad).all(axis=1) & (tlo <= hi + pad).all(axis=1))
+    if not len(near):
+        return False
+    v0 = C[near, 0]
+    e1, e2 = C[near, 1] - v0, C[near, 2] - v0
+    for k in range(len(a)):
+        d = b[k] - a[k]
+        pv = np.cross(d, e2)
+        det = np.einsum("ij,ij->i", e1, pv)
+        ok = np.abs(det) > 1e-30
+        inv = 1.0 / np.where(ok, det, 1.0)
+        tv = a[k] - v0
+        u = np.einsum("ij,ij->i", tv, pv) * inv
+        qv = np.cross(tv, e1)
+        v = (qv @ d) * inv
+        t = np.einsum("ij,ij->i", e2, qv) * inv
+        if bool((ok & (u >= -1e-9) & (v >= -1e-9) & (u + v <= 1 + 1e-9) & (t >= 0.0) & (t <= 1.0)).any()):
+            return True
+    return False
+
+
+def _closed(parts: list, h: dict, kept: dict, boxes: tuple):
+    """A hole a shackle cannot go through: the index of the part whose surface crosses the hole's middle within its
+    length and ``CLEAR`` radii beyond both ends (its own part: a blind hole; another: a plate or a bolt's end closes
+    it), else None. Five lines are tried: the hole's own and four beside it."""
+    d, r = h["d"], h["r"]
+    m = max(CLEAR * r, 0.002)
+    x = np.cross(d, (0.0, 0.0, 1.0))
+    n = float(np.linalg.norm(x))
+    x = x / n if n > 1e-9 else np.array([1.0, 0.0, 0.0])
+    y = np.cross(d, x)
+    offs = np.array([(0.0, 0.0), (0.35, 0.0), (-0.35, 0.0), (0.0, 0.35), (0.0, -0.35)]) * r
+    mid = h["o"] + offs[:, :1] * x + offs[:, 1:] * y
+    A, B = mid + d * (h["a"] - m), mid + d * (h["b"] + m)
+    lo, hi = np.minimum(A, B).min(axis=0), np.maximum(A, B).max(axis=0)
+    if _crossed(parts[h["part"]], A, B, kept):
+        return h["part"]
+    for ip in np.flatnonzero((boxes[1] >= lo).all(axis=1) & (boxes[0] <= hi).all(axis=1)):
+        if ip != h["part"] and _crossed(parts[int(ip)], A, B, kept):
+            return int(ip)
+    return None
 
 
 def _mm(x: float) -> str:
@@ -516,9 +643,8 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
     that is up in the parts' coordinates when it is not +z (a model drawn Y up: ``(0, 1, 0)``)."""
     if not parts:
         return Proposal()
-    Q = None
-    if up is not None and not np.allclose(np.asarray(up, float), (0.0, 0.0, 1.0)):
-        Q = _turn_to_z(up)
+    Q = _up_turn(up)
+    if Q is not None:
         Q4 = np.eye(4)
         Q4[:3, :3] = Q
         turned = []
@@ -526,7 +652,7 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
             c = np.array([[x, y, z] for x in (p.lo[0], p.hi[0]) for y in (p.lo[1], p.hi[1])
                           for z in (p.lo[2], p.hi[2])]) @ Q.T
             turned.append(Part(p.name, Q4 @ p.M, p.axes, c.min(axis=0), c.max(axis=0), p.points, p.triangles,
-                               p.axis_faces, p.material, p.uid))
+                               p.axis_faces, p.material, p.uid, p.boxed))
         parts = turned
         if cog is not None:
             cog = Q @ np.asarray(cog, float)
@@ -543,6 +669,8 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
     _rows(holes)
     found_in = set()
     patterns: dict = {}
+    kept: dict = {}
+    boxes = (np.array([p.lo for p in parts]), np.array([p.hi for p in parts]))
     for h in holes:
         pt = parts[h["part"]]
         eye = named(pt.name, EYE_WORDS)
@@ -552,6 +680,21 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
             found_in.add(h["part"])
             continue
         where = band(float(h["p"][2]))
+        doubt = ""
+        if where:                                           # would be ticked: is it a hole a shackle goes in?
+            inside = h.get("inside")
+            shackle = inside is not None and named(parts[inside].name, SHACKLE_WORDS)
+            shut = None if shackle else _closed(parts, h, kept, boxes)
+            if shut == h["part"]:
+                doubt = "a blind hole: it does not go through"
+            elif inside is not None and not shackle:
+                doubt = f"'{parts[inside].name}' sits in it: a bolt or a hinge pin"
+            elif shut is not None:
+                doubt = f"'{parts[shut].name}' closes it"
+            elif h.get("sleeve"):
+                doubt = f"the bore of a sleeve or bush (Ø{_mm(2 * h['sleeve'])} mm outside)"
+            elif h["plate"] > LONG * 2 * h["r"]:
+                doubt = f"{_mm(h['plate'])} mm long: a bush or a tube's bore rather than a plate's hole"
         why = (f"a round hole {size} with a level axis in a {_mm(h['plate'])} mm plate"
                + (" (a fork: two cheeks)" if h["fork"] else "") + (" and its name" if eye else ""))
         P = Point(tuple(float(x) for x in h["p"]), where, pt.name, why, sure=bool(where), kind="hole",
@@ -561,15 +704,21 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
         if not where:
             P.why = f"a round hole {size} at mid height – not at the top or the bottom"
             out.left_out.append(P)
+        elif doubt:
+            P.sure, P.row = False, -1
+            P.why = f"a round hole {size} – {doubt}. Tick it if a shackle goes here"
+            out.left_out.append(P)
         else:
             (out.top if where == "top" else out.bottom).append(P)
     for hs in patterns.values():
+        hs.sort(key=lambda h: (parts[h["part"]].name, tuple(round(float(x), 5) for x in h["p"])))
         pt = parts[hs[0]["part"]]
         c = np.mean([h["p"] for h in hs], axis=0)
         out.left_out.append(Point(tuple(float(x) for x in c), "", pt.name,
                                   f"{len(hs)} equal holes Ø{_mm(2 * hs[0]['r'])} mm in a pattern – a bolted joint, "
                                   f"not lift points", sure=False, kind="pattern", count=len(hs),
                                   bore=2 * hs[0]["r"], plate=hs[0]["plate"]))
+    bows = []
     for b in bars:
         pt = parts[b["part"]]
         hookname, eye = named(pt.name, HOOK_WORDS), named(pt.name, EYE_WORDS)
@@ -595,6 +744,7 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
             why = ("a ring" if ring else "a bow") + f" of {bar} over the top" + (" and its name" if eye else "")
             out.top.append(Point(tuple(float(x) for x in high), "top", pt.name, why, sure=bool(thick or eye),
                                  kind="bow", axis=tuple(float(x) for x in b["d"])))
+            bows.append((out.top[-1], b["bar"]))
             found_in.add(b["part"])
     for s in seats:                                         # an open round seat: a plate hook's bowl
         pt = parts[s["part"]]
@@ -619,6 +769,12 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
             out.left_out.append(Point(tuple(float(x) for x in c), band(float(c[2])), pt.name,
                                       "named like a lift point but no level round hole or hook found: click its hole",
                                       sure=False, kind="named"))
+    # a bow of a much thinner bar than the item's thickest bow is a handle
+    thickest = max((bar for q, bar in bows if q.sure), default=0.0)
+    for q, bar in bows:
+        if q.sure and bar < BOW_THIN * thickest:
+            q.sure = False
+            q.why += " – not ticked: a much thinner bar than the item's bow (a handle?)"
     # a bow without a name is ticked only when no hole says where the item hangs
     if any(t.kind == "hole" and t.sure for t in out.top):
         for t in out.top:
@@ -641,6 +797,20 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
     return out
 
 
+def _up_turn(up) -> np.ndarray | None:
+    """The turn that brings ``up`` to +z; None when up is +z already (or not given)."""
+    if up is None:
+        return None
+    try:
+        u = np.asarray(up, float).reshape(-1)
+    except (TypeError, ValueError):
+        u = np.zeros(0)
+    if u.shape != (3,) or not np.isfinite(u).all() or float(np.linalg.norm(u)) < 1e-9:
+        raise OwnError("Up must be a direction: (0, 0, 1) for a model drawn Z up, (0, 1, 0) for Y up.")
+    u = u / np.linalg.norm(u)
+    return None if np.allclose(u, (0.0, 0.0, 1.0), atol=1e-9) else _turn_to_z(u)
+
+
 def _turn_to_z(up) -> np.ndarray:
     """The turn that brings ``up`` to +z (a proper rotation)."""
     u = np.asarray(up, float)
@@ -659,6 +829,13 @@ def _from_axes(pt: Part, out: Proposal, band) -> None:
     """A part without a mesh: holes and named hooks from the importer's axes alone (study 0505's prototype). The
     radius read this way is the largest on that line, so no bore is given."""
     hook, eye = named(pt.name, HOOK_WORDS), named(pt.name, EYE_WORDS)
+    if not pt.boxed:                                        # where the part lies is not known: nothing is ticked
+        if hook or eye:
+            c = pt.M[:3, 3]
+            out.left_out.append(Point(tuple(float(x) for x in c), "", pt.name,
+                                      "named like a lift point, but the part has no mesh and no size: click its "
+                                      "hole or bowl", sure=False, kind="named"))
+        return
     level = []
     for row in pt.axes:
         dw = pt.M[:3, :3] @ row[3:6]
@@ -773,12 +950,14 @@ def propose_positions(bottom: list, top: list, cog=None) -> list:
     return [p for _w, p in out]
 
 
-def guess_kind(top: list, bottom: list) -> str:
+def guess_kind(top: list, bottom: list, up=None) -> str:
     """The kind proposed from the points (the user can change it): a top plate with spare holes = a yoke; three or
     more load points spread in plan = a frame; two or more in a line = a spreader / lifting beam; else a tool."""
     if any(t.spare for t in top):
         return "YOKE"
-    b = np.array([p.p[:2] for p in bottom if p.sure]) if bottom else np.zeros((0, 2))
+    Q = _up_turn(up)
+    b = np.array([p.p for p in bottom if p.sure], float).reshape(-1, 3)
+    b = (b if Q is None else b @ Q.T)[:, :2]
     if len(b) >= 3:
         s = np.linalg.svd(b - b.mean(axis=0), compute_uv=False)
         if s[-1] > 0.1 * s[0]:
@@ -790,12 +969,13 @@ def guess_up(parts: list) -> tuple:
     """Which way is up – "Z" or "Y" (many CAD models are drawn Y up): the way that gives a top AND a bottom point.
     (axis, its proposal); Z when both or neither do."""
     pz = propose(parts)
-    if any(t.sure for t in pz.top) and any(b.sure for b in pz.bottom):
-        return "Z", pz
     py = propose(parts, up=(0.0, 1.0, 0.0))
-    if any(t.sure for t in py.top) and any(b.sure for b in py.bottom):
-        return "Y", py
-    return "Z", pz
+
+    def score(pr: Proposal) -> int:
+        t, b = sum(1 for q in pr.top if q.sure), sum(1 for q in pr.bottom if q.sure)
+        return t + b if t and b else 0
+
+    return ("Y", py) if score(py) > score(pz) else ("Z", pz)
 
 
 def picked(p, where: str, part: str = "", bore: float | None = None, plate: float | None = None, axis=None) -> Point:
@@ -864,7 +1044,7 @@ def mass_cog(parts: list, density: float | None = None) -> tuple:
     return float(m), np.asarray(c, float), opened
 
 
-def hang(top: list, cog) -> tuple:
+def hang(top: list, cog, up=None) -> tuple:
     """(tilt in degrees, horizontal offset in m) of the empty item hanging from its ticked top point(s). One point:
     the centre of gravity comes under it – the tilt is how far the item turns; several: legs to a hook over the
     centre of gravity – no tilt, the offset from the middle of the points."""
@@ -872,6 +1052,9 @@ def hang(top: list, cog) -> tuple:
     if not pts:
         return 0.0, 0.0
     c = np.array(cog, float)
+    Q = _up_turn(up)
+    if Q is not None:
+        pts, c = [Q @ q for q in pts], Q @ c
     if len(pts) == 1:
         v = c - pts[0]
         off = math.hypot(v[0], v[1])
@@ -886,7 +1069,9 @@ def hang(top: list, cog) -> tuple:
 @dataclass
 class OwnItem:
     """An own piece of lifting gear while it is made or edited. Points in world coordinates (m) of the model it was
-    read from (an item read back from its file: its own frame). WLLs and masses in t."""
+    read from (an item read back from its file: its own frame). ``up``: which way is up in those coordinates (a model
+    drawn Y up: (0, 1, 0)) – the checks and the file read heights along it, the file itself is always z up. WLLs and
+    masses in t."""
     name: str = ""
     kind: str = "SPREADER"                       # a key of KINDS
     top: list = field(default_factory=list)
@@ -905,6 +1090,21 @@ class OwnItem:
     made_from: str = ""
     revision: int = 1
     source: str = SOURCE
+    up: tuple = (0.0, 0.0, 1.0)
+
+    def upright(self, p) -> np.ndarray:
+        """A point or direction of the item with z up."""
+        Q = _up_turn(self.up)
+        return np.asarray(p, float) if Q is None else Q @ np.asarray(p, float)
+
+    def box_upright(self) -> tuple:
+        """(lo, hi) of the item's box with z up."""
+        Q = _up_turn(self.up)
+        lo, hi = np.asarray(self.lo, float), np.asarray(self.hi, float)
+        if Q is None:
+            return lo, hi
+        c = np.array([[x, y, z] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ Q.T
+        return c.min(axis=0), c.max(axis=0)
 
     @property
     def mass(self) -> float | None:
@@ -955,13 +1155,16 @@ def make(parts: list, name: str = "", made_from: str = "", up=None, density: flo
     the points proposed, the kind and the positions. WLLs stay empty."""
     if not parts:
         raise OwnError("No parts: pick a STEP file or select the item's parts.")
+    Q = _up_turn(up)
     m, cog, opened = mass_cog(parts, density)
     pr = propose(parts, cog, up=up)
     item = OwnItem(name=name, top=pr.top, bottom=pr.bottom, left_out=pr.left_out, positions=pr.positions,
                    mass_model=m / 1000.0 if m > 0 else None, cog=tuple(float(x) for x in cog),
                    lo=tuple(float(x) for x in pr.lo), hi=tuple(float(x) for x in pr.hi), open_parts=opened,
                    made_from=made_from)
-    item.kind = guess_kind(item.top, item.bottom)
+    if Q is not None:
+        item.up = tuple(float(x) for x in Q.T @ np.array([0.0, 0.0, 1.0]))
+    item.kind = guess_kind(item.top, item.bottom, up=item.up)
     return item
 
 
@@ -985,37 +1188,43 @@ def checks(item: OwnItem) -> list:
     if not pos and not item.wll:
         out.append(Check(RED, "Type the WLL from the item's plate or certificate – the app never guesses it.",
                          "no_wll"))
-    if item.wll is not None and not (isinstance(item.wll, (int, float)) and item.wll > 0):
+    if item.wll is not None and not _positive(item.wll):
         out.append(Check(RED, "The WLL must be above 0.", "bad_wll"))
     for i, p in enumerate(pos):
         if not p.wll and not item.wll:
             out.append(Check(RED, f"Type the WLL of position '{p.name}' from the item's plate – each hole position "
                                   f"has its own, the app never guesses it.", "no_position_wll"))
-        if p.wll is not None and not p.wll > 0:
+        if p.wll is not None and not _positive(p.wll):
             out.append(Check(RED, f"Position '{p.name}': the WLL must be above 0.", "bad_wll"))
         if not item.position_points(i):
             out.append(Check(RED, f"Position '{p.name}' has no ticked bottom point: tick its holes or remove the "
                                   f"position.", "empty_position"))
     if pos and not 0 <= item.position < len(pos):
         out.append(Check(RED, "Pick the position in use.", "no_position"))
+    if pos:
+        used = {k for p in pos for k in p.bottom}
+        for k, b in enumerate(item.bottom):
+            if b.sure and k not in used:
+                out.append(Check(AMBER, f"'{b.label}' is ticked but in no position: it is left out of the item – "
+                                        f"add it to a position or untick it.", "not_in_position"))
     if not tt:
         out.append(Check(RED, "Pick where it hangs: at least one top point (click in its hole).", "no_top"))
     if not bb_all:
         out.append(Check(RED, "Pick where loads hang from it: at least one bottom point.", "no_bottom"))
     if tt and bb_all:
-        zt = min(t.p[2] for t in tt)
+        zt = min(float(item.upright(t.p)[2]) for t in tt)
         for b in bb_all:
-            if b.p[2] >= zt:
+            if float(item.upright(b.p)[2]) >= zt:
                 out.append(Check(RED, f"'{b.label}' is not below the top point: a load point must hang lower than "
                                       f"where the item hangs.", "bottom_above_top"))
     limits = [("", item.top_sling_angle_max)] + [(p.name, p.top_sling_angle_max) for p in pos]
     for nm, lim in limits:
-        if lim is not None and not 0.0 < lim < 90.0:
+        if lim is not None and not (_number(lim) and 0.0 < lim < 90.0):
             out.append(Check(RED, ("The top sling angle limit" + (f" of position '{nm}'" if nm else "")
                                    + " must lie between 0° and 90° from the plumb (a plate that gives it from the "
                                      "level: 90° minus that)."), "bad_angle"))
     if tt:
-        tilt, off = hang(tt, item.cog)
+        tilt, off = hang(tt, item.cog, item.up)
         if len(tt) == 1 and tilt > TILT_SAYS:
             out.append(Check(AMBER, f"Empty, it hangs {tilt:.1f}° tilted: its centre of gravity is "
                                     f"{off * 1000:.0f} mm beside the top point. With the load it may hang level – "
@@ -1034,23 +1243,33 @@ def checks(item: OwnItem) -> list:
                 out.append(Check(AMBER, f"'{b.label}': its own WLL {tonnes(b.wll)} is below its share of the "
                                         f"item's {tonnes(w)}{at} ({tonnes(share)}) – the plan limits the load to "
                                         f"{tonnes(b.wll * len(bb))} when it hangs evenly.", "point_wll"))
-    for q in tt + bb_all:
-        if q.wll is not None and not q.wll > 0:
+    for q in item.top + item.bottom:
+        if (q.sure or q.spare) and q.wll is not None and not _positive(q.wll):
             out.append(Check(RED, f"'{q.label}': its own WLL must be above 0.", "bad_wll"))
     low = item.lowest_wll()
-    if item.mass and low and item.mass > 0.5 * low:
+    if _positive(item.mass) and _positive(low) and item.mass > 0.5 * low:
         out.append(Check(AMBER, f"Its own mass {item.mass:.2f} t is more than half its WLL – check the WLL "
                                 f"includes it or not (the plate says).", "mass_half"))
-    if item.mass_plate is not None and not item.mass_plate > 0:
-        out.append(Check(RED, "The plate's mass must be above 0 (leave it empty to use the model's).", "bad_mass"))
+    if item.mass_plate is not None and not _positive(item.mass_plate):
+        out.append(Check(RED, "The plate's mass must be above 0 (leave it empty to use the model's).",
+                         "bad_mass"))
     if not item.mass:
         out.append(Check(RED, "Its own mass is not known: the model gives none – type the mass from the plate.",
                          "no_mass"))
-    elif item.mass_plate and item.mass_model and abs(item.mass_model - item.mass_plate) > 0.25 * item.mass_plate:
-        out.append(Check(NOTE, f"The plate's {item.mass_plate:.3g} t is used; the model gives "
-                               f"{item.mass_model:.3g} t (a hollow section drawn solid counts too heavy).",
-                         "mass_plate"))
-    elif not item.mass_plate:
+    elif not _positive(item.mass):
+        if item.mass_plate is None:
+            out.append(Check(RED, "Its own mass from the model is not a number: type the mass from the plate.",
+                             "bad_mass"))
+    elif item.mass_plate:
+        if not _positive(item.mass_model):
+            out.append(Check(NOTE, f"Own mass {item.mass_plate:.3g} t as typed from the plate.", "mass_plate"))
+        else:
+            far = abs(item.mass_model - item.mass_plate) > 0.25 * item.mass_plate
+            out.append(Check(NOTE, f"The plate's {item.mass_plate:.3g} t is used; the model gives "
+                                   f"{item.mass_model:.3g} t"
+                                   + (" (a hollow section drawn solid counts too heavy)." if far else "."),
+                             "mass_plate"))
+    else:
         if item.open_parts:
             out.append(Check(AMBER, f"{len(item.open_parts)} part{'s are' if len(item.open_parts) != 1 else ' is'} "
                                     f"not a closed solid ('{item.open_parts[0]}'): the mass from the model is not "
@@ -1064,9 +1283,12 @@ def checks(item: OwnItem) -> list:
     return out
 
 
-def use_checks(item: OwnItem, position: int | None = None, top_angles=None, load: float | None = None) -> list:
-    """The item's checks in a plan: the position in use decides the WLL; top slings flatter than the limit are red.
-    ``top_angles``: each top sling's angle to the plumb (degrees); ``load``: what hangs from the item (t)."""
+def use_checks(item: OwnItem, position: int | None = None, top_angles=None, load: float | None = None,
+               shares=None) -> list:
+    """The item's checks in a plan: the position in use decides the WLL; top slings flatter than the limit are red;
+    a bottom point with its own WLL carries no more than that. ``top_angles``: each top sling's angle to the plumb
+    (degrees; a list or an array – what is not a number is left out); ``load``: what hangs from the item (t);
+    ``shares``: what each bottom point in use carries (t, in their order) – left out, the load hangs evenly."""
     out = []
     i = item.position if position is None else position
     if item.positions and not 0 <= i < len(item.positions):
@@ -1079,10 +1301,28 @@ def use_checks(item: OwnItem, position: int | None = None, top_angles=None, load
     elif load is not None and load > w * (1 + 1e-9):
         out.append(Check(RED, f"{tonnes(load)} hangs from '{item.name}': over its WLL{at} ({tonnes(w)}).",
                          "over_wll"))
+    bb = item.position_points(i)
+    try:
+        part = None if shares is None else [float(x) for x in np.asarray(shares, float).ravel()]
+    except (TypeError, ValueError):
+        part = None
+    if part is None and _positive(load) and bb:
+        part = [load / len(bb)] * len(bb)
+    for b, x in zip(bb, part or []):
+        if _positive(b.wll) and math.isfinite(x) and x > b.wll * (1 + 1e-9):
+            out.append(Check(RED, f"{tonnes(x)} hangs from '{b.label}' of '{item.name}': over that point's own WLL "
+                                  f"({tonnes(b.wll)}).", "over_point_wll"))
     lim = item.angle_limit(i)
-    angles = [float(a) for a in (top_angles or [])]
-    if lim is not None and angles and max(angles) > lim + 0.05:
-        out.append(Check(RED, f"The top slings stand {max(angles):.0f}° from the plumb: '{item.name}' allows at "
+    try:
+        angles = [float(a) for a in np.asarray([] if top_angles is None else top_angles, float).ravel()]
+    except (TypeError, ValueError):
+        angles = []
+    angles = [a for a in angles if math.isfinite(a)]
+    if _number(lim) and angles and max(angles) > lim + 0.05:
+        worst = f"{max(angles):.0f}"
+        if worst == f"{lim:g}":                             # 45.4° against 45°: say what tells them apart
+            worst = f"{max(angles):.1f}"
+        out.append(Check(RED, f"The top slings stand {worst}° from the plumb: '{item.name}' allows at "
                               f"most {angle_words(lim)}{at}. Use longer top slings.", "sling_angle"))
     return out
 
@@ -1094,12 +1334,22 @@ def shackle_fit(bore: float | None, plate: float | None, pin: float, jaw: float 
     out = []
     at = f" of '{where}'" if where else ""
     if bore and pin >= bore - 1e-9:
-        out.append(Check(RED, f"The Ø{_mm(pin)} mm shackle pin does not fit the Ø{_mm(bore)} mm hole{at}.",
-                         "pin_fit"))
+        a, b = _mm_apart(pin, bore)
+        out.append(Check(RED, f"The Ø{a} mm shackle pin does not fit the Ø{b} mm hole{at}.", "pin_fit"))
     if plate and jaw and jaw <= plate + 1e-9:
-        out.append(Check(RED, f"The shackle's {_mm(jaw)} mm opening does not go over the {_mm(plate)} mm "
-                              f"plate{at}.", "jaw_fit"))
+        a, b = _mm_apart(jaw, plate)
+        out.append(Check(RED, f"The shackle's {a} mm opening does not go over the {b} mm plate{at}.", "jaw_fit"))
     return out
+
+
+def _mm_apart(a: float, b: float) -> tuple:
+    """Two lengths (m) as mm texts with as many decimals as tell them apart (64.4 against 64: "64.4", "64.0")."""
+    ta = tb = ""
+    for n in (0, 1, 2):
+        ta, tb = f"{1000.0 * a:.{n}f}", f"{1000.0 * b:.{n}f}"
+        if ta != tb or a == b:
+            break
+    return ta, tb
 
 
 def node_summary(item: OwnItem) -> dict:
@@ -1116,11 +1366,14 @@ def node_summary(item: OwnItem) -> dict:
 # The item as a library file (format 1.1) and back
 
 def origin(item: OwnItem) -> np.ndarray:
-    """The item's own frame in the model's coordinates: under the middle of its ticked top points, halfway up."""
+    """The item's own frame in the model's coordinates: under the middle of its ticked top points, halfway up
+    (the frame itself stands z up: ``merged_mesh(parts, origin(item), item.up)``)."""
     tt = item.ticked("top")
-    xy = np.mean([t.p[:2] for t in tt], axis=0) if tt else np.array([(item.lo[0] + item.hi[0]) / 2,
-                                                                      (item.lo[1] + item.hi[1]) / 2])
-    return np.array([xy[0], xy[1], (item.lo[2] + item.hi[2]) / 2])
+    lo, hi = item.box_upright()
+    xy = np.mean([item.upright(t.p)[:2] for t in tt], axis=0) if tt else (lo[:2] + hi[:2]) / 2
+    o = np.array([xy[0], xy[1], (lo[2] + hi[2]) / 2])
+    Q = _up_turn(item.up)
+    return o if Q is None else Q.T @ o
 
 
 def _r(v, n=4) -> list:
@@ -1143,13 +1396,15 @@ def item_data(item: OwnItem, refuse: bool = True) -> dict:
     o = origin(item)
 
     def loc(q):
-        return _r(np.array(q.p, float) - o)
+        return _r(item.upright(np.array(q.p, float) - o))
+
+    blo, bhi = item.box_upright()
 
     lib_kind, tool, _words = KINDS[item.kind]
     top, spare = item.ticked("top"), [t for t in item.top if t.spare and not t.sure]
     bottom = item.position_points()
     rig = {"top": [loc(t) for t in top], "bottom": [loc(b) for b in bottom],
-           "height": round(float(item.hi[2] - item.lo[2]), 3), "cog": _r(np.array(item.cog, float) - o)}
+           "height": round(float(bhi[2] - blo[2]), 3), "cog": _r(item.upright(np.array(item.cog, float) - o))}
     if tool:
         rig["tool"] = tool
     if spare:
@@ -1175,8 +1430,9 @@ def item_data(item: OwnItem, refuse: bool = True) -> dict:
         for i, p in enumerate(item.positions):
             pts = item.position_points(i)
             row = {"name": p.name, "bottom": [loc(b) for b in pts]}
-            if p.wll:
-                row["wll"] = round(float(p.wll), 4)
+            w_here = item.position_wll(i)                   # its own, else the item's: each row says what counts
+            if _positive(w_here):
+                row["wll"] = round(float(w_here), 4)
             if p.top_sling_angle_max:
                 row["top_sling_angle_max"] = round(float(p.top_sling_angle_max), 2)
             extras("bottom", pts, row)
@@ -1189,9 +1445,9 @@ def item_data(item: OwnItem, refuse: bool = True) -> dict:
     d = LL.new_item(lib_kind, item.name[:24], item.name, "t", "m", rigging=rig, source=item.source)
     d.pop("charts", None)
     low = item.lowest_wll()
-    if low:
+    if _positive(low):
         d["wll"] = round(float(low), 4)
-    if item.mass:
+    if _positive(item.mass):
         d["mass"] = round(float(item.mass), 4)
     d["cog"] = rig["cog"]
     d["mass_from"] = item.mass_from
@@ -1199,19 +1455,36 @@ def item_data(item: OwnItem, refuse: bool = True) -> dict:
     if item.made_from:
         d["made_from"] = item.made_from
     d["format_version"] = LL.version_for(d)
+    if refuse:                                              # never hand out what the library would refuse
+        wrong = LL.from_data(d).problems
+        if wrong:
+            raise OwnError(" ".join(wrong))
     return d
 
 
-def _points(vecs, where: str, names=None, wll=None, bore=None, plate=None, spare: bool = False) -> list:
+def _points(vecs, where: str, names=None, wll=None, bore=None, plate=None, spare: bool = False,
+            mass: float = 1.0) -> list:
+    """Points of a file. ``mass``: the file's mass unit in t (a point's own WLL is in that unit)."""
+    if vecs is None:
+        return []
+    what = "spare top" if spare else where
+    if not isinstance(vecs, (list, tuple)) or not all(
+            isinstance(v, (list, tuple)) and len(v) == 3 and all(_number(x) for x in v) for v in vecs):
+        raise OwnError(f"The item's {what} points must be a list of [x, y, z] in metres.")
     out = []
-    for i, v in enumerate(vecs or []):
+    for i, v in enumerate(vecs):
         def at(lst, scale=1.0):
             x = lst[i] if isinstance(lst, list) and i < len(lst) else None
-            return None if x is None else float(x) * scale
+            return float(x) * scale if _number(x) else None
         nm = names[i] if isinstance(names, list) and i < len(names) and isinstance(names[i], str) else ""
         out.append(Point(tuple(float(x) for x in v), where, nm, "from the item's file", sure=not spare, kind="hole",
-                         wll=at(wll), bore=at(bore, 0.001), plate=at(plate, 0.001), spare=spare, name=nm))
+                         wll=at(wll, mass), bore=at(bore, 0.001), plate=at(plate, 0.001), spare=spare, name=nm))
     return out
+
+
+def _whole(x, default: int) -> int:
+    """A whole number of a file (not a truth value, not too large to count with), else ``default``."""
+    return int(x) if isinstance(x, int) and not isinstance(x, bool) and abs(x) < 2 ** 31 else default
 
 
 def read(item_or_data) -> OwnItem:
@@ -1231,43 +1504,46 @@ def read(item_or_data) -> OwnItem:
     key = {"spreader_beam": "SPREADER", "lifting_frame": "FRAME"}.get(kind) or \
         ("YOKE" if r.get("tool") == "yoke" else "TOOL")
     out = OwnItem(name=str(d.get("name", "")), kind=key, made_from=str(d.get("made_from", "")),
-                  revision=int(d.get("revision", 1)) if LL._num(d.get("revision")) else 1,
-                  source=str(d.get("source", "")))
+                  revision=_whole(d.get("revision"), 1), source=str(d.get("source", "")))
     out.top = _points(r.get("top"), "top", r.get("top_names"), r.get("top_wll"), r.get("top_bore"),
-                      r.get("top_plate"))
+                      r.get("top_plate"), mass=fm)
     out.top += _points(r.get("top_spare"), "top", None, r.get("top_spare_wll"), r.get("top_spare_bore"),
-                       r.get("top_spare_plate"), spare=True)
+                       r.get("top_spare_plate"), spare=True, mass=fm)
     w = d.get("wll")
     w = (w.get("straight", next(iter(w.values()), None)) if isinstance(w, dict) else w)
+    w = float(w) * fm if _number(w) else None
     rows = r.get("positions") if isinstance(r.get("positions"), list) else []
+    rows = [row for row in rows if isinstance(row, dict)]
     if rows:
         for row in rows:
             first = len(out.bottom)
             pts = _points(row.get("bottom"), "bottom", row.get("bottom_names"), row.get("bottom_wll"),
-                          row.get("bottom_bore"), row.get("bottom_plate"))
+                          row.get("bottom_bore"), row.get("bottom_plate"), mass=fm)
             out.bottom += pts
+            lim = row.get("top_sling_angle_max")
             out.positions.append(Position(str(row.get("name", "")), list(range(first, first + len(pts))),
-                                          None if row.get("wll") is None else float(row["wll"]) * fm,
-                                          row.get("top_sling_angle_max")))
-        out.position = int(r.get("position", 0)) if LL._num(r.get("position")) else 0
+                                          float(row["wll"]) * fm if _number(row.get("wll")) else None,
+                                          float(lim) if _number(lim) else None))
+        out.position = _whole(r.get("position"), 0)
         ws = [p.wll for p in out.positions]
-        out.wll = None if all(x is not None for x in ws) else (None if w is None else float(w) * fm)
+        out.wll = None if all(x is not None for x in ws) else w
     else:
         out.bottom = _points(r.get("bottom"), "bottom", r.get("bottom_names"), r.get("bottom_wll"),
-                             r.get("bottom_bore"), r.get("bottom_plate"))
-        out.wll = None if w is None else float(w) * fm
+                             r.get("bottom_bore"), r.get("bottom_plate"), mass=fm)
+        out.wll = w
     lim = r.get("top_sling_angle_max")
-    out.top_sling_angle_max = float(lim) if LL._num(lim) else None
+    out.top_sling_angle_max = float(lim) if _number(lim) else None
     m = d.get("mass")
-    m = sum(m.values()) if isinstance(m, dict) else m
-    mass = None if m is None else float(m) * fm
+    m = sum(x for x in m.values() if _number(x)) if isinstance(m, dict) else m
+    mass = float(m) * fm if _number(m) else None
     if d.get("mass_from") == "plate":
         out.mass_plate = mass
     else:
         out.mass_model = mass
     cog = r.get("cog") or d.get("cog") or (0.0, 0.0, 0.0)
-    out.cog = tuple(float(x) for x in cog) if LL._check_vec(cog) else (0.0, 0.0, 0.0)
-    h = float(r.get("height", 0.0)) if LL._num(r.get("height")) else 0.0
+    ok = isinstance(cog, (list, tuple)) and len(cog) == 3 and all(_number(x) for x in cog)
+    out.cog = tuple(float(x) for x in cog) if ok else (0.0, 0.0, 0.0)
+    h = float(r.get("height", 0.0)) if _number(r.get("height")) else 0.0
     pts = np.array([q.p for q in out.top + out.bottom] or [(0.0, 0.0, 0.0)])
     out.lo = (float(pts[:, 0].min()), float(pts[:, 1].min()), -h / 2)
     out.hi = (float(pts[:, 0].max()), float(pts[:, 1].max()), h / 2)
@@ -1292,6 +1568,9 @@ def numbers_hash(data: dict) -> str:
     items with the same hash check the same."""
     r = data.get("rigging") if isinstance(data.get("rigging"), dict) else {}
     keep = {k: r.get(k) for k in sorted(r) if k not in ("top_names", "bottom_names")}
+    if isinstance(keep.get("positions"), list):             # a position's and its points' names are no numbers
+        keep["positions"] = [{k: v for k, v in row.items() if k not in ("name", "bottom_names")}
+                             if isinstance(row, dict) else row for row in keep["positions"]]
     text = json.dumps({"kind": data.get("kind"), "wll": data.get("wll"), "mass": data.get("mass"),
                        "units": data.get("units"), "rigging": keep}, sort_keys=True, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -1307,7 +1586,7 @@ def project_copy(data: dict, library_path: str = "") -> dict:
         raise OwnError("Not kept: " + " ".join(checked.problems))
     d = json.loads(json.dumps(checked.data))
     return {"format": COPY_FORMAT, "version": COPY_VERSION, "ref": project_ref(d.get("name", "")), "item": d,
-            "hash": numbers_hash(d), "revision": int(d.get("revision", 1)) if LL._num(d.get("revision")) else 1,
+            "hash": numbers_hash(d), "revision": _whole(d.get("revision"), 1),
             "from": str(library_path or "")}
 
 
@@ -1317,12 +1596,14 @@ def read_copy(copy) -> dict:
     if isinstance(copy, (str, bytes)):
         try:
             copy = json.loads(copy)
+        except RecursionError:
+            raise OwnError("The project's copy of the lifting gear cannot be read (it is damaged).") from None
         except ValueError as e:
             raise OwnError(f"The project's copy of the lifting gear cannot be read ({e}).") from None
     if not isinstance(copy, dict) or copy.get("format") != COPY_FORMAT:
         raise OwnError("Not a project's copy of lifting gear.")
     v = copy.get("version")
-    if not isinstance(v, int) or v < 1:
+    if not isinstance(v, int) or isinstance(v, bool) or v < 1:
         raise OwnError("The project's copy of the lifting gear has no version.")
     if v > COPY_VERSION:
         raise OwnError("Made with a newer Fresing Render – update the app to use this lifting gear.")
@@ -1337,26 +1618,32 @@ def newer_in_library(copy: dict, library_data: dict | None) -> str | None:
     changes until the user clicks; None when the copy is still what the library holds (or it holds none)."""
     if not isinstance(library_data, dict) or not isinstance(copy, dict):
         return None
+    from . import lifting_library as LL
     if numbers_hash(library_data) == copy.get("hash"):
         return None
-    rev = library_data.get("revision", 1)
-    rev = int(rev) if isinstance(rev, (int, float)) and not isinstance(rev, bool) else 1
-    if rev < int(copy.get("revision", 1)):
+    if _whole(library_data.get("revision"), 1) < _whole(copy.get("revision"), 1):
         return None
-    name = (copy.get("item") or {}).get("name", "")
+    if LL.from_data(library_data).problems:                 # a damaged library item is never offered
+        return None
+    held = copy.get("item")
+    name = str(held.get("name", "")) if isinstance(held, dict) else ""
     return f"A newer {name} is in your library – Use the new one"
 
 
-def merged_mesh(parts: list, origin_world=None) -> dict:
+def merged_mesh(parts: list, origin_world=None, up=None) -> dict:
     """The item's parts as ONE mesh in the item's own frame (float32 points, int32 triangles) – what "Use once"
-    keeps in the project: ``points``, ``triangles``, ``part`` (the part of each triangle), ``names``."""
+    keeps in the project: ``points``, ``triangles``, ``part`` (the part of each triangle), ``names``. ``up``: the
+    item's ``up`` when its model is not drawn z up – the mesh then stands z up, as the item's file does."""
     o = np.zeros(3) if origin_world is None else np.asarray(origin_world, float)
+    Q = _up_turn(up)
     P, T, K, names = [], [], [], []
     n = 0
     for pt in parts:
         if not pt.has_mesh:
             continue
         w = pt.points.astype(float) @ pt.M[:3, :3].T + pt.M[:3, 3] - o
+        if Q is not None:
+            w = w @ Q.T
         tri = np.asarray(pt.triangles, np.int64)
         if float(np.linalg.det(pt.M[:3, :3])) < 0:
             tri = tri[:, ::-1]                              # a mirrored part: keep its faces facing out

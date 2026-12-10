@@ -433,7 +433,7 @@ def _beside(v, n: int, factor: float) -> list:
     """A list beside a list of points as SI numbers (None where not known); [] when the file has none."""
     if not isinstance(v, list) or len(v) != n:
         return []
-    return [None if x is None else float(x) * factor for x in v]
+    return [float(x) * factor if LL._own_num(x) else None for x in v]
 
 
 def _read_own(g: Gear, d: dict, r: dict) -> None:
@@ -447,23 +447,31 @@ def _read_own(g: Gear, d: dict, r: dict) -> None:
         setattr(g, f"{base}_bore", _beside(r.get(f"{base}_bore"), len(pts), 0.001))
         setattr(g, f"{base}_plate", _beside(r.get(f"{base}_plate"), len(pts), 0.001))
     a = r.get("top_sling_angle_max")
-    g.top_sling_angle_max = float(a) if LL._num(a) else None
-    for row in r.get("positions") or []:
+    g.top_sling_angle_max = float(a) if LL._own_num(a) else None
+    rows = r.get("positions")
+    if rows is not None and (not isinstance(rows, list) or not rows or not all(isinstance(x, dict) for x in rows)):
+        raise LL.LibraryError("'positions' must be a list of positions, each with its bottom points")
+    for row in rows or []:
         pts = _vecs(row.get("bottom"))
         w, lim = row.get("wll"), row.get("top_sling_angle_max")
         g.positions.append(OwnPosition(
-            str(row.get("name", "")), pts, float(w) * fm if LL._num(w) else None,
-            float(lim) if LL._num(lim) else None, _beside(row.get("bottom_wll"), len(pts), fm),
+            str(row.get("name", "")), pts, float(w) * fm if LL._own_num(w) else None,
+            float(lim) if LL._own_num(lim) else None, _beside(row.get("bottom_wll"), len(pts), fm),
             _beside(row.get("bottom_bore"), len(pts), 0.001), _beside(row.get("bottom_plate"), len(pts), 0.001)))
     at = r.get("position", 0)
-    g.position = int(at) if isinstance(at, int) and 0 <= at < max(len(g.positions), 1) else 0
+    ok = isinstance(at, int) and not isinstance(at, bool) and 0 <= at < max(len(g.positions), 1)
+    g.position = int(at) if ok else 0
 
 
 def own_limits(g: Gear, position: int | None = None) -> tuple:
     """(WLL kg or None, largest top sling angle to the plumb in degrees or None) of a spreader / frame / tool in a
-    position (default: the one in use). An item without positions: its own WLL and limit."""
+    position (default: the one in use). An item without positions: its own WLL and limit. A position the item does
+    not have: (None, None)."""
     if g.positions:
-        p = g.positions[g.position if position is None else position]
+        at = g.position if position is None else position
+        if not (isinstance(at, int) and not isinstance(at, bool) and 0 <= at < len(g.positions)):
+            return None, None
+        p = g.positions[at]
         return (p.wll if p.wll is not None else g.wll,
                 p.top_sling_angle_max if p.top_sling_angle_max is not None else g.top_sling_angle_max)
     return g.wll, g.top_sling_angle_max

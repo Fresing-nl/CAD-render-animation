@@ -27,8 +27,21 @@ LO.Part(name, M=4x4 part->world, axes=(n,7), lo=None, hi=None, points=(p,3), tri
   then measured once.
 - **Only the item's own parts are handed over** – the finder never looks at anything else.
 - A part **without a mesh** (`points=None`) is read from its axes alone, as the study's prototype did: less sure, a
-  named part only, the hole's Ø not known.
-- A model drawn Y up: `up=(0, 1, 0)` on `propose` / `make`, or `LO.guess_up(parts) -> ("Z" | "Y", Proposal)`.
+  named part only, the hole's Ø not known. Hand its box over (`lo`, `hi`, world): without mesh AND box nothing of it
+  is ticked (`part.boxed` False – a grey row when it is named like a lift point).
+- **A model drawn Y up:** `LO.guess_up(parts) -> ("Z" | "Y", Proposal)` (the reading with more ticked points; Z when
+  equal), then `LO.make(parts, up=(0, 1, 0))`. The item's points, `cog`, `lo`, `hi` **stay in the model's own
+  coordinates** (so they can be drawn on the model), and the item remembers `item.up`; the checks read heights along
+  it and the item's file and `merged_mesh(..., up=item.up)` always stand **z up**. `item.upright(p)` = a point with
+  z up.
+
+**What the finder leaves unticked as a grey row** (`left_out`, `where` already "top" / "bottom", its `why` says it and
+ends "Tick it if a shackle goes here") – each was a wrong ticked point the independent tester found:
+a **blind hole** (the part's own surface crosses the hole's middle within its length + 0.75 x its radius at both ends);
+a hole **another part closes** or in which another part's round bar **sits** (a bolt, a hinge pin – unless that part
+is named like a shackle: `LO.SHACKLE_WORDS`); the **bore of a sleeve or bush** (the part's own round outside within
+1.75 x the hole's radius all round it); a hole **longer than 1.5 x its Ø**. A **bow of a much thinner bar** than the
+item's thickest bow (a carrying handle) stays in `top`, not ticked.
 
 ## 2. One call for the window – `LO.make`
 
@@ -43,10 +56,10 @@ empty.** The pieces, when the window wants them apart:
 | --- | --- |
 | `LO.mass_cog(parts, density=None)` | `(mass kg, cog world m, [names of parts that are not closed solids])` |
 | `LO.propose(parts, cog=None, up=None)` | `LO.Proposal(top, bottom, left_out, positions, lo, hi)` |
-| `LO.guess_kind(top, bottom)` | `"SPREADER" \| "FRAME" \| "YOKE" \| "TOOL"` |
+| `LO.guess_kind(top, bottom, up=None)` | `"SPREADER" \| "FRAME" \| "YOKE" \| "TOOL"` |
 | `LO.pick_top(top, cog)`, `LO.name_points(top, bottom, left_out)`, `LO.propose_positions(bottom, top, cog)` | what `propose` runs at its end – call them again after the user changed the points |
 | `LO.picked(p, "top" \| "bottom", part="", bore=None, plate=None, axis=None)` | a `Point` the user clicked (0546's hole picker gives the middle, Ø and plate) |
-| `LO.hang(top, cog)` | `(tilt °, offset m)` of the empty item on its ticked top points |
+| `LO.hang(top, cog, up=None)` | `(tilt °, offset m)` of the empty item on its ticked top points |
 
 ### `LO.Point`
 
@@ -65,10 +78,12 @@ A `kind == "pattern"` row is a bolted joint and is never offered as a lift point
 `name` · `kind` (a key of `LO.KINDS`; `LO.set_kind(item, kind)`) · `top`, `bottom`, `left_out` (lists of `Point`) ·
 `wll` (t, typed) · `positions` (list of `LO.Position(name, bottom=[indexes into item.bottom], wll=None,
 top_sling_angle_max=None)`) · `position` (the one in use) · `top_sling_angle_max` · `mass_model`, `mass_plate` (t;
-the plate's wins) · `cog`, `lo`, `hi` · `open_parts` · `made_from` · `revision` · `source`.
+the plate's wins) · `cog`, `lo`, `hi` · `open_parts` · `made_from` · `revision` · `source` · `up` (which way is up
+in the points' coordinates, (0, 0, 1) unless the model was read with `up=`).
 
 Helpers: `item.mass`, `item.mass_from` ("model" | "plate"), `item.ticked("top" | "bottom")`,
-`item.position_points(i=None)`, `item.position_wll(i=None)`, `item.lowest_wll()`, `item.angle_limit(i=None)`.
+`item.position_points(i=None)`, `item.position_wll(i=None)`, `item.lowest_wll()`, `item.angle_limit(i=None)`,
+`item.upright(p)`, `item.box_upright()`.
 
 `LO.KINDS[kind] = (library kind, rigging.tool, words)`: SPREADER → `spreader_beam`, FRAME → `lifting_frame`,
 YOKE → `lifting_tool` + `tool: "yoke"`, TOOL → `lifting_tool` + `tool: "special"`.
@@ -88,12 +103,13 @@ the position in use), `wll`, `mass`, `mass_from`, `positions` [(name, wll)].
 | `no_name` | red | no name |
 | `no_wll` | red | no positions and no WLL typed |
 | `no_position_wll` | red | a position without a WLL (and the item has none) |
-| `bad_wll` | red | a WLL of 0 or less (item, position or point) |
+| `bad_wll` | red | a WLL of 0 or less, or not a number (item, position, a ticked or a spare point) |
 | `empty_position`, `no_position` | red | a position without a ticked point; the position in use does not exist |
 | `no_top`, `no_bottom` | red | nothing ticked there |
 | `bottom_above_top` | red | a bottom point not below the top points |
 | `bad_angle` | red | a sling angle limit outside 0 … 90° |
 | `bad_mass`, `no_mass` | red | the plate's mass 0 or less; no mass at all |
+| `not_in_position` | amber | a ticked bottom point that is in no position (it is left out of the file) |
 | `tilt` | amber | one top point: empty, it hangs more than 2° tilted |
 | `cog_off` | amber | several top points: the CoG more than 100 mm off their middle |
 | `point_wll` | amber | a point's own WLL below its share of the item's |
@@ -101,14 +117,16 @@ the position in use), `wll`, `mass`, `mass_from`, `positions` [(name, wll)].
 | `open_parts` | amber | a part is not a closed solid and no plate mass is typed |
 | `mass_model`, `mass_plate`, `no_angle` | note | where the mass comes from; no sling angle limit typed |
 
-**In a plan – `LO.use_checks(item, position=None, top_angles=None, load=None)`** (0607): `top_angles` = each top
-sling's angle to the plumb (°), `load` = what hangs from the item (t).
+**In a plan – `LO.use_checks(item, position=None, top_angles=None, load=None, shares=None)`** (0607): `top_angles`
+= each top sling's angle to the plumb (°; a list or an array, what is not a number is left out), `load` = what hangs
+from the item (t), `shares` = what each bottom point in use carries (t, in their order; left out: the load evenly).
 
 | id | level | words (example) |
 | --- | --- | --- |
 | `no_position` | red | "'LB-6' has no position 4: pick one of its 3." |
 | `no_wll` | red | "'LB-6' has no WLL in position '3 m': type it from the item's plate." |
 | `over_wll` | red | "12 t hangs from 'LB-6': over its WLL in position '4 m' (10 t)." |
+| `over_point_wll` | red | "4.5 t hangs from 'LUG 1' of 'LB-1': over that point's own WLL (4 t)." |
 | `sling_angle` | red | "The top slings stand 52° from the plumb: 'LB-6' allows at most 45° from the plumb (45° from the level) in position '4 m'. Use longer top slings." |
 
 **A shackle in a hole – `LO.shackle_fit(bore, plate, pin, jaw=None, where="")`** (all m; `bore` / `plate` None =
@@ -123,11 +141,13 @@ today's simple item.
 
 ```python
 data = LO.item_data(item, refuse=True)        # OwnError with the red checks' words when it may not be saved
+                                              # (and never data the library itself would refuse)
 LL.write_item(data, library_folder)           # as every lifting item; the file says "format_version": "1.1"
 item = LO.read(item_or_data)                  # a 1.0 or 1.1 spreader / frame / tool back as an OwnItem (Edit…)
 ```
 
-The item's own frame: under the middle of its ticked top points, halfway up (`LO.origin(item)`, world m).
+The item's own frame: under the middle of its ticked top points, halfway up (`LO.origin(item)`, in the model's
+coordinates), z up. Every position's row holds the WLL that counts for it (its own, else the item's).
 
 What 1.1 adds (all optional; `LL.own_1_1(data)` says whether a file holds any; `LL.OWN_KINDS`, `LL.OWN_RIGGING`):
 
@@ -153,7 +173,8 @@ points in use, `rigging.bottom` = the position in use, `height`, `cog`, `mass`. 
 `g.top_wll` / `g.bottom_wll` (kg or None per point), `g.top_bore` / `g.bottom_bore` / `g.top_plate` / `g.bottom_plate`
 (m or None per point), `g.positions` (`LG.OwnPosition(name, bottom, wll kg, top_sling_angle_max, bottom_wll,
 bottom_bore, bottom_plate)`), `g.position`, `g.top_sling_angle_max`. All empty for a 1.0 item.
-`LG.own_limits(g, position=None) -> (WLL kg or None, angle limit ° or None)` for a position.
+`LG.own_limits(g, position=None) -> (WLL kg or None, angle limit ° or None)` for a position ((None, None) for a
+position the item does not have).
 `LG.KINDS` is unchanged, so today's lists (`LG.is_rigging`) do not show a lifting tool until 0607 asks for it.
 
 ## 5. "Use once" – the copy a project keeps (plain data; 0606 stores it)
@@ -163,9 +184,9 @@ copy = LO.project_copy(data, library_path="")   # {"format": "fresing-own-gear",
                                                 #  "item": <the whole file data>, "hash", "revision", "from"}
 data = LO.read_copy(copy_or_json_text)          # checked; OwnError in plain words
 LO.project_ref(name) / LO.is_project_ref(ref)   # "project:<name>" – a load's spreader or a set node's ref
-LO.numbers_hash(data)                           # the numbers that matter in a plan (names left out)
+LO.numbers_hash(data)                           # the numbers that matter in a plan (all names left out)
 LO.newer_in_library(copy, library_data)         # "A newer <name> is in your library – Use the new one" or None
-mesh = LO.merged_mesh(parts, origin_world=LO.origin(item))
+mesh = LO.merged_mesh(parts, origin_world=LO.origin(item), up=item.up)
 # {"points": float32 (n,3) in the item's frame, "triangles": int32 (m,3), "part": int32 per triangle, "names": [...]}
 ```
 

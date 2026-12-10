@@ -309,6 +309,114 @@ def test_an_open_part_is_said_and_a_seam_is_not(parts):
     assert LO.mass_cog(parts["oddhooks"])[2] == []                     # the bow's mesh has a seam: still a solid
 
 
+# --- holes a shackle cannot use (found by the independent tester: each was a wrong ticked point) --------------------
+
+def _wall(r, length, centre, hollow, n=48):
+    """A round wall along y about ``centre``: a hole's (``hollow``) or a bar's. (points, triangles)"""
+    a = np.linspace(0.0, 2 * np.pi, n, endpoint=False)
+    ring = np.stack([r * np.cos(a), np.zeros(n), r * np.sin(a)], axis=1)
+    pts = np.concatenate([ring + (0, -length / 2, 0), ring + (0, length / 2, 0)]) + np.asarray(centre, float)
+    tri = np.array([t for i in range(n) for t in ((i, n + i, (i + 1) % n), ((i + 1) % n, n + i, n + (i + 1) % n))])
+    p0, p1, p2 = pts[tri[0]]
+    out = (p0 + p1 + p2) / 3 - np.asarray(centre, float)
+    out[1] = 0.0
+    if (float(np.cross(p1 - p0, p2 - p0) @ out) > 0) == hollow:
+        tri = tri[:, ::-1]
+    return pts, tri
+
+
+def _round_part(name, walls, extra=None):
+    """A part of round walls [(r, length, centre, hollow)] and, with ``extra``, more triangles (points, triangles)
+    that belong to no round face."""
+    P, T, axes, faces = np.zeros((0, 3)), np.zeros((0, 3), int), [], []
+    for r, length, centre, hollow in walls:
+        p, t = _wall(r, length, centre, hollow)
+        faces.append((len(T), len(t), len(axes)))
+        T = np.concatenate([T, t + len(P)])
+        P = np.concatenate([P, p])
+        axes.append((*centre, 0.0, 1.0, 0.0, r))
+    if extra is not None:
+        T = np.concatenate([T, np.asarray(extra[1]) + len(P)])
+        P = np.concatenate([P, np.asarray(extra[0], float)])
+    return LO.Part(name, None, np.array(axes), points=P.astype(np.float32), triangles=T.astype(np.int32),
+                   axis_faces=np.array(faces))
+
+
+def _beam_with_holes(**kw):
+    """A top hole Ø60 and a bottom hole Ø50 in 30 mm plates, 0.5 m apart in height."""
+    return _round_part("Part1", [(0.030, 0.03, (0.0, 0.0, 0.10), True), (0.025, 0.03, (0.4, 0.0, -0.40), True)], **kw)
+
+
+def _disc(centre, r=0.05):
+    """A flat plate square to y at ``centre`` (two triangles)."""
+    c = np.asarray(centre, float)
+    return c + np.array([(-r, 0, -r), (r, 0, -r), (r, 0, r), (-r, 0, r)]), np.array([(0, 1, 2), (0, 2, 3)])
+
+
+def test_a_free_hole_is_ticked_and_a_closed_one_is_a_grey_row():
+    pr = LO.propose([_beam_with_holes()])
+    assert [q.sure for q in pr.top] == [True] and [q.sure for q in pr.bottom] == [True] and pr.left_out == []
+    # the bottom hole is blind: its own part closes it right behind the plate
+    pr = LO.propose([_beam_with_holes(extra=_disc((0.4, 0.015, -0.40)))])
+    assert [q.sure for q in pr.top] == [True] and pr.bottom == []
+    grey = pr.left_out[0]
+    assert not grey.sure and grey.where == "bottom" and "blind hole" in grey.why and "Tick it" in grey.why
+    # another part's plate lies against it
+    cover = LO.Part("Deckel", points=_disc((0.4, 0.02, -0.40))[0], triangles=_disc((0.4, 0.02, -0.40))[1])
+    pr = LO.propose([_beam_with_holes(), cover])
+    assert pr.bottom == [] and "'Deckel' closes it" in pr.left_out[0].why
+    # … but a plate well clear of the hole (two hole diameters behind) leaves it free
+    far = LO.Part("Deckel", points=_disc((0.4, 0.12, -0.40))[0], triangles=_disc((0.4, 0.12, -0.40))[1])
+    assert [q.sure for q in LO.propose([_beam_with_holes(), far]).bottom] == [True]
+
+
+def test_a_bolt_in_a_hole_makes_it_a_grey_row_and_a_shackle_does_not():
+    pin = [(0.023, 0.12, (0.4, 0.0, -0.40), False)]
+    pr = LO.propose([_beam_with_holes(), _round_part("ISO 4017 M45", pin)])
+    assert pr.bottom == [] and "'ISO 4017 M45' sits in it" in pr.left_out[0].why and not pr.left_out[0].sure
+    for name in ("Shackle 12 t", "Harpsluiting", "SCHÄKEL 8,5t"):
+        pr = LO.propose([_beam_with_holes(), _round_part(name, pin)])
+        assert [q.sure for q in pr.bottom] == [True], name
+    # a bar beside the hole, or one too thick to be in it, changes nothing
+    for wall in ((0.023, 0.12, (0.4, 0.0, -0.30), False), (0.040, 0.12, (0.4, 0.2, -0.40), False)):
+        assert [q.sure for q in LO.propose([_beam_with_holes(), _round_part("Pin", [wall])]).bottom] == [True]
+
+
+def test_a_sleeves_bore_and_a_long_bore_are_grey_rows():
+    sleeve = _round_part("Part1", [(0.030, 0.03, (0.0, 0.0, 0.10), True), (0.025, 0.03, (0.4, 0.0, -0.40), True),
+                                   (0.035, 0.03, (0.4, 0.0, -0.40), False)])
+    pr = LO.propose([sleeve])
+    assert pr.bottom == [] and "sleeve or bush" in pr.left_out[0].why and "Ø70 mm outside" in pr.left_out[0].why
+    boss = _round_part("Part1", [(0.030, 0.03, (0.0, 0.0, 0.10), True), (0.025, 0.03, (0.4, 0.0, -0.40), True),
+                                 (0.060, 0.03, (0.4, 0.0, -0.40), False)])       # a boss 2.4 x the hole: a padeye
+    assert [q.sure for q in LO.propose([boss]).bottom] == [True]
+    long_ = _round_part("Part1", [(0.030, 0.03, (0.0, 0.0, 0.10), True), (0.025, 0.10, (0.4, 0.0, -0.40), True)])
+    pr = LO.propose([long_])
+    assert pr.bottom == [] and "100 mm long" in pr.left_out[0].why
+    for q in LO.propose([sleeve]).left_out + pr.left_out:
+        assert "safe" not in q.why.lower()
+
+
+def test_an_item_from_a_model_drawn_y_up_is_checked_and_saved_z_up(parts):
+    T = np.eye(4)
+    T[:3, :3] = [[1, 0, 0], [0, 0, 1], [0, -1, 0]]              # z up -> y up
+    turned = [LO.Part(p.name, T @ p.M, p.axes, points=p.points, triangles=p.triangles, axis_faces=p.axis_faces)
+              for p in parts["welded"]]
+    assert LO.guess_up(turned)[0] == "Y"
+    z, y = LO.make(parts["welded"], name="W"), LO.make(turned, name="W", up=(0, 1, 0))
+    assert y.up == pytest.approx((0.0, 1.0, 0.0)) and z.up == (0.0, 0.0, 1.0)
+    z.wll = y.wll = 5.0
+    assert y.kind == z.kind == "FRAME" and not LO.refuses(LO.checks(y))
+    dz, dy = LO.item_data(z), LO.item_data(y)
+    assert np.allclose(sorted(dz["rigging"]["bottom"]), sorted(dy["rigging"]["bottom"]), atol=1e-3)
+    assert np.allclose(dz["rigging"]["cog"], dy["rigging"]["cog"], atol=1e-3)
+    mz = LO.merged_mesh(parts["welded"], LO.origin(z))["points"]
+    my = LO.merged_mesh(turned, LO.origin(y), up=y.up)["points"]
+    assert np.allclose(mz, my, atol=1e-4)                       # the kept mesh stands z up too
+    with pytest.raises(LO.OwnError, match="Up must be a direction"):
+        LO.make(turned, up=(0, 0, 0))
+
+
 # --- the checks' words ----------------------------------------------------------------------------------------------
 
 def simple(**kw) -> LO.OwnItem:
@@ -435,6 +543,27 @@ def test_in_a_plan_the_position_in_use_decides():
     it.positions[1].wll = None
     c = LO.use_checks(it, position=1, load=1.0)
     assert c[0].id == "no_wll" and c[0].words == "'AB-6' has no WLL in position '3 m': type it from the item's plate."
+
+
+def test_a_points_own_wll_counts_in_a_plan():
+    it = simple()
+    it.bottom[0].wll = 4.0                                      # of the item's 10 t on two points
+    assert "point_wll" in ids(it)
+    assert LO.use_checks(it, load=8.0) == []                    # 4 t each: just its own WLL
+    got = LO.use_checks(it, load=9.0)
+    assert [c.id for c in got] == ["over_point_wll"] and got[0].level == LO.RED
+    assert "4.5 t hangs from 'LUG 1' of 'LB-1': over that point's own WLL (4 t)." == got[0].words
+    assert LO.use_checks(it, load=9.0, shares=[3.0, 6.0]) == []                 # the plan's own shares count
+    assert [c.id for c in LO.use_checks(it, load=6.0, shares=np.array([5.0, 1.0]))] == ["over_point_wll"]
+
+
+def test_a_ticked_bottom_point_in_no_position_is_said():
+    it = positions_item()
+    assert "not_in_position" not in ids(it)
+    it.positions.pop()
+    got = ids(it)["not_in_position"]
+    assert got.level == LO.AMBER and "is ticked but in no position" in got.words
+    assert len(LO.item_data(it)["rigging"]["positions"]) == 2
 
 
 def test_the_top_sling_angle_limit():
@@ -743,7 +872,7 @@ def best(fn, n=7) -> float:
 
 
 def test_finding_the_points_takes_milliseconds(parts):
-    """Measured on a 4-core web machine: 0.5–2.1 ms per model (the report has the table); here with room for a busy
+    """Measured on a 4-core web machine: 1.4–3.6 ms per model (the report has the table); here with room for a busy
     test machine. Only the item's own parts are read."""
     for name in NAMES:
         cog = LO.mass_cog(parts[name])[1]

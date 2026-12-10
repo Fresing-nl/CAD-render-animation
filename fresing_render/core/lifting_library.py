@@ -1212,8 +1212,17 @@ def own_1_1(data) -> bool:
     return any(k in data for k in OWN_FIELDS) or (isinstance(r, dict) and any(k in r for k in OWN_RIGGING))
 
 
+def _own_num(x) -> bool:
+    """``_num`` that also takes a whole number too large for a float (JSON may hold one) as no number."""
+    try:
+        return _num(x)
+    except OverflowError:
+        return False
+
+
 def _vec_list(v) -> bool:
-    return isinstance(v, list) and all(_check_vec(x) for x in v)
+    return isinstance(v, list) and all(isinstance(x, (list, tuple)) and len(x) == 3 and all(_own_num(c) for c in x)
+                                       for x in v)
 
 
 def _whole(x) -> bool:
@@ -1229,7 +1238,7 @@ def _check_beside(r: dict, base: str, where: str, problems: list) -> None:
         v = r.get(f"{base}_{key}")
         if v is None:
             continue
-        if not isinstance(v, list) or len(v) != n or not all(x is None or (_num(x) and x > 0) for x in v):
+        if not isinstance(v, list) or len(v) != n or not all(x is None or (_own_num(x) and x > 0) for x in v):
             problems.append(f"'{base}_{key}'{where} must have one entry per point of '{base}': {what}, or null where "
                             f"it is not known.")
     if base != "top_spare":
@@ -1239,7 +1248,7 @@ def _check_beside(r: dict, base: str, where: str, problems: list) -> None:
 
 
 def _angle_ok(v) -> bool:
-    return _num(v) and 0 < v < 90
+    return _own_num(v) and 0 < v < 90
 
 
 def _check_own(data: dict, problems: list) -> None:
@@ -1248,7 +1257,7 @@ def _check_own(data: dict, problems: list) -> None:
     if mf is not None and mf not in MASS_FROM:
         problems.append("'mass_from' must be \"model\" or \"plate\".")
     rev = data.get("revision")
-    if rev is not None and not (_whole(rev) and rev >= 1):
+    if rev is not None and not (_whole(rev) and 1 <= rev < 2 ** 31):
         problems.append("'revision' must be a whole number of 1 or more.")
     r = data.get("rigging")
     if not isinstance(r, dict):
@@ -1276,7 +1285,7 @@ def _check_own(data: dict, problems: list) -> None:
                 continue
             if "name" in row and not isinstance(row["name"], str):
                 problems.append(f"The name{where} must be text.")
-            if row.get("wll") is not None and not (_num(row["wll"]) and row["wll"] > 0):
+            if row.get("wll") is not None and not (_own_num(row["wll"]) and row["wll"] > 0):
                 problems.append(f"The WLL{where} must be a number above 0.")
             if row.get("top_sling_angle_max") is not None and not _angle_ok(row["top_sling_angle_max"]):
                 problems.append(f"The sling angle limit{where} must be above 0 and below 90 (degrees to the plumb).")
