@@ -2,11 +2,11 @@
 
 Proves the design in ``tasks/0604_prep/DESIGN.md``:
 
-* **The stored end** – a "Round a part" end keeps its place on the load exactly as a lifting point of the gear window
-  does (task 0546): one ``FRLiftPoint`` with ``node`` = the end node's id, ``obj`` = the part, ``co`` = the clicked
-  spot in the part's own coordinates, ``axis`` = the part's direction there in its own coordinates when a CAD round
-  face gave one (else 0), ``hole`` = 0 (no hole: that is how a wrap point is told from a hole point). **No new saved
-  field.** The end's choices (hitch, wraps, turn, choke place, pads) stay in the set's text (``core/lifting_set``,
+* **The stored end** – a "Round a part" end keeps its place on the load as a lifting point of the gear window does
+  (task 0546), but in a collection of its own, ``FRLiftLoad.wraps`` (``FRLiftWrap``: ``node`` = the end node's id,
+  ``obj`` = the part, ``co`` = the clicked spot in the part's own coordinates, ``axis`` = the part's direction there in
+  its own coordinates when a CAD round face gave one, else 0) – so nothing that reads ``ld.points`` (Rigging's legs,
+  lengths, masses, the plan) ever takes a wrap for a padeye. The end's choices (hitch, wraps, turn, choke place, pads) stay in the set's text (``core/lifting_set``,
   0602's node keys); the part and the spot are filled into a COPY of the set when it is solved (``filled``), so a set
   saved to the library never carries one project's part.
 * **The click** – any face of a part of the load (not only a hole): ``spot_of_hit``.
@@ -17,8 +17,9 @@ Proves the design in ``tasks/0604_prep/DESIGN.md``:
   frame).
 * **Drawn** – ``draw``: each path as one mesh (a plain flattened band along the middle line – 0603's shapes replace
   it), parented to the part so it rides with the load; tagged like the rest of the rigging (``lifting_rig.TAG``).
-* **After a model update** – ``lifting_rig.after_model_update`` already moves an ``FRLiftPoint`` to the new part by
-  its uid (0345): ``check_spots`` only says whether the part changed under the spot (``core/lifting_wrap.CHANGED``).
+* **After a model update** – ``after_model_update`` moves a wrap to the new part by its uid (0345), as
+  ``lifting_rig.after_model_update`` does for lift points; ``check_spots`` says whether the part changed under the spot
+  (``core/lifting_wrap.CHANGED``) or is gone.
 * **Over the balance point** – ``balance``: one sling – its spot moved along the part's axis under the CoG; two or
   more – the last one moved along its axis until the load hangs level (a 1-D search, a few solves).
 """
@@ -42,7 +43,7 @@ _MESH: dict = {}                        # {(mesh name, verts, polys): (V local, 
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# the stored end (an FRLiftPoint with hole = 0)
+# the stored end (FRLiftLoad.wraps)
 
 def end_ids(g) -> list:
     """The set's "Round a part" ends, in the set's order: [node id, …]."""
@@ -50,7 +51,7 @@ def end_ids(g) -> list:
 
 
 def point_of(ld, nid: str):
-    return next((p for p in ld.points if p.node == nid), None)
+    return next((p for p in ld.wraps if p.node == nid), None)
 
 
 def mesh_local(ob):
@@ -93,10 +94,8 @@ def pick(ld, nid: str, ob, polygon: int, loc, normal):
     co, axis = spot_of_hit(ob, polygon, loc, normal)
     p = point_of(ld, nid)
     if p is None:
-        p = ld.points.add()
+        p = ld.wraps.add()
     p.obj, p.co, p.axis, p.node = ob, co, axis, nid
-    p.hole = p.plate = 0.0
-    p.named, p.length = False, 0.0
     p.name = str(LS.as_graph(_graph(ld)).node(nid).get("name") or nid)
     lifting._READ.clear()
     return p
@@ -267,6 +266,20 @@ def put_on(scene, ld) -> dict:
 
 # ---------------------------------------------------------------------------------------------------------------------
 # after a model update, over the balance point
+
+def after_model_update(scene, by_uid) -> None:
+    """The load's parts are new objects: each wrap goes to its part's new object (the part's uid, task 0345)."""
+    kept = {o.as_pointer() for o in by_uid.values() if o is not None}
+    for ld in lifting.plan(scene).loads:
+        for w in ld.wraps:
+            ob = w.obj
+            if ob is None or ob.as_pointer() in kept:
+                continue
+            uid = ob.get(build.PROP_UID)
+            new = by_uid.get(uid) if uid is not None else None
+            if new is not None and new != ob:
+                w.obj = new
+
 
 def check_spots(ld) -> list:
     """[(state, words)] for the ends whose part changed under the spot or is gone (``core/lifting_wrap.spot_words``)."""

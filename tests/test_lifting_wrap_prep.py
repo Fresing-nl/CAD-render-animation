@@ -92,14 +92,14 @@ def _click_top(sc, ld, nid, part, x):
     return LW.pick_ray(sc, ld, nid, (x, y, float(bb[:, 2].max()) + 1.0), (0.0, 0.0, -1.0))
 
 
-def test_a_click_stores_the_end_as_a_lift_point_with_no_hole(tmp_path, model):
+def test_a_click_stores_the_end_in_the_loads_wraps_not_its_points(tmp_path, model):
     sc = _scene(tmp_path, model)
     _b, _GN, BL, _RG, LW, _l = _m()
     g = LS.round_part_set(1, "round_sling", wll=2.0, length=4.0)
     ld, pipe = _load(sc, "PIPE", 1.15, g)
     nid = LW.end_ids(g)[0]
     p = _click_top(sc, ld, nid, pipe, 0.0)
-    assert p.obj == pipe and p.node == nid and p.hole == 0.0
+    assert p.obj == pipe and p.node == nid and len(ld.wraps) == 1 and len(ld.points) == 0
     assert abs(np.linalg.norm(np.asarray(p.axis)) - 1.0) < 1e-6       # the pipe's CAD round face gave its axis
     assert abs(abs(np.asarray(p.axis) @ np.array([1.0, 0, 0])) - 1.0) < 1e-3   # (the pipe's own x; it lies along x)
     # the saddles are not the load: refused in words
@@ -229,7 +229,7 @@ def test_after_a_model_update_the_spot_stays_or_is_said(tmp_path, model):
     new = pipe.copy()
     new.data = pipe.data.copy()
     sc.collection.objects.link(new)
-    RG.after_model_update(sc, {pipe[build.PROP_UID]: new})
+    LW.after_model_update(sc, {pipe[build.PROP_UID]: new})
     assert p.obj == new and LW.check_spots(ld) == []
     # the part changed under the spot (a smaller pipe): amber, in words
     import mathutils
@@ -279,3 +279,21 @@ def test_hung_on_a_hook_the_legs_end_at_the_hook(tmp_path, model):
     bpy.context.view_layer.update()
     band2 = np.array([ob.matrix_world @ v.co for v in ob.data.vertices])
     assert np.linalg.norm(band2[-4:].mean(axis=0) - (hook + np.array([3.0, 0.0, 2.0]))) < 0.02
+
+
+def test_the_end_is_kept_through_a_save_and_the_wrap_made_again(tmp_path, model):
+    sc = _scene(tmp_path, model)
+    _b, _GN, BL, _RG, LW, _l = _m()
+    g = LS.round_part_set(1, "round_sling", wll=2.0, length=4.0)
+    ld, pipe = _load(sc, "PIPE", 1.15, g)
+    _click_top(sc, ld, LW.end_ids(g)[0], pipe, 0.0)
+    a = LW.solve(sc, ld).paths[0]
+    f = str(tmp_path / "wrap.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=f)
+    bpy.ops.wm.open_mainfile(filepath=f)
+    LW._MESH.clear()
+    sc = bpy.context.scene
+    ld = sc.fresing.lifting.loads[0]
+    assert len(ld.wraps) == 1 and ld.wraps[0].obj is not None
+    b = LW.solve(sc, ld).paths[0]
+    assert np.allclose(np.asarray(a.points), np.asarray(b.points), atol=1e-6)   # derived: the same wrap again

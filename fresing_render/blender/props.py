@@ -5145,6 +5145,17 @@ class FRLiftPoint(bpy.types.PropertyGroup):
                          description="The plate's thickness at the hole (the round face's length along its axis), m")
 
 
+class FRLiftWrap(bpy.types.PropertyGroup):
+    """PREP 0604 (prototype): where a "Round a part" end of the Lifting gear set goes round the load – its part and the
+    clicked spot. The end's choices (hitch, wraps, turn, choke place, pads) stay in the set's text."""
+    node: StringProperty(default="", description="The \"Round a part\" end of the Lifting gear set this spot belongs to")
+    obj: PointerProperty(type=bpy.types.Object, description="The part the sling goes round")
+    co: FloatVectorProperty(size=3, description="The clicked spot in the part's own coordinates (m)")
+    axis: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0),
+                              description="The part's direction at the spot (a CAD round face's axis) in its own "
+                                          "coordinates; 0 = read from the mesh")
+
+
 class FRLiftDensity(bpy.types.PropertyGroup):
     """A material group's density in a load (a first guess from its look, editable)."""
     density: FloatProperty(
@@ -5191,6 +5202,7 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                          "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
+    wraps: CollectionProperty(type=FRLiftWrap)       # prep 0604 (prototype): the set's ends round a part
     points_index: IntProperty(name="Point row", default=0, **_row_shows("points", "points_index"),
         description="Which row of the point list is selected")
     sling: StringProperty(default="", update=_lift_rig_changed,
@@ -6401,7 +6413,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
-           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
+           FRLiftCrane, FRLiftPoint, FRLiftWrap, FRLiftDensity, FRLiftLoad, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
            FRExplodedPart, FRExplodedView,
