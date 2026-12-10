@@ -7,7 +7,8 @@ its own, fresh settings folder (BLENDER_USER_RESOURCES), then runs:
     ui2    tools/ui_test_app2.py  - the remaining buttons, undo/redo
     faces  tools/ui_test_faces.py - painted faces: from CAD, 'Paint faces' with clicks in the view
     decals tools/ui_test_decals.py - logos & stickers: 'Add decal…' with a click, move with the mouse, one copy
-    surroundings  tools/ui_test_surroundings.py - sea, deck, halls, props, queue (Cycles + EEVEE)
+    surroundings  tools/ui_test_surroundings.py - sea, deck, halls, props, queue (the deck video, EEVEE)
+    surroundingshall  tools/ui_test_surroundings_hall.py - the same in the queue: the deck still (Cycles), the hall video
     studio  tools/ui_test_studio.py - light looks, camera views, blur + sharp spot, turntable in the queue
     callouts  tools/ui_test_callouts.py - labels on parts, picture card and music in a queued MP4, a still with a label
     video  tools/ui_test_video.py - brand kit in the library, logo, title/end card, captions, watermark in a queued MP4 and stills
@@ -72,7 +73,7 @@ SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
-MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
+MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 21, "surroundingshall": 7, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
               "paths": 8, "pccheck": 247, "pccheckheavy": 17, "update": 66, "tour": 180, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
@@ -88,7 +89,7 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
 LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
-MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "studio": 20, "video": 9, "callouts": 8}   # UITEST_QUICK=1 skips renders and the queue
+MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "surroundingshall": 2, "studio": 20, "video": 9, "callouts": 8}   # UITEST_QUICK=1 skips renders and the queue
 
 # Task 0583a: no groups any more – the precheck packs the tests into jobs of ~12 minutes by their recorded times
 # (tools/ci_layout.py, tools/ci_layout_times.json), and cuts the PC check (Full, Heavy) and the test tour into pieces of
@@ -221,8 +222,11 @@ TESTS = {
                "ui_test_decals.py", True),
     "welds": ("Real app: welds – Add weld…, clicks on the two parts' faces, Enter, Esc, the right-click entry, undo / "
               "redo (ui_test_welds.py)", "ui_test_welds.py", True),
-    "surroundings": ("Real app: surroundings, props, queue (ui_test_surroundings.py)",
+    "surroundings": ("Real app: surroundings, props, queue – the deck video (ui_test_surroundings.py)",
                      "ui_test_surroundings.py", True),
+    "surroundingshall": ("Real app: surroundings in the queue – a still on a vessel deck (Cycles) and a video in a "
+                         "detailed factory hall (EEVEE), the other half of the surroundings test's queue (task 0583d; "
+                         "ui_test_surroundings_hall.py)", "ui_test_surroundings_hall.py", True),
     "rulesets": ("Real app: rule sets – copy, save, switch, undo (ui_test_rule_sets.py)",
                  "ui_test_rule_sets.py", True),
     "studio": ("Real app: light looks, views, blur, turntable (ui_test_studio.py)", "ui_test_studio.py", True),
