@@ -117,7 +117,18 @@ def generate(kind: str, size: str = "M", seed: int = 1, fixed: dict | None = Non
     if any(s["op"] == "water" for s in a["strokes"]) and any("in the water" in p for p in problems(a)):
         a["strokes"] = [s for s in a["strokes"] if not s.get("pond")]
         a["generated"]["left_out"] = ["pond"]
-    return a
+    return _tidy(a)
+
+
+def _tidy(x):
+    """Every number to the millimetre, so the description reads well and compares exactly."""
+    if isinstance(x, float):
+        return G.r3(x)
+    if isinstance(x, dict):
+        return {k: _tidy(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_tidy(v) for v in x]
+    return x
 
 
 def _yard(a, size, seed, fixed):

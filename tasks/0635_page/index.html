@@ -1,0 +1,190 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0635 – a generator for workshops and outdoor areas</title><style>
+:root{color-scheme:light}html,body{background:#fff}
+:root{--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29}
+body{margin:0;color:var(--fg);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 90px}h1{font-size:1.5rem;line-height:1.25}
+h2{margin-top:2.2rem;border-bottom:2px solid var(--acc);font-size:1.2rem}
+h3{font-size:1rem;margin:1.2rem 0 .3rem}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.warn{border:1px solid #d9b25c;background:#fff8e6;border-radius:8px;padding:10px 12px;margin:12px 0}
+.q{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:14px 0}
+.q h3{margin:0 0 4px;font-size:1rem}.q .why{color:var(--mut);font-size:.92rem;margin:4px 0 8px}
+.q label{display:block;margin:4px 0;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label:hover{background:#eaf3e6}.q input{margin-right:8px;transform:scale(1.2)}
+.star{color:var(--acc);font-weight:700}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+figure{margin:0 0 10px;max-width:100%}figure img{max-width:100%;height:auto;border:1px solid var(--line);display:block}
+figure.w{flex:1 1 100%}figure.h{flex:1 1 calc(50% - 10px);min-width:260px}
+figcaption,.d{font-size:.85rem;color:var(--mut)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;font-size:.9rem;min-width:560px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+details{margin:8px 0}summary{cursor:pointer;font-weight:600}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--acc);padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:5}
+#bar code{flex:1;min-width:0;font-size:.8rem;word-break:break-word;max-height:3.2em;overflow:auto}
+#bar button{font:inherit;padding:6px 16px;cursor:pointer;background:var(--acc);color:#fff;border:0;border-radius:5px}
+</style></head><body><main>
+<h1>A generator for workshops and outdoor areas: pick a kind and a size, press Again until you like it – then change anything by hand (study 0635)</h1>
+
+<div class="card"><b>In short.</b>
+<ul>
+<li><b>Kind + size + a number make a workshop.</b> Seven kinds, from a garden shed to a shipyard hall, in sizes S / M / L. The same three always give the same workshop; <b>Again</b> takes the next number. <b>2,100 generated workshops passed every check – none failed</b>; making one takes less than a thousandth of a second.</li>
+<li><b>It writes settings, never shapes</b> – exactly what you could have drawn in the Workshop tab yourself. So a generated workshop stays editable for ever. Shown below: the front wall of a generated hall pushed out 6 m and a door added; columns, lamps, the crane's runway and the gutters followed by themselves.</li>
+<li><b>Simplified or detailed is how it is drawn, not another workshop.</b> The same settings give the bare shell (158–1,548 triangles) or the full thing with frames, columns, lamps, gutters, cranes, racking and benches.</li>
+<li><b>A drydock is its own kind</b> – a basin in the ground, not a building: stepped or straight walls, a gate, keel and bilge blocks, dock cranes on rails, a pump house. One shape, shared with the Drydock background (0641).</li>
+<li><b>Outdoor areas are generated the same way</b> – an industrial yard, a quay, a field with a road – as the Outdoor tab's own brush strokes. The workshop in it gets a flat pad and a road to its door.</li>
+<li><b>Recommended:</b> build it after the Workshop tab (0620), its looks (0621) and presets (0625) – as a button <b>Generate…</b> on the tab's Simple page.</li>
+</ul>
+Pick at each question below; <span class="star">★</span> = recommended. The bar at the bottom collects your picks – press <b>Copy</b> and paste it in the lead chat.</div>
+
+<div class="warn"><b>How real do these pictures look? Not real yet – on purpose.</b> They show <i>what</i> the generator makes: sizes, doors, windows, cranes, what stands inside, how much one seed differs from the next. The surfaces are quick stand-ins made for this study (stripes for cladding, a brick pattern, plain colours, block-shaped people and trees). How real a workshop looks is decided by its looks (task 0621), an outdoor area by task 0633 – both show you pictures for your OK before anything is released.</div>
+<p class="d">Pictures: 640 × 400 px tiles (40 samples) and 960 × 540 px (48 samples), made on the web machine: 4 cores, no graphics card, Blender 5.2.3, Cycles on the processor. Anything about your RTX 3090 is an expectation, not a measurement. Every building, dock, ship and site is made up.</p>
+
+<h2>1 · The kinds</h2>
+<figure class="w"><img src="img/overview.jpg" alt="One generated workshop of each kind"><figcaption>One generated workshop of each kind (size M, detailed), and a fabrication hall with its roof lifted off.</figcaption></figure>
+<div class="tbl"><table>
+<tr><th>Kind</th><th>Sizes S · M · L (length × width, wall height)</th><th>What makes it look right</th><th>What it needs beyond the workshop core</th></tr>
+<tr><td>Shed</td><td>3 × 2.4 · 4 × 3 · 6 × 4 m, 2 m</td><td>timber boards or thin steel, one door, a small window, a steep roof</td><td>nothing (one-slope roof: the core has it)</td></tr>
+<tr><td>Small workshop</td><td>9–22 m × 7–12 m, 3.2–4.8 m</td><td>brick or steel, one sectional door 3 × 3 m with a personnel door beside it, low windows, benches along the walls</td><td>nothing</td></tr>
+<tr><td>Machine shop</td><td>18–54 m × 15–24 m, 5–7 m</td><td>steel cladding on a concrete plinth, frames every 6 m, light crane up to 5 t, an office annex, walkway lines, a free spot for the machine</td><td>crane on its runway (0623), mezzanine (0624)</td></tr>
+<tr><td>Fabrication hall</td><td>30–84 m × 18–30 m, 8.5–12 m</td><td>one or two overhead cranes 5–25 t on brackets, roller doors 5–6 m, high window bands, roof lights, steel racks, welding screens</td><td>cranes (0617 / 0623)</td></tr>
+<tr><td>Assembly hall</td><td>38–112 m × 24–36 m, 13–20 m</td><td>tall and clean, heavy cranes 32–100 t, doors 8–10 m, a mezzanine with offices</td><td>cranes above 50 t (0617 goes to 50 t); a row of columns between two aisles</td></tr>
+<tr><td>Warehouse</td><td>30–128 m × 24–60 m, 8–12.5 m</td><td>a row of dock doors on the yard side, pallet racking with 2–3 m aisles, no crane, few windows, roof lights</td><td>a roof in several spans for halls wider than 30 m; racking as copies (0637 does the same)</td></tr>
+<tr><td>Shipyard hall</td><td>70–190 m × 30–50 m, 24–38 m</td><td>very tall, one giant door (22–38 m wide), two cranes 50–200 t, big steel sections on the floor</td><td>a door that size (0622); cranes above 50 t</td></tr>
+<tr><td><b>Drydock</b></td><td>90–380 m × 18–58 m, 6–13 m deep</td><td>see section 5</td><td><b>its own kind</b></td></tr>
+</table></div>
+<p class="d">The sizes come from published numbers (portal frames 15–50 m span and frames 6–8 m apart, trade units, crane classes, real shipbuilding halls and graving docks). The research could only read search-result summaries – no page could be opened from here – so every number in <code>tasks/0635/SOURCES.md</code> is marked as such and should be opened once before a rule is fixed on it.</p>
+
+<details open><summary>Three seeds of every kind – simplified, detailed, roof lifted off</summary>
+<figure class="w"><img src="img/kind_shed.jpg" alt="Sheds" loading="lazy"><figcaption>Shed (size M).</figcaption></figure>
+<figure class="w"><img src="img/kind_small.jpg" alt="Small workshops" loading="lazy"><figcaption>Small workshop.</figcaption></figure>
+<figure class="w"><img src="img/kind_machine.jpg" alt="Machine shops" loading="lazy"><figcaption>Machine shop.</figcaption></figure>
+<figure class="w"><img src="img/kind_fabrication.jpg" alt="Fabrication halls" loading="lazy"><figcaption>Fabrication hall with overhead cranes.</figcaption></figure>
+<figure class="w"><img src="img/kind_assembly.jpg" alt="Assembly halls" loading="lazy"><figcaption>Assembly hall.</figcaption></figure>
+<figure class="w"><img src="img/kind_warehouse.jpg" alt="Warehouses" loading="lazy"><figcaption>Warehouse. The racking is why a detailed warehouse is heavy: every upright and beam is a shape here; the real build uses copies.</figcaption></figure>
+<figure class="w"><img src="img/kind_shipyard.jpg" alt="Shipyard halls" loading="lazy"><figcaption>Shipyard hall.</figcaption></figure>
+</details>
+
+<div class="q" data-k="go"><h3>Q1 · Build the generator?</h3>
+<p class="why">It sits on top of the Workshop tab: a button that fills in the same settings you would otherwise set one by one. It needs the tab (0620) and reads best once the looks (0621) and presets (0625) are there.</p>
+<label><input type="radio" name="go" value="yes" checked><span class="star">★</span> Yes – "Generate…" on the Workshop tab's Simple page: kind, size, Again, then edit</label>
+<label><input type="radio" name="go" value="presets">Only a fixed set of ready-made workshops (presets), no Again</label>
+<label><input type="radio" name="go" value="later">Not now</label></div>
+
+<div class="q" data-k="kinds"><h3>Q2 · Which kinds first?</h3>
+<p class="why">The seven building kinds are tables of numbers on one set of rules – adding a kind is cheap. Two of them wait for other tasks to look complete: heavy cranes and the giant door.</p>
+<label><input type="radio" name="kinds" value="seven" checked><span class="star">★</span> All seven buildings at once; the drydock as its own task (Q7)</label>
+<label><input type="radio" name="kinds" value="three">Three first: small workshop, fabrication hall, warehouse</label>
+<label><input type="radio" name="kinds" value="all">All seven and the drydock in one go</label></div>
+
+<h2>2 · A number gives it back; Again gives another</h2>
+<figure class="w"><img src="img/sizes.jpg" alt="One seed in three sizes"><figcaption>The same kind and seed in sizes S, M and L. The size class sets the range; the seed picks inside it.</figcaption></figure>
+<ul>
+<li>The rules draw from the app's own number maker, one stream per group of rules (size · looks · annex · doors · windows · mezzanine · crane · things). So <b>fixing one thing leaves the rest of that seed alone</b>: tick "crane: yes" and the same hall gets a crane – same size, same walls, same doors.</li>
+<li>You may fix: length, width, wall height, wall and roof look, number of big doors, annex, mezzanine and crane yes / no. Everything not fixed comes from the seed.</li>
+<li>The workshop remembers how it was made: kind, size, seed, what you fixed and the <b>rules' version</b>. A later app version with better rules still opens the saved workshop as it was – it stores its settings, the seed is only the recipe.</li>
+<li>A rule that cannot be met leaves its optional thing out, always the same way (a mezzanine that does not fit, a pond that would flood the building).</li>
+</ul>
+
+<div class="q" data-k="seed"><h3>Q3 · Show the seed number?</h3>
+<p class="why">With the number visible a colleague can type "fabrication hall · M · 17" and get the same hall; Back is simply the number before.</p>
+<label><input type="radio" name="seed" value="show" checked><span class="star">★</span> Show it: Again · Back · a small box "Seed 17"</label>
+<label><input type="radio" name="seed" value="hide">Hide it: only Again and Back</label></div>
+
+<h2>3 · It stays editable</h2>
+<figure class="w"><img src="img/edit.jpg" alt="A generated hall before and after two edits by hand"><figcaption>Left: fabrication hall · M · seed 3 as generated. Right: its front wall pushed out 6 m (one bay) and a sectional door added in the new bay. Same camera.</figcaption></figure>
+<div class="tbl"><table>
+<tr><th></th><th>As generated</th><th>After the two edits</th></tr>
+<tr><td>Frames · columns</td><td>10 · 20</td><td>11 · 22 – followed by rule</td></tr>
+<tr><td>Lamps</td><td>42</td><td>45 – followed by rule</td></tr>
+<tr><td>Crane runway</td><td>53.6 m</td><td>59.6 m – followed by rule</td></tr>
+<tr><td>Doors and windows</td><td>34</td><td>35 – the old ones stayed where they stood</td></tr>
+<tr><td>Things inside</td><td>24</td><td>24 – stayed where they stood</td></tr>
+<tr><td>Settings changed</td><td colspan="2">13 (two corners, the new door, the re-measured places of the doors on the long wall)</td></tr>
+<tr><td>Checks</td><td>pass</td><td>pass</td></tr>
+</table></div>
+<p>An edit that does not fit is said in a plain sentence, not refused silently: pushing the same wall out by 2.5 m instead of a whole bay re-spaces the frames, and the checks answer <i>"A column of "Hall" at 28.9, 0.3 m stands in a door's way."</i></p>
+
+<div class="q" data-k="again"><h3>Q4 · Again after you changed something by hand?</h3>
+<p class="why">Again makes a new workshop, so hand work would be lost. Because each group of rules has its own stream, "only the inside" or "only the looks" can be rolled again while the rest – and your edits to it – stay.</p>
+<label><input type="radio" name="again" value="ask" checked><span class="star">★</span> Ask first, and offer: Everything · Only the looks · Only what stands inside</label>
+<label><input type="radio" name="again" value="replace">Again always replaces everything (Ctrl+Z brings it back)</label>
+<label><input type="radio" name="again" value="off">Again is switched off after the first change by hand</label></div>
+
+<h2>4 · Simplified and detailed</h2>
+<p>Both are drawn from the same settings (the two levels the workshop core already has). <b>Simplified</b> = walls with their holes filled by a flat leaf or pane, roof, floor: 158–1,548 triangles, built in 3–11 ms. <b>Detailed</b> adds:</p>
+<div class="tbl"><table>
+<tr><th>Detail</th><th>Made how</th><th>Why</th></tr>
+<tr><td>Plinth, frames, door leaves, glass, columns, lamps, gutters, downpipes, ridge cap</td><td>generated shapes – already in the workshop core's detailed level</td><td>they follow the building's sizes exactly</td></tr>
+<tr><td>Roof vents, door lamps, bollards beside big doors, a sign board, cable trays, a crane's brackets</td><td>generated shapes – new, small</td><td>placed by the doors, bays and runway; a prop could not follow them</td></tr>
+<tr><td>Racking, workbenches, cabinets, bins, pallets, welding screens, steel racks</td><td><b>props from the assets pack, each with a code twin</b> (the app's rule: it runs without the pack)</td><td>the same things serve every workshop and the one-click backgrounds; real looks come from the pack</td></tr>
+<tr><td>Walkway lines, floor markings</td><td>the workshop's own markings (0624)</td><td>they belong to the floor</td></tr>
+</table></div>
+<p class="d">Measured, detailed, seed 1: shed 536–632 triangles · small workshop 1,700–3,900 · machine shop 4,300–8,000 · fabrication hall 6,300–11,500 · assembly hall 6,500–11,500 · shipyard hall 7,900–15,400 · warehouse 17,800 / 62,300 / 189,700 (racking drawn part by part; as copies of a few bays it is a few thousand).</p>
+
+<div class="q" data-k="things"><h3>Q5 · The things inside (racking, benches, bins …)?</h3>
+<p class="why">As props they can be clicked, moved, hidden or deleted one by one like any prop for scale, and the pack can give them real looks. Baked into the building they are lighter to handle but fixed.</p>
+<label><input type="radio" name="things" value="props" checked><span class="star">★</span> Props of the scene, placed by the generator, each movable; listed with the workshop so "Only what stands inside" can replace them</label>
+<label><input type="radio" name="things" value="baked">Part of the building: one switch "furnished" on / off</label>
+<label><input type="radio" name="things" value="none">No things inside for now – fittings only, I furnish it myself</label></div>
+
+<h2>5 · The drydock</h2>
+<figure class="w"><img src="img/dock_main.jpg" alt="A generated graving dock with an invented vessel"><figcaption>Graving dock · M · seed 1 with an invented vessel on keel blocks, two dock cranes on rails, the gate and the pump house (far end). The vessel is a made-up hull, standing in for your own model.</figcaption></figure>
+<div class="pics">
+<figure class="w"><img src="img/dock_views.jpg" alt="From the dock floor; simplified"><figcaption>Left: from the dock floor. Right: the simplified level.</figcaption></figure>
+<figure class="w"><img src="img/dock_seeds.jpg" alt="Other sizes and seeds"><figcaption>Other sizes and seeds: stepped or straight walls, caisson or flap gate, one to three cranes.</figcaption></figure>
+</div>
+<p><b>What the workshop core can describe of a dock:</b> the pump house (it <i>is</i> a small generated workshop) and nothing else. <b>What a dock needs of its own:</b> a basin below ground (length, width, depth, stepped or straight walls), a gate (floating caisson or flap; a mitre gate needs recesses in the walls), keel blocks every 1.8 m and bilge blocks that follow the hull, rails and portal cranes along the side, bollards, a guard rail, water outside, and a switch wet / dry. Its settings are small (2.6–2.8 kB) and it is made the same way: kind + size + seed → settings → checks ("The vessel does not pass the entrance") → shapes at two levels.</p>
+<p class="d">Not drawn in this mock-up: stairs down the walls, capstans, service galleries, the dock arms, a gate that opens, water inside. The blocks follow this invented hull by its own numbers; under your model they would follow rays cast down from it.</p>
+
+<div class="q" data-k="dock"><h3>Q6 · The drydock?</h3>
+<p class="why">Task 0641 (the one-click Drydock background you picked) already says "one shape with 0635's drydock kind". One small dock description serves both: the background uses it with fixed settings, the maker lets you change them.</p>
+<label><input type="radio" name="dock" value="shared" checked><span class="star">★</span> One dock piece, built once in 0641, with its settings open in the maker (kind "Dock": size, walls, gate, cranes, Again)</label>
+<label><input type="radio" name="dock" value="background">Only the one-click background of 0641, no settings</label>
+<label><input type="radio" name="dock" value="later">Later</label></div>
+
+<h2>6 · Outdoor areas</h2>
+<figure class="w"><img src="img/areas.jpg" alt="Generated outdoor areas: yard, quay, field with a road"><figcaption>Generated areas (260 m square): an industrial yard with a fence, gate, lamp masts and containers; a quay with a hall, a portal crane and bollards; a field with a road, a shed on its pad and a track to its door. Right column: from eye height.</figcaption></figure>
+<ul>
+<li>A generated area is <b>the Outdoor tab's own description</b>: an ordered list of strokes (hills, a flat pad, paint, a road, water, plants) plus the buildings standing in it. Replaying the list takes 0.1–0.4 s on a 260 m square (up to 0.6 s at 320 m); afterwards you go on with the same brushes.</li>
+<li><b>A workshop placed on terrain</b> gets a pad cut and filled to the ground's own mean height (field example: 67 m³ cut, 25 m³ filled), painted gravel or concrete, and a road or track from its main door to the nearest road. A pad that would cut or fill more than 6 m is said in a sentence.</li>
+<li><b>New pieces the Outdoor tab needs for this</b> (also for a real place from map data, study 0636): a surface inside an outline (a yard, a car park), a pad per building at any height, a quay edge (a wall between ground and water), a fence along a line.</li>
+<li><b>Where a generated area and a real place meet:</b> both end as the same list of Outdoor pieces. A real place fills the list from map data, the generator from a seed; a generated workshop can stand on a real place's building outline, and a generated dock or quay uses the same edge piece as a real harbour.</li>
+</ul>
+<div class="warn"><b>"Very realistic" outdoors is not shown here.</b> It needs: ground that varies and blends where materials meet, worn road edges and puddles, real trees and grass close to the camera, water with a shore line, and a horizon that is not empty. Task 0633 builds those (with pictures for your OK); generated areas only decide <i>where</i> things are.</div>
+
+<div class="q" data-k="areas"><h3>Q7 · Generated outdoor areas?</h3>
+<p class="why">They need the Outdoor tab first (terrain 0627, plants 0628, roads 0629, buildings 0630, water 0631). The small version – a workshop put on your own terrain with its pad and road – is useful on its own and comes almost for free.</p>
+<label><input type="radio" name="areas" value="three" checked><span class="star">★</span> Yes: yard, quay and field first, after the Outdoor tab; "put this workshop on my terrain" comes with it</label>
+<label><input type="radio" name="areas" value="place">Only "put this workshop on my terrain" (pad + road to the door), no whole areas</label>
+<label><input type="radio" name="areas" value="later">Later</label></div>
+
+<h2>7 · When to release it</h2>
+<div class="q" data-k="real"><h3>Q8 · How real must it look first?</h3>
+<p class="why">A generator makes many workshops fast – with flat stand-in looks they all look equally unreal. With 0621's looks every generated workshop is real at once.</p>
+<label><input type="radio" name="real" value="wait" checked><span class="star">★</span> Release the generator only after the workshop looks (0621) have your OK; areas after 0633</label>
+<label><input type="radio" name="real" value="early">Release it as soon as the Workshop tab is there; looks follow</label></div>
+
+<h2>8 · The build tasks</h2>
+<div class="tbl"><table>
+<tr><th>Task</th><th>What</th><th>Model · effort</th><th>Waits for</th></tr>
+<tr><td>G1</td><td>The generator's core: own number maker, the kinds' tables, rules → the workshop's settings, "what you fixed", Again; tests (same seed, every kind × size × 100 seeds passes the core's checks)</td><td>Opus · High</td><td>0618</td></tr>
+<tr><td>G2</td><td>Generate… on the Workshop tab's Simple page: kind, size, seed, Again / Back, the fixed choices, "ask before Again"; guide, tour stop, PC-check line</td><td>Opus · Medium</td><td>G1, 0620</td></tr>
+<tr><td>G3</td><td>Detailed fittings as generated shapes: roof vents, door lamps, bollards, sign board, cable trays</td><td>Opus · Medium</td><td>0620, 0621</td></tr>
+<tr><td>G4</td><td>Things inside as props with code twins: racking, bench, cabinet, bin, pallet, welding screen, steel rack; placed by the generator</td><td>Opus · Medium</td><td>G1, 0620 (pack looks later)</td></tr>
+<tr><td>G5</td><td>Cranes, mezzanine and big doors in generated workshops</td><td>Sonnet · Medium</td><td>0623, 0624, 0622</td></tr>
+<tr><td>G6</td><td>Saved and reused: the "generated" note kept in presets and listed in Add model from project…</td><td>Sonnet · Medium</td><td>0625</td></tr>
+<tr><td>D1</td><td>The dock piece (settings, checks, shapes at two levels), shared by 0641's background and the maker</td><td>Opus · High</td><td>part of 0641; 0638's hull, 0626's cranes</td></tr>
+<tr><td>A1</td><td>Outdoor pieces: surface inside an outline, a pad per building, quay edge, fence</td><td>Opus · High</td><td>0627, 0629, 0631</td></tr>
+<tr><td>A2</td><td>Generated areas (yard, quay, field) + "put this workshop on my terrain"</td><td>Opus · Medium</td><td>A1, G1, 0630</td></tr>
+</table></div>
+<p class="d">All of it goes into new files (a generator module beside the workshop core, a dock module), so it collides with nothing that runs now. The prototype, its 40 tests and all numbers are in <code>tasks/0635/</code>.</p>
+</main>
+<div id="bar"><code id="line"></code><button id="copy" type="button">Copy</button></div>
+<script>
+const qs=[...document.querySelectorAll('.q')];
+function line(){return '0635 pick: '+qs.map(q=>{const k=q.dataset.k;const c=q.querySelector('input:checked');return k+'='+(c?c.value:'-')}).join(', ')}
+function upd(){document.getElementById('line').textContent=line()}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=()=>{const t=line();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{document.getElementById('copy').textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('line'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');document.getElementById('copy').textContent='Copied'});setTimeout(()=>document.getElementById('copy').textContent='Copy',1500)};
+</script></body></html>

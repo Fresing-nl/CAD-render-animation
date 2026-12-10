@@ -295,10 +295,14 @@ def hull_points(v: dict, ns=44, nt=13):
             ex = 6.0 - 4.2 * u
             zk = D * 0.05 * u ** 3
         top = D * (1 + sheer * (2 * s - 1) ** 2 + (0.12 * max(0.0, s - 0.8) / 0.2))
-        for k in range(nt):
-            th = (math.pi / 2) * k / (nt - 1)
-            y = hb * math.sin(th) ** (2 / ex)
-            z = zk + (top - zk) * (1 - math.cos(th) ** (2 / ex))
+        # the points of a section lie on fixed heights, one of them the waterline: the paint line runs straight
+        wl = max(0.50 * D, zk + 0.05)
+        low = [zk + (wl - zk) * (j / 6) ** 2 for j in range(7)]
+        zs = low + [wl + (top - wl) * j / (nt - 7) for j in range(1, nt - 6)]
+        for k, z in enumerate(zs):
+            f = min(1.0, max(0.0, (z - zk) / (top - zk)))
+            ct = (1.0 - f) ** (ex / 2)                                   # cos(theta) of the super-ellipse
+            y = hb * (1.0 - ct * ct) ** (1 / ex)
             fwd = rake * L * (z / D) * max(0.0, (s - 0.86) / 0.14) ** 1.5
             P[i, k] = (s * L + fwd, y, z)
     return P
@@ -317,8 +321,7 @@ def vessel_part(v: dict, detail="full") -> Part:
         for i in range(ns - 1):
             for k in range(nt - 1):
                 q = [tuple(Q[i, k]), tuple(Q[i + 1, k]), tuple(Q[i + 1, k + 1]), tuple(Q[i, k + 1])]
-                zm = (Q[i, k, 2] + Q[i + 1, k + 1, 2]) / 2
-                p.face(q[::-1] if side == 1 else q, "hull_red" if zm < wl else "hull_blue")
+                p.face(q[::-1] if side == 1 else q, "hull_red" if k < 6 else "hull_blue")
     for i in range(ns - 1):                                             # the deck
         a, b2 = P[i, -1], P[i + 1, -1]
         p.face([(a[0], -a[1], a[2]), (b2[0], -b2[1], b2[2]), (b2[0], b2[1], b2[2]), (a[0], a[1], a[2])], "deck_green")
