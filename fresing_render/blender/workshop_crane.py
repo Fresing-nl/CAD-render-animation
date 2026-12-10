@@ -61,9 +61,10 @@ def cranes(scene) -> list:
 def crane_of(root) -> core.Crane:
     """The choices stored on a crane's root."""
     try:
-        return core.Crane.from_data(json.loads(root.get(TAG) or "{}"))
+        data = json.loads(root.get(TAG) or "{}")
     except (TypeError, ValueError):
-        return core.fitted(core.Crane())
+        data = {}
+    return core.Crane.from_data(data)                            # (no dict, NaN, a text for a number: start values)
 
 
 def objects(root) -> dict:
@@ -95,15 +96,21 @@ def hook_point(scene, root) -> Vector:
 # materials
 # ----------------------------------------------------------------------------------------------------------------------
 
+def _group_name(look: str, c: core.Crane) -> str:
+    name = core.LOOKS[look][0]
+    if look == "paint" and c.colour != core.Crane.colour:        # a crane in another colour: a group of its own
+        name = f"{name} {c.colour}"
+    return name
+
+
 def _group_look(scene, look: str, c: core.Crane):
     """(the group's name, its material) of a look that is a material group of the scene; the group is made with the
     crane's start look when it is new, and left as the user set it when it is there."""
     from . import logic, materials
-    name, mat, col, wear, rust = core.LOOKS[look]
+    _n, mat, col, wear, rust = core.LOOKS[look]
+    name = _group_name(look, c)
     if look == "paint":
         col = c.colour
-        if c.colour != core.Crane.colour:                        # a crane in another colour: a group of its own
-            name = f"{name} {c.colour}"
     s = scene.fresing
     g = s.groups.get(name)
     if g is None:
@@ -179,6 +186,15 @@ def _plate(text: str):
     return mat
 
 
+def _tidy_plates() -> None:
+    """Capacity plates no crane shows any more (a remake to another capacity, a crane removed) leave the project."""
+    for mat in [m for m in bpy.data.materials if m.name.startswith("FR crane plate ") and m.users == 0]:
+        img = bpy.data.images.get(mat.name)
+        bpy.data.materials.remove(mat)
+        if img is not None and img.users == 0:
+            bpy.data.images.remove(img)
+
+
 def _fixed(look: str, c: core.Crane):
     if look == "plate":
         return _plate(core.capacity_text(c.capacity_t))
@@ -236,9 +252,10 @@ def _write(me, piece: core.Piece) -> None:
     me.update()
 
 
-def _materials(scene, ob, piece: core.Piece, c: core.Crane) -> None:
+def _materials(scene, ob, piece: core.Piece, c: core.Crane, was: core.Crane | None = None) -> None:
     """Slot 0: the look of the piece's material group (on the object, as every part has it); the further slots: the
-    other looks its triangles use (on the mesh)."""
+    other looks its triangles use (on the mesh). ``was``: the crane's choices before a remake – a part still in the
+    group those gave it follows a new colour; a part the user moved to another group stays there."""
     from . import materials
     me = ob.data
     want = []
@@ -261,7 +278,9 @@ def _materials(scene, ob, piece: core.Piece, c: core.Crane) -> None:
     for i in range(1, len(ob.material_slots)):
         if ob.material_slots[i].link != "DATA":
             ob.material_slots[i].link = "DATA"
-    if group and not ob.get("fr_group_manual"):                  # (a group the user moved the part to stays)
+    cur = ob.get("fr_group_manual")
+    first = piece.looks[0] if piece.looks and piece.looks[0] in core.LOOKS else ""
+    if group and (not cur or (was is not None and first and cur == _group_name(first, was))):
         ob["fr_group_manual"] = group
         ob[build.PROP_GROUP] = group
     g = scene.fresing.groups.get(ob.get("fr_group_manual", "") or "")
@@ -303,7 +322,15 @@ def _rope_driver(scene, root, ob) -> None:
     joints._scripted(fc, j.motion, joints.expression(1.0 / core.ROPE_KEY, core.ROPE_SHORT / core.ROPE_KEY))
 
 
-def _sync(scene, root, c: core.Crane) -> dict:
+def _under(ob, owner) -> None:
+    """``ob`` directly under ``owner``, at its own place (every size is in the meshes)."""
+    if ob.parent is not owner:
+        ob.parent = owner
+    ob.matrix_parent_inverse = Matrix.Identity(4)
+    ob.matrix_basis = Matrix.Identity(4)
+
+
+def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
     """Make the crane's objects agree with ``c``: meshes written again, pieces that came made, pieces that went
     removed. Returns ``objects(root)``."""
     from . import clash, logic
@@ -312,22 +339,23 @@ def _sync(scene, root, c: core.Crane) -> dict:
     have = objects(root)
     parts = core.parts(c)
     keep = set()
-    for group in core.GROUPS:                                    # the sub-assemblies, parents first
-        if group not in ASSEMBLIES or group not in parts:
-            continue
+    for group in core.GROUPS:                                    # the sub-assemblies, parents first – all four,
+        if group not in ASSEMBLIES:                              # also "Runway" of a crane without its runway: the
+            continue                                             # bridge's joint sits on it
         keep.add(group)
-        if group in have:
-            continue
-        ob = bpy.data.objects.new(ASSEMBLIES[group], None)
-        ob.empty_display_type = "PLAIN_AXES"
-        ob.empty_display_size = 0.05
-        col.objects.link(ob)
-        ob.parent = have.get(core.ON[group]) if core.ON[group] in ASSEMBLIES else root
-        if ob.parent is None:
-            ob.parent = root
-        _mark(ob, "assembly", f"{uid}/{group}", ASSEMBLIES[group], group)
-        ob[build.PROP_LOCKED] = True
-        have[group] = ob
+        owner = have.get(core.ON[group]) if core.ON[group] in ASSEMBLIES else root
+        ob = have.get(group)
+        if ob is None:
+            ob = bpy.data.objects.new(ASSEMBLIES[group], None)
+            ob.empty_display_type = "PLAIN_AXES"
+            ob.empty_display_size = 0.05
+            col.objects.link(ob)
+            _mark(ob, "assembly", f"{uid}/{group}", ASSEMBLIES[group], group)
+            ob[build.PROP_LOCKED] = True
+            have[group] = ob
+            _under(ob, owner or root)
+        elif joints.joint_of_object(scene, ob) is None and ob.parent is not (owner or root):
+            _under(ob, owner or root)                            # (a joint's member hangs on the joint)
     for group, pieces in parts.items():
         owner = have.get(group if group in ASSEMBLIES else core.ON[group]) or root
         for piece in pieces:
@@ -341,8 +369,10 @@ def _sync(scene, root, c: core.Crane) -> dict:
                 ob.parent = owner
                 _mark(ob, "part", f"{uid}/{key}", piece.name, key)
                 have[key] = ob
+            elif ob.parent is not owner:                         # (its sub-assembly was deleted by hand and made again)
+                _under(ob, owner)
             _write(ob.data, piece)
-            _materials(scene, ob, piece, c)
+            _materials(scene, ob, piece, c, was)
             if piece.moves is not None:
                 _rope_keys(scene, root, ob, piece)
                 clash.leave_out(ob)
@@ -377,8 +407,9 @@ def scene_joint(scene, j):
     return joints.find(scene, j.name)
 
 
-def _rig(scene, root, c: core.Crane, have: dict) -> None:
-    """The three joints, in the order bridge, trolley, hoist: each rides on the one before."""
+def _rig(scene, root, c: core.Crane, have: dict, names: dict | None = None) -> None:
+    """The three joints, in the order bridge, trolley, hoist: each rides on the one before. ``names``: the names
+    joints had that are made again ({"bridge": …})."""
     world = root.matrix_world.copy()
     rot = world.to_3x3()
     for spec in core.rig(c):
@@ -386,7 +417,7 @@ def _rig(scene, root, c: core.Crane, have: dict) -> None:
         if ob is None or joints.joint_of_object(scene, ob) is not None:
             continue
         j = joints.create(scene, "SLIDE", [ob], world @ Vector(spec["origin"]), rot @ Vector(spec["direction"]),
-                          name=spec["name"])
+                          name=(names or {}).get(spec["key"]) or spec["name"])
         name = j.name
         j = joints.find(scene, name)
         j.use_limits = True
@@ -407,10 +438,23 @@ def _free_name(scene, name: str) -> str:
     return f"{name} {n}"
 
 
+def _place(at) -> Matrix:
+    """``at`` as the root's matrix: a point, or a 4 x 4 matrix (mathutils, NumPy, nested lists) of which the place
+    and the turn are taken – never a scale: the crane's sizes are its choices."""
+    a = np.asarray(at, dtype=float)
+    if a.shape == (3,) and np.isfinite(a).all():
+        return Matrix.Translation(Vector(a.tolist()))
+    if a.shape != (4, 4) or not np.isfinite(a).all():
+        raise ValueError("at: a point (x, y, z) or a 4 x 4 matrix")
+    loc, rot, _scale = Matrix(a.tolist()).decompose()
+    return Matrix.LocRotScale(loc, rot, None)
+
+
 def make(scene, crane: core.Crane | None = None, at=None):
     """A new overhead crane in ``scene`` from its choices; ``at``: where its origin goes (a point or a 4 x 4 matrix;
     the origin is the floor under the start of the runway, halfway between the rails, x along the runway). Returns
-    the crane's root. The choices are brought inside what can be made (``core.fitted``)."""
+    the crane's root. The choices are brought inside what can be made (``core.fitted``). A scale in ``at`` is left
+    out."""
     c = core.fitted(crane or core.Crane())
     c.name = _free_name(scene, c.name or "Overhead crane")
     col = bpy.data.collections.new(c.name)
@@ -426,7 +470,7 @@ def make(scene, crane: core.Crane | None = None, at=None):
     root[build.PROP_LOCKED] = True
     root[TAG] = json.dumps(c.to_data())
     if at is not None:
-        root.matrix_basis = at if isinstance(at, Matrix) else Matrix.Translation(Vector(at))
+        root.matrix_basis = _place(at)
     have = _sync(scene, root, c)
     bpy.context.view_layer.update()                              # the new objects' places, once
     _rig(scene, root, c, have)
@@ -441,11 +485,75 @@ def remake(scene, root, crane: core.Crane):
     with new limits (their values brought inside them). The crane keeps its name. Returns the root."""
     c = core.fitted(crane)
     c.name = root.get(build.PROP_NAME) or c.name
+    was = crane_of(root)
+    kept = _unrig(scene, root) if any(g not in objects(root) for g in ASSEMBLIES) else None
     root[TAG] = json.dumps(c.to_data())
-    have = _sync(scene, root, c)
-    _rig(scene, root, c, have)                                   # (a joint the user removed comes back)
+    have = _sync(scene, root, c, was)
+    if kept is not None:
+        bpy.context.view_layer.update()                          # the objects made again: their places, once
+    _rig(scene, root, c, have, kept and kept[0])                 # (a joint the user removed comes back)
+    for key, v in (kept[1] if kept else {}).items():
+        j = joint(scene, root, key)
+        if j is not None:
+            joints.set_value(j, v, use_limits=False)
     _limits(scene, root, c)
+    rope = have.get("rope/Hoist rope")
+    if rope is not None:                                         # (the hoist joint may be a new one)
+        _rope_driver(scene, root, rope)
+    _tidy_plates()
     return root
+
+
+def _own_joints(scene, root) -> list:
+    """The names of the crane's joints, also broken ones (their arrows are in the crane's own collection), in the
+    order they were made."""
+    mine = {ob for col in root.users_collection for ob in col.objects}
+    return [j.name for j in scene.fresing.joints if j.motion in mine or j.frame in mine]
+
+
+def _unrig(scene, root):
+    """Before a crane whose sub-assembly was deleted by hand is made again: its joints come off (the top of the
+    stack first) and every object goes back under its owner. Returns ({key: the joint's name}, {key: its value}) so
+    the joints made again keep both."""
+    have = objects(root)
+    keys = {"bridge": "bridge", "trolley": "trolley", "hook": "hoist"}
+    names, values, unknown = {}, {}, []
+    for name in _own_joints(scene, root):
+        j = joints.find(scene, name)
+        key = next((keys[k] for k in keys if have.get(k) is not None and have[k] in joints.members(j)), None)
+        if key is None:
+            unknown.append(name)
+        else:
+            names[key] = name
+            values[key] = joints.get_value(j)
+    for key, name in zip([k for k in ("bridge", "trolley", "hoist") if k not in names], unknown):
+        names[key] = name                                        # (made in this order: the gaps are theirs)
+        j = joints.find(scene, name)
+        if j.motion is not None:
+            values[key] = joints.get_value(j)
+    for name in reversed(_own_joints(scene, root)):
+        j = joints.find(scene, name)
+        try:
+            joints.remove(scene, j)
+        except Exception:                                        # a joint too broken to take out the usual way
+            for ob in (j.motion, j.frame):
+                if ob is not None:
+                    bpy.data.objects.remove(ob, do_unlink=True)
+            idx = next(i for i, x in enumerate(scene.fresing.joints) if x.name == name)
+            scene.fresing.joints.remove(idx)
+    have = objects(root)
+    for key, ob in have.items():
+        if build.PROP_CAD_PARENT in ob:
+            del ob[build.PROP_CAD_PARENT]
+        group = key.split("/")[0]
+        if "/" in key:
+            owner = have.get(group if group in ASSEMBLIES else core.ON[group])
+        else:
+            owner = have.get(core.ON[group]) if core.ON[group] in ASSEMBLIES else root
+        _under(ob, owner or root)
+        for k in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
+            build.set_mat(ob, k, Matrix.Identity(4))
+    return names, values
 
 
 def remove(scene, root) -> None:
@@ -456,15 +564,19 @@ def remove(scene, root) -> None:
         j = joints.joint_of_object(scene, ob) if ob is not None else None
         if j is not None:
             joints.remove(scene, j)
+    from . import clash
     cols = list(root.users_collection)
     for col in cols:
         for ob in list(col.objects):
+            if clash.NO_CLASH in ob:
+                clash.leave_out(ob, False)
             me = ob.data if ob.type == "MESH" else None
             bpy.data.objects.remove(ob, do_unlink=True)
             if me is not None and me.users == 0:
                 bpy.data.meshes.remove(me)
         if not col.objects and not col.children:
             bpy.data.collections.remove(col)
+    _tidy_plates()
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -479,6 +591,9 @@ def lift_and_move(scene, root, pick, place, clear: float = 0.5, name: str = LIFT
     from ..core import lead_motions as lm_core
     c = crane_of(root)
     s = core.sizes(c)
+    if not (np.isfinite(np.asarray(pick, dtype=float)).all() and np.isfinite(np.asarray(place, dtype=float)).all()
+            and np.isfinite(float(clear))):
+        raise ValueError("Lift and move needs two points and a height that are numbers")
     inv = root.matrix_world.inverted()
     a, b = inv @ Vector(pick), inv @ Vector(place)
 

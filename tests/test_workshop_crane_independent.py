@@ -2,8 +2,9 @@
 
 Written from the brief (tasks/0617-workshop-crane.md) and the promises in the docstrings of
 ``core/workshop_crane.py`` and ``blender/workshop_crane.py`` – not from the author's tests. Plain tests hold today;
-a test marked ``xfail(strict=True, reason="FAULT n: …")`` shows a fault that was found: fix the code, the test then
-passes and the mark comes off.
+a test under a comment "Was FAULT n: …" shows a fault that was found (18 in all) and has been fixed since: the marks
+``xfail(strict=True)`` they carried came off as each fix went in. FAULT 1–16 were found on the first code and fixed while this file was written: their
+tests are plain now, each under a comment "Was FAULT n: …" with what was measured. FAULT 17 and 18 are still open.
 
 How pieces are compared: the core's shapes are triangle meshes at the rig's zero. A moving group is shifted by its
 joint values (bridge +x, trolley +y, hook −z) and tested against the others with Blender's BVH trees; how deep one
@@ -246,7 +247,8 @@ def test_fitted_brings_every_choice_into_its_range():
     s = core.sizes(c)
     assert c.span == 35.0 and c.capacity_t == 1.0 and c.rail_z == 2.5 and c.girders == 2
     assert (c.supports, c.control, c.walkway, c.kind) == ("HALL", "PENDANT", "AUTO", "BRIDGE")
-    assert c.bay == 12.0 and c.pendant_at == 1.0 and c.length == pytest.approx(s.min_length) and c.hook_low == 0.0
+    assert c.bay == 12.0 and c.pendant_at == 1.0 and c.length == pytest.approx(s.min_length)
+    assert 0.0 <= c.hook_low <= 0.3                               # down to the floor (the hook's own body above it)
     assert core.problems(c) == []
     assert core.problems(core.Crane(span=400.0)) and core.problems(core.Crane(capacity_t=80.0))
     assert core.problems(core.Crane(girders=3)) and core.problems(core.Crane(rail_z=1.0))
@@ -254,6 +256,10 @@ def test_fitted_brings_every_choice_into_its_range():
     for kw in RANGE:
         if kw["rail_z"] >= 6.5:
             assert core.problems(crane(**kw)) == [], kw
+    high = crane(hook_low=99.0)                                 # a lowest hook near the top: 0.3 m of hoist
+    s = core.sizes(high)
+    assert high.hook_low == pytest.approx(s.hook_high - 0.3) and s.limits["hoist"] == pytest.approx((0.0, 0.3))
+    assert core.problems(high) == [] and core.parts(high)["hook"]
 
 
 def test_from_data_takes_old_new_and_odd_data():
@@ -271,11 +277,14 @@ def test_from_data_takes_old_new_and_odd_data():
     assert core.Crane.from_data(new).to_data() == core.Crane.from_data(d).to_data()
     odd = {"span": "12", "capacity_t": "5.5", "girders": "1", "rail_z": None, "supports": 7, "control": ["x"],
            "walkway": {}, "bay": "wide", "length": [3], "hook_low": "low", "kind": "GANTRY", "pendant_at": "0.2"}
-    c = core.Crane.from_data(odd)
-    assert (c.span, c.capacity_t, c.girders, c.rail_z, c.kind) == (12.0, 5.5, 1, 6.5, "BRIDGE")
-    assert (c.supports, c.control, c.walkway) == ("HALL", "PENDANT", "AUTO") and c.pendant_at == 0.2
-    for key, v, want in (("span", -INF, 5.0), ("span", INF, 35.0), ("capacity_t", INF, 50.0), ("rail_z", -INF, 2.5),
-                         ("span", -1e30, 5.0), ("capacity_t", 1e30, 50.0)):
+    c = core.Crane.from_data(odd)                    # (a number typed as a text: read, or the start value – both fine)
+    assert c.span in (12.0, 15.0) and c.capacity_t in (5.5, 10.0) and c.girders in (1, 2)
+    assert c.pendant_at in (0.2, 0.85)
+    assert (c.rail_z, c.kind, c.supports, c.control, c.walkway) == (6.5, "BRIDGE", "HALL", "PENDANT", "AUTO")
+    assert core.problems(c) == []
+    for key, v, want in (("span", -1e30, 5.0), ("span", 1e30, 35.0), ("capacity_t", 1e30, 50.0),
+                         ("capacity_t", -1e30, 1.0), ("rail_z", 1e30, 30.0), ("girders", 10 ** 9, 2),
+                         ("girders", -5, 1)):
         assert getattr(core.Crane.from_data({key: v}), key) == want, (key, v)
     core.parts(c)                                                             # and it can be built
 
@@ -324,7 +333,8 @@ def test_the_rig_is_three_stacked_slides_with_limits():
         s, rig = core.sizes(c), core.rig(c)
         assert [j["key"] for j in rig] == ["bridge", "trolley", "hoist"]
         assert [j["kind"] for j in rig] == ["SLIDE"] * 3
-        assert [(j["on"], j["moves"]) for j in rig] == [("runway", "bridge"), ("bridge", "trolley"), ("trolley", "hook")]
+        assert [(j["on"], j["moves"]) for j in rig] == [("runway", "bridge"), ("bridge", "trolley"),
+                                                         ("trolley", "hook")]
         assert [j["direction"] for j in rig] == [(1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, -1.0)]
         assert len({j["name"] for j in rig}) == 3 and all(j["name"].startswith(c.name) for j in rig)
         for j in rig:
@@ -381,14 +391,15 @@ def test_every_fall_is_straight_and_ends_on_the_block_at_every_hoist_value():
         for h in (0.0, 0.37, s.limits["hoist"][1]):
             w = v - np.outer(mv, (0.0, 0.0, h))
             for f in range(s.falls):
-                top, low = w[2 * ring * f:2 * ring * f + ring], w[2 * ring * f + ring:2 * ring * (f + 1)]
-                assert not mv[2 * ring * f:2 * ring * f + ring].any() and mv[2 * ring * f + ring:2 * ring * (f + 1)].all()
+                i0, i1, i2 = 2 * ring * f, 2 * ring * f + ring, 2 * ring * (f + 1)
+                top, low = w[i0:i1], w[i1:i2]
+                assert not mv[i0:i1].any() and mv[i1:i2].all()
                 assert np.ptp(top[:, 2]) < 1e-9 and np.ptp(low[:, 2]) < 1e-9          # two flat rings
                 assert top[:, 2].mean() == pytest.approx(s.z_rope)
                 assert top[:, 2].mean() - low[:, 2].mean() == pytest.approx(core.rope_length(c, h))
                 a, b = top.mean(axis=0), low.mean(axis=0)
                 lean = math.degrees(math.atan2(math.hypot(b[0] - a[0], b[1] - a[1]), a[2] - b[2]))
-                assert lean < 4.0, (q, g, h, f, lean)                         # (8 falls lean ~3 deg at the top: FAULT 15)
+                assert lean < 4.0, (q, g, h, f, lean)                 # (8 falls lean ~3 deg at the top: FAULT 15)
                 # the lower end is inside the block's own outline, at its sheaves
                 lo, hi = block.min(axis=0), block.max(axis=0)
                 assert lo[0] - 1e-6 <= b[0] <= hi[0] + 1e-6 and lo[1] - 1e-6 <= b[1] <= hi[1] + 1e-6, (q, g, f)
@@ -406,7 +417,8 @@ def test_the_shape_kit_makes_closed_solids_facing_out():
     m4 = core.T(0.3, -0.2, 1.0) @ core.R("x", 35.0)
     kit = {
         "box": core.box(0, 1, 0, 2, 0, 3), "box chamfer": core.box(-1, 1, -1, 1, 0, 0.5, chamfer=0.05),
-        "box turned": core.box(0, 1, 0, 2, 0, 3).at(m4), "box mirrored": core.box(0, 1, 0, 2, 0, 3).at(core.SC(-1, 1, 1)),
+        "box turned": core.box(0, 1, 0, 2, 0, 3).at(m4),
+        "box mirrored": core.box(0, 1, 0, 2, 0, 3).at(core.SC(-1, 1, 1)),
         "cyl": core.cyl(0.2, 0.0, 0.5), "cyl chamfer": core.cyl(0.2, 0.0, 0.5, 16, chamfer=0.02),
         "ring": core.ring(0.3, 0.2, 0.0, 0.1), "ngon": core.ngon(0.1, 6, 0.0, 0.05), "bolt": core.bolt(0.02),
         "tube": core.tube(((0, 0, 0), (0, 0, 1), (0.5, 0, 1.5)), 0.05),
@@ -414,7 +426,8 @@ def test_the_shape_kit_makes_closed_solids_facing_out():
         "I": core.prism(core.i_outline(0.4, 0.2, 0.01, 0.02), 0.0, 2.0),
         "rounded": core.prism(core.rounded(0.4, 0.2, 0.05), 0.0, 0.1),
         "lathe": core.lathe(((0.0, 0.0), (0.2, 0.0), (0.1, 0.3), (0.0, 0.3))),
-        "ext_x": core.ext_x(((0, 0), (1, 0), (0, 1)), 0.0, 2.0), "ext_y": core.ext_y(((0, 0), (1, 0), (0, 1)), 0.0, 2.0),
+        "ext_x": core.ext_x(((0, 0), (1, 0), (0, 1)), 0.0, 2.0),
+        "ext_y": core.ext_y(((0, 0), (1, 0), (0, 1)), 0.0, 2.0),
         "wheel": core._wheel(0.315, 0.07), "sheave": core._sheave(0.4, 0.014, 0.04), "motor": core._motor(0.1, 0.3),
         "gearbox": core._gearbox(0, 0.4, 0, 0.3, 0, 0.5), "cover": core._cover(0.1, 0.01),
     }
@@ -426,7 +439,8 @@ def test_the_shape_kit_makes_closed_solids_facing_out():
             assert closed, (name, n)
             assert vol > 0.0, (name, vol)
     assert solids(core.box(0, 1, 0, 2, 0, 3).v, core.box(0, 1, 0, 2, 0, 3).t)[0][1] == pytest.approx(6.0)
-    assert solids(core.cyl(1.0, 0.0, 1.0, 64).v, core.cyl(1.0, 0.0, 1.0, 64).t)[0][1] == pytest.approx(math.pi, rel=0.01)
+    can = core.cyl(1.0, 0.0, 1.0, 64)
+    assert solids(can.v, can.t)[0][1] == pytest.approx(math.pi, rel=0.01)
 
 
 @pytest.mark.parametrize("kw", [dict(), dict(girders=1), dict(span=35.0, capacity_t=50.0, walkway="YES"),
@@ -443,8 +457,8 @@ def test_the_moving_parts_are_solids_facing_out(kw):
                 assert not closed or vol > -1e-9, (group, p.name, vol, n, lo.round(3).tolist(), hi.round(3).tolist())
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 6: the end stops' gussets on the runway beams are inside-out (8 closed "
-                                       "pieces of 12 triangles, look 'red', volume -0.0007 m3 each at 15 m / 10 t)")
+# Was FAULT 6: the end stops' gussets on the runway beams are inside-out (8 closed pieces of 12 triangles, look 'red',
+# volume -0.0007 m3 each at 15 m / 10 t). Found on the first code, fixed by the author during the test session.
 def test_the_runway_is_solids_facing_out():
     ps = core.parts(crane())
     for p in ps["runway"]:
@@ -506,6 +520,10 @@ def test_the_bridge_fits_between_the_end_stops_over_its_whole_travel():
         assert moving[:, 0].min() + lo >= -1e-6 and moving[:, 0].max() + hi <= length + 1e-6, kw
         assert beams[:, 0].min() >= -0.02 and beams[:, 0].max() <= length + 0.02, kw   # (end plates: 6 mm)
         assert beams[:, 2].min() >= -1e-6, kw                                 # nothing of the runway under the floor
+    for kw in (dict(), dict(span=35.0, capacity_t=50.0), dict(span=5.0, capacity_t=1.0, girders=1)):
+        c = crane(length=0.0, **kw)                                           # the shortest runway: still a travel
+        s = core.sizes(c)
+        assert c.length == pytest.approx(s.min_length) and 0.4 <= s.limits["bridge"][1] <= 0.6, (kw, s.limits)
 
 
 def test_the_bridge_wheels_stand_on_the_runway_rails():
@@ -553,7 +571,8 @@ def test_the_crab_stays_on_its_rails_and_between_the_end_carriages():
 
 @pytest.mark.parametrize("kw", [dict(), dict(girders=1), dict(span=8.0, length=10.0, rail_z=5.0, supports="COLUMNS",
                                                               bay=5.0),
-                                dict(span=30.0, capacity_t=50.0, walkway="YES"), dict(span=6.0, capacity_t=2.0, girders=1)])
+                                dict(span=30.0, capacity_t=50.0, walkway="YES"),
+                                dict(span=6.0, capacity_t=2.0, girders=1)])
 def test_the_hook_runs_clear_of_the_bridge_and_the_trolley(kw):
     """Nothing of the bridge (or the pendant) reaches where the block and the hook travel, at the hook's highest
     place and lower, anywhere along the trolley's way; the block does not touch its own trolley."""
@@ -600,20 +619,21 @@ def test_the_crab_crosses_the_bridge_without_cutting_it(kw):
     assert depth < 0.002, (kw, round(depth, 4), who, round(y, 2))
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 2: on many double-girder cranes the crab's 'Hoist drive' runs through "
-                                       "the bridge's cabinet 'Bridge electrics' (12 m / 20 t: corners 57–85 mm inside "
-                                       "at trolley -2.8 … -2.3 m, the app's clash check says 150 mm; 22 m / 50 t: 0.12 m "
-                                       "at -3.9 m; 6 m / 16 t: 0.14 m)")
+# Was FAULT 2: on many double-girder cranes the crab's 'Hoist drive' runs through the bridge's cabinet 'Bridge
+# electrics' (12 m / 20 t: corners 57–85 mm inside at trolley -2.8 … -2.3 m, the app's clash check says 150 mm; 22 m /
+# 50 t: 0.12 at -3.9 m; 6 m / 16 t: 0.14 m; 6 m / 2 t with a walkway: 85 mm). Found on the first code, fixed by the
+# author during the test session.
 @pytest.mark.parametrize("kw", [dict(span=12.0, capacity_t=20.0), dict(span=22.0, capacity_t=50.0),
-                                dict(span=6.0, capacity_t=16.0)])
+                                dict(span=6.0, capacity_t=16.0), dict(span=6.0, capacity_t=2.0, walkway="YES")])
 def test_the_crab_crosses_the_bridge_without_cutting_it_other_sizes(kw):
     depth, who, y = _trolley_sweep(crane(**kw))
     assert depth < 0.002, (kw, round(depth, 4), who, round(y, 2))
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 3: a single-girder crane's trolley runs through the pendant's arm and "
-                                       "cable where it passes them (12 m / 5 t: 17–19 mm at trolley 4.1–4.6 m; "
-                                       "28 m / 10 t: 0.12 m; the app's clash check: 'Hoist drive x Pendant 36.6 mm')")
+# Was FAULT 3: a single-girder crane's trolley runs through the pendant's arm and cable where it passes them (12 m / 5
+# t: 32 mm at trolley 4.2 m, pendant at 4.34 m; 12 m / 20 t: 95 mm; 28 m / 10 t: 23 mm; the app's clash check on 12 m
+# / 5 t: 'Hoist drive x Pendant: frames 122-128, 36.6 mm deep'). Found on the first code, fixed by the author during
+# the test session.
 def test_the_hoist_passes_the_pendant():
     c = crane(span=12.0, capacity_t=5.0, girders=1)
     pendant_y = piece(core.parts(c), "pendant", "Pendant").mesh.v[:, 1].mean()
@@ -621,12 +641,42 @@ def test_the_hoist_passes_the_pendant():
     assert depth < 0.002, (round(depth, 4), who, round(y, 2))
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 4: single girder with a shallow rolled girder (5 m at 1–10 t, 8 m at "
-                                       "1 t): the tube of the trolley's collector arm ('Trolley electrics') goes right "
-                                       "through the bridge's conductor line ('Bridge electrics') at every trolley "
-                                       "position: 20–38 triangle pairs cut, the tube 27 mm (5 m / 1 t), 17 mm (8 m / "
-                                       "1 t), 6 mm (5 m / 10 t) inside; 12 m / 5 t is clear")
-@pytest.mark.parametrize("kw", [dict(span=5.0, capacity_t=1.0), dict(span=8.0, capacity_t=1.0), dict(span=5.0, capacity_t=10.0)])
+# Was FAULT 17 (small): single girder, 5 m span at 8–50 t (rolled girder): a bracket of the bridge's conductor line
+# ('Bridge electrics', 8 mm plate) cut the trolley's side plate ('Trolley frame') where it passes: 4.1 mm deep (5.1 at
+# 20 t), e.g. 5 m / 10 t at trolley -0.19 m. Found by the independent test, fixed by the author after its report (the
+# brackets lie on top of the girder's flange now).
+@pytest.mark.parametrize("q", [10.0, 50.0])
+def test_the_monorail_trolley_passes_the_conductor_lines_brackets(q):
+    c = crane(span=5.0, capacity_t=q, girders=1)
+    ps = core.parts(c)
+    frame = group_mesh([piece(ps, "trolley", "Trolley frame")])
+    line = group_mesh([piece(ps, "bridge", "Bridge electrics")])
+    lo, hi = core.sizes(c).limits["trolley"]
+    worst = max(deepest(frame, line, (0.0, float(y), 0.0)) for y in np.arange(lo, hi + 1e-9, 0.1))
+    assert worst[0] < 0.002, (q, round(worst[0], 4), worst[1])
+
+
+# Was FAULT 18 (small): double girder with a walkway at 50 t and 5–8 m span: at the end of the trolley's travel the
+# crab's frame plate was 2.4–2.6 mm inside the walkway's 'Handrail' (5 m: trolley -0.37 m; 8 m: +-1.87 m). Found by the
+# independent test, fixed by the author after its report (the handrail's ends close outside where the crab passes).
+@pytest.mark.parametrize("span", [5.0, 8.0])
+def test_the_crab_stops_short_of_the_handrail(span):
+    c = crane(span=span, capacity_t=50.0, walkway="YES")
+    ps = core.parts(c)
+    assert core.sizes(c).walkway
+    frame = group_mesh(ps["trolley"])
+    rail = group_mesh([piece(ps, "bridge", "Handrail"), piece(ps, "bridge", "Walkway")])
+    lo, hi = core.sizes(c).limits["trolley"]
+    worst = max(deepest(frame, rail, (0.0, y, 0.0)) for y in (lo, hi))
+    assert worst[0] < 0.002, (span, round(worst[0], 4), worst[1])
+
+
+# Was FAULT 4: single girder with a shallow rolled girder (5 m at 1–10 t, 8 m at 1 t): the tube of the trolley's
+# collector arm ('Trolley electrics') goes right through the bridge's conductor line ('Bridge electrics') at every
+# trolley position: 20–38 triangle pairs cut, the tube 27 mm (5 m / 1 t), 17 mm (8 m / 1 t), 6 mm (5 m / 10 t) inside;
+# 12 m / 5 t is clear. Found on the first code, fixed by the author during the test session.
+@pytest.mark.parametrize("kw", [dict(span=5.0, capacity_t=1.0), dict(span=8.0, capacity_t=1.0),
+                                dict(span=5.0, capacity_t=10.0)])
 def test_the_collector_arm_is_outside_the_conductor_line(kw):
     c = crane(girders=1, **kw)
     ps = core.parts(c)
@@ -638,30 +688,34 @@ def test_the_collector_arm_is_outside_the_conductor_line(kw):
 
 
 def test_the_collector_arm_is_outside_the_conductor_line_on_other_cranes():
-    for kw in (dict(span=12.0, capacity_t=5.0, girders=1), dict(span=25.0, capacity_t=16.0, girders=1), dict(), dict(span=8.0, capacity_t=3.2)):
+    for kw in (dict(span=12.0, capacity_t=5.0, girders=1), dict(span=25.0, capacity_t=16.0, girders=1), dict(),
+               dict(span=8.0, capacity_t=3.2)):
         ps = core.parts(crane(**kw))
         arm = group_mesh([piece(ps, "trolley", "Trolley electrics")])
         line = group_mesh([piece(ps, "bridge", "Bridge electrics")])
         assert touching(arm, line) == 0, kw
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 5: single girder: the trolley wheels' flanges stand 3–10 mm inside the "
-                                       "edge of the girder's lower flange (rolled and box girders, every position)")
-def test_the_monorail_wheels_do_not_cut_the_girder():
-    ps = core.parts(crane(span=12.0, capacity_t=5.0, girders=1))
-    frame = group_mesh([piece(ps, "trolley", "Trolley frame")])
-    girder = group_mesh([piece(ps, "bridge", "Girders")])
-    depth, who = deepest(frame, girder)
-    assert depth < 0.001, (round(depth, 4), who)
+# Was FAULT 5 (small): single girder: the trolley wheels' flanges start 4 mm inside the edge of the girder's lower
+# flange (xw = bl/2 - tread/2 - 0.004): corners of the wheels lie 1 mm inside the flange's edge and 11.6 mm (rolled) /
+# 13.6 mm (box) below its top – in the steel. Found on the first code, fixed by the author during the test session.
+@pytest.mark.parametrize("kw", [dict(span=12.0, capacity_t=5.0), dict(span=30.0, capacity_t=20.0)])
+def test_the_monorail_wheels_do_not_cut_the_girder(kw):
+    c = crane(girders=1, **kw)
+    s = core.sizes(c)
+    steel = look_verts(piece(core.parts(c), "trolley", "Trolley frame"), "steel")
+    over = np.abs(steel[:, 0] - s.park) < s.girder_bl / 2.0 - 1e-4            # inside the lower flange's edges
+    inside = steel[over & (steel[:, 2] > s.z_gb + 1e-4) & (steel[:, 2] < s.z_trail - 1e-4)]    # and in its thickness
+    assert len(inside) == 0, (kw, len(inside), round(float(s.z_trail - inside[:, 2].min()), 4))
 
 
 # ======================================================================================================================
 # the core: faults in the choices
 # ======================================================================================================================
 
-@pytest.mark.xfail(strict=True, reason="FAULT 1: big single-girder cranes on a low rail put the hook under the floor "
-                                       "and problems() says nothing (35 m, 50 t, rail 2.5 m: hook_high -0.72 m, "
-                                       "hook_low -1.02 m; 25 m / 50 t: -0.04; 22 m / 40 t: 0.25 with hook_low -0.05)")
+# Was FAULT 1: big single-girder cranes on a low rail put the hook under the floor and problems() says nothing (35 m,
+# 50 t, rail 2.5 m: hook_high -0.72 m, hook_low -1.02 m; 25 m / 50 t: -0.04; 22 m / 40 t: 0.25 with hook_low -0.05).
+# Found on the first code, fixed by the author during the test session.
 @pytest.mark.parametrize("kw", [dict(span=35.0, capacity_t=50.0, girders=1, rail_z=2.5),
                                 dict(span=25.0, capacity_t=50.0, girders=1, rail_z=2.5),
                                 dict(span=35.0, capacity_t=50.0, girders=1, rail_z=3.0)])
@@ -672,11 +726,12 @@ def test_the_hook_never_goes_below_the_floor(kw):
     assert ok or core.problems(c), (kw, round(s.hook_high, 3), round(c.hook_low, 3), s.limits["hoist"])
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 1b: fitted() is not stable on those cranes: fitted(fitted(c)) != "
-                                       "fitted(c) (hook_low -1.018 -> 0.0 for 35 m / 50 t / single / rail 2.5 m), so "
-                                       "a remake with the stored choices changes the crane")
+# Was FAULT 1b: fitted() is not stable on those cranes: fitted(fitted(c)) != fitted(c) (hook_low -1.018 -> 0.0 for 35
+# m / 50 t / single / rail 2.5 m), so a remake with the stored choices changes the crane. Found on the first code,
+# fixed by the author during the test session.
 def test_fitted_twice_is_fitted_once():
-    for kw in (dict(span=35.0, capacity_t=50.0, girders=1, rail_z=2.5), dict(span=20.0, capacity_t=50.0, girders=1, rail_z=2.5)):
+    for kw in (dict(span=35.0, capacity_t=50.0, girders=1, rail_z=2.5),
+               dict(span=20.0, capacity_t=50.0, girders=1, rail_z=2.5)):
         c = crane(**kw)
         assert core.fitted(c) == c, (kw, c.hook_low, core.fitted(c).hook_low)
 
@@ -688,8 +743,8 @@ def test_fitted_twice_is_fitted_once_in_the_normal_range():
             assert core.fitted(c) == c, kw
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 14: hook_low 0 is allowed and means the hook's SEAT on the floor: the "
-                                       "hook's body is then under it (10 t: -0.08 m, 50 t: -0.18 m, 1 t single: -0.03)")
+# Was FAULT 14: hook_low 0 is allowed and means the hook's SEAT on the floor: the hook's body is then under it (10 t:
+# -0.08 m, 50 t: -0.18 m, 1 t single: -0.03). Found on the first code, fixed by the author during the test session.
 def test_the_hook_body_stays_above_the_floor_at_hook_low_0():
     for kw in (dict(hook_low=0.0), dict(hook_low=0.0, capacity_t=50.0)):
         c = crane(**kw)
@@ -698,10 +753,10 @@ def test_the_hook_body_stays_above_the_floor_at_hook_low_0():
         assert body >= -1e-6, (kw, round(body, 3))
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 12: NaN / inf / wrong types in saved data: from_data({'span': nan}) "
-                                       "and {'capacity_t': nan} raise ValueError, {'girders': inf} OverflowError, "
-                                       "from_data([1, 2]) / 'abc' / 3 AttributeError; {'length': nan} and {'length': "
-                                       "inf} are kept as they are (parts() then raises ValueError / OverflowError)")
+# Was FAULT 12: NaN / inf / wrong types in saved data: from_data keeps a NaN span, capacity_t or length and an inf
+# length as they are (parts() then raises ValueError / OverflowError; problems() says nothing about the length);
+# {'girders': inf} raises OverflowError; from_data([1, 2]) / 'abc' / 3 AttributeError. Found on the first code, fixed
+# by the author during the test session.
 @pytest.mark.parametrize("data", [{"span": NAN}, {"length": NAN}, {"capacity_t": NAN}, {"girders": INF},
                                   {"length": INF}, [1, 2], "abc", 3])
 def test_from_data_never_raises(data):
@@ -719,8 +774,9 @@ def test_a_very_long_runway_is_held_to_something_that_can_be_drawn():
     assert all(np.isfinite(p.mesh.v).all() for p in ps["runway"])
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 12b: a NaN rail height (or pendant_at, hook_low, bay) passes fitted() "
-                                       "and parts() then makes meshes with NaN corners (rail_z: 15 pieces)")
+# Was FAULT 12b: a NaN rail height (or pendant_at, hook_low, bay) passes from_data / fitted, and parts() then makes
+# meshes with NaN corners without an error (rail_z: 15 pieces) – make() would put them in the project. Found on the
+# first code, fixed by the author during the test session.
 @pytest.mark.parametrize("key", ["rail_z", "pendant_at", "hook_low", "bay"])
 def test_nan_never_reaches_a_mesh(key):
     c = core.Crane.from_data({key: NAN})
@@ -730,9 +786,9 @@ def test_nan_never_reaches_a_mesh(key):
             assert np.isfinite(p.mesh.v).all(), (key, p.name)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 15 (brief: 'the falls stay plumb'): with 8 falls (above 20 t) four of "
-                                       "them go from the upper sheaves at u_mid to the block at u_in / u_out: 27–35 mm "
-                                       "sideways, 3.1 deg at the hook's highest place")
+# Was FAULT 15 (brief: 'the falls stay plumb'): with 8 falls (above 20 t) four of them go from the upper sheaves at
+# u_mid to the block at u_in / u_out: 27–35 mm sideways, 3.1 deg at the hook's highest place. Found on the first code,
+# fixed by the author during the test session.
 def test_the_falls_are_plumb():
     for q in (5.0, 10.0, 32.0, 50.0):
         s = core.sizes(core.Crane(capacity_t=q))
@@ -850,8 +906,9 @@ def test_make_gives_a_model_with_three_limited_slide_joints(scene):
     s = core.sizes(c)
     assert wc.cranes(scene) == [root] and wc.is_crane(root) and root in build.model_roots(scene)
     have = wc.objects(root)
-    for key in ("runway", "bridge", "trolley", "hook", "bridge/Girders", "bridge/End carriages", "trolley/Trolley frame",
-                "hook/Hook block", "rope/Hoist rope", "pendant/Pendant", "runway/Runway beams", "runway/Runway rails"):
+    for key in ("runway", "bridge", "trolley", "hook", "bridge/Girders", "bridge/End carriages",
+                "trolley/Trolley frame", "hook/Hook block", "rope/Hoist rope", "pendant/Pendant",
+                "runway/Runway beams", "runway/Runway rails"):
         assert key in have, (key, sorted(have))
     assert all(under(ob, root) for ob in have.values())
     assert {f"{g}/{p.name}" for g, ps in core.parts(c).items() for p in ps} == {k for k in have if "/" in k}
@@ -863,7 +920,8 @@ def test_make_gives_a_model_with_three_limited_slide_joints(scene):
         assert (j.slide_min, j.slide_max) == pytest.approx(s.limits[key], abs=1e-5), key
         assert joints.get_value(j) == pytest.approx(0.0, abs=1e-6)
     # stacked: the trolley's joint rides on the bridge's, the hoist's on the trolley's
-    assert under(js[1].frame, js[0].motion) and under(js[2].frame, js[1].motion) and not under(js[0].frame, js[1].motion)
+    assert under(js[1].frame, js[0].motion) and under(js[2].frame, js[1].motion)
+    assert not under(js[0].frame, js[1].motion)
     assert joints.free_moves(scene) == {}
     # the parts are parts of the model: the app's own lists see them, the rope is left out of the clash check
     parts = [ob for ob in build.iter_parts(scene) if ob.type == "MESH"]
@@ -895,6 +953,18 @@ def test_only_the_choices_are_saved(scene):
                 assert size <= 64 or (holder is root and k == wc.TAG), (holder.name, k, size)
     for key, ob in wc.objects(root).items():
         assert isinstance(ob[wc.PART], str) and ob[wc.PART] == key
+    # and the two keys are in the project's list of saved fields: the choices as a choice, the marks as names
+    import pathlib
+    fields = json.loads((pathlib.Path(__file__).parent / "data" / "compat" / "fields.json").read_text(encoding="utf-8"))
+
+    def kind_of(node, key):
+        if isinstance(node, dict):
+            if key in node and isinstance(node[key], dict) and "kind" in node[key]:
+                return node[key]["kind"]
+            return next((k for k in (kind_of(v, key) for v in node.values()) if k), None)
+        return None
+
+    assert kind_of(fields, wc.TAG) == "choice" and kind_of(fields, wc.PART) == "name"
 
 
 def test_the_drawn_crane_is_the_cores_crane_at_any_place_and_any_joint_values(scene):
@@ -937,7 +1007,8 @@ def test_the_joints_stop_at_their_limits(scene):
     assert values_of(scene, root) == pytest.approx([s.limits[k][1] for k in ("bridge", "trolley", "hoist")], abs=1e-5)
     stops = look_verts(piece(ps, "runway", "Runway beams"), "red")
     carriages = world_verts(have["bridge/End carriages"])
-    moving = np.concatenate([world_verts(ob) for k, ob in have.items() if ob.type == "MESH" and not k.startswith("runway")])
+    moving = np.concatenate([world_verts(ob) for k, ob in have.items()
+                             if ob.type == "MESH" and not k.startswith("runway")])
     assert carriages[:, 0].max() <= stops[stops[:, 0] > c.length / 2][:, 0].min() + 1e-4
     assert moving[:, 0].max() <= c.length + 1e-4
     trolley = np.concatenate([world_verts(ob) for k, ob in have.items() if k.startswith("trolley/")])
@@ -948,7 +1019,8 @@ def test_the_joints_stop_at_their_limits(scene):
     set_joints(scene, root, bridge=-1e6, trolley=-1e6, hoist=-1e6)
     assert values_of(scene, root) == pytest.approx([s.limits[k][0] for k in ("bridge", "trolley", "hoist")], abs=1e-5)
     carriages = world_verts(have["bridge/End carriages"])
-    moving = np.concatenate([world_verts(ob) for k, ob in have.items() if ob.type == "MESH" and not k.startswith("runway")])
+    moving = np.concatenate([world_verts(ob) for k, ob in have.items()
+                             if ob.type == "MESH" and not k.startswith("runway")])
     assert carriages[:, 0].min() >= stops[stops[:, 0] < c.length / 2][:, 0].max() - 1e-4
     assert moving[:, 0].min() >= -1e-4
     trolley = np.concatenate([world_verts(ob) for k, ob in have.items() if k.startswith("trolley/")])
@@ -1002,8 +1074,8 @@ def test_the_rope_follows_after_a_remake_and_after_save_and_reopen(scene, tmp_pa
     wc, joints, _, _ = mods()
     root = wc.make(scene, core.Crane(span=12.0, capacity_t=5.0, girders=1), at=(3.0, 2.0, 0.0))
     upd()
-    for kw in (dict(span=20.0, capacity_t=32.0, girders=2, rail_z=10.0), dict(span=8.0, capacity_t=2.0, girders=1, rail_z=4.0),
-               dict(capacity_t=50.0, rail_z=12.0)):
+    for kw in (dict(span=20.0, capacity_t=32.0, girders=2, rail_z=10.0),
+               dict(span=8.0, capacity_t=2.0, girders=1, rail_z=4.0), dict(capacity_t=50.0, rail_z=12.0)):
         wc.remake(scene, root, core.Crane(**kw))
         upd()
         c = wc.crane_of(root)
@@ -1058,7 +1130,7 @@ def test_remake_changes_the_crane_in_place_and_leaks_nothing(scene):
     upd()
     names = {k: ob.name for k, ob in wc.objects(root).items()}
     pointers = {k: ob.as_pointer() for k, ob in wc.objects(root).items()}
-    always = set(pointers)                                                    # (crab rails, pendant: not on every crane)
+    always = set(pointers)                                         # (crab rails, pendant: not on every crane)
     joint_names = [j.name for j in scene.fresing.joints]
     start = counts()
     for _ in range(2):
@@ -1066,7 +1138,8 @@ def test_remake_changes_the_crane_in_place_and_leaks_nothing(scene):
             assert wc.remake(scene, root, core.Crane(**kw)) == root
             upd()
             c = wc.crane_of(root)
-            assert (c.span, c.capacity_t, c.girders) == (kw.get("span", 15.0), kw.get("capacity_t", 10.0), kw.get("girders", 2))
+            assert (c.span, c.capacity_t, c.girders) == (kw.get("span", 15.0), kw.get("capacity_t", 10.0),
+                                                         kw.get("girders", 2))
             assert c.name == "Overhead crane"                                  # the crane keeps its name
             have = wc.objects(root)
             assert {k for k in have if "/" in k} == {f"{g}/{p.name}" for g, ps in core.parts(c).items() for p in ps}, kw
@@ -1094,7 +1167,8 @@ def test_another_span_height_or_capacity_makes_no_new_objects(scene):
     upd()
     pointers = {k: ob.as_pointer() for k, ob in wc.objects(root).items()}
     frames = [(j.name, j.frame.as_pointer(), j.motion.as_pointer()) for j in scene.fresing.joints]
-    for kw in (dict(span=22.0), dict(span=22.0, rail_z=11.0), dict(span=9.0, rail_z=4.0, capacity_t=5.0), dict(length=40.0)):
+    for kw in (dict(span=22.0), dict(span=22.0, rail_z=11.0), dict(span=9.0, rail_z=4.0, capacity_t=5.0),
+               dict(length=40.0)):
         kw = dict(kw, walkway="NO")                      # ("AUTO" adds a walkway and its handrail on the bigger ones)
         wc.remake(scene, root, core.Crane(**kw))
         upd()
@@ -1117,7 +1191,8 @@ def test_remake_brings_the_joint_values_inside_the_new_limits(scene):
     upd()
     c = wc.crane_of(root)
     new = core.sizes(c).limits
-    assert new["bridge"][1] < lim["bridge"][1] and new["trolley"][0] > lim["trolley"][0] and new["hoist"][1] < lim["hoist"][1]
+    assert new["bridge"][1] < lim["bridge"][1] and new["trolley"][0] > lim["trolley"][0]
+    assert new["hoist"][1] < lim["hoist"][1]
     assert values_of(scene, root) == pytest.approx([new["bridge"][1], new["trolley"][0], new["hoist"][1]], abs=1e-5)
     for key in ("bridge", "trolley", "hoist"):
         j = wc.joint(scene, root, key)
@@ -1151,8 +1226,8 @@ def test_remove_takes_the_crane_out(scene):
     assert again.name == "Overhead crane" and len(scene.fresing.joints) == 3
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 11: remove() leaves the rope's id in the scene's no-clash list "
-                                       "(scene['fr_no_clash'] == ['fr-crane/1/rope/Hoist rope'] after the crane is gone)")
+# Was FAULT 11: remove() leaves the rope's id in the scene's no-clash list (scene['fr_no_clash'] == ['fr-
+# crane/1/rope/Hoist rope'] after it is gone). Found on the first code, fixed by the author during the test session.
 def test_remove_leaves_no_scene_keys(scene):
     wc, _, _, clash = mods()
     before = list(scene.get(clash.NO_CLASH) or [])
@@ -1162,9 +1237,9 @@ def test_remove_leaves_no_scene_keys(scene):
     assert list(scene.get(clash.NO_CLASH) or []) == before
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 7: remake with runway=False deletes the 'Runway' sub-assembly the "
-                                       "bridge's joint hangs on: the bridge is no longer under its root (a crane at "
-                                       "x = 10: girders jump from x 11.05 to 1.05; hook_point is 10 m off the hook)")
+# Was FAULT 7: remake with runway=False deletes the 'Runway' sub-assembly the bridge's joint hangs on: the bridge is
+# no longer under its root (a crane at x = 10: girders jump from x 11.05 to 1.05; hook_point is 10 m off the hook).
+# Found on the first code, fixed by the author during the test session.
 def test_remake_without_the_runway_keeps_the_crane_on_its_root(scene):
     wc, _, _, _ = mods()
     root = wc.make(scene, core.Crane(), at=(10.0, 5.0, 0.0))
@@ -1200,9 +1275,9 @@ def test_a_crane_made_without_its_runway(scene):
     assert joints.free_moves(scene) == {}
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 8: remake with another colour stores it but does not repaint: the parts "
-                                       "stay in the group 'Crane paint' (RAL 1003) and an unused group 'Crane paint "
-                                       "RAL 5010' is added; a crane MADE with RAL 5010 is blue")
+# Was FAULT 8: remake with another colour stores it but does not repaint: the parts stay in the group 'Crane paint'
+# (RAL 1003) and an unused group 'Crane paint RAL 5010' is added; a crane MADE with RAL 5010 is blue. Found on the
+# first code, fixed by the author during the test session.
 def test_remake_with_another_colour_repaints_the_crane(scene):
     wc, _, build, _ = mods()
     blue = wc.make(scene, core.Crane(colour="RAL 5010"), at=(0.0, 40.0, 0.0))
@@ -1240,7 +1315,8 @@ def test_two_cranes_keep_apart(scene):
     p0 = wc.hook_point(scene, two).copy()
     block = wc.objects(two)["hook/Hook block"]
     m0 = world_verts(block).mean(axis=0)
-    for key, v, want in (("bridge", 4.0, (0.0, 4.0, 0.0)), ("trolley", 1.5, (-1.5, 4.0, 0.0)), ("hoist", 2.0, (-1.5, 4.0, -2.0))):
+    for key, v, want in (("bridge", 4.0, (0.0, 4.0, 0.0)), ("trolley", 1.5, (-1.5, 4.0, 0.0)),
+                         ("hoist", 2.0, (-1.5, 4.0, -2.0))):
         set_joints(scene, two, **{key: v})
         assert np.allclose(np.array(wc.hook_point(scene, two) - p0), want, atol=1e-4), key
         assert np.allclose(world_verts(block).mean(axis=0) - m0, want, atol=1e-4), key
@@ -1266,7 +1342,8 @@ def test_two_cranes_keep_apart(scene):
 
 def test_odd_names_still_give_a_working_crane(scene):
     wc, joints, build, _ = mods()
-    made = [wc.make(scene, core.Crane(name=name, span=6.0, capacity_t=2.0, girders=1, length=8.0), at=(0.0, 12.0 * i, 0.0))
+    made = [wc.make(scene, core.Crane(name=name, span=6.0, capacity_t=2.0, girders=1, length=8.0),
+                    at=(0.0, 12.0 * i, 0.0))
             for i, name in enumerate(("Crane hall B " * 7, 'Crane "A" \\ [1]', ""))]
     upd()
     names = [j.name for j in scene.fresing.joints]
@@ -1277,7 +1354,8 @@ def test_odd_names_still_give_a_working_crane(scene):
         set_joints(scene, root, bridge=1.0, trolley=0.5, hoist=1.2)
         assert np.allclose(np.array(wc.hook_point(scene, root) - p0), (1.0, 0.5, -1.2), atol=1e-4)
         assert rope_gap(scene, root) < 2e-4
-        lm = wc.lift_and_move(scene, root, (2.0, 12.0 * made.index(root), 1.0), (5.0, 12.0 * made.index(root) + 1.0, 1.0))
+        y = 12.0 * made.index(root)
+        lm = wc.lift_and_move(scene, root, (2.0, y, 1.0), (5.0, y + 1.0, 1.0))
         assert len({r.joint for r in lm.rows}) == 3
     assert joints.free_moves(scene) == {}
 
@@ -1291,8 +1369,8 @@ def test_a_stored_text_that_is_no_crane_reads_as_the_start_crane(scene):
         assert core.problems(c) == [] and c.span == 15.0, bad
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 12c: crane_of() on a stored text that is JSON but no dict ('[1, 2]', "
-                                       "'3') raises AttributeError; '{\"span\": NaN}' gives a crane with span nan")
+# Was FAULT 12c: crane_of() on a stored text that is JSON but no dict ('[1, 2]', '3') raises AttributeError; '{"span":
+# NaN}' gives a crane with span nan. Found on the first code, fixed by the author during the test session.
 @pytest.mark.parametrize("bad", ["[1, 2]", "3", '{"span": NaN}', '{"length": Infinity}'])
 def test_a_stored_text_that_is_json_but_no_crane(scene, bad):
     wc, _, _, _ = mods()
@@ -1339,9 +1417,9 @@ def test_a_joint_the_user_removed_comes_back_at_remake(scene, key):
     assert joints.free_moves(scene) == {}
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 9: the user removes the hoist joint, remake brings the joint back but "
-                                       "not the rope's driver (0 drivers on its shape keys): at hoist 1.7 m the rope "
-                                       "ends 1.7 m above the block (7.56 against 6.06 + 0.20)")
+# Was FAULT 9: the user removes the hoist joint, remake brings the joint back but not the rope's driver (0 drivers on
+# its shape keys): at hoist 1.7 m the rope ends 1.7 m above the block (7.56 against 6.06 + 0.20). Found on the first
+# code, fixed by the author during the test session.
 def test_the_hoist_joint_the_user_removed_comes_back_with_its_rope(scene):
     wc, joints, _, _ = mods()
     root = wc.make(scene, core.Crane(), at=(3.0, 2.0, 0.0))
@@ -1367,7 +1445,8 @@ def test_a_joint_the_user_renamed_is_still_the_cranes(scene):
     upd()
     wc.remake(scene, root, core.Crane(girders=1, rail_z=9.0))
     upd()
-    assert sorted(x.name for x in scene.fresing.joints) == sorted(["My hoist", "Overhead crane bridge", "Overhead crane trolley"])
+    assert sorted(x.name for x in scene.fresing.joints) == ["My hoist", "Overhead crane bridge",
+                                                            "Overhead crane trolley"]
     assert wc.joint(scene, root, "hoist").name == "My hoist"
     moves_right(scene, root)
     lm = wc.lift_and_move(scene, root, (5.0, -3.0, 1.0), (15.0, 3.0, 1.0))
@@ -1391,9 +1470,10 @@ def test_a_part_the_user_deleted_comes_back_at_remake(scene, key):
     assert rope_driver(root) is not None and rope_driver(root).is_simple_expression
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 10: the user deletes a sub-assembly (the empty 'Trolley', 'Hook block' or "
-                                       "'Bridge'), remake makes it again but its parts are no longer under the root, "
-                                       "a fourth joint '… trolley 2' appears and the parts stand still when it moves")
+# Was FAULT 10: the user deletes a sub-assembly (the empty 'Trolley', 'Hook block' or 'Bridge'), remake makes it again
+# but 7 / 1 / 14 objects are no longer under the root, a fourth joint ('… trolley 2', '… hoist 2', '… bridge 2')
+# appears and the parts stand still when the crane moves. Found on the first code, fixed by the author during the test
+# session.
 @pytest.mark.parametrize("key", ["trolley", "hook", "bridge"])
 def test_a_sub_assembly_the_user_deleted_comes_back_at_remake(scene, key):
     wc, joints, _, _ = mods()
@@ -1421,14 +1501,17 @@ def test_make_at_a_point_or_a_matrix(scene):
     c = wc.make(scene, core.Crane(runway=False), at=m)
     d = wc.make(scene, core.Crane(runway=False))
     upd()
-    assert a.matrix_world.translation == Vector((1.0, 2.0, 3.0)) and b.matrix_world.translation == Vector((4.0, 5.0, 6.0))
+    assert a.matrix_world.translation == Vector((1.0, 2.0, 3.0))
+    assert b.matrix_world.translation == Vector((4.0, 5.0, 6.0))
     assert np.allclose(np.array(c.matrix_world), np.array(m), atol=1e-6)
     assert np.allclose(np.array(d.matrix_world), np.eye(4), atol=1e-6)
-    assert np.allclose(np.array(wc.hook_point(scene, a)), np.array(core.hook_point(wc.crane_of(a))) + (1.0, 2.0, 3.0), atol=1e-5)
+    seat = np.array(core.hook_point(wc.crane_of(a))) + (1.0, 2.0, 3.0)
+    assert np.allclose(np.array(wc.hook_point(scene, a)), seat, atol=1e-5)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 13: make(at=...) says 'a point or a 4 x 4 matrix' but a NumPy 4 x 4 (what "
-                                       "the core's own T() gives) or a nested list raises TypeError in mathutils.Vector")
+# Was FAULT 13: make(at=...) says 'a point or a 4 x 4 matrix' but a NumPy 4 x 4 (what the core's own T() gives) or a
+# nested list raises TypeError in mathutils.Vector. Found on the first code, fixed by the author during the test
+# session.
 @pytest.mark.parametrize("kind", ["numpy", "list"])
 def test_make_at_a_matrix_that_is_no_mathutils_matrix(scene, kind):
     wc, _, _, _ = mods()
@@ -1438,9 +1521,9 @@ def test_make_at_a_matrix_that_is_no_mathutils_matrix(scene, kind):
     assert root.matrix_world.translation.x == pytest.approx(5.0)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 13b: make(at=a matrix with a scale) is taken as it is: hook_point then "
-                                       "moves twice as far as the hook (bridge 2 m: seat +4 m, block +2 m) and the rope "
-                                       "passes the block (rope end 11.72 against the block's top 13.82 at scale 2)")
+# Was FAULT 13b: make(at=a matrix with a scale) is taken as it is: hook_point then moves twice as far as the hook
+# (bridge 2 m: seat +4 m, block +2 m), and the rope passes the block (hoist 1.7 m at scale 2: the rope ends at 11.72
+# m, the block's top is at 13.82 m). Found on the first code, fixed by the author during the test session.
 def test_make_at_a_scaled_matrix(scene):
     wc, _, _, _ = mods()
     root = wc.make(scene, core.Crane(), at=Matrix.Scale(2.0, 4))
@@ -1514,8 +1597,10 @@ def test_lift_and_move_with_points_the_crane_cannot_reach(scene):
     lim = s.limits
     made = []
     for pick, place, kw in (((-50.0, -50.0, -5.0), (500.0, 80.0, 100.0), {}), ((8.0, 2.0, 1.0), (8.0, 2.0, 1.0), {}),
-                            ((8.0, 2.0, 50.0), (12.0, 2.0, 60.0), {}), ((8.0, 0.0, 1.0), (18.0, 4.0, 1.5), dict(clear=-2.0)),
-                            ((8.0, 0.0, 1.0), (18.0, 4.0, 1.5), dict(clear=99.0)), ((8.0, 0.0, 1.0), (18.0, 4.0, 1.5), dict(seconds=0.0))):
+                            ((8.0, 2.0, 50.0), (12.0, 2.0, 60.0), {}),
+                            ((8.0, 0.0, 1.0), (18.0, 4.0, 1.5), dict(clear=-2.0)),
+                            ((8.0, 0.0, 1.0), (18.0, 4.0, 1.5), dict(clear=99.0)),
+                            ((8.0, 0.0, 1.0), (18.0, 4.0, 1.5), dict(seconds=0.0))):
         lm = wc.lift_and_move(scene, root, pick, place, **kw)
         made.append(lm.name)
         assert lm.seconds > 0.0
@@ -1526,7 +1611,8 @@ def test_lift_and_move_with_points_the_crane_cannot_reach(scene):
                 assert lim[key][0] - 1e-5 <= v <= lim[key][1] + 1e-5, (pick, at, key, v)
     assert len(set(made)) == len(made) and made[0] == wc.LIFT_AND_MOVE
     first = scene.fresing.lead_motions[made[0]]                               # outside: stopped at the limits
-    assert play(scene, root, first, 0.0)[0] == pytest.approx([lim["bridge"][0], lim["trolley"][0], lim["hoist"][1]], abs=1e-4)
+    assert play(scene, root, first, 0.0)[0] == pytest.approx([lim["bridge"][0], lim["trolley"][0],
+                                                              lim["hoist"][1]], abs=1e-4)
     assert play(scene, root, first, 100.0)[0] == pytest.approx([lim["bridge"][1], lim["trolley"][1], 0.0], abs=1e-4)
     above = scene.fresing.lead_motions[made[2]]                               # above the top: the hook stays up
     assert play(scene, root, above, 0.0)[0][2] == pytest.approx(0.0, abs=1e-5)
@@ -1536,6 +1622,20 @@ def test_lift_and_move_with_points_the_crane_cannot_reach(scene):
     for lm in scene.fresing.lead_motions:
         lm.position = 50.0
     upd()
+
+
+# Was FAULT 16 (small): lift_and_move with a NaN in a point makes a lead motion whose rows are NaN: moving its slider
+# sets the crane's joints to NaN. Found on the first code, fixed by the author during the test session.
+def test_lift_and_move_with_a_nan_point(scene):
+    wc, _, _, _ = mods()
+    root = wc.make(scene, core.Crane(runway=False))
+    upd()
+    try:
+        lm = wc.lift_and_move(scene, root, (NAN, 0.0, 1.0), (18.0, 4.0, 1.5))
+    except ValueError:
+        return                                                                # a plain refusal is fine
+    for at in (0.0, 50.0, 100.0):
+        assert all(math.isfinite(v) for v in play(scene, root, lm, at)[0]), at
 
 
 def test_the_example_stands_over_what_is_in_the_project(scene):

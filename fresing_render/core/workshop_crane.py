@@ -46,6 +46,7 @@ KINDS = ("BRIDGE",)                     # 0626 adds "JIB_PILLAR", "JIB_WALL", "G
 SPAN = (5.0, 35.0)                      # m, rail centre to rail centre
 CAPACITY = (1.0, 50.0)                  # t
 RAIL_Z = (2.5, 30.0)                    # m, top of the runway rail above the floor
+LENGTH = 500.0                          # m, the longest runway that is made
 SUPPORTS = ("HALL", "COLUMNS")          # the runway lies on the hall's columns / brackets, or on columns of its own
 CONTROLS = ("PENDANT", "RADIO")
 WALKWAYS = ("AUTO", "YES", "NO")
@@ -85,15 +86,31 @@ class Crane:
         their start value, every value is brought into its range (``fitted``)."""
         known = {f.name: f for f in fields(cls)}
         kw = {}
-        for k, v in (data or {}).items():
+        for k, v in (data if isinstance(data, dict) else {}).items():
             f = known.get(k)
             if f is None:
                 continue
-            try:
-                kw[k] = type(f.default)(v) if not isinstance(f.default, bool) else bool(v)
-            except (TypeError, ValueError):
-                continue
+            if isinstance(f.default, bool):                      # ("false" typed as a text is no yes)
+                kw[k] = v.strip().lower() not in ("", "0", "false", "no", "off") if isinstance(v, str) else bool(v)
+            elif isinstance(f.default, str):
+                if isinstance(v, str):
+                    kw[k] = v
+            else:                                                # a number: a finite one, else the start value
+                n = _num(v, None)
+                if n is not None:
+                    kw[k] = int(round(n)) if isinstance(f.default, int) else n
         return fitted(cls(**kw))
+
+
+def _num(v, default):
+    """``v`` as a finite number, else ``default`` (NaN, infinity, a text, a list … from a file typed by hand)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float, str, np.integer, np.floating)):
+        return default
+    try:
+        v = float(v)                                             # (a number typed as text counts)
+    except ValueError:
+        return default
+    return v if math.isfinite(v) else default
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
@@ -111,34 +128,54 @@ def problems(c: Crane) -> list[str]:
         out.append(f"The capacity is {CAPACITY[0]:g} to {CAPACITY[1]:g} t (not {c.capacity_t:g} t).")
     if c.girders not in (1, 2):
         out.append("A crane has one or two girders.")
+    elif c.girders == 1 and c.walkway == "YES":
+        out.append("A walkway is made on a double-girder crane only.")
     if not RAIL_Z[0] <= c.rail_z <= RAIL_Z[1]:
         out.append(f"The rail is {RAIL_Z[0]:g} to {RAIL_Z[1]:g} m above the floor (not {c.rail_z:g} m).")
     if c.kind in KINDS and c.girders in (1, 2) and not out:
         s = sizes(c)
-        if c.length < s.min_length:
+        if not c.length >= s.min_length:
             out.append(f"The runway is too short for this crane: at least {s.min_length:.1f} m (not {c.length:g} m).")
-        if c.hook_low > s.hook_high - 0.3:
+        elif c.length > LENGTH:
+            out.append(f"The runway is too long: at most {LENGTH:g} m (not {c.length:g} m).")
+        if s.hook_high - 0.3 < s.hook_under:
+            out.append(f"The rail is too low for this crane: at least {c.rail_z + s.hook_under + 0.3 - s.hook_high:.2f}"
+                       f" m above the floor (not {c.rail_z:g} m).")
+        elif c.hook_low > s.hook_high - 0.3:
             out.append(f"The hook cannot stop that high: its highest point is {s.hook_high:.2f} m above the floor.")
+        elif c.hook_low < s.hook_under:
+            out.append(f"The hook cannot go that low: its seat stays {s.hook_under:.2f} m above the floor (the hook's "
+                       "own body is under it).")
     return out
 
 
 def fitted(c: Crane) -> Crane:
     """The same crane with every choice inside its range (a preset typed by hand, a slider dragged too far)."""
     d = asdict(c)
+    z = Crane()                                                  # (a value that is no finite number: its start value)
     d["kind"] = c.kind if c.kind in KINDS else "BRIDGE"
-    d["span"] = _clamp(float(c.span), *SPAN)
-    d["capacity_t"] = _clamp(float(c.capacity_t), *CAPACITY)
-    d["girders"] = 1 if int(c.girders) <= 1 else 2
-    d["rail_z"] = _clamp(float(c.rail_z), *RAIL_Z)
+    d["span"] = _clamp(_num(c.span, z.span), *SPAN)
+    d["capacity_t"] = _clamp(_num(c.capacity_t, z.capacity_t), *CAPACITY)
+    d["girders"] = 1 if _num(c.girders, z.girders) < 1.5 else 2
+    d["rail_z"] = _clamp(_num(c.rail_z, z.rail_z), *RAIL_Z)
     d["supports"] = c.supports if c.supports in SUPPORTS else "HALL"
     d["control"] = c.control if c.control in CONTROLS else "PENDANT"
-    d["walkway"] = c.walkway if c.walkway in WALKWAYS else "AUTO"
-    d["bay"] = _clamp(float(c.bay), 3.0, 12.0)
-    d["pendant_at"] = _clamp(float(c.pendant_at), -1.0, 1.0)
+    d["walkway"] = c.walkway if c.walkway in WALKWAYS and not (c.walkway == "YES" and d["girders"] == 1) else "AUTO"
+    d["bay"] = _clamp(_num(c.bay, z.bay), 3.0, 12.0)
+    d["pendant_at"] = _clamp(_num(c.pendant_at, z.pendant_at), -1.0, 1.0)
+    d["colour"] = c.colour if isinstance(c.colour, str) and c.colour else z.colour
+    d["name"] = c.name if isinstance(c.name, str) and c.name else z.name
+    d["runway"] = bool(c.runway)
+    d["length"] = _num(c.length, z.length)
+    d["hook_low"] = _num(c.hook_low, z.hook_low)
     out = Crane(**d)
     s = sizes(out)
-    out.length = max(float(c.length), s.min_length)
-    out.hook_low = _clamp(float(c.hook_low), 0.0, s.hook_high - 0.3)
+    short = s.hook_under + 0.3 - s.hook_high                     # a big crane on a low rail: the hook needs room
+    if short > 0.0:
+        out.rail_z = math.ceil((out.rail_z + short) * 100.0 - 1e-6) / 100.0
+        s = sizes(out)
+    out.length = _clamp(out.length, s.min_length, LENGTH)
+    out.hook_low = _clamp(out.hook_low, s.hook_under, s.hook_high - 0.3)
     return out
 
 
@@ -189,7 +226,9 @@ class Sizes:
     sheave_w: float = 0.03              # a sheave's width
     u_in: float = 0.0                   # the block's sheaves along its shaft: ±u_in, and ±u_out with 8 falls
     u_out: float = 0.0
-    u_mid: float = 0.0                  # the upper sheaves (8 falls)
+    u_mid: float = 0.0                  # the upper sheaves (8 falls): between the block's two sheaves of a side,
+    up_d: float = 0.0                   # their pitch diameter and their turn about the plumb line (degrees) – turned
+    up_turn: float = 0.0                # so that the two falls they join both hang plumb
     drum_up: float = 0.0                # the drum's axis above the plane the falls hang from (8 falls: clears the
     eq_up: float = 0.0                  # upper sheaves), and the equaliser sheave's
     r_flange: float = 0.15              # the drum's flanges
@@ -206,6 +245,7 @@ class Sizes:
     seat_drop: float = 0.5              # sheave axis -> the seat circle's centre
     block_gap: float = 0.5              # the falls' plane -> the block's sheave axis with the hook at its highest
     block_drop: float = 0.5             # the block's sheave axis -> the hook's seat (where a sling lies)
+    hook_under: float = 0.1             # the hook's own body under its seat: the seat's lowest height above the floor
     # travel: wheels, rail, runway beam, end carriages
     wheel_load_t: float = 8.0           # estimated, only to pick the wheels, the rail and the runway beam
     wheel_d: float = 0.315
@@ -249,6 +289,9 @@ class Sizes:
     min_length: float = 6.0             # the shortest runway this bridge fits on
     stop_x: float = 0.25                # the end stops' face, from the runway's ends
     walkway: bool = False
+    walk_z: float = 0.0                 # the walkway's deck (its top), and its outer edge from the bridge's middle
+    walk_out: float = 0.0
+    crab_out: float = 0.0               # how far the crab reaches out on the +x side (its hoist gearbox), from the middle
     limits: dict = field(default_factory=dict)       # {"bridge": (lo, hi), "trolley": (lo, hi), "hoist": (lo, hi)}
 
 
@@ -276,9 +319,11 @@ def sizes(c: Crane) -> Sizes:
         s.u_in = 7.0 * d
         s.u_out = s.u_in + ws + 0.012
         s.u_mid = (s.u_in + s.u_out) / 2.0
+        s.up_d = math.hypot(s.sheave_d, s.u_out - s.u_in)
+        s.up_turn = math.degrees(math.atan2(s.u_out - s.u_in, s.sheave_d))
         s.drum_up = math.sqrt(2.0 * (rs + rd) * (3.5 * d + 0.03) + (3.5 * d + 0.03) ** 2)
         s.eq_up = s.u_in + 3.0 * d
-        s.gear_top = max(s.drum_up + s.r_flange, s.eq_up + s.u_in + 2.0 * d, rs + 2.0 * d)
+        s.gear_top = max(s.drum_up + s.r_flange, s.eq_up + s.u_in + 2.0 * d, s.up_d / 2.0 + 0.12)
     s.motor_r = round(0.06 + 0.02 * math.sqrt(q), 3)
     s.motor_l = round(3.2 * s.motor_r, 3)
     s.gearbox_t = round(0.14 + 0.02 * math.sqrt(q), 3)
@@ -292,6 +337,7 @@ def sizes(c: Crane) -> Sizes:
     s.cross_drop = s.block_r + 0.012 + s.cross_r
     s.seat_drop = s.cross_drop + s.cross_r + 0.3 * a1 + 1.3 * a1
     s.block_drop = s.seat_drop + a1 / 2.0
+    s.hook_under = math.ceil(0.9 * a1 * 100.0 - 1e-9) / 100.0     # (the hook's bowl is 0.9 a1 deep at its bottom)
     s.block_gap = max(2.0 * rs + 0.15, s.block_r + rs + 2.0 * d + 0.06)
     # ---- estimated masses -> wheel load -> wheels, rail, runway beam
     crab = 0.09 * q ** 0.9 + 0.1 if single else 0.3 * q ** 0.95
@@ -372,6 +418,10 @@ def sizes(c: Crane) -> Sizes:
     s.park = s.stop_x + 0.05 + 0.6 * s.buffer_d + 0.03 + s.ec_len / 2.0
     s.min_length = round(2.0 * s.park + 0.5, 2)
     s.walkway = (not single) and (c.walkway == "YES" or (c.walkway == "AUTO" and (q >= 16.0 or span >= 22.0)))
+    if s.walkway:                                                # the crab's gearbox passes over the walkway's inner
+        s.crab_out = s.gauge / 2.0 + s.t_beam_w / 2.0 + 0.02 + s.gearbox_t + 0.05    # edge: the cabinet stands beyond it
+        s.walk_z = s.z_gt - min(0.3, 0.45 * s.girder_h)
+        s.walk_out = max(s.gauge / 2.0 + s.girder_bf / 2.0 + 0.9, s.crab_out + 0.35)
     travel = max(0.0, float(c.length) - 2.0 * s.park)
     if single:
         reach = (s.y_seat if s.taper > 0 else span / 2.0 - s.ec_w / 2.0 - 0.1) - s.t_len / 2.0 - 0.08
@@ -387,7 +437,9 @@ def reeving(s: Sizes) -> list:
     """The falls of the hoist rope in the hoist's own frame (u along the shafts, v across, see ``Sizes``): one
     ((u, v) at the top, (u, v) at the block's sheave axis) each. A rope comes off the drum at v = −r, goes under a
     sheave of the block and up again at v = +r – to its dead end (2 falls), to the equaliser sheave that joins the two
-    ropes (4), or first over an upper sheave and under a second sheave of the block (8)."""
+    ropes (4), or first over an upper sheave and under a second sheave of the block (8; the upper sheave is turned
+    about the plumb line – ``Sizes.up_turn`` – so it takes the rope from the outer sheave's +r to the inner one's −r).
+    Every fall is plumb: its top is straight above its lower end."""
     r = s.sheave_d / 2.0
     if s.falls == 2:
         return [((0.0, -r), (0.0, -r)), ((0.0, r), (0.0, r))]
@@ -396,8 +448,7 @@ def reeving(s: Sizes) -> list:
         if s.falls == 4:
             out += [((sg * s.u_in, -r), (sg * s.u_in, -r)), ((sg * s.u_in, r), (sg * s.u_in, r))]
         else:
-            out += [((sg * s.u_out, -r), (sg * s.u_out, -r)), ((sg * s.u_mid, r), (sg * s.u_out, r)),
-                    ((sg * s.u_mid, -r), (sg * s.u_in, -r)), ((sg * s.u_in, r), (sg * s.u_in, r))]
+            out += [((sg * u, v), (sg * u, v)) for u in (s.u_out, s.u_in) for v in (-r, r)]
     return out
 
 
@@ -1052,7 +1103,7 @@ def _runway(c: Crane, s: Sizes) -> list:
             beams.add(box(x - sx * 0.02, x, y - yg - 0.012, y + yg + 0.012, c.rail_z + 0.012, zt), "red")
             gus = np.array(((0.0, z_top), (0.0, zt - 0.01), (-sx * 0.05, zt - 0.01),
                             (-sx * min(0.1 + 0.3 * (zt - z_top), s.stop_x - 0.04), z_top)))
-            if sx > 0:
+            if sx < 0:
                 gus = gus[::-1]
             for sd in (-1.0, 1.0):
                 g = prism(gus, -0.006, 0.006).at(R("x", 90.0)).to(x - sx * 0.02, y + sd * yg, 0.0)
@@ -1180,9 +1231,9 @@ def _bridge(c: Crane, s: Sizes) -> list:
     xl = xs[0] - s.girder_bf / 2.0
     xc = xl - 0.22
     elec.add(box(xc - 0.028, xc + 0.028, -yr, yr, s.z_gt - 0.16, s.z_gt - 0.07, chamfer=0.006), "pendant")
-    for y in _spaced(-yr + 0.3, yr - 0.3, 2.0):
-        elec.add(box(xc - 0.034, xl + 0.02, y - 0.02, y + 0.02, s.z_gt - 0.05, s.z_gt - 0.042), "steel")
-        elec.add(box(xc - 0.034, xc + 0.034, y - 0.025, y + 0.025, s.z_gt - 0.1, s.z_gt - 0.042), "steel")
+    for y in _spaced(-yr + 0.3, yr - 0.3, 2.0):                  # arms on top of the flange: clear of a hoist's side plates
+        elec.add(box(xc - 0.034, xl + 0.02, y - 0.02, y + 0.02, s.z_gt, s.z_gt + 0.008), "steel")
+        elec.add(box(xc - 0.034, xc + 0.034, y - 0.025, y + 0.025, s.z_gt - 0.1, s.z_gt + 0.0075), "steel")
     # the collector that takes the bridge's power from the runway's line
     bh, bb, btw, btf = s.beam
     yo = half + bb / 2.0 + 0.07
@@ -1196,13 +1247,13 @@ def _bridge(c: Crane, s: Sizes) -> list:
     xr = xs[-1] + s.girder_bf / 2.0
     if s.walkway:
         walk, rail = Piece("Walkway", "deck"), Piece("Handrail", "paint")
-        zd = s.z_gt - 0.3
-        x0, x1 = xr + 0.015, xr + 0.75
+        zd = s.walk_z
+        x0, x1 = xr + 0.015, X + s.walk_out
         ya = yr - 0.25
         walk.add(box(x0, x1, -ya, ya, zd - 0.03, zd))
         walk.add(box(x1 - 0.004, x1 + 0.002, -ya, ya, zd, zd + 0.1))
         tri = np.array(((xs[-1] + s.girder_b / 2.0, zd - 0.03), (x1 - 0.03, zd - 0.03),
-                        (xs[-1] + s.girder_b / 2.0, zd - 0.5)))[::-1]
+                        (xs[-1] + s.girder_b / 2.0, max(zd - 0.5, s.z_gb + 0.02))))[::-1]
         for y in _spaced(-ya + 0.1, ya - 0.1, 2.5):
             rail.add(ext_y(tri, y - 0.005, y + 0.005))
         r = 0.0212
@@ -1211,26 +1262,29 @@ def _bridge(c: Crane, s: Sizes) -> list:
             rail.add(tube(((x1 - 0.03, y, zd), (x1 - 0.03, y, zd + 1.1)), r, 8))
         for z in (zd + 1.1, zd + 0.55):
             rail.add(tube(((x1 - 0.03, posts[0], z), (x1 - 0.03, posts[-1], z)), r, 8))
-        for y in (posts[0], posts[-1]):                          # the ends closed back to the girder
-            rail.add(tube(((x1 - 0.03, y, zd + 1.1), (x0 + 0.05, y, zd + 1.1), (x0 + 0.05, y, zd)), r, 8))
-        out += [walk, rail]
-        cab = (x0 + 0.03, x0 + 0.33, -half / 2.0 - 0.4, -half / 2.0 + 0.4, zd, zd + 1.0)
-    elif c.girders == 2:
-        chh = _clamp(0.85 * s.girder_h, 0.45, 0.8)
+        xe = max(x0 + 0.05, X + s.crab_out + 0.04)               # the ends closed back, clear of where the crab passes
+        for y in (posts[0], posts[-1]):
+            rail.add(tube(((x1 - 0.03, y, zd + 1.1), (xe, y, zd + 1.1), (xe, y, zd)), r, 8))
+        out += [walk, rail]                                      # the cabinet stands at the handrail: the crab's
+        cab = (x1 - 0.32, x1 - 0.06, -half / 2.0 - 0.4, -half / 2.0 + 0.4, zd, zd + 1.0)      # gearbox passes inside it
+    elif c.girders == 2:                                         # on the +x girder's web, on the side away from the
+        chh = _clamp(0.85 * s.girder_h, 0.3, 0.8)                # pendant; its beacon stays under the crab's gearbox
         xw = xs[-1] + s.girder_b / 2.0
-        cab = (xw + 0.03, xw + 0.25, -half / 2.0 - 0.3, -half / 2.0 + 0.3, zp - chh / 2, zp + chh / 2)
+        yb = (-1.0 if c.pendant_at >= 0.0 else 1.0) * half / 2.0
+        cab = (xw + 0.03, xw + 0.25, yb - 0.3, yb + 0.3, s.z_gt - 0.16 - chh, s.z_gt - 0.16)
         for y in (cab[2] + 0.1, cab[3] - 0.1):
             elec.add(box(xw, xw + 0.03, y - 0.02, y + 0.02, cab[4] + 0.05, cab[5] - 0.05), "steel")
     else:                                                        # a single girder carries its cabinet on top
-        cw = min(0.25, s.girder_bf)
+        cw = min(0.25, s.girder_bf - 0.08)
         ycab = -(yr - 0.6)
         cab = (X - cw / 2, X + cw / 2, ycab - 0.25, ycab + 0.25, s.z_gt + 0.04, s.z_gt + 0.6)
         for y in (cab[2] + 0.05, cab[3] - 0.05):
             elec.add(box(X - cw / 2, X + cw / 2, y - 0.02, y + 0.02, s.z_gt, s.z_gt + 0.04), "steel")
     elec.add(box(*cab, chamfer=0.012))
-    door = (cab[1], cab[1] + 0.004) if c.girders == 2 else (cab[0] - 0.004, cab[0])
+    outward = c.girders == 2 and not s.walkway                   # the door: away from the girder, or to the walkway
+    door = (cab[1], cab[1] + 0.004) if outward else (cab[0] - 0.004, cab[0])
     elec.add(box(door[0], door[1], cab[2] + 0.03, cab[3] - 0.03, cab[4] + 0.03, cab[5] - 0.03))
-    xh = door[1] if c.girders == 2 else door[0] - 0.012
+    xh = door[1] if outward else door[0] - 0.012
     elec.add(box(xh, xh + 0.012, cab[3] - 0.09, cab[3] - 0.07, (cab[4] + cab[5]) / 2 - 0.05,
                  (cab[4] + cab[5]) / 2 + 0.05), "rubber")
     # the beacon on the cabinet, and the radio's receiver beside it
@@ -1283,14 +1337,25 @@ def _hoist_gear(c: Crane, s: Sizes) -> dict:
             if v < 0 and abs(abs(u) - u0) < 1e-9:
                 rope.append(tube(((u, v, zd), (u, v, zr)), d / 2.0, 8, caps=False))
     n_arc = 14
-    if s.falls == 8:                                             # the upper sheaves on their shaft
-        sh = _sheave(s.sheave_d, d, s.sheave_w)
+    beam = None
+    if s.falls == 8:                                             # the upper sheaves, each turned in its own fork
+        ru, ws = s.up_d / 2.0, s.sheave_w                        # under a beam across the hoist
+        sh = _sheave(s.up_d, d, ws)
+        zb0, zb1 = zr + ru + 2.0 * d + 0.02, zr + ru + 2.0 * d + 0.08
+        ub = s.u_out + ws + 0.07
+        beam = (ub, zb0, zb1)
+        steel.append(box(-ub, ub, -0.045, 0.045, zb0, zb1, chamfer=0.006))
+        a = np.radians(np.linspace(0.0, 180.0, n_arc + 1))
         for sg in (-1.0, 1.0):
-            steel.append(sh.at(T(sg * s.u_mid, 0.0, zr) @ ALONG_X))
-            a = np.radians(np.linspace(0.0, 180.0, n_arc + 1))
-            rope.append(tube([(sg * s.u_mid, rs * math.cos(t), zr + rs * math.sin(t)) for t in a], d / 2.0, 8,
-                             caps=False))
-        steel.append(cyl(2.2 * d, -s.u_out - s.sheave_w, s.u_out + s.sheave_w, 14).at(T(0.0, 0.0, zr) @ ALONG_X))
+            F = T(sg * s.u_mid, 0.0, zr) @ R("z", -sg * s.up_turn)     # x: the sheave's axis, y: along the sheave
+            steel.append(sh.at(F @ ALONG_X))
+            steel.append(cyl(1.6 * d, -ws / 2.0 - 0.024, ws / 2.0 + 0.024, 12).at(F @ ALONG_X))
+            for sd in (-1.0, 1.0):
+                x0 = sd * (ws / 2.0 + 0.006)
+                steel.append(box(min(x0, x0 + sd * 0.01), max(x0, x0 + sd * 0.01), -0.04, 0.04, -0.04,
+                                 zb0 - zr + 0.002).at(F))
+            arc_ = np.array([(0.0, ru * math.cos(t), ru * math.sin(t), 1.0) for t in a]) @ F.T
+            rope.append(tube([tuple(q[:3]) for q in arc_], d / 2.0, 8, caps=False))
     ze = zr + s.eq_up
     if s.falls == 2:                                             # the dead end: a wedge socket on a pin
         steel.append(lathe(((0.0, 0.0), (0.9 * d, 0.0), (2.2 * d, 0.09), (2.2 * d, 0.17), (0.0, 0.17)), 12)
@@ -1305,7 +1370,7 @@ def _hoist_gear(c: Crane, s: Sizes) -> dict:
         if s.eq_up > 0.0:
             pts = [(s.u_in, rs, zr)] + pts + [(-s.u_in, rs, zr)]
         rope.append(tube(pts, d / 2.0, 8, caps=False))
-    return {"steel": join(*steel), "rope": join(*rope), "eq_z": ze, "drum": (vd, zd)}
+    return {"steel": join(*steel), "rope": join(*rope), "eq_z": ze, "drum": (vd, zd), "beam": beam}
 
 
 def _crab(c: Crane, s: Sizes) -> list:
@@ -1350,11 +1415,11 @@ def _crab(c: Crane, s: Sizes) -> list:
     drum.add(gear["steel"].at(M))
     drum.add(gear["rope"].at(M), "rope")
     frame.add(box(-0.05, 0.05, rs + 0.07, rs + 0.19, zf, gear["eq_z"] + 0.06, chamfer=0.006).at(M))
-    if s.falls == 8:                                             # the upper sheaves' shaft in two pedestals
+    if gear["beam"] is not None:                                 # the upper sheaves' beam on two pedestals
+        ub, zb0, zb1 = gear["beam"]
         for sx in (-1.0, 1.0):
-            frame.add(box(sx * xt - 0.014, sx * xt + 0.014, -0.09, 0.09, min(zf, zr - 0.07) - 0.003,
-                          max(zr + 0.07, zf + 0.03), chamfer=0.006).at(M))
-        drum.add(cyl(2.2 * d, -xt - 0.03, xt + 0.03, 14).at(M @ T(0.0, 0.0, zr) @ ALONG_X))
+            a, b = sorted((sx * (ub - 0.004), sx * (ub + 0.024)))
+            frame.add(box(a, b, -0.09, 0.09, zf - 0.003, zb1 + 0.004, chamfer=0.006).at(M))
     for sx in (-1.0, 1.0):                                       # the drum's pedestals and bearings on the side beams
         frame.add(box(sx * g2 - 0.06, sx * g2 + 0.06, vd - 0.1, vd + 0.1, zf, zd - 0.02, chamfer=0.008).at(M))
         frame.add(cyl(0.3 * s.drum_d + 0.03, -0.075, 0.075, 18, chamfer=0.008)
@@ -1425,9 +1490,11 @@ def _monorail(c: Crane, s: Sizes) -> list:
     for v, z in ((v0 + 0.03, z0 + 0.03), (v1 - 0.03, z0 + 0.03), (v1 - 0.03, zf - 0.16)):
         frame.add(tube(((-half - 0.02, v, z), (half + 0.02, v, z)), 0.012, 8).at(M), "steel")
     # what carries the sheaves
-    if s.falls == 8:
-        for u in (-s.u_out - s.sheave_w - 0.012, 0.0, s.u_out + s.sheave_w + 0.012):
-            frame.add(box(u - 0.007, u + 0.007, -0.06, 0.06, zr - 0.06, zf - 0.1).at(M))
+    if gear["beam"] is not None:                                 # the upper sheaves' beam hangs from the top beam
+        ub, zb0, zb1 = gear["beam"]
+        for sg in (-1.0, 1.0):
+            a, b = sorted((sg * (ub - 0.03), sg * (ub - 0.016)))
+            frame.add(box(a, b, -0.06, 0.06, zb1 - 0.004, zf - 0.098).at(M))
     ve = rs + s.sheave_w / 2.0 + 0.02
     frame.add(box(-0.05, 0.05, ve, ve + 0.012, gear["eq_z"] - 0.06, zf - 0.02).at(M))
     frame.add(box(-0.05, 0.05, 0.0, ve + 0.012, zf - 0.04, zf - 0.02).at(M))
@@ -1451,7 +1518,7 @@ def _monorail(c: Crane, s: Sizes) -> list:
         frame.add(prism(side, -0.007, 0.007).at(X @ T(sx * xp, 0.0, 0.0) @ R("z", 90.0) @ R("x", 90.0)))
         for sy in (-1.0, 1.0):
             yw = sy * s.t_wheelbase / 2.0
-            xw = sx * (bl2 - tread / 2.0 - 0.004)
+            xw = sx * (bl2 - tread / 2.0 + 0.004)                # (the flange runs 4 mm outside the girder's edge)
             frame.add(wheel.at(X @ T(xw, yw, zw) @ (ALONG_X if sx > 0 else R("y", -90.0))), "steel")
             frame.add(bolt(0.02).at(X @ T(sx * (xp + 0.007), yw, zw) @ (ALONG_X if sx > 0 else R("y", -90.0))),
                       "steel")
@@ -1473,10 +1540,9 @@ def _monorail(c: Crane, s: Sizes) -> list:
     ch = min(0.45, zf - 0.1 - z0)
     elec.add(box(-0.3 * half - 0.12, 0.3 * half + 0.12, v1, v1 + 0.16, zf - 0.1 - ch, zf - 0.1, chamfer=0.01).at(M))
     xc = -s.girder_bf / 2.0 - 0.22
-    arm = [(-xp - 0.007, -ypl + 0.06, s.z_trail + dwt), (xc - 0.13, -ypl + 0.06, s.z_trail + dwt),
+    za = min(s.z_trail + dwt, s.z_gt - 0.3)                      # out from the side plate UNDER the conductor line
+    arm = [(-xp - 0.007, -ypl + 0.06, za), (xc - 0.13, -ypl + 0.06, za),
            (xc - 0.13, -ypl + 0.06, s.z_gt - 0.26), (xc, -ypl + 0.06, s.z_gt - 0.26)]
-    if s.z_gt - 0.26 > s.z_trail + dwt:
-        arm = [arm[0], (xc - 0.13, arm[0][1], arm[0][2]), (xc - 0.13, arm[0][1], s.z_gt - 0.26), arm[3]]
     elec.add(tube(arm, 0.012, 8).at(X), "steel")
     elec.add(box(xc - 0.03, xc + 0.03, -ypl, -ypl + 0.12, s.z_gt - 0.26, s.z_gt - 0.175, chamfer=0.006).at(X),
              "rubber")
@@ -1562,14 +1628,30 @@ def _rope(c: Crane, s: Sizes) -> list:
 
 
 def _pendant(c: Crane, s: Sizes) -> list:
-    """The pendant: a control station on its cable, hanging from an arm on the bridge."""
+    """The pendant: a control station on its cable, hanging from an arm on the bridge – outside everything the
+    trolley takes along: beyond the walkway, beside a double girder, or (single girder: the hoist hangs under it)
+    from an arm on the girder's top flange that reaches past the hoist."""
     half = c.span / 2.0
-    xg = s.gauge / 2.0 + s.girder_bf / 2.0
-    x = s.park + xg + (0.9 if s.walkway else 0.35)
     y = _clamp(float(c.pendant_at), -1.0, 1.0) * (half - s.ec_w / 2.0 - 0.8)
-    z0, z1 = s.z_gb + 0.05 if not s.walkway else s.z_gt - 0.36, min(1.25, s.z_gb - 1.0)
+    if s.walkway:
+        xa = s.park + s.walk_out - 0.02
+        x = s.park + s.walk_out + 0.12
+        z0 = s.walk_z - 0.072                                    # (2 mm under the deck)
+    elif c.girders == 2:
+        xa = s.park + s.gauge / 2.0 + s.girder_bf / 2.0 - 0.03
+        x = xa + 0.38
+        z0 = s.z_gb + 0.05
+    else:
+        dwt, xp = s.t_wheel_d, s.girder_bl / 2.0 + 0.026
+        gx, rt = 0.25 * dwt + 0.04, 0.035 + 0.12 * dwt
+        reach = max(s.sheave_d / 2.0 + s.drum_d / 2.0 + s.r_flange + 0.04, xp + 0.03 + gx,
+                    xp + 0.007 + gx / 2.0 + 1.3 * rt)            # the hoist's drum side and its travel drive
+        xa = s.park + s.girder_bf / 2.0 - 0.03
+        x = s.park + reach + 0.15
+        z0 = s.z_gt
+    z1 = min(1.25, s.z_gb - 1.0)
     pen = Piece("Pendant", "rubber")
-    pen.add(box(s.park + xg - 0.03, x + 0.03, y - 0.02, y + 0.02, z0, z0 + 0.04), "steel")
+    pen.add(box(xa, x + 0.03, y - 0.02, y + 0.02, z0, z0 + 0.04), "steel")
     pen.add(tube(((x, y, z0), (x, y, z1 + 0.34)), 0.011, 8))
     pen.add(tube(((x + 0.018, y, z0), (x + 0.018, y, z1 + 0.34)), 0.003, 5), "steel")
     pen.add(lathe(((0.0, z1 + 0.3), (0.03, z1 + 0.3), (0.012, z1 + 0.36), (0.0, z1 + 0.36)), 10).to(x, y, 0.0))
