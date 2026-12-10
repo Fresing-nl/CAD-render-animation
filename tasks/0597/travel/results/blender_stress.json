@@ -1,0 +1,163 @@
+{
+ "machine": "Claude Code web machine, 4 cores, no graphics card, SHARED with other agents (one rendering on cores 2-3); timed runs pinned to core 1 (taskset -c 1)",
+ "mode": "stress",
+ "blender": "5.2.3 LTS",
+ "frame_change_ms": {
+  "none": 0.001,
+  "sine": 125.501,
+  "keys": 128.495,
+  "keys thinned": 126.962,
+  "sine x3": 138.729,
+  "keys x3": 134.843,
+  "keys thinned x3": 150.885
+ },
+ "setup": {
+  "none": {
+   "objects": 11542,
+   "probe_moved_m_frame1_to_200": 0.0
+  },
+  "sine": {
+   "objects": 11544,
+   "rigs": [
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 0.018
+  },
+  "keys": {
+   "objects": 11544,
+   "rigs": [
+    {
+     "keys": 90006
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.954
+  },
+  "keys thinned": {
+   "objects": 11544,
+   "rigs": [
+    {
+     "keys": 4563
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.952
+  },
+  "sine x3": {
+   "objects": 11670,
+   "rigs": [
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    },
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    },
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 0.018
+  },
+  "keys x3": {
+   "objects": 11670,
+   "rigs": [
+    {
+     "keys": 90006
+    },
+    {
+     "keys": 90006
+    },
+    {
+     "keys": 90006
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.954
+  },
+  "keys thinned x3": {
+   "objects": 11670,
+   "rigs": [
+    {
+     "keys": 4563
+    },
+    {
+     "keys": 4510
+    },
+    {
+     "keys": 4329
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.952
+  }
+ },
+ "frame_change_ms_each_setup": {
+  "none": [
+   0.002,
+   0.001,
+   0.001
+  ],
+  "sine": [
+   113.732,
+   125.501,
+   129.816
+  ],
+  "keys": [
+   128.495,
+   144.93,
+   112.827
+  ],
+  "keys thinned": [
+   126.962,
+   154.876,
+   110.325
+  ],
+  "sine x3": [
+   138.729,
+   163.522,
+   111.891
+  ],
+  "keys x3": [
+   134.843,
+   154.156,
+   110.486
+  ],
+  "keys thinned x3": [
+   150.885,
+   170.805,
+   112.521
+  ]
+ },
+ "build_one_vessel_motion_plus_keys": {
+  "60 s every frame": {
+   "keys": 9006,
+   "seconds_one_vessel": 0.033
+  },
+  "60 s thinned": {
+   "keys": 680,
+   "seconds_one_vessel": 0.062
+  },
+  "600 s every frame": {
+   "keys": 90006,
+   "seconds_one_vessel": 0.243
+  },
+  "600 s thinned": {
+   "keys": 4563,
+   "seconds_one_vessel": 0.596
+  }
+ }
+}
