@@ -1,6 +1,6 @@
 # 0584a – The counts settle themselves: a merge driver for the "everybody appends" files
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0584a-merge-driver`
+**Who:** worker · **Status:** running · **Branch:** `task/0584a-merge-driver`
 **Started by:** lead, 10 Dec 2026 (owner's 0584 picks, all ★: "0584a + 0584b this week") · **Model:** Sonnet · effort
 Medium
 **Area (Quality & delivery lane, CI tools – no app code):** new `tools/merge_train.py` (the **driver part only**),
