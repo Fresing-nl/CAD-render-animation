@@ -154,8 +154,10 @@ Test car and Test truck, 0571's made-up site, 0312's vessel presets):
    - Bumps: the long hump as a stroke with painted marks, the short one as a prop, potholes and ruts as stamps – all
      felt by the wheels through the fine tiles. A trailer behind the truck: 1,493 frames in 9 ms (largest angle 22.9°).
 3. **One drive / path tool.** The same `fit` / `plan` / `redrive` ran seven kinds (table in DRIVE-API section 11 and on
-   the page): car 241 m → 43 points within 47 mm (fit 83 ms), truck 83 mm, rear steer 26 mm, crane carrier in crab
-   steering 94 mm with 22 heading keys, tracked 99 mm with 21 heading keys, tug 0.87 m, PSV 1.78 m.
+   the page): car 241 m → 43 points (fit 83 ms), truck 43, rear steer 30, crane carrier in crab steering 39 with 22
+   heading keys, tracked 10 with 21 heading keys, tug 37, PSV 19. Against the raw samples (the independent check's
+   numbers): car 62 mm (one piece over its 50 mm), truck 82, rear steer 41, crane 93, tracked 97 mm; the vessels by the
+   fit's own report 0.87 m and 1.78 m (not re-measured).
    - **The curve: C2 cubic spline, chord-length knots, for every drive path** (subagent's measurements,
      `tasks/0598/curves/out/curves.json`): steering jump 12.05° (Catmull–Rom) against 0.29°; a recorded drive keeps the
      driver's steering rate (40 against 44 °/s driven; Catmull–Rom 1,111); for a piloted vessel the curve kind does not
@@ -166,8 +168,8 @@ Test car and Test truck, 0571's made-up site, 0312's vessel presets):
      quintic dropped. **Camera and walk paths stay** (not measured: a camera's pan rate on its path).
    - **Keys live at path points (`at`):** after edits before a key it moved 0.01–0.07 m; as metres from the start
      1.8–27 m; as a share of the length 0.35–5.2 m.
-   - **An unedited take is played from its recording.** The fitted form re-played is on the line (car 10 mm mean) but
-     not on time: the same moment 0.66 m off on average (2.2 m worst) for the car, 0.1–0.6 m for the others; a vessel
+   - **An unedited take is played from its recording** (0.0 m apart at the same moment for every kind, after the fix
+     named under "Independent check"). The fitted form re-played is on the line (car 10 mm mean) but not on time: the same moment 0.66 m off on average (2.2 m worst) for the car, 0.1–0.6 m for the others; a vessel
      following its own fitted path by 0312's pilot: tug 3.3 m mean / 14 m worst and 305 s for a 240 s drive, PSV 7.2 /
      22 m and 675 s for 420 s. Recording: 1.3 kB a second (car 49 kB, 20 kB packed; PSV 605 / 259 kB); form 0.4–0.6 kB.
    - Re-drive a stretch: 35–50 ms; with pins the old path moves 4 mm before the cut and 94 mm after the rejoin
@@ -194,7 +196,30 @@ Test car and Test truck, 0571's made-up site, 0312's vessel presets):
 7. **Page checked** in Chromium at 390 and 1280 px: PAGE_CHECK.
 
 **Independent check** (an agent that did not write `drivecore.py`; its own code in `tasks/0598/check/`):
-TESTER_TEXT
+it re-measured the fit, the play-back, the headings, the key table and the re-drive, then tried to break them (56 cases;
+`repro.py A` … `N` reproduces each fault in seconds).
+- **Confirmed:** the play-back numbers of the edited form (car 0.66 m mean / 2.2 m worst at the same moment, and the
+  others, to the centimetre), all 12 numbers of "where a key lives", the re-drive's numbers (its own: 0.9–6.6 mm
+  before the cut; 101 mm at the rejoin, 94 mm 12 m on, 7 mm 40 m on), headings while moving (crane 1.35° / 0.43° at
+  the same place, tracked 1.34°). No hang, no NaN; hitches, a 2 fps view, opposite keys, 30 shunts, three laps of a
+  circle, full-lock reversing all held.
+- **Not confirmed – the fit's own "within" numbers.** Against the raw samples: car **61.7 mm** on its 6.8 m full-lock
+  reverse piece (reported 46.8; tolerance 50), truck 81.5, rear steer 41.3, crane 93.4, tracked 96.9 mm. The fit checked
+  against its smoothed line.
+- **Faults found** (DRIVE-API section 17 has each with the rule for the build): (1) **crab steering breaks the edited
+  form** – where the crab angle changes at low speed the replay leaves the line by 0.49–0.85 m and 13°, and a machine
+  stopping while crabbed swings 20°; (2) **slow work loses its timing** once edited (speed keys within 2 % of the top
+  speed: creeping at 0.25 m/s came out 5.1 s wrong); (3) motion under 0.05 m/s and **turns on the spot are dropped**
+  (a crawler on one lever notch: 0 pieces; no spin piece), the track had no rows while waiting; (4) full-lock starts
+  fall to the clamped follower (truck 0.46 m, 10° off); (5) the tolerance check (above) and a 3.4 km take: 528 points,
+  1.5 GB, 5–7 s; (6) one click or a piece under 1 m crashed `plan`; (7) re-drive: a take that stays within 1 m of the
+  old path throws the rest away, a take's second piece is lost, an empty take crashed, a crabbing machine restarts
+  20° off; (8) a vessel's edited form ignores heading keys and astern (0597's pilot); (9) small ones.
+- **Fixed in the prototype after the check** (and re-run): an unedited take is now played by its own clock – 0.0 m
+  apart at the same moment and the full duration for all seven kinds (before: each piece cut to whole frames, up to
+  0.4 m and 9 s of standing lost; the tester's case G now gives 0.00 m); an empty take gives an empty track with a
+  note. **Everything else is left as found** and written as rules and first tests for V0 – so the page says "once
+  edited" numbers are the prototype's, with these limits.
 
 **Subagents:** three general-purpose / Explore agents, never more than three at once: (1) the curve measurements
 (`tasks/0598/curves/`), (2) the independent check of the fit / play-back / re-drive numbers, (3) a read-only

@@ -196,8 +196,10 @@ Piece
   The core hides the curve: `drive_curve.Curve(points, start_dir, end_dir, closed)` → `.length`, `.point(s)`,
   `.heading(s)`, `.curvature(s)`, `.locate(xy)`, `.too_tight(r_min)`, `.at_to_s(at)` / `.s_to_at(s)`.
 - **The raw recording stays with a driven piece until that piece is edited (v2 – settled, and it is played):**
-  an unedited driven piece is **played back from its samples** – the thing does exactly what was driven, for every
-  kind (also a piloted vessel: measured 0.0 m off). Only when the user edits the piece (a point, a key) does the form
+  an unedited take is **played back from its samples, by its own clock** – the thing does exactly what was driven,
+  for every kind, standing still and turns on the spot included (measured: 0.0 m apart at the same moment, the full
+  duration; also a piloted vessel). A `Drive` keeps the whole take (`recording`) while none of its pieces is edited;
+  when one piece is edited the other pieces keep their own slices. Only when the user edits the piece (a point, a key) does the form
   above take over, and the recording is dropped. Why: the fitted form holds the *line* within the tolerance (car
   47 mm, truck 83 mm, tug 0.87 m) but not the *moment* – the same moment is 0.1–0.7 m off on average for wheels
   (2.2 m at worst, car) – and a piloted vessel that follows its own fitted path again is 3.3 / 7.2 m off on average
@@ -303,7 +305,9 @@ class Surface:                               # all optional; world metres; array
 | Tug (piloted) | 1,059 m | 1 | 37 | 18 + 51 | 0.87 / 0.15 m | 1.0 s |
 | PSV (piloted) | 1,893 m | 1 | 19 | 14 + 24 | 1.78 / 0.44 m (tolerance 2.55) | 0.6 s |
 
-The same code fitted all seven; only the model and its tolerance differ.
+The same code fitted all seven; only the model and its tolerance differ. "Line within" is the fit's own report; the
+independent check measured against the raw samples: car **62 mm** (its 6.8 m full-lock reverse piece misses the 50 mm
+tolerance), truck 82, rear steer 41, crane 93, tracked 97 mm – see 17 for why and what the build does about it.
 
 ## 12 · Re-drive a stretch – `redrive`
 
@@ -360,8 +364,30 @@ the `lever` / `hold` behaviours' feel on a real keyboard, the game controller (W
 `spin_piece` editing, `Surface.flow`. **A truck with a trailer stays "exact"**: the trailer is a follower worked out
 from the truck's track (1,488 frames in 9 ms), not a piloted kind.
 
-An independent tester (an agent that did not write `drivecore.py`) checked `fit` / `plan` / `redrive` with its own
-code; its table and the faults it found are in the study's report.
+## 17 · v2 – what the independent check found, as rules for the build
+
+An agent that did not write `drivecore.py` checked `fit` / `plan` / `redrive` with its own code and tried to break
+them (`tasks/0598/check/`; `repro.py A` … `N` reproduces each fault in seconds – **they are V0's first tests**). It
+confirmed the numbers of 7, 11 and 12 and found the faults below. Two were fixed in the prototype (an unedited take
+is played by its own clock; an empty take gives an empty track with a note). The rest are rules for the build:
+
+| # | Found in the prototype | Rule for the build |
+| --- | --- | --- |
+| 1 | **Crab steering breaks the edited form.** Where the crab angle changes at low speed the *path* bends tighter than the turning circle (R 4.0 m against 6.7), `plan` falls back to its clamped follower and leaves the driven line by 0.49–0.85 m and 13°. Heading keys were forced to 0 "where it barely moves": a machine that stops while crabbed swings 20° in its last 0.3 m. | For a kind with `side`, the too-tight test and the limits apply to the **heading's** turn (path direction + heading-off), never to the path's own curvature. Heading keys **keep their value** through a standstill. |
+| 2 | **Slow work loses its timing.** Speed keys within 2 % of the *top* speed (0.5 m/s for the car): creeping at 0.25 m/s for 20 s, then driving off, came out 5.1 s and 13.4 m wrong at the same moment. | Speed keys are fitted **on time**: every place on the path is reached within 0.1 s of when it was driven (and the piece's duration matches). |
+| 3 | **Slow or on-the-spot motion is dropped.** Under 0.05 m/s counted as standing (a crawler on one lever notch, 0.048 m/s: 0 pieces); a turn on the spot was stored nowhere (25° wrong between two pieces); the track had no rows while waiting and pieces sat off the frame grid. | "Standing" is per kind (a share of its slowest working speed, and only with no yaw); a turn on the spot is a **spin piece** (7); the track has **one row per frame from the first to the last frame**, waits included; a piece's ends are not cut to whole frames. |
+| 4 | Full-lock starts: the fitted path came out tighter than the turning circle over ~0.2 m at its start (truck 6.35 m against 6.72), so the clamped follower took over and ended 0.46 m and 10° off. | The fit's "never tighter than `r_min`" is enforced at the ends too (the end direction's curvature is part of the fit); the follower's steering rate is the model's own. |
+| 5 | **The fit checked its tolerance against the smoothed line** and the nearest curve vertex: it reported 46.8 mm where the raw samples were 61.7 mm off, and 25 mm on a dead straight. On a 3.4 km take it could never pass: 528 points, 1.5 GB, 5–7 s. | The tolerance is checked against the **raw samples**, point to segment; a long take is fitted in windows of a few hundred metres (memory and time then grow with the length, not its square). |
+| 6 | Drawn paths: one click, a double click, or a piece under about 1 m crashed `plan`. | A path of fewer than two different points is refused when drawn; short pieces plan like any other. |
+| 7 | `redrive`: a take that stays within 1 m of the old path never "rejoins" (the rest of the old path was thrown away); a take with a second piece (brake, reverse) lost that piece; a take that never moves crashed; a crabbing machine started the re-drive 20° off (the state at the cut ignored the heading keys). | Rejoin is looked for from the take's **end** backwards, not after it first leaves the path; a take's extra pieces are inserted as pieces; an empty take changes nothing; the state at a place includes the heading-off and the model's own state. With a sharp take the kept path before the cut moved up to 49 mm – pins on **both** sides. |
+| 8 | Piloted kinds: the edited form's replay ignored heading keys and `reverse` (a tug sliding sideways was replayed bow first; astern replayed ahead). | `pilot`'s target carries the wanted heading-off and the direction (ahead / astern); 0597's pilot must follow both. (An unedited take is unaffected: it plays from its recording.) |
+| 9 | Small: crab samples had `v` = 0 (the model wrote speed along the path into `u`); `fit` assumed the take starts at t = 0; a negative speed key was taken as positive. | Samples carry true body speeds; times are taken relative to the first row; speed keys are checked when set. |
+
+What held up under the tester's stress: hitches of 0.3–1 s, a 2 fps view, ticks of zero or negative length, opposite
+keys together, 10 s of standing in the middle, 30 shunts (30 pieces, none lost), three laps of the same circle,
+full-lock reversing, a lever thrown from forward to reverse. No hang and no NaN in 56 cases.
+Not checked by it: the Catmull–Rom curve kind, slope and grip in the plan, the speed planner of drawn paths beyond
+crashes, the vessel pilot's quality, the trailer, closed pieces, frame rates other than 25 fps, drives beyond 3.4 km.
 
 ## Changes
 
@@ -372,5 +398,5 @@ code; its table and the faults it found are in the study's report.
   8); speed keys change at a steady rate (v² straight between keys), 2 % tolerance, duration matched (8, 11); a
   vessel's point gap 0.15 x its length (11); pins at a re-drive's joints (12); `Surface.prepare`, heights that
   include roughness and bumps, the carrying plane (9); the measured table per kind (11); trucks with trailers stay
-  "exact" (16). Nothing in sections 3–6 (units, samples, controls, the model protocol) changed: what 0597 wrote
+  "exact" (16); the independent check's faults as rules for the build (17). Nothing in sections 3–6 (units, samples, controls, the model protocol) changed: what 0597 wrote
   against v1 still fits.

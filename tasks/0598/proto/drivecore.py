@@ -461,6 +461,7 @@ class Drive:
     pieces: list
     made: str = "drawn"
     curve: str = "c2"
+    recording: np.ndarray | None = None         # the whole take, while no piece of it has been edited
 
 
 def stored_bytes(drive: Drive, with_samples: bool = True) -> int:
@@ -627,7 +628,8 @@ def fit(samples: np.ndarray, model, tol: float | None = None, kind: str = "c2", 
                            wait_s=round(float(max(t[seg.start] - last_end, 0.0)), 2)))
         last_end = float(t[seg.stop - 1])
         i = j
-    return Drive(model.kind, model.name, pieces, made="driven", curve=kind), report
+    return Drive(model.kind, model.name, pieces, made="driven", curve=kind,
+                 recording=samples if keep_samples else None), report
 
 
 # =====================================================================================================================
@@ -726,6 +728,22 @@ def plan(drive: Drive, model, fps: float = 25.0, surface=None, cruise: float | N
     cruise = cruise if cruise is not None else 0.6 * lim0.u_max
     rows = {k: [] for k in ("t", "x", "y", "heading", "u", "v", "r", "s", "piece", "off", "steer")}
     notes, t0 = [], 0.0
+    if not drive.pieces and drive.recording is None:
+        return Track(notes=["nothing to drive: the take never moved"], **{k: np.zeros(0) for k in rows})
+    if as_driven and drive.recording is not None and all(p.samples is not None for p in drive.pieces):
+        # a take nobody edited is played by its own clock, row for row: standing still, turning on the spot and the
+        # moments between two pieces are all in it (the independent check found the piece-by-piece replay cut every
+        # piece to whole frames and lost the standing)
+        sm = drive.recording
+        tr = sm[:, 0] - sm[0, 0]
+        tf = np.arange(int(math.floor(tr[-1] * fps + 1e-6)) + 1) / fps
+        col = lambda k: np.interp(tf, tr, np.unwrap(sm[:, k]) if k == 3 else sm[:, k])   # noqa: E731
+        xs, ys = col(1), col(2)
+        ends = np.array([p.samples[-1, 0] - sm[0, 0] for p in drive.pieces])
+        pc = np.minimum(np.searchsorted(ends, tf - 1e-9), max(len(drive.pieces) - 1, 0))
+        return Track(t=tf, x=xs, y=ys, heading=col(3), u=col(4), v=col(5), r=col(6),
+                     s=np.r_[0.0, np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))], piece=pc, off=np.zeros(len(tf)),
+                     steer=col(8), notes=["played from the recording"])
     for pi, piece in enumerate(drive.pieces):
         cv = piece.curve(drive.curve)
         t0 += piece.wait

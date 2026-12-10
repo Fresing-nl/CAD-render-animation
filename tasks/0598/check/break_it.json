@@ -1,4 +1,67 @@
 {
+ "baseline: even 60 Hz ticks, car": {
+  "samples": 601,
+  "recorded_m": 167.09,
+  "recorded_s": 20.0,
+  "my_stretches": [
+   [
+    0.37,
+    20.0,
+    1,
+    167.08
+   ]
+  ],
+  "fit_s": 0.05,
+  "pieces": 1,
+  "points": [
+   25
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.4
+  ],
+  "fitted_m": 167.04,
+  "fit_max_mm": [
+   40.7
+  ],
+  "plan_rec_s": 0.01,
+  "rec": {
+   "frames": 490,
+   "seconds": 19.96,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.062,
+   "same_moment_worst_t": 20.0,
+   "line_mm_max": 62.4,
+   "line_mm_mean": 0.7,
+   "heading_same_moment_deg_max": 0.1,
+   "heading_same_moment_deg_max_moving": 0.1,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.04,
+   "time_at_same_place_s_last": -0.04
+  },
+  "plan_form_s": 0.01,
+  "form": {
+   "frames": 490,
+   "seconds": 19.96,
+   "same_moment_m_mean": 1.51,
+   "same_moment_m_max": 3.978,
+   "same_moment_worst_t": 13.13,
+   "line_mm_max": 59.7,
+   "line_mm_mean": 4.1,
+   "heading_same_moment_deg_max": 8.5,
+   "heading_same_moment_deg_max_moving": 8.5,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.14,
+   "time_at_same_place_s_max_abs": 0.24,
+   "time_at_same_place_s_last": -0.04
+  },
+  "faults": []
+ },
  "hitches 0.3-1 s (3 % of ticks), car": {
   "samples": 526,
   "recorded_m": 128.02,
@@ -11,7 +74,7 @@
     128.02
    ]
   ],
-  "fit_s": 0.08,
+  "fit_s": 0.04,
   "pieces": 1,
   "points": [
    21
@@ -38,7 +101,10 @@
    "heading_same_moment_deg_max": 0.4,
    "heading_same_moment_deg_max_moving": 0.4,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.01,
+   "time_at_same_place_s_last": -0.01
   },
   "plan_form_s": 0.0,
   "form": {
@@ -52,7 +118,10 @@
    "heading_same_moment_deg_max": 3.9,
    "heading_same_moment_deg_max_moving": 3.9,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.05,
+   "time_at_same_place_s_max_abs": 0.11,
+   "time_at_same_place_s_last": -0.01
   },
   "faults": []
  },
@@ -68,7 +137,7 @@
     164.03
    ]
   ],
-  "fit_s": 0.06,
+  "fit_s": 0.07,
   "pieces": 1,
   "points": [
    25
@@ -95,9 +164,12 @@
    "heading_same_moment_deg_max": 0.5,
    "heading_same_moment_deg_max_moving": 0.5,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.01,
+   "time_at_same_place_s_last": 0.0
   },
-  "plan_form_s": 0.01,
+  "plan_form_s": 0.0,
   "form": {
    "frames": 500,
    "seconds": 19.96,
@@ -109,7 +181,10 @@
    "heading_same_moment_deg_max": 10.6,
    "heading_same_moment_deg_max_moving": 10.6,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.17,
+   "time_at_same_place_s_max_abs": 0.28,
+   "time_at_same_place_s_last": -0.04
   },
   "faults": []
  },
@@ -125,7 +200,7 @@
     181.04
    ]
   ],
-  "fit_s": 0.06,
+  "fit_s": 0.05,
   "pieces": 1,
   "points": [
    23
@@ -152,7 +227,10 @@
    "heading_same_moment_deg_max": 0.1,
    "heading_same_moment_deg_max_moving": 0.1,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.01,
+   "time_at_same_place_s_last": -0.01
   },
   "plan_form_s": 0.0,
   "form": {
@@ -166,7 +244,10 @@
    "heading_same_moment_deg_max": 9.4,
    "heading_same_moment_deg_max_moving": 9.4,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.16,
+   "time_at_same_place_s_max_abs": 0.27,
+   "time_at_same_place_s_last": -0.01
   },
   "faults": []
  },
@@ -207,7 +288,7 @@
     11.38
    ]
   ],
-  "fit_s": 0.01,
+  "fit_s": 0.0,
   "pieces": 1,
   "points": [
    5
@@ -234,7 +315,10 @@
    "heading_same_moment_deg_max": 0.0,
    "heading_same_moment_deg_max_moving": 0.0,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.03,
+   "time_at_same_place_s_last": -0.03
   },
   "plan_form_s": 0.0,
   "form": {
@@ -248,7 +332,10 @@
    "heading_same_moment_deg_max": 6.9,
    "heading_same_moment_deg_max_moving": 6.9,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 1.14,
+   "time_at_same_place_s_max_abs": 2.19,
+   "time_at_same_place_s_last": -0.03
   },
   "faults": []
  },
@@ -291,7 +378,10 @@
    "heading_same_moment_deg_max": 0.0,
    "heading_same_moment_deg_max_moving": 0.0,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.03,
+   "time_at_same_place_s_last": -0.03
   },
   "plan_form_s": 0.0,
   "form": {
@@ -305,7 +395,10 @@
    "heading_same_moment_deg_max": 9.5,
    "heading_same_moment_deg_max_moving": 9.5,
    "off_path_max_m": 0.0,
-   "notes": []
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 4.37,
+   "time_at_same_place_s_max_abs": 6.59,
+   "time_at_same_place_s_last": -0.03
   },
   "faults": []
  },
@@ -321,7 +414,7 @@
     111.74
    ]
   ],
-  "fit_s": 0.05,
+  "fit_s": 0.02,
   "pieces": 1,
   "points": [
    10
@@ -369,67 +462,6 @@
    "time_at_same_place_s_mean_abs": 2.9,
    "time_at_same_place_s_max_abs": 5.1,
    "time_at_same_place_s_last": -0.02
-  },
-  "faults": []
- },
- "baseline: even 60 Hz ticks, car": {
-  "samples": 601,
-  "recorded_m": 167.09,
-  "recorded_s": 20.0,
-  "my_stretches": [
-   [
-    0.37,
-    20.0,
-    1,
-    167.08
-   ]
-  ],
-  "fit_s": 0.12,
-  "pieces": 1,
-  "points": [
-   25
-  ],
-  "reverse": [
-   false
-  ],
-  "waits": [
-   0.4
-  ],
-  "fitted_m": 167.04,
-  "fit_max_mm": [
-   40.7
-  ],
-  "plan_rec_s": 0.0,
-  "rec": {
-   "frames": 490,
-   "seconds": 19.96,
-   "same_moment_m_mean": 0.001,
-   "same_moment_m_max": 0.062,
-   "same_moment_worst_t": 20.0,
-   "line_mm_max": 62.4,
-   "line_mm_mean": 0.7,
-   "heading_same_moment_deg_max": 0.1,
-   "heading_same_moment_deg_max_moving": 0.1,
-   "off_path_max_m": 0.0,
-   "notes": [],
-   "time_at_same_place_s_mean_abs": 0.0,
-   "time_at_same_place_s_max_abs": 0.0
-  },
-  "plan_form_s": 0.0,
-  "form": {
-   "frames": 490,
-   "seconds": 19.96,
-   "same_moment_m_mean": 1.51,
-   "same_moment_m_max": 3.978,
-   "same_moment_worst_t": 13.13,
-   "line_mm_max": 59.7,
-   "line_mm_mean": 4.1,
-   "heading_same_moment_deg_max": 8.5,
-   "heading_same_moment_deg_max_moving": 8.5,
-   "off_path_max_m": 0.0,
-   "notes": [],
-   "time_at_same_place_s_mean_abs": 0.14,
-   "time_at_same_place_s_max_abs": 0.24
   },
   "faults": []
  },
@@ -837,7 +869,8 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 0.01,
-   "time_at_same_place_s_max_abs": 0.02
+   "time_at_same_place_s_max_abs": 0.02,
+   "time_at_same_place_s_last": -0.01
   },
   "plan_form_s": 0.0,
   "form": {
@@ -853,7 +886,8 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 0.05,
-   "time_at_same_place_s_max_abs": 0.08
+   "time_at_same_place_s_max_abs": 0.08,
+   "time_at_same_place_s_last": -0.0
   },
   "faults": []
  },
@@ -869,7 +903,7 @@
     94.55
    ]
   ],
-  "fit_s": 1.0,
+  "fit_s": 4.23,
   "pieces": 1,
   "points": [
    183
@@ -884,7 +918,7 @@
   "fit_max_mm": [
    16.3
   ],
-  "plan_rec_s": 0.01,
+  "plan_rec_s": 0.4,
   "rec": {
    "frames": 2373,
    "seconds": 94.95,
@@ -898,9 +932,10 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 0.0,
-   "time_at_same_place_s_max_abs": 0.0
+   "time_at_same_place_s_max_abs": 0.02,
+   "time_at_same_place_s_last": -0.02
   },
-  "plan_form_s": 0.2,
+  "plan_form_s": 0.74,
   "form": {
    "frames": 2373,
    "seconds": 94.95,
@@ -916,7 +951,8 @@
     "piece 1: 2 stretch(es) bend tighter than the Test car's turning circle (R 4.8 m; tightest R 4.5 m at 1 m): it runs up to 0.15 m wide there"
    ],
    "time_at_same_place_s_mean_abs": 0.22,
-   "time_at_same_place_s_max_abs": 0.38
+   "time_at_same_place_s_max_abs": 0.38,
+   "time_at_same_place_s_last": -0.05
   },
   "faults": []
  },
@@ -932,7 +968,7 @@
     376.8
    ]
   ],
-  "fit_s": 0.31,
+  "fit_s": 0.37,
   "pieces": 1,
   "points": [
    81
@@ -1090,7 +1126,8 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 6.67,
-   "time_at_same_place_s_max_abs": 6.67
+   "time_at_same_place_s_max_abs": 6.67,
+   "time_at_same_place_s_last": 6.66
   },
   "plan_form_s": 0.0,
   "form": {
@@ -1106,7 +1143,8 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 6.67,
-   "time_at_same_place_s_max_abs": 6.67
+   "time_at_same_place_s_max_abs": 6.67,
+   "time_at_same_place_s_last": 6.66
   },
   "faults": []
  },
@@ -1151,7 +1189,8 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 0.0,
-   "time_at_same_place_s_max_abs": 0.0
+   "time_at_same_place_s_max_abs": 0.04,
+   "time_at_same_place_s_last": -0.04
   },
   "plan_form_s": 0.0,
   "form": {
@@ -1167,7 +1206,8 @@
    "off_path_max_m": 0.0,
    "notes": [],
    "time_at_same_place_s_mean_abs": 0.02,
-   "time_at_same_place_s_max_abs": 0.06
+   "time_at_same_place_s_max_abs": 0.06,
+   "time_at_same_place_s_last": -0.04
   },
   "faults": []
  },
@@ -1221,8 +1261,9 @@
    "heading_same_moment_deg_max_moving": 0.0,
    "off_path_max_m": 0.0,
    "notes": [],
-   "time_at_same_place_s_mean_abs": 0.07,
-   "time_at_same_place_s_max_abs": 2.47
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.03,
+   "time_at_same_place_s_last": -0.03
   },
   "plan_form_s": 0.0,
   "form": {
@@ -1237,8 +1278,9 @@
    "heading_same_moment_deg_max_moving": 1.4,
    "off_path_max_m": 0.0,
    "notes": [],
-   "time_at_same_place_s_mean_abs": 0.18,
-   "time_at_same_place_s_max_abs": 2.44
+   "time_at_same_place_s_mean_abs": 0.01,
+   "time_at_same_place_s_max_abs": 0.06,
+   "time_at_same_place_s_last": -0.03
   },
   "faults": []
  },
@@ -1333,7 +1375,7 @@
     6.89
    ]
   ],
-  "fit_s": 0.05,
+  "fit_s": 0.06,
   "pieces": 2,
   "points": [
    30,
@@ -1406,7 +1448,7 @@
     4.78
    ]
   ],
-  "fit_s": 0.07,
+  "fit_s": 0.1,
   "pieces": 2,
   "points": [
    56,
@@ -1425,7 +1467,7 @@
    24.7,
    0.0
   ],
-  "plan_rec_s": 0.0,
+  "plan_rec_s": 0.01,
   "rec": {
    "frames": 879,
    "seconds": 35.95,
@@ -1442,7 +1484,7 @@
    "time_at_same_place_s_max_abs": 0.02,
    "time_at_same_place_s_last": -0.02
   },
-  "plan_form_s": 0.06,
+  "plan_form_s": 0.09,
   "form": {
    "frames": 877,
    "seconds": 35.87,
@@ -1497,7 +1539,7 @@
     15.06
    ]
   ],
-  "fit_s": 0.0,
+  "fit_s": 0.01,
   "pieces": 2,
   "points": [
    2,
@@ -1564,7 +1606,7 @@
     53.34
    ]
   ],
-  "fit_s": 0.01,
+  "fit_s": 0.02,
   "pieces": 1,
   "points": [
    18
@@ -1633,7 +1675,7 @@
     2.33
    ]
   ],
-  "fit_s": 0.02,
+  "fit_s": 0.03,
   "pieces": 2,
   "points": [
    19,
@@ -1669,7 +1711,7 @@
    "time_at_same_place_s_max_abs": 0.02,
    "time_at_same_place_s_last": -0.02
   },
-  "plan_form_s": 0.03,
+  "plan_form_s": 0.04,
   "form": {
    "frames": 503,
    "seconds": 20.94,
@@ -1708,7 +1750,7 @@
     3.46
    ]
   ],
-  "fit_s": 0.0,
+  "fit_s": 0.01,
   "pieces": 2,
   "points": [
    2,
@@ -1809,7 +1851,7 @@
    "time_at_same_place_s_max_abs": 0.0,
    "time_at_same_place_s_last": 0.0
   },
-  "plan_form_s": 0.18,
+  "plan_form_s": 0.27,
   "form": {
    "frames": 2871,
    "seconds": 116.07,
@@ -1848,7 +1890,7 @@
     46.22
    ]
   ],
-  "fit_s": 0.0,
+  "fit_s": 0.01,
   "pieces": 2,
   "points": [
    2,
@@ -1884,7 +1926,7 @@
    "time_at_same_place_s_max_abs": 0.03,
    "time_at_same_place_s_last": -0.03
   },
-  "plan_form_s": 0.29,
+  "plan_form_s": 0.42,
   "form": {
    "frames": 5080,
    "seconds": 208.2,
@@ -1918,7 +1960,7 @@
     31.3
    ]
   ],
-  "fit_s": 0.01,
+  "fit_s": 0.0,
   "pieces": 1,
   "points": [
    5
@@ -1990,7 +2032,7 @@
     197.7
    ]
   ],
-  "fit_s": 0.02,
+  "fit_s": 0.03,
   "pieces": 2,
   "points": [
    2,
@@ -2009,7 +2051,7 @@
    0.0,
    0.0
   ],
-  "plan_rec_s": 0.0,
+  "plan_rec_s": 0.01,
   "rec": {
    "frames": 4934,
    "seconds": 199.95,
@@ -2026,7 +2068,7 @@
    "time_at_same_place_s_max_abs": 0.05,
    "time_at_same_place_s_last": -0.05
   },
-  "plan_form_s": 1.01,
+  "plan_form_s": 1.42,
   "form": {
    "frames": 9753,
    "seconds": 392.72,
@@ -2060,7 +2102,7 @@
     3430.33
    ]
   ],
-  "fit_s": 4.33,
+  "fit_s": 7.28,
   "pieces": 1,
   "points": [
    528
@@ -2075,7 +2117,7 @@
   "fit_max_mm": [
    5.3
   ],
-  "plan_rec_s": 1.01,
+  "plan_rec_s": 0.88,
   "rec": {
    "frames": 3751,
    "seconds": 150.0,
@@ -2092,7 +2134,7 @@
    "time_at_same_place_s_max_abs": 0.01,
    "time_at_same_place_s_last": 0.0
   },
-  "plan_form_s": 0.64,
+  "plan_form_s": 1.07,
   "form": {
    "frames": 3750,
    "seconds": 149.96,
@@ -2136,7 +2178,7 @@
    "fault": null
   },
   "drawn: a hairpin tighter than the car can turn": {
-   "seconds": 0.04,
+   "seconds": 0.08,
    "result": {
     "frames": 500,
     "seconds": 20.0,
@@ -2150,7 +2192,7 @@
    "fault": null
   },
   "drawn: there and straight back (a cusp)": {
-   "seconds": 0.03,
+   "seconds": 0.05,
    "result": {
     "frames": 394,
     "seconds": 15.7,
@@ -2164,7 +2206,7 @@
    "fault": null
   },
   "drawn: two points 5 cm apart": {
-   "seconds": 0.1,
+   "seconds": 0.0,
    "result": null,
    "fault": "CRASH ValueError: when 1d, distances must match the length of the corresponding dimension (_function_base_impl.py:1260 gradient)"
   },
@@ -2242,7 +2284,7 @@
    "fault": "CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
   },
   "redrive from the very start (at 0)": {
-   "seconds": 0.06,
+   "seconds": 0.04,
    "result": {
     "info": {
      "rejoined": false,
@@ -2272,7 +2314,7 @@
    "fault": null
   },
   "redrive from the last point (at 6)": {
-   "seconds": 5.32,
+   "seconds": 0.56,
    "result": {
     "info": {
      "rejoined": false,
@@ -2310,7 +2352,7 @@
    "fault": null
   },
   "redrive from exactly a path point (at 2.0)": {
-   "seconds": 0.74,
+   "seconds": 0.11,
    "result": {
     "info": {
      "rejoined": false,
@@ -2349,7 +2391,7 @@
    "fault": "CRASH IndexError: list index out of range (drivecore.py line 907, in redrive)"
   },
   "redrive: the take brakes to a stop after 4 m and stays": {
-   "seconds": 0.31,
+   "seconds": 0.05,
    "result": {
     "info": {
      "rejoined": false,
@@ -2383,7 +2425,7 @@
    "fault": null
   },
   "redrive: the take stops, then reverses 10 m (two pieces in the take)": {
-   "seconds": 0.41,
+   "seconds": 0.06,
    "result": {
     "info": {
      "rejoined": false,
@@ -2417,7 +2459,7 @@
    "fault": null
   },
   "redrive: the take follows the old path exactly (never leaves it)": {
-   "seconds": 0.85,
+   "seconds": 0.12,
    "result": {
     "info": {
      "rejoined": false,
@@ -2455,7 +2497,7 @@
    "fault": null
   },
   "redrive: leaves by 0.8 m and comes back": {
-   "seconds": 0.81,
+   "seconds": 0.17,
    "result": {
     "info": {
      "rejoined": false,
@@ -2493,7 +2535,7 @@
    "fault": null
   },
   "redrive: crosses the old path at 60 deg and goes on": {
-   "seconds": 0.7,
+   "seconds": 0.13,
    "result": {
     "info": {
      "rejoined": false,
@@ -2502,7 +2544,7 @@
      "rejoin_at_old_m": null,
      "cut_at_m": 60.1
     },
-    "before_cut_moved_mm": 13.2,
+    "before_cut_moved_mm": 13.1,
     "finite": true,
     "seconds": 24.9,
     "keys_in_order": true,
@@ -2550,7 +2592,7 @@
    "fault": null
   },
   "redrive a crabbing crane's fitted drive with a crab take (heading keys)": {
-   "seconds": 0.12,
+   "seconds": 0.15,
    "result": {
     "info": {
      "rejoined": false,

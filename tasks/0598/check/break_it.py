@@ -443,8 +443,8 @@ def extra():
 
     def moved_before(d1, s0, margin=1.0):
         c1 = d1.pieces[0].curve()
-        s = np.linspace(0, c1.length, int(c1.length / 0.02) + 1)
-        old = cv.xy[cv.ss < s0 - margin]
+        s = np.linspace(0, c1.length, int(c1.length / 0.05) + 1)
+        old = cv.xy[cv.ss < s0 - margin][::4]
         if not len(old):
             return None
         return R(C.dist_to_polyline(old, c1.point(s))[0].max() * 1000, 1)
@@ -559,7 +559,7 @@ if __name__ == "__main__":
             print("        stretches (t0, t1, dir, m):", res.get("my_stretches"))
         for f in faults:
             print("        FAULT:", f)
-    if not want or any(w in "extra" for w in want):
+    if not want or "extra" in want:
         OUT["extra"] = extra()
     with open(path, "w") as fh:
         json.dump(OUT, fh, indent=1, default=float)
