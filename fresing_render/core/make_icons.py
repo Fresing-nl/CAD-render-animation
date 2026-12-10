@@ -156,15 +156,19 @@ def _clamp(v: float) -> int:
     return max(0, min(SIZE, int(round(v))))
 
 
-def icon(key: str, accent=None) -> tuple:
+def icon(key: str, accent=None, ink=None) -> tuple:
     """(coords, colours) of the drawing ``key`` as bytes for ``bpy.app.icons.new_triangles((0, 255), …)``. ``accent``:
     the detail's colour, (r, g, b) or (r, g, b, a) 0 … 255 (task 0477a: the app colour's ``icon`` shade); None = the
-    drawing's own ``ACCENT``."""
+    drawing's own ``ACCENT``. ``ink``: every other part (task 0549a: ``ui_colours.palette().ink`` – dark on a light
+    button); None = ``INK``, Blender's icon grey on the dark theme."""
     acc = ACCENT if accent is None else tuple(int(v) for v in (*tuple(accent)[:3], 255))
+    ink_ = INK if ink is None else tuple(int(v) for v in (*tuple(ink)[:3], 255))
     coords, cols = bytearray(), bytearray()
     for a, b, c, col in triangles(key):
         if col == ACCENT:
             col = acc
+        elif col == INK:
+            col = ink_
         for x, y in (a, b, c):
             mid = SIZE / 2
             coords += bytes((_clamp(LEFT + x * FILL), _clamp(mid + (y - mid) * FILL)))

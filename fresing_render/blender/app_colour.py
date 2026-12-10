@@ -84,7 +84,13 @@ def highlight_hex(p=None) -> str:
 
 
 def shades(p=None) -> C.Shades:
-    return C.shades(app(p))
+    """The app colour's shades on the ground in use (task 0549a: ``ui_colours`` – in Dark exactly ``C.shades``)."""
+    try:
+        from . import ui_colours
+        from ..core import ui_colours as U
+        return U.shades(app(p), ui_colours.ground())
+    except Exception:  # noqa: BLE001 - no theme (a background run): the dark ground's
+        return C.shades(app(p))
 
 
 def highlight(p=None) -> tuple:
@@ -151,17 +157,20 @@ def apply(p=None, force: bool = False) -> bool:
         return False
     _S["busy"] = True
     try:
+        from . import ui_colours
         a, h = app(p), highlight_hex(p)
-        key = (a, h)
+        key = (a, h, ui_colours.ground())               # task 0549a: a new ground (a mode switch) applies again too
         if key == _S["applied"] and not force:
             return False
         _S["applied"] = key
-        s = C.shades(a)
+        ui_colours.changed()
+        pal = ui_colours.palette()
+        s = pal.app
         set_theme(s)
         try:
             from . import make_icons
             if not bpy.app.background:
-                make_icons.remake(C.rgb(s.icon))
+                make_icons.remake(C.rgb(s.icon), pal.ink)
         except Exception as exc:  # noqa: BLE001 - the icons keep their colour
             print("Fresing Render: Make's icons not made again:", exc)
         try:
