@@ -60,13 +60,13 @@ ORDER = ["In short", "What exists in the app today", "The ways compared", "The p
 
 FIGS = {
     "The prototype": [
-        ("line_2560.png", "image/png", "The invented test line at second 63 (2560 px, Cycles Draft on the processor, the "
-         "app's studio light): belt → 90° transfer (a carton lifted, moving sideways) → roller conveyor with the "
-         "stopper (yellow pin) and the queue behind it → the gripper carrying a carton → the outfeed with its curve "
-         "into the bin. All cartons are Geometry Nodes instances of the CAD carton."),
-        ("crop_100.png", "image/png", "A 100 % crop of the close view (same moment): the transfer strips up under the "
-         "carton, the carton keeps its turn going sideways; the queue at the stopper 10 mm apart."),
-        ("clip.gif", "image/gif", "8 seconds of the flow (frames 1500–1700, tiny Draft size, 16 samples)."),
+        ("page_line.jpg", "image/jpeg", "The invented test line at second 63 (made at 2560 px – img/line_2560.png –, Cycles "
+         "Draft on the processor, the app's studio light): belt → 90° transfer → roller conveyor with the queue at the "
+         "stopper → the gripper carrying a carton → the outfeed with its curve into the bin. All cartons are Geometry "
+         "Nodes instances of the CAD carton."),
+        ("page_crop.jpg", "image/jpeg", "A 100 % crop of the close view (same moment): the queue in front of the stopper, "
+         "10 mm apart; the gripper carrying a carton; the curve behind."),
+        ("clip.gif", "image/gif", "8 seconds of the flow (frames 1500–1700, 640 px Draft, 16 samples; img/clip.mp4)."),
     ],
 }
 
