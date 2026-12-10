@@ -219,6 +219,8 @@ def draw_editor(layout, context) -> None:
     side.separator()
     side.operator("fresing.lead_row_move", text="", icon="TRIA_UP").direction = "UP"
     side.operator("fresing.lead_row_move", text="", icon="TRIA_DOWN").direction = "DOWN"
+    from . import lead_strip                        # PREP 0572c prototype: the bars' buttons + warning line
+    lead_strip.draw_bars_box(col, context, lm)
     if 0 <= lm.rows_index < len(lm.rows):
         rr = lm.rows[lm.rows_index]
         box = col.box()

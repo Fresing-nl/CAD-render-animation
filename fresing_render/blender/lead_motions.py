@@ -324,6 +324,8 @@ def position_changed(lm) -> None:
     """The slider moved (a drag, ▶, a script): the joints follow."""
     if _QUIET[0]:
         return
+    from . import lead_strip                       # PREP 0572c prototype: Record bars notes a slider moved by hand
+    lead_strip.note(lm)
     try:
         apply(scene_of(lm), lm)
     except Exception as exc:  # noqa: BLE001 – never break a slider drag

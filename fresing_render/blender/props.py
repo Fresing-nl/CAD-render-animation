@@ -6152,6 +6152,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                 description="How far each stage runs into the next one, in % of the slider (0: one "
                                             "stage ends, then the next starts)")
     lead_rec: StringProperty(default="")       # Record: the joints' values at Set start (JSON), '' = not recording
+    lead_child_pick: StringProperty(name="Lead motion to add", default="",   # PREP 0572c prototype
+                                    description="The lead motion Add puts on the slider as a bar")
     lead_last: StringProperty(default="")      # the lead motions moved last, newest first (JSON): "moved by …"
     explode_factor: FloatProperty(name="Distance", default=0.5, min=0.0, soft_max=3.0,
                                   description="How far the pieces move apart (0.5 = half their distance from the "
