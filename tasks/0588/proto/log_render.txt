@@ -1,3 +1,0 @@
-done ../img/a_own_xpbd_sharp_edge.png
-done ../img/e_blender_cloth_sharp_edge.png
-done ../img/b_own_xpbd_round_edge.png
