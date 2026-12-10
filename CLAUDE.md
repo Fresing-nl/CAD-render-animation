@@ -115,6 +115,24 @@ Rules:
 Task files: `tasks/NNNN-short-name.md`, made from `tasks/TEMPLATE.md`. `TASKS.md` is the
 overview (number, title, status, who, branch).
 
+### Prep sessions – research and a prototype ahead of a task (owner, 10 Dec 2026)
+
+A task that cannot start yet (its lane is busy, it waits for another task, or its brief is still "brief later (lead)")
+may get a **prep session** that does the slow thinking now, so the build later is short. The lead lists them in
+TASKS.md under "Prep sessions"; the start sentence says "do the prep of task NNNN".
+- **Read:** the task's row, its study and the owner's picks (the study's report and pick page), the code it will touch.
+- **Make, in `tasks/NNNN_prep/` on `main`:** `DESIGN.md` – the files it touches (shared ones named), the interfaces
+  (functions, data, saved fields with `fields.json` kinds), the split into pieces that can run side by side (study
+  0585: an API piece first, then 3–5 pieces, one owner per file), risks and questions for the owner; `BRIEF-DRAFT.md` –
+  the task brief(s) as the lead would write them (from `tasks/TEMPLATE.md`, model · effort per piece), **marked "draft
+  – lead review"**; measurements and pictures it made.
+- **Prototype on the branch `prep/NNNN-short-name` only:** app code may be changed there to prove the design (with
+  tests written from the picks); lane runs are fine, **no `[full run]`, no version, no claim, never merged.** The real
+  task starts from `main` and takes from the prep branch what it wants (named in the draft).
+- **Pushes to `main`:** only `tasks/NNNN_prep/` and the prep's TASKS.md row, each `[skip ci]`.
+- **The lead** reviews the draft, turns it into the real brief(s) and gives their start sentences when they can start.
+  A prep never changes the order of tasks or the owner's picks; a question it cannot answer goes in DESIGN.md.
+
 ### Subagents in a worker session (owner's request, 12 Nov 2026)
 
 Big tasks (above all the Fable tasks) may split their work over **subagents** (Claude Code's Agent tool). The

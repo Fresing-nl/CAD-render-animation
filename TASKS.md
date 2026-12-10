@@ -132,6 +132,19 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
   wall without a move where a through hole crosses a tile border, a 0.04 mm rib lost); (4) V-bit and drill programs
   are as slow as before; (5) the owner's PC: the new Heavy line "Milling: a long finishing program (height map)".
 
+## Prep sessions (research + prototype ahead of a task – CLAUDE.md section 2, "Prep sessions"; owner 10 Dec 2026)
+
+| Prep | For task | What to work out | Model · effort | Status |
+| --- | --- | --- | --- | --- |
+| P0403 | 0403 Sea S3 | vessel motion, Vessel at work and the cables on the new sea (0396 S3, 0550 P7 a): ω per wave, the hull's response, what the cables' re-bake needs | Opus · High | open – can start |
+| P0532c | 0532c Cable-lay L2 | the tensioner as a GRIP on the one cable (0532 picks): contact kind, pads closing, the cable's speed through it; on `make_test_lay.py` | Opus · High | open – can start |
+| P0534 | 0534 Assembly instructions | a picture per Build step + a PDF with each step's part list (user tests); what 0480's exploded views give | Opus · Medium | open – can start |
+| P0536b | 0536b Units choice | the Units menu, presets, the decimal sign (0536 picks) on the Settings code after 0481a / 0525 | Opus · High | open – can start |
+| P0549a | 0549a Modes M1 | one place for the app's colours (0549 picks, all ★) | Opus · Medium | open – can start |
+| P0553bd | 0553b + 0553d Click pick | the level row in the header (T2) and big levels fast (T4) after 0553a | Opus · Medium | open – can start |
+| P0572c | 0572c Lead motions L3 | the edit window with bars (0572 picks 2, 3, 4, 7, 10) on 0572b's data | Opus · High | open – can start |
+| P0579b | 0579b Screens S2 | a screen on a face + the Screens window (0579 picks), decals' anchoring shared, a new saved family | Opus · High | open – can start |
+
 ## Open and running
 
 | # | Task | Who | Model · effort | Status | Branch / file |
