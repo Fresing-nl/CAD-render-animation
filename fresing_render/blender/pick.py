@@ -68,8 +68,11 @@ def _client(scene) -> bool:
 
 
 def members(node, tree) -> list:
-    """``node`` and everything under it in the CAD tree."""
-    return [node] + tree.descendants(node)
+    """``node`` and everything under it in the CAD tree (kept per node with the tree – prep 0553bd)."""
+    return tree.members(node)
+
+
+_SEL: dict = {"names": None}       # prep 0553bd: what the app's last click selected (names), for selecting by difference
 
 
 def select_level(context, node, part, tree, extend: bool = False, times: dict | None = None) -> int:
@@ -94,15 +97,20 @@ def select_level(context, node, part, tree, extend: bool = False, times: dict | 
         if times is not None:
             times["select_ms"] = (time.perf_counter() - t0) * 1000
         return 0
+    want = objs
     if not extend:
-        for o in context.selected_objects:
-            o.select_set(False)
+        keep = {o.name for o in objs}
+        before = context.selected_objects       # prep 0553bd: off only what is not wanted, on only what is not on
+        for o in before:
+            if o.name not in keep:
+                o.select_set(False)
     n = 0
-    for o in objs:
+    for o in want:
         if o.hide_select or not o.visible_get():
             continue
         try:
-            o.select_set(True)
+            if not o.select_get():
+                o.select_set(True)
             n += 1
         except RuntimeError:
             pass
@@ -137,6 +145,79 @@ def click(context, part, x: int, y: int, extend: bool = False, times: dict | Non
     _S["last"] = None if extend else core.Last(x, y, part.name, depth)
     times.update(level=core.level_name(depth, len(chain)), depth=depth, node=node.name, part=part.name)
     return node
+
+
+def picked_depth(context):
+    """(part, chain, depth) of what is picked now: the active part and the chain node the app's last click picked (or
+    the user's level); None when no part is active."""
+    part = context.view_layer.objects.active if context.view_layer else None
+    if part is None or part.get(build.PROP_KIND) != "part":
+        return None
+    tree = logic.cached_tree(context.scene)
+    chain = logic.chain_of(part, tree)
+    node = logic.picked_node(part)
+    depth = chain.index(node) if node in chain else core.depth_of(logic.pick_level(context.scene), len(chain))
+    return part, chain, depth
+
+
+def set_row(ident: str) -> None:
+    from . import prefs
+    p = prefs.get()
+    if p is not None and p.pick_level != ident:
+        p.pick_level = ident
+
+
+def pick_depth(context, part, chain, depth, follow_row=True) -> None:
+    """Select the chain's node at ``depth`` with ``part`` active (Page Up / Down, a crumb); the row follows."""
+    tree = logic.cached_tree(context.scene)
+    select_level(context, chain[depth], part, tree)
+    _S["last"] = None
+    if follow_row:
+        set_row(core.id_of_depth(depth, len(chain)))
+    for a in context.screen.areas if context.screen is not None else ():
+        if a.type == "VIEW_3D":
+            a.tag_redraw()
+
+
+class FRESING_OT_pick_step(bpy.types.Operator):
+    """Selects one level up (Page Up) or down (Page Down) from what is picked; the level row in the header follows.
+    On many compact and laptop keyboards: Fn + Up / Down. You can give it other keys in Fresing Settings > Keys"""
+    bl_idname = "fresing.pick_step"
+    bl_label = "Pick one level up / down"
+    bl_options = {"REGISTER", "UNDO"}
+
+    up: BoolProperty(name="Up", default=True, options={"SKIP_SAVE"})
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT" and context.view_layer is not None
+
+    def execute(self, context):
+        got = picked_depth(context)
+        if got is None:
+            return {"CANCELLED"}
+        part, chain, depth = got
+        new = core.step(depth, len(chain), self.up)
+        if new != depth:
+            pick_depth(context, part, chain, new)
+        return {"FINISHED"}
+
+
+class FRESING_OT_pick_crumb(bpy.types.Operator):
+    """Selects this level of the picked part's chain (the breadcrumb in the header)"""
+    bl_idname = "fresing.pick_crumb"
+    bl_label = "Pick this level"
+    bl_options = {"REGISTER", "UNDO"}
+
+    depth: bpy.props.IntProperty(options={"SKIP_SAVE"})
+
+    def execute(self, context):
+        got = picked_depth(context)
+        if got is None:
+            return {"CANCELLED"}
+        part, chain, _depth = got
+        pick_depth(context, part, chain, max(0, min(self.depth, len(chain) - 1)))
+        return {"FINISHED"}
 
 
 class FRESING_OT_click_pick(bpy.types.Operator):
@@ -193,7 +274,7 @@ class FRESING_OT_click_pick(bpy.types.Operator):
         return {"CANCELLED"}                 # only a click in the view (needs the pointer)
 
 
-CLASSES = (FRESING_OT_click_pick,)
+CLASSES = (FRESING_OT_click_pick, FRESING_OT_pick_step, FRESING_OT_pick_crumb)
 
 # (key, value, modifiers, properties) – in the add-on keyconfig's "3D View" keymap, at its head
 ITEMS = (("LEFTMOUSE", "CLICK", {}, {}),
@@ -235,6 +316,20 @@ def _remove_keys() -> None:
     _KEYMAPS.clear()
 
 
+def _add_step_keys() -> None:
+    """Prep 0553bd: Page Up / Page Down in Object Mode (the real task puts them in lock.APP_KEYS + core/keys.OWN so
+    Settings > Keys can change them)."""
+    wm = bpy.context.window_manager
+    kc = wm.keyconfigs.addon if wm is not None else None
+    if kc is None:
+        return
+    km = kc.keymaps.new(name="Object Mode")
+    for key, up in (("PAGE_UP", True), ("PAGE_DOWN", False)):
+        kmi = km.keymap_items.new(FRESING_OT_pick_step.bl_idname, key, "PRESS", head=True)
+        kmi.properties.up = up
+        _KEYMAPS.append((km, kmi))
+
+
 @bpy.app.handlers.persistent
 def _on_load(_dummy=None):
     forget()
@@ -243,6 +338,9 @@ def _on_load(_dummy=None):
 def register() -> None:
     if not bpy.app.background:
         _add_keys()
+        _add_step_keys()
+    from . import pick_header
+    pick_header.register()
     for lst in (bpy.app.handlers.load_post, bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
         if _on_load not in lst:
             lst.append(_on_load)
@@ -250,6 +348,8 @@ def register() -> None:
 
 def unregister() -> None:
     _remove_keys()
+    from . import pick_header
+    pick_header.unregister()
     for lst in (bpy.app.handlers.load_post, bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
         if _on_load in lst:
             lst.remove(_on_load)

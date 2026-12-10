@@ -204,9 +204,12 @@ def test_every_caller_asks_the_one_rule(tree):
     sc = bpy.context.scene
     ctx = bpy.context
     nut = tree["NUT"]
-    for mode, want in (("SUBASSEMBLY", "FRAME"), ("PART", "NUT")):
-        sc.fresing.pick_mode = mode
-        assert logic.pick_level(sc) == (1 if mode == "SUBASSEMBLY" else "part")
+    from fresing_render.blender import prefs
+    if prefs.get() is None:                        # the preferences exist only for an enabled add-on: make its entry
+        bpy.context.preferences.addons.new().module = prefs.ADDON_ID
+    for mode, want in (("L1", "FRAME"), ("PART", "NUT")):       # prep 0553bd: the level is the user's (prefs)
+        prefs.get().pick_level = mode
+        assert logic.pick_level(sc) == (1 if mode == "L1" else "part")
         assert context_menu.target_of(sc, nut).name == want, mode
         handlers.ignore_next(nut)
         _select(nut)
@@ -218,7 +221,8 @@ def test_every_caller_asks_the_one_rule(tree):
 
 def test_the_widening_after_blenders_click_selects_the_level(tree):
     sc = bpy.context.scene
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    if __import__("fresing_render.blender.prefs", fromlist=["get"]).get() is not None:
+        __import__("fresing_render.blender.prefs", fromlist=["get"]).get().pick_level = "L1"
     nut = tree["NUT"]
     _select(nut)
     handlers._on_active_changed()
@@ -230,7 +234,8 @@ def test_the_widening_after_blenders_click_selects_the_level(tree):
 def test_the_last_click_deeper_is_what_the_callers_see(tree):
     """After a click again went deeper (``logic.PICKED``), the callers answer that level while the selection stands."""
     sc = bpy.context.scene
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    if __import__("fresing_render.blender.prefs", fromlist=["get"]).get() is not None:
+        __import__("fresing_render.blender.prefs", fromlist=["get"]).get().pick_level = "L1"
     nut, arm = tree["NUT"], tree["ARM"]
     for x in bpy.context.view_layer.objects:
         x.select_set(False)

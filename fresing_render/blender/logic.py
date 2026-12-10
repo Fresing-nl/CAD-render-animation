@@ -306,6 +306,20 @@ class Tree:
     def children(self, ob):
         return self.kids.get(ob.name, [])
 
+    def members(self, ob) -> list:
+        """``ob`` and everything under it, kept per node while this Tree is kept (prep 0553bd / task 0553d: a click on
+        a big level walked the node's whole sub-tree every time – 0.27 s for the 100k ship's top). Children before the
+        parent's own list is put together, one walk per node the first time it is asked."""
+        memo = self.__dict__.setdefault("_members", {})
+        got = memo.get(ob.name)
+        if got is not None:
+            return got
+        out = [ob]
+        for c in self.children(ob):
+            out.extend(self.members(c) if len(self.children(c)) > 64 else [c] + self.descendants(c))
+        memo[ob.name] = out
+        return out
+
     def descendants(self, ob):
         out = []
         stack = list(self.children(ob))
@@ -412,9 +426,12 @@ def node_at(ob, level=1, tree: Tree | None = None):
 def pick_level(scene=None):
     """The level the user picks with (task 0553a; 0553b points it at the header row): today 2 Structure's "Click
     selects" – Subassembly = level 1, Part = "part"."""
-    scene = scene or bpy.context.scene
-    s = getattr(scene, "fresing", None)
-    return "part" if s is not None and s.pick_mode == "PART" else 1
+    from ..core import pick as core_pick
+    from . import prefs
+    try:
+        return core_pick.level_of_id(prefs.get().pick_level)       # prep 0553bd: the header row, kept per user
+    except AttributeError:                                         # no preferences (Blender as a module in a test)
+        return 1
 
 
 PICKED = {"part": "", "node": ""}   # the app's last click (blender/pick.py): the part and what it picked (task 0553a)
