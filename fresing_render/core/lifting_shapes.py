@@ -829,6 +829,42 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     zone = np.zeros(n, int) if zone is None else np.broadcast_to(np.asarray(zone, int), (n,)).copy()
     piece = np.broadcast_to(np.asarray(piece, float), (n,))
     T, N = _frames(P, Nc, closed)
+    Gn = np.isnan(np.asarray(Nc if shade is None else shade, float)[:, 0])     # the stations that do not bear
+    if part is not None:
+        # nothing inside the part: the line gives way before it is thinned, so a run that would cut a corner
+        # bends round it and keeps the stations of that bend. Two stations deep inside may come out on two
+        # sides of a corner: stations are put in between them and fitted too.
+        for _ in range(3):
+            P2, w2 = part.fit(P, N, np.cross(N, T), w, t)
+            if P2 is None:
+                break
+            g0 = np.linalg.norm(np.diff(P, axis=0), axis=1)
+            g1 = np.linalg.norm(np.diff(P2, axis=0), axis=1)
+            P, w = P2, w2
+            k = np.where(g1 > 1.6 * g0 + 0.002, np.ceil(g1 / np.maximum(g0, 0.004)).astype(int), 1)
+            k = np.minimum(k, 24)
+            if (k > 1).any():
+                tt = np.concatenate([i + np.arange(kk) / kk for i, kk in enumerate(k)] + [[len(P) - 1.0]])
+                i0 = np.minimum(tt.astype(int), len(P) - 2)
+                f = tt - i0
+
+                def mix(x, near=False):
+                    x = np.asarray(x)
+                    if near:
+                        return x[i0]
+                    ff = f if x.ndim == 1 else f[:, None]
+                    return x[i0] * (1 - ff) + x[i0 + 1] * ff
+                P, w, t = mix(P), mix(w), mix(t)
+                Nc = mix(np.asarray(Nc, float))
+                shade = None if shade is None else mix(np.asarray(shade, float))
+                zone, piece = mix(zone, True), mix(piece, True)
+                if keep is not None:
+                    keep = np.searchsorted(tt, np.asarray(keep, float))
+                n = len(P)
+                Gn = np.isnan(np.asarray(Nc if shade is None else shade, float)[:, 0])
+            T, N = _frames(P, Nc, closed)
+            if not (k > 1).any():
+                break
     # the faces' drawn normal: where the strand bears, the normal it was given (the part's own – a flat face of the
     # part shades flat up to its edge); the rings themselves stand square to the line (a mitre at every bend)
     Nsh = N.copy()
@@ -839,6 +875,11 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
         near = (g * N[ok]).sum(axis=1) > math.cos(math.radians(20.0))
         Nsh[ok[near]] = g[near]
     s = s0 + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    # the stations where the strand comes onto / leaves what it bears on stay: the straight to the next station
+    # then leaves along the surface and never cuts a corner the strand has just turned
+    ends = np.flatnonzero(Gn != np.roll(Gn, 1)) if closed else np.flatnonzero(Gn[1:] != Gn[:-1]) + 1
+    ends = np.unique(np.r_[ends, ends - 1]) % n if len(ends) else ends
+    keep = ends if keep is None else np.r_[np.asarray(keep, int), ends]
     idx = _thin(P, T, N, w, t, zone, lvl, closed, keep)
     # a zone begins at a station of its own (two rings at one place): no strip of mixed zones for the look
     step = np.flatnonzero(zone[idx][:-1] != zone[idx][1:])
@@ -857,8 +898,6 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     x = (w - t)[:, None] / 2 * sx[None, :] + t[:, None] / 2 * cx[None, :]
     y = t[:, None] / 2 * cy[None, :]
     D = x[..., None] * U[:, None, :] + y[..., None] * N[:, None, :]
-    if part is not None:
-        P = part.clear(P, D)                          # nothing of the strand inside the part
     V = P[:, None, :] + D
     Nv = _unit(cx[None, :, None] * U[:, None, :] + cy[None, :, None] * Nsh[:, None, :])
     half = math.pi * t / 2 + (w - t)                  # half the way round the section
@@ -1081,11 +1120,73 @@ class _Part:
         S = w.P[a:b + 1] - w.N[a:b + 1] * (w.th / 2)
         self.o = S.mean(axis=0)
         Q = self.flat(S)
-        if a > 0 and b < len(w.P) - 1:
-            Q = np.vstack([Q, self._cap(Q[0], self.flat(w.P[a - 1]) - self.flat(w.P[a]),
-                                        Q[-1], self.flat(w.P[b + 1]) - self.flat(w.P[b]))])
+        given = w.d.get("outline")
+        if given is not None and len(given) >= 3:
+            Q = np.vstack([Q, self.flat(np.asarray(given, float))])      # the part's own section: nothing to guess
+        elif a > 0 and b < len(w.P) - 1:
+            # between the two points where the sling leaves it the part is not seen. A line that runs right round
+            # (a double wrap) shows the whole outline. Else the path's own ``corners`` say how the edge the sling
+            # leaves on goes on: the rest of its rounding, then a flat face – up to where the two ends' faces
+            # meet. Without them: a round cap that leaves along the two free pieces.
+            Nq = _unit(np.stack([w.N[a:b + 1] @ self.e1, w.N[a:b + 1] @ self.e2], axis=-1))
+            step = np.arctan2(Nq[:-1, 0] * Nq[1:, 1] - Nq[:-1, 1] * Nq[1:, 0], (Nq[:-1] * Nq[1:]).sum(axis=1)) \
+                if len(Nq) > 1 else np.zeros(0)
+            turned = float(step.sum())
+            if abs(turned) < 2 * math.pi - 0.05:
+                more = self._beyond(w, Q, Nq, step, 1.0 if turned >= 0 else -1.0)
+                if more is None:
+                    more = self._cap(Q[0], self.flat(w.P[a - 1]) - self.flat(w.P[a]),
+                                     Q[-1], self.flat(w.P[b + 1]) - self.flat(w.P[b]))
+                Q = np.vstack([Q, more])
         self.edges = self._hull(Q)
         self.lo, self.hi = Q.min(axis=0), Q.max(axis=0)
+
+    def _beyond(self, w: _Wrap, Q, Nq, step, sense: float):
+        """The part's outline past the two points where the sling leaves it, from the path's ``corners`` (None
+        when an end lies on no edge the path names)."""
+        cs = [(self.flat(np.asarray(c["at"], float)), float(c.get("radius") or 0.0),
+               math.radians(float(c.get("turn") or 0.0))) for c in (w.d.get("corners") or []) if c.get("at") is not None]
+        if not cs:
+            return None
+        pts, rays = [], []
+        for end, way in ((len(Q) - 1, 1), (0, -1)):
+            at, r, turn = min(cs, key=lambda c: abs(float(np.linalg.norm(Q[end] - c[0])) - 0.5 * c[1]))
+            if float(np.linalg.norm(Q[end] - at)) > 1.6 * r + 0.003:
+                return None
+            centre = Q[end] - Nq[end] * r
+            used, i = 0.0, end                                # how much of the edge's turn the sling lies on
+            while 0 <= i - way < len(Q) and float(np.linalg.norm(Q[i - way] - Nq[i - way] * r - centre)) \
+                    < 0.03 * r + 3e-4:
+                used += abs(float(step[min(i, i - way)]))
+                i -= way
+            rem = min(max(0.0, turn - used), 2 * math.pi)
+            sg = sense * way
+            k = max(1, int(math.ceil(rem / math.radians(6.0))))
+            ang = math.atan2(Nq[end][1], Nq[end][0]) + sg * np.linspace(0.0, rem, k + 1)
+            nrm = np.stack([np.cos(ang), np.sin(ang)], axis=-1)
+            pts.append(centre + nrm * r)
+            rays.append((centre + nrm[-1] * r, sg * np.array([-nrm[-1][1], nrm[-1][0]])))
+        x = self._meet(rays[0][0], rays[0][1], rays[1][0], rays[1][1])
+        if x is not None:
+            pts.append(x[None, :])
+        return np.vstack(pts)
+
+    @staticmethod
+    def _meet(a, ta, b, tb):
+        """Where the line from a along ta meets the line from b along tb (None: they do not meet ahead, or only
+        far away – more than three times the two points' distance)."""
+        la, lb = float(np.linalg.norm(ta)), float(np.linalg.norm(tb))
+        if la < 1e-9 or lb < 1e-9:
+            return None
+        ta, tb = ta / la, tb / lb
+        det = ta[0] * (-tb[1]) - ta[1] * (-tb[0])
+        if abs(det) < 1e-6:
+            return None
+        d = b - a
+        x = (d[0] * (-tb[1]) - d[1] * (-tb[0])) / det
+        y = (ta[0] * d[1] - ta[1] * d[0]) / det
+        far = 3.0 * float(np.linalg.norm(d)) + 0.05
+        return a + ta * x if (0 < x < far and 0 < y < far) else None
 
     def flat(self, X):
         d = np.asarray(X, float) - self.o
@@ -1132,12 +1233,70 @@ class _Part:
         H = np.array(half(pts) + half(pts[::-1]))                # counter-clockwise
         if len(H) < 3:
             return None
+        if len(H) > 48:                                          # a round outline: no vertex that adds < 0.03 mm
+            keep, last = [0], H[0]
+            for i in range(1, len(H) - 1):
+                d1, d2 = H[i] - last, H[i + 1] - last
+                if abs(d1[0] * d2[1] - d1[1] * d2[0]) > 3e-5 * float(np.hypot(*d2)):
+                    keep.append(i)
+                    last = H[i]
+            keep.append(len(H) - 1)
+            H = H[keep]
         d = np.roll(H, -1, axis=0) - H
         ln = np.linalg.norm(d, axis=1)
         ok = ln > 1e-9
         nrm = np.stack([d[ok, 1], -d[ok, 0]], axis=1) / ln[ok, None]
         area = 0.5 * float(np.abs((H[:, 0] * np.roll(H[:, 1], -1) - np.roll(H[:, 0], -1) * H[:, 1]).sum()))
         return (H[ok], nrm) if area > 1e-8 else None
+
+    def fit(self, P, N, U, w, t, margin: float = 2e-4):
+        """A strand's stations (middle ``P``, thickness along ``N``, width ``w`` along ``U``) made to fit beside the
+        part: where its width stands into the part (an eye's leg on edge beside a thin bar) it gives way sideways
+        – narrower, its middle moved over –, and what is then still inside is moved out. Returns (P, w), or
+        (None, None) when nothing had to move."""
+        if self.edges is None:
+            return None, None
+        H, nrm = self.edges
+        reach = float(w.max()) / 2 + float(t.max()) + 1e-3
+        c = self.flat(P)
+        rows = np.flatnonzero(((c > self.lo - reach) & (c < self.hi + reach)).all(axis=1))
+        if not len(rows):
+            return None, None
+        P, w = P.copy(), w.copy()
+        moved = False
+        # 1. sideways: how far along ±U the strand's middle plane can reach before it enters the part
+        u2 = np.stack([U[rows] @ self.e1, U[rows] @ self.e2], axis=-1)
+        sd = np.einsum("mej,ej->me", c[rows, None, :] - H[None], nrm)
+        out = sd.max(axis=1) > 0                                    # the middle itself is outside
+        half = w[rows] / 2
+        lim = []
+        for sgn in (1.0, -1.0):
+            al = sgn * (u2 @ nrm.T)                                  # (m, E): how fast each side is neared
+            with np.errstate(divide="ignore", invalid="ignore"):
+                lower = np.where(al < -1e-9, sd / -al, -np.inf).max(axis=1)
+                upper = np.where(al > 1e-9, -sd / al, np.inf).min(axis=1)
+            never = ((np.abs(al) <= 1e-9) & (sd >= 0)).any(axis=1)
+            enters = out & ~never & (lower < upper) & (lower < half) & (lower > 0)
+            lim.append(np.where(enters, np.maximum(lower - margin, 0.0), half))
+        hp, hm = lim
+        floor = 0.8 * t[rows]
+        narrow = (hp < half - 1e-6) | (hm < half - 1e-6)
+        if narrow.any():
+            hp, hm = np.maximum(hp, floor), np.maximum(hm, floor)
+            r = rows[narrow]
+            P[r] += U[r] * ((hp - hm) / 2)[narrow][:, None]
+            w[r] = (hp + hm)[narrow]
+            moved = True
+        # 2. what is still inside: the station moved out by its deepest point
+        sx0 = np.array([1.0, 1.0, 0.0, -1.0, -1.0, 0.0])
+        cy0 = np.array([-1.0, 1.0, 1.0, 1.0, -1.0, -1.0])
+        D0 = (w[rows] / 2)[:, None, None] * sx0[None, :, None] * U[rows][:, None, :] \
+            + (t[rows] / 2)[:, None, None] * cy0[None, :, None] * N[rows][:, None, :]
+        Pr = self.clear(P[rows], D0)
+        if float(np.abs(Pr - P[rows]).max()) > 1e-7:
+            P[rows] = Pr
+            moved = True
+        return (P, w) if moved else (None, None)
 
     def clear(self, P, D, margin: float = 1e-5):
         """The stations ``P`` moved so no ring point (``P`` + ``D``, per station) lies inside the part."""
@@ -1167,6 +1326,119 @@ class _Part:
         return P
 
 
+def _clear_mesh(m: Mesh | None, part: _Part, rigid: int = 0, margin: float = 1e-5, sag: float = 0.0) -> Mesh | None:
+    """A mesh with nothing inside the part: every vertex inside is moved out to the outline (a textile gives way);
+    ``rigid`` = vertices per piece: each piece (a chain link) is moved as a whole by its deepest vertex. ``sag``
+    (textiles): an edge whose middle is still more than that inside (it spans a corner of the part) gets a vertex
+    there, on the outline – the mesh stays a closed shell."""
+    if m is None or part.edges is None or not len(m.verts):
+        return m
+    H, nrm = part.edges
+    V = m.verts
+    q = part.flat(V)
+    near = ((q > part.lo - 1e-3) & (q < part.hi + 1e-3)).all(axis=1)
+    if not near.any():
+        return m
+    V = V.copy()
+    tris = m.tris
+    attrs = dict(getattr(m, "attrs", {}) or {})
+
+    def depth_of(q2):
+        sd = np.einsum("mej,ej->me", q2[:, None, :] - H[None], nrm)
+        e = sd.argmax(axis=1)
+        return -sd[np.arange(len(q2)), e], e
+
+    if rigid:
+        for _ in range(3):
+            idx = np.flatnonzero(near)
+            depth, e = depth_of(q[idx])
+            dfull = np.full(len(V), -1.0)
+            dfull[idx] = depth
+            efull = np.zeros(len(V), int)
+            efull[idx] = e
+            dg = dfull.reshape(-1, rigid)
+            k = dg.argmax(axis=1)
+            g = np.arange(len(dg))
+            dm = dg[g, k]
+            hit = dm > margin
+            if not hit.any():
+                break
+            push = (dm[hit] + margin)[:, None] * nrm[efull.reshape(-1, rigid)[g, k]][hit]
+            V.reshape(-1, rigid, 3)[hit] += (push[:, :1] * part.e1 + push[:, 1:] * part.e2)[:, None, :]
+            q = part.flat(V)
+            near = ((q > part.lo - 1e-3) & (q < part.hi + 1e-3)).all(axis=1)
+    else:
+        todo = np.flatnonzero(near)
+        for it in range(5):
+            if len(todo):
+                depth, e = depth_of(q[todo])
+                hit = depth > margin
+                push = (depth[hit] + margin)[:, None] * nrm[e[hit]]
+                V[todo[hit]] += push[:, :1] * part.e1 + push[:, 1:] * part.e2
+                q[todo[hit]] += push
+            if sag <= 0.0 or it == 4:
+                break
+            # the edges that still pass through the part
+            ed = np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]])
+            ed = ed[ed[:, 0] < ed[:, 1]]                         # a closed shell: every edge once each way
+            qa, qb = q[ed[:, 0]], q[ed[:, 1]]
+            over = ((np.maximum(qa, qb) > part.lo) & (np.minimum(qa, qb) < part.hi)).all(axis=1)
+            ed = ed[over & (np.linalg.norm(qa - qb, axis=1) > 2.0 * sag)]
+            dmid, _ = depth_of(0.5 * (q[ed[:, 0]] + q[ed[:, 1]])) if len(ed) else (np.zeros(0), None)
+            bad = ed[dmid > sag]
+            # ... and the faces whose middle is inside though their edges are not: their longest edge
+            qt = q[tris]
+            tover = np.flatnonzero(((qt.max(axis=1) > part.lo) & (qt.min(axis=1) < part.hi)).all(axis=1))
+            if len(tover):
+                dface, _ = depth_of(qt[tover].mean(axis=1))
+                tb = tover[dface > sag]
+                if len(tb):
+                    ln = np.linalg.norm(qt[tb] - np.roll(qt[tb], -1, axis=1), axis=2)      # edges 01, 12, 20
+                    k = ln.argmax(axis=1)
+                    pair = np.sort(np.stack([tris[tb, k], tris[tb, (k + 1) % 3]], axis=1), axis=1)
+                    bad = np.unique(np.vstack([bad, pair]), axis=0)
+            if not len(bad):
+                break
+            n0 = len(V)
+            mid = {(int(i), int(j)): n0 + k for k, (i, j) in enumerate(bad)}
+            V = np.vstack([V, 0.5 * (V[bad[:, 0]] + V[bad[:, 1]])])
+            for nm, col in list(attrs.items()):
+                col = np.asarray(col, float)
+                add = 0.5 * (col[bad[:, 0]] + col[bad[:, 1]])
+                attrs[nm] = np.vstack([col, _unit(add) if nm == "normal" else add])
+            out = []
+            hitv = np.zeros(n0, bool)
+            hitv[bad.ravel()] = True
+            cand = hitv[tris].sum(axis=1) >= 2
+            keep_t = [tris[~cand]]
+            for a_, b_, c_ in tris[cand]:
+                a_, b_, c_ = int(a_), int(b_), int(c_)
+                for _r in range(3):                              # turned so a split edge comes first
+                    if (min(a_, b_), max(a_, b_)) in mid:
+                        break
+                    a_, b_, c_ = b_, c_, a_
+                mab = mid.get((min(a_, b_), max(a_, b_)))
+                mbc = mid.get((min(b_, c_), max(b_, c_)))
+                mca = mid.get((min(c_, a_), max(c_, a_)))
+                if mab is None:
+                    out.append((a_, b_, c_))
+                elif mbc is None and mca is None:
+                    out += [(a_, mab, c_), (mab, b_, c_)]
+                elif mca is None:
+                    out += [(mab, b_, mbc), (a_, mab, mbc), (a_, mbc, c_)]
+                elif mbc is None:
+                    out += [(a_, mab, mca), (mab, b_, c_), (mab, c_, mca)]
+                else:
+                    out += [(a_, mab, mca), (mab, b_, mbc), (mca, mbc, c_), (mab, mbc, mca)]
+            keep_t.append(np.array(out, dtype=np.int64).reshape(-1, 3))
+            tris = np.vstack(keep_t)
+            q = np.vstack([q, 0.5 * (q[bad[:, 0]] + q[bad[:, 1]])])
+            todo = np.arange(n0, len(V))
+    out = Mesh(V, tris)
+    out.attrs = attrs
+    return out
+
+
 def _dense(P, step: float, *cols):
     """A polyline with a point every ``step`` at most; ``cols`` (arrays along it) interpolated the same way."""
     P = np.asarray(P, float)
@@ -1183,6 +1455,27 @@ def _dense(P, step: float, *cols):
         else:
             out.append(c[i0] * (1 - f) + c[i0 + 1] * f)
     return out if cols else out[0]
+
+
+def _way(P):
+    """The way along a polyline at each of its points (m)."""
+    return np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+
+
+def _cut(P, N, x: float):
+    """A polyline with a point at ``x`` metres along it (put in unless one is there): the points, their normals,
+    that point's index."""
+    s = _way(P)
+    x = max(0.0, min(float(x), float(s[-1])))
+    k = int(np.searchsorted(s, x))
+    if k < len(s) and abs(s[k] - x) < 1e-6:
+        return P, N, k
+    if k > 0 and abs(s[k - 1] - x) < 1e-6:
+        return P, N, k - 1
+    f = (x - s[k - 1]) / max(s[k] - s[k - 1], 1e-12)
+    p = P[k - 1] * (1 - f) + P[k] * f
+    n = _unit(N[k - 1] * (1 - f) + N[k] * f)
+    return np.vstack([P[:k], p, P[k:]]), np.vstack([N[:k], n, N[k:]]), k
 
 
 def _fillets(pts, rad, step_deg: float = 7.0):
@@ -1538,6 +1831,8 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
         m = (s < zone_len_a) | (s > s[-1] - zone_len_b)
         z[m] = ZONE_STITCH
         tt_[m] = stitch[1]
+        on = m & ~np.isnan(N[:, 0])                      # sewn where it bears: thicker, so its middle lies higher
+        P[on] += _unit(N[on]) * (stitch[1] - T) / 2
         return P, N, ww, tt_, z, s
 
     if w.choke:
@@ -1566,32 +1861,39 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
         y = np.cross(bar[2], bar[1])
         n_t = y - ut * float(y @ ut)
         n_t = _unit(n_t) * (1.0 if float(n_t @ Nl[-1]) >= 0 else -1.0)
-        # the choke's eye: a belt round the band – strap across its back, a leg past each edge, back to the base
+        # the choke's eye: a belt round the band – strap across its back, a leg past each edge, back to the base.
+        # The eye has its full length: where the free piece is shorter, its sewn base lies back on the part and
+        # the eye's two plies lie on the part up to where the sling leaves it.
         free = float(np.linalg.norm(A - Pon[0]))
         hw = W / 2 + ts / 2 + 0.001
         rc = ts / 2 + T / 2 + 0.001
         h_ring = math.sqrt(max((Le - hw) ** 2 - hw ** 2, (2.5 * hw) ** 2))
         de = _unit(A - Pon[0])
-        he = min(h_ring, max(free - rc, 2.5 * hw))
-        base_e = A - de * (he + rc)
-        if float((base_e - Pon[0]) @ de) < 0:
-            base_e = Pon[0].copy()
-            de = _unit(A - base_e)
         au = _unit(w.axis - de * float(w.axis @ de))
         n_e = np.cross(au, de)
         if float(n_e @ Non[0]) < 0:
             n_e = -n_e
+        need = h_ring + rc
+        s_on = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(Pon, axis=0), axis=1))]
+        back = min(need - free, 0.45 * s_on[-1])         # how far back on the part the base lies (< 0: in the air)
         st = _Strand(step)
-        st.add(base_e, n_e, stitch)
-        if np.linalg.norm(Pon[0] - base_e) > 1e-6:
+        if back > 1e-4:
+            Pon, Non, ke = _cut(Pon, Non, back)
+            Pon, Non, kb = _cut(Pon, Non, min(back + bury, 0.5 * s_on[-1]))
+            base_e = Pon[ke].copy()
+            st.add(Pon[ke], Non[ke], stitch)
+            st.add(Pon[ke + 1:], Non[ke + 1:], band)
+        else:
+            base_e = A - de * need
+            st.add(base_e, n_e, stitch)
             st.to(Pon[0], band, band)
-        st.add(Pon, Non, band)
+            st.add(Pon, Non, band)
         st.to(bend[0], band, band)
         st.add(bend, Nbend, band)
         st.to(base_t, band, band)
         st.add(base_t, n_t, stitch)
         ls = min(1.2 * W + 0.06, 0.4 * (room - le))
-        P, N, ww, tt_, z, s = body(st, min(1.2 * W + 0.06, max(0.0, float(np.linalg.norm(Pon[0] - base_e)))), ls)
+        P, N, ww, tt_, z, s = body(st, min(1.2 * W + 0.06, 0.3 * s_on[-1] + max(0.0, -back)), ls)
         T_, Nf = _frames(P, N, False)
         out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part, shade=N))
         if lvl["links"] and ls > 0.05:
@@ -1606,14 +1908,33 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
         Kp = cp + rc * (np.cos(tq)[:, None] * au + np.sin(tq)[:, None] * de)
         Km = cm + rc * (-np.sin(tq)[:, None] * au + np.cos(tq)[:, None] * de)
         r2 = _Strand(step)
-        back_e = base_e + _unit(Pon[0] - base_e) * bury if np.linalg.norm(Pon[0] - base_e) > bury else base_e
-        r2.add(np.array([back_e, base_e]) + n_e * ply / 2, -n_e, ring0)
-        r2.to(Kp[0], ringw, ring, ease=1.2 * W)
-        r2.add(Kp, -(Kp - cp) / rc, ringw)
-        r2.to(Km[0], ringw, ringw)
-        r2.add(Km, -(Km - cm) / rc, ringw)
-        r2.to(base_e - n_e * ply / 2, ring0, ring, ease=1.2 * W)
-        r2.add(np.array([base_e, back_e]) - n_e * ply / 2, n_e, ring0)
+        if back > 1e-4:
+            # on the part the two plies lie on each other; they part towards the band's edges over the eye's last
+            # stretch (the free piece, or three half-widths when that is shorter)
+            Pe, Ne = Pon[:kb + 1], Non[:kb + 1]
+            se = _way(Pe)
+            Bv = _unit(np.cross(Ne, _tangents(Pe, False)))
+            if float(Bv[0] @ au) < 0:
+                Bv = -Bv
+            run = max(free - rc, 1e-3)
+            fan = min(run + back, max(run, 3.0 * hw))
+            off = (hw * np.clip(1.0 - (run + se) / fan, 0.0, 1.0))[:, None] * Bv
+            r2.add((Pe + Ne * ply / 2 + off)[::-1], -Ne[::-1], ring0)
+            r2.to(Kp[0], ringw, ring, ease=1.2 * W)
+            r2.add(Kp, -(Kp - cp) / rc, ringw)
+            r2.to(Km[0], ringw, ringw)
+            r2.add(Km, -(Km - cm) / rc, ringw)
+            r2.to(Pe[0] - Ne[0] * ply / 2 - off[0], ring0, ring, ease=1.2 * W)
+            r2.add(Pe - Ne * ply / 2 - off, Ne, ring0)
+        else:
+            back_e = base_e - de * bury
+            r2.add(np.array([back_e, base_e]) + n_e * ply / 2, -n_e, ring0)
+            r2.to(Kp[0], ringw, ring, ease=1.2 * W)
+            r2.add(Kp, -(Kp - cp) / rc, ringw)
+            r2.to(Km[0], ringw, ringw)
+            r2.add(Km, -(Km - cm) / rc, ringw)
+            r2.to(base_e - n_e * ply / 2, ring0, ring, ease=1.2 * W)
+            r2.add(np.array([base_e, back_e]) - n_e * ply / 2, n_e, ring0)
         out.append(finish_ring(r2, base_e, PIECE_CHOKE_EYE))
         return out
     a, b = w.a, w.b
@@ -1684,7 +2005,7 @@ def _links(line, Nc, d: float, start: float = 0.0):
     return Mesh(V.reshape(-1, 3), F.reshape(-1, 3).astype(np.int64))
 
 
-def _chain(w: _Wrap, seats, lvl: dict) -> tuple:
+def _chain(w: _Wrap, seats, lvl: dict, part: "_Part | None" = None) -> tuple:
     d = w.dia if w.dia > 1e-6 else w.th / 3.35
     P, a, b = w.P.copy(), w.a, w.b
     drop = max(0.0, w.th / 2 - CHAIN_LIE * d)             # the core's line: links upright; drawn: at ±45°, lower
@@ -1697,7 +2018,6 @@ def _chain(w: _Wrap, seats, lvl: dict) -> tuple:
         seat = hook_seat(r)
         rho = seat["radius"] + CHAIN_LIE * d
         a2, b2, C, u, dt, bis, nb, beta = _choke_frame(w, 1.0 * r, rho)
-        C = C - w.N[w.ithr] * 0.0
         centre = C + bis * rho / math.sin(beta / 2)
         zh = P[a2] - centre
         zh = _unit(zh) if np.linalg.norm(zh) > 1e-6 else -bis
@@ -1708,10 +2028,15 @@ def _chain(w: _Wrap, seats, lvl: dict) -> tuple:
         M = np.eye(4)
         M[:3, 0], M[:3, 1], M[:3, 2] = xh, yh, zh
         M[:3, 3] = centre + zh * seat["drop"]
-        hk = hook(r)
-        fittings.append(hk.moved(M))
-        top_h = M[:3, 3] + zh * 3.25 * r
-        bend, tag = _fillets([P[b2], C, w.tops[0]], [0.0, rho, 0.0])
+        hk = hook(r).moved(M)
+        lift = np.zeros(3)
+        if part is not None:                              # the hook as a whole off the part; the chain comes to it
+            clear = _clear_mesh(hk, part, rigid=len(hk.verts))
+            lift = clear.verts[0] - hk.verts[0]
+            hk = clear
+        fittings.append(hk)
+        top_h = M[:3, 3] + lift + zh * 3.25 * r
+        bend, tag = _fillets([P[b2], C + lift, w.tops[0]], [0.0, rho, 0.0])
         line = np.vstack([top_h, P[a2:b2 + 1], bend[1:]])
         Nl = np.full_like(line, np.nan)
         Nl[1:2 + b2 - a2] = w.N[a2:b2 + 1]
@@ -1721,11 +2046,17 @@ def _chain(w: _Wrap, seats, lvl: dict) -> tuple:
     if lvl["links"]:
         lk = _links(line, Nl, d)
         if lk is not None:
+            if part is not None:
+                lk = _clear_mesh(lk, part, rigid=len(stadium(3.0 * d, 1.35 * d, d, n_arc=7, n=6).verts))
             parts.append(lk)
     else:
         T, N = _frames(line, Nl, False)
-        keep = _thin(line, T, N, np.full(len(line), d), np.full(len(line), d), np.zeros(len(line), int), lvl, False)
-        parts.append(tube(line[keep], 1.15 * d, n=6))
+        given = np.isnan(Nl[:, 0])
+        ends = np.flatnonzero(given[1:] != given[:-1])
+        keep = _thin(line, T, N, np.full(len(line), d), np.full(len(line), d), np.zeros(len(line), int), lvl, False,
+                     np.unique(np.r_[ends, ends + 1]))
+        tb = tube(line[keep], 1.15 * d, n=6)
+        parts.append(_clear_mesh(tb, part, sag=lvl["sag"] + 1e-4) if part is not None else tb)
     return parts, fittings
 
 
@@ -1795,13 +2126,14 @@ def sling_round_part(path: dict, seats=None, detail: str = "near") -> dict:
     w = _Wrap(path)
     pads = _pads(w, lvl)
     textile, steel, fittings = [], [], []
+    part = _Part(w)
     if w.kind == "chain":
-        steel, fittings = _chain(w, seats, lvl)
+        steel, fittings = _chain(w, seats, lvl, part)
     elif w.kind == "web_sling":
         textile = _web_sling(w, seats, lvl)
     else:
         textile = _round_sling(w, seats, lvl)
-    textile = [m for m in textile if m is not None]
+    textile = [_clear_mesh(m, part, sag=lvl["sag"] + 1e-4) for m in textile if m is not None]
     return {"textile": join_slings(*textile) if textile else None,
             "steel": join(*steel) if steel else None,
             "fittings": join(*fittings) if fittings else None,
