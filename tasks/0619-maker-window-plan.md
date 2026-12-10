@@ -1,6 +1,6 @@
 # 0619 – Surroundings W1b: the maker window (Outdoor · Workshop tabs) and your floor plan under the floor
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's branch
+**Who:** worker · **Status:** running · **Branch:** claude/upbeat-tesla-q359a8
 **Started by:** lead, 10 Dec 2026 (study 0571 picked 22:22 – picks table at the top of
 `tasks/0571-study-surroundings-maker-round-2.md`) · **Model:** Opus · effort High
 **Area (only these):** new `fresing_render/core/dxf_read.py`, `core/plan.py`; new `blender/maker_window.py`,
