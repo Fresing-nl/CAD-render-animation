@@ -1,6 +1,6 @@
 # 0588 – Study: cloth and soft things – NeDO and other solvers for clothes, slings, covers and more (findings only)
 
-**Who:** worker · **Status:** open – can start (findings only) · **Branch:** `task/0588-study-soft-simulation`
+**Who:** worker · **Status:** running (findings only) · **Branch:** `task/0588-study-soft-simulation`
 **Started by:** lead, 10 Dec 2026 04:1x (owner 04:04: NeDO, https://zhoujingyu.com/nedo/ – "Could we use this later
 when we work further on humans? Are there techniques we could [use] from it for other parts of simulation in Fresing
 Render, or other better ways?") · **Model:** Opus · effort High
