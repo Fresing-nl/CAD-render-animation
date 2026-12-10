@@ -390,3 +390,25 @@ def test_choices_that_cannot_be_made_are_fitted_not_refused(scene):
     assert c.girders in (1, 2) and not core.problems(c)
     root[wc.TAG] = "not json"                                            # a damaged tag still gives a crane
     assert isinstance(wc.crane_of(root), core.Crane)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the owner's pictures (tools/workshop_crane_pictures.py)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_the_picture_script_renders_a_picture(scene, tmp_path):
+    import importlib.util
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools", "workshop_crane_pictures.py")
+    spec = importlib.util.spec_from_file_location("workshop_crane_pictures", path)
+    workshop_crane_pictures = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(workshop_crane_pictures)
+    out = str(tmp_path / "pictures")
+    os.makedirs(out)
+    workshop_crane_pictures.pictures(out, 192, "draft", ["hook"], 2)
+    png = os.path.join(out, "3_hook.png")
+    assert os.path.isfile(png) and os.path.getsize(png) > 2000
+    img = bpy.data.images.load(png)
+    px = np.array(img.pixels[:]).reshape(-1, 4)[:, :3]
+    assert img.size[0] == 192 and px.std() > 0.02                            # a picture, not one flat colour
+    sc = bpy.context.scene
+    assert len(wc.cranes(sc)) == 1 and any(o.name.startswith("Corbel") for o in sc.objects)     # its hall shell

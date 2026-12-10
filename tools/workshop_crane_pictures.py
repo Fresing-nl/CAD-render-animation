@@ -134,12 +134,13 @@ def still(sc, path, px, quality, samples):
     s.out_custom_w, s.out_custom_h = px, round(px * 9 / 16)
     t0 = time.time()
     if samples:                                                  # a quicker look: the quality's set-up, fewer samples
-        final, target, _dev = render.prepare_still(sc, s, quality)
+        render.prepare_still(sc, s, quality)
         sc.cycles.samples = samples
         sc.render.resolution_percentage = 100
-        sc.render.filepath = path
+        target = path + ".tmp.png" if render.needs_composite(s) else path
+        sc.render.filepath = target
         bpy.ops.render.render(write_still=True, scene=sc.name)
-        render.finish_still(sc, s, path, path, False)
+        render.finish_still(sc, s, target, path, False)
     else:
         render.render_still(sc, s, quality, filepath=path, watermark=False)
     print(f"[pictures] {os.path.basename(path)}: {time.time() - t0:.0f} s", flush=True)
