@@ -76,7 +76,7 @@ FIGS = {
         ("page_over_170.jpg", "image/jpeg", "170 s: both blocks cut and queued on the outfeed (img/over_170_2560.jpg)."),
         ("crop_100.png", "image/png", "A 100 % crop of the cut block on the outfeed at the end: the two-level pocket with "
          "its round corners and the four drilled holes – the app's own material removal."),
-        ("clip.gif", "image/gif", "The first 40 s at 5× speed (640 px Draft; the whole 170 s: img/clip.mp4)."),
+        ("clip.gif", "image/gif", "The first 40 s at 10× speed (Draft, 8 samples; the whole 170 s: img/clip.mp4)."),
     ],
 }
 
