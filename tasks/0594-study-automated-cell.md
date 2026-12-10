@@ -201,9 +201,9 @@ card; `tasks/0594/numbers/numbers.json`):
 ![timetable](0594/img/gantt.png)
 
 **Pictures** (`tasks/0594/img/`, Cycles Draft on the processor, 32 samples, the app's studio light; the safety fence is
-hidden in the overviews because it stands right in front of the camera): `over_40_2560.png` the cell at 40 s – block 1
-being cut behind the closed doors, block 2 waiting at the infeed's end stop; `vise_11.5_2560.png` the robot setting block 1
-into the open vise; `vise_45_2560.png` the cut under way (doors hidden for the look inside); `over_170_2560.png` both
+hidden in the overviews because it stands right in front of the camera): `over_40_2560.jpg` the cell at 40 s – block 1
+being cut behind the closed doors, block 2 waiting at the infeed's end stop; `vise_11.5_2560.jpg` the robot setting block 1
+into the open vise; `vise_45_2560.jpg` the cut under way (doors hidden for the look inside); `over_170_2560.jpg` both
 blocks on the outfeed at the end; `crop_100.png` a 100 % crop of the cut block on the outfeed (pocket and holes);
 `clip.mp4` the whole 170 s at 5× speed (every 5th frame, 640 px, 8 samples).
 
