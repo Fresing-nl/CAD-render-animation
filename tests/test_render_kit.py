@@ -133,7 +133,7 @@ INI_PRESS = ("[ceb_press]\nfile = ceb_press.step\ntitle = Press\nlook = SUN\nsur
 
 
 def _kit_small(tmp_path, model):
-    """One moving model through the kit, small (480 px, Draft, processor, clips of half a second), with both models
+    """One moving model through the kit, small (480 px, Draft, processor, clips of a quarter second), with both models
     in models.ini and ``--only=<model>``. Task 0583c: one test per model (they were one test of ~6–9 min on
     GitHub); every check of the old test is in one of the two, the ones about the run as a whole in both."""
     pytest.importorskip("bpy")
@@ -144,8 +144,20 @@ def _kit_small(tmp_path, model):
     msp.convert(model, str(models))
     ini = _ini(tmp_path, INI_THOR + INI_PRESS)
     out = tmp_path / "kit" / "output"
-    res = subprocess.run([sys.executable, os.path.join(KIT, "make_site_pictures.py"), str(models), str(out), ini,
-                          "--small", f"--only={model}"], capture_output=True, text=True, timeout=1500)
+    # the kit's own main, with its small clips squeezed into a quarter second instead of half a second (7 frames
+    # instead of 13: the frames were most of the time on GitHub; every check below reads the clip, not its length)
+    run = tmp_path / "run_kit.py"
+    run.write_text(
+        "import sys, importlib.util\n"
+        f"sys.argv = ['make_site_pictures.py', {str(models)!r}, {str(out)!r}, {ini!r}, '--small', '--only={model}']\n"
+        "spec = importlib.util.spec_from_file_location('kit', " + repr(os.path.join(KIT, "make_site_pictures.py"))
+        + ")\n"
+        "kit = importlib.util.module_from_spec(spec)\n"
+        "spec.loader.exec_module(kit)\n"
+        "shorten = kit._shorten\n"
+        "kit._shorten = lambda a, seconds: shorten(a, seconds * 0.5)\n"
+        "sys.exit(kit.main(sys.argv))\n", encoding="utf-8")
+    res = subprocess.run([sys.executable, str(run)], capture_output=True, text=True, timeout=1500)
     log = (out / "log.txt").read_text(encoding="utf-8")
     assert res.returncode == 0, log[-4000:] + res.stderr[-2000:]
     assert "Expected time on an RTX 3090" in log
