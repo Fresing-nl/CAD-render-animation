@@ -1,0 +1,1377 @@
+{
+ "samples": 64,
+ "size": [
+  2560,
+  1440
+ ],
+ "machine": "4-core web machine, Cycles on the processor",
+ "crane": {
+  "import_s": 2.9,
+  "groups_with_step_colours": {
+   "Colour #333333": [
+    "paint_satin",
+    "#333333"
+   ],
+   "Welded frames & structures #F9A800": [
+    "paint_satin",
+    "#F9A800"
+   ],
+   "Fasteners black": [
+    "black_oxide",
+    ""
+   ],
+   "Shafts, pins & spacers": [
+    "steel_ground",
+    ""
+   ],
+   "Casters & wheels #9EA3A8": [
+    "plastic_matte",
+    "#9EA3A8"
+   ],
+   "Covers & panels #13447C": [
+    "paint_satin",
+    "#13447C"
+   ],
+   "Hydraulic cylinders #1A1A1A": [
+    "paint_satin",
+    "#1A1A1A"
+   ],
+   "Chrome rods & linear shafts": [
+    "chrome_rod",
+    ""
+   ],
+   "Fasteners galvanized": [
+    "galvanized",
+    ""
+   ]
+  },
+  "names_only_groups": {
+   "Colour #333333": [
+    "paint_satin",
+    "#333333"
+   ],
+   "Welded frames & structures #F9A800": [
+    "paint_satin",
+    "#F9A800"
+   ],
+   "Fasteners black": [
+    "black_oxide",
+    ""
+   ],
+   "Shafts, pins & spacers": [
+    "steel_ground",
+    ""
+   ],
+   "Casters & wheels #9EA3A8": [
+    "plastic_matte",
+    "#9EA3A8"
+   ],
+   "Covers & panels #13447C": [
+    "paint_satin",
+    "#13447C"
+   ],
+   "Hydraulic cylinders #1A1A1A": [
+    "paint_satin",
+    "#1A1A1A"
+   ],
+   "Chrome rods & linear shafts": [
+    "chrome_rod",
+    ""
+   ],
+   "Fasteners galvanized": [
+    "galvanized",
+    ""
+   ],
+   "Unsorted": [
+    "paint_satin",
+    "RAL 7035"
+   ],
+   "Welded frames & structures": [
+    "paint_satin",
+    "RAL 7035"
+   ],
+   "Casters & wheels": [
+    "rubber_black",
+    ""
+   ],
+   "Covers & panels": [
+    "paint_satin",
+    "RAL 7035"
+   ],
+   "Hydraulic cylinders": [
+    "paint_satin",
+    "RAL 9005"
+   ]
+  },
+  "looks_names_only": {
+   "BASE": [
+    "Unsorted",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "PEDESTAL": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "ISO 4762 M24 x 60 - 12.9": [
+    "Fasteners black",
+    "black_oxide",
+    "",
+    0.0
+   ],
+   "BOOM": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "BOOM.PIN": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "BOOM.LUFF.PIN": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "TROLLEY": [
+    "Unsorted",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "WHEEL": [
+    "Casters & wheels",
+    "rubber_black",
+    "",
+    0.0
+   ],
+   "COVER": [
+    "Covers & panels",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "HYDRAULIC CYLINDER.BARREL": [
+    "Hydraulic cylinders",
+    "paint_satin",
+    "RAL 9005",
+    0.0
+   ],
+   "HYDRAULIC CYLINDER.ROD": [
+    "Chrome rods & linear shafts",
+    "chrome_rod",
+    "",
+    0.0
+   ],
+   "PEDESTAL.LUFF.PIN": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "ISO 4017 M30 x 120 - 8.8 HDG": [
+    "Fasteners galvanized",
+    "galvanized",
+    "",
+    0.0
+   ]
+  },
+  "render_names_only_s": 320.4,
+  "words": "yellow RAL 1003 boom and pedestal, anthracite base and trolley, the cover in RAL 5010 blue, a black cylinder; it has been in service a few years",
+  "rules_parse": [
+   {
+    "text": "yellow RAL 1003 boom and pedestal",
+    "material": "",
+    "colour": "RAL 1003",
+    "subjects": []
+   },
+   {
+    "text": "anthracite base and trolley",
+    "material": "",
+    "colour": "RAL 7016",
+    "subjects": []
+   },
+   {
+    "text": "the cover in RAL 5010 blue",
+    "material": "",
+    "colour": "RAL 5010",
+    "subjects": [
+     "cover"
+    ]
+   },
+   {
+    "text": "a black cylinder",
+    "material": "",
+    "colour": "RAL 9005",
+    "subjects": []
+   },
+   {
+    "text": "it has been in service a few years",
+    "material": "",
+    "colour": "",
+    "subjects": []
+   }
+  ],
+  "rules_hits": {
+   "COVER": [
+    "",
+    "RAL 5010"
+   ]
+  },
+  "cards": [
+   "BOOM, PEDESTAL → paint satin RAL 1003, wear 0.25 (2 parts)",
+   "BASE, TROLLEY → paint satin RAL 7016, wear 0.25 (2 parts)",
+   "COVER → paint satin RAL 5010, wear 0.15 (1 parts)",
+   "HYDRAULIC CYLINDER.BARREL → paint satin RAL 9005, wear 0.10 (1 parts)"
+  ],
+  "looks_words": {
+   "BASE": [
+    "Base & trolley, RAL 7016",
+    "paint_satin",
+    "RAL 7016",
+    0.25
+   ],
+   "PEDESTAL": [
+    "Boom & pedestal, RAL 1003",
+    "paint_satin",
+    "RAL 1003",
+    0.25
+   ],
+   "ISO 4762 M24 x 60 - 12.9": [
+    "Fasteners black",
+    "black_oxide",
+    "",
+    0.0
+   ],
+   "BOOM": [
+    "Boom & pedestal, RAL 1003",
+    "paint_satin",
+    "RAL 1003",
+    0.25
+   ],
+   "BOOM.PIN": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "BOOM.LUFF.PIN": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "TROLLEY": [
+    "Base & trolley, RAL 7016",
+    "paint_satin",
+    "RAL 7016",
+    0.25
+   ],
+   "WHEEL": [
+    "Casters & wheels",
+    "rubber_black",
+    "",
+    0.0
+   ],
+   "COVER": [
+    "Cover, RAL 5010",
+    "paint_satin",
+    "RAL 5010",
+    0.15
+   ],
+   "HYDRAULIC CYLINDER.BARREL": [
+    "Cylinder, black",
+    "paint_satin",
+    "RAL 9005",
+    0.1
+   ],
+   "HYDRAULIC CYLINDER.ROD": [
+    "Chrome rods & linear shafts",
+    "chrome_rod",
+    "",
+    0.0
+   ],
+   "PEDESTAL.LUFF.PIN": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "ISO 4017 M30 x 120 - 8.8 HDG": [
+    "Fasteners galvanized",
+    "galvanized",
+    "",
+    0.0
+   ]
+  },
+  "model": {
+   "size": [
+    8.000000000000002,
+    3.0,
+    3.180000066757202
+   ],
+   "shape": "long",
+   "use": "lifting",
+   "paint": "#373F43"
+  },
+  "shots": [
+   {
+    "name": "Hero, three-quarter",
+    "azimuth": 236.35469401311724,
+    "height_share": 1.008,
+    "pitch": -10.4,
+    "lens": 49,
+    "fill": 0.83,
+    "light": "OVERCAST",
+    "key_az": 285.0,
+    "key_el": 33.8,
+    "place": "QUAY",
+    "background": "",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front left, camera high (1.01 × its height), 49 mm; light from the front, 34° high; in the quay",
+    "breaks": []
+   },
+   {
+    "name": "Other side, other light",
+    "azimuth": 297.394959973811,
+    "height_share": 0.842,
+    "pitch": -5.6,
+    "lens": 58,
+    "fill": 0.79,
+    "light": "WHITE",
+    "key_az": 255.1,
+    "key_el": 39.6,
+    "place": "COLOR",
+    "background": "#D2CECC",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front right, camera at the top (0.84 × its height), 58 mm; light from the front, 40° high; background #D2CECC against its paint #373F43",
+    "breaks": []
+   },
+   {
+    "name": "Detail",
+    "azimuth": 238.7482132369334,
+    "height_share": 1.029,
+    "pitch": -7.9,
+    "lens": 103,
+    "fill": 0.71,
+    "light": "OVERCAST",
+    "key_az": 298.9,
+    "key_el": 29.4,
+    "place": "QUAY",
+    "background": "",
+    "blur": "LITTLE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Close in from the front left, camera high (1.03 × its height), 103 mm; light from the front right, 29° high; in the quay",
+    "breaks": []
+   }
+  ],
+  "shots_round2": [
+   {
+    "name": "Hero, three-quarter",
+    "azimuth": 235.9714710897234,
+    "height_share": 1.247,
+    "pitch": -11.9,
+    "lens": 42,
+    "fill": 0.74,
+    "light": "SUN",
+    "key_az": 343.3,
+    "key_el": 20.7,
+    "place": "QUAY",
+    "background": "",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front left, camera high (1.25 × its height), 42 mm; light from the right, 21° high; in the quay"
+   },
+   {
+    "name": "Other side, other light",
+    "azimuth": 304.8008632687456,
+    "height_share": 0.929,
+    "pitch": -9.9,
+    "lens": 69,
+    "fill": 0.7,
+    "light": "WHITE",
+    "key_az": 250.8,
+    "key_el": 39.0,
+    "place": "COLOR",
+    "background": "#BDBCBB",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front right, camera at the top (0.93 × its height), 69 mm; light from the front, 39° high; background #BDBCBB against its paint #373F43"
+   },
+   {
+    "name": "Detail",
+    "azimuth": 237.37233711559256,
+    "height_share": 1.105,
+    "pitch": -8.5,
+    "lens": 88,
+    "fill": 0.82,
+    "light": "SUN",
+    "key_az": 351.3,
+    "key_el": 22.3,
+    "place": "QUAY",
+    "background": "",
+    "blur": "LITTLE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Close in from the front left, camera high (1.10 × its height), 88 mm; light from the right, 22° high; in the quay"
+   }
+  ],
+  "render_shot1_s": 352.3,
+  "crops": {
+   "paint – boom, RAL 1003, some wear": [
+    1196,
+    167,
+    640,
+    400
+   ],
+   "metal – chrome rod and pins": [
+    650,
+    370,
+    640,
+    400
+   ]
+  },
+  "render_shot2_s": 242.1,
+  "render_shot3_s": 475.4
+ },
+ "clip": {
+  "ask": "Show the boom going up, then the trolley out, then a slow orbit.",
+  "cards": [
+   {
+    "tool": "add_joint",
+    "args": {
+     "name": "Boom",
+     "kind": "ROTATE",
+     "parts": [
+      "BOOM.ASM"
+     ],
+     "axis": "pin:BOOM.PIN",
+     "plus": "up",
+     "low": -2,
+     "high": 37
+    },
+    "result": {
+     "did": "Rotate joint 'Boom' on BOOM.ASM",
+     "plus_moves": "up",
+     "axis_from": "pin:BOOM.PIN"
+    }
+   },
+   {
+    "tool": "add_joint",
+    "args": {
+     "name": "Trolley",
+     "kind": "SLIDE",
+     "parts": [
+      "TROLLEY.ASM"
+     ],
+     "axis": "along:BOOM",
+     "plus": "out",
+     "rides_on": "Boom",
+     "low": 0,
+     "high": 1750
+    },
+    "result": {
+     "did": "Slide joint 'Trolley' on TROLLEY.ASM, riding on Boom",
+     "plus_moves": "out",
+     "axis_from": "along:BOOM"
+    }
+   },
+   {
+    "tool": "add_cylinder",
+    "args": {
+     "name": "Luffing cylinder",
+     "barrel": "HYDRAULIC CYLINDER.BARREL",
+     "rod": "HYDRAULIC CYLINDER.ROD",
+     "barrel_pin": "PEDESTAL.LUFF.PIN",
+     "rod_pin": "BOOM.LUFF.PIN"
+    },
+    "result": {
+     "did": "Cylinder 'Luffing cylinder': HYDRAULIC CYLINDER.BARREL turns on PEDESTAL.LUFF.PIN, HYDRAULIC CYLINDER.ROD stays on BOOM.LUFF.PIN; 'Boom' now stops at -1.5° … 37.6° (where the rod is fully in / out)"
+    }
+   },
+   {
+    "tool": "set_joint",
+    "args": {
+     "joint": "Boom",
+     "value": 30
+    },
+    "result": {
+     "did": "'Boom' to 30 °",
+     "parts_centre_moved_mm": [
+      -462,
+      0,
+      1624
+     ],
+     "left_behind": []
+    }
+   },
+   {
+    "tool": "set_joint",
+    "args": {
+     "joint": "Trolley",
+     "value": 1500
+    },
+    "result": {
+     "did": "'Trolley' to 1500 mm",
+     "parts_centre_moved_mm": [
+      1299,
+      0,
+      750
+     ],
+     "distance_to_Boom_axis_mm": [
+      3408,
+      4898
+     ],
+     "left_behind": []
+    }
+   },
+   {
+    "tool": "set_joint",
+    "args": {
+     "joint": "Trolley",
+     "value": 0
+    },
+    "result": {
+     "did": "'Trolley' to 0 mm",
+     "parts_centre_moved_mm": [
+      -1299,
+      0,
+      -750
+     ],
+     "distance_to_Boom_axis_mm": [
+      4898,
+      3408
+     ]
+    }
+   },
+   {
+    "tool": "set_joint",
+    "args": {
+     "joint": "Boom",
+     "value": 0
+    },
+    "result": {
+     "did": "'Boom' to 0 °",
+     "parts_centre_moved_mm": [
+      462,
+      0,
+      -1624
+     ]
+    }
+   },
+   {
+    "tool": "lead_motion",
+    "args": {
+     "name": "Boom up, trolley out",
+     "rows": [
+      [
+       "Boom",
+       0.0,
+       0.5235987755982988,
+       0.0,
+       66.99029126213591
+      ],
+      [
+       "Trolley",
+       0.0,
+       1.5,
+       61.165048543689316,
+       100.0
+      ]
+     ],
+     "seconds": 10.300000190734863
+    },
+    "result": {
+     "did": "Lead motion 'Boom up, trolley out': Boom 0 → 30° at 0–67 %, Trolley 0 → 1500 mm at 61–100 % (10.3 s) – drag its slider to check"
+    }
+   },
+   {
+    "tool": "build_animation",
+    "args": {
+     "animation": "Boom, trolley, orbit"
+    },
+    "result": {
+     "did": "Built 'Boom, trolley, orbit': 573 frames",
+     "warnings": []
+    }
+   }
+  ],
+  "slider_checks": {
+   "50%": {
+    "Boom": 25.5,
+    "Trolley": 0
+   },
+   "100%": {
+    "Boom": 30.0,
+    "Trolley": 1500
+   }
+  },
+  "boom_test": {
+   "parts_centre_moved_mm": [
+    -462,
+    0,
+    1624
+   ],
+   "left_behind": []
+  },
+  "trolley_test": {
+   "distance_to_Boom_axis_mm": [
+    3408,
+    4898
+   ],
+   "left_behind": []
+  },
+  "timing": {
+   "hold_before": 1.0,
+   "boom_s": 6.9,
+   "trolley_s": 4.0,
+   "lead_s": 10.300000190734863,
+   "orbit_deg": 60.0,
+   "orbit_s": 10.0,
+   "tail": 1.2,
+   "frames": 573
+  },
+  "bake_s": 0.03,
+  "shot": {
+   "name": "Hero, three-quarter",
+   "azimuth": 236.35469401311724,
+   "height_share": 1.008,
+   "pitch": -10.4,
+   "lens": 49,
+   "fill": 0.83,
+   "light": "OVERCAST",
+   "key_az": 285.0,
+   "key_el": 33.8,
+   "place": "QUAY",
+   "background": "",
+   "blur": "NONE",
+   "rules": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9"
+   ],
+   "why": "Three-quarter view from the front left, camera high (1.01 × its height), 49 mm; light from the front, 34° high; in the quay"
+  },
+  "end_pose_render_s": 361.5
+ },
+ "gantry": {
+  "import_s": 0.9,
+  "groups_with_step_colours": {
+   "Colour #13447C": [
+    "paint_satin",
+    "#13447C"
+   ],
+   "Welded frames & structures #40454C": [
+    "paint_satin",
+    "#40454C"
+   ],
+   "Linear guides & ball screws": [
+    "steel_ground",
+    ""
+   ],
+   "Colour #BFC2C7": [
+    "paint_satin",
+    "#BFC2C7"
+   ],
+   "Plates, blocks & brackets #40454C": [
+    "paint_satin",
+    "#40454C"
+   ],
+   "Fasteners black": [
+    "black_oxide",
+    ""
+   ],
+   "Welded frames & structures #13447C": [
+    "paint_satin",
+    "#13447C"
+   ],
+   "Motors & gearboxes #40454C": [
+    "paint_satin",
+    "#40454C"
+   ],
+   "Shafts, pins & spacers": [
+    "steel_ground",
+    ""
+   ],
+   "Plates, blocks & brackets #8C9199": [
+    "paint_satin",
+    "#8C9199"
+   ],
+   "Tool holders & tools": [
+    "steel_machined",
+    ""
+   ],
+   "Winch drums & sheaves #8C9199": [
+    "paint_marine",
+    "#8C9199"
+   ]
+  },
+  "names_only_groups": {
+   "Colour #13447C": [
+    "paint_satin",
+    "#13447C"
+   ],
+   "Welded frames & structures #40454C": [
+    "paint_satin",
+    "#40454C"
+   ],
+   "Linear guides & ball screws": [
+    "steel_ground",
+    ""
+   ],
+   "Colour #BFC2C7": [
+    "paint_satin",
+    "#BFC2C7"
+   ],
+   "Plates, blocks & brackets #40454C": [
+    "paint_satin",
+    "#40454C"
+   ],
+   "Fasteners black": [
+    "black_oxide",
+    ""
+   ],
+   "Welded frames & structures #13447C": [
+    "paint_satin",
+    "#13447C"
+   ],
+   "Motors & gearboxes #40454C": [
+    "paint_satin",
+    "#40454C"
+   ],
+   "Shafts, pins & spacers": [
+    "steel_ground",
+    ""
+   ],
+   "Plates, blocks & brackets #8C9199": [
+    "paint_satin",
+    "#8C9199"
+   ],
+   "Tool holders & tools": [
+    "steel_machined",
+    ""
+   ],
+   "Winch drums & sheaves #8C9199": [
+    "paint_marine",
+    "#8C9199"
+   ],
+   "Unsorted": [
+    "paint_satin",
+    "RAL 7035"
+   ],
+   "Welded frames & structures": [
+    "paint_satin",
+    "RAL 7035"
+   ],
+   "Plates, blocks & brackets": [
+    "aluminium_machined",
+    ""
+   ],
+   "Motors & gearboxes": [
+    "paint_satin",
+    "RAL 7016"
+   ],
+   "Winch drums & sheaves": [
+    "paint_marine",
+    "RAL 7035"
+   ]
+  },
+  "looks_names_only": {
+   "BED": [
+    "Unsorted",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "MACHINE STAND": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "LINEAR RAIL Y": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "STOCK 300x200x30": [
+    "Unsorted",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "EDGE CLAMP": [
+    "Plates, blocks & brackets",
+    "aluminium_machined",
+    "",
+    0.0
+   ],
+   "ISO 4762 M12 x 30 - 12.9": [
+    "Fasteners black",
+    "black_oxide",
+    "",
+    0.0
+   ],
+   "CAROUSEL STAND": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "GANTRY SIDE L": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "GANTRY SIDE R": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "BEAM": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "LINEAR RAIL X": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "SERVO MOTOR Y": [
+    "Motors & gearboxes",
+    "paint_satin",
+    "RAL 7016",
+    0.0
+   ],
+   "SERVO MOTOR X": [
+    "Motors & gearboxes",
+    "paint_satin",
+    "RAL 7016",
+    0.0
+   ],
+   "CARRIAGE": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "LINEAR RAIL Z": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "SERVO MOTOR Z": [
+    "Motors & gearboxes",
+    "paint_satin",
+    "RAL 7016",
+    0.0
+   ],
+   "SPINDLE": [
+    "Shafts, pins & spacers",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "Z SLIDE": [
+    "Plates, blocks & brackets",
+    "aluminium_machined",
+    "",
+    0.0
+   ],
+   "TOOL T1 FLAT D6": [
+    "Tool holders & tools",
+    "steel_machined",
+    "",
+    0.0
+   ],
+   "CAROUSEL DISC": [
+    "Winch drums & sheaves",
+    "paint_marine",
+    "RAL 7035",
+    0.0
+   ],
+   "TOOL T2 BALL D4": [
+    "Tool holders & tools",
+    "steel_machined",
+    "",
+    0.0
+   ],
+   "TOOL T3 DRILL D5": [
+    "Tool holders & tools",
+    "steel_machined",
+    "",
+    0.0
+   ]
+  },
+  "render_names_only_s": 336.3,
+  "words": "light grey RAL 7035 machine stand and bed, the gantry in RAL 5015 sky blue, black servo motors, a brushed stainless spindle, an aluminium block on the table",
+  "rules_parse": [
+   {
+    "text": "light grey RAL 7035 machine stand and bed",
+    "material": "",
+    "colour": "RAL 7035",
+    "subjects": [
+     "bed"
+    ]
+   },
+   {
+    "text": "the gantry in RAL 5015 sky blue",
+    "material": "",
+    "colour": "RAL 5015",
+    "subjects": [
+     "gantry"
+    ]
+   },
+   {
+    "text": "black servo motors",
+    "material": "",
+    "colour": "RAL 9005",
+    "subjects": []
+   },
+   {
+    "text": "a brushed stainless spindle",
+    "material": "stainless_brushed",
+    "colour": "",
+    "subjects": []
+   },
+   {
+    "text": "an aluminium block on the table",
+    "material": "aluminium_machined",
+    "colour": "",
+    "subjects": [
+     "table"
+    ]
+   }
+  ],
+  "rules_hits": {
+   "BED": [
+    "",
+    "RAL 7035"
+   ],
+   "GANTRY SIDE L": [
+    "",
+    "RAL 5015"
+   ],
+   "GANTRY SIDE R": [
+    "",
+    "RAL 5015"
+   ],
+   "TEST.GANTRY": [
+    "",
+    "RAL 5015"
+   ]
+  },
+  "cards": [
+   "MACHINE STAND, BED → paint satin RAL 7035 (2 parts)",
+   "BEAM, GANTRY SIDE L, GANTRY SIDE R, Z SLIDE → paint satin RAL 5015 (4 parts)",
+   "SERVO MOTOR X, SERVO MOTOR Y, SERVO MOTOR Z → paint satin RAL 9005 (4 parts)",
+   "SPINDLE → stainless brushed (1 parts)",
+   "STOCK 300x200x30 → aluminium sawn (1 parts)"
+  ],
+  "looks_words": {
+   "BED": [
+    "Stand & bed, RAL 7035",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "MACHINE STAND": [
+    "Stand & bed, RAL 7035",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "LINEAR RAIL Y": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "STOCK 300x200x30": [
+    "Block, aluminium",
+    "aluminium_sawn",
+    "",
+    0.0
+   ],
+   "EDGE CLAMP": [
+    "Plates, blocks & brackets",
+    "aluminium_machined",
+    "",
+    0.0
+   ],
+   "ISO 4762 M12 x 30 - 12.9": [
+    "Fasteners black",
+    "black_oxide",
+    "",
+    0.0
+   ],
+   "CAROUSEL STAND": [
+    "Welded frames & structures",
+    "paint_satin",
+    "RAL 7035",
+    0.0
+   ],
+   "GANTRY SIDE L": [
+    "Gantry, RAL 5015",
+    "paint_satin",
+    "RAL 5015",
+    0.0
+   ],
+   "GANTRY SIDE R": [
+    "Gantry, RAL 5015",
+    "paint_satin",
+    "RAL 5015",
+    0.0
+   ],
+   "BEAM": [
+    "Gantry, RAL 5015",
+    "paint_satin",
+    "RAL 5015",
+    0.0
+   ],
+   "LINEAR RAIL X": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "SERVO MOTOR Y": [
+    "Servo motors, black",
+    "paint_satin",
+    "RAL 9005",
+    0.0
+   ],
+   "SERVO MOTOR X": [
+    "Servo motors, black",
+    "paint_satin",
+    "RAL 9005",
+    0.0
+   ],
+   "CARRIAGE": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "LINEAR RAIL Z": [
+    "Linear guides & ball screws",
+    "steel_ground",
+    "",
+    0.0
+   ],
+   "SERVO MOTOR Z": [
+    "Servo motors, black",
+    "paint_satin",
+    "RAL 9005",
+    0.0
+   ],
+   "SPINDLE": [
+    "Spindle, stainless",
+    "stainless_brushed",
+    "",
+    0.0
+   ],
+   "Z SLIDE": [
+    "Gantry, RAL 5015",
+    "paint_satin",
+    "RAL 5015",
+    0.0
+   ],
+   "TOOL T1 FLAT D6": [
+    "Tool holders & tools",
+    "steel_machined",
+    "",
+    0.0
+   ],
+   "CAROUSEL DISC": [
+    "Winch drums & sheaves",
+    "paint_marine",
+    "RAL 7035",
+    0.0
+   ],
+   "TOOL T2 BALL D4": [
+    "Tool holders & tools",
+    "steel_machined",
+    "",
+    0.0
+   ],
+   "TOOL T3 DRILL D5": [
+    "Tool holders & tools",
+    "steel_machined",
+    "",
+    0.0
+   ]
+  },
+  "model": {
+   "size": [
+    2.8400001161891764,
+    1.5,
+    1.8889999687671661
+   ],
+   "shape": "compact",
+   "use": "cnc",
+   "paint": "#CBD0CC"
+  },
+  "shots": [
+   {
+    "name": "Hero, three-quarter",
+    "azimuth": 233.66671113068864,
+    "height_share": 1.085,
+    "pitch": -6.3,
+    "lens": 39,
+    "fill": 0.72,
+    "light": "OVERCAST",
+    "key_az": 293.0,
+    "key_el": 40.3,
+    "place": "FACTORY",
+    "background": "",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front left, camera high (1.09 × its height), 39 mm; light from the front right, 40° high; in the factory",
+    "breaks": []
+   },
+   {
+    "name": "Other side, other light",
+    "azimuth": 301.3203806591505,
+    "height_share": 1.145,
+    "pitch": -7.0,
+    "lens": 83,
+    "fill": 0.72,
+    "light": "PRODUCT",
+    "key_az": 233.9,
+    "key_el": 36.1,
+    "place": "COLOR",
+    "background": "#484648",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front right, camera high (1.14 × its height), 83 mm; light from the front left, 36° high; background #484648 against its paint #CBD0CC",
+    "breaks": []
+   },
+   {
+    "name": "Detail",
+    "azimuth": 228.13070311853485,
+    "height_share": 1.025,
+    "pitch": -8.1,
+    "lens": 85,
+    "fill": 0.83,
+    "light": "OVERCAST",
+    "key_az": 278.3,
+    "key_el": 34.9,
+    "place": "FACTORY",
+    "background": "",
+    "blur": "LITTLE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Close in from the front left, camera high (1.02 × its height), 85 mm; light from the front, 35° high; in the factory",
+    "breaks": []
+   }
+  ],
+  "shots_round2": [
+   {
+    "name": "Hero, three-quarter",
+    "azimuth": 306.07172750420506,
+    "height_share": 1.003,
+    "pitch": -7.3,
+    "lens": 69,
+    "fill": 0.84,
+    "light": "DARK",
+    "key_az": 241.7,
+    "key_el": 37.4,
+    "place": "COLOR",
+    "background": "#323031",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front right, camera high (1.00 × its height), 69 mm; light from the front left, 37° high; background #323031 against its paint #CBD0CC"
+   },
+   {
+    "name": "Other side, other light",
+    "azimuth": 227.11593419107678,
+    "height_share": 1.199,
+    "pitch": -10.5,
+    "lens": 73,
+    "fill": 0.79,
+    "light": "STUDIO",
+    "key_az": 290.0,
+    "key_el": 26.5,
+    "place": "COLOR",
+    "background": "#484648",
+    "blur": "NONE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Three-quarter view from the front left, camera high (1.20 × its height), 73 mm; light from the front, 26° high; background #484648 against its paint #CBD0CC"
+   },
+   {
+    "name": "Detail",
+    "azimuth": 304.84993677006867,
+    "height_share": 1.052,
+    "pitch": -5.9,
+    "lens": 112,
+    "fill": 0.77,
+    "light": "DARK",
+    "key_az": 263.2,
+    "key_el": 42.1,
+    "place": "COLOR",
+    "background": "#2A2829",
+    "blur": "LITTLE",
+    "rules": [
+     "S1",
+     "S2",
+     "S3",
+     "S4",
+     "S5",
+     "S6",
+     "S7",
+     "S8",
+     "S9"
+    ],
+    "why": "Close in from the front right, camera high (1.05 × its height), 112 mm; light from the front, 42° high; background #2A2829 against its paint #CBD0CC"
+   }
+  ],
+  "render_shot1_s": 324.6,
+  "crops": {
+   "paint – gantry side, RAL 5015": [
+    535,
+    369,
+    640,
+    400
+   ],
+   "metal – spindle and rail": [
+    978,
+    256,
+    640,
+    400
+   ]
+  },
+  "render_shot2_s": 210.9,
+  "render_shot3_s": 336.5
+ }
+}
