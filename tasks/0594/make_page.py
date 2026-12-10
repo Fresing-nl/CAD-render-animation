@@ -68,12 +68,12 @@ FIGS = {
         ("gantt.svg", "svg", "The timetable the cell clock worked out (hover a bar for its times): the robot waits for "
          "the cut, the mill waits while the robot swaps the parts – 40 s of 170."),
         ("page_over_40.jpg", "image/jpeg", "40 s: block 1 is cut behind the closed doors, block 2 waits at the "
-         "infeed's end stop (made at 2560 px – img/over_40_2560.png –, Cycles Draft on the processor, the app's studio "
+         "infeed's end stop (made at 2560 px – img/over_40_2560.jpg –, Cycles Draft on the processor, the app's studio "
          "light; the safety fence hidden)."),
-        ("page_vise_11.5.jpg", "image/jpeg", "11.5 s: the robot sets block 1 into the open vise (img/vise_11.5_2560.png)."),
+        ("page_vise_11.5.jpg", "image/jpeg", "11.5 s: the robot sets block 1 into the open vise (img/vise_11.5_2560.jpg)."),
         ("page_vise_45.jpg", "image/jpeg", "45 s: the cut under way – the doors hidden for the look inside "
-         "(img/vise_45_2560.png)."),
-        ("page_over_170.jpg", "image/jpeg", "170 s: both blocks cut and queued on the outfeed (img/over_170_2560.png)."),
+         "(img/vise_45_2560.jpg)."),
+        ("page_over_170.jpg", "image/jpeg", "170 s: both blocks cut and queued on the outfeed (img/over_170_2560.jpg)."),
         ("crop_100.png", "image/png", "A 100 % crop of the cut block on the outfeed at the end: the two-level pocket with "
          "its round corners and the four drilled holes – the app's own material removal."),
         ("clip.gif", "image/gif", "The first 40 s at 5× speed (640 px Draft; the whole 170 s: img/clip.mp4)."),
