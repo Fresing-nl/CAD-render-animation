@@ -1,0 +1,208 @@
+name: Trial 0586 (Mac)
+
+# Task 0586 (study, findings only): what breaks on a Mac. On this task's branch only, never on main.
+# At most 3 runs of at most 3 macOS jobs; a run starts only when the commit message holds "[mac trial]".
+on:
+  push:
+    branches: ["claude/cad-render-task-0586-*", "task/0586-*"]
+    paths-ignore: ["TASKS.md", "tasks/**"]
+
+concurrency:
+  group: trial-0586-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BLENDER_VERSION: "5.2.3"
+
+jobs:
+  pytest-core:
+    name: macOS arm64 - pure-Python tests + a few bpy-module tests
+    if: contains(github.event.head_commit.message, '[mac trial]')
+    runs-on: macos-15
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements-dev.txt
+      - name: Runner
+        run: sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; sysctl -n hw.ncpu hw.memsize; system_profiler SPDisplaysDataType | head -30
+      - name: Install the pinned packages
+        run: |
+          t0=$(date +%s)
+          python -m pip install -q -r tools/requirements-dev.txt
+          echo "pip install took $(( $(date +%s) - t0 )) s"
+      - name: Pure-Python tests (every tests/test_*.py that never names bpy / blender)
+        continue-on-error: true
+        run: |
+          files=$(for f in tests/test_*.py; do grep -qE "bpy|blender|demo_made" "$f" || echo "$f"; done)
+          echo "$(echo "$files" | wc -l) files"
+          t0=$(date +%s)
+          python -m pytest -q -p no:cacheprovider -rfE --durations=15 $files 2>&1 | tail -150
+          echo "pure-Python tests took $(( $(date +%s) - t0 )) s"
+      - name: bpy-module tests (importer, helper pools, queue store, locations, updates, app icon, installed apps)
+        continue-on-error: true
+        run: |
+          t0=$(date +%s)
+          python -m pytest -q -p no:cacheprovider -rfE --durations=15 tests/test_importer.py tests/test_mesh_import.py \
+            tests/test_clash_pool.py tests/test_liquid_pool.py tests/test_weld_pool.py tests/test_queue_store.py \
+            tests/test_locations_blender.py tests/test_updates.py tests/test_appicon.py tests/test_installed_apps.py \
+            tests/test_backups_blender.py tests/test_blender.py 2>&1 | tail -150
+          echo "bpy-module tests took $(( $(date +%s) - t0 )) s"
+
+  blender-background:
+    name: macOS arm64 - Blender 5.2.3, extension install, probes, self-test
+    if: contains(github.event.head_commit.message, '[mac trial]')
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Runner
+        run: sw_vers; uname -m; sysctl -n machdep.cpu.brand_string; sysctl -n hw.ncpu hw.memsize; system_profiler SPDisplaysDataType | head -30
+      - name: Blender (cache)
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: ~/blender-dmg
+          key: blender-${{ env.BLENDER_VERSION }}-macos-arm64-dmg
+      - name: Download Blender (sha256 checked)
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          v=$BLENDER_VERSION; s=${v%.*}; f=blender-$v-macos-arm64.dmg
+          mkdir -p ~/blender-dmg && cd ~/blender-dmg
+          t0=$(date +%s)
+          curl -sSfL --retry 3 -o "$f" "https://download.blender.org/release/Blender$s/$f"
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender$s/blender-$v.sha256" | grep " $f\$" > blender.sha256
+          shasum -a 256 -c blender.sha256
+          echo "download took $(( $(date +%s) - t0 )) s"
+      - name: Unpack Blender.app
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint /Volumes/BlenderDmg ~/blender-dmg/blender-$BLENDER_VERSION-macos-arm64.dmg
+          mkdir -p ~/blender && cp -R /Volumes/BlenderDmg/Blender.app ~/blender/
+          hdiutil detach /Volumes/BlenderDmg
+          xattr -l ~/blender/Blender.app | head -5 || true
+          codesign -dv --verbose=2 ~/blender/Blender.app 2>&1 | head -12
+          spctl -a -vv ~/blender/Blender.app 2>&1 || true
+          du -sh ~/blender/Blender.app
+      - name: Build + install the extension (macOS arm64 wheels)
+        run: |
+          python -m pip install -q markdown==3.11.2
+          mkdir -p ~/mac-wheels
+          python -m pip download -q --no-deps --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.13 \
+            -d ~/mac-wheels cadquery-ocp-novtk==8.0.1.1.0 cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4
+          ls -la ~/mac-wheels
+          B=~/blender/Blender.app/Contents/MacOS/Blender
+          python tools/trial_0586/build_mac_zip.py ~/mac-wheels ~/fr-build "$B"
+          export BLENDER_USER_RESOURCES=~/fr_user
+          t0=$(date +%s)
+          "$B" --factory-startup --command extension install-file -r user_default -e ~/fr-build/fresing_render-*.zip
+          echo "install took $(( $(date +%s) - t0 )) s"
+          mkdir -p ~/fr_user/scripts/startup/bl_app_templates_user
+          cp -R app_template/fresing_render ~/fr_user/scripts/startup/bl_app_templates_user/
+          find ~/fr_user -maxdepth 4 | head -30
+      - name: Probe (Cycles CPU / Metal, EEVEE, gpu, OpenCascade, multiprocessing)
+        continue-on-error: true
+        env:
+          BLENDER_USER_RESOURCES: /Users/runner/fr_user
+        run: |
+          ~/blender/Blender.app/Contents/MacOS/Blender -b --python-exit-code 1 --python tools/trial_0586/probe_background.py 2>&1 | grep -v "^Fra:" | tail -120
+      - name: Self-test (the installed extension, as its shortcut starts it)
+        continue-on-error: true
+        env:
+          BLENDER_USER_RESOURCES: /Users/runner/fr_user
+          FRESING_SELFTEST_NO_GPU: "1"
+        run: |
+          t0=$(date +%s)
+          ~/blender/Blender.app/Contents/MacOS/Blender -b --app-template fresing_render --python-exit-code 1 \
+            --python-expr "import addon_utils,sys,importlib; m=[x.__name__ for x in addon_utils.modules() if x.__name__.endswith('fresing_render')][0]; addon_utils.enable(m, default_set=True); st=importlib.import_module(m+'.selftest'); ok=st.main(report_path='/tmp/fr_selftest.txt'); sys.exit(0 if ok else 1)" 2>&1 | grep -v "^Fra:" | tail -60
+          echo "self-test took $(( $(date +%s) - t0 )) s"
+          cat /tmp/fr_selftest.txt || true
+      - name: Self-test with the graphics card (Metal) asked for
+        continue-on-error: true
+        env:
+          BLENDER_USER_RESOURCES: /Users/runner/fr_user
+        run: |
+          ~/blender/Blender.app/Contents/MacOS/Blender -b --app-template fresing_render \
+            --python-expr "import addon_utils,sys,importlib; m=[x.__name__ for x in addon_utils.modules() if x.__name__.endswith('fresing_render')][0]; addon_utils.enable(m, default_set=True); st=importlib.import_module(m+'.selftest'); ok=st.main(report_path='/tmp/fr_selftest_gpu.txt'); sys.exit(0 if ok else 1)" > /tmp/gpu.log 2>&1 || true
+          grep -iE "graphics|gpu|metal|RESULT" /tmp/fr_selftest_gpu.txt || tail -30 /tmp/gpu.log
+
+  real-app:
+    name: macOS arm64 - the real app window (left panel width, import, screenshot)
+    if: contains(github.event.head_commit.message, '[mac trial]')
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Blender (cache)
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: ~/blender-dmg
+          key: blender-${{ env.BLENDER_VERSION }}-macos-arm64-dmg
+      - name: Download Blender (sha256 checked)
+        if: steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          v=$BLENDER_VERSION; s=${v%.*}; f=blender-$v-macos-arm64.dmg
+          mkdir -p ~/blender-dmg && cd ~/blender-dmg
+          curl -sSfL --retry 3 -o "$f" "https://download.blender.org/release/Blender$s/$f"
+          curl -sSfL --retry 3 "https://download.blender.org/release/Blender$s/blender-$v.sha256" | grep " $f\$" > blender.sha256
+          shasum -a 256 -c blender.sha256
+      - name: Unpack Blender.app, build + install the extension
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint /Volumes/BlenderDmg ~/blender-dmg/blender-$BLENDER_VERSION-macos-arm64.dmg
+          mkdir -p ~/blender && cp -R /Volumes/BlenderDmg/Blender.app ~/blender/
+          hdiutil detach /Volumes/BlenderDmg
+          python -m pip install -q markdown==3.11.2
+          mkdir -p ~/mac-wheels
+          python -m pip download -q --no-deps --only-binary=:all: --platform macosx_11_0_arm64 --python-version 3.13 \
+            -d ~/mac-wheels cadquery-ocp-novtk==8.0.1.1.0 cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4
+          B=~/blender/Blender.app/Contents/MacOS/Blender
+          python tools/trial_0586/build_mac_zip.py ~/mac-wheels ~/fr-build "$B"
+          export BLENDER_USER_RESOURCES=~/fr_user
+          "$B" --factory-startup --command extension install-file -r user_default -e ~/fr-build/fresing_render-*.zip
+          mkdir -p ~/fr_user/scripts/startup/bl_app_templates_user
+          cp -R app_template/fresing_render ~/fr_user/scripts/startup/bl_app_templates_user/
+      - name: Screen
+        run: system_profiler SPDisplaysDataType | head -30; screencapture -x /tmp/empty.png && sips -g pixelWidth -g pixelHeight /tmp/empty.png || echo "screencapture refused"
+      - name: The app window (probe)
+        continue-on-error: true
+        env:
+          BLENDER_USER_RESOURCES: /Users/runner/fr_user
+          TRIAL_OUT: /tmp/fr_gui
+        run: |
+          t0=$(date +%s)
+          ( ~/blender/Blender.app/Contents/MacOS/Blender --app-template fresing_render -p 0 0 1920 1080 \
+              --python tools/trial_0586/probe_gui.py > /tmp/gui.log 2>&1 ) &
+          pid=$!
+          for i in $(seq 1 180); do kill -0 $pid 2>/dev/null || break; sleep 2; done
+          kill -9 $pid 2>/dev/null || true
+          echo "window probe took $(( $(date +%s) - t0 )) s"
+          grep -v "^\[B64" /tmp/gui.log | tail -150
+          grep "^\[B64" /tmp/gui.log > /tmp/shots.b64 || true
+          wc -c /tmp/shots.b64
+      - name: Screenshots as text (the chat cannot fetch artifacts)
+        continue-on-error: true
+        run: cat /tmp/shots.b64 || true
+      - name: Real-app test of the left panel (tools/ui_test_left.py; ImageMagick shots skipped)
+        continue-on-error: true
+        env:
+          BLENDER_USER_RESOURCES: /Users/runner/fr_user
+          UITEST_OUT: /tmp/fr_left
+          FRESING_WORKSPACE_START: "All functions"
+        run: |
+          t0=$(date +%s)
+          ( ~/blender/Blender.app/Contents/MacOS/Blender --app-template fresing_render --enable-event-simulate \
+              -p 0 0 1920 1080 --python tools/ui_test_left.py > /tmp/left.log 2>&1 ) &
+          pid=$!
+          for i in $(seq 1 450); do kill -0 $pid 2>/dev/null || break; sleep 2; done
+          kill -9 $pid 2>/dev/null || true
+          echo "left-panel test took $(( $(date +%s) - t0 )) s"
+          grep -E "^\[UITEST\]|Traceback|Error" /tmp/left.log | tail -120

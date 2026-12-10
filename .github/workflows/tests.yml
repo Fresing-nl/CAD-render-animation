@@ -43,7 +43,7 @@ on:
   # tag push, and a filter for tags alone would stop the branch runs: so every branch (as before) plus every tag but
   # assets-* (as before for the v-tags; the release jobs make those with GITHUB_TOKEN, which starts no run anyway).
   push:
-    branches: ["**"]
+    branches: ["**", "!task/0586-*", "!claude/cad-render-task-0586-*"]   # task 0586: trial branch only (never on main)
     tags-ignore: ["assets-*"]
     paths-ignore: ["TASKS.md", "tasks/**"]
   pull_request:
