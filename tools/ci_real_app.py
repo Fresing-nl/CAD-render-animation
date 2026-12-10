@@ -602,6 +602,12 @@ def main(argv=None) -> int:
             env["FRESING_WORKSPACE_START"] = ""
         if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
             env.update(FRESING_WELCOME_TEST="1")
+            # task 0583d: both begin as a new user – the start file a test before them in the job left is taken away
+            # (the update half ran after "start" and found its file: What's new instead of the first-start set-up)
+            try:
+                os.remove(os.path.join(user_res, "config", "fresing_start.json"))
+            except OSError:
+                pass
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)
