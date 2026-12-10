@@ -80,6 +80,8 @@
  ["fan too loud at night", ["render-pace"]],
  ["poly haven", ["poly-haven"]],
  ["free hdri", ["poly-haven"]],
+ ["ambientcg", ["ambientcg"]],
+ ["cc0 textures credit line", ["ambientcg"]],
  ["texture folder", ["texture-folder"]],
  ["pbr textures", ["texture-folder"]],
  ["ready-made steps", ["ready-made-steps"]],

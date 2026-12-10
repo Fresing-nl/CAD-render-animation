@@ -1,0 +1,46 @@
+{
+ "totalResults": 1,
+ "assets": [
+  {
+   "id": "TestSky001",
+   "downloads": [
+    {
+     "attributes": "1K",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=TestSky001_1K.zip",
+     "size": 1
+    },
+    {
+     "attributes": "2K",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=TestSky001_2K.zip",
+     "size": 1
+    },
+    {
+     "attributes": "4K",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=TestSky001_4K.zip",
+     "size": 1
+    },
+    {
+     "attributes": "8K",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=TestSky001_8K.zip",
+     "size": 1
+    },
+    {
+     "attributes": "12K",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=TestSky001_12K.zip",
+     "size": 1
+    },
+    {
+     "attributes": "16K",
+     "extension": "zip",
+     "url": "https://ambientcg.com/get?file=TestSky001_16K.zip",
+     "size": 1
+    }
+   ]
+  }
+ ]
+}

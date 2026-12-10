@@ -2772,6 +2772,35 @@ not make, check or support Fresing Render.
 - **Switched off**: with Blender's online access off ([Allow online access](#allow-online)) or a company set-up with **Only
   Fresing + own assets** ([assets in a set-up file](#setup-assets)) the app sends Poly Haven nothing at all.
 
+<a id="ambientcg"></a>
+### ambientCG: free textures and 360° photos
+
+**ambientCG** (ambientcg.com) gives its materials and 360° photos away under CC0 – free for any use, also in work for
+clients. The Assets window lists them as a source of their own on the tabs **Materials** and **360° photos** (ambientCG
+has no models); every picture says **from ambientCG** with the badge **CC0**. ambientCG is an independent site, run by one
+person: it does not make, check or support Fresing Render – and the app treats its server gently.
+
+- **When it asks the internet.** Only while the Assets window is open on one of those tabs: it reads ambientCG's list of
+  that kind once (at most once a day; the list is kept on this PC) and the small pictures only of the tiles you see.
+  **Find** searches that list on this PC – your search words are never sent. A file is downloaded only when you press
+  **Use** or **Keep…**, one at a time, and is kept on this PC for the next time.
+- **Materials**: Use downloads the texture (2K, the smaller JPG pictures), takes out the colour, roughness, metal,
+  ambient-occlusion and height pictures and makes a material as [a texture folder of your own](#texture-folder) does –
+  box-mapped, **1 m per picture** (ambientCG does not say a real size; set the right one with the material's size if
+  it looks too big or small). The group you picked it for gets it at once; the pictures are packed into the project.
+- **360° photos**: a picked sky shows **1k · 2k · 4k · 8k** (2k is set); Use downloads that one file and makes it the
+  background and the light, packed into the project as every 360° photo.
+- **Keep…** copies a downloaded item into your own folder (Mine …), with an asset.json that says where it came from
+  (the short link `ambientcg.com/a/<name>`): it stays usable offline and if ambientCG ever drops it.
+- **A credit** is appreciated by ambientCG, not required. Under the picked item **Copy credit line** puts their line on
+  the clipboard: "Created using <name> from ambientCG.com, licensed under the Creative Commons CC0 1.0 Universal
+  License."
+- **When ambientCG is down or slow** the source shows one grey line ("ambientCG cannot be reached right now – what is on
+  this PC still works."); what was downloaded before still works. The app then waits 10 minutes before it asks again,
+  then 20 … at most 6 hours. Nothing waits and no window pops up.
+- **Switched off**: with Blender's online access off ([Allow online access](#allow-online)) or a company set-up with **Only
+  Fresing + own assets** ([assets in a set-up file](#setup-assets)) the app sends ambientCG nothing at all.
+
 <a id="finishes"></a>
 ### Finishes: knurls, spun ends, plate patterns, blasted metal, textures
 

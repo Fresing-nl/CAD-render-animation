@@ -12005,6 +12005,70 @@ def assets_poly_haven(ctx):
     return f"Poly Haven: {online}; a texture folder became the material {name!r} ({TM.summary(TM.recognise(TM.folder_files(src)))}, 0.5 m)"
 
 
+@line("assets.ambientcg", "ambientCG: reachable or not checked; its zip's maps become a material", "0.2.450",
+      what="Says whether ambientCG answers (\"reachable\", one small request), or why it was not asked: Blender's online "
+           "access off, or a company set-up with the online sources off – never a failure for that, and a server that is "
+           "down gives its one plain line, not a failure either; nothing is downloaded. Then a made-up zip in ambientCG's "
+           "file names (colour, roughness, height, ambient occlusion, a normal map, a preview) is unpacked the way a "
+           "download is – only the used maps come out – and made into a material with box mapping, the pictures packed "
+           "inside and ambientCG, CC0 and its short link on it. All in a test folder")
+def assets_ambientcg(ctx):
+    import json
+    import zipfile
+
+    import bpy
+
+    from ..blender import lib_ambientcg, texture_material
+    from ..core import ambientcg as AC
+    from ..core import libraries as core
+    from ..core import texture_maps as TM
+    online = lib_ambientcg.reachable()
+    _check(online == "reachable" or online.startswith(("not checked", "not reachable")), f"reachable() said {online!r}")
+    _check(AC.OFFLINE.startswith("ambientCG cannot be reached right now"), "the one line for a down server changed")
+    work = os.path.join(ctx.work, "ambientcg é")
+    os.makedirs(work, exist_ok=True)
+    names = ("Color", "Roughness", "Displacement", "AmbientOcclusion", "NormalGL")
+    with zipfile.ZipFile(os.path.join(work, "T_2K-JPG.zip"), "w") as z:
+        for n in names:
+            img = bpy.data.images.new("fr pccheck ambientcg", 16, 16)
+            img.pixels = [0.5, 0.4, 0.3, 1.0] * 256
+            tmp = os.path.join(work, f"{n}.png")
+            img.filepath_raw, img.file_format = tmp, "PNG"
+            img.save()
+            bpy.data.images.remove(img)
+            z.write(tmp, f"T_2K-JPG_{n}.jpg")
+        z.writestr("T_PREVIEW.png", b"x")
+        z.writestr("T.usda", b"x")
+    folder = os.path.join(work, "T_2k")
+    got = AC.extract(os.path.join(work, "T_2K-JPG.zip"), folder, "material")
+    _check(len(got["files"]) == 4, f"{len(got['files'])} maps came out of the zip: {got['files']}")
+    maps = TM.recognise([os.path.join(folder, f) for f in got["files"]])
+    entry = {"id": "T", "name": "T 001"}
+    texture_material.write_folder(folder, "T 001", maps, 1.0, AC.sidecar(entry, "material", "0"), ident="acg-T")
+    with open(os.path.join(folder, "material.json"), encoding="utf-8") as fh:
+        name = json.load(fh)["blend"]["material"]
+    blend = os.path.join(folder, "material.blend")
+    with bpy.data.libraries.load(blend, link=False) as (src_data, dst):
+        _check(name in src_data.materials, f"material.blend holds {list(src_data.materials)}, not {name!r}")
+        dst.materials = [name]
+    mat = dst.materials[0]
+    try:
+        imgs = [n.image for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeTexImage" and n.image]
+        _check(len(imgs) == 4 and all(i.packed_file for i in imgs), f"{len(imgs)} pictures, packed: "
+               f"{[bool(i.packed_file) for i in imgs]}")
+        st = core.read_stamp(mat)
+        _check(st and st["source"] == "ambientcg" and st["licence"] == "CC0-1.0"
+               and st["source_url"] == "https://ambientcg.com/a/T", f"fr_lib on the material says {st}")
+    finally:
+        for im in imgs:
+            bpy.data.images.remove(im)
+        bpy.data.materials.remove(mat)
+        for lib in [lb for lb in bpy.data.libraries if os.path.normpath(bpy.path.abspath(lb.filepath)) ==
+                    os.path.normpath(blend)]:
+            bpy.data.libraries.remove(lib)
+    return f"ambientCG: {online}; a zip's maps ({TM.summary(maps)}) became the material {name!r} with fr_lib ambientcg"
+
+
 @line("app.view_nav", "Moving the view: zoom into the part under the mouse, turn about it, a way home", "0.2.424",
       what="Task 0564: the crane with the sea on, a view from the front right; the mouse wheel's work over a part (the "
            "view's centre moved to the part's depth without moving the picture), 80 wheel ticks that must reach the "

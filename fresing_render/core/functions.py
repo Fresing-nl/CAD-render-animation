@@ -1345,6 +1345,13 @@ fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the Assets wi
    "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
    button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
    since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
+fn(id="scene.ambientcg", short="ambientCG", title="ambientCG in the Assets window: its 360° photos (1k · 2k · 4k · 8k) and "
+   "textures as materials (box-mapped, 1 m per picture) – labelled \"from ambientCG\", CC0, their credit line one click away; "
+   "gentle on their one-person server: the list read at most once a day and searched on this PC, one request at a time, "
+   "a pause that grows after a failure, a file downloaded only on Use or Keep…; a server that is down is one grey line; "
+   "nothing asked with online access off or a company set-up that switches online sources off", family="scene",
+   panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", pccheck=("assets.ambientcg",),
+   since="0.2.450", workspaces=_WORK + ("lifting",))          # task 0510
 fn(id="looks.texture_folder", short="Texture folder", title="Materials > Add my own: a texture folder… – a folder of "
    "pictures (colour, roughness, normal, height, AO, metal) becomes a material in Mine, box-mapped at the real size you "
    "give once", family="looks", panel="FRESING_PT_looks", button="fresing.library_add_texture", guide="texture-folder",

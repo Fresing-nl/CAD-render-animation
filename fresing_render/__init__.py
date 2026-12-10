@@ -89,6 +89,7 @@ def _classes():
     from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
     from .blender import ops_asset_picker           # task 0508: the asset picker's Use, Download, Make it 1:1
     from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
+    from .blender import lib_ambientcg              # task 0510: ambientCG in the asset picker
     from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
     from .blender import search_window              # task 0537c: one search inside the app
     from .blender import ops_sales                  # task 0517: brochure, RAL scheme, each weather, job cards
@@ -130,7 +131,7 @@ def _classes():
             + import_settings.CLASSES
             + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
             + ops_material_picker.CLASSES + ui_material_picker.CLASSES + ops_asset_picker.CLASSES
-            + lib_polyhaven.CLASSES + ops_texture_folder.CLASSES
+            + lib_polyhaven.CLASSES + ops_texture_folder.CLASSES + lib_ambientcg.CLASSES
             + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
             + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES + side_look.CLASSES
             + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
@@ -394,6 +395,8 @@ def register():
     asset_sources.register()                 # task 0508: the asset picker's sources (Fresing, addresses, your folders)
     from .blender import lib_polyhaven
     lib_polyhaven.register()                 # task 0509: Poly Haven in the asset picker
+    from .blender import lib_ambientcg
+    lib_ambientcg.register()                 # task 0510: ambientCG in the asset picker
     from .blender import lib_blendkit
     lib_blendkit.register()                  # task 0511: Blendkit (their add-on; Get… / Open; its downloads on this PC)
     from .blender import compat
@@ -415,6 +418,8 @@ def unregister():
     from .blender import asset_sources
     from .blender import lib_polyhaven
     lib_polyhaven.unregister()               # task 0509
+    from .blender import lib_ambientcg
+    lib_ambientcg.unregister()               # task 0510
     from .blender import lib_blendkit
     lib_blendkit.unregister()                # task 0511
     asset_sources.unregister()               # task 0508
