@@ -1,6 +1,6 @@
 # 0605 – Your own lifting gear O1: the core (finder, checks, item format)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0605-own-gear-core`
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `claude/nifty-gates-ratmxy` (the web session's branch)
 **Started by:** lead, 10 Dec 2026 (study 0505 picked 21:46 – picks table at the top of
 `tasks/0505-study-own-lifting-gear.md`) · **Model:** Opus · effort High
 **Area (only these):** new `fresing_render/core/lifting_own.py`; `core/lifting_gear.py` and `core/lifting_library.py`
