@@ -1,6 +1,6 @@
 # 0480h – Trail lines on an exploded view: where each piece came from, in stills and the turntable
 
-**Who:** worker · **Status:** running (10 Dec 2026) · **Branch:**
+**Who:** worker · **Status:** done (10 Dec 2026, 0.2.448) · **Branch:**
 `task/0480h-trail-lines`
 **Started by:** lead, 7 Dec 2026 (owner's 0480 pick **G**, 4 Dec 20:35) · **Model:** Sonnet · effort Medium
 **Area:** new `fresing_render/blender/xview_trails.py` (+ `core/xview_trails.py` for the pure line layout), a row in the
