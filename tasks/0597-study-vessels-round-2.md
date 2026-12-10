@@ -103,6 +103,43 @@ and an independent check of the wake / floater numbers.
 - [ ] the vessel side of the shared drive / path tool written against 0598's note (or 0312's list, said so)
 - [ ] TASKS.md: this row "done – findings" / "waits for the owner's picks"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
+## Design (the worker's split, 10 Dec – the subagents' brief)
+
+Everything of this study lives in `tasks/0597/<piece>/` (one owner per folder; scripts, tests, `results/*.json`,
+pictures) and the page in `tasks/0597_page/`. No app file is changed. Subagents never run a git command that changes
+anything, never push; the worker commits. Machine: the web machine (4 cores, no graphics card); timed measurements
+are medians, the cores a piece may use are named in its brief.
+
+| Piece | Folder | Brief items | Who |
+| --- | --- | --- | --- |
+| R – round 1 re-run, presets, drive / curve | `tasks/0597/r1/` | 1, 4 (numbers), 8 | subagent |
+| T – travelling vessels on the Spec | `tasks/0597/travel/` | 2 | subagent |
+| W – the wake round 2 (passage map, shader, pictures, clip) | `tasks/0597/wake/` | 3 | subagent |
+| F – floaters batched + hits | `tasks/0597/floaters/` | 5 | subagent |
+| S – shore: wave rays over 0571's terrain | `tasks/0597/shore/` | 6 | subagent |
+| U – the camera under water on today's sea | `tasks/0597/under/` | 7 | subagent |
+| C – independent check of W's and F's numbers | `tasks/0597/check/` | – | subagent that wrote neither |
+| design, drive interface, build tasks, report, page | task file, `tasks/0597_page/` | 4, 9, 10 | worker |
+
+**Interfaces between the pieces** (sea coordinates, SI: m, s, rad; a sea = `core/sea.Spec`, read through
+`sea.drawn(spec)` → `Drawn.height / slope / velocity`, rows `(amp, dx, dy, k, phase, omega)`):
+
+- **A track** (T, W, F, R share it): arrays over time `t[s]`, `x`, `y` (the hull's middle on the water), `psi` (heading,
+  rad from +x, the bow's direction), `u` (speed over ground along the heading, m/s; sideways `v`), sampled per frame.
+  `tasks/0597/travel/track.py` holds the helper (`Track`, `straight`, `turn`, `stop`, arc length `s(t)`).
+- **Travelling motion** (T): `travel.motion(rows, track, length, beam, roll_period, gains=SPEC_GAINS) -> heave, roll,
+  pitch per frame`, built on 0403's prototype (`raw_rows`, `oscillator`, growing roll damping): the excitation at the
+  vessel's place and heading per frame, roll and pitch as oscillators integrated in time; on a straight track at a
+  constant speed it must equal the closed form with the encounter frequency `omega_e = omega - k (d . V)`.
+- **The wake's passage map** (W): one static picture per Build in the water's frame, texel = (signed distance to the
+  track `d`, time the stern passed `T`, arc length there `s`, speed through the water there `U`); the shader reads it and
+  works out age = t − T: slick, bubbles, foam, Kelvin waves along the curve. Near the stern (churn, trough, rooster
+  tail) stays a formula in the vessel's frame. No picture sequence, nothing in Python at playback.
+- **Floaters** (F): `floaters2.step(state, drawn, t, dt)` batched over all bodies; a vessel enters as its track + its
+  waterline outline + its Kelvin height (`core/vessel_work.kelvin`).
+- **Shore** (S): the depth map comes from 0571's terrain prototype (`tasks/0571/outdoor_proto/terrain.py`); per wave
+  group two maps (phase so far, amplitude factor) from rays over the depth map.
+
 ---
 
 ## Report (filled in by the chat that did the task)
