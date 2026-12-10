@@ -248,7 +248,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      `--claim --no-version`). It takes the next number after `main` and every release. **Held by another task:** it
      says who and since when; do not merge `main`, do not raise the version, do not push code; finish the report and
      the guide and try again about every 15 min (`--claimed` only shows it).
-  3. **Merge `main` once + raise the version** to the claimed number (both files, CHANGELOG heading, tour / function
+  3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`) to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
   4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim: do
@@ -2007,3 +2007,10 @@ the release → Delete); the next run on `main` publishes it again.
 - An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
   rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
   `side_look.arrow`).
+- **Git merges two equal raises of a count silently into one** (task 0584a, found by study 0584): two tasks that both
+  raise `MIN_LINES_FULL` 240 → 241 merge with no conflict to 241 – the floor stays one too low. The counts merge driver
+  (`tools/merge_train.py`, `.gitattributes` `merge=frcounts` on `ci_check_pccheck.py`, `ci_real_app.py`, the package's
+  `__init__.py`, `tour.py`, `pccheck/checks.py`, `core/functions.py`; installed in `.git/config` by `--install-driver`)
+  adds them (242) in the two count files; `--recount` does the same after a merge made without the driver. Two
+  insertions at one place keep both, version lines take the higher, anything else stays a real conflict. A clone
+  without the driver merges as git always did.
