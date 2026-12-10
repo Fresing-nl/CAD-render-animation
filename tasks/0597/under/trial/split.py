@@ -14,9 +14,12 @@ sc.frame_set(36)
 sun, sky = U.sun_direction(sc)
 print("sun", tuple(round(v, 2) for v in sun), "disc", getattr(sky, "sun_disc", None), sky.sky_type)
 x, y = -3.0, -10.0
-z = U.surface_z(sc, x, y) + float(args.get("dz", -0.02))
-U.camera(sc, (x, y, z), (5.0, -1.0, z - 0.3), lens=float(args.get("lens", 14)))
-sc.frame_set(36)
+z = 0.0
+for _ in range(3):              # the rings follow the camera: measure again once it stands there
+    U.camera(sc, (x, y, z), (5.0, -1.0, z - 0.3), lens=float(args.get("lens", 14)))
+    sc.frame_set(36)
+    z = U.surface_z(sc, x, y) + float(args.get("dz", -0.02))
+    print("surface at lens", round(z, 3))
 if "w" in args:
     sc.render.resolution_x, sc.render.resolution_y = int(args["w"]), int(args["w"]) * 9 // 16
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "img", f"trial_split_{int(clarity)}{tag}.jpg")
