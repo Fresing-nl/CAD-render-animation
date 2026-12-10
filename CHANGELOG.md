@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.450 – 10 Dec 2026 – Alike legs folded on the lifting gear canvas (task 0548)
+
+- **Fold alike legs.** In the Lifting gear window, three or more legs under one piece that are the same (same parts,
+  numbers and links) are now drawn once, with a blue **× 4** badge. Two alike legs stay open, and a leg that differs in
+  any number is never folded. A big set of 190 pieces now fits in 2 columns instead of 52.
+- **One change for all legs.** A swivel, shackle, paste or delete on the folded leg goes onto every leg it stands for,
+  and one Ctrl+Z takes it back from all of them; the words say so ("On all 4 shackles.").
+- **Unfold to change one.** A click on the badge unfolds the legs; **Fold alike** at the top of the canvas folds them
+  again. A leg changed on its own after unfolding no longer folds with the others.
+- Pointing at or picking a folded leg lights the lifting points of all its legs on the load. Folding is a view only:
+  nothing in the project changes.
+
 ## 0.2.449 – 10 Dec 2026 – Screws and nuts unscrew as a view comes apart (task 0480j)
 
 - **Unscrew fasteners.** In a realistic take-apart (Fresing > Exploded views…, Kind Realistic take-apart) the screws,

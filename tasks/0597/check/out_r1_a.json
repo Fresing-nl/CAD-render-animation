@@ -1,0 +1,41 @@
+{
+ "a": {
+  "record_CTV": {
+   "same": true,
+   "rows": 2701,
+   "finite": true
+  },
+  "record_PSV": {
+   "same": true,
+   "rows": 2701,
+   "finite": true
+  },
+  "record_TUG": {
+   "same": true,
+   "rows": 2701,
+   "finite": true
+  },
+  "record_YACHT": {
+   "same": true,
+   "rows": 2701,
+   "finite": true
+  },
+  "plan_CTV_spline": {
+   "same": true,
+   "rows": 3659
+  },
+  "plan_CTV_catmull": {
+   "same": true,
+   "rows": 3649
+  },
+  "plan_TUG_spline": {
+   "same": true,
+   "rows": 4058
+  },
+  "plan_TUG_catmull": {
+   "same": true,
+   "rows": 4049
+  },
+  "sha256_of_all": "cacdc9a2a953d3c7591caebbd523d3354d6c33aa4effbf4d8818b78df0d073b5"
+ }
+}

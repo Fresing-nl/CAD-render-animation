@@ -1,0 +1,210 @@
+{
+ "d": {
+  "straight beach, wave direction 80 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 2.019923210144043,
+    "K_min_in_wet": 0.7719957232475281,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 48.02632522583008
+   },
+   "seconds": 0.35
+  },
+  "straight beach, wave direction 85 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.7675702571868896,
+    "K_min_in_wet": 0.7521202564239502,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 50.55514144897461
+   },
+   "seconds": 0.51
+  },
+  "straight beach, wave direction 87 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.644155740737915,
+    "K_min_in_wet": 0.7475318908691406,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 51.52092742919922
+   },
+   "seconds": 0.75
+  },
+  "straight beach, wave direction 89 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 0.0,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 1.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 0.0
+   },
+   "seconds": 0.07
+  },
+  "straight beach, wave direction 90 deg from the shore normal": {
+   "result": "ERROR ValueError: array is too big; `arr.size * arr.dtype.itemsize` is larger than the maximum possible size.",
+   "seconds": 0.0
+  },
+  "straight beach, wave direction 120 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 0.0,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 1.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 0.0
+   },
+   "seconds": 0.06
+  },
+  "straight beach, wave direction 180 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 0.0,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 1.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 0.0
+   },
+   "seconds": 0.05
+  },
+  "straight beach, wave direction -89 deg from the shore normal": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 0.0,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 1.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 0.0
+   },
+   "seconds": 0.07
+  },
+  "cliff (20 m deep to the wall), 0 deg": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.0,
+    "K_min_in_wet": 1.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 8.881784197001252e-14
+   },
+   "seconds": 0.14
+  },
+  "cliff (20 m deep to the wall), 40 deg": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.000001072883606,
+    "K_min_in_wet": 0.9999990463256836,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 1.1432917972342693e-06
+   },
+   "seconds": 0.16
+  },
+  "cliff (20 m deep to the wall), 75 deg": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.0000098943710327,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.02,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 4.0559950775787e-07
+   },
+   "seconds": 0.55
+  },
+  "all land": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.0,
+    "K_min_in_wet": null,
+    "share_of_wet_nodes_with_no_wave (K = 0)": null,
+    "share_of_wet_nodes_marked_crossing": null,
+    "dphi_abs_max_rad": 1.4019042282598093e-07
+   },
+   "seconds": 0.06
+  },
+  "flat 30 m everywhere, 30 deg": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.0000014305114746,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.010063332328058285,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 1.0198137943007168e-06
+   },
+   "seconds": 0.21
+  },
+  "land along the offshore edge": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.0,
+    "K_min_in_wet": 0.0,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 1.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 0.0
+   },
+   "seconds": 0.05
+  },
+  "1 s wave (deep everywhere)": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 1.0172514915466309,
+    "K_min_in_wet": 0.9557937383651733,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 21.291454315185547
+   },
+   "seconds": 0.11
+  },
+  "25 s swell": {
+   "result": {
+    "K_finite": true,
+    "dphi_finite": true,
+    "K_max": 3.1972782611846924,
+    "K_min_in_wet": 1.000035047531128,
+    "share_of_wet_nodes_with_no_wave (K = 0)": 0.0,
+    "share_of_wet_nodes_marked_crossing": 0.0,
+    "dphi_abs_max_rad": 11.133698463439941
+   },
+   "seconds": 0.11
+  },
+  "stockdon(0.0, 8.0, 0.03)": {
+   "result": "ERROR ZeroDivisionError: float division by zero",
+   "seconds": 0.0
+  },
+  "stockdon(2.0, 8.0, 0.0)": {
+   "result": {
+    "setup": 0.0,
+    "swash": 0.9834951784719105,
+    "r2": 0.49174758923595524,
+    "L0": 99.92383947081558,
+    "iribarren": 0.0
+   },
+   "seconds": 0.0
+  },
+  "stockdon(2.0, 0.0, 0.03)": {
+   "result": "ERROR ZeroDivisionError: float division by zero",
+   "seconds": 0.0
+  },
+  "stockdon(-1.0, 8.0, 0.03)": {
+   "result": "ERROR ValueError: math domain error",
+   "seconds": 0.0
+  }
+ }
+}
