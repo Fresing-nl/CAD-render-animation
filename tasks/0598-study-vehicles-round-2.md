@@ -190,10 +190,10 @@ Test car and Test truck, 0571's made-up site, 0312's vessel presets):
    forks as lead motions overlapping it; Ride along (0087) works on a driving vehicle, a chase camera on a smoothed
    point (used for the clip) belongs to 0580's "Follow"; clash check and 3D page read keys as today – **expected, not
    measured**.
-6. **Prototype pictures** (Cycles on the processor): 5 stills at 2560 × 1440 / 40 samples (RENDER_TIMES), a 5 s
-   clip at 640 × 360 / 12 samples (CLIP_TIME). Scene set-up: site 2.6 s, fine ground strip 864,302 points 4.6 s,
-   grass and trees 2.9 s; peak memory 3.4 GB.
-7. **Page checked** in Chromium at 390 and 1280 px: PAGE_CHECK.
+6. **Prototype pictures** (Cycles on the processor): 5 stills at 2560 × 1440 / 40 samples (3.4–7.6 min each: 205, 333, 458, 383, 406 s), a 5 s
+   clip at 640 × 360 / 12 samples (125 frames, 9.05 s a frame, 19 min). Scene set-up: site 2.3–2.6 s, fine ground under the road, track and yard 864,302 points 4.6–5.0 s,
+   grass and trees 2.2–2.9 s; peak memory 3.4 GB.
+7. **Page checked** in Chromium at 390 and 1280 px: no sideways scroll, no script errors, all 11 pictures and the clip load, a click opens a picture large, the Copy line follows the picks and the build ticks.
 
 **Independent check** (an agent that did not write `drivecore.py`; its own code in `tasks/0598/check/`):
 it re-measured the fit, the play-back, the headings, the key table and the re-drive, then tried to break them (56 cases;

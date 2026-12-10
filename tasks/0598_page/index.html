@@ -52,15 +52,15 @@ Pick at each question below; <span class="star">★</span> = recommended. The ba
 
 <h2>1 · On the terrain</h2>
 <div class="pics">
-<figure class="w"><img src="img/track_rear.jpg" alt="The Test car climbing the muddy off-road track, seen from behind"><figcaption>The off-road track (a path drawn with 9 clicks, orange): mud with two ruts, grades up to 24 %. Wheels 5–95 % within −9 … +14 mm of the ground.</figcaption></figure>
+<figure class="w"><img src="img/track_rear.jpg" alt="The Test car climbing the muddy off-road track, seen from behind"><figcaption>The off-road track (a path drawn with 8 clicks, orange): mud with two ruts, grades up to 24 %. Wheels 5–95 % within −9 … +14 mm of the ground.</figcaption></figure>
 <figure class="h"><img src="img/road_hump.jpg" alt="The Test car on the long speed hump of the road"><figcaption>"Drive along this road": the road's own lane became the path (58 points). Here on the long hump (75 mm high, 3.7 m long, painted marks).</figcaption></figure>
 <figure class="h"><img src="img/road_truck.jpg" alt="The Test truck with a front wheel on the short hump"><figcaption>The Test truck on the same road, at the short hump – a prop lying on the road that the wheels feel.</figcaption></figure>
 <figure class="h"><img src="img/track_climb.jpg" alt="The Test car on the steep part of the track"><figcaption>On the track, from the side. The body leans with the ground; the springs only take up the ruts and stones.</figcaption></figure>
-<figure class="h"><img src="img/yard.jpg" alt="The yard with the driven line and the path made from it"><figcaption>The yard, driven with simulated arrow keys: forward, back, forward, back. Blue = as driven, orange = the path made from it, white dots = its points (21 in all; within 35 mm).</figcaption></figure>
+<figure class="h"><img src="img/yard.jpg" alt="The yard with the driven line and the path made from it"><figcaption>The yard, driven with simulated arrow keys: forward, back, forward, back. Orange = the path made from the drive, white dots = its points (21 in all); the line as driven lies under it, nowhere more than 35 mm away.</figcaption></figure>
 <figure class="h"><video controls preload="metadata" poster="img/clip_poster.jpg" src="img/clip_track.mp4"></video><figcaption>Short clip: 5 s of the climb (640 × 360, quick quality), the camera following.</figcaption></figure>
 <figure class="h"><img src="img/map.png" alt="Map of the site with the four drives"><figcaption>The site from above: 0571's terrain and road, with the humps, 46 potholes, the track and the four drives added by this study.</figcaption></figure>
 </div>
-<p class="d" id="rendernote">Stills: 2560 × 1440, 40 samples, on the processor.</p>
+<p class="d">Stills: 2560 × 1440, 40 samples, 3.5–7.5 minutes each on the processor (no graphics card here). The clip: 125 pictures at 9 s each. The scene – terrain, fine ground, grass and trees – is set up in 12 s; memory peak 3.4 GB.</p>
 
 <div class="tbl"><table>
 <tr><th>Drive</th><th>Length · time</th><th>Steepest ground</th><th>Body pitch · roll</th><th>Wheel travel</th><th>Wheels against the ground (5–95 % of all moments)</th><th>Worked out in</th></tr>
@@ -80,7 +80,7 @@ Pick at each question below; <span class="star">★</span> = recommended. The ba
 <ul>
 <li>The terrain keeps its half-metre grid (0571). <b>Only under a drive</b> the app fills tiles of 6.4 m at 5 cm – terrain + the ground kind's roughness + bumps, potholes and ruts – once, at Build: 334 tiles (22 MB) for the 1 km round in 2.0 s. Without them the same drive would take about 80 s; with Blender's rays about 2 minutes.</li>
 <li><b>Any mesh</b> (an imported terrain, a model's deck or ramp) becomes such tiles without rays: 540,800 triangles in 0.6 s.</li>
-<li>The picture must show the same ground the wheels feel – so the terrain draws a fine strip under a drive from the same tiles (in the pictures above: 864,000 points for the track, made in 4.5 s).</li>
+<li>The picture must show the same ground the wheels feel – so the terrain draws a fine strip under a drive from the same tiles (in the pictures above: 864,000 points under the road, the track and the yard, made in 5 s).</li>
 </ul>
 
 <div class="q" data-k="bumps"><h3>Q1 · Speed bumps, potholes and ruts: props, brush strokes, or both?</h3>
@@ -256,7 +256,7 @@ Pick at each question below; <span class="star">★</span> = recommended. The ba
 <tr><th>0571 task</th><th>Must give</th><th>Why (measured)</th></tr>
 <tr><td>O1 terrain</td><td>For arrays of points in world metres: <b>height</b>, <b>slope</b> (normal) and the <b>shares of the 8 paint layers</b>. Per ground kind a small table: grip, roughness (height and length of its bumps), dust / spray yes or no.</td><td>The plan slows in bends by grip; the fine tiles add the kind's roughness so mud is bumpier than asphalt.</td></tr>
 <tr><td>O1 terrain</td><td>The pieces to fill <b>fine tiles</b> (6.4 m at 5 cm) under a corridor: base height, layer shares, the list of stamps. The Vehicles lane owns the tiles (<code>core/vehicle_ground.py</code>).</td><td>0.5 m grid: a 0.9 m bump 41 mm wrong, a 3.7 m hump 3 mm. Tiles: 0.1 µs a point against 1.2 µs direct.</td></tr>
-<tr><td>O1 terrain</td><td><b>Draw the same fine ground</b> under a drive corridor that the wheels feel (a strip from the fine tiles, or displacement from them), and say when a stroke changed ground under a drive (tiles are filled again at Build).</td><td>Else wheels seem to float or sink by up to 41 mm at a bump. Prototype: terrain cells under the corridor replaced by a 5 cm strip (864,000 points, 4.5 s).</td></tr>
+<tr><td>O1 terrain</td><td><b>Draw the same fine ground</b> under a drive corridor that the wheels feel (a strip from the fine tiles, or displacement from them), and say when a stroke changed ground under a drive (tiles are filled again at Build).</td><td>Else wheels seem to float or sink by up to 41 mm at a bump. Prototype: terrain cells under the corridors replaced by 5 cm ground (864,000 points, 5 s).</td></tr>
 <tr><td>O3 roads</td><td>A road's <b>drawn points, width and lanes</b>; its centre line on the <b>drive curve</b> (the smooth spline of <code>core/drive_curve.py</code>), not a uniform Catmull–Rom; the road's own surface (cut / fill, camber) finer than the terrain grid across its width.</td><td>0571's prototype road line asks 35.8° of steering within 10 cm at a point; the same lane as a drive path: 58 points, within 25 mm, 0.15°.</td></tr>
 <tr><td>O3 roads</td><td>A lane as a path: road, side, offset from the centre. A drive taken from a road keeps the link (<code>from_road</code>) and follows when the road is edited. A warning where a road bends tighter than 7 m (the Test truck's turning circle is 6.7 m).</td><td>"Drive along this road" took 45 ms.</td></tr>
 <tr><td>O9 import + bumps</td><td>An imported terrain mesh → tiles by <b>raster</b>, no rays. Bumps, potholes and ruts as <b>stamps with their real height in mm</b> (kept as strokes, not pressed into the grid); a prop can carry a ground profile so wheels feel it.</td><td>540,800 triangles → 40 tiles in 0.6 s; rays would need 21 µs a point (2 minutes for 1 km).</td></tr>
