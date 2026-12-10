@@ -159,16 +159,30 @@ def _load(scene, path: str, page: int = 1) -> str:
     if not os.path.isfile(path):
         raise P.PlanError(f"The file is not there any more: {os.path.basename(path)}")
     size = os.path.getsize(path)
-    fade = state(scene).fade
-    remove(scene, keep_choices=True)
-    p = state(scene)
-    p.fade = fade
     name = os.path.basename(path)
+    # read first: a file that cannot be read leaves the plan that was there (task 0619's review)
     if kind == "PICTURE":
         img = bpy.data.images.load(path, check_existing=False)
         if img.size[0] <= 0 or img.size[1] <= 0:
             bpy.data.images.remove(img)
             raise P.PlanError(f"{name} could not be read as a picture")
+    elif kind == "PDF":
+        if not P.have_pdf():
+            raise P.PlanError(P.PDF_MISSING)
+        pages = P.pdf_pages(path)
+        page = max(1, min(int(page), pages))
+        rgba, lines = P.pdf_page(path, page - 1)
+    else:
+        with open(path, "rb") as f:
+            raw = f.read()
+        d = dxf_read.read_bytes(raw)
+        if not d.segments:
+            raise P.PlanError(f"{name} has no lines the app can draw (only {d.skipped_text() or 'nothing'})")
+    fade = state(scene).fade
+    remove(scene, keep_choices=True)
+    p = state(scene)
+    p.fade = fade
+    if kind == "PICTURE":
         img.name = NAME
         img.pack()
         w, h = img.size
@@ -176,11 +190,6 @@ def _load(scene, path: str, page: int = 1) -> str:
         unit = None
         what = f"{w} × {h} px"
     elif kind == "PDF":
-        if not P.have_pdf():
-            raise P.PlanError(P.PDF_MISSING)
-        pages = P.pdf_pages(path)
-        page = max(1, min(int(page), pages))
-        rgba, lines = P.pdf_page(path, page - 1)
         img = _image_from(rgba, NAME)
         _store_lines(img, lines)
         h, w = rgba.shape[:2]
@@ -190,11 +199,6 @@ def _load(scene, path: str, page: int = 1) -> str:
         p.page = page
         what = f"page {page} of {pages}, {len(lines)} lines"
     else:
-        with open(path, "rb") as f:
-            raw = f.read()
-        d = dxf_read.read_bytes(raw)
-        if not d.segments:
-            raise P.PlanError(f"{name} has no lines the app can draw (only {d.skipped_text() or 'nothing'})")
         text = bpy.data.texts.new(NAME + ".dxf")
         text.from_string(dxf_read.decode(raw))
         p.text = text
@@ -274,7 +278,8 @@ def layers_changed(scene) -> None:
 
 
 def page_changed(scene) -> str:
-    """Another page of the PDF: read again from the file it came from (it must still be there)."""
+    """Another page of the PDF: read again from the file it came from (it must still be there). Returns "" or the
+    sentence why the page did not change (the setting's update shows it in the window, ``tell``)."""
     if _QUIET[0]:
         return ""
     p = state(scene)
@@ -284,7 +289,16 @@ def page_changed(scene) -> str:
         return f"The PDF is not on this PC any more ({p.file_name}): load it again to pick another page"
     if not P.have_pdf():
         return P.PDF_MISSING
-    rgba, lines = P.pdf_page(p.source_path, p.page - 1)
+    if p.page > max(1, p.pages):
+        _QUIET[0] += 1
+        try:
+            p.page = max(1, p.pages)                      # no page past the end (the setting has no max of its own)
+        finally:
+            _QUIET[0] -= 1
+    try:
+        rgba, lines = P.pdf_page(p.source_path, p.page - 1)
+    except (P.PlanError, RuntimeError, OSError) as exc:  # a PdfiumError is a RuntimeError
+        return str(exc).splitlines()[0] if str(exc) else "The PDF page could not be read"
     _replace_pixels(p.image, rgba.astype(np.float32) * np.float32(1.0 / 255.0))
     _store_lines(p.image, lines)
     h, w = rgba.shape[:2]
@@ -293,7 +307,20 @@ def page_changed(scene) -> str:
         p.w, p.h = float(w), float(h)
         _store_place(scene, P.centred(place, w, h, place.to_floor(p.u0 + p.w / 2, p.v0 + p.h / 2)))
     apply_place(scene)
-    return f"Page {p.page} of {p.pages}"
+    return ""
+
+
+def tell(text: str) -> None:
+    """A sentence from a setting's update (no operator to report it): in the maker window's help line and the
+    console."""
+    if not text:
+        return
+    print("Fresing Render:", text)
+    try:
+        from . import maker_window
+        maker_window.say(text, bad=True)
+    except Exception:  # noqa: BLE001 - the sentence is a nicety, the setting already did what it could
+        pass
 
 
 def _store_lines(img, lines) -> None:

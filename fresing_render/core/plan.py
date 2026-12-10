@@ -289,28 +289,43 @@ def native_lines(segments, frame: Frame | None = None) -> list:
 
 # ---------------------------------------------------------------------------------------------------- PDF
 
+_HAVE_PDF: list = []                          # the answer of have_pdf, asked once (a blocked DLL is not retried
+                                              # at every redraw – task 0619's review)
+
+
 def have_pdf() -> bool:
-    try:
-        import pypdfium2  # noqa: F401
-        return True
-    except Exception:  # noqa: BLE001 - a missing or broken wheel: no PDF, the rest works
-        return False
+    if not _HAVE_PDF:
+        try:
+            import pypdfium2  # noqa: F401
+            _HAVE_PDF.append(True)
+        except Exception:  # noqa: BLE001 - a missing or broken wheel: no PDF, the rest works
+            _HAVE_PDF.append(False)
+    return _HAVE_PDF[0]
 
 
 def _pdf(path: str):
+    """The PDF as a pypdfium2 document. The file is read into memory first, so PDFium never holds it open (a PDF the
+    user wants to delete or save again stays free on Windows, also when PDFium refuses it – task 0619's review)."""
     if not have_pdf():
         raise PlanError(PDF_MISSING)
     import pypdfium2 as pdfium
     try:
-        return pdfium.PdfDocument(path)
+        with open(path, "rb") as f:
+            data = f.read()
+    except OSError as exc:
+        raise PlanError(f"The file could not be opened: {exc.strerror or exc}") from None
+    try:
+        doc = pdfium.PdfDocument(data)
     except pdfium.PdfiumError as exc:
         text = str(exc).lower()
         if "password" in text:
             raise PlanError("This PDF is locked with a password: save it again without one, or load a picture of "
                             "the plan") from None
         raise PlanError(f"This PDF could not be read ({exc}). Save it again, or load a picture of the plan") from None
-    except OSError as exc:
-        raise PlanError(f"The file could not be opened: {exc.strerror or exc}") from None
+    if len(doc) < 1:
+        doc.close()
+        raise PlanError("This PDF has no pages. Save it again, or load a picture of the plan")
+    return doc
 
 
 def pdf_pages(path: str) -> int:

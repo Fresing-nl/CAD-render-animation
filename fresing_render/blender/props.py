@@ -5719,7 +5719,9 @@ def _plan_call(name):
     def update(self, context):
         from . import maker_plan
         scene = self.id_data if isinstance(self.id_data, bpy.types.Scene) else context.scene
-        getattr(maker_plan, name)(scene)
+        said = getattr(maker_plan, name)(scene)
+        if isinstance(said, str) and said:
+            maker_plan.tell(said)                       # task 0619: e.g. the PDF is not on this PC any more
     return update
 
 

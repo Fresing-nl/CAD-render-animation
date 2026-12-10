@@ -177,3 +177,29 @@ def test_a_pdf_without_the_pdf_reader_says_so(tmp_path, monkeypatch):
     # a DXF still works
     M.load(sc, _dxf(tmp_path))
     assert M.has_plan(sc)
+
+
+def test_a_file_that_cannot_be_read_keeps_the_plan_and_a_lost_pdf_says_so(tmp_path, capsys):
+    """Task 0619's review: read first, then replace; the Page setting's update never raises and says why."""
+    M = _M()
+    sc = _scene()
+    M.load(sc, _dxf(tmp_path))
+    bad = tmp_path / "broken.pdf"
+    bad.write_bytes(b"%PDF-1.4 this is not a PDF")
+    with pytest.raises(P.PlanError):
+        M.load(sc, str(bad))
+    p = M.state(sc)
+    assert M.has_plan(sc) and p.kind == "DXF" and len(p.layers) == 3        # the DXF is still there
+    if not P.have_pdf():
+        return
+    doc = pdf.Document(title="plan")
+    for _ in range(2):
+        doc.page(pdf.A4).line((20, 20), (190, 20))
+    path = doc.write(os.path.join(str(tmp_path), "two.pdf"))
+    M.load(sc, path)
+    p.page = 5                                            # past the end: clamped to the last page
+    assert p.page == 2
+    os.remove(path)
+    p.page = 1                                            # the PDF is gone: a sentence, no traceback, page kept
+    assert "not on this PC any more" in capsys.readouterr().out
+    assert M.has_plan(sc) and p.kind == "PDF"

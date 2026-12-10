@@ -160,6 +160,7 @@ def test_a_broken_and_a_locked_pdf_are_refused(tmp_path):
 
 def test_without_the_pdf_wheel_a_sentence(monkeypatch):
     monkeypatch.setitem(sys.modules, "pypdfium2", None)                   # import pypdfium2 -> ImportError
+    monkeypatch.setattr(P, "_HAVE_PDF", [])                                # asked once: ask again here
     assert not P.have_pdf()
     with pytest.raises(P.PlanError, match="PDF part of the app"):
         P.pdf_pages(PDF)
@@ -210,3 +211,25 @@ def test_dxf_lines_are_drawn_wide_enough_to_see_the_whole_plan():
     x = int((20 - f.u0) * f.px_per_m)
     y = int((10 - f.v0) * f.px_per_m)
     assert np.allclose(img[y, x, :3], (0.7, 0.1, 0.1))  # the second layer keeps its own colour
+
+
+def test_a_pdf_is_never_held_open_and_a_pdf_without_pages_is_refused(tmp_path):
+    """Task 0619's review: PDFium holds a file it opened by path (on Windows the user could not delete or save it
+    again) and pypdfium2 leaves a document of 0 pages open. The app reads the bytes itself."""
+    pytest.importorskip("pypdfium2")
+    import shutil
+    path = tmp_path / "plan é.pdf"
+    shutil.copy(PDF, path)
+    doc = P._pdf(str(path))
+    try:
+        os.remove(path)                                   # works while the document is open: nothing holds the file
+        assert len(doc) >= 1
+    finally:
+        doc.close()
+    empty = tmp_path / "empty.pdf"
+    empty.write_bytes(b"%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [] "
+                      b"/Count 0 >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")
+    with pytest.raises(P.PlanError) as e:
+        P.pdf_pages(str(empty))
+    assert "\n" not in str(e.value) and "picture of the plan" in str(e.value)
+    os.remove(empty)

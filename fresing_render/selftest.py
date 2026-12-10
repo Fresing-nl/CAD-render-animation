@@ -221,7 +221,7 @@ def main(report_path: str | None = None) -> bool:
         import tempfile
 
         from .core import dxf, dxf_read, pdf, plan
-        with tempfile.TemporaryDirectory() as tmp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             w = dxf.Writer({"A-WALL": (7,)})
             w.polyline([(0, 0), (40300, 0), (40300, 22300), (0, 22300)], closed=True, layer="A-WALL")
             d = dxf_read.read(w.write(os.path.join(tmp, "plan.dxf")))
