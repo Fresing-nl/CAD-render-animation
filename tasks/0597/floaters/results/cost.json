@@ -1,0 +1,70 @@
+{
+ "timing": "median of 5 repeats, 1 core (taskset -c 0) of the shared 4-core web machine; 30 fps, 2 steps of 1/60 s per frame, hits included; North Sea type, 64 rows; 54 patches a floater",
+ "0312_ms_per_floater_per_frame": 1.2,
+ "runs": {
+  "body N=1": {
+   "mode": "body",
+   "n": 1,
+   "ms_per_frame": 1.490937999998702,
+   "ms_per_floater_per_frame": 1.490937999998702,
+   "of_which_reading_water_ms": 0.5331406333198174,
+   "reading_share": 0.3575873935202413
+  },
+  "body N=10": {
+   "mode": "body",
+   "n": 10,
+   "ms_per_frame": 5.121441833337789,
+   "ms_per_floater_per_frame": 0.5121441833337789,
+   "of_which_reading_water_ms": 3.4578922999420074,
+   "reading_share": 0.675179453846965
+  },
+  "body N=100": {
+   "mode": "body",
+   "n": 100,
+   "ms_per_frame": 38.71287966664264,
+   "ms_per_floater_per_frame": 0.3871287966664264,
+   "of_which_reading_water_ms": 34.33338483341686,
+   "reading_share": 0.886872408590172
+  },
+  "body N=1000": {
+   "mode": "body",
+   "n": 1000,
+   "ms_per_frame": 405.21851850007806,
+   "ms_per_floater_per_frame": 0.40521851850007806,
+   "of_which_reading_water_ms": 372.9998159999468,
+   "reading_share": 0.9204905476201106
+  },
+  "exact N=1": {
+   "mode": "exact",
+   "n": 1,
+   "ms_per_frame": 2.0720777166692033,
+   "ms_per_floater_per_frame": 2.0720777166692033,
+   "of_which_reading_water_ms": 1.0638752166793588,
+   "reading_share": 0.5134340319963979
+  },
+  "exact N=10": {
+   "mode": "exact",
+   "n": 10,
+   "ms_per_frame": 11.383626066663055,
+   "ms_per_floater_per_frame": 1.1383626066663055,
+   "of_which_reading_water_ms": 9.752521866691193,
+   "reading_share": 0.856714882374031
+  },
+  "exact N=100": {
+   "mode": "exact",
+   "n": 100,
+   "ms_per_frame": 92.26138700000774,
+   "ms_per_floater_per_frame": 0.9226138700000774,
+   "of_which_reading_water_ms": 88.81092533344297,
+   "reading_share": 0.9626012378660155
+  },
+  "exact N=1000": {
+   "mode": "exact",
+   "n": 1000,
+   "ms_per_frame": 1221.5242970000872,
+   "ms_per_floater_per_frame": 1.2215242970000872,
+   "of_which_reading_water_ms": 1189.0004090003004,
+   "reading_share": 0.9733743421398481
+  }
+ }
+}

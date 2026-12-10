@@ -1,0 +1,106 @@
+{
+ "TUG_midship": {
+  "seconds": 128.53333333332776,
+  "off_mean_m": 3.2081311922722255,
+  "off_max_m": 8.847654906254538,
+  "bow_off_max_m": 7.738291262448695,
+  "stern_off_max_m": 7.51778080654523,
+  "heading_off_path_rms_deg": 5.603457658371134,
+  "heading_off_path_max_deg": 13.174809082656513,
+  "share_heading_off_over_1_5_deg": 0.908256880733945,
+  "end_miss_m": 0.49047781214892994,
+  "notes": [
+   "followed in 129 s; off the path mean 3.2 m, max 8.8 m"
+  ],
+  "midship_off_max_m": 8.847654906254538
+ },
+ "TUG_pivot": {
+  "seconds": 128.53333333332776,
+  "off_mean_m": 3.185454204406722,
+  "off_max_m": 8.791977226252326,
+  "bow_off_max_m": 7.490606711453158,
+  "stern_off_max_m": 7.062169645612078,
+  "heading_off_path_rms_deg": 3.652555986596907,
+  "heading_off_path_max_deg": 10.70290616452214,
+  "share_heading_off_over_1_5_deg": 0.5299973801414724,
+  "end_miss_m": 0.4592389062430672,
+  "notes": [
+   "followed in 129 s; off the path mean 3.2 m, max 8.8 m"
+  ],
+  "midship_off_max_m": 8.64953464981033
+ },
+ "CTV_midship": {
+  "seconds": 63.433333333331014,
+  "off_mean_m": 1.5314011830142982,
+  "off_max_m": 3.9013321679102675,
+  "bow_off_max_m": 4.021172507148443,
+  "stern_off_max_m": 3.995403348370855,
+  "heading_off_path_rms_deg": 2.7458576111556865,
+  "heading_off_path_max_deg": 8.889084410397299,
+  "share_heading_off_over_1_5_deg": 0.6285714285714286,
+  "end_miss_m": 0.42170922019130275,
+  "notes": [
+   "followed in 63 s; off the path mean 1.5 m, max 3.9 m"
+  ],
+  "midship_off_max_m": 3.9010787299994454
+ },
+ "CTV_pivot": {
+  "seconds": 63.433333333331014,
+  "off_mean_m": 1.4962712859387586,
+  "off_max_m": 3.9686043331568968,
+  "bow_off_max_m": 3.0825181577485,
+  "stern_off_max_m": 2.94050070740656,
+  "heading_off_path_rms_deg": 1.3454926526518811,
+  "heading_off_path_max_deg": 5.078585020252034,
+  "share_heading_off_over_1_5_deg": 0.14656084656084656,
+  "end_miss_m": 0.4477221104367742,
+  "notes": [
+   "followed in 63 s; off the path mean 1.5 m, max 4.0 m"
+  ],
+  "midship_off_max_m": 3.9113075936901005
+ },
+ "PSV_midship": {
+  "seconds": 177.93333333336707,
+  "off_mean_m": 9.44258982716378,
+  "off_max_m": 33.64913545259768,
+  "bow_off_max_m": 27.919789181879587,
+  "stern_off_max_m": 43.42014586855333,
+  "heading_off_path_rms_deg": 17.202767353111685,
+  "heading_off_path_max_deg": 42.59446878556215,
+  "share_heading_off_over_1_5_deg": 0.9552382789890025,
+  "end_miss_m": 4.341162432659149,
+  "notes": [
+   "followed in 178 s; off the path mean 9.4 m, max 33.6 m"
+  ],
+  "midship_off_max_m": 33.64913545259768
+ },
+ "PSV_pivot": {
+  "seconds": 171.30000000002846,
+  "off_mean_m": 11.255060587268899,
+  "off_max_m": 37.44599807995017,
+  "bow_off_max_m": 30.996050891487325,
+  "stern_off_max_m": 36.54502589030438,
+  "heading_off_path_rms_deg": 11.77004822017107,
+  "heading_off_path_max_deg": 30.063117259210777,
+  "share_heading_off_over_1_5_deg": 0.872366044551475,
+  "end_miss_m": 1.852996595639242,
+  "notes": [
+   "followed in 171 s; off the path mean 11.3 m, max 37.4 m"
+  ],
+  "midship_off_max_m": 36.65737703920819
+ },
+ "steady_turn": {
+  "TUG": {
+   "drift_deg_at_midship": -8.880659150520083,
+   "pivot_from_bow_share_of_L": 0.3750000000000013
+  },
+  "CTV": {
+   "drift_deg_at_midship": -4.085616779974814,
+   "pivot_from_bow_share_of_L": 0.3750000000000013
+  },
+  "PSV": {
+   "drift_deg_at_midship": -4.085616779974778,
+   "pivot_from_bow_share_of_L": 0.3750000000000012
+  }
+ }
+}
