@@ -91,6 +91,7 @@ across draws (the ground can change); the drawing's today's constants stay in it
 | Fresing Green on Light: line / icon | #2D631A (3.4 : 1) / #408B25 (3.1 : 1 on the button) |
 | Meaning colours as text on Light | the study's 6 light variants exactly |
 | Existing tests of the touched files (`test_app_colour`, `test_colours`, `test_highlight`, `test_hub_progress`, `test_place_popups`, `test_side_look`, `test_render_view` …) | 304 passed, 1 skipped – unchanged |
+| GitHub, the prototype branch (it ran **full** by itself – it edits shared drawing files; no `[full run]` asked) | run 48598656785: **green**, 61 jobs, 22.5 min – Dark unchanged everywhere the suite, the real-app tests, the PC check and Windows look |
 | Real app, Make + Fr mark | `img/make_and_mark_dark_light.png` (top: Dark; then Blender Light; the two top bars) |
 
 ## The pieces
