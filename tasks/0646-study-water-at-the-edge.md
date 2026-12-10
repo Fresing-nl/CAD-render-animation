@@ -1,6 +1,6 @@
 # 0646 – Study: the water at the edge – where the sea meets a wall, a hull, a pile or a shore; shallow water and its light (findings + prototype + pick page)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's own
+**Who:** worker · **Status:** running · **Branch:** `claude/friendly-meitner-szh49p`
 **Started by:** lead, 10 Dec 2026 (owner 22:36 + "Go" 22:57) · **Model:** Opus · effort High
 **Area:** findings only: this file (report), `tasks/0646/` (scripts, measurements), a pick page `tasks/0646_page/`
 (index.html + img/, short clips). Every push `[skip ci]`, touching only these and this task's TASKS.md row. **No

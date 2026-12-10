@@ -204,5 +204,27 @@
    "specks"
   ],
   "kb": 56
+ },
+ "under.mp4": {
+  "render_s": 1599.9,
+  "per_frame_s": 33.3,
+  "with_build_s": 1623.3,
+  "frames": 48,
+  "fps": 12,
+  "size": [
+   480,
+   270
+  ],
+  "samples": 12,
+  "threads": 1,
+  "core": 0,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "effects": [
+   "dome",
+   "caustics",
+   "specks"
+  ],
+  "kb": 69
  }
 }
