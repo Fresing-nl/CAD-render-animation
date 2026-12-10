@@ -27,7 +27,7 @@ turn, the hitch, the wraps, where the choke was put, pads), the wrap is worked o
    load's new frame until the points move less than 1 mm (2–3 rounds); a choke keeps the place it took in the first
    round (friction holds it).
 7. ``rate_wrap`` – the sling's WLL in its hitch and every check, red or amber (the owner's pick 4: only red stops "Put
-   on the load" – ``blocks``), the ticked pads turning the edge line green (pick 5). Never the word "s-a-f-e" (the owner).
+   on the load" – ``blocks``), the ticked pads turning the edge line green (pick 5). The texts never call a lift free of risk (the owner's rule).
 
 **Sources** (task 0602's report has the list; the standards are sold and were not read; makers' and guides' pages were
 read through web search, their own sites could not be reached from the test machine):
@@ -738,8 +738,7 @@ def rate_wrap(sling: Sling, hitch: str, betas=(0.0,), choke_angle: float | None 
               carried: float | None = None, slack: bool = False) -> WrapRating:
     """One sling's WLL in its hitch (kg) and its checks. ``betas``: the leg angle(s) to the vertical (a basket: its two
     legs). ``edges``: the Corners the sling lies on. ``overhang``: m the band reaches past the part's end (0: it lies
-    whole). ``carried``: kg the sling carries in the hang (for the red "more than its rating"). Never the word
-    "s-a-f-e"."""
+    whole). ``carried``: kg the sling carries in the hang (for the red "more than its rating")."""
     who = f"Sling {name}" if name else "The sling"
     checks, words = [], []
     textile = sling.kind in ("round_sling", "web_sling")
