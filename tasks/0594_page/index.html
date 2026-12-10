@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0594 – An automated cell end to end</title>
+<meta name="claude:search" content="A study pick page: how a 3D render app for STEP machine models could show a whole automated cell – a robot loading an invented CNC mill from a belt, real material removal, a second part waiting, an outfeed belt – with a cell clock of signals between the machines, a timetable, prototype numbers and pictures, proposed tasks, and radio-button choices with a Copy bar.">
+<style>
+/* VOICE: a calm study sheet – findings first, then the choices
+   IDEA: two blocks through an invented cell, and the glue that makes the machines wait for each other
+   COLOUR and TYPE: white page, dark text, an amber star, a green copy bar; system sans
+   LAYOUT: one column up to 1060 px; tables scroll sideways on a phone */
+:root{color-scheme:light}
+html,body{background:#fff;color:#1c2430}
+*{box-sizing:border-box;min-width:0}
+body{font-family:"IBM Plex Sans",Arial,sans-serif;max-width:1060px;margin:0 auto;padding:24px 24px 150px;line-height:1.5;overflow-x:clip}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}h2{margin-top:36px;font-size:21px;border-bottom:2px solid #e3e7ee;padding-bottom:4px}
+h3{font-size:17px}.lead,.note{color:#3d4757}
+img{max-width:100%;height:auto;display:block;border-radius:4px}img.clip{width:640px}
+figure{margin:12px 0}figcaption{font-size:13px;color:#4a5566;margin:4px 0 12px}
+table{border-collapse:collapse;font-size:13.5px;display:block;overflow-x:auto;margin:10px 0}
+th,td{border:1px solid #d6dbe4;padding:5px 7px;vertical-align:top;text-align:left}th{background:#f2f4f8}
+code{background:#f2f4f8;padding:0 3px;border-radius:3px;font-size:92%}
+.choice{border:1px solid #d6dbe4;border-radius:6px;padding:12px 16px;margin:14px 0}
+.choice h3{margin:0 0 6px}.opt{margin:8px 0 8px 4px}.opt label{font-weight:600;cursor:pointer}
+.opt p{margin:2px 0 0 26px;font-size:14px;color:#3d4757}.star{color:#b06f00}
+input[type=radio]{width:18px;height:18px;vertical-align:-3px}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#1f3a2a;color:#e8f3ea;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#bar code{background:#2c4d39;color:#fff;flex:1 1 380px;padding:6px 8px;font-size:13px}
+#bar input{flex:0 1 220px;padding:6px;border-radius:3px;border:0;font:inherit}
+#bar button{background:#6cbf6c;color:#10240f;border:0;border-radius:3px;padding:7px 16px;font:inherit;font-weight:700;cursor:pointer;min-height:36px}
+@media (max-width:700px){body{padding:14px 12px 200px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<h1>0594 – An automated cell end to end</h1>
+<p class="lead">A whole cell in Fresing Render: a raw block arrives on a belt, a robot loads it into a mill, the vise
+closes, the G-code really cuts it, the robot takes it out and puts it on the outfeed – and the next block is already
+waiting. The glue the robot, conveyor and PLC studies leave open, a working prototype with two parts, the tasks in
+order, and where it stops. ★ = recommended; the bar at the bottom copies your picks.</p>
+<h2 id="in-short">In short</h2><ul>
+<li><strong>The glue is small, and it is one new idea: a cell clock.</strong> Each machine gets a short list of what it does:
+  <em>do</em> something (a robot routine, a G-code program, close the vise, open the doors, run the belt), <em>wait</em> for a signal,
+  <em>say</em> a signal. The app works out when everything happens – the robot waits for "doors open", the mill for "vise
+  closed", the infeed lets the next block up when the robot says "taken". A list that can never finish is said in
+  plain words ("The cell stops: the robot waits for 'door_open' since 0.0 s; the mill waits for 'in_vise' since 0.0 s –
+  nobody says it any more"), never a hang. What comes out is ordinary animation keys: Build, the queue, renders and
+  scripts-off all work as today.</li>
+<li><strong>A part is one object from start to end.</strong> It changes hands: infeed belt → gripper → vise (riding on the table) →
+  gripper → outfeed belt, and it keeps its own cut. Hundreds of identical products on belts stay 0592's light
+  instances; one becomes an object when a robot takes it.</li>
+<li><strong>The prototype works</strong> (branch only): an invented cell – infeed belt, the invented 6-axis robot of 0591, an invented
+  3-axis mill in its enclosure with a vise and sliding doors, outfeed belt – runs <strong>two blocks</strong>: the second waits on the
+  infeed while the first is cut, both are really cut (pocket + 4 drilled holes, the app's own material removal), both end
+  on the outfeed. <strong>170 s of cell = 4,258 frames, baked in 20 s; plays at ~80 frames a second (processor only); 843 MB.</strong>
+  Measured on the 4-core web machine.</li>
+<li><strong>The mill waits 40 s of the 170</strong>: the robot has one gripper, so it must unload, put down, fetch and load while the
+  mill stands still – <strong>80 s per part for a 53 s program</strong>. The timetable shows that at a glance (picture below); a
+  double gripper would bring it to about 70 s (an estimate from the routines' lengths, not simulated). This is exactly
+  what a sales film or a
+  sign-off wants to show – and exactly where the app must say "estimate".</li>
+<li><strong>Where it stops:</strong> it shows how the cell <em>should</em> run, for sales, manuals and sign-off. It is <strong>not</strong> virtual
+  commissioning: no PLC in the loop, no sensors, no physics, and every time is an estimate unless a real time or a PLC
+  trace is given. The app says so on the step itself.</li>
+<li><strong>Order:</strong> the cell needs about 11 of 0589–0592's 25 proposed tasks plus <strong>7 new glue tasks (CL0–CL6)</strong>. The cell
+  clock's API (CL0) and the test cell model can start now, beside the robot core (0591 R0) and the conveyor logic (0592
+  K0); the PLC parts wait for the automation company. Five choices for you on the pick page
+  <code>tasks/0594_page/index.html</code>.</li>
+</ul>
+<h2>Your picks</h2><p class='note'>★ = recommended. The bar at the bottom copies your picks as one line to paste into the lead chat.</p><div class="choice"><h3>1 · How machines wait for each other</h3><div class="opt"><label><input type="radio" name="wait" value="clock" checked> <span class="star">★</span> Signals and a cell clock</label><p>Each machine gets a short list: do something, wait for a signal, say a signal. The app works out when everything happens; a longer program moves everything after it by itself; a list that can never finish is said in words. The output is ordinary animation keys. Prototype: 4 machines, 2 parts solved in 0.14 s.</p></div><div class="opt"><label><input type="radio" name="wait" value="fixed"> Fixed times, placed by hand on the timeline</label><p>Works today; every change in one program&#x27;s length means moving everything after it by hand.</p></div><div class="opt"><label><input type="radio" name="wait" value="trace"> Only from a PLC trace</label><p>Real times, but needs a trace from the automation company, and the parts and robot routines still need the clock.</p></div></div><div class="choice"><h3>2 · A part on its way through the cell</h3><div class="opt"><label><input type="radio" name="part" value="one" checked> <span class="star">★</span> One object per part that changes hands, with its own cut</label><p>Belt → gripper → vise → gripper → belt, the cut goes with it. Streams of identical products stay light (0592&#x27;s instances) until a robot takes one. Measured: 0.13 s of keys for 2 parts over 4,258 frames.</p></div><div class="opt"><label><input type="radio" name="part" value="copies"> A copy per holder (like today&#x27;s tool copies)</label><p>A pattern that exists; 3–5 objects per part, the cut copied at every hand-over, names jump in labels.</p></div><div class="opt"><label><input type="radio" name="part" value="first"> Show the cut on the first part only</label><p>Less to build; the second part arrives uncut on the outfeed.</p></div></div><div class="choice"><h3>3 · The cell&#x27;s times</h3><div class="opt"><label><input type="radio" name="time" value="est" checked> <span class="star">★</span> Worked out from estimates; a &#x27;real time&#x27; field per machine stretches it; a PLC trace later</label><p>The robot planner, the G-code timing and the belts give the times; a real time typed for a machine stretches its own work and the waits follow. Always shown as an estimate.</p></div><div class="opt"><label><input type="radio" name="time" value="only_est"> Estimates only</label><p>No field; the film is what the programs say.</p></div><div class="opt"><label><input type="radio" name="time" value="real"> Only real times (traces, joint logs)</label><p>Needs the company&#x27;s traces before anything moves.</p></div></div><div class="choice"><h3>4 · Long cuts in the film</h3><div class="opt"><label><input type="radio" name="film" value="fast" checked> <span class="star">★</span> Faster while only the mill cuts, with a &#x27;×10&#x27; caption</label><p>A real program cuts for 20 minutes; the clock knows when nothing else moves, so the film runs faster there and at real speed for the robot and the belts.</p></div><div class="opt"><label><input type="radio" name="film" value="real"> Always real time</label><p>Simple; a 20-minute cut is a 20-minute film.</p></div><div class="opt"><label><input type="radio" name="film" value="user"> Per step, set by the user</label><p>Most freedom, more to set.</p></div></div><div class="choice"><h3>5 · Order of building</h3><div class="opt"><label><input type="radio" name="order" value="now" checked> <span class="star">★</span> Cell clock + test cell now, beside the robot core and the conveyor logic; the cell step once robot and conveyor steps exist; the PLC parts after the company&#x27;s answers</label><p>CL0 and CL4 start now with 0591 R0 and 0592 K0 (and CL1 when the Machining lane is free); 6 waves, about 15–18 worker-days.</p></div><div class="opt"><label><input type="radio" name="order" value="cell_first"> The cell first, with the prototype&#x27;s simple robot and belts</label><p>A cell film sooner; the robot and belt parts are built twice.</p></div><div class="opt"><label><input type="radio" name="order" value="wait"> Wait for the automation company&#x27;s answers</label><p>Nothing starts until they say what their cells hold.</p></div></div>
+<h2 id="what-exists-in-the-app-today">What exists in the app today</h2><table>
+<thead>
+<tr>
+<th>Need in a cell</th>
+<th>Exists</th>
+<th>Gap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A mill with real material removal</td>
+<td>Task 0027 (<code>core/machining.py</code> exact booleans, <code>blender/machining.py</code> frame handler, scrubbing back works); G-code step with the app's own timing (0026, 0103), tool changes</td>
+<td><strong>One workpiece per scene</strong> (<code>settings.workpiece</code>, <code>_RUNTIME</code> per scene). The path is read relative to the workpiece's own place, so a workpiece that is carried or rides on the table needs no change in the core – only the "one"</td>
+</tr>
+<tr>
+<td>Work zero on a fixture</td>
+<td><code>gcode.set_zero_point(scene, ob, world)</code></td>
+<td>Works on the vise unchanged (measured: the prototype's zero is on the vise, not on a block; both blocks cut the same)</td>
+</tr>
+<tr>
+<td>Doors, vise, belts as joints</td>
+<td>Joints, Move joint steps, lead motions (one slider per function)</td>
+<td>–</td>
+</tr>
+<tr>
+<td>A robot</td>
+<td>Only as six joints posed by hand</td>
+<td>0591's R0–R5 (core, set-up, KRL / RAPID readers, planner, "Run robot program" step, gripper)</td>
+</tr>
+<tr>
+<td>Belts with products</td>
+<td>Only keyed objects</td>
+<td>0592's K0–K3 (conveyor logic, products as Geometry Nodes instances, "Run conveyor" step, stations)</td>
+</tr>
+<tr>
+<td>Several machines on one timeline</td>
+<td>Animation steps (one after another or at a start time); <code>core/lead_motions.Sequence</code> + <code>Event</code> / <code>state_at</code> / <code>crossed</code> (0573: a master slider over several machines' lead motions, events at a slider position)</td>
+<td>Nothing <em>waits</em>: every time is fixed by hand or by a share of a slider. A change in one program's length moves nothing else</td>
+</tr>
+<tr>
+<td>A part carried by a tool</td>
+<td>Tool copies (0040): a keyed copy per holder</td>
+<td>One object that changes holder is new; take / give is 0592's and 0591's shared rule (both picked ★ "one rule"), not built</td>
+</tr>
+<tr>
+<td>A PLC driving it</td>
+<td>–</td>
+<td>0589 C1 (trace replay), C2 (live, read-only) – wait for the company</td>
+</tr>
+<tr>
+<td>Clash check</td>
+<td><code>clash.py</code>: every moving part, rigid bodies, tool zones</td>
+<td>Knows one workpiece; a part in a gripper is a separate body</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-glue-designs-compared">The glue designs compared</h2><p><strong>1 · Hand-offs – how machines wait for each other</strong></p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>What the user does</th>
+<th>Good</th>
+<th>Bad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Fixed times by hand</td>
+<td>Places every step at a start time</td>
+<td>Exists today</td>
+<td>Every change in a program's length means moving everything after it by hand; nothing says when two machines overlap wrongly</td>
+</tr>
+<tr>
+<td>B. <code>Sequence</code> + <code>Event</code> (0573)</td>
+<td>One master slider; each machine's lead motion in a window of %; events at %</td>
+<td>Exists, live posing, good for 2 cranes</td>
+<td>Windows are shares of one length: "wait until the robot is out" cannot be said; robot programs and G-code are not lead motions</td>
+</tr>
+<tr>
+<td><strong>C. ★ Signals + a cell clock</strong></td>
+<td>Per machine a short list: <em>Do</em> (a routine, a program, a lead motion, a belt run) · <em>Wait</em> "signal" · <em>Say</em> "signal"</td>
+<td>Times are worked out; one program longer → everything after it moves by itself; deadlocks in words; reads like a PLC's step chain (the automation company will recognise it); output = ordinary keys</td>
+<td>A new list to fill in (the set-up offers a ready "load – cut – unload" pattern per machine kind)</td>
+</tr>
+<tr>
+<td>D. A PLC trace (0589 C1)</td>
+<td>Loads a trace CSV</td>
+<td>Real times</td>
+<td>Needs a trace (company); still needs C for the parts and the robot's routines</td>
+</tr>
+<tr>
+<td>E. A small script language</td>
+<td>Writes a program</td>
+<td>Anything</td>
+<td>Python in a project is not allowed (files work with scripts off); too much for the owner's users</td>
+</tr>
+</tbody>
+</table>
+<p>How C sits on what exists: the clock's signals and every take / give <strong>are</strong> <code>core/lead_motions.Event</code>s (the same class,
+at a time instead of a %), so <code>state_at</code> / <code>crossed</code> answer "what holds at this frame" for labels and 0589's values box.
+Rows that are a door or a vise use the machine's own lead motions (their seconds and values). For live posing without
+Build the solved cell can be offered as a <code>Sequence</code> over the lead-motion parts; robot programs and G-code need Build.
+<strong>For the user</strong> the cell is ONE animation step, "Run cell", with a table of the machines' lists under it and the
+timetable drawn as bars (the picture below) – red where a machine waits for something nobody says.</p>
+<p><strong>2 · The workpiece's identity</strong></p>
+<table>
+<thead>
+<tr>
+<th>Way</th>
+<th>How it works</th>
+<th>Good</th>
+<th>Bad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>★ One object, a holder chain</strong></td>
+<td>Each part is one object. Its holders over time (infeed → gripper → vise → gripper → outfeed) are worked out by the clock; Build bakes its world place per frame from its holder's place</td>
+<td>The part's own cut mesh goes with it everywhere; one name in labels, clash rows, the web page; measured cheap (0.13 s of keys for 2 parts × 4,258 frames)</td>
+<td>Needs the holders' places at every frame (the prototype read the table at every frame: 6.8 s of the 20 s – Build's shared pass through the frames, <code>flex.read_places</code>, reads only what it needs, task 0159)</td>
+</tr>
+<tr>
+<td>A keyed copy per holder (tool-copy pattern, 0040)</td>
+<td>A copy rides on each holder and shows only while held</td>
+<td>Exists as a pattern</td>
+<td>The cut must be copied between copies at each hand-over; 3–5 objects per part; labels and clash rows jump between names</td>
+</tr>
+<tr>
+<td>Geometry Nodes instances (0592 K1)</td>
+<td>A table of places, one instancer</td>
+<td>Thousands of identical products, ~0.3 ms a frame</td>
+<td>An instance cannot carry its own cut mesh</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hybrid (recommended):</strong> a stream of identical products stays 0592's instances; the part a robot takes (and that will be
+cut) is one object from the moment it is taken – the instance stops being drawn and the object goes on at the same place.
+Several parts at once: each has its own chain and its own cut; part n is cut while n+1 waits (the prototype).
+<strong>One cut timeline per program and fixture, shared:</strong> both blocks got the same 91 cutting moves and the same volume
+(370,804.5 / 370,805.1 mm³). The second part's cut is the first's moved in time, so N parts in one vise cost one read of
+the tool's path, not N (the prototype read it twice: 3.6–3.8 s each).</p>
+<p><strong>3 · One cell clock with several programs</strong></p>
+<table>
+<thead>
+<tr>
+<th>Who drives time</th>
+<th>How</th>
+<th>Good</th>
+<th>Bad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>★ The cell clock from estimates</strong></td>
+<td>Robot routines: 0591's planner; G-code: the app's own timing (with acceleration when set); belts: length ÷ speed; vise / doors: their lead motion's seconds</td>
+<td>Works for any customer before a real machine exists</td>
+<td>Every time an estimate – the app says so</td>
+</tr>
+<tr>
+<td>A PLC trace</td>
+<td>The trace's moments drive the machines it covers</td>
+<td>Real</td>
+<td>Needs the company's trace; parts not in the trace still need the clock</td>
+</tr>
+<tr>
+<td>Fit to a length</td>
+<td>The film's length given, everything scaled</td>
+<td>Easy</td>
+<td>Wrong relations (a robot twice as fast as it can be)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The "real cycle time" (0591 pick 3):</strong> a field per machine row – a robot routine, a G-code program, a whole machine –
+stretches that machine's own work; the clock runs again and the waits absorb it (G-code already has its speed factor,
+<code>gcode_factor</code>). A PLC trace, later, replaces the clock's times for the machines it covers.
+<strong>Film time vs. cell time:</strong> a real program cuts for 20 minutes. The clock knows when only the mill works, so the film
+can run faster there (e.g. ×10 with a caption "×10") while everything else plays at real speed.</p>
+<h2 id="the-prototype">The prototype</h2><p><strong>What it is:</strong> <code>make_cell.py</code> writes the invented cell as one STEP (the test mill of <code>tools/make_test_mill.py</code> in its
+enclosure with a vise and two sliding doors, 0591's invented robot on a pedestal, two belts with end stops, two raw
+blocks 80 × 80 × 60 mm, a safety fence; every part one solid). <code>cell.py</code> is the cell clock (the candidate <code>core/cell.py</code>,
+~150 lines, no Blender), <code>cell_plan.py</code> the four machines' lists, <code>cell_robot.py</code> the robot's seven KRL routines (read and
+planned by 0591's prototype reader), <code>make_gcode.py</code> the part program (a two-level pocket with R5 corners and four drilled
+holes, 53.2 s). <code>cell_bpy.py</code> does the rest with the app's own functions: import, joints (<code>joints.create</code>), the mill as
+the app's CNC machine (work zero on the vise), the mill's share of the timetable as ordinary steps (Run G-code twice, Move
+joint for the vise and the doors) built by the app's Build, the robot and the blocks keyed with the app's key writer, and
+the cut: the app's <code>machining.sample</code> + <code>_timeline</code> once per block as the workpiece. The second block is the app's own
+workpiece; the first is cut by a small frame handler here that writes its own timeline into its own mesh – what
+<code>blender/machining.py</code> would do for a list of workpieces (task CL1).</p>
+<p><strong>Numbers</strong> (Claude Code on the web: 4 cores, Intel Xeon 2.1 GHz, 15 GB, Blender 5.2.3 as the venv's <code>bpy</code>, no graphics
+card; <code>tasks/0594/numbers/numbers.json</code>):</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Import (74 parts) · joints (14 made; 23 with the way covers)</td>
+<td>0.96 s · 0.03 s</td>
+</tr>
+<tr>
+<td>G-code program (the app's own timing)</td>
+<td>53.2 s</td>
+</tr>
+<tr>
+<td>Cell clock: solve 4 machines, 2 parts</td>
+<td>0.14 s → cell 170.3 s = 4,258 frames at 25 fps</td>
+</tr>
+<tr>
+<td>Busy / waiting (s of 170.3)</td>
+<td>robot 39.1 / 124.4 · <strong>mill 120.4 / 39.1</strong> · infeed 4.8 / 6.0 · outfeed 16.1 / 154.2</td>
+</tr>
+<tr>
+<td>Per part</td>
+<td>cut start to cut start <strong>79.8 s</strong> for a 53.2 s program (the mill cuts 67 % of the time)</td>
+</tr>
+<tr>
+<td>Build (mill steps) · robot keys · block keys</td>
+<td>0.13 s · 0.60 s · 0.13 s</td>
+</tr>
+<tr>
+<td>Reading the table's place at every frame (for the vise)</td>
+<td>6.8 s – the biggest share; Build's shared pass would do it with the cables' and hoses' reads</td>
+</tr>
+<tr>
+<td>Cut: the tool's path read per block · timeline</td>
+<td>3.6–3.8 s (4,368 samples) · 0.03–0.05 s; 91 cutting moves each</td>
+</tr>
+<tr>
+<td><strong>Whole bake</strong></td>
+<td><strong>20.1 s</strong></td>
+</tr>
+<tr>
+<td>Memory (the whole process, Blender included)</td>
+<td>843 MB</td>
+</tr>
+<tr>
+<td>Tool point Blender shows vs. the planner</td>
+<td>at most 0.002 mm</td>
+</tr>
+<tr>
+<td>Playing, every frame once (processor only)</td>
+<td>median 6.4 ms, 95 % 31.5 ms, max 64 ms → <strong>~80 frames a second</strong>; 16 ms while cutting, 5.4 ms otherwise</td>
+</tr>
+<tr>
+<td>Jumping to a random frame (scrubbing)</td>
+<td>median 96 ms, 95 % 377 ms (the cut is worked out again from its checkpoints)</td>
+</tr>
+<tr>
+<td>Volume removed per block</td>
+<td>13,195 mm³ vs. 13,241 mm³ by hand (−0.35 %: the faceting of the round walls)</td>
+</tr>
+<tr>
+<td>Blocks at the end</td>
+<td>centres at x 2,548 and 2,388 mm – queued on the outfeed as planned, 160 mm apart</td>
+</tr>
+<tr>
+<td>Saved project</td>
+<td>1.3 MB, 0.04 s</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pictures</strong> (<code>tasks/0594/img/</code>, Cycles Draft on the processor, 32 samples, the app's studio light; the safety fence is
+hidden in the overviews because it stands right in front of the camera): <code>over_40_2560.png</code> the cell at 40 s – block 1
+being cut behind the closed doors, block 2 waiting at the infeed's end stop; <code>vise_11.5_2560.png</code> the robot setting block 1
+into the open vise; <code>vise_45_2560.png</code> the cut under way (doors hidden for the look inside); <code>over_170_2560.png</code> both
+blocks on the outfeed at the end; <code>crop_100.png</code> a 100 % crop of the cut block on the outfeed (pocket and holes);
+<code>clip.mp4</code> the whole 170 s at 5× speed (every 5th frame, 640 px, 8 samples).</p>
+<p><strong>Found on the way:</strong>
+- The work zero belongs to the <strong>fixture</strong> (the vise), not to the block: then every block placed in it is cut right, and
+  the app's <code>set_zero_point</code> already does it.
+- The robot's arm reaches through the door opening (checked by numbers at the vise: the elbow stays outside the panel,
+  the forearm passes the opening at ~1.5 m height, clear of the spindle head) – but nothing in the app checks this for the
+  user yet: the clash check knows one workpiece and treats a part in a gripper as a separate body (task CL6).
+- A wrong list gives a sentence, not a hang (tried: robot waits for "door_open" before it says "in_vise", the mill the
+  other way round).
+- Not done: the app's clash check on the cell; a double-gripper run (the ~70 s above: doors, vise and the robot's in / swap / out added up – about 18 s
+  instead of 26.6 s between two cuts).</p><figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 280" style="width:100%;height:auto" data-h="280" font-family="IBM Plex Sans, Segoe UI, sans-serif" font-size="12">
+<rect style="width:100%;height:auto" data-h="280" fill="#ffffff"/>
+<text x="110" y="18" font-size="14" fill="#191919" font-weight="600">Prototype cell, two blocks: who does what when (seconds, 170.3 s in all)</text>
+<rect x="110" y="27" width="12" height="10" rx="2" fill="#257de0"/><text x="126" y="36" fill="#666666">work for block 1</text>
+<rect x="262" y="27" width="12" height="10" rx="2" fill="#f47230"/><text x="278" y="36" fill="#666666">work for block 2</text>
+<line x1="414" y1="32" x2="432" y2="32" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"/><text x="438" y="36" fill="#666666">waits for a signal</text>
+<line x1="110.0" y1="46" x2="110.0" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="110.0" y="246" fill="#666666" text-anchor="middle">0</text>
+<line x1="212.2" y1="46" x2="212.2" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="212.2" y="246" fill="#666666" text-anchor="middle">20</text>
+<line x1="314.4" y1="46" x2="314.4" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="314.4" y="246" fill="#666666" text-anchor="middle">40</text>
+<line x1="416.6" y1="46" x2="416.6" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="416.6" y="246" fill="#666666" text-anchor="middle">60</text>
+<line x1="518.7" y1="46" x2="518.7" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="518.7" y="246" fill="#666666" text-anchor="middle">80</text>
+<line x1="620.9" y1="46" x2="620.9" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="620.9" y="246" fill="#666666" text-anchor="middle">100</text>
+<line x1="723.1" y1="46" x2="723.1" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="723.1" y="246" fill="#666666" text-anchor="middle">120</text>
+<line x1="825.3" y1="46" x2="825.3" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="825.3" y="246" fill="#666666" text-anchor="middle">140</text>
+<line x1="927.5" y1="46" x2="927.5" y2="230" stroke="#e6e6e6" stroke-width="1"/><text x="927.5" y="246" fill="#666666" text-anchor="middle">160</text>
+<text x="100" y="73.0" fill="#191919" text-anchor="end">Infeed belt</text>
+<line x1="130.4" y1="69.0" x2="160.8" y2="69.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Infeed belt waits for "taken": 4.0–9.9 s</title></line>
+<text x="100" y="119.0" fill="#191919" text-anchor="end">Robot</text>
+<line x1="110.0" y1="115.0" x2="130.4" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "at_pick": 0.0–4.0 s</title></line>
+<line x1="171.0" y1="115.0" x2="176.1" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "vise_closed": 11.9–12.9 s</title></line>
+<line x1="190.5" y1="115.0" x2="487.9" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "cut_done": 15.8–74.0 s</title></line>
+<line x1="502.3" y1="115.0" x2="507.4" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "vise_open": 76.8–77.8 s</title></line>
+<line x1="578.5" y1="115.0" x2="583.6" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "vise_closed": 91.7–92.7 s</title></line>
+<line x1="598.0" y1="115.0" x2="895.4" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "cut_done": 95.5–153.7 s</title></line>
+<line x1="909.8" y1="115.0" x2="914.9" y2="115.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Robot waits for "vise_open": 156.5–157.5 s</title></line>
+<text x="100" y="165.0" fill="#191919" text-anchor="end">Mill</text>
+<line x1="110.0" y1="161.0" x2="171.0" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "in_vise": 0.0–11.9 s</title></line>
+<line x1="176.1" y1="161.0" x2="190.5" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "robot_out": 12.9–15.8 s</title></line>
+<line x1="487.9" y1="161.0" x2="502.3" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "gripped": 74.0–76.8 s</title></line>
+<line x1="507.4" y1="161.0" x2="517.6" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "robot_out": 77.8–79.8 s</title></line>
+<line x1="517.6" y1="161.0" x2="578.5" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "in_vise": 79.8–91.7 s</title></line>
+<line x1="583.6" y1="161.0" x2="598.0" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "robot_out": 92.7–95.5 s</title></line>
+<line x1="895.4" y1="161.0" x2="909.8" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "gripped": 153.7–156.5 s</title></line>
+<line x1="914.9" y1="161.0" x2="925.1" y2="161.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Mill waits for "robot_out": 157.5–159.5 s</title></line>
+<text x="100" y="211.0" fill="#191919" text-anchor="end">Outfeed belt</text>
+<line x1="110.0" y1="207.0" x2="533.4" y2="207.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Outfeed belt waits for "out_clear": 0.0–82.9 s</title></line>
+<line x1="576.6" y1="207.0" x2="941.0" y2="207.0" stroke="#666666" stroke-width="2" stroke-dasharray="3 3"><title>Outfeed belt waits for "out_clear": 91.3–162.6 s</title></line>
+<rect x="111.0" y="58.0" width="18.4" height="22" rx="3" fill="#257de0"><title>Infeed belt: brings block 1 to the stop, 0.0–4.0 s</title></rect>
+<rect x="131.4" y="104.0" width="28.4" height="22" rx="3" fill="#257de0"><title>Robot: PICK_IN, 4.0–9.9 s</title></rect>
+<rect x="161.8" y="58.0" width="2.1" height="22" rx="3" fill="#f47230"><title>Infeed belt: brings block 2 to the stop, 9.9–10.7 s</title></rect>
+<rect x="161.8" y="104.0" width="8.2" height="22" rx="3" fill="#257de0"><title>Robot: LOAD_A, 9.9–11.9 s</title></rect>
+<rect x="172.0" y="150.0" width="3.1" height="22" rx="3" fill="#257de0"><title>Mill: vise closes, 11.9–12.9 s</title></rect>
+<rect x="177.1" y="104.0" width="12.4" height="22" rx="3" fill="#257de0"><title>Robot: LOAD_B, 12.9–15.8 s</title></rect>
+<rect x="191.5" y="150.0" width="10.8" height="22" rx="3" fill="#257de0"><title>Mill: doors close, 15.8–18.3 s</title></rect>
+<rect x="204.2" y="150.0" width="269.9" height="22" rx="3" fill="#257de0"><title>Mill: cuts block 1 (G-code), 18.3–71.5 s</title></rect>
+<text x="339.2" y="165.0" fill="#ffffff" text-anchor="middle">cuts block 1</text>
+<rect x="476.1" y="150.0" width="10.8" height="22" rx="3" fill="#257de0"><title>Mill: doors open, 71.5–74.0 s</title></rect>
+<rect x="488.9" y="104.0" width="12.4" height="22" rx="3" fill="#257de0"><title>Robot: UNLOAD_A, 74.0–76.8 s</title></rect>
+<rect x="503.3" y="150.0" width="3.1" height="22" rx="3" fill="#257de0"><title>Mill: vise opens, 76.8–77.8 s</title></rect>
+<rect x="508.4" y="104.0" width="8.2" height="22" rx="3" fill="#257de0"><title>Robot: UNLOAD_B, 77.8–79.8 s</title></rect>
+<rect x="518.6" y="104.0" width="13.8" height="22" rx="3" fill="#257de0"><title>Robot: PLACE_OUT, 79.8–82.9 s</title></rect>
+<rect x="534.4" y="104.0" width="2.5" height="22" rx="3" fill="#257de0"><title>Robot: HOME_OUT, 82.9–83.8 s</title></rect>
+<rect x="534.4" y="196.0" width="41.1" height="22" rx="3" fill="#257de0"><title>Outfeed belt: takes block 1 away, 82.9–91.3 s</title></rect>
+<rect x="538.9" y="104.0" width="28.4" height="22" rx="3" fill="#f47230"><title>Robot: PICK_IN, 83.8–89.7 s</title></rect>
+<rect x="569.3" y="104.0" width="8.2" height="22" rx="3" fill="#f47230"><title>Robot: LOAD_A, 89.7–91.7 s</title></rect>
+<rect x="579.5" y="150.0" width="3.1" height="22" rx="3" fill="#f47230"><title>Mill: vise closes, 91.7–92.7 s</title></rect>
+<rect x="584.6" y="104.0" width="12.4" height="22" rx="3" fill="#f47230"><title>Robot: LOAD_B, 92.7–95.5 s</title></rect>
+<rect x="599.0" y="150.0" width="10.8" height="22" rx="3" fill="#f47230"><title>Mill: doors close, 95.5–98.0 s</title></rect>
+<rect x="611.8" y="150.0" width="269.9" height="22" rx="3" fill="#f47230"><title>Mill: cuts block 2 (G-code), 98.0–151.2 s</title></rect>
+<text x="746.7" y="165.0" fill="#ffffff" text-anchor="middle">cuts block 2</text>
+<rect x="883.7" y="150.0" width="10.8" height="22" rx="3" fill="#f47230"><title>Mill: doors open, 151.2–153.7 s</title></rect>
+<rect x="896.4" y="104.0" width="12.4" height="22" rx="3" fill="#f47230"><title>Robot: UNLOAD_A, 153.7–156.5 s</title></rect>
+<rect x="910.8" y="150.0" width="3.1" height="22" rx="3" fill="#f47230"><title>Mill: vise opens, 156.5–157.5 s</title></rect>
+<rect x="915.9" y="104.0" width="8.2" height="22" rx="3" fill="#f47230"><title>Robot: UNLOAD_B, 157.5–159.5 s</title></rect>
+<rect x="926.1" y="104.0" width="13.8" height="22" rx="3" fill="#f47230"><title>Robot: PLACE_OUT, 159.5–162.6 s</title></rect>
+<rect x="942.0" y="104.0" width="2.5" height="22" rx="3" fill="#f47230"><title>Robot: HOME_OUT, 162.6–163.5 s</title></rect>
+<rect x="942.0" y="196.0" width="37.0" height="22" rx="3" fill="#f47230"><title>Outfeed belt: takes block 2 away, 162.6–170.3 s</title></rect>
+<text x="110" y="272" fill="#666666">Worked out by the cell clock from the robot program, the G-code program and the belts; the robot has one gripper, so the mill waits while it swaps.</text>
+</svg><figcaption>The timetable the cell clock worked out (hover a bar for its times): the robot waits for the cut, the mill waits while the robot swaps the parts – 40 s of 170.</figcaption></figure>
+<h2 id="proposed-tasks">Proposed tasks</h2><p>Cut as study 0585 says (after Wave 0, 0585a–e): an API piece first, then pieces with their own files. <strong>Start now</strong> =
+needs nothing from the company and nothing still unbuilt. <strong>Company</strong> = waits for the automation company's answers.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Files</th>
+<th>Model · effort</th>
+<th>Size</th>
+<th>After</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CL0</strong></td>
+<td><strong>Cell clock (the API)</strong>: rows Do / Until / Wait / Say as plain data, <code>solve</code>, deadlocks in words, the timetable (rows, waits, signals as <code>Event</code>s), the <strong>take / give rule</strong> shared with 0591 R5 and 0592 K0 (holder chains), per-machine stretch; tests from the brief by an agent that did not write it</td>
+<td>new <code>core/cell.py</code>, <code>core/handover.py</code>, <code>tests/test_cell.py</code></td>
+<td>Opus · High</td>
+<td>M</td>
+<td>Wave 0</td>
+<td><strong>start now</strong> (beside R0 / K0)</td>
+</tr>
+<tr>
+<td>CL4</td>
+<td><strong>Test cell model</strong>: <code>tools/make_test_cell.py</code> (from the prototype's <code>make_cell.py</code>) → <code>tests/data/test_cell.step</code> + copy; its robot programs and part program in <code>tests/data/cell/</code></td>
+<td>new files only</td>
+<td>Sonnet · Medium</td>
+<td>S</td>
+<td>–</td>
+<td><strong>start now</strong></td>
+</tr>
+<tr>
+<td>0591 R0</td>
+<td>Robot core (API)</td>
+<td>as 0591</td>
+<td>Opus · High</td>
+<td>M</td>
+<td>Wave 0</td>
+<td>start now</td>
+</tr>
+<tr>
+<td>0592 K0, K4</td>
+<td>Conveyor logic (API) + test line</td>
+<td>as 0592</td>
+<td>Opus · High / Sonnet · Medium</td>
+<td>M / S</td>
+<td>Wave 0</td>
+<td>start now</td>
+</tr>
+<tr>
+<td>0591 R1, R3a, R4a</td>
+<td>Set up a robot; KRL reader; planner (with the "real cycle time" stretch)</td>
+<td>as 0591</td>
+<td>Opus · Medium / High</td>
+<td>M each</td>
+<td>R0</td>
+<td>after R0 (R3a: KRL first until the company names its language)</td>
+</tr>
+<tr>
+<td>0592 K1, K2</td>
+<td>Products in Blender + "Run conveyor"; set-up</td>
+<td>as 0592</td>
+<td>Opus · High / Medium</td>
+<td>M each</td>
+<td>K0</td>
+<td>after K0</td>
+</tr>
+<tr>
+<td><strong>CL1</strong></td>
+<td><strong>Every workpiece cut</strong>: <code>settings.workpieces</code> (a list), runtime per part, <strong>one tool-path read per program + fixture shared by all its parts</strong> (moved in time), the frame handler writes each shown part's mesh, the cut stays with a carried part; work zero on a fixture in the guide; PC-check line, tour stop</td>
+<td><code>blender/machining.py</code>, <code>ops_machining.py</code>, <code>ui_machining.py</code> (edits – Machining lane), additive <code>props.py</code></td>
+<td>Opus · High</td>
+<td>M</td>
+<td>–</td>
+<td><strong>start now</strong> if the Machining lane is free</td>
+</tr>
+<tr>
+<td>0591 R4b, R5</td>
+<td>"Run robot program" step; gripper + parts carried (on CL0's take / give)</td>
+<td>as 0591</td>
+<td>Opus · Medium–High</td>
+<td>M each</td>
+<td>R1–R4a, CL0</td>
+<td></td>
+</tr>
+<tr>
+<td>0592 K3</td>
+<td>Stations with joints, flow-led</td>
+<td>as 0592</td>
+<td>Opus · Medium</td>
+<td>M</td>
+<td>K1, K2</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>CL2</strong></td>
+<td><strong>Parts that change hands</strong>: one object per part, its holder chain baked to world keys from Build's shared pass (<code>flex.read_places</code> pattern, not a frame loop), a product instance becomes an object when taken, the vise / fixture as a holder</td>
+<td>new <code>blender/cell_parts.py</code>, additive <code>animation.py</code> (bake hook)</td>
+<td>Opus · Medium</td>
+<td>S–M</td>
+<td>CL0, R5, K1</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>CL3</strong></td>
+<td><strong>"Run cell" step + the cell table + the timetable bars</strong>: machines (robot / mill / belt / lead motion), their lists with ready patterns (load – cut – unload), the bars with waits and deadlocks in red, "estimate" on the step; the signals as <code>Event</code>s for labels and 0589's values box; tour set "cell", PC-check line, guide, lesson step</td>
+<td>new <code>blender/cell.py</code>, <code>ops_cell.py</code>, <code>ui_cell.py</code>; additive <code>animation.py</code> (step kind <code>CELL</code> at the end of <code>BLOCK_KINDS</code> + bake hook), <code>props.py</code>, <code>core/places.py</code>, <code>core/functions.py</code></td>
+<td>Opus · High</td>
+<td>M–L</td>
+<td>CL0, CL1, CL2, R4b, K1</td>
+<td></td>
+</tr>
+<tr>
+<td>CL5</td>
+<td><strong>Cell film</strong>: "real time" fields per machine row; faster film while only the mill cuts (×10 caption); cycle time per part in words ("about 80 s per part – an estimate")</td>
+<td><code>blender/cell.py</code> (CL3's), <code>core/cell.py</code></td>
+<td>Sonnet · Medium</td>
+<td>S</td>
+<td>CL3</td>
+<td></td>
+</tr>
+<tr>
+<td>CL6</td>
+<td><strong>Clash between machines in a cell</strong>: every workpiece, a part in a gripper rides with the gripper's body, doors; "no clash found in the frames checked" – never "safe"</td>
+<td><code>blender/clash.py</code> (Clash lane), <code>core/clash.py</code></td>
+<td>Opus · Medium</td>
+<td>S–M</td>
+<td>CL1, CL2</td>
+<td></td>
+</tr>
+<tr>
+<td>0589 C1 → 0591 R6, 0592 K6, CL7</td>
+<td>PLC trace replay; joint-log replay; belts from the trace; <strong>CL7: a trace drives the cell's machines it covers, the clock the rest</strong></td>
+<td>as 0589 / 0591 / 0592; CL7: <code>core/cell.py</code>, <code>blender/cell.py</code></td>
+<td>Opus · Medium</td>
+<td>M / S–M / S–M / S</td>
+<td>C1</td>
+<td><strong>company</strong> (needs a real TIA trace)</td>
+</tr>
+<tr>
+<td>0591 R3b</td>
+<td>RAPID reader</td>
+<td>as 0591</td>
+<td>Opus · Medium</td>
+<td>M</td>
+<td>R0</td>
+<td>company names its language</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Not needed for the cell</strong> (useful on their own): 0589 A1–A3, B1, C2; 0590 AJ1–AJ3 (they make setting up a customer's
+cell faster, but an invented or hand-set cell runs without them); 0591 R2, R3c / d; 0592 K5.
+<strong>Waves:</strong> 1 = CL0 ∥ CL4 ∥ R0 ∥ K0 ∥ K4 (∥ CL1 in the Machining lane) · 2 = R1 ∥ R3a ∥ R4a ∥ K1 ∥ K2 · 3 = R4b ∥ R5 ∥ K3 ·
+4 = CL2 · 5 = CL3 · 6 = CL5 ∥ CL6. About 15–18 worker-days in all, 6 waves.</p>
+<h2 id="where-it-stops">Where it stops</h2><p>The cell in the app is <strong>a story of how the cell should run</strong>: right for sales films, manuals, training and a sign-off
+("this is the sequence we agreed"). It is <strong>not virtual commissioning</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>A user might expect</th>
+<th>What the app does</th>
+<th>How the app says so</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The real cycle time</td>
+<td>Estimates: the robot planner (real controllers plan with jerk limits and payload; 0591), G-code from feeds (with acceleration when set), belts exact, doors / vise as set</td>
+<td>"Cycle time (estimate): 80 s per part" on the step and in the timetable; a "real time" field per machine; a PLC trace or joint log replaces it later</td>
+</tr>
+<tr>
+<td>Machines never collide</td>
+<td>Only what the clash check checks, in the frames it checks; nothing stops a robot</td>
+<td>"No clash found in the frames checked" – never "safe"; red rows when it finds one</td>
+</tr>
+<tr>
+<td>Sensors, interlocks, a wrong PLC program shows</td>
+<td>The cell's signals are its own story, not PLC inputs or outputs; a missing sensor never shows</td>
+<td>The step's header: "Cell – story with estimated times, not a PLC test"; the guide's first lines</td>
+</tr>
+<tr>
+<td>Parts behave physically</td>
+<td>Parts are carried exactly, never slip, fall or are pushed; gripping force, chips in the vise – not there</td>
+<td>Said in the guide; drops (0592 pick 1) are a later extra</td>
+</tr>
+<tr>
+<td>A deadlock means the real cell would stop</td>
+<td>Only that the lists as typed cannot finish</td>
+<td>The sentence names the lists: "The cell stops: the robot waits for …"</td>
+</tr>
+</tbody>
+</table>
+<p>0589's pick 5 ★ (read-only: the PLC may move the model, nothing goes back) is kept: the clock never writes to a PLC.</p>
+<h2 id="for-the-lead">For the lead</h2><ul>
+<li><strong>Shared files:</strong></li>
+<li><code>props.py</code> – additive only: <code>FRCell</code> (name, machines), <code>FRCellMachine</code> (kind ROBOT / MILL / BELT / MOTION, the
+    object or joint, the program file, real-time stretch), <code>FRCellRow</code> (DO / UNTIL / WAIT / SAY, what, seconds, signal),
+    <code>FRCellPart</code> (object, start holder); <code>MillingSettings.workpieces</code> (CL1, a collection beside today's <code>workpiece</code>, which
+    stays and is the list's first); <code>FRAnimBlock.cell</code> (the step's cell name).</li>
+<li><code>animation.py</code> – additive: step kind <code>CELL</code> <strong>appended at the end</strong> of <code>BLOCK_KINDS</code> (enum numbers are frozen,
+    <code>fields.json</code>) + one bake hook, as <code>GCODE</code> has; CL2's holder-chain keys in the same hook.</li>
+<li><code>lead_motions.py</code> – no change: <code>core/cell.py</code> imports <code>Event</code> and reads a lead motion's seconds and values; offering
+    the solved cell as a <code>Sequence</code> is a later extra.</li>
+<li><code>machining.py</code> – <strong>edits</strong> (one workpiece → a list; runtime per part; the shared path read): CL1 needs the Machining
+    lane free and a full run; <code>gcode.set_zero_point</code> on a fixture works unchanged.</li>
+<li><code>clash.py</code> – CL6 in the Clash lane.</li>
+<li><strong>Saved fields → <code>fields.json</code> kinds</strong> (all additive after the baseline): every <code>FRCell*</code> setting = <strong>choice</strong>; the
+  machines' and parts' object pointers = <strong>name</strong>; <code>workpieces</code> = choice; the solved timetable, holder chains, part
+  keys and cut meshes = <strong>derived</strong> (rebuilt by Build, never upgraded); a cell's "built with" stamp = <strong>stamp</strong>.</li>
+<li><strong>The prototype's numbers to keep as a floor in tests:</strong> solve &lt; 0.5 s for 4 machines × 2 parts; the tool point within
+  0.01 mm of the planner; both blocks' removed volume within 1 % of the drawing; a wrong list → <code>Deadlock</code> with both
+  machines named.</li>
+<li><strong>Private vessel:</strong> no. <strong>Fresing 400:</strong> not used – the mill is <code>tools/make_test_mill.py</code>'s invented VMC.</li>
+<li><strong>Runs:</strong> none (findings only; <code>[skip ci]</code> pushes to <code>main</code>).</li>
+</ul>
+<div id="bar"><code id="out"></code><input id="note" placeholder="note (optional)" aria-label="note"><button id="copy">Copy</button><span id="copied"></span></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+function line(){
+  const parts=[];
+  document.querySelectorAll(".choice").forEach((ch,i)=>{
+    const r=ch.querySelector("input[type=radio]:checked"); if (r) parts.push(`${i+1} ${r.value}`);
+  });
+  const n=$("note").value.trim();
+  return "0594 pick: "+parts.join(" · ")+(n?" · note: "+n:"");
+}
+function upd(){ $("out").textContent=line(); }
+document.querySelectorAll(".choice input").forEach(i=>i.addEventListener("change",upd));
+$("note").addEventListener("input",upd);
+$("copy").addEventListener("click",async()=>{
+  const t=line();
+  try{ await navigator.clipboard.writeText(t); $("copied").textContent="Copied"; }
+  catch(err){ const r=document.createRange(); r.selectNodeContents($("out")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $("copied").textContent="Selected – press Ctrl+C"; }
+});
+upd();
+}
+</script>
+</body>
+</html>

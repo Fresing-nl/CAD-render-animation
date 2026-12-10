@@ -1,0 +1,11 @@
+DEF load_a( )
+  $TOOL = TOOL_DATA[1]
+  $BASE = BASE_DATA[1]
+  BAS(#VEL_PTP, 70)
+  $VEL.CP = 0.8
+  $APO.CDIS = 30
+  PTP P_DOOR
+  LIN P_VISE_UP
+  $VEL.CP = 0.25
+  LIN P_VISE
+END

@@ -1,0 +1,14 @@
+DEF place_out( )
+  $TOOL = TOOL_DATA[1]
+  $BASE = BASE_DATA[1]
+  BAS(#VEL_PTP, 70)
+  $VEL.CP = 0.8
+  $APO.CDIS = 30
+  PTP P_DOOR
+  PTP P_OUT_UP
+  $VEL.CP = 0.3
+  LIN P_OUT
+  $OUT[1] = FALSE
+  WAIT SEC 0.2
+  LIN P_OUT_UP
+END

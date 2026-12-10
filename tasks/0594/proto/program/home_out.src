@@ -1,0 +1,9 @@
+DEF home_out( )
+  $TOOL = TOOL_DATA[1]
+  $BASE = BASE_DATA[1]
+  BAS(#VEL_PTP, 70)
+  $VEL.CP = 0.8
+  $APO.CDIS = 30
+  PTP P_OUT_UP
+  PTP P_HOME
+END
