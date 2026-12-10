@@ -959,7 +959,7 @@ stored for later sessions (about 7 days, only if the script ends within 5 minute
 | --- | --- |
 | Python venv with the pinned packages (`tools/requirements-dev.txt`, incl. `bpy`) | `~/venv` (`~/venv/bin/python`) |
 | Real Blender 5.2.3, Linux, sha256 checked | `~/blender-5.2.3/blender-5.2.3-linux-x64/blender` |
-| Linux OpenCascade + manifold wheels for the packaged test | `~/linux-wheels` |
+| Linux OpenCascade + manifold + pypdfium2 wheels for the packaged test | `~/linux-wheels` |
 | xvfb, ImageMagick (`import`, `convert`) and Blender's system libraries | system |
 
 **Limits (task 0471):** a download that stalls (below 100 kB/s for 20 s) or does not connect (15 s) fails and is retried 3×,
@@ -1000,7 +1000,7 @@ then `~/venv/bin/python -m pytest tests/ -q` (about 6 minutes, all must pass).
 | Help menu opens the guide (real app, guide inside the installed extension) | `xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_test_app.py` | app template, packaging |
 
 Linux wheels for the packaged test: `pip download cadquery-ocp-novtk==8.0.1.1.0
-cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64
+cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 pypdfium2==5.15.2 --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64
 --python-version 3.13 -d <dir>`.
 
 ### Automatic tests on GitHub

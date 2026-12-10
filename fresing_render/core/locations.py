@@ -78,6 +78,9 @@ KINDS = (
     Kind("lifting", "Lifting equipment", "Lifting equipment", "8 Lifting plan: cranes, slings, mats you made"),
     Kind("sea_presets", "Sea presets", "Sea presets",
          "5 Scene & Render > Background & surroundings > Sea: seas you saved (task 0402)"),
+    Kind("surroundings", "Surroundings", "Surroundings",
+         "Workshops and outdoor areas made in Fresing > Surroundings maker… (task 0619; saved there from a later "
+         "update)"),
     Kind("environments", "Environments", "Environments",
          ".blend files with one collection – a place the machine stands in (task 0507; Blender's Asset Browser sees "
          "them too)"),

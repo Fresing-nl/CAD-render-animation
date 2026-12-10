@@ -5713,6 +5713,86 @@ def _anim_bars_toggled(self, context):
     anim_bars.toggled(self, context)
 
 
+# ---- task 0619: the Surroundings maker window and the floor plan under the floor (blender/maker_plan.py) ----
+
+def _plan_call(name):
+    def update(self, context):
+        from . import maker_plan
+        scene = self.id_data if isinstance(self.id_data, bpy.types.Scene) else context.scene
+        said = getattr(maker_plan, name)(scene)
+        if isinstance(said, str) and said:
+            maker_plan.tell(said)                       # task 0619: e.g. the PDF is not on this PC any more
+    return update
+
+
+class FRPlanLayer(bpy.types.PropertyGroup):
+    name: StringProperty(name="Layer", description="A layer of the DXF plan")
+    use: BoolProperty(
+        name="Show", default=True, update=_plan_call("layers_changed"),
+        description="Shows this layer's lines in the plan on the floor, and lets walls snap to them. Layers the "
+                    "drawing had switched off or frozen start unticked")
+    count: IntProperty(default=0, description="How many lines and arcs this layer has")
+
+
+class FRPlan(bpy.types.PropertyGroup):
+    object: PointerProperty(type=bpy.types.Object, description="The plan on the floor (an image in the view)")
+    image: PointerProperty(type=bpy.types.Image, description="The plan's picture, packed in the project")
+    text: PointerProperty(type=bpy.types.Text, description="A DXF plan's own text, packed in the project")
+    kind: EnumProperty(
+        name="Kind", default="PICTURE", description="What the plan was made from",
+        items=[("PICTURE", "Picture", "A photo or a scan (PNG, JPG …), packed as it came"),
+               ("PDF", "PDF page", "One page of a PDF, drawn at 150 dpi, with its lines for snapping"),
+               ("DXF", "DXF drawing", "A DXF from a CAD program: to scale, with its layers")])
+    file_name: StringProperty(name="File", description="The name of the file the plan came from")
+    source_path: StringProperty(
+        name="From", description="Where the plan's file was when it was loaded (used to pick another PDF page; the "
+                                 "plan itself is inside the project)")
+    file_bytes: IntProperty(default=0, description="The loaded picture's size in bytes (for the offer to make a big "
+                                                   "photo smaller)")
+    page: IntProperty(
+        name="Page", default=1, min=1, update=_plan_call("page_changed"),
+        description="Which page of the PDF lies on the floor. The PDF must still be where it was loaded from")
+    pages: IntProperty(default=0, description="How many pages the PDF has")
+    unit_m: FloatProperty(name="Scale", default=1.0, min=1e-9, precision=6, update=_plan_call("apply_place"),
+                          description="Metres on the floor per pixel of the picture (per metre of a DXF). Set the "
+                                      "scale with two clicks sets it for you")
+    turn: FloatProperty(name="Turn", default=0.0, subtype="ANGLE", update=_plan_call("apply_place"),
+                        description="How far the plan is turned on the floor, anticlockwise seen from above")
+    x: FloatProperty(name="X", default=0.0, subtype="DISTANCE", unit="LENGTH", update=_plan_call("apply_place"),
+                     description="Where the plan's own lower left corner lies on the floor, along X")
+    y: FloatProperty(name="Y", default=0.0, subtype="DISTANCE", unit="LENGTH", update=_plan_call("apply_place"),
+                     description="Where the plan's own lower left corner lies on the floor, along Y")
+    u0: FloatProperty(default=0.0, description="The picture's lower left corner in the plan's own units")
+    v0: FloatProperty(default=0.0, description="The picture's lower left corner in the plan's own units")
+    w: FloatProperty(default=1.0, description="The picture's width in the plan's own units")
+    h: FloatProperty(default=1.0, description="The picture's height in the plan's own units")
+    scaled: BoolProperty(default=False, description="The plan's scale was set (by two clicks, or a DXF's own)")
+    fade: FloatProperty(
+        name="Fade", default=0.85, min=0.1, max=1.0, subtype="FACTOR", update=_plan_call("fade_changed"),
+        description="How strongly the plan shows on the floor: 100 % is the drawing as it is, less lets the floor "
+                    "and the machine show through")
+    in_picture: BoolProperty(
+        name="Show in the picture", default=False, update=_plan_call("in_picture_changed"),
+        description="Puts the plan into renders and videos too, lying on the floor. Off: you see it only while you "
+                    "work (never by itself in a picture)")
+    layers: CollectionProperty(type=FRPlanLayer)
+    layer_index: IntProperty(default=0)
+    unit_text: StringProperty(default="", description="The DXF's own unit, in words")
+    left_out: StringProperty(default="", description="What the DXF reader left out, by kind (texts, hatches …)")
+
+
+class FRMaker(bpy.types.PropertyGroup):
+    tab: EnumProperty(
+        name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
+        items=[("OUTDOOR", "Outdoor", "Ground, roads, plants and buildings round the machine (a later update)"),
+               ("WORKSHOP", "Workshop", "A workshop or hall round the machine, drawn over your own floor plan")])
+    mode: EnumProperty(
+        name="Detail", default="SIMPLE", description="How much the window shows",
+        items=[("SIMPLE", "Simple", "The steps and their main buttons"),
+               ("MORE", "More", "Every setting: numbers for place and turn, the DXF's layers, what was left out")])
+    plan: PointerProperty(type=FRPlan)
+
+
 class FRSceneSettings(bpy.types.PropertyGroup):
     # ---- import ----
     import_quality: EnumProperty(
@@ -6339,6 +6419,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     crane_setup: PointerProperty(type=FRCraneSetup, description="Set up a crane: the steps' settings (task 0203)")
     lifting: PointerProperty(type=FRLifting, description="The lifting plan: placed cranes and loads "
                                                          "(8 Lifting plan)")
+    maker: PointerProperty(type=FRMaker, description="The Surroundings maker: its tab, Simple / More and the floor "
+                                                     "plan under the floor (task 0619)")
 
     # ---- the side panel: workspace, what shows, the set-up window (task 0062) ----
     ws_name: StringProperty(
@@ -6405,6 +6487,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
            FRExplodedPart, FRExplodedView,
+           FRPlanLayer, FRPlan, FRMaker,
            FRPlaceSettings, FRSceneSettings)
 
 

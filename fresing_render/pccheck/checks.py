@@ -12149,5 +12149,39 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
+
+@line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.451",
+      what="Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
+           "bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed "
+           "40.3 m, put round the test mill and shown in the picture; rendered small from above (processor, draft): "
+           "judge the hall's thin dark walls, the column grid and the door's arc on the floor round the mill")
+def maker_plan(ctx):
+    import bpy
+
+    from ..blender import cameras, maker_plan as M, render
+    from ..core import plan as P
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "maker"), "the menu item Surroundings maker… is missing")
+    _check(P.have_pdf(), "the PDF reader (pypdfium2) did not load: install this version again with Install.bat")
+    got = {}
+    for kind in ("PDF", "DXF"):
+        r = M.set_up_test(scene, ctx.work, kind)
+        _check(abs(r["wall"] - M.TEST_HALL[0]) < 0.1, f"the {kind}'s long wall reads {r['wall']:.2f} m after scaling")
+        got[kind] = r["load"]
+        ctx.metric(f"maker_plan.load_{kind.lower()}", r["load"], "s")
+    note = M.check_test(scene)
+    p = M.state(scene)
+    _check(len(p.layers) >= 3, f"the DXF lists {len(p.layers)} layers, the drawing has 3 with lines")
+    import numpy as np
+    pts = np.array([(x, y, 0.0) for x, y in M.corners(scene)])
+    cameras.add_camera(scene, "HIGH", 50.0, "PC check plan", points=pts)
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "maker_plan.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_plan", "Floor plan under the test mill (processor, draft)", model_check=False)
+    return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)
