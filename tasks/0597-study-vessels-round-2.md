@@ -203,13 +203,15 @@ helpers: medians, they swing 15–20 %. Nothing was measured on the owner's PC o
    crosses itself). Making it: 0.03–0.16 s for a 10 min sail at 10 kn (0.8 MB EXR), 0.55 s for the turn, 2.6 s for a
    circle that crosses itself. Water material 1,169 nodes (today 1,213), one picture read, one new keyed number.
    Frame change: today 164 / 174 ms, round 2 129 / 165 ms. Render, same picture (640 × 360, 12 samples, 2 cores):
-   today 22.5–26.4 s, round 2 22.1–26.8 s. Final pictures: WAKE_FINALS. Lifetimes: white foam tied to the app's
+   today 22.5–26.4 s, round 2 22.1–26.8 s. Final pictures: six pairs at 2560 × 1440, 24 samples + denoise (aft day, top turn, stern close, fast boat, overcast on 3 cores while two other helpers ran – upper values; holding in a current on 4 cores, machine free), today / round 2 in minutes: 5.8 / 6.7 · 9.1 / 10.0 · 12.3 / 11.1 · 7.9 / 8.4 · 5.7 / 6.1 · 5.4 / 5.9 – round 2 +4 % in sum (−10 % … +15 %); all twelve with set-up 102 min. The clip (round 2 only – today's app cannot turn a vessel): 854 × 480, 141 frames, 10 samples, 16.8 s a frame, 39.6 min on 4 cores, 7 minutes of sailing at × 36, 5.0 MB. Fast boat: both sides at 20 kn (the app's limit), V 10.1°; above Froude ~1 the Kelvin crests inside the V fade. Holding in a 0.5 m/s current: a trail ~300 m down-current against today's patch of half a ship's length; no sideways thrusters. Not good yet: the fast boat sits too high and has no spray, two propeller streams merge at power, the DP trail is too even, the slick is only a lighter band towards the horizon. Lifetimes: white foam tied to the app's
    Foam fade (27 s e-fold at 10 kn), turquoise 22 s + 130 s, slick 400 s (22 % left after 10 min) – the last two tuned
    by eye. Sources (checked on the web by the worker): Rabaud & Moisy, PRL 110, 214503 (2013) and Moisy & Rabaud 2014
    (wake angle ≈ 0.20 / Fr above Froude ~0.5); Milgram et al. 1993 (width ∝ distance^(1/5)); Ocean Science 17, 1285
    (2021) (bubbles 10–30 min behind a 12 kn ship). Found in today's app: "Ahead" stops at 20 kn; the hull-foam belt
    grows 0.35 m per knot whatever the boat's size; "Bow: from the hull" read a RIB's bow at the wrong end; a fine
-   pattern of parallel lines on the water close to the camera is today's sea (both sides of every pair).
+   pattern of parallel lines on the water close to a low camera is today's sea (both sides; the same at 24 and 96
+   samples and at Low and Medium detail – `wake/results/moire.json`, most likely the sea mesh's own lines, not looked
+   into further).
 4. **Driving and paths** (51 tests): the vessel is a `Model` of DRIVE-API v1 (0598's note was on `main` in time; 0312's
    list was not needed); lever stays / helm returns in 1 s; steady turn = `r_min` (0.001 %); crash stop within 2 % of
    the kind's; coasting 7–22 lengths; astern 0.55 × ahead (our number); Space stops and stands (≤ 5 % past, < 0.1 m in

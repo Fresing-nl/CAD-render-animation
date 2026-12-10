@@ -233,7 +233,7 @@
    "megabytes": 0.84,
    "crop": "img/crop_today_stern_close.png",
    "crop_at": [
-    601,
+    960,
     626,
     640,
     360
@@ -292,7 +292,7 @@
    "megabytes": 0.78,
    "crop": "img/crop_round2_stern_close.png",
    "crop_at": [
-    601,
+    960,
     626,
     640,
     360
@@ -338,8 +338,8 @@
    "megabytes": 0.79,
    "crop": "img/crop_today_fast_day.png",
    "crop_at": [
-    960,
-    396,
+    934,
+    511,
     640,
     360
    ]
@@ -395,8 +395,204 @@
    "megabytes": 0.77,
    "crop": "img/crop_round2_fast_day.png",
    "crop_at": [
-    960,
-    396,
+    934,
+    511,
+    640,
+    360
+   ]
+  },
+  "today_aft_overcast": {
+   "camera": {
+    "eye_m": [
+     230.0,
+     -130.0,
+     120.0
+    ],
+    "looks_at_m": [
+     -260.0,
+     20.0,
+     0.0
+    ],
+    "lens_mm": 24.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 10.0,
+   "moment_s": 600.0,
+   "weather": "OVERCAST",
+   "sea_detail": "LOW",
+   "setup_s": 23.3,
+   "render_s": 343.5,
+   "picture": "aft_overcast",
+   "mode": "today",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/today_aft_overcast.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.34,
+   "crop": "img/crop_today_aft_overcast.png",
+   "crop_at": [
+    1011,
+    540,
+    640,
+    360
+   ]
+  },
+  "round2_aft_overcast": {
+   "map": {
+    "segments": 2,
+    "width": 3515,
+    "height": 308,
+    "layers": 1,
+    "length_m": 3206.5040000000167,
+    "seconds": 0.125,
+    "megabytes": 17.32
+   },
+   "install_s": 12.4,
+   "nodes": {
+    "nodes": 1158,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 691
+   },
+   "camera": {
+    "eye_m": [
+     230.0,
+     -130.0,
+     120.0
+    ],
+    "looks_at_m": [
+     -260.0,
+     20.0,
+     0.0
+    ],
+    "lens_mm": 24.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 10.0,
+   "moment_s": 600.0,
+   "weather": "OVERCAST",
+   "sea_detail": "LOW",
+   "setup_s": 35.8,
+   "render_s": 365.3,
+   "picture": "aft_overcast",
+   "mode": "round2",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/round2_aft_overcast.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.34,
+   "crop": "img/crop_round2_aft_overcast.png",
+   "crop_at": [
+    1011,
+    540,
+    640,
+    360
+   ]
+  },
+  "today_dp_current": {
+   "camera": {
+    "eye_m": [
+     -230.0,
+     -95.0,
+     135.0
+    ],
+    "looks_at_m": [
+     -45.0,
+     0.0,
+     0.0
+    ],
+    "lens_mm": 28.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 1.0,
+   "moment_s": 600.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "LOW",
+   "setup_s": 24.2,
+   "render_s": 325.4,
+   "picture": "dp_current",
+   "mode": "today",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 4,
+   "engine": "Cycles, processor",
+   "file": "img/today_dp_current.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.37,
+   "crop": "img/crop_today_dp_current.png",
+   "crop_at": [
+    883,
+    540,
+    640,
+    360
+   ]
+  },
+  "round2_dp_current": {
+   "map": {
+    "segments": 2,
+    "width": 737,
+    "height": 308,
+    "layers": 1,
+    "length_m": 428.5064000000086,
+    "seconds": 0.029,
+    "megabytes": 3.63
+   },
+   "install_s": 12.9,
+   "nodes": {
+    "nodes": 1158,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 691
+   },
+   "camera": {
+    "eye_m": [
+     -230.0,
+     -95.0,
+     135.0
+    ],
+    "looks_at_m": [
+     -45.0,
+     0.0,
+     0.0
+    ],
+    "lens_mm": 28.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 1.0,
+   "moment_s": 600.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "LOW",
+   "setup_s": 36.4,
+   "render_s": 352.1,
+   "picture": "dp_current",
+   "mode": "round2",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 4,
+   "engine": "Cycles, processor",
+   "file": "img/round2_dp_current.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.38,
+   "crop": "img/crop_round2_dp_current.png",
+   "crop_at": [
+    883,
+    540,
     640,
     360
    ]
@@ -405,5 +601,48 @@
  "machine": {
   "cores": 4,
   "note": "Claude Code web machine, no graphics card; other work ran on the cores this run was not pinned to"
+ },
+ "clip": {
+  "width": 854,
+  "height": 480,
+  "modes": [
+   "round2"
+  ],
+  "samples": 10,
+  "denoise": true,
+  "fps": 12,
+  "speed": 36.0,
+  "threads": 4,
+  "seconds_per_frame": {
+   "round2": 16.8
+  },
+  "render_s": {
+   "round2": 2373.5
+  },
+  "frames_rendered": 141,
+  "frames": 141,
+  "file": "img/turn.mp4",
+  "poster": "img/turn_poster.jpg",
+  "crf": 23,
+  "megabytes": 4.99,
+  "clip_seconds": 13.2,
+  "sea_type": "North Sea",
+  "knots": 10.0,
+  "starts_at_s": 30.0,
+  "lead_s": 150.0,
+  "camera": {
+   "eye_m": [
+    -190.0,
+    -760.0,
+    400.0
+   ],
+   "looks_at_m": [
+    -170.0,
+    -40.0,
+    0.0
+   ],
+   "lens_mm": 20.0
+  },
+  "last_frame_held_s": 1.5
  }
 }

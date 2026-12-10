@@ -75,14 +75,22 @@ def pair(name, what, crop_text=None):
 
 
 def wake_times():
-    r = results("wake", "renders_final.json").get("pictures", {})
+    """Today and round 2 of every final picture in one row, then the clip."""
+    res = results("wake", "renders_final.json")
+    r = res.get("pictures", {})
     rows = []
-    for key in sorted(r):
-        p = r[key]
-        if "render_s" in p:
-            rows.append([esc(key), "%s × %s" % (p.get("width", "?"), p.get("height", "?")), p.get("samples", "?"),
-                         p.get("threads", "?"), "%.0f s" % p["render_s"]])
-    return table(["Picture", "Size", "Samples", "Cores", "Render time"], rows) if rows else ""
+    for name in ("top_turn", "aft_day", "stern_close", "aft_overcast", "fast_day", "dp_current"):
+        a, b = r.get("today_" + name), r.get("round2_" + name)
+        if not (a and b and "render_s" in a and "render_s" in b):
+            continue
+        rows.append([esc(name.replace("_", " ")), "%s × %s, %s samples" % (b["width"], b["height"], b["samples"]),
+                     b.get("threads", "?"), "%.1f min" % (a["render_s"] / 60.0), "%.1f min" % (b["render_s"] / 60.0)])
+    c = res.get("clip", {})
+    if c.get("render_s", {}).get("round2"):
+        rows.append(["the clip", "%s × %s, %s samples, %s frames" % (c["width"], c["height"], c["samples"], c["frames"]),
+                     c.get("threads", "?"), "–", "%.1f min (%.1f s a frame)" % (
+                         c["render_s"]["round2"] / 60.0, c["seconds_per_frame"]["round2"])])
+    return table(["Picture", "Size", "Cores", "Today", "Round 2"], rows) if rows else ""
 
 
 def wake():
@@ -112,10 +120,11 @@ def wake():
             "One keyed number more than today, no Python while playing, works with scripts off. The map of a "
             "10-minute sail at 10 kn takes <b>0.03–0.16 s</b> to make and 0.8 MB in the cache folder – never in the "
             "project.",
-            "<b>It costs nothing to render</b>: same picture, today 22.5–26.4 s, round 2 22.1–26.8 s (640 × 360, 12 "
-            "samples, 2 cores). The water material has 1,169 nodes against today's 1,213.",
+            "<b>It costs next to nothing to render</b>: the twelve full-size pictures took 4 % longer with round 2 "
+            "in sum (−10 % to +15 % per picture – as much scatter as cost; table below). The water material has "
+            "1,169 nodes against today's 1,213.",
             "The fast boat: the wake's angle follows speed and length (19.5° for the ship, 13° for a 23 m crew boat "
-            "at 25 kn, 8° for a RIB), the boat trims and lifts, and the trough behind the transom is real shape in "
+            "at 25 kn, 10° for a 9 m RIB at 20 kn and 8° at 25 kn), the boat trims and lifts, and the trough behind the transom is real shape in "
             "the sea's own mesh."])
         + pics(f("wake", "diagram_map.png", "The picture the app keeps of a sail: distance to the track, and when "
                  "the stern passed.", "w"),
@@ -123,8 +132,9 @@ def wake():
                f("wake", "diagram_angle.png", "The wake's angle against speed and length."))
         + "<h3>What is not good yet</h3>" + ul(C["weak"])
         + "<h3>Render times of the pictures above</h3>" + wake_times()
-        + "<p class='d'>Cycles on the processor of the 4-core web machine (no graphics card), shared with other "
-          "helpers. Your RTX 3090 will be much faster – not measured.</p>"
+        + "<p class='d'>Cycles on the processor of the 4-core web machine (no graphics card). The first five pairs "
+          "shared the machine with two other helpers, so their times are upper values. Your RTX 3090 will be much "
+          "faster – not measured.</p>"
         + "<h3>What the 3D page needs for it (0407)</h3>"
         + ul(["the map as one texture (512 px on the long side is enough for a 3 km sail);",
               "per frame: the time, how far the stern has come, the speed now;",

@@ -1,13 +1,47 @@
 # Wake round 2 – notes of the prototype (study 0597, piece W)
 
 State: **final** – the full-size pictures and the clip are in `img/` (section 0). Numbers: `results/*.json`; measured
-on the web machine (4 cores, no graphics card): the measurements pinned to cores 2–3, the finals to cores 1–3 with 3
-threads, while other helpers' work ran on the same machine (two more programs, one core each, during the finals – the
-render times are upper values).
+on the web machine (4 cores, no graphics card): the measurements pinned to cores 2–3; the first ten finals on cores
+1–3 with 3 threads while two other helpers' programs ran on the same machine (one core each – those render times are
+upper values); `dp_current` and the clip on all 4 cores with the machine free.
 
 ## 0. The final pictures
 
-<<TABLE>>
+All pictures: Cycles on the processor, 2560 x 1440, 24 samples + denoise, JPEG quality 88 (0.3–0.8 MB each); every
+pair has the same camera, sea and moment; `crop_today_…` / `crop_round2_…` = 640 x 360 at 100 %. Camera places in
+metres in the frame the model was built in (x from the transom to the bow, z above the water). The demo ship is 120 m
+long and 27 m wide. Made by `render_final.py` (`results/renders_final.json` has every number).
+
+| Picture (`img/today_…` / `round2_…` `.jpg`, `crop_….png`) | What it shows | Camera | Sea, sky | Speed, moment | Render today / round 2 |
+| --- | --- | --- | --- | --- | --- |
+| `aft_day` | The demo ship 10 minutes straight at 10 kn: the trail leading away to the horizon; crop = where today's band ends and round 2's goes on | eye (230, -130, 120) m → (-260, 20, 0) m, 24 mm | North Sea, clear day; detail Low | 10 kn, 600 s | 5.8 / 6.7 min (3 threads) |
+| `top_turn` | From a drone: 150 s straight, a 90° turn to port (radius 300 m), 200 m straight on, still sailing. Today = the app's water with its wake fed the moved hull's place, heading and speed (`today_moving`; the app itself cannot move a vessel): a short straight band aft. Round 2: the curve she sailed | eye (-190, -760, 400) m → (-170, 40, 0) m, 20 mm | North Sea, clear day; detail Low | 10 kn, 280 s | 9.1 / 10.0 min (3 threads) |
+| `stern_close` | Close over the stern: the propellers' churn (white with turquoise patches) against today's grey-white band | eye (-70, -32, 26) m → (-8, 0, 0) m, 30 mm | North Sea, clear day; detail Medium | 10 kn, 600 s | 12.3 / 11.1 min (3 threads) |
+| `fast_day` | The invented 9 m RIB at 20 kn (the app's limit), both sides: today's 19.5° wedge with its stripes and the hull-foam belt; round 2's narrow V (10.1°), trough, stripe | eye (-13, -6.5, 4.2) → (-3, 0, 0) hull half lengths (4.2 m), 28 mm | Sheltered fjord, clear day; detail Low | 20 kn, 150 s | 7.9 / 8.4 min (3 threads) |
+| `aft_overcast` | As aft_day under a closed sky | eye (230, -130, 120) m → (-260, 20, 0) m, 24 mm | North Sea, overcast; detail Low | 10 kn, 600 s | 5.7 / 6.1 min (3 threads) |
+| `dp_current` | Holding her place, bow into a 0.5 m/s current for 10 minutes (through the water: 1 kn; today: Ahead 1 kn). No thrusters pushing sideways | eye (-230, -95, 135) m → (-45, 0, 0) m, 28 mm | North Sea, clear day; detail Low | 1 kn, 600 s | 5.4 / 5.9 min (4 threads) |
+
+**The clip `img/turn.mp4`** (poster frame `img/turn_poster.jpg`): round 2 only – today's app cannot turn a vessel, so
+there is nothing to put beside it. The turn scenario from 30 s on (she enters the picture), 7 minutes of sailing in
+11.75 s + the last frame held 1.5 s: **x36 time-lapse** (a frame = 3 s of the sail), 12 frames a second, 141 frames,
+854 x 480, 10 samples + denoise, H.264 (yuv420p, faststart, crf 23), 5.0 MB. Sailing 10 kn → the 90° turn →
+straight → slowing down → lying still for 2 minutes while the trail ages; the elapsed time, "x36 speed" and what she
+does are drawn into the frame. The drone of `top_turn`, looking 2.5° further down. North Sea, clear day, detail Low.
+**16.8 s a frame, 39.6 min in all, 4 threads, the machine free.** In a time-lapse the sea's white caps jump from frame
+to frame (3 s apart) – that is the speed-up, not a fault.
+
+**What looks wrong in the finals** (for the pick page):
+- **Fine parallel lines in the water close to a low camera** (`stern_close` both sides, bottom right of
+  `dp_current`, the crops at 100 %): today's sea itself, see section 6a, 3.
+- `top_turn`: a strip of hazy sky along the top edge (the horizon is just inside the picture) – the clip's camera
+  looks 2.5° further down.
+- `fast_day`, round 2: the RIB looks perched on her outboards' legs (lift + trim + the hollow behind her, all by
+  eye); no spray. Today's side: the white sheet round the RIB is the app's hull-foam belt, 8–10 m wide at 20 kn.
+- `stern_close`, round 2: the two propellers' streams run into one white-and-turquoise field right behind the
+  transom; they read as two streams only at low load (`crop_round2_dp_current.png`).
+- `dp_current`, round 2: the trail is straight and even like a ruler and probably stronger than a real DP wash; its
+  strength is the speed gate's (26 % at 1 kn), not a propeller load.
+- `aft_day` / `aft_overcast`: towards the horizon the slick is subtle – a lighter band, not a mirror (section 6).
 
 ## 1. What round 2 is
 
@@ -82,7 +116,11 @@ render times are upper values).
 - **Render time**, same picture and samples, 640 x 360, 12 samples, 2 threads (`results/renders_trial.json`): today
   22.7 / 24.4 / 26.4 / 25.5 / 22.5 s, round 2 24.0 / 22.1 / 26.0 / 24.0 / 26.5 s – no difference beyond the scatter.
   Building the round 2 material takes 10–14 s once. **At full size** (2560 x 1440, 24 samples, 3 threads, the machine
-  shared; `results/renders_final.json`): <<TIMES>>
+  shared; `results/renders_final.json`): today 5.8 / 9.1 / 12.3 / 7.9 / 5.7 / 5.4 min, round 2 6.7 / 10.0 / 11.1 / 8.4 / 6.1 / 5.9 min
+  (aft_day, top_turn, stern_close, fast_day, aft_overcast, dp_current) – round 2 is 4 % slower in sum, between 10 %
+  faster and 15 % slower per picture; two other programs shared the machine, so this is scatter as much as cost.
+  Setting a scene up: 13–42 s today, 28–36 s round 2 (12–13 s of it the material); the Medium detail's bake adds
+  ~35 s. All twelve with their set-up: 102 min.
 - **The sea's mesh beside a boat 21 m from the camera:** edges 0.3–0.6 m (2.45 % of the distance from the camera's foot
   point). A RIB's trough is 1.8 m wide and 7 m long, its rooster tail 0.8 m wide: too coarse.
 
@@ -122,18 +160,18 @@ render times are upper values).
 2. **`fast_day` at 20 kn on both sides, no fan of stripes** – see the two rows in section 2. What drew the stripes:
    the Kelvin pattern's crests, as bump and as foam on the crests, inside the narrow V.
 3. **The fine parallel lines near the camera in `stern_close`: today's sea itself.** One test (`render_final.py
-   --moire`, the same corner of today's picture): the lines are there at full size with 24 and with 96 samples, pixel
-   for pixel the same (`trials/moire_full_24.jpg`, `moire_full_96.jpg`), and also with the sea's Low detail
+   --moire`, the same corner of today's picture): the lines are there at full size with 24 and with 96 samples, the
+   same lines in the same places (`trials/moire_full_24.jpg`, `moire_full_96.jpg`), and also with the sea's Low detail
    (`moire_full_24_low.jpg`) – so not the sample count, not the picture's size, not the Medium tiles. At a quarter
-   of the size they turn into a moiré (`moire_quarter_12.jpg`). They are evenly spaced, a few centimetres apart, and
+   of the size they turn into a moiré (`moire_quarter_12.jpg`). They are evenly spaced (about 8 pixels apart in the full-size picture) and
    run towards the camera's foot point: most likely the sea mesh's own lines (its cells are 2.45 % of the distance from
    the camera's foot, so very fine close to a low camera) showing in the shading. Not looked into further; it is on
    both sides of every close picture (also bottom right in `dp_current`).
 4. **`dp_current` – one try, it works.** Holding her place over the ground with the bow into a 0.5 m/s (1 kn)
    current is, in the water's frame, sailing straight at 1 kn: the map already holds that. Round 2: the churn at the
    stern and a faint lacy trail drifting away down-current, 10 minutes long (308 m), about a quarter as strong as at
-   sailing speed (`SPEED_ON`). Today (Ahead 1 kn, the app's way to say it): a patch of foam right behind the stern,
-   gone within about 30 m (its e-fold is 32 m at 1 kn). Left out: thrusters pushing sideways, the propellers' real
+   sailing speed (`SPEED_ON`). Today (Ahead 1 kn, the app's way to say it): a patch of thin lace behind the stern
+   that is gone within about half a ship's length (its e-fold is 32 m at 1 kn) – no trail. Left out: thrusters pushing sideways, the propellers' real
    load on DP (the churn's load is the speed's own), a current on the beam.
 
 ## 7. What a build task must decide

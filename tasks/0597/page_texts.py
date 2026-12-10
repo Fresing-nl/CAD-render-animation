@@ -27,14 +27,38 @@ SHORT = [
 ]
 
 WAKE_TEXT = {
-    "top_turn": "from above, after a turn.",
-    "aft_day": "looking aft, by day.",
-    "stern_close": "close behind the stern.",
-    "aft_overcast": "overcast.",
-    "fast_day": "a RIB at 20 kn.",
-    "dp_current": "holding her place in a 0.5 m/s current.",
-    "clip": "A turn, then a stop: the trail stays where she sailed and fades.",
-    "weak": [],
+    "top_turn": "from a drone, 400 m up: 10 kn straight, a quarter turn to port (radius 300 m), 200 m further on. "
+                "North Sea, clear day. Today's wake is a short straight band behind the ship wherever she came "
+                "from; round 2 lies on the curve she sailed.",
+    "aft_day": "looking aft from 120 m up, after 10 minutes straight at 10 kn. North Sea, clear day.",
+    "stern_close": "close over the stern at 10 kn: the propellers' churn. North Sea, clear day, Medium sea detail.",
+    "aft_overcast": "the same view as above under a closed sky.",
+    "fast_day": "an invented 9 m RIB at 20 kn (the app's limit today) on a sheltered fjord, both sides. Today: the "
+                "ship's wide wedge with stripes and a white sheet round the boat. Round 2: a narrow V (10°), the "
+                "hollow behind the transom, a turquoise stripe.",
+    "dp_current": "holding her place for 10 minutes, bow into a 0.5 m/s current (no thrusters pushing sideways). "
+                  "Today: a patch that is gone within half a ship's length. Round 2: the propellers' wash drifts "
+                  "away with the current, about 300 m.",
+    "clip": "Round 2 only – today's app cannot turn a vessel. 7 minutes in 13 seconds (36 × faster): 10 kn, a "
+            "quarter turn, slowing down, lying still for 2 minutes. The trail stays where she sailed and fades. "
+            "(The white caps jump because a frame is 3 s of sea.)",
+    "weak": [
+        "<b>Fine parallel lines in the water close to a low camera</b> (the stern picture, bottom right of the "
+        "holding picture, both sides): that is <b>today's sea</b>, not the wake – the same with 24 and 96 samples "
+        "and with Low and Medium detail. Most likely the sea mesh's own lines; not looked into further. A fault "
+        "for the Sea lane.",
+        "The fast boat sits too high on her outboards' legs (lift, trim and the hollow were set by eye) and has "
+        "<b>no spray</b>; the rooster tail is weak.",
+        "Close behind the stern the two propeller streams run into one white-and-turquoise field; they read as two "
+        "only at low power (the holding picture).",
+        "Holding her place: the trail is straight as a ruler and probably stronger than a real wash – its strength "
+        "follows the speed through the water, not the propellers' load. Thrusters pushing <b>sideways</b> are not "
+        "done.",
+        "Towards the horizon the slick is a lighter band, not a mirror.",
+        "The picture from the drone has a strip of hazy sky along its top edge (the camera, not the wake).",
+        "A track that crosses itself keeps its first and last passage; a third one in between is lost. High sea "
+        "detail was not tried with round 2.",
+    ],
 }
 
 UNDER_TEXT = {
