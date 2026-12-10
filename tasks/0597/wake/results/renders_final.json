@@ -1,0 +1,106 @@
+{
+ "pictures": {
+  "today_aft_day": {
+   "camera": {
+    "eye_m": [
+     230.0,
+     -130.0,
+     120.0
+    ],
+    "looks_at_m": [
+     -260.0,
+     20.0,
+     0.0
+    ],
+    "lens_mm": 24.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 10.0,
+   "moment_s": 600.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "LOW",
+   "setup_s": 23.0,
+   "render_s": 347.4,
+   "picture": "aft_day",
+   "mode": "today",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/today_aft_day.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.58,
+   "crop": "img/crop_today_aft_day.png",
+   "crop_at": [
+    1011,
+    540,
+    640,
+    360
+   ]
+  },
+  "round2_aft_day": {
+   "map": {
+    "segments": 2,
+    "width": 3515,
+    "height": 308,
+    "layers": 1,
+    "length_m": 3206.5040000000167,
+    "seconds": 0.125,
+    "megabytes": 17.32
+   },
+   "install_s": 11.9,
+   "nodes": {
+    "nodes": 1158,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 691
+   },
+   "camera": {
+    "eye_m": [
+     230.0,
+     -130.0,
+     120.0
+    ],
+    "looks_at_m": [
+     -260.0,
+     20.0,
+     0.0
+    ],
+    "lens_mm": 24.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 10.0,
+   "moment_s": 600.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "LOW",
+   "setup_s": 34.1,
+   "render_s": 399.9,
+   "picture": "aft_day",
+   "mode": "round2",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/round2_aft_day.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.57,
+   "crop": "img/crop_round2_aft_day.png",
+   "crop_at": [
+    1011,
+    540,
+    640,
+    360
+   ]
+  }
+ },
+ "machine": {
+  "cores": 4,
+  "note": "Claude Code web machine, no graphics card; other work ran on the cores this run was not pinned to"
+ }
+}
