@@ -1,0 +1,499 @@
+"""The overhead crane as an app-made model (task 0617, Surroundings C1; shapes and rig: ``core/workshop_crane.py``).
+
+``make(scene, crane, at=…)`` builds a crane from its choices and returns its root; ``remake(scene, root, crane)``
+changes one in place. The Workshop maker (0623), the ready-made workshop (0570) and later Lifting L8 call these.
+
+**What is made.** A model like an imported one, so everything that works on a model works on it – joints, lead
+motions, the animation, the clash check, 3 Looks, hide / show:
+
+* a **root** (an empty marked as a model root, in a collection of its own) with the crane's choices on it
+  (``TAG`` = the JSON of ``Crane.to_data()`` – all a project stores of the crane; the meshes are made again);
+* under it the sub-assemblies **Runway**, **Bridge** → **Trolley** → **Hook block** (empties, all at the root's own
+  place: every size is in the meshes, so a change of span or height moves no object and no joint);
+* under those about twenty **parts** (meshes, one per ``Piece``), each in a material group of the scene ("Crane
+  paint", "Crane rails" … – its first material slot, so the user repaints a crane in 3 Looks) with fixed small looks
+  in further slots (the capacity plate's picture, the stops' red, the beacon);
+* three **joints** made by ``joints.create``: bridge along the runway, trolley across (it rides on the bridge's),
+  hoist down (it rides on the trolley's), with their limits; value 0 everywhere = the parked crane;
+* the **hoist rope**: a part under the Trolley whose lower ends go down with the hook by a shape key ("Lower") that a
+  simple-expression driver sets from the hoist joint's value – no Python, so it works with scripts off, and no
+  transform on the object (a driven scale would read as a part moved by hand). The falls stay plumb. The rope is left
+  out of the clash check (``clash.leave_out``): it touches the sheaves by design.
+
+``remake`` writes the meshes again into the same objects (objects are added or removed only when a piece comes or goes:
+one girder ↔ two, pendant ↔ radio, a walkway, own columns), sets the limits and the rope's driver, and keeps the
+joints, their values (brought inside the new limits), lead motions and animation steps.
+
+Nothing here walks the scene: a crane's objects are found through its own collection.
+"""
+
+from __future__ import annotations
+
+import json
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+from . import build, joints
+from ..core import workshop_crane as core
+
+TAG = "fr_crane"                        # on a crane's root: its choices (JSON)
+PART = "fr_crane_part"                  # on every object of a crane: "runway" … (sub-assembly) or "bridge/Girders" (part)
+ASSEMBLIES = {"runway": "Runway", "bridge": "Bridge", "trolley": "Trolley", "hook": "Hook block"}
+ROPE_KEY = "Lower"
+LIFT_AND_MOVE = "Lift and move"
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# finding
+# ----------------------------------------------------------------------------------------------------------------------
+
+def is_crane(ob) -> bool:
+    return ob is not None and TAG in ob
+
+
+def cranes(scene) -> list:
+    """The roots of the scene's overhead cranes."""
+    return [r for r in build.model_roots(scene) if TAG in r]
+
+
+def crane_of(root) -> core.Crane:
+    """The choices stored on a crane's root."""
+    try:
+        return core.Crane.from_data(json.loads(root.get(TAG) or "{}"))
+    except (TypeError, ValueError):
+        return core.fitted(core.Crane())
+
+
+def objects(root) -> dict:
+    """{"bridge": the Bridge sub-assembly, "bridge/Girders": that part, …} – from the crane's own collection."""
+    out = {}
+    for col in root.users_collection:
+        for ob in col.objects:
+            key = ob.get(PART)
+            if key and ob is not root:
+                out[key] = ob
+    return out
+
+
+def joint(scene, root, key: str):
+    """The crane's joint "bridge" / "trolley" / "hoist" (found by what it moves: the user may rename it)."""
+    ob = objects(root).get({"bridge": "bridge", "trolley": "trolley", "hoist": "hook"}[key])
+    return joints.joint_of_object(scene, ob) if ob is not None else None
+
+
+def hook_point(scene, root) -> Vector:
+    """The hook's seat (where a sling lies) in the world, at the joints' present values."""
+    c = crane_of(root)
+    v = {k: (joints.get_value(j) if j is not None else 0.0)
+         for k, j in ((k, joint(scene, root, k)) for k in ("bridge", "trolley", "hoist"))}
+    return root.matrix_world @ Vector(core.hook_point(c, v["bridge"], v["trolley"], v["hoist"]))
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# materials
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _group_look(scene, look: str, c: core.Crane):
+    """(the group's name, its material) of a look that is a material group of the scene; the group is made with the
+    crane's start look when it is new, and left as the user set it when it is there."""
+    from . import logic, materials
+    name, mat, col, wear, rust = core.LOOKS[look]
+    if look == "paint":
+        col = c.colour
+        if c.colour != core.Crane.colour:                        # a crane in another colour: a group of its own
+            name = f"{name} {c.colour}"
+    s = scene.fresing
+    g = s.groups.get(name)
+    if g is None:
+        g = logic.ensure_group(s, name)
+        g.material = mat
+        if col:
+            g.color = col
+        g.wear = wear
+        g.rust = rust
+    return name, materials.group_material(g)
+
+
+def _plain(name: str, rgb, rough: float, metal: float = 0.0, glow: float = 0.0):
+    mat = bpy.data.materials.get(name)
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    mat["fr_material"] = "crane"                                 # the app's, not the user's own
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+        bsdf.inputs["Roughness"].default_value = rough
+        bsdf.inputs["Metallic"].default_value = metal
+        if glow:
+            bsdf.inputs["Emission Color"].default_value = (*rgb, 1.0)
+            bsdf.inputs["Emission Strength"].default_value = glow
+    mat.diffuse_color = (*rgb, 1.0)
+    return mat
+
+
+def plate_pixels(text: str, width: int = 520, height: int = 200) -> np.ndarray:
+    """The capacity plate's picture: the text in black on white with a thin black edge – (height, width) grey
+    values 0 … 1, row 0 at the top. Drawn with the app's own decal code; no maker's name, no logo."""
+    from . import decals
+    from ..core import decal_art as art
+    masks = art.canvas(width, height)
+    size = 0.6 * height / 0.72                                   # a capital letter is about 0.72 x size high
+    polys, _w = art.text_triangles(decals.glyph_source(), text, width / 2.0, 0.8 * height, size,
+                                   max_width=0.82 * width, align="CENTER")
+    if polys:
+        art.paint(masks, art.INK, polys)
+    grey = 0.93 - 0.9 * masks[..., art.INK]
+    e = max(3, height // 28)
+    grey[:e, :] = grey[-e:, :] = 0.03
+    grey[:, :e] = grey[:, -e:] = 0.03
+    return grey
+
+
+def _plate(text: str):
+    name = f"FR crane plate {text}"
+    mat = bpy.data.materials.get(name)
+    if mat is not None:
+        return mat
+    grey = plate_pixels(text)
+    h, w = grey.shape
+    img = bpy.data.images.new(name, w, h, alpha=False)
+    rgba = np.ones((h, w, 4), dtype=np.float32)
+    rgba[..., :3] = (grey[::-1] ** 2.2)[..., None]               # the picture is kept as screen values
+    img.pixels.foreach_set(rgba.reshape(-1))
+    img.update()
+    img.file_format = "PNG"
+    img.pack()
+    mat = _plain(name, (0.85, 0.85, 0.85), 0.45)
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is not None:
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        tex.location = (bsdf.location.x - 320, bsdf.location.y)
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
+def _fixed(look: str, c: core.Crane):
+    if look == "plate":
+        return _plate(core.capacity_text(c.capacity_t))
+    if look == "red":
+        return _plain("FR crane red", (0.52, 0.02, 0.015), 0.4)
+    if look == "pendant":
+        return _plain("FR crane yellow plastic", (0.78, 0.5, 0.02), 0.5)
+    return _plain("FR crane beacon", (1.0, 0.32, 0.0), 0.25, glow=1.5)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# objects
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _uid(scene) -> str:
+    taken = {r.get(build.PROP_UID) for r in cranes(scene)}
+    n = 1
+    while f"fr-crane/{n}" in taken:
+        n += 1
+    return f"fr-crane/{n}"
+
+
+def _mark(ob, kind: str, uid: str, name: str, key: str) -> None:
+    ob[build.PROP_KIND] = kind
+    ob[build.PROP_UID] = uid
+    ob[build.PROP_NAME] = name
+    ob[build.PROP_INSTANCE] = ""
+    ob[build.PROP_COLOR] = ""
+    ob[build.PROP_CAD_MATERIAL] = ""
+    ob[PART] = key
+    for k in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
+        build.set_mat(ob, k, Matrix.Identity(4))
+    ob.lock_location = ob.lock_rotation = ob.lock_scale = (True,) * 3
+
+
+def _write(me, piece: core.Piece) -> None:
+    """The piece's triangles into the mesh ``me`` (what was in it goes)."""
+    m, slot = piece.mesh, piece.slots
+    me.clear_geometry()
+    n_v, n_t = len(m.v), len(m.t)
+    me.vertices.add(n_v)
+    me.loops.add(n_t * 3)
+    me.polygons.add(n_t)
+    if n_t:
+        me.attributes["position"].data.foreach_set("vector", np.ascontiguousarray(m.v, dtype=np.float32).reshape(-1))
+        me.attributes[".corner_vert"].data.foreach_set("value", np.ascontiguousarray(m.t, dtype=np.int32).reshape(-1))
+        me.polygons.foreach_set("loop_start", np.arange(0, n_t * 3, 3, dtype=np.int32))
+    me.update(calc_edges=True)
+    if n_t:
+        me.polygons.foreach_set("use_smooth", np.ascontiguousarray(m.s, dtype=bool))
+        me.polygons.foreach_set("material_index", np.ascontiguousarray(slot, dtype=np.int32))
+        if m.uv is not None:
+            uv = me.uv_layers.new(name="UVMap")
+            uv.uv.foreach_set("vector", np.ascontiguousarray(m.uv, dtype=np.float32).reshape(-1))
+    me.update()
+
+
+def _materials(scene, ob, piece: core.Piece, c: core.Crane) -> None:
+    """Slot 0: the look of the piece's material group (on the object, as every part has it); the further slots: the
+    other looks its triangles use (on the mesh)."""
+    from . import materials
+    me = ob.data
+    want = []
+    group = ""
+    for i, look in enumerate(piece.looks):
+        if look in core.LOOKS:
+            name, mat = _group_look(scene, look, c)
+            if i == 0:
+                group = name
+        else:
+            mat = _fixed(look, c)
+        want.append(mat)
+    while len(me.materials) > len(want):
+        me.materials.pop(index=len(me.materials) - 1)
+    for i, mat in enumerate(want):
+        if i >= len(me.materials):
+            me.materials.append(mat)
+        elif me.materials[i] is not mat and i > 0:
+            me.materials[i] = mat
+    for i in range(1, len(ob.material_slots)):
+        if ob.material_slots[i].link != "DATA":
+            ob.material_slots[i].link = "DATA"
+    if group and not ob.get("fr_group_manual"):                  # (a group the user moved the part to stays)
+        ob["fr_group_manual"] = group
+        ob[build.PROP_GROUP] = group
+    g = scene.fresing.groups.get(ob.get("fr_group_manual", "") or "")
+    materials.assign(ob, materials.group_material(g) if g is not None else want[0])
+
+
+def _rope_keys(scene, root, ob, piece: core.Piece) -> None:
+    """The rope's shape keys and the driver that takes its lower ends down with the hoist joint."""
+    me = ob.data
+    if me.shape_keys is not None:
+        ob.shape_key_clear()
+    v = piece.mesh.v.astype(np.float32)
+    low = np.asarray(piece.moves, dtype=bool)
+    base = v.copy()
+    base[low, 2] += core.ROPE_SHORT
+    me.attributes["position"].data.foreach_set("vector", base.reshape(-1))
+    me.update()
+    ob.shape_key_add(name="Basis", from_mix=False)
+    key = ob.shape_key_add(name=ROPE_KEY, from_mix=False)
+    key.slider_min, key.slider_max = 0.0, 10.0
+    far = base.copy()
+    far[low, 2] -= core.ROPE_KEY
+    key.data.foreach_set("co", far.reshape(-1))
+    key.value = core.rope_value(0.0)
+    _rope_driver(scene, root, ob)
+
+
+def _rope_driver(scene, root, ob) -> None:
+    me = ob.data
+    j = joint(scene, root, "hoist")
+    if me.shape_keys is None or j is None or j.motion is None:
+        return
+    path = f'key_blocks["{ROPE_KEY}"].value'
+    try:
+        me.shape_keys.driver_remove(path)
+    except TypeError:
+        pass
+    fc = me.shape_keys.driver_add(path)
+    joints._scripted(fc, j.motion, joints.expression(1.0 / core.ROPE_KEY, core.ROPE_SHORT / core.ROPE_KEY))
+
+
+def _sync(scene, root, c: core.Crane) -> dict:
+    """Make the crane's objects agree with ``c``: meshes written again, pieces that came made, pieces that went
+    removed. Returns ``objects(root)``."""
+    from . import clash, logic
+    col = root.users_collection[0]
+    uid = root[build.PROP_UID]
+    have = objects(root)
+    parts = core.parts(c)
+    keep = set()
+    for group in core.GROUPS:                                    # the sub-assemblies, parents first
+        if group not in ASSEMBLIES or group not in parts:
+            continue
+        keep.add(group)
+        if group in have:
+            continue
+        ob = bpy.data.objects.new(ASSEMBLIES[group], None)
+        ob.empty_display_type = "PLAIN_AXES"
+        ob.empty_display_size = 0.05
+        col.objects.link(ob)
+        ob.parent = have.get(core.ON[group]) if core.ON[group] in ASSEMBLIES else root
+        if ob.parent is None:
+            ob.parent = root
+        _mark(ob, "assembly", f"{uid}/{group}", ASSEMBLIES[group], group)
+        ob[build.PROP_LOCKED] = True
+        have[group] = ob
+    for group, pieces in parts.items():
+        owner = have.get(group if group in ASSEMBLIES else core.ON[group]) or root
+        for piece in pieces:
+            key = f"{group}/{piece.name}"
+            keep.add(key)
+            ob = have.get(key)
+            if ob is None:
+                me = bpy.data.meshes.new(f"FR crane {piece.name}")
+                ob = bpy.data.objects.new(piece.name, me)
+                col.objects.link(ob)
+                ob.parent = owner
+                _mark(ob, "part", f"{uid}/{key}", piece.name, key)
+                have[key] = ob
+            _write(ob.data, piece)
+            _materials(scene, ob, piece, c)
+            if piece.moves is not None:
+                _rope_keys(scene, root, ob, piece)
+                clash.leave_out(ob)
+    for key in [k for k in have if k not in keep]:               # a piece that went (never a joint's member)
+        ob = have.pop(key)
+        me = ob.data
+        if clash.NO_CLASH in ob:
+            clash.leave_out(ob, False)
+        bpy.data.objects.remove(ob, do_unlink=True)
+        if me is not None and me.users == 0:
+            bpy.data.meshes.remove(me)
+    logic.SORT_GEN[0] += 1                                       # the parts' groups changed: the group index is made again
+    return have
+
+
+def _limits(scene, root, c: core.Crane) -> None:
+    lim = core.sizes(c).limits
+    for key in ("bridge", "trolley", "hoist"):
+        j = joint(scene, root, key)
+        if j is None:
+            continue
+        lo, hi = lim[key]
+        j.use_limits = True
+        j.slide_min, j.slide_max = lo, hi
+        v = joints.get_value(j)
+        if not lo <= v <= hi:
+            joints.set_value(scene_joint(scene, j), min(max(v, lo), hi))
+
+
+def scene_joint(scene, j):
+    """The joint item again by its name (items go stale when the joint list changes)."""
+    return joints.find(scene, j.name)
+
+
+def _rig(scene, root, c: core.Crane, have: dict) -> None:
+    """The three joints, in the order bridge, trolley, hoist: each rides on the one before."""
+    world = root.matrix_world.copy()
+    rot = world.to_3x3()
+    for spec in core.rig(c):
+        ob = have.get(spec["moves"])
+        if ob is None or joints.joint_of_object(scene, ob) is not None:
+            continue
+        j = joints.create(scene, "SLIDE", [ob], world @ Vector(spec["origin"]), rot @ Vector(spec["direction"]),
+                          name=spec["name"])
+        name = j.name
+        j = joints.find(scene, name)
+        j.use_limits = True
+        j.slide_min, j.slide_max = spec["limits"]
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# make, remake, remove
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _free_name(scene, name: str) -> str:
+    taken = {r.get(build.PROP_NAME) for r in cranes(scene)} | {j.name.rsplit(" ", 1)[0] for j in scene.fresing.joints}
+    if name not in taken:
+        return name
+    n = 2
+    while f"{name} {n}" in taken:
+        n += 1
+    return f"{name} {n}"
+
+
+def make(scene, crane: core.Crane | None = None, at=None):
+    """A new overhead crane in ``scene`` from its choices; ``at``: where its origin goes (a point or a 4 x 4 matrix;
+    the origin is the floor under the start of the runway, halfway between the rails, x along the runway). Returns
+    the crane's root. The choices are brought inside what can be made (``core.fitted``)."""
+    c = core.fitted(crane or core.Crane())
+    c.name = _free_name(scene, c.name or "Overhead crane")
+    col = bpy.data.collections.new(c.name)
+    scene.collection.children.link(col)
+    root = bpy.data.objects.new(c.name, None)
+    root.empty_display_type = "PLAIN_AXES"
+    root.empty_display_size = 0.3
+    col.objects.link(root)
+    _mark(root, "assembly", _uid(scene), c.name, "root")
+    del root[PART]
+    root[build.PROP_ROOT] = True
+    root[build.PROP_UID_SCOPE] = ""
+    root[build.PROP_LOCKED] = True
+    root[TAG] = json.dumps(c.to_data())
+    if at is not None:
+        root.matrix_basis = at if isinstance(at, Matrix) else Matrix.Translation(Vector(at))
+    have = _sync(scene, root, c)
+    bpy.context.view_layer.update()                              # the new objects' places, once
+    _rig(scene, root, c, have)
+    rope = have.get("rope/Hoist rope")
+    if rope is not None:
+        _rope_driver(scene, root, rope)
+    return root
+
+
+def remake(scene, root, crane: core.Crane):
+    """Change the crane under ``root`` to these choices, in place: the same objects with new meshes, the same joints
+    with new limits (their values brought inside them). The crane keeps its name. Returns the root."""
+    c = core.fitted(crane)
+    c.name = root.get(build.PROP_NAME) or c.name
+    root[TAG] = json.dumps(c.to_data())
+    have = _sync(scene, root, c)
+    _rig(scene, root, c, have)                                   # (a joint the user removed comes back)
+    _limits(scene, root, c)
+    return root
+
+
+def remove(scene, root) -> None:
+    """Take a crane out of the project: its joints (the top of the stack first), its objects and its collection."""
+    have = objects(root)
+    for key in ("hook", "trolley", "bridge"):
+        ob = have.get(key)
+        j = joints.joint_of_object(scene, ob) if ob is not None else None
+        if j is not None:
+            joints.remove(scene, j)
+    cols = list(root.users_collection)
+    for col in cols:
+        for ob in list(col.objects):
+            me = ob.data if ob.type == "MESH" else None
+            bpy.data.objects.remove(ob, do_unlink=True)
+            if me is not None and me.users == 0:
+                bpy.data.meshes.remove(me)
+        if not col.objects and not col.children:
+            bpy.data.collections.remove(col)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# a lead motion
+# ----------------------------------------------------------------------------------------------------------------------
+
+def lift_and_move(scene, root, pick, place, clear: float = 0.5, name: str = LIFT_AND_MOVE, seconds: float = 12.0):
+    """A lead motion that brings the hook from over ``pick`` to over ``place`` (world points where the hook's seat
+    should be): the hook goes up from ``pick`` to its travel height, the bridge and the trolley take it across, it comes
+    down to ``place``. ``clear``: how far below its highest point the hook travels. Returns the lead motion."""
+    from . import lead_motions
+    from ..core import lead_motions as lm_core
+    c = crane_of(root)
+    s = core.sizes(c)
+    inv = root.matrix_world.inverted()
+    a, b = inv @ Vector(pick), inv @ Vector(place)
+
+    def values(p):
+        lim = s.limits
+        return (min(max(p.x - s.park, lim["bridge"][0]), lim["bridge"][1]),
+                min(max(p.y, lim["trolley"][0]), lim["trolley"][1]),
+                min(max(s.hook_high - p.z, lim["hoist"][0]), lim["hoist"][1]))
+
+    (b0, t0, h0), (b1, t1, h1) = values(a), values(b)
+    up = min(clear, h0, h1)
+    names = {k: joint(scene, root, k).name for k in ("bridge", "trolley", "hoist")}
+    rows = [lm_core.Row(names["hoist"], h0, up, 0.0, 28.0, "SMOOTH", 1),
+            lm_core.Row(names["bridge"], b0, b1, 24.0, 76.0, "SMOOTH", 2),
+            lm_core.Row(names["trolley"], t0, t1, 30.0, 76.0, "SMOOTH", 2),
+            lm_core.Row(names["hoist"], up, h1, 72.0, 100.0, "SMOOTH", 3)]
+    return lead_motions.add(scene, name, rows, seconds=seconds,
+                            description="The crane lifts its hook, takes it across the hall and lowers it.")
