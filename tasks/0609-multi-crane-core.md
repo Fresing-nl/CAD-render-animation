@@ -109,10 +109,73 @@ sheet (0612); the 3D page (0613); overhead cranes and hoists (0614 / 0615); cran
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker (Claude Code on the web, branch `claude/friendly-maxwell-47yco1`), 10 Dec 2026. Version
+VERSION_HERE.
 
 **What changed:**
 
-**Tested and measured** (name the machine and the model):
+- **New `core/lifting_multi.py`** (no Blender): shares for 1–3 hooks by statics, 4 or more refused with the picked
+  sentence; the live hang for two cranes in one plane and the 3-D hang across hooks (`lifting_hang.solve`, hooks as
+  fixed tops, started from the planar / the plan's pose); the load on push-only supports (shares ramp from 0, "Off the
+  saddles" where the reaction reaches 0, "Set down" where it touches again); each crane's own checks with its share
+  (`Checks.at`); the rows **Tandem limit** (entered per crane + who; none = amber; above = red; no default in the
+  core), **Rope off plumb** (entered limit; none = amber) and **Between the cranes** (booms, ropes, hook blocks as
+  centre lines against an entered distance); **After the hand-over** (the set-down trap: a crane that let go and takes
+  load again = red, in words); the hand-over band (10 cm of hook place moves > 0.3 t) with its warning; events found
+  and renamable by id; each crane's worst moment (0348's `search`, moments shared, keys = bar ends + events);
+  **propose from the load's poses** (one lead motion per crane per phase + the master Sequence, keys added until every
+  rope is within 1° – no key count); the recipes "Upend with a tailing crane" and "Tandem: lift, travel, set down";
+  three cranes; a spreader beam between two cranes; the sheet's sentences; the plan as data.
+- **`core/lifting_hang.py`** (additive): `solve(..., start=, supports=, several_hooks=, tol=)`, `Support` /
+  `SupportResult` (push-only), `Hang.supports`, `Hang.residual`, the words for a load between several hooks. With
+  supports or several hooks the Hessian keeps the pulling legs fixed across its difference steps (a rope only just
+  tight made the search creep: 0.9 s for one moment before, 6–25 ms after). One-hook calls give what they gave.
+- **`core/lead_motions.py`** (additive): `to_data` / `from_data` keep a Sequence's events (written only when there are
+  any; data without events reads as before), `stops_at_events`.
+- **`tasks/0609/MULTI-LIFT-API.md`** on `main` since the first day: the calls, the rows' and warnings' words, what a
+  lift item holds (0610's saved fields), the model's limits.
+- No saved field, no panel, no button: nothing in `blender/`, no tour stop / PC-check line / guide text (0610–0612).
+
+**Choices made where the brief left room** (the lead may want another):
+- The **tandem row is green up to the entered limit and red above** – no amber zone below an entered limit (pick 5:
+  "red above it"). It applies through the whole lift, also while a crane carries alone after the hand-over.
+- The **supports give way over 5 cm** (`Load.give`; rope stretch and boom deflection that statics does not know) –
+  that is what makes the shares ramp. Supports on one line are taken 0.5 m wide and the give is shortened for a tall
+  load on a small base (1 cm for the standing column), so the load stands on them. 0611 should say "ramp" beside it.
+- The **band** is measured with plumb statics at the played hooks, any carrying hook moved 10 cm either way: for the
+  study's column 70–84 % of the slider, up to 7.6 t (the study moved only the tail hook: 73–85 %).
+- Joint values are the crane file's **degrees / mm**; 0610 converts to the app's rad / m.
+- `lifting_set.py`, `lifting_gear.py`, `lifting_path.py`, `lifting_reach.py`, `lifting_zones.py`: not touched, nothing
+  needed from them.
+
+**Tested and measured** (4-core web session, Intel Xeon 2.1 GHz; the study's 20 t / 24 m column, CC-300 + AT-100):
+
+| What | Result |
+| --- | --- |
+| Shares at lift-off | 10.67 / 9.33 t (live and 3-D) |
+| Hand-over found | 84.99 % (16 even keys, as the study) |
+| Worst moment | crane 1 58 % of its chart (alone, 85–90 %), crane 2 63 % (while it follows in) |
+| Ropes off plumb with the proposal | 0.82° at most (17 stretches placed by the 1° rule, 0.35 s to propose) |
+| Supports | shares 0 at 0 %, growing in the lever rule's proportion, "Off the saddles" at 2.0 %, "Set down" at 99.4 % |
+| One slider step, two cranes (live) | 3.4 ms median, 8 ms max (target ≈ 10) |
+| One step with the 3-D hang, same lift | 12 ms median |
+| One step, two cranes outside the load's plane / three cranes (3-D only) | 45 ms / 28 ms (the study: ~26 ms) |
+| Worst-moment search, two cranes | 0.8 s; the whole check (events + band + worst, 270 moments) 1.7 s (target ≤ ~4 s) |
+| Check, three cranes | 6.5 s |
+
+- **0611, where the 3-D hang is the live one** (cranes outside the load's plane, three cranes, a spreader): show the
+  planned share while the slider is dragged and work the played one out when the mouse rests.
+- Tests: `tests/test_lifting_multi.py` (39: statics by hand, the planar hang, the study's numbers, every pick with its
+  words, no forbidden word in any sentence, 4 cranes refused, the trap, three cranes, the spreader, events in data both
+  ways, the recipes, the plan as data), `tests/test_lifting_multi_indep.py` (INDEP_HERE).
+- Subagents: one, the independent tester (it wrote only its test file). INDEP_FINDINGS_HERE
+- GitHub runs: RUNS_HERE
 
 **Open points / follow-up tasks:**
+- The 3-D hang is 30–45 ms a step (its search zigzags along the stiff ropes): fine for Check, slow for dragging – see
+  the advice for 0611 above. A faster solver (ropes as constraints) would be a task of its own.
+- Hooks are fixed points: a rope off plumb is reported, the hook is not pulled sideways and no side load on the boom
+  is worked out.
+- The upending recipe leaves the load as it hangs at the hand-over (1.6° past upright for the column) and sets it down
+  so; a "stand it upright" pose is the planner's own last pose for now.
+- In the plan a spreader moves with the load as one piece (the played hang lets it hang as it does).

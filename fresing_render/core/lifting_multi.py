@@ -1342,7 +1342,6 @@ class Lift:
         carried = {c.key: False for c in self.cranes}
         gone = {c.key: False for c in self.cranes}
         slack = {c.key: False for c in self.cranes}
-        was_resting = ms[0].resting > RESTS * W
         word = self.load.stands_on or "ground"
         for m0, m1 in zip(ms, ms[1:]):
             r0, r1 = m0.resting > RESTS * W, m1.resting > RESTS * W
@@ -1350,7 +1349,6 @@ class Lift:
                 p = cross(m0.p, m1.p, lambda m: m.resting <= RESTS * W)
                 events.append(LM.Event(round(p, 2), f"Off the {word}", {
                     "id": "off", "text": "The load hangs on its hooks."}))
-                was_resting = False
             elif not r0 and r1:
                 p = cross(m0.p, m1.p, lambda m: m.resting > RESTS * W)
                 events.append(LM.Event(round(p, 2), "Set down", {
@@ -1377,7 +1375,6 @@ class Lift:
                     events.append(LM.Event(round(p, 2), f"{k}'s rope slack", {
                         "id": f"slack:{k}", "crane": k, "text": f"{k}'s rope hangs slack: it carries nothing."}))
                     slack[k] = True
-        del was_resting
         events.sort(key=lambda e: e.at)
         seen: dict = {}
         for e in events:                                   # a second event of one kind: its own id

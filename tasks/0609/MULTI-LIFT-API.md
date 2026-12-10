@@ -85,7 +85,7 @@ pr.notes, pr.problems
 ## 3. Play and check
 
 ```python
-m = lift.moment(p)                  # live: ~4 ms for two cranes in one plane, ~30 ms otherwise (4-core web session)
+m = lift.moment(p)                  # live: ~4 ms for two cranes in one plane, 30–45 ms otherwise (4-core web session)
 m = lift.moment(p, exact=True)      # the 3-D hang (lifting_hang.solve, hooks as fixed tops, started from the live pose)
 m.share        # {crane: kg} – PLAYED: from where the hooks really are
 m.plan_share   # {crane: kg} – by the plan (plumb ropes at the planned pose); None without a plan → the dashed curve
@@ -113,8 +113,8 @@ of one kind gets `#2`. `lift.names` = {id: the user's name} is what 0610 saves b
 
 **The live hang** is exact statics in the plane for two cranes whose ropes and the load's CoG lie in one upright plane
 (one leg, or two mirrored legs, per crane). Every other lift (three cranes, a spreader, cranes outside the load's plane)
-uses the 3-D hang at once: about 30 ms a step – **0611: while the slider is dragged show `m.plan_share` and call
-`moment` when the mouse rests (or every third step)**; `moment(p, start=previous.poses)` starts from the moment before.
+uses the 3-D hang at once: 30–45 ms a step – **0611: while the slider is dragged show `m.plan_share` and call
+`moment` when the mouse rests (or every third step)**.
 
 ## 4. The rows and their words
 
