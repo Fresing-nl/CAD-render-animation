@@ -77,3 +77,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
+| bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam | #overhead-crane |

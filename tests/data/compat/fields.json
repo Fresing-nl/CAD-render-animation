@@ -12893,6 +12893,7 @@
     "blender/rule_sets.py",
     "blender/tour.py",
     "blender/ui.py",
+    "blender/workshop_crane.py",
     "pccheck/checks.py"
    ],
    "kind": "choice"
@@ -13655,6 +13656,7 @@
     "blender/web3d_drawn.py",
     "blender/weld_looks.py",
     "blender/welds.py",
+    "blender/workshop_crane.py",
     "pccheck/checks.py"
    ],
    "kind": "derived"
@@ -15153,6 +15155,18 @@
     "pccheck/checks.py"
    ],
    "kind": "derived"
+  },
+  "fr_wcrane": {
+   "files": [
+    "blender/workshop_crane.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_wcrane_part": {
+   "files": [
+    "blender/workshop_crane.py"
+   ],
+   "kind": "name"
   },
   "fr_wear": {
    "files": [

@@ -38,8 +38,8 @@ from mathutils import Matrix, Vector
 from . import build, joints
 from ..core import workshop_crane as core
 
-TAG = "fr_crane"                        # on a crane's root: its choices (JSON)
-PART = "fr_crane_part"                  # on every object of a crane: "runway" … (sub-assembly) or "bridge/Girders" (part)
+TAG = "fr_wcrane"                        # on a crane's root: its choices (JSON)
+PART = "fr_wcrane_part"                  # on every object of a crane: "runway" … (sub-assembly) or "bridge/Girders" (part)
 ASSEMBLIES = {"runway": "Runway", "bridge": "Bridge", "trolley": "Trolley", "hook": "Hook block"}
 ROPE_KEY = "Lower"
 LIFT_AND_MOVE = "Lift and move"
@@ -497,3 +497,63 @@ def lift_and_move(scene, root, pick, place, clear: float = 0.5, name: str = LIFT
             lm_core.Row(names["hoist"], up, h1, 72.0, 100.0, "SMOOTH", 3)]
     return lead_motions.add(scene, name, rows, seconds=seconds,
                             description="The crane lifts its hook, takes it across the hall and lowers it.")
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the example of the test tour and the PC check
+# ----------------------------------------------------------------------------------------------------------------------
+
+EXAMPLE = {"span": 8.0, "length": 10.0, "rail_z": 5.0, "capacity_t": 10.0, "girders": 2, "supports": "COLUMNS",
+           "bay": 5.0}
+
+
+def _others_box(scene):
+    """(low corner, high corner) of the parts of the project's other models, in the world; a 2 m box on the floor
+    when there are none."""
+    lo, hi = None, None
+    for ob in build.iter_parts(scene):
+        if PART in ob or ob.type != "MESH":
+            continue
+        m = np.array(ob.matrix_world)
+        v = np.array(ob.bound_box) @ m[:3, :3].T + m[:3, 3]
+        lo = v.min(axis=0) if lo is None else np.minimum(lo, v.min(axis=0))
+        hi = v.max(axis=0) if hi is None else np.maximum(hi, v.max(axis=0))
+    if lo is None:
+        return Vector((-1.0, -1.0, 0.0)), Vector((1.0, 1.0, 2.0))
+    return Vector(lo.tolist()), Vector(hi.tolist())
+
+
+def set_up_example(scene, **choices):
+    """The test tour's and the PC check's crane: a 10 t double-girder crane on its own columns over the machine that
+    is in the project (the test mill), and the lead motion "Lift and move" – the hook goes up beside the machine,
+    over it and down on its other side. The slider is left at 0 %. Returns (root, lead motion, pick, place)."""
+    lo, hi = _others_box(scene)
+    c = core.Crane(**{**EXAMPLE, **choices})
+    mid = (lo + hi) / 2.0
+    root = make(scene, c, at=(mid.x - c.length / 2.0, mid.y, lo.z))
+    bpy.context.view_layer.update()
+    pick = Vector((lo.x - 1.6, mid.y - 2.0, lo.z + 1.0))
+    place = Vector((hi.x + 1.6, mid.y + 1.5, lo.z + 1.0))
+    lm = lift_and_move(scene, root, pick, place)
+    lm.position = 0.0
+    bpy.context.view_layer.update()
+    return root, lm, pick, place
+
+
+def rope_reach(root) -> tuple[float, float]:
+    """(the lowest point of the rope as drawn, the height of the hook block's sheave axis) in the world: the two are
+    the same when the rope follows the hook. For checks."""
+    have = objects(root)
+    rope = have.get("rope/Hoist rope")
+    c = crane_of(root)
+    s = core.sizes(c)
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = rope.evaluated_get(dg)
+    me = ev.to_mesh()
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", v)
+    ev.to_mesh_clear()
+    m = np.array(rope.matrix_world)
+    z = (v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3])[:, 2].min()
+    axis = have["hook"].matrix_world @ Vector((s.park, 0.0, s.z_rope - s.block_gap))
+    return float(z), float(axis.z)

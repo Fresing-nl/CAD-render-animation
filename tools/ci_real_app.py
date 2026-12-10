@@ -74,14 +74,14 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 244, "pccheckheavy": 17, "update": 66, "tour": 181, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 245, "pccheckheavy": 17, "update": 66, "tour": 182, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
+              "leadmotions": 27, "workshopcrane": 29, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 53,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
               "sidelook": 49}
@@ -198,6 +198,11 @@ TESTS = {
                     "one click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their "
                     "windows, the Client view moves the sliders but cannot edit (ui_test_lead_motions.py)",
                     "ui_test_lead_motions.py", True),
+    "workshopcrane": ("Real app: the overhead crane made by the app (task 0617) – made over the test mill as a model "
+                      "with three slide joints, the top bar's play button runs Lift and move with the rope on the hook "
+                      "block all the way, Build, a wider span and Undo, and the saved project reopened with Python "
+                      "scripts off still has a rope that follows the hook (ui_test_workshop_crane.py)",
+                      "ui_test_workshop_crane.py", True),
     "names": ("Real app: project names – Ctrl+S on a new project proposes the crane's name in its folder, Blender's own "
               "Save too, Leave empty, Ctrl+Shift+S on a saved project proposes \"(1)\" selected to type over "
               "(ui_test_names.py)", "ui_test_names.py", True),

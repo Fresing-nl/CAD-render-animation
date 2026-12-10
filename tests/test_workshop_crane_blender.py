@@ -388,5 +388,5 @@ def test_choices_that_cannot_be_made_are_fitted_not_refused(scene):
     c = wc.crane_of(root)
     assert core.SPAN[0] <= c.span <= core.SPAN[1] and core.CAPACITY[0] <= c.capacity_t <= core.CAPACITY[1]
     assert c.girders in (1, 2) and not core.problems(c)
-    root["fr_crane"] = "not json"                                            # a damaged tag still gives a crane
+    root[wc.TAG] = "not json"                                            # a damaged tag still gives a crane
     assert isinstance(wc.crane_of(root), core.Crane)

@@ -88,5 +88,6 @@
  ["ral numbers", ["scheme-from-ral"]],
  ["picture in each weather", ["each-weather"]],
  ["job cards", ["job-cards"]],
- ["screws turn out", ["unscrew-fasteners"]]
+ ["screws turn out", ["unscrew-fasteners"]],
+ ["crane in the hall", ["overhead-crane"]]
 ]

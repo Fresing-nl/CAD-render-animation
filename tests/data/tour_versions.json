@@ -325,6 +325,11 @@
    "added": "0.2.231",
    "changed": "0.2.370",
    "fp": "89115026febafdcf"
+  },
+  "workshop_crane": {
+   "added": "0.2.451",
+   "changed": "0.2.451",
+   "fp": "d547d13d01b7a2c9"
   }
  }
 }

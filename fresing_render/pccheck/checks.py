@@ -12078,5 +12078,74 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
+@line("scene.overhead_crane", "Overhead crane made by the app", "0.2.451",
+      what="A 10 t double-girder overhead crane is made over the test mill: three slide joints with limits, the "
+           "lead motion Lift and move brings the hook from one side of the machine to the other, the rope reaches "
+           "the hook block at every step, a change of span and height keeps the same objects and joints; a picture")
+def overhead_crane(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import cameras, joints, render
+    from ..blender import workshop_crane as wc
+    from ..core import workshop_crane as core
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    t0 = time.perf_counter()
+    root, lm, pick, place = wc.set_up_example(scene)
+    made = time.perf_counter() - t0
+    c = wc.crane_of(root)
+    lim = core.sizes(c).limits
+    for key in ("bridge", "trolley", "hoist"):
+        j = wc.joint(scene, root, key)
+        _check(j is not None and j.kind == "SLIDE" and j.use_limits, f"the crane has no {key} joint with limits")
+        _check(abs(j.slide_max - lim[key][1]) < 1e-4, f"the {key} joint's end is {j.slide_max:.2f} m, not "
+               f"{lim[key][1]:.2f} m")
+    _update()
+    _check((wc.hook_point(scene, root) - pick).length < 0.002, "at 0 % the hook is not over the pick point")
+    steps = []
+    worst = 0.0
+    for pct in (20.0, 45.0, 70.0, 100.0):
+        t0 = time.perf_counter()
+        lm.position = pct
+        _update()
+        steps.append(time.perf_counter() - t0)
+        low, axis = wc.rope_reach(root)
+        worst = max(worst, abs(low - axis))
+    _check(worst < 0.003, f"the rope ends {worst * 1000:.1f} mm from the hook block's sheaves")
+    _check((wc.hook_point(scene, root) - place).length < 0.002, "at 100 % the hook is not over the place point")
+    _check(not joints.free_moves(scene), "a part of the crane reads as moved by hand")
+    lm.position = 45.0
+    _update()
+    names = sorted(o.name for o in wc.objects(root).values())
+    jn = [j.name for j in s.joints]
+    new = wc.crane_of(root)
+    new.span, new.rail_z = c.span + 1.0, c.rail_z + 0.5
+    t0 = time.perf_counter()
+    wc.remake(scene, root, new)
+    remade = time.perf_counter() - t0
+    _update()
+    _check(sorted(o.name for o in wc.objects(root).values()) == names, "a change of span and height made or removed "
+           "objects")
+    _check([j.name for j in s.joints] == jn, "a change of span and height changed the joints")
+    low, axis = wc.rope_reach(root)
+    _check(abs(low - axis) < 0.003, "after the change the rope does not reach the hook block")
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "PC check overhead crane")
+    _small_output(s, 640, 360)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "overhead_crane.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "overhead_crane", "A yellow overhead crane on grey columns over the mill, its hook half way "
+                "across on four falls of rope")
+    n = core.triangles(wc.crane_of(root))
+    ctx.metric("overhead_crane.make", made, "s")
+    ctx.metric("overhead_crane.remake", remade, "s")
+    ctx.metric("overhead_crane.slider_step", max(steps) * 1000.0, "ms")
+    ctx.metric("overhead_crane.triangles", n)
+    return (f"{core.capacity_text(c.capacity_t)}, span {c.span:g} m; made in {made:.2f} s, changed in {remade:.2f} s, a "
+            f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
+
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)
