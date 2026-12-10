@@ -1,0 +1,59 @@
+A  tracked, lever 1 notch, 120 s: moved 5.70 m at 0.048 m/s -> pieces: 0
+A  plan of that drive: ValueError: need at least one array to concatenate
+A  tracked, spin on the spot 30 s: turned 180 deg -> pieces: 0 (the turn is stored nowhere)
+   (A: 0.2 s)
+B  recording: 1348 rows for 80.64 s (25 fps = 2016 frames); first row at t 1.50; largest step between rows 25.30 s; off the frame grid by up to 0.50 frame; heading while it turns on the spot wrong by up to 25.4 deg
+B  form: 1346 rows for 80.56 s (25 fps = 2014 frames); first row at t 1.50; largest step between rows 25.30 s; off the frame grid by up to 0.50 frame; heading while it turns on the spot wrong by up to 25.6 deg
+   (B: 0.1 s)
+C  crane, Q pressed at 2.0 m/s: the form's track is up to 489 mm from the driven line (tolerance 100); notes: ["piece 1: 1 stretch(es) bend tighter than the Test crane carrier's turning circle (R 6.7 m; tightest R 4.1 m at 3 m): it runs up to 0.49 m wide there"]
+C  crane crabbed 20 deg all the way (recorded heading stays 0.0 … 0.0 deg): the form's heading on its first 5 frames [20.  18.7 17.4 16.1 14.8] and last 5 [ 7.9 11.3 13.5 15.7 17.9]; heading keys (at, deg): [(np.float64(0.0), 0.0), (np.float64(0.01), -20.0), (np.float64(0.32), -20.0), (np.float64(0.99), -20.0), (np.float64(1.0), 0.0)]
+C  recorded u, v while crabbing: 3.61, 0.00 (v is always 0 in the samples); the form's track at the same moment: u 3.48, v 1.27
+   (C: 0.1 s)
+D  truck reversing at full lock from a standstill, keys let go 1 s before the end: tightest radius of the fitted path 6.35 m over 0.20 m (the truck's 6.72 m); the form's track is up to 0.46 m off the path, at 69.3 m of 69.4 m (where the steering key was let go); apart from the recording at the same moment up to 0.46 m, heading up to 10.3 deg; notes: ["piece 1: 1 stretch(es) bend tighter than the Test truck's turning circle (R 6.7 m; tightest R 6.3 m at 1 m): it runs up to 0.46 m wide there"]
+D  car, stick at full lock, 1 m/s: 77 points for 39 m; notes: ["piece 1: 1 stretch(es) bend tighter than the Test car's turning circle (R 4.8 m; tightest R 4.6 m at 1 m): it runs up to 0.15 m wide there"]
+   (D: 0.3 s)
+E  the  1.0 m mark: driven at t  4.13 s, replayed (form) at t  8.62 s
+E  the  2.5 m mark: driven at t 10.01 s, replayed (form) at t 15.01 s
+E  the  5.0 m mark: driven at t 19.83 s, replayed (form) at t 22.07 s
+E  the 20.0 m mark: driven at t 23.81 s, replayed (form) at t 25.28 s
+E  creep 0.25 m/s for 20 s then away: apart at the same moment mean 3.45 m, max 13.45 m; speed keys (at, m/s): [(np.float64(0.0), np.float64(0.05)), (np.float64(0.17), np.float64(0.39)), (np.float64(0.18), np.float64(0.82)), (np.float64(1.68), np.float64(14.75)), (np.float64(4.0), np.float64(14.78))]
+   (E: 0.0 s)
+F  the author's car drive, piece 1: report says max 24.4 mm; raw samples to the curve max 25.7 mm (tolerance 50); 0 % of the samples over
+F  the author's car drive, piece 2: report says max 46.8 mm; raw samples to the curve max 61.7 mm (tolerance 50); 15 % of the samples over
+F  the author's car drive, piece 3: report says max 25.0 mm; raw samples to the curve max 20.9 mm (tolerance 50); 0 % of the samples over
+F  car, LEFT held (full lock for its speed), 60 s: report max 49.9 mm, raw 56.8 mm
+   (F: 4.2 s)
+G  take ends at 10.2 m/s: the recording's track ends 0.41 m before the last recorded place (5.96 s of 6.00 s)
+G  take ends at 10.2 m/s: the form's track ends 0.40 m before the last recorded place (5.96 s of 6.00 s)
+G  30 shunts: last movement recorded at 67.97 s; the recording's track ends at 67.51 s (0.45 s early, 30 pieces)
+G  30 shunts: last movement recorded at 67.97 s; the form's track ends at 66.91 s (1.05 s early, 30 pieces)
+   (G: 0.2 s)
+H  drawn, one click: IndexError: index 1 is out of bounds for axis 1 with size 1
+H  drawn, a double click (two clicks on one place): IndexError: index 1 is out of bounds for axis 1 with size 1
+H  drawn, two clicks 0.5 m apart: ValueError: when 1d, distances must match the length of the corresponding dimension
+H  drawn, two clicks 0.9 m apart: ValueError: when 1d, distances must match the length of the corresponding dimension
+H  drawn, two clicks 1.1 m apart: ok, 33 frames
+H  a drive with no pieces: ValueError: need at least one array to concatenate
+   (H: 0.0 s)
+I  take exactly along the old path for 10 s: ends 40 mm from the old path; rejoined: False; path length 241.6 m -> 155.0 m
+I  take 0.8 m beside it for 4 s, then back on it: ends 37 mm from the old path; rejoined: False; path length 241.6 m -> 155.0 m
+I  take that brakes, then reverses: its fit has 2 pieces ([6.1, 21.9] m); after redrive the drive has 1 piece, 66.2 m, reverse pieces: 0
+I  take that never moves: IndexError: list index out of range
+   (I: 0.2 s)
+J  cut at 1.5 (60.1 m): the old path before the cut moved up to 13.9 mm (worst 1.2 m before the cut); more than 10 mm on 11.4 m; redrive 29 ms
+J  cut at 2.0 (80.2 m): the old path before the cut moved up to 48.6 mm (worst 2.4 m before the cut); more than 10 mm on 53.9 m; redrive 31 ms
+J  cut at 3.0 (120.5 m): the old path before the cut moved up to 45.8 mm (worst 2.4 m before the cut); more than 10 mm on 52.3 m; redrive 18 ms
+J  cut at 2.98 (119.7 m): the old path before the cut moved up to 43.7 mm (worst 2.4 m before the cut); more than 10 mm on 50.8 m; redrive 20 ms
+J  cut at the last point: redrive 0.01 s, plan 0.01 s, 10 points, smallest gap between points 6.01 m
+   (J: 10.2 s)
+K  crane, at 4.8: driven heading there 0.0 deg (crab +1); state_at gives heading 20.1 deg, crab in its own state 0.0
+   (K: 0.0 s)
+L  tug slides sideways 40 s (62 m, heading stays 0.0 deg): heading keys [(np.float64(0.0), 0), (np.float64(0.01), -90), (np.float64(0.99), -90), (np.float64(1.0), 0)]; the form's track: heading 90 deg, 116 s (driven: moving for 50 s)
+L  tug astern 60 s (heading stays 0.0 deg, u min -4.1 m/s): pieces reverse = [True]; the form's track: heading 180 deg, u median 1.2 m/s, 197 s
+L  tug spins on the spot 30 s (turned 450 deg; its reference point wanders 31 m): 1 piece of 5 points; the form's track turns 39 deg in 12 s
+   (L: 0.9 s)
+M  car, 1.27 km in 60 s: fit 1.1 s, 52 points (report max 33.6 mm, tolerance 50), peak memory 731 -> 731 MB
+M  car, 3.43 km in 150 s: fit 5.7 s, 528 points (report max 85.8 mm, tolerance 50), peak memory 731 -> 1561 MB
+   (M: 6.9 s)
+N  car, piece 1 (184 m): fit keeps 29 points; 19 are enough for 50 mm (my greedy drop, turning circle kept)
+   (N: 3.7 s)
