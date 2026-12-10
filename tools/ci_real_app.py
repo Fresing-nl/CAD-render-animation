@@ -81,7 +81,7 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
               "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 44, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 53,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
               "sidelook": 49}
@@ -297,7 +297,9 @@ TESTS = {
     "xviews": ("Real app: the Exploded views window (task 0480c) – an old exploded pose opens unchanged; the window opens "
                "with the selection outline off; Explode in one click; one click on a wheel picks its sub-assembly; a "
                "simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z / "
-               "redo; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
+               "redo; task 0600: Drag in the view pressed in the window runs in the main view, never holds the mouse, any window "
+               "button ends it (kept, one undo step), Esc puts back, press-and-drag on the piece in the view; Save + "
+               "reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
                "ui_test_xviews.py", True),
     "sidelook": ("Real app: the side panel's look (task 0481a) – step bars, function rows, the open function's frame, "
                  "the app's fold rows: markers found and painted over, no marker colour left on the screen at 2560 and "

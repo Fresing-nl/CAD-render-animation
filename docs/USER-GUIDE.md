@@ -4516,10 +4516,14 @@ view keeps its name in the project: open the window again later and it is there,
 2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
    whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
-3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
-   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
-   sub-assembly's axis, or type a distance in mm. The piece follows the mouse whether you are close or far away; hold
-   **Shift** to move it slowly. Click or Return keeps it, Esc or a right-click puts it back. Or type the distance in
+3. Move it: **press on the piece in the 3D view and drag** – let go and it stays there. Or press **Drag in the view**
+   in the window, move the mouse into the 3D view and drag there (the button's row then says "Move to the 3D view and
+   drag · click: keep · Esc / right-click: put back"; the mouse stays free, also over a second screen). A part with a
+   round axis (a wheel, a pin, a bearing) slides along that axis (the yellow line), anything else along the way
+   Explode moved it. Press **X**, **Y** or **Z** for its sub-assembly's axis, or type a distance in mm. The piece
+   follows the mouse whether you are close or far away; hold **Shift** to move it slowly. Click or Return keeps it,
+   Esc or a right-click puts it back – in the 3D view or in the window. Any other button you press while dragging
+   first keeps the move, then does its own work (Ctrl+Z then takes back one step at a time). Or type the distance in
    **X mm**, **Y mm**, **Z mm**. With **Shown** below 100 % the drag and the mm are what you see now: type 100 and the
    piece moves 100 mm on the screen. (G does not move a piece of an exploded view while the window is open: the
    status bar says "Drag the piece in the view".)

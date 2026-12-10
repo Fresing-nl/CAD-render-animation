@@ -4527,7 +4527,8 @@ def states_all(ctx):
            "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
            "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
            "places, and put away every part is where the CAD file has it; Trail lines make a line for each moved "
-           "piece and none stay after the render (task 0480h); rendered small (processor, draft): judge "
+           "piece and none stay after the render (task 0480h); Drag in the view holds no mouse, a press in another "
+           "window ends a drag (kept) and Reset this part works after it (task 0600); rendered small (processor, draft): judge "
            "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
@@ -4611,7 +4612,51 @@ def motion_exploded_views(ctx):
     info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
     ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
                 model_check=False)
-    return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
+    drag = _xv_drag_from_window(scene)
+    return (f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s; "
+            f"{drag}")
+
+
+def _xv_drag_from_window(scene) -> str:
+    """Task 0600: Drag in the view never holds the mouse – no BLOCKING / GRAB_CURSOR; and the rule of a press in another
+    window while a drag runs, on the real trolley: the drag's own keys go to it, any other press ends it, kept, and the
+    window's Reset this part works after it. (The PC check runs in the background, without windows: a drag stands in
+    for the modal; the real-app test ui_test_xviews.py presses the button in the window.)"""
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import ops_xviews, xviews
+    opts = set(bpy.types.FRESING_OT_xv_drag.bl_options)
+    _check(not opts & {"BLOCKING", "GRAB_CURSOR", "GRAB_CURSOR_X", "GRAB_CURSOR_Y"},
+           f"Drag in the view holds the mouse in its window ({sorted(opts)})")
+    xviews.clicked(scene, _ob(scene, "WHEEL"))
+    uid = _ob(scene, "TROLLEY.ASM").get("fr_uid")
+    view = xviews.active_view(scene)
+
+    class _Stand:                                # the drag's own end, without its modal: what is drawn is stored
+        def keep(self, context):
+            xviews.move_piece(scene, uid, Vector(xviews.current_offset(scene)) + Vector((0.0, 0.0, 0.1)))
+            ops_xviews._DRAG["end"] = "keep"
+            xviews._S["drag"] = None
+
+        def back(self, context):
+            ops_xviews._DRAG["end"] = "back"
+            xviews._S["drag"] = None
+
+    saved = dict(ops_xviews._DRAG)
+    ops_xviews._DRAG.update(op=_Stand(), end=None, keys=[], out=False)
+    try:
+        _check(ops_xviews.press_elsewhere("X", "x") == "key" and ops_xviews.dragging(),
+               "X pressed in the window did not go to the drag")
+        _check(ops_xviews.press_elsewhere("LEFTMOUSE") == "keep" and not ops_xviews.dragging()
+               and xviews._S["drag"] is None, "a press in the window did not end the drag")
+        _check(xviews.row_of(view, uid) is not None, "the drag ended by a press in the window was not kept")
+        ok = bpy.ops.fresing.xv_reset_part.poll() and bpy.ops.fresing.xv_reset_part() == {"FINISHED"}
+        _check(ok and xviews.row_of(view, uid) is None, "after the drag, the window's Reset this part did not work")
+    finally:
+        ops_xviews._DRAG.clear()
+        ops_xviews._DRAG.update(saved)
+    return "the drag holds no mouse, a press in the window ends it (kept), Reset this part works"
 
 
 @line("anim.xview", "Play an exploded view: a step, a saved scene, the turntable", "0.2.392",
