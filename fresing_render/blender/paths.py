@@ -2216,6 +2216,34 @@ def _solve_parts(scene, item, rel: np.ndarray, _slots=None, known: bool = True, 
     return starts, centres, axes, radii, sides, on0, wraps0, scale
 
 
+GRIPS_PROTO = "fr_grips_proto"          # PREP 0532c PROTOTYPE ONLY: JSON [{k, carrier, centre, axis, normal, length}]
+
+
+def grips_of(scene, item, F: int, W: int):
+    """PREP 0532c PROTOTYPE: the grips of a cable as ``core.paths.solve_frames(grips=…)`` wants them, from the
+    prototype's ID property (the real task: GRIP rows in ``item.contacts`` and a slot per grip's carrier, so a grip on
+    a moving tensioner moves per frame). Points in the cable part's coordinates; the cable's middle lies ``Ø / 2``
+    off the fixed side's pad faces along ``normal`` (``normal`` 0: both sides close, the middle stays)."""
+    data = json.loads(item.get(GRIPS_PROTO, "") or "[]")
+    if not data or not _alive(scene, item.part):
+        return None
+    inv = np.linalg.inv(_world(item.part))
+    out = []
+    for g in data:
+        k = int(g["k"])
+        if k > W:
+            continue
+        ob = bpy.data.objects.get(g["carrier"])
+        Cw = _world(ob) if ob is not None else np.eye(4)
+        mid = Cw[:3, :3] @ (np.array(g["centre"]) + np.array(g["normal"]) * 0.5 * float(item.diameter)) + Cw[:3, 3]
+        u = _unit(Cw[:3, :3] @ np.array(g["axis"]))
+        half = 0.5 * float(g["length"])
+        a, b = mid - u * half, mid + u * half
+        a, b = inv[:3, :3] @ a + inv[:3, 3], inv[:3, :3] @ b + inv[:3, 3]
+        out.append((k, np.repeat(a[None], F, axis=0), np.repeat(b[None], F, axis=0)))
+    return out or None
+
+
 def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, first=None, let_go: bool = True) -> dict:
     """The cable's shape at F moments. ``rel`` (F, K, 4, 4): where its slots are, as the cable part sees them.
     Returns core.paths.solve_frames' result (points in the cable part's coordinates) + "scale" (part units to
@@ -2240,14 +2268,15 @@ def _solve_item(scene, item, rel: np.ndarray, known: bool = True, ref=None, firs
         ends = _end_points(scene, item, rel, slots, b_slot, first, let_go)
         on1 = item.b_kind == "WHEEL" and W > 0
         s_dir, s_rad = start_ease(scene, item, rel, slots, scale)
+        grips = grips_of(scene, item, F, W)
         res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, on1, held=True, wraps0=wraps0,
-                             ease=EASE, start_dir=s_dir, start_radius=s_rad)
+                             ease=EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
         _STATE["solves"] += F
         if res["ok"].any() and W:
             counts = _counts(radii * scale, res["wrap"][res["ok"]].max(axis=0))
             if list(counts) != [int(n) for n in res["counts"]]:
                 res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, on1, counts=counts, held=True,
-                                     wraps0=wraps0, ease=EASE, start_dir=s_dir, start_radius=s_rad)
+                                     wraps0=wraps0, ease=EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
     names = [c.name for c in wheels]
     res["problems"] = {f: _named(t, names) for f, t in res["problems"].items()}
     res["scale"], res["names"] = scale, names

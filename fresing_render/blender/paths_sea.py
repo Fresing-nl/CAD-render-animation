@@ -403,9 +403,10 @@ class _Arrive:
         td = centres[:, -1] + radii[-1] * sd * np.cross(e, n)          # where the wheel's tangent points down
         ends = td + e * max(float(radii[-1]), 1e-3)
         s_dir, s_rad = paths.start_ease(scene, item, rel, slots, scale)     # (task 0409: eased into the grooves)
+        grips = paths.grips_of(scene, item, F, W)                           # PREP 0532c PROTOTYPE
         if counts is None:
             res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, held=True, wraps0=wraps0,
-                                 ease=paths.EASE, start_dir=s_dir, start_radius=s_rad)
+                                 ease=paths.EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
             ok = res["ok"]
             widest = res["wrap"][ok].max(axis=0) if ok.any() else np.zeros(W)
             widest[-1] = max(float(widest[-1]), self.wmax)
@@ -415,7 +416,7 @@ class _Arrive:
             widest[:len(ws)] = np.maximum(widest[:len(ws)], [_wrap_max(item, c) for c in ws])
             counts = paths._counts(np.asarray(radii) * scale, widest)
         res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, counts=counts, held=True,
-                             wraps0=wraps0, ease=paths.EASE, start_dir=s_dir, start_radius=s_rad)
+                             wraps0=wraps0, ease=paths.EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
         self.res, self.counts = res, counts
         i0 = int(res["first"][-1])
         self.i0, self.n_arc = i0, int(res["counts"][-1])
