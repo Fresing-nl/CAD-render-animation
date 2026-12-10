@@ -45,9 +45,9 @@ PICTURES = {     # kind, scenario, moment (s), knots, weather, view, sea detail,
     "aft_day": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "aft", "LOW", (0.52, 0.50)),
     "top_turn": ("ship", "turn", 280.0, 10.0, "CLEAR_DAY", "drone", "LOW", (0.75, 0.53)),
     "stern_close": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "stern", "MEDIUM", (0.50, 0.56)),
-    "fast_day": ("rib", "fast", 150.0, 20.0, "CLEAR_DAY", "wide", "LOW", (0.50, 0.40)),
+    "fast_day": ("rib", "fast", 150.0, 20.0, "CLEAR_DAY", "wide", "LOW", (0.49, 0.48)),
     "aft_overcast": ("ship", "straight", 600.0, 10.0, "OVERCAST", "aft", "LOW", (0.52, 0.50)),
-    "dp_current": ("ship", "straight", 600.0, 1.0, "CLEAR_DAY", "dp", "LOW", (0.50, 0.55)),
+    "dp_current": ("ship", "straight", 600.0, 1.0, "CLEAR_DAY", "dp", "LOW", (0.47, 0.50)),
 }
 SEA = {"ship": "North Sea", "rib": "Sheltered fjord"}
 LEAD = 150.0                 # s of straight sailing before the turn (the trail begins outside the picture)

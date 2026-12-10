@@ -149,7 +149,7 @@ def under():
                f("under", "clarity_30.jpg", "Clarity 30 m", "t"))
         + pics(f("under", "under_shafts.jpg", "Light shafts towards the sun – the slow option."),
                f("under", "tropical.jpg", "Tropical type, clarity 30 m."))
-        + pics(v("under", "under.mp4", "From under water up through the surface.", poster="under_poster.jpg"))
+        + pics(v("under", "under.mp4", "From 3 m under water up through the surface (4 s, small).", poster="under_poster.jpg", cls="h"))
         + cost + ul(C["notes"])
         + "<p class='d'>" + parts.MACHINE + "</p>")
 

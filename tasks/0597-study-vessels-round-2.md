@@ -233,7 +233,14 @@ helpers: medians, they swing 15–20 %. Nothing was measured on the owner's PC o
    Stockdon 2006 (the checker recomputed three cases: equal). Surf zone bay / beach / headland: North Sea 128 / 68 /
    40 m, Atlantic swell 180 / 124 / 72 m, Tropical 120 / 56 / 28 m. No Cycles picture of the surf; the cost in
    Geometry Nodes is an expectation.
-7. **Under water**: UNDER_FINALS.
+7. **Under water**: the sea's own surface carries a water volume (the app's clarity, the ocean type's colour); from
+   below the surface is glass with the wave normal turned, shadow rays pass it, a far wall 3 km out; nothing made per
+   frame, no Python driver. Cost (1 core, Cycles on the processor): the water body × 1.4 in the 640 × 360 trial (73 s vs
+   51 s), × 1.86 with caustics and specks in the finals (`under_hull` 638 s vs `today_hull` 343 s, 1920 × 1080, 16
+   samples); lighter-up gradient +29 %, caustics +7 %, specks ~0, light shafts +110–120 %. The split view: a camera ray
+   that crosses the surface closer than 0.35 m to the lens passes through it (0312's Boolean cost 8.5 s a frame). The
+   clip: 48 frames at 480 × 270, 33 s a frame. Not good yet: the hull-foam sheet is opaque from below; the far sea above
+   water looks pale in the split view; clarity 4 m shows nearly nothing at 6–8 m (the app's own meaning of clarity).
 8. **Presets**: three faults in 0312's numbers (roll period puts KG above the deck for 6 of 9 kinds – store GM; the
    barge's tonnes and draught disagree; the yacht's draught includes her keel); Locations has 13 kinds today, "Vessels"
    is one more `Kind` line + a reader on the `sea_settings` pattern; units missing: kW, period s, °/min, vessel lengths.

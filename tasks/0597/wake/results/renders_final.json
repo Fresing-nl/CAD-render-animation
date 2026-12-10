@@ -297,6 +297,109 @@
     640,
     360
    ]
+  },
+  "today_fast_day": {
+   "kind": "rib",
+   "mode": "today",
+   "waterline_length_m": 8.37,
+   "half_beam_m": 0.915,
+   "knots": 20.0,
+   "camera": {
+    "view": "wide",
+    "in_hull_half_lengths": [
+     [
+      -13.0,
+      -6.5,
+      4.2
+     ],
+     [
+      -3.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "lens_mm": 28.0
+   },
+   "sea_type": "Sheltered fjord",
+   "moment_s": 150.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "LOW",
+   "setup_s": 13.0,
+   "render_s": 474.0,
+   "picture": "fast_day",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/today_fast_day.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.79,
+   "crop": "img/crop_today_fast_day.png",
+   "crop_at": [
+    960,
+    396,
+    640,
+    360
+   ]
+  },
+  "round2_fast_day": {
+   "kind": "rib",
+   "mode": "round2",
+   "waterline_length_m": 8.37,
+   "half_beam_m": 0.915,
+   "knots": 20.0,
+   "froude": 1.14,
+   "wake_angle_deg": 10.1,
+   "map": {
+    "segments": 2,
+    "width": 3352,
+    "height": 248,
+    "layers": 1,
+    "length_m": 1551.7020000000048,
+    "seconds": 0.083,
+    "megabytes": 13.3
+   },
+   "camera": {
+    "view": "wide",
+    "in_hull_half_lengths": [
+     [
+      -13.0,
+      -6.5,
+      4.2
+     ],
+     [
+      -3.0,
+      0.0,
+      0.0
+     ]
+    ],
+    "lens_mm": 28.0
+   },
+   "sea_type": "Sheltered fjord",
+   "moment_s": 150.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "LOW",
+   "setup_s": 27.8,
+   "render_s": 502.6,
+   "picture": "fast_day",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/round2_fast_day.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.77,
+   "crop": "img/crop_round2_fast_day.png",
+   "crop_at": [
+    960,
+    396,
+    640,
+    360
+   ]
   }
  },
  "machine": {

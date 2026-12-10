@@ -20,7 +20,7 @@ SHORT = [
     "explained and calibrated down to ±11°. They still drift too fast on waves alone – open.",
     "<b>Breaking waves</b> now follow a curved coast (0312: straight beaches only) on the kind of terrain 0571 "
     "will make. They wait for 0571's terrain.",
-    "<b>Under water</b> works on today's sea with a real water body, about 1.4–1.5 × today's render time.",
+    "<b>Under water</b> works on today's sea with a real water body, at 1.4 to 1.9 × today's render time.",
     "<b>Build tasks:</b> 7 groups, 21 pieces, cut so that each group's pieces can run side by side. My advice: the "
     "wake first (right after 0403), then travelling vessels, driving, floaters; under water any time; the shore "
     "after 0571.",
@@ -38,12 +38,57 @@ WAKE_TEXT = {
 }
 
 UNDER_TEXT = {
-    "split": "Half in, half out of the water – nothing is made per frame.",
-    "cost": [],
-    "notes": [],
+    "split": "Half in, half out of the water (clarity 20 m) – nothing is made per frame. Today's app shows a black "
+             "band where the surface is.",
+    "cost": [
+        ["The water body (with the surface seen from below)", "× 1.4 (small trial) to × 1.7 (the pictures above)",
+         "always on when the camera is under water"],
+        ["Lighter looking up, darker looking down", "+29 %", "on"],
+        ["Light dancing on the seabed and hull", "+7 %", "on"],
+        ["Drifting specks", "about nothing", "on"],
+        ["Light shafts", "+110–120 %", "a tick, off by default (choice 7)"],
+    ],
+    "notes": [
+        "It switches on by itself when the camera is below the surface; above water nothing changes, except that "
+        "parts under the surface get dimmer light. Only choices are saved (Clarity – it exists –, Lens dome, Light "
+        "shafts, Specks).",
+        "Clarity 4 m shows almost nothing at the hull: the thrusters are 6–8 m away and by the app's own meaning of "
+        "clarity 1–2 % of them is left. The words beside Clarity should say what one sees at which distance.",
+        "0312's bright spot opposite the sun: the lens dome reflected the sun behind the camera. This way needs no "
+        "dome surface at all (or one without reflection for the split view).",
+        "<b>Not good yet:</b> the hull-foam sheet shows from below as a pale flat patch (first frames of the clip); "
+        "in the split view the far sea above water looks pale and flat; slight blotches in the haze at 100 % (16 "
+        "samples); the test hull is a plain box.",
+        "Render times of these pictures (1 core, 16 samples, 1920 × 1080): today 343 s, with water 638 s; the clip "
+        "33 s a frame at 480 × 270.",
+    ],
 }
 
-CHECK = ""
+CHECK = (
+    "<p>A helper that wrote none of the code got the job of breaking four prototypes (floaters, travelling vessels, "
+    "shore, driving). It ran its own cases, on its own waves and beaches.</p>"
+    "<div class='tbl'><table><thead><tr><th>Confirmed</th><th>Found wrong</th><th>What was done</th></tr></thead><tbody>"
+    "<tr><td>Same input gives the same result, bit for bit (floaters, driving). One floater alone moves exactly as "
+    "among 99 others. Hits keep the momentum. Things float at the right depth.</td>"
+    "<td>Floaters drifted far too fast on waves alone (330 m in 10 minutes), in a direction that changed with the "
+    "random sea.</td><td>Cause found and fixed in part: drift halved, still open (section 5).</td></tr>"
+    "<tr><td>The container's roll on another random sea, twice as long: the same within 1°.</td>"
+    "<td>The fast way of reading the water was less exact than stated.</td><td>Fixed: 0.1 mm on average.</td></tr>"
+    "<tr><td>Waves met while sailing: the periods and their direction (shorter into the waves), the same at 24, 30 "
+    "and 60 frames a second, the thinned keys within 1 mm / 0.01°.</td>"
+    "<td>The vessel's motion crashes on a flat sea or a one-frame clip, and a clip that starts inside a turn is up "
+    "to 2° off.</td><td>Listed as tests for the build task (B1).</td></tr>"
+    "<tr><td>Shore: waves bend and grow as theory says on three beaches of its own; the run-up formula.</td>"
+    "<td>Waves running along the shore or coming from the land got an empty map.</td>"
+    "<td>Listed as tests for the build task (E1).</td></tr>"
+    "<tr><td>Driving: turning circle and crash-stop distance of all nine kinds.</td>"
+    "<td>Seven faults: letting go of the lever stopped a ship faster than full astern, a RIB made 55 kn astern, hold "
+    "lost a current, Space ran 18–45 % too far, speed wrong in a cross current, a doubled path point crashed, no "
+    "limits on the controls.</td><td>All seven fixed, 19 → 51 tests.</td></tr>"
+    "</tbody></table></div>"
+    "<p class='d'>The wake and the under-water pictures were not part of this check. The wake has 13 tests of its "
+    "own, among them renders that prove the material computes what the formulas say. Full list: "
+    "<code>tasks/0597/check/FINDINGS.md</code>.</p>")
 
 # (key, title, why, [(value, label, star)])
 QUESTIONS = [
