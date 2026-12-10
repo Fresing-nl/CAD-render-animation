@@ -1,0 +1,772 @@
+{
+ "machine": "web machine, 4 cores, plain Python 3.13 + NumPy, no Blender",
+ "workshops": [
+  {
+   "kind": "shed",
+   "size": "S",
+   "seed": 1,
+   "length": 2.9,
+   "width": 2.56,
+   "eaves": 2.0,
+   "triangles_full": 536,
+   "triangles_simple": 158,
+   "build_full_ms": 4.6,
+   "build_simple_ms": 3.0,
+   "parts_full": 10,
+   "parts_simple": 7
+  },
+  {
+   "kind": "shed",
+   "size": "M",
+   "seed": 1,
+   "length": 3.8,
+   "width": 3.3,
+   "eaves": 2.1,
+   "triangles_full": 608,
+   "triangles_simple": 158,
+   "build_full_ms": 4.6,
+   "build_simple_ms": 3.0,
+   "parts_full": 11,
+   "parts_simple": 7
+  },
+  {
+   "kind": "shed",
+   "size": "L",
+   "seed": 1,
+   "length": 5.8,
+   "width": 4.4,
+   "eaves": 2.3,
+   "triangles_full": 632,
+   "triangles_simple": 158,
+   "build_full_ms": 4.8,
+   "build_simple_ms": 3.0,
+   "parts_full": 11,
+   "parts_simple": 7
+  },
+  {
+   "kind": "small",
+   "size": "S",
+   "seed": 1,
+   "length": 9.0,
+   "width": 7.44,
+   "eaves": 3.6,
+   "triangles_full": 1740,
+   "triangles_simple": 222,
+   "build_full_ms": 9.9,
+   "build_simple_ms": 4.2,
+   "parts_full": 12,
+   "parts_simple": 7
+  },
+  {
+   "kind": "small",
+   "size": "M",
+   "seed": 1,
+   "length": 13.5,
+   "width": 9.78,
+   "eaves": 3.9,
+   "triangles_full": 2148,
+   "triangles_simple": 260,
+   "build_full_ms": 10.9,
+   "build_simple_ms": 3.6,
+   "parts_full": 12,
+   "parts_simple": 7
+  },
+  {
+   "kind": "small",
+   "size": "L",
+   "seed": 1,
+   "length": 18.0,
+   "width": 13.04,
+   "eaves": 4.5,
+   "triangles_full": 3910,
+   "triangles_simple": 298,
+   "build_full_ms": 18.4,
+   "build_simple_ms": 3.9,
+   "parts_full": 13,
+   "parts_simple": 7
+  },
+  {
+   "kind": "machine",
+   "size": "S",
+   "seed": 1,
+   "length": 24.0,
+   "width": 15.8,
+   "eaves": 5.4,
+   "triangles_full": 4286,
+   "triangles_simple": 330,
+   "build_full_ms": 19.3,
+   "build_simple_ms": 3.9,
+   "parts_full": 14,
+   "parts_simple": 7
+  },
+  {
+   "kind": "machine",
+   "size": "M",
+   "seed": 1,
+   "length": 36.0,
+   "width": 21.4,
+   "eaves": 5.9,
+   "triangles_full": 6236,
+   "triangles_simple": 330,
+   "build_full_ms": 24.7,
+   "build_simple_ms": 3.9,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "machine",
+   "size": "L",
+   "seed": 1,
+   "length": 48.0,
+   "width": 26.08,
+   "eaves": 6.6,
+   "triangles_full": 8024,
+   "triangles_simple": 444,
+   "build_full_ms": 31.3,
+   "build_simple_ms": 4.6,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "fabrication",
+   "size": "S",
+   "seed": 1,
+   "length": 36.0,
+   "width": 19.56,
+   "eaves": 9.1,
+   "triangles_full": 6254,
+   "triangles_simple": 636,
+   "build_full_ms": 27.9,
+   "build_simple_ms": 6.0,
+   "parts_full": 14,
+   "parts_simple": 7
+  },
+  {
+   "kind": "fabrication",
+   "size": "M",
+   "seed": 1,
+   "length": 54.0,
+   "width": 26.08,
+   "eaves": 10.4,
+   "triangles_full": 8916,
+   "triangles_simple": 864,
+   "build_full_ms": 36.2,
+   "build_simple_ms": 7.3,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "fabrication",
+   "size": "L",
+   "seed": 1,
+   "length": 78.0,
+   "width": 32.6,
+   "eaves": 11.4,
+   "triangles_full": 11544,
+   "triangles_simple": 1168,
+   "build_full_ms": 45.6,
+   "build_simple_ms": 9.1,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "assembly",
+   "size": "S",
+   "seed": 1,
+   "length": 45.0,
+   "width": 26.08,
+   "eaves": 14.2,
+   "triangles_full": 6464,
+   "triangles_simple": 648,
+   "build_full_ms": 27.3,
+   "build_simple_ms": 5.8,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "assembly",
+   "size": "M",
+   "seed": 1,
+   "length": 75.0,
+   "width": 32.6,
+   "eaves": 16.8,
+   "triangles_full": 8932,
+   "triangles_simple": 952,
+   "build_full_ms": 37.2,
+   "build_simple_ms": 7.8,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "assembly",
+   "size": "L",
+   "seed": 1,
+   "length": 105.0,
+   "width": 39.12,
+   "eaves": 18.8,
+   "triangles_full": 11458,
+   "triangles_simple": 1256,
+   "build_full_ms": 47.0,
+   "build_simple_ms": 9.6,
+   "parts_full": 15,
+   "parts_simple": 7
+  },
+  {
+   "kind": "warehouse",
+   "size": "S",
+   "seed": 1,
+   "length": 37.5,
+   "width": 26.08,
+   "eaves": 8.6,
+   "triangles_full": 17798,
+   "triangles_simple": 174,
+   "build_full_ms": 27.0,
+   "build_simple_ms": 3.3,
+   "parts_full": 13,
+   "parts_simple": 7
+  },
+  {
+   "kind": "warehouse",
+   "size": "M",
+   "seed": 1,
+   "length": 75.0,
+   "width": 39.12,
+   "eaves": 10.6,
+   "triangles_full": 62304,
+   "triangles_simple": 252,
+   "build_full_ms": 75.8,
+   "build_simple_ms": 4.2,
+   "parts_full": 13,
+   "parts_simple": 7
+  },
+  {
+   "kind": "warehouse",
+   "size": "L",
+   "seed": 1,
+   "length": 120.0,
+   "width": 65.2,
+   "eaves": 11.9,
+   "triangles_full": 189726,
+   "triangles_simple": 330,
+   "build_full_ms": 206.7,
+   "build_simple_ms": 5.5,
+   "parts_full": 13,
+   "parts_simple": 7
+  },
+  {
+   "kind": "shipyard",
+   "size": "S",
+   "seed": 1,
+   "length": 80.0,
+   "width": 32.6,
+   "eaves": 26.4,
+   "triangles_full": 7882,
+   "triangles_simple": 788,
+   "build_full_ms": 35.3,
+   "build_simple_ms": 6.7,
+   "parts_full": 14,
+   "parts_simple": 7
+  },
+  {
+   "kind": "shipyard",
+   "size": "M",
+   "seed": 1,
+   "length": 120.0,
+   "width": 42.8,
+   "eaves": 31.6,
+   "triangles_full": 10848,
+   "triangles_simple": 1092,
+   "build_full_ms": 47.1,
+   "build_simple_ms": 8.7,
+   "parts_full": 14,
+   "parts_simple": 7
+  },
+  {
+   "kind": "shipyard",
+   "size": "L",
+   "seed": 1,
+   "length": 180.0,
+   "width": 54.0,
+   "eaves": 35.6,
+   "triangles_full": 15424,
+   "triangles_simple": 1548,
+   "build_full_ms": 62.0,
+   "build_simple_ms": 11.4,
+   "parts_full": 14,
+   "parts_simple": 7
+  }
+ ],
+ "kinds": {
+  "shed": {
+   "title": "Shed",
+   "dicts": 300,
+   "openings_mean": 1.8,
+   "things_mean": 0.8,
+   "with_crane_share": 0.0,
+   "with_mezzanine_share": 0.0,
+   "with_annex_share": 0.0,
+   "big_doors_mean": 0.3,
+   "json_bytes_mean": 1271,
+   "json_bytes_max": 1405,
+   "settings_mean": 76,
+   "generate_ms_median": 0.07,
+   "generate_ms_max": 0.15,
+   "check_ms_median": 0.13
+  },
+  "small": {
+   "title": "Small workshop",
+   "dicts": 300,
+   "openings_mean": 5.4,
+   "things_mean": 1.9,
+   "with_crane_share": 0.11,
+   "with_mezzanine_share": 0.0,
+   "with_annex_share": 0.0,
+   "big_doors_mean": 1,
+   "json_bytes_mean": 1793,
+   "json_bytes_max": 2469,
+   "settings_mean": 112,
+   "generate_ms_median": 0.14,
+   "generate_ms_max": 0.38,
+   "check_ms_median": 0.29
+  },
+  "machine": {
+   "title": "Machine shop",
+   "dicts": 300,
+   "openings_mean": 15.5,
+   "things_mean": 12.0,
+   "with_crane_share": 0.53,
+   "with_mezzanine_share": 0.17,
+   "with_annex_share": 0.75,
+   "big_doors_mean": 2.3,
+   "json_bytes_mean": 4188,
+   "json_bytes_max": 6393,
+   "settings_mean": 284,
+   "generate_ms_median": 0.31,
+   "generate_ms_max": 0.79,
+   "check_ms_median": 1.08
+  },
+  "fabrication": {
+   "title": "Fabrication hall",
+   "dicts": 300,
+   "openings_mean": 22.3,
+   "things_mean": 17.6,
+   "with_crane_share": 1.0,
+   "with_mezzanine_share": 0.19,
+   "with_annex_share": 0.38,
+   "big_doors_mean": 2.3,
+   "json_bytes_mean": 5314,
+   "json_bytes_max": 8931,
+   "settings_mean": 365,
+   "generate_ms_median": 0.36,
+   "generate_ms_max": 0.58,
+   "check_ms_median": 1.06
+  },
+  "assembly": {
+   "title": "Assembly hall",
+   "dicts": 300,
+   "openings_mean": 28.5,
+   "things_mean": 14.0,
+   "with_crane_share": 1.0,
+   "with_mezzanine_share": 0.43,
+   "with_annex_share": 0.64,
+   "big_doors_mean": 2.1,
+   "json_bytes_mean": 5743,
+   "json_bytes_max": 8548,
+   "settings_mean": 393,
+   "generate_ms_median": 0.38,
+   "generate_ms_max": 0.67,
+   "check_ms_median": 1.63
+  },
+  "warehouse": {
+   "title": "Warehouse",
+   "dicts": 300,
+   "openings_mean": 14.3,
+   "things_mean": 18.4,
+   "with_crane_share": 0.0,
+   "with_mezzanine_share": 0.03,
+   "with_annex_share": 0.31,
+   "big_doors_mean": 7.3,
+   "json_bytes_mean": 4980,
+   "json_bytes_max": 11271,
+   "settings_mean": 339,
+   "generate_ms_median": 0.3,
+   "generate_ms_max": 1.39,
+   "check_ms_median": 0.73
+  },
+  "shipyard": {
+   "title": "Shipyard hall",
+   "dicts": 300,
+   "openings_mean": 33.4,
+   "things_mean": 26.4,
+   "with_crane_share": 1.0,
+   "with_mezzanine_share": 0.0,
+   "with_annex_share": 0.49,
+   "big_doors_mean": 1.5,
+   "json_bytes_mean": 7318,
+   "json_bytes_max": 11837,
+   "settings_mean": 508,
+   "generate_ms_median": 0.48,
+   "generate_ms_max": 0.91,
+   "check_ms_median": 1.61
+  }
+ },
+ "workshop_dicts_checked": 2100,
+ "workshop_dicts_with_problems": 0,
+ "docks": [
+  {
+   "size": "S",
+   "seed": 1,
+   "basin": {
+    "length": 120.0,
+    "width": 19.5,
+    "depth": 6.75,
+    "walls": "stepped",
+    "steps": 3,
+    "step_width": 1.0
+   },
+   "gate": "flap",
+   "vessel": [
+    87.2,
+    8.5,
+    4.814
+   ],
+   "cranes": 1,
+   "triangles_full": 7320,
+   "triangles_simple": 3732,
+   "build_full_ms": 13.9,
+   "build_simple_ms": 6.6,
+   "json_bytes": 2620,
+   "settings": 151
+  },
+  {
+   "size": "M",
+   "seed": 1,
+   "basin": {
+    "length": 215.0,
+    "width": 29.5,
+    "depth": 9.0,
+    "walls": "stepped",
+    "steps": 3,
+    "step_width": 1.0
+   },
+   "gate": "flap",
+   "vessel": [
+    163.2,
+    18.5,
+    10.477
+   ],
+   "cranes": 2,
+   "triangles_full": 11672,
+   "triangles_simple": 5912,
+   "build_full_ms": 21.4,
+   "build_simple_ms": 8.9,
+   "json_bytes": 2793,
+   "settings": 161
+  },
+  {
+   "size": "L",
+   "seed": 1,
+   "basin": {
+    "length": 360.0,
+    "width": 50.0,
+    "depth": 12.0,
+    "walls": "stepped",
+    "steps": 3,
+    "step_width": 1.0
+   },
+   "gate": "flap",
+   "vessel": [
+    279.2,
+    39.0,
+    22.087
+   ],
+   "cranes": 2,
+   "triangles_full": 16784,
+   "triangles_simple": 7760,
+   "build_full_ms": 29.5,
+   "build_simple_ms": 11.0,
+   "json_bytes": 2797,
+   "settings": 161
+  }
+ ],
+ "dock_dicts_checked": 300,
+ "dock_dicts_with_problems": 0,
+ "areas": [
+  {
+   "kind": "yard",
+   "size": "S",
+   "seed": 1,
+   "side_m": 200.0,
+   "grid_points": 40401,
+   "strokes": 8,
+   "buildings": 2,
+   "props": 8,
+   "generate_ms": 0.6,
+   "replay_ms": 51.9,
+   "json_bytes": 6090,
+   "pads": [
+    {
+     "name": "yard",
+     "rect": [
+      -30.9,
+      30.9,
+      -36.0,
+      36.0
+     ],
+     "z": -0.007,
+     "cut_m3": 27.3,
+     "fill_m3": 141.3,
+     "deepest_cut": 0.02,
+     "highest_fill": 0.18
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "yard",
+   "size": "M",
+   "seed": 1,
+   "side_m": 260.0,
+   "grid_points": 68121,
+   "strokes": 8,
+   "buildings": 2,
+   "props": 8,
+   "generate_ms": 0.6,
+   "replay_ms": 127.2,
+   "json_bytes": 6091,
+   "pads": [
+    {
+     "name": "yard",
+     "rect": [
+      -30.9,
+      30.9,
+      -36.0,
+      36.0
+     ],
+     "z": -0.007,
+     "cut_m3": 27.3,
+     "fill_m3": 141.3,
+     "deepest_cut": 0.02,
+     "highest_fill": 0.18
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "yard",
+   "size": "L",
+   "seed": 1,
+   "side_m": 320.0,
+   "grid_points": 103041,
+   "strokes": 8,
+   "buildings": 2,
+   "props": 8,
+   "generate_ms": 0.7,
+   "replay_ms": 231.4,
+   "json_bytes": 6708,
+   "pads": [
+    {
+     "name": "yard",
+     "rect": [
+      -33.7,
+      33.7,
+      -42.0,
+      42.0
+     ],
+     "z": -0.005,
+     "cut_m3": 27.4,
+     "fill_m3": 99.7,
+     "deepest_cut": 0.04,
+     "highest_fill": 0.14
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "quay",
+   "size": "S",
+   "seed": 1,
+   "side_m": 200.0,
+   "grid_points": 40401,
+   "strokes": 7,
+   "buildings": 1,
+   "props": 9,
+   "generate_ms": 0.5,
+   "replay_ms": 78.7,
+   "json_bytes": 5066,
+   "pads": [
+    {
+     "name": "apron",
+     "rect": [
+      -100.0,
+      100.0,
+      -45,
+      41.0
+     ],
+     "z": 0.0,
+     "cut_m3": 70.3,
+     "fill_m3": 293.6,
+     "deepest_cut": 0.19,
+     "highest_fill": 0.22
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "quay",
+   "size": "M",
+   "seed": 1,
+   "side_m": 260.0,
+   "grid_points": 68121,
+   "strokes": 7,
+   "buildings": 1,
+   "props": 11,
+   "generate_ms": 0.5,
+   "replay_ms": 173.1,
+   "json_bytes": 5180,
+   "pads": [
+    {
+     "name": "apron",
+     "rect": [
+      -130.0,
+      130.0,
+      -45,
+      41.0
+     ],
+     "z": 0.0,
+     "cut_m3": 292.5,
+     "fill_m3": 880.9,
+     "deepest_cut": 0.66,
+     "highest_fill": 0.36
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "quay",
+   "size": "L",
+   "seed": 1,
+   "side_m": 320.0,
+   "grid_points": 103041,
+   "strokes": 7,
+   "buildings": 1,
+   "props": 13,
+   "generate_ms": 0.5,
+   "replay_ms": 296.9,
+   "json_bytes": 5292,
+   "pads": [
+    {
+     "name": "apron",
+     "rect": [
+      -160.0,
+      160.0,
+      -45,
+      41.0
+     ],
+     "z": 0.0,
+     "cut_m3": 890.0,
+     "fill_m3": 1578.9,
+     "deepest_cut": 0.81,
+     "highest_fill": 0.57
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "field",
+   "size": "S",
+   "seed": 1,
+   "side_m": 200.0,
+   "grid_points": 40401,
+   "strokes": 14,
+   "buildings": 1,
+   "props": 0,
+   "generate_ms": 139.5,
+   "replay_ms": 161.0,
+   "json_bytes": 3102,
+   "pads": [
+    {
+     "name": "pad",
+     "rect": [
+      3.075,
+      12.375,
+      -4.912,
+      6.888
+     ],
+     "z": -2.634,
+     "cut_m3": 70.7,
+     "fill_m3": 30.1,
+     "deepest_cut": 2.28,
+     "highest_fill": 0.28
+    }
+   ],
+   "left_out": []
+  },
+  {
+   "kind": "field",
+   "size": "M",
+   "seed": 1,
+   "side_m": 260.0,
+   "grid_points": 68121,
+   "strokes": 12,
+   "buildings": 1,
+   "props": 0,
+   "generate_ms": 357.4,
+   "replay_ms": 348.0,
+   "json_bytes": 2925,
+   "pads": [
+    {
+     "name": "pad",
+     "rect": [
+      5.392,
+      14.692,
+      -10.886,
+      0.914
+     ],
+     "z": -2.726,
+     "cut_m3": 77.2,
+     "fill_m3": 18.1,
+     "deepest_cut": 1.41,
+     "highest_fill": 0.19
+    }
+   ],
+   "left_out": [
+    "pond"
+   ]
+  },
+  {
+   "kind": "field",
+   "size": "L",
+   "seed": 1,
+   "side_m": 320.0,
+   "grid_points": 103041,
+   "strokes": 12,
+   "buildings": 1,
+   "props": 0,
+   "generate_ms": 580.6,
+   "replay_ms": 560.5,
+   "json_bytes": 2919,
+   "pads": [
+    {
+     "name": "pad",
+     "rect": [
+      7.71,
+      17.01,
+      -16.86,
+      -5.06
+     ],
+     "z": -2.356,
+     "cut_m3": 67.0,
+     "fill_m3": 68.7,
+     "deepest_cut": 0.49,
+     "highest_fill": 0.59
+    }
+   ],
+   "left_out": [
+    "pond"
+   ]
+  }
+ ],
+ "area_dicts_checked": 60,
+ "area_dicts_with_problems": 0
+}

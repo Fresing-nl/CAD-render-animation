@@ -40,6 +40,7 @@ class FRESING_OT_xv_window(bpy.types.Operator):
     part or sub-assembly in the 3D view and drag it or type where it goes. Each view keeps its name and opens again
     here, ready to edit"""
     bl_idname = "fresing.xv_window"
+    fr_form = "window"
     bl_label = "Exploded views…"
 
     @classmethod

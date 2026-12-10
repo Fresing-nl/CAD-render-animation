@@ -8081,6 +8081,14 @@ it, at its size.
    between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
    red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
    is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+   **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with
+   its shackle, eight slings under a spreader – show as one branch with a blue **× 4** on its top node, so a big set
+   fits the canvas (a set of 190 pieces needs 2 columns instead of 52). A change to the drawn branch goes to all of
+   them at once – one Ctrl+Z takes it back on all – and the words say so ("Changes go to all 4 chain legs – unfold to
+   change one"). Click **× 4** to draw them all again and change one on its own; **Fold alike** in the canvas's header
+   folds them again. A leg that differs in one number (a longer chain) is never folded with the others. Folding only
+   changes the view: the set, its lifting points and the markers on the load stay one per leg (pointing at a folded
+   node lights all its legs' points), and nothing of it is saved in the project – the window folds again when it opens.
 3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
    its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
    its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse

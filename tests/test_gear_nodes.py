@@ -38,10 +38,12 @@ def GN():
     return gear_nodes
 
 
-def _fresh(set_name="c"):
+def _fresh(set_name="c", fold=False):
+    """A new file with the set on the scene. ``fold``: alike branches fold "× n" (task 0548) – off for the checks of
+    0545, which reach every node of a 4-leg set."""
     bpy.ops.wm.read_homefile(use_empty=True)
     gn = GN()
-    gn.STATE.update({"g_text": None, "g": None, "last_sel": None, "msg": ""})
+    gn.STATE.update({"g_text": None, "g": None, "last_sel": None, "msg": "", "fold_on": fold, "open": {}})
     sc = bpy.context.scene
     g = gear_sets.SETS[set_name]() if set_name else LS.Graph()
     t = gn.canvas(None, sc)
@@ -586,3 +588,106 @@ def test_a_drop_is_quick(n, limit):
     ms = _time_drop(n)
     print(f"drop at {n} nodes: {ms:.1f} ms")
     assert ms <= limit
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# task 0548: the fold "× n"
+
+def _four(gn=None):
+    sc, t, gn = _fresh("a", fold=True)
+    g = gn.graph(sc)
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    return sc, t, gn, g, qs, GL.kids(g, qs)
+
+
+def test_a_four_leg_set_shows_one_leg_with_x4_and_nothing_is_saved():
+    sc, t, gn, g, qs, legs = _four()
+    text = sc[gn.KEY]
+    assert len(t.nodes) == 5                                  # hook, quad set, one leg, its shackle, its point
+    _canvas_matches(t, g)
+    assert gn.folding(g).badge == {legs[0]: 4}
+    assert gn.reconcile() is None                             # the folded canvas is no change of the set
+    # unfold: four legs; fold again: one. The set's text never changes, nothing of the fold is in the file
+    assert gn.unfold(legs[0]) and len(t.nodes) == 14
+    _canvas_matches(t, gn.graph(sc))
+    assert gn.can_fold() and gn.reconcile() is None
+    assert gn.fold_all() and len(t.nodes) == 5 and not gn.can_fold()
+    assert sc[gn.KEY] == text
+    for idb in (sc, t, bpy.context.scene.world) + tuple(t.nodes):
+        if idb is not None:
+            assert not any("fold" in k or "open" in k for k in idb.keys()), idb
+
+
+def test_an_edit_of_a_folded_leg_goes_to_all_four_in_one_write():
+    sc, t, gn, g, qs, legs = _four()
+    writes = []
+    gn.ON_CHANGE.append(lambda load, g, what: writes.append(what))
+    try:
+        gn.select_node(legs[0])
+        assert GL.repeats_words(g, legs[0], gn.folding(g)) == "Changes go to all 4 chain legs – unfold to change one."
+        sh = GL.kids(g, legs[0])[0]
+        r = gn.add("swivel", under=sh)                        # in between shackle and lift point, on all 4 legs
+        assert r.ok and "On all 4 shackles." in r.message, r
+        g2 = gn.graph(sc)
+        assert sum(1 for n in g2.nodes if n["kind"] == "swivel") == 4
+        assert writes == ["snap"]                             # one write: one undo step in the app
+        assert len(t.nodes) == 6 and gn.folding(g2).badge == {legs[0]: 4}
+        _canvas_matches(t, g2)
+        # X on the drawn swivel: the four go (the rest moves up on each leg)
+        sw = GL.kids(g2, sh)[0]
+        t.nodes.remove(_node(t, sw))
+        gn.reconcile()
+        g3 = gn.graph(sc)
+        assert sum(1 for n in g3.nodes if n["kind"] == "swivel") == 0 and "on all 4 swivels" in gn.STATE["msg"]
+        assert len(g3.nodes) == 14 and LS.problems(g3) == []
+        # Shift+A dropped on the drawn leg's shackle: a hook between it and the point, on all four
+        n = t.nodes.new(gn.IDNAME["hook"])
+        sb = _node(t, sh)
+        n.location = (sb.location.x, sb.location.y - 40)
+        gn.reconcile()
+        g4 = gn.graph(sc)
+        assert sum(1 for x in g4.nodes if x["kind"] == "hook") == 4, gn.STATE["msg"]
+        _canvas_matches(t, g4)
+    finally:
+        gn.ON_CHANGE.pop()
+
+
+def test_after_unfold_an_edit_changes_one_leg_and_breaks_it_from_the_group():
+    sc, t, gn, g, qs, legs = _four()
+    gn.unfold(legs[0])
+    sh = GL.kids(g, legs[1])[0]
+    r = gn.add("swivel", under=sh)
+    assert r.ok and "On all" not in r.message
+    g2 = gn.graph(sc)
+    assert sum(1 for n in g2.nodes if n["kind"] == "swivel") == 1
+    gn.fold_all()                                          # fold again: the other three fold, the changed leg is alone
+    fo = gn.folding(g2)
+    assert fo.badge == {legs[0]: 3} and legs[1] not in fo.hidden
+    assert len(t.nodes) == 5 + 4
+
+
+def test_selecting_a_folded_away_point_unfolds_its_group():
+    sc, t, gn, g, qs, legs = _four()
+    pt = GL.kids(g, GL.kids(g, legs[3])[0])[0]
+    assert g.kind(pt) == "lift_point" and pt in gn.folding(g).hidden
+    assert gn.select_node(pt) and gn.selected() == pt and len(t.nodes) == 14
+    # a hovered / selected folded node lights all four legs' points
+    gn.fold_all()
+    pts = {x["id"] for x in g.nodes if x["kind"] == "lift_point"}
+    assert gn.lit_points(legs[0]) == pts and gn.lit_points(qs) == set()
+    assert gn.mirrors(legs[0]) == legs
+
+
+def test_undo_after_a_folded_edit_brings_all_four_back():
+    sc, t, gn, g, qs, legs = _four()
+    before = sc[gn.KEY]
+    sh = GL.kids(g, legs[0])[0]
+    assert gn.add("swivel", under=sh).ok
+    # what Ctrl+Z does in the app: the text of the step before comes back, the text wins on the canvas
+    sc[gn.KEY] = before
+    gn.STATE["g_text"] = None
+    gn.STATE["text_wins"] = True
+    assert gn.reconcile() == ("text",)
+    g2 = gn.graph(sc)
+    assert sum(1 for n in g2.nodes if n["kind"] == "swivel") == 0 and len(t.nodes) == 5
+    _canvas_matches(t, g2)

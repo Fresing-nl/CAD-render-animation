@@ -3,8 +3,9 @@
 What is checked here (Blender as a Python module – no windows, so the window itself is the real-app test
 ``tools/ui_test_forms.py``):
 
-* the inventory: every dialog of the app is either a window now (``form_window.WINDOWS``: its ``invoke`` calls
-  ``form_window.open``) or a popup on purpose (``form_window.POPUPS``) – a new dialog has to choose;
+* the inventory: every dialog of the app is either a window now (``fr_form = "window"`` → ``form_window.WINDOWS``: its
+  ``invoke`` calls ``form_window.open``) or a popup on purpose (``fr_form = "popup"`` → ``form_window.POPUPS``) – a new
+  dialog has to choose;
 * a form's values are a property group made from the operator's own properties (names, defaults, choices, hidden);
 * the operator's own ``draw`` draws them, the layout handed the values where the draw names the operator;
 * Make runs the operator with those values (its undo step, its reports), refused ones stay refused and say why;
@@ -87,7 +88,7 @@ def test_every_dialog_is_a_window_or_a_popup_on_purpose(fw):
             assert calls == {"form_window.open"}, (idname, path, calls)
         else:
             assert idname in fw.POPUPS, f"{idname} ({path}) opens a dialog: make it a window (form_window.open) " \
-                                        "or name it in form_window.POPUPS with the reason"
+                                        "or say fr_form = \"popup\" on its class, with the reason"
             assert "form_window.open" not in calls
     assert set(fw.WINDOWS) <= set(found), set(fw.WINDOWS) - set(found)
     assert set(fw.POPUPS) <= set(found), set(fw.POPUPS) - set(found)
