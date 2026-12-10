@@ -288,7 +288,21 @@ def clip(bpy, sc, out_dir, args, log):
     # turn 4: the camera, the animation: hold (A1), the lead step, the orbit (A4, slow), the tail (A1)
     m, centre = model_info(bpy, sc, "crane")
     shot = SR.propose(m)[0]
-    cam = apply_shot(bpy, sc, shot, m, centre, name="Clip start")
+    # S8 for a motion: the frame must hold the WHOLE motion, not the machine at rest (the first run fitted it at rest
+    # and the check picture showed the boom's tip and the trolley out of the picture at the end pose)
+    pts = None
+    if not getattr(args, "fit_at_rest", False):
+        import numpy as np
+        from fresing_render.blender import cameras
+        got = []
+        for pct in (0.0, 50.0, 100.0):
+            lead_motions.apply(sc, lm, pct)
+            bpy.context.view_layer.update()
+            got.append(cameras._points(sc))
+        lead_motions.apply(sc, lm, 0.0)
+        bpy.context.view_layer.update()
+        pts = np.concatenate(got)
+    cam = apply_shot(bpy, sc, shot, m, centre, points=pts, name="Clip start")
     assert bpy.ops.fresing.shot_save(name="Clip start") == {"FINISHED"}
     s = sc.fresing
     s.active_shot = "Clip start"
@@ -328,7 +342,7 @@ def clip(bpy, sc, out_dir, args, log):
         small(p, os.path.join(out_dir, "crane_clip_end_pose_960.png"))
         if args.clip:
             r = sc.render
-            r.resolution_x, r.resolution_y, r.resolution_percentage = 960, 540, 100
+            r.resolution_x, r.resolution_y, r.resolution_percentage = *args.clip_size, 100
             sc.cycles.samples = args.clip_samples
             frames = os.path.join(out_dir, "clip_frames") + os.sep
             r.image_settings.file_format = "PNG"
@@ -418,12 +432,25 @@ def main():
     ap.add_argument("--clip-samples", type=int, default=12)
     ap.add_argument("--size", default="2560x1440")
     ap.add_argument("--clip", action="store_true")
+    ap.add_argument("--clip-size", default="960x540")
     ap.add_argument("--no-render", action="store_true")
+    ap.add_argument("--only-clip", action="store_true", help="only the crane's animated request")
+    ap.add_argument("--fit-at-rest", action="store_true", help="the first run's camera (fitted at rest)")
     args = ap.parse_args()
     args.size = tuple(int(x) for x in args.size.split("x"))
+    args.clip_size = tuple(int(x) for x in args.clip_size.split("x"))
     os.makedirs(args.out, exist_ok=True)
     import bpy
     log = {"samples": args.samples, "size": args.size, "machine": "4-core web machine, Cycles on the processor"}
+    if args.only_clip:
+        sc = fresh(bpy, "crane")
+        names_only(bpy, sc)
+        for c in WORDS_CALLS["crane"]:
+            set_look(sc, *c)
+        clip(bpy, sc, args.out, args, log)
+        with open(os.path.join(args.out, "looks_run_clip.json"), "w", encoding="utf-8") as fh:
+            json.dump(log, fh, indent=1, ensure_ascii=False, default=str)
+        return
     for model in args.models.split(","):
         run_model(bpy, model, args, log)
         with open(os.path.join(args.out, "looks_run.json"), "w", encoding="utf-8") as fh:
