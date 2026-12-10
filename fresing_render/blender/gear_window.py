@@ -762,6 +762,7 @@ def open_window(context, ld) -> str:
     if win.screen.show_fullscreen:
         return "The 3D view fills the whole window: go back to the normal layout first (Ctrl+Space)"
     W.update(laid=False, layout_s=None, t_open=time.perf_counter(), tries=0, view=0, hover=None, msg="", bad=False)
+    GN.STATE["open"].clear()                  # task 0548: a window opened folds alike branches again
     size = ops_make.kept_size(PLACE) or SIZE
     ops_setup.open_window(win, area, mark=MARK, value=PLACE, done=_opened, size=size)
     return ""
@@ -1116,9 +1117,11 @@ def draw_pixel() -> None:
         sel = GN.selected()
         hv = W["hover"]
         over = hv[1][0] if hv is not None and hv[0] == "marker" else None
+        many = GN.lit_points(GN.STATE.get("over")) | GN.lit_points(sel)   # task 0548: a folded node lights all its legs
         for nid, k, (x, y) in markers(ctx, region):
-            r = MARKER * f * (1.25 if nid in (lit, sel, over) else 1.0)
-            if nid in (lit, sel, over):
+            on = nid in (lit, sel, over) or nid in many
+            r = MARKER * f * (1.25 if on else 1.0)
+            if on:
                 flat.uniform_float("color", (*hover.COLOUR, 1.0))
                 batch_for_shader(flat, "TRIS", {"pos": _disc(x, y, r + 3 * f)}).draw(flat)
             flat.uniform_float("color", hover.DARK)
