@@ -90,12 +90,12 @@ owner can pick the order of the whole "Automation" line in one go.
 - **The mill waits 40 s of the 170**: the robot has one gripper, so it must unload, put down, fetch and load while the
   mill stands still – **80 s per part for a 53 s program**. The timetable shows that at a glance (picture below); a
   double gripper would bring it to about 70 s (an estimate from the routines' lengths, not simulated). This is exactly
-  what a sales film or a
-  sign-off wants to show – and exactly where the app must say "estimate".
+  what a sales film or a sign-off wants to show – and exactly where the app must say "estimate".
 - **Where it stops:** it shows how the cell *should* run, for sales, manuals and sign-off. It is **not** virtual
   commissioning: no PLC in the loop, no sensors, no physics, and every time is an estimate unless a real time or a PLC
   trace is given. The app says so on the step itself.
-- **Order:** the cell needs about 11 of 0589–0592's 25 proposed tasks plus **7 new glue tasks (CL0–CL6)**. The cell
+- **Order:** the cell needs 11 of 0589–0592's 29 proposed tasks (4 more once the company answers) plus **7 new glue
+  tasks (CL0–CL6; CL7 after the company)**. The cell
   clock's API (CL0) and the test cell model can start now, beside the robot core (0591 R0) and the conveyor logic (0592
   K0); the PLC parts wait for the automation company. Five choices for you on the pick page
   `tasks/0594_page/index.html`.
