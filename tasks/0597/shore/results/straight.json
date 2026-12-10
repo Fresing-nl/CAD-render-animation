@@ -1,0 +1,92 @@
+{
+ "what": "0312's straight beach (1:30, depth 20 m at the edge x = -500 m, waterline x = 100 m): our rays gridded at 4 m vs 0312's tables (2048 samples) of the same wave, tiny amplitude (no breaking); checked where the water is deeper than 0.5 m and |y| < 300 m",
+ "waves": [
+  {
+   "period_s": 4.0,
+   "angle_deg": 0.0,
+   "phase_vs_0312_max_rad": 0.014165427070359726,
+   "phase_vs_0312_rms_rad": 0.001832977232017084,
+   "K_vs_0312_max_rel": 8.16307051432208e-06,
+   "K_vs_0312_rms_rel": 9.63599280610025e-07,
+   "flux_spread_across_shore": 2.2335322759628547e-07,
+   "checked_to_depth_m": 0.5,
+   "nodes": 21903
+  },
+  {
+   "period_s": 8.0,
+   "angle_deg": 0.0,
+   "phase_vs_0312_max_rad": 0.007196871839369123,
+   "phase_vs_0312_rms_rad": 0.0009434042438033873,
+   "K_vs_0312_max_rel": 8.467261837341589e-06,
+   "K_vs_0312_rms_rel": 1.0118562848887021e-06,
+   "flux_spread_across_shore": 3.1787398789048615e-07,
+   "checked_to_depth_m": 0.5,
+   "nodes": 21903
+  },
+  {
+   "period_s": 8.0,
+   "angle_deg": 30.0,
+   "phase_vs_0312_max_rad": 0.020967818670236227,
+   "phase_vs_0312_rms_rad": 0.002902811668891264,
+   "K_vs_0312_max_rel": 0.001394199170715149,
+   "K_vs_0312_rms_rel": 0.00015954918997292526,
+   "flux_spread_across_shore": 0.0030511899926951806,
+   "checked_to_depth_m": 0.5,
+   "nodes": 21903
+  },
+  {
+   "period_s": 13.0,
+   "angle_deg": 20.0,
+   "phase_vs_0312_max_rad": 0.017627496879882187,
+   "phase_vs_0312_rms_rad": 0.002312100736340075,
+   "K_vs_0312_max_rel": 0.002381440741572982,
+   "K_vs_0312_rms_rel": 0.0002722962209237422,
+   "flux_spread_across_shore": 0.0048870997266178525,
+   "checked_to_depth_m": 0.5,
+   "nodes": 21903
+  },
+  {
+   "period_s": 9.0,
+   "angle_deg": 60.0,
+   "phase_vs_0312_max_rad": 0.02292088323775232,
+   "phase_vs_0312_rms_rad": 0.0030997489977706997,
+   "K_vs_0312_max_rel": 0.0017978002302219132,
+   "K_vs_0312_rms_rel": 0.00022832990869121566,
+   "flux_spread_across_shore": 0.004198149568111271,
+   "checked_to_depth_m": 0.5,
+   "nodes": 21903
+  }
+ ],
+ "eikonal_straight": [
+  {
+   "grid_m": 4.0,
+   "period_s": 8.0,
+   "angle_deg": 30.0,
+   "eikonal_phase_err_max_rad": 0.2811009220278464,
+   "rays_phase_err_max_rad": 0.0475900427398841
+  },
+  {
+   "grid_m": 2.0,
+   "period_s": 8.0,
+   "angle_deg": 30.0,
+   "eikonal_phase_err_max_rad": 0.1405237255812679,
+   "rays_phase_err_max_rad": 0.02321297281967105
+  }
+ ],
+ "coast_tube_flux": [
+  {
+   "period_s": 8.0,
+   "angle_deg": 0.0,
+   "tubes": 48,
+   "flux_spread_median": 0.015091571073199972,
+   "flux_spread_p90": 0.18833228870753432
+  },
+  {
+   "period_s": 13.0,
+   "angle_deg": -20.0,
+   "tubes": 54,
+   "flux_spread_median": 0.01028447098672064,
+   "flux_spread_p90": 0.1205044893405682
+  }
+ ]
+}
