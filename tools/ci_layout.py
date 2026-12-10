@@ -78,14 +78,6 @@ XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), 
                                             "the same worker process left its own draw there",
 }
 
-# Files that must start in a fresh Blender process (pytest runs a piece's files in one process, in the order given):
-# each goes FIRST in its piece, and never two in one piece. {file: why}
-CLEAN_FIRST: dict[str, str] = {
-    "tests/test_workspaces_independent.py": "it compares Blender's File menu with the menu at its start: a file before "
-                                            "it in the same process (test_site_projects, run 48566224462) left "
-                                            "Blender's own wrapper on that menu",
-}
-
 # Task 0583a (run of b0ee9ee): a file that measures time fails under xdist now and then (four workers share the four
 # cores) – 125 files, ~86 of ~304 one-core minutes. Such a file runs plain by itself: its text names a timer or a
 # "time box" (a helper module that times, as tests/liquid_scenes.py, is named by the test's "time box").
@@ -346,12 +338,10 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
         if not items:
             continue
         cap = max(0.5, (target - PYTEST_START) * (XDIST_SPEEDUP if xd else 1.0))
-        clean = sorted(n for n, _ in items if n in CLEAN_FIRST)
-        apart = tuple((a, b) for i, a in enumerate(clean) for b in clean[i + 1:])
-        bins = pack(items, cap, apart=apart)
+        bins = pack(items, cap)
         while xd and len(bins) < len(items) and any(            # a worker's share must fit too, not only the sum
                 _xdist_span([m for n, m in b if n != ST_ITEM]) > target - PYTEST_START for b in bins):
-            bins = pack(items, cap, floor_jobs=len(bins) + 1, apart=apart)
+            bins = pack(items, cap, floor_jobs=len(bins) + 1)
         for b in bins:
             has_st = any(n == ST_ITEM for n, _ in b)
             b = [(n, m) for n, m in b if n != ST_ITEM]
@@ -367,8 +357,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
             for n, m in b:
                 f = n.split("@")[0]
                 longest[f] = longest.get(f, 0.0) + m
-            # longest first: xdist hands them out in this order; a CLEAN_FIRST file before all (a fresh process)
-            fs = sorted(longest, key=lambda f: (f not in CLEAN_FIRST, -longest[f], f))
+            fs = sorted(longest, key=lambda f: (-longest[f], f))   # longest first: xdist hands them out in this order
             pytest.append({"files": " ".join(fs), "shards": json.dumps(shards, sort_keys=True) if shards else "",
                            "selftest": has_st, "xdist": xd, "raw": [m for _, m in b],
                            "skips": max(1, len(set(fs) & ci_groups.SKIPS_ON_GITHUB))})

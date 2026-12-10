@@ -1634,7 +1634,13 @@ def test_zz_switching_the_extension_off_leaves_blender_as_it_was():
     try:
         assert _handler_counts() == _BEFORE["handlers"]
         assert bpy.types.TOPBAR_HT_upper_bar.__dict__.get("draw_left") is _BEFORE["draw_left"]
-        assert bpy.types.TOPBAR_MT_file.__dict__.get("draw") is _BEFORE["file_draw"]
+        # Blender's own: the first append to a menu turns its draw into a wrapper for good (``_dyn_ui_initialize``);
+        # then only Blender's draw may be left in it. (Task 0583a: run first in a process, the menu had no wrapper at
+        # the module's start, and an exact "is" failed – it passed only after another file had appended.)
+        draw = bpy.types.TOPBAR_MT_file.__dict__.get("draw")
+        assert draw is _BEFORE["file_draw"] or list(getattr(draw, "_draw_funcs", [None])) in (
+            [_BEFORE["file_draw"]], list(getattr(_BEFORE["file_draw"], "_draw_funcs", [None]))), \
+            getattr(draw, "_draw_funcs", draw)
         assert not hasattr(bpy.types.WindowManager, "fresing_tab")
         assert [n for n in dir(bpy.types) if n.startswith(("FRESING_PT_", "FRESING_OT_"))
                 and n not in ("FRESING_OT_user_guide", "FRESING_OT_show_panel")] == []
