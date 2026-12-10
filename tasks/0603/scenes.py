@@ -77,6 +77,32 @@ def chain_sling(d_mm, wll_t, length):
     return s
 
 
+def curve_normals(hull, cur, step_deg: float = 6.0):
+    """The part's outward normal at every point of the prototype's curve, as 0602's core hands it over: on a flat of
+    the outline that flat's own normal, round a vertex turning from one flat's to the next (the prototype's curve
+    keeps no normals – this walks its construction again and checks the points are the same)."""
+    Hh = np.asarray(hull, float)
+    e = np.roll(Hh, -1, axis=0) - Hh
+    d = e / np.linalg.norm(e, axis=1)[:, None]
+    nrm = np.c_[d[:, 1], -d[:, 0]]
+    pts, nor = [], []
+    for i in range(len(Hh)):
+        a0 = math.atan2(nrm[i - 1][1], nrm[i - 1][0])
+        da = (math.atan2(nrm[i][1], nrm[i][0]) - a0) % (2 * math.pi)
+        k = max(1, int(math.ceil(math.degrees(da) / step_deg)))
+        for j in range(k + 1):
+            u = np.array([math.cos(a0 + da * j / k), math.sin(a0 + da * j / k)])
+            pts.append(Hh[i] + cur.r * u)
+            nor.append(u)
+    Pp, Nn = np.array(pts), np.array(nor)
+    keep = np.r_[True, np.linalg.norm(np.diff(Pp, axis=0), axis=1) > 1e-9]
+    Pp, Nn = Pp[keep], Nn[keep]
+    if np.linalg.norm(Pp[0] - Pp[-1]) < 1e-9:
+        Pp, Nn = Pp[:-1], Nn[:-1]
+    assert len(Pp) == len(cur.P) and np.abs(Pp - cur.P).max() < 1e-9, "the prototype's curve changed"
+    return Nn
+
+
 def path_from_end(e, pose, top, target="crane_hook", padded=False) -> dict:
     """The prototype's wrap of an End, posed, as the hand-over dict (in the world: its ``pose`` is the identity)."""
     cur, sec, w2 = e.curve, e.sec, e.wrap
@@ -86,10 +112,7 @@ def path_from_end(e, pose, top, target="crane_hook", padded=False) -> dict:
     step = 1
     if w2.hitch == "choke" and np.linalg.norm(w2.path[1] - cur.P[idx[0]]) > np.linalg.norm(w2.path[1] - cur.P[idx[-1]]):
         idx, step = idx[::-1], -1
-    nxt = np.roll(cur.P, -1, axis=0) - cur.P
-    prv = cur.P - np.roll(cur.P, 1, axis=0)
-    t = LS._unit(LS._unit(nxt) + LS._unit(prv))
-    n2 = np.c_[t[:, 1], -t[:, 0]]
+    n2 = curve_normals(sec.hull, cur)
     z = e.sling["sizes"]
     shift = None
     wraps = 2 if e.double else 1
@@ -267,6 +290,16 @@ def render(name, info):
     TIMES.clear()
 
 
+def facing(cam, path):
+    """Where the sling lies on the part and faces the camera best (the far side of a basket is hidden)."""
+    P, N = np.asarray(path["points"], float), np.asarray(path["normal"], float)
+    on = np.asarray(path["on_part"], bool)
+    to = np.asarray(cam.matrix_world.translation, float) - P
+    to /= np.linalg.norm(to, axis=1)[:, None]
+    score = np.where(on, (N * to).sum(axis=1), -2.0)
+    return P[int(np.argmax(score))]
+
+
 def choke_point(path):
     return np.asarray(path["choke"]["point"], float)
 
@@ -300,7 +333,7 @@ def scene_single(name, hitch, sling, double=False, cam_loc=(3.1, -3.4, 1.9), tit
     if hitch == "choke":
         crop(cam, "choke", choke_point(path))
     else:
-        crop(cam, "under", np.asarray(path["points"], float)[len(path["points"]) // 2], 1000, 640)
+        crop(cam, "under", facing(cam, path), 1000, 640)
     render(name, {"title": title, "sling_tris": tris, "tilt": res.hang.tilts[0],
                   "choke_angle": e.wrap.choke_angle, "wrap_angle": e.wrap.wrap_angle})
 

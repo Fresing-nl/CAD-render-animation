@@ -35,6 +35,20 @@ def section_round(radius: float, n: int = 120):
     return radius * nrm, nrm
 
 
+def section_facets(radius: float, n: int = 48):
+    """A round section as a part's mesh has it: ``n`` flats. Every vertex is three points at one place with the
+    normal of the flat before it, the one between and the flat after it (grown by the sling's thickness they are the
+    small arc round the vertex – what 0602's core hands over on a faceted part)."""
+    P, Nn = [], []
+    for k in range(n):
+        a = 2 * math.pi * k / n
+        v = (radius * math.cos(a), radius * math.sin(a))
+        for da in (-math.pi / n, 0.0, math.pi / n):
+            P.append(v)
+            Nn.append((math.cos(a + da), math.sin(a + da)))
+    return np.array(P), np.array(Nn)
+
+
 def section_box(width: float, height: float, corner: float, per_corner: int = 8, per_side: int = 6):
     """A box section with rounded corners (2D, counter-clockwise, its middle at 0)."""
     hx, hy = width / 2 - corner, height / 2 - corner
@@ -171,7 +185,8 @@ def assemble(sling_: dict, hitch: str, body, nrm, axis, e1, e2, origin, top, C3=
         Nn[i] = Nn[i + 1]
     for i in range(last + 1, len(pts)):
         Nn[i] = Nn[i - 1]
-    Nn = S._unit(Nn - T * (Nn * T).sum(1, keepdims=True))
+    sq = S._unit(Nn - T * (Nn * T).sum(1, keepdims=True))
+    Nn = np.where(on[:, None], S._unit(Nn), sq)       # on the part: the part's own normal, as 0602 hands it over
     Sd = np.tile(axis, (len(pts), 1))
     d = dict(sling_)
     d.update({"end": "n9", "name": "A", "hitch": hitch, "wraps": wraps, "points": pts.tolist(), "normal": Nn.tolist(),

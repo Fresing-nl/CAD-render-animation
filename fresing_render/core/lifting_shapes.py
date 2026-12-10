@@ -683,6 +683,9 @@ DETAIL = {
 #: planning numbers of the drawing (named in the report): how much of the leg's lean a choke's wrap follows, and the
 #: most it is drawn askew
 LEAN_SHARE, LEAN_MAX = 0.6, 25.0
+#: a part drawn in facets: flats whose normals differ by less than FACET_FLAT are one flat, and a turn of at most
+#: FACET_MAX at one place between two flats is a round surface's facet edge (``_Wrap._round_facets``)
+FACET_FLAT, FACET_MAX = math.radians(0.3), math.radians(30.0)
 #: a seat's bar radius by what the top hangs on, when the caller gives none (m, planning numbers)
 SEAT_RADIUS = {"crane_hook": 0.024, "hoist_hook": 0.016, "hook": 0.014, "shackle": 0.012, "master_link": 0.011,
                "quad_set": 0.011, "spreader": 0.014, "fixed_point": 0.012}
@@ -813,9 +816,10 @@ def _profile(cap: int, flat: int):
 
 
 def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=False, s0: float = 0.0,
-            keep=None, stripes: int = 0, piece=PIECE_BODY, part=None) -> Mesh:
+            keep=None, stripes: int = 0, piece=PIECE_BODY, part=None, shade=None) -> Mesh:
     """A strand or band swept along ``P``: its section is ``w`` wide and ``t`` thick (per point; a flat with round
     edges), its thickness along ``Nc`` (NaN rows: free, see ``_frames``). ``closed``: an endless loop, else capped.
+    ``shade``: the normals as they were given (NaN rows: free) when ``Nc`` is already a frame – see below.
     ``per``: the cover's true way round (m) for the look's u – the cover keeps its threads when it flattens."""
     P = np.asarray(P, float)
     n = len(P)
@@ -825,6 +829,15 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     zone = np.zeros(n, int) if zone is None else np.broadcast_to(np.asarray(zone, int), (n,)).copy()
     piece = np.broadcast_to(np.asarray(piece, float), (n,))
     T, N = _frames(P, Nc, closed)
+    # the faces' drawn normal: where the strand bears, the normal it was given (the part's own – a flat face of the
+    # part shades flat up to its edge); the rings themselves stand square to the line (a mitre at every bend)
+    Nsh = N.copy()
+    G = np.asarray(Nc if shade is None else shade, float)
+    if G.shape == N.shape:
+        ok = np.flatnonzero(~np.isnan(G[:, 0]))
+        g = _unit(G[ok])
+        near = (g * N[ok]).sum(axis=1) > math.cos(math.radians(20.0))
+        Nsh[ok[near]] = g[near]
     s = s0 + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     idx = _thin(P, T, N, w, t, zone, lvl, closed, keep)
     # a zone begins at a station of its own (two rings at one place): no strip of mixed zones for the look
@@ -834,6 +847,7 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     first = np.cumsum(rep) - rep                      # where each station's (first) copy lands
     idx = np.repeat(idx, rep)
     P, T, N, w, t, zone, s, piece = P[idx], T[idx], N[idx], w[idx], t[idx], zone[idx], s[idx], piece[idx]
+    Nsh = Nsh[idx]
     zone[first[step] + 1] = zone[first[step] + 2]
     w[first[step] + 1], t[first[step] + 1] = w[first[step] + 2], t[first[step] + 2]
     U = np.cross(N, T)
@@ -846,7 +860,7 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     if part is not None:
         P = part.clear(P, D)                          # nothing of the strand inside the part
     V = P[:, None, :] + D
-    Nv = cx[None, :, None] * U[:, None, :] + cy[None, :, None] * N[:, None, :]
+    Nv = _unit(cx[None, :, None] * U[:, None, :] + cy[None, :, None] * Nsh[:, None, :])
     half = math.pi * t / 2 + (w - t)                  # half the way round the section
     way = t[:, None] / 2 * ang[None, :] + (w - t)[:, None] * fl[None, :]
     pern = (2 * half) if per is None else np.broadcast_to(np.asarray(per, float), (m,))
@@ -938,9 +952,84 @@ class _Wrap:
             self.tops = [self.P[-1]]
         if not ck and len(self.tops) < 2:
             self.tops = [self.P[0], self.P[-1]]
+        self._round_facets()
         self.tilt = 0.0
         if ck:
             self._lean()
+
+    def _round_facets(self) -> None:
+        """A part's mesh is facets. Where the path on the part is flats that meet at a small turn (a round surface
+        drawn as a polygon: the normal jumps by at most ``FACET_MAX`` within a length far shorter than the flats
+        beside it), the sling lies on the facets but its faces turn smoothly, as the part's own shading does: such
+        a vertex gets one point with the normal between its flats, and the turn is spread over the flats beside it
+        – over half the shorter flat a side, so a long flat face beside a rounding stays flat. A real corner (a
+        larger turn, or a rounding the path draws out point by point) is left as the path gives it."""
+        a, b = self.a, self.b
+        if b - a < 3:
+            return
+        P, N, S = self.P[a:b + 1], self.N[a:b + 1], self.S[a:b + 1]
+        L = np.linalg.norm(np.diff(P, axis=0), axis=1)
+        th = np.arccos(np.clip((N[:-1] * N[1:]).sum(axis=1), -1.0, 1.0))
+        flat = th < FACET_FLAT
+        runs, j = [], 0                                    # stretches of segments: (flat?, first, last)
+        while j < len(L):
+            k = j
+            while k + 1 < len(L) and flat[k + 1] == flat[j]:
+                k += 1
+            runs.append((bool(flat[j]), j, k))
+            j = k + 1
+        verts = []                                         # (first point, last point, the flat before, the flat after)
+        for i in range(1, len(runs) - 1):
+            f, j0, j1 = runs[i]
+            if f or not (runs[i - 1][0] and runs[i + 1][0]):
+                continue
+            la = float(L[runs[i - 1][1]:runs[i - 1][2] + 1].sum())
+            lb = float(L[runs[i + 1][1]:runs[i + 1][2] + 1].sum())
+            turn = math.acos(max(-1.0, min(1.0, float(N[j0] @ N[j1 + 1]))))
+            if turn <= FACET_MAX and float(L[j0:j1 + 1].sum()) <= 0.25 * min(la, lb):
+                verts.append((j0, j1 + 1, la, lb))
+        if not verts:
+            return
+        s = np.r_[0.0, np.cumsum(L)]
+        keep = np.ones(len(P), bool)
+        newP, newN, newS, at = [], [], [], []              # the points put in, each with its place along the path
+        for j0, j1, la, lb in verts:
+            keep[j0:j1 + 1] = False
+            mid = (j0 + j1) // 2
+            pv = P[mid] if (j1 - j0) % 2 == 0 else 0.5 * (P[mid] + P[mid + 1])
+            sv = 0.5 * (s[j0] + s[j1])
+            m = 0.5 * min(la, lb)
+            newP.append(pv), newN.append(_unit(N[j0] + N[j1])), newS.append(S[mid]), at.append(sv)
+            for sgn, jf, lf in ((-1.0, j0, la), (1.0, j1, lb)):       # where this vertex's share of the flat ends
+                if m < 0.5 * lf * 0.98:
+                    t = _unit(P[jf] - P[jf + int(sgn)]) * -1.0 if lf > 1e-9 else np.zeros(3)
+                    newP.append(P[jf] + t * m), newN.append(N[jf]), newS.append(S[jf])
+                    at.append(s[jf] + sgn * m)
+        # a point of the path inside a vertex's share takes the normal carried from the vertex to the flat's own
+        for j0, j1, la, lb in verts:
+            m = 0.5 * min(la, lb)
+            nv = _unit(N[j0] + N[j1])
+            for sgn, jf in ((-1.0, j0), (1.0, j1)):
+                d = (s - s[jf]) * sgn
+                inside = keep & (d > 0) & (d < m)
+                if inside.any():
+                    f = (d[inside] / m)[:, None]
+                    N[inside] = _unit(nv * (1 - f) + N[jf] * f)
+        allP = np.vstack([P[keep], np.array(newP)])
+        allN = np.vstack([N[keep], np.array(newN)])
+        allS = np.vstack([S[keep], np.array(newS)])
+        order = np.argsort(np.r_[s[keep], np.array(at)], kind="stable")
+        allP, allN, allS = allP[order], allN[order], allS[order]
+        old = len(P)
+        if self.ithr is not None:
+            if self.ithr > b:
+                self.ithr += len(allP) - old
+            elif self.ithr >= a:
+                self.ithr = a + int(np.argmin(np.linalg.norm(allP - self.P[self.ithr], axis=1)))
+        self.P = np.vstack([self.P[:a], allP, self.P[b + 1:]])
+        self.N = np.vstack([self.N[:a], allN, self.N[b + 1:]])
+        self.S = np.vstack([self.S[:a], allS, self.S[b + 1:]])
+        self.b = a + len(allP) - 1
 
     def _lean(self) -> None:
         """A leaning choke: the pull along the part drags the choke point with it and the wrap lies askew – the far
@@ -1392,7 +1481,7 @@ def _round_sling(w: _Wrap, seats, lvl: dict) -> list:
     piece = np.zeros(len(P))
     if w.choke:
         piece[eye0:] = PIECE_CHOKE_EYE
-    out.insert(0, _ribbon(P, Nf, ww, tt_, lvl, zone=z, per=per, closed=True, piece=piece, part=_Part(w)))
+    out.insert(0, _ribbon(P, Nf, ww, tt_, lvl, zone=z, per=per, closed=True, piece=piece, part=_Part(w), shade=N))
     return out
 
 
@@ -1504,7 +1593,7 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
         ls = min(1.2 * W + 0.06, 0.4 * (room - le))
         P, N, ww, tt_, z, s = body(st, min(1.2 * W + 0.06, max(0.0, float(np.linalg.norm(Pon[0] - base_e)))), ls)
         T_, Nf = _frames(P, N, False)
-        out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part))
+        out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part, shade=N))
         if lvl["links"] and ls > 0.05:
             at = int(np.searchsorted(s, s[-1] - ls - 0.045))
             out.append(_label(P, Nf, at, 0.07, 0.035, tt_ / 2, lvl))
@@ -1550,7 +1639,7 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
     st.add(bases[1], ns[1], stitch)
     P, N, ww, tt_, z, s = body(st, ls[0], ls[1])
     T_, Nf = _frames(P, N, False)
-    out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part))
+    out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part, shade=N))
     if lvl["links"] and ls[0] > 0.05:
         at = int(np.searchsorted(s, ls[0] + 0.01))
         out.append(_label(P, Nf, at, 0.07, 0.035, tt_ / 2, lvl))

@@ -650,3 +650,79 @@ def test_a_path_that_never_touches_the_part_is_refused():
     d["on_part"] = [False] * len(d["on_part"])
     with pytest.raises(ValueError):
         SH.sling_round_part(d)
+
+
+# ---- a part drawn in facets (a mesh is never round) ----------------------------------------------------------------
+
+def _outer_face(m, th):
+    """(positions in the section's plane, normal's angle there) of the textile's vertices on the bearing side's outer
+    face, body only – the face a camera sees on the part."""
+    A, Wd = m.attrs[SH.SLING_ATTR], m.attrs[SH.SLING_WIDTH]
+    body = np.isclose(A[:, 2], SH.ZONE_BODY + 1) & np.isclose(Wd[:, 2], SH.PIECE_BODY)
+    q = m.verts[:, 1:3]                                         # the section's plane: 2D x = +y, 2D y = +z
+    n = m.attrs["normal"][:, 1:3]
+    flat = np.abs(m.attrs["normal"][:, 0]) < 0.02                # a flat face of the stadium, not its round edge
+    out = (n * q).sum(axis=1) > 0.5 * np.linalg.norm(q, axis=1)   # (a flat's normal is up to 30° off the radius)
+    return q, np.degrees(np.arctan2(n[:, 1], n[:, 0])), body & flat & out
+
+
+@pytest.mark.parametrize("kind", ["round_sling", "web_sling"])
+def test_on_a_pipe_drawn_in_facets_the_sling_turns_smoothly(kind):
+    """A Ø610 pipe as a mesh has it (48 flats, the normal jumps 7.5° at every edge): the sling lies on the flats, but
+    its face turns round the pipe as the pipe's own shading does – within 0.2° of the true round direction at every
+    vertex (the flats' own normals are 3.75° off at their ends)."""
+    d = _path(kind, "basket", 2.0, sec=SP.section_facets(R_PIPE, 48))
+    m = SH.sling_round_part(d)["textile"]
+    assert _closed(m)
+    q, ang, sel = _outer_face(m, d["thickness"])
+    phi = np.degrees(np.arctan2(q[:, 1], q[:, 0]))
+    under = sel & (q[:, 1] < -0.5 * R_PIPE) & (np.linalg.norm(q, axis=1) < R_PIPE + d["thickness"] + 0.002)
+    assert under.sum() > 40
+    off = np.abs((ang[under] - phi[under] + 180.0) % 360.0 - 180.0)
+    assert off.max() < 0.2, off.max()
+    # and it still lies on the flats: nothing inside the 48-flat outline
+    inner = R_PIPE * math.cos(math.pi / 48)
+    assert np.linalg.norm(m.verts[:, 1:3], axis=1).min() > inner - TOL_IN_NEAR
+
+
+def test_a_hexagon_bar_keeps_its_flats():
+    """A 60° edge is a real edge: the band's face keeps each flat's own normal up to the edge."""
+    d = _path("web_sling", "basket", 2.0, sec=SP.section_facets(0.12, 6))
+    m = SH.sling_round_part(d)["textile"]
+    assert _closed(m)
+    q, ang, sel = _outer_face(m, d["thickness"])
+    under = sel & (q[:, 1] < 0.0) & (np.linalg.norm(q, axis=1) < 0.12 + d["thickness"] + 0.002)
+    flats = np.arange(6) * 60.0 + 30.0
+    off = np.abs((ang[under][:, None] - flats[None, :] + 180.0) % 360.0 - 180.0).min(axis=1)
+    assert under.sum() > 12 and (off < 0.1).mean() > 0.5, (under.sum(), (off < 0.1).mean())
+    assert ((off < 0.1) | (np.abs(off - 30.0) < 0.1)).all()      # a flat's own normal, or the one between at an edge
+
+
+def _slab(w=0.40, h=0.30, r=0.03, steps=3):
+    """A slab with its corners rounded in ``steps`` flats each (30° a step), as a mesh has it."""
+    P, Nn = [], []
+    for k, (cx, cy) in enumerate(((w / 2 - r, h / 2 - r), (-w / 2 + r, h / 2 - r), (-w / 2 + r, -h / 2 + r),
+                                  (w / 2 - r, -h / 2 + r))):
+        for j in range(steps + 1):
+            a = k * math.pi / 2 + j * (math.pi / 2) / steps
+            half = (math.pi / 2) / steps / 2
+            lo = a - half if j > 0 else a                           # the flat before this vertex
+            hi = a + half if j < steps else a                       # the flat after it
+            for b in (lo, 0.5 * (lo + hi), hi):
+                P.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+                Nn.append((math.cos(b), math.sin(b)))
+    return np.array(P), np.array(Nn)
+
+
+def test_a_flat_face_beside_a_rounding_drawn_in_facets_stays_flat():
+    """The rounding's small flats turn smoothly, but the turn is spread over half the SHORTER flat only: the slab's
+    wide flat face keeps its own normal from 8 mm off its ends."""
+    d = _path("web_sling", "basket", 2.0, sec=_slab())
+    m = SH.sling_round_part(d)["textile"]
+    assert _closed(m)
+    q, ang, sel = _outer_face(m, d["thickness"])
+    bottom = sel & (q[:, 1] < -0.15) & (np.abs(q[:, 0]) < 0.17 - 0.005)
+    assert bottom.sum() >= 4                                         # there are vertices on the flat, away from its ends
+    assert np.abs((ang[bottom] + 90.0 + 180.0) % 360.0 - 180.0).max() < 0.05
+    edge = sel & (q[:, 1] < -0.15) & (np.abs(q[:, 0]) > 0.17 + 0.002)    # on the rounding: turning
+    assert edge.any() and np.abs((ang[edge] + 90.0 + 180.0) % 360.0 - 180.0).max() > 5.0
