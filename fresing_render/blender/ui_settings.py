@@ -47,6 +47,9 @@ def draw_general(layout, context) -> None:
     layout.separator()
     from . import render_pace
     render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
+    layout.separator()
+    col = layout.column(heading="Own lifting gear")         # PREP 0606: Make lifting gear's first button
+    col.row().prop(p, "own_gear_keep", expand=True)
 
 
 def draw_text_size(layout, context) -> None:

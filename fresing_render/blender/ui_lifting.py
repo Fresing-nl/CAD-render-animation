@@ -194,6 +194,7 @@ class FRESING_PT_lifting_equipment(_Panel, bpy.types.Panel):
             _draw_library(body, context, L)
         from . import ui_lifting_make
         ui_lifting_make.draw_in_equipment(layout, context)     # task 0204: Make a crane…
+        layout.operator("fresing.own_gear_open", icon="ADD")      # PREP 0606: Make lifting gear…
 
 
 def _draw_crane(layout, context, scene, c):

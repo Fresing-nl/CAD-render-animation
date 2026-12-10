@@ -5814,6 +5814,12 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRLifting.own_gear": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FROwnGear",
+   "type": "COLLECTION"
+  },
   "FRLifting.path_anim": {
    "default": "",
    "file": "blender/props.py",
@@ -6516,6 +6522,30 @@
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FROwnGear.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FROwnGear.mesh": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Mesh",
+   "type": "POINTER"
+  },
+  "FROwnGear.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FROwnGear.revision": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "stamp",
+   "type": "INT"
   },
   "FRPersonAction.duration": {
    "default": 0.0,
@@ -11535,6 +11565,7 @@
     "blender/material_pictures.py",
     "blender/measure.py",
     "blender/ops_paths.py",
+    "blender/own_gear.py",
     "blender/paths.py",
     "blender/setup_crane.py",
     "blender/tools.py",
@@ -11565,6 +11596,7 @@
     "blender/machining.py",
     "blender/material_pictures.py",
     "blender/measure.py",
+    "blender/own_gear.py",
     "blender/tools.py",
     "blender/web3d.py"
    ],
@@ -13949,6 +13981,15 @@
   "fr_own": {
    "files": [
     "blender/materials.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_own_gear": {
+   "files": [
+    "blender/ops_make.py",
+    "blender/ops_setup.py",
+    "blender/own_gear.py",
+    "blender/panels.py"
    ],
    "kind": "derived"
   },

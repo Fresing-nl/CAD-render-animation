@@ -52,7 +52,8 @@ QUICK = "FRESING_PT_left_quick"     # … the one that shows also in the folded 
 SIDE_MARKS = ("fr_setup", "fr_output", "fr_settings", "fr_form",    # Set-up, output windows (task 0260),
               "fr_first_setup",                                 # + the first-start set-up (task 0276)
               "fr_materials",                                   # + the Materials window (task 0273)
-              "fr_gear")                                        # + the Lifting gear window (task 0546)
+              "fr_gear",                                        # + the Lifting gear window (task 0546)
+              "fr_own_gear")                                    # + PREP 0606: Make lifting gear
 #                                                    Settings (task 0271), function windows (task 0282)
 
 

@@ -62,6 +62,11 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="The rule set every new project starts with (3 Looks). A default template that names "
                     "a rule set wins over this")
 
+    own_gear_keep: EnumProperty(
+        name="Own lifting gear: the first button", default="ONCE",
+        items=[("ONCE", "Use once", "Make lifting gear keeps a new item in the project you work on"),
+               ("SAVE", "Save to my library", "Make lifting gear saves a new item in your Lifting equipment folder")],
+        description="Which of Make lifting gear's two Keep buttons is the big first one (owner's pick 3: Use once)")
     check_updates: BoolProperty(
         name="Check for updates at start-up", default=True,
         description="Look on GitHub for a newer Fresing Render a few seconds after the app starts. When there "

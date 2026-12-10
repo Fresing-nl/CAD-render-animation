@@ -356,6 +356,8 @@ def register():
     gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
     from .blender import gear_window
     gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
+    from .blender import own_gear
+    own_gear.register()                      # PREP 0606: the Make lifting gear window (prototype)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -459,6 +461,8 @@ def unregister():
     lifting.unregister()
     from .blender import gear_window
     gear_window.unregister()
+    from .blender import own_gear
+    own_gear.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

@@ -175,6 +175,8 @@ def place_key(win) -> str:
             return "materials"                          # task 0273: the Materials window
         if screen.get("fr_gear"):
             return "gear"                               # task 0546: the Lifting gear window
+        if screen.get("fr_own_gear"):
+            return "own_gear"                           # PREP 0606: the Make lifting gear window
         return str(screen.get(OUTPUT_MARK) or "")
     except (AttributeError, ReferenceError):
         return ""
