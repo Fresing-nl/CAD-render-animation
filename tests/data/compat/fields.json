@@ -14574,6 +14574,20 @@
    ],
    "kind": "derived"
   },
+  "fr_sling": {
+   "files": [
+    "blender/finishes.py",
+    "core/lifting_shapes.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sling_w": {
+   "files": [
+    "blender/finishes.py",
+    "core/lifting_shapes.py"
+   ],
+   "kind": "derived"
+  },
   "fr_slot": {
    "files": [
     "blender/chips.py"

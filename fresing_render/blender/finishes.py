@@ -981,7 +981,7 @@ def sling(b: F, s: dict):
     shade = b.math("MULTIPLY", b.mix("FLOAT", vis, 0.3, b.math("SUBTRACT", 1.0, h)), 0.55)
     shade = b.math("ADD", shade, b.math("MULTIPLY", mott, 0.16), clamp=True)
     col = b.mix("RGBA", shade, (*base, 1), (*[c * 0.22 for c in base], 1))
-    col = b.mix("RGBA", b.math("MULTIPLY", is_sleeve, 0.45), col, (*[c * 0.25 for c in base], 1))
+    col = b.mix("RGBA", b.math("MULTIPLY", is_sleeve, 0.6), col, (*[c * 0.25 for c in base], 1))
     col = b.mix("RGBA", b.math("MULTIPLY", st, 0.8), col, (*[min(1.0, c * 1.5 + 0.12) for c in base], 1))
     col = b.mix("RGBA", dark, col, (0.012, 0.012, 0.013, 1))
     col = b.mix("RGBA", is_label, col, (*SLING_LABEL, 1))
