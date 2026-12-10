@@ -1,6 +1,6 @@
 # 0590 – Study: automatic joints – find what moves in a customer's STEP (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0590-study-auto-joints`
+**Who:** worker · **Status:** running · **Branch:** `task/0590-study-auto-joints`
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: "start lots of jobs and further research"; study 0589: setting up a customer's model is the biggest cost of PLC clips) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0590-study-auto-joints.md`, `tasks/0590/`, `tasks/0590_page/` and this
 task's TASKS.md row, each `[skip ci]`. Prototypes on the branch only. No version, no claim, no app code on `main`.
