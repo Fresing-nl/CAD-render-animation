@@ -459,7 +459,11 @@ def test_a_queued_animation_gets_labels_a_picture_and_music(tmp_path):
     s = sc.fresing
     s.background = "COLOR"
     s.background_color = (0.2, 0.2, 0.2)
-    a = _anim(sc, 0.25)
+    # Task 0583c: the lift in 0.125 s – 4 rendered frames (0.25 s gave 7, ~30 s each on 4 cores): the checks below read
+    # the first two of them and the video's length. The music's checks still fall where they did: the middle
+    # (total / 48) lies after the 0.4 s fade-in and at most 0.04 s into the 0.6 s fade-out; 0.1 s before the end
+    # lies 0.5 s into it.
+    a = _anim(sc, 0.125)
     a.quality, a.out_resolution, a.video, a.fps = "draft", "preview", "MP4", "24"
     a.fin_title_on, a.fin_title, a.fin_title_seconds = True, "Crane", 0.5
     a.fin_end_on, a.fin_end_seconds = True, 0.5

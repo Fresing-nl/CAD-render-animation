@@ -1,0 +1,51 @@
+{
+ "what": "The row's residual phase from its group's: scaled by its own k at the local depth ('local', a Newton per row\nand point) or by the frequency ratio ('omega', nothing per point) \u2013 16 k-means groups, rows >= 20 m.",
+ "types": {
+  "NORTH_SEA": {
+   "local": {
+    "wave_vector_error_median": 0.015604257775467143,
+    "wave_vector_error_p90": 0.07355391393124246,
+    "share_above_10pct": 0.07532536128696093,
+    "hs_error": 0.024958760010013487,
+    "surface_error": 0.5569264177434886
+   },
+   "omega": {
+    "wave_vector_error_median": 0.014623242168024889,
+    "wave_vector_error_p90": 0.06688344669507879,
+    "share_above_10pct": 0.06659509854063037,
+    "hs_error": 0.024958760010013487,
+    "surface_error": 0.7021878189349497
+   },
+   "none": {
+    "wave_vector_error_median": 0.014423507576343466,
+    "wave_vector_error_p90": 0.08412999973359563,
+    "share_above_10pct": 0.08756146075983477,
+    "hs_error": 0.024958760010013487,
+    "surface_error": 0.540861181507309
+   }
+  },
+  "ATLANTIC": {
+   "local": {
+    "wave_vector_error_median": 0.0,
+    "wave_vector_error_p90": 0.030011319772318513,
+    "share_above_10pct": 0.02617678986333972,
+    "hs_error": 0.009551080400954138,
+    "surface_error": 0.33297560977060736
+   },
+   "omega": {
+    "wave_vector_error_median": 0.0,
+    "wave_vector_error_p90": 0.027311702273309868,
+    "share_above_10pct": 0.02130378421786579,
+    "hs_error": 0.009551080400954138,
+    "surface_error": 0.4469727627635924
+   },
+   "none": {
+    "wave_vector_error_median": 0.0,
+    "wave_vector_error_p90": 0.02687766972126806,
+    "share_above_10pct": 0.02828988266030486,
+    "hs_error": 0.009551080400954138,
+    "surface_error": 0.3646780095921973
+   }
+  }
+ }
+}

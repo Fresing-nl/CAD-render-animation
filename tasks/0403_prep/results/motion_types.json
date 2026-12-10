@@ -1,0 +1,405 @@
+{
+ "gains": {
+  "roll": 0.49487973146116204,
+  "pitch": 0.4729252839961786,
+  "heave": 0.8916563604420804
+ },
+ "types": {
+  "NORTH_SEA": {
+   "hs": 2.0363978000380967,
+   "tp": 6.7411,
+   "HEAD": {
+    "roll": 0.868,
+    "pitch": 0.464,
+    "heave": 0.273,
+    "roll_s": 9.066,
+    "pitch_s": 6.926,
+    "heave_s": 7.453
+   },
+   "BOW": {
+    "roll": 1.552,
+    "pitch": 0.66,
+    "heave": 0.389,
+    "roll_s": 9.903,
+    "pitch_s": 7.59,
+    "heave_s": 7.724
+   },
+   "BEAM": {
+    "roll": 1.485,
+    "pitch": 0.883,
+    "heave": 0.516,
+    "roll_s": 8.659,
+    "pitch_s": 6.982,
+    "heave_s": 6.837
+   },
+   "BOW_64": {
+    "roll": 2.082,
+    "pitch": 1.861,
+    "heave": 0.65,
+    "roll_s": 9.909,
+    "pitch_s": 6.363,
+    "heave_s": 7.348
+   }
+  },
+  "ATLANTIC": {
+   "hs": 2.8118799565415307,
+   "tp": 5.0203,
+   "HEAD": {
+    "roll": 2.04,
+    "pitch": 1.144,
+    "heave": 0.928,
+    "roll_s": 10.739,
+    "pitch_s": 11.546,
+    "heave_s": 12.254
+   },
+   "BOW": {
+    "roll": 2.872,
+    "pitch": 1.213,
+    "heave": 1.08,
+    "roll_s": 10.71,
+    "pitch_s": 10.191,
+    "heave_s": 11.994
+   },
+   "BEAM": {
+    "roll": 6.648,
+    "pitch": 1.001,
+    "heave": 1.249,
+    "roll_s": 10.731,
+    "pitch_s": 8.877,
+    "heave_s": 12.024
+   },
+   "BOW_64": {
+    "roll": 3.882,
+    "pitch": 2.014,
+    "heave": 1.358,
+    "roll_s": 10.529,
+    "pitch_s": 8.57,
+    "heave_s": 11.527
+   }
+  },
+  "BALTIC": {
+   "hs": 1.3768,
+   "tp": 4.9821,
+   "HEAD": {
+    "roll": 0.047,
+    "pitch": 0.126,
+    "heave": 0.071,
+    "roll_s": 5.222,
+    "pitch_s": 5.716,
+    "heave_s": 5.102
+   },
+   "BOW": {
+    "roll": 0.215,
+    "pitch": 0.185,
+    "heave": 0.16,
+    "roll_s": 5.946,
+    "pitch_s": 6.036,
+    "heave_s": 5.697
+   },
+   "BEAM": {
+    "roll": 0.261,
+    "pitch": 0.198,
+    "heave": 0.131,
+    "roll_s": 5.439,
+    "pitch_s": 5.8,
+    "heave_s": 5.62
+   },
+   "BOW_64": {
+    "roll": 0.343,
+    "pitch": 0.571,
+    "heave": 0.235,
+    "roll_s": 5.345,
+    "pitch_s": 5.454,
+    "heave_s": 5.593
+   }
+  },
+  "HARBOUR": {
+   "hs": 0.12450365456483596,
+   "tp": 1.1435,
+   "HEAD": {
+    "roll": 0.008,
+    "pitch": 0.014,
+    "heave": 0.004,
+    "roll_s": 4.689,
+    "pitch_s": 6.449,
+    "heave_s": 4.837
+   },
+   "BOW": {
+    "roll": 0.008,
+    "pitch": 0.011,
+    "heave": 0.006,
+    "roll_s": 6.504,
+    "pitch_s": 6.506,
+    "heave_s": 6.232
+   },
+   "BEAM": {
+    "roll": 0.011,
+    "pitch": 0.013,
+    "heave": 0.006,
+    "roll_s": 7.385,
+    "pitch_s": 6.582,
+    "heave_s": 7.317
+   },
+   "BOW_64": {
+    "roll": 0.016,
+    "pitch": 0.037,
+    "heave": 0.015,
+    "roll_s": 6.503,
+    "pitch_s": 6.586,
+    "heave_s": 6.306
+   }
+  },
+  "FJORD": {
+   "hs": 0.0917,
+   "tp": 1.2861,
+   "HEAD": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.34,
+    "pitch_s": 1.875,
+    "heave_s": 1.203
+   },
+   "BOW": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.491,
+    "pitch_s": 1.256,
+    "heave_s": 1.417
+   },
+   "BEAM": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.893,
+    "pitch_s": 1.198,
+    "heave_s": 1.198
+   },
+   "BOW_64": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.491,
+    "pitch_s": 1.36,
+    "heave_s": 1.491
+   }
+  },
+  "TROPICAL": {
+   "hs": 1.420094676421259,
+   "tp": 5.0203,
+   "HEAD": {
+    "roll": 0.753,
+    "pitch": 0.498,
+    "heave": 0.205,
+    "roll_s": 11.613,
+    "pitch_s": 9.53,
+    "heave_s": 11.156
+   },
+   "BOW": {
+    "roll": 0.91,
+    "pitch": 0.556,
+    "heave": 0.235,
+    "roll_s": 11.017,
+    "pitch_s": 9.285,
+    "heave_s": 8.226
+   },
+   "BEAM": {
+    "roll": 4.805,
+    "pitch": 0.446,
+    "heave": 0.546,
+    "roll_s": 11.043,
+    "pitch_s": 8.42,
+    "heave_s": 9.071
+   },
+   "BOW_64": {
+    "roll": 2.003,
+    "pitch": 1.245,
+    "heave": 0.527,
+    "roll_s": 11.018,
+    "pitch_s": 7.425,
+    "heave_s": 8.913
+   }
+  },
+  "STORM": {
+   "hs": 6.452293410098458,
+   "tp": 10.0248,
+   "HEAD": {
+    "roll": 7.273,
+    "pitch": 3.858,
+    "heave": 1.495,
+    "roll_s": 10.557,
+    "pitch_s": 9.031,
+    "heave_s": 9.472
+   },
+   "BOW": {
+    "roll": 19.65,
+    "pitch": 2.908,
+    "heave": 2.02,
+    "roll_s": 10.878,
+    "pitch_s": 8.498,
+    "heave_s": 10.169
+   },
+   "BEAM": {
+    "roll": 17.327,
+    "pitch": 3.29,
+    "heave": 3.135,
+    "roll_s": 10.259,
+    "pitch_s": 9.059,
+    "heave_s": 9.286
+   },
+   "BOW_64": {
+    "roll": 20.487,
+    "pitch": 6.095,
+    "heave": 2.854,
+    "roll_s": 10.872,
+    "pitch_s": 7.805,
+    "heave_s": 9.148
+   }
+  },
+  "SEVERE_STORM": {
+   "hs": 11.40175425099138,
+   "tp": 13.4,
+   "HEAD": {
+    "roll": 16.026,
+    "pitch": 6.533,
+    "heave": 4.984,
+    "roll_s": 10.353,
+    "pitch_s": 10.135,
+    "heave_s": 10.876
+   },
+   "BOW": {
+    "roll": 17.005,
+    "pitch": 5.96,
+    "heave": 4.296,
+    "roll_s": 10.953,
+    "pitch_s": 10.216,
+    "heave_s": 11.867
+   },
+   "BEAM": {
+    "roll": 33.942,
+    "pitch": 4.939,
+    "heave": 5.553,
+    "roll_s": 10.974,
+    "pitch_s": 10.274,
+    "heave_s": 11.397
+   },
+   "BOW_64": {
+    "roll": 22.787,
+    "pitch": 10.262,
+    "heave": 4.86,
+    "roll_s": 10.749,
+    "pitch_s": 8.319,
+    "heave_s": 10.979
+   }
+  },
+  "GLASSY": {
+   "hs": 1.4001182950022473,
+   "tp": 0.6744,
+   "HEAD": {
+    "roll": 0.626,
+    "pitch": 0.674,
+    "heave": 0.456,
+    "roll_s": 11.175,
+    "pitch_s": 10.815,
+    "heave_s": 12.376
+   },
+   "BOW": {
+    "roll": 3.628,
+    "pitch": 0.633,
+    "heave": 0.7,
+    "roll_s": 11.188,
+    "pitch_s": 10.034,
+    "heave_s": 11.404
+   },
+   "BEAM": {
+    "roll": 5.042,
+    "pitch": 0.261,
+    "heave": 0.822,
+    "roll_s": 10.982,
+    "pitch_s": 8.299,
+    "heave_s": 10.827
+   },
+   "BOW_64": {
+    "roll": 4.404,
+    "pitch": 0.881,
+    "heave": 0.834,
+    "roll_s": 10.982,
+    "pitch_s": 8.901,
+    "heave_s": 10.876
+   }
+  },
+  "LAKE": {
+   "hs": 0.1396,
+   "tp": 1.4374,
+   "HEAD": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.785,
+    "pitch_s": 1.772,
+    "heave_s": 1.468
+   },
+   "BOW": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.706,
+    "pitch_s": 1.741,
+    "heave_s": 1.705
+   },
+   "BEAM": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.0,
+    "roll_s": 1.346,
+    "pitch_s": 1.506,
+    "heave_s": 1.347
+   },
+   "BOW_64": {
+    "roll": 0.0,
+    "pitch": 0.0,
+    "heave": 0.001,
+    "roll_s": 1.659,
+    "pitch_s": 1.806,
+    "heave_s": 1.705
+   }
+  },
+  "SHALLOW": {
+   "hs": 1.6528484534282022,
+   "tp": 5.4783,
+   "HEAD": {
+    "roll": 0.865,
+    "pitch": 0.268,
+    "heave": 0.148,
+    "roll_s": 9.211,
+    "pitch_s": 7.551,
+    "heave_s": 7.753
+   },
+   "BOW": {
+    "roll": 1.35,
+    "pitch": 0.292,
+    "heave": 0.17,
+    "roll_s": 10.055,
+    "pitch_s": 6.922,
+    "heave_s": 7.858
+   },
+   "BEAM": {
+    "roll": 0.868,
+    "pitch": 0.252,
+    "heave": 0.133,
+    "roll_s": 11.462,
+    "pitch_s": 6.62,
+    "heave_s": 6.662
+   },
+   "BOW_64": {
+    "roll": 2.16,
+    "pitch": 1.016,
+    "heave": 0.327,
+    "roll_s": 10.232,
+    "pitch_s": 6.34,
+    "heave_s": 6.932
+   }
+  }
+ }
+}

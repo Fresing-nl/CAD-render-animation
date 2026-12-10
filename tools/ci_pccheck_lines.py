@@ -1,20 +1,17 @@
-"""Which PC-check lines (Full) run where on GitHub (task 0063).
+"""Which PC-check lines (Full) run where on GitHub (task 0063; task 0583a).
 
-The PC check (Full) takes about 10 minutes (the video and queue lines render for minutes). It runs in full on
-Linux, as two parallel real-app jobs (`pccheck`, `pccheck2`); the Windows job runs the same lines minus the
-slow ones that only test the app itself (same code as on Linux, nothing Windows-specific), because the
-Windows job started after the build and was the longest of all.
+Since task 0583a the planner (tools/ci_layout.py) cuts the PC check (Full, Heavy) and the test tour into pieces of
+lines by their recorded seconds, on Linux and on Windows; its cover check (in the precheck) fails when a line is in no
+piece or in two. This file keeps what the planner reads:
 
-    python tools/ci_pccheck_lines.py linux1      # comma-separated line ids of Linux job `pccheck`
-    python tools/ci_pccheck_lines.py linux2      # ... of `pccheck2`
-    python tools/ci_pccheck_lines.py windows     # ... of the Windows job (all Full lines minus WINDOWS_SKIPS)
-    python tools/ci_pccheck_lines.py tour1       # the test tour's first job (`tour`), tour2: the second (`tour-b`)
-    python tools/ci_pccheck_lines.py count windows
-    python tools/ci_pccheck_lines.py             # a table
+- WINDOWS_SKIPS: Full lines the Windows parts p1 … leave out (long renders of the app's own code, the same code as on
+  Linux, where they run);
+- ``full_ids`` / ``tour_ids``: the ids, read from the source without importing it (no Blender needed).
 
-The ids are read from `fresing_render/pccheck/checks.py` without importing it (no Blender needed). The precheck
-(tools/ci_precheck.py) fails when the two Linux halves do not add up to every Full line, or when a name here
-is no line any more: a line can never silently stop running everywhere.
+    python tools/ci_pccheck_lines.py windows     # comma-separated line ids Windows runs (all Full lines minus WINDOWS_SKIPS)
+    python tools/ci_pccheck_lines.py             # counts, and a PROBLEM line for a name here that is no line any more
+
+The halves of tasks 0063 / 0108 (``linux1`` / ``linux2``, ``tour1`` / ``tour2``) are gone since task 0583a.
 """
 
 from __future__ import annotations
@@ -27,22 +24,9 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 CHECKS = os.path.join(ROOT, "fresing_render", "pccheck", "checks.py")
 TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 
-# Linux job `pccheck2` (plus LINUX2_NEEDS): the longest lines (video with labels ~3 min on Windows' CPU, the queue's time
-# test; task 0108: the two EEVEE queue lines, 120 + 155 s on a runner, so that both halves take about 9 minutes; task
-# 0109: the weather renders).
-LINUX2 = ("video.labels", "queue.time_test", "render.eevee", "queue.eevee", "weather.time", "weather.rain", "weather.snow",
-          "weather.fog", "house.toolbox",      # task 0217: a small house bake (~40 s); pccheck ran past 15 min
-          "queue.video",                       # task 0279: ~100 s; pccheck ran past 15 min again (14.5 min runs before)
-          "scene.turntable",                   # task 0282: ~60 s; pccheck reached 15.0 min and then ran past it
-          "weather.thunderstorm", "weather.mist", "weather.sunrise", "weather.sunset", "weather.hail",
-          "weather.heat",                      # task 0299: ~32 s; pccheck ran past 15 min once more
-          "video.email_clip", "video.quick_look")   # task 0528: 61 + 55 s (110 + 98 s on an AMD EPYC 7763 runner);
-                                               # pccheck's first part took 18 min on a Xeon 6975P and ran past its 25 min
-                                               # box on two EPYC runners in a row
-# Not run on Windows (they run on Linux, in `pccheck` / `pccheck2`): long renders of the app's own code. The
-# Windows-specific parts stay: install, start, import, a CPU render, the queue's background Blender (queue.frame_shown),
-# the update check, the launch from the Tools-folder shortcut and the report.
-LINUX2_NEEDS = ("import.crane",)       # lines those two need first (`requires=`): run again in job `pccheck2`
+# Not run on Windows (they run on Linux): long renders of the app's own code. The Windows-specific parts stay: install,
+# start, import, a CPU render, the queue's background Blender (queue.frame_shown), the update check, the launch from the
+# Tools-folder shortcut and the report.
 WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turntable", "tour.make",
                  "looks.materials", "milling.coolant",
                  "milling.toolpath", "motion.fade")     # task 0108: 51 + 33 s of pure app code on the Windows runner
@@ -82,35 +66,17 @@ def tour_ids(path: str = TOUR) -> list[str]:
 
 
 def ids_for(job: str, full: list[str] | None = None) -> list[str]:
-    if job in ("tour1", "tour2"):                 # task 0108: the tour in two jobs, every other stop; both make the projects
-        t = tour_ids()
-        return [t[0]] + t[1:][0 if job == "tour1" else 1::2]
     full = full_ids() if full is None else full
-    if job == "linux2":
-        return [i for i in full if i in LINUX2 or i in LINUX2_NEEDS]
-    if job == "linux1":
-        return [i for i in full if i not in LINUX2]
     if job == "windows":
         return [i for i in full if i not in WINDOWS_SKIPS]
-    raise SystemExit(f"unknown job {job!r} (linux1, linux2, windows, tour1, tour2)")
+    raise SystemExit(f"unknown job {job!r} (windows; the Linux and tour halves are gone since task 0583a)")
 
 
 def problems(full: list[str] | None = None) -> list[str]:
     full = full_ids() if full is None else full
-    out = []
-    for name, group in (("LINUX2", LINUX2), ("WINDOWS_SKIPS", WINDOWS_SKIPS)):
-        gone = [i for i in group if i not in full]
-        if gone:
-            out.append(f"{name} in tools/ci_pccheck_lines.py names {', '.join(gone)}, which is no PC-check line (Full) any more")
-    if not set(ids_for("linux1", full)) | set(ids_for("linux2", full)) == set(full):
-        out.append("the Linux PC-check jobs do not add up to every Full line")
-    if not set(WINDOWS_SKIPS) <= set(LINUX2) | set(ids_for("linux1", full)):
-        out.append("a line skipped on Windows does not run on Linux")
-    if os.path.isfile(TOUR):
-        t = tour_ids()
-        if len(t) < 2 or set(ids_for("tour1")) | set(ids_for("tour2")) != set(t):
-            out.append("the two test tour jobs (tour, tour-b) do not add up to every stop of blender/tour.py")
-    return out
+    gone = [i for i in WINDOWS_SKIPS if i not in full]
+    return [f"WINDOWS_SKIPS in tools/ci_pccheck_lines.py names {', '.join(gone)}, which is no PC-check line (Full) any "
+            "more"] if gone else []
 
 
 def main(argv: list[str]) -> int:
@@ -120,8 +86,7 @@ def main(argv: list[str]) -> int:
     elif len(argv) == 1:
         print(",".join(ids_for(argv[0], full)))
     else:
-        for job in ("linux1", "linux2", "windows", "tour1", "tour2"):
-            print(f"{job}: {len(ids_for(job, full))} lines")
+        print(f"Full: {len(full)} lines, Windows: {len(ids_for('windows', full))}, tour: {len(tour_ids())} lines")
         print("skipped on Windows:", ", ".join(WINDOWS_SKIPS))
         for p in problems(full):
             print("PROBLEM:", p)

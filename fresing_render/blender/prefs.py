@@ -408,10 +408,9 @@ def draw_updates(layout, p) -> None:
     row = box.row()
     row.prop(p, "check_updates")
     row.operator("fresing.update_check", text="Check now", icon="FILE_REFRESH")
-    if not bpy.app.online_access:
-        box.label(text="Blender's online access is off: no update checks.", icon="ERROR")
-        box.label(text="Switch it on in Full access (Fresing > Show all of Blender):")
-        box.label(text="Edit > Preferences > System > Network > Allow Online Access")
+    if not bpy.app.online_access:                   # task 0520 (P8): a button instead of where the switch is
+        from . import online
+        online.draw(box, bpy.context)
     url, source = updates.index_url()
     box.label(text=f"Update address: {url}" + ("" if source == "GitHub" else f"  (from {source})"))
     state = updates._check.get("state")

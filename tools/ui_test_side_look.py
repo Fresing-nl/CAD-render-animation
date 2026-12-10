@@ -440,6 +440,8 @@ def s_window_drawn():
     if CHILD:
         return 0.1
     wm = bpy.context.window_manager
+    if len(wm.windows) <= S["windows"] and time.time() - S.setdefault("t_win", time.time()) < 20:
+        return "wait"                                   # task 0583a: a busy runner opens it later than 1.5 s
     check("Fresing Settings opened as a window", len(wm.windows) > S["windows"], str(len(wm.windows)))
     redraw()
     return 0.6

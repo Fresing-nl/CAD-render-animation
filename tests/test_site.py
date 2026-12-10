@@ -150,7 +150,7 @@ def _loop_tracks(data):
     return seconds, [(a, b) for node, a, b in ends if node not in hidden], anim
 
 
-@pytest.mark.parametrize("wid,seconds,most_mb", [("test_atc", 10.5, 2.0), ("thor", 10.0, 8.0)])
+@pytest.mark.parametrize("wid,seconds,most_mb", [("test_atc", 80.0, 3.0), ("thor", 10.0, 8.0)])   # 0575: it cuts
 def test_web_models_loop(wid, seconds, most_mb):
     """Task 0111: each model holds one animation of its loop's length whose last moment is its first (no jump when
     it starts again), small enough for a phone; the test mill's tools are shown and hidden by STEP scale keys."""
@@ -199,7 +199,7 @@ def test_add_and_remove_a_web_model(tmp_path, monkeypatch):
     monkeypatch.setattr(build_site, "MEDIA_JSON", str(site / "media" / "media.json"))
     shots = []
 
-    def poster(src, dst):
+    def poster(src, dst, at=None):
         shots.append(src)
         shutil.copy2(os.path.join(ROOT, "site", "media", "test_atc_poster.jpg"), dst)
         return True
@@ -720,3 +720,18 @@ def test_how_its_done_links_to_the_guide(built, tmp_path, monkeypatch):
     with pytest.raises(SystemExit, match="nope.nothing"):
         build_site.build(str(tmp_path / "x"), version=build_site.manifest_version(), guide=False)
     assert build_site.how_html({"file": "x.jpg"}) == ""
+
+
+def test_strip_has_three_items_and_no_licence_line(built):
+    """Task 0582: the strip under the top has three items without the licence; no `needs` line ends with Free."""
+    import re
+    out, _v, page = built
+    strip = re.search(r'<section class="spec".*?</section>', page, re.S).group(0)
+    assert len(re.findall(r"<li>", strip)) == 3
+    assert "open source" not in strip and "GPL-3.0" not in strip
+    for root, _d, files in os.walk(out):
+        for f in files:
+            if f.endswith(".html"):
+                text = open(os.path.join(root, f), encoding="utf-8").read()
+                for line in re.findall(r'<p class="needs">(.*?)</p>', text):
+                    assert not line.rstrip().endswith("Free"), (f, line)

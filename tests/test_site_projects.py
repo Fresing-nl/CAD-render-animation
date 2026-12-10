@@ -137,25 +137,63 @@ def test_press_cylinders_split_and_source_faults_noted(ceb_src, tmp_path):
     assert drawer["direction"] in ([0.0, -1.0, 0.0], [0.0, 1.0, 0.0])          # on its rails, not the 1° cylinder
 
 
-@pytest.mark.parametrize("model", ["ceb_press", "thor"])
-def test_project_builds_with_no_clash(model, tmp_path):
-    """The STEP written, imported with the app's importer (Draft), the motion made from the sheet, the loop built
-    and clash-checked: 0 clash rows, the joints on the sheet's axes, the loop closes (tools/make_site_projects.py
-    --project, Blender as a Python module, its own process). Thor: ~3 min on 4 cores, most of it the clash check."""
+def _project(model, out, check=True):
+    """The STEP written, imported with the app's importer (Draft), the motion made from the sheet, the loop built and
+    (``check``) clash-checked (tools/make_site_projects.py --project, Blender as a Python module, its own process).
+    Returns the summary."""
     pytest.importorskip("bpy")
     res = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make_site_projects.py"), model,
-                          "--out", str(tmp_path), "--project"], capture_output=True, text=True, timeout=1500)
-    out = res.stdout
-    assert res.returncode == 0, out[-3000:] + res.stderr[-3000:]
-    summary = json.loads(out[out.index("{\n"):out.rindex("}") + 1])
+                          "--out", str(out), "--project", *([] if check else ["--no-check"])],
+                         capture_output=True, text=True, timeout=1500)
+    text = res.stdout
+    assert res.returncode == 0, text[-3000:] + res.stderr[-3000:]
+    return json.loads(text[text.index("{\n"):text.rindex("}") + 1])
+
+
+# Task 0583c: Thor's clash check took 5–7 min on GitHub (most of the test's 6–7 min). Its project is built once per
+# process without the check (``thor_built``) and the check runs in THOR_PIECES windows of frames, one test each
+# (``tests/clash_piece_child.py``: task 0108's window check, proved equal to the whole check in
+# tests/test_clash_windows.py).
+THOR_PIECES = 10
+
+
+@pytest.fixture(scope="module")
+def thor_built(tmp_path_factory):
+    out = tmp_path_factory.mktemp("thor_project")
+    return _project("thor", out, check=False), out
+
+
+@pytest.mark.parametrize("model", ["ceb_press", "thor"])
+def test_project_builds_with_no_clash(model, tmp_path, request):
+    """The project built: 0 clash rows (Thor: ``test_thor_loop_has_no_clash``), the joints on the sheet's axes, the
+    loop closes."""
+    if model == "thor":
+        summary, tmp_path = request.getfixturevalue("thor_built")
+    else:
+        summary = _project(model, tmp_path)
+        assert summary["clash_rows"] == 0, summary.get("clashes")
     sheet = _kept(model)
     assert summary["joints"] == len(sheet["joints"]) and summary["cylinders"] == len(sheet["cylinders"])
     assert summary["poses"] == len(sheet["poses"]) and summary["hidden"] >= len(sheet["hide"])
     assert summary["axis_error_deg"] <= 0.1 and summary["axis_error_mm"] <= 0.1
-    assert summary["clash_rows"] == 0, summary.get("clashes")
     assert summary["loop_gap"] < 1e-5
     assert summary["frames"] == 1 + round(sheet["animation"]["seconds"] * 25)
     assert os.path.isfile(os.path.join(tmp_path, f"{model}.blend"))
+
+
+@pytest.mark.parametrize("piece", range(THOR_PIECES))
+def test_thor_loop_has_no_clash(thor_built, piece):
+    """One window of frames of Thor's built loop clash-checked: 0 clash rows."""
+    _summary, out = thor_built
+    res = subprocess.run([sys.executable, os.path.join(ROOT, "tests", "clash_piece_child.py"),
+                          os.path.join(out, "thor.blend"), str(THOR_PIECES), str(piece)],
+                         capture_output=True, text=True, timeout=1500)
+    text = res.stdout
+    assert res.returncode == 0 and "RESULT " in text, text[-3000:] + res.stderr[-3000:]
+    r = json.loads(text[text.index("RESULT ") + 7:].splitlines()[0])
+    assert r["times"], r
+    clashes = [row for row, kind in zip(r["rows"], r["kinds"]) if kind == "CLASH"]
+    assert clashes == [], clashes
 
 
 def test_publish_kit_keeps_a_draft(tmp_path):

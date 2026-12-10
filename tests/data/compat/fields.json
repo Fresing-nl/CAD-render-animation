@@ -4338,6 +4338,51 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRExplodedView.trail": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedView.trail_colour": {
+   "default": [
+    0.278,
+    0.608,
+    0.161
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedView.trail_dashed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedView.trail_width": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRExplodedView.unscrew": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedView.unscrew_mode": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "OFF": 2,
+    "ON": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRFlex.a_dir": {
    "default": [
     1.0,
@@ -11594,6 +11639,13 @@
    "kind": "derived",
    "why": "a library prop's box, measured from its collection when it is put in (task 0508)"
   },
+  "fr_brochure": {
+   "files": [
+    "blender/sales.py"
+   ],
+   "kind": "derived",
+   "why": "marks the camera a brochure preset made, so the next preset replaces it (task 0517)"
+  },
   "fr_c0": {
    "files": [
     "blender/tracks.py"
@@ -12306,6 +12358,7 @@
     "blender/props_scale.py",
     "blender/sea_view_cut.py",
     "blender/surroundings.py",
+    "blender/tagged.py",
     "blender/tour.py",
     "blender/vessel_work.py",
     "blender/weather_fx.py",
@@ -14667,6 +14720,13 @@
    ],
    "kind": "derived"
   },
+  "fr_stock": {
+   "files": [
+    "blender/web3d_stock.py",
+    "pccheck/checks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_strength": {
    "files": [
     "blender/surroundings.py"
@@ -14862,7 +14922,8 @@
   },
   "fr_trail": {
    "files": [
-    "blender/trails.py"
+    "blender/trails.py",
+    "blender/xview_trails.py"
    ],
    "kind": "derived"
   },

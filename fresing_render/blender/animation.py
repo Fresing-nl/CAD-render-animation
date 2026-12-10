@@ -60,6 +60,9 @@ EASING = {
 }
 
 
+XVIEW_TURN_KEYS = 400       # task 0480j: keys at most for one screw's turn out in an Explode to view step
+
+
 def ease(kind: str, p: float) -> float:
     p = min(max(p, 0.0), 1.0)
     if kind == "LINEAR":
@@ -2482,7 +2485,8 @@ def _bake(scene, anim) -> dict:
         at To %, as Go to pose writes a move (``rest @ delta``); a piece the view does not move gets no key. A piece
         that stands elsewhere when the step starts goes to its From place at once (said to the clash check). A piece
         with its own part of the slider (task 0480i: a realistic take-apart's rounds, a row's From / To) moves only
-        in the frames of that part."""
+        in the frames of that part. A screw or nut that turns out along its thread (task 0480j) gets a key every frame
+        of its part – more where it turns fast (``unscrew.STEPS_PER_TURN`` per turn) – each at its eased place."""
         from ..core import xview_play
         from ..core import xviews as XV
         from . import xviews
@@ -2497,7 +2501,8 @@ def _bake(scene, anim) -> dict:
         interp, ez = EASING.get(b.easing, EASING["SMOOTH"])
         n = 0
         wins: dict = {}
-        for uid, (off, _why) in xviews.plan_of(scene, view, wins).items():
+        spins: dict = {}
+        for uid, (off, _why) in xviews.plan_of(scene, view, wins, spins).items():
             ob = by_uid.get(uid)
             if ob is None or ob.get(build.PROP_ROOT) or not xview_play.moves(off):
                 continue
@@ -2506,8 +2511,9 @@ def _bake(scene, anim) -> dict:
             except ValueError:
                 continue
             w = wins.get(uid)
-            d0 = rinv @ xviews.basis_at(ob, off, XV.share_at(w, a))
-            d1 = rinv @ xviews.basis_at(ob, off, XV.share_at(w, z))
+            sp = spins.get(uid)
+            d0 = rinv @ xviews.placed(ob, off, XV.share_at(w, a), sp)
+            d1 = rinv @ xviews.placed(ob, off, XV.share_at(w, z), sp)
             fa, fb = f0, max(f1, f0 + 1)
             if w is not None and abs(z - a) > 1e-9:         # its part of the slider: the frames of that part
                 lo, hi = max(w[0], min(a, z)), min(w[1], max(a, z))
@@ -2521,7 +2527,16 @@ def _bake(scene, anim) -> dict:
                 jumps.setdefault(f0, set()).add(ob.name)        # (a cut, not a motion: the clash check)
             if fa > f0:
                 _merge(keys, f0, d0, "CONSTANT")
-            _merge(keys, fa, d0, interp, ez)
+            if sp is not None:                              # task 0480j: it turns out – keyed along its turn
+                from ..core import unscrew
+                sa, sz = XV.share_at(w, a), XV.share_at(w, z)
+                n = min(XVIEW_TURN_KEYS, max(fb - fa, int(math.ceil(sp[2].turns * unscrew.STEPS_PER_TURN))))
+                for i in range(n):
+                    e = ease(b.easing if b.easing in EASING else "SMOOTH", i / n)
+                    d = rinv @ xviews.placed(ob, off, sa + (sz - sa) * e, sp)
+                    _merge(keys, fa + (fb - fa) * i / n if i else fa, d, "LINEAR", "AUTO")
+            else:
+                _merge(keys, fa, d0, interp, ez)
             _merge(keys, fb, d1, "CONSTANT")
             ostate[ob.name] = d1
             n += 1

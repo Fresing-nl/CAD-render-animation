@@ -10,7 +10,8 @@ Checks (each problem is printed with what to do; any problem fails the job and t
     on `main`: a version without a release has its CHANGELOG heading;
   - MIN_CHECKS (tools/ci_real_app.py) names every real-app test, MIN_LINES_FULL / MIN_LINES_HEAVY
     (tools/ci_check_pccheck.py) are not lower than the number of Full / Heavy lines of the PC check;
-  - every real-app test is in exactly one group, every tests/test_*.py file in exactly one pytest group;
+  - the plan covers everything (task 0583a, tools/ci_layout.py `cover_problems`): every tests/test_*.py file, every
+    real-app test, every PC-check Full and Heavy line and every test tour stop is in exactly one piece;
   - TASKS.md parses (every table row has its columns, no task number twice in the open list).
 
 Mode of the run (output `mode`):
@@ -21,7 +22,8 @@ Mode of the run (output `mode`):
          the tooltip check, the guide and their tests; no full suite, no real app, no Windows install.
   lane   (task 0171) a branch push whose version is not raised yet (the task is still being built; CLAUDE.md: the
          version is taken last) and whose changed files (against where it left main) are named by tests: only those
-         tests' jobs (`ci_groups.lane_plan`), plus the build and Windows part A when Windows code changed. A shared
+         tests' jobs (`ci_groups.lane_plan`, packed by tools/ci_layout.py), plus the build and the Windows parts u / i / p
+         when Windows code changed. A shared
          file, a file no test names, a raised version, `main`, a pull request, "[full run]" or "[release rehearsal]"
          in the commit message → full. A lane run proves nothing (its verdict job says "lane run"): never the basis of
          a docs or reuse run.
@@ -37,13 +39,21 @@ Mode of the run (output `mode`):
          run publishes its version).
   full   everything else: all tests.
 
-Width (task 0400 – merges first): GitHub hands its runners to waiting jobs in about the order they were queued, with no
-priority, and the organization runs SLOTS jobs at once (60 on GitHub Team since 1 Dec 2026). A run on the merge path – on main, or the catch-up of the task that
-holds the version claim (tasks/MERGING.md on main) – runs every job at once. Every other run (work in progress: lane
-runs, a branch's [full run], a pull request) gets a fair share of the slots that are left once MERGE_RESERVE (a claim is
-held) or IDLE_RESERVE (none) are kept free: (SLOTS - reserve) / the work-in-progress runs going now, at least WIP_MIN,
-at most WIP_MAX jobs at once (output `par`, the matrices' `max-parallel`). Jobs held back by max-parallel are not
-queued at GitHub, so a merge run's jobs find a runner at once.
+Jobs (task 0583a): tools/ci_layout.py packs the run into jobs of about TARGET_MIN minutes by the recorded times
+(tools/ci_layout_times.json, tools/ci_times.json): pytest files (pytest-xdist, 4 workers), real-app tests, pieces of the
+PC check (Full, Heavy) and the test tour, and the Windows parts u (update), i (install …), p1 … (PC check Full), b1 …
+(Heavy). Lane and catch-up runs are packed the same way from the tests they pick. The precheck prints each job's
+planned minutes (`PLAN_MINUTES`: tools/ci_status.py flags a job SLOW against them).
+
+Width (task 0400; task 0583a – GitHub Enterprise, SLOTS jobs at once since 10 Dec 2026): GitHub hands its runners to
+waiting jobs in about the order they were queued, with no priority. A run on the merge path – on main, the catch-up or
+full run of the task that holds the version claim (tasks/MERGING.md on main), a run started by hand – runs every job at
+once. Every other run (work in progress: lane runs, a branch's [full run], a pull request) also gets all its jobs at
+once when that many slots are free beyond the reserve (MERGE_RESERVE while a claim is held, IDLE_RESERVE when none);
+else what is free, at least WIP_MIN (output `par`, the matrices' `max-parallel`). Busy = the jobs running or queued in
+this workflow's other runs now. Jobs held back by max-parallel are not queued at GitHub, so a merge run's jobs find a
+runner at once. (Task 0466's helper runs, which widened a narrow run later, are gone since task 0583a: with 500 slots a
+run starts wide.)
 
 Warnings (task 0400; in the run summary and as annotations, never a failure):
   - "[full run]" where a catch-up would do (nothing of the branch's own changed since its green full run), and a
@@ -222,27 +232,20 @@ def check_counts() -> list[str]:
 
 
 def check_groups() -> list[str]:
+    """Task 0583a: the full plan names every test file, real-app test, PC-check Full / Heavy line and tour stop exactly
+    once (tools/ci_layout.py `cover_problems`); XDIST_PLAIN names test files that exist; WINDOWS_SKIPS names lines."""
     import ci_groups
-    import ci_real_app
-    problems = []
-    seen: dict[str, str] = {}
-    for g, keys in ci_real_app.GROUPS.items():
-        for k in keys:
-            if k in seen:
-                problems.append(f"real-app test '{k}' is in two groups ({seen[k]}, {g}) in tools/ci_real_app.py GROUPS")
-            seen[k] = g
-            if k not in ci_real_app.TESTS:
-                problems.append(f"GROUPS in tools/ci_real_app.py names '{k}', which is not in TESTS")
-    for k in ci_real_app.TESTS:
-        if k not in seen:
-            problems.append(f"real-app test '{k}' is in no group: add it to the group with the fewest minutes in "
-                            "GROUPS (tools/ci_real_app.py)")
-    import ci_pccheck_lines                      # the PC check (Full): Linux halves add up to every line (task 0063)
-    problems += [f"tools/ci_pccheck_lines.py: {p}" for p in ci_pccheck_lines.problems()]
-    files = ci_groups.test_files()
-    grouped = [f for g in ci_groups.matrix_pytest() + ci_groups.matrix_demo() for f in g["files"].split()]
-    if sorted(grouped) != files:
-        problems.append("the pytest groups do not hold every tests/test_*.py file exactly once (tools/ci_groups.py)")
+    import ci_layout
+    import ci_pccheck_lines
+    problems = [f"tools/ci_pccheck_lines.py: {p}" for p in ci_pccheck_lines.problems()]
+    gone = sorted(set(ci_layout.XDIST_PLAIN) - set(ci_groups.test_files()))
+    if gone:
+        problems.append(f"XDIST_PLAIN in tools/ci_layout.py names test files that do not exist: {', '.join(gone)}")
+    try:
+        plan = ci_layout.plan()
+    except Exception as exc:                      # a broken planner fails the run with its reason
+        return problems + [f"tools/ci_layout.py could not plan the run: {type(exc).__name__}: {exc}"]
+    problems += [f"the plan (tools/ci_layout.py): {p}" for p in ci_layout.cover_problems(plan)]
     return problems
 
 
@@ -422,7 +425,7 @@ WAIT_LIMIT = 6 * 60        # s: a candidate's docs run that is still going is wa
 WAIT_STEP = 30
 TEST_JOBS = ("Linux - test suite", "Linux - real app", "Windows - install", "Linux - make the demo")
 LANE_MARK = "lane run"     # in the verdict job's name of a lane run: such a run proves nothing (task 0171)
-HELPER_MARK = "helper run" # task 0466: in a helper run's verdict name – its groups count in the run it helps
+HELPER_MARK = "helper run" # task 0466 (until 0583a): a helper run's verdict name – such an old run proves nothing
 FULL_WORDS = ("[full run]", "[release rehearsal]")
 CATCHUP_FULL_WORDS = ("[full run]",)     # a rehearsal may be a catch-up: its build is what the release takes
 
@@ -758,11 +761,12 @@ def _decide(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api
 
 # ---------------------------------------------------------------------------------------------- width (task 0400)
 
-SLOTS = 60                 # GitHub Team, organization Fresing-nl since 1 Dec 2026 (task 0470): jobs at once (Free 20, Pro 40, Team 60)
-MERGE_RESERVE = 16         # kept free while a claim is held: a catch-up (8-20 jobs) and main's chain of single jobs
-IDLE_RESERVE = 6           # kept free with no claim: a main run's single jobs, prechecks, the owner's other projects
-WIP_MIN = 2                # a work-in-progress run always gets this many jobs at once
-WIP_MAX = 24               # and never more (a full run's ~24 jobs: alone in the evening it runs as before)
+SLOTS = 500                # GitHub Enterprise, organization Fresing-nl since 10 Dec 2026 (task 0583s / 0583a): jobs at
+                           # once (Team 60, Pro 40, Free 20); the organization's other repositories share them
+MERGE_RESERVE = 55         # kept free while a claim is held: one merge run of the layout (~45 jobs with precheck, build,
+                           # verdict) + main's chain of single jobs (precheck, build, verdict, release ×3, pages)
+IDLE_RESERVE = 30          # kept free with no claim: a main run's start, prechecks, the owner's other projects
+WIP_MIN = 10               # a work-in-progress run always gets this many jobs at once
 MERGING = "tasks/MERGING.md"
 
 
@@ -775,10 +779,7 @@ def on_merge_path(event: str, ref: str, mode: str, claim: dict | None) -> tuple[
     """(True, why) for a run that must not wait behind work in progress: main, and the catch-up or full run of the task
     holding the claim (task 0466 point 7: a claim holder whose last push must run full got 3 jobs at once and held
     everyone up for 3.5 h; a `[full run]` pushed before the claim, or a lane run, stays work in progress). A run started
-    by hand counts as merge path too (the owner or a lead wants it now) – but not a helper run (task 0466: started by a
-    sweep for work in progress, only with free slots)."""
-    if mode == "helper":
-        return False, "a helper run (work in progress)"
+    by hand counts as merge path too (the owner or a lead wants it now)."""
     if ref == "refs/heads/main":
         return True, "main"
     if event == "workflow_dispatch":
@@ -790,31 +791,37 @@ def on_merge_path(event: str, ref: str, mode: str, claim: dict | None) -> tuple[
     return False, "work in progress"
 
 
-def wip_runs(own_run: str, claim: dict | None, api=gh_api) -> int:
-    """The work-in-progress runs going now (queued or running), this one included: every run of this workflow that is
-    not on main and not on the claim holder's branch."""
-    seen = {str(own_run)}
-    n = 1
+def busy_slots(own_run: str, api=gh_api) -> int:
+    """Task 0583a: the jobs of this workflow's other runs that hold or wait for a runner now (running or queued). A job
+    held back by max-parallel does not exist yet at GitHub and is not counted. GitHub not reachable: 0."""
+    seen, n = {str(own_run)}, 0
     for status in ("in_progress", "queued"):
         try:
             runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?status={status}&per_page=100")["workflow_runs"]
-        except Exception:                  # GitHub not reachable: count this run alone (it gets WIP_MAX at most)
+        except Exception:
             continue
         for r in runs:
-            if str(r.get("id")) in seen or r.get("head_branch") == "main" or \
-                    (claim and r.get("head_branch") == claim.get("branch")):
+            rid = str(r.get("id"))
+            if rid in seen:
                 continue
-            seen.add(str(r.get("id")))
-            n += 1
+            seen.add(rid)
+            try:
+                jobs = api(f"repos/{REPO}/actions/runs/{rid}/jobs?filter=latest&per_page=100")["jobs"]
+            except Exception:
+                continue
+            n += sum(1 for j in jobs if j.get("status") in ("in_progress", "queued", "waiting", "pending"))
     return n
 
 
-def share(merge: bool, claim: dict | None, n_wip: int) -> int:
-    """Jobs at once for one work-in-progress run (0 = no limit, the merge path)."""
+def share(merge: bool, claim: dict | None, busy: int, n_jobs: int) -> int:
+    """Jobs at once for one run (0 = no limit). The merge path: all. Work in progress: all when ``n_jobs`` fit in the
+    slots free beyond the reserve, else what is free, at least WIP_MIN (task 0583a: counted, not divided by runs)."""
     if merge:
         return 0
-    reserve = MERGE_RESERVE if claim else IDLE_RESERVE
-    return max(WIP_MIN, min(WIP_MAX, (SLOTS - reserve) // max(1, n_wip)))
+    free = SLOTS - (MERGE_RESERVE if claim else IDLE_RESERVE) - busy
+    if n_jobs <= free:
+        return 0
+    return max(WIP_MIN, free)
 
 
 def split_width(width: int, counts: dict[str, int]) -> dict[str, int]:
@@ -936,10 +943,6 @@ def main(argv=None) -> int:
     ap.add_argument("--sha", default=os.environ.get("GITHUB_SHA", ""))
     ap.add_argument("--before", default="")
     ap.add_argument("--run", default=os.environ.get("GITHUB_RUN_ID", "0"))
-    # task 0466: a helper run (workflow_dispatch from a sweep, tools/ci_helper.py) – the run it helps, its commit, groups
-    ap.add_argument("--helper-for", default=os.environ.get("HELPER_FOR", ""))
-    ap.add_argument("--helper-sha", default=os.environ.get("HELPER_SHA", ""))
-    ap.add_argument("--helper-groups", default=os.environ.get("HELPER_GROUPS", ""))
     args = ap.parse_args(argv)
     sha = args.sha or git("rev-parse", "HEAD")
     ref = args.ref or ("refs/heads/" + git("rev-parse", "--abbrev-ref", "HEAD"))
@@ -973,29 +976,21 @@ def main(argv=None) -> int:
     problems += check_tasks(read("TASKS.md"))
 
     import ci_groups
-    pytest_m, real_m, demo_m = ci_groups.matrix_pytest(), ci_groups.matrix_real_app(), ci_groups.matrix_demo()
-    win_m, build = ci_groups.matrix_windows(), True
+    import ci_layout
+    full_plan = ci_layout.plan() if not problems else {"pytest": [], "realapp": [], "demo": [], "windows": [], "jobs": []}
+    pytest_m, real_m, demo_m = full_plan["pytest"], full_plan["realapp"], full_plan["demo"]
+    win_m, build, jobs_m = full_plan["windows"], True, full_plan["jobs"]
     mode, art_run, why, plan = ("failed" if problems else "full"), args.run, "checks only", None
-    if args.github and not problems and args.helper_for:
-        import ci_helper
-        try:
-            try:
-                hclaim = current_claim()
-            except Exception:
-                hclaim = None
-            mode, why, plan = ci_helper.helper_plan(args.helper_for, args.helper_sha, args.helper_groups, sha, args.run,
-                                                    claim=hclaim)
-        except Exception as exc:                      # never more than a skipped helper
-            mode, why, plan = "stale", f"helper of run {args.helper_for}: could not read that run ({exc})", None
-        if plan:
-            plan = dict(plan, windows=[], build=False)
-    elif args.github and not problems:
+    if args.github and not problems:
         try:
             mode, art_run, why, plan = decide_plan(args.event, ref, sha, args.before, args.run)
         except Exception as exc:                      # task 0466 review: GitHub's answers failing never fail a run
             mode, art_run, why, plan = "full", args.run, f"could not ask GitHub ({str(exc)[:160]}): everything", None
     if plan:
         pytest_m, real_m, demo_m, win_m, build = plan["pytest"], plan["realapp"], plan["demo"], plan["windows"], plan["build"]
+        jobs_m = plan.get("jobs", [])
+    if mode not in ("full", "lane", "catchup"):
+        jobs_m = []
     if mode == "stale":
         pytest_m, real_m, demo_m, win_m, build = [], [], [], [], False
         cancelled = cancel_own_run(args.run)
@@ -1004,35 +999,24 @@ def main(argv=None) -> int:
     realpack = real_pack_wanted(mode, plan)
 
     # task 0400: the merge path first – width of this run, and the warnings
-    claim, par, merge_why, warns, helper_lines = None, {}, "", [], []
+    claim, par, merge_why, warns = None, {}, "", []
+    n_jobs = len(pytest_m) + len(demo_m) + len(real_m) + len(win_m) + (1 if build else 0)
     if args.github and not problems:
         try:
             claim = current_claim()
         except Exception as exc:                      # never fail a run over the claim file
             notes.append(f"could not read the version claim ({exc})")
         merge, merge_why = on_merge_path(args.event, ref, mode, claim)
-        width = share(merge, claim, 1 if merge else wip_runs(args.run, claim))
-        if mode == "helper":                          # task 0466: the sweep counted the free slots for exactly these
-            width = 0
-        if mode in ("full", "lane", "catchup", "helper"):
+        busy = 0 if merge or mode not in ("full", "lane", "catchup") else busy_slots(args.run)
+        width = share(merge, claim, busy, n_jobs)
+        if mode in ("full", "lane", "catchup"):
             par = split_width(width, {"pytest": len(pytest_m), "demo": len(demo_m), "realapp": len(real_m),
                                       "windows": len(win_m)})
-            merge_why += (f": {width} jobs at once" if width else
-                          f": its {len(pytest_m) + len(demo_m) + len(real_m)} jobs at once (the sweep found the slots "
-                          "free beyond the reserve)" if mode == "helper" else ": every job at once")
+            merge_why += (f": {width} jobs at once ({busy} slots busy in other runs, {SLOTS} in all)" if width else
+                          f": all {n_jobs} jobs at once" + ("" if merge else f" ({busy} slots busy in other runs)"))
         if mode == "catchup" and not merge:
             warns.append("a catch-up of a branch that does not hold the version claim: take it first "
                          "(`python3 tools/ci_status.py --claim`), then merge main – this run waits like work in progress")
-        try:                                          # task 0466: free slots to the runs that wait
-            import ci_helper
-            if merge:
-                helper_lines = ["this run is on the merge path: it takes its slots first – no helper started now"]
-            else:
-                mine = sum(min(par.get(k, 0), n) for k, n in (("pytest", len(pytest_m)), ("demo", len(demo_m)),
-                                                               ("realapp", len(real_m)), ("windows", len(win_m))))
-                helper_lines = ci_helper.do_sweep(gh_api, claim, own_width=mine + (1 if build else 0))
-        except Exception as exc:
-            helper_lines = [f"could not look for runs that wait ({str(exc)[:160]}): no helper run"]
         try:
             warns += full_run_warnings(args.event, ref, sha)
         except Exception as exc:
@@ -1054,14 +1038,11 @@ def main(argv=None) -> int:
         out += [f"- **Mode: {mode}** – {why}"]
         if merge_why:
             out += [f"- **Width:** {merge_why} (task 0400: the merge path first)"]
-        out += [f"  - helpers (task 0466): {line}" for line in helper_lines]
         out += [""]
         if mode == "full":
-            out += [f"- pytest group {g['name']}: ~{g['minutes']} min" + (" + packaged self-test" if g["selftest"] else "")
-                    for g in pytest_m]
-            out += [f"- pytest group {g['name']} (after the demo is made once): ~{g['minutes']} min" for g in demo_m]
-            out += [f"- real-app group {g['name']}: {g['tests']}" for g in real_m]
-            out += [f"- Windows part {p['name']}: {p['what']}" for p in win_m]
+            s_ = ci_layout.summary(full_plan)
+            out += [f"- {s_['jobs']} jobs, planned ~{s_['wall']} min (longest: {s_['longest']}); tools/ci_layout.py"]
+            out += [f"- job {j['name']}: ~{j['minutes']:.1f} min" for j in sorted(jobs_m, key=lambda j: -j["minutes"])]
         if mode in ("full", "lane", "catchup"):
             out += ["- real assets pack: " + ("the pinned pack is checked" if realpack else
                     "no pin yet (installer/assets_pin.json) – skipped" if not os.path.isfile(os.path.join(ROOT, ASSETS_PIN))
@@ -1070,10 +1051,6 @@ def main(argv=None) -> int:
             out += ["- **lane run – not a release check**: the full run comes with the version raise "
                     "(or put [full run] in the commit message)"]
             out += [f"- {line}" for line in ci_groups.describe(plan)]
-        if mode == "helper":
-            out += ["- **helper run** (task 0466): it runs groups another run of this commit holds back; that run's "
-                    "jobs take the result (a group runs in whichever run starts it first). Not a proof by itself"]
-            out += [f"- {n}" for n, _k, _g in __import__("ci_helper").plan_jobs(plan or {})]
         if mode == "catchup":
             out += ["- **catch-up run**: the branch's full run went green; this run checks what main brought (it proves "
                     "the tree – a fast-forward of main to it is a reuse)"]
@@ -1081,9 +1058,8 @@ def main(argv=None) -> int:
     text = "\n".join(out) + "\n"
     print(text)
     print(f"MODE: {mode} {art_run if mode == 'reuse' else ''}".rstrip())     # read by tools/ci_status.py
-    if mode in ("full", "lane", "catchup"):           # task 0466: a helper run takes its groups from this line
-        import ci_helper
-        print(ci_helper.plan_line({"pytest": pytest_m, "demo": demo_m, "realapp": real_m}, par))
+    if jobs_m:                                       # task 0583a: read by tools/ci_status.py (the SLOW flag)
+        print("PLAN_MINUTES " + json.dumps(ci_layout.plan_minutes({"jobs": jobs_m}), sort_keys=True))
     for p in problems:
         print(f"::error title=Precheck::{p}")
     for w in warns:
