@@ -1,6 +1,6 @@
 # 0616 – Study: cranes on a ship's deck – the kinds (incl. A-frames), heave compensation (AHC) and several cranes on one ship (findings + prototype + pick page)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's branch
+**Who:** worker · **Status:** running · **Branch:** `claude/zealous-franklin-d1nnwt`
 **Started by:** lead, 10 Dec 2026 (owner's note on his 0573 picks, 21:55) · **Model:** Opus · effort High
 **Area:** findings only: this file's report, `tasks/0616/` (prototype scripts, tests, pictures, clips), a pick page
 `tasks/0616_page/`. Every push `[skip ci]`, touching only these and this TASKS.md row. **No change to
