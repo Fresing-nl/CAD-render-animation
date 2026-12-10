@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.448 – 10 Dec 2026 – Trail lines on an exploded view (task 0480h)
+
+- **Trail lines.** In Fresing > Exploded views…, tick **Trail lines** under **Shown**: every piece that moved gets a thin
+  line from where it stands in its sub-assembly to where the view draws it – the look of an assembly drawing. The lines
+  grow with **Shown**, and also show in stills, saved scenes, the turntable and videos. **Dashed**, **Width** and a colour
+  (Fresing Green to start with) change the look. The lines are made only while a picture is rendered and are never saved
+  in your project.
+
 ## 0.2.447 – 10 Dec 2026 – Test tour: each stop puts its camera back (task 0583b)
 
 The test tour's "Lifting: plan and drawings" stop failed when it came right after "Lifting: clearance and zones": the
