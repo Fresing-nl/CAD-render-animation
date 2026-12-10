@@ -281,6 +281,81 @@ def motion(st: Settings, sea_waves: list[Wave]) -> Motion:
                   m.pitch.scaled(f["pitch"] * k).trimmed())
 
 
+# ---- task 0403 (prep prototype): the vessel on a Spec's sea ---------------------------------------------------------
+#
+# A Spec's sea (task 0401) is its own rows (amp, dx, dy, k, phase, omega): omega per row (depth, current), the type's
+# swells among them. Nothing is added and nothing is scaled to a table: ``raw`` is already a linear response (heave =
+# the sea averaged over the hull, pitch / roll = the best-fit plane's slopes through damped oscillators), and one set
+# of hull gains (``SPEC_GAINS``) gives today's two tables back on the 124 m reference hull (prep 0403's numbers). Roll
+# damping grows with the roll (``ROLL_GROWTH``: zeta = ROLL_DAMPING + ROLL_GROWTH x the roll's 2-sigma in rad, the
+# equivalent linear damping of bilge keels and eddies), so a storm's beam sea rolls ~17°, not 34°.
+
+ROLL_GROWTH = 1.0
+SPEC_GAINS = dict(roll=0.727, pitch=0.473, heave=0.892)    # (prep 0403: Rough + its swell, 124 m, Bow quarter)
+
+
+def raw_rows(rows, length: float, beam: float, centre=(0.0, 0.0), roll_period: float = 11.0,
+             roll_damping: float = ROLL_DAMPING) -> Motion:
+    """``raw`` for a Spec's rows: each row's own omega (the frequency seen at the hull; 5-number rows: deep water)."""
+    L, B = max(length, 1.0) / 2, max(beam, 0.5) / 2
+    heave, roll, pitch = Channel(), Channel(), Channel()
+    cx, cy = centre
+    for r in rows:
+        amp, dx, dy, k, ph = (float(v) for v in r[:5])
+        w = float(r[5]) if len(r) > 5 else math.sqrt(G * k)
+        kx, ky = k * dx, k * dy
+        phi = kx * cx + ky * cy + ph
+        sx, sy = float(_sinc(kx * L)), float(_sinc(ky * B))
+        heave.terms.append((amp * sx * sy, w, phi))
+        slope_x = amp * kx * float(_slope_fit(kx * L)) * sy
+        slope_y = amp * ky * float(_slope_fit(ky * B)) * sx
+        gain_p, lag_p = oscillator(w, PITCH_PERIOD, PITCH_DAMPING)
+        pitch.terms.append((-slope_x * gain_p, w, phi + math.pi / 2 + lag_p))
+        gain, lag = oscillator(w, roll_period, roll_damping)
+        roll.terms.append((slope_y * gain, w, phi + math.pi / 2 + lag))
+    return Motion(heave, roll, pitch)
+
+
+def two_sigma(ch: Channel) -> float:
+    """2 x the standard deviation of a channel (its terms' phases are independent)."""
+    return 2.0 * math.sqrt(sum(a * a for a, _w, _p in ch.terms) / 2.0)
+
+
+def spec_motion(rows, length: float, beam: float, centre=(0.0, 0.0), roll_period: float = 11.0,
+                strength: float = 1.0, gains: dict | None = None) -> tuple[Motion, float]:
+    """The vessel on a Spec's sea: (motion, the roll damping used). The roll damping is found by fixed-point steps."""
+    g = SPEC_GAINS if gains is None else gains
+    length, beam = max(length, MIN_LENGTH), max(beam, MIN_BEAM)
+    z = ROLL_DAMPING
+    m = raw_rows(rows, length, beam, centre, roll_period, z)
+    for _ in range(30):
+        z_new = ROLL_DAMPING + ROLL_GROWTH * two_sigma(m.roll) * g["roll"]
+        if abs(z_new - z) < 1e-5:
+            break
+        z = 0.5 * (z + z_new)
+        m = raw_rows(rows, length, beam, centre, roll_period, z)
+    k = max(0.0, float(strength))
+    return Motion(m.heave.scaled(g["heave"] * k).trimmed(), m.roll.scaled(g["roll"] * k).trimmed(),
+                  m.pitch.scaled(g["pitch"] * k).trimmed()), z
+
+
+def spec_gains(length: float = REFERENCE_SIZE[0], beam: float = REFERENCE_SIZE[1]) -> dict:
+    """How ``SPEC_GAINS`` were found: today's Rough (its sea + its swell) on the reference hull at the reference heading
+    scaled to its table, with the growing roll damping (tests compare)."""
+    rows = [w.as_tuple() for w in waves_from_tuples(_sea_of("ROUGH")) + swell("ROUGH", REFERENCE_HEADING)]
+    g = dict(scales("ROUGH", waves_from_tuples(_sea_of("ROUGH")), length, beam))
+    for _ in range(8):
+        m, _z = spec_motion(rows, length, beam, gains=dict(g, roll=g["roll"]))
+        got = measure(m, WINDOW, 0.05)["roll"]
+        g["roll"] *= TARGETS["ROUGH"]["roll"] / got
+    return g
+
+
+def _sea_of(state: str):
+    from . import sea
+    return sea.of_state(state)
+
+
 def summary(state: str, strength: float, roll_deg: float) -> str:
     """Panel header: 'Calm · roll ±1.2°'."""
     name = {"CALM": "Calm", "ROUGH": "Rough", "WIND": "From the wind"}.get(state, state.title())
