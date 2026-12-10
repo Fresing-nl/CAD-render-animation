@@ -446,7 +446,7 @@ jobs:
       ${{ needs.precheck.outputs.windows != '[]'
       && contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
     runs-on: windows-2025
-    timeout-minutes: ${{ matrix.part.timeout }}      # task 0583a: 20, or 1.5 x a longer piece's plan + 5 for the build
+    timeout-minutes: ${{ matrix.part.timeout }}      # task 0583a: 1.5 x the piece's plan + 15 for the build's wait
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.precheck.outputs.par).windows }}   # task 0400
@@ -498,9 +498,10 @@ jobs:
           if ($hash -ne $env:BLENDER_SHA256) { Remove-Item $zip; throw "checksum mismatch: $hash" }
 
       - name: Wait for the build job (tools/ci_wait_build.py)
+        id: wait
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/ci_wait_build.py --timeout-min 25
+        run: python tools/ci_wait_build.py --timeout-min 15   # < the job's timeout (ci_layout.WIN_BUILD_WAIT)
 
       - uses: actions/download-artifact@v8
         with:
@@ -586,23 +587,23 @@ jobs:
             -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results @more
 
       - name: Self-test verdict
-        if: ${{ !cancelled() && matrix.part.part == 'i' }}
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'i' }}
         run: python tools/ci_check_selftest.py "windows-results/Fresing Render self-test.txt" --title "Windows self-test" --strict
 
       - name: PC check verdict (the Full lines of this piece, started from its Tools-folder shortcut)
-        if: ${{ !cancelled() && matrix.part.part == 'p' }}
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'p' }}
         env:
           LINES: ${{ matrix.part.lines }}
         run: python tools/ci_check_pccheck.py "windows-results/pccheck_last_run.txt" --title "Windows PC check, piece ${{ matrix.part.name }}" --min-lines $env:LINES
 
       - name: PC check verdict (the Heavy lines of this piece, scaled down, from its Tools-folder shortcut)
-        if: ${{ !cancelled() && matrix.part.part == 'b' }}
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'b' }}
         env:
           LINES: ${{ matrix.part.lines }}
         run: python tools/ci_check_pccheck.py "windows-results/pccheck_heavy_last_run.txt" --title "Windows PC check (Heavy, scaled down), piece ${{ matrix.part.name }}" --min-lines $env:LINES
 
       - name: Uninstall (Installed apps entry)
-        if: ${{ !cancelled() && matrix.part.part == 'i' }}
+        if: ${{ !cancelled() && steps.wait.outcome == 'success' && matrix.part.part == 'i' }}
         run: ./tools/ci_windows_install.ps1 -Uninstall -WorkDir (Join-Path $env:RUNNER_TEMP "fr") -OutDir windows-results
 
       - uses: actions/upload-artifact@v7

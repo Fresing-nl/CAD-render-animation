@@ -985,7 +985,8 @@ every piece up to `TARGET_MIN` (12) minutes of plan from `tools/ci_times.json` a
 files (with pytest-xdist, `-n 4 --dist loadfile`; a file longer than the target is cut by test with the `ci_shard`
 plugin), real-app tests, the PC check Full and Heavy and the test tour cut into pieces of lines / stops (each tour piece
 builds only the sets its stops use; a line that `requires=` another runs with it), and the Windows parts. Every matrix
-starts with its longest piece; every job's timeout is 20 minutes (or 1.5 x a longer piece's plan). `python3
+starts with its longest piece; every job's timeout is 20 minutes (or 1.5 x a longer piece's plan; a Windows part
++ 15 minutes, as it may wait that long for the build). `python3
 tools/ci_layout.py --table` shows the plan at several targets; `python3 tools/ci_precheck.py` lists the jobs.
 Before 0583a (task 0487, 4 Dec 2026): 25–34 min in ~24 longer jobs, the same job ~1.4 x longer on an AMD EPYC 7763
 runner than on an Intel Xeon 6975P – the planner allows 1.5 x for that in the timeouts. **A test longer than the

@@ -1904,3 +1904,25 @@ def test_layout_times_are_read_from_the_logs_and_kept_as_the_slowest_of_three():
         S.merge_layout_times(lt, {"real_app": {"ui1": secs}})
     assert lt["real_app"]["ui1"] == 650.0 and lt["real_app"]["tour1"] == 5.0     # 800 fell out; tour1 kept
     assert lt["_history"]["real_app"]["ui1"] == [600.0, 650.0, 620.0]
+
+
+def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live():
+    """Independent review of 0583a: with ~125 jobs (0583d) the build can be on page 2; the wait's own message must come
+    before the job's timeout, with room for the build's wait on a busy day."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import re
+    import ci_wait_build as W
+    pages = {1: [{"name": f"j{i}"} for i in range(100)], 2: [{"name": W.BUILD_JOB, "status": "queued"}]}
+    asked = []
+
+    def get(url):
+        n = int(url.rsplit("page=", 1)[1])
+        asked.append(n)
+        return {"total_count": 101, "jobs": pages[n]}
+    jobs = W.jobs_of("1", "o/r", "t", get=get)
+    assert asked == [1, 2] and W.state(jobs) == ("queued", "")
+    L = _layout()
+    wait = float(re.search(r"ci_wait_build\.py --timeout-min (\d+)", _workflow_text()).group(1))
+    assert wait == L.WIN_BUILD_WAIT
+    for w in L.plan()["windows"]:
+        assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w

@@ -77,7 +77,10 @@ WIN_INSTALL = 4.6                  # Windows i: kit window 0.6, install + repair
                                    # self-test 2.1, uninstall 0.2
 DEMO_MAKE = 1.5                    # the demo project made before its files (tests/demo_made.py)
 TIMEOUT_MIN = 20                   # a job's timeout (was 40): a stuck job fails within this; a piece planned longer gets
-SLOW_RUNNER = 1.5                  # 1.5 x its plan (a slow runner is ~1.4 x slower), Windows +5 for waiting on the build
+SLOW_RUNNER = 1.5                  # 1.5 x its plan (a slow runner is ~1.4 x slower)
+WIN_BUILD_WAIT = 15                # min: a Windows job starts with the precheck and may wait this long for the build
+                                   # (a runner for it on a busy day + ~1.5 min); its timeout gets it on top
+                                   # (tools/ci_wait_build.py --timeout-min 15 in tests.yml: the wait's own message first)
 WIN_PARTS = ("u", "i", "p", "b")   # the Windows parts: update, install, PC check Full pieces, Heavy pieces
 ST_ITEM = "(packaged self-test)"   # its item while packing
 SELFTEST_SECS = 150.0              # the packaged self-test when not recorded
@@ -398,7 +401,7 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
         windows.sort(key=lambda w: -w["minutes"])                  # the longest part first, as every matrix
         for w in windows:
             w.setdefault("own", "")
-            w["timeout"] = timeout(SETUP["win"] + w["minutes"], 5)
+            w["timeout"] = timeout(SETUP["win"] + w["minutes"], WIN_BUILD_WAIT)
             jobs.append({"kind": "win", "name": f"Windows - install {w['name']}: {w['what']}",
                          "minutes": SETUP["win"] + w["minutes"]})
     return {"target": target, "pytest": pytest, "demo": demo_g, "realapp": realapp, "windows": windows, "jobs": jobs}
