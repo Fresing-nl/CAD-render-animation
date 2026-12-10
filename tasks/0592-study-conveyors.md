@@ -1,6 +1,6 @@
 # 0592 – Study: conveyors and product flow – parts that travel through a machine (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0592-study-conveyors`
+**Who:** worker · **Status:** running · **Branch:** `task/0592-study-conveyors`
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: "start lots of jobs and further research"; the automation company: their machines move products – belts, rollers, pallets, pick-and-place) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0592-study-conveyors.md`, `tasks/0592/`, `tasks/0592_page/` and this
 task's TASKS.md row, each `[skip ci]`. Prototypes on the branch only. No version, no claim, no app code on `main`.

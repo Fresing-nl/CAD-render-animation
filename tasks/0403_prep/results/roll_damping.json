@@ -1,0 +1,182 @@
+{
+ "0.0": {
+  "roll_gain": 0.495,
+  "zeta_rough": 0.03,
+  "calm_roll": 0.98,
+  "NORTH_SEA_BOW": [
+   1.6,
+   0.03
+  ],
+  "NORTH_SEA_BEAM": [
+   1.5,
+   0.03
+  ],
+  "ATLANTIC_BOW": [
+   2.9,
+   0.03
+  ],
+  "ATLANTIC_BEAM": [
+   6.6,
+   0.03
+  ],
+  "STORM_BOW": [
+   19.7,
+   0.03
+  ],
+  "STORM_BEAM": [
+   17.3,
+   0.03
+  ],
+  "SEVERE_STORM_BOW": [
+   17.0,
+   0.03
+  ],
+  "SEVERE_STORM_BEAM": [
+   33.9,
+   0.03
+  ],
+  "GLASSY_BOW": [
+   3.6,
+   0.03
+  ],
+  "GLASSY_BEAM": [
+   5.0,
+   0.03
+  ]
+ },
+ "0.5": {
+  "roll_gain": 0.635,
+  "zeta_rough": 0.055,
+  "calm_roll": 1.13,
+  "NORTH_SEA_BOW": [
+   1.9,
+   0.042
+  ],
+  "NORTH_SEA_BEAM": [
+   1.9,
+   0.041
+  ],
+  "ATLANTIC_BOW": [
+   3.1,
+   0.051
+  ],
+  "ATLANTIC_BEAM": [
+   6.0,
+   0.068
+  ],
+  "STORM_BOW": [
+   12.6,
+   0.097
+  ],
+  "STORM_BEAM": [
+   14.0,
+   0.106
+  ],
+  "SEVERE_STORM_BOW": [
+   12.1,
+   0.103
+  ],
+  "SEVERE_STORM_BEAM": [
+   20.7,
+   0.14
+  ],
+  "GLASSY_BOW": [
+   3.5,
+   0.054
+  ],
+  "GLASSY_BEAM": [
+   4.6,
+   0.061
+  ]
+ },
+ "1.0": {
+  "roll_gain": 0.713,
+  "zeta_rough": 0.078,
+  "calm_roll": 1.16,
+  "NORTH_SEA_BOW": [
+   2.0,
+   0.054
+  ],
+  "NORTH_SEA_BEAM": [
+   2.1,
+   0.053
+  ],
+  "ATLANTIC_BOW": [
+   3.1,
+   0.071
+  ],
+  "ATLANTIC_BEAM": [
+   5.4,
+   0.101
+  ],
+  "STORM_BOW": [
+   10.9,
+   0.142
+  ],
+  "STORM_BEAM": [
+   12.0,
+   0.162
+  ],
+  "SEVERE_STORM_BOW": [
+   11.1,
+   0.16
+  ],
+  "SEVERE_STORM_BEAM": [
+   17.0,
+   0.213
+  ],
+  "GLASSY_BOW": [
+   3.2,
+   0.073
+  ],
+  "GLASSY_BEAM": [
+   4.2,
+   0.087
+  ]
+ },
+ "1.5": {
+  "roll_gain": 0.773,
+  "zeta_rough": 0.101,
+  "calm_roll": 1.18,
+  "NORTH_SEA_BOW": [
+   2.1,
+   0.066
+  ],
+  "NORTH_SEA_BEAM": [
+   2.2,
+   0.066
+  ],
+  "ATLANTIC_BOW": [
+   3.0,
+   0.089
+  ],
+  "ATLANTIC_BEAM": [
+   5.1,
+   0.129
+  ],
+  "STORM_BOW": [
+   9.9,
+   0.18
+  ],
+  "STORM_BEAM": [
+   10.6,
+   0.209
+  ],
+  "SEVERE_STORM_BOW": [
+   10.5,
+   0.208
+  ],
+  "SEVERE_STORM_BEAM": [
+   14.8,
+   0.275
+  ],
+  "GLASSY_BOW": [
+   3.0,
+   0.091
+  ],
+  "GLASSY_BEAM": [
+   4.0,
+   0.11
+  ]
+ }
+}

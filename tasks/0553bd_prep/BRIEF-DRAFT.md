@@ -1,0 +1,146 @@
+# Brief drafts for 0553b and 0553d – **draft – lead review**
+
+Written by the prep session P0553bd (10 Dec 2026). The lead turns them into `tasks/0553b-….md` and `tasks/0553d-….md`,
+decides Q1–Q4 of `DESIGN.md` §6 with the owner first (or takes the ★), and gives the start sentences. Both can run **side
+by side** (DESIGN.md §4): 0553b adds functions, 0553d changes the select path – different functions in `pick.py` and
+`logic.py`; whoever merges second merges `main`.
+
+---
+
+# 0553b – Click pick T2: the level row Part · Sub · 1 · 2 · 3 · Top in the 3D view's header, the breadcrumb, Page Up / Page Down, kept per user
+
+**Who:** worker · **Status:** open · **Branch:** `task/0553b-pick-row`
+**Started by:** lead (date) · **Model:** Sonnet · effort Medium (Opus · Medium if Q4 or the header's width needs more
+than the prototype's guess)
+**Area:** `core/pick.py` (adds), `blender/pick.py` (adds `picked_depth`, `set_row`, `pick_depth`, two operators – **not**
+`members` / `select_level`: 0553d), new `blender/pick_header.py`, `blender/logic.py` `pick_level` only, `blender/prefs.py`
+(one EnumProperty), `blender/lock.py` (2 `APP_KEYS` rows, 2 `ALLOWED` names), `core/keys.py` (`OWN` + 2), `blender/ui.py`
+(2 Structure's "Click selects" row out), `blender/props.py` (`pick_mode` – Q3), `core/functions.py`, `blender/tour.py`,
+`pccheck/checks.py`, `docs/USER-GUIDE.md`, tests.
+**Not:** the select path's speed (**0553d**), Alt+click "Pick from list" (**0553c**), `hover.py`.
+
+## Goal
+
+The owner chooses what a click picks in a row in the 3D view's header – Part · Sub · 1 · 2 · 3 · Top (start: 1, as
+today) – sees where the pick sits in the model as a breadcrumb of buttons, and goes one level up / down with Page Up /
+Page Down. The choice stays with him: every project, after a restart.
+
+## Background
+
+- Study 0553, owner's picks 7 Dec 15:37 (all ★): q1 row, q3 Page Up / Page Down (keys note: keep them, a user can change
+  them in Settings > Keys; the text says "Fn + Up / Down on many compact and laptop keyboards"; never swap for `[` / `]`
+  without asking), q4 breadcrumb, q7 per user, q8 2 Structure's row goes.
+- 0553a (0.2.423) built the rule: `logic.chain_of`, `node_at`, `pick_level`, `pick_target`, `PICKED`; the app's own
+  click `blender/pick.py`; `core/pick.py` `depth_of`, `next_depth`.
+- **Prep P0553bd** (`tasks/0553bd_prep/`): DESIGN.md (files, interfaces, risks), `results.md`, header pictures. Take
+  from branch **`prep/0553bd-click-pick`**: `core/pick.py` (ROW … `crumbs`), `blender/pick_header.py`,
+  `blender/pick.py` `picked_depth` / `set_row` / `pick_depth` / `FRESING_OT_pick_step` / `FRESING_OT_pick_crumb`,
+  `prefs.pick_level`, `logic.pick_level`, `tests/test_pick_level_row.py`, the prefs entry in `tests/test_click_pick.py`.
+  Do **not** take its `members` / `select_level` / `Tree.members` (0553d's) nor its `_add_step_keys` (the keys go into
+  `lock.APP_KEYS` here).
+- **The store is `prefs.pick_level`**: `settings_store.py` (task 0283) keeps every preference in
+  `fresing_settings.json` over a restart – no new file. Not a project field (nothing goes in `fields.json`).
+
+## The work
+
+1. Take the prototype's pieces (above); `logic.pick_level` reads `prefs.pick_level` (1 without preferences: a background
+   Blender, a module test).
+2. **Keys:** two rows in `lock.APP_KEYS` (`PAGE_UP` / `PAGE_DOWN`, Object Mode, `fresing.pick_step`, `up` True / False)
+   and `core/keys.OWN["pick_up" | "pick_down"]` so Settings > Keys shows and changes them; `ALLOWED` gets the two
+   operators (Client view: the row and the crumbs change the level; nothing is selected there).
+3. **The header** (`pick_header.py`, appended to `VIEW3D_HT_header` – `quiet.swap` keeps appended items): "Pick:" + the
+   row, then the breadcrumb of the active part's chain (picked crumb depressed, names cut at 22, the middle folded into
+   "…" when narrow). Make the "…" a button that opens the folded crumbs (a small menu). Check the width guess
+   (`OTHERS_PX`, `CHAR_PX`) in Full access and outside it at 1280 / 1600 / 2560 px and UI scale 1.0 / 1.25 (the prototype cut the last crumb off at 1600 px: measure the texts with `blf`, DESIGN.md §1.6); pictures in
+   the report (cropped header strips).
+4. **Page Up / Down** (q3): from what is picked, one level, the row follows (`core.id_of_depth`); stops at the ends.
+   Q4 (lead): with a sub-assembly picked from the list and no part active.
+5. **2 Structure** (q8): the "Click selects" row and its label go; one hint line "What a click picks: the row in the 3D
+   view's header (Page Up / Page Down)". `props.pick_mode`: Q3 (★ remove; tour / PC check / stress set-ups that set it
+   set the preference instead – `tour.py` ~l. 8647, `pccheck/checks.py` ~l. 9166, `pccheck/stress.py` ~l. 707).
+6. **Every visible change** (CLAUDE.md 6): guide "What a click picks" (`click-pick`) – the row, the breadcrumb, the keys
+   with the Fn note, a cropped header picture; tooltips; function entries (`structure.click_pick` → the header,
+   new `view.pick_row`); tour stop `pick_row` (crane set: Top, then Page Down twice, a crumb); PC-check line
+   `app.pick_row` (row → pick, Page Up / Down, a crumb, the preference read back); `docs/SEARCH-WORDS.md` ("level",
+   "assembly level", "select parent") + a guide question.
+
+## Tests
+
+- `tests/test_pick_level_row.py` (pure: ids, steps, crumbs – from the prototype; add the "…" menu's list).
+- `tests/test_click_pick.py`: every caller follows the preference; Page Up / Down / a crumb select the right node and
+  move the row; a restart keeps the level (write + read `fresing_settings.json` with `FRESING_SETTINGS_FILE`).
+- real app `tools/ui_test_click_pick.py`: the row's buttons clicked, Page Up / Page Down pressed, a crumb clicked, the
+  Client view, Full access; a key changed in Settings > Keys still works.
+- lane runs; one `[full run]` (an edit of `ui.py` runs full anyway); claim; merged; released.
+
+## Done when
+
+- [ ] the row in the header (every workspace + the Client view), the breadcrumb, Page Up / Page Down (changeable in
+      Settings > Keys), the level kept per user over a restart, 2 Structure's row gone
+- [ ] guide + picture, tooltips, function entries, tour stop, PC-check line, search words
+- [ ] report with an **Owner's check** (≤ 5 steps: Top in the row and click; Page Down twice; click a crumb; restart the
+      app – the row still says what he left) and the PC-check line to read
+- [ ] TASKS.md: this row done, 0553c "brief by the lead (0553b done)"
+
+---
+
+# 0553d – Click pick T4: big levels fast
+
+**Who:** worker · **Status:** open · **Branch:** `task/0553d-big-levels`
+**Started by:** lead (date) · **Model:** Opus · effort Medium
+**Area:** `blender/logic.py` (`Tree.members`), `blender/pick.py` (`members`, `select_level`'s body – **not** the new
+functions of 0553b), `blender/hover.py` (the box index after a load, its own load handler), `pccheck/heavy.py` or
+`pccheck/stress.py` (one line), tests.
+**Not:** the header row and the keys (**0553b**), the overlay alternative (Q1 – only if the owner picks it), Blender's
+own update and undo (measure them, do not try to change them).
+
+## Goal
+
+A click on a big level (a deck of the stress model, the 100k ship's accommodation block) costs only what Blender itself
+costs, and the owner's PC tells how long that is.
+
+## Background
+
+- 0553a's report, "What 0553d must do": (1) a kept member list per node; (2) a faster select / deselect; (3) the hover
+  box index after a load (0.85 s on the first click at 100k); (4) the redraw of a big selection on the owner's PC.
+- **Prep P0553bd** (`tasks/0553bd_prep/DESIGN.md` §1, `results.md`): Blender's update after **any** selection change is
+  the floor – 87–111 ms on stress whatever is selected (one object, 11,540, or `select_set` to the same value), ~8–9 µs
+  per shown object (55 ms with half hidden; ~960 ms at 100k); the app's handlers add nothing. The click's undo step is
+  50–58 ms on stress (also per file). The click's own work with the prototype: part 1.9 / level 1 10 / top 38 ms on
+  stress. `select_all` operators are not faster than the loop.
+- Take from branch **`prep/0553bd-click-pick`**: `Tree.members` (`logic.py`), `pick.members` and `select_level`'s
+  "by difference" body. Its measuring scripts: `tasks/0553bd_prep/measure_select.py`, `measure_floor.py`,
+  `measure_click.py`, `measure_undo.py`.
+
+## The work
+
+1. **Member lists** (`Tree.members`, kept with the Tree – dropped with it): the prototype's; a test that a re-parent
+   drops them (`drop_tree_cache`).
+2. **Select by difference** without `context.selected_objects` per click: keep the last click's set (`pick._SEL`) and
+   compare; fall back to the full loop when the selection changed by another way (a box, a row). Skip `visible_get()` per
+   object where the tree can say it (hidden parts are "disabled in viewports" – `hide_viewport`).
+3. **The box index after a load** (`hover.py`, own `load_post` handler + an idle timer in steps of ~40 ms, as
+   `_prewarm_start`): the first click on the 100k ship no longer pays 0.85 s. Not in a background Blender.
+4. **Measure** on stress (bpy module, the scripts above) and, if the 100k ship can be made in the session (0465's
+   generator, `claude/study-whole-ship-cad-hwl39x`), there: click → done at part / 1 / top, split into the click's own
+   work, Blender's update, the undo step. Before / after in the report.
+5. **The owner's PC:** a Stress (or Heavy) line `stress.click_level` – a click at level 1 and top on the stress model:
+   the click's work, Blender's update, the undo step (`ed.undo_push` only when not in the background), each a
+   `ctx.metric`; Blender's redraw of the selection measured in the real app (`wm.redraw_timer` with the regions tagged,
+   CLAUDE.md section 8). Raise the line counts.
+
+## Tests
+
+- `tests/test_click_pick.py`: member lists = `descendants` on the test tree, dropped with the tree; by difference keeps
+  the right selection after Shift+click, a row click, a box select (simulated), Undo.
+- a speed test with a budget on an invented tree of ~10,000 empties (top level click ≤ 60 ms on the web machine).
+- lane runs; one `[full run]`; claim; merged; released.
+
+## Done when
+
+- [ ] the click's own work at top ≤ 40 ms on stress and ≤ 150 ms on the 100k ship (if measured); no 0.85 s first click
+- [ ] the numbers in the report: before / after, Blender's update and undo named as Blender's
+- [ ] the Stress / Heavy line with the three numbers, so the owner's PC says what a big level costs there
+- [ ] report with an **Owner's check** (run the PC check's Stress part; read `stress.click_level`) and a line for Q1
+      (overlay or not) with the PC's numbers
+- [ ] TASKS.md: this row done
