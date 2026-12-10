@@ -195,6 +195,108 @@
     640,
     360
    ]
+  },
+  "today_stern_close": {
+   "bake_s": 27.7,
+   "bake_mb": 616,
+   "camera": {
+    "eye_m": [
+     -70.0,
+     -32.0,
+     26.0
+    ],
+    "looks_at_m": [
+     -8.0,
+     0.0,
+     0.0
+    ],
+    "lens_mm": 30.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 10.0,
+   "moment_s": 600.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "MEDIUM",
+   "setup_s": 67.1,
+   "render_s": 737.0,
+   "picture": "stern_close",
+   "mode": "today",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/today_stern_close.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.84,
+   "crop": "img/crop_today_stern_close.png",
+   "crop_at": [
+    601,
+    626,
+    640,
+    360
+   ]
+  },
+  "round2_stern_close": {
+   "bake_s": 22.1,
+   "bake_mb": 616,
+   "map": {
+    "segments": 2,
+    "width": 3515,
+    "height": 308,
+    "layers": 1,
+    "length_m": 3206.5040000000167,
+    "seconds": 0.114,
+    "megabytes": 17.32
+   },
+   "install_s": 12.5,
+   "nodes": {
+    "nodes": 1177,
+    "image_textures": 3,
+    "noise_textures": 5,
+    "math": 703
+   },
+   "camera": {
+    "eye_m": [
+     -70.0,
+     -32.0,
+     26.0
+    ],
+    "looks_at_m": [
+     -8.0,
+     0.0,
+     0.0
+    ],
+    "lens_mm": 30.0,
+    "frame": "x from the transom to the bow, z above the water"
+   },
+   "sea_type": "North Sea",
+   "knots": 10.0,
+   "moment_s": 600.0,
+   "weather": "CLEAR_DAY",
+   "sea_detail": "MEDIUM",
+   "setup_s": 70.7,
+   "render_s": 666.9,
+   "picture": "stern_close",
+   "mode": "round2",
+   "width": 2560,
+   "height": 1440,
+   "samples": 24,
+   "denoise": true,
+   "threads": 3,
+   "engine": "Cycles, processor",
+   "file": "img/round2_stern_close.jpg",
+   "jpeg_quality": 88,
+   "megabytes": 0.78,
+   "crop": "img/crop_round2_stern_close.png",
+   "crop_at": [
+    601,
+    626,
+    640,
+    360
+   ]
   }
  },
  "machine": {

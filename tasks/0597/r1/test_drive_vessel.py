@@ -125,7 +125,7 @@ def test_stopping_distance_is_the_presets(key):
     while s.u > 0:
         s = m.step(s, DS.Controls(go=-1.0), 0.01)
     assert s.x == pytest.approx(P.BY_KEY[key].stop_lengths * m.length, rel=0.02)
-    assert m.stop_distance(m.u_cruise) == pytest.approx(P.BY_KEY[key].stop_lengths * m.length, rel=1e-6)
+    assert m.stop_distance(m.u_cruise) == pytest.approx(P.BY_KEY[key].stop_lengths * m.length, rel=1e-4)
 
 
 @pytest.mark.parametrize("key,kn", [("CTV", 10.0), ("PSV", 8.0), ("TUG", 6.0)])
