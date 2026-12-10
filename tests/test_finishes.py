@@ -25,10 +25,11 @@ FINISHES = os.path.join(HERE, "test_finishes.step")
 
 def test_the_25_finishes_are_library_materials():
     with_finish = {k for k, v in materials_lib.MATERIALS.items() if v.get("finish")}
-    assert with_finish == set(fc.FINISHES) and len(fc.FINISHES) == 25
-    # the study's numbers (0270): 23 in task 0274, carbon (17) and perlage (27) in 0318; welds (21) are 0319's own
+    assert with_finish == set(fc.FINISHES) and len(fc.FINISHES) == 27
+    # the study's numbers (0270): 23 in task 0274, carbon (17) and perlage (27) in 0318; welds (21) are 0319's own;
+    # the two sling looks (28, 29) in task 0603
     # objects, rust (23) is the groups' Rust slider
-    assert sorted(f["n"] for f in fc.FINISHES.values()) == sorted(set(range(1, 28)) - {21, 23})
+    assert sorted(f["n"] for f in fc.FINISHES.values()) == sorted(set(range(1, 30)) - {21, 23})
     numbers = list(materials_lib.UIDS.values())
     assert len(numbers) == len(set(numbers)) == len(materials_lib.MATERIALS)
     assert all(materials_lib.UIDS[k] >= 62 for k in fc.FINISHES)          # new numbers only, none reused

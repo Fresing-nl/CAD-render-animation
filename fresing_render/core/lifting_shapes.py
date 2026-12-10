@@ -663,18 +663,22 @@ def items_0544() -> dict:
 #   wear sleeve); a choke passes the band through its own eye, which opens into a triangle and stands up round it.
 # * a **chain** keeps G1's links; the choke hook goes back round the standing chain.
 #
-# Every textile mesh carries two per-vertex attributes: ``normal`` (the exact normal: flat faces flat, edges round)
-# and ``fr_sling`` = (u, s, zone + 1): u metres across the cover / band (0 at one edge, the same on both faces), s
-# metres along the strand, the zone (``ZONE_*``) – the sling looks (``blender/finishes.py`` kind "sling") read it.
+# Every textile mesh carries three per-vertex attributes: ``normal`` (the exact normal: flat faces flat, edges round),
+# ``fr_sling`` = (u, s, zone + 1): u metres across the cover / band from its middle (the same on both faces), s
+# metres along the strand, the zone (``ZONE_*``), and ``fr_sling_w`` = (the way from edge to edge in m, the number of
+# tracer stripes, 0) – the sling looks (``blender/finishes.py`` kind "sling") read them.
 
-SLING_ATTR = "fr_sling"
+SLING_ATTR, SLING_WIDTH = "fr_sling", "fr_sling_w"
+# which piece of the sling a vertex belongs to (``fr_sling_w``'s third number): its own strand or band, the eye over
+# a bar, the eye a choke passes through, the label, an edge pad
+PIECE_BODY, PIECE_EYE, PIECE_CHOKE_EYE, PIECE_LABEL, PIECE_PAD = 0, 1, 2, 3, 4
 ZONE_BODY, ZONE_SLEEVE, ZONE_STITCH, ZONE_LABEL, ZONE_PAD = 0, 1, 2, 3, 4
 #: the two detail levels (study 0504's table): near = the sling in a close shot, far = a 40-sling set / a distant view
 DETAIL = {
     "near": dict(cap=5, flat=2, bcap=2, bflat=3, bend=math.radians(9.0), twist=math.radians(14.0), size=0.10,
-                 span=0.6, links=True),
+                 span=0.6, sag=0.0008, links=True),
     "far": dict(cap=2, flat=1, bcap=1, bflat=1, bend=math.radians(22.0), twist=math.radians(40.0), size=0.30,
-                span=2.5, links=False),
+                span=2.5, sag=0.004, links=False),
 }
 #: planning numbers of the drawing (named in the report): how much of the leg's lean a choke's wrap follows, and the
 #: most it is drawn askew
@@ -776,7 +780,9 @@ def _thin(P, T, N, w, t, zone, lvl: dict, closed: bool, keep=None):
     size = np.abs(np.log(np.maximum(w[j], 1e-9) / np.maximum(w, 1e-9))) + \
         np.abs(np.log(np.maximum(t[j], 1e-9) / np.maximum(t, 1e-9)))
     ln = np.linalg.norm(P[j] - P, axis=1)
-    cost = bend / lvl["bend"] + tw / lvl["twist"] + size / lvl["size"] + ln / lvl["span"]
+    # a bend: by its angle, and – round a big part – by how far the chord between two stations would cut into it
+    sag = np.sqrt(bend * ln / (8.0 * lvl["sag"]))
+    cost = np.maximum(bend / lvl["bend"], sag) + tw / lvl["twist"] + size / lvl["size"] + ln / lvl["span"]
     C = np.r_[0.0, np.cumsum(cost[:-1])]
     pick = np.r_[True, np.floor(C[1:]) > np.floor(C[:-1])]
     step = (ln < 1e-9) & (np.arange(n) != j)            # a step: both of its rings
@@ -807,7 +813,7 @@ def _profile(cap: int, flat: int):
 
 
 def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=False, s0: float = 0.0,
-            keep=None) -> Mesh:
+            keep=None, stripes: int = 0, piece=PIECE_BODY, part=None) -> Mesh:
     """A strand or band swept along ``P``: its section is ``w`` wide and ``t`` thick (per point; a flat with round
     edges), its thickness along ``Nc`` (NaN rows: free, see ``_frames``). ``closed``: an endless loop, else capped.
     ``per``: the cover's true way round (m) for the look's u – the cover keeps its threads when it flattens."""
@@ -817,24 +823,37 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     t = np.maximum(np.broadcast_to(np.asarray(t, float), (n,)).copy(), 1e-5)
     w = np.maximum(w, 1.04 * t)                       # never a perfect circle: the flats keep a width
     zone = np.zeros(n, int) if zone is None else np.broadcast_to(np.asarray(zone, int), (n,)).copy()
+    piece = np.broadcast_to(np.asarray(piece, float), (n,))
     T, N = _frames(P, Nc, closed)
     s = s0 + np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     idx = _thin(P, T, N, w, t, zone, lvl, closed, keep)
-    P, T, N, w, t, zone, s = P[idx], T[idx], N[idx], w[idx], t[idx], zone[idx], s[idx]
+    # a zone begins at a station of its own (two rings at one place): no strip of mixed zones for the look
+    step = np.flatnonzero(zone[idx][:-1] != zone[idx][1:])
+    rep = np.ones(len(idx), int)
+    rep[step] = 2
+    first = np.cumsum(rep) - rep                      # where each station's (first) copy lands
+    idx = np.repeat(idx, rep)
+    P, T, N, w, t, zone, s, piece = P[idx], T[idx], N[idx], w[idx], t[idx], zone[idx], s[idx], piece[idx]
+    zone[first[step] + 1] = zone[first[step] + 2]
+    w[first[step] + 1], t[first[step] + 1] = w[first[step] + 2], t[first[step] + 2]
     U = np.cross(N, T)
     m = len(P)
     sx, cx, cy, ang, fl = _profile(lvl["bcap" if band else "cap"], lvl["bflat" if band else "flat"])
     K = len(sx)
     x = (w - t)[:, None] / 2 * sx[None, :] + t[:, None] / 2 * cx[None, :]
     y = t[:, None] / 2 * cy[None, :]
-    V = P[:, None, :] + x[..., None] * U[:, None, :] + y[..., None] * N[:, None, :]
+    D = x[..., None] * U[:, None, :] + y[..., None] * N[:, None, :]
+    if part is not None:
+        P = part.clear(P, D)                          # nothing of the strand inside the part
+    V = P[:, None, :] + D
     Nv = cx[None, :, None] * U[:, None, :] + cy[None, :, None] * N[:, None, :]
     half = math.pi * t / 2 + (w - t)                  # half the way round the section
     way = t[:, None] / 2 * ang[None, :] + (w - t)[:, None] * fl[None, :]
     pern = (2 * half) if per is None else np.broadcast_to(np.asarray(per, float), (m,))
-    u = way / half[:, None] * (pern / 2)[:, None]
+    u = (way / half[:, None] - 0.5) * (pern / 2)[:, None]
     A = np.stack([u, np.broadcast_to(s[:, None], (m, K)), np.broadcast_to(zone[:, None] + 1.0, (m, K))], axis=-1)
     V, Nv, A = V.reshape(-1, 3), Nv.reshape(-1, 3), A.reshape(-1, 3)
+    Wd = np.stack([np.repeat(pern / 2, K), np.full(m * K, float(stripes)), np.repeat(piece, K)], axis=-1)
     i = np.arange(m if closed else m - 1)
     jn = (i + 1) % m
     k = np.arange(K)
@@ -847,12 +866,13 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
     if not closed:
         V = np.vstack([V, P[0], P[-1]])
         Nv = np.vstack([Nv, -T[0], T[-1]])
-        A = np.vstack([A, [pern[0] / 4, s[0], zone[0] + 1.0], [pern[-1] / 4, s[-1], zone[-1] + 1.0]])
+        A = np.vstack([A, [0.0, s[0], zone[0] + 1.0], [0.0, s[-1], zone[-1] + 1.0]])
+        Wd = np.vstack([Wd, Wd[0], Wd[-1]])
         c0, c1 = len(V) - 2, len(V) - 1
         tris.append(np.stack([np.full(K, c0), kn, k], 1))
         tris.append(np.stack([np.full(K, c1), (m - 1) * K + k, (m - 1) * K + kn], 1))
     out = Mesh(V, np.vstack(tris).astype(np.int64))
-    out.attrs = {"normal": Nv, SLING_ATTR: A}
+    out.attrs = {"normal": Nv, SLING_ATTR: A, SLING_WIDTH: Wd}
     return out
 
 
@@ -954,6 +974,108 @@ class _Wrap:
         flip = (B * self.S[lo:hi + 1]).sum(1) < 0
         B[flip] *= -1.0
         return B
+
+
+class _Part:
+    """What the wrap path tells of the part near the sling, in the plane across the part's axis: the outline the
+    sling lies on (its on-part points less half the loaded thickness) closed as a convex outline, with a cap
+    between the two points where the sling leaves it – the part lies under both free pieces there, so the cap
+    is a curve that leaves along them. ``clear`` keeps a strand's rings outside it: a strand that rounds up as it
+    leaves the part, an eye's leg that twists beside it."""
+
+    def __init__(self, w: _Wrap):
+        ax = w.axis
+        e1 = w.e1 - ax * float(w.e1 @ ax)
+        self.e1 = _unit(e1) if np.linalg.norm(e1) > 1e-6 else _unit(np.cross(ax, [0.0, 0.0, 1.0]))
+        self.e2 = np.cross(ax, self.e1)
+        a, b = w.a, w.b
+        S = w.P[a:b + 1] - w.N[a:b + 1] * (w.th / 2)
+        self.o = S.mean(axis=0)
+        Q = self.flat(S)
+        if a > 0 and b < len(w.P) - 1:
+            Q = np.vstack([Q, self._cap(Q[0], self.flat(w.P[a - 1]) - self.flat(w.P[a]),
+                                        Q[-1], self.flat(w.P[b + 1]) - self.flat(w.P[b]))])
+        self.edges = self._hull(Q)
+        self.lo, self.hi = Q.min(axis=0), Q.max(axis=0)
+
+    def flat(self, X):
+        d = np.asarray(X, float) - self.o
+        return np.stack([d @ self.e1, d @ self.e2], axis=-1)
+
+    @staticmethod
+    def _cap(a, ta, b, tb):
+        """A curve from a to b that leaves a along ta and comes into b against tb (a cubic): what a convex part
+        can fill at most between the two points where a taut sling leaves it, drawn round rather than pointed."""
+        chord = float(np.linalg.norm(b - a))
+        la, lb = float(np.linalg.norm(ta)), float(np.linalg.norm(tb))
+        if chord < 1e-6 or la < 1e-9 or lb < 1e-9:
+            return np.zeros((0, 2))
+        ta, tb = ta / la, tb / lb
+        det = ta[0] * (-tb[1]) - ta[1] * (-tb[0])
+        reach = chord
+        if abs(det) > 1e-9:                                      # where the two free pieces would meet
+            d = b - a
+            x = (d[0] * (-tb[1]) - d[1] * (-tb[0])) / det
+            y = (ta[0] * d[1] - ta[1] * d[0]) / det
+            if x > 0 and y > 0:
+                reach = min(reach, x, y)
+        mu = reach * 2.0 / 3.0
+        f = np.linspace(0.0, 1.0, 17)[1:-1, None]
+        return (1 - f) ** 3 * a + 3 * (1 - f) ** 2 * f * (a + ta * mu) + 3 * (1 - f) * f ** 2 * (b + tb * mu) \
+            + f ** 3 * b
+
+    @staticmethod
+    def _hull(Q):
+        """The convex outline as (a point, the outward normal) per side; None for a line."""
+        pts = np.unique(np.round(Q, 7), axis=0)
+        if len(pts) < 3:
+            return None
+        pts = pts[np.lexsort((pts[:, 1], pts[:, 0]))]
+
+        def half(seq):
+            out = []
+            for q in seq:
+                while len(out) >= 2 and ((out[-1][0] - out[-2][0]) * (q[1] - out[-2][1])
+                                         - (out[-1][1] - out[-2][1]) * (q[0] - out[-2][0])) <= 1e-12:
+                    out.pop()
+                out.append(q)
+            return out[:-1]
+        H = np.array(half(pts) + half(pts[::-1]))                # counter-clockwise
+        if len(H) < 3:
+            return None
+        d = np.roll(H, -1, axis=0) - H
+        ln = np.linalg.norm(d, axis=1)
+        ok = ln > 1e-9
+        nrm = np.stack([d[ok, 1], -d[ok, 0]], axis=1) / ln[ok, None]
+        area = 0.5 * float(np.abs((H[:, 0] * np.roll(H[:, 1], -1) - np.roll(H[:, 0], -1) * H[:, 1]).sum()))
+        return (H[ok], nrm) if area > 1e-8 else None
+
+    def clear(self, P, D, margin: float = 1e-5):
+        """The stations ``P`` moved so no ring point (``P`` + ``D``, per station) lies inside the part."""
+        if self.edges is None:
+            return P
+        H, nrm = self.edges
+        P = P.copy()
+        reach = float(np.abs(D).max()) + 1e-3
+        c = self.flat(P)
+        rows = np.flatnonzero(((c > self.lo - reach) & (c < self.hi + reach)).all(axis=1))   # only those near it
+        for _ in range(3):
+            if not len(rows):
+                break
+            q = self.flat(P[rows, None, :] + D[rows])            # (m, K, 2)
+            sd = np.einsum("mkej,ej->mke", q[:, :, None, :] - H[None, None], nrm)
+            e = sd.argmax(axis=2)                                # the nearest side
+            depth = -np.take_along_axis(sd, e[..., None], axis=2)[..., 0]
+            k = depth.argmax(axis=1)
+            i = np.arange(len(rows))
+            dm = depth[i, k]
+            hit = dm > margin
+            if not hit.any():
+                break
+            push = (dm[hit] + margin)[:, None] * nrm[e[i, k]][hit]
+            rows = rows[hit]
+            P[rows] += push[:, :1] * self.e1 + push[:, 1:] * self.e2
+        return P
 
 
 def _dense(P, step: float, *cols):
@@ -1094,8 +1216,8 @@ def _bars(w: _Wrap, seats, legs, room: float, flats=None) -> list:
         ax = _unit(ax)
         bow = float(s.get("bow") or 0.0)
         lean = math.asin(max(-1.0, min(1.0, -float(legs[i] @ ax))))
-        rows.append([w.tops[i], up, ax, r, bow, bow * lean])
-    if same:
+        rows.append([w.tops[i], up, ax, r, bow, bow * lean if s.get("shift") is None else float(s["shift"])])
+    if same and all(s.get("shift") is None for s in S):
         rows[1][1], rows[1][2] = rows[0][1], rows[0][2]            # one bar: one frame
         d = rows[0][5] - rows[1][5]
         need = room * 1.04
@@ -1177,7 +1299,8 @@ def _label(P, N, at: int, length: float, width: float, lift, lvl: dict) -> Mesh 
         return None
     sl = slice(at, at + k + 1)
     lift = np.broadcast_to(np.asarray(lift, float), (len(P),))[sl]
-    return _ribbon(P[sl] + N[sl] * (lift[:, None] + 0.0009), N[sl], width, 0.0012, lvl, zone=ZONE_LABEL, band=True)
+    return _ribbon(P[sl] + N[sl] * (lift[:, None] + 0.0009), N[sl], width, 0.0012, lvl, zone=ZONE_LABEL, band=True,
+                   piece=PIECE_LABEL)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1232,6 +1355,7 @@ def _round_sling(w: _Wrap, seats, lvl: dict) -> list:
         st.add((arc - nb * op)[::-1], Narc[::-1], fr)                # down through the eye
         st.to(Pon[-1] - B[-1] * half, on, fr)
         st.add((Pon - B * half)[::-1], Non[::-1], on)                # back round the part, the other strand
+        eye0 = sum(len(p) for p in st.P)
         st.to(Um[0], fr, fr)
         st.add(np.vstack([Um, Up]), nU, fr)                          # the eye: the bight the pair passes through
         st.to(Pon[0] + B[0] * half, on, fr)
@@ -1265,7 +1389,10 @@ def _round_sling(w: _Wrap, seats, lvl: dict) -> list:
         tt_[j:k] *= 1.12
         if lvl["links"]:
             out.append(_label(P, Nf, k, 0.075, min(0.04, 1.2 * wf), tt_ / 2, lvl))
-    out.insert(0, _ribbon(P, Nf, ww, tt_, lvl, zone=z, per=per, closed=True))
+    piece = np.zeros(len(P))
+    if w.choke:
+        piece[eye0:] = PIECE_CHOKE_EYE
+    out.insert(0, _ribbon(P, Nf, ww, tt_, lvl, zone=z, per=per, closed=True, piece=piece, part=_Part(w)))
     return out
 
 
@@ -1280,33 +1407,41 @@ def web_eye_length(width: float) -> float:
 
 def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
     W, T = w.sw, w.th
+    stripes = sling_stripes(w.d)
     ply = T / 2
     We = W / 2 if W > 0.075 else W                       # a wide sling's eye is folded to half its width
     te = ply * W / We
     sleeve = 0.0015
     band, stitch = (W, T), (W, 1.22 * T)
-    ring0, ring, ringw = (W, ply), (We, te), (We + 0.004, te + sleeve)
+    ring0, ring, ringw = (W - 0.002, ply), (We, te), (We + 0.004, te + sleeve)
+    bury = min(0.03, 0.5 * W)                            # the eye's plies start inside the sewn overlap
     Le = web_eye_length(W)
+    part = _Part(w)
     step = max(0.006, 0.15 * W)
     out = []
 
-    def top_eye(st, base, n_out, bar):
-        """The eye over a bar, from the band's end at ``base`` (the two plies part there)."""
+    def apex(bar):
+        return bar[0] + bar[1] * bar[3]
+
+    def top_eye(st, base, n_out, bar, leg):
+        """The eye over a bar, from the band's end at ``base`` (the two plies part there; they start a little
+        inside the sewn overlap, so no end shows)."""
         o, no = _over_bar(base + n_out * ply / 2, base - n_out * ply / 2, bar, ringw[1])
-        st.add(base + n_out * ply / 2, n_out, ring0)
+        back = base - leg * bury
+        st.add(np.array([back, base]) + n_out * ply / 2, n_out, ring0)
         st.to(o[0], ringw, ring, ease=1.2 * W)
         st.add(o, no, ringw)
         st.to(base - n_out * ply / 2, ring0, ring, ease=1.2 * W)
-        st.add(base - n_out * ply / 2, -n_out, ring0)
+        st.add(np.array([base, back]) - n_out * ply / 2, -n_out, ring0)
 
-    def finish_ring(st, base):
+    def finish_ring(st, base, piece=PIECE_EYE):
         P, N, ww, tt_, z = st.arrays()
         far = np.linalg.norm(P - base, axis=1)
         m = far > 0.32 * far.max()                       # the wear sleeve: on the part of the eye that bears
         z[m] = ZONE_SLEEVE
         ww[m] = np.maximum(ww[m], ringw[0])
         tt_[m] = np.maximum(tt_[m], ringw[1])
-        return _ribbon(P, N, ww, tt_, lvl, zone=z, band=True)
+        return _ribbon(P, N, ww, tt_, lvl, zone=z, band=True, stripes=stripes, piece=piece, part=part)
 
     def body(st, zone_len_a, zone_len_b):
         P, N, ww, tt_, z = st.arrays()
@@ -1335,11 +1470,12 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
             C + bis * (T / 2 + ts / 2)
         # the top eye
         bar = _bars(w, seats, [u], We, [np.cross(Nl[-1], u)])[0]
-        room = float(np.linalg.norm(w.tops[0] - bend[-1]))
+        ut = _unit(apex(bar) - bend[-1])                 # the band aims at where its eye really bears
+        room = float(np.linalg.norm(apex(bar) - bend[-1]))
         le = min(Le, 0.45 * room)
-        base_t = w.tops[0] - u * le
+        base_t = apex(bar) - ut * le
         y = np.cross(bar[2], bar[1])
-        n_t = y - u * float(y @ u)
+        n_t = y - ut * float(y @ ut)
         n_t = _unit(n_t) * (1.0 if float(n_t @ Nl[-1]) >= 0 else -1.0)
         # the choke's eye: a belt round the band – strap across its back, a leg past each edge, back to the base
         free = float(np.linalg.norm(A - Pon[0]))
@@ -1368,12 +1504,12 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
         ls = min(1.2 * W + 0.06, 0.4 * (room - le))
         P, N, ww, tt_, z, s = body(st, min(1.2 * W + 0.06, max(0.0, float(np.linalg.norm(Pon[0] - base_e)))), ls)
         T_, Nf = _frames(P, N, False)
-        out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True))
+        out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part))
         if lvl["links"] and ls > 0.05:
             at = int(np.searchsorted(s, s[-1] - ls - 0.045))
             out.append(_label(P, Nf, at, 0.07, 0.035, tt_ / 2, lvl))
         r1 = _Strand(step)
-        top_eye(r1, base_t, n_t, bar)
+        top_eye(r1, base_t, n_t, bar, ut)
         out.append(finish_ring(r1, base_t))
         tq = np.linspace(0.0, math.pi / 2, 6)
         cp = A + au * (hw - rc) - de * rc
@@ -1381,14 +1517,15 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
         Kp = cp + rc * (np.cos(tq)[:, None] * au + np.sin(tq)[:, None] * de)
         Km = cm + rc * (-np.sin(tq)[:, None] * au + np.cos(tq)[:, None] * de)
         r2 = _Strand(step)
-        r2.add(base_e + n_e * ply / 2, -n_e, ring0)
+        back_e = base_e + _unit(Pon[0] - base_e) * bury if np.linalg.norm(Pon[0] - base_e) > bury else base_e
+        r2.add(np.array([back_e, base_e]) + n_e * ply / 2, -n_e, ring0)
         r2.to(Kp[0], ringw, ring, ease=1.2 * W)
         r2.add(Kp, -(Kp - cp) / rc, ringw)
         r2.to(Km[0], ringw, ringw)
         r2.add(Km, -(Km - cm) / rc, ringw)
         r2.to(base_e - n_e * ply / 2, ring0, ring, ease=1.2 * W)
-        r2.add(base_e - n_e * ply / 2, n_e, ring0)
-        out.append(finish_ring(r2, base_e))
+        r2.add(np.array([base_e, back_e]) - n_e * ply / 2, n_e, ring0)
+        out.append(finish_ring(r2, base_e, PIECE_CHOKE_EYE))
         return out
     a, b = w.a, w.b
     Pon, Non = w.P[a:b + 1], w.N[a:b + 1]
@@ -1397,9 +1534,10 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
     bars = _bars(w, seats, legs, We, [B[0], B[-1]])
     bases, ns, ls = [], [], []
     for i, (lo, nrm) in enumerate(((Pon[0], Non[0]), (Pon[-1], Non[-1]))):
-        room = float(np.linalg.norm(w.tops[i] - lo))
+        legs[i] = _unit(apex(bars[i]) - lo)              # the band aims at where its eye really bears
+        room = float(np.linalg.norm(apex(bars[i]) - lo))
         le = min(Le, 0.45 * room)
-        bases.append(w.tops[i] - legs[i] * le)
+        bases.append(apex(bars[i]) - legs[i] * le)
         y = np.cross(bars[i][2], bars[i][1])
         n_t = y - legs[i] * float(y @ legs[i])
         ns.append(_unit(n_t) * (1.0 if float(n_t @ nrm) >= 0 else -1.0))
@@ -1412,13 +1550,13 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
     st.add(bases[1], ns[1], stitch)
     P, N, ww, tt_, z, s = body(st, ls[0], ls[1])
     T_, Nf = _frames(P, N, False)
-    out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True))
+    out.append(_ribbon(P, Nf, ww, tt_, lvl, zone=z, band=True, stripes=stripes, part=part))
     if lvl["links"] and ls[0] > 0.05:
         at = int(np.searchsorted(s, ls[0] + 0.01))
         out.append(_label(P, Nf, at, 0.07, 0.035, tt_ / 2, lvl))
     for i in (0, 1):
         r = _Strand(step)
-        top_eye(r, bases[i], ns[i], bars[i])
+        top_eye(r, bases[i], ns[i], bars[i], legs[i])
         out.append(finish_ring(r, bases[i]))
     return out
 
@@ -1450,23 +1588,23 @@ def _links(line, Nc, d: float, start: float = 0.0):
     sg = np.where(np.arange(n) % 2 == 0, 1.0, -1.0)[:, None]
     x = _unit(nn * math.cos(math.pi / 4) + sg * bb * math.sin(math.pi / 4))
     y = np.cross(z, x)
-    link = chain_link(d)
+    link = stadium(3.0 * d, 1.35 * d, d, n_arc=7, n=6)   # G1's link, a little lighter: there are many round a part
     R = np.stack([x, y, z], axis=2)                       # (n, 3, 3): columns = the link's axes
     V = np.einsum("nij,vj->nvi", R, link.verts) + c[:, None, :]
     F = link.tris[None, :, :] + (np.arange(n) * len(link.verts))[:, None, None]
     return Mesh(V.reshape(-1, 3), F.reshape(-1, 3).astype(np.int64))
 
 
-def _chain(w: _Wrap, seats, lvl: dict) -> list:
+def _chain(w: _Wrap, seats, lvl: dict) -> tuple:
     d = w.dia if w.dia > 1e-6 else w.th / 3.35
     P, a, b = w.P.copy(), w.a, w.b
     drop = max(0.0, w.th / 2 - CHAIN_LIE * d)             # the core's line: links upright; drawn: at ±45°, lower
     P[a:b + 1] -= w.N[a:b + 1] * drop
     Nc = np.full_like(P, np.nan)
     Nc[a:b + 1] = w.N[a:b + 1]
-    parts = []
+    parts, fittings = [], []
     if w.choke:
-        r = 2.6 * d                                       # the choke hook's size for this chain (a planning number)
+        r = 3.6 * d                                       # the choke hook's size for this chain (a planning number)
         seat = hook_seat(r)
         rho = seat["radius"] + CHAIN_LIE * d
         a2, b2, C, u, dt, bis, nb, beta = _choke_frame(w, 1.0 * r, rho)
@@ -1482,7 +1620,7 @@ def _chain(w: _Wrap, seats, lvl: dict) -> list:
         M[:3, 0], M[:3, 1], M[:3, 2] = xh, yh, zh
         M[:3, 3] = centre + zh * seat["drop"]
         hk = hook(r)
-        parts.append(hk.moved(M))
+        fittings.append(hk.moved(M))
         top_h = M[:3, 3] + zh * 3.25 * r
         bend, tag = _fillets([P[b2], C, w.tops[0]], [0.0, rho, 0.0])
         line = np.vstack([top_h, P[a2:b2 + 1], bend[1:]])
@@ -1499,7 +1637,7 @@ def _chain(w: _Wrap, seats, lvl: dict) -> list:
         T, N = _frames(line, Nl, False)
         keep = _thin(line, T, N, np.full(len(line), d), np.full(len(line), d), np.zeros(len(line), int), lvl, False)
         parts.append(tube(line[keep], 1.15 * d, n=6))
-    return parts
+    return parts, fittings
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1527,7 +1665,7 @@ def _pads(w: _Wrap, lvl: dict) -> list:
         ramp = _smooth(np.minimum(s, s[-1] - s) / 0.02)[:, None]
         w.P[lo:hi + 1] += w.N[lo:hi + 1] * PAD_THICK * ramp
         out.append(_ribbon(base + w.N[lo:hi + 1] * PAD_THICK / 2, w.N[lo:hi + 1], 1.3 * lay + 0.03, PAD_THICK, lvl,
-                           zone=ZONE_PAD, band=True))
+                           zone=ZONE_PAD, band=True, piece=PIECE_PAD))
     return out
 
 
@@ -1555,18 +1693,21 @@ def sling_round_part(path: dict, seats=None, detail: str = "near") -> dict:
     """A sling round a part as meshes, from its wrap path (the dict form of ``tasks/0602/WRAP-PATH.md``), in the
     path's own frame (the load at rest).
 
-    ``seats``: per top what its loop bears on – ``{"radius", "axis", "up", "bow"}`` (``hook_seat``, ``link_seat``);
+    ``seats``: per top what its loop bears on – ``{"radius", "axis", "up", "bow", "shift"}`` (``hook_seat``,
+    ``link_seat``; ``shift`` = where along the bar the loop sits, m, for several slings in one hook);
     left out: a bar by the top's ``target``, a round sling's loops across the sling's plane, a web sling's eye flat.
     ``detail``: "near" or "far" (``DETAIL``).
 
-    Returns ``{"textile": Mesh | None, "steel": Mesh | None, "pads": Mesh | None}``. The textile and the pads carry
-    ``attrs["normal"]`` and ``attrs["fr_sling"]`` per vertex; every piece is a closed shell."""
+    Returns ``{"textile", "steel", "fittings", "pads"}``, each a Mesh or None: the textile sling; a chain's links;
+    a chain choke's hook (its own mesh, so it can have its own colour); the edge pads. The textile and the pads
+    carry ``attrs["normal"]``, ``attrs["fr_sling"]`` and ``attrs["fr_sling_w"]`` per vertex (the look reads them);
+    every piece is a closed shell."""
     lvl = DETAIL[detail]
     w = _Wrap(path)
     pads = _pads(w, lvl)
-    textile, steel = [], []
+    textile, steel, fittings = [], [], []
     if w.kind == "chain":
-        steel = _chain(w, seats, lvl)
+        steel, fittings = _chain(w, seats, lvl)
     elif w.kind == "web_sling":
         textile = _web_sling(w, seats, lvl)
     else:
@@ -1574,6 +1715,7 @@ def sling_round_part(path: dict, seats=None, detail: str = "near") -> dict:
     textile = [m for m in textile if m is not None]
     return {"textile": join_slings(*textile) if textile else None,
             "steel": join(*steel) if steel else None,
+            "fittings": join(*fittings) if fittings else None,
             "pads": join_slings(*pads) if pads else None}
 
 
