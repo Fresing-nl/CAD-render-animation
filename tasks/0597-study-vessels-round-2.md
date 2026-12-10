@@ -1,6 +1,6 @@
 # 0597 – Study: vessels on the sea round 2 – on today's sea, 0396's hand-over, the wake round 2 (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `claude/stoic-mendel-yw08un`
 **Started by:** lead, 10 Dec 2026 (owner 19:25: "Don't publish the old pages 0303, 0306, 0312: write round-2 studies for
 them instead (0312 on today's sea with 0396's hand-over and the wake round 2 …)"; 19:26: some studies on Fable)
 · **Model:** Fable · effort High
