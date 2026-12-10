@@ -4733,7 +4733,8 @@ def anim_presets(ctx):
 
 @line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.402",
       what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
-           "own free way and the order (the bolts and the nut first, head first along their axes, the housing stays), "
+           "own free way and the order (the bolts and the nut first, head first along their axes, turning out along "
+           "their thread – task 0480j –, the housing stays), "
            "each piece leaves in its own part of the Shown slider, Keep in place on the cover leaves what it holds in "
            "with no way out (said in words), Leaves together with makes the nut leave with the pulley, saved and opened "
            "again the same places; the test mill's take-apart worked out by 2 helper programs gives the same answer as "
@@ -4789,6 +4790,23 @@ def motion_realistic(ctx):
     bolt = meta.members[bolts[0].uid][0]
     _check(off(now, full, [bolt]) < 1e-5 and off(now, cad, [pul.get("fr_uid")]) < 1e-6,
            "at the end of the screws' part of the slider the screws are not out, or the pulley has moved already")
+    # task 0480j: the screws turn out along their thread – 53 % into their part of the slider a bolt has made 53 % of
+    # its 8 turns (M8: pitch 1.25 mm, 30 mm threaded = 24 turns, capped at 8), about its own axis, head first
+    from ..core import unscrew
+    w0, w1 = bolts[0].window
+    xv.shown = (w0 + 0.53 * (w1 - w0)) * 100.0
+    now = places()
+    sp = xviews._S["spins"].get(bolt)
+    _check(sp is not None and sp[2].turns == unscrew.CAP and abs(sp[2].pitch - 0.00125) < 1e-9,
+           "a cap screw M8x30 does not unscrew (8 turns of 1.25 mm)")
+    r = now[bolt][:3, :3] @ cad[bolt][:3, :3].T
+    got = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(r)) - 1.0) / 2.0))))
+    want = math.degrees(unscrew.angle(sp[2], 0.53)) % 360.0
+    want = min(want, 360.0 - want)
+    _check(abs(got - want) < 0.5, f"halfway out a cap screw has turned {got:.1f}°, expected {want:.1f}°")
+    turned = len(xviews._S["spins"])
+    _check(turned == 5, f"{turned} screws and nuts turn out (expected the 4 cap screws and the lock nut)")
+    xv.shown = 100.0
     xv.shown = 100.0
     # Keep in place on the cover: what it holds in stays, and says why
     cov = _ob(scene, "COVER")

@@ -4595,6 +4595,24 @@ along its own axis), then what they held, outer pieces before inner ones. The bi
   helper programs share the work; the window stays usable meanwhile. Explode works it out again after the model
   changed – the project keeps only your choices (kind, rows), never the ways themselves.
 
+<a id="unscrew-fasteners"></a>
+#### Unscrew fasteners: screws and nuts turn out along their thread
+
+In a realistic take-apart the screws, bolts and nuts do not just slide out: they **turn** out, as a fitter unscrews
+them. **Unscrew fasteners** under **Shown** is on by itself for **Realistic take-apart** (and off for the other kinds –
+click it to switch it on or off for this view); beside it the window says how many turn out.
+
+- A screw or nut turns about its own axis **while it moves out along that axis**, evenly over its own part of the
+  slider: drag **Shown** back and it screws back in.
+- **How many turns**: the length it is threaded over divided by its pitch – a bolt's length from its name (M12 x 40:
+  40 mm), a nut its own height. The pitch is the one in the name (M12 x 1.5) or else the standard coarse pitch of its
+  size (M8: 1.25 mm). **At most 8 turns are shown**, so a long bolt does not spin a hundred times.
+- Right-hand threads turn anticlockwise seen from the end they leave by; a name that says **LH** or **left-hand**
+  (Linksgewinde, linksdraad) turns the other way.
+- Washers, pins, rivets and keys slide out without turning, and so does a screw that moves sideways (a radial explode).
+- It plays everywhere the view plays: the **Explode to view** step of a video, a saved scene, the turntable, the Client
+  view's slider and the 3D web page.
+
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
 

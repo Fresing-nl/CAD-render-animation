@@ -1286,6 +1286,45 @@ def _check_realistic_spindle(scene):
     return f"{out} pieces out in {c.get('rounds', 0)} rounds, 0 stay"
 
 
+def _xv_unscrew_setup(scene):
+    """Task 0480j: the spindle's realistic take-apart shown halfway through the screws' part of the slider."""
+    from . import xviews
+    _i, v = _xv_view(scene, XV_SPINDLE_REAL)
+    xviews.explode(scene, v)
+    _v, by, _meta = _realistic_answers(scene, XV_SPINDLE_REAL)
+    w0, w1 = next(a for k, al in by.items() if k.startswith("ISO 4762") for a in al).window
+    xviews.state().shown = (w0 + 0.53 * (w1 - w0)) * 100.0
+
+
+def _check_unscrew(scene):
+    """Task 0480j: the four cap screws and the lock nut turn out along their thread; a screw halfway has made half its
+    8 turns, about its own axis."""
+    import bpy
+    import numpy as np
+
+    from ..core import unscrew
+    from . import xviews
+    v = xviews.active_view(scene)
+    _check(v is not None and v.unscrew, "Unscrew fasteners is off")
+    mdl = xviews.model(scene)
+    spins = {uid: sp for uid, sp in xviews._S["spins"].items() if uid in mdl.by_uid}
+    names = sorted(xviews.name_of(mdl.by_uid[u]) for u in spins)
+    _check(names.count("ISO 4762 M8x30") == 4 and any(n.startswith("SKF KM 5") for n in names) and len(names) == 5,
+           f"turning: {names} (expected the 4 cap screws and the lock nut)")
+    uid, sp = next((u, s) for u, s in spins.items() if xviews.name_of(mdl.by_uid[u]).startswith("ISO 4762"))
+    ob = mdl.by_uid[uid]
+    share = xviews.X.share_at(xviews._S["windows"].get(uid), xviews.state().shown / 100.0)
+    bpy.context.view_layer.update()
+    r = np.array(ob.matrix_basis)[:3, :3] @ np.array(xviews.basis_at(ob, xviews.plan(scene)[uid][0], share))[:3, :3].T
+    got = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(r)) - 1.0) / 2.0))))
+    want = math.degrees(unscrew.angle(sp[2], share)) % 360.0
+    want = min(want, 360.0 - want)
+    _check(abs(got - want) < 0.5, f"a cap screw has turned {got:.1f}° beyond its slide, expected {want:.1f}°")
+    nut = next(s for u, s in spins.items() if xviews.name_of(mdl.by_uid[u]).startswith("SKF"))
+    return (f"5 turn out; a screw {share * 100:.0f} % out turned {share * sp[2].turns:.1f} of {sp[2].turns:.0f} turns; "
+            f"the nut {nut[2].turns:.1f} turns of {nut[2].pitch * 1000:.1f} mm")
+
+
 def _check_realistic_mill(scene):
     from . import xviews
     _v, by, _meta = _realistic_answers(scene, XV_MILL)
@@ -4370,7 +4409,7 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.402")
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.449")
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -4391,6 +4430,7 @@ def build_sequence(b: Build):
     real = _xv_make(sc, XV_SPINDLE_REAL, _ob(sc, SEQUENCE_UNIT))    # task 0480i: the realistic take-apart
     real.kind = "REALISTIC"
     _shot(b, "@exploded_realistic")
+    _shot(b, "@bolts_unscrew")                                       # task 0480j: the screws turn out
 
 
 PRODUCT_ANIM = "Product video"
@@ -7415,6 +7455,14 @@ stop("exploded_realistic", MOTION, "sequence", "Spindle taken apart, realistic",
      "its row says its way and its part of the slider.",
      where="Fresing > Exploded views… (Kind: Realistic take-apart)", setup=_xv_show_at(XV_SPINDLE_REAL, 1.0),
      check=_check_realistic_spindle, since="0.2.402")
+
+stop("bolts_unscrew", MOTION, "sequence", "Bolts unscrew",
+     "The spindle unit's realistic take-apart halfway through the screws' part of the Shown slider: the four cap screws "
+     "come out head first and TURN as they come – anticlockwise seen from the head, about half of their 8 turns "
+     "made – and the lock nut turns off the same way. Drag Shown slowly: the turning follows the slider both ways. In "
+     "the window, Unscrew fasteners is on by itself and says how many turn out.",
+     where="Fresing > Exploded views… (Kind: Realistic take-apart, Unscrew fasteners)", setup=_xv_unscrew_setup,
+     check=_check_unscrew, since="0.2.449")
 
 stop("productvideo", MOTION, "productvideo", "One-click product video",
      "6 Animation > Make a product video made a whole film from the project: one turn round the machine, the "

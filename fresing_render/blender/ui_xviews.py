@@ -102,6 +102,11 @@ def draw_page(layout, context) -> None:
     sub.prop(v, "trail_dashed", text="Dashed", toggle=True)
     sub.prop(v, "trail_width", text="Width")
     sub.prop(v, "trail_colour", text="")
+    row = layout.row(align=True)                                # task 0480j: always drawn (panel stays still)
+    row.prop(v, "unscrew", text="Unscrew fasteners", toggle=True, icon="FILE_REFRESH")
+    sub = row.row(align=True)
+    sub.alignment = "RIGHT"
+    sub.label(text=xviews.unscrew_words(scene, v))
     moved, kept = X.counts(v.parts)
     ui.hint(layout, context, f"{plural(moved, 'piece')} moved by you · {kept} kept in place")
     ui.gap(layout)

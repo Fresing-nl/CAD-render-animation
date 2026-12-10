@@ -594,6 +594,10 @@ fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out
    tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
    workspaces=("offshore", "product", "education"), short="Take apart",
    manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
+fn(id="poses.unscrew", short="Unscrew", title="Screws and nuts unscrew along their thread as an exploded view plays",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="unscrew-fasteners",
+   tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449",
+   workspaces=("offshore", "product", "education"))   # task 0480j
 
 # ----- 4 Motion: machine parts -----
 fn(id="machines.cylinder", title="Cylinders", family="machines", panel="FRESING_PT_cylinders",

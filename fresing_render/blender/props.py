@@ -5638,6 +5638,26 @@ def _xv_kinds():
     return [(k, label, tip, n) for k, label, tip, n in _xv.KINDS]
 
 
+def _xv_unscrew_get(self):
+    """Task 0480j: "Unscrew fasteners" as drawn – As the kind says = on for a realistic take-apart."""
+    from . import xviews
+    return xviews.unscrew_on(self)
+
+
+def _xv_unscrew_set(self, value):
+    from . import xview_client, xviews
+    scene = bpy.context.scene
+    if xview_client.refuse(scene):
+        return
+    self.unscrew_mode = "ON" if value else "OFF"
+    try:
+        if self == xviews.active_view(scene) and xviews.shown_now(scene):
+            xviews.show(scene)
+        xviews.redraw()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _xv_trail_changed(self, context):
     """Task 0480h: a trail line setting changed: the 3D view draws again."""
     try:
@@ -5674,6 +5694,17 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       default=(0.278, 0.608, 0.161),
                                       update=_xv_trail_changed,
                                       description="The colour of the trail lines (starts as Fresing Green)")
+    # task 0480j: screws and nuts turn out along their thread (additions only)
+    unscrew_mode: EnumProperty(name="Unscrew fasteners", default="AUTO",
+                               items=[("AUTO", "As the kind says", "On for a realistic take-apart, off for the others", 0),
+                                      ("ON", "On", "Screws and nuts turn out along their thread", 1),
+                                      ("OFF", "Off", "Screws and nuts slide out without turning", 2)],
+                               description="Whether screws and nuts turn out along their thread while they move")
+    unscrew: BoolProperty(name="Unscrew fasteners", get=_xv_unscrew_get, set=_xv_unscrew_set,
+                          description="Screws and nuts turn about their axis while they move out along it, as many "
+                                      "turns as their thread is long for its pitch (at most 8). On by itself for a "
+                                      "realistic take-apart. Shown on the slider, in the video, saved scenes and the "
+                                      "3D web page")
 
 
 def _anim_bars_toggled(self, context):

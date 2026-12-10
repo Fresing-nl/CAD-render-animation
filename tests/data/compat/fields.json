@@ -4366,6 +4366,23 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRExplodedView.unscrew": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRExplodedView.unscrew_mode": {
+   "default": "AUTO",
+   "file": "blender/props.py",
+   "items": {
+    "AUTO": 0,
+    "OFF": 2,
+    "ON": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRFlex.a_dir": {
    "default": [
     1.0,
