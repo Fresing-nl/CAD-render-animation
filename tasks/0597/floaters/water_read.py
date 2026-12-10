@@ -61,18 +61,35 @@ def main():
         # (c) "body": one Newton solve per body centre, the patches by the Jacobian there – container-sized (+-3 m)
         # and pallet-sized (+-0.6 m) bodies, 54 patch points each
         bd = F.Water(d, "body")
-        for label, half in (("body_mode_container_6m", 3.0), ("body_mode_pallet_1m", 0.6)):
-            errs = []
-            for g in range(100):
+        # round 2: any heading (the checker found the numbers worse than an x-aligned test said), the water speed too,
+        # a 30 m barge, and the fix: one Newton step per patch after the body's linear guess ("refined")
+        for label, half in (("body_mode_container_6m", 3.0), ("body_mode_pallet_1m", 0.6), ("body_mode_barge_30m", 15.0)):
+            errs = {"linear": [], "refined": []}
+            uerr = {"linear": [], "refined": []}
+            for g in range(60):
                 t0 = 7.3 * g
                 cx, cy = r.uniform(0, 1000, 20), r.uniform(0, 1000, 20)
-                X = cx[:, None] + r.uniform(-half, half, (20, 54))
-                Y = cy[:, None] + r.uniform(-half / 2.5, half / 2.5, (20, 54))
+                a = r.uniform(0, 2 * np.pi, 20)[:, None]
+                lx, ly = r.uniform(-half, half, (20, 54)), r.uniform(-half / 2.5, half / 2.5, (20, 54))
+                X = cx[:, None] + np.cos(a) * lx - np.sin(a) * ly
+                Y = cy[:, None] + np.sin(a) * lx + np.cos(a) * ly
+                Z = np.full(X.size, -0.4)
+                he, ue, ve, _ = ex.read(X.ravel(), Y.ravel(), Z, t0)
                 x0, y0 = bd.rest_linear(X, Y, cx, cy, t0)
-                hb = bd.read(X.ravel(), Y.ravel(), np.zeros(X.size), t0, rest=(x0.ravel(), y0.ravel()))[0]
-                errs.append(hb - ex.height(X.ravel(), Y.ravel(), t0))
-            errs = np.concatenate(errs)
-            out[tid][label] = {"rms_m": float(np.sqrt(np.mean(errs ** 2))), "max_m": float(np.abs(errs).max())}
+                x0, y0 = x0.ravel(), y0.ravel()
+                for how in ("linear", "refined"):
+                    if how == "refined":
+                        x0, y0 = bd.rest(X.ravel(), Y.ravel(), t0, start=(x0, y0), steps=1)
+                    hb, ub, vb, _ = bd.read(X.ravel(), Y.ravel(), Z, t0, rest=(x0, y0))
+                    errs[how].append(hb - he)
+                    uerr[how].append(np.hypot(ub - ue, vb - ve))
+            for how in ("linear", "refined"):
+                e_ = np.concatenate(errs[how])
+                u_ = np.concatenate(uerr[how])
+                out[tid]["%s_%s" % (label, how)] = {"rms_m": float(np.sqrt(np.mean(e_ ** 2))),
+                                                    "max_m": float(np.abs(e_).max()),
+                                                    "speed_rms_m_s": float(np.sqrt(np.mean(u_ ** 2))),
+                                                    "speed_max_m_s": float(u_.max())}
         # cost of one read of 5,400 points (100 floaters x 54 patches), 64 rows
         pts = 5400
         px, py, pz = r.uniform(0, 300, pts), r.uniform(0, 300, pts), np.zeros(pts)
@@ -85,14 +102,15 @@ def main():
                     cx, cy = px[::54], py[::54]
                     X, Y = px.reshape(100, 54), py.reshape(100, 54)
                     x0, y0 = w.rest_linear(X, Y, cx, cy, 10.0 + k)
-                    w.read(px, py, pz, 10.0 + k, rest=(x0.ravel(), y0.ravel()))
+                    x0, y0 = w.rest(px, py, 10.0 + k, start=(x0.ravel(), y0.ravel()), steps=1)   # round 2: refined
+                    w.read(px, py, pz, 10.0 + k, rest=(x0, y0))
                 else:
                     w.read(px, py, pz, 10.0 + k)
                 ts.append(time.perf_counter() - t0)
             cost[name] = statistics.median(ts) * 1000
         out[tid]["ms_per_read_of_5400_points"] = cost
         print(cost)
-    out["timing"] = "median of 7, 1 core (taskset -c 0) of the shared 4-core web machine; 64 rows"
+    out["timing"] = "median of 7, 1 core (taskset -c 1 in round 2) of the shared 4-core web machine; 64 rows"
     json.dump(out, open(os.path.join(HERE, "results", "water_read.json"), "w"), indent=1)
 
 

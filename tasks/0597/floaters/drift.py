@@ -42,16 +42,33 @@ def main():
     cur = np.array(S.current_vector(spec))
     calm = replace(spec, current=(0.0, 0.0))
     parts = {}
-    for label, sp, wnd, st in (("waves only (no Stokes term)", calm, (0.0, 0.0), False),
-                               ("waves + Stokes term", calm, (0.0, 0.0), True),
-                               ("waves + Stokes + current", spec, (0.0, 0.0), True),
-                               ("all: waves + Stokes + current + wind", spec, wind, True)):
+    # round 2: the Stokes term is dropped (a body that follows the water gets the waves' drift by itself; the term
+    # counted it twice) – run once more with it only to show the difference
+    todo = (("waves only", calm, (0.0, 0.0), False),
+            ("waves + the dropped Stokes term (for comparison)", calm, (0.0, 0.0), True),
+            ("waves + current", spec, (0.0, 0.0), False),
+            ("all: waves + current + wind", spec, wind, False))
+    # one run per call stays under 3 min on one core: ``drift.py part 0`` … ``part 2`` keep their numbers in
+    # results/drift_parts.json; ``drift.py`` then runs the last ("all", for the picture) and writes everything
+    store = os.path.join(HERE, "results", "drift_parts.json")
+    kept = json.load(open(store)) if os.path.exists(store) else {}
+    only = int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] == "part" else None
+    for i, (label, sp, wnd, st) in enumerate(todo):
+        if only is not None and i != only:
+            continue
+        if only is None and label in kept and not label.startswith("all"):
+            parts[label] = kept[label]
+            continue
         P, v, w = run(sp, wnd, st)
         parts[label] = {name: {"drift_m_s": v[i].tolist(), "speed_m_s": float(np.hypot(*v[i]))}
                         for i, name in enumerate(BODIES)}
         if label.startswith("all"):
             P_all = P
         print(label, parts[label])
+    if only is not None:
+        kept.update(parts)
+        json.dump(kept, open(store, "w"), indent=1)
+        return
     b = F.make_bodies(list(BODIES.values()))
     simple = {}
     w = F.Water(S.drawn(spec), "body")
@@ -69,9 +86,9 @@ def main():
     out = {"sea": {"type": "North Sea", "hs_m": S.hs_total(spec), "current_m_s": cur.tolist(),
                    "wind_m_s": list(wind), "wind_bft": spec.wind_bft, "waves_toward_deg": spec.toward},
            "measured_minutes_2_to_10": parts, "simple_sum": simple,
-           "note": "measured = floaters2 (patch pressure, drag, Stokes term, damping); the simple sum is what a "
-                   "drift table would say. Their difference with 'waves only' is the solver's own wave drift force "
-                   "(energy the damping takes out of the waves) – not calibrated."}
+           "note": "round 2: measured = floaters2 (pressure with each row falling off with depth, drag, damping, added "
+                   "mass in momentum form; no Stokes term); the simple sum is what a drift table would say "
+                   "(current + Stokes drift at half the draught + the wind's share)."}
     json.dump(out, open(os.path.join(HERE, "results", "drift.json"), "w"), indent=1, default=float)
 
     import matplotlib
@@ -82,7 +99,7 @@ def main():
     for i, name in enumerate(BODIES):
         p = P_all[:, i, :2]
         ax.plot(p[:, 0], p[:, 1], color=cols[i], lw=1.2,
-                label=f"{name}: {parts['all: waves + Stokes + current + wind'][name]['speed_m_s']:.2f} m/s")
+                label=f"{name}: {parts['all: waves + current + wind'][name]['speed_m_s']:.2f} m/s")
         ax.plot(*p[0], "o", color=cols[i])
         for m in range(1, 11):
             ax.plot(*p[m * 60 * 30], ".", color=cols[i])
