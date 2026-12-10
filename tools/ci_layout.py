@@ -282,10 +282,11 @@ def _pytest_items(files: list[str], secs: dict, big: dict, target: float):
             continue
         mine = {n: v for n, v in big.items() if n.split("::")[0] == f}
         alone = sorted((n for n, v in mine.items() if v / 60 >= target / 2 and " " not in n), key=lambda n: -mine[n])
-        k = max(2, math.ceil(m / target), len(alone) + 1)
-        alone = alone[:k - 1]
-        alone_of[f] = alone
         rest = max(0.0, m - sum(mine[n] / 60 for n in alone))
+        # task 0583d: the rest gets as many pieces as it needs (it was one piece: four of Thor's loop windows left
+        # over after six went alone made a piece of 9.3 min at target 5)
+        k = max(2, math.ceil(m / target), len(alone) + max(1, math.ceil(rest / target)))
+        alone_of[f] = alone
         for i in range(1, k + 1):
             share = mine[alone[i - 1]] / 60 if i <= len(alone) else rest / max(1, k - len(alone))
             items.append((f"{f}@{i}/{k}", share + 0.1))

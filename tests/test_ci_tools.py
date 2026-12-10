@@ -457,6 +457,18 @@ def test_a_long_file_is_cut_into_pieces_by_test(monkeypatch):
     assert sorted(got) == sorted(ids)
 
 
+def test_a_long_files_rest_gets_as_many_pieces_as_it_needs():
+    """Task 0583d: after its slow tests went alone, a file's rest was one piece however long it was – four of Thor's
+    loop windows (2–2.5 min each) made a piece of 9.3 min at target 5. The rest now gets ceil(rest / target) pieces."""
+    L = _layout()
+    big = {f"tests/test_x.py::w[{i}]": (200 if i < 6 else 130) for i in range(10)}
+    items, alone = L._pytest_items(["tests/test_x.py"], {"tests/test_x.py": 60}, big, 5.0)
+    assert len(alone["tests/test_x.py"]) == 6
+    pieces = [(n, m) for n, m in items if n.startswith("tests/test_x.py@")]
+    assert len(pieces) == 6 + 2                                          # 4 x 130 s = 8.7 min: two pieces
+    assert max(m for _, m in pieces) <= 5.0
+
+
 def test_docs_only_changes():
     P = _pre()
     diff_ver = ('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -9 +9 @@\n-__version__ = "0.2.28"\n'
