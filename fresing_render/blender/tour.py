@@ -3032,7 +3032,7 @@ def _check_chains(scene):
 CABLE_ANIM = "Cable over sheaves"
 
 
-@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.370")
+@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.450")
 def build_cables(b: Build):
     from . import paths
     sc = b.scene
@@ -3048,6 +3048,38 @@ def build_cables(b: Build):
     a = sc.fresing.animations[made["animation"]]
     a.start_shot = shot.name
     a.quality, a.out_resolution, a.out_format = "draft", "preview", "presentation"
+
+
+def _check_hall_floor(scene):
+    """Task 0637: the set's warehouse has a floor that is worked on (its own materials, reading the hall from the
+    floor object) and racks that are copies of a few bay meshes; Floor: Clean gives the floor of before."""
+    from ..core import floor_wear
+    from . import floor_looks, surroundings
+    s = scene.fresing
+
+    def floor_names():
+        obs = [ob for ob in surroundings._objects(scene) if ob[surroundings.TAG] == "floor"]
+        _check(len(obs) == 1, f"the hall has {len(obs)} floors")
+        return obs[0], {m.name for m in obs[0].data.materials if m is not None}
+
+    _check(s.background == "WAREHOUSE", f"the set stands in '{s.background}', not in the warehouse")
+    _check(s.env_floor == "USED", "Floor is not on Used")
+    floor, names = floor_names()
+    worn = surroundings.MAT_PREFIX + floor_wear.USED["floor_concrete"]
+    _check(worn in names, f"the used floor's material is not on the floor: {sorted(names)}")
+    _check(floor.get(floor_looks.ATTR_A) is not None, "the floor does not know its hall: the wear cannot follow it")
+    racks = [ob for ob in surroundings._objects(scene) if ": rack " in ob.name]
+    meshes = {ob.data.name for ob in racks}
+    _check(len(racks) >= 4, f"only {len(racks)} rack bays stand in the warehouse")
+    _check(len(meshes) < len(racks), f"{len(racks)} rack bays have {len(meshes)} meshes: they are not copies")
+    s.env_floor = "CLEAN"
+    _, names = floor_names()
+    _check(surroundings.MAT_PREFIX + "floor_concrete" in names and worn not in names,
+           f"Floor: Clean does not give the clean floor: {sorted(names)}")
+    s.env_floor = "USED"
+    _, names = floor_names()
+    _check(worn in names, "back on Used the floor stays clean")
+    return f"floor Used; {len(racks)} rack pieces from {len(meshes)} meshes"
 
 
 def _check_cables(scene):
@@ -7206,6 +7238,13 @@ stop("cables", MOTION, "cables", "Cable over sheaves and rollers",
      "leans forward and back and the rope stays in its grooves.",
      where="4 Motion > Cables and paths", animation=CABLE_ANIM, play=True, since="0.2.80", check=_check_cables,
      auto="clip", changed="0.2.230")
+stop("hall_floor", LOOK, "cables", "A hall's floor that is worked on, racks that differ",
+     "The warehouse round the cable test model, rendered (Live preview): a concrete floor that is worked on – darker, "
+     "smoother lanes, black tyre marks, oil stains, lighter repaired patches, the slab's saw-cut joints, dust along the "
+     "walls – and scuffed yellow lines. Behind it the racks: no two bays next to each other hold the same goods (boxes, "
+     "wrapped loads, crates, bins, drums, empty pallets). Set Floor to Clean to see the spotless floor of before.",
+     where="5 Scene & Render > Background & surroundings > Floor", shot="Tour: cable", check=_check_hall_floor,
+     live=True, since="0.2.450")
 stop("flex_avoid", MOTION, "flex_avoid", "A hose lies on a block",
      "Front: the lift goes down 400 mm and up again. The hose has 'Avoid other parts' on: where it would sag through "
      "the grey block it lies on its top and slides along it; its ends stay on their fittings and it keeps its length.",

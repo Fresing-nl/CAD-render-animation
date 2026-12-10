@@ -77,3 +77,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
+| worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |

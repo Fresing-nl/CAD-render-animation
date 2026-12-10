@@ -6885,6 +6885,44 @@ def scene_hall(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.450",
+      what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
+           "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "
+           "Floor: Clean gives the floor of before")
+def scene_hall_floor(ctx):
+    from ..blender import surroundings
+    from ..core import floor_wear
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+
+    def names():
+        return {m.name for ob in surroundings._objects(scene) if ob[surroundings.TAG] == "floor"
+                for m in ob.data.materials if m is not None}
+
+    _check(s.env_floor == "USED", "a new project's Floor is not on Used")
+    s.env_detail = "DETAILED"
+    t0 = time.time()
+    s.background = "WAREHOUSE"
+    _check(surroundings.root_object() is not None, "the hall was not built")
+    ctx.metric("build the warehouse (Detailed, the first time)", time.time() - t0, "s")
+    worn = surroundings.MAT_PREFIX + floor_wear.USED["floor_concrete"]
+    _check(worn in names(), f"the used floor's material is not on the floor: {sorted(names())}")
+    racks = [ob for ob in surroundings._objects(scene) if ": rack " in ob.name]
+    meshes = {ob.data.name for ob in racks}
+    _check(len(racks) > 20, f"only {len(racks)} rack pieces stand in the warehouse")
+    _check(len(meshes) <= 11, f"the racks have {len(meshes)} meshes: they are not copies of a few bays")
+    _small_output(s)
+    info = _cpu_still(ctx, scene, "hall_floor", "Warehouse, Floor: Used (processor, draft)", model_check=False)
+    s.env_floor = "CLEAN"
+    t0 = time.time()
+    _check(surroundings.MAT_PREFIX + "floor_concrete" in names() and worn not in names(),
+           f"Floor: Clean does not give the clean floor: {sorted(names())}")
+    s.env_floor = "USED"
+    ctx.metric("build the warehouse again (Floor: Used)", time.time() - t0, "s")
+    _check(worn in names(), "back on Used the floor stays clean")
+    return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
+
+
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
       what="Every prop beside the crane and three people in other poses and clothes (task 0155): all on the floor, "
            "detailed near the camera and light far away, rendered small (processor, draft)")

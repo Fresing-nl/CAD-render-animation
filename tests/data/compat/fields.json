@@ -7541,6 +7541,16 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.env_floor": {
+   "default": "USED",
+   "file": "blender/props.py",
+   "items": {
+    "CLEAN": 1,
+    "USED": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.env_show_in_view": {
    "default": true,
    "file": "blender/props.py",
@@ -12526,6 +12536,24 @@
   "fr_fitted_at": {
    "files": [
     "blender/cameras.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl_a": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl_b": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl_c": {
+   "files": [
+    "blender/floor_looks.py"
    ],
    "kind": "derived"
   },

@@ -7,9 +7,9 @@ worked on and returns its shader:
   paint left, a pale rim where it lifts –, dull where it is only scuffed, glossy where nobody walks;
   or **bare concrete** (``coating=False``): darker and burnished in the lanes, the aggregate showing;
 - tyre marks: pairs of streaks along the lanes and arcs where a truck turned;
-- stains and drips, most where machines and benches stand and round the machine, some of them still wet;
+- oil stains, most where machines and benches stand and round the machine, some of them still wet;
 - repaired patches (fresher paint / newer concrete), the slab's saw-cut joints with chipped edges, hairline cracks;
-- dust along the walls; grit, fine scratches and the coating's step for a close shot.
+- dust along the walls; grit and fine scuffing for a close shot.
 
 Where the traffic goes is ``core/floor_wear.traffic`` – the nodes here are the same formula (``traffic_nodes``; a test
 renders them and compares). ``layout`` = the hall (numbers or sockets: ``hx hy kx ky door_y door_w``) or None: then
@@ -17,7 +17,10 @@ there is a lane every ``pitch`` metres at ``traffic`` radians from x.
 
 Everything is procedural (noise, cells): nothing repeats, no picture file, no driver. The whole look is worked out for
 camera, glossy and transmission rays only (``fast=True``): a ray that only carries light between surfaces gets one plain
-colour, so a hall renders as fast as with the clean floor (Cycles skips the unused side of a Mix Shader).
+colour (Cycles skips the unused side of a Mix Shader). What is left is the patterns' own cost at every ray that shows
+the floor: the halls render 1.15–1.25 x as long as with their clean floor (4 cores, 1280 px, Preview; the first
+version, with three times the noise octaves and a Bump on the whole look, 1.4–1.5 x). Add a pattern only with a
+timing.
 
 ``t`` is a node-tree writer with ``node(kind, **inputs)`` (``_name`` = a property of the node) and ``link(a, b)`` –
 ``blender/surroundings._NT``.
@@ -252,18 +255,23 @@ def fields(t, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout
     L = _layout(layout)
     pn = b.vec("ADD", vec, L["start"] if L is not None and "start" in L else seed_start(seed))
     x, y, _ = b.xyz(vec)
+    # Every noise here is paid for at each ray that shows the floor: 12 octaves in all (the first version had 45 and
+    # three more cell patterns, and rendered 1.4–1.5 x as long as a clean floor; task 0637's report has the numbers)
     n_big = b.noise(pn, 0.22, 1.0, 0.5)                        # 4–5 m: where a lane is used more
-    n_mid, warp = b.noise(pn, 1.3, 3.0, 0.55, color=True)      # under a metre: mottling, uneven edges
-    n_fine, warp_fine = b.noise(pn, 9.0, 4.0, 0.65, color=True)     # centimetres: ragged edges, chips
+    n_mid = b.noise(pn, 1.3, 2.0, 0.6)                         # under a metre: mottling, uneven edges
+    n_side = b.noise(b.vec("ADD", pn, (37.0, 11.0, 0.0)), 1.7, 0.0)    # with n_mid: bends stains and cracks
+    n_fine = b.noise(pn, 9.0, 2.0, 0.7)                        # centimetres: ragged edges, chips
     n_fade = b.noise(b.vec("ADD", pn, (91.0, 47.0, 0.0)), 0.3, 0.0)    # 3 m: where cracks and arcs start and stop
     n_long = b.noise(b.vec("ADD", pn, (23.0, 61.0, 0.0)), 0.1, 0.0)    # 10 m: where a truck braked or spun
+    warp = b.combine(n_mid, n_side)
+    warp_fine = b.combine(n_fine, b.sub(1.0, n_fine))
     tr = traffic_nodes(b, x, y, layout, pitch)
     T = tr["T"]
     Tn = b.add(b.mul(T, b.m("MULTIPLY_ADD", n_big, 1.1, 0.45)), b.step(n_big, 0.62, 0.8, 0.0, 0.5))
     # wf: 0.26 on a floor nobody walks on, about 0.6 in a lane, 0.75 in the door; the noises move it +- 0.1
     wf = b.add(b.mul(Tn, 0.5 * wear), b.m("MULTIPLY_ADD", n_mid, 0.30, b.mul(n_fine, 0.22)))
     return {"b": b, "vec": vec, "pn": pn, "x": x, "y": y, "n_big": n_big, "n_mid": n_mid, "n_fine": n_fine,
-            "n_fade": n_fade, "n_long": n_long, "warp": warp, "warp_fine": warp_fine, "T": T, "Tn": Tn, "wf": wf,
+            "n_fade": n_fade, "n_long": n_long, "n_side": n_side, "warp": warp, "warp_fine": warp_fine, "T": T, "Tn": Tn, "wf": wf,
             "lanes": tr["lanes"], "D": tr["D"], "wall": tr["wall"]}
 
 
@@ -309,9 +317,9 @@ def _marks(f) -> object:
     # streaks: a noise stretched 130 x along the lane, taken twice one track width apart (a truck has two tyres)
     wob = b.combine(0.0, b.mul(f["n_big"], 0.5))
     ps = b.vec("MULTIPLY", b.vec("ADD", pn, wob), (0.03, 4.0, 1.0))
-    s1 = b.noise(ps, 1.0, 1.0, 0.5)
-    s2 = b.noise(b.vec("ADD", ps, (0.0, 4.0 * W.TRACK, 0.0)), 1.0, 1.0, 0.5)
-    streak = b.m("MAXIMUM", b.step(s1, 0.67, 0.72), b.step(s2, 0.67, 0.72))
+    s1 = b.noise(ps, 1.0, 0.0)
+    s2 = b.noise(b.vec("ADD", ps, (0.0, 4.0 * W.TRACK, 0.0)), 1.0, 0.0)
+    streak = b.m("MAXIMUM", b.step(s1, 0.66, 0.71), b.step(s2, 0.66, 0.71))
     straight = b.mul(b.mul(streak, b.step(f["n_long"], 0.46, 0.6)), b.step(f["lanes"], 0.2, 0.5))
     # arcs: rings round the points of a 7.5 m cell pattern – a cell's border cuts each ring to an arc
     d, (r1, r2, _) = b.cells(b.vec("ADD", pn, (50.0, 80.0, 0.0)), 1.0 / 7.5)
@@ -328,20 +336,15 @@ def _stains(f) -> tuple:
     """(how much a stain covers, 1 where it is still wet)."""
     b = f["b"]
     pn = f["pn"]
-    warped = b.vec("ADD", pn, b.vec("SCALE", b.vec("SUBTRACT", f["warp"], (0.5, 0.5, 0.5)), scale=0.5))
+    warped = b.vec("ADD", pn, b.vec("SCALE", b.vec("SUBTRACT", f["warp"], (0.5, 0.5, 0.5)), scale=0.6))
     warped = b.vec("ADD", warped, b.vec("SCALE", b.vec("SUBTRACT", f["warp_fine"], (0.5, 0.5, 0.5)), scale=0.07))
     d, (r, g, bl) = b.cells(warped, 0.55)
     has = b.m("LESS_THAN", r, b.mul(f["D"], 0.5))
     rad = b.m("MULTIPLY_ADD", b.mul(g, g), 0.32, 0.06)
     q = b.m("DIVIDE", d, rad)
     blob = b.mul(b.step(q, 0.2, 1.0, 1.0, 0.0), has)             # darkest in its middle, soft to its edge
-    ragged = b.vec("ADD", pn, b.vec("SCALE", b.vec("SUBTRACT", f["warp_fine"], (0.5, 0.5, 0.5)), scale=0.03))
-    dd, (dr, dg, _) = b.cells(ragged, 5.0)                      # drips: a centimetre or two, where the stains are
-    drip = b.mul(b.step(b.m("DIVIDE", dd, b.m("MULTIPLY_ADD", b.mul(dg, dg), 0.022, 0.004)), 0.5, 1.0, 1.0, 0.0),
-                 b.m("LESS_THAN", dr, b.mul(f["D"], 0.10)))
-    cover = b.m("ADD", b.mul(blob, b.m("MULTIPLY_ADD", bl, 0.5, 0.25)), b.mul(drip, 0.45), clamp=True)
-    wet = b.m("MAXIMUM", b.mul(b.step(q, 0.2, 0.7, 1.0, 0.0), b.mul(has, b.m("GREATER_THAN", bl, 0.7))),
-              b.mul(drip, 0.7))
+    cover = b.mul(blob, b.m("MULTIPLY_ADD", bl, 0.5, 0.25))
+    wet = b.mul(b.step(q, 0.2, 0.7, 1.0, 0.0), b.mul(has, b.m("GREATER_THAN", bl, 0.7)))
     return cover, wet
 
 
@@ -364,16 +367,16 @@ def _patches(f) -> tuple:
 
 def _joints(f, chipped: float = 1.0) -> tuple:
     """(the slab's saw-cut joints every 6 m – ``chipped``: 1 = edges broken out, 0 = a clean filled joint –,
-    hairline cracks) as 0 / 1."""
+    hairline cracks) as 0 / 1, and the distance to the nearest joint in metres."""
     b = f["b"]
     half = W.JOINT / 2
     jd = b.m("MINIMUM", b.m("PINGPONG", b.add(f["x"], 1.7), half), b.m("PINGPONG", b.add(f["y"], 3.0), half))
     joint = b.m("LESS_THAN", jd, b.step(f["n_fine"], 0.55, 0.8, 0.004, 0.004 + 0.013 * chipped))
-    wig = b.vec("ADD", f["pn"], b.vec("SCALE", b.vec("SUBTRACT", f["warp"], (0.5, 0.5, 0.5)), scale=0.6))
-    e, _ = b.cells(wig, 0.14, feature="DISTANCE_TO_EDGE")
-    crack = b.mul(b.m("LESS_THAN", e, b.m("MULTIPLY_ADD", f["n_fine"], 0.004, 0.001)),
-                  b.step(f["n_fade"], 0.56, 0.62))
-    return joint, crack
+    # cracks: the level line of a wide noise, made ragged by the fine one, shown where n_fade lets it (a cell
+    # pattern's edges looked better from above and cost as much as six octaves of noise)
+    line = b.m("ABSOLUTE", b.m("MULTIPLY_ADD", f["n_fine"], 0.02, b.sub(f["n_side"], 0.51)))
+    crack = b.mul(b.m("LESS_THAN", line, 0.0035), b.step(f["n_fade"], 0.56, 0.62))
+    return joint, crack, jd
 
 
 def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0,
@@ -391,11 +394,11 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
     b = f["b"]
     n_mid, n_fine, Tn = f["n_mid"], f["n_fine"], f["Tn"]
     patch, patch_edge, patch_rnd = _patches(f)
-    joint, crack = _joints(f, 0.25 if coating else 1.0)
+    joint, crack, joint_at = _joints(f, 0.25 if coating else 1.0)
     marks = _marks(f)
     stain, wet = _stains(f)
-    grit = b.noise(f["pn"], 240.0, 1.0, 0.5)
-    scratch = b.step(b.noise(b.vec("MULTIPLY", f["pn"], (1.2, 70.0, 1.0)), 1.0, 0.0), 0.62, 0.72)
+    grit = b.noise(f["pn"], 240.0, 0.0)
+    scratch = b.step(b.m("MULTIPLY_ADD", grit, 0.5, b.mul(n_fine, 0.5)), 0.6, 0.7)      # fine scuffing
     dust = 0.0
     if f["wall"] is not None:
         dust = b.mul(b.step(b.m("MULTIPLY_ADD", n_mid, 0.5, f["wall"]), 0.3, 1.2, 1.0, 0.0), b.sub(1.0, f["T"]))
@@ -420,11 +423,11 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.lerp(gone, rough, b.m("MULTIPLY_ADD", n_fine, 0.15, 0.70))
         rough = b.add(rough, b.mul(b.mul(scratch, 0.10), b.mul(scuff, b.sub(1.0, gone))))
         coat = b.mul(b.mul(b.sub(1.0, scuff), b.sub(1.0, gone)), 0.3)
-        height = b.add(b.mul(b.sub(1.0, gone), 0.0015), b.mul(grit, 0.0004))
+        height = b.mul(grit, 0.0004)
         joint_dark, joint_deep, mark_k = 0.45, 0.001, 0.45
         plain = tuple(0.8 * c + 0.2 * 0.4 for c in base)
     else:
-        cloud = b.noise(f["pn"], 0.35, 5.0, 0.65)
+        cloud = b.m("MULTIPLY_ADD", f["n_big"], 0.55, b.mul(n_mid, 0.45))
         col = b.mix(b.step(cloud, 0.35, 0.65, smooth=False), _scaled(base, 0.80), _scaled(base, 1.03))
         polish = b.step(b.m("MULTIPLY_ADD", patch, -0.3, b.add(b.mul(Tn, wear), b.m("MULTIPLY_ADD", n_mid, 0.25, -0.125))),
                         0.30, 0.85)                                 # the lanes: darker, burnished by the tyres
@@ -436,7 +439,7 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.lerp(b.mul(polish, 0.85), b.m("MULTIPLY_ADD", n_fine, -0.12, 0.86), 0.36)
         rough = b.add(rough, b.mul(scratch, 0.08))
         coat = None
-        height = b.m("MULTIPLY_ADD", patch_edge, -0.002, b.mul(grit, 0.0008))
+        height = b.mul(grit, 0.0008)
         joint_dark, joint_deep, mark_k = 0.9, 0.006, 0.6
         plain = tuple(0.82 * c for c in base)
     col = b.mix(b.mul(joint, joint_dark), col, (0.06, 0.06, 0.06))
@@ -450,7 +453,8 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.lerp(b.mul(dust, 0.8), rough, 0.9)
         if coat is not None:
             coat = b.mul(coat, b.sub(1.0, dust))
-    height = b.m("MULTIPLY_ADD", joint, -joint_deep, height)
+    height = b.m("MULTIPLY_ADD", b.m("LESS_THAN", joint_at, 0.005), -joint_deep, height)
+    # (a Bump node works its height out three times: it gets the grit and the joints only, never the whole look)
     bump = t.node("ShaderNodeBump", Strength=1.0, Distance=1.0, Height=height)
     full = _principled(t, b, col, rough, bump.outputs["Normal"], coat)
     if not fast:

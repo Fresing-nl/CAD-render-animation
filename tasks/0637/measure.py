@@ -91,11 +91,9 @@ def camera(scene, view: str):
     elif view == "racks":           # a rack close up: from the aisle, a little along the row
         from fresing_render.blender import surroundings
         root = surroundings.root_object()
-        y = max((o.matrix_world.translation.y for o in scene.objects
-                 if o.get(surroundings.TAG) == "contents" and "rack" in o.name), default=None)
-        if y is None:               # the code of before: the row's place from the layout
-            y = root.location.y + float(mx[1] - mn[1]) / 2 + max(2.0, 0.25 * float(max(mx[0] - mn[0], mx[1] - mn[1]))) \
-                + 2.6 + 0.4 + 0.55
+        # the first row's place, from the layout's own numbers (the same camera before and after)
+        y = root.location.y + float(mx[1] - mn[1]) / 2 + max(2.0, 0.25 * float(max(mx[0] - mn[0], mx[1] - mn[1]))) \
+            + 2.6 + 0.4 + 0.55
         target = Vector((root.location.x - 6.5, y, root.location.z + 2.6))
         eye = Vector((root.location.x - 1.0, y - 5.2, root.location.z + 1.7))
         ob.data.lens = 28.0
@@ -135,7 +133,7 @@ def tris(objs) -> tuple:
     return drawn, stored
 
 
-def try_light(scene, pitch: float, watts: float) -> int:
+def try_light(scene, pitch: float, watts: float, shell: bool = True) -> int:
     """The hall light try (task 0637, Do 4), on the BUILT scene – nothing of the app is changed: the shell blocks
     light for every ray but the camera's (its panels stay see-through from behind for camera rays only, and the shell
     object is seen by diffuse rays and casts shadows), and a high-bay spot lamp hangs every ``pitch`` metres under
@@ -166,20 +164,21 @@ def try_light(scene, pitch: float, watts: float) -> int:
         out = t.node("ShaderNodeOutputMaterial")
         t.link(shader, out.inputs["Surface"])
 
-    old = SB._output
-    SB._output = output_camera_only
-    try:
-        for key in SB.ONE_SIDED:
-            mat = bpy.data.materials.get(SB.MAT_PREFIX + key)
-            if mat is not None:
-                SB._make(key, mat)
-    finally:
-        SB._output = old
     env = [ob for ob in scene.objects if ob.get(SB.TAG)]
-    for ob in env:
-        if ob[SB.TAG] == "shell":
-            ob.visible_diffuse = True
-            ob.visible_shadow = True
+    if shell:
+        old = SB._output
+        SB._output = output_camera_only
+        try:
+            for key in SB.ONE_SIDED:
+                mat = bpy.data.materials.get(SB.MAT_PREFIX + key)
+                if mat is not None:
+                    SB._make(key, mat)
+        finally:
+            SB._output = old
+        for ob in env:
+            if ob[SB.TAG] == "shell":
+                ob.visible_diffuse = True
+                ob.visible_shadow = True
     lines = []
     for ob in env:
         if ob[SB.TAG] != "lights" or ob.type != "MESH":
@@ -247,6 +246,14 @@ def main():
     if a.light.startswith("TRY"):                     # --light TRY:<pitch m>:<watts>
         _, pitch, watts = a.light.split(":")
         lamps = try_light(scene, float(pitch), float(watts))
+    if a.light.startswith("LAMPS"):                   # --light LAMPS:<pitch m>:<watts>:<world x>  (for the lead: what
+        _, pitch, watts, world = a.light.split(":")   # a change in world.py would give – the shell stays open, the
+        lamps = try_light(scene, float(pitch), float(watts), shell=False)      # studio light is dimmed)
+        from fresing_render.blender import world as world_mod
+        world_mod.apply(scene, s)
+        for n in scene.world.node_tree.nodes:
+            if n.type == "BACKGROUND":
+                n.inputs["Strength"].default_value *= float(world)
     cam = camera(scene, a.view)
     scene.camera = cam
     env = [ob for ob in scene.objects if ob.get(surroundings.TAG)]

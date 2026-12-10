@@ -260,6 +260,81 @@ def test_a_used_floor_shows_its_wear_in_the_picture(scene, tmp_path):
     assert np.percentile(grey(used), 2) < np.percentile(grey(clean), 2) - 0.08     # worn through to the concrete
 
 
+def test_the_nodes_follow_the_same_traffic_as_the_formula(scene, tmp_path):
+    """``floor_looks.traffic_nodes`` is ``core/floor_wear.traffic`` (and ``stains``) as nodes: a floor that shows
+    nothing but those two numbers, from straight above, compared pixel by pixel – what task 0621 relies on."""
+    from mathutils import Matrix
+    s = scene.fresing
+    s.background = "FACTORY"
+    floor = _floor(scene)
+    hx, hy, door_w = (float(v) for v in floor[floor_looks.ATTR_A])
+    kx, ky, door_y = (float(v) for v in floor[floor_looks.ATTR_B])
+    hall = W.Hall(hx, hy, kx, ky, door_y, door_w)
+    mat = bpy.data.materials.new("traffic only")
+    mat.use_nodes = True
+    t = surroundings._NT(mat)
+    b = floor_looks._B(t)
+    x, y, _ = b.xyz(t.node("ShaderNodeTexCoord").outputs["Object"])
+    tr = floor_looks.traffic_nodes(b, x, y, floor_looks.hall_layout(t))
+    em = t.node("ShaderNodeEmission")
+    b.put(em.inputs["Color"], b.combine(tr["T"], tr["D"], 0.0))
+    t.link(em.outputs[0], t.node("ShaderNodeOutputMaterial").inputs["Surface"])
+    for i in range(len(floor.data.materials)):
+        floor.data.materials[i] = mat
+    for ob in surroundings._objects(scene):                       # only the floor in the picture
+        ob.hide_render = ob != floor
+    for ob in scene.objects:
+        if ob.type == "MESH" and ob != floor:
+            ob.hide_render = True
+    cam_data = bpy.data.cameras.new("top")
+    cam_data.type = "ORTHO"
+    w_px, h_px = 96, 64
+    cam_data.ortho_scale = 2 * hx
+    cam_data.clip_end = 100.0
+    cam = bpy.data.objects.new("top", cam_data)
+    scene.collection.objects.link(cam)
+    root = surroundings.root_object()
+    cam.matrix_world = Matrix.Translation((root.location.x, root.location.y, root.location.z + 30.0))
+    scene.camera = cam
+    r = scene.render
+    r.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 1
+    scene.cycles.use_denoising = False
+    scene.cycles.film_exposure = 1.0
+    scene.cycles.pixel_filter_type = "BOX"
+    r.resolution_x, r.resolution_y, r.resolution_percentage = w_px, h_px, 100
+    r.image_settings.file_format = "OPEN_EXR"
+    r.image_settings.color_depth = "32"
+    r.filepath = str(tmp_path / "traffic.exr")
+    bpy.ops.render.render(write_still=True)
+    img = bpy.data.images.load(r.filepath)
+    px = np.empty(w_px * h_px * 4, np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h_px, w_px, 4)
+    m_per_px = 2 * hx / w_px
+    worst = 0.0
+    seen = 0
+    rng = np.random.default_rng(3)
+    for _ in range(600):
+        i, j = int(rng.integers(0, w_px)), int(rng.integers(0, h_px))
+        # the middle of the pixel in the hall's coordinates (a pixel filter of one pixel: one sample, jittered
+        # inside it – so only points whose surroundings are smooth are compared)
+        fx, fy = (i + 0.5 - w_px / 2) * m_per_px, (j + 0.5 - h_px / 2) * m_per_px
+        if abs(fy) > hy - 0.5:
+            continue
+        want = [(W.traffic(fx + dx, fy + dy, hall), W.stains(fx + dx, fy + dy, hall))
+                for dx in (-m_per_px / 2, 0.0, m_per_px / 2) for dy in (-m_per_px / 2, 0.0, m_per_px / 2)]
+        lo = [min(v[k] for v in want) for k in (0, 1)]
+        hi = [max(v[k] for v in want) for k in (0, 1)]
+        for k in (0, 1):
+            got = float(px[j, i, k])
+            worst = max(worst, lo[k] - got, got - hi[k])
+        seen += 1
+    assert seen > 400 and worst < 0.02, (seen, worst)
+    assert float(px[..., 0].max()) > 0.9 and float(px[..., 0].min()) < 0.05          # the door's mouth, a corner
+
+
 def test_rack_copies_share_their_meshes(scene):
     s = scene.fresing
     s.env_detail = "DETAILED"

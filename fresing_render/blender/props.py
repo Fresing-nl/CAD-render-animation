@@ -5937,7 +5937,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         description="The floor of a hall: as in a workshop that is worked in, or as new. Pick Clean for a spotless "
                     "floor, as in a showroom",
         items=[("USED", "Used", "Paint worn where people and trucks go, tyre marks, stains near the machines, dust "
-                                "along the walls. Renders as fast as Clean"),
+                                "along the walls. Renders about a fifth slower than Clean"),
                ("CLEAN", "Clean", "A spotless floor, as on the day the hall opened")])
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,

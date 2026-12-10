@@ -775,6 +775,8 @@ fn(id="looks.light_look", title="Light look", family="scene", panel="FRESING_PT_
    text="Product studio", guide="light-look", tour=("looks",), pccheck=("scene.looks",), lesson="crane:2", since="0.2.17", changed="0.2.372")
 fn(id="scene.surroundings", title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
    prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
+fn(id="scene.hall_floor", title="A hall's floor: Used or Clean", family="scene", panel="FRESING_PT_scene",
+   prop="env_floor", guide="hall-floor", tour=("hall_floor",), pccheck=("scene.hall_floor",), since="0.2.450")
 fn(id="scene.light", title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
    lesson="ws_quick:2", since="0.2.12")
 fn(id="scene.props", title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",

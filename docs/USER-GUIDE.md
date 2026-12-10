@@ -5688,6 +5688,7 @@ Their settings appear under the choice:
   [Into the sea](#into-the-sea).
 - **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more
   containers, workbenches, racks; real waves near the machine).
+- **Floor** (the four halls): **Used** or **Clean** – see [A hall's floor](#hall-floor).
 - A hall never hides the machine: the walls are only seen from inside, so a camera outside the hall
   looks straight in, and anything that would stand between the camera and the machine (a column, a
   rack) is left out of the picture. When the camera is higher than the lamps, the roof is left out
@@ -5697,6 +5698,30 @@ Their settings appear under the choice:
   machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
   where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
   floor.
+
+<a id="hall-floor"></a>
+#### A hall's floor: Used or Clean
+
+A new hall floor is one even colour, and that is what makes a render look like a computer picture. So the four
+halls start with a floor that is worked on. Under **Background & surroundings**, next to **Detail**:
+
+- **Floor: Used** (the standard). The clean factory hall has grey paint, the CNC hall green paint, the assembly hall
+  and the warehouse bare concrete. On a used floor the paint is dull and worn through to the concrete where people
+  and trucks go – round the machine, along the hall and most of all at the door –, there are black tyre marks (straight
+  ones along the lanes, curved ones where a truck turned), oil stains near the machines and benches and at the
+  machine itself, repaired patches, the saw-cut joints of the concrete slab, hairline cracks and dust along the
+  walls. The yellow lines are scuffed where the traffic crosses them. The wear follows the hall: when the machine
+  grows, the hall and its lanes grow with it. It never repeats, also not in a hall of 60 m.
+- **Floor: Clean**: the spotless floor of before, for a showroom picture.
+
+Changing it builds the hall again (under a second). A used floor renders a little slower than a clean one: 1.15 to
+1.25 times as long for the test crane in each hall (measured on a 4-core test machine without a graphics card, 1280
+px, Preview). With the Fresing assets pack a hall whose floor comes from the pack keeps the pack's floor for both
+choices.
+
+The **warehouse**'s racks are made of a few different bays – boxes, wrapped loads, crates, bins, drums, stacks of
+empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
+project always gets the same warehouse.
 
 <a id="ocean-types"></a>
 #### Ocean types

@@ -98,10 +98,157 @@ Outdoor backgrounds (0638). A hall sized and lit for a very big machine (the AT-
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 10 Dec 2026 · branch `claude/loving-franklin-2lzll5`
 
-**What changed:**
+**State: WAITING FOR THE OWNER'S OK on the pictures** (brief, Do 5). Everything below is built and tested on the
+branch; no version, no claim, nothing on `main` but the "running" line. Pictures: `tasks/img/0637-*.jpg`.
 
-**Tested and measured** (name the machine and the model):
+All numbers: **web machine, 4 cores, no graphics card**, test crane `test_crane_a.step`, Detailed, study 0570's camera
+(front right, 35 mm), 1280 × 720 px, Preview (128 samples), unless said otherwise. Script: `tasks/0637/measure.py`.
+
+### 1 Findings (before, `main` at 0.2.449)
+
+| Hall | Build (again / first) | Triangles | Render | Peak memory |
+| --- | --- | --- | --- | --- |
+| Clean factory hall | 0.02 / 0.13 s | 2,848 | 89.9 s | 1,030 MB |
+| CNC machining hall | 0.02 / 0.21 s | 3,826 | 111.3 s | 1,032 MB |
+| Assembly hall | 0.03 / 0.19 s | 4,214 | 68.9 s | 1,034 MB |
+| Warehouse | 0.145 / 0.30 s | 105,176 | 111.9 s | 1,047 MB |
+
+- **The floor today:** one Box per hall with one procedural material – `floor_epoxy` (factory), `floor_epoxy_green`
+  (CNC), `floor_concrete` (assembly, warehouse): two noises for colour and gloss, the concrete with a 6 m joint grid.
+  No wear at all. With the test pack the **factory** hall's floor module is replaced by the pack's tiled floor and the
+  yellow lines take the pack's keyed material; the other three halls have no pack item and stay code.
+- **The warehouse today:** every bay's shapes written out into one mesh (105,000 triangles for the crane, of which the
+  pallets are most); every load a wrapped block or cardboard boxes – the repeat the owner saw.
+- **Light:** the shell is invisible to diffuse rays and casts no shadow, so the studio light outside lights the hall
+  evenly through walls and roof; the light lines only glow.
+
+### 2 Used floors – "Floor: Used / Clean"
+
+- New setting `env_floor` (5 Scene & Render > Background & surroundings, under Detail, halls only; standard **Used**;
+  recorded in `tests/data/compat/fields.json` as a choice, the three object keys `fr_fl_a/b/c` as derived).
+- New ids: `floor_worn` (grey epoxy), `floor_worn_green`, `floor_worn_concrete`, `line_yellow_worn`. **The clean ids
+  are untouched** (`floor_epoxy`, `floor_epoxy_green`, `floor_concrete`, `line_yellow` build as before, a test says
+  so); `MAT_VERSION` stays 5. `core/floor_wear.USED` / `CLEAN` map them. With a pack hall the used ids fall back to
+  the pack's material of their clean twin (`surroundings.material`), so a pack floor stays the pack's.
+  **For the Assets lane:** a pack that wants its own used floor names its material `fr_env = floor_worn…`.
+- What is on a used floor: the coating dull and worn through to the concrete (ragged edge, islands left, a fifth of the
+  paint's colour staying in the pores) where the traffic goes; tyre streaks in pairs along the lanes and arcs where a
+  truck turned; oil stains near the long walls and at the machine, some still wet; repaired rectangles; the slab's
+  saw-cut joints (6 m) and hairline cracks; dust along the walls; grit for a close shot; the yellow lines scuffed and
+  worn away where the floor under them is. Bare concrete: darker, smoother lanes instead of worn paint.
+- **The wear follows the hall:** `core/floor_wear.traffic(x, y, hall)` – a ring lane round the machine's space, the
+  two long lanes, the lane to the door and the door's mouth (most), the work area at the machine. The floor object
+  carries its hall (`fr_fl_a` = hx, hy, door width; `fr_fl_b` = kx, ky, door y; `fr_fl_c` = where its noise starts), so
+  ONE material serves every hall size and Fit surroundings needs no new material. Everything is noise and cell
+  patterns: nothing repeats, at 60 m either.
+- **The floor function for task 0621:** `fresing_render/blender/floor_looks.py`
+
+  `used_floor(t, base, coating=True, wear=1.0, traffic=0.0, seed=0.0, layout=None, pitch=7.0, vec=None, fast=True)`
+  → the shader socket. `t` = a node-tree writer (`surroundings._NT(mat)`); `base` = the coating's or the concrete's
+  colour (linear RGB); `coating` = paint / epoxy over concrete, or bare concrete; `wear` 0 = new … 1 = a busy
+  workshop … 1.5 = worn out; `traffic` = the lanes' direction in radians from x; `seed` = other stains and marks;
+  `layout` = None (a lane every `pitch` metres), a `core/floor_wear.Hall(hx, hy, kx, ky, door_y, door_w)`, or
+  `hall_layout(t)` = read from the object (`set_hall(ob, hall, seed)`); `vec` = the floor's coordinates in metres
+  (default: the object's own). `worn_line(t, colour, …same…)` for painted lines on it. The same formula in plain
+  Python: `core/floor_wear.traffic(x, y, hall=None, angle=0.0, pitch=7.0)` and `stains(x, y, hall)` (a test renders
+  the nodes and compares them pixel by pixel).
+- **Render time, Used against Clean** (F2 on its own; same code, same camera):
+
+  | Hall | Before | Clean now | **Used** | Used / before |
+  | --- | --- | --- | --- | --- |
+  | Clean factory hall | 89.9 s | 87.6 s | **103.4 s** | 1.15 × |
+  | CNC machining hall | 111.3 s | 110.2 s | **127.5 s** | 1.15 × |
+  | Assembly hall | 68.9 s | 69.5 s | **85.7 s** | 1.24 × |
+  | Warehouse (new racks) | 111.9 s | 114.3 s | **130.6 s** | 1.17 × |
+
+  The first version rendered **1.49 ×** (Assembly 104.5 s): 45 noise octaves, three extra cell patterns and a Bump on
+  the whole look. Measured piece by piece at 640 px: the patterns themselves cost it (a plain colour in their place =
+  the clean time), not the gloss. Now 12 octaves, two cell patterns, Bump only from grit and joints; light that only
+  bounces gets a plain colour (a Mix Shader on the Light Path – Cycles skips the unused side). **A pattern added later
+  needs a timing.** The first build of a hall in a project takes 0.7–1.0 s instead of 0.13–0.3 s (the two new
+  materials' ~300 nodes, once per project); again 0.1–0.3 s.
+
+### 3 Racks as copies of a few bays
+
+- `core/surroundings`: `Layout.masters` (key → shapes at the origin) and `Layout.copies` (`Copy`: key, role, x, y, z,
+  first, count). The copies' shapes are ALSO written out in `parts["contents"]`, so every other reader (picker
+  pictures, the layout tests, `all_shapes`) sees the same layout as before; the app skips those ranges and draws
+  **one mesh per master and one object per copy** (`blender/surroundings._copy_objects`).
+- **Linked mesh data, not Geometry Nodes instances** – why: a copy stays a plain object, moved and never turned, with
+  its own cut-away numbers (`fr_cut_c` in its own coordinates), so the cut-away, the materials' object coordinates,
+  Show in the view and the clash-free rules work unchanged; Cycles and the view instance shared meshes by themselves.
+- 10 bay variants (Detailed; 5 Simple), seeded: each its own fill (a busy bay, a nearly empty one) and goods – boxes
+  (a top layer picked from), wrapped loads, wooden crates, bins in three colours, drums, stacks of empty pallets, each
+  set down a little crooked. A bay is never like the one before it, the one before that, or the one behind it in a
+  double row. Each bay brings its left upright frame (posts, foot plates, struts); a frame of its own closes a row.
+- Kept (tests): bays in the machine's space or the camera's view are left out with their frames
+  (`overlaps_keepout`, `blocks_view`), cut-away, Simple / Detailed, Fit surroundings, the same hall for the same
+  settings.
+
+  | Warehouse, test crane | Before | After |
+  | --- | --- | --- |
+  | Build again / first time (clean floor) | 0.145 / 0.30 s | **0.097** / 0.33 s |
+  | Triangles stored in the project | 105,176 | **31,624** |
+  | Triangles drawn | 105,176 | 164,604 (more goods and the frames' struts) |
+  | Objects / meshes of the surroundings | 7 / 6 | 67 / 17 |
+  | Render (clean floor) | 111.9 s | 114.3 s |
+  | Peak memory of the render | 1,047 MB | 1,039 MB |
+
+  Honest reading: the build is a third quicker and the project stores a third of the triangles; render time and
+  memory are the same within the noise (the crane scene's memory is not the racks'). The gain the owner sees is the
+  racks no longer repeating.
+
+### 4 Hall light – tried, **left out** (over 1.3 ×)
+
+The try, on the built scene (`measure.py --light TRY:12:3000`, no app code, `world.py` untouched): the shell blocks
+light for every ray but the camera's, a high-bay spot lamp (120°, 3,000 W) every ~12 m under each light line
+(fewer and brighter than the study's every 6 m).
+
+| 640 × 360, Preview, used floor | Today | The try | |
+| --- | --- | --- | --- |
+| Assembly hall | 23.1 s | 41.6 s | **1.80 ×** |
+| Clean factory hall | 27.9 s | 53.4 s | **1.91 ×** |
+
+It does look better (pools of light on the walls, soft shadows, more depth: `tasks/img/0637-light-try.jpg`, today
+left, the try right) – but at nearly twice the time, on top of the used floor's 1.15–1.24 ×. Fewer lamps do not help:
+the cost is that all light in a closed white box arrives after bounces, where today's studio light comes straight
+through the walls. **For the lead – what a `world.py` change would give:** the shell left open, the studio light
+dimmed to 0.55 and the same lamps at 1,500 W (`--light LAMPS:12:1500:0.55`): Assembly 29.4 s (1.27 ×), factory 34.4 s
+(1.23 ×) – and it hardly differs from today's picture. Not worth a task as it stands.
+
+### 5 Pictures for the owner
+
+`tasks/img/0637-*.jpg` – see the list in the chat message. Assembly hall at 1920 × 1080 Final (512 samples): before
+834 s (13.9 min), after: see below.
+
+### Tests, PC check, tour, guide
+
+- `tests/test_hall_floor.py` (17 tests, ~20 s): ids kept / used ids / the same hall otherwise; the wear follows the
+  hall; racks = copies of their masters, never two alike side by side, frames on both sides, bays left out, the same
+  every time; in Blender: the setting builds every hall with its floor both ways, the floor knows its hall, clean
+  materials and `MAT_VERSION` unchanged, a used floor shows its wear in a render and nothing is pink, the nodes equal
+  the formula, rack copies share their meshes with the cut-away's numbers in their own coordinates.
+- `tests/test_surroundings.py` + `tests/test_assets_scene.py` (99 tests, the pack hall among them): green locally.
+- PC check: new Full line `scene.hall_floor` (warehouse, Used: materials, copies, build time, a small render, Clean
+  and back); `scene.hall` unchanged. `MIN_LINES_FULL` 244 → 245.
+- Test tour: new stop `hall_floor` in the set "cables" (its warehouse; Live preview), the set `changed=`;
+  `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` 181 → 182; `tour_versions.json` recorded.
+- Function list `scene.hall_floor`, guide section `#hall-floor` (+ the Floor line under Background & surroundings),
+  a search-words line and a guide question. No guide picture changed: the guide's surroundings picture shows the
+  vessel deck, where the Floor row does not show.
+- Subagents: none (independent review skipped: no Windows-only code, nothing risky beyond the render time, which is
+  measured).
 
 **Open points / follow-up tasks:**
+
+- **Projects made before this version get the used floor** in their halls at the next build (the setting is new, its
+  standard is Used – the brief's choice; before the baseline). One click on Clean puts the old floor back.
+- A **saved scene and a template do not keep the Floor choice** (it is the project's): one word each in
+  `states.WORLD_KEYS` and `ops_main`'s template keys would do it – both outside this task's area.
+- `weather_look.POROUS` names `floor_concrete` (rain darkens it); the used concrete id is not in it (halls are
+  indoors; outside this task's area).
+- The warehouse's drawn triangles went up (105,000 → 165,000) for the goods; if the web 3D model or a very slow PC
+  minds, `RACK_VARIANTS` and `_rack_load` are the two places.
+- Hall light: see 4 – left out; the picture and numbers are there if the owner wants it at ~1.8 ×.

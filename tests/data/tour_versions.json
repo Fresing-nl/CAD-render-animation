@@ -18,8 +18,8 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.370",
-   "fp": "5f9223bd64c176d9"
+   "changed": "0.2.450",
+   "fp": "1d82c51efad189cb"
   },
   "chains": {
    "added": "0.2.78",
