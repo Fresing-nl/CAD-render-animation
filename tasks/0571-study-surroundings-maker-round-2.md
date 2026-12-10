@@ -18,6 +18,32 @@ the Fresing 400 or a model of its size class; the owner's files or drawings (use
 Box 20:0x: **two studies** (0570 backgrounds, 0571 the maker); the maker = **one window with an Outdoor tab and a
 Workshop tab** (lead's proposal – confirm or argue against it with findings).
 
+## The owner's added wishes (10 Dec 2026 22:16, lead chat – before his picks; the lead works them into the briefs / a follow-up study once he picks)
+
+In his words, shortened only where he repeated himself:
+
+1. **A generator, later:** "the user can place a random detailed one in scene or in an outdoor area, allowed to place
+   simplified and detailed. A generated workshop can later always be edited from the workshop tab."
+2. **Saved on their own and reused:** "a workshop or an outdoor area can be saved separately and be used in other
+   projects. When in a new project and selecting add model from project an outdoor area and workshop can be selected
+   as well."
+3. **Kinds:** "different types of workshops as well, all the way from small shed to large drydock."
+4. **What may be generated:** "mezzanine, stairs, walls, roofs, cranes, doors, lights of different kinds (also
+   materials like roofing, brick wall, metal walls etc.)."
+5. **"The outdoors should be very realistic."**
+6. **A real place, later (maybe):** "something like beamng.earth, to generate a real area from external data: the user
+   selects an area, then it gets generated – roads get placed, also water and docks, trees, bushes, buildings and more
+   (real-world sun, dates and weather if the user selects that). A warning if a user tries to generate too large an
+   area, but not blocking them. And allowing the user to edit the map: adding workshops, buildings, docks, allowing
+   them to paint and replace materials."
+
+Lead's reading (10 Dec): 2 is the study's §2.9 (the Locations kind "Surroundings") plus one new thing – the saved ones
+listed in **Add model from project…** (`import.from_project`). 1 fits the design as long as the generator writes the
+maker's **settings** (never loose meshes), so the result opens in the Workshop tab like a hand-drawn one. 3's drydock
+is not a building (a basin, a gate, keel blocks – 0570 ranks it as a background): a kind of its own. 4's wall / roof
+materials and 5 are **not in the study's build table** (the prototype has one facade colour and 0311's plain ground).
+6 is not studied at all (data sources and their licences, what reaches the network – `docs/COMPANY-USE.md` –, size).
+
 ## What exists (grepped 7 Dec, `main` at 0.2.408)
 
 - **Study 0311** (23 Nov, branch `task/0311-study-surroundings-maker` – keep it; never published, never picked): a
