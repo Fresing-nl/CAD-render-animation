@@ -43,10 +43,10 @@ longer held to a share of 60 while other tasks build. Nothing else changes.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 10 Dec 2026
 
-**What changed:**
+**What changed:** `ci_precheck.SLOTS` 60 -> 500, `WIP_MAX` 24 -> 64 (twice a full run's ~32 jobs, so a building run is never held), `WIP_MIN` and the two reserves (16 / 6) kept. Width test is now the 500 table (1 / 3 / 6 / 10 / 20 runs -> 64 / 64 / 64 / 49-48 / 24 jobs) plus a test that 10 building tasks each get >= 32 jobs. CLAUDE.md: 60 / Team -> 500 / Enterprise (sections 2 and 5). No version, no app code.
 
-**Tested and measured:**
+**Tested and measured:** `tests/test_ci_tools.py` 129 passed locally. First lane run's precheck "Width" line: "work in progress: 64 jobs at once"; helper sweep line: "reserve 6 (no claim) -> 493 of 500 slots free" (quiet, reads right). Runs: 1 lane, 2 full (first red in real-app `lessons` Ctrl+Z test, unrelated - 38/38 locally, green on the second), 1 catch-up merge (docs only, no run of its own), main run green (docs mode, published). Full run took 33 min on 30 jobs.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** the lessons undo test (`ui_test_lesson_independent.py`) failed once on GitHub, passed locally and on rerun - a flake to watch. Layout changes are 0583a-d.
