@@ -188,6 +188,8 @@ def assemble(sling_: dict, hitch: str, body, nrm, axis, e1, e2, origin, top, C3=
     sq = S._unit(Nn - T * (Nn * T).sum(1, keepdims=True))
     Nn = np.where(on[:, None], S._unit(Nn), sq)       # on the part: the part's own normal, as 0602 hands it over
     Sd = np.tile(axis, (len(pts), 1))
+    off = S._unit(Sd - T * (Sd * T).sum(1, keepdims=True))            # in the free run: kept square to the line
+    Sd = np.where(on[:, None], Sd, off)
     d = dict(sling_)
     d.update({"end": "n9", "name": "A", "hitch": hitch, "wraps": wraps, "points": pts.tolist(), "normal": Nn.tolist(),
               "side": Sd.tolist(), "on_part": [bool(x) for x in on], "stretches": stretches, "tops": tops,

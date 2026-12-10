@@ -760,9 +760,13 @@ def _frames(P, Nc, closed: bool):
             continue
         idx = np.arange(a, b + 1) % n
         tr = [N[idx[0]]]
-        for j in idx[1:]:
+        turns = (T[idx[1:]] * T[idx[:-1]]).sum(axis=1) < 1.0 - 1e-13     # a straight run carries its frame as it is
+        for j, turn in zip(idx[1:], turns):
+            if not turn and len(tr) > 1:
+                tr.append(tr[-1])
+                continue
             v = tr[-1] - T[j] * float(tr[-1] @ T[j])
-            tr.append(v / max(1e-12, np.linalg.norm(v)))
+            tr.append(v / max(1e-12, math.sqrt(float(v @ v))))
         tr = np.array(tr)
         end = N[idx[-1]]
         ang = math.atan2(float(np.cross(tr[-1], end) @ T[idx[-1]]), float(tr[-1] @ end))
@@ -834,8 +838,17 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
         # nothing inside the part: the line gives way before it is thinned, so a run that would cut a corner
         # bends round it and keeps the stations of that bend. Two stations deep inside may come out on two
         # sides of a corner: stations are put in between them and fitted too.
+        loose = np.isnan(np.asarray(Nc, float)[:, 0])
+
+        def frames():
+            """The frames along the line; a band that has no room to twist yet stays flat to the part there."""
+            T, N = _frames(P, Nc, closed)
+            N2 = part.flat_beside(P, T, N, w, t, loose) if band else None
+            return T, (N if N2 is None else N2)
+        T, N = frames()
         for _ in range(3):
-            P2, w2 = part.fit(P, N, np.cross(N, T), w, t)
+            free = Gn | np.roll(Gn, 1) | np.roll(Gn, -1) | np.roll(Gn, 2) | np.roll(Gn, -2)
+            P2, w2 = part.fit(P, N, np.cross(N, T), w, t, only=free)   # where it bears it lies on the part already
             if P2 is None:
                 break
             g0 = np.linalg.norm(np.diff(P, axis=0), axis=1)
@@ -858,11 +871,12 @@ def _ribbon(P, Nc, w, t, lvl: dict, zone=None, per=None, closed=False, band=Fals
                 Nc = mix(np.asarray(Nc, float))
                 shade = None if shade is None else mix(np.asarray(shade, float))
                 zone, piece = mix(zone, True), mix(piece, True)
+                loose = np.isnan(Nc[:, 0])
                 if keep is not None:
                     keep = np.searchsorted(tt, np.asarray(keep, float))
                 n = len(P)
                 Gn = np.isnan(np.asarray(Nc if shade is None else shade, float)[:, 0])
-            T, N = _frames(P, Nc, closed)
+            T, N = frames()
             if not (k > 1).any():
                 break
     # the faces' drawn normal: where the strand bears, the normal it was given (the part's own – a flat face of the
@@ -972,6 +986,14 @@ class _Wrap:
         self.N = _unit(np.array(d["normal"], float))
         self.S = _unit(np.array(d["side"], float))
         on = np.array(d["on_part"], bool)
+        if not (len(self.P) == len(self.N) == len(self.S) == len(on)) or n < 3:
+            raise ValueError("The wrap path's points, normal, side and on_part must be lists of one length "
+                             "(at least three points).")
+        for nm, X in (("points", self.P), ("normal", np.array(d["normal"], float)[on]),
+                      ("side", np.array(d["side"], float))):
+            if not np.isfinite(X).all():
+                raise ValueError("The wrap path has a %s entry that is not a number (point %d)."
+                                 % (nm, int(np.flatnonzero(~np.isfinite(X).all(axis=1))[0])))
         if not on.any():
             raise ValueError("The wrap path has no point on the part.")
         self.a, self.b = int(np.flatnonzero(on)[0]), int(np.flatnonzero(on)[-1])
@@ -1104,6 +1126,9 @@ class _Wrap:
         return B
 
 
+BEYOND_SHARE = 0.6    # a face the sling leaves is taken to run on for this share of the free piece beside it
+
+
 class _Part:
     """What the wrap path tells of the part near the sling, in the plane across the part's axis: the outline the
     sling lies on (its on-part points less half the loaded thickness) closed as a convex outline, with a cap
@@ -1111,7 +1136,7 @@ class _Part:
     is a curve that leaves along them. ``clear`` keeps a strand's rings outside it: a strand that rounds up as it
     leaves the part, an eye's leg that twists beside it."""
 
-    def __init__(self, w: _Wrap):
+    def __init__(self, w: _Wrap, outline=None):
         ax = w.axis
         e1 = w.e1 - ax * float(w.e1 @ ax)
         self.e1 = _unit(e1) if np.linalg.norm(e1) > 1e-6 else _unit(np.cross(ax, [0.0, 0.0, 1.0]))
@@ -1120,9 +1145,8 @@ class _Part:
         S = w.P[a:b + 1] - w.N[a:b + 1] * (w.th / 2)
         self.o = S.mean(axis=0)
         Q = self.flat(S)
-        given = w.d.get("outline")
-        if given is not None and len(given) >= 3:
-            Q = np.vstack([Q, self.flat(np.asarray(given, float))])      # the part's own section: nothing to guess
+        if outline is not None and len(outline) >= 3:
+            Q = np.vstack([Q, self.flat(np.asarray(outline, float))])    # the part's own section: nothing to guess
         elif a > 0 and b < len(w.P) - 1:
             # between the two points where the sling leaves it the part is not seen. A line that runs right round
             # (a double wrap) shows the whole outline. Else the path's own ``corners`` say how the edge the sling
@@ -1139,6 +1163,7 @@ class _Part:
                                      Q[-1], self.flat(w.P[b + 1]) - self.flat(w.P[b]))
                 Q = np.vstack([Q, more])
         self.edges = self._hull(Q)
+        self._coarse = None
         self.lo, self.hi = Q.min(axis=0), Q.max(axis=0)
 
     def _beyond(self, w: _Wrap, Q, Nq, step, sense: float):
@@ -1148,7 +1173,7 @@ class _Part:
                math.radians(float(c.get("turn") or 0.0))) for c in (w.d.get("corners") or []) if c.get("at") is not None]
         if not cs:
             return None
-        pts, rays = [], []
+        pts, rays, legs = [], [], []
         for end, way in ((len(Q) - 1, 1), (0, -1)):
             at, r, turn = min(cs, key=lambda c: abs(float(np.linalg.norm(Q[end] - c[0])) - 0.5 * c[1]))
             if float(np.linalg.norm(Q[end] - at)) > 1.6 * r + 0.003:
@@ -1159,6 +1184,8 @@ class _Part:
                     < 0.03 * r + 3e-4:
                 used += abs(float(step[min(i, i - way)]))
                 i -= way
+            if 0 <= i - way < len(Q):                         # ... up to the face it came off (its own normal)
+                used += abs(float(step[min(i, i - way)]))
             rem = min(max(0.0, turn - used), 2 * math.pi)
             sg = sense * way
             k = max(1, int(math.ceil(rem / math.radians(6.0))))
@@ -1166,9 +1193,13 @@ class _Part:
             nrm = np.stack([np.cos(ang), np.sin(ang)], axis=-1)
             pts.append(centre + nrm * r)
             rays.append((centre + nrm[-1] * r, sg * np.array([-nrm[-1][1], nrm[-1][0]])))
+            legs.append(float(np.linalg.norm(self.flat(w.P[w.b + 1 if way > 0 else w.a - 1]) - Q[end])))
+        # the face goes on to where the two faces meet, but no further than a share of the free piece beside it:
+        # how far a face nobody sees runs is not known, and the sling's own free run needs its room
         x = self._meet(rays[0][0], rays[0][1], rays[1][0], rays[1][1])
         if x is not None:
-            pts.append(x[None, :])
+            for (o, t), leg in zip(rays, legs):
+                pts.append((o + t * min(BEYOND_SHARE * leg, float(np.linalg.norm(x - o))))[None, :])
         return np.vstack(pts)
 
     @staticmethod
@@ -1249,7 +1280,73 @@ class _Part:
         area = 0.5 * float(np.abs((H[:, 0] * np.roll(H[:, 1], -1) - np.roll(H[:, 0], -1) * H[:, 1]).sum()))
         return (H[ok], nrm) if area > 1e-8 else None
 
-    def fit(self, P, N, U, w, t, margin: float = 2e-4):
+    def depth(self, q):
+        """How far inside the outline each 2D point lies (negative: outside, by at least that) and the side it is
+        nearest to. A part drawn with many sides (a drum) is asked in two steps – every few sides and the long
+        ones, then the sides round the best of those: the same answer wherever the outline is round or the point
+        near it, in a fraction of the time."""
+        H, nrm = self.edges
+        E = len(H)
+        if E <= 72 or len(q) < 8:
+            sd = np.einsum("mej,ej->me", q[:, None, :] - H[None], nrm)
+            e = sd.argmax(axis=1)
+            return -sd[np.arange(len(q)), e], e
+        if self._coarse is None:
+            k = max(2, E // 28)
+            ln = np.linalg.norm(np.roll(H, -1, axis=0) - H, axis=1)
+            pick = np.zeros(E, bool)
+            pick[::k] = True
+            pick |= ln > 3.0 * float(np.median(ln))
+            self._coarse = (k, np.flatnonzero(pick), (nrm * H).sum(axis=1))
+        k, C, h = self._coarse
+        sc = q @ nrm[C].T - h[C][None, :]
+        c = C[sc.argmax(axis=1)]
+        win = (c[:, None] + np.arange(-k, k + 1)[None, :]) % E
+        sw = (q[:, None, :] * nrm[win]).sum(axis=2) - h[win]
+        j = sw.argmax(axis=1)
+        i = np.arange(len(q))
+        best, e = sw[i, j], win[i, j]
+        coarse = sc.max(axis=1)
+        e = np.where(coarse > best, c, e)
+        return -np.maximum(best, coarse), e
+
+    def flat_beside(self, P, T, N, w, t, free, margin: float = 5e-4):
+        """A band's free stations (frames still to choose) turned flat to the part where it has no room to twist
+        yet: its width may stand out of the part's own direction only as far as the station's distance from the
+        part allows. Returns the new thickness directions (None: nothing to turn)."""
+        if self.edges is None or not free.any():
+            return None
+        H, nrm = self.edges
+        c = self.flat(P)
+        reach = float(w.max()) / 2 + float(t.max()) + 1e-3
+        rows = np.flatnonzero(free & ((c > self.lo - reach) & (c < self.hi + reach)).all(axis=1))
+        if not len(rows):
+            return None
+        ax = np.cross(self.e1, self.e2)
+        sd = -self.depth(c[rows])[0]                               # outside: at least this far
+        room = np.maximum(sd - t[rows] / 2 - margin, 0.0)
+        Tr = T[rows]
+        Ua = ax[None, :] - (Tr @ ax)[:, None] * Tr                 # the direction across the line nearest the axis
+        ln = np.linalg.norm(Ua, axis=1)
+        ok = ln > 0.2                                              # a line along the part itself: leave it
+        Ua = Ua / np.maximum(ln, 1e-9)[:, None]
+        Va = np.cross(Tr, Ua)
+        U = np.cross(N[rows], Tr)
+        psi = np.arctan2((U * Va).sum(axis=1), (U * Ua).sum(axis=1))
+        back = np.abs(psi) > math.pi / 2                           # the band lies the other way round
+        base = np.where(back, math.pi, 0.0)
+        rel = np.where(back, psi - np.sign(psi) * math.pi, psi)
+        most = np.arcsin(np.clip(room / np.maximum(w[rows] / 2, 1e-9), 0.0, 1.0))
+        turn = ok & (np.abs(rel) > most + 1e-4) & (sd > -1e-4)
+        if not turn.any():
+            return None
+        new = base + np.sign(rel) * np.minimum(np.abs(rel), most)
+        U2 = np.cos(new)[:, None] * Ua + np.sin(new)[:, None] * Va
+        N2 = N.copy()
+        N2[rows[turn]] = np.cross(Tr, U2)[turn]
+        return N2
+
+    def fit(self, P, N, U, w, t, margin: float = 2e-4, only=None):
         """A strand's stations (middle ``P``, thickness along ``N``, width ``w`` along ``U``) made to fit beside the
         part: where its width stands into the part (an eye's leg on edge beside a thin bar) it gives way sideways
         – narrower, its middle moved over –, and what is then still inside is moved out. Returns (P, w), or
@@ -1259,7 +1356,10 @@ class _Part:
         H, nrm = self.edges
         reach = float(w.max()) / 2 + float(t.max()) + 1e-3
         c = self.flat(P)
-        rows = np.flatnonzero(((c > self.lo - reach) & (c < self.hi + reach)).all(axis=1))
+        near = ((c > self.lo - reach) & (c < self.hi + reach)).all(axis=1)
+        rows = np.flatnonzero(near if only is None else near & only)
+        if len(rows):                                       # ... and of those only the ones within reach of the part
+            rows = rows[self.depth(c[rows])[0] > -reach]
         if not len(rows):
             return None, None
         P, w = P.copy(), w.copy()
@@ -1311,9 +1411,8 @@ class _Part:
             if not len(rows):
                 break
             q = self.flat(P[rows, None, :] + D[rows])            # (m, K, 2)
-            sd = np.einsum("mkej,ej->mke", q[:, :, None, :] - H[None, None], nrm)
-            e = sd.argmax(axis=2)                                # the nearest side
-            depth = -np.take_along_axis(sd, e[..., None], axis=2)[..., 0]
+            depth, e = self.depth(q.reshape(-1, 2))              # ... and the nearest side
+            depth, e = depth.reshape(q.shape[:2]), e.reshape(q.shape[:2])
             k = depth.argmax(axis=1)
             i = np.arange(len(rows))
             dm = depth[i, k]
@@ -1343,10 +1442,7 @@ def _clear_mesh(m: Mesh | None, part: _Part, rigid: int = 0, margin: float = 1e-
     tris = m.tris
     attrs = dict(getattr(m, "attrs", {}) or {})
 
-    def depth_of(q2):
-        sd = np.einsum("mej,ej->me", q2[:, None, :] - H[None], nrm)
-        e = sd.argmax(axis=1)
-        return -sd[np.arange(len(q2)), e], e
+    depth_of = part.depth
 
     if rigid:
         for _ in range(3):
@@ -1604,8 +1700,10 @@ def _bars(w: _Wrap, seats, legs, room: float, flats=None) -> list:
         d = rows[0][5] - rows[1][5]
         need = room * 1.04
         if abs(d) < need:
-            sign = 1.0 if (d > 1e-9 or (abs(d) <= 1e-9 and -float(legs[0] @ rows[0][2]) >= -float(legs[1] @ rows[0][2]))) \
-                else -1.0
+            # which loop sits on which side: as the legs lean; legs that lean alike (both square to the bar) keep
+            # the order of the line – never the sign of a rounding error, or a turned scene swaps the two loops
+            lean = -float(legs[0] @ rows[0][2]) + float(legs[1] @ rows[0][2])
+            sign = -1.0 if (d < -1e-7 or (abs(d) <= 1e-7 and lean < -1e-6)) else 1.0
             mid = 0.5 * (rows[0][5] + rows[1][5])
             rows[0][5], rows[1][5] = mid + sign * need / 2, mid - sign * need / 2
     out = []
@@ -1695,7 +1793,7 @@ def _round_sections(w: _Wrap):
     return dict(on=(sw, th), free=(1.16 * dia, 0.88 * dia), bar=(0.9 * sw, 1.12 * th), per=per)
 
 
-def _round_sling(w: _Wrap, seats, lvl: dict) -> list:
+def _round_sling(w: _Wrap, seats, lvl: dict, part: _Part) -> list:
     sec = _round_sections(w)
     on, fr, onbar, per = sec["on"], sec["free"], sec["bar"], sec["per"]
     wf, tf = fr
@@ -1774,7 +1872,7 @@ def _round_sling(w: _Wrap, seats, lvl: dict) -> list:
     piece = np.zeros(len(P))
     if w.choke:
         piece[eye0:] = PIECE_CHOKE_EYE
-    out.insert(0, _ribbon(P, Nf, ww, tt_, lvl, zone=z, per=per, closed=True, piece=piece, part=_Part(w), shade=N))
+    out.insert(0, _ribbon(P, Nf, ww, tt_, lvl, zone=z, per=per, closed=True, piece=piece, part=part, shade=N))
     return out
 
 
@@ -1787,7 +1885,7 @@ def web_eye_length(width: float) -> float:
     return max(0.25, 3.0 * width) if width <= 0.15 else 2.5 * width
 
 
-def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
+def _web_sling(w: _Wrap, seats, lvl: dict, part: _Part) -> list:
     W, T = w.sw, w.th
     stripes = sling_stripes(w.d)
     ply = T / 2
@@ -1798,7 +1896,6 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
     ring0, ring, ringw = (W - 0.002, ply), (We, te), (We + 0.004, te + sleeve)
     bury = min(0.03, 0.5 * W)                            # the eye's plies start inside the sewn overlap
     Le = web_eye_length(W)
-    part = _Part(w)
     step = max(0.006, 0.15 * W)
     out = []
 
@@ -1977,13 +2074,26 @@ def _web_sling(w: _Wrap, seats, lvl: dict) -> list:
 CHAIN_LIE = 1.331        # x d: how far a link's middle lies off the part when the links lie at ±45° on it
 
 
+CHAIN_NEAR_BUDGET = 24000     # triangles of one chain sling's links at the near level (study 0504's table: 25k)
+
+
+def _link(d: float, count: int) -> Mesh:
+    """G1's link, a little lighter (there are many round a part), and lighter still on a long chain, so one sling's
+    links stay within ``CHAIN_NEAR_BUDGET``."""
+    for n_arc, n in ((7, 6), (6, 6), (6, 5), (5, 5), (4, 5), (4, 4), (3, 4)):
+        link = stadium(3.0 * d, 1.35 * d, d, n_arc=n_arc, n=n)
+        if count * len(link.tris) <= CHAIN_NEAR_BUDGET:
+            break
+    return link
+
+
 def _links(line, Nc, d: float, start: float = 0.0):
     """G1's link at every pitch along a line, every other one turned 90° (±45° to the given normals, so each link
     lies on the part): the mesh, with its own normals."""
     T, N = _frames(line, Nc, False)
     s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
     p = 3.0 * d
-    n = int(math.floor((s[-1] - start) / p))
+    n = int(math.floor((s[-1] - start) / p + 1e-6))      # a line cut to whole links keeps its last one
     if n < 1:
         return None
     sm = start + p * (np.arange(n) + 0.5)
@@ -1998,7 +2108,7 @@ def _links(line, Nc, d: float, start: float = 0.0):
     sg = np.where(np.arange(n) % 2 == 0, 1.0, -1.0)[:, None]
     x = _unit(nn * math.cos(math.pi / 4) + sg * bb * math.sin(math.pi / 4))
     y = np.cross(z, x)
-    link = stadium(3.0 * d, 1.35 * d, d, n_arc=7, n=6)   # G1's link, a little lighter: there are many round a part
+    link = _link(d, n)
     R = np.stack([x, y, z], axis=2)                       # (n, 3, 3): columns = the link's axes
     V = np.einsum("nij,vj->nvi", R, link.verts) + c[:, None, :]
     F = link.tris[None, :, :] + (np.arange(n) * len(link.verts))[:, None, None]
@@ -2041,13 +2151,39 @@ def _chain(w: _Wrap, seats, lvl: dict, part: "_Part | None" = None) -> tuple:
         Nl = np.full_like(line, np.nan)
         Nl[1:2 + b2 - a2] = w.N[a2:b2 + 1]
     else:
+        wide = 3.35 * d                                   # a link's outside width
+        if a > 0 and b < len(P) - 1 and float(np.linalg.norm(P[0] - P[-1])) < 1.1 * wide:
+            # both legs in one hook: they hang side by side there (in a master link), never one through the other
+            up = _unit(P[0] - 0.5 * (P[a] + P[b]))
+            ax = P[a] - P[b]
+            ax = ax - up * float(ax @ up)
+            ax = _unit(ax) if np.linalg.norm(ax) > 1e-6 else w.e1
+            for lo, hi, top, sgn in ((0, a, 0, 1.0), (b, len(P) - 1, len(P) - 1, -1.0)):
+                way = np.linalg.norm(P[lo:hi + 1] - P[top], axis=1)
+                far = float(np.linalg.norm(P[a if top == 0 else b] - P[top]))
+                P[lo:hi + 1] += sgn * 0.55 * wide * np.clip(1.0 - way / max(far, 1e-9), 0.0, 1.0)[:, None] * ax
         line, Nl = P, Nc
     line, Nl = _dense(line, max(0.5 * d, 0.004), Nl)
+    # whole links only, counted from the line's start (a choke: its first link hangs in the choke hook): what is
+    # left over goes off the far end – so the far level's tube ends where the near level's links end
+    sl = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))]
+    left = sl[-1] - 3.0 * d * math.floor(sl[-1] / (3.0 * d))
+    lead = 0.0
+    if left > 1e-6 and sl[-1] > 3.0 * d:
+        i0 = int(np.searchsorted(sl, lead, side="right")) - 1
+        i1 = int(np.searchsorted(sl, sl[-1] - (left - lead), side="left"))
+        if i0 < i1 and np.isnan(Nl[i0, 0]) and np.isnan(Nl[i1, 0]):
+            def at(x):
+                return np.array([np.interp(x, sl, line[:, k]) for k in range(3)])
+            first, last = at(lead), at(sl[-1] - (left - lead))
+            line, Nl = line[i0:i1 + 1].copy(), Nl[i0:i1 + 1].copy()
+            line[0], line[-1] = first, last
     if lvl["links"]:
         lk = _links(line, Nl, d)
         if lk is not None:
             if part is not None:
-                lk = _clear_mesh(lk, part, rigid=len(stadium(3.0 * d, 1.35 * d, d, n_arc=7, n=6).verts))
+                count = int(math.floor(float(np.linalg.norm(np.diff(line, axis=0), axis=1).sum()) / (3.0 * d) + 1e-6))
+                lk = _clear_mesh(lk, part, rigid=len(_link(d, count).verts))
             parts.append(lk)
     else:
         T, N = _frames(line, Nl, False)
@@ -2067,9 +2203,12 @@ PAD_THICK, PAD_REACH = 0.006, 0.10       # a plain edge pad: its thickness and h
 
 
 def _pads(w: _Wrap, lvl: dict) -> list:
-    """A plain pad under the sling at each padded edge; the sling's line is lifted onto it."""
+    """A plain pad under the sling at each padded edge; the sling's line is lifted onto it. Edges closer together
+    than a pad is long share ONE pad (never pad on pad); a pad thins out over its last 20 mm, and the sling comes
+    down with it – it lies on the pad everywhere, never in it."""
     out = []
     lay = float(w.d.get("lay_width") or w.sw)
+    runs = []
     for c in w.d.get("corners") or []:
         if not c.get("padded"):
             continue
@@ -2079,12 +2218,26 @@ def _pads(w: _Wrap, lvl: dict) -> list:
         m = np.flatnonzero(dist < reach) + w.a
         if len(m) < 2:
             continue
-        lo, hi = int(m[0]), int(m[-1])
+        # the stretch round this edge only: the points near it that follow one another (a line that comes back
+        # past the same edge – a second turn – is a stretch of its own)
+        cut = np.flatnonzero(np.diff(m) > 1)
+        for part in np.split(m, cut + 1):
+            if len(part) >= 2:
+                runs.append([int(part[0]), int(part[-1])])
+    runs.sort()
+    merged = []
+    for lo, hi in runs:
+        if merged and lo <= merged[-1][1] + 1:
+            merged[-1][1] = max(merged[-1][1], hi)
+        else:
+            merged.append([lo, hi])
+    for lo, hi in merged:
         base = w.P[lo:hi + 1] - w.N[lo:hi + 1] * (w.th / 2)
         s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(base, axis=0), axis=1))]
-        ramp = _smooth(np.minimum(s, s[-1] - s) / 0.02)[:, None]
-        w.P[lo:hi + 1] += w.N[lo:hi + 1] * PAD_THICK * ramp
-        out.append(_ribbon(base + w.N[lo:hi + 1] * PAD_THICK / 2, w.N[lo:hi + 1], 1.3 * lay + 0.03, PAD_THICK, lvl,
+        ramp = _smooth(np.minimum(s, s[-1] - s) / 0.02)
+        thick = np.maximum(PAD_THICK * ramp, 2e-4)
+        w.P[lo:hi + 1] += w.N[lo:hi + 1] * (thick + 3e-5)[:, None]
+        out.append(_ribbon(base + w.N[lo:hi + 1] * (thick / 2)[:, None], w.N[lo:hi + 1], 1.3 * lay + 0.03, thick, lvl,
                            zone=ZONE_PAD, band=True, piece=PIECE_PAD))
     return out
 
@@ -2106,10 +2259,10 @@ def sling_stripes(path: dict) -> int:
     t = float(path.get("wll") or 0.0) / 1000.0
     if path.get("kind") != "web_sling" or t > 10.0 + 1e-6:
         return 0
-    return max(1, int(round(t)))
+    return max(1, int(math.floor(t + 0.5)))
 
 
-def sling_round_part(path: dict, seats=None, detail: str = "near") -> dict:
+def sling_round_part(path: dict, seats=None, detail: str = "near", outline=None) -> dict:
     """A sling round a part as meshes, from its wrap path (the dict form of ``tasks/0602/WRAP-PATH.md``), in the
     path's own frame (the load at rest).
 
@@ -2117,6 +2270,11 @@ def sling_round_part(path: dict, seats=None, detail: str = "near") -> dict:
     ``link_seat``; ``shift`` = where along the bar the loop sits, m, for several slings in one hook);
     left out: a bar by the top's ``target``, a round sling's loops across the sling's plane, a web sling's eye flat.
     ``detail``: "near" or "far" (``DETAIL``).
+    ``outline``: the part's section where the sling goes round it, as points in the path's frame (the convex
+    outline the wrap was worked out on) – with it nothing is drawn inside the part itself. Left out, the part is
+    taken from the path: where the sling lies on it, and past the two points where it leaves from the path's
+    ``corners`` (the rest of that edge's rounding, then a flat face up to where the two faces meet – the fullest
+    part the path allows, so nothing is drawn inside a part that is not seen).
 
     Returns ``{"textile", "steel", "fittings", "pads"}``, each a Mesh or None: the textile sling; a chain's links;
     a chain choke's hook (its own mesh, so it can have its own colour); the edge pads. The textile and the pads
@@ -2126,13 +2284,13 @@ def sling_round_part(path: dict, seats=None, detail: str = "near") -> dict:
     w = _Wrap(path)
     pads = _pads(w, lvl)
     textile, steel, fittings = [], [], []
-    part = _Part(w)
+    part = _Part(w, outline)
     if w.kind == "chain":
         steel, fittings = _chain(w, seats, lvl, part)
     elif w.kind == "web_sling":
-        textile = _web_sling(w, seats, lvl)
+        textile = _web_sling(w, seats, lvl, part)
     else:
-        textile = _round_sling(w, seats, lvl)
+        textile = _round_sling(w, seats, lvl, part)
     textile = [_clear_mesh(m, part, sag=lvl["sag"] + 1e-4) for m in textile if m is not None]
     return {"textile": join_slings(*textile) if textile else None,
             "steel": join(*steel) if steel else None,

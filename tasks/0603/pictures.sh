@@ -16,7 +16,7 @@ for c in json.load(open(sys.argv[1]))["crops"]:
     print(c["name"].replace(" ", "_"), *[int(v) for v in c["box"]])
 EOF
     convert $IN/$n.png -crop ${w}x${h}+${x}+${y} +repage -quality 92 $OUT/${n}_100_${cn}.jpg
-    [ -f $IN/${n}_close_${cn}.png ] && convert $IN/${n}_close_${cn}.png -quality 86 $OUT/${n}_close_${cn}.jpg
+    [ -f $IN/${n}_close_${cn}.png ] && convert $IN/${n}_close_${cn}.png -resize 1280x -quality 84 $OUT/${n}_close_${cn}.jpg
   done
   # the study's picture beside the new one (the same camera)
   if [ -f $OLD/$n.jpg ]; then
