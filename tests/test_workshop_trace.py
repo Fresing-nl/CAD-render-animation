@@ -1,0 +1,301 @@
+"""Task 0618: from a plan's lines to walls (``core/workshop_trace.py``) – walls from a layer, snapping, a wall's side.
+
+The plan is study 0571's invented two-room workshop, drawn as an architect would (``tasks/0571/plan/workshop_plan.dxf``)
+and read into plan lines by the study's reader: ``tests/data/workshop/plan_lines.json`` holds ``[layer, x0, y0, x1, y1]``
+in metres – the shape 0619's reader hands over. Its truth: corners A (0, 0) B (26, 0) C (40, 0) D (40, 22) E (26, 22)
+F (0, 22); six outer walls 0.30 thick and the wall B–E 0.20 thick; seven door gaps at floor level; at B and E the inner
+wall meets the outer walls – a break in the lines there is no opening.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import random
+import time
+
+import pytest
+
+from fresing_render.core import workshop as W, workshop_trace as T
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TRUTH = {"A": (0.0, 0.0), "B": (26.0, 0.0), "C": (40.0, 0.0), "D": (40.0, 22.0), "E": (26.0, 22.0), "F": (0.0, 22.0)}
+WALLS = {("A", "B"): 0.30, ("B", "C"): 0.30, ("C", "D"): 0.30, ("D", "E"): 0.30, ("E", "F"): 0.30, ("F", "A"): 0.30,
+         ("B", "E"): 0.20}
+DOORS = [(9.0, 0.0, 5.0), (20.5, 0.0, 1.0), (33.0, 0.0, 4.0), (38.0, 0.0, 1.0), (3.0, 22.0, 1.0), (0.0, 11.0, 4.0),
+         (26.0, 4.0, 2.0)]                        # where each door's middle is, and its width
+
+
+@pytest.fixture(scope="module")
+def plan():
+    with open(os.path.join(HERE, "data", "workshop", "plan_lines.json")) as f:
+        return [tuple(s) for s in json.load(f)["segments"]]
+
+
+def named(traced, truth=TRUTH, tol=0.001) -> dict:
+    """The traced corners by the truth's names: {traced index: name}; every corner within ``tol``."""
+    out = {}
+    for i, (x, y) in enumerate(traced.nodes):
+        name = min(truth, key=lambda k: math.hypot(truth[k][0] - x, truth[k][1] - y))
+        assert math.hypot(truth[name][0] - x, truth[name][1] - y) < tol, (x, y)
+        out[i] = name
+    assert len(set(out.values())) == len(out) == len(truth)
+    return out
+
+
+def doors_of(traced) -> list:
+    out = []
+    for wi, at, width in traced.openings:
+        i, j, _t = traced.walls[wi]
+        (ax, ay), (bx, by) = traced.nodes[i], traced.nodes[j]
+        L = math.hypot(bx - ax, by - ay)
+        out.append((round(ax + (bx - ax) * at / L, 3), round(ay + (by - ay) * at / L, 3), round(width, 3)))
+    return sorted(out)
+
+
+def moved(segments, angle=0.0, dx=0.0, dy=0.0):
+    c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    return [(l, x0 * c - y0 * s + dx, x0 * s + y0 * c + dy, x1 * c - y1 * s + dx, x1 * s + y1 * c + dy)
+            for l, x0, y0, x1, y1 in segments]
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# walls from a layer
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_the_study_plan_gives_seven_of_seven_walls_and_every_door(plan):
+    assert len(plan) == 674 and sum(s[0] == "A-WALL" for s in plan) == 126
+    t = time.perf_counter()
+    traced = T.walls_from_layer(plan, "A-WALL")
+    took = time.perf_counter() - t
+    name = named(traced)
+    got = {frozenset((name[i], name[j])): t_ for i, j, t_ in traced.walls}
+    assert got == {frozenset(k): pytest.approx(v, abs=0.001) for k, v in WALLS.items()}      # 7 of 7, none extra
+    assert doors_of(traced) == sorted(DOORS)                # every door gap; none at B and E where the walls join
+    assert traced.lines == 126 and traced.unused == 66      # jambs, the sills' ends, the corners' diagonals
+    assert traced.words() == "7 walls and 7 openings found. 66 other lines on the layer left out (door jambs and the like)."
+    assert took < 0.5
+
+
+def test_the_traced_walls_make_a_workshop(plan):
+    ws = T.walls_from_layer(plan, "A-WALL").to_workshop(eaves=7.0, roof="pitched", name="From the plan")
+    assert W.check(ws) == []
+    rooms = sorted(round(i.area, 3) for i in W.layout(ws))
+    assert rooms == [308.0, 572.0] and all(r.eaves == 7.0 and r.roof == "pitched" for r in ws.rooms)
+    assert sorted((o.kind, o.width) for o in ws.openings) == [("door", 1.0)] * 3 + [("double", 2.0)] + [
+        ("roller", 4.0), ("roller", 4.0), ("roller", 5.0)]
+    assert all(o.height <= 6.5 and o.sill == 0.0 for o in ws.openings)
+    parts = W.parts(ws, "full")
+    assert sum(n.startswith("wall ") for n in parts) == 7 and sum(n.endswith(" leaf") for n in parts) == 7
+    assert W.from_data(json.loads(json.dumps(W.to_data(ws)))) == ws
+    # a low shed from the same lines: the doors are cut down to fit under the eaves
+    low = T.walls_from_layer(plan, "A-WALL").to_workshop(eaves=2.4)
+    assert W.check(low) == [] and max(o.height for o in low.openings) <= 1.9
+
+
+def test_other_layers_and_no_layer(plan):
+    assert T.walls_from_layer(plan, "A-DIMS").walls == [] and T.walls_from_layer(plan, "no such layer").lines == 0
+    nothing = T.walls_from_layer([])
+    assert nothing.walls == [] and nothing.words().startswith("No walls found on this layer: a wall is two parallel "
+                                                              "lines 8 to 60 cm apart.")
+    assert W.check(nothing.to_workshop()) == [] and W.parts(nothing.to_workshop()) == {}
+    # lines that are no numbers or have no length are left out, not raised
+    junk = [("A-WALL", 0, 0, float("nan"), 1), ("A-WALL", 1, 1, 1, 1), ("A-WALL", 0, 0, 0.01, 0)]
+    assert T.walls_from_layer(junk).walls == []
+    wall = [l for l in plan if l[0] == "A-WALL"]
+    assert doors_of(T.walls_from_layer(wall + junk)) == sorted(DOORS)
+
+
+@pytest.mark.parametrize("angle, dx, dy", [(0, 0, 0), (90, 0, 0), (30, 0, 0), (-73.3, 120.5, -45.25), (180, 5000, 5000),
+                                           (12.34, -900, 2500)])
+def test_a_plan_turned_and_moved_gives_the_same_walls(plan, angle, dx, dy):
+    wall = moved([l for l in plan if l[0] == "A-WALL"], angle, dx, dy)
+    random.Random(5).shuffle(wall)
+    wall = [(l, x1, y1, x0, y0) if k % 3 == 0 else (l, x0, y0, x1, y1) for k, (l, x0, y0, x1, y1) in enumerate(wall)]
+    traced = T.walls_from_layer(wall)
+    truth = {k: tuple(moved([("", *p, *p)], angle, dx, dy)[0][1:3]) for k, p in TRUTH.items()}
+    name = named(traced, truth, tol=0.002)
+    assert {frozenset((name[i], name[j])): round(t, 3) for i, j, t in traced.walls} == {frozenset(k): v
+                                                                                       for k, v in WALLS.items()}
+    assert sorted(round(o[2], 3) for o in traced.openings) == sorted(d[2] for d in DOORS)
+
+
+@pytest.mark.parametrize("make", [W.example, lambda: W.rectangle(30, 12, 6.0), lambda: W.rectangle(3, 4, 2.4)])
+def test_a_workshop_drawn_as_a_plan_is_traced_back(make):
+    ws = make()
+    lines = T.lines_of(ws)
+    assert all(l[0] == "A-WALL" and len(l) == 5 for l in lines)
+    traced = T.walls_from_layer(lines)
+    name = named(traced, {k: tuple(p) for k, p in ws.nodes.items()})
+    assert {frozenset((name[i], name[j])): t for i, j, t in traced.walls} == {frozenset((w.a, w.b)): w.thickness
+                                                                              for w in ws.walls}
+    floor = sorted(o.width for o in ws.openings if o.sill == 0.0)
+    assert sorted(o[2] for o in traced.openings) == pytest.approx(floor)
+    back = traced.to_workshop(eaves=ws.rooms[0].eaves)
+    assert sorted(round(i.area, 6) for i in W.layout(back)) == sorted(round(i.area, 6) for i in W.layout(ws))
+
+
+def test_a_t_joint_drawn_with_one_face_running_through():
+    # the outer wall's outer face runs through; its inner face stops for the wall that joins it – no opening there
+    lines = [("W", 0, 0, 12, 0), ("W", 0, 0.3, 5.9, 0.3), ("W", 6.1, 0.3, 12, 0.3),          # the outer wall
+             ("W", 5.9, 0.3, 5.9, 6), ("W", 6.1, 0.3, 6.1, 6)]                               # the wall joining it
+    traced = T.walls_from_layer(lines)
+    assert traced.openings == [] and sorted(round(t, 3) for _i, _j, t in traced.walls) == [0.2, 0.3, 0.3]
+    assert (6.0, 0.15) in [(round(x, 6), round(y, 6)) for x, y in traced.nodes]              # split at the joint
+    # the same with both faces broken there (some drawings do): still a joint, the gap is as wide as the wall
+    lines[0:1] = [("W", 0, 0, 5.9, 0), ("W", 6.1, 0, 12, 0)]
+    assert T.walls_from_layer(lines).openings == []
+    # … but a real door beside the joint is found
+    lines += [("W", 12, 0, 12, 0.3)]
+    lines[0:2] = [("W", 0, 0, 2, 0), ("W", 3, 0, 5.9, 0), ("W", 6.1, 0, 12, 0)]
+    lines[3:4] = [("W", 0, 0.3, 2, 0.3), ("W", 3, 0.3, 5.9, 0.3)]
+    got = T.walls_from_layer(lines)
+    assert [(round(at, 3), round(w, 3)) for _wi, at, w in got.openings] == [(2.5, 1.0)]
+
+
+def test_what_is_not_a_wall():
+    # two faces 0.7 m apart, a corridor 1.2 m wide: not walls
+    assert T.walls_from_layer([("W", 0, 0, 10, 0), ("W", 0, 0.7, 10, 0.7), ("W", 0, 1.9, 10, 1.9)]).walls == []
+    # two door jambs facing each other 0.3 apart (each 0.3 long): not a wall
+    assert T.walls_from_layer([("W", 0, 0, 0, 0.3), ("W", 0.3, 0, 0.3, 0.3)]).walls == []
+    # a lone line; lines that are not parallel
+    assert T.walls_from_layer([("W", 0, 0, 10, 0)]).unused == 1
+    assert T.walls_from_layer([("W", 0, 0, 10, 0), ("W", 0, 0.3, 10, 1.5)]).walls == []
+    # pieces more than 6 m apart on one line are two walls; up to 6 m: one wall with an opening
+    far = T.walls_from_layer([("W", 0, 0, 4, 0), ("W", 0, 0.2, 4, 0.2), ("W", 10.5, 0, 14, 0), ("W", 10.5, 0.2, 14, 0.2)])
+    assert len(far.walls) == 2 and far.openings == []
+    near = T.walls_from_layer([("W", 0, 0, 4, 0), ("W", 0, 0.2, 4, 0.2), ("W", 9.5, 0, 14, 0), ("W", 9.5, 0.2, 14, 0.2)])
+    assert len(near.walls) == 1 and near.openings == [(0, 6.75, 5.5)]
+    # two walls on one line with different thicknesses stay two walls
+    two = T.centre_lines([("W", 0, 0, 5, 0), ("W", 0, 0.3, 5, 0.3), ("W", 5, 0.05, 9, 0.05), ("W", 5, 0.25, 9, 0.25)])[0]
+    assert sorted(round(t, 3) for _a, _b, t in two) == [0.2, 0.3]
+
+
+def test_a_curved_wall_on_a_plan_comes_out_as_straight_walls():
+    # two arcs of radius 10 and 10.25 as chords of 7.5° (as the reader gives arcs): chords of 1.3 m pair up
+    def arc(r):
+        pts = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a in [7.5 * k for k in range(13)]]
+        return [("W", *p, *q) for p, q in zip(pts[:-1], pts[1:])]
+    traced = T.walls_from_layer(arc(10.0) + arc(10.25))
+    assert len(traced.walls) == 12 and all(t == pytest.approx(0.25, abs=0.002) for _i, _j, t in traced.walls)
+    assert all(math.hypot(x, y) == pytest.approx(10.125, abs=0.002) for x, y in traced.nodes)      # the mean radius
+    assert len(traced.nodes) == 13
+    assert traced.openings == []
+    # a tight curve (radius 2: chords of 0.26 m) is left out and counted
+    tight = T.walls_from_layer(arc(2.0) + arc(2.25))
+    assert tight.walls == [] and tight.unused == 24
+
+
+def test_many_lines_are_still_quick(plan):
+    """A site plan: the study's plan 40 times side by side (26,960 lines, 5,040 on the wall layer)."""
+    big = [l for k in range(40) for l in moved(plan, 0, 60.0 * (k % 8), 40.0 * (k // 8))]
+    t = time.perf_counter()
+    traced = T.walls_from_layer(big, "A-WALL")
+    took = time.perf_counter() - t
+    assert len(traced.walls) == 7 * 40 and len(traced.openings) == 7 * 40
+    assert took < 5.0, f"{took:.2f} s"
+    snapper = T.Snapper(big)
+    t = time.perf_counter()
+    for k in range(50):
+        snapper.snap((26.18 + k, 0.24), 0.2)
+    assert (time.perf_counter() - t) / 50 < 0.02
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# snapping
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_a_click_snaps_to_what_is_near(plan):
+    snap = T.Snapper(plan, layer="A-WALL").snap
+    # 0.12 m off the inside corner at B (about 3 pixels in a whole-hall view): the end of the lines there
+    s = snap((26.1 + 0.08, 0.15 + 0.09), 0.2)
+    assert (s.kind, s.point) == ("end", (26.1, 0.15))
+    # the middle of a piece of the back wall's outer face (x 31.5 … 34.5 at y = 22.15)
+    s = snap((33.05, 22.2), 0.2)
+    assert (s.kind, s.point) == ("middle", (33.0, 22.15))
+    # along a line; too far from anything
+    s = snap((15.0, -0.1), 0.2)
+    assert (s.kind, s.point) == ("line", (15.0, -0.15))
+    assert snap((13.0, 11.0), 0.2) == T.Snap("none", (13.0, 11.0))
+    assert snap((26.18, 0.24), 0.2, kinds={"line"}).kind == "line" and snap((26.18, 0.24), 0.05).kind == "none"
+    assert set(T.SNAP_WORDS) >= {"corner", "end", "crossing", "middle", "wall", "line", "square", "none"}
+
+
+def test_a_crossing_and_the_workshops_own_corners_and_walls(plan):
+    ws = W.example()
+    snap = T.Snapper(plan, ws).snap
+    assert snap((26.03, 0.04), 0.1) == T.Snap("corner", (26.0, 0.0), "B")           # a corner wins over everything
+    s = snap((13.0, 0.06), 0.1)                                                     # a grid line crossing the wall
+    assert s.kind == "crossing" and s.point == pytest.approx((13.0, 0.0))
+    own = T.Snapper((), ws).snap
+    assert own((10.0, 0.07), 0.1) == T.Snap("wall", (10.0, 0.0), "wAB")
+    assert own((26.02, 7.0), 0.1) == T.Snap("wall", (26.0, 7.0), "wBE")
+    assert own((10.0, 5.0), 0.1).kind == "none"
+    # two plan lines that cross
+    cross = T.Snapper([("X", 0, 0, 10, 10), ("X", 0, 10, 10, 0)]).snap
+    assert cross((5.1, 5.3), 0.5) == T.Snap("crossing", (5.0, 5.0))
+    assert cross((2.0, 2.2), 0.5).kind == "line" and cross((0.1, 0.1), 0.5).kind == "end"
+    assert cross((5.1, 5.3), 0.5, kinds={"middle"}).kind == "middle"
+
+
+def test_a_new_wall_snaps_to_a_right_angle(plan):
+    ws = W.example()
+    snap = T.Snapper((), ws).snap
+    # from (5, 0) nearly straight up: square to x
+    s = snap((5.2, 8.0), 0.3, last=(5.0, 0.0))
+    assert s.kind == "square" and s.point == pytest.approx((5.0, 8.0))
+    # … and where that direction meets the back wall: the point on the wall
+    s = snap((5.2, 21.9), 0.3, last=(5.0, 0.0))
+    assert s.kind == "square+wall" and s.point == pytest.approx((5.0, 22.0)) and s.ref == "wEF"
+    # too far off a right angle: left as clicked
+    assert snap((8.0, 8.0), 0.3, last=(5.0, 0.0)) == T.Snap("none", (8.0, 8.0))
+    # square to the last wall, which runs at 30°
+    d = (math.cos(math.radians(30)), math.sin(math.radians(30)))
+    p, u = T.square((-4.9, 8.8), (0.0, 0.0), along=d)
+    assert u == pytest.approx((-d[1], d[0])) and p == pytest.approx((-5.0355, 8.7218), abs=1e-3)
+    assert p[0] * d[0] + p[1] * d[1] == pytest.approx(0.0, abs=1e-9)             # square to the last wall
+    assert T.square((3.0, 3.1), (0.0, 0.0)) is None and T.square((0.0, 0.0), (0.0, 0.0)) is None
+    assert T.square((7.0, 0.2), (0.0, 0.0))[0] == pytest.approx((7.0, 0.0))
+    assert T.square((-0.2, -7.0), (0.0, 0.0), along=[(1.0, 1.0), d])[1] == pytest.approx((0.0, -1.0))
+    # on a plan: the direction meets a plan line
+    line = T.Snapper([("X", 9.0, -3.0, 9.0, 7.0)]).snap((8.9, 0.15), 0.3, last=(0.0, 0.0))
+    assert line.kind == "square+line" and line.point == pytest.approx((9.0, 0.0))
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the wall's side
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_the_clicked_line_is_the_walls_inside_centre_or_outside():
+    room = [(0, 0), (10, 0), (10, 8), (0, 8)]
+    assert T.centre_points(room, 0.3, "centre", closed=True) == room
+    grown = T.centre_points(room, 0.3, "inside", closed=True)
+    shrunk = T.centre_points(room, 0.3, "outside", closed=True)
+    assert [tuple(round(v, 9) for v in p) for p in grown] == [(-0.15, -0.15), (10.15, -0.15), (10.15, 8.15), (-0.15, 8.15)]
+    assert [tuple(round(v, 9) for v in p) for p in shrunk] == [(0.15, 0.15), (9.85, 0.15), (9.85, 7.85), (0.15, 7.85)]
+    # clicked the other way round, or closed by clicking the first point again: the same walls
+    back = T.centre_points(room[::-1] + [room[-1]], 0.3, "inside", closed=True)
+    assert sorted(tuple(round(v, 9) for v in p) for p in back) == sorted(tuple(round(v, 9) for v in p) for p in grown)
+    # an open run: the room is on the side the run turns to; a straight run: on its left unless told
+    run = T.centre_points([(0, 0), (10, 0), (10, -5)], 0.3, "inside")
+    assert [tuple(round(v, 9) for v in p) for p in run] == [(0.0, 0.15), (10.15, 0.15), (10.15, -5.0)]
+    assert T.centre_points([(0, 0), (10, 0)], 0.3, "inside") == [(0.0, -0.15), (10.0, -0.15)]
+    assert T.centre_points([(0, 0), (10, 0)], 0.3, "inside", inside="right") == [(0.0, 0.15), (10.0, 0.15)]
+    assert T.centre_points([(0, 0), (10, 0)], 0.3, "outside") == [(0.0, 0.15), (10.0, 0.15)]
+    assert T.centre_points([(1, 1)], 0.3, "inside") == [(1.0, 1.0)]
+    with pytest.raises(W.WorkshopError, match="inside, centre or outside"):
+        T.centre_points(room, 0.3, "middle")
+
+
+def test_walls_drawn_along_their_inside_faces_build_the_room_that_was_clicked():
+    # the user clicks the inside corners of a 10 x 8 m room on a plan; the walls are 0.3 thick
+    ws = W.Workshop()
+    ids = [ws.add_node(x, y) for x, y in T.centre_points([(0, 0), (10, 0), (10, 8), (0, 8)], 0.3, "inside", closed=True)]
+    for a, b in zip(ids, ids[1:] + ids[:1]):
+        ws.add_wall(a, b, 0.3)
+    assert W.check(ws) == [] and len(ws.rooms) == 1
+    inner = [(x, y) for pts, _uv, kind, _m in (f for p in W.parts(ws, "simple").values() if p.name.startswith("wall ")
+                                               for f in p.faces()) if kind == "wall_in" for x, y, _z in pts]
+    xs, ys = [p[0] for p in inner], [p[1] for p in inner]
+    assert (min(xs), max(xs), min(ys), max(ys)) == pytest.approx((0.0, 10.0, 0.0, 8.0))
