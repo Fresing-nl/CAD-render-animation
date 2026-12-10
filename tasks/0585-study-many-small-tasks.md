@@ -1,6 +1,6 @@
 # 0585 – Study: many small tasks at once – where tasks collide today and how to cut a feature into parallel pieces (findings only)
 
-**Who:** worker · **Status:** open – can start (findings only) · **Branch:** `task/0585-study-many-small-tasks`
+**Who:** worker · **Status:** running (findings only) · **Branch:** `task/0585-study-many-small-tasks`
 **Started by:** lead, 10 Dec 2026 03:3x (owner: GitHub Team → Enterprise Cloud on 10 Dec, 500 jobs at once; research
 overnight, the lead compares 0583 / 0584 / 0585 in the morning) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0585-study-many-small-tasks.md`, `tasks/0585/` and this
