@@ -7,8 +7,8 @@
 (additive); new `tests/test_lifting_wrap.py`; `tests/test_lifting_set.py`. Pure Python, no Blender.
 **Not:** `core/lifting_shapes.py` and every look (0603, runs beside you); anything in `blender/` (0604);
 `core/lifting_hang.py` (the solver stays – a wrap end hands it legs as a lift point does).
-**Running beside it (10 Dec 21:5x):** 0548 (fold "× 4", merging as 0.2.450 – the gear canvas, not your files); 0585c adds one class attribute line to every operator class – whoever merges second merges `main`; 0583d works in the CI files. **0603** runs beside you on `core/lifting_shapes.py` – no shared file. **0505's O1** (own lifting gear) also
-changes `core/lifting_gear.py`: it starts only after this task is merged.
+**Running beside it (10 Dec 21:5x):** 0548 (fold "× 4", merging as 0.2.450 – the gear canvas, not your files); 0585c adds one class attribute line to every operator class – whoever merges second merges `main`; 0583d works in the CI files. **0603** runs beside you on `core/lifting_shapes.py` – no shared file. **0605** (own lifting gear, core) also
+**adds** to `core/lifting_gear.py` beside you: keep your additions in their own block, whoever merges second merges `main`.
 
 ## Goal
 
