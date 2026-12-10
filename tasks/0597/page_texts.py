@@ -14,7 +14,7 @@ SHORT = [
     "(floaters, the shore, a bow pushed on at a turbine) reads it <b>as drawn</b> now.",
     "<b>Vessels that travel</b> are moved by the waves they meet (faster into the waves, slower with them) – on "
     "0403's design, keys at Build, about 650 keys a minute per vessel, no cost while playing beyond today's.",
-    "<b>Driving:</b> the vessel sits behind the vehicles' drive tool (0598) – one tool, no second recorder. 15 "
+    "<b>Driving:</b> the vessel sits behind the vehicles' drive tool (0598) – one tool, no second recorder. 16 "
     "points where that tool did not fit a vessel yet went to 0598 in time.",
     "<b>Floaters</b> are solved together now: 0.6 ms each per frame (0312: 1.2). The container's ±29° roll is "
     "explained and calibrated down to ±11°. They still drift too fast on waves alone – open.",
@@ -94,14 +94,14 @@ QUESTIONS = [
 
 LEAD = [
     "<b>0598 (drive / path tool):</b> <code>tasks/0597/r1/FOR-0598.md</code> is on <code>main</code> since 10 Dec "
-    "~20:00 – 15 points where DRIVE-API v1 does not fit a vessel yet: the reference point (pivot, 3/8 L from the "
+    "~20:00 (point 16 added later that evening) – 16 points where DRIVE-API v1 does not fit a vessel yet: the reference point (pivot, 3/8 L from the "
     "bow) and where <code>v</code> is defined; heading keys of a piloted kind are commands; the current in "
     "<code>plan</code> <b>and</b> the live drive, and in the pilot's target; wind in <code>Surface</code>; speeds "
     "through the water and over the ground in the Track; controls logged as applied (Space = full astern); metres "
     "left to a piece's end; presses since the last tick; \"n × 11\" lists 12 columns; a hold flag and arrive-at "
     "times; a \"push\" piece; <code>follows=\"towed\"</code> and <code>Piece.from_track</code>; axes → thrusters "
-    "need an allocation into <code>vessel_work.Command</code>; one C2 curve is fine for vessels. No second "
-    "recorder was built.",
+    "need an allocation into <code>vessel_work.Command</code>; one C2 curve is fine for vessels; the shared "
+    "core must drop doubled path points and refuse a NaN point. No second recorder was built.",
     "<b>0571 (terrain, O1 / O5):</b> <code>tasks/0597/shore/INTERFACE-0571.md</code> – heights as numbers on tiles "
     "of ≤ 2 m near the shore; the sea's own still level (<code>fr_waterline_z</code>), not a second one; O5 hands "
     "over the shore band, its offshore edge and the beach slope; the Sea lane draws the water in the band; one "

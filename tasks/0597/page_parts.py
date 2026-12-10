@@ -18,7 +18,7 @@ def round1():
         ["A driven line made editable (CTV, 80 s)", "19 path points, 15 speed keys, 6 crab keys; within 0.82 m",
          "the same", "The curve changes with 0598's pick (one smooth curve for cars and vessels) – fine for vessels."],
         ["Following a drawn S-bend", "tug 199 s, PSV 296 s, CTV 113 s; mean 4.4 / 21.1 / 7.4 m off the line",
-         "the same with 0312's pilot; new pilot: 3.2 / 11.3 / 1.5 m", "The pilot now steers the course over the "
+         "the same with 0312's pilot; new pilot: 3.2 / 10.8 / 1.5 m", "The pilot now steers the course over the "
          "ground, so a current is handled."],
         ["Bow of a CTV pushed onto a turbine: water moves under it (Bft 3 / 4 / 5)", "0.40 / 1.46 / 2.70 m",
          "0.35 / 1.59 / 2.79 m on today's 64 waves as drawn; North Sea type 3.6 m, Baltic 2.3 m, Atlantic swell "
@@ -108,23 +108,28 @@ def travel():
 
 
 def drive():
-    crab = table(["Vessel, speed", "Crab angle measured", "Expected", "Off the line"], [
-        ["CTV, 10 kn", "6.6°", "6.65°", "≤ 0.03 m"], ["PSV, 8 kn", "8.2°", "8.3°", "≤ 0.03 m"],
-        ["Tug, 6 kn", "10.8°", "11.0°", "≤ 0.03 m"]])
+    crab = table(["Vessel, speed", "Crab angle measured", "Expected", "Speed over the ground"], [
+        ["CTV, 10 kn", "6.65°", "6.65°", "exactly as asked"], ["PSV, 8 kn", "8.30°", "8.29°", "exactly as asked"],
+        ["Tug, 6 kn", "11.00°", "11.00°", "exactly as asked"], ["CTV, 1 kn", "49.4°", "49.4°", "exactly as asked"]])
     return (
         "<h2 id='drive'>4. Driving and paths – one tool with the vehicles (0598)</h2>"
         "<p>Study 0598 owns the one drive / path tool for cars, trucks, cranes on wheels and vessels. Its interface "
-        "note was on <code>main</code> in time; the vessel was built <b>behind it</b> – no second recorder. 19 tests "
+        "note was on <code>main</code> in time; the vessel was built <b>behind it</b> – no second recorder. 51 tests "
         "pass.</p>"
         + ul([
             "Keys as you asked in 0312: a speed lever that <b>stays</b> where you leave it, a helm that <b>returns</b> "
-            "(in 1 s), sideways and spin for vessels with thrusters, <b>Space = stop and hold</b> (a PSV then holds "
-            "within 1 m and 1° for 2 minutes).",
-            "Turning circle and stopping distance come out as the vessel kind says (within 0.001 % and 2 %).",
+            "(in 1 s), sideways and spin for vessels with thrusters, <b>Space = stop and hold</b>.",
+            "Turning circle and stopping distance come out as the vessel kind says (within 0.001 % and 2 %). A ship "
+            "left to coast takes 7–22 ship lengths to stop (a PSV 25 minutes); a crash stop 1–5 lengths. Astern she "
+            "makes about half her speed ahead.",
+            "Hold (DP) keeps her on the spot in a head current of 1 m/s (0.00 m off after 10 minutes). From the side "
+            "the kinds' thrusters hold 0.7–1.0 kn; above that she drifts and the tool says \"cannot hold\". "
+            "(Real DP vessels hold more – the kinds' side-thrust numbers need raising.)",
             "A drawn path is followed with the real line beside it. S-bend, mean distance off the drawn line: tug "
-            "3.2 m, CTV 1.5 m, PSV 11.3 m (a 90 m ship cannot take a bend tighter than her turning circle – the tool "
+            "3.2 m, CTV 1.5 m, PSV 10.8 m (a 90 m ship cannot take a bend tighter than her turning circle – the tool "
             "says so and slows her down).",
-            "<b>A current</b> (0.6 m/s across): the vessel crabs by herself and stays on the line."])
+            "<b>A current</b> (0.6 m/s across): the vessel crabs by herself, stays on the line and keeps the speed "
+            "asked. A path she cannot sail against the current is refused with a plain line."])
         + crab
         + pics(fig("img/drive_path.png", "A drawn S-bend and the line each vessel really sails.", "h"),
                fig("img/current_crab.png", "A cross current: the bow points up-current, the vessel stays on the line.", "h"))
@@ -133,8 +138,11 @@ def drive():
             "instead of midship – her heading then follows the path better (CTV 1.4° off instead of 2.8°).",
             "The curve: a vessel hardly feels the jumps the old curve (the camera path's) has, but the speed planner "
             "does (a CTV was slowed to 13.7 kn instead of 20). One smooth curve for cars and vessels is right.",
-            "15 points where the interface does not fit a vessel yet went to 0598 on 10 Dec (list under \"For the "
-            "lead\"): wind, the current in the live drive, pushing on at a turbine, towing a barge, DP hold."])
+            "16 points where the interface does not fit a vessel yet went to 0598 (list under \"For the lead\"): "
+            "wind, the current in the live drive, pushing on at a turbine, towing a barge, DP hold.",
+            "<b>The independent check found seven faults in the first version</b> (letting go of the lever stopped a "
+            "15,000 t ship faster than full astern; a RIB made 55 kn astern; hold lost a current; a doubled path "
+            "point crashed). All seven are fixed and have tests."])
         + "<p class='d'>Live driving costs 0.2–0.6 ms per simulated second. " + MACHINE + "</p>")
 
 
