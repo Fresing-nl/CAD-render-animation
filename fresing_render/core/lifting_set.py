@@ -74,17 +74,29 @@ CONNECTORS = ("master_link", "quad_set", "shackle", "hook", "swivel")
 LEGS = ("chain", "wire", "round_sling")
 OTHERS = ("spreader", "hoist", "lift_point", "group")
 KINDS = STARTS + CONNECTORS + LEGS + OTHERS
+# Task 0602 (slings round a part W1, study 0504): a flat web sling (EN 1492-1) and the end "Round a part" – known to the
+# format, checked and rated here, worked out by ``core/lifting_wrap.py``. The gear window offers them from task 0604 on
+# (its canvas, pictures and strip list ``KINDS``); until then they are kept out of ``KINDS`` and ``LEGS``.
+WEB_SLING = "web_sling"
+ROUND_PART = "round_part"
+LATER = (WEB_SLING, ROUND_PART)
+KNOWN = KINDS + LATER               # every kind this version reads
+SLINGS = LEGS + (WEB_SLING,)        # every leg kind
+END_KINDS = ("lift_point", ROUND_PART)
+WRAP_SLINGS = ("round_sling", WEB_SLING, "chain")    # what goes round a part (no wire rope for now)
+HITCHES = ("choke", "basket")
 
 TITLES = {
     "crane_hook": "Crane hook", "hoist_hook": "Hoist hook", "fixed_point": "Fixed point",
     "master_link": "Master link", "quad_set": "Quad set", "shackle": "Shackle", "hook": "Hook", "swivel": "Swivel",
     "chain": "Chain leg", "wire": "Wire rope leg", "round_sling": "Round sling", "spreader": "Spreader",
     "hoist": "Hoist", "lift_point": "Lift point", "group": "Group",
+    "web_sling": "Web sling", "round_part": "Round a part",
 }
 # how many outs a kind may have (None: as many as its item says – a spreader's bottom padeyes, a group's ends)
 MAX_OUTS = {"crane_hook": 4, "hoist_hook": 4, "fixed_point": 1, "master_link": 2, "quad_set": 4, "shackle": 1,
             "hook": 1, "swivel": 1, "chain": 1, "wire": 1, "round_sling": 1, "spreader": None, "hoist": 1,
-            "lift_point": 0, "group": None}
+            "lift_point": 0, "group": None, "web_sling": 1, "round_part": 0}
 # how many pieces a kind may hang from (task 0545): a spreader / frame from as many legs as it has top padeyes
 MAX_INS = {"spreader": None}
 METHODS = ("uniform", "trig")
@@ -176,7 +188,8 @@ class Graph:
         return [n for n in self.nodes if n.get("kind") in STARTS]
 
     def ends(self) -> list[dict]:
-        return [n for n in self.nodes if n.get("kind") == "lift_point"]
+        """The set's ends: lift points and (task 0602) ends round a part."""
+        return [n for n in self.nodes if n.get("kind") in END_KINDS]
 
     def kind(self, nid: str) -> str:
         n = self.node(nid)
@@ -248,7 +261,7 @@ def _end_name(g: Graph, nid: str) -> str:
         n = g.node(cur)
         if n is None:
             return ""
-        if n.get("kind") == "lift_point":
+        if n.get("kind") in END_KINDS:
             return n.get("name", "")
         ch = g.children(cur)
         if len(ch) != 1:
@@ -286,7 +299,7 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
             out.append(f"Two nodes share the id '{nid}': every node needs its own.")
         seen.add(nid)
         k = n.get("kind")
-        if k not in KINDS:
+        if k not in KNOWN:
             out.append(f"{NEWER}: the kind '{k}' of node '{nid}' is not known here.")
         pos = n.get("pos")
         if pos is not None and not (isinstance(pos, list) and len(pos) == 2 and all(_num(v) for v in pos)):
@@ -332,7 +345,9 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
         elif len(ins) > 1:
             out += _hung_by_several(g, n, ins)
         cap = _max_outs(g, n, groups)
-        if cap is not None and len(outs) > cap:
+        if k == ROUND_PART:
+            out += _round_part_problems(g, n, ins, outs, solving)
+        elif cap is not None and len(outs) > cap:
             out.append(f"The {g.title(nid)} takes {cap} {'link' if cap == 1 else 'links'} below it, not {len(outs)}."
                        + (" A set with 3 or 4 legs needs a quad set." if k == "master_link" else ""))
         ports = [x.get("port") for x in outs if x.get("port") is not None]
@@ -340,12 +355,12 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
             out.append(f"Two links use the same port of the {g.title(nid)}.")
         if cap is not None and any(p >= max(cap, 1) for p in ports):
             out.append(f"The {g.title(nid)} has ports 0 to {max(cap, 1) - 1}.")
-        if k in LEGS:
+        if k in SLINGS:
             for x in outs:
-                if g.kind(x["to"]) in LEGS:
+                if g.kind(x["to"]) in SLINGS:
                     out.append(f"The {g.title(nid)} runs straight into the {g.title(x['to'])}: put a connector "
                                "(a master link, a shackle or a hook) between two legs.")
-        if not outs and k != "lift_point" and k in KINDS:
+        if not outs and k not in END_KINDS and k in KNOWN:
             out.append(f"The {g.title(nid)} ends in the air: give it an end – a lift point on the load.")
         if k == "group":
             ref_ok = _group_data(n, groups)
@@ -373,13 +388,13 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
                    + ": link it to the gear above it, or take it out.")
     if solving and not out:                  # each item's own numbers (a size not in the table, a leg shortened away)
         for n in flatten(g, groups).nodes:
-            if n.get("kind") in STARTS + ("lift_point", "group"):
+            if n.get("kind") in STARTS + END_KINDS + ("group",):
                 continue
             nm = numbers(n, lookup)
             out += [f"The {g.title(n['id']) if g.node(n['id']) else TITLES.get(n.get('kind'), n.get('kind'))}: "
                     + (p[p.index(': ') + 2:] if ': ' in p else p) for p in nm.problems]
     if points is not None and not out:
-        e = len(ends_of(g, groups))
+        e = len([x for x in ends_of(g, groups) if x.get("kind") == "lift_point"])
         if e != points:
             out.append(f"The set has {e} {'end' if e == 1 else 'ends'} for {points} picked "
                        f"{'point' if points == 1 else 'points'}: pick which {e} {'point' if e == 1 else 'points'} it "
@@ -472,10 +487,10 @@ def _hung_by_several(g: Graph, n: dict, ins: list) -> list[str]:
     cap = max_ins(n)
     if len(ins) > cap:
         out.append(f"The {g.title(nid)} has {cap} top padeyes: it hangs from {cap} legs at most, not {len(ins)}.")
-    bad = [x["from"] for x in ins if g.kind(x["from"]) not in LEGS]
+    bad = [x["from"] for x in ins if g.kind(x["from"]) not in SLINGS]
     if bad:
         out.append(f"The {g.title(nid)} hangs from {len(ins)} pieces: each must be a leg (a chain, a wire rope or a "
-                   f"round sling), not the {g.title(bad[0])}.")
+                   f"round or web sling), not the {g.title(bad[0])}.")
     ports = [x.get("in") for x in ins]
     if any(p is None for p in ports):
         out.append(f"The {g.title(nid)} hangs from {len(ins)} legs: say which top padeye each one is on.")
@@ -490,6 +505,45 @@ def ins_in_order(g: Graph, nid: str) -> list[dict]:
     """The links a node hangs from, by top padeye (``in``; links without one after, in their order)."""
     return sorted(g.ins(nid), key=lambda k: (not isinstance(k.get("in"), int), k.get("in")
                                              if isinstance(k.get("in"), int) else 0))
+
+
+def _round_part_problems(g: Graph, n: dict, ins: list, outs: list, solving: bool) -> list[str]:
+    """An end round a part (task 0602): a sling right above it, nothing below it, its choices readable."""
+    out = []
+    nid = n["id"]
+    who = g.title(nid)
+    Who = who[:1].upper() + who[1:]
+    if outs:
+        out.append(f"{Who} is an end: nothing hangs below it.")
+    up = [x["from"] for x in ins]
+    if up:
+        kind = g.kind(up[0])
+        if kind == "wire":
+            out.append(f"{Who}: a wire rope sling round a part is not offered yet – use a round sling, a web sling "
+                       "or a chain.")
+        elif kind not in WRAP_SLINGS:
+            out.append(f"Put a sling above {who}: a sling goes round the part, a {TITLES.get(kind, kind).lower()} "
+                       "does not.")
+    hitch = n.get("hitch", "choke")
+    if hitch not in HITCHES:
+        out.append(f"{Who}: its hitch must be choke or basket, not '{hitch}'.")
+    elif hitch == "basket" and up and g.kind(up[0]) == "chain":
+        out.append("A chain sling is not used in a basket here: choke it, or use a round or web sling.")
+    w = n.get("wraps", 1)
+    if w not in (1, 2) or isinstance(w, bool):
+        out.append(f"{Who}: a sling goes round a part once or twice (double wrap).")
+    for key in ("turn", "choke_at"):
+        v = n.get(key)
+        if v is not None and not _num(v):
+            out.append(f"{Who}: its {'turn' if key == 'turn' else 'choke place'} must be a number of degrees.")
+    if "pads" in n and not isinstance(n["pads"], bool):
+        out.append(f"{Who}: 'pads' is yes or no.")
+    spot = n.get("spot")
+    if spot is not None and not (isinstance(spot, list) and len(spot) == 3 and all(_num(v) for v in spot)):
+        out.append(f"{Who}: its spot must be [x, y, z] in metres.")
+    if solving and (not n.get("part") or spot is None):
+        out.append(f"{Who}: pick the spot on the part.")
+    return out
 
 
 def _max_outs(g: Graph, n: dict, groups=None) -> int | None:
@@ -573,7 +627,7 @@ def ends_of(graph, groups=None) -> list[dict]:
         if x in seen:
             continue
         seen.add(x)
-        if g.kind(x) == "lift_point":
+        if g.kind(x) in END_KINDS:
             order.append(g.node(x))
         todo += g.children(x)[::-1]
     return order + [e for e in g.ends() if e not in order]
@@ -635,7 +689,7 @@ def numbers(node: dict, lookup=None) -> Numbers:
     d = {**base, **{x: node[x] for x in node if x not in ("id", "kind", "ref", "pos", "name", "group")}}
     out = Numbers()
     try:
-        if k in LEGS:
+        if k in SLINGS:
             _leg_numbers(k, d, out, LG)
         else:
             if d.get("wll") is not None:
@@ -690,6 +744,11 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
         out.wll = float(d.get("wll", row[1] if row else 0.0)) * 1000.0
         out.diameter = dia / 1000.0
         out.mass_per_m = float(d.get("mass_per_m", row[2] if row else 1.0))
+    elif k == WEB_SLING:                             # task 0602: a flat web sling (EN 1492-1)
+        w = float(d.get("wll", 2.0))
+        out.wll = w * 1000.0
+        out.mass_per_m = float(d.get("mass_per_m", round(0.35 * w, 3)))
+        out.diameter = 0.0
     else:                                            # round sling
         w = float(d.get("wll", 2.0))
         out.wll = w * 1000.0
@@ -713,7 +772,7 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
 def mass(graph, lookup=None, groups=None) -> float:
     """The set's own mass (kg): every item and every leg's length."""
     g = flatten(graph, groups)
-    return sum(numbers(n, lookup).mass for n in g.nodes if n.get("kind") not in STARTS + ("lift_point",))
+    return sum(numbers(n, lookup).mass for n in g.nodes if n.get("kind") not in STARTS + END_KINDS)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -749,7 +808,7 @@ def leg_groups(g: Graph) -> list[tuple[str, list[str]]]:
     """Legs that hang from the same node: (that node, [the legs]) – each such group is rated as one sling."""
     out = []
     for n in g.nodes:
-        legs = [c for c in g.children(n["id"]) if g.kind(c) in LEGS]
+        legs = [c for c in g.children(n["id"]) if g.kind(c) in SLINGS]
         if legs:
             out.append((n["id"], legs))
     return out
@@ -771,12 +830,15 @@ def _shares(g: Graph) -> dict:
 
 
 def rate(graph, angles=0.0, method: str | None = None, load: float | None = None, lookup=None, groups=None,
-         derate: dict | None = None) -> Rating:
+         derate: dict | None = None, hitch: dict | None = None) -> Rating:
     """The set's rating (kg) at its legs' angles and each node's need and use.
 
     ``angles``: one angle for every leg (degrees to the vertical), or {leg id: angle}. ``method``: "uniform" (EN) or
     "trig" (ASME B30.9); default the set's own. ``load``: kg – the uses are then at that load (else at the rating).
     ``derate``: {node id: share of its WLL} – a shackle loaded out of its bow's plane (``lifting_snap``).
+    ``hitch`` (task 0602): {end id: factor} – a sling round a part is rated at its straight WLL × that factor (the
+    hitch's mode factor × the choke-angle share × a chain's edge share, ``lifting_wrap``'s ``Result.factors()``); an
+    end not named takes its hitch's own mode factor (``hitch_factor``: choke 0.8, basket 2.0 with parallel legs).
 
     A group of n legs under one node is rated factor(n, β) × its smallest leg WLL; the set's rating is the smallest
     any group allows for its share of the load. Every other node must carry its share of that rating: a node above a
@@ -797,6 +859,13 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         return Rating(None, method, None, bad[0], problems=bad)
     shares = _shares(g)
     lg = leg_groups(g)
+    hitch_words = []
+    for leg_id, end, f in _wrapped_legs(g, hitch):
+        if f is None:
+            return Rating(None, method, leg_id, "A chain sling is not used in a basket here.", problems=[
+                "A chain sling is not used in a basket here: choke it, or use a round or web sling."])
+        nums[leg_id].wll = nums[leg_id].wll * f
+        hitch_words.append(f"{g.title(leg_id)} {end.get('hitch', 'choke')} {f:.3g}")
 
     def beta(leg):
         if isinstance(angles, dict):
@@ -851,13 +920,13 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
     mult = {}
     for n in g.nodes:
         nid, k = n["id"], n.get("kind")
-        if k in STARTS + ("lift_point",):
+        if k in STARTS + END_KINDS:
             continue
-        if k in LEGS:
+        if k in SLINGS:
             mult[nid] = leg_share[nid]
             continue
-        up = next((x for x in path_up(g, nid) if g.kind(x) in LEGS or len(g.ins(x)) > 1), None)
-        if up is not None and g.kind(up) not in LEGS:
+        up = next((x for x in path_up(g, nid) if g.kind(x) in SLINGS or len(g.ins(x)) > 1), None)
+        if up is not None and g.kind(up) not in SLINGS:
             mult[nid] = shares.get(nid, 1.0)        # a frame hung by two, or below it: its share of the load (task 0545)
             continue
         if up is not None:                          # in a leg's way below it: that leg's rated share
@@ -899,9 +968,31 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         r.need = rating * mult[r.node]
         if r.wll:
             r.use = (r.need if load is None else load * mult[r.node]) / r.wll
-    w = "; ".join(words)
+    w = "; ".join(words + (["round a part: " + ", ".join(hitch_words)] if hitch_words else []))
     return Rating(rating, method, weakest, f"Rating {rating / 1000:.2f} t: {w}.", rows=rows, notes=notes,
                   groups=grp)
+
+
+def hitch_factor(end: dict, leg_kind: str) -> float | None:
+    """A sling's factor round a part from its end's hitch alone (task 0602; EN 1492-1/-2, EN 818-4): choke 0.8, basket
+    2.0 (legs parallel); a chain in a basket None. The real factor comes from the wrap's geometry (``lifting_wrap``)."""
+    from . import lifting_gear as LG
+    modes = {"chain": LG.MODES_CHAIN, WEB_SLING: LG.MODES_WEB}.get(leg_kind, LG.MODES_ROUND)
+    return modes.get(end.get("hitch", "choke"))
+
+
+def _wrapped_legs(g: Graph, hitch: dict | None) -> list:
+    """(leg id, end node, factor) for each sling right above an end round a part."""
+    out = []
+    for n in g.nodes:
+        if n.get("kind") != ROUND_PART:
+            continue
+        leg = g.parent(n["id"])
+        if leg is None or g.kind(leg) not in SLINGS:
+            continue
+        f = (hitch or {}).get(n["id"])
+        out.append((leg, n, float(f) if f is not None else hitch_factor(n, g.kind(leg))))
+    return out
 
 
 def weakest_words(r: Rating, g=None) -> str:
@@ -1010,6 +1101,31 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
 
 TEMPLATES = ("1 leg", "2 legs", "4 legs", "spreader", "hoist")
 MORE_TEMPLATES = ("frame on 2 legs",)              # task 0545: a frame hung by two legs (the mock-up's "Spreader + 4")
+
+
+def round_part_set(slings: int = 1, kind: str = "round_sling", hitch: str = "choke", wll: float = 2.0,
+                   length: float = 3.0, diameter: float = 10, grade: int = 8, wraps: int = 1) -> Graph:
+    """Task 0602: a crane hook and 1 or 2 slings (2: under a master link) each ending round a part – the ends' part
+    and spot are picked later (0604). ``kind``: round_sling, web_sling or chain (``diameter`` / ``grade``)."""
+    g = Graph()
+    top = g.add("crane_hook")
+    under = top
+    if slings == 2:
+        under = g.add("master_link", wll=round(1.4 * wll, 2), mass=2.0)
+        g.link(top, under)
+    elif slings != 1:
+        raise ValueError("1 or 2 slings round a part")
+    for i in range(slings):
+        if kind == "chain":
+            leg = g.add("chain", grade=grade, diameter=diameter, length=length, shorten_links=0)
+        elif kind in ("round_sling", WEB_SLING):
+            leg = g.add(kind, wll=wll, length=length)
+        else:
+            raise ValueError(f"'{kind}' does not go round a part: round_sling, web_sling or chain")
+        g.link(under, leg, i if slings > 1 else None)
+        end = g.add(ROUND_PART, name=chr(ord("A") + i), hitch=hitch, wraps=wraps, turn=0.0, pads=False)
+        g.link(leg, end)
+    return g
 
 
 def _shackle_mass(wll_t: float) -> float:
