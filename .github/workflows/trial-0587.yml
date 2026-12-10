@@ -1,0 +1,56 @@
+name: Trial 0587 - Rust wheel
+
+# Task 0587 (a study, this branch only): what building the Rust prototype (tasks/0587/rust, tube_mesh.rings) costs on
+# GitHub - a wheel per platform, built and checked against today's NumPy code on 600 made-up tubes. At most 3 runs.
+on:
+  push:
+    branches: ["claude/cad-render-animation-0587-*"]
+    paths: [".github/workflows/trial-0587.yml", "tasks/0587/rust/**"]
+
+concurrency:
+  group: trial-0587
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    name: Rust wheel - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Toolchain
+        shell: bash
+        run: |
+          rustc --version; cargo --version
+          python -m pip install -q "maturin>=1.8,<2" "numpy==2.3.4"
+      - name: Build the wheel (timed)
+        shell: bash
+        working-directory: tasks/0587/rust
+        run: |
+          start=$(date +%s)
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            pip install -q ziglang
+            maturin build --release --zig --compatibility manylinux_2_28 -i python
+          else
+            maturin build --release -i python
+          fi
+          echo "BUILD_SECONDS=$(( $(date +%s) - start ))" >> "$GITHUB_ENV"
+          ls -la target/wheels
+      - name: Same answers as today's NumPy code
+        shell: bash
+        run: |
+          pip install -q tasks/0587/rust/target/wheels/*.whl
+          python tasks/0587/fuzz_rings.py
+      - name: Summary
+        shell: bash
+        run: |
+          w=$(ls tasks/0587/rust/target/wheels/*.whl)
+          echo "| ${{ matrix.os }} | build ${BUILD_SECONDS} s | $(basename "$w") | $(( $(stat -c %s "$w" 2>/dev/null || stat -f %z "$w") / 1024 )) KB |" >> "$GITHUB_STEP_SUMMARY"
+          echo "${{ matrix.os }} build ${BUILD_SECONDS} s, $(basename "$w")"
