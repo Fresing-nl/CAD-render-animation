@@ -123,9 +123,12 @@ def queue_weathers(scene, presets) -> list:
         if floor_z is not None:
             shot[queue.FLOOR_PIN] = floor_z
         shot.world = core.weather_world(shot.world, name)
-        jobs.append(queue.add_job(scene, "STILL", shot=shot_name))
+        jobs.append(queue.add_job(scene, "STILL", shot=shot_name).job_id)
     s.shots_index = keep_index
-    return jobs
+    # the rows looked up again: a row held across later ``s.queue.add()`` can point at freed memory (read "" as its
+    # shot when the queue held other jobs; found by task 0583a's cut test tour)
+    by_id = {j.job_id: j for j in s.queue}
+    return [by_id[i] for i in jobs]
 
 
 # ---------------------------------------------------------------------------------------------------------------

@@ -202,6 +202,27 @@ def test_queue_a_picture_in_each_weather(crane, addon):
                                           w_GREY_NORTH_SEA=False, w_NIGHT_SHIFT=False) == {"CANCELLED"}
 
 
+@pytest.mark.parametrize("pc", [False, True])
+def test_queue_weathers_returns_live_rows_with_a_full_queue(crane, addon, pc, tmp_path, monkeypatch):
+    """Task 0583a: the jobs it returns were rows held while the queue grew – with other jobs in the queue they read
+    "" as their shot (the cut test tour's eachweather stop). Each returned job names its own weather's shot."""
+    bpy = addon
+    from fresing_render.blender import queue
+    from fresing_render.blender import sales as bs
+    monkeypatch.setitem(queue._MODE, "pc", pc)
+    monkeypatch.setitem(queue._MODE, "path", str(tmp_path / "pc queue" / "queue.json"))
+    sc = crane
+    s = sc.fresing
+    assert bpy.ops.fresing.camera_add() == {"FINISHED"}
+    for n in (0, 1, 7, 30):
+        while len(s.queue) < n:
+            queue.add_job(sc, "STILL")
+        jobs = bs.queue_weathers(sc, ["SUNRISE", "STORM", "NIGHT_SHIFT"])
+        got = [json.loads(s.shots[j.shot].world)["weather"]["preset"] for j in jobs]
+        assert got == ["SUNRISE", "STORM", "NIGHT_SHIFT"], (n, [j.shot for j in jobs])
+        queue.remove_jobs(sc, [j.job_id for j in jobs])
+
+
 def test_use_box_lines(crane, addon):
     from fresing_render.blender import sales as bs
     from fresing_render.blender import states

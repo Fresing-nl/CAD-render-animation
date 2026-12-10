@@ -306,6 +306,22 @@ def test_a_file_that_measures_time_runs_plain(tmp_path):
         assert [g["xdist"] for g in p["pytest"] if f in g["files"].split()] == [False], f
 
 
+def test_a_clean_first_file_starts_its_piece():
+    """Task 0583a (run 48566224462): a file that needs a fresh Blender process runs first in its piece, never two in
+    one piece; the precheck knows each file exists."""
+    L = _layout()
+    p = L.plan()
+    for f in L.CLEAN_FIRST:
+        assert os.path.isfile(os.path.join(L.ROOT, f)), f
+        got = [g["files"].split() for g in p["pytest"] if f in g["files"].split()]
+        assert len(got) == 1 and got[0][0] == f, got
+    assert all(len(set(g["files"].split()) & set(L.CLEAN_FIRST)) <= 1 for g in p["pytest"])
+    two = {"tests/test_a.py": "x", "tests/test_b.py": "y"}
+    bins = L.pack([("tests/test_a.py", 1.0), ("tests/test_b.py", 1.0), ("tests/test_c.py", 1.0)], 10.0,
+                  apart=(tuple(two),))
+    assert all(len({n for n, _ in b} & set(two)) <= 1 for b in bins)
+
+
 def test_cover_check_finds_a_lost_or_doubled_piece():
     """Task 0583a: the precheck fails when the plan leaves a test file, a real-app test, a PC-check line or a tour stop
     out, or names one twice."""

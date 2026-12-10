@@ -257,7 +257,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   and push.
 - **A new test:** a new `tests/test_*.py` file joins a pytest piece by itself; a new real-app test goes into
   `TESTS` and `MIN_CHECKS` (`tools/ci_real_app.py`) – the planner packs it (`tools/ci_layout.py`), the precheck fails
-  otherwise. A file that fails under pytest-xdist goes into `ci_layout.XDIST_PLAIN` with its reason. After a big
+  otherwise. A file that names a timer or a "time box" runs without xdist by itself; another file that fails under pytest-xdist goes into `ci_layout.XDIST_PLAIN` with its reason, one that needs a fresh Blender process into `ci_layout.CLEAN_FIRST`. After a big
   change in test times: `python3 tools/ci_status.py --run <green full run> --record` and commit `tools/ci_times.json`
   and `tools/ci_layout_times.json` (they balance the pieces).
 - **Say in the report** how many runs the task needed and why (version clash, real failure).
