@@ -1,6 +1,6 @@
 # 0583c – Cut the long single pytest tests to ≤ ~4 min each (for the ~125-job layout)
 
-**Who:** worker · **Status:** open – can start (beside 0583a: test files only) · **Branch:** `task/0583c-long-pytests`
+**Who:** worker · **Status:** running · **Branch:** `claude/task-0583c-cad-render-i0oqeg`
 **Started by:** lead, 10 Dec 2026 (owner's 0583 picks 10 Dec: at least ~125 jobs) · **Model:** Opus · effort Medium
 **Area:** the test files below and the test helpers they use (`tests/…`); app code only where a test needs a hook it
 does not have (then a version and the usual stamps). **Never** `tools/ci_*`, `tests.yml`, `tests/test_ci_tools.py`

@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.447 – 10 Dec 2026 – Test tour: each stop puts its camera back (task 0583b)
+
+The test tour's "Lifting: plan and drawings" stop failed when it came right after "Lifting: clearance and zones": the
+picture of the first stop had moved the camera they share, and the crane's boom stood between the camera and the load.
+Every stop's Go now puts its camera back where its saved scene had it. Nothing changes in the app itself.
+
 ## 0.2.446 – 9 Dec 2026 – An update window, and a button to allow online access (task 0520)
 
 - **Update now** opens a small window of its own that shows each step of the update: downloading, closing the app,

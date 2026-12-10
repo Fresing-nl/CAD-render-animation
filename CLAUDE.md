@@ -156,8 +156,8 @@ The owner's AI usage is limited; every chat works economically:
 ### Working efficiently with the automatic tests (owner's request, 6 Nov 2026)
 
 GitHub's minutes are free (public repository); the owner's *waiting time* and AI usage are not. Since task 0108
-a full run takes 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
-and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (since 1 Dec 2026 the organization `Fresing-nl` is on GitHub Team: 60, task 0470). With ≤ 6 tasks a full run took 30–35 min; with more,
+a full run takes 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (500 since 10 Dec 2026, GitHub Enterprise; 60 on Team from 1 Dec, 40 before); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
+and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (the organization `Fresing-nl` was on GitHub Team, 60, from 1 Dec 2026, task 0470, and is on GitHub Enterprise, 500, since 10 Dec 2026, task 0583s). With ≤ 6 tasks a full run took 30–35 min; with more,
 55–75 min, and its jobs waited ~10 min on average (up to 24) for a runner. That day: 31 green, 9 red, **14
 cancelled** runs. Every wasted full run costs every other task's waiting time. So:
 - **Take the version number last.** Do not bump the version or write the CHANGELOG heading until the branch is
@@ -185,7 +185,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   basis of the catch-up after the claim (task 0383). A second `[full run]` only after a red one – the precheck warns in
   the run summary at a second one, and when a catch-up would have done (after a merge of `main`, never write `[full
   run]` again). Measured 27–29 Nov: a full run is ~24 jobs and ~330 slot-minutes; tasks ran 2–7 of them.
-- **The merge path first (task 0400).** The organization runs 60 jobs at once (GitHub Team since 1 Dec 2026, `ci_precheck.SLOTS`, task 0470; the other `Fresing-nl` repositories – ToolBox, toolbox-format, house-scene-format, the vessel kit – share the 60, but run few short jobs, and the helper counts only this repository's, so a little slack in the reserve covers them; House Planner is on the owner's personal account) and GitHub queues first come, first served.
+- **The merge path first (task 0400).** The organization runs 500 jobs at once (GitHub Enterprise since 10 Dec 2026, was Team 60 from 1 Dec, `ci_precheck.SLOTS`, task 0583s; the other `Fresing-nl` repositories – ToolBox, toolbox-format, house-scene-format, the vessel kit – share the 500, but run few short jobs, and the helper counts only this repository's, so a little slack in the reserve covers them; House Planner is on the owner's personal account) and GitHub queues first come, first served.
   Runs on `main` and the catch-up – or full run, when its push must run full (task 0466) – of the task holding the
   claim run every job at once; every other run (lane runs, a branch's `[full run]` pushed before the claim) gets a share of what is left after a reserve – the precheck's "Width" line says how many
   jobs at once, so a `[full run]` may take longer while many tasks build. Nothing to do for it; `python3
@@ -984,7 +984,7 @@ run is as long as its slowest job, and the same job takes ~1.4 x longer on an AM
 swings are the runner, not a test. The PC check names its processor in its log. Task 0108, 13 Nov 2026: 12.4 min, run 43476950544; before it 15–20 min, the demo project's clash check alone 13 min; task 0063: 8.8–11.9;
 task 0036: median 12.8; before that 24–50; 28 Nov 2026 with ~5 tasks at once: 30–75 min). Task 0383: a full run starts
 at most 20 test jobs at once (task 0386: 10 pytest + 1 demo + 8 real-app + the build; then 2 Windows), so two full runs fit the
-organization's GitHub Team limit of 60 jobs at a time (Pro 40, Free 20); every matrix starts with its slowest group
+organization's GitHub limit of 500 jobs at a time (Enterprise since 10 Dec 2026; Team 60, Pro 40, Free 20); every matrix starts with its slowest group
 (`ci_groups.slowest_first`, from `tools/ci_times.json`). Runs of more tasks queue behind each other: keep jobs short
 and few. **A test longer than ~8 minutes sets the run's length:** split it (by test file; or as the old demo's
 clash check did: windows of frames in 4 processes at once, judged from the animation's first frame so it is as strict
@@ -1035,8 +1035,8 @@ as one whole check – `tests/clash_windows_child.py`, proved in `tests/test_cla
   version).
 
 **Width (task 0400):** the precheck also gives each matrix its `max-parallel` (output `par`): the merge path (`main`,
-the claim holder's catch-up or full run (task 0466), a run started by hand) runs every job at once; work in progress shares 40 minus a reserve
-(16 while a claim is held, else 6) over the work-in-progress runs going now, 2 … 24 jobs each
+the claim holder's catch-up or full run (task 0466), a run started by hand) runs every job at once; work in progress shares 500 (task 0583s; was 40) minus a reserve
+(16 while a claim is held, else 6) over the work-in-progress runs going now, 2 … 64 jobs each
 (`ci_precheck.share`). Jobs held back by `max-parallel` are not queued at GitHub, so a merge run's jobs get a runner
 at once. Its warnings (a second `[full run]`, a catch-up without the claim, a claim sitting after a green run) show in
 the run summary and as annotations; they never fail a run.
