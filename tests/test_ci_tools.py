@@ -1,6 +1,7 @@
 """The helpers of the automatic tests on GitHub (tools/ci_*.py) and the self-test's skip switch."""
 
 import os
+import re
 import sys
 
 import pytest
@@ -518,7 +519,7 @@ def test_reuse_finds_the_green_run_of_the_same_tree():
     def api(path, jobs=NEW_JOBS, arts=arts):
         if "/runs?" in path:
             return {"workflow_runs": runs}
-        if path.endswith("jobs?per_page=100"):
+        if "/jobs?" in path:
             return {"jobs": jobs}
         return {"artifacts": arts}
     run, _ = P.find_proven_run("t1", "99", api)
@@ -530,12 +531,36 @@ def test_reuse_finds_the_green_run_of_the_same_tree():
     assert P.find_proven_run("t1", "99", lambda p: api(p, jobs=NEW_JOBS[:2]))[0] is None
 
 
+def test_jobs_of_a_run_are_read_page_by_page():
+    """Task 0583d: a full run has more than 100 jobs and GitHub gives 100 a page – the verdict and the build came on
+    the second page, so a green run with them there must still prove its tree (reuse, the release's check)."""
+    P = _pre()
+    import release_tools
+    many = [{"name": f"Linux - test suite {i}", "conclusion": "success", "status": "completed"} for i in range(1, 121)]
+    jobs = many + [j for j in NEW_JOBS]
+    asked = []
+
+    def api(path):
+        if "/jobs?" not in path:
+            return _run(5, "tree5")
+        asked.append(path)
+        page = int(re.search(r"[?&]page=(\d+)", path).group(1))
+        per = int(re.search(r"per_page=(\d+)", path).group(1))
+        return {"jobs": jobs[(page - 1) * per: page * per], "total_count": len(jobs)}
+    got = P.run_jobs(api, 5)
+    assert len(got) == len(jobs) and len(asked) == 3            # 50 a page: 125 jobs
+    assert release_tools.verify_run("5", "tree5", api)[0]
+    asked.clear()
+    assert len(P.run_jobs(api, 5, latest=True)) == len(jobs) and all("filter=latest" in a for a in asked)
+    assert not P.run_is_proven(_run(5, "tree5"), jobs[:100])[0]          # the first page alone has no verdict
+
+
 def test_release_verifies_the_reused_run(monkeypatch):
     import release_tools
     run = _run(5, "tree5")
 
     def api(path):
-        return {"jobs": NEW_JOBS} if path.endswith("jobs?per_page=100") else run
+        return {"jobs": NEW_JOBS} if "/jobs?" in path else run
     assert release_tools.verify_run("5", "tree5", api)[0]
     ok, why = release_tools.verify_run("5", "other", api)
     assert not ok and "tree" in why

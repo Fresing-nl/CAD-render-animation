@@ -67,9 +67,9 @@ def fetch(since: str, until: str | None) -> list[dict]:
     for r in runs:
         jobs, jp = [], 1
         while True:
-            jd = gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=100&page={jp}&filter=latest")
+            jd = gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=50&page={jp}&filter=latest")  # 0583d: 100 gave 502
             jobs += jd.get("jobs", [])
-            if len(jd.get("jobs", [])) < 100:
+            if len(jd.get("jobs", [])) < 50:
                 break
             jp += 1
         out.append({

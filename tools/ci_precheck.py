@@ -114,6 +114,32 @@ def gh_api(path: str):
     return json.loads(r.stdout)
 
 
+JOBS_PAGE = 50                    # jobs per page of the GitHub API (task 0583d: 100 gave HTTP 502)
+
+
+def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list:
+    """Every job of a run, page by page (task 0583d: a full run has more than 100 jobs – the first page alone missed
+    the verdict and the build). 50 a page: GitHub answered 100 a page of a ~125-job run with "502 Server Error"
+    every time (10 Dec 2026); a page that fails is asked twice more."""
+    out, page = [], 1
+    while True:
+        q = f"per_page={JOBS_PAGE}&page={page}" + ("&filter=latest" if latest else "")
+        for tries in range(3):
+            try:
+                data = api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
+                break
+            except RuntimeError:
+                if tries == 2:
+                    raise
+                time.sleep(3 * (tries + 1))
+        got = data.get("jobs") or []
+        out += got
+        total = data.get("total_count")
+        if len(got) < JOBS_PAGE or (total is not None and len(out) >= total) or page >= 40:
+            return out
+        page += 1
+
+
 def vtuple(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-", 1)[0])[:3])
 
@@ -397,7 +423,7 @@ def find_proven_run(tree: str, own_run: str, api=gh_api) -> tuple[dict | None, s
     for run in sorted(runs, key=lambda r: r["created_at"], reverse=True):
         if str(run["id"]) == str(own_run) or (run.get("head_commit") or {}).get("tree_id") != tree:
             continue
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         ok, why = run_is_proven(run, jobs)
         if not ok:
             continue
@@ -474,7 +500,7 @@ def proven_state(sha: str, api=gh_api) -> tuple[str, str]:
         return "no", "no run"
     why, running = "", False
     for run in sorted(runs, key=lambda r: r.get("created_at", ""), reverse=True):
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         if run.get("status") == "completed":
             ok, w = run_is_proven(run, jobs)
             if ok:
@@ -806,7 +832,7 @@ def busy_slots(own_run: str, api=gh_api) -> int:
                 continue
             seen.add(rid)
             try:
-                jobs = api(f"repos/{REPO}/actions/runs/{rid}/jobs?filter=latest&per_page=100")["jobs"]
+                jobs = run_jobs(api, rid, latest=True)
             except Exception:
                 continue
             n += sum(1 for j in jobs if j.get("status") in ("in_progress", "queued", "waiting", "pending"))

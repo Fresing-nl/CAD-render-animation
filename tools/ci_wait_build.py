@@ -33,10 +33,10 @@ def jobs_of(run_id: str, repo: str, token: str, api: str = "https://api.github.c
     get = get or _get
     out, page = [], 1
     while True:
-        data = get(f"{api}/repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=100&page={page}")
+        data = get(f"{api}/repos/{repo}/actions/runs/{run_id}/jobs?filter=latest&per_page=50&page={page}")  # 0583d: 100 gave 502
         jobs = data.get("jobs", [])
         out += jobs
-        if len(jobs) < 100 or len(out) >= int(data.get("total_count", 0) or 0) or page >= 20:
+        if len(jobs) < 50 or len(out) >= int(data.get("total_count", 0) or 0) or page >= 40:
             return out
         page += 1
 

@@ -58,6 +58,13 @@ from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one pla
 REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 
 
+def _jobs(api, run_id, latest: bool = False) -> list:
+    """Every job of a run, page by page (``ci_precheck.run_jobs``; task 0583d: more than 100 jobs a run)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci_precheck
+    return ci_precheck.run_jobs(api, run_id, latest=latest, repo=REPO)
+
+
 def gh(path: str, raw: bool = False):
     r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
@@ -209,7 +216,7 @@ def show(run, log_filter: str | None) -> int:
     print(f"Run {run['id']} ({run['event']}) on {run['head_branch']} @ {run['head_sha'][:7]}: "
           f"{run['status']} {run.get('conclusion') or ''}")
     print(f"  {run['html_url']}")
-    jobs = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+    jobs = _jobs(gh, run['id'])
     mode = run_mode(jobs)
     if mode:
         print(f"  Mode: {mode}")
@@ -260,7 +267,7 @@ def pieces(run, api=None, log=None) -> tuple[list[str], bool]:
     minutes, failed ones first, and how to run one failed piece again. (lines, any failed)."""
     api = api or gh
     log = log or _log
-    jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+    jobs = _jobs(api, run['id'], latest=True)
     planned = {}
     pre = [j for j in jobs if j["name"].startswith("Precheck") and j.get("conclusion") == "success"]
     if pre:
@@ -400,7 +407,7 @@ def record(run, fresh=()) -> int:
     if run.get("conclusion") != "success":
         print(f"Run {run['id']} is not green: its times are not recorded.")
         return 1
-    jobs = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+    jobs = _jobs(gh, run['id'])
     if not run_mode(jobs).startswith("full"):
         print(f"Run {run['id']} is not a full run (mode {run_mode(jobs).split(' ')[0] or '?'}): its times are not "
               "recorded (its groups are not the full run's).")
