@@ -1,0 +1,119 @@
+﻿// Made by Fresing Render from the 3D model 'Test gantry' (sample, task 0589).
+// Values in mm (linear axes) and degrees (rotary axes), MACHINE coordinates: CAD value minus the machine zero
+// given per axis below. In TIA Portal: External source files > Add new external file > this file,
+// then right-click it > Generate blocks from source. Same names are overwritten.
+
+TYPE "FR_Test_gantry_Axis"
+VERSION : 0.1
+   STRUCT
+      MinPos : Real;   // software limit, low
+      MaxPos : Real;   // software limit, high
+      MachineZeroCad : Real;   // where the machine zero lies in the CAD file's axis value
+   END_STRUCT;
+
+END_TYPE
+
+TYPE "FR_Test_gantry_Move"
+VERSION : 0.1
+   STRUCT
+      StartPos : Real;
+      EndPos : Real;
+      Duration : Real;   // s, as animated (TIME is a keyword in SCL)
+      TopSpeed : Real;   // mm/s or deg/s, as animated
+   END_STRUCT;
+
+END_TYPE
+
+DATA_BLOCK "FR_Test_gantry_Positions"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+   VAR 
+      Axis : Struct
+         Y : "FR_Test_gantry_Axis";   // slide, mm
+         X : "FR_Test_gantry_Axis";   // slide, mm
+         Z : "FR_Test_gantry_Axis";   // slide, mm
+         Carousel : "FR_Test_gantry_Axis";   // rotate, deg
+      END_STRUCT;
+      Pos : Struct
+         Home : Struct
+            Y : Real;
+            X : Real;
+            Z : Real;
+            Carousel : Real;
+         END_STRUCT;
+         Over_stock : Struct
+            Y : Real;
+            X : Real;
+            Z : Real;
+            Carousel : Real;
+         END_STRUCT;
+         Back_left : Struct
+            Y : Real;
+            X : Real;
+            Z : Real;
+            Carousel : Real;
+         END_STRUCT;
+         Front_right : Struct
+            Y : Real;
+            X : Real;
+            Z : Real;
+            Carousel : Real;
+         END_STRUCT;
+      END_STRUCT;
+      Func : Struct
+         Gantry_to_the_back_Y : "FR_Test_gantry_Move";
+         Carriage_to_the_right_X : "FR_Test_gantry_Move";
+         Head_down_Z : "FR_Test_gantry_Move";
+         Carousel_one_pocket_Carousel : "FR_Test_gantry_Move";
+      END_STRUCT;
+   END_VAR
+
+
+BEGIN
+   Axis.Y.MinPos := 0.000;
+   Axis.Y.MaxPos := 1250.000;
+   Axis.Y.MachineZeroCad := -850.000;
+   Axis.X.MinPos := 0.000;
+   Axis.X.MaxPos := 1650.000;
+   Axis.X.MachineZeroCad := -850.000;
+   Axis.Z.MinPos := -200.000;
+   Axis.Z.MaxPos := 0.000;
+   Axis.Z.MachineZeroCad := 0.000;
+   Axis.Carousel.MinPos := 0.000;
+   Axis.Carousel.MaxPos := 360.000;
+   Axis.Carousel.MachineZeroCad := 0.000;
+   Pos.Home.Y := 850.000;
+   Pos.Home.X := 850.000;
+   Pos.Home.Z := 0.000;
+   Pos.Home.Carousel := 0.000;
+   Pos.Over_stock.Y := 850.000;
+   Pos.Over_stock.X := 850.000;
+   Pos.Over_stock.Z := -100.000;
+   Pos.Over_stock.Carousel := 0.000;
+   Pos.Back_left.Y := 50.000;
+   Pos.Back_left.X := 50.000;
+   Pos.Back_left.Z := 0.000;
+   Pos.Back_left.Carousel := 0.000;
+   Pos.Front_right.Y := 1200.000;
+   Pos.Front_right.X := 1600.000;
+   Pos.Front_right.Z := 0.000;
+   Pos.Front_right.Carousel := 0.000;
+   Func.Gantry_to_the_back_Y.StartPos := 850.000;
+   Func.Gantry_to_the_back_Y.EndPos := 50.000;
+   Func.Gantry_to_the_back_Y.Duration := 4.00;
+   Func.Gantry_to_the_back_Y.TopSpeed := 300.000;
+   Func.Carriage_to_the_right_X.StartPos := 850.000;
+   Func.Carriage_to_the_right_X.EndPos := 1600.000;
+   Func.Carriage_to_the_right_X.Duration := 4.00;
+   Func.Carriage_to_the_right_X.TopSpeed := 281.250;
+   Func.Head_down_Z.StartPos := 0.000;
+   Func.Head_down_Z.EndPos := -180.000;
+   Func.Head_down_Z.Duration := 2.00;
+   Func.Head_down_Z.TopSpeed := 135.000;
+   Func.Carousel_one_pocket_Carousel.StartPos := 0.000;
+   Func.Carousel_one_pocket_Carousel.EndPos := 90.000;
+   Func.Carousel_one_pocket_Carousel.Duration := 2.00;
+   Func.Carousel_one_pocket_Carousel.TopSpeed := 67.500;
+
+END_DATA_BLOCK
