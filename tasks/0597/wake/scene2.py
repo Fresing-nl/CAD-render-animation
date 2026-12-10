@@ -47,6 +47,18 @@ def open_project(path: str):
     return bpy.context.scene
 
 
+def prepared_ship(work: str):
+    """The demo ship's project (``make_ship.py``) prepared once for trials and measurements: North Sea type, clear
+    day, Ahead 10 kn, Low sea detail – kept as <work>/ship/prepared_low.blend."""
+    path = os.path.join(work, "ship", "prepared_low.blend")
+    if not os.path.isfile(path):
+        with open(os.path.join(work, "ship", "ship.json"), encoding="utf-8") as fh:
+            sc = open_project(json.load(fh)["path"])
+        prepare(sc, cache=os.path.join(work, "cache"))
+        bpy.ops.wm.save_as_mainfile(filepath=path)
+    return open_project(path)
+
+
 def prepare(scene, sea_type: str = "NORTH_SEA", weather: str = "CLEAR_DAY", knots: float = 10.0,
             quality: str = "LOW", cache: str | None = None, hour: float | None = None, mode: str = "AHEAD",
             overrides: dict | None = None) -> dict:
@@ -180,6 +192,8 @@ class Ship:
                 ob.matrix_parent_inverse = self.empty.matrix_world.inverted()
                 ob.matrix_world = mw
         self.empty.rotation_mode = "XYZ"
+        self.trim = 0.0                           # rad, bow up (a planing boat)
+        self.rise = 0.0                           # m up
 
     def stern_now(self, track: W.Track, t: float):
         x, y, psi, u = track.at(t)
@@ -187,8 +201,8 @@ class Ship:
 
     def pose(self, x: float, y: float, psi: float) -> None:
         """The hull's middle at (x, y), the bow towards ``psi`` (water frame = world)."""
-        self.empty.location = (x, y, 0.0)
-        self.empty.rotation_euler = (0.0, 0.0, psi - self.psi0)
+        self.empty.location = (x, y, self.rise)
+        self.empty.rotation_euler = (0.0, -self.sign * self.trim, psi - self.psi0)
 
     def today_channels(self, x: float, y: float, psi: float) -> dict:
         """The turn and shift from the sea object's coordinates into the frame the sea was built in (the vessel at

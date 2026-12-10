@@ -159,7 +159,9 @@ def field_nodes(b, d, T, s, U, time, s_now, hull: W.Hull, reach: float = W.REACH
 
     def decay(tc):
         return b.math("EXPONENT", b.math("DIVIDE", b.math("MULTIPLY", agep, -1.0), tc))
-    foam = b.math("MULTIPLY", b.math("MULTIPLY", band(*W.FOAM_BAND), decay(tau)), gate)
+    near = b.math("MULTIPLY_ADD", _sm(b, b.math("MULTIPLY", U, agep), 0.0, W.FOAM_NEAR[1] * hull.hb),
+                  1.0 - W.FOAM_NEAR[0], W.FOAM_NEAR[0])
+    foam = b.math("MULTIPLY", b.math("MULTIPLY", b.math("MULTIPLY", band(*W.FOAM_BAND), near), decay(tau)), gate)
     late = b.ramp(agep, 0.0, b.math("MULTIPLY", tau, W.FOAM_LATE[0]), 0.0, W.FOAM_LATE[1])
     life = b.math("MULTIPLY_ADD", decay(W.BUB_NEAR[1]), W.BUB_NEAR[0], b.math("MULTIPLY", decay(W.BUB_FAR[1]),
                                                                                 W.BUB_FAR[0]))

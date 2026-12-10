@@ -49,13 +49,15 @@ EDGE = 0.85              # the fields fade out between EDGE * REACH and REACH
 SENTINEL = 2.0           # d of "no passage here" = SENTINEL * REACH
 HYST = (1.0, 0.02)       # m, share of d: the distance must rise this much above its minimum to end a passage
 
-WIDTH_C = 1.10           # half width of the turbulent wake = hb * max(1, WIDTH_C * (U age / hb) ** WIDTH_P)
+WIDTH_C = 0.83           # half width of the turbulent wake = hb * max(1, WIDTH_C * (U age / hb) ** WIDTH_P): 1.1 hb at 4 hb
 WIDTH_P = 0.2            # Milgram 1993
 SPEED_ON = (0.5, 2.0)    # knots: nothing below, everything above (as the app's wake: smoothstep(0, 2 kn))
 
 FOAM_BAND = (0.55, 1.0)  # x w: white inside, gone outside (the app's wake band)
 FOAM_TAU = (23.33, 38.88, 2.0)   # s: e-fold at Foam fade 4 s = a + b / max(kn, c) = the app's (12 kn + 20 m) / U
 FOAM_LATE = (1.5, 0.18)  # the lace's threshold rises by b over a x the e-fold (the app's "late")
+FOAM_NEAR = (0.45, 6.0)  # the band's white right behind the stern (a) grows to full over b x hb: the propellers'
+                         # two streams stand out there, their bubbles come up further aft (by eye)
 
 BUB_BAND = (0.30, 1.05)
 BUB_NEAR = (0.55, 22.0)  # strength, e-fold s: the milky water close behind the stern
@@ -551,7 +553,9 @@ def foam(d, age, U, hull: Hull, wob=0.0):
     """White foam (0 … 1): the band of the turbulent wake, fading in tens of seconds."""
     w = half_width(age, U, hull)
     band = 1.0 - smoothstep(FOAM_BAND[0] * w, FOAM_BAND[1] * w, band_distance(d, age, wob))
-    return band * np.exp(-np.maximum(age, 0.0) / foam_tau(U, hull)) * _gate(d, age, U)
+    xe = np.asarray(U, float) * np.maximum(age, 0.0)
+    near = FOAM_NEAR[0] + (1.0 - FOAM_NEAR[0]) * smoothstep(0.0, FOAM_NEAR[1] * hull.hb, xe)
+    return band * near * np.exp(-np.maximum(age, 0.0) / foam_tau(U, hull)) * _gate(d, age, U)
 
 
 def foam_late(age, U, hull: Hull):

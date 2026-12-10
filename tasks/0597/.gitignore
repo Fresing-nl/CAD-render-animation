@@ -4,3 +4,4 @@ __pycache__/
 work/
 cache/
 *.blend1
+*.npy

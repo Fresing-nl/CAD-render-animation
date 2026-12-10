@@ -352,7 +352,7 @@ def spec_gains(length: float = REFERENCE_SIZE[0], beam: float = REFERENCE_SIZE[1
 
 
 def _sea_of(state: str):
-    from . import sea
+    from fresing_render.core import sea   # (copy: the package import instead of "from . import sea")
     return sea.of_state(state)
 
 

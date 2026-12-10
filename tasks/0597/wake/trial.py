@@ -33,7 +33,7 @@ def main(work, mode="round2", tag="", views="aft", scn="straight", w=640, h=360,
     for k, v in json.loads(os.environ.get("W_OVERRIDE", "{}")).items():      # e.g. {"shader2.DAMP_TO": 60}
         mod, name = k.split(".")
         setattr({"shader2": shader2, "wake2": W}[mod], name, tuple(v) if isinstance(v, list) else v)
-    sc = S2.open_project(os.path.join(work, "ship", os.environ.get("W_BLEND", "prepared_low.blend")))
+    sc = S2.prepared_ship(work)
     out = os.path.join(HERE, "trials")
     lvl = S2.waterline(sc)
     hl = S2.layout(sc)["hl"]
