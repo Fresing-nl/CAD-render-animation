@@ -106,6 +106,9 @@ meshes. Compare `part_names` before and after for parts that are new or gone (`s
 added / removed). `changes` is never too small: a corner → the walls at it, the rooms beside them, every wall round
 those rooms; a room setting → that room and its walls; **an opening → its wall and its own two parts**.
 `parts_of_node(ws, node)` = `changes(ws, node=node)`.
+**When the rooms themselves change** (a corner dragged across a wall, a wall removed): take `was = topology(ws)`
+before the change and call `changes(ws, node=…, was=was)` – it names every part when the rooms are no longer the same
+rooms round the same walls.
 
 `problems`: pass a list and a part that cannot be made is left out and named there instead of raising (use this in the
 redraw; tests call without it).
@@ -216,4 +219,6 @@ roof, walkways, markings: 0624 (the dict has `mezzanines` / `markings` waiting, 
 
 ## Changes after the first version
 
-- (none yet)
+- 10 Dec, later: `topology(ws)` and `changes(..., was=)` (above). A room's columns stand a whole number of bays apart,
+  the bay nearest to `column_bay`. Walls from a layer: a wall piece shorter than 0.5 m (or 1.5 × its thickness) between
+  two openings is not seen – the two openings come out as one wide one.
