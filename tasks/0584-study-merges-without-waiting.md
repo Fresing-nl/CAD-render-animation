@@ -268,6 +268,9 @@ back (conflict / red) gets a line in the queue's notes and is restarted by the l
 4. **Start now:** ★ **yes – 0584a + 0584b this week** (no setting changes; they help today's one-at-a-time merges at
    once) · no – wait for the train.
 
+**Owner's answer (10 Dec, in the chat of this task):** "That sounds good" to all four ★ – our own train run by
+GitHub, a GitHub App as its key, one version per train run, 0584a + 0584b this week. The lead writes the briefs.
+
 Settings he would switch on: for the train – create the GitHub App (or token) and store it as secret `TRAIN_TOKEN`;
 nothing else. For GitHub's merge queue instead – a ruleset on `main` "Require merge queue" + "Require status checks"
 (the verdict), allow merge commits, and a bypass for direct pushes.
