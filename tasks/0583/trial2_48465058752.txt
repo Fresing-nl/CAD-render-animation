@@ -1,0 +1,12 @@
+run 48465058752 (task/0583-study-ci-500-jobs): 7 jobs, wall 37.8 min (created 03:31:47 -> last job 04:09:36)
+runner minutes: build 1, other 0, pytest 94, windows 1; total 97
+  set-up before the tests, build: median 0.53 min (min 0.53, max 0.53)
+  set-up before the tests, pytest: median 0.55 min (min 0.38, max 0.58)
+minutes  start  setup  job
+   37.3    0.6   0.38  xdist group 9 plain
+   29.7    0.6   0.55  xdist group 6 plain
+   13.4    0.6   0.58  xdist group 9 xdist
+   13.4    0.6   0.53  xdist group 6 xdist
+    1.5    0.6   0.00  Windows zip built on a Windows runner (timing only)
+    1.4    0.6   0.53  Build the Windows installer zip
+    0.5    0.1   0.00  Plan (tools/ci_layout.py)

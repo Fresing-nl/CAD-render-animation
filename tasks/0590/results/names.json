@@ -1,0 +1,706 @@
+{
+ "gantry": {
+  "score": {
+   "parts": 32,
+   "bodies": 5,
+   "truth": 4,
+   "found": 3,
+   "wrong_kind": 0,
+   "missed": 1,
+   "wrong": 1,
+   "extra": 0,
+   "angle_max": 0.0,
+   "offset_max": 0.0,
+   "flipped": 0,
+   "misplaced": 4,
+   "parts_scored": 32,
+   "loops": [],
+   "floating": 4,
+   "missed_list": [
+    "base\u2013CAR turn"
+   ],
+   "wrong_list": [
+    "Z\u2013Z turn (wrong; a shaft in a bore)"
+   ],
+   "per_link": {
+    "base": [
+     1,
+     14
+    ],
+    "CAR": [
+     3,
+     3
+    ]
+   },
+   "times": {
+    "pairs": 0.001,
+    "contacts": 0.029,
+    "bodies+joints": 0.003,
+    "total": 0.037
+   },
+   "pairs": 51,
+   "contacts": 90,
+   "read_s": 0.032
+  },
+  "rows": [
+   {
+    "kind": "slide",
+    "a": "base",
+    "b": "Y",
+    "why": "a guide: held across, free along",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 19,
+    "flipped": false
+   },
+   {
+    "kind": "slide",
+    "a": "Y",
+    "b": "X",
+    "why": "a guide: held across, free along",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 7,
+    "flipped": false
+   },
+   {
+    "kind": "slide",
+    "a": "X",
+    "b": "Z",
+    "why": "a guide: held across, free along",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 3,
+    "flipped": false
+   },
+   {
+    "kind": "turn",
+    "a": "Z",
+    "b": "Z",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "wrong",
+    "angle": null,
+    "offset": null,
+    "moving": 2
+   }
+  ]
+ },
+ "mill": {
+  "score": {
+   "parts": 44,
+   "bodies": 5,
+   "truth": 4,
+   "found": 4,
+   "wrong_kind": 0,
+   "missed": 0,
+   "wrong": 0,
+   "extra": 0,
+   "angle_max": 0.0,
+   "offset_max": 0.0,
+   "flipped": 0,
+   "misplaced": 0,
+   "parts_scored": 35,
+   "loops": [],
+   "floating": 3,
+   "missed_list": [],
+   "wrong_list": [],
+   "per_link": {},
+   "times": {
+    "pairs": 0.001,
+    "contacts": 0.031,
+    "bodies+joints": 0.004,
+    "total": 0.041
+   },
+   "pairs": 143,
+   "contacts": 132,
+   "read_s": 0.026
+  },
+  "rows": [
+   {
+    "kind": "slide",
+    "a": "base",
+    "b": "Z",
+    "why": "a guide: held across, free along",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 5,
+    "flipped": false
+   },
+   {
+    "kind": "slide",
+    "a": "base",
+    "b": "Y",
+    "why": "a guide: held across, free along",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 17,
+    "flipped": false
+   },
+   {
+    "kind": "turn",
+    "a": "Z",
+    "b": "SP",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 2,
+    "flipped": false
+   },
+   {
+    "kind": "slide",
+    "a": "Y",
+    "b": "X",
+    "why": "a guide: held across, free along",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 14,
+    "flipped": false
+   }
+  ]
+ },
+ "cylinder_a": {
+  "score": {
+   "parts": 27,
+   "bodies": 9,
+   "truth": 11,
+   "found": 11,
+   "wrong_kind": 0,
+   "missed": 0,
+   "wrong": 0,
+   "extra": 0,
+   "angle_max": 0.0,
+   "offset_max": 0.0,
+   "flipped": 0,
+   "misplaced": 0,
+   "parts_scored": 24,
+   "loops": [
+    "cylinder",
+    "cylinder",
+    "mechanism"
+   ],
+   "floating": 0,
+   "missed_list": [],
+   "wrong_list": [],
+   "per_link": {},
+   "times": {
+    "pairs": 0.001,
+    "contacts": 0.011,
+    "bodies+joints": 0.002,
+    "total": 0.017
+   },
+   "pairs": 49,
+   "contacts": 47,
+   "read_s": 0.022
+  },
+  "rows": [
+   {
+    "kind": "turn",
+    "a": "base",
+    "b": "ARM",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 11
+   },
+   {
+    "kind": "turn",
+    "a": "base",
+    "b": "B2",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "base",
+    "b": "B1",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "base",
+    "b": "TB",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 2
+   },
+   {
+    "kind": "turn",
+    "a": "ARM",
+    "b": "R2",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "ARM",
+    "b": "R1",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "ARM",
+    "b": "TR",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 1
+   },
+   {
+    "kind": "slide",
+    "a": "TB",
+    "b": "TS",
+    "why": "a rod and a piston on one axis (two radii)",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 1
+   },
+   {
+    "kind": "slide",
+    "a": "B1",
+    "b": "R1",
+    "why": "a rod and a piston on one axis (two radii)",
+    "loop": true,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 3
+   },
+   {
+    "kind": "slide",
+    "a": "B2",
+    "b": "R2",
+    "why": "a rod and a piston on one axis (two radii)",
+    "loop": true,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 3
+   },
+   {
+    "kind": "slide",
+    "a": "TR",
+    "b": "TS",
+    "why": "names: rod / piston",
+    "loop": true,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 1
+   }
+  ]
+ },
+ "linkage_a": {
+  "score": {
+   "parts": 53,
+   "bodies": 22,
+   "truth": 22,
+   "found": 20,
+   "wrong_kind": 0,
+   "missed": 2,
+   "wrong": 0,
+   "extra": 2,
+   "angle_max": 0.0,
+   "offset_max": 4.785588794134039e-10,
+   "flipped": 0,
+   "misplaced": 0,
+   "parts_scored": 30,
+   "loops": [
+    "mechanism",
+    "mechanism",
+    "mechanism"
+   ],
+   "floating": 0,
+   "missed_list": [
+    "LIFTBASE\u2013OUT1 slide",
+    "IN3\u2013PLAT slide"
+   ],
+   "wrong_list": [],
+   "per_link": {},
+   "times": {
+    "pairs": 0.002,
+    "contacts": 0.109,
+    "bodies+joints": 0.006,
+    "total": 0.125
+   },
+   "pairs": 111,
+   "contacts": 169,
+   "read_s": 0.03
+  },
+  "rows": [
+   {
+    "kind": "turn",
+    "a": "LIFTBASE",
+    "b": "IN1",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 29
+   },
+   {
+    "kind": "turn",
+    "a": "IN1",
+    "b": "OUT1",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 2.4033335649490783e-10,
+    "moving": 12
+   },
+   {
+    "kind": "turn",
+    "a": "IN1",
+    "b": "OUT2",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 8.44043424570854e-12,
+    "moving": 6
+   },
+   {
+    "kind": "turn",
+    "a": "IN1",
+    "b": "ROD",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 3.6048533058429913e-10,
+    "moving": 5
+   },
+   {
+    "kind": "turn",
+    "a": "OUT1",
+    "b": "IN2",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 4.785588794134039e-10,
+    "moving": 9
+   },
+   {
+    "kind": "turn",
+    "a": "OUT1",
+    "b": "either",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "extra",
+    "angle": null,
+    "offset": null,
+    "moving": 2
+   },
+   {
+    "kind": "turn",
+    "a": "OUT2",
+    "b": "IN3",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 4.778971152878462e-10,
+    "moving": 5
+   },
+   {
+    "kind": "slide",
+    "a": "ROD",
+    "b": "BARREL",
+    "why": "names: rod / piston",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "IN2",
+    "b": "OUT3",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 8.541657624055841e-12,
+    "moving": 5
+   },
+   {
+    "kind": "turn",
+    "a": "IN3",
+    "b": "either",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "extra",
+    "angle": null,
+    "offset": null,
+    "moving": 2
+   },
+   {
+    "kind": "turn",
+    "a": "BARREL",
+    "b": "LIFTBASE",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 1
+   },
+   {
+    "kind": "turn",
+    "a": "OUT3",
+    "b": "PLAT",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 2.3874235921539366e-12,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "SCBASE",
+    "b": "SCCRANK",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 6
+   },
+   {
+    "kind": "turn",
+    "a": "SCCRANK",
+    "b": "SCROD",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 2.189910694125879e-11,
+    "moving": 4
+   },
+   {
+    "kind": "turn",
+    "a": "SCROD",
+    "b": "SCPIST",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 4.426166639508974e-10,
+    "moving": 2
+   },
+   {
+    "kind": "slide",
+    "a": "SCPIST",
+    "b": "SCBASE",
+    "why": "names: rod / piston",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 1
+   },
+   {
+    "kind": "turn",
+    "a": "FBBASE",
+    "b": "FBROCK",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 5
+   },
+   {
+    "kind": "turn",
+    "a": "FBBASE",
+    "b": "FBCRANK",
+    "why": "a shaft in a bore",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 2
+   },
+   {
+    "kind": "turn",
+    "a": "FBROCK",
+    "b": "FBCOUP",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 6.027975891276107e-11,
+    "moving": 3
+   },
+   {
+    "kind": "turn",
+    "a": "OUT2",
+    "b": "IN2",
+    "why": "a pin / shaft with shoulders",
+    "loop": true,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 2.3967453088755966e-10,
+    "moving": 4
+   },
+   {
+    "kind": "turn",
+    "a": "IN3",
+    "b": "OUT3",
+    "why": "a pin / shaft with shoulders",
+    "loop": true,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 2.3890606627085145e-10,
+    "moving": 2
+   },
+   {
+    "kind": "turn",
+    "a": "FBCRANK",
+    "b": "FBCOUP",
+    "why": "a pin / shaft with shoulders",
+    "loop": true,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 2.6285026281799993e-11,
+    "moving": 3
+   }
+  ]
+ },
+ "sequence": {
+  "score": {
+   "parts": 13,
+   "bodies": 2,
+   "truth": 1,
+   "found": 1,
+   "wrong_kind": 0,
+   "missed": 0,
+   "wrong": 0,
+   "extra": 0,
+   "angle_max": 0.0,
+   "offset_max": 0.0,
+   "flipped": 0,
+   "misplaced": 0,
+   "parts_scored": 10,
+   "loops": [],
+   "floating": 0,
+   "missed_list": [],
+   "wrong_list": [],
+   "per_link": {},
+   "times": {
+    "pairs": 0.0,
+    "contacts": 0.027,
+    "bodies+joints": 0.001,
+    "total": 0.03
+   },
+   "pairs": 33,
+   "contacts": 36,
+   "read_s": 0.011
+  },
+  "rows": [
+   {
+    "kind": "turn",
+    "a": "base",
+    "b": "SHAFT",
+    "why": "a pin / shaft with shoulders",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": 0.0,
+    "moving": 3,
+    "flipped": false
+   }
+  ]
+ },
+ "sequence_frame": {
+  "score": {
+   "parts": 9,
+   "bodies": 2,
+   "truth": 1,
+   "found": 1,
+   "wrong_kind": 0,
+   "missed": 0,
+   "wrong": 0,
+   "extra": 0,
+   "angle_max": 0.0,
+   "offset_max": 0.0,
+   "flipped": 0,
+   "misplaced": 0,
+   "parts_scored": 8,
+   "loops": [],
+   "floating": 0,
+   "missed_list": [],
+   "wrong_list": [],
+   "per_link": {},
+   "times": {
+    "pairs": 0.0,
+    "contacts": 0.005,
+    "bodies+joints": 0.001,
+    "total": 0.006
+   },
+   "pairs": 15,
+   "contacts": 15,
+   "read_s": 0.006
+  },
+  "rows": [
+   {
+    "kind": "slide",
+    "a": "base",
+    "b": "CAR",
+    "why": "names: rail + carriage",
+    "loop": false,
+    "status": "found",
+    "angle": 0.0,
+    "offset": null,
+    "moving": 2,
+    "flipped": false
+   }
+  ]
+ }
+}

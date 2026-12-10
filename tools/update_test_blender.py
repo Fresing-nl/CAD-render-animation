@@ -350,6 +350,28 @@ def gui_driver():
 # after: started again by the helper
 # ---------------------------------------------------------------------------
 
+def window_checks(upd):
+    """Task 0520: the update's own window followed the update (Windows: it showed; Linux: no window, the file still
+    went through the stages) and was told the app is up."""
+    prog = upd.update_window.read(upd.progress_path())
+    wanted = os.environ.get(upd.WINDOW_ENV) == "1" or not bpy.app.background
+    if not wanted:
+        return
+    check("the update window was told the app is open again", bool(prog) and prog.get("stage") == "up", prog)
+    try:
+        with open(upd.log_path(), encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError:
+        text = ""
+    lines = [ln for ln in text.splitlines() if "window: " in ln]
+    if sys.platform == "win32":
+        check("the update window showed and followed the install",
+              any("window: shown" in ln for ln in lines) and any(f"Installing {EXPECT}" in ln for ln in lines),
+              " | ".join(lines[-6:]))
+    else:
+        check("the update window program ran (no window on Linux)", bool(lines), " | ".join(lines[-3:]))
+
+
 def run_after():
     mod = ext()
     if mod is None:
@@ -362,6 +384,7 @@ def run_after():
     check("what's new after the update", any(c.get("version") == EXPECT for c in st.get("changes", [])),
           [c.get("version") for c in st.get("changes", [])])
     check("status file shown once (removed)", not os.path.exists(upd.status_path()))
+    window_checks(upd)
     settings_checks(mod)
     if not bpy.app.background:
         check("panel 'Updated to …' shown", upd.FRESING_PT_update.poll(bpy.context) and upd.notice_kind() == "status")

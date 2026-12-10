@@ -635,8 +635,67 @@ def s_client_esc2():
 @step
 def s_client_esc_check():
     check("the Client view: Esc ends it", ps().active()["kind"] == "", ps().active()["kind"])
+    return 0.3
+
+
+# task 0476c: the zoom icon on the clicked row – shows the row's parts again and zooms the view to them
+
+def _zoom_once(tag):
+    from mathutils import Vector
+    s = bpy.context.scene.fresing
+    pr = mod("blender.part_rows")
+    s.groups_index = -1
+    s.groups_index = next(i for i, g in enumerate(s.groups) if g.name == GROUP)
+    clear()                                                   # (the picture is gone: Esc / a click in the view)
+    _w, _a, region = ui()
+    rv = region.data
+    rv.view_location = (60.0, 60.0, 60.0)
+    pts = []
+    for o in group_parts():
+        pts += [o.matrix_world @ Vector(c) for c in o.bound_box]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    kind, name, path = pr._address(s)
+    check(f"{tag}: the icon is drawn on the active row only",
+          pr and mod("blender.ops_part_show").draw_icon(_L(), s, "groups_index", s.groups_index)
+          and not mod("blender.ops_part_show").draw_icon(_L(), s, "groups_index", s.groups_index + 1))
+    with override():
+        r = bpy.ops.fresing.part_zoom(key="groups", id_kind=kind, id_name=name, path=path)
+    redraw()
+    check(f"{tag}: the zoom button ran", r == {"FINISHED"}, str(r))
+    check(f"{tag}: the picture shows again after it had gone", ps().active()["kind"] != "", ps().active()["kind"])
+    ctr = (lo + hi) / 2
+    check(f"{tag}: the view's centre moved onto the parts' box", (Vector(rv.view_location) - ctr).length < 0.01,
+          f"{tuple(round(x, 2) for x in rv.view_location)} vs {tuple(round(x, 2) for x in ctr)}")
+    check(f"{tag}: the view zoomed in on them", rv.view_distance < 60.0 and rv.view_distance > 0.0,
+          str(round(rv.view_distance, 2)))
+
+
+class _L:
+    def __init__(self):
+        self.n = 0
+
+    def operator(self, *a, **k):
+        self.n += 1
+
+        class Op:
+            pass
+        return Op()
+
+
+@step
+def s_zoom_client():
+    _zoom_once("the Client view")
+    clear()
     mod("blender.workspaces").switch(bpy.context.scene, "All functions")
     return 1.5
+
+
+@step
+def s_zoom_normal():
+    _zoom_once("zoom icon")
+    clear()
+    return 0.3
 
 
 # task 0476b: the lists themselves – a click on a row in the real app (the index's own setter, not the test hook)

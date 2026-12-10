@@ -40,7 +40,8 @@ def test_the_tour_and_the_update_check_name_where_things_are_now():
     i = tour.index('stop("backups"')
     stop = tour[i:tour.index("since=", i)]
     assert "Preferences" not in stop and "Fresing Settings > Backups" in stop
-    assert "Full access" in open(os.path.join(here, "updates.py"), encoding="utf-8").read()
+    # task 0520: the switch is now one button in Fresing Settings > Updates (no trip through Full access)
+    assert "Fresing Settings > Updates" in open(os.path.join(here, "updates.py"), encoding="utf-8").read()
 
 
 bpy = pytest.importorskip("bpy")

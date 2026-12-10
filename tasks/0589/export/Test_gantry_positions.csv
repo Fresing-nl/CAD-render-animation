@@ -1,0 +1,5 @@
+﻿position;Y (mm, CAD);X (mm, CAD);Z (mm, CAD);Carousel (deg, CAD);Y (mm, machine);X (mm, machine);Z (mm, machine);Carousel (deg, machine)
+Home;0.000;0.000;0.000;0.000;850.000;850.000;0.000;0.000
+Over stock;0.000;0.000;-100.000;0.000;850.000;850.000;-100.000;0.000
+Back left;-800.000;-800.000;0.000;0.000;50.000;50.000;0.000;0.000
+Front right;350.000;750.000;0.000;0.000;1200.000;1600.000;0.000;0.000

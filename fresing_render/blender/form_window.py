@@ -67,6 +67,7 @@ WINDOWS = (
     "fresing.add_from_project",                     # task 0523: Add model from project…
     "fresing.gear_save",                            # task 0546: the Lifting gear window's Save to my library…
     "fresing.search",                               # task 0537c: Fresing > Search… (functions, guide, lessons)
+    "fresing.scheme_from_ral", "fresing.queue_weathers", "fresing.job_card",   # task 0517: RAL scheme, weathers, jobs
 )
 # … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
 # elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks
@@ -88,6 +89,7 @@ POPUPS = {
     "fresing.rule_set_switch": "a question: Switch rule set (with what changes) or not",
     "fresing.usage_clear": "Are you sure? (its one tick belongs to the question)",
     "fresing.update_install": "a question before the app closes for an update: save the changes or not (task 0316)",
+    "fresing.open_app_layout": "a question before the app closes to start again with its layout: save or not (task 0563)",
     "fresing.web3d_export": "a question before the file browser: bake the shadows anyway",
     "fresing.family_toggle": "a question: hide a family the project uses",
     "fresing.welcome": "the welcome – task 0276 makes it the first-start set-up (welcome.py is its file)",

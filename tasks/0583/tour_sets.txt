@@ -1,0 +1,22 @@
+179 stops, 65 sets; stop seconds (slowest of 3 runs) total 23.5 min
+build of every set ("Make the Learning hub"): 237.4 s
+crane             61 stops    366 s
+flex_drawn         6 stops     65 s
+liquid4            1 stops     63 s
+weather           10 stops     63 s
+flex_avoid         3 stops     49 s
+lifting            9 stops     48 s
+productvideo       3 stops     32 s
+liquid             1 stops     32 s
+liquid5            1 stops     30 s
+gantry             3 stops     27 s
+moving_cable       2 stops     26 s
+mill               3 stops     25 s
+tracks             2 stops     24 s
+liquid_lab         6 stops     24 s
+toolpath           1 stops     23 s
+sequenceframe      2 stops     22 s
+served             1 stops     21 s
+tools              3 stops     20 s
+sequence           3 stops     18 s
+looks              4 stops     18 s

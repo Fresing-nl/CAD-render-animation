@@ -1,0 +1,30 @@
+Task 0585: GitHub runs created 25 Nov – 9 Dec (workflow 'Tests'), from the API (per day, per_page=100)
+      1 
+    129 cancelled
+    163 failure
+      2 startup_failure
+    781 success
+
+Failed jobs of the failed runs (latest attempt):
+    161 Linux - test suite 
+    135 Tests - verdict
+     17 Tests - verdict (lane run - not a release check)
+     16 Linux - test suite  + packaged self-test
+     12 Linux - real app pccheck
+     11 Windows - install A: update, install, icons, self-test, PC check Full, uninstall
+     10 Landing page (GitHub Pages, task ) / Build and publish the landing page
+      9 Linux - real app lane 
+      8 Precheck (version, counts, groups; picks the mode)
+      6 Linux - real app motion
+      6 Linux - real app machines
+      3 Linux - real app ui
+      3 Linux - real app scenes
+      3 Linux - real app pccheck-b
+      2 Windows - install B: install, PC check Heavy (scaled down)
+      2 Linux - real app callouts
+      1 Tests - verdict (catch-up)
+      1 Linux - real app tour-b
+      1 Linux - real app tour
+      1 Linux - real app paths-heavy
+
+The 5 precheck failures: all 'someone took your version number' (before the version claim, 25-28 Nov); 2 of them also asked for a tour set's changed= stamp.

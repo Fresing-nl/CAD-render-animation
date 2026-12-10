@@ -5,6 +5,83 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.449 – 10 Dec 2026 – Screws and nuts unscrew as a view comes apart (task 0480j)
+
+- **Unscrew fasteners.** In a realistic take-apart (Fresing > Exploded views…, Kind Realistic take-apart) the screws,
+  bolts and nuts now **turn out** along their thread as they leave, instead of just sliding: as many turns as their
+  thread is long for its pitch (the pitch from the name, else the standard one for the size), at most 8 so a long bolt
+  does not spin a hundred times. Left-hand threads (LH in the name) turn the other way; washers and pins still slide.
+- The row **Unscrew fasteners** under Shown switches it on or off for a view (on by itself for Realistic take-apart)
+  and says how many turn out. The turning plays on the Shown slider, in the Explode to view step of a video, in saved
+  scenes, the turntable, the Client view's slider and the 3D web page.
+
+## 0.2.448 – 10 Dec 2026 – Trail lines on an exploded view (task 0480h)
+
+- **Trail lines.** In Fresing > Exploded views…, tick **Trail lines** under **Shown**: every piece that moved gets a thin
+  line from where it stands in its sub-assembly to where the view draws it – the look of an assembly drawing. The lines
+  grow with **Shown**, and also show in stills, saved scenes, the turntable and videos. **Dashed**, **Width** and a colour
+  (Fresing Green to start with) change the look. The lines are made only while a picture is rendered and are never saved
+  in your project.
+
+## 0.2.447 – 10 Dec 2026 – Test tour: each stop puts its camera back (task 0583b)
+
+The test tour's "Lifting: plan and drawings" stop failed when it came right after "Lifting: clearance and zones": the
+picture of the first stop had moved the camera they share, and the crane's boom stood between the camera and the load.
+Every stop's Go now puts its camera back where its saved scene had it. Nothing changes in the app itself.
+
+## 0.2.446 – 9 Dec 2026 – An update window, and a button to allow online access (task 0520)
+
+- **Update now** opens a small window of its own that shows each step of the update: downloading, closing the app,
+  installing, starting again. It stays on screen while the app is closed, and closes by itself once the new version is
+  up. When something goes wrong it says what, and that the version you have still works.
+- **Fresing Settings > Updates** and **Assets** have a button **Allow online access** when Blender's online access is
+  off. One click turns it on and checks for updates at once. When your company's set-up keeps the app offline, the
+  button is not there and the line says who decides.
+
+## 0.2.445 – 9 Dec 2026 – A zoom icon on the row you clicked (task 0476c)
+
+- The row you clicked in a list now has a small **magnifier** at its right end. Click it to show the row's parts again
+  and move the 3D view onto them – also after you pressed Esc, when a plain click on the same row does nothing. It
+  works in the Client view too, and never changes the model.
+
+## 0.2.444 – 9 Dec 2026 – Ready-made steps: a good film in one click (task 0480e)
+
+- The **+** next to the steps in 6 Animation now also has **Ready-made**: four groups of steps that make a good film
+  at once. **Take apart · hold · back** takes the selected sub-assembly apart part by part, holds it apart for 2 s and
+  puts it together again. **Explode · hold · back** opens an exploded view (pick one, or make one of the whole model
+  right there), holds it and closes it. **Turn around** sends the camera once round the model. **Fly through the
+  cameras** flies a smooth path through your saved cameras.
+- Each group adds ordinary steps after the last one – change or remove any of them afterwards. One Ctrl+Z takes a
+  group away again. Nothing moves when you click: it plays at Build & play.
+
+## 0.2.443 – 9 Dec 2026 – Sales in one click: brochure pictures, RAL schemes, job cards (task 0517)
+
+- **Brochure picture** (5 Scene & Render, under Light look): four buttons – Morning mist, Night in the park, Clear noon, Overcast studio. One click sets the weather and light and a camera that shows the whole model from a three-quarter view. Then Make > Picture (or F12). On a big model (a ship) the mist is made thinner so the model still shows.
+- **New scheme from RAL numbers…** in Paint schemes and in 7 Render queue > Every paint scheme: type a RAL number for each painted group ("5015" shows "Sky blue"), Save – a new paint scheme, ticked for the queue. Your project's own colours stay as they are.
+- **Queue a picture in each weather…** in the weather panel: tick the weathers, Queue – one picture per weather goes into the render queue, from the camera you have now. The open project does not change.
+- **Ready jobs** under What's next (left panel): "A picture in morning light", "A short turntable video", "Make a part move". Each asks one or two questions, then does the whole job.
+- **What Use sets**: the box under Saved scenes now lists everything Use puts back – picture shape, size and quality, background and weather, colours, pose and visibility.
+
+## 0.2.442 – 9 Dec 2026 – The app notices when it started as plain Blender (task 0563)
+
+- When Blender crashes, its own box "Blender has stopped working" offers **Restart**. That Restart starts Blender
+  without Fresing Render's layout – you got Blender's cube and splash instead of the app. Fresing cannot change that
+  button, so the app now notices such a start: the left panel shows **"App layout missing – Started without the Fresing
+  Render layout"** with a blue **Open Fresing Render** button. It opens the app again with its layout and your project
+  (it asks first when you have unsaved changes).
+- In such a start, **New project** (and File > New, Ctrl+N) opens the Fresing start, not Blender's cube.
+- Tip: in Blender's crash box press **Close** and start the app from its **Fresing Render** shortcut.
+
+## 0.2.441 – 9 Dec 2026 – A milled block is cut on the 3D page (task 0575)
+
+- **3D web page with milling:** with **Animation** ticked, a block the app mills goes onto the page **as the app cuts
+  it** – faced tops, pockets, contours, holes and chamfers appear as the program plays, with the cut faces' own look,
+  and the block is whole again when the loop starts over. Drag the time bar and the block shows the cut of that moment.
+  Only cuts from above (3-axis programs); a block turned by a rotary axis, chips and coolant still show as at the
+  frame shown. The export takes a little longer for it (it reads the cut at every frame).
+- **The landing page's test mill now machines a part:** face, pocket, contour, chamfer and four holes in an 80 s
+  loop, with its double-arm tool changer between the tools.
+
 ## 0.2.440 – 9 Dec 2026 – A calmer, clearer side panel (task 0481a)
 
 The side panel has a new look. Each step of a section gets a coloured bar at its left, each function a shaded row with a small green arrow, and the function that is open gets a thin green line round it. Only one function is open at a time: opening one folds the others (Ctrl+click keeps the others open). Fresing Settings > Side panel has two ticks to switch this off: "One function open at a time" and "Lines and shaded rows". The shades follow Blender's light or dark theme. If the new look cannot be drawn on a PC, the side panel goes back to the old boxes by itself.

@@ -1,0 +1,176 @@
+rows that ran or finished in the window: 265
+waiting with a FILE named in the status: 56 tasks, 2116 h (median 24.2 h)
+waiting on another task (no file named): 53 tasks, 2986 h
+
+0362: 192.3 h
+     106.7 h  waits – after 0361 (same lane; people after 0303's picks; lead briefs)
+       3.4 h  waits – after 0361 (same lane; people after 0303's picks; lead briefs; **+ 0440 row 9:** the Person prop stands next to the model on the camera's side, inside the frame – `surroundings.add_prop` ~3148 – and Fit counts the props)
+      82.1 h  waits – after 0361 (same lane; people after 0303's picks; lead briefs; **+ 0440 row 9:** the Person prop stands next to the model on the camera's side, inside the frame – `surroundings.add_prop` ~3148 – and Fit counts the props; **+ 0455 rows 12, 26:** the person beside a small product never fills the frame, its start point editable and kept by Build, Edit points has a Done / Tab leaves)
+0345: 174.5 h
+       1.5 h  waits – **later** (owner 25 Nov 21:30): after the Import lane 0340 → 0342 → 0341 (same `reimport.py` / update path) and 0301's reading work; lead briefs then
+     162.4 h  waits – **before the baseline** (owner 25 Nov 22:5x; was "later" 21:30): after the Import lane 0340 → 0342 → 0341 (same `reimport.py` / update path) and 0301's reading work; lead briefs then
+      10.6 h  waits – after 0341 has merged (same `reimport.py` / `build.py`; owner 2 Dec: 0341 first, then 0468 T2 and 0345); brief ready – **before the baseline**
+0287: 131.0 h
+       0.3 h  waits – after 0340 (same `core/part_types.py`); lead updates the brief from 0340's report
+     130.7 h  waits – after 0340 (same `core/part_types.py`); lead updates the brief from 0340's report
+0525: 108.8 h
+       5.7 h  waits – after **0481a** has merged (the Colours chain's `prefs.py` / `ui_settings.py`) and **0519** (zoom default)
+      81.2 h  waits – after **0481a** has merged (the Colours chain's `prefs.py` / `ui_settings.py`); 0519 done (zoom default on, 0.2.368)
+       0.2 h  waits – after **0481a** has merged (the Colours chain's `prefs.py` / `ui_settings.py`); 0519 done (zoom default on, 0.2.368); its switches include **Turn where the pointer is** (the app's own turn about the point under the mouse, task 0564, 0.2.424 – today always on)
+       0.0 h  waits – after **0481a** has merged (the Colours chain's `prefs.py` / `ui_settings.py`); 0519 done (zoom default on, 0.2.368)
+      21.7 h  waits – after **0481a** has merged (the Colours chain's `prefs.py` / `ui_settings.py`); 0519 done (zoom default on, 0.2.368); its switches include **Turn where the pointer is** (the app's own turn about the point under the mouse, task 0564, 0.2.424 – today always on)
+       0.0 h  waits – after **0481a** has merged (the Colours chain's `prefs.py` / `ui_settings.py`); 0519 done (zoom default on, 0.2.368); its switches include **Turn where the pointer is** (the app's own turn about the point under the mouse, task 0564, 0.2.424 – today always on)
+0517: 108.8 h
+      26.9 h  waits – after **0514** (camera fit) and **0515** (queue) have merged; `ui_top.py` (What's next) after **0481a**
+       7.0 h  waits – after **0514** (camera fit) has merged (0515 done, 0.2.378); `ui_top.py` (What's next) after **0481a**
+      74.9 h  waits – `ui_top.py` (What's next) after **0481a** (0514 done, 0.2.384; 0515 done, 0.2.378)
+       0.0 h  waits – `ui_top.py` (What's next) after **0481a** (0514 done, 0.2.384; 0515 done, 0.2.378)
+0520: 108.8 h
+     108.8 h  waits – after **0481a** (`prefs.py`, Updates part) and **0506** (`ui_assets.py`) have merged
+       0.0 h  waits – after **0481a** (`prefs.py`, Updates part) and **0506** (`ui_assets.py`) have merged
+0476c: 106.4 h
+      82.5 h  waits – after 0476b and 0481a have merged (0481a changes `ui.py`)
+      23.9 h  waits – after 0481a has merged (0481a changes `ui.py`; 0476b done in 0.2.416)
+0481a: 71.2 h
+      71.2 h  waits – after 0476a has merged (`prefs.py`, `ui_settings.py`; needs 0477a's `app_colour.py`); 0499 + 0402 before it
+0401: 53.9 h
+      53.9 h  waits – after 0381a and 0397 (`surroundings.py`, `core/sea.py`)
+0397: 53.6 h
+      53.6 h  waits – after 0361 and 0381a (`surroundings.py`)
+0409: 47.5 h
+      47.5 h  waits – after 0408 has merged (`paths.py`)
+0422: 44.9 h
+       9.0 h  waits – after 0399 has merged (`ops_motion.py`)
+       3.4 h  waits – after 0399 has merged (`ops_motion.py`); + 0441 row 15 (one word: Shift+click)
+      32.4 h  waits – after 0399 and 0431 have merged (`ops_motion.py`, `animation.py`); + 0441 row 15 (one word: Shift+click)
+0434: 44.9 h
+      44.9 h  waits – after 0413 has merged (`tour.py`)
+0435: 44.9 h
+      44.9 h  waits – after 0381a has merged (`pccheck/stress.py`)
+0450: 43.9 h
+      43.9 h  waits – after 0434 has merged (`tour.py` sets)
+0460: 41.0 h
+      41.0 h  waits – after 0423 and 0422 have merged (`lead_motions.py`, `ui_motion.py`)
+0508: 39.5 h
+      39.5 h  waits – after 0507 and 0360 have merged (`ui_material_picker.py`)
+0512: 39.5 h
+      39.5 h  waits – after 0507 has merged; `ops_web3d.py` after 0364 if it has started
+0447: 35.8 h
+      35.8 h  waits – after 0420 has merged (`learning.py`, `ops_learning.py`)
+0449: 35.8 h
+      35.8 h  waits – after 0421, 0423 and 0429 have merged (`lock.py`, `ui_left.py`, `quiet.py`, `ops_workspace.py`); owner's picks 30 Nov: P1 Unlock… with a question, P2 Save stays
+0452: 35.8 h
+      35.8 h  waits – after 0381a and 0350a have merged (`states.py`, `weather.py`)
+0459: 32.4 h
+      32.4 h  waits – after 0381a and 0423 have merged (`logic.py`, `ui_top.py`); after the GitHub move
+0461: 32.4 h
+      32.4 h  waits – after 0433 and 0350a have merged (`gcode.py`)
+0463: 32.4 h
+      32.4 h  waits – after 0419 has merged (`project_name.py`)
+0516: 26.9 h
+       8.2 h  waits – after **0513** and **0515** have merged; `ops_web3d.py` / `web3d*.py` before **0364** starts (the lead keeps that order; 0512 then follows both)
+      18.7 h  waits – after **0515** has merged (0513 done); `ops_web3d.py` / `web3d*.py` before **0364** starts (the lead keeps that order; 0512 then follows both)
+0507: 26.2 h
+      26.2 h  waits – after 0506 and 0402 have merged (`core/locations.py`, `ui.py`)
+0536g: 24.7 h
+       9.3 h  brief later (lead) – after 0536a; `ui_motion.py` when 0480c / 0515 / 0527 / 0528 have merged
+       3.4 h  brief later (lead) – after 0536a; `ui_motion.py` when 0528 has merged (0480c, 0515, 0527 merged)
+      12.0 h  brief later (lead) – after 0536a; `ui_motion.py` free (0480c, 0515, 0527, 0528 merged)
+0526: 24.2 h
+      24.2 h  waits – after **0488a** (`logic.py`) and **0360** (`materials.py`) have merged
+0532b: 23.9 h
+       9.4 h  brief later (lead) – after 0531 (`paths.py`, `kinds.py`, `ui_paths.py`) and 0532a
+      14.5 h  brief later (lead) – 0531 and 0532a merged (0.2.381, 0.2.386); also: pass the touched objects to `paths.py`'s `joints._batch` calls (0532a report)
+0578: 23.3 h
+      23.3 h  waits – after **0405** has merged (Sea lane: `surroundings.py`)
+0527: 22.6 h
+      22.6 h  waits – after **0498** and **0480b** have merged (`animation.py`, `ops_motion.py`, `ui_motion.py`)
+0528: 22.6 h
+      22.6 h  waits – after **0480b** has merged (`ui_motion.py`); `camera_path.py` is free – start there earlier if you like
+0480c: 20.5 h
+      20.5 h  waits – after 0477a has merged (`tint_draw.py`, highlight colour); `form_window.py` after 0402; Poses box + crane lesson after 0480b
+0480b: 20.5 h
+      20.5 h  waits – after 0498 has merged (`animation.py`); tour stop after 0499
+0523: 19.3 h
+      19.3 h  waits – after **0488a** has merged (`copy.py`, `place.py`)
+0530: 19.3 h
+       5.7 h  waits – after **0480a** has merged (`ops_gcode.py`, `ui_gcode.py`); after **0519** for the set-up window's travel fields (`ops_setup.py`)
+      13.6 h  waits – after **0480a** has merged (`ops_gcode.py`, `ui_gcode.py`); 0519 done (0.2.368: `fresing.setup_window` takes `step=`)
+0360: 19.2 h
+      19.2 h  waits – after 0287 and 0350b have merged (0350b: the `materials.py` LOOK_VERSION branch) (same picker / look-cost files; brief 3 Dec)
+0551h: 18.8 h
+      18.8 h  waits – after **0476a** (`joint_show.py`) and 0532b (cable-lay files) – brief by the lead then
+0487: 15.9 h
+      15.9 h  waits – after 0385 and 0345 have merged (Quality & delivery lane; `decals.py`)
+0551a: 14.4 h
+      14.4 h  waits – after **0516** has merged (`core/queue_store.py`, `queue.py`) and 0476a (`lock.py`) – brief by the lead then
+0551b: 14.4 h
+      14.4 h  waits – after **0480f** and **0480i** (same files) – brief by the lead then
+0551c: 14.4 h
+       0.6 h  waits – after **0524** (`copy.py`) – brief by the lead then
+      13.7 h  waits – brief by the lead (0524 done, 0.2.391: `copy.py` free)
+0551d: 14.4 h
+      14.4 h  waits – after **0480f** (`animation.py`, `ops_motion.py`) and 0536g – brief by the lead then
+0382: 13.4 h
+      13.4 h  waits – after 0353 (Web 3D lane); lead briefs
+0332: 9.9 h
+       9.9 h  waits for 0295 (`lock.py`)
+0566: 9.5 h
+       9.5 h  waits – after **0559** has merged (`queue.py` read only until 0551a)
+0515: 8.2 h
+       8.2 h  waits – after **0513** has merged (`queue.py`)
+0572b: 7.9 h
+       7.9 h  waits – after 0572a, 0558 (`claude/beautiful-bardeen-60i6qb`: `animation.py`, `blender/lead_motions.py`); brief later (lead)
+0398: 5.8 h
+       5.8 h  waits – after 0392 (Coolant lane)
+0381a: 4.6 h
+       4.6 h  waits – after 0387 (Motion lane)
+0553a: 3.9 h
+       3.9 h  brief later (lead) – after 0556 (part tree) and 0476a + 0551e (`lock.py`)
+0466: 2.6 h
+       2.6 h  waits – after 0438 and 0464 batch 1 have merged (`ci_precheck.py`, `ci_status.py`, `test_ci_tools.py`, CLAUDE.md)
+0295: 2.5 h
+       0.5 h  waits for 0322 (both change `lock.py`'s keys; 0292, 0282, 0291 done)
+       1.0 h  waits for 0322 (both change `lock.py`'s keys; 0292, 0282, 0291 done)
+       0.6 h  waits for 0322 (both change `lock.py`'s keys; 0292, 0282, 0291 done)
+       0.4 h  waits for 0322 (both change `lock.py`'s keys; 0292, 0282, 0291 done)
+0376: 1.4 h
+       1.4 h  waits – after 0374 (shares `flex.py`); lead briefs
+0323: 0.7 h
+       0.7 h  waits for 0320 (same files)
+0352: 0.5 h
+       0.4 h  waits – after 0344's picks (it shares the groundwork's project-copy step) and a free slot without `__init__.py` / load-handler overlap; lead briefs
+       0.1 h  waits – 0344's picks are in (25 Nov 23:17); lead briefs next – check overlap with 0355 (both decide what projects store) and a free slot without `__init__.py` / load-handler overlap
+
+
+Hours waited per file named in the wait (a wait naming two files counts for both):
+     289 h    3 tasks  prefs.py
+     231 h    6 tasks  (lane, no file named)
+     180 h    2 tasks  ui_settings.py
+     174 h    1 tasks  reimport.py
+     141 h    2 tasks  ui_top.py
+     133 h    2 tasks  ui.py
+     131 h    1 tasks  part_types.py
+     131 h    3 tasks  surroundings.py
+     111 h    4 tasks  ui_motion.py
+     109 h    1 tasks  ui_assets.py
+      98 h    5 tasks  animation.py
+      89 h    2 tasks  tour.py
+      82 h    3 tasks  ops_motion.py
+      71 h    2 tasks  paths.py
+      71 h    1 tasks  app_colour.py
+      66 h    5 tasks  lock.py
+      66 h    2 tasks  ops_web3d.py
+      57 h    2 tasks  logic.py
+      54 h    1 tasks  sea.py
+      49 h    2 tasks  lead_motions.py
+      45 h    1 tasks  stress.py
+      43 h    2 tasks  materials.py
+      40 h    1 tasks  ui_material_picker.py
+      36 h    1 tasks  learning.py
+      36 h    1 tasks  ops_learning.py
+      36 h    1 tasks  ops_workspace.py
+      36 h    1 tasks  quiet.py
+      36 h    1 tasks  ui_left.py
+      36 h    1 tasks  states.py
+      36 h    1 tasks  weather.py

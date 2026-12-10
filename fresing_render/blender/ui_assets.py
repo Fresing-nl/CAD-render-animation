@@ -149,6 +149,8 @@ def draw_libraries(layout, context, locked: bool) -> None:
         ui.hint(box, context, COMPANY_ONLY)
     if not libraries.online():
         ui.hint(box, context, OFFLINE)
+        from . import online                         # task 0520 (P8): the button, or who decides
+        online.draw(box, context)
     try:
         if libraries.essentials_on():
             ui.hint(box, context, ESSENTIALS_ON)

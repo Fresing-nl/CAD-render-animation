@@ -1,0 +1,4 @@
+fast 1k {"read_s": 0.02, "plan_s": 1.53, "joints": 10, "notes": 197, "left_out": 0}
+fast 11k {"read_s": 0.33, "plan_s": 19.61, "joints": 12, "notes": 723, "left_out": 0}
+fast 100k 
+slow 1k {"read_s": 0.03, "plan_s": 2.36, "joints": 10, "notes": 197, "left_out": 0}

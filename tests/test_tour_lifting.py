@@ -106,3 +106,29 @@ def test_the_clearance_leaves_out_the_mats_and_the_quay(built):
     assert {next(iter(k)) for n, k in kinds.items() if n.startswith("FR shackle")} == {"rigging"}
     if clr["status"] == "red":
         assert "IBC" in clr["words"] or "PALLET" in clr["words"], clr["words"]
+
+
+def test_lifting_stops_pass_in_any_order(built):
+    """Task 0583b: each stop's Go sets everything it shows – 'plan and drawings' right after 'clearance and zones'
+    (the whole tour runs them one after the other) and the whole set in reverse order."""
+    bpy, folder, _out = built
+    ids = [s for s in LIFTING_STOPS + RIG_STOPS]
+    for order in (["lifting_zones", "lifting_plan"], ids, ids[::-1]):
+        tour.open_set(folder, "9.9.9", "lifting")
+        sc = bpy.context.scene
+        for stop_id in order:
+            st = tour.find(stop_id)
+            assert tour.apply(st, sc) == [], (order, stop_id)
+            assert st.check(sc), (order, stop_id)
+            _tiny_render(bpy, sc)       # the automatic run renders each stop before the next one's Go
+
+
+def _tiny_render(bpy, sc):
+    """What the automatic run does after a stop: the picture made small (this moves the camera), then rendered."""
+    import tempfile
+    import types
+
+    from fresing_render.pccheck import tour as pc_tour
+    ctx = types.SimpleNamespace(has_gpu=False, work=tempfile.mkdtemp())
+    pc_tour.small_size(ctx, sc)
+    pc_tour.render_to(ctx, sc, "x")

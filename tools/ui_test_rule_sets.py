@@ -148,8 +148,10 @@ def s_copy_dialog():
 
 @step
 def s_copy_confirm():
-    shot("02_copy_dialog")
     wins = mod("blender.form_window").windows("fresing.rule_set_save_as")
+    if not wins and time.time() - (_w[0] or time.time()) < 20:     # task 0583a: a busy runner opens it later than 2 s
+        return "wait"
+    shot("02_copy_dialog")
     check("… a window of its own; Return over it is its button (task 0282)", len(wins) == 1, str(len(wins)))
     if wins:
         _form_shots().key(wins[0], "RET")

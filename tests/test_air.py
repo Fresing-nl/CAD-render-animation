@@ -314,7 +314,7 @@ def test_tooltips_of_the_air_settings():
         assert len(getattr(bpy.ops.fresing, op).get_rna_type().description) > 30, op
 
 
-def test_queue_render_blows_the_part_clean(scene):
+def test_queue_render_blows_the_part_clean(scene, monkeypatch):
     """The real render queue (a background run) works the chips and the air out by itself: seen from straight
     above, a patch of the block beside the pocket has chips when the program ends and is bare again (as in the
     first frame) at the end of 'Blow the part clean'."""
@@ -356,6 +356,10 @@ def test_queue_render_blows_the_part_clean(scene):
     assert frames2 == frames
     s.use_gpu = False
     a.out_format, a.out_resolution, a.quality, a.video = "square", "preview", "draft", "PNG"
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    from queue_small import small_frames
+    small_frames(monkeypatch, 0.25)     # task 0583c: 136 x 136 px for the 40 mm patch (0.3 mm a pixel; it was 540)
     queue.add_job(scene, "ANIMATION", animation=a.name)
     s.queue[0].quality = "draft"
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(scene["tmp"], "air.blend"))

@@ -121,6 +121,8 @@ main() {
         ( part "python venv" do_venv; [ -e "$STATUS/python venv.failed" ] || part "linux wheels" do_wheels ) &
     fi
     wait
+    # task 0584a: git settles the one-line counts of the "everybody appends" files (.gitattributes) with this driver
+    python3 "$REPO/tools/merge_train.py" --install-driver >/dev/null 2>&1 || echo "[warn] merge driver not installed (git merges as before)"
     for n in "system packages (apt)" "python venv" "Blender $BLENDER_VERSION" "linux wheels"; do
         cat "$STATUS/$n" 2>/dev/null || { echo "[FAIL] $n - no result"; FAIL=1; }
         [ -e "$STATUS/$n.failed" ] && FAIL=1

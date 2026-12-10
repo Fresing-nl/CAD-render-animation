@@ -1145,6 +1145,7 @@ class FRESING_PT_schemes(_Panel, bpy.types.Panel):
         col = row.column(align=True)
         col.operator("fresing.scheme_save", text="", icon="ADD")
         col.operator("fresing.scheme_remove", text="", icon="REMOVE")
+        layout.operator("fresing.scheme_from_ral", text="New scheme from RAL numbers…", icon="ADD")   # task 0517 (S5)
         gap(layout, line=True)
         layout.label(text="Templates", icon="FILE_BLANK")
         hint(layout, context, "A template keeps the rule set, paint schemes and background for the next project.")
@@ -1188,6 +1189,13 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         for look, (label, icon, _tip) in studio.LOOKS.items():
             grid.operator("fresing.light_look", text=label, icon=icon,
                           depress=studio.look_matches(look, s)).look = look
+        from ..core import sales as _sales                   # task 0517 (S4): weather + light + a fitted camera
+        from . import sales as _sales_b
+        layout.label(text="Brochure picture", icon="IMAGE_DATA")
+        grid = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+        for bid in _sales.BROCHURE_ORDER:
+            grid.operator("fresing.brochure", text=_sales.BROCHURES[bid].label,
+                          depress=_sales_b.brochure_matches(context.scene, bid)).preset = bid
         from . import lock as _lock
         if _lock.ON[0] and _lock.scene_locked(context):    # task 0518: the whole Client view says it, the panel stays still
             hint(layout, context, _lock.LOOKS_NOTE)

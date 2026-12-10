@@ -4526,7 +4526,8 @@ def states_all(ctx):
            "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
            "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
            "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
-           "places, and put away every part is where the CAD file has it; rendered small (processor, draft): judge "
+           "places, and put away every part is where the CAD file has it; Trail lines make a line for each moved "
+           "piece and none stay after the render (task 0480h); rendered small (processor, draft): judge "
            "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
@@ -4597,6 +4598,12 @@ def motion_exploded_views(ctx):
     _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
     xviews.show(scene, 1.0)
     _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
+    from ..blender import xview_trails              # task 0480h: trail lines – real geometry only while a render runs
+    scene.fresing.exploded_views[0].trail = True
+    n_dash = xview_trails.begin(scene)
+    _check(n_dash >= 3 and xview_trails.active(), "Trail lines made no lines for the moved pieces")
+    xview_trails.end()
+    _check(not xview_trails.leftovers(), "the trail lines were not taken away after the render")
     scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
     _small_output(scene.fresing, 640, 360)
     scene.fresing.use_gpu = False
@@ -4680,9 +4687,54 @@ def anim_xview(ctx):
             f"render {info['seconds']} s")
 
 
+@line("anim.presets", "Ready-made steps: take apart, explode, turn around, fly through the cameras", "0.2.444",
+      what="6 Animation's + > Ready-made on the test crane: each of the four groups added by its button (the trolley "
+           "picked for the take-apart, an exploded view made now for the explode, two saved cameras for the fly-through) "
+           "adds its ordinary steps after the last one – 2 Assembly sequence steps with a 2 s hold between them, 3 "
+           "Explode to view steps, an Orbit 360°, a Fly a path through the cameras –, each click well under a second; "
+           "Build gives no warning and the film is as long as the groups together")
+def anim_presets(ctx):
+    import bpy
+
+    from ..blender import animation, cameras, ops_anim_presets
+    from ..core import anim_presets as P
+    scene = ctx.fresh(CRANE_A)
+    cameras.add_camera(scene, "FRONT", name="Front")
+    cameras.add_camera(scene, "ISO", name="Iso")
+    _check(bpy.ops.fresing.anim_add() == {"FINISHED"}, "Add animation did not run")
+    a = animation.active(scene)
+    a.tail = 0.0
+    trolley = next((o for o in scene.objects if o.get("fr_name") == "TROLLEY.ASM"), None)
+    _check(trolley is not None, "the test crane has no TROLLEY.ASM")
+    for o in scene.objects:
+        o.select_set(False)
+    trolley.select_set(True)
+    bpy.context.view_layer.objects.active = trolley
+    worst = 0.0
+    kinds = []
+    for preset, view in ((P.APART, ""), (P.EXPLODE, ops_anim_presets.MAKE_NEW), (P.TURN, ""), (P.FLY, "")):
+        n0 = len(a.blocks)
+        _check(bpy.ops.fresing.anim_ready("EXEC_DEFAULT", preset=preset, view=view) == {"FINISHED"},
+               f"{P.TITLES[preset]} did not run")
+        worst = max(worst, ops_anim_presets.STATS["seconds"])
+        kinds.append([b.kind for b in list(a.blocks)[n0:]])
+    _check(kinds == [["SEQUENCE"] * 2, ["XVIEW"] * 3, ["CAMERA"], ["CAMERA"]], f"the groups added {kinds}")
+    apart, back = a.blocks[0], a.blocks[1]
+    _check(abs(back.start - (apart.start + apart.duration + P.HOLD)) < 1e-3, "no 2 s hold between apart and together")
+    ctx.metric("click_ms", worst * 1000.0, "ms")
+    _check(worst < 1.0, f"a click took {worst:.2f} s")
+    res = animation.bake(scene, a)
+    _check(not res["warnings"], "Build warns: " + "; ".join(res["warnings"]))
+    want = max(animation.block_end(b) for b in a.blocks)
+    got = animation.length_seconds(a)
+    _check(abs(got - want) < 0.1, f"the film lasts {got:.1f} s, the steps {want:.1f} s")
+    return f"{len(a.blocks)} steps from 4 clicks (slowest {worst * 1000:.0f} ms), film {got:.1f} s, Build without warnings"
+
+
 @line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.402",
       what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
-           "own free way and the order (the bolts and the nut first, head first along their axes, the housing stays), "
+           "own free way and the order (the bolts and the nut first, head first along their axes, turning out along "
+           "their thread – task 0480j –, the housing stays), "
            "each piece leaves in its own part of the Shown slider, Keep in place on the cover leaves what it holds in "
            "with no way out (said in words), Leaves together with makes the nut leave with the pulley, saved and opened "
            "again the same places; the test mill's take-apart worked out by 2 helper programs gives the same answer as "
@@ -4738,6 +4790,23 @@ def motion_realistic(ctx):
     bolt = meta.members[bolts[0].uid][0]
     _check(off(now, full, [bolt]) < 1e-5 and off(now, cad, [pul.get("fr_uid")]) < 1e-6,
            "at the end of the screws' part of the slider the screws are not out, or the pulley has moved already")
+    # task 0480j: the screws turn out along their thread – 53 % into their part of the slider a bolt has made 53 % of
+    # its 8 turns (M8: pitch 1.25 mm, 30 mm threaded = 24 turns, capped at 8), about its own axis, head first
+    from ..core import unscrew
+    w0, w1 = bolts[0].window
+    xv.shown = (w0 + 0.53 * (w1 - w0)) * 100.0
+    now = places()
+    sp = xviews._S["spins"].get(bolt)
+    _check(sp is not None and sp[2].turns == unscrew.CAP and abs(sp[2].pitch - 0.00125) < 1e-9,
+           "a cap screw M8x30 does not unscrew (8 turns of 1.25 mm)")
+    r = now[bolt][:3, :3] @ cad[bolt][:3, :3].T
+    got = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(r)) - 1.0) / 2.0))))
+    want = math.degrees(unscrew.angle(sp[2], 0.53)) % 360.0
+    want = min(want, 360.0 - want)
+    _check(abs(got - want) < 0.5, f"halfway out a cap screw has turned {got:.1f}°, expected {want:.1f}°")
+    turned = len(xviews._S["spins"])
+    _check(turned == 5, f"{turned} screws and nuts turn out (expected the 4 cap screws and the lock nut)")
+    xv.shown = 100.0
     xv.shown = 100.0
     # Keep in place on the cover: what it holds in stays, and says why
     cov = _ob(scene, "COVER")
@@ -7318,6 +7387,42 @@ def milling_cut(ctx):
     return f"{len(me.polygons)} faces after the cut"
 
 
+@line("web3d.milling", "Web 3D model: the milled block is cut on the page as the program plays", "0.2.441",
+      what="The mill's bit cuts a slot into the block; the project saved as a web 3D model with its animation: the "
+           "page gets the block whole at the first frame and cut at every frame after, the same as the app's own cut "
+           "(the slot's volume within 6 %)")
+def web3d_milling(ctx):
+    import numpy as np
+
+    from ..blender import machining, web3d
+    from ..core import web3d as core
+    from ..core import web3d_stock as S
+    scene, frames, _stock = _mill_scene(ctx)
+    machining.sample(scene)
+    scene.frame_set(scene.frame_start)
+    out = web3d.Job(scene, os.path.join(ctx.work, "web3d", "Milled web 3D.glb"), size=512, animation=True,
+                    page=False).run()
+    with open(out["path"], "rb") as fh:
+        data = fh.read()
+    bad = core.problems(data)
+    _check(not bad, f"the file breaks the glTF rules: {bad[:2]}")
+    doc, binary = core.read_glb(data)
+    specs = [nd["extras"]["fr_stock"] for nd in doc["nodes"] if (nd.get("extras") or {}).get("fr_stock")]
+    _check(len(specs) == 1, f"{len(specs)} milled blocks in the file, not 1")
+    sp = specs[0]
+    a = {k: core.accessor_array(doc, binary, sp[k]).ravel() for k in ("h0", "ev", "fo")}
+    a = {"h0": a["h0"].astype(np.uint16), "ev": a["ev"].astype(np.uint32), "fo": a["fo"].astype(np.uint32)}
+    _check(sp["n"] == frames, f"the page has {sp['n']} frames of the block, the animation {frames}")
+    _check(S.removed_volume(sp, a, 0) == 0.0, "the block is not whole at the first frame")
+    want = (50 * 10 + np.pi * 25) * 5 * 1e-9                   # the slot: 50 mm along X, Ø10, 5 mm deep
+    got = S.removed_volume(sp, a, sp["n"] - 1)
+    _check(abs(got - want) < 0.06 * want, f"the page's slot is {got * 1e6:.1f} cm³, the app's {want * 1e6:.1f} cm³")
+    ctx.metric("export", out["seconds"], "s")
+    ctx.metric("block", out["stock"]["seconds"], "s")
+    return (f"{out['text']}; the block on a {sp['nx']} x {sp['ny']} grid, {out['stock']['changes']:,} changes over "
+            f"{frames} frames, slot {got * 1e6:.1f} cm³ (app {want * 1e6:.1f})")
+
+
 @line("milling.cut_look", "Milling: cut faces look freshly cut", "0.2.43",
       what="A slot in a mill-scale steel block: its walls and floor get machined steel, the outside keeps mill scale")
 def milling_cut_look(ctx):
@@ -8449,6 +8554,53 @@ def video_email_clip(ctx):
            "the Time test's picture has no logo in its bottom right corner")
     ctx.picture(job.output, "email_clip", "E-mail clip: Time test picture with the logo")
     return f"fits at {info['fitted']:.2f}, {EC.size_words(info['seconds'])}; Time test: {job.message}"
+
+
+@line("scene.sales", "Sales in one click: brochure picture, RAL scheme, each weather, job cards", "0.2.443",
+      requires=("import.crane",),
+      what="Task 0517: Brochure picture 'Morning mist' sets the weather and a camera that shows the whole crane, and its "
+           "picture renders; a paint scheme made from typed RAL numbers keeps the project's colours; 'Queue a picture in "
+           "each weather' puts one picture per ticked weather into the queue without changing the project; the job "
+           "cards and the Use box of a saved scene answer")
+def scene_sales(ctx):
+    import json
+
+    import bpy
+
+    from ..blender import cameras, queue, sales, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.use_gpu = ctx.has_gpu
+    bpy.ops.fresing.apply_rules()
+    t0 = time.time()
+    res = bpy.ops.fresing.brochure(preset="MORNING_MIST")
+    ctx.metric("brochure", time.time() - t0, "s")
+    _check(res == {"FINISHED"}, f"Brochure picture returned {res}")
+    _check(s.weather.enabled and scene.camera is not None and scene.camera.name == sales.CAMERA,
+           "Brochure picture set no weather or no camera")
+    fitted = cameras.reach(scene.camera, cameras.aspect_of(scene), cameras._points(scene))
+    _check(0.7 < fitted <= 1.0001, f"the crane reaches {fitted:.2f} of the brochure picture")
+    paint = sales.paint_groups(scene)
+    _check(paint, "the crane has no painted group")
+    before = [g.color for g in s.groups]
+    sch = sales.scheme_from_ral(scene, "PC check RAL", {paint[0].name: "5015"})
+    _check([g.color for g in s.groups] == before, "a scheme from RAL numbers changed the project's colours")
+    _check({lk.group: lk.color for lk in sch.looks}[paint[0].name] == "RAL 5015", "the scheme has not RAL 5015")
+    shot = states.save_shot(scene, "PC check scene")
+    lines = sales.use_lines(scene, shot)
+    _check(any(x.startswith("Picture: ") for x in lines) and any("weather" in x for x in lines),
+           f"the Use box says only {lines}")
+    for i in reversed(range(len(s.queue))):
+        s.queue.remove(i)
+    jobs = sales.queue_weathers(scene, ["STORM", "NIGHT_SHIFT"])
+    _check(len(jobs) == 2 and json.loads(s.shots[jobs[0].shot].world)["weather"]["preset"] == "STORM",
+           "a picture in each weather did not queue one picture per weather")
+    queue.remove_jobs(scene, [j.job_id for j in jobs])
+    _small_output(s)
+    s.quality = "draft"
+    job = _queue_job(ctx, scene, "STILL", shot=states.save_shot(scene, "PC check brochure").name, minutes=10)
+    ctx.picture(job.output, "brochure", "Brochure picture: Morning mist on the crane")
+    return f"brochure fits at {fitted:.2f}; RAL scheme saved; 2 weathers queued; picture: {job.message}"
 
 
 @line("queue.words", "The render queue says what it is doing", "0.2.322", requires=("import.crane",),
@@ -10819,6 +10971,34 @@ def panel_folds(ctx):
         panels._LEFT_DONE.clear()
 
 
+@line("panel.app_layout", "Started without the app's layout: the left panel says so, Open Fresing Render, New project",
+      "0.2.442",
+      what="Blender's own crash box (Restart) starts the app's Blender without its layout. Checks the rule with a made-up "
+           "install folder: the app's own Blender without the layout gets the line \"Started without the Fresing Render "
+           "layout\", the app's start or another Blender does not; Open Fresing Render's command carries --app-template "
+           "fresing_render and the project; New project uses the app's start there. Nothing is closed or started.")
+def panel_app_layout(ctx):
+    from ..blender import app_layout as A
+    from ..blender import panels
+    folder = os.path.join(ctx.work, "app layout", "FresingRender")
+    bdir = os.path.join(folder, "blender-5.2.3-windows-x64")
+    os.makedirs(bdir, exist_ok=True)
+    with open(os.path.join(folder, "installed.txt"), "w", encoding="utf-8") as fh:
+        fh.write("test\n")
+    own = os.path.join(bdir, "blender.exe")
+    other = os.path.join(ctx.work, "app layout", "Blender", "blender.exe")
+    A._FOLDER.pop(own, None)
+    A._FOLDER.pop(other, None)
+    _check(A.missing(own, "", False, True), "the app's own Blender without its layout is not noticed")
+    _check(not A.missing(own, A.TEMPLATE, False, True), "a normal start of the app is taken for one without its layout")
+    _check(not A.missing(other, "", False, True), "another Blender with the extension gets the line")
+    _check(not A.missing(own, "", True, True), "a background run gets the line")
+    _check(A.own_template(own, True) and not A.own_template(other, True), "New project's template rule is wrong")
+    from ..blender import updates
+    cmd = updates.build_restart(own, A.TEMPLATE, "C:\\Projects\\Crane.blend", False)
+    _check(cmd[1:] == ["--app-template", "fresing_render", "C:\\Projects\\Crane.blend"],
+           f"Open Fresing Render would start {cmd}")
+    _check("FRESING_PT_app_layout" in panels.LEFT, "the line is not in the left panel")
 @line("panel.side_look", "Side panel look: step bars, function rows, green lines and arrows; one function open at a time",
       "0.2.440",
       what="Task 0481a: on the crane, with 4 Motion and Cylinders open, the side panel's little coloured markers are "
@@ -11064,6 +11244,74 @@ def updates_check(ctx):
     if state == "available":
         return f"update {res['version']} available"
     return f"{__version__} is the newest" if state != "needs_installer" else f"{res['version']} needs a new installer"
+
+
+@line("updates.window", "Update window: each step of an update in a small window of its own", "0.2.446",
+      what="A made-up update (nothing is downloaded or installed) runs through the update window: Downloading … 34 of "
+           "120 MB, closes to install, Installing …, Starting again, open again – then it closes by itself. Windows "
+           "only; on Linux the line checks the texts and that the program ends")
+def updates_window(ctx):
+    import os
+    import sys
+    import time
+
+    from .. import update_window as W
+    from ..blender import updates
+    v = W.view({"stage": "failed", "message": "a test", "from": "0.2.1", "t": time.time()}, time.time(), time.time())
+    _check(v["failed"] and "0.2.1 still works" in v["sub"], f"a failure does not say the old version works: {v}")
+    ex = updates.example_window(os.path.join(ctx.work, "update window é"))
+    end = time.time() + updates.EXAMPLE_SECONDS + 30
+    while time.time() < end and ex["proc"].poll() is None:
+        updates.example_step(ex)
+        time.sleep(0.1)
+    if ex["proc"].poll() is None:
+        ex["proc"].kill()
+        raise RuntimeError("the update window did not close by itself: " + updates.example_log(ex)[-300:])
+    log = updates.example_log(ex)
+    if sys.platform == "win32":
+        _check("window: shown" in log, "the update window did not show: " + log[-300:])
+        _check("Installing 9.9.9" in log and "is open again" in log, "the window did not follow the update: " + log[-300:])
+        _check("closed (by itself)" in log, "the window did not close by itself: " + log[-300:])
+        return f"shown, followed 7 steps, closed by itself ({time.time() - ex['t0']:.1f} s)"
+    _check("no window on this system" in log or "could not show the window" in log, "the window program said: " + log[-300:])
+    return "no window on this system (Windows only); the texts are right"
+
+
+@line("online.allow", "Allow online access: the button where Updates and Assets say it is off", "0.2.446",
+      what="Online access off for a moment: Settings > Updates shows Allow online access, the button switches Blender's "
+           "own setting on (this PC's preferences are not written); with a made-up company set-up that keeps the app "
+           "off line there is no button and the line says who decides. Online access is put back as it was")
+def online_allow(ctx):
+    import os
+
+    import bpy
+
+    from ..blender import libraries, online
+    from ..core import online as core
+    system = bpy.context.preferences.system
+    was, env, policy = system.use_online_access, os.environ.get(online.SAVE_ENV), libraries.policy
+    os.environ[online.SAVE_ENV] = "1"
+    try:
+        system.use_online_access = False
+        s = online.state()
+        if online.started_offline():
+            raise Skipped("Blender was started with --offline-mode")
+        _check(s["button"] and s["lines"][0] == core.OFF, f"no button while online access is off: {s}")
+        _check(bpy.ops.fresing.allow_online() == {"FINISHED"}, "the button did not work")
+        _check(bpy.app.online_access, "online access is still off after the button")
+        system.use_online_access = False
+        libraries.policy = lambda: {"user_addresses": False, "sources": [], "setup_addresses": [], "rows": []}
+        s = online.state()
+        _check(not s["button"] and "decides" in s["lines"][0], f"a company set-up still shows the button: {s}")
+        _check(not bpy.ops.fresing.allow_online.poll(), "the button works against the company set-up")
+    finally:
+        libraries.policy = policy
+        system.use_online_access = was
+        if env is None:
+            os.environ.pop(online.SAVE_ENV, None)
+        else:
+            os.environ[online.SAVE_ENV] = env
+    return "button switches it on; a company set-up: no button, says who decides"
 
 
 @line("updates.safe", "Safe updates (other windows, backup, old notes)", "0.2.42",

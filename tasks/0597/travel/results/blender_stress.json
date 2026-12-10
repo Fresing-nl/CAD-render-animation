@@ -1,0 +1,126 @@
+{
+ "machine": "Claude Code web machine, 4 cores, no graphics card, SHARED with other agents (one rendering on cores 2-3); timed runs pinned to core 1 (taskset -c 1)",
+ "mode": "stress",
+ "blender": "5.2.3 LTS",
+ "frame_change_ms": {
+  "none": 0.001,
+  "sine": 124.511,
+  "keys": 127.382,
+  "keys thinned": 119.438,
+  "sine x3": 125.739,
+  "keys x3": 125.045,
+  "keys thinned x3": 144.168
+ },
+ "setup": {
+  "none": {
+   "objects": 11542,
+   "probe_moved_m_frame1_to_200": 0.0
+  },
+  "sine": {
+   "objects": 11544,
+   "rigs": [
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 0.018
+  },
+  "keys": {
+   "objects": 11544,
+   "rigs": [
+    {
+     "keys": 90006
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.954
+  },
+  "keys thinned": {
+   "objects": 11544,
+   "rigs": [
+    {
+     "keys": 4563
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.952
+  },
+  "sine x3": {
+   "objects": 11670,
+   "rigs": [
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    },
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    },
+    {
+     "terms": [
+      35,
+      23,
+      30
+     ]
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 0.018
+  },
+  "keys x3": {
+   "objects": 11670,
+   "rigs": [
+    {
+     "keys": 90006
+    },
+    {
+     "keys": 90006
+    },
+    {
+     "keys": 90006
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.954
+  },
+  "keys thinned x3": {
+   "objects": 11670,
+   "rigs": [
+    {
+     "keys": 4563
+    },
+    {
+     "keys": 4510
+    },
+    {
+     "keys": 4329
+    }
+   ],
+   "probe_moved_m_frame1_to_200": 40.952
+  }
+ },
+ "build_one_vessel_motion_plus_keys": {
+  "60 s every frame": {
+   "keys": 9006,
+   "seconds_one_vessel": 0.042
+  },
+  "60 s thinned": {
+   "keys": 680,
+   "seconds_one_vessel": 0.085
+  },
+  "600 s every frame": {
+   "keys": 90006,
+   "seconds_one_vessel": 0.243
+  },
+  "600 s thinned": {
+   "keys": 4563,
+   "seconds_one_vessel": 0.56
+  }
+ }
+}

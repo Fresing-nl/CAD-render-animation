@@ -390,6 +390,19 @@ first render; the **×** hides it for this project. With only a house from House
 5 Scene & Render > House from House Planner instead (a house keeps House Planner's looks – nothing to sort). The small arrow in its title row folds it to that row – it stays
 folded, also in other projects, until you open it again.
 
+<a id="job-cards"></a>
+**Job cards.** Once a model is in, the card ends with **Or a ready job:** – three whole jobs for a first day, each in a
+small window with one or two questions:
+
+- **A picture in morning light** – *Which light?* (a [brochure preset](#brochure), Morning mist first) and *Now, or
+  with the queue?* Make sets the weather, fits a camera to the whole model and renders the picture in the background
+  (or leaves it waiting in 7 Render queue).
+- **A short turntable video** – *Which light?* (as it is now, or a brochure light). Make does the
+  [Short clip for e-mail](#email-clip): the model turns once round in 5 seconds, about 4 MB.
+- **Make a part move** – click the part in the view first; the window names it. *Does it turn or slide?* Make, then
+  click a hole, a shaft or a face on the model: the part turns about it (or slides along it). Its slider is in
+  4 Motion.
+
 <a id="make"></a>
 ### Make: every picture, video and 3D page in one place
 
@@ -728,7 +741,9 @@ model.
 
 A row whose parts are gone, or that stands for no part (a camera step, a walk), shows nothing. Lists that stand for
 the whole model – poses, saved scenes, paint schemes, the render queue, animations – show nothing either. A click on
-the row that is already chosen does nothing (Blender ignores it).
+the row that is already chosen does nothing (Blender ignores it) – so the chosen row has a small **magnifier** at its
+right end: click it and the parts show again (after Esc, for instance) and the view **zooms to them**. A plain click
+never moves the view. The magnifier also works in the Client view.
 
 **Fresing > Settings… > Colours > Show a row's parts** sets the look for each kind of list – kept for you like the
 colours (never in a project); a company's set-up file may bring them:
@@ -1781,7 +1796,8 @@ a newer version. When there is one, **Update available** appears at the top of t
      restore it – you chose not to keep it –, but it is in **Fresing > Restore a backup…** if you need it.
    - **Cancel** closes the window; nothing is downloaded or changed.
 3. The app downloads the new version (a minute or less), saves your project (or not, as you chose),
-   closes, installs the update and opens again. Nothing else to do.
+   closes, installs the update and opens again. Nothing else to do. A small window **Fresing Render update**
+   shows each step meanwhile, also while the app is closed ([The update window](#update-window)).
 4. At the top of the left panel it says **Updated to …**, with what's new. **Close** hides it.
 
 <img class="panel" src="img/panel_update_done.png" alt="Updated to, after the update">
@@ -1804,8 +1820,8 @@ a newer version. When there is one, **Update available** appears at the top of t
 - Versions before 0.2.16 cannot do this yet: run the newest installer once over them
   ([Install](#start)). A version that needs a newer Blender also comes as an installer; the app then
   says so and links to its release page.
-- If **Check now** says Blender's online access is off: it is Blender's own switch. Open **Fresing > Show all of Blender**
-  (Full access), then **Edit > Preferences > System > Network > Allow Online Access**.
+- If **Check now** says online access is off: click **Allow online access** in **Fresing > Settings… > Updates**
+  ([Allow online access](#allow-online)).
 - After an update's restart the questions come one at a time: first the one about work that was never saved
   (if there is any), then **What's new**. The "What's new" fold in the left panel starts folded.
 - The check needs internet access to github.com. Switch it off in **Fresing > Settings… > Updates > Check for
@@ -2753,7 +2769,7 @@ not make, check or support Fresing Render.
   it stays usable offline and if Poly Haven ever drops it.
 - **Without internet** the source shows one grey line ("Poly Haven: not reachable now – what is on this PC can still be
   used"); what was downloaded before still works. Nothing waits and no window pops up.
-- **Switched off**: with Blender's online access off (Fresing Settings > General) or a company set-up with **Only
+- **Switched off**: with Blender's online access off ([Allow online access](#allow-online)) or a company set-up with **Only
   Fresing + own assets** ([assets in a set-up file](#setup-assets)) the app sends Poly Haven nothing at all.
 
 <a id="finishes"></a>
@@ -3265,6 +3281,13 @@ shape as part type "Seals & O-rings".
 
 - A **paint scheme** stores the material and colour of every group, for example "Customer blue" and
   "Fresing grey". **+** saves the colours you have now; **Use** switches every group at once.
+- <a id="scheme-from-ral"></a>**New scheme from RAL numbers…** (under the list, and in 7 Render queue > Every paint
+  scheme) makes a scheme from a customer's colours without touching yours: one field per painted group (paint, powder
+  coat, coloured plastic …). Type the number – **5015** shows "Sky blue" beside it, a number that is not RAL Classic
+  says so – leave a field empty to keep that group's colour, give the scheme a name and **Save**. Your crane keeps its
+  colours; **Use** switches to the new scheme, and Every paint scheme renders a picture or video in it (it is ticked
+  there already). The colours on screen are the commonly published screen values of the RAL colours; compare with a
+  real RAL fan for an exact match.
 - A **template** keeps the rule set, paint schemes, background and image settings, and the logos and
   stickers on parts ([Logos & stickers](#decals)), for the next project. **Save** writes a template file, **Load** reads one, **Library** picks one from your
   Templates folders.
@@ -4510,6 +4533,16 @@ Parts inside a sub-assembly move the same way: above, Explode took the crane apa
 were dragged out along their axles and the pins out of their holes. Each moved part keeps its place relative to its
 sub-assembly: drag the trolley and its wheels go with it.
 
+**Trail lines.** Tick **Trail lines** under **Shown** and every piece you see moved gets a thin line from where it
+stands in its sub-assembly to where the view draws it – the look of an assembly drawing. A line grows with the piece
+(it follows **Shown**, a saved scene, the turntable and an **Explode to view** step), pieces that leave together share
+one line, and a part inside a moved sub-assembly starts its line where the sub-assembly put it. **Dashed**, **Width**
+and the colour next to it change the look; the colour starts as Fresing Green. The 3D view draws the lines while the
+window is open; a still, the turntable and a video draw them as real thin tubes (Cycles and EEVEE) that exist only
+while the picture is made – they are never part of your project.
+
+<img src="img/xviews_trails.jpg" alt="The spindle unit taken apart with thin dashed trail lines from each piece back to where it came from">
+
 - **What it explodes**: the whole model, or one sub-assembly – click it and press **Use clicked** (the globe button goes
   back to the whole model).
 - **Kind** (the app picks one for you): **By assembly level** (sub-assemblies apart, then their parts inside them),
@@ -4561,6 +4594,24 @@ along its own axis), then what they held, outer pieces before inner ones. The bi
 - On a big sub-assembly (several hundred pieces) the window shows **Working out the ways out … %** with **Cancel** while
   helper programs share the work; the window stays usable meanwhile. Explode works it out again after the model
   changed – the project keeps only your choices (kind, rows), never the ways themselves.
+
+<a id="unscrew-fasteners"></a>
+#### Unscrew fasteners: screws and nuts turn out along their thread
+
+In a realistic take-apart the screws, bolts and nuts do not just slide out: they **turn** out, as a fitter unscrews
+them. **Unscrew fasteners** under **Shown** is on by itself for **Realistic take-apart** (and off for the other kinds –
+click it to switch it on or off for this view); beside it the window says how many turn out.
+
+- A screw or nut turns about its own axis **while it moves out along that axis**, evenly over its own part of the
+  slider: drag **Shown** back and it screws back in.
+- **How many turns**: the length it is threaded over divided by its pitch – a bolt's length from its name (M12 x 40:
+  40 mm), a nut its own height. The pitch is the one in the name (M12 x 1.5) or else the standard coarse pitch of its
+  size (M8: 1.25 mm). **At most 8 turns are shown**, so a long bolt does not spin a hundred times.
+- Right-hand threads turn anticlockwise seen from the end they leave by; a name that says **LH** or **left-hand**
+  (Linksgewinde, linksdraad) turns the other way.
+- Washers, pins, rivets and keys slide out without turning, and so does a screw that moves sideways (a radial explode).
+- It plays everywhere the view plays: the **Explode to view** step of a video, a saved scene, the turntable, the Client
+  view's slider and the 3D web page.
 
 <a id="lead-motions"></a>
 ### Lead motions: one slider per function
@@ -5575,6 +5626,24 @@ stays pressed.
 
 <img src="img/looks.jpg" alt="The five light looks on the test crane">
 
+<a id="brochure"></a>
+### Brochure picture
+
+Under the Light look buttons, four **Brochure picture** buttons set the weather, the light **and** a camera in one
+click; then **Make > Picture** (or F12) renders it.
+
+| Brochure | What you get |
+| --- | --- |
+| **Morning mist** | Soft early light (08:00) through a thin mist; seen from the front left, a little low. |
+| **Night in the park** | Late evening: the moon, floodlights on the deck or the quay, a damp sheen; seen from the front right. |
+| **Clear noon** | A clear sky at 12:00, short sharp shadows; seen from a little above the front right. |
+| **Overcast studio** | The Product studio look (soft light, light grey background, soft shadow), the weather off; seen from the front left. |
+
+The camera is called **Brochure camera** (5 Scene & Render > Cameras): it is fitted so the **whole** model is in the
+picture, and every brochure button uses the same one again. The first three need a sky: in a studio or a hall the
+background becomes the plain sky; on the sea, the deck or the quay the background stays. The pressed button is the one
+in use; change anything afterwards as usual (the Weather & time panel shows the weather).
+
 <a id="surroundings"></a>
 ### Background & surroundings
 
@@ -5774,6 +5843,13 @@ wet); **Snow** (snow at the quay: snow falling, a snow layer); **Hot and calm** 
 flat sea when the sea follows the wind); **Night shift** (dark sky with stars and the moon, floodlights, a damp
 sheen). The big picture shows the weather in use: **click it** to see every preset as a picture and click one to use
 it; or click a name under it. The **Preset** list above shows the same choice.
+
+<a id="each-weather"></a>
+**Queue a picture in each weather…** (under the presets) puts the same view into 7 Render queue once per weather:
+tick the weathers in its window (Clear day, Sunrise, Grey sea and Night shift are ticked to start with) and click
+**Queue**. Each picture is the active camera's view of the model as it is now – only the weather differs (on a studio
+or hall background the plain sky is used). Your project keeps its own weather. The jobs are called "Queue weather
+Storm" and so on; Start queue (or Start later) renders them.
 
 **Time**: the clock (sun time: 12:00 is when the sun stands highest – no time zone or summer time needed). It sets
 the sun's height and direction and the sky's colour: sunrise, day, golden hour, dusk, night. **North** turns the
@@ -6160,8 +6236,9 @@ camera, background, weather, and the picture's size and quality.
    is now** (stored with the scene), **Leave as it is** (switching to the scene does not change it)
    or one of your saved schemes, poses or sets.
 3. **Use** switches to the scene; ↻ overwrites it with what you see now. Use sets **all** of it – also the picture's
-   size and quality and the weather. The box under the list says what Use will set, for example "Picture: Presentation
-   16:9, HD (1080p), Final" and "Background, weather: Open sea · Sea mist, 09:00".
+   size and quality and the weather. The box under the list starts **Use sets:** and lists every line, for example
+   "Picture: Presentation 16:9, HD (1080p), Final", "Background, weather: Open sea · Sea mist, 09:00" and "Colours /
+   Pose / Visibility: as saved" (one line each when they differ), and the exploded view and the cuts when it has them.
 4. **Queue this** or **Queue all** put the scene(s) in 7 Render queue: a set of pictures overnight.
 
 <a id="start-scene"></a>
@@ -6331,7 +6408,7 @@ click or selection (measured on the small demo, 870 parts, 4-core test machine: 
 open, was 82 ms); while the animation plays they keep the last frame's numbers and catch up when it stops.
 
 <a id="web3d-moving"></a>
-#### Cables, ropes, hoses and tracks on the page
+#### Cables, ropes, hoses, tracks and milling on the page
 
 What the app draws itself – a cable or wire rope of **4 Motion > Cables and paths**, a hose of **Hoses and drag
 chains**, the rope on a drum or carousel of **Drums and carousels**, the links and pads of **Tracks and belts**,
@@ -6344,6 +6421,17 @@ drag-chain links and a CPS set riding on a cable – goes to the page **as the a
   app.
 - Without Animation ticked the page shows them at the frame shown, with their looks.
 - A CAD coil that a drum or carousel hides is left out, as in the app.
+
+**Milling** (4 Motion > Milling): with **Animation** the page gets the milled block **as the app cuts it** – at every
+frame of the animation the export reads the app's own cut (the same as the view and the renders) as the heights of
+the block's top on a grid of points 0.5 mm apart, and the page lowers them as the program plays: faced tops, pockets,
+contours, holes and chamfers come one after the other, with the cut faces' own look. Played back or dragged to any
+moment the block shows the cut of that moment; at the loop's start it is whole again. Only a cut **from above** goes
+onto the page this way (every tool pointing down the block, as a 3-axis program is); a block turned by a rotary axis,
+chips and coolant show as at the frame shown. Walls come out as a slope one grid step wide, a hole smaller than about
+1 mm may not show. It makes the export slower – it reads the cut at every frame (the landing page's test mill: 2,001
+frames in about 45 s on the 4-core test machine) – and the page a little bigger (that page: about 0.3 MB for 80 s of
+milling). The Web 3D window says so under the button ("Milling: the cut block is on the page …").
 
 The file stays small: the page gets each cable's centre line only at the moments it needs (in between it blends,
 at most 1 mm off) and draws the round tube itself; a part that moves as a whole keeps only the moments a straight
@@ -7169,6 +7257,24 @@ and shown all the way round a turntable.
 
 Build takes away a view that is only shown in the window first, so every animation starts from the CAD places (or its
 start scene) – never from what happened to be open.
+
+<a id="ready-made-steps"></a>
+**Ready-made steps: a good film in one click**
+
+The **+** next to the steps lists every kind of step and, under **Ready-made**, four groups of steps that make a good
+film at once. Each adds ordinary steps after the last one – change any of them afterwards, or remove them – and is one
+Ctrl+Z.
+
+| Ready-made | What it adds | How long |
+| --- | --- | --- |
+| **Take apart · hold · back** | the sub-assembly selected (in the 3D view or 2 Structure; nothing selected: the whole model) taken apart part by part, fasteners first; a hold; then put together again (two Assembly sequence steps – the second starts 2 s after the first ends) | about 4 s each way (the time per part follows the number of parts, at most 1 s a part) + 2 s |
+| **Explode · hold · back** | three Explode to view steps: 0 → 100 %, held at 100 %, 100 → 0 %. Pick the view from the list, or **Make one now** – a new view of the whole model by assembly level, ready to edit in Fresing > Exploded views… | 3 s + 2 s + 3 s |
+| **Turn around** | a Camera step that goes once round the model (Orbit 360°) at an even speed | 8 s |
+| **Fly through the cameras** | a Camera step that flies a smooth path through your saved cameras (5 Scene & Render > Cameras) in their order, looking at the model. Needs two saved cameras | 3 s from one camera to the next |
+
+The times are fixed starting values, not worked out from the film: the film grows by the group's length. A take-apart
+that runs a part into another says so under Build ("runs into …"): pick a smaller sub-assembly, or change the step's
+Direction or Order. Nothing moves when you click: the steps play at **Build & play**.
 
 <a id="lead-motion-step"></a>
 **Lead motion: a whole function in one step**
@@ -8799,6 +8905,40 @@ into the lead chat. It holds numbers only: version, processor, graphics card and
 its result and time. No file names, part names or pictures of your model; the report itself stays on
 your PC.
 
+<a id="update-window"></a>
+### The update window
+
+From the moment you press **Update now** until the new version is open, a small window **Fresing Render update**
+says where the update is – it stays on the screen while the app itself is closed:
+
+1. **Downloading Fresing Render 0.2.… – 34 of 120 MB**, with a bar.
+2. **Saving your project …** (when you chose to save), then **Fresing Render closes to install …**.
+3. **Installing … (20 s)** – usually about a minute. Do not start Fresing Render meanwhile.
+4. **Starting Fresing Render … again**, then **Fresing Render … is open again** – the window closes by itself.
+
+- **Close** hides the window; the update goes on all the same.
+- **When something fails** the window says what failed and that the old version still works (it opens again by
+  itself, or "Nothing was changed" when the update stopped before the install). It stays until you close it. The
+  Fresing tab of the app that opens says the same, with **Show the update log**.
+- If another Fresing Render is still open (a second window, a queued render, the PC check), the window says it waits for
+  it to close.
+- On Windows only. On Linux the left panel's download bar and the message after the restart are all there is.
+
+<a id="allow-online"></a>
+### Allow online access
+
+The app checks for updates and fetches libraries (Poly Haven, libraries by address, a newer assets pack) only with
+Blender's own **Allow Online Access** on. The installer switches it on. When it is off, **Fresing > Settings… > Updates**
+and **Settings… > Assets** say "Online access is off" with a button:
+
+- **Allow online access** switches Blender's setting on and keeps it for the next start (it saves Blender's
+  preferences). The app then checks for updates and for a newer assets pack at once.
+- **On a company PC** whose set-up file switches online sources off ([assets in a set-up file](#setup-assets)) there is
+  no button: the line says the online access stays off and which set-up decides – ask whoever gave you that set-up.
+- A Blender started with `--offline-mode` stays off line until it is started normally; the line says so.
+- To switch it off again: **Fresing > Show all of Blender**, then **Edit > Preferences > System > Network > Allow Online
+  Access**.
+
 <a id="updates-not-arriving"></a>
 ### Updates do not arrive
 
@@ -8874,6 +9014,17 @@ the front when you then zoom in.
   A project of your own opens as you saved it.
 - Still missing? Run Install.bat again (it repairs the installation; projects and renders are not
   touched).
+
+<a id="plain-blender"></a>
+### Fresing Render opened as plain Blender (a cube)
+
+Blender's own crash box ("Blender has stopped working") has a **Restart** button. It starts Blender again without the
+app's layout: Blender's start screen, a cube, Blender's logo – the Fresing panels are there, the layout is not.
+- The left panel then says **Started without the Fresing Render layout**. Click **Open Fresing Render**: the app closes
+  and opens again as usual, with the project that was open (unsaved changes: it asks first – save them or not).
+- **New project** (File > New) in such a start already opens the Fresing start, not the cube.
+- Next time the crash box shows, click **Close** and start the app from its **Fresing Render** shortcut. Send the
+  crash log (**View Crash Log**, or `%TEMP%\blender.crash.txt`) along when you report it.
 
 <a id="import-problems"></a>
 ### Import problems

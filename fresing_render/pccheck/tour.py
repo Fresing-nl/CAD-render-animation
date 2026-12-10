@@ -36,7 +36,9 @@ def _build(ctx):
     from .. import __version__
     from ..blender import tour
     t0 = time.time()
-    out = tour.build_all(_folder(ctx), __version__)
+    # task 0583a: a piece of the automatic tour on GitHub builds only the sets its stops use
+    only = tuple(x for x in os.environ.get("FRESING_TOUR_SETS", "").split(",") if x)
+    out = tour.build_all(_folder(ctx), __version__, only=only)
     ctx.metric("build", time.time() - t0, "s")
     if out["errors"]:
         raise RuntimeError("; ".join(f"{tour.SETS[k].title}: {v}" for k, v in out["errors"].items()))

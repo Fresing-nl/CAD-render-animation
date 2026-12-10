@@ -114,6 +114,37 @@ def test_claude_md_has_the_tour_rule():
 # in Blender: build, Go for every stop, the buttons, the automatic run for a few stops
 # ---------------------------------------------------------------------------
 
+# Task 0583c: the tour's sets are made when a test first needs one (``Built.need``), not all 65 before the first test
+# (4–5 min on GitHub): each test then costs about its own sets, and a shard plugin can put the tests in different jobs.
+# The whole build is still checked – in BUILD_PIECES pieces, each building its own sets (``Built.build``).
+BUILD_PIECES = 4
+
+
+class Built:
+    """The module's tour folder; unpacks as (bpy, folder, out) like the old fixture. ``out`` holds the sets made so far."""
+
+    def __init__(self, bpy, folder):
+        self.bpy, self.folder = bpy, folder
+        self.out = {"hub": tour.hub_path(folder, "9.9.9"), "files": {}, "seconds": {}, "errors": {}}
+
+    def __iter__(self):
+        return iter((self.bpy, self.folder, self.out))
+
+    def build(self, *set_ids):
+        """Make these sets now (again, when made before); returns build_all's answer for them."""
+        got = tour.build_all(self.folder, "9.9.9", only=tuple(set_ids))
+        for key in ("files", "seconds", "errors"):
+            self.out[key].update(got[key])
+        return got
+
+    def need(self, *set_ids):
+        missing = [k for k in set_ids if k not in self.out["files"] and k not in self.out["errors"]]
+        if missing:
+            self.build(*missing)
+        assert not [k for k in set_ids if k in self.out["errors"]], {k: self.out["errors"][k] for k in set_ids
+                                                                     if k in self.out["errors"]}
+
+
 @pytest.fixture(scope="module")
 def built(tmp_path_factory):
     bpy = pytest.importorskip("bpy")
@@ -124,20 +155,59 @@ def built(tmp_path_factory):
     addon_utils.enable("cycles", default_set=True)
     fresing_render.register()
     folder = str(tmp_path_factory.mktemp("tour") / "Test tour é")
-    out = tour.build_all(folder, "9.9.9")
-    yield bpy, folder, out
+    b = Built(bpy, folder)
+    plain = tour.open_set
+
+    def open_set(f, version, set_id):              # (also what Go and the tour's buttons call)
+        if f == folder and version == "9.9.9":
+            b.need(set_id)
+        return plain(f, version, set_id)
+    tour.open_set = open_set
+    yield b
+    tour.open_set = plain
     fresing_render.unregister()
 
 
-def test_the_tour_builds_every_project(built):
-    bpy, folder, out = built
+# Seconds per set of one whole build (web machine, 4 cores, 10 Dec 2026): each piece's time box is its share of the
+# whole build's 360 s. A set not listed counts as the mean of the listed ones.
+SET_SECONDS = {"looks": 3.0, "faces": 3.0, "decals": 3.9, "welds": 7.4, "marine": 4.2, "finishes": 7.6,
+               "cutaway": 1.7, "measure": 2.3, "mill": 5.5, "cylinder": 3.5, "linkage": 4.1, "waycover": 4.0,
+               "waycover2": 4.1, "hoses": 3.4, "flex_avoid": 2.7, "chains": 3.1, "cables": 4.3, "flex_drawn": 5.6,
+               "spool": 6.9, "served": 4.5, "sea_cable": 5.4, "vessel_work": 8.7, "moving_cable": 10.3,
+               "swivel": 3.7, "tracks": 4.7, "copies": 2.0, "update": 3.1, "clash": 3.3, "sequence": 3.0,
+               "productvideo": 1.9, "sequenceframe": 3.0, "gantry": 4.1, "atc": 2.0, "doublearm": 5.4,
+               "rotary4": 4.8, "rotary5": 5.2, "toolpath": 8.5, "tools": 2.0, "marks": 2.7, "air": 2.9,
+               "coolant": 2.0, "liquid4": 12.6, "liquid5": 7.0, "liquid": 7.4, "liquid_lab": 21.8, "vessel": 6.2,
+               "fine_sea": 13.0, "props": 3.3, "operator": 4.0, "people": 4.0, "weather": 8.4, "house": 2.0,
+               "mesh": 2.4, "import": 2.1, "painted": 2.7, "leave_out": 3.0, "lifting": 8.8, "crane_setup": 5.3,
+               "lifting_make": 9.1, "place": 2.0, "copy": 2.0, "from_project": 3.7, "paste_across": 3.5,
+               "basics": 0.7, "crane": 2.8}
+
+
+def _piece(i):
+    return [k for n, k in enumerate(tour.SETS) if n % BUILD_PIECES == i]
+
+
+def _share(sets):
+    mean = sum(SET_SECONDS.values()) / len(SET_SECONDS) if SET_SECONDS else 1.0
+    w = {k: SET_SECONDS.get(k, mean) for k in tour.SETS}
+    return sum(w[k] for k in sets) / sum(w.values())
+
+
+@pytest.mark.parametrize("piece", range(BUILD_PIECES))
+def test_the_tour_builds_every_project(built, piece):
+    sets = _piece(piece)
+    out = built.build(*sets)
     assert out["errors"] == {}
-    assert set(out["files"]) == set(tour.SETS)
-    assert out["hub"] == tour.hub_path(folder, "9.9.9") and os.path.isfile(out["hub"])
+    assert set(out["files"]) == set(sets)
+    assert sorted(k for i in range(BUILD_PIECES) for k in _piece(i)) == sorted(tour.SETS)    # the pieces: every set
+    if tour.HUB_SET in sets:
+        assert out["hub"] == tour.hub_path(built.folder, "9.9.9") and os.path.isfile(out["hub"])
     # Task 0371: 240 s was at the edge since task 0347's three liquid sets – the same build measured 229 s and 288 s
     # on the 4-core web machine and 206 s / 277 s on GitHub (28 Nov 2026). The box catches a set that gets much
     # slower, not the runner's speed of the day; making the sets lighter is the tour lane's (open point in 0371).
-    assert sum(out["seconds"].values()) < 360, out["seconds"]
+    # Task 0583c: the build in pieces – each piece's share of the 360 s.
+    assert sum(out["seconds"].values()) < 360 * _share(sets), out["seconds"]
 
 
 @pytest.mark.parametrize("stop_id", [s.id for s in tour.STOPS])
@@ -163,6 +233,7 @@ def test_go_sets_the_stop_up_and_its_check_passes(built, stop_id):
 
 def test_go_mark_note_and_copy_buttons(built, tmp_path):
     bpy, folder, _out = built
+    built.need("cylinder")                              # Go below opens it
     tour.open_set(folder, "9.9.9", tour.HUB_SET)
     assert bpy.ops.fresing.tour_go(stop="joint") == {"FINISHED"}
     assert bpy.context.scene.fresing.anim_baked == "Boom up"
@@ -199,6 +270,13 @@ def test_automatic_run_renders_a_picture_per_stop(built, tmp_path, monkeypatch):
     monkeypatch.setenv("FRESING_PCCHECK_DIR", str(tmp_path / "hist"))
     monkeypatch.setenv("FRESING_SELFTEST_NO_GPU", "1")
     monkeypatch.setenv("FRESING_PCCHECK_ONLY", "tour.build,tour.faces,tour.cylinder,tour.queue,tour.shapes")
+    # Task 0583c: the run's own "Make the Learning hub" line makes only the sets of the stops it runs (and the hub);
+    # that every set builds is test_the_tour_builds_every_project's, with the same build_all.
+    plain = tour.build_all
+    sets = {tour.HUB_SET} | {tour.find(i).set for i in ("faces", "cylinder", "queue", "shapes")}
+    monkeypatch.setattr(tour, "build_all", lambda folder, version="", only=(), progress=None:
+                        plain(folder, version, only=tuple(k for k in (only or tour.SETS) if k in sets),
+                              progress=progress))
     desk = tmp_path / "Desktop"
     desk.mkdir()
     run = runner.run("tour", str(desk), open_report=False)
@@ -291,6 +369,7 @@ def test_lesson_buttons_come_before_the_step_text():
 
 def test_the_crane_opens_clean_for_a_customer(built):
     bpy, folder, _out = built
+    built.need(tour.HUB_SET)
     bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, "9.9.9", tour.HUB_SET))   # as saved, not as an earlier Go left it
     s = bpy.context.scene.fresing
     assert len(s.queue) == 0, "row 6: the queue holds jobs before anyone asked"            # was 2 jobs
@@ -302,6 +381,7 @@ def test_the_crane_opens_clean_for_a_customer(built):
 
 def test_the_queue_stop_adds_its_jobs_at_go(built):
     bpy, folder, _out = built
+    built.need(tour.HUB_SET)
     bpy.ops.wm.open_mainfile(filepath=tour.set_path(folder, "9.9.9", tour.HUB_SET))
     sc = bpy.context.scene
     assert len(sc.fresing.queue) == 0
@@ -314,11 +394,11 @@ def test_the_queue_stop_adds_its_jobs_at_go(built):
         sc.fresing.queue.remove(i)
 
 
-def test_no_learning_project_stores_an_absolute_output_folder(built):
+@pytest.mark.parametrize("set_id", list(tour.SETS))       # row 7 + B4 row 5: every set (task 0583c: one test each)
+def test_no_learning_project_stores_an_absolute_output_folder(built, set_id):
     bpy, folder, out = built
-    for set_id in out["files"]:                          # row 7 + B4 row 5: every set
-        tour.open_set(folder, "9.9.9", set_id)
-        assert bpy.context.scene.fresing.out_folder == "", set_id
+    tour.open_set(folder, "9.9.9", set_id)
+    assert bpy.context.scene.fresing.out_folder == "", set_id
 
 
 def test_a_hub_project_saved_elsewhere_keeps_the_hub_folder(built, tmp_path):
@@ -614,6 +694,7 @@ def test_the_drawn_stops_look_close(built):
 def test_go_makes_the_web_3d_model(built):
     """T2: Go on the web 3D stop saves the file; the panel's Open page then has it."""
     bpy, folder, _out = built
+    built.need(tour.find("web3d").set)
     tour.open_set(folder, "9.9.9", tour.HUB_SET)
     sc = bpy.context.scene
     w = sc.fresing.web3d

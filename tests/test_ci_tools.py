@@ -248,40 +248,211 @@ def test_precheck_finds_a_broken_task_table():
     assert any("task 0001 appears twice" in p for p in problems)
 
 
-def test_precheck_real_app_group_rules(monkeypatch):
-    import ci_real_app as R
+def _layout():
+    import ci_layout
+    return ci_layout
+
+
+def test_pack_is_balanced_deterministic_and_respects_the_cap():
+    """Task 0583a: longest first into the lightest bin; as few bins as keep each under the cap; the same on every run."""
+    L = _layout()
+    items = [("a", 9.0), ("b", 7.0), ("c", 5.0), ("d", 4.0), ("e", 3.0), ("f", 1.0)]
+    bins = L.pack(items, 10.0)
+    assert sorted(n for b in bins for n, _ in b) == sorted(n for n, _ in items)        # each item once
+    assert all(sum(m for _, m in b) <= 10.0 for b in bins)
+    assert len(bins) == 3                                                               # 29 min: 3 bins of <= 10
+    assert bins == L.pack(list(reversed(items)), 10.0)                                  # the order given does not count
+    assert L.pack([("big", 30.0), ("x", 1.0)], 10.0) in ([[("big", 30.0)], [("x", 1.0)]],)   # too big: a bin alone
+    assert L.pack([], 10.0) == []
+
+
+def test_full_plan_covers_everything_once_and_fits_the_target():
+    """Task 0583a: every test file, real-app test, PC-check Full / Heavy line and tour stop in exactly one piece; the
+    pieces near the target; the self-test in one pytest piece; the Windows parts u, i, p…, b…."""
+    L = _layout()
+    p = L.plan()
+    assert L.cover_problems(p) == []
+    s = L.summary(p)
+    assert s["wall"] <= 20 and s["jobs"] <= 60                                          # ~16 min, ~40-50 jobs
+    assert sum(g["selftest"] for g in p["pytest"]) == 1
+    assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
+    assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
+    for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
+        assert g["xdist"] or g["minutes"] > (L.TARGET_MIN - L.PYTEST_START) / L.XDIST_SLOWDOWN \
+            or any(L.plain_reason(f) for f in g["files"].split()), g
+        if g["xdist"]:
+            assert not any(L.plain_reason(f) for f in g["files"].split()), g
+    for g in p["pytest"] + p["demo"] + p["realapp"] + p["windows"]:
+        assert g["timeout"] >= L.TIMEOUT_MIN
+    assert p == L.plan()                                                                # deterministic
+    names = [j["name"] for j in p["jobs"]]
+    assert len(names) == len(set(names))                                                # job names are unique
+
+
+def test_a_file_that_measures_time_runs_plain(tmp_path):
+    """Task 0583a (run of b0ee9ee): time boxes failed under xdist (four workers on four cores) – a file whose text names
+    a timer or a "time box" runs plain by itself; XDIST_PLAIN keeps its own reasons."""
+    L = _layout()
+    (tmp_path / "tests").mkdir()
+    for name, text in (("t_timer", "t0 = time.perf_counter()"), ("t_box", "# a time box against a slow-down"),
+                       ("t_mono", "time.monotonic()"), ("t_plain", "assert 1 + 1 == 2")):
+        (tmp_path / "tests" / f"test_{name}.py").write_text(text, encoding="utf-8")
+    got = {n: L.plain_reason(f"tests/test_{n}.py", str(tmp_path)) for n in ("t_timer", "t_box", "t_mono", "t_plain")}
+    assert got["t_timer"] and got["t_box"] and got["t_mono"] and not got["t_plain"]
+    assert L.plain_reason(next(iter(L.XDIST_PLAIN))) == next(iter(L.XDIST_PLAIN.values()))
+    # the three files of that run: each in a plain piece
+    p = L.plan()
+    for f in ("tests/test_clash_pool.py", "tests/test_assets_light.py", "tests/test_liquid_speed.py"):
+        assert [g["xdist"] for g in p["pytest"] if f in g["files"].split()] == [False], f
+
+
+def test_cover_check_finds_a_lost_or_doubled_piece():
+    """Task 0583a: the precheck fails when the plan leaves a test file, a real-app test, a PC-check line or a tour stop
+    out, or names one twice."""
+    import copy
+    import json as _json
+    L = _layout()
+    p = L.plan()
+    lost = copy.deepcopy(p)
+    files = lost["pytest"][0]["files"].split()
+    lost["pytest"][0]["files"] = " ".join(files[1:])
+    assert any(files[0] in x and "in 0 pytest jobs" in x for x in L.cover_problems(lost))
+    twice = copy.deepcopy(p)
+    twice["pytest"][1]["files"] += " " + files[0]
+    assert any("in 2 pytest jobs" in x for x in L.cover_problems(twice))
+    real = copy.deepcopy(p)
+    g = next(g for g in real["realapp"] if g["tests"])
+    gone = g["tests"].split(",")[0]
+    g["tests"] = ",".join(g["tests"].split(",")[1:])
+    assert any(f"real-app test {gone} is in 0 jobs" in x for x in L.cover_problems(real))
+    pcc = copy.deepcopy(p)
+    g = next(g for g in pcc["realapp"] if '"full"' in g["pcc"])
+    pieces = _json.loads(g["pcc"])
+    first = next(x for x in pieces if x["pcc"] == "full")
+    first["ids"] = first["ids"][1:]
+    g["pcc"] = _json.dumps(pieces)
+    assert any("PC-check Full lines are not in exactly one piece" in x for x in L.cover_problems(pcc))
+    tour = copy.deepcopy(p)
+    g = next(g for g in tour["realapp"] if '"tour"' in g["pcc"])
+    pieces = _json.loads(g["pcc"])
+    t = next(x for x in pieces if x["pcc"] == "tour")
+    t["ids"] = t["ids"][:-1]
+    g["pcc"] = _json.dumps(pieces)
+    assert any("tour stops are not in exactly one piece" in x for x in L.cover_problems(tour))
+    win = copy.deepcopy(p)
+    win["windows"] = [w for w in win["windows"] if w["part"] != "i"]
+    assert any("Windows part i" in x for x in L.cover_problems(win))
+    winp = copy.deepcopy(p)
+    w = next(w for w in winp["windows"] if w["part"] == "p")
+    w["own"] = ",".join(w["own"].split(",")[1:])
+    assert any("Full line (Windows)" in x for x in L.cover_problems(winp))
+
+
+def test_precheck_fails_when_the_plan_does_not_cover_a_test(monkeypatch):
+    L = _layout()
     P = _pre()
-    monkeypatch.setattr(R, "GROUPS", {"a": ["ui1", "ui2"], "b": ["ui2"]})
+    real = L.plan
+
+    def broken(*a, **k):
+        p = real(*a, **k)
+        p["realapp"] = p["realapp"][1:]
+        return p
+    monkeypatch.setattr(L, "plan", broken)
     problems = P.check_groups()
-    assert any("'ui2' is in two groups" in p for p in problems)
-    assert any("'pccheck' is in no group" in p for p in problems)
+    assert problems and all(x.startswith("the plan (tools/ci_layout.py)") for x in problems)
+    monkeypatch.setattr(L, "XDIST_PLAIN", {"tests/test_nothing_here.py": "a reason"})
+    monkeypatch.setattr(L, "plan", real)
+    assert any("XDIST_PLAIN" in x for x in P.check_groups())
 
 
-def test_pytest_groups_hold_every_file_once_and_are_balanced():
-    import ci_groups
-    files = [f"tests/test_{i}.py" for i in range(10)]
-    secs = {"tests/test_0.py": 300, "tests/test_1.py": 200, "tests/test_2.py": 150}
-    groups = ci_groups.pytest_groups(files, secs, n=4, selftest_secs=100)
-    assert sorted(f for g in groups for f in g["files"]) == sorted(files)
-    assert sum(g["selftest"] for g in groups) == 1
-    assert max(g["secs"] for g in groups) <= 300 + 1e-9                    # the biggest file alone sets the pace
-    assert groups == ci_groups.pytest_groups(list(reversed(files)), secs, n=4, selftest_secs=100)   # same split
-    m = ci_groups.matrix_pytest() + ci_groups.matrix_demo()
-    assert sorted(f for g in m for f in g["files"].split()) == ci_groups.test_files()
+def test_pc_check_and_tour_pieces_carry_what_their_lines_need():
+    """Task 0583a: a piece runs its own lines plus the lines they need first (``requires=``) – never fewer; a tour
+    piece builds only the sets of its stops, and a set's stops stay together (a big set may come in chunks)."""
+    import json as _json
+    L = _layout()
+    p = L.plan()
+    req = L.requires()
+    pcs = [x for g in p["realapp"] for x in _json.loads(g["pcc"] or "[]")]
+    for x in pcs:
+        have = set(x["ids"]) | set(x["with"])
+        for i in x["ids"]:
+            assert set(req.get(i, [])) <= have | ({"tour.build"} if x["pcc"] == "tour" else set()), (i, x["pcc"])
+    stops = dict(L.tour_stops(os.path.join(ROOT, "fresing_render", "blender", "tour.py")))
+    tours = [x for x in pcs if x["pcc"] == "tour"]
+    assert tours and all(x["with"] == ["tour.build"] for x in tours)
+    for x in tours:
+        assert set(x["sets"]) == {stops[i] for i in x["ids"]}
+    for g in p["realapp"]:
+        n = sum(len(x["ids"]) + len(x["with"]) for x in _json.loads(g["pcc"] or "[]"))
+        import ci_real_app
+        n += sum(ci_real_app.MIN_CHECKS[k] for k in g["tests"].split(",") if k)
+        assert g["checks"] == n
+    for w in p["windows"]:
+        if w["part"] in ("p", "b"):
+            only = w["only"].split(",")
+            assert set(w["own"].split(",")) <= set(only) and w["lines"] == len(only)
 
 
-def test_demo_files_have_groups_of_their_own():
-    """Task 0145: the files that open the made demo project run in the demo groups (after the one job that makes it),
-    never in a plain group (which would have no made demo and make it again); demo groups have no packaged self-test."""
-    import ci_groups
-    demo = ci_groups.matrix_demo()
-    files = [f for g in demo for f in g["files"].split()]
+def test_real_app_pieces_run_their_lines_only(monkeypatch, tmp_path):
+    """Task 0583a: ci_real_app.py --pcc runs each piece like its whole test, with FRESING_PCCHECK_ONLY = its lines and
+    the lines they need, FRESING_TOUR_SETS = its sets, and wants exactly that many lines back."""
+    import ci_real_app as R
+    calls = []
+
+    def fake_run(cmd, env, log, secs):
+        calls.append((cmd, dict(env)))
+        n = len(env["FRESING_PCCHECK_ONLY"].split(","))
+        hist = os.path.join(env["FRESING_PCCHECK_DIR"])
+        os.makedirs(hist, exist_ok=True)
+        rows = "".join(f"[ OK ] {i} 1.0 s\n" for i in env["FRESING_PCCHECK_ONLY"].split(","))
+        with open(os.path.join(hist, "last_run.txt"), "w", encoding="utf-8") as fh:
+            fh.write("Fresing Render PC check 0.2.0\n" + rows)
+        return 0, 1.0, f"RESULT {n}/{n}\n"
+    monkeypatch.setattr(R, "install", lambda *a, **k: None)
+    monkeypatch.setattr(R, "run", fake_run)
+    pcc = [{"pcc": "full", "ids": ["a.one", "a.two"], "with": ["import.crane"]},
+           {"pcc": "tour", "ids": ["tour.x"], "with": ["tour.build"], "sets": ["crane"]}]
+    import json as _json
+    code = R.main(["--blender", "/bin/true", "--wheels", str(tmp_path), "--out", str(tmp_path / "out"),
+                   "--only", "", "--pcc", _json.dumps(pcc)])
+    assert code == 0
+    assert [c[1]["FRESING_PCCHECK_ONLY"] for c in calls] == ["a.one,a.two,import.crane", "tour.x,tour.build"]
+    assert "FRESING_TOUR_SETS" not in calls[0][1] and calls[1][1]["FRESING_TOUR_SETS"] == "crane"
+    assert calls[0][0][-1] == "full" and calls[1][0][-1] == "tour"
+    ok, _d, _f = R.judge("pccheck", 0, "RESULT 2/2", 15, minimum=3)
+    assert not ok                                                        # a piece wants all of its lines back
+    assert "pccheck2" not in R.TESTS and "tour2" not in R.TESTS and not hasattr(R, "GROUPS")
+
+
+def test_demo_files_have_a_job_of_their_own():
+    """Task 0145: the files that open the made demo project run in the demo job (which makes it first), never in a
+    plain piece (which would have no made demo and make it again); the demo job has no packaged self-test."""
+    L = _layout()
+    p = L.plan()
+    files = [f for g in p["demo"] for f in g["files"].split()]
     assert "tests/test_demo_project.py" in files and "tests/test_demo_project_park.py" in files
     assert "tests/test_demo_vessel.py" not in files                        # the maker's own tests need no made demo
-    assert all(g["name"].startswith("demo ") and not g["selftest"] for g in demo)
-    plain = {f for g in ci_groups.matrix_pytest() for f in g["files"].split()}
+    assert all(g["name"].startswith("demo ") and not g["selftest"] for g in p["demo"])
+    plain = {f for g in p["pytest"] for f in g["files"].split()}
     assert not plain & set(files)
-    assert sum(g["selftest"] for g in ci_groups.matrix_pytest()) == 1
+
+
+def test_a_long_file_is_cut_into_pieces_by_test(monkeypatch):
+    """Task 0583a: a file longer than the target becomes pieces 1…k (its slow tests alone first); ci_shard.py gives
+    each test to exactly one piece."""
+    L = _layout()
+    import ci_shard
+    items, alone = L._pytest_items(["tests/test_x.py", "tests/test_y.py"],
+                                   {"tests/test_x.py": 30 * 60, "tests/test_y.py": 60},
+                                   {"tests/test_x.py::test_slow": 10 * 60}, 12.0)
+    names = [n for n, _ in items]
+    assert "tests/test_y.py" in names
+    pieces = [n for n in names if n.startswith("tests/test_x.py@")]
+    assert len(pieces) == 3 and alone["tests/test_x.py"] == ["tests/test_x.py::test_slow"]
+    ids = ["tests/test_x.py::test_slow"] + [f"tests/test_x.py::t{i}" for i in range(7)]
+    got = ci_shard.piece_of(ids, 3, alone["tests/test_x.py"])
+    assert got["tests/test_x.py::test_slow"] == 1 and set(got.values()) == {1, 2, 3}
+    assert sorted(got) == sorted(ids)
 
 
 def test_docs_only_changes():
@@ -385,6 +556,9 @@ def test_ci_status_flags_a_slow_job():
     assert "SLOW: usually 8.0 min" in ci_status.slow_note("Linux - real app ui", 12.5, rec)
     assert ci_status.slow_note("Precheck", 0.9, {"Precheck": 0.3}) == ""            # under a minute: never
     assert ci_status.slow_note("new job", 30, rec) == ""                            # nothing recorded yet
+    # task 0583a: the piece's planned minutes (the precheck's PLAN_MINUTES) come first – job names change per run
+    assert "SLOW: planned 4.0 min" in ci_status.slow_note("Linux - real app ui", 6.5, rec, {"Linux - real app ui": 4.0})
+    assert ci_status.slow_note("Linux - real app ui", 5.5, rec, {"Linux - real app ui": 4.0}) == ""
 
 
 def test_ci_status_merge_commit_is_never_a_task_list_only_commit():
@@ -398,13 +572,13 @@ def test_ci_status_merge_commit_is_never_a_task_list_only_commit():
 
 
 def test_pc_check_lines_split_over_the_runners():
-    """Task 0063: the two Linux halves of the PC check (Full) add up to every Full line; Windows runs a subset
-    of them, and it keeps the lines that depend on Windows itself."""
+    """Task 0063 / 0583a: Windows runs every Full line but WINDOWS_SKIPS, and keeps the lines that depend on Windows
+    itself (the Linux and tour halves are gone: the planner cuts them into pieces)."""
     import ci_pccheck_lines as pl
     full = pl.full_ids()
     assert len(full) >= 46 and len(set(full)) == len(full)
-    one, two = pl.ids_for("linux1"), pl.ids_for("linux2")
-    assert set(one) | set(two) == set(full) and set(one) & set(two) == set(pl.LINUX2_NEEDS)
+    with pytest.raises(SystemExit):
+        pl.ids_for("linux1")
     win = pl.ids_for("windows")
     assert set(win) < set(full) and set(pl.WINDOWS_SKIPS) == set(full) - set(win)
     for keep in ("app.start", "import.crane", "render.cpu", "queue.frame_shown", "updates.check"):
@@ -640,16 +814,27 @@ def _plan_files(plan, key="pytest"):
     return {f for g in plan[key] for f in g["files"].split()}
 
 
+def _real(plan):
+    """The real-app tests of a plan: whole tests, and pccheck / pccheckheavy / tour for their pieces (task 0583a)."""
+    import json as _json
+    out = set()
+    for g in plan["realapp"]:
+        out |= {t for t in g["tests"].split(",") if t}
+        out |= {{"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}[x["pcc"]]
+                for x in _json.loads(g["pcc"] or "[]")}
+    return out
+
+
 def test_lane_plan_web3d_picks_the_web_tests_not_milling():
     G = _groups()
     plan = G.lane_plan(["fresing_render/blender/web3d.py"])
     assert not plan["full"], plan["why"]
     files = _plan_files(plan)
     assert "tests/test_web3d.py" in files and "tests/test_machining.py" not in files and "tests/test_air.py" not in files
-    real = {t for g in plan["realapp"] for t in g["only"].split(",")}
+    real = _real(plan)
     assert real <= {"customer"} and not plan["windows"] and not plan["build"]   # no milling, no installer
     # (task 0516: the "for the customer" real-app test exports the 3D page, so it names web3d)
-    assert len(plan["pytest"]) < G.PYTEST_GROUPS
+    assert len(plan["pytest"]) < len(_layout().plan()["pytest"])
     plan = G.lane_plan(["fresing_render/blender/ops_web3d.py"])                # ops_x: the tests of x too
     assert "tests/test_web3d.py" in _plan_files(plan)
 
@@ -657,7 +842,7 @@ def test_lane_plan_web3d_picks_the_web_tests_not_milling():
 def test_lane_plan_machining_picks_the_milling_real_app_test():
     plan = _groups().lane_plan(["fresing_render/blender/machining.py"])
     assert not plan["full"] and "tests/test_machining.py" in _plan_files(plan)
-    real = {t for g in plan["realapp"] for t in g["only"].split(",")}     # task 0400: only the picked tests, packed
+    real = _real(plan)                                                   # task 0400: only the picked tests, packed
     assert "milling" in real and "linkage" not in real and "cylinder" not in real
     assert "tests/test_web3d.py" not in _plan_files(plan)
 
@@ -677,11 +862,12 @@ def test_lane_plan_a_file_no_test_names_gives_full():
     assert plan["full"] and "named by no test" in plan["why"][0]
 
 
-def test_lane_plan_windows_code_builds_and_runs_part_a():
+def test_lane_plan_windows_code_builds_and_runs_parts_u_i_p():
+    """Task 0583a: Windows code in a lane run builds and runs the Windows parts u, i and p (not Heavy)."""
     G = _groups()
     plan = G.lane_plan(["fresing_render/core/updates.py"])
-    assert not plan["full"] and plan["build"] and [p["part"] for p in plan["windows"]] == ["a"]
-    assert [p["part"] for p in G.matrix_windows()] == ["a", "b"]
+    assert not plan["full"] and plan["build"]
+    assert {p["part"] for p in plan["windows"]} == set(G.LANE_WINDOWS) == {"u", "i", "p"}
     plan = G.lane_plan(["fresing_render/selftest.py"])
     assert any(g["selftest"] for g in plan["pytest"])                          # the packaged self-test too
 
@@ -698,16 +884,19 @@ def test_lane_plan_documents_and_test_files():
 
 
 def test_lane_plan_every_group_is_valid():
-    """The lane plan's real-app groups are GROUPS' own; its pytest groups hold each picked file once."""
+    """The lane plan's real-app pieces name real tests, never the PC check or the tour; its pytest pieces hold each
+    picked file once and keep near the planner's target (task 0583a)."""
     import ci_real_app
     G = _groups()
     plan = G.lane_plan(["fresing_render/core/clash.py"])
-    grouped = {t for ts in ci_real_app.GROUPS.values() for t in ts}
-    for g in plan["realapp"]:                     # task 0400: packed lane jobs of GROUPS' tests, each runs only them
-        assert g["only"] and g["tests"] == g["only"] and set(g["only"].split(",")) <= grouped
-        assert not set(g["only"].split(",")) & G.LANE_SKIP_REALAPP
-    files = [f for k in ("pytest", "demo") for g in plan[k] for f in g["files"].split()]
-    assert len(files) == len(set(files)) and set(files) <= set(G.test_files())
+    for g in plan["realapp"]:
+        tests = set(g["tests"].split(","))
+        assert g["tests"] and tests <= set(ci_real_app.TESTS) and not g["pcc"]
+        assert not tests & G.LANE_SKIP_REALAPP
+    import json as _json
+    cut = {f for g in plan["pytest"] if g["shards"] for f in _json.loads(g["shards"])}   # a long file is cut by test
+    files = [f for k in ("pytest", "demo") for g in plan[k] for f in g["files"].split() if f not in cut]
+    assert len(files) == len(set(files)) and set(files) | cut <= set(G.test_files())
     assert all(g["minutes"] < 16 for g in plan["pytest"])
 
 
@@ -763,25 +952,21 @@ def test_workflow_runs_windows_in_parts_and_judges_lane_runs():
     assert "fromJSON(needs.precheck.outputs.windows)" in text and "-Part $env:PART" in text
     assert "lane run - not a release check" in text and "lane)  [ \"$PRE\" = \"success\" ] && lane_ok" in text
     ps = open(os.path.join(ROOT, "tools", "ci_windows_install.ps1"), encoding="utf-8-sig").read()
-    assert '[ValidateSet("all", "a", "b")] [string]$Part = "all"' in ps
-    for part in ("a", "b"):                                   # every verdict step of the job belongs to a part
+    assert '[ValidateSet("all", "a", "b", "u", "i", "p")] [string]$Part = "all"' in ps
+    for part in ("u", "i", "p", "b"):                         # task 0583a: every part has its steps in the job
         assert f"matrix.part.part == '{part}'" in text
 
 
-def test_files_that_skip_on_github_never_share_a_pytest_group():
-    """Task 0248: each group allows one skipped test; the files that skip one on GitHub by design go to different
-    groups, however the times would pack them (here both would land in the lightest group)."""
+def test_files_that_skip_on_github_allow_their_skips():
+    """Task 0248 / 0583a: a file that skips one test on GitHub by design counts one allowed skip in its piece (the
+    piece's "skips", given to ci_pytest_summary.py --max-skipped); a piece without one allows one."""
     import ci_groups
-    skippy = sorted(ci_groups.SKIPS_ON_GITHUB)
-    files = [f"tests/test_big_{i}.py" for i in range(3)] + skippy
-    secs = {f"tests/test_big_{i}.py": 600.0 for i in range(3)}
-    secs.update({f: 1.0 for f in skippy})
-    groups = ci_groups.pytest_groups(files, secs, n=max(4, len(skippy)), selftest=False)   # (0322: 5 such files)
-    owners = [g["name"] for f in skippy for g in groups if f in g["files"]]
-    assert len(owners) == len(skippy) == len(set(owners))
-    for g in ci_groups.matrix_pytest():                                     # and in the real split
-        assert len(ci_groups.SKIPS_ON_GITHUB.intersection(g["files"])) <= 1, g["name"]
-
+    L = _layout()
+    for g in L.plan()["pytest"]:
+        n = len(ci_groups.SKIPS_ON_GITHUB.intersection(g["files"].split()))
+        assert g["skips"] == max(1, n), g["name"]
+    text = open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8").read()
+    assert text.count("--max-skipped ${{ matrix.group.skips }}") == 2                  # suite and demo
 
 
 # ---------------------------------------------------------------------------------------------- task 0356: assets pack
@@ -921,7 +1106,7 @@ def test_catchup_after_a_green_full_run_and_a_merge_of_main(repo):
     assert "tests/test_clash.py" not in _plan_files(plan)
     assert plan["build"] and not plan["windows"]
     # task 0386: no real-app test names main's module, yet every merge runs the PC check and the test tour
-    assert {t for g in plan["realapp"] for t in g["tests"].split(",")} >= {"pccheck", "pccheck2", "tour", "tour2"}
+    assert _real(plan) >= {"pccheck", "tour"}
     # the merge alone (version not raised yet) is a catch-up too: it proves the tree, a lane run would not
     assert _plan(repo, runs, "C", "G")[0] == "catchup"
     # '[full run]' in the message: full
@@ -1261,14 +1446,15 @@ def test_workflow_runs_catchup_and_stale_modes():
     assert "' (catch-up)'" in text and "tests/test_tour_versions.py" in jobs["build"]
 
 
-def test_matrices_start_with_the_slowest_and_one_full_run_takes_at_most_20_jobs_at_once():
-    G = _groups()
-    for m in (G.matrix_pytest(), G.matrix_real_app()):
-        mins = [g["minutes"] for g in m]
-        assert mins == sorted(mins, reverse=True)
-    # task 0383: GitHub Pro runs 40 jobs at once – two full runs side by side: the test jobs that start together
-    at_once = len(G.matrix_pytest()) + len(G.matrix_demo()) + len(G.matrix_real_app()) + 1       # + the build
-    assert at_once <= 20, at_once
+def test_matrices_start_with_the_slowest_and_every_job_fits_its_timeout():
+    """Task 0583a: each matrix starts with its longest piece; every piece's timeout is 20 min (+ the runner's swing)."""
+    L = _layout()
+    p = L.plan()
+    for key in ("pytest", "realapp", "windows"):
+        mins = [g["minutes"] for g in p[key]]
+        assert mins == sorted(mins, reverse=True), key
+        for g in p[key]:
+            assert g["timeout"] >= L.TIMEOUT_MIN and g["minutes"] * L.SLOW_RUNNER <= g["timeout"], g
 
 
 def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_stay_full():
@@ -1280,21 +1466,13 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     assert not plan["full"], plan["why"]
     files = _plan_files(plan)
     assert {"tests/test_tour.py", "tests/test_functions.py", "tests/test_pccheck.py", "tests/test_ci_tools.py"} <= files
-    real = {t for g in plan["realapp"] for t in g["tests"].split(",")}
-    assert {"tour", "tour2", "pccheck", "pccheck2"} <= real
-    import ci_real_app                                       # only the groups of the PC check and the tour (task 0386)
-    assert {g["name"] for g in plan["realapp"]} == {g for g, ts in ci_real_app.GROUPS.items()
-                                                    if set(ts) & set(G.CATCHUP_ALWAYS)}
+    assert {"tour", "pccheck"} <= _real(plan)
     assert plan["build"]
     for core in ("fresing_render/blender/props.py", "fresing_render/blender/reimport.py",
                  "fresing_render/importer/step_reader.py", "fresing_render/blender/handlers.py", "installer/Install.bat"):
         assert G.catchup_plan(["fresing_render/blender/tour.py", core], [])["full"], core
     lane = G.lane_plan(["fresing_render/blender/tour.py"])     # task 0400: a lane run runs the tour's own pytest checks,
     assert not lane["full"] and "tests/test_tour.py" in _plan_files(lane) and not lane["realapp"]   # not the real app
-
-
-def _real(plan):
-    return {t for g in plan["realapp"] for t in g["tests"].split(",")}
 
 
 def test_every_catchup_runs_the_pc_check_and_the_test_tour():
@@ -1310,22 +1488,18 @@ def test_every_catchup_runs_the_pc_check_and_the_test_tour():
         assert "pccheckheavy" not in G.CATCHUP_ALWAYS
         groups = [g["name"] for g in plan["realapp"]]
         assert len(groups) == len(set(groups))
-        assert plan["realapp"] == G.slowest_first(plan["realapp"])
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import ci_real_app
-    held = {g for g, ts in ci_real_app.GROUPS.items() if set(ts) & set(G.CATCHUP_ALWAYS)}
-    assert {g["name"] for g in G.catchup_plan([], [])["realapp"]} == held
+        assert [g["minutes"] for g in plan["realapp"]] == sorted((g["minutes"] for g in plan["realapp"]), reverse=True)
 
 
 def test_lane_and_full_runs_are_unchanged_by_the_catchup_rule():
-    """Task 0386: a lane run still never runs the PC check or the tour; a full run still runs every group."""
+    """Task 0386: a lane run still never runs the PC check or the tour; a full run still runs every real-app test."""
     G = _groups()
     plan = G.lane_plan(["fresing_render/core/words.py"])
-    assert not plan["full"] and "pccheck" not in {g["name"] for g in plan["realapp"]}, plan["realapp"]
+    assert not plan["full"] and not (_real(plan) & {"pccheck", "tour", "pccheckheavy"}), plan["realapp"]
     assert not any("every merge runs" in w for w in plan["why"]), plan["why"]
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import ci_real_app
-    assert {g["name"] for g in G.matrix_real_app()} == set(ci_real_app.GROUPS)
+    assert _real(_layout().plan()) == set(ci_real_app.TESTS)
 
 
 def test_claim_times_are_amsterdam_time_summer_and_winter():
@@ -1419,7 +1593,7 @@ def test_usage_reads_the_version_claims_from_main(tmp_path):
 def test_claim_holders_full_run_is_on_the_merge_path():
     """Task 0466 point 7: the claim holder's full run (its last push had to run full) gets every job at once, like its
     catch-up; a full run of another branch, a lane run of the claim holder and a full run with no claim stay work in
-    progress, and wip_runs keeps leaving the claim holder's runs out."""
+    progress."""
     P = _pre()
     claim = {"version": "0.2.302", "task": "0432", "branch": "task/0432-x", "when": "30 Nov 18:00"}
     merge, why = P.on_merge_path("push", "refs/heads/task/0432-x", "full", claim)
@@ -1427,15 +1601,11 @@ def test_claim_holders_full_run_is_on_the_merge_path():
     assert not P.on_merge_path("push", "refs/heads/task/0433-y", "full", claim)[0]
     assert not P.on_merge_path("push", "refs/heads/task/0432-x", "lane", claim)[0]
     assert not P.on_merge_path("push", "refs/heads/task/0432-x", "full", None)[0]      # [full run] before the claim
-    runs = {"in_progress": [{"id": 1, "head_branch": "task/0432-x"}, {"id": 2, "head_branch": "task/0433-y"}],
-            "queued": []}
-    api = lambda path: {"workflow_runs": runs["queued" if "status=queued" in path else "in_progress"]}
-    assert P.wip_runs("9", claim, api=api) == 2                       # this run + task/0433-y, not the claim holder
 
 
-def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
-    """Point 2: main and the claim holder's catch-up are never capped; work in progress shares what the reserve
-    leaves, at least WIP_MIN, at most WIP_MAX jobs at once."""
+def test_merge_path_runs_every_job_work_in_progress_gets_all_its_jobs_when_they_fit():
+    """Task 0583a: main and the claim holder's run are never capped; a work-in-progress run gets every job when they
+    fit in the slots free beyond the reserve, else what is free, at least WIP_MIN."""
     P = _pre()
     claim = {"version": "0.2.290", "task": "0400", "branch": "task/0400-x", "when": "29 Nov 18:00"}
     assert P.on_merge_path("push", "refs/heads/main", "reuse", claim)[0]
@@ -1443,25 +1613,33 @@ def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
     assert not P.on_merge_path("push", "refs/heads/task/0401-y", "catchup", claim)[0]   # no claim: work in progress
     assert not P.on_merge_path("push", "refs/heads/task/0400-x", "lane", claim)[0]      # building, even with the claim
     assert not P.on_merge_path("pull_request", "refs/pull/1/merge", "full", None)[0]
-    assert P.share(True, claim, 10) == 0
-    assert P.share(False, claim, 1) == P.WIP_MAX
-    assert P.share(False, claim, 10) == (P.SLOTS - P.MERGE_RESERVE) // 10   # 10 tasks building: 4 jobs each
-    assert P.share(False, None, 3) == (P.SLOTS - P.IDLE_RESERVE) // 3
-    assert P.share(False, claim, 3) < P.share(False, None, 3)         # a claim keeps more slots free
-    n = 10
-    assert n * P.share(False, claim, n) <= P.SLOTS - P.MERGE_RESERVE           # the reserve stays free
+    assert P.SLOTS == 500
+    assert P.share(True, claim, 10_000, 50) == 0                      # merge path: all, however busy
+    assert P.share(False, None, 0, 50) == 0                           # an empty organization: all 50 at once
+    assert P.share(False, claim, 395, 50) == 0                        # 500 - 55 - 395 = 50 free: all 50
+    free = P.SLOTS - P.MERGE_RESERVE - 420
+    assert P.share(False, claim, 420, 50) == max(P.WIP_MIN, free)     # 25 free: 25 at once
+    assert P.share(False, claim, 495, 50) == P.WIP_MIN                # nothing free: still WIP_MIN
+    assert P.share(False, None, 420, 50) == 0 and P.share(False, None, 421, 50) == 49   # no claim: a smaller reserve
 
 
-def test_widths_with_the_organizations_60_slots():
-    """Task 0470 (GitHub Team, 60 jobs at once): runs -> jobs at once, without / with a version claim."""
+def test_widths_with_the_organizations_500_slots():
+    """Task 0583a (GitHub Enterprise, 500 jobs at once): a full run of the layout fits several times over."""
     P = _pre()
-    assert P.SLOTS == 60
-    claim = {"task": "0001"}
-    table = {n: (P.share(False, None, n), P.share(False, claim, n)) for n in (1, 3, 6, 10)}
-    assert table == {1: (24, 24), 3: (18, 14), 6: (9, 7), 10: (5, 4)}, table
-    for n in (1, 3, 6, 10):
-        assert n * table[n][0] <= P.SLOTS - P.IDLE_RESERVE and n * table[n][1] <= P.SLOTS - P.MERGE_RESERVE
-    assert P.share(True, claim, 10) == 0                                    # the merge path runs every job at once
+    n = len(_layout().plan()["jobs"])
+    assert n <= 60, n
+    busy = 0
+    for _ in range(7):                                                # seven full runs side by side, a claim held
+        assert P.share(False, {"task": "0001"}, busy, n) == 0
+        busy += n
+
+
+def test_ten_tasks_building_each_get_a_full_runs_jobs():
+    """Task 0583s, in 0583a's terms: with seven other full runs going, a work-in-progress full run still runs wide."""
+    P = _pre()
+    n = len(_layout().plan()["jobs"])
+    for claim in (None, {"task": "0001"}):
+        assert P.share(False, claim, 7 * n, n) == 0
 
 
 def test_split_width_shares_a_run_over_its_matrices():
@@ -1478,17 +1656,20 @@ def test_split_width_shares_a_run_over_its_matrices():
         assert sum(w.values()) == min(max(width, 4), 21) and all(1 <= w[k] <= sizes[k] for k in sizes)
 
 
-def test_wip_runs_counts_work_in_progress_only():
+def test_busy_slots_counts_the_jobs_of_other_runs_that_hold_or_wait_for_a_runner():
     P = _pre()
-    claim = {"version": "0.2.290", "task": "0400", "branch": "task/0400-x", "when": "29 Nov 18:00"}
-    runs = {"in_progress": [{"id": 1, "head_branch": "task/a"}, {"id": 2, "head_branch": "main"},
-                            {"id": 3, "head_branch": "task/0400-x"}, {"id": 9, "head_branch": "task/me"}],
-            "queued": [{"id": 4, "head_branch": "task/b"}, {"id": 1, "head_branch": "task/a"}]}
+    runs = {"in_progress": [{"id": 1}, {"id": 9}], "queued": [{"id": 4}, {"id": 1}]}
+    jobs = {"1": ["in_progress", "queued", "completed"], "4": ["queued", "waiting"], "9": ["in_progress"] * 5}
 
     def api(path):
-        status = path.split("status=")[1].split("&")[0]
-        return {"workflow_runs": runs[status]}
-    assert P.wip_runs("9", claim, api) == 3                           # me, a, b – not main, not the claim holder
+        if "/jobs?" in path:
+            return {"jobs": [{"status": s} for s in jobs[path.split("/runs/")[1].split("/")[0]]]}
+        return {"workflow_runs": runs[path.split("status=")[1].split("&")[0]]}
+    assert P.busy_slots("9", api) == 4                                # run 1: 2, run 4: 2 – not my own, run 1 once
+
+    def down(path):
+        raise OSError("no network")
+    assert P.busy_slots("9", down) == 0
 
 
 def test_workflow_caps_every_test_matrix_by_the_precheck():
@@ -1496,7 +1677,7 @@ def test_workflow_caps_every_test_matrix_by_the_precheck():
     assert "par: ${{ steps.pre.outputs.par }}" in text
     for key in ("pytest", "demo", "realapp", "windows"):
         assert f"max-parallel: ${{{{ fromJSON(needs.precheck.outputs.par).{key} }}}}" in text, key
-    assert 'SELECT="--only $ONLY"' in text and "ONLY: ${{ matrix.group.only }}" in text
+    assert '--only "$TESTS" --pcc "$PCC"' in text and "PCC: ${{ matrix.group.pcc }}" in text
 
 
 def test_names_and_strict_names():
@@ -1574,13 +1755,12 @@ def test_lane_plan_follows_importers_of_a_file_no_test_names(tmp_path):
 
 
 def test_lane_real_app_tests_are_packed_into_few_jobs():
-    G = _groups()
-    groups = {"machines": ["milling", "cylinder", "linkage", "waycover"], "ui": ["ui1", "spool"]}
-    jobs = {"Linux - real app machines": 16.0, "Linux - real app ui": 6.0}
-    packs = G.pack_real_app({"milling", "linkage", "spool"}, groups, jobs)
-    assert len(packs) == 1 and set(packs[0]["only"].split(",")) == {"milling", "linkage", "spool"}
-    packs = G.pack_real_app({"milling", "cylinder", "linkage", "waycover"}, groups, {"Linux - real app machines": 40.0})
-    assert len(packs) == 4 and all(p["minutes"] <= 10 for p in packs)
+    """Task 0583a: a lane run's real-app tests are pieces of the same planner – packed up to the target, never split."""
+    L = _layout()
+    p = L.plan(pick={"pytest": [], "real": ["milling", "linkage", "spool"], "windows": (), "selftest": False})
+    assert _real(p) == {"milling", "linkage", "spool"}
+    assert len(p["realapp"]) == 1 and not p["pytest"] and not p["windows"]
+    assert all(g["minutes"] <= L.TARGET_MIN + 1 for g in p["realapp"])
 
 
 def test_full_run_warnings_second_full_run_and_a_catchup_would_do(repo):
@@ -1644,458 +1824,6 @@ def test_claim_of_a_task_with_a_letter_is_read():
 
 # ---------------------------------------------------------------------------------------------- task 0466: helper runs
 
-def _helper():
-    import ci_helper
-    return ci_helper
-
-
-@pytest.fixture(autouse=True)
-def _helper_tests_count_40_slots(request, monkeypatch):
-    """The sweep's tests below were written with 40 slots (their numbers say so); task 0470 raised SLOTS to 60 – the
-    sweep reads P.SLOTS, so these tests pin it (the widths with 60 have their own test)."""
-    if "sweep" in request.node.name or "helper" in request.node.name:
-        import ci_precheck
-        monkeypatch.setattr(ci_precheck, "SLOTS", 40)
-
-
-PLAN = {"pytest": [{"name": str(i), "files": f"tests/test_{i}.py", "selftest": i == 8} for i in range(1, 11)],
-        "demo": [{"name": "demo 1", "files": "tests/test_demo_project.py"}],
-        "realapp": [{"name": n} for n in ("pccheck", "tour", "ui", "scenes")],
-        "par": {"pytest": 2, "demo": 1, "realapp": 1}}       # a narrow run: it started with 4 of its 15 jobs at once
-NOW = "2026-11-30T17:30:00Z"
-
-
-def _hjob(name, status="queued", conclusion=None, runner="", started=None, created="2026-11-30T16:30:15Z", steps=None,
-         jid=None):
-    return {"id": jid or abs(hash(name)) % 10 ** 9, "name": name, "status": status, "conclusion": conclusion,
-            "runner_name": runner, "created_at": created, "started_at": started or created, "steps": steps or []}
-
-
-def _hrun(rid, branch, sha="s" * 40, event="push", status="queued", conclusion=None, title="x",
-         created="2026-11-30T16:29:00Z"):
-    return {"id": rid, "head_branch": branch, "head_sha": sha, "event": event, "status": status,
-            "conclusion": conclusion, "display_title": title, "created_at": created}
-
-
-class FakeGitHub:
-    """GitHub's answers for the sweep and the job step: runs going, every run's jobs, runs by commit, branch heads."""
-
-    def __init__(self, runs, jobs, heads=None, extra=None, compare=None):
-        self.runs, self.jobs, self.heads, self.extra = runs, jobs, heads or {}, extra or {}
-        self.compare = compare or ["fresing_render/x.py"]
-        self.calls = []
-
-    def __call__(self, path):
-        self.calls.append(path)
-        if "/runs?status=" in path:
-            st = path.split("status=")[1].split("&")[0]
-            return {"workflow_runs": [r for r in self.runs if r["status"] == st]}
-        if "runs?head_sha=" in path:
-            sha = path.split("head_sha=")[1].split("&")[0]
-            return {"workflow_runs": [r for r in self.runs + list(self.extra.values()) if r["head_sha"] == sha]}
-        if path.endswith("/jobs?per_page=100"):
-            return {"jobs": self.jobs[int(path.split("/runs/")[1].split("/")[0])]}
-        if "/actions/jobs/" in path:
-            jid = int(path.rsplit("/", 1)[1])
-            return dict(next(j for js in self.jobs.values() for j in js if j["id"] == jid))
-        if "/compare/" in path:
-            return {"files": [{"filename": f} for f in self.compare]}
-        if "/branches/" in path:
-            b = path.split("/branches/")[1]
-            return {"commit": {"sha": self.heads.get(b, "s" * 40)}}
-        if "/actions/runs/" in path:
-            rid = int(path.rsplit("/", 1)[1])
-            return next(r for r in self.runs + list(self.extra.values()) if r["id"] == rid)
-        raise AssertionError(path)
-
-
-def _busy(n, rid_jobs):
-    """n running jobs (with a runner)."""
-    return [_hjob(f"Linux - real app busy{i}", "in_progress", runner=f"GitHub Actions {i}", jid=10 ** 6 + i)
-            for i in range(n)] + rid_jobs
-
-
-def _held_run(rid, branch, n_running=2, held_names=None, sha="s" * 40):
-    """A narrow run: two jobs running, the rest of PLAN held back."""
-    H = _helper()
-    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
-    held_names = names[n_running:] if held_names is None else held_names
-    jobs = [_hjob("Precheck (version, counts, groups; picks the mode)", "completed", "success", runner="r")]
-    jobs += [_hjob(n, "in_progress", runner=f"r{i}", started="2026-11-30T16:31:00Z") for i, n in enumerate(names[:n_running])]
-    jobs += [_hjob(n) for n in held_names]
-    return _hrun(rid, branch, sha=sha), jobs
-
-
-AVAIL = ["Linux - test suite " + str(i) for i in range(5, 8)] + ["Linux - test suite 8 + packaged self-test",
-         "Linux - test suite 9", "Linux - test suite 10", "Linux - real app tour", "Linux - real app ui",
-         "Linux - real app scenes"]       # held, less what the run starts next itself (pytest 3, 4; demo 1; pccheck)
-
-
-def _now():
-    from datetime import datetime
-    return datetime.fromisoformat(NOW.replace("Z", "+00:00"))
-
-
-def test_plan_line_is_read_back_from_a_log_with_time_stamps():
-    H = _helper()
-    line = H.plan_line(dict(PLAN, windows=[{"name": "A"}], build=True), dict(PLAN["par"], windows=1))
-    log = f"2026-11-30T16:29:59.1234567Z MODE: full\n2026-11-30T16:29:59.2Z {line}\n2026-11-30T16:30:00Z done\n"
-    assert H.read_plan(log) == PLAN                                  # only the three Linux kinds and their widths
-    assert H.narrow(PLAN) and not H.narrow(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))
-    assert not H.narrow(H.read_plan(H.plan_line(PLAN)))              # no widths given: every job at once
-    assert H.read_plan("no plan here") is None and H.read_plan("x PLAN: {broken") is None
-    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
-    assert "Linux - test suite 8 + packaged self-test" in names and "Linux - test suite demo 1" in names
-    assert names[-1] == "Linux - real app scenes" and len(names) == 15
-
-
-def test_sweep_starts_a_helper_for_the_held_jobs_when_slots_are_free():
-    H = _helper()
-    r, jobs = _held_run(1, "task/a")
-    api = FakeGitHub([r, _hrun(9, "task/b", sha="b" * 40, status="in_progress")], {1: jobs, 9: _busy(10, [])})
-    lines, start, cancel = H.sweep(api, None, _now(), log_of=lambda js: "PLAN: " + __import__("json").dumps(PLAN))
-    assert not cancel and len(start) == 1
-    s = start[0]
-    assert s["run"] == "1" and s["branch"] == "task/a" and s["sha"] == "s" * 40
-    assert s["groups"] == AVAIL                                       # 40 - 6 - 12 running = 22 free: all 9 it can take
-    assert any("22 of 40 slots free" in ln for ln in lines) and any("helper run with 9" in ln for ln in lines)
-    assert H.to_take(PLAN, set(AVAIL) | {"Linux - test suite 3"}, 4) == [
-        "Linux - test suite 9", "Linux - test suite 10", "Linux - real app ui", "Linux - real app scenes"]
-
-
-def test_sweep_gives_the_last_held_groups_when_slots_are_few_and_shares_oldest_first():
-    import json
-    H = _helper()
-    r1, j1 = _held_run(1, "task/a")
-    r2, j2 = _held_run(2, "task/b", sha="b" * 40)
-    r2["created_at"] = "2026-11-30T16:40:00Z"
-    api = FakeGitHub([r1, r2, _hrun(9, "task/c", sha="c" * 40, status="in_progress")],
-                     {1: j1, 2: j2, 9: _busy(22, [])}, heads={"task/b": "b" * 40})
-    lines, start, _c = H.sweep(api, None, _now(), log_of=lambda js: "PLAN: " + json.dumps(PLAN))
-    # 40 - 6 - 26 running = 8 free: run 1 (oldest) gets the last 8 of what it does not start next, every matrix in turn
-    assert [s["run"] for s in start] == ["1"] and start[0]["groups"] == AVAIL[1:]
-    assert any("run 2" in ln and "only 0 slots free" in ln for ln in lines)
-
-
-def test_sweep_starts_nothing_for_few_held_jobs_stale_runs_and_runs_with_a_helper():
-    import json
-    H = _helper()
-    names = [n for n, _k, _g in H.plan_jobs(PLAN)]
-    log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
-    r, j = _held_run(1, "task/a", held_names=names[2:4])            # 2 held: too few
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=log)
-    assert not start and any("fewer than 3" in ln for ln in lines)
-    r, j = _held_run(1, "task/a")                                   # the branch moved on: stale
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, heads={"task/a": "n" * 40}), None, _now(), log_of=log)
-    assert not start and any("newer commit" in ln for ln in lines)
-    helper = _hrun(5, "task/a", event="workflow_dispatch", status="completed", conclusion="success",
-                  title="Helper for run 1")                         # one helper per commit, also a finished one
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, extra={5: helper}), None, _now(), log_of=log)
-    assert not start and any("helper already" in ln for ln in lines)
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}, heads={"task/a": "n" * 40}, compare=["TASKS.md", "tasks/x.md"]),
-                               None, _now(), log_of=log)    # a report push: a helper would test THAT commit – none
-    assert not start
-    wide = lambda js: "PLAN: " + json.dumps(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))   # noqa: E731
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=wide)
-    assert not start and any("every job at once" in ln for ln in lines)       # queued for runners, not by its width
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=lambda js: "")    # an older run: no plan
-    assert not start and any("no plan" in ln for ln in lines)
-    young = [dict(x, created_at=NOW) if x["status"] == "queued" else x for x in j]   # queued a moment: not held yet
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: young}), None, _now(), log_of=log)
-    assert not start and any("no run has jobs held back" in ln for ln in lines)
-
-
-def test_sweep_keeps_the_merge_path_first():
-    """Point 3: no helper while main, the claim holder's catch-up or a run by hand waits for a job; the claim's bigger
-    reserve leaves fewer slots to helpers; merge-path runs never get a helper themselves."""
-    import json
-    H = _helper()
-    log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
-    claim = {"version": "0.2.302", "task": "0432", "branch": "task/claim", "when": "30 Nov 17:27"}
-    r, j = _held_run(1, "task/a")
-    for merge_run in (_hrun(7, "main", sha="m" * 40), _hrun(7, "task/claim", sha="c" * 40),
-                      _hrun(7, "task/x", sha="x" * 40, event="workflow_dispatch", title="by hand")):
-        api = FakeGitHub([r, merge_run], {1: j, 7: [_hjob("Linux - test suite 1", created=NOW)]})
-        lines, start, _c = H.sweep(api, claim, _now(), log_of=log)
-        assert not start and any("merge path" in ln and "waits" in ln for ln in lines), merge_run
-        held_long = FakeGitHub([r, merge_run], {1: j, 7: [_hjob("Linux - test suite 1", "in_progress", runner="m"),
-                                                          _hjob("Linux - test suite 2")]})     # held by its own width
-        assert H.sweep(held_long, claim, _now(), log_of=log)[1], merge_run
-        wide = lambda js: "PLAN: " + json.dumps(dict(PLAN, par={"pytest": 10, "demo": 1, "realapp": 4}))  # noqa: E731
-        lines, start, _c = H.sweep(held_long, claim, _now(), log_of=wide)  # every job at once: 4 min for a runner
-        assert not start and any("waits for a runner" in ln for ln in lines), merge_run
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), claim, _now(), log_of=log)
-    assert start and len(start[0]["groups"]) == 9 and any("reserve 16" in ln for ln in lines)
-    lines, start, _c = H.sweep(FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(16, [])}),
-                               claim, _now(), log_of=log)
-    assert start and len(start[0]["groups"]) == 40 - 16 - 18       # what the reserve leaves
-    lines, start, _c = H.sweep(FakeGitHub([r], {1: j}), None, _now(), log_of=log, own_width=30)
-    assert not start and any("starts 30 jobs itself" in ln for ln in lines)   # a precheck leaves room for its own jobs
-    young = _hrun(8, "x", sha="x" * 40, status="queued")              # 17 jobs queued a moment ago: about to start
-    lines, start, _c = H.sweep(FakeGitHub([r, young], {1: j, 8: [_hjob(f"Linux - real app y{i}", created=NOW, jid=i)
-                                                                   for i in range(17)]}), claim, _now(), log_of=log)
-    assert len(start[0]["groups"]) == 40 - 16 - 2 - 17
-    held_main, jm = _held_run(1, "main")                            # main itself never gets a helper
-    assert not H.sweep(FakeGitHub([held_main], {1: [x for x in jm if x["status"] != "queued"]}), None, _now(),
-                       log_of=log)[1]
-    # a run that started narrow as work in progress, before its task took the claim: it is helped, and first
-    older, jo = _held_run(1, "task/a")
-    narrow, jn = _held_run(2, "task/claim", sha="c" * 40)
-    narrow["created_at"] = "2026-11-30T17:00:00Z"
-    api = FakeGitHub([older, narrow, _hrun(8, "x", status="in_progress")], {1: jo, 2: jn, 8: _busy(4, [])},
-                     heads={"task/claim": "c" * 40})
-    lines, start, _c = H.sweep(api, claim, _now(), log_of=log)
-    assert [s["run"] for s in start] == ["2", "1"]                  # 40 - 16 - 8 running = 16 free
-    assert len(start[0]["groups"]) == 9 and len(start[1]["groups"]) == 7
-
-
-def test_sweep_without_github_starts_nothing_and_cancels_a_helper_whose_run_was_cancelled():
-    import json
-    H = _helper()
-
-    def down(path):
-        raise RuntimeError("HTTP 502")
-    lines, start, cancel = H.sweep(down, None, _now())
-    assert not start and not cancel and "not reachable" in lines[0]
-    helper = _hrun(5, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
-    gone = _hrun(1, "task/a", status="completed", conclusion="cancelled")
-    lines, start, cancel = H.sweep(FakeGitHub([helper], {5: []}, extra={1: gone}), None, _now(),
-                                   log_of=lambda js: "PLAN: " + json.dumps(PLAN))
-    assert cancel == ["5"] and not start
-    going = dict(gone, status="in_progress", conclusion=None)          # its branch moved on: the helper is stale
-    lines, start, cancel = H.sweep(FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40}), None,
-                                   _now(), log_of=lambda js: "")
-    assert cancel == ["5"] and any("moved on" in ln for ln in lines)
-    api = FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40}, compare=["TASKS.md"])
-    assert not H.sweep(api, None, _now(), log_of=lambda js: "")[2]    # a report push: the helper goes on
-
-    def no_compare(path, base=FakeGitHub([helper, going], {5: [], 1: []}, heads={"task/a": "n" * 40})):
-        if "/compare/" in path:
-            raise RuntimeError("HTTP 502")
-        return base(path)
-    assert not H.sweep(no_compare, None, _now(), log_of=lambda js: "")[2]   # not sure: never stopped
-    posted = []
-    H.do_sweep(FakeGitHub([helper], {5: []}, extra={1: gone}), None, post=lambda p, b=None: posted.append((p, b)) or True,
-               now=_now())
-    assert posted == [(f"repos/{H.P.REPO}/actions/runs/5/cancel", None)]
-
-
-def test_do_sweep_dispatches_the_helper_on_the_runs_branch_with_its_commit_and_groups():
-    import json
-    H = _helper()
-    r, j = _held_run(1, "task/a")
-    posted = []
-    H.do_sweep(FakeGitHub([r], {1: j}), None, post=lambda p, b=None: posted.append((p, b)) or True, now=_now(),
-               log_of=lambda js: "PLAN: " + json.dumps(PLAN))
-    (path, body), = posted
-    assert path.endswith("/actions/workflows/tests.yml/dispatches") and body["ref"] == "task/a"
-    assert body["inputs"]["helper_for"] == "1" and body["inputs"]["sha"] == "s" * 40
-    assert json.loads(body["inputs"]["groups"]) == AVAIL
-
-
-def test_helper_plan_takes_its_groups_from_the_helped_runs_plan():
-    import json
-    H = _helper()
-    r, j = _held_run(1, "task/a")
-    r["status"] = "in_progress"
-    want = ["Linux - test suite 9", "Linux - real app scenes", "Linux - test suite demo 1"]
-    log = lambda js: "PLAN: " + json.dumps(PLAN)                     # noqa: E731
-    api = FakeGitHub([r], {1: j})
-    mode, why, plan = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", api, log_of=log)
-    assert mode == "helper" and "3 of its held groups" in why and "32 slots free now" in why
-    assert [g["name"] for g in plan["pytest"]] == ["9"] and [g["name"] for g in plan["demo"]] == ["demo 1"]
-    assert [g["name"] for g in plan["realapp"]] == ["scenes"] and plan["pytest"][0]["files"] == "tests/test_9.py"
-    assert H.helper_plan("1", "s" * 40, json.dumps(want), "n" * 40, "5", api, log_of=log)[0] == "stale"  # moved on
-    busy = FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(31, [])})   # 40 - 6 - 33 = 1 free now
-    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", busy, log_of=log)
-    assert m == "stale" and "only 1 slots free now" in why
-    busy = FakeGitHub([r, _hrun(8, "x", status="in_progress")], {1: j, 8: _busy(30, [])})   # 2 free: 2 of 3 is too few
-    assert H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", busy, log_of=log)[0] == "stale"
-    main_waits = FakeGitHub([r, _hrun(7, "main", sha="m" * 40)], {1: j, 7: [_hjob("Linux - test suite 1", created=NOW)]})
-    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", main_waits, log_of=log, now=_now())
-    assert m == "stale" and "merge path" in why
-    other = _hrun(4, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
-    api2 = FakeGitHub([r, other], {1: j})
-    m, why, _p = H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", api2, log_of=log)
-    assert m == "stale" and "run 4 helps this commit already" in why     # a second helper does nothing
-    r2 = dict(r, status="completed", conclusion="success")
-    assert H.helper_plan("1", "s" * 40, json.dumps(want), "s" * 40, "5", FakeGitHub([r2], {1: j}), log_of=log)[0] \
-        == "stale"
-    assert H.helper_plan("1", "s" * 40, json.dumps(["Linux - real app nope"]), "s" * 40, "5", api, log_of=log)[0] \
-        == "stale"
-
-
-TEST_STEP = "Test suite (pytest, this group's files)"
-
-
-def test_a_job_takes_its_twins_result_or_runs_whoever_started_first():
-    """Point 2: a group runs once – in whichever run started it first; the original run's job carries the result."""
-    H = _helper()
-    D = H.decide_job
-    orig, helper = _hrun(1, "task/a", status="in_progress"), _hrun(5, "task/a", event="workflow_dispatch",
-                                                                   status="in_progress", title="Helper for run 1")
-    me = _hjob("Linux - test suite 9", "in_progress", runner="r", started="2026-11-30T17:00:00Z")
-    early = dict(_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T16:50:00Z"))
-    late = dict(_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T17:05:00Z"))
-    green = _hjob("Linux - test suite 9", "completed", "success", runner="h",
-                 steps=[{"name": TEST_STEP, "conclusion": "success"}])
-    red = _hjob("Linux - test suite 9", "completed", "failure", runner="h",
-               steps=[{"name": TEST_STEP, "conclusion": "failure"}])
-    setup_broke = _hjob("Linux - test suite 9", "completed", "failure", runner="h",
-                       steps=[{"name": "Install packages", "conclusion": "failure"}, {"name": TEST_STEP,
-                                                                                      "conclusion": "skipped"}])
-    handed_back = _hjob("Linux - test suite 9", "completed", "success", runner="h",
-                       steps=[{"name": TEST_STEP, "conclusion": "skipped"}])
-    # the original run's job
-    assert D("x", me, None, False, None)[0] == "run"                              # no helper
-    assert D("x", me, _hjob("Linux - test suite 9"), False, helper)[0] == "run"     # helper's job not started
-    assert D("x", me, early, False, helper)[0] == "wait"                          # helper started it first
-    assert D("x", me, late, False, helper)[0] == "run"                            # this job was first
-    assert D("x", me, green, False, helper)[0] == "skip"
-    assert D("x", me, red, False, helper)[0] == "fail"
-    assert D("x", me, setup_broke, False, helper)[0] == "run"                     # its tests never ran
-    assert D("x", me, handed_back, False, helper)[0] == "run"
-    for concl, step in (("cancelled", "cancelled"), ("failure", "cancelled"), ("timed_out", "skipped")):
-        broken = _hjob("Linux - test suite 9", "completed", concl, runner="h", steps=[{"name": TEST_STEP,
-                                                                                         "conclusion": step}])
-        assert D("x", me, broken, False, helper)[0] == "run", concl     # cancelled, lost runner, setup hung: no red
-    hung = _hjob("Linux - test suite 9", "completed", "timed_out", runner="h",
-                 steps=[{"name": TEST_STEP, "conclusion": "cancelled"}])
-    assert D("x", me, hung, False, helper)[0] == "fail"                 # the tests themselves hung
-    assert D("x", me, green, False, helper, attempt=2)[0] == "run"                # a re-run runs itself
-    # the helper's job
-    mine = dict(late)
-    first = dict(early, _original=True)
-    assert D("x", mine, dict(_hjob("Linux - test suite 9"), _original=True), True, orig)[0] == "run"   # still held
-    assert D("x", mine, first, True, orig)[0] == "skip"                            # handed back
-    assert D("x", dict(early), dict(late, _original=True), True, orig)[0] == "run"
-    same = "2026-11-30T17:00:00Z"
-    tie_o = dict(_hjob("Linux - test suite 9", "in_progress", runner="r", started=same), _original=True)
-    tie_h = _hjob("Linux - test suite 9", "in_progress", runner="h", started=same)
-    assert D("x", tie_h, tie_o, True, orig)[0] == "skip" and D("x", tie_o, tie_h, False, helper)[0] == "run"  # one runs
-    gone = dict(orig, status="completed", conclusion="cancelled")
-    assert D("x", mine, dict(_hjob("Linux - test suite 9"), _original=True), True, gone)[0] == "skip"
-
-
-def test_job_step_waits_for_the_helper_and_falls_back_to_running():
-    H = _helper()
-    orig = _hrun(1, "task/a", status="in_progress")
-    helper = _hrun(5, "task/a", event="workflow_dispatch", status="in_progress", title="Helper for run 1")
-    me = _hjob("Linux - test suite 9", "in_progress", runner="r", started="2026-11-30T17:00:00Z", jid=1)
-    states = [_hjob("Linux - test suite 9", "in_progress", runner="h", started="2026-11-30T16:50:00Z", jid=2),
-              _hjob("Linux - test suite 9", "completed", "success", runner="h", started="2026-11-30T16:50:00Z", jid=2,
-                   steps=[{"name": TEST_STEP, "conclusion": "success"}])]
-    jobs = {1: [me], 5: [states[0]]}
-    api = FakeGitHub([orig, helper], jobs)
-    slept, said = [], []
-
-    def sleep(s):
-        slept.append(s)
-        jobs[5] = [states[1]]
-    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", api, sleep, said.append) == "skip"
-    assert slept == [H.POLL] and "waiting" in said[0] and "passed in helper run 5" in said[-1]
-    assert sum("/actions/jobs/" in c for c in api.calls) == 1             # one call per look while waiting
-
-    from datetime import datetime, timezone
-    cancelled = _hjob("Linux - test suite 9", "completed", "cancelled", runner="h", started="2026-11-30T16:50:00Z", jid=2,
-                      steps=[{"name": TEST_STEP, "conclusion": "cancelled"}])
-    for at, group_min, want in ((datetime(2026, 11, 30, 17, 5, tzinfo=timezone.utc), 0, "run"),   # 35 of 40 min left
-                                (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), 7, "run"),    # 15 left, a 7-min group
-                                (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), 0, "fail"),   # 15 left, unknown group
-                                (datetime(2026, 11, 30, 17, 25, tzinfo=timezone.utc), 20, "fail")):  # 15 left, 20-min group
-        jobs = {1: [me], 5: [states[0]]}
-
-        def sleep2(s, jobs=jobs):
-            jobs[5] = [cancelled]
-        said = []
-        assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", FakeGitHub([orig, helper], jobs), sleep2,
-                          said.append, timeout_min=40, now=lambda at=at: at, group_min=group_min) == want, (at, group_min)
-    assert "re-run this job" in said[-1]
-
-    errors = {"n": 0}
-
-    def flaky(path, base=FakeGitHub([orig, helper], {1: [me], 5: [states[0]]})):
-        if "/actions/jobs/" in path:
-            errors["n"] += 1
-            raise RuntimeError("HTTP 502")
-        return base(path)
-    said = []
-    early = datetime(2026, 11, 30, 17, 1, tzinfo=timezone.utc)
-    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", flaky, lambda s: None, said.append,
-                      now=lambda: early) == "run"
-    assert errors["n"] == H.ERRORS_FOR // H.POLL                          # it rode out errors for 10 min first
-
-    def down(path):
-        raise RuntimeError("HTTP 403 rate limit")
-    said = []
-    assert H.job_step("Linux - test suite 9", "1", "s" * 40, "", 1, "r", down, sleep, said.append) == "run"
-    assert "runs its tests" in said[-1]
-    # in the helper: the original run has not started the group yet
-    jobs = {1: [_hjob("Linux - test suite 9")], 5: [states[0]]}
-    assert H.job_step("Linux - test suite 9", "5", "s" * 40, "1", 1, "h", FakeGitHub([orig, helper], jobs),
-                      sleep, said.append) == "run"
-
-
-def test_job_step_main_writes_the_output_and_fails_on_a_red_twin(tmp_path, monkeypatch):
-    H = _helper()
-    out, summ = tmp_path / "out", tmp_path / "summary"
-    monkeypatch.setenv("GITHUB_OUTPUT", str(out))
-    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
-    for what, code, run in (("skip", 0, "false"), ("fail", H.FAILED, "false"), ("run", 0, "true")):
-        out.write_text("")
-        monkeypatch.setattr(H, "job_step", lambda *a, w=what, **k: (k["out"]("why"), w)[1])
-        assert H.main(["--job", "Linux - test suite 9"]) == code
-        assert out.read_text() == f"run={run}\n"
-
-
-def test_helper_runs_prove_nothing_and_are_never_the_merge_path():
-    P = _pre()
-    run = {"id": 5, "status": "completed", "conclusion": "success"}
-    jobs = [{"name": "Build the Windows installer zip", "conclusion": "success"},
-            {"name": "Tests - verdict (helper run - its groups count in run 1)", "conclusion": "success"}]
-    ok, why = P.run_is_proven(run, jobs)
-    assert not ok and "helper run" in why
-    assert not P.run_is_proven(run, jobs[1:])[0]                                  # no build either
-    assert not P.on_merge_path("workflow_dispatch", "refs/heads/task/a", "helper", None)[0]
-    assert P.on_merge_path("workflow_dispatch", "refs/heads/task/a", "full", None)[0]    # by hand: as before
-
-
-def test_status_points_from_a_run_to_its_helper_and_records_no_taken_minutes():
-    S = _status()
-    run = {"id": 1, "head_sha": "s" * 40, "event": "push", "display_title": "x"}
-    helper = {"id": 5, "event": "workflow_dispatch", "display_title": "Helper for run 1", "status": "completed",
-              "conclusion": "success"}
-    notes = S.helper_notes(run, lambda p: {"workflow_runs": [helper, dict(helper, display_title="Helper for run 2")]})
-    assert len(notes) == 1 and "Helper run 5" in notes[0]
-    assert "count in run 1" in S.helper_notes(helper)[0]
-    taken = {"steps": [{"name": "Run here, or take the result of the twin run? (task 0466, tools/ci_helper.py)",
-                        "conclusion": "success"}, {"name": TEST_STEP, "conclusion": "skipped"}]}
-    ran = {"steps": [taken["steps"][0], {"name": TEST_STEP, "conclusion": "success"}]}
-    assert S.taken_from_twin(taken) and not S.taken_from_twin(ran) and not S.taken_from_twin({"steps": []})
-    # the run of a commit is never its helper: a helper alone on a commit (or beside the push run) is not read
-    push = {"id": 1, "head_sha": "s" * 40, "head_branch": "task/c", "event": "push", "display_title": "x",
-            "created_at": "2026-11-30T17:00:00Z"}
-    hl = dict(helper, head_sha="s" * 40, head_branch="task/c", created_at="2026-11-30T17:10:00Z")
-    import types
-    old = S.gh
-    try:
-        for runs, want in (([push, hl], 1), ([hl], None)):
-            S.gh = lambda p, raw=False, runs=runs: {"workflow_runs": runs}
-            got = S.find_run(types.SimpleNamespace(run=None, sha="s" * 40, branch="task/c"))
-            assert (got or {}).get("id") == want
-    finally:
-        S.gh = old
-    # a helper that went green before its run is not "the claim holder's run went green" (task 0400's warning)
-    from datetime import datetime, timezone
-    claim = {"version": "0.2.302", "task": "0432", "branch": "task/c", "when": "30 Nov 17:27"}
-    orig = {"id": 1, "head_branch": "task/c", "event": "push", "status": "in_progress", "conclusion": None,
-            "created_at": "2026-11-30T17:00:00Z", "head_sha": "s"}
-    h = dict(helper, head_branch="task/c", created_at="2026-11-30T17:10:00Z", updated_at="2026-11-30T17:20:00Z",
-             head_sha="s")
-    assert not S.claim_quiet(claim, datetime(2026, 11, 30, 18, 30, tzinfo=timezone.utc),
-                             lambda p: {"workflow_runs": [orig, h]})
-
-
 def _workflow_text():
     with open(os.path.join(ROOT, ".github", "workflows", "tests.yml"), encoding="utf-8") as fh:
         return fh.read()
@@ -2117,46 +1845,160 @@ def _field(head, key):
     return next(ln.split(f"{key}: ", 1)[1] for ln in head.split("\n") if ln.startswith(f"    {key}: "))
 
 
-def test_workflow_test_jobs_ask_their_twin_first_and_skip_everything_after_it():
-    text = _workflow_text()
-    H = _helper()
-    for job in ("suite", "demo", "real-app"):
-        head, steps = _wf_job(text, job)
-        assert '"helper"]' in _field(head, "if")
-        i = next(n for n, st in enumerate(steps) if "id: reuse" in st)
-        assert f"JOB_NAME: {_field(head, 'name')}\n" in steps[i], job                 # the job's own name
-        assert 'python3 tools/ci_helper.py --job "$JOB_NAME" && exit 0 || rc=$?' in steps[i]
-        assert f'[ "$rc" = {H.FAILED} ] && exit 1' in steps[i]
-        assert "Start the clock" in steps[0] and steps[1].startswith("      - uses: actions/checkout@v7") and i == 2
-        for st in steps[i + 1:]:
-            if "- name: Minutes" in st:
-                continue
-            ifs = [ln for ln in st.split("\n") if ln.startswith("        if: ")]
-            assert len(ifs) == 1 and "steps.reuse.outputs.run != 'false'" in ifs[0], (job, st.split("\n")[0])
-    # the names the helper rebuilds are the ones tests.yml gives
-    name = lambda job: _field(_wf_job(text, job)[0], "name")                     # noqa: E731
-    assert H.job_name("pytest", {"name": "8", "selftest": True}) == name("suite").replace(
-        "${{ matrix.group.name }}", "8").replace("${{ matrix.group.selftest && ' + packaged self-test' || '' }}",
-                                                 " + packaged self-test")
-    assert H.job_name("realapp", {"name": "ui"}) == name("real-app").replace("${{ matrix.group.name }}", "ui")
-    assert H.job_name("demo", {"name": "demo 1"}) == name("demo").replace("${{ matrix.group.name }}", "demo 1")
-    assert "helper" not in _wf_job(text, "windows")[0] and "helper" not in _wf_job(text, "build")[0]
+# ---------------------------------------------------------------------------------------------- task 0583a: the layout
+
+def test_windows_waits_for_the_build_after_preparing():
+    """The Windows parts start with the precheck, prepare (Python, Blender's zip) and only then wait for the build and
+    take its artifacts – every part tests the one zip the build made."""
+    head, steps = _wf_job(_workflow_text(), "windows")
+    assert _field(head, "needs") == "precheck"
+    assert _field(head, "timeout-minutes").startswith("${{ matrix.part.timeout }}")
+    names = [s.split("name: ", 1)[1].split("\n", 1)[0] if "name: " in s else s for s in steps]
+    wait = next(n for n, s in enumerate(steps) if "tools/ci_wait_build.py" in s)
+    blender = next(n for n, s in enumerate(steps) if "cache-blender" in s)
+    first_download = next(n for n, s in enumerate(steps) if "actions/download-artifact" in s)
+    assert blender < wait < first_download, names
 
 
-def test_workflow_helper_runs_have_their_own_name_and_group_and_every_end_sweeps():
+def test_no_helper_runs_and_no_pip_cache_in_the_real_app_jobs():
     text = _workflow_text()
-    on = text.split("\non:\n", 1)[1].split("\nconcurrency:", 1)[0]
-    for key in ("helper_for", "sha", "groups"):
-        assert f"      {key}:\n" in on and on.split(f"      {key}:\n", 1)[1].split("\n")[1] == "        required: false"
-    assert "run-name: ${{ inputs.helper_for && format('Helper for run {0}', inputs.helper_for) || '' }}" in text
-    assert _helper().TITLE == "Helper for run " == _status().HELPER_TITLE
-    assert "  group: tests-${{ github.ref }}${{ inputs.helper_for && format('-helper-{0}', github.run_id) || '' }}" \
-        in text
-    head, steps = _wf_job(text, "precheck")
-    pre = next(st for st in steps if "id: pre" in st)
-    assert "HELPER_FOR: ${{ inputs.helper_for }}" in pre and "HELPER_SHA: ${{ inputs.sha }}" in pre
-    assert "      actions: write" in head
-    head, steps = _wf_job(text, "verdict")
-    assert "      actions: write" in head and "(helper run - its groups count in run {0})" in head
-    assert "python3 tools/ci_helper.py --sweep" in steps[-1] and "continue-on-error: true" in steps[-1]
-    assert "helper)" in steps[0]
+    assert "ci_helper" not in text and "helper_for" not in text
+    assert not os.path.exists(os.path.join(ROOT, "tools", "ci_helper.py"))
+    head, steps = _wf_job(text, "real-app")
+    assert not any("cache: pip" in s for s in steps)
+    assert _field(head, "timeout-minutes").startswith("${{ matrix.group.timeout }}")
+    for job in ("suite", "demo"):
+        assert _field(_wf_job(text, job)[0], "timeout-minutes").startswith("${{ matrix.group.timeout }}"), job
+
+
+def test_verdict_lists_every_piece():
+    head, steps = _wf_job(_workflow_text(), "verdict")
+    assert any("ci_status.py --run" in s and "--pieces" in s for s in steps)
+
+
+def test_wait_build_goes_by_the_build_job():
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ci_wait_build as W
+    seq = [[], [{"name": W.BUILD_JOB, "status": "in_progress"}],
+           [{"name": W.BUILD_JOB, "status": "completed", "conclusion": "success"}]]
+    t = [0.0]
+    looks = iter(seq)
+    said = []
+    assert W.wait(lambda: next(looks), 600, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0],
+                  say=said.append) == 0
+    assert len(said) == 3
+    bad = [{"name": W.BUILD_JOB, "status": "completed", "conclusion": "failure"}]
+    assert W.wait(lambda: bad, 600, sleep=lambda s: None, say=said.append) == 1
+    t = [0.0]
+
+    def broken():
+        raise OSError("api down")
+    assert W.wait(broken, 60, sleep=lambda s: t.__setitem__(0, t[0] + s), clock=lambda: t[0], say=said.append) == 1
+    assert "did not finish" in said[-1]
+
+
+def test_pieces_lists_failed_first_and_says_how_to_run_one_again():
+    S = _status()
+    jobs = [{"id": 1, "name": "Precheck (mode, groups, versions)", "conclusion": "success"},
+            {"id": 2, "name": "Linux - test suite 1", "conclusion": "success",
+             "started_at": "2026-12-10T10:00:00Z", "completed_at": "2026-12-10T10:10:00Z"},
+            {"id": 3, "name": "Linux - real app r2", "conclusion": "failure",
+             "started_at": "2026-12-10T10:00:00Z", "completed_at": "2026-12-10T10:05:00Z"},
+            {"id": 4, "name": "Tests - verdict", "conclusion": None}]
+    api = lambda path: {"jobs": jobs}
+    log = lambda jid: 'PLAN_MINUTES {"Linux - test suite 1": 9.5}\n'
+    lines, bad = S.pieces({"id": 7}, api=api, log=log)
+    assert bad and lines[0] == "2 pieces, 1 failed"
+    assert "r2" in lines[3] and "❌" in lines[3] and "test suite 1" in lines[4] and "9.5" in lines[4]
+    assert any("Re-run" in ln for ln in lines)
+    jobs[2]["conclusion"] = "success"
+    lines, bad = S.pieces({"id": 7}, api=api, log=log)
+    assert not bad and not any("Re-run" in ln for ln in lines)
+
+
+def test_layout_times_are_read_from_the_logs_and_kept_as_the_slowest_of_three():
+    S = _status()
+    jobs = [{"id": 1, "name": "Linux - real app r1", "conclusion": "success"},
+            {"id": 2, "name": "Linux - test suite 3", "conclusion": "success"},
+            {"id": 3, "name": "Windows - install p1: PC check Full, 30 lines", "conclusion": "success"},
+            {"id": 4, "name": "Linux - real app r2", "conclusion": "failure"}]
+    logs = {1: 'REALAPP_SECS {"ui1": 700.0}\nPCC_LINE_SECS linux {"import.crane": 12.5}',
+            2: "  31.20s call     tests/test_a.py::test_x\n  5.00s setup    tests/test_a.py::test_x\n"
+               "  25.00s teardown tests/test_a.py::test_y\n  3.0s call tests/test_b.py::test_z",
+            3: 'PCC_LINE_SECS windows {"render.cpu": 40}',
+            4: 'REALAPP_SECS {"milling": 1}'}
+    got = S.layout_times_of(jobs, lambda j: logs[j])
+    assert got["real_app"] == {"ui1": 700.0} and got["pcc_linux"] == {"import.crane": 12.5}
+    assert got["pcc_windows"] == {"render.cpu": 40} and got["pytest_big"] == {"tests/test_a.py::test_x": 36.2}
+    lt = {"real_app": {"ui1": 800.0, "tour1": 5.0}}
+    for secs in (600.0, 650.0, 620.0):
+        S.merge_layout_times(lt, {"real_app": {"ui1": secs}})
+    assert lt["real_app"]["ui1"] == 650.0 and lt["real_app"]["tour1"] == 5.0     # 800 fell out; tour1 kept
+    assert lt["_history"]["real_app"]["ui1"] == [600.0, 650.0, 620.0]
+
+
+def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live():
+    """Independent review of 0583a: with ~125 jobs (0583d) the build can be on page 2; the wait's own message must come
+    before the job's timeout, with room for the build's wait on a busy day."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import re
+    import ci_wait_build as W
+    pages = {1: [{"name": f"j{i}"} for i in range(100)], 2: [{"name": W.BUILD_JOB, "status": "queued"}]}
+    asked = []
+
+    def get(url):
+        n = int(url.rsplit("page=", 1)[1])
+        asked.append(n)
+        return {"total_count": 101, "jobs": pages[n]}
+    jobs = W.jobs_of("1", "o/r", "t", get=get)
+    assert asked == [1, 2] and W.state(jobs) == ("queued", "")
+    L = _layout()
+    wait = float(re.search(r"ci_wait_build\.py --timeout-min (\d+)", _workflow_text()).group(1))
+    assert wait == L.WIN_BUILD_WAIT
+    for w in L.plan()["windows"]:
+        assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w
+
+
+def test_tour_stops_that_lean_on_each_other_never_share_a_piece():
+    """Run 48521767983: 'Lifting: plan and drawings' failed right after 'Lifting: clearance and zones' in one piece
+    (task 0583b): the planner keeps TOUR_APART pairs in different pieces; pack() keeps any 'apart' pair apart."""
+    import json as _json
+    L = _layout()
+    assert ("tour.lifting_zones", "tour.lifting_plan") in L.TOUR_APART
+    for target in (16, 12, 9, 6):
+        p = L.plan(target=target)
+        for g in p["realapp"]:
+            for x in _json.loads(g["pcc"] or "[]"):
+                for a, b in L.TOUR_APART:
+                    assert not (a in x["ids"] and b in x["ids"]), (target, g["name"])
+        assert L.cover_problems(p) == []
+    bins = L.pack([("a", 1.0), ("b", 1.0), ("c", 1.0)], 10, apart=(("a", "b"),))
+    assert len(bins) == 2 and not any({"a", "b"} <= {n for n, _ in b} for b in bins)
+
+
+def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
+    """Run 48526081834: xdist's own order (by number of tests) put the three longest files of a piece on one worker and
+    it ran 20 min (planned 11). tests.yml runs --no-loadscope-reorder and the planner lists files longest first."""
+    import json as _json
+    L = _layout()
+    assert "--no-loadscope-reorder" in _workflow_text()
+    secs = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))["pytest_files"]
+    for g in L.plan()["pytest"]:
+        fs = [f for f in g["files"].split() if not g["shards"] or f not in _json.loads(g["shards"])]
+        big = L.load()["pytest_big"]
+        t = [max(secs.get(f, _groups().NEW_FILE_SECS), sum(v for n, v in big.items() if n.split("::")[0] == f))
+             for f in fs]
+        assert t == sorted(t, reverse=True), g["label"]
+    assert L._xdist_span([5.0, 5.0, 5.0, 5.0]) == max(5.0 * L.XDIST_WORKERS / L.XDIST_SPEEDUP, 5.0 * L.XDIST_SLOWDOWN)
+    assert L._xdist_span([4.0, 4.0, 4.0, 4.0, 4.0]) > L._xdist_span([4.0, 4.0, 4.0, 4.0])   # a fifth file waits
+
+
+def test_times_measured_under_xdist_are_recorded_as_one_core_times():
+    S = _status()
+    L = _layout()
+    jobs = [{"id": 1, "name": "Linux - test suite 1", "conclusion": "success"},
+            {"id": 2, "name": "Linux - test suite 2", "conclusion": "success"}]
+    logs = {1: "  XDIST: true\n  95.00s call     tests/test_a.py::test_x", 2: "  XDIST: false\n  95.00s call     tests/test_b.py::test_y"}
+    got = S.layout_times_of(jobs, lambda j: logs[j])["pytest_big"]
+    assert got == {"tests/test_a.py::test_x": round(L.one_core(95.0), 1), "tests/test_b.py::test_y": 95.0}
+    assert L.one_core(95.0) < 95.0

@@ -36,11 +36,12 @@ THREE_VERSION = "0.180.0"
 THREE_FILE = "three-viewer.min.js"
 MATH_FILE = "fr_math.js"
 TUBES_FILE = "fr_tubes.js"           # task 0142: moving cables, ropes, hoses and spool ropes
+STOCK_FILE = "fr_stock.js"           # task 0575: the milled block
 PAGE_FILE = "fr_page.js"
 PLAYER_FILE = "fr_player.js"         # task 0134: the player's controls (menu, playback, views, view tools)
 MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the part tools
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
-SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, MEASURE_FILE, PAGE_FILE, PLAYER_FILE, TOOLS_FILE)   # in the page's order
+SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, MEASURE_FILE, PAGE_FILE, PLAYER_FILE, TOOLS_FILE)   # in the page's order
 G = 9.81
 SEA_RADIUS = 20000.0                 # m: the app's sea reaches this far (core/surroundings.SEA_RADIUS)
 SEA_RIM = 400.0                      # m: ... and its edge rises this much (no gap under the horizon)
@@ -815,6 +816,7 @@ _PAGE = """<!doctype html>
 {three}
 {math}
 {tubes}
+{stock}
 {measure}
 {page}
 {player}
@@ -844,7 +846,7 @@ def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, no
     text = json.dumps(st, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     return _PAGE.format(hold=_HOLD, title=title_h, note=note, settings=text, data="\n".join(data),
                         three=_inline(_read(THREE_FILE)), math=_inline(_read(MATH_FILE)),
-                        tubes=_inline(_read(TUBES_FILE)), page=_inline(_read(PAGE_FILE)),
+                        tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(_read(PAGE_FILE)),
                         player=_inline(_read(PLAYER_FILE)), measure=_inline(_read(MEASURE_FILE)),
                         tools=_inline(_read(TOOLS_FILE)))
 

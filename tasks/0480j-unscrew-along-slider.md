@@ -1,6 +1,6 @@
 # 0480j – Screws and nuts unscrew along the slider
 
-**Who:** worker · **Status:** waits – after **0480h** has merged (Exploded views lane, one after another) · **Branch:**
+**Who:** worker · **Status:** done – 0.2.449 (10 Dec) · **Branch:**
 `task/0480j-unscrew`
 **Started by:** lead, 7 Dec 2026 (owner's 0480 pick **J**, 4 Dec 20:35) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/core/freeways.py` (a fastener's turn), `core/xviews.py` / `core/xview_play.py` (the turn at a
@@ -28,9 +28,9 @@ can be added on that." 0480's study: "a fastener turns length / pitch inside its
 
 ## Done when
 
-- [ ] tests: turns from pitch and length, a nut on its bolt, the cap, the step's keys, the page's clip
-- [ ] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
-- [ ] TASKS.md: this row done
+- [x] tests: turns from pitch and length, a nut on its bolt, the cap, the step's keys, the page's clip
+- [x] lane runs green; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** line
+- [x] TASKS.md: this row done
 
 **Running beside it now (lead 7 Dec 15:xx – one owner per file; check `git branch -r` and `tasks/MERGING.md` first – a
 task that has merged frees its files):**
@@ -61,3 +61,55 @@ task that has merged frees its files):**
   `tools/ci_check_pccheck.py` `MIN_LINES_FULL` / `MIN_LINES_HEAVY`, `tools/ci_real_app.py`, `__init__.py` module lines,
   `props.py` additions, `blender/tour.py` new stops, `docs/USER-GUIDE.md`, `tests/data/compat/fields.json`,
   `lock.ALLOWED`): add only; whoever merges second merges `main` and settles the counts by hand.
+
+## Report
+
+**What changed**
+- New `core/unscrew.py` (no Blender): a screw or nut that moves along its own round axis turns about it. Turns = the
+  length it is threaded over / its pitch – a bolt its length from the name (M8x30: 30 mm), else 75 % of its length
+  along its axis; a set screw / threaded rod / stud its whole length; a nut its own height. Pitch from the name
+  (M25x1.5), else ISO 261's coarse pitch of the size (M8 1.25), else of the size nearest the measured thread diameter
+  (`fr_axes`). **Capped at 8 turns.** Right-hand unless the name says LH / left-hand / Linksgewinde / linksdraad (a bare
+  "links" / "left" is a place, not a thread). Washers, pins, rivets, keys, weld nuts and T-slot nuts never turn; a
+  move more than 10° off its axis (a radial explode) slides as before.
+- **Timing (a choice to look at):** the turns are spread evenly over the piece's own part of the slider. The brief's
+  physical reading – turn only while travelling the thread's length, then slide – put all 8 turns of an M8x30 into
+  ~3 frames of a 6 s step (more than half a turn a frame, which a video shows as turning backwards).
+- `blender/xviews.py`: `spin_for` / `spins_of` / `placed` – the turn is added to the piece's place everywhere a view is
+  shown (`show`, the hung second pass, a drag along the axis, undo's "does it still stand there"); the plan keeps
+  `_S["spins"]`; `plan_of(…, spins=)` for the other players. Only the view's own pieces are looked at, one mesh read per
+  unique fastener mesh (kept, dropped with the plan).
+- Saved field `FRExplodedView.unscrew_mode` (As the kind says / On / Off; `fields.json` choice) + `unscrew` (get/set,
+  derived): the window's row **Unscrew fasteners** under the trail lines, always drawn, with "5 screws and nuts turn
+  out (at most 8 turns shown)" beside it. As the kind says = on for Realistic take-apart only.
+- Plays everywhere: the window's slider, saved scenes and the turntable (`show_view`), the Client-view slider
+  (`show(…, view)`), **0480f's step** (one place in `animation.py`'s `xview_step`: a turning piece gets LINEAR keys at
+  every frame of its part, ≥ 8 per turn, at its eased place – `XVIEW_TURN_KEYS` 400 at most), **the web page**
+  (`web3d_xview.place` + `core/web3d_xview.moments(turning=)`: 8 reads per turn so the clip's rotation track never
+  spans half a turn). Not turned: an Assembly sequence that ends in a view (S1 – it takes only the places), the drawn
+  stand-in on models above 20,000 objects while the slider moves (the real pieces turn when it is let go), trail lines
+  (they draw the path of the origin).
+- Tour stop **bolts_unscrew** (sequence set, the screws halfway through their part: angle checked to 0.5°), PC-check
+  line `motion.realistic` checks a turned cap screw (53 % → 4.24 of 8 turns, to 0.5°) and that 5 turn, function
+  `poses.unscrew`, guide section "Unscrew fasteners" + search words, `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` 181.
+  No lesson step: nothing to press (it is on by itself on the mill lesson's realistic take-apart).
+
+**Tested** (web machine, 4 cores, Blender as a Python module): `tests/test_unscrew.py` (13: pitches, fine pitch, the
+measured diameter, turns, the cap, a nut on its bolt, washers etc., left-hand, the turn's line and direction, key
+spacing, the page's moments), `tests/test_unscrew_blender.py` (6, the spindle unit: which turn, the slider's angle and
+axis, Off, show_view, the step's keys against the slider, the web page's clip against the app), the test tour's new
+stop and the xview / freeways / anim / web-page test files.
+
+**Measured** (stress model, 11,542 objects, "TRANSFORMER 66/33 kV 120 MVA", Realistic, `tasks/0480j/measure.py`):
+258 pieces, 42 turn (36 M16x90 bolts capped at 8 turns, the nuts 6.5 turns), working out which turn 4.4 ms, a slider
+move 9.2 ms with unscrewing vs 7.5 ms without.
+
+**Owner's check:** Fresing > Exploded views…, the spindle (or the test tour's stop "Bolts unscrew"), Kind Realistic
+take-apart, Explode, drag Shown slowly from 0 to 20 %: the four cap screws come out head first and turn
+anticlockwise seen from the head, the lock nut turns off; Unscrew fasteners off → they slide out. Then a Build of an
+"Explode to …" step and the 3D web page: the same turning. Say whether turning over the whole way out (not only over
+the thread's length) looks right.
+
+**Runs:** 2 – the `[full run]` (green first time, 17 min) and the catch-up after the claim (main brought only task
+files: a docs run). No lane runs (`animation.py` makes every push full). Subagents: none. Leftover branch:
+`task/0480j-unscrew` (the owner may delete it).

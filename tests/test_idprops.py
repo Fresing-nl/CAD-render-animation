@@ -85,10 +85,12 @@ def addon():
     fresing_render.unregister()
 
 
-def test_queue_makes_the_mp4_after_the_count_changed(addon, tmp_path):
+def test_queue_makes_the_mp4_after_the_count_changed(addon, tmp_path, monkeypatch):
     """The saved project holds a path of one length, the queue reads it again with another and makes an MP4."""
     sys.path.insert(0, HERE)
     import milling_crash_child as child
+    from queue_small import small_frames
+    small_frames(monkeypatch, 0.25)          # task 0583c: 240 x 136 frames – the path's length is checked, not the size
 
     from fresing_render.blender import logic, queue
     sc = bpy.context.scene
