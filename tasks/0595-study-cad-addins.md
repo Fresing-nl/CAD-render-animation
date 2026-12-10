@@ -1,6 +1,6 @@
 # 0595 – Study: CAD add-ins – joints and constraints straight from the CAD program, "Send to Fresing Render" and "Update the Fresing Render model" buttons (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** the session's
 **Started by:** lead, 10 Dec 2026 (owner 18:43: "look further into getting constraints and joints from CAD drawing
 software through an add-on or such, and how that would affect performance; with this add-on a direct export to Fresing
 Render from the CAD app and a button Update Fresing Render model") · **Model:** Opus · effort High
