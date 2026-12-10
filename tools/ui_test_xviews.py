@@ -26,9 +26,10 @@
 8. **A merged sub-assembly** (imported as one object per sub-assembly, 0341) – a click picks it, Explode moves it as a
    whole, the window offers Import settings….
 
-    BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/xv xvfb-run -a -s "-screen 0 1800x1300x24" blender \\
-        -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_xviews.py
-Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews).
+    BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/xv xvfb-run -a -s "-screen 0 1800x2600x24" blender \\
+        -p 0 0 1800 2600 --app-template fresing_render --enable-event-simulate --python tools/ui_test_xviews.py
+Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews). Use the screen of ci_real_app.py (1800 x 2600):
+at 1800 x 1300 the check "tint stays behind" fails (the piece is drawn too small; task 0600 found it on main too).
 """
 
 import importlib
