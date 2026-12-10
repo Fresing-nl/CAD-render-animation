@@ -1,6 +1,6 @@
 # 0585c – Wave 0: the Client view's allowed list and the window kind declared on each operator
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0585c-declared-on-class`
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `task/0585c-declared-on-class`
 **Started by:** lead, 10 Dec 2026 (owner's 0585 picks 17:57, all ★) · **Model:** Opus · effort Medium + **an independent
 test agent** (a subagent that did not write the change writes the safety test)
 **Area:** `fresing_render/blender/lock.py`, `fresing_render/blender/form_window.py`, one class attribute line in each
