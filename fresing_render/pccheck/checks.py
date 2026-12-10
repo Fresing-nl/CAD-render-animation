@@ -12078,7 +12078,7 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
-@line("scene.overhead_crane", "Overhead crane made by the app", "0.2.451",
+@line("scene.overhead_crane", "Overhead crane made by the app", "0.2.449",
       what="A 10 t double-girder overhead crane is made over the test mill: three slide joints with limits, the "
            "lead motion Lift and move brings the hook from one side of the machine to the other, the rope reaches "
            "the hook block at every step, a change of span and height keeps the same objects and joints; a picture")

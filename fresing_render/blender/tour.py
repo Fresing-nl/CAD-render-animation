@@ -7772,7 +7772,7 @@ BASICS_LESSONS = ("basics_app", "basics_view", "basics_select", "basics_place", 
 OVERHEAD_ANIM = "Lift and move"          # task 0617: the overhead crane's lead motion as an animation
 
 
-@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.451", changed="0.2.451")
+@tour_set("workshop_crane", "Overhead crane", "test_mill.step", added="0.2.449", changed="0.2.449")
 def build_workshop_crane(b: Build):
     """Task 0617: an overhead crane made by the app (``workshop_crane.set_up_example``: 10 t, double girder, 8 m
     span, on its own columns) over the test mill, its lead motion "Lift and move", and an animation that plays it."""
@@ -7916,6 +7916,16 @@ stop("basics_flight", MOTION, "basics", "Basics: the camera flies a path",
      "front view. The crane stands still; the thin line in the view is the path (never in renders).",
      where="6 Animation (Camera step: Fly a path > Make path from saved cameras)", since="0.2.349",
      animation=BASICS_ANIM, play=True, check=_check_basics_flight, auto="clip")
+
+stop("overhead_crane", MOTION, "workshop_crane", "Overhead crane",
+     "A yellow 10 t overhead crane on its own columns stands over the mill: two box girders on end carriages with "
+     "wheels on the runway rails, a trolley with its rope drum, motor and gearbox, four falls of rope down to the "
+     "hook block, a pendant, red end stops, the plate '10 t'. Playing: the hook goes up beside the mill, the bridge "
+     "and the trolley take it over the machine, it comes down on the other side – the rope always reaches the block. "
+     "On the top bar, Lead motions > Lift and move is the same as one slider; the crane's three joints are in "
+     "4 Motion > Joints (bridge, trolley, hoist – each stops at its end).",
+     where="Top bar > Lead motions > Lift and move; 4 Motion > Joints", since="0.2.449", animation=OVERHEAD_ANIM,
+     play=True, check=_check_overhead_crane, auto="clip")
 
 stop("operator", MACH, "operator", "A person changes the tool",
      "The test mill stands in its own enclosure. Before the tool change the operator walks up, opens the two sliding "
@@ -9468,16 +9478,6 @@ stop("backups", OUT, "faces", "Automatic backups",
      "and one a day for 7 days.",
      where="Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
      since="0.2.187", changed="0.2.370", shot="Painted faces", check=_check_backups, setup=_backup_setup)
-stop("overhead_crane", MOTION, "workshop_crane", "Overhead crane",
-     "A yellow 10 t overhead crane on its own columns stands over the mill: two box girders on end carriages with "
-     "wheels on the runway rails, a trolley with its rope drum, motor and gearbox, four falls of rope down to the "
-     "hook block, a pendant, red end stops, the plate '10 t'. Playing: the hook goes up beside the mill, the bridge "
-     "and the trolley take it over the machine, it comes down on the other side – the rope always reaches the block. "
-     "On the top bar, Lead motions > Lift and move is the same as one slider; the crane's three joints are in "
-     "4 Motion > Joints (bridge, trolley, hoist – each stops at its end).",
-     where="Top bar > Lead motions > Lift and move; 4 Motion > Joints", since="0.2.451", animation=OVERHEAD_ANIM,
-     play=True, check=_check_overhead_crane, auto="clip")
-
 #: task 0521 (T1, B8 F1 row 4): the stops whose look shows only rendered – Go turns Live preview on for them (and back
 #: to solid at the next stop that does not need it, when Go turned it on)
 LIVE_STOPS = ("materials", "decals", "cut_look", "marine", "finishes", "served", "vessel", "weather", "weather_step",
