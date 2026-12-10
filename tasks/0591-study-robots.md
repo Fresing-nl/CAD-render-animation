@@ -1,6 +1,6 @@
 # 0591 – Study: robot arms – industrial robots and their programs as animation (findings only)
 
-**Who:** worker · **Status:** running · **Branch:** `task/0591-study-robots`
+**Who:** worker · **Status:** done – findings (10 Dec 2026) · **Branch:** `task/0591-study-robots`
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: "start lots of jobs and further research"; the automation company: custom automation cells nearly always have a robot) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0591-study-robots.md`, `tasks/0591/`, `tasks/0591_page/` and this
 task's TASKS.md row, each `[skip ci]`. Prototypes on the branch only. No version, no claim, no app code on `main`.
@@ -36,8 +36,8 @@ A 6-axis industrial robot (and a 7th track axis) in a customer's cell moves in t
 
 ## Done when
 
-- [ ] the report and the pick page as above; prototype numbers measured (machine and model named)
-- [ ] TASKS.md: this row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] the report and the pick page as above; prototype numbers measured (machine and model named)
+- [x] TASKS.md: this row "done – findings"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
@@ -311,7 +311,7 @@ Marks used in this report:
 | Rounded corners (C_DIS 40 mm) | path passes the taught corners at 12.9 / 7.7 mm |
 | The block | carried for 121 frames (4.8 s), from closing to opening |
 | Robot numbers from the six axes (200 random drawn poses) | the 7 numbers back within 3e-13 mm; the flange from the read angles within 8e-13 mm |
-| Pictures (Cycles on the processor) | see `numbers/pictures.json` |
+| Pictures (Cycles on the processor, 4 cores) | 2560 × 1440 at 48 samples: **160 s**; 640 × 360 at 24 samples: 5.8 s; 480 × 270 at 8 samples: 1.8 s a frame (144 frames for the clip) – a graphics-card job on the owner's PC (expected much faster, not measured) |
 
 Pictures (`tasks/0591/img/`):
 - `robot_cell_2560.jpg`: the cell at 4.0 s, the block carried along the track, the tool point's whole path as an orange

@@ -95,9 +95,9 @@ def main():
                     ("robot_cell_crop.png", "image/png", "A 100 % crop round the gripper",
                      "A 100 % crop of the same picture round the gripper: the fingers closed on the block.", ""),
                     ("robot_strip.jpg", "image/jpeg", "Six moments of the cycle",
-                     "Six moments of the 11.4 s cycle: above table A, picking, along the track, placing, the circle, back.", ""),
+                     "Six moments of the 11.4 s cycle: over table A, picking, lifting, along the track, placing on table B, the circle.", ""),
                     ("robot_cycle.gif", "image/gif", "The whole cycle as a small clip",
-                     "The whole cycle, small (every 2nd frame, 8 samples).", "clip")):
+                     "The whole cycle, small (every 4th frame, 8 samples; the mp4 beside the report has every 2nd).", "clip")):
                 src = img(name, mime)
                 if src:
                     c = f' class="{cls}"' if cls else ""
