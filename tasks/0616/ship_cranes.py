@@ -33,9 +33,11 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-for p in (ROOT, os.path.join(ROOT, "tasks", "0573"), os.path.join(ROOT, "tasks", "0572")):
-    if p not in sys.path:
-        sys.path.insert(0, p)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+for p in (os.path.join(ROOT, "tasks", "0573"), os.path.join(ROOT, "tasks", "0572")):   # at the end: 0573 has its own
+    if p not in sys.path:                                                              # experiments.py / clip.py
+        sys.path.append(p)
 
 from fresing_render.core import sea as SEA                    # noqa: E402
 from fresing_render.core import vessel_motion as VM           # noqa: E402
@@ -148,7 +150,12 @@ def follow(u, dt: float, v_max: float = math.inf, a_max: float = math.inf, delay
     for i in range(n):
         y[i] = yc
         nxt = ud[i + 1] if i + 1 < n else ud[i]
-        want = (nxt - ud[i]) / dt + gain * (ud[i] - yc)
+        gap = ud[i] - yc
+        catch = gain * gap                      # close a gap, but never faster than it can still stop for
+        if math.isfinite(a_max):
+            lim = math.sqrt(2 * a_max * abs(gap))
+            catch = min(max(catch, -lim), lim)
+        want = (nxt - ud[i]) / dt + catch
         want = min(max(want, -v_max), v_max)
         if first:                               # it starts in step with the motion (running already)
             vc, first = want, False
