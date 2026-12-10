@@ -39,6 +39,7 @@ linked from the app: Fresing > About Fresing Render).
 | **cadquery-ocp-proxy** | 8.0.1.1.0 | Apache-2.0 (package metadata) | https://pypi.org/project/cadquery-ocp-proxy/ | as above |
 | **manifold3d** (mesh booleans for milling) | 3.5.4 | **Apache-2.0** (`LICENSE` and `AUTHORS` inside the wheel's `dist-info`); © 2022–2026 the Manifold authors, Google LLC | https://github.com/elalish/manifold | as above; its `LICENSE` stays inside the installed package |
 | the Microsoft Visual C++ runtime libraries (`msvcp140*.dll`, `vcomp140*.dll`) inside the two wheels above | – | Microsoft's redistribution terms for the Visual C++ runtime | https://learn.microsoft.com/cpp/windows/redistributing-visual-cpp-files | inside the wheels (put there by their makers) |
+| **pypdfium2** (a page of a PDF as a floor plan, task 0619; Python bindings with PDFium's own library `pdfium.dll` inside) | 5.15.2 (PDFium 159.0.8149.0, built by pdfium-binaries) | pypdfium2: **Apache-2.0 or BSD-3-Clause** (our choice: BSD-3-Clause); **PDFium**: BSD-3-Clause (© 2014 The PDFium Authors); the PDFium build by **pdfium-binaries**: MIT (© 2014–2026 Benoit Blanchon) – checked at the source on 10 Dec 2026: pypdfium2's `README.md` (Licensing), `REUSE.toml` and `LICENSES/`, its `BUILD_LICENSES/` (byte for byte the texts in the wheel's `dist-info/licenses/`, line endings apart), pdfium-binaries' `LICENSE` | https://pypi.org/project/pypdfium2/ – https://github.com/pypdfium2-team/pypdfium2 – https://pdfium.googlesource.com/pdfium/ – https://github.com/bblanchon/pdfium-binaries | as above; its licence texts stay inside the installed package (`pypdfium2-5.15.2.dist-info/licenses/`) |
 
 LGPL notes for OpenCascade: the libraries are separate `.dll` files next to the bindings, not linked into a program of
 ours, so a user can replace them; the source is at the OCCT address above, version tag matching 8.0.1.
@@ -53,6 +54,14 @@ libpng (libpng-2.0), libjpeg (IJG / BSD-style), libtiff (libtiff), libwebp / lib
 (LGPL-2.1 or CDDL-1.0). The Linux build of the same wheel (used only in the tests) lists the same family
 (`auditwheel` SBOM inside it). Their licence texts ship since 0.2.162 (task 0206): `licenses/third-party/` inside the
 extension and the install folder (`SOURCES.txt` there says where each came from).
+
+**Libraries inside PDFium's `pdfium.dll`** (pypdfium2's wheel, task 0619; their licence texts ship inside the wheel's
+`dist-info/licenses/BUILD_LICENSES/`, as pypdfium2's README asks of a binary distribution): abseil (Apache-2.0), Anti-Grain
+Geometry 2.3 (AGG licence: permissive), dragonbox (Apache-2.0 with LLVM exception or Boost-1.0), fast_float (MIT /
+Apache-2.0 / Boost-1.0), FreeType (FreeType Licence), HarfBuzz (MIT-style "Old MIT"), Highway (Apache-2.0 or BSD-3-Clause),
+ICU (Unicode licence), Little CMS (MIT), libjpeg-turbo (IJG + BSD-3-Clause), OpenJPEG (BSD-2-Clause), libpng (libpng-2.0),
+libtiff (libtiff), simdutf (Apache-2.0 or MIT), zlib (Zlib), LLVM libc (Apache-2.0 with LLVM exception) – all permissive,
+compatible with GPL-3.0. Never **PyMuPDF** (AGPL-3.0; owner's pick pdf=yes, study 0571).
 
 ### 2.2 The web viewer (`fresing_render/web/`, written into every Web 3D page the app makes)
 
