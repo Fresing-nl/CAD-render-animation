@@ -1,0 +1,20 @@
+# Task 0587 prototype (b): tube_mesh.rings in Rust (PyO3 + rust-numpy). Branch only – not part of the app.
+[package]
+name = "fr_fast"
+version = "0.0.1"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "fr_fast"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py311"] }
+numpy = "0.25"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

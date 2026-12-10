@@ -29,6 +29,8 @@ OpenCascade's triangulations are: the caller places them.
 from __future__ import annotations
 
 import math
+import os
+import sys
 
 import numpy as np
 
@@ -59,6 +61,20 @@ def segments(radius_mm: float, gap_mm: float) -> int:
 
 
 def rings(rows: np.ndarray, gap_mm: float) -> list[int]:
+    """Task 0587 (branch only, a study): FRESING_0587_RINGS=rust | numpy measures a prototype in a real import."""
+    how = os.environ.get("FRESING_0587_RINGS", "")
+    if how == "rust":
+        import fr_fast
+        return fr_fast.rings(np.ascontiguousarray(rows, dtype=np.float64), float(gap_mm))
+    if how == "numpy":
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                                        "tasks", "0587"))
+        import rings_numpy
+        return rings_numpy.rings(rows, gap_mm)
+    return _rings_today(rows, gap_mm)
+
+
+def _rings_today(rows: np.ndarray, gap_mm: float) -> list[int]:
     """Which rows of a densely sampled tube to keep: ``rows`` (D, n, 3) = D rows along of the n points round the mesh
     will have. The first and the last row always; in between, a row is left out while every row between two kept ones
     lies within ``gap_mm`` of the mesh there: its points are compared, square to the tube, with the mesh's cross-section

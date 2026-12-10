@@ -1,0 +1,76 @@
+group                               total s   python  blender    numpy      cpp     wait
+stress.clash                           50.9      7.9     18.8     23.9      0.0      0.3
+stress.sea                             29.1      0.7     28.0      0.3      0.0      0.1
+stress.drag_hidden                     28.2      0.4     27.5      0.0      0.0      0.3
+(other threads of the app)             22.9     21.5      0.0      0.0      0.0      1.4
+stress.update                          21.0      5.0     14.7      0.6      0.1      0.6
+stress.import_normal                   16.4      5.0      8.6      2.1      0.1      0.7
+stress.build                           13.0      0.2     12.7      0.1      0.0      0.0
+stress.build_again                      8.8      0.4      8.4      0.0      0.0      0.0
+stress.joint_chain                      4.3      0.2      4.1      0.0      0.0      0.0
+stress.lists                            3.9      0.6      3.2      0.0      0.0      0.1
+stress.save                             3.0      0.1      2.9      0.0      0.0      0.0
+stress.drag                             2.6      0.0      2.6      0.0      0.0      0.0
+stress.undo                             2.6      0.2      2.4      0.0      0.0      0.0
+(set-up)                                2.4      1.4      0.7      0.3      0.0      0.0
+stress.hover                            1.0      0.0      1.0      0.1      0.0      0.0
+stress.part_show                        0.6      0.1      0.1      0.4      0.0      0.0
+stress.model                            0.6      0.0      0.0      0.0      0.0      0.6
+stress.select                           0.5      0.0      0.4      0.0      0.0      0.0
+stress.backup                           0.3      0.0      0.3      0.0      0.0      0.0
+stress.panel                            0.2      0.1      0.1      0.0      0.0      0.0
+stress.joint_show                       0.1      0.0      0.0      0.0      0.0      0.0
+stress.travel_check                     0.0      0.0      0.0      0.0      0.0      0.0
+ALL                                   212.5     44.0    136.4     27.8      0.2      4.1
+
+Top app functions by pure-Python seconds (the app frame nearest the work):
+   6.46 py   0.00 bl   0.00 np  (other threads of the  run.<locals>.heartbeat (pccheck/runner.py)
+   5.74 py   0.00 bl   0.00 np  (other threads of the  (outside the app)
+   4.90 py   0.00 bl   0.00 np  (other threads of the  MemoryWatch._loop (pccheck/stress.py)
+   2.54 py   0.00 bl   0.00 np  (other threads of the  _linux_family (pccheck/stress.py)
+   0.96 py   0.00 bl   0.02 np  stress.import_normal   prepare (blender/build.py)
+   0.88 py   0.00 bl   0.00 np  (other threads of the  ImportJob._read_stderr (importer/runner.py)
+   0.78 py   0.00 bl   0.00 np  (other threads of the  ImportJob._read_stdout (importer/runner.py)
+   0.72 py   1.20 bl   0.08 np  stress.clash           Pairs._nearest.<locals>.nearest (core/clash_pairs.py)
+   0.62 py   0.68 bl   0.02 np  (set-up)               (outside the app)
+   0.56 py   0.46 bl   0.00 np  stress.clash           Mesh._contradicted (core/clash_pairs.py)
+   0.54 py   1.92 bl   0.14 np  stress.clash           Mesh.depths (core/clash_pairs.py)
+   0.54 py   0.00 bl   0.00 np  stress.import_normal   prune_old_caches (importer/runner.py)
+   0.52 py   0.02 bl   0.00 np  stress.clash           Mesh._inside (core/clash_pairs.py)
+   0.48 py   0.18 bl   0.90 np  stress.clash           narrow (core/clash_pairs.py)
+   0.48 py   0.06 bl   0.26 np  stress.clash           _surface_of.<locals>.surface (core/clash_pairs.py)
+   0.40 py   0.00 bl   0.00 np  stress.import_normal   cache_is_valid (importer/runner.py)
+   0.36 py   0.00 bl   0.00 np  stress.import_normal   tree_of (blender/import_settings.py)
+   0.34 py   0.00 bl   0.00 np  stress.update          prune_old_caches (importer/runner.py)
+   0.34 py   0.00 bl   0.56 np  stress.clash           triangle_points (core/clash.py)
+   0.32 py   2.38 bl   0.54 np  stress.clash           Check._read (blender/clash.py)
+   0.32 py   0.06 bl   0.00 np  stress.update          _Kept.__init__ (blender/reimport.py)
+   0.32 py   0.00 bl   0.04 np  stress.clash           narrow.<locals>.<genexpr> (core/clash_pairs.py)
+   0.32 py   0.00 bl   0.00 np  stress.update          tree_of (blender/import_settings.py)
+   0.30 py   0.06 bl   0.02 np  stress.clash           Mesh.ptree (core/clash_pairs.py)
+   0.30 py   0.08 bl   0.16 np  stress.import_normal   _points (blender/cameras.py)
+   0.28 py   0.00 bl   0.82 np  stress.clash           tree_separation (core/clash.py)
+   0.28 py   0.00 bl   2.48 np  stress.clash           transform (core/clash.py)
+   0.28 py   0.00 bl   0.00 np  stress.import_normal   analyse (core/part_types.py)
+   0.26 py   0.28 bl   0.00 np  stress.update          logical_parent (blender/build.py)
+   0.24 py   0.08 bl   0.20 np  stress.clash           _polish (core/clash_pairs.py)
+   0.24 py   0.20 bl   0.00 np  stress.update          _same.<locals>.<genexpr> (blender/joints.py)
+   0.22 py   0.16 bl   0.08 np  stress.sea             world_bounds (blender/build.py)
+   0.20 py   0.18 bl   0.16 np  stress.update          _model_sig (blender/paths.py)
+   0.18 py   0.04 bl   0.00 np  stress.update          mat_to_list (blender/build.py)
+   0.16 py   0.44 bl   0.00 np  stress.lists           parts_in_group (blender/logic.py)
+   0.16 py   0.00 bl   0.00 np  stress.update          cache_is_valid (importer/runner.py)
+   0.16 py   0.00 bl   0.12 np  stress.clash           screw_between (core/clash.py)
+   0.16 py   0.22 bl   0.00 np  stress.lists           sortable_parts (blender/logic.py)
+   0.14 py   0.00 bl   1.92 np  stress.clash           corners (core/clash.py)
+   0.14 py   1.76 bl   0.00 np  stress.update          stress_update (pccheck/stress.py)
+   0.14 py  17.48 bl   0.00 np  stress.drag_hidden     set_visible_flags (blender/logic.py)
+   0.14 py   0.00 bl   0.00 np  stress.update          _norm (blender/reimport.py)
+   0.14 py   0.04 bl   0.00 np  stress.update          list_to_mat (blender/build.py)
+   0.14 py   0.00 bl   0.06 np  stress.clash           Pairs._candidates (core/clash_pairs.py)
+   0.14 py   0.02 bl   0.00 np  stress.update          _shape (blender/reimport.py)
+   0.12 py   1.30 bl   0.12 np  stress.sea             _measure_waterline (blender/surroundings.py)
+   0.12 py   0.00 bl   0.34 np  stress.clash           _inside_box (core/clash_pairs.py)
+   0.12 py   0.00 bl   0.00 np  stress.import_normal   load_cache (blender/build.py)
+   0.12 py   0.06 bl   0.10 np  stress.update          _NodeOb.bound_box (blender/reimport.py)
+   0.12 py   0.08 bl   0.00 np  stress.update          _centre (blender/reimport.py)

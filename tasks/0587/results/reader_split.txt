@@ -1,0 +1,30 @@
+group                               total s   python  blender    numpy      cpp     wait
+all                                    83.7     16.5      0.0     12.2     54.2      0.6
+ALL                                    83.7     16.5      0.0     12.2     54.2      0.6
+
+Top app functions by pure-Python seconds (the app frame nearest the work):
+   7.44 py   0.00 bl   9.94 np  all                    rings.<locals>.fits (importer/tube_mesh.py)
+   2.80 py   0.00 bl   0.00 np  all                    _surface_point (importer/tube_mesh.py)
+   1.80 py   0.00 bl   0.90 np  all                    _plan (importer/tube_mesh.py)
+   0.66 py   0.00 bl   0.00 np  all                    _worth_reading.<locals>.<genexpr> (importer/step_meta.py)
+   0.60 py   0.00 bl   0.28 np  all                    _first_look (importer/tube_mesh.py)
+   0.42 py   0.00 bl   0.00 np  all                    _worth_reading (importer/step_meta.py)
+   0.38 py   0.00 bl   0.30 np  all                    _mesh_shape (importer/step_reader.py)
+   0.38 py   0.00 bl   0.00 np  all                    _occ (importer/step_reader.py)
+   0.28 py   0.00 bl   0.06 np  all                    _read_step (importer/step_reader.py)
+   0.26 py   0.00 bl   0.00 np  all                    _point_normal (importer/tube_mesh.py)
+   0.24 py   0.00 bl   0.30 np  all                    _record_normals (importer/step_reader.py)
+   0.14 py   0.00 bl   0.00 np  all                    <module> (importer/step_reader.py)
+   0.12 py   0.00 bl   0.16 np  all                    _round_sag (importer/tube_mesh.py)
+   0.12 py   0.00 bl   0.00 np  all                    _Tube.at (importer/tube_mesh.py)
+   0.12 py   0.00 bl   0.06 np  all                    _Axes.add (importer/step_reader.py)
+   0.12 py   0.00 bl   0.02 np  all                    _parse_triangulations (importer/step_reader.py)
+   0.08 py   0.00 bl   0.00 np  all                    _bulk_triangulations (importer/step_reader.py)
+   0.08 py   0.00 bl   0.12 np  all                    _mesh_tube (importer/tube_mesh.py)
+   0.08 py   0.00 bl   0.00 np  all                    _face_colors (importer/step_reader.py)
+   0.08 py   0.00 bl   0.00 np  all                    _trsf_to_matrix (importer/step_reader.py)
+   0.04 py   0.00 bl   0.00 np  all                    _read_step.<locals>.add_node (importer/step_reader.py)
+   0.04 py   0.00 bl   0.00 np  all                    _face_axis (importer/step_reader.py)
+   0.04 py   0.00 bl   0.02 np  all                    rings (importer/tube_mesh.py)
+   0.04 py   0.00 bl   0.00 np  all                    part_key (importer/../core/part_hash.py)
+   0.02 py   0.00 bl   0.06 np  all                    _orient (importer/tube_mesh.py)
