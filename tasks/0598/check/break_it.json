@@ -1,0 +1,2574 @@
+{
+ "hitches 0.3-1 s (3 % of ticks), car": {
+  "samples": 526,
+  "recorded_m": 128.02,
+  "recorded_s": 17.5,
+  "my_stretches": [
+   [
+    0.33,
+    17.5,
+    1,
+    128.02
+   ]
+  ],
+  "fit_s": 0.08,
+  "pieces": 1,
+  "points": [
+   21
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.37
+  ],
+  "fitted_m": 127.98,
+  "fit_max_mm": [
+   21.7
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 429,
+   "seconds": 17.49,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.034,
+   "same_moment_worst_t": 17.5,
+   "line_mm_max": 3.4,
+   "line_mm_mean": 0.5,
+   "heading_same_moment_deg_max": 0.4,
+   "heading_same_moment_deg_max_moving": 0.4,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 429,
+   "seconds": 17.49,
+   "same_moment_m_mean": 0.498,
+   "same_moment_m_max": 1.594,
+   "same_moment_worst_t": 11.23,
+   "line_mm_max": 22.4,
+   "line_mm_mean": 4.0,
+   "heading_same_moment_deg_max": 3.9,
+   "heading_same_moment_deg_max_moving": 3.9,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "faults": []
+ },
+ "every tick 0.5 s (2 fps view), car": {
+  "samples": 601,
+  "recorded_m": 164.03,
+  "recorded_s": 20.0,
+  "my_stretches": [
+   [
+    0.03,
+    20.0,
+    1,
+    164.03
+   ]
+  ],
+  "fit_s": 0.06,
+  "pieces": 1,
+  "points": [
+   25
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.0
+  ],
+  "fitted_m": 164.0,
+  "fit_max_mm": [
+   47.4
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 501,
+   "seconds": 20.0,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.004,
+   "same_moment_worst_t": 10.3,
+   "line_mm_max": 3.3,
+   "line_mm_mean": 0.5,
+   "heading_same_moment_deg_max": 0.5,
+   "heading_same_moment_deg_max_moving": 0.5,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "plan_form_s": 0.01,
+  "form": {
+   "frames": 500,
+   "seconds": 19.96,
+   "same_moment_m_mean": 1.823,
+   "same_moment_m_max": 4.733,
+   "same_moment_worst_t": 11.73,
+   "line_mm_max": 47.2,
+   "line_mm_mean": 5.6,
+   "heading_same_moment_deg_max": 10.6,
+   "heading_same_moment_deg_max_moving": 10.6,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "faults": []
+ },
+ "ticks of 0 s and negative mixed in, car": {
+  "samples": 601,
+  "recorded_m": 181.04,
+  "recorded_s": 20.0,
+  "my_stretches": [
+   [
+    0.4,
+    20.0,
+    1,
+    181.04
+   ]
+  ],
+  "fit_s": 0.06,
+  "pieces": 1,
+  "points": [
+   23
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.43
+  ],
+  "fitted_m": 180.98,
+  "fit_max_mm": [
+   40.5
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 490,
+   "seconds": 19.99,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.009,
+   "same_moment_worst_t": 20.0,
+   "line_mm_max": 8.8,
+   "line_mm_mean": 0.7,
+   "heading_same_moment_deg_max": 0.1,
+   "heading_same_moment_deg_max_moving": 0.1,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 490,
+   "seconds": 19.99,
+   "same_moment_m_mean": 1.821,
+   "same_moment_m_max": 4.552,
+   "same_moment_worst_t": 13.87,
+   "line_mm_max": 41.9,
+   "line_mm_mean": 7.3,
+   "heading_same_moment_deg_max": 9.4,
+   "heading_same_moment_deg_max_moving": 9.4,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "faults": []
+ },
+ "creep: tracked machine, lever 1 notch (0.04 m/s) for 120 s": {
+  "samples": 3600,
+  "recorded_m": 5.7,
+  "recorded_s": 119.97,
+  "my_stretches": [
+   [
+    1.07,
+    119.97,
+    1,
+    5.7
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 0,
+  "points": [],
+  "reverse": [],
+  "waits": [],
+  "fitted_m": 0.0,
+  "fit_max_mm": [],
+  "faults": [
+   "pieces: fit gives 0, the recording has 1 moving stretches (of at least 0.3 m, above 0.01 m/s)",
+   "lost way: 5.7 m recorded, 0.0 m in the pieces",
+   "plan of a drive with no pieces: CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  ]
+ },
+ "creep: tracked machine, lever 2 notches (0.08 m/s) for 120 s": {
+  "samples": 3600,
+  "recorded_m": 11.38,
+  "recorded_s": 119.97,
+  "my_stretches": [
+   [
+    1.07,
+    119.97,
+    1,
+    11.38
+   ]
+  ],
+  "fit_s": 0.01,
+  "pieces": 1,
+  "points": [
+   5
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   1.5
+  ],
+  "fitted_m": 11.33,
+  "fit_max_mm": [
+   87.3
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 2962,
+   "seconds": 119.94,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.018,
+   "same_moment_worst_t": 0.0,
+   "line_mm_max": 17.5,
+   "line_mm_mean": 0.2,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 2962,
+   "seconds": 119.94,
+   "same_moment_m_mean": 0.112,
+   "same_moment_m_max": 0.216,
+   "same_moment_worst_t": 21.37,
+   "line_mm_max": 87.4,
+   "line_mm_mean": 27.5,
+   "heading_same_moment_deg_max": 6.9,
+   "heading_same_moment_deg_max_moving": 6.9,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "faults": []
+ },
+ "creep: car on a stick, 0.2 m/s for 40 s with a bend": {
+  "samples": 1200,
+  "recorded_m": 8.07,
+  "recorded_s": 39.97,
+  "my_stretches": [
+   [
+    0.03,
+    39.97,
+    1,
+    8.07
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 1,
+  "points": [
+   3
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.1
+  ],
+  "fitted_m": 8.07,
+  "fit_max_mm": [
+   34.5
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 997,
+   "seconds": 39.94,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.005,
+   "same_moment_worst_t": 39.97,
+   "line_mm_max": 2.3,
+   "line_mm_mean": 0.0,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 997,
+   "seconds": 39.94,
+   "same_moment_m_mean": 0.884,
+   "same_moment_m_max": 1.337,
+   "same_moment_worst_t": 20.23,
+   "line_mm_max": 34.5,
+   "line_mm_mean": 12.4,
+   "heading_same_moment_deg_max": 9.5,
+   "heading_same_moment_deg_max_moving": 9.5,
+   "off_path_max_m": 0.0,
+   "notes": []
+  },
+  "faults": []
+ },
+ "creep 0.25 m/s for 20 s, then up to 12 m/s (one piece), car on a stick": {
+  "samples": 960,
+  "recorded_m": 111.74,
+  "recorded_s": 31.97,
+  "my_stretches": [
+   [
+    0.03,
+    31.97,
+    1,
+    111.74
+   ]
+  ],
+  "fit_s": 0.05,
+  "pieces": 1,
+  "points": [
+   10
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.07
+  ],
+  "fitted_m": 111.74,
+  "fit_max_mm": [
+   43.5
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 798,
+   "seconds": 31.95,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.24,
+   "same_moment_worst_t": 31.97,
+   "line_mm_max": 1.7,
+   "line_mm_mean": 0.0,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.02,
+   "time_at_same_place_s_last": -0.02
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 798,
+   "seconds": 31.95,
+   "same_moment_m_mean": 3.451,
+   "same_moment_m_max": 13.438,
+   "same_moment_worst_t": 26.47,
+   "line_mm_max": 43.6,
+   "line_mm_mean": 3.5,
+   "heading_same_moment_deg_max": 16.3,
+   "heading_same_moment_deg_max_moving": 16.3,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 2.9,
+   "time_at_same_place_s_max_abs": 5.1,
+   "time_at_same_place_s_last": -0.02
+  },
+  "faults": []
+ },
+ "baseline: even 60 Hz ticks, car": {
+  "samples": 601,
+  "recorded_m": 167.09,
+  "recorded_s": 20.0,
+  "my_stretches": [
+   [
+    0.37,
+    20.0,
+    1,
+    167.08
+   ]
+  ],
+  "fit_s": 0.12,
+  "pieces": 1,
+  "points": [
+   25
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.4
+  ],
+  "fitted_m": 167.04,
+  "fit_max_mm": [
+   40.7
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 490,
+   "seconds": 19.96,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.062,
+   "same_moment_worst_t": 20.0,
+   "line_mm_max": 62.4,
+   "line_mm_mean": 0.7,
+   "heading_same_moment_deg_max": 0.1,
+   "heading_same_moment_deg_max_moving": 0.1,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.0
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 490,
+   "seconds": 19.96,
+   "same_moment_m_mean": 1.51,
+   "same_moment_m_max": 3.978,
+   "same_moment_worst_t": 13.13,
+   "line_mm_max": 59.7,
+   "line_mm_mean": 4.1,
+   "heading_same_moment_deg_max": 8.5,
+   "heading_same_moment_deg_max_moving": 8.5,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.14,
+   "time_at_same_place_s_max_abs": 0.24
+  },
+  "faults": []
+ },
+ "30 short shunts forward / reverse (1.6 s each), car": {
+  "samples": 2040,
+  "recorded_m": 56.86,
+  "recorded_s": 67.97,
+  "my_stretches": [
+   [
+    0.27,
+    3.37,
+    1,
+    5.49
+   ],
+   [
+    3.77,
+    4.87,
+    -1,
+    0.37
+   ],
+   [
+    5.23,
+    7.53,
+    1,
+    3.13
+   ],
+   [
+    7.9,
+    9.33,
+    -1,
+    0.74
+   ],
+   [
+    9.7,
+    11.87,
+    1,
+    2.76
+   ],
+   [
+    12.27,
+    13.73,
+    -1,
+    0.81
+   ],
+   [
+    14.13,
+    16.27,
+    1,
+    2.69
+   ],
+   [
+    16.63,
+    18.13,
+    -1,
+    0.84
+   ],
+   [
+    18.53,
+    20.67,
+    1,
+    2.69
+   ],
+   [
+    21.03,
+    22.53,
+    -1,
+    0.84
+   ],
+   [
+    22.93,
+    25.07,
+    1,
+    2.76
+   ],
+   [
+    25.47,
+    26.97,
+    -1,
+    0.81
+   ],
+   [
+    27.33,
+    29.47,
+    1,
+    2.69
+   ],
+   [
+    29.87,
+    31.37,
+    -1,
+    0.84
+   ],
+   [
+    31.73,
+    33.87,
+    1,
+    2.69
+   ],
+   [
+    34.27,
+    35.77,
+    -1,
+    0.84
+   ],
+   [
+    36.13,
+    38.27,
+    1,
+    2.69
+   ],
+   [
+    38.67,
+    40.17,
+    -1,
+    0.84
+   ],
+   [
+    40.53,
+    42.67,
+    1,
+    2.69
+   ],
+   [
+    43.07,
+    44.57,
+    -1,
+    0.84
+   ],
+   [
+    44.93,
+    47.07,
+    1,
+    2.69
+   ],
+   [
+    47.47,
+    48.97,
+    -1,
+    0.84
+   ],
+   [
+    49.33,
+    51.47,
+    1,
+    2.69
+   ],
+   [
+    51.87,
+    53.37,
+    -1,
+    0.84
+   ],
+   [
+    53.73,
+    55.87,
+    1,
+    2.69
+   ],
+   [
+    56.27,
+    57.77,
+    -1,
+    0.84
+   ],
+   [
+    58.13,
+    60.27,
+    1,
+    2.69
+   ],
+   [
+    60.67,
+    62.17,
+    -1,
+    0.84
+   ],
+   [
+    62.53,
+    64.67,
+    1,
+    2.69
+   ],
+   [
+    65.07,
+    67.97,
+    -1,
+    1.98
+   ]
+  ],
+  "fit_s": 0.02,
+  "pieces": 30,
+  "points": [
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2,
+   2
+  ],
+  "reverse": [
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true,
+   false,
+   true
+  ],
+  "waits": [
+   0.3,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.33,
+   0.37,
+   0.33,
+   0.37,
+   0.33,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37,
+   0.37
+  ],
+  "fitted_m": 56.83,
+  "fit_max_mm": [
+   30.7,
+   0.2,
+   10.7,
+   1.2,
+   9.1,
+   1.4,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   9.1,
+   1.4,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.5,
+   8.9,
+   1.6
+  ],
+  "plan_rec_s": 0.01,
+  "rec": {
+   "frames": 1447,
+   "seconds": 67.51,
+   "same_moment_m_mean": 0.193,
+   "same_moment_m_max": 0.813,
+   "same_moment_worst_t": 63.5,
+   "line_mm_max": 1.6,
+   "line_mm_mean": 0.1,
+   "heading_same_moment_deg_max": 3.3,
+   "heading_same_moment_deg_max_moving": 3.3,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.24,
+   "time_at_same_place_s_max_abs": 0.45,
+   "time_at_same_place_s_last": -0.45
+  },
+  "plan_form_s": 0.01,
+  "form": {
+   "frames": 1432,
+   "seconds": 66.91,
+   "same_moment_m_mean": 0.441,
+   "same_moment_m_max": 1.899,
+   "same_moment_worst_t": 63.17,
+   "line_mm_max": 30.6,
+   "line_mm_mean": 1.6,
+   "heading_same_moment_deg_max": 4.8,
+   "heading_same_moment_deg_max_moving": 4.8,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.55,
+   "time_at_same_place_s_max_abs": 1.08,
+   "time_at_same_place_s_last": -1.05
+  },
+  "faults": []
+ },
+ "standing still 10 s in the middle, car": {
+  "samples": 900,
+  "recorded_m": 79.98,
+  "recorded_s": 29.97,
+  "my_stretches": [
+   [
+    0.37,
+    8.3,
+    1,
+    37.86
+   ],
+   [
+    19.07,
+    27.4,
+    1,
+    42.11
+   ]
+  ],
+  "fit_s": 0.01,
+  "pieces": 2,
+  "points": [
+   7,
+   2
+  ],
+  "reverse": [
+   false,
+   false
+  ],
+  "waits": [
+   0.4,
+   10.8
+  ],
+  "fitted_m": 79.95,
+  "fit_max_mm": [
+   47.9,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 407,
+   "seconds": 27.4,
+   "same_moment_m_mean": 0.029,
+   "same_moment_m_max": 0.182,
+   "same_moment_worst_t": 24.13,
+   "line_mm_max": 2.3,
+   "line_mm_mean": 0.1,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.01,
+   "time_at_same_place_s_max_abs": 0.02
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 407,
+   "seconds": 27.4,
+   "same_moment_m_mean": 0.149,
+   "same_moment_m_max": 0.706,
+   "same_moment_worst_t": 5.17,
+   "line_mm_max": 48.6,
+   "line_mm_mean": 2.7,
+   "heading_same_moment_deg_max": 3.2,
+   "heading_same_moment_deg_max_moving": 3.2,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.05,
+   "time_at_same_place_s_max_abs": 0.08
+  },
+  "faults": []
+ },
+ "full-lock circle three times round at 1 m/s, car on a stick": {
+  "samples": 2850,
+  "recorded_m": 94.55,
+  "recorded_s": 94.97,
+  "my_stretches": [
+   [
+    0.03,
+    94.97,
+    1,
+    94.55
+   ]
+  ],
+  "fit_s": 1.0,
+  "pieces": 1,
+  "points": [
+   183
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.07
+  ],
+  "fitted_m": 94.23,
+  "fit_max_mm": [
+   16.3
+  ],
+  "plan_rec_s": 0.01,
+  "rec": {
+   "frames": 2373,
+   "seconds": 94.95,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.02,
+   "same_moment_worst_t": 94.97,
+   "line_mm_max": 0.8,
+   "line_mm_mean": 0.0,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.0
+  },
+  "plan_form_s": 0.2,
+  "form": {
+   "frames": 2373,
+   "seconds": 94.95,
+   "same_moment_m_mean": 0.219,
+   "same_moment_m_max": 0.381,
+   "same_moment_worst_t": 2.5,
+   "line_mm_max": 16.6,
+   "line_mm_mean": 13.1,
+   "heading_same_moment_deg_max": 10.6,
+   "heading_same_moment_deg_max_moving": 10.6,
+   "off_path_max_m": 0.153,
+   "notes": [
+    "piece 1: 2 stretch(es) bend tighter than the Test car's turning circle (R 4.8 m; tightest R 4.5 m at 1 m): it runs up to 0.15 m wide there"
+   ],
+   "time_at_same_place_s_mean_abs": 0.22,
+   "time_at_same_place_s_max_abs": 0.38
+  },
+  "faults": []
+ },
+ "full-lock circle three times round, keys (UP taps, LEFT held), car": {
+  "samples": 1800,
+  "recorded_m": 376.8,
+  "recorded_s": 59.97,
+  "my_stretches": [
+   [
+    0.57,
+    59.97,
+    1,
+    376.8
+   ]
+  ],
+  "fit_s": 0.31,
+  "pieces": 1,
+  "points": [
+   81
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.6
+  ],
+  "fitted_m": 376.13,
+  "fit_max_mm": [
+   56.8
+  ],
+  "plan_rec_s": 0.01,
+  "rec": {
+   "frames": 1485,
+   "seconds": 59.96,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.048,
+   "same_moment_worst_t": 59.97,
+   "line_mm_max": 2.1,
+   "line_mm_mean": 1.0,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.01,
+   "time_at_same_place_s_last": -0.01
+  },
+  "plan_form_s": 0.01,
+  "form": {
+   "frames": 1484,
+   "seconds": 59.92,
+   "same_moment_m_mean": 0.136,
+   "same_moment_m_max": 0.729,
+   "same_moment_worst_t": 28.43,
+   "line_mm_max": 56.2,
+   "line_mm_mean": 15.0,
+   "heading_same_moment_deg_max": 5.7,
+   "heading_same_moment_deg_max_moving": 5.7,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.02,
+   "time_at_same_place_s_max_abs": 0.11,
+   "time_at_same_place_s_last": -0.05
+  },
+  "faults": [
+   "fit: 56.8 mm from the driven line (tolerance 50 mm)"
+  ]
+ },
+ "a recording of 2 samples (moving), car": {
+  "samples": 2,
+  "recorded_m": 0.2,
+  "recorded_s": 0.03,
+  "my_stretches": [],
+  "fit_s": 0.0,
+  "pieces": 0,
+  "points": [],
+  "reverse": [],
+  "waits": [],
+  "fitted_m": 0.0,
+  "fit_max_mm": [],
+  "faults": [
+   "plan of a drive with no pieces: CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  ]
+ },
+ "a recording of 2 samples (standing), car": {
+  "samples": 2,
+  "recorded_m": 0.0,
+  "recorded_s": 0.03,
+  "my_stretches": [],
+  "fit_s": 0.0,
+  "pieces": 0,
+  "points": [],
+  "reverse": [],
+  "waits": [],
+  "fitted_m": 0.0,
+  "fit_max_mm": [],
+  "faults": [
+   "plan of a drive with no pieces: CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  ]
+ },
+ "a recording of 1 sample, car": {
+  "samples": 1,
+  "recorded_m": 0.0,
+  "recorded_s": 0.0,
+  "my_stretches": [],
+  "fit_s": 0.0,
+  "pieces": 0,
+  "points": [],
+  "reverse": [],
+  "waits": [],
+  "fitted_m": 0.0,
+  "fit_max_mm": [],
+  "faults": [
+   "plan of a drive with no pieces: CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  ]
+ },
+ "a recording of 0 samples, car": {
+  "samples": 0,
+  "recorded_m": 0.0,
+  "recorded_s": 0.0,
+  "my_stretches": [],
+  "fit_s": 0.0,
+  "pieces": 0,
+  "points": [],
+  "reverse": [],
+  "waits": [],
+  "fitted_m": 0.0,
+  "fit_max_mm": [],
+  "faults": [
+   "plan of a drive with no pieces: CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  ]
+ },
+ "12 samples (0.4 s) at 10 m/s, car": {
+  "samples": 12,
+  "recorded_m": 4.4,
+  "recorded_s": 0.37,
+  "my_stretches": [
+   [
+    6.67,
+    7.03,
+    1,
+    4.4
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 1,
+  "points": [
+   2
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   6.67
+  ],
+  "fitted_m": 4.4,
+  "fit_max_mm": [
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 10,
+   "seconds": 7.03,
+   "same_moment_m_mean": 2.186,
+   "same_moment_m_max": 4.404,
+   "same_moment_worst_t": 0.37,
+   "line_mm_max": 0.0,
+   "line_mm_mean": 0.0,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 6.67,
+   "time_at_same_place_s_max_abs": 6.67
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 10,
+   "seconds": 7.03,
+   "same_moment_m_mean": 2.186,
+   "same_moment_m_max": 4.404,
+   "same_moment_worst_t": 0.37,
+   "line_mm_max": 0.0,
+   "line_mm_mean": 0.0,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 6.67,
+   "time_at_same_place_s_max_abs": 6.67
+  },
+  "faults": []
+ },
+ "the take ends while still moving (8 m/s), car": {
+  "samples": 181,
+  "recorded_m": 29.24,
+  "recorded_s": 6.0,
+  "my_stretches": [
+   [
+    0.37,
+    6.0,
+    1,
+    29.23
+   ]
+  ],
+  "fit_s": 0.01,
+  "pieces": 1,
+  "points": [
+   7
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.4
+  ],
+  "fitted_m": 29.21,
+  "fit_max_mm": [
+   29.7
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 140,
+   "seconds": 5.96,
+   "same_moment_m_mean": 0.004,
+   "same_moment_m_max": 0.406,
+   "same_moment_worst_t": 6.0,
+   "line_mm_max": 405.7,
+   "line_mm_mean": 5.1,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.0
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 140,
+   "seconds": 5.96,
+   "same_moment_m_mean": 0.064,
+   "same_moment_m_max": 0.403,
+   "same_moment_worst_t": 6.0,
+   "line_mm_max": 403.3,
+   "line_mm_mean": 14.6,
+   "heading_same_moment_deg_max": 1.1,
+   "heading_same_moment_deg_max_moving": 1.1,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.02,
+   "time_at_same_place_s_max_abs": 0.06
+  },
+  "faults": []
+ },
+ "the take starts while already moving (a re-drive's start), car": {
+  "samples": 241,
+  "recorded_m": 44.28,
+  "recorded_s": 8.0,
+  "my_stretches": [
+   [
+    0.0,
+    6.3,
+    1,
+    43.21
+   ],
+   [
+    6.7,
+    8.0,
+    -1,
+    1.06
+   ]
+  ],
+  "fit_s": 0.01,
+  "pieces": 2,
+  "points": [
+   9,
+   2
+  ],
+  "reverse": [
+   false,
+   true
+  ],
+  "waits": [
+   0.0,
+   0.37
+  ],
+  "fitted_m": 44.27,
+  "fit_max_mm": [
+   38.7,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 192,
+   "seconds": 7.97,
+   "same_moment_m_mean": 0.003,
+   "same_moment_m_max": 0.031,
+   "same_moment_worst_t": 8.0,
+   "line_mm_max": 2.2,
+   "line_mm_mean": 0.4,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.07,
+   "time_at_same_place_s_max_abs": 2.47
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 192,
+   "seconds": 7.97,
+   "same_moment_m_mean": 0.037,
+   "same_moment_m_max": 0.119,
+   "same_moment_worst_t": 4.53,
+   "line_mm_max": 38.3,
+   "line_mm_mean": 8.0,
+   "heading_same_moment_deg_max": 1.4,
+   "heading_same_moment_deg_max_moving": 1.4,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.18,
+   "time_at_same_place_s_max_abs": 2.44
+  },
+  "faults": []
+ },
+ "UP + DOWN held together, then LEFT + RIGHT too, car": {
+  "samples": 481,
+  "recorded_m": 71.23,
+  "recorded_s": 16.0,
+  "my_stretches": [
+   [
+    0.37,
+    14.57,
+    1,
+    70.52
+   ],
+   [
+    14.93,
+    16.0,
+    -1,
+    0.71
+   ]
+  ],
+  "fit_s": 0.02,
+  "pieces": 2,
+  "points": [
+   16,
+   2
+  ],
+  "reverse": [
+   false,
+   true
+  ],
+  "waits": [
+   0.4,
+   0.37
+  ],
+  "fitted_m": 71.21,
+  "fit_max_mm": [
+   21.5,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 382,
+   "seconds": 15.97,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.034,
+   "same_moment_worst_t": 16.0,
+   "line_mm_max": 2.3,
+   "line_mm_mean": 0.2,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.03,
+   "time_at_same_place_s_last": -0.03
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 382,
+   "seconds": 15.97,
+   "same_moment_m_mean": 0.172,
+   "same_moment_m_max": 0.552,
+   "same_moment_worst_t": 4.2,
+   "line_mm_max": 21.7,
+   "line_mm_mean": 2.6,
+   "heading_same_moment_deg_max": 1.8,
+   "heading_same_moment_deg_max_moving": 1.8,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.04,
+   "time_at_same_place_s_max_abs": 0.08,
+   "time_at_same_place_s_last": -0.03
+  },
+  "faults": []
+ },
+ "full lock while reversing (DOWN + LEFT for 25 s), car": {
+  "samples": 900,
+  "recorded_m": 68.18,
+  "recorded_s": 29.97,
+  "my_stretches": [
+   [
+    0.4,
+    26.33,
+    -1,
+    61.28
+   ],
+   [
+    26.73,
+    29.97,
+    1,
+    6.89
+   ]
+  ],
+  "fit_s": 0.05,
+  "pieces": 2,
+  "points": [
+   30,
+   2
+  ],
+  "reverse": [
+   true,
+   false
+  ],
+  "waits": [
+   0.43,
+   0.33
+  ],
+  "fitted_m": 67.98,
+  "fit_max_mm": [
+   19.8,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 731,
+   "seconds": 29.93,
+   "same_moment_m_mean": 0.003,
+   "same_moment_m_max": 0.069,
+   "same_moment_worst_t": 29.97,
+   "line_mm_max": 1.3,
+   "line_mm_mean": 0.2,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.04,
+   "time_at_same_place_s_last": -0.04
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 730,
+   "seconds": 29.89,
+   "same_moment_m_mean": 0.122,
+   "same_moment_m_max": 0.273,
+   "same_moment_worst_t": 2.77,
+   "line_mm_max": 20.0,
+   "line_mm_mean": 12.9,
+   "heading_same_moment_deg_max": 2.9,
+   "heading_same_moment_deg_max_moving": 2.9,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.05,
+   "time_at_same_place_s_max_abs": 0.11,
+   "time_at_same_place_s_last": -0.08
+  },
+  "faults": []
+ },
+ "full lock while reversing, truck": {
+  "samples": 1080,
+  "recorded_m": 74.68,
+  "recorded_s": 35.97,
+  "my_stretches": [
+   [
+    0.43,
+    31.6,
+    -1,
+    69.9
+   ],
+   [
+    32.0,
+    35.97,
+    1,
+    4.78
+   ]
+  ],
+  "fit_s": 0.07,
+  "pieces": 2,
+  "points": [
+   56,
+   2
+  ],
+  "reverse": [
+   true,
+   false
+  ],
+  "waits": [
+   0.5,
+   0.37
+  ],
+  "fitted_m": 74.54,
+  "fit_max_mm": [
+   24.7,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 879,
+   "seconds": 35.95,
+   "same_moment_m_mean": 0.002,
+   "same_moment_m_max": 0.022,
+   "same_moment_worst_t": 34.13,
+   "line_mm_max": 2.6,
+   "line_mm_mean": 0.2,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.02,
+   "time_at_same_place_s_last": -0.02
+  },
+  "plan_form_s": 0.06,
+  "form": {
+   "frames": 877,
+   "seconds": 35.87,
+   "same_moment_m_mean": 0.155,
+   "same_moment_m_max": 0.517,
+   "same_moment_worst_t": 31.57,
+   "line_mm_max": 33.6,
+   "line_mm_mean": 11.6,
+   "heading_same_moment_deg_max": 10.2,
+   "heading_same_moment_deg_max_moving": 10.2,
+   "off_path_max_m": 0.516,
+   "notes": [
+    "piece 1: 1 stretch(es) bend tighter than the Test truck's turning circle (R 6.7 m; tightest R 6.2 m at 1 m): it runs up to 0.52 m wide there"
+   ],
+   "time_at_same_place_s_mean_abs": 0.07,
+   "time_at_same_place_s_max_abs": 0.15,
+   "time_at_same_place_s_last": -0.1
+  },
+  "faults": []
+ },
+ "tracked: spin on the spot only (A for 30 s), no path at all": {
+  "samples": 1050,
+  "recorded_m": 0.0,
+  "recorded_s": 34.97,
+  "my_stretches": [],
+  "fit_s": 0.0,
+  "pieces": 0,
+  "points": [],
+  "reverse": [],
+  "waits": [],
+  "fitted_m": 0.0,
+  "fit_max_mm": [],
+  "faults": [
+   "plan of a drive with no pieces: CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  ]
+ },
+ "tracked: lever forward then straight to reverse without a stop": {
+  "samples": 2250,
+  "recorded_m": 26.61,
+  "recorded_s": 74.97,
+  "my_stretches": [
+   [
+    1.07,
+    32.4,
+    1,
+    11.55
+   ],
+   [
+    32.5,
+    72.57,
+    -1,
+    15.06
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 2,
+  "points": [
+   2,
+   2
+  ],
+  "reverse": [
+   false,
+   true
+  ],
+  "waits": [
+   1.3,
+   0.57
+  ],
+  "fitted_m": 26.58,
+  "fit_max_mm": [
+   0.0,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 1763,
+   "seconds": 72.31,
+   "same_moment_m_mean": 0.006,
+   "same_moment_m_max": 0.011,
+   "same_moment_worst_t": 34.9,
+   "line_mm_max": 7.9,
+   "line_mm_mean": 0.3,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.02,
+   "time_at_same_place_s_max_abs": 0.03,
+   "time_at_same_place_s_last": -0.03
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 1762,
+   "seconds": 72.27,
+   "same_moment_m_mean": 0.035,
+   "same_moment_m_max": 0.08,
+   "same_moment_worst_t": 28.1,
+   "line_mm_max": 10.1,
+   "line_mm_mean": 0.4,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.09,
+   "time_at_same_place_s_max_abs": 0.2,
+   "time_at_same_place_s_last": -0.07
+  },
+  "faults": []
+ },
+ "tracked: drive while spinning (lever + A held: a tight circle)": {
+  "samples": 4201,
+  "recorded_m": 53.34,
+  "recorded_s": 140.0,
+  "my_stretches": [
+   [
+    1.07,
+    136.27,
+    1,
+    53.34
+   ]
+  ],
+  "fit_s": 0.01,
+  "pieces": 1,
+  "points": [
+   18
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   1.3
+  ],
+  "fitted_m": 53.02,
+  "fit_max_mm": [
+   27.8
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 3373,
+   "seconds": 136.18,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.008,
+   "same_moment_worst_t": 0.0,
+   "line_mm_max": 7.9,
+   "line_mm_mean": 0.2,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.0,
+   "time_at_same_place_s_last": 0.0
+  },
+  "plan_form_s": 0.0,
+  "form": {
+   "frames": 3372,
+   "seconds": 136.14,
+   "same_moment_m_mean": 0.067,
+   "same_moment_m_max": 0.153,
+   "same_moment_worst_t": 132.53,
+   "line_mm_max": 27.8,
+   "line_mm_mean": 18.3,
+   "heading_same_moment_deg_max": 2.6,
+   "heading_same_moment_deg_max_moving": 2.6,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.16,
+   "time_at_same_place_s_max_abs": 0.38,
+   "time_at_same_place_s_last": -0.03
+  },
+  "faults": []
+ },
+ "crane: crab left, then right, while steering (side + steer together)": {
+  "samples": 631,
+  "recorded_m": 67.8,
+  "recorded_s": 21.0,
+  "my_stretches": [
+   [
+    0.4,
+    17.33,
+    1,
+    65.47
+   ],
+   [
+    17.73,
+    21.0,
+    -1,
+    2.33
+   ]
+  ],
+  "fit_s": 0.02,
+  "pieces": 2,
+  "points": [
+   19,
+   2
+  ],
+  "reverse": [
+   false,
+   true
+  ],
+  "waits": [
+   0.47,
+   0.43
+  ],
+  "fitted_m": 67.75,
+  "fit_max_mm": [
+   81.4,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 504,
+   "seconds": 20.98,
+   "same_moment_m_mean": 0.003,
+   "same_moment_m_max": 0.022,
+   "same_moment_worst_t": 20.13,
+   "line_mm_max": 3.2,
+   "line_mm_mean": 0.3,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.02,
+   "time_at_same_place_s_last": -0.02
+  },
+  "plan_form_s": 0.03,
+  "form": {
+   "frames": 503,
+   "seconds": 20.94,
+   "same_moment_m_mean": 0.319,
+   "same_moment_m_max": 0.893,
+   "same_moment_worst_t": 8.47,
+   "line_mm_max": 848.7,
+   "line_mm_mean": 217.8,
+   "heading_same_moment_deg_max": 13.2,
+   "heading_same_moment_deg_max_moving": 13.2,
+   "off_path_max_m": 0.856,
+   "notes": [
+    "piece 1: 1 stretch(es) bend tighter than the Test crane carrier's turning circle (R 6.7 m; tightest R 4.0 m at 3 m): it runs up to 0.86 m wide there"
+   ],
+   "time_at_same_place_s_mean_abs": 0.05,
+   "time_at_same_place_s_max_abs": 0.53,
+   "time_at_same_place_s_last": -0.06
+  },
+  "faults": []
+ },
+ "crane: crab pressed only while standing, then reverse crabbed": {
+  "samples": 451,
+  "recorded_m": 20.05,
+  "recorded_s": 15.0,
+  "my_stretches": [
+   [
+    1.23,
+    11.07,
+    -1,
+    16.58
+   ],
+   [
+    11.47,
+    15.0,
+    1,
+    3.46
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 2,
+  "points": [
+   2,
+   4
+  ],
+  "reverse": [
+   true,
+   false
+  ],
+  "waits": [
+   1.3,
+   0.37
+  ],
+  "fitted_m": 20.04,
+  "fit_max_mm": [
+   0.0,
+   29.7
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 335,
+   "seconds": 14.99,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.016,
+   "same_moment_worst_t": 15.0,
+   "line_mm_max": 16.1,
+   "line_mm_mean": 0.4,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.01,
+   "time_at_same_place_s_last": -0.01
+  },
+  "plan_form_s": 0.01,
+  "form": {
+   "frames": 333,
+   "seconds": 14.91,
+   "same_moment_m_mean": 0.063,
+   "same_moment_m_max": 0.346,
+   "same_moment_worst_t": 14.47,
+   "line_mm_max": 270.2,
+   "line_mm_mean": 8.1,
+   "heading_same_moment_deg_max": 20.0,
+   "heading_same_moment_deg_max_moving": 19.1,
+   "off_path_max_m": 0.302,
+   "notes": [
+    "piece 2: 1 stretch(es) bend tighter than the Test crane carrier's turning circle (R 6.7 m; tightest R 3.5 m at 2 m): it runs up to 0.30 m wide there"
+   ],
+   "time_at_same_place_s_mean_abs": 0.04,
+   "time_at_same_place_s_max_abs": 0.12,
+   "time_at_same_place_s_last": -0.12
+  },
+  "faults": []
+ },
+ "tug: sliding sideways only (Q for 40 s)": {
+  "samples": 1800,
+  "recorded_m": 61.75,
+  "recorded_s": 59.97,
+  "my_stretches": [
+   [
+    1.13,
+    56.3,
+    1,
+    61.73
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 1,
+  "points": [
+   2
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   1.27
+  ],
+  "fitted_m": 61.61,
+  "fit_max_mm": [
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 1257,
+   "seconds": 51.51,
+   "same_moment_m_mean": 0.014,
+   "same_moment_m_max": 0.14,
+   "same_moment_worst_t": 59.97,
+   "line_mm_max": 140.2,
+   "line_mm_mean": 14.1,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.0,
+   "time_at_same_place_s_last": 0.0
+  },
+  "plan_form_s": 0.18,
+  "form": {
+   "frames": 2871,
+   "seconds": 116.07,
+   "same_moment_m_mean": 28.983,
+   "same_moment_m_max": 46.975,
+   "same_moment_worst_t": 43.03,
+   "line_mm_max": 4.5,
+   "line_mm_mean": 0.1,
+   "heading_same_moment_deg_max": 90.0,
+   "heading_same_moment_deg_max_moving": 90.0,
+   "off_path_max_m": 4.328,
+   "notes": [
+    "piece 1: followed in 115 s; off the path mean 0.6 m, max 4.3 m"
+   ],
+   "time_at_same_place_s_mean_abs": 35.16,
+   "time_at_same_place_s_max_abs": 43.49,
+   "time_at_same_place_s_last": 39.02
+  },
+  "faults": []
+ },
+ "tug: sideways to port, then to starboard (Q, then E)": {
+  "samples": 3000,
+  "recorded_m": 92.53,
+  "recorded_s": 99.97,
+  "my_stretches": [
+   [
+    1.13,
+    45.07,
+    1,
+    46.28
+   ],
+   [
+    45.23,
+    90.3,
+    1,
+    46.22
+   ]
+  ],
+  "fit_s": 0.0,
+  "pieces": 2,
+  "points": [
+   2,
+   2
+  ],
+  "reverse": [
+   false,
+   false
+  ],
+  "waits": [
+   1.27,
+   3.8
+  ],
+  "fitted_m": 92.28,
+  "fit_max_mm": [
+   0.0,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 2013,
+   "seconds": 85.51,
+   "same_moment_m_mean": 0.03,
+   "same_moment_m_max": 0.147,
+   "same_moment_worst_t": 99.97,
+   "line_mm_max": 4.5,
+   "line_mm_mean": 0.1,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.01,
+   "time_at_same_place_s_max_abs": 0.03,
+   "time_at_same_place_s_last": -0.03
+  },
+  "plan_form_s": 0.29,
+  "form": {
+   "frames": 5080,
+   "seconds": 208.2,
+   "same_moment_m_mean": 27.621,
+   "same_moment_m_max": 48.253,
+   "same_moment_worst_t": 99.97,
+   "line_mm_max": 0.0,
+   "line_mm_mean": 0.0,
+   "heading_same_moment_deg_max": 90.0,
+   "heading_same_moment_deg_max_moving": 90.0,
+   "off_path_max_m": 2.431,
+   "notes": [
+    "piece 1: followed in 102 s; off the path mean 0.3 m, max 2.4 m",
+    "piece 2: followed in 101 s; off the path mean 0.2 m, max 2.3 m"
+   ],
+   "time_at_same_place_s_mean_abs": 65.41,
+   "time_at_same_place_s_max_abs": 105.83,
+   "time_at_same_place_s_last": 103.97
+  },
+  "faults": []
+ },
+ "tug: spin on the spot only (A for 30 s)": {
+  "samples": 1350,
+  "recorded_m": 31.3,
+  "recorded_s": 44.97,
+  "my_stretches": [
+   [
+    1.6,
+    44.97,
+    1,
+    31.3
+   ]
+  ],
+  "fit_s": 0.01,
+  "pieces": 1,
+  "points": [
+   5
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   2.13
+  ],
+  "fitted_m": 29.24,
+  "fit_max_mm": [
+   687.3
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 1055,
+   "seconds": 44.29,
+   "same_moment_m_mean": 0.001,
+   "same_moment_m_max": 0.03,
+   "same_moment_worst_t": 44.97,
+   "line_mm_max": 28.9,
+   "line_mm_mean": 1.0,
+   "heading_same_moment_deg_max": 2.3,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.0,
+   "time_at_same_place_s_last": 0.0
+  },
+  "plan_form_s": 0.01,
+  "form": {
+   "frames": 241,
+   "seconds": 11.73,
+   "same_moment_m_mean": 4.904,
+   "same_moment_m_max": 9.106,
+   "same_moment_worst_t": 18.43,
+   "line_mm_max": 6926.4,
+   "line_mm_mean": 3927.1,
+   "heading_same_moment_deg_max": 150.3,
+   "heading_same_moment_deg_max_moving": 150.3,
+   "off_path_max_m": 1.659,
+   "notes": [
+    "piece 1: 100 % of the path bends tighter than R 26 m (the Harbour tug (ASD)'s turning circle at speed): slowed to 0.1 kn there and turned with its thrusters",
+    "piece 1: followed in 10 s; off the path mean 0.6 m, max 1.7 m"
+   ],
+   "time_at_same_place_s_mean_abs": 20.27,
+   "time_at_same_place_s_max_abs": 42.13,
+   "time_at_same_place_s_last": -42.13
+  },
+  "faults": []
+ },
+ "tug: ahead 60 s, stop, astern 60 s": {
+  "samples": 6001,
+  "recorded_m": 535.78,
+  "recorded_s": 200.0,
+  "my_stretches": [
+   [
+    1.3,
+    110.83,
+    1,
+    338.07
+   ],
+   [
+    111.03,
+    200.0,
+    -1,
+    197.7
+   ]
+  ],
+  "fit_s": 0.02,
+  "pieces": 2,
+  "points": [
+   2,
+   2
+  ],
+  "reverse": [
+   false,
+   true
+  ],
+  "waits": [
+   1.87,
+   0.8
+  ],
+  "fitted_m": 535.74,
+  "fit_max_mm": [
+   0.0,
+   0.0
+  ],
+  "plan_rec_s": 0.0,
+  "rec": {
+   "frames": 4934,
+   "seconds": 199.95,
+   "same_moment_m_mean": 0.027,
+   "same_moment_m_max": 0.103,
+   "same_moment_worst_t": 159.93,
+   "line_mm_max": 17.8,
+   "line_mm_mean": 0.2,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.01,
+   "time_at_same_place_s_max_abs": 0.05,
+   "time_at_same_place_s_last": -0.05
+  },
+  "plan_form_s": 1.01,
+  "form": {
+   "frames": 9753,
+   "seconds": 392.72,
+   "same_moment_m_mean": 120.895,
+   "same_moment_m_max": 212.582,
+   "same_moment_worst_t": 200.0,
+   "line_mm_max": 17.8,
+   "line_mm_mean": 0.1,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 15.777,
+   "notes": [
+    "piece 1: followed in 206 s; off the path mean 2.2 m, max 15.8 m",
+    "piece 2: followed in 184 s; off the path mean 2.2 m, max 14.3 m"
+   ],
+   "time_at_same_place_s_mean_abs": 94.37,
+   "time_at_same_place_s_max_abs": 157.41,
+   "time_at_same_place_s_last": 154.71
+  },
+  "faults": []
+ },
+ "long drive: car 150 s at up to 25 m/s (about 3 km), gentle bends": {
+  "samples": 4501,
+  "recorded_m": 3430.33,
+  "recorded_s": 150.0,
+  "my_stretches": [
+   [
+    0.03,
+    150.0,
+    1,
+    3430.33
+   ]
+  ],
+  "fit_s": 4.33,
+  "pieces": 1,
+  "points": [
+   528
+  ],
+  "reverse": [
+   false
+  ],
+  "waits": [
+   0.0
+  ],
+  "fitted_m": 3430.33,
+  "fit_max_mm": [
+   5.3
+  ],
+  "plan_rec_s": 1.01,
+  "rec": {
+   "frames": 3751,
+   "seconds": 150.0,
+   "same_moment_m_mean": 0.0,
+   "same_moment_m_max": 0.001,
+   "same_moment_worst_t": 11.1,
+   "line_mm_max": 0.7,
+   "line_mm_mean": 0.3,
+   "heading_same_moment_deg_max": 0.0,
+   "heading_same_moment_deg_max_moving": 0.0,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.0,
+   "time_at_same_place_s_max_abs": 0.01,
+   "time_at_same_place_s_last": 0.0
+  },
+  "plan_form_s": 0.64,
+  "form": {
+   "frames": 3750,
+   "seconds": 149.96,
+   "same_moment_m_mean": 5.038,
+   "same_moment_m_max": 10.475,
+   "same_moment_worst_t": 16.27,
+   "line_mm_max": 327.8,
+   "line_mm_mean": 0.7,
+   "heading_same_moment_deg_max": 2.1,
+   "heading_same_moment_deg_max_moving": 2.1,
+   "off_path_max_m": 0.0,
+   "notes": [],
+   "time_at_same_place_s_mean_abs": 0.22,
+   "time_at_same_place_s_max_abs": 0.44,
+   "time_at_same_place_s_last": -0.04
+  },
+  "faults": []
+ },
+ "extra": {
+  "drawn: two clicks on the same place (a double click)": {
+   "seconds": 0.0,
+   "result": null,
+   "fault": "CRASH IndexError: index 1 is out of bounds for axis 1 with size 1 (ride.py:69 spline_c2)"
+  },
+  "drawn: one click only": {
+   "seconds": 0.0,
+   "result": null,
+   "fault": "CRASH IndexError: index 1 is out of bounds for axis 1 with size 1 (ride.py:69 spline_c2)"
+  },
+  "drawn: three clicks, the middle one twice": {
+   "seconds": 0.0,
+   "result": {
+    "frames": 200,
+    "seconds": 8.0,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": [
+     "piece 1: bends slow it on 23 % of the way, down to 46 km/h (asked 54)"
+    ]
+   },
+   "fault": null
+  },
+  "drawn: a hairpin tighter than the car can turn": {
+   "seconds": 0.04,
+   "result": {
+    "frames": 500,
+    "seconds": 20.0,
+    "finite": true,
+    "off_max_m": 5.49,
+    "notes": [
+     "piece 1: bends slow it on 88 % of the way, down to 1 km/h (asked 54)",
+     "piece 1: 1 stretch(es) bend tighter than the Test car's turning circle (R 4.8 m; tightest R 0.4 m at 22 m): it runs up to 5.49 m wide there"
+    ]
+   },
+   "fault": null
+  },
+  "drawn: there and straight back (a cusp)": {
+   "seconds": 0.03,
+   "result": {
+    "frames": 394,
+    "seconds": 15.7,
+    "finite": true,
+    "off_max_m": 9.86,
+    "notes": [
+     "piece 1: bends slow it on 3 % of the way, down to 1 km/h (asked 54)",
+     "piece 1: 1 stretch(es) bend tighter than the Test car's turning circle (R 4.8 m; tightest R 0.0 m at 30 m): it runs up to 9.86 m wide there"
+    ]
+   },
+   "fault": null
+  },
+  "drawn: two points 5 cm apart": {
+   "seconds": 0.1,
+   "result": null,
+   "fault": "CRASH ValueError: when 1d, distances must match the length of the corresponding dimension (_function_base_impl.py:1260 gradient)"
+  },
+  "drawn: speed key 0 m/s in the middle": {
+   "seconds": 0.0,
+   "result": {
+    "frames": 634,
+    "seconds": 25.3,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "drawn: all speed keys 0": {
+   "seconds": 0.0,
+   "result": {
+    "frames": 5047,
+    "seconds": 201.8,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "drawn: negative speed key": {
+   "seconds": 0.0,
+   "result": {
+    "frames": 426,
+    "seconds": 17.0,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "drawn: speed keys not in order": {
+   "seconds": 0.01,
+   "result": {
+    "frames": 576,
+    "seconds": 23.0,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "drawn: a circle track closed by repeating the first point": {
+   "seconds": 0.0,
+   "result": {
+    "frames": 344,
+    "seconds": 13.7,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": [
+     "piece 1: bends slow it on 100 % of the way, down to 17 km/h (asked 54)"
+    ]
+   },
+   "fault": null
+  },
+  "drawn: tracked machine, a right-angle corner of three points": {
+   "seconds": 0.0,
+   "result": {
+    "frames": 1749,
+    "seconds": 69.9,
+    "finite": true,
+    "off_max_m": 0.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "drawn: empty drive (no pieces)": {
+   "seconds": 0.0,
+   "result": null,
+   "fault": "CRASH ValueError: need at least one array to concatenate (drivecore.py line 798, in plan)"
+  },
+  "redrive from the very start (at 0)": {
+   "seconds": 0.06,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 7,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 0.0
+    },
+    "before_cut_moved_mm": null,
+    "finite": true,
+    "seconds": 9.8,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.06
+     ],
+     [
+      6.0,
+      12.04
+     ]
+    ],
+    "take_m": 60.3,
+    "new_length_m": 60.3,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive from the last point (at 6)": {
+   "seconds": 5.32,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 10,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 241.6
+    },
+    "before_cut_moved_mm": 1.9,
+    "finite": true,
+    "seconds": 45.2,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      3.0,
+      5.0
+     ],
+     [
+      8.0,
+      8.0
+     ],
+     [
+      9.0,
+      8.01
+     ]
+    ],
+    "take_m": 40.0,
+    "new_length_m": 281.6,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive from exactly a path point (at 2.0)": {
+   "seconds": 0.74,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 10,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 80.2
+    },
+    "before_cut_moved_mm": 48.6,
+    "finite": true,
+    "seconds": 20.4,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      4.0,
+      6.2
+     ],
+     [
+      9.0,
+      8.37
+     ]
+    ],
+    "take_m": 43.7,
+    "new_length_m": 124.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive: the take never moves (Enter at once)": {
+   "seconds": 0.0,
+   "result": null,
+   "fault": "CRASH IndexError: list index out of range (drivecore.py line 907, in redrive)"
+  },
+  "redrive: the take brakes to a stop after 4 m and stays": {
+   "seconds": 0.31,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 6,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 60.1
+    },
+    "before_cut_moved_mm": 0.7,
+    "finite": true,
+    "seconds": 12.1,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      4.0,
+      6.49
+     ],
+     [
+      5.0,
+      0.0
+     ]
+    ],
+    "take_m": 6.1,
+    "new_length_m": 66.2,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive: the take stops, then reverses 10 m (two pieces in the take)": {
+   "seconds": 0.41,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 6,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 60.1
+    },
+    "before_cut_moved_mm": 6.8,
+    "finite": true,
+    "seconds": 12.1,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      4.0,
+      6.49
+     ],
+     [
+      5.0,
+      0.0
+     ]
+    ],
+    "take_m": 27.9,
+    "new_length_m": 66.2,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive: the take follows the old path exactly (never leaves it)": {
+   "seconds": 0.85,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 8,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 60.1
+    },
+    "before_cut_moved_mm": 0.3,
+    "finite": true,
+    "seconds": 21.3,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      3.99,
+      6.68
+     ],
+     [
+      4.51,
+      8.01
+     ],
+     [
+      7.0,
+      8.01
+     ]
+    ],
+    "take_m": 78.9,
+    "new_length_m": 139.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive: leaves by 0.8 m and comes back": {
+   "seconds": 0.81,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 18,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 60.1
+    },
+    "before_cut_moved_mm": 0.9,
+    "finite": true,
+    "seconds": 25.3,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      3.99,
+      6.68
+     ],
+     [
+      5.44,
+      8.01
+     ],
+     [
+      17.0,
+      8.0
+     ]
+    ],
+    "take_m": 110.9,
+    "new_length_m": 171.0,
+    "notes": []
+   },
+   "fault": null
+  },
+  "redrive: crosses the old path at 60 deg and goes on": {
+   "seconds": 0.7,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 7,
+     "points_after": 21,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 60.1
+    },
+    "before_cut_moved_mm": 13.2,
+    "finite": true,
+    "seconds": 24.9,
+    "keys_in_order": true,
+    "keys": [
+     [
+      0.0,
+      8.0
+     ],
+     [
+      3.99,
+      6.73
+     ],
+     [
+      20.0,
+      8.52
+     ]
+    ],
+    "take_m": 91.5,
+    "new_length_m": 151.6,
+    "notes": [
+     "piece 1: bends slow it on 19 % of the way, down to 11 km/h (asked 31)"
+    ]
+   },
+   "fault": null
+  },
+  "redrive inside a REVERSE piece of a fitted drive": {
+   "seconds": 0.07,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 12,
+     "points_after": 8,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 3.2
+    },
+    "state_u": -2.52,
+    "take_u_min": -2.52,
+    "take_u_max": -2.14,
+    "take_m": 11.6,
+    "new_reverse": true,
+    "finite": true,
+    "heading_at_cut_deg": 3.9,
+    "take_end_to_new_end_m": 0.0
+   },
+   "fault": null
+  },
+  "redrive a crabbing crane's fitted drive with a crab take (heading keys)": {
+   "seconds": 0.12,
+   "result": {
+    "info": {
+     "rejoined": false,
+     "points_before": 13,
+     "points_after": 17,
+     "rejoin_at_old_m": null,
+     "cut_at_m": 26.2
+    },
+    "heading_keys_old": 11,
+    "heading_keys_new": 9,
+    "keys_in_order": true,
+    "start_heading_err_deg": 20.1,
+    "take_line_mm_max": 894.2,
+    "heading_err_deg_max": 14.5,
+    "heading_err_deg_mean": 3.9,
+    "finite": true
+   },
+   "fault": null
+  }
+ }
+}
