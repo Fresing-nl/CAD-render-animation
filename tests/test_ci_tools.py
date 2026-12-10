@@ -1445,23 +1445,29 @@ def test_merge_path_runs_every_job_work_in_progress_shares_the_slots():
     assert not P.on_merge_path("pull_request", "refs/pull/1/merge", "full", None)[0]
     assert P.share(True, claim, 10) == 0
     assert P.share(False, claim, 1) == P.WIP_MAX
-    assert P.share(False, claim, 10) == (P.SLOTS - P.MERGE_RESERVE) // 10   # 10 tasks building: 4 jobs each
-    assert P.share(False, None, 3) == (P.SLOTS - P.IDLE_RESERVE) // 3
-    assert P.share(False, claim, 3) < P.share(False, None, 3)         # a claim keeps more slots free
+    assert P.share(False, claim, 10) == (P.SLOTS - P.MERGE_RESERVE) // 10   # 10 tasks building: 48 jobs each
+    assert P.share(False, None, 10) == (P.SLOTS - P.IDLE_RESERVE) // 10
+    assert P.share(False, claim, 10) < P.share(False, None, 10)       # a claim keeps more slots free
     n = 10
     assert n * P.share(False, claim, n) <= P.SLOTS - P.MERGE_RESERVE           # the reserve stays free
 
 
-def test_widths_with_the_organizations_60_slots():
-    """Task 0470 (GitHub Team, 60 jobs at once): runs -> jobs at once, without / with a version claim."""
+def test_widths_with_the_organizations_500_slots():
+    """Task 0583s (GitHub Enterprise, 500 jobs at once): runs -> jobs at once, without / with a version claim."""
     P = _pre()
-    assert P.SLOTS == 60
+    assert P.SLOTS == 500
     claim = {"task": "0001"}
-    table = {n: (P.share(False, None, n), P.share(False, claim, n)) for n in (1, 3, 6, 10)}
-    assert table == {1: (24, 24), 3: (18, 14), 6: (9, 7), 10: (5, 4)}, table
-    for n in (1, 3, 6, 10):
+    table = {n: (P.share(False, None, n), P.share(False, claim, n)) for n in (1, 3, 6, 10, 20)}
+    assert table == {1: (64, 64), 3: (64, 64), 6: (64, 64), 10: (49, 48), 20: (24, 24)}, table
+    for n in table:
         assert n * table[n][0] <= P.SLOTS - P.IDLE_RESERVE and n * table[n][1] <= P.SLOTS - P.MERGE_RESERVE
     assert P.share(True, claim, 10) == 0                                    # the merge path runs every job at once
+
+
+def test_ten_tasks_building_each_get_a_full_runs_jobs():
+    P = _pre()
+    for claim in (None, {"task": "0001"}):
+        assert P.share(False, claim, 10) >= 32
 
 
 def test_split_width_shares_a_run_over_its_matrices():
