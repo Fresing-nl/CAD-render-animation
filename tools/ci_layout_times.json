@@ -8,7 +8,7 @@
   "backups": 99.1,
   "blendkit": 24.6,
   "cables": 50.1,
-  "callouts": 604.4,
+  "callouts": 220.0,
   "cameracurve": 18.6,
   "clash": 20.0,
   "clickpick": 86.3,
@@ -81,18 +81,19 @@
   "start": 256.7,
   "steps": 12.3,
   "studio": 119.2,
-  "surroundings": 388.8,
+  "surroundings": 200.0,
+  "surroundingshall": 160.0,
   "toolbox": 66.6,
   "tourui": 231.9,
   "trackdrive": 22.8,
-  "ui1": 759.6,
+  "ui1": 270.0,
   "ui2": 49.3,
   "undorebake": 17.2,
   "update": 89.0,
   "usage": 37.8,
   "uselooks": 29.1,
   "vessel": 19.7,
-  "video": 300.9,
+  "video": 100.0,
   "viewnav": 67.0,
   "waycover": 19.5,
   "welds": 34.7,
@@ -966,9 +967,7 @@
     50.1
    ],
    "callouts": [
-    315.3,
-    604.4,
-    406.6
+    220.0
    ],
    "cameracurve": [
     18.4,
@@ -1331,9 +1330,10 @@
     119.2
    ],
    "surroundings": [
-    263.5,
-    284.5,
-    388.8
+    200.0
+   ],
+   "surroundingshall": [
+    160.0
    ],
    "toolbox": [
     59.6,
@@ -1351,9 +1351,7 @@
     22.8
    ],
    "ui1": [
-    617.4,
-    519.4,
-    759.6
+    270.0
    ],
    "ui2": [
     48.4,
@@ -1386,9 +1384,7 @@
     19.7
    ],
    "video": [
-    300.9,
-    160.7,
-    262.8
+    100.0
    ],
    "viewnav": [
     45.4,

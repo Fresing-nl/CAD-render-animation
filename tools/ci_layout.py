@@ -53,10 +53,10 @@ CHECKS = os.path.join(ROOT, "fresing_render", "pccheck", "checks.py")
 HEAVY = os.path.join(ROOT, "fresing_render", "pccheck", "heavy.py")
 TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 
-# Minutes of work per job. Task 0583a: 12 (~50 jobs, a full run ~16 min). Task 0583d: 6 (~125 jobs, ~8 min) – the long
-# single tests cut (0583c pytest; 0583d the real-app tests' queued videos in small frames, the Learning hub's PC-check
-# line in four).
-TARGET_MIN = 6.0
+# Minutes of work per job. Task 0583a: 12 (~50 jobs, a full run ~16 min). Task 0583d: 5 (~120 jobs, ~8 min) – the long
+# single tests cut (0583c pytest; 0583d the real-app tests' queued videos in small frames, the surroundings test in two,
+# the Learning hub's PC-check line in four). 6 gave ~95 jobs; the owner asked for at least ~125.
+TARGET_MIN = 5.0
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
