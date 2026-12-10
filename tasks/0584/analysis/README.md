@@ -8,4 +8,6 @@ They read a folder of raw GitHub API answers (`RAW`, default `/tmp/0584-raw`, no
 Order: `merges.py` (claim log → events.json) → `table.py` (merges.json) → `seg.py` (segments.json: where the hold
 goes) → `jobs.py` (jobs of the merge runs) → `why.py` (why each merge run was full, from the precheck's Mode line) →
 `idle.py` (green → claim, the free hours) → `replay.py` (the catch-up planner of today on each real merge).
+`replay.py` reads `$RAW/replay_in.json` (= `data/merges.json`), runs from inside the repository on 4 processes, writes
+`$RAW/replay.json` (= `data/replay.json`); about 1 min per merge on the 4-core web machine.
 Their outputs are in `../data/`.
