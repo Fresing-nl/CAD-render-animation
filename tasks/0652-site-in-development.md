@@ -83,10 +83,22 @@ study.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 11 Dec 2026
 
-**What changed:**
+**What changed:** A banner ("In development – not released yet." + "Licensing and pricing will be announced at release.")
+sits under the top bar of the home page, "How it works" and every sub-page (`BANNER` in `tools/build_site.py`, `{{banner}}`
+in the three templates, `.banner` in `style.css`). All download buttons are gone (hero, How it works) and the install page
+is removed from the site with its menu link and home-page card (smaller change than reducing it); the home page says
+"Current development version 0.2.NN" without a link. `download_url()` removed (nothing else used it). Meta description and
+footer reworded as the brief says; the strip already had no "Free" (task 0582). README: "Free and open source" out, the
+in-development line in, "Website", licence section reworded. Nothing in the app reads the page (only the installer's
+HelpLink and a URL constant); GitHub Releases are untouched.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (2-core web machine): `tests/test_site.py` 35 passed (new test: banner, no release link / "Download
+for Windows", no "Free for / free software / Free ·", licence link); site build 0 problems; pictures of the home page at
+1440 px and 390 px looked at – banner under the menu, hero not covered. GitHub run 48674949162 (docs mode) green. 1 run.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** (1) The user guide page (built from `docs/USER-GUIDE.md`, out of scope) still says
+"free software under the GPL" – the lead should brief a docs task. (2) The full-screen 3D viewer pages (`model/<id>/`)
+have no banner (they are players, not site pages). (3) The in-app About / `docs/COMPANY-USE.md` also say "free
+software" (not in this task).
