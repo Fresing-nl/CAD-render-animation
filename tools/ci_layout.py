@@ -71,6 +71,8 @@ XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), 
     "tests/test_drum_side_0409_independent.py": "a wind-speed time box (< 1.5 s); 1.53 s with 4 workers",
     "tests/test_lifting_path_app.py": "a drag compared with a whole search (<= 5 %); 6 % with 4 workers",
     "tests/test_liquid_cache.py": "a frame read in under 2 ms; 4.6 ms with 4 workers",
+    "tests/test_cable_lay_0374_independent.py": "4,500 moments in under 1.2 s; 1.3-1.6 s with 4 workers (run "
+                                                "48534890131)",
     "tests/test_workspaces_independent.py": "its last test checks Blender's File menu is as it was; another file in "
                                             "the same worker process left its own draw there",
 }
