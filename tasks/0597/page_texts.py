@@ -15,7 +15,7 @@ SHORT = [
     "<b>Vessels that travel</b> are moved by the waves they meet (faster into the waves, slower with them) – on "
     "0403's design, keys at Build, about 650 keys a minute per vessel, no cost while playing beyond today's.",
     "<b>Driving:</b> the vessel sits behind the vehicles' drive tool (0598) – one tool, no second recorder. 16 "
-    "points where that tool did not fit a vessel yet went to 0598 in time.",
+    "points where that tool does not fit a vessel yet are written down for the lead to merge into 0598's note.",
     "<b>Floaters</b> are solved together now: 0.6 ms each per frame (0312: 1.2). The container's ±29° roll is "
     "explained and calibrated down to ±11°. They still drift too fast on waves alone – open.",
     "<b>Breaking waves</b> now follow a curved coast (0312: straight beaches only) on the kind of terrain 0571 "
@@ -101,7 +101,9 @@ LEAD = [
     "left to a piece's end; presses since the last tick; \"n × 11\" lists 12 columns; a hold flag and arrive-at "
     "times; a \"push\" piece; <code>follows=\"towed\"</code> and <code>Piece.from_track</code>; axes → thrusters "
     "need an allocation into <code>vessel_work.Command</code>; one C2 curve is fine for vessels; the shared "
-    "core must drop doubled path points and refuse a NaN point. No second recorder was built.",
+    "core must drop doubled path points and refuse a NaN point. No second recorder was built. <b>0598 finished (DRIVE-API v2) without these points</b> – its note says they are merged from here: they belong in the note as "
+    "v3 before the brief of its V0 (drive core). v2's own changes (C2 curve, helper points, speed keys at a steady "
+    "rate) fit the vessel as built.",
     "<b>0571 (terrain, O1 / O5):</b> <code>tasks/0597/shore/INTERFACE-0571.md</code> – heights as numbers on tiles "
     "of ≤ 2 m near the shore; the sea's own still level (<code>fr_waterline_z</code>), not a second one; O5 hands "
     "over the shore band, its offshore edge and the beach slope; the Sea lane draws the water in the band; one "

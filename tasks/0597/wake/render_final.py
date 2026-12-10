@@ -4,7 +4,7 @@ results/renders_final.json.
 
     taskset -c 1-3 ~/venv/bin/python tasks/0597/wake/render_final.py <work folder> [--scale 1.0] [--samples 24]
         [--threads 3] [--only aft_day,top_turn,…,clip] [--clip 854x480] [--clip-samples 8] [--clip-every 1]
-        [--clip-modes round2] [--results <file>] [--moire]
+        [--clip-modes round2] [--results <file>] [--moire] [--recrop]
 
 ``<work folder>`` holds what is made on the way (the ship's and the boat's projects, the passage maps, lossless
 renders, the clip's frames); the pictures go to tasks/0597/wake/img/ (JPEG + a 100 % crop of 640 x 360 as PNG), the
@@ -44,7 +44,7 @@ SHIP_VIEWS = {   # eye, at (m; x from the transom to the bow, z above the water)
 PICTURES = {     # kind, scenario, moment (s), knots, weather, view, sea detail, crop centre (share of the picture)
     "aft_day": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "aft", "LOW", (0.52, 0.50)),
     "top_turn": ("ship", "turn", 280.0, 10.0, "CLEAR_DAY", "drone", "LOW", (0.75, 0.53)),
-    "stern_close": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "stern", "MEDIUM", (0.36, 0.56)),
+    "stern_close": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "stern", "MEDIUM", (0.50, 0.56)),
     "fast_day": ("rib", "fast", 150.0, 20.0, "CLEAR_DAY", "wide", "LOW", (0.50, 0.40)),
     "aft_overcast": ("ship", "straight", 600.0, 10.0, "OVERCAST", "aft", "LOW", (0.52, 0.50)),
     "dp_current": ("ship", "straight", 600.0, 1.0, "CLEAR_DAY", "dp", "LOW", (0.50, 0.55)),
@@ -148,16 +148,34 @@ def picture(work, blend, name, mode, args) -> dict:
         if os.path.getsize(jpg) <= 1.5e6 or q <= 70:
             break
         q -= 4
-    cw, ch = min(CROP[0], w), min(CROP[1], h)
-    x0 = int(min(max(crop[0] * w - cw / 2, 0), w - cw))
-    y0 = int(min(max(crop[1] * h - ch / 2, 0), h - ch))
-    im.crop((x0, y0, x0 + cw, y0 + ch)).save(os.path.join(HERE, "img", f"crop_{mode}_{name}.png"))
+    x0, y0, cw, ch = _crop(im, crop, name, mode)
     notes.update(picture=name, mode=mode, width=w, height=h, samples=args.samples, denoise=True, threads=args.threads,
                  engine="Cycles, processor", file=f"img/{mode}_{name}.jpg", jpeg_quality=q,
                  megabytes=round(os.path.getsize(jpg) / 1e6, 2), crop=f"img/crop_{mode}_{name}.png",
                  crop_at=[x0, y0, cw, ch])
     bpy.ops.wm.read_factory_settings(use_empty=True)       # (the next picture starts from scratch)
     return notes
+
+
+def _crop(im, centre, name, mode):
+    """The 100 % crop of a picture round ``centre`` (shares of its width and height) into img/."""
+    w, h = im.size
+    cw, ch = min(CROP[0], w), min(CROP[1], h)
+    x0 = int(min(max(centre[0] * w - cw / 2, 0), w - cw))
+    y0 = int(min(max(centre[1] * h - ch / 2, 0), h - ch))
+    im.crop((x0, y0, x0 + cw, y0 + ch)).save(os.path.join(HERE, "img", f"crop_{mode}_{name}.png"))
+    return x0, y0, cw, ch
+
+
+def recrop(work, res) -> None:
+    """The crops again from the lossless renders kept in the work folder (after a crop centre in PICTURES changed)."""
+    from PIL import Image
+    for name in PICTURES:
+        for mode in ("today", "round2"):
+            png = os.path.join(work, "final", f"{mode}_{name}.png")
+            if os.path.isfile(png) and f"{mode}_{name}" in res["pictures"]:
+                res["pictures"][f"{mode}_{name}"]["crop_at"] = list(_crop(Image.open(png).convert("RGB"), PICTURES[name][-1],
+                                                                          name, mode))
 
 
 def moire(work, blend, args) -> dict:
@@ -262,6 +280,7 @@ def main() -> None:
     ap.add_argument("--clip-every", type=int, default=1)
     ap.add_argument("--clip-modes", default="round2")
     ap.add_argument("--moire", action="store_true")
+    ap.add_argument("--recrop", action="store_true")
     ap.add_argument("--results", default=os.path.join(HERE, "results", "renders_final.json"))
     args = ap.parse_args([a for a in sys.argv[1:] if not a.endswith(".py")])
     work = os.path.abspath(args.work)
@@ -277,6 +296,10 @@ def main() -> None:
                                                        "the cores this run was not pinned to"}
     if args.moire:
         res["moire_test"] = moire(work, blend, args)
+        S2.save_json(args.results, res)
+        return
+    if args.recrop:
+        recrop(work, res)
         S2.save_json(args.results, res)
         return
     want = [s for s in args.only.split(",") if s] or list(PICTURES) + ["clip"]
