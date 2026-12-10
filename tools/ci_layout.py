@@ -41,6 +41,7 @@ import ast
 import json
 import math
 import os
+import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -76,6 +77,23 @@ XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), 
     "tests/test_workspaces_independent.py": "its last test checks Blender's File menu is as it was; another file in "
                                             "the same worker process left its own draw there",
 }
+
+# Task 0583a (run of b0ee9ee): a file that measures time fails under xdist now and then (four workers share the four
+# cores) – 125 files, ~86 of ~304 one-core minutes. Such a file runs plain by itself: its text names a timer or a
+# "time box" (a helper module that times, as tests/liquid_scenes.py, is named by the test's "time box").
+TIMER_WORDS = re.compile(r"perf_counter|time\.time\(|monotonic|process_time|time box|time_box|timeit")
+
+
+def plain_reason(f: str, root: str = ROOT) -> str:
+    """Why test file ``f`` runs without xdist, or "" (XDIST_PLAIN first, then a timer in its text)."""
+    if f in XDIST_PLAIN:
+        return XDIST_PLAIN[f]
+    try:
+        with open(os.path.join(root, f), encoding="utf-8") as fh:
+            return "it measures time" if TIMER_WORDS.search(fh.read()) else ""
+    except OSError:
+        return ""
+
 
 # Minutes a job spends before its work (measured in study 0583's trial 1, 10 Dec 2026): checkout, Python, caches, apt,
 # the extension built and installed (real app); Windows: artifacts, the Blender zip, Install.bat on a fresh machine.
@@ -299,9 +317,10 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     st_min = float(secs.get(ci_groups.SELFTEST, SELFTEST_SECS)) / 60
     # pytest: xdist pieces and plain pieces (XDIST_PLAIN) packed apart; the self-test rides in the lightest xdist piece
     pytest = []
+    plain = {f: plain_reason(f, root) for f in files}
     moved: list = []                                  # xdist items too long for a piece under xdist: run plain
     for xd in (True, False):
-        mine = [f for f in files if f not in demo_all and ((f in XDIST_PLAIN) != xd)]
+        mine = [f for f in files if f not in demo_all and (bool(plain[f]) != xd)]
         items, alone_of = _pytest_items(mine, secs, big, target)
         if xd:
             longest = target - PYTEST_START

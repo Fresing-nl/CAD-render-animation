@@ -58,7 +58,12 @@ def test_tour_set_has_no_clash(sid, tmp_path):
     assert took < SET_SECONDS, f"{sid}: {took:.0f} s"
 
 
-def test_every_set_was_checked():
-    """(Runs after the sets above, in this file's order.) No set was left out, and as many animations as before."""
-    assert set(CHECKED) == set(tour.SETS), sorted(set(tour.SETS) - set(CHECKED))
-    assert sum(CHECKED.values()) >= 15
+def test_every_set_was_checked(request):
+    """(Runs after the sets above, in this file's order.) No set was left out, and as many animations as before.
+
+    Task 0583a: CI may cut this file into pieces (tools/ci_shard.py); then each piece checks the sets it ran itself."""
+    ran = {it.callspec.params["sid"] for it in request.session.items
+           if getattr(it, "originalname", "") == "test_tour_set_has_no_clash" and hasattr(it, "callspec")}
+    assert set(CHECKED) == ran, sorted(ran - set(CHECKED))
+    if ran == set(tour.SETS):
+        assert sum(CHECKED.values()) >= 15

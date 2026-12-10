@@ -277,14 +277,33 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
-    for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, or an item too long to share 4 cores
+    for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, a timer, or an item too long for 4 cores
         assert g["xdist"] or g["minutes"] > (L.TARGET_MIN - L.PYTEST_START) / L.XDIST_SLOWDOWN \
-            or set(g["files"].split()) & set(L.XDIST_PLAIN), g
+            or any(L.plain_reason(f) for f in g["files"].split()), g
+        if g["xdist"]:
+            assert not any(L.plain_reason(f) for f in g["files"].split()), g
     for g in p["pytest"] + p["demo"] + p["realapp"] + p["windows"]:
         assert g["timeout"] >= L.TIMEOUT_MIN
     assert p == L.plan()                                                                # deterministic
     names = [j["name"] for j in p["jobs"]]
     assert len(names) == len(set(names))                                                # job names are unique
+
+
+def test_a_file_that_measures_time_runs_plain(tmp_path):
+    """Task 0583a (run of b0ee9ee): time boxes failed under xdist (four workers on four cores) – a file whose text names
+    a timer or a "time box" runs plain by itself; XDIST_PLAIN keeps its own reasons."""
+    L = _layout()
+    (tmp_path / "tests").mkdir()
+    for name, text in (("t_timer", "t0 = time.perf_counter()"), ("t_box", "# a time box against a slow-down"),
+                       ("t_mono", "time.monotonic()"), ("t_plain", "assert 1 + 1 == 2")):
+        (tmp_path / "tests" / f"test_{name}.py").write_text(text, encoding="utf-8")
+    got = {n: L.plain_reason(f"tests/test_{n}.py", str(tmp_path)) for n in ("t_timer", "t_box", "t_mono", "t_plain")}
+    assert got["t_timer"] and got["t_box"] and got["t_mono"] and not got["t_plain"]
+    assert L.plain_reason(next(iter(L.XDIST_PLAIN))) == next(iter(L.XDIST_PLAIN.values()))
+    # the three files of that run: each in a plain piece
+    p = L.plan()
+    for f in ("tests/test_clash_pool.py", "tests/test_assets_light.py", "tests/test_liquid_speed.py"):
+        assert [g["xdist"] for g in p["pytest"] if f in g["files"].split()] == [False], f
 
 
 def test_cover_check_finds_a_lost_or_doubled_piece():
