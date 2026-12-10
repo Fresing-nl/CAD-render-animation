@@ -11035,14 +11035,14 @@ def panel_side_look(ctx):
         panels.OPEN.update(kept)
 
 
-# Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is four lines
-# now – each makes the projects of a quarter of the stops (in the tour's order) and does Go and the number check of
+# Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
+# now – each makes the projects of a sixth of the stops (in the tour's order) and does Go and the number check of
 # those stops; together they make every project and try every stop, as the one line did.
-TOUR_MAKE_PARTS = 4
+TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
 
 
 def _tour_make_part(k: int):
-    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a quarter of the stops in the
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
     tour's order and the sets they live in; the last part also makes any set no stop lives in."""
     from ..blender import tour
     stops = list(tour.STOPS)
@@ -11083,33 +11083,45 @@ def _tour_make(ctx, k: int):
             if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
 
 
-_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a quarter of the stops (a small project per test model) and does "
+_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does "
                    "Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub "
-                   "renders them). The four parts together make every project and try every stop")
+                   "renders them). The six parts together make every project and try every stop")
 
 
-@line("tour.make_1", "Learning hub (1 of 4): its projects are made, every stop's Go works", "0.2.47",
+@line("tour.make_1", "Learning hub (1 of 6): its projects are made, every stop's Go works", "0.2.47",
       what=_TOUR_MAKE_WHAT)
 def tour_make_1(ctx):
     return _tour_make(ctx, 1)
 
 
-@line("tour.make_2", "Learning hub (2 of 4): its projects are made, every stop's Go works", "0.2.47",
+@line("tour.make_2", "Learning hub (2 of 6): its projects are made, every stop's Go works", "0.2.47",
       what=_TOUR_MAKE_WHAT)
 def tour_make_2(ctx):
     return _tour_make(ctx, 2)
 
 
-@line("tour.make_3", "Learning hub (3 of 4): its projects are made, every stop's Go works", "0.2.47",
+@line("tour.make_3", "Learning hub (3 of 6): its projects are made, every stop's Go works", "0.2.47",
       what=_TOUR_MAKE_WHAT)
 def tour_make_3(ctx):
     return _tour_make(ctx, 3)
 
 
-@line("tour.make_4", "Learning hub (4 of 4): its projects are made, every stop's Go works", "0.2.47",
+@line("tour.make_4", "Learning hub (4 of 6): its projects are made, every stop's Go works", "0.2.47",
       what=_TOUR_MAKE_WHAT)
 def tour_make_4(ctx):
     return _tour_make(ctx, 4)
+
+
+@line("tour.make_5", "Learning hub (5 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_5(ctx):
+    return _tour_make(ctx, 5)
+
+
+@line("tour.make_6", "Learning hub (6 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_6(ctx):
+    return _tour_make(ctx, 6)
 
 
 @line("tour.go_shows", "Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry",

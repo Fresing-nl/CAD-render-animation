@@ -2056,18 +2056,18 @@ def test_real_app_queue_small_frames_writes_the_scale_and_sizes_as_the_queue(tmp
         assert "ui_queue_small.small_frames(" in open(os.path.join(ROOT, "tools", script), encoding="utf-8").read()
 
 
-def test_learning_hub_pc_check_line_is_four_lines_over_every_stop():
-    """Task 0583d: the PC check's Learning hub line (7.4 min) is four lines; together they take every stop once, in the
-    tour's order, and their projects cover every set; Windows leaves all four out as it left the one."""
+def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
+    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
+    tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import ci_pccheck_lines
     L = _layout()
-    ids = [f"tour.make_{k}" for k in range(1, 5)]
+    ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
     src = open(L.CHECKS, encoding="utf-8").read()
-    assert "TOUR_MAKE_PARTS = 4" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
+    assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
     stops = [i for i, _ in L.tour_stops()]
-    n = 4
+    n = 6
     parts = [stops[(k - 1) * len(stops) // n: k * len(stops) // n] for k in range(1, n + 1)]
     assert sum(parts, []) == stops
