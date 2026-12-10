@@ -33,9 +33,11 @@ import numpy as np
 
 from ..core import props_detail
 from ..core import ral
+from ..core import floor_wear
 from ..core import sea as sea_core
 from ..core import surroundings as S
 from ..core import weather as weather_core
+from . import floor_looks
 from . import sea_view_cut as view_cut
 
 COLLECTION = "FR Surroundings"
@@ -57,7 +59,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight")
+                    "door", "window", "skylight") + floor_looks.KEYS
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
 
@@ -98,6 +100,8 @@ def _settings_key(s, kind: str) -> dict:
     key = {"kind": kind, "v": MAT_VERSION}
     if kind in S.BUILT:
         key["detail"] = s.env_detail
+    if kind in S.HALL_KINDS:
+        key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
     if kind in S.SEA_KINDS:
         key.update(sea=s.sea_state, foam=bool(s.sea_foam), moving=bool(s.sea_moving))
         if sea_spec(s) is not None:              # task 0401: a Spec's sea (only while one is drawn)
@@ -465,7 +469,7 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         root["fr_max"] = [float(v) for v in mx]
         root.location = (float(mn[0] + mx[0]) / 2, float(mn[1] + mx[1]) / 2, float(mn[2]) - s.floor_offset)
         if kind != "PHOTO":
-            lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level)
+            lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level, floor=s.env_floor)
             if lay.water_level is not None and _wants_outline(s):
                 # (task 0202: in the same still moment as the model's box – each such moment updates the scene twice)
                 outline = _waterline(scene, s, kind, root, lay.water_level)
@@ -477,6 +481,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         radius = float(np.linalg.norm(size)) / 2
         pack, used, skip = _pack_modules(scene, kind, lay)      # task 0362: the assets pack's modules, if any
         made = []
+        for c in lay.copies:                    # task 0637: drawn as copies of their master, not shape by shape
+            skip.setdefault(c.role, set()).update(range(c.first, c.first + c.count))
         for role, shapes in lay.parts.items():
             gone = skip.get(role)
             if gone:
@@ -488,10 +494,15 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         for m, src in used:
             count[m.key] = count.get(m.key, 0) + 1
             made.append(_module_object(f"FR {S.KIND[kind].label}: {m.key} {count[m.key]}", m, src, col, root))
-        for ob in made:
+        copies = _copy_objects(f"FR {S.KIND[kind].label}", lay, col, root)
+        hall = floor_wear.hall_of(lay)
+        for ob in made + copies:
             role = ob[TAG]
+            if hall is not None and role == "floor":        # task 0637: a used floor wears where this hall is used
+                floor_looks.set_hall(ob, hall, floor_looks.HALL_SEEDS.get(kind, 0.0))
             if lay.hall is not None and role in CUT_ROLES:
-                ob["fr_cut_c"] = centre
+                # (the cut-away works in the object's own coordinates: a copy stands moved, never turned)
+                ob["fr_cut_c"] = tuple(c - v for c, v in zip(centre, ob.location))
                 ob["fr_cut_r"] = radius
                 if role in ("high", "lights") and lay.roof_z:
                     ob["fr_roof"] = lay.roof_z
@@ -809,6 +820,32 @@ def _shapes_object(name, role, shapes, col, parent, of: str = "") -> bpy.types.O
     for k in keys:
         me.materials.append(material(k, of=of))
     return _new_object(name, me, role, col, parent)
+
+
+def _copy_objects(prefix: str, lay, col, parent) -> list:
+    """Task 0637: the layout's copies (a warehouse's rack bays) – ONE mesh per master, and per copy an object on that
+    mesh, moved to its spot and never turned (so the cut-away and the materials' coordinates stay right). Linked mesh
+    data rather than Geometry Nodes instances: each copy stays an object with its own cut-away numbers, Cycles keeps
+    one mesh per master in memory, and the view draws them as instances."""
+    meshes: dict = {}
+    out, count = [], {}
+    for c in lay.copies:
+        me = meshes.get(c.key)
+        if me is None:
+            shapes = lay.masters[c.key]
+            keys = sorted({sh.mat for sh in shapes})
+            index = {k: i for i, k in enumerate(keys)}
+            m = _Mesh()
+            for sh in shapes:
+                m.shape(sh, index[sh.mat])
+            me = meshes[c.key] = m.to_mesh(f"{prefix}: {c.key}")
+            for k in keys:
+                me.materials.append(material(k))
+        count[c.key] = count.get(c.key, 0) + 1
+        ob = _new_object(f"{prefix}: {c.key} · {count[c.key]}", me, c.role, col, parent)
+        ob.location = (c.x, c.y, c.z)
+        out.append(ob)
+    return out
 
 
 def _pack_modules(scene, kind: str, lay) -> tuple:
@@ -1269,7 +1306,9 @@ def _make(key: str, mat, nt=None) -> None:
     one_sided = False
     emission = False
     cutaway = True
-    if key in ("floor_epoxy", "floor_epoxy_green"):
+    if key in floor_looks.KEYS:                   # task 0637: the used hall floors and their scuffed lines
+        shader = floor_looks.make(t, key)
+    elif key in ("floor_epoxy", "floor_epoxy_green"):
         base = _srgb(0.70, 0.71, 0.70) if key == "floor_epoxy" else _srgb(0.42, 0.52, 0.47)
         n = _noise(t, 0.6, 4.0, 0.6, _coords(t))
         col = _mix_color(t, _ramp(t, n, 0, 1), tuple(c * 0.93 for c in base), base)
@@ -1384,9 +1423,10 @@ def material(key: str, of: str = "") -> bpy.types.Material:
     material keyed ``key`` (``fr_env``), when it has one – never for a one-sided key (``ONE_SIDED``)."""
     if of and key not in ONE_SIDED:
         from . import assets_scene
-        pack = assets_scene.keyed_material(None, key, ("environment",), of=of)
-        if pack is not None:
-            return pack
+        for k in (key, floor_wear.CLEAN.get(key)):       # task 0637: a used floor's id, then its clean twin's
+            pack = assets_scene.keyed_material(None, k, ("environment",), of=of) if k else None
+            if pack is not None:
+                return pack
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION:

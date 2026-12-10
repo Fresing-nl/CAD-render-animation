@@ -5932,6 +5932,13 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         items=[("SIMPLE", "Simple", "Fewer things around the machine: renders fastest"),
                ("DETAILED", "Detailed", "More things around the machine and real waves on the sea: more "
                                         "believable, renders a little slower")])
+    env_floor: EnumProperty(
+        name="Floor", default="USED", update=_world_changed,
+        description="The floor of a hall: as in a workshop that is worked in, or as new. Pick Clean for a spotless "
+                    "floor, as in a showroom",
+        items=[("USED", "Used", "Paint worn where people and trucks go, tyre marks, stains near the machines, dust "
+                                "along the walls. Renders as fast as Clean"),
+               ("CLEAN", "Clean", "A spotless floor, as on the day the hall opened")])
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
