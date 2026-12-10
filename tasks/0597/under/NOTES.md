@@ -1,4 +1,6 @@
-# 0597 piece U – the camera under water, on today's sea (notes)
+# 0597 piece U – the camera under water, on today's sea (notes) – state: final
+
+The final pictures (phase 2, one core) and one line each: `README.md`; times `results/renders_final.json`.
 
 Everything here runs on the app's own scene (`setup.py`: the test vessel `test_thrusters.step` imported, Background
 Open sea, an ocean type applied, Low quality, water level 5.15 m so the hull floats with its waterline at z = 0,
@@ -110,3 +112,10 @@ Physics: IOR 1.333 (Snell's window, total reflection), beam attenuation = the ap
 elevation for the shafts, the dome portal (exact geometry). Tuned by eye: the colour scale from the type, Kd = 0.3 x c
 and its tint, the up/level/down curve, the caustic net (cells 1.1 / 0.7 m, line width, gain, drift 0.8 m/s, depth
 ramp), the shafts' strength and cell, the specks' sizes and count.
+
+## Phase 2 – the final set (core 0, 1 thread, 16 samples)
+
+Measured: today_hull 343 s vs under_hull 638 s at 1920 x 1080 – **x 1.86** for water body + caustics + specks (caustics
++7 %, specks ~0, so the water body alone ~x 1.7 at this view; x 1.4 in the 640 trial). split_day 422 s, under_bed 631 s,
+under_shafts 540 s at 1280 x 720 (tropical, same size without shafts: 278 s – about x 1.9, a different view). Clarity
+strip 70–76 s each at 640 x 360. Shaft strength 2.0 in the finals (3.0 washed the view out).

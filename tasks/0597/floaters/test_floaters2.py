@@ -123,3 +123,80 @@ def test_no_blow_up_in_the_severe_storm():
     assert np.abs(s.vel).max() < 30.0
     assert np.abs(P[..., 2]).max() < 20.0                  # none flung up or sunk
     assert np.abs(np.einsum("fnij,fnkj->fnik", R, R) - np.eye(3)).max() < 1e-9
+
+
+def _regular(T_w, amp):
+    om = 2 * math.pi / T_w
+    return F.Water(S.as_drawn([(amp, 1.0, 0.0, om * om / F.G, 0.3, om)]), "plain")
+
+
+def test_wave_drift_force_is_below_a_wall_that_reflects_the_whole_wave():
+    """Round 2: the held container's mean push in a short regular wave (2.55 s, its heave period) stays under
+    rho g a^2 L / 2 – the push on a wall that sends the whole wave back (the false drift pushed 164 N > 76 N)."""
+    T_w, amp = 2.55, 0.05
+    w = _regular(T_w, amp)
+    b = F.make_bodies([LOADED])
+    s = F.start_state(b, np.zeros((1, 2)), yaw=np.array([math.pi / 2]), water=w)
+    m = b.mass[0] * 1.5
+    ks = m * (2 * math.pi / 60.0) ** 2
+    xs = []
+    for i in range(240 * 60):
+        s, _ = F.step(b, s, w, i / 60.0, 1 / 60.0)
+        s.vel[:, :2] -= ks * s.pos[:, :2] / m / 60.0
+        if i >= 90 * 60:
+            xs.append(s.pos[0, 0])
+    push = ks * float(np.mean(xs))
+    wall = 0.5 * F.RHO * F.G * amp * amp * 6.06
+    assert 0.0 < push < wall, (push, wall)
+
+
+def test_a_pallet_drifts_about_as_the_water_does():
+    """Round 2: in a 6 s regular wave a pallet (it follows the water) drifts within 2 x the Stokes surface drift."""
+    T_w, amp = 6.0, 0.5
+    om = 2 * math.pi / T_w
+    stokes = amp * amp * om * om * om / F.G
+    w = _regular(T_w, amp)
+    b = F.make_bodies([PALLET])
+    s = F.start_state(b, np.zeros((1, 2)), water=w)
+    P, R, s = F.run(b, s, w, 180.0, with_hits=False)
+    drift = (P[-1, 0, 0] - P[60 * 30, 0, 0]) / 120.0
+    assert stokes / 2 < drift < 2 * stokes, (drift, stokes)
+
+
+def test_a_slide_after_a_drop_dies_out():
+    """Round 2: the slow surge / sway / yaw damping brakes a slide relative to the water (no current, flat sea)."""
+    b = F.make_bodies([LOADED])
+    s = F.start_state(b, np.zeros((1, 2)))
+    s.vel[0, :2] = (0.03, 0.02)
+    s.wb[0, 2] = 0.01
+    w = F.FlatWater()
+    P, R, s = F.run(b, s, w, 180.0, with_hits=False)
+    assert np.hypot(*s.vel[0, :2]) < 0.004 and abs(s.wb[0, 2]) < 0.002, (s.vel, s.wb)
+
+
+def test_a_current_is_not_braked():
+    """...but a body drifting with a current keeps its speed: the slow damping works relative to the water."""
+    b = F.make_bodies([PALLET])
+    w = F.FlatWater(wind=(0.5, 0.0), current=(0.5, 0.0))    # the air moves along too: no wind drag
+    s = F.start_state(b, np.zeros((1, 2)), water=w)
+    P, R, s = F.run(b, s, w, 60.0, with_hits=False)
+    assert abs(s.vel[0, 0] - 0.5) < 1e-3
+
+
+def test_the_guard_keeps_a_body_without_damping_finite():
+    """Round 2: no drag and no damping went to NaN after 87 s in the North Sea; the guard clamps (and says so)."""
+    b = F.make_bodies([LOADED])
+    b.cd[:] = 0.0
+    w = F.Water(S.drawn(T.type_spec("NORTH_SEA")), "body")
+    s = F.start_state(b, np.zeros((1, 2)), water=w)
+    P, R, s = F.run(b, s, w, 150.0, damping="none", with_hits=False)
+    assert np.isfinite(P).all() and np.isfinite(R).all()
+    assert np.sqrt((s.wb ** 2).sum()) <= F.W_MAX + 1e-9
+
+
+def test_the_guard_names_a_body_that_has_no_number():
+    b = F.make_bodies([dict(PALLET, uid=7)])
+    s = F.start_state(b, np.zeros((1, 2)))
+    s.vel[0, 0] = np.nan
+    with pytest.raises(FloatingPointError, match="7"):
+        F.step(b, s, F.FlatWater(), 0.0)

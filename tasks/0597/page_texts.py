@@ -16,8 +16,8 @@ SHORT = [
     "0403's design, keys at Build, about 650 keys a minute per vessel, no cost while playing beyond today's.",
     "<b>Driving:</b> the vessel sits behind the vehicles' drive tool (0598) – one tool, no second recorder. 15 "
     "points where that tool did not fit a vessel yet went to 0598 in time.",
-    "<b>Floaters</b> are solved together now: 0.4 ms each per frame (0312: 1.2). The container's ±29° roll is "
-    "explained and calibrated down.",
+    "<b>Floaters</b> are solved together now: 0.6 ms each per frame (0312: 1.2). The container's ±29° roll is "
+    "explained and calibrated down to ±11°. They still drift too fast on waves alone – open.",
     "<b>Breaking waves</b> now follow a curved coast (0312: straight beaches only) on the kind of terrain 0571 "
     "will make. They wait for 0571's terrain.",
     "<b>Under water</b> works on today's sea with a real water body, about 1.4–1.5 × today's render time.",
@@ -72,10 +72,10 @@ QUESTIONS = [
                 "her – never a gap, a little calmer far away", True),
       ("full", "Always her full motion – a gap of some pixels in a storm far away", False)]),
     ("roll", "5. How much does a floating container roll?",
-     "Beam on to a Bft 4 sea, 2σ (it is past this 5 % of the time). Real boxes roll a lot; too much looks wrong.",
-     [("15", "±15° – the calibrated damping", True),
-      ("12", "±12° – calmer", False),
-      ("19", "±19° – as 0312 had it", False)]),
+     "On a Bft 4 sea, 2σ (it is past this 5 % of the time). Real boxes roll a lot; too much looks wrong.",
+     [("11", "±11° – the calibrated damping", True),
+      ("9", "±9° – calmer", False),
+      ("20", "±20° – as 0312 had it", False)]),
     ("shore", "6. Breaking waves on a shore – when?",
      "They need a terrain with depth. 0571 (surroundings maker round 2) will make it; your picks for 0571 are not "
      "pasted yet.",
@@ -129,6 +129,6 @@ LEAD = [
     "<code>floaters.py</code>, <code>shore.py</code> (named in each folder's README). 0403's prototype "
     "<code>vessel_motion.py</code> is copied as <code>travel/vm0403.py</code> (one import line changed).",
     "<b>Not done / open:</b> DP wash with thrusters pushing sideways; spray of a fast boat; the surf in a Cycles "
-    "picture; diffraction behind an island; wave drift of floaters (9 × too fast); roll damping growing with "
+    "picture; diffraction behind an island; wave drift of floaters (container still 2 × too fast, pallet too slow); roll damping growing with "
     "speed; High sea detail with the round 2 wake.",
 ]

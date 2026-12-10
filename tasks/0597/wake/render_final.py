@@ -39,6 +39,7 @@ SHIP_VIEWS = {   # eye, at (m; x from the transom to the bow, z above the water)
     "stern": ((-70.0, -32.0, 26.0), (-8.0, 0.0, 0.0), 30.0),
     "drone": ((-190.0, -760.0, 400.0), (-170.0, 40.0, 0.0), 20.0),
     "dp": ((-230.0, -95.0, 135.0), (-45.0, 0.0, 0.0), 28.0),
+    "drone_clip": ((-190.0, -760.0, 400.0), (-170.0, -40.0, 0.0), 20.0),     # the drone, 2.5° further down: no horizon
 }
 PICTURES = {     # kind, scenario, moment (s), knots, weather, view, sea detail, crop centre (share of the picture)
     "aft_day": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "aft", "LOW", (0.52, 0.50)),
@@ -51,6 +52,7 @@ PICTURES = {     # kind, scenario, moment (s), knots, weather, view, sea detail,
 SEA = {"ship": "North Sea", "rib": "Sheltered fjord"}
 LEAD = 150.0                 # s of straight sailing before the turn (the trail begins outside the picture)
 CLIP_SPEED, CLIP_FPS = 36.0, 12
+CLIP_FROM = 30.0            # s of the sail at the clip's first frame (she enters the picture)
 CROP = (640, 360)
 
 
@@ -191,13 +193,13 @@ def clip(work, blend, args) -> dict:
     for mode in modes:
         sc, ship, _notes, tr, m = _ship_scene(work, blend, "turn", 0.0, "CLEAR_DAY", mode, "LOW")
         lvl = S2.waterline(sc)
-        eye, at, lens = SHIP_VIEWS["drone"]
+        eye, at, lens = SHIP_VIEWS["drone_clip"]
         S2.camera(sc, (eye[0], eye[1], lvl + eye[2]), (at[0], at[1], lvl + at[2]), lens=lens)
         S2.cycles(sc, cw, ch, args.clip_samples, threads=args.threads)
-        n = int(tr.t[-1] / step) + 1
+        n = int((tr.t[-1] - CLIP_FROM) / step) + 1
         times = []
         for k in range(0, n, args.clip_every):
-            t = k * step
+            t = CLIP_FROM + k * step
             ship.set(tr, m, t)
             S2.set_time(sc, t)
             times.append(S2.render(sc, os.path.join(folder, f"{mode}_{k:04d}.jpg")))
@@ -216,14 +218,15 @@ def clip(work, blend, args) -> dict:
         for i, mode in enumerate(modes):
             both.paste(Image.open(os.path.join(folder, f"{mode}_{k:04d}.jpg")).convert("RGB"), (i * cw, 0))
         dr = ImageDraw.Draw(both)
-        t = k * step
+        t = CLIP_FROM + k * step
+        el = k * step
         pad = ch // 36
         if len(modes) > 1:
             for i, mode in enumerate(modes):
                 dr.text((i * cw + pad, pad), names[mode], font=font, fill=(255, 255, 255), stroke_width=2,
                         stroke_fill=(0, 0, 0))
         what = "sailing 10 kn" if t < 137 + LEAD else ("slowing down" if t < 182 + LEAD else "lying still")
-        dr.text((pad, ch - pad - font.size - 2), f"{int(t // 60)} min {int(t % 60):02d} s   x{int(CLIP_SPEED)} speed   {what}",
+        dr.text((pad, ch - pad - font.size - 2), f"{int(el // 60)} min {int(el % 60):02d} s   x{int(CLIP_SPEED)} speed   {what}",
                 font=font, fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
         both.save(os.path.join(folder, f"both_{shown:04d}.png"))
         if poster is None and t >= 150.0 + LEAD:
@@ -241,7 +244,9 @@ def clip(work, blend, args) -> dict:
     (poster or both).save(os.path.join(HERE, "img", "turn_poster.jpg"), quality=88)
     notes.update(file="img/turn.mp4", poster="img/turn_poster.jpg", crf=crf, megabytes=round(os.path.getsize(out) / 1e6, 2),
                  clip_seconds=round(shown / fps, 1), sea_type="North Sea", knots=10.0,
-                 camera={"eye_m": SHIP_VIEWS["drone"][0], "looks_at_m": SHIP_VIEWS["drone"][1], "lens_mm": SHIP_VIEWS["drone"][2]})
+                 starts_at_s=CLIP_FROM, lead_s=LEAD,
+                 camera={"eye_m": SHIP_VIEWS["drone_clip"][0], "looks_at_m": SHIP_VIEWS["drone_clip"][1],
+                         "lens_mm": SHIP_VIEWS["drone_clip"][2]})
     return notes
 
 

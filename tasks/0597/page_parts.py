@@ -25,12 +25,12 @@ def round1():
          "3.7 m, Storm 8.4 m", "The ocean types are rougher than \"Bft 4\": a push-on needs a slip rule above ~1.5 m."],
         ["Floating container hit by a tug (Bft 4)", "first hit 0.63 m/s, roll up to 28.9°",
          "first hit 1.27 m/s, roll up to 32.5° with 0312's damping", "Roll damping calibrated (section 5): "
-         "±15° instead of ±19° (2σ)."],
-        ["Floaters: cost", "1.2 ms per floater per frame, one at a time", "1.4 ms one at a time; **batched 0.4 ms**",
-         "All floaters solved together; 100 floaters 39 ms a frame, at Build only."],
+         "±11° instead of ±20° (2σ)."],
+        ["Floaters: cost", "1.2 ms per floater per frame, one at a time", "1.4 ms one at a time; **batched 0.6 ms**",
+         "All floaters solved together; 100 floaters 60 ms a frame, at Build only."],
         ["Reading the sea under a floater", "28 plain sines", "today's sea is drawn with its crests pushed "
          "forward: plain sines are 6 cm off on average (62 cm worst) on the North Sea, 34 cm (2.2 m) in a Storm",
-         "Read the water as drawn. A fast way per body: 7 mm off on average for a 6 m container."],
+         "Read the water as drawn. A fast way per body: 0.1 mm off on average for a 6 m container."],
         ["Shore: 0312's tables per wave", "fitted its 28 waves", "**do not fit unchanged**: a wave's own rate "
          "includes the current (period up to 26 % off on the North Sea, 31 % on Shallow coast)",
          "Take the current out of each wave's rate first; then the tables fit."],
@@ -80,7 +80,8 @@ def travel():
             "12 kn, <b>10.1 s</b> with them from behind. Atlantic swell: 12.3 s → 9.6 s ahead, 16.1 s from behind.",
             "Most roll comes where that time nears the ship's own roll time (11 s): Storm 12.9° at 6 kn with the waves "
             "on the stern quarter, against 9.8° standing still. A head sea at speed rolls less (Storm 5.8° → 2.7°).",
-            "Checked against the exact formula on 3 ocean types × 4 speeds × 5 headings: within 0.02 %. A 90° turn has "
+            "Checked against the exact formula on 3 ocean types × 4 speeds × 5 headings: within 0.02 % (the "
+            "independent checker, on its own waves: within 0.11 %). A 90° turn has "
             "no jump.",
             "<b>Keys at Build, nothing in Python at playback</b>: 6 keyed channels per vessel. Every frame = 9,006 "
             "keys a minute; thinned to 1 mm / 0.01° = <b>about 650 a minute</b> (4,600 for 10 minutes).",
@@ -139,33 +140,43 @@ def drive():
 
 def floaters():
     cost = table(["Floaters", "Fast way (ms per frame)", "Exact at every point (ms per frame)"], [
-        ["1", "1.5", "2.1"], ["10", "5.1", "11.4"], ["100", "39", "92"], ["1,000", "405", "1,222"]])
+        ["1", "1.9", "2.2"], ["10", "6.8", "11.0"], ["100", "60", "103"], ["1,000", "620", "1,238"]])
     roll = table(["Sea", "0312's damping", "Calibrated ★", "Stronger"], [
-        ["Bft 4 (today's sea)", "±19° (largest 35°)", "±15° (largest 23°)", "±12°"],
-        ["North Sea type", "±21° (largest 38°)", "±17° (largest 30°)", "±14°"]])
+        ["Bft 4 (today's sea)", "±20° (largest 37°)", "±11° (largest 19°)", "±9° (largest 17°)"],
+        ["North Sea type", "±23° (largest 45°)", "±14° (largest 25°)", "±11° (largest 19°)"]])
+    drift = table(["On the North Sea type, no wind, no current", "First version", "After the fix", "Should be about"], [
+        ["Container (10 t inside)", "0.55 m/s", "0.28 m/s", "under 0.15 m/s – still too fast"],
+        ["Buoy", "0.35 m/s", "0.15 m/s", "0.07 m/s"],
+        ["Pallet", "0.04 m/s", "0.02 m/s", "0.07 m/s – now too slow"]])
     return (
         "<h2 id='floaters'>5. Anything floats and can be hit</h2>"
         "<p>Containers, pallets, buoys, a person in a life jacket: each floats at its own depth, rides the waves as "
         "drawn, drifts with wind and current and can be hit by a vessel or by another floater. All floaters are now "
-        "solved <b>together</b>. 10 tests pass.</p>"
-        + pics(fig("img/roll_before_after.png", "A 20 ft container with 10 t inside, beam on to the waves, 10 minutes: "
-                   "0312's damping (red) and the calibrated one (blue).", "w"))
+        "solved <b>together</b>. 16 tests pass.</p>"
+        + pics(fig("img/roll_before_after.png", "A 20 ft container with 10 t inside on the waves, 20 minutes: "
+                   "0312's damping and the calibrated one.", "w"))
         + "<p><b>Why 0312's container rolled ±29°:</b> its own roll time (3.7 s) lies next to the waves' (5 s) and "
           "the damping was too weak for a box with sharp edges. The calibrated damping adds the eddies a box's edges "
-          "make (they grow with the roll). Roll, 2σ over 10 minutes:</p>" + roll
+          "make (they grow with the roll). Roll, 2σ over 20 minutes, two different seas of each kind (they agree "
+          "within 1°):</p>" + roll
         + "<h3>Cost, batched (at Build only – playback reads keys)</h3>" + cost
         + pics(fig("img/cost.png", "Cost per frame against the number of floaters.", "h"),
                fig("img/hit.png", "A tug glances a container.", "h"),
                fig("img/drift.png", "Drift on the North Sea type, by cause.", "h"))
         + ul([
-            "0.4 ms per floater per frame batched (0312: 1.2 ms one at a time). 89–97 % of the time is reading the "
-            "water.",
-            "Hits: tug against container first at 1.2 m/s; floater against floater keeps the momentum (37 hits among "
-            "60 floaters, error 5e-17). A tug passing 25 m off at 10 kn rocks a container 7.5° with her own waves.",
+            "<b>0.6 ms per floater per frame</b> batched (0312: 1.2 ms one at a time). 94–98 % of the time is "
+            "reading the water. The fast way reads the water within 0.1 mm on average (3 mm worst) for a container; "
+            "bodies longer than 10 m are read exactly.",
+            "Hits: tug against container first at 1.7 m/s (0312: 0.63 – its tug started further away); floater "
+            "against floater keeps the momentum (36 hits among 60 floaters, error 5e-17). A tug passing 25 m off at "
+            "10 kn rocks a container 7.5° with her own waves.",
             "Keys: a 60 s Build leaves about 2,780 keys per floater at 1 mm / 0.1° (a quarter of every-frame keys); "
-            "100 floaters = 20 MB in the project. At 5 mm / 0.5°: about 1,120 keys.",
-            "<b>Open:</b> drift by the waves alone comes out 0.55 m/s where theory says 0.06 m/s – not calibrated "
-            "yet; shapes are boxes; a vessel is not pushed back by what she hits."])
+            "100 floaters = 20 MB in the project. At 5 mm / 0.5°: about 1,120 keys. (Counted before the fix below.)"])
+        + "<h3>Found by the independent check: things drifted far too fast</h3>"
+        "<p>A container drifted 330 m in 10 minutes with no wind and no current. The cause was found (the waves' "
+        "pressure did not fade with depth) and fixed; the drift halved, but is not right yet:</p>" + drift
+        + "<p>This stays an open point for the build task (piece D3). Also open: shapes are boxes; a vessel is not "
+          "pushed back by what she hits.</p>"
         + "<p class='d'>" + MACHINE + "</p>")
 
 
