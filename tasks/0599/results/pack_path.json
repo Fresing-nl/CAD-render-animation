@@ -1,0 +1,73 @@
+{
+ "project_source": "pack",
+ "test_pack_figure": {
+  "check": [],
+  "triangles": 240
+ },
+ "bare head": {
+  "check": [],
+  "top_m": 1.749,
+  "floor_m": 0.0,
+  "rest_height_m": 1.7835,
+  "over_rest_mm": -34.5,
+  "triangles": 27944,
+  "points": 14172,
+  "give_s": 0.05
+ },
+ "hard hat": {
+  "check": [],
+  "top_m": 1.781,
+  "floor_m": 0.0,
+  "rest_height_m": 1.7835,
+  "over_rest_mm": -2.5,
+  "triangles": 29612,
+  "points": 15048,
+  "give_s": 0.05
+ },
+ "used": "hard hat",
+ "machine_box": [
+  -28.0,
+  36.0,
+  -30.5,
+  33.5
+ ],
+ "people": [
+  {
+   "name": "Anna",
+   "asked_height": 1.65,
+   "outfit": "WORKSHOP",
+   "from_pack": true,
+   "src": "person:WORKSHOP@1.0.0",
+   "top_m": 1.6476,
+   "floor_m": 0.0,
+   "has_rig": true
+  },
+  {
+   "name": "Ben",
+   "asked_height": 1.85,
+   "outfit": "WORKSHOP",
+   "from_pack": true,
+   "src": "person:WORKSHOP@1.0.0",
+   "top_m": 1.8474,
+   "floor_m": 0.0,
+   "has_rig": true
+  },
+  {
+   "name": "Cas",
+   "asked_height": 1.75,
+   "outfit": "OFFSHORE",
+   "from_pack": false,
+   "src": "",
+   "top_m": 1.7834,
+   "floor_m": 0.0,
+   "has_rig": true
+  }
+ ],
+ "build": {
+  "seconds": 0.69,
+  "plan_warnings": [],
+  "build_warnings": [],
+  "length_s": 6.23,
+  "frames": 169
+ }
+}

@@ -1,0 +1,179 @@
+{
+ "hivis": [
+  "Three classes; minimum fluorescent background / retroreflective area: class 1 = 0.14 / 0.10 m2, class 2 = 0.50 / 0.13 m2, class 3 = 0.80 / 0.20 m2 - EU-OSHA OSHwiki, Centexbel, BP (HAVEP: classes 2 and 3)",
+  "Reflective bands are at least 50 mm wide; a narrower band counts as decoration - HAVEP, BP",
+  "Two bands are at least 50 mm apart - EU-OSHA OSHwiki, HAVEP, BP",
+  "The lowest band sits at least 50 mm above the bottom edge of the garment, sleeve or leg - EU-OSHA OSHwiki, HAVEP, BP",
+  "Bands are tilted at most 20 degrees from horizontal - EU-OSHA OSHwiki, HAVEP, BP",
+  "Fluorescent colours: yellow, orange-red or red - EU-OSHA OSHwiki (BP: orange, yellow or red)",
+  "Vest or tabard: one or more reflective bands right round the torso - EU-OSHA OSHwiki",
+  "Torso, arms and legs are circled twice, or once horizontally with vertical bands over the shoulders - HAVEP",
+  "Long sleeves carry two bands at least 50 mm apart; a sleeve that hides a torso band carries a band itself - EU-OSHA OSHwiki, BP",
+  "Trousers: two or more bands round each leg - EU-OSHA OSHwiki",
+  "Class 3 covers the torso and has sleeves with bands or full-length legs with bands - EU-OSHA OSHwiki",
+  "A gap in a band (zip, seam) is at most 50 mm; all gaps together at most 100 mm round the torso, 50 mm round a sleeve or leg - HAVEP (BP: gaps 50 mm, sum 100 mm)",
+  "The fluorescent cloth also goes right round torso, sleeves and legs, at least 50 mm high - EU-OSHA OSHwiki, HAVEP",
+  "Reflective material is split about half front, half back (50 % plus or minus 10 %) - HAVEP only",
+  "Label: a vest pictogram with the class number beside it - EU-OSHA OSHwiki, HAVEP",
+  "Edition named in UK official lists: BS EN ISO 20471:2013+A1:2016 - MCA MSN 1870 Amendment 6",
+  "HSE's own page is out of date (still names BS EN 471); it says the best colour is likely fluorescent yellow - HSE"
+ ],
+ "hats": [
+  "Build UK (UK construction): white = site manager, competent operative, vehicle marshal; black = supervisor; orange = slinger / signaller; blue = everyone else on site",
+  "Highways England (UK roads, 2016): white = general use, manager, client, competent operative; black = site supervisors; orange = slinger / signaller; blue = inexperienced person / visitor",
+  "Network Rail (as told by Build UK and Highways England): only white and blue allowed; white = general use, blue = inexperienced people / visitors",
+  "Australia (supplier AIMS Industrial, site custom): white = manager / supervisor / engineer; blue = electrician / technical; yellow = general labourer; green = first aid; red = fire / emergency; orange = road crew / traffic; brown = welder; pink = visitor / new starter",
+  "Highways England, on the time before its scheme: contractors specify different requirements as there is no industry agreed standard",
+  "AIMS Industrial: Australia has no single national colour code; the same colour can mean different things on different sites",
+  "Build UK marks first aiders and fire marshals with helmet stickers, and a vehicle marshal by a different coloured hi-vis vest - Build UK",
+  "A maker sells one helmet in white, yellow, red, black, orange, blue and green plus hi-vis yellow and orange: colour is the buyer's choice - Petzl",
+  "Verdict: no universal rule - supported by the sources read (UK and Australia); a US source could not be read"
+ ],
+ "offshore": [
+  "The set for a transfer is likely: harness, helmet, lanyards, boots and gloves; immersion suit, thermal clothing, lifejacket with a light and possibly a PLB - RenewableUK guidelines 2014",
+  "Lifejacket: 275 N, SOLAS approved, per the G+ transfer guideline as quoted by ACP; 275 N twin chamber with crotch straps may be required offshore - ACP, IRATA",
+  "Lifejacket standard: BS EN ISO 12402-2:2020 (level 275), 12402-3:2020 (level 150) - MCA MSN 1870 Amendment 6",
+  "Lifejackets on vessels are generally auto-inflating; 275 N is for heavy clothing or tool belts - RenewableUK, HSE AIS1",
+  "Lifejacket look: slim inflatable collar in a black, red / black or yellow / black cover, double chamber, manual + automatic release, light, optional spray hood - Viking product page",
+  "PLB (personal locator beacon) carried with the lifejacket when working at open sea - RenewableUK, IRATA",
+  "Immersion or survival suit: by risk, particularly in cold conditions - not always worn - ACP (G+ section 8), UK seafarers' code chapter 32 (2019 draft)",
+  "Crew-transfer suit look: hi-vis yellow with black, reflective piping, neoprene cuffs, hood stored in a thigh pocket, made to fit under a harness - Viking product page",
+  "Immersion (abandonment) suit look: hi-vis yellow, attached gloves, heavy soles, light, whistle and buddy line; some with 275 N built in - Viking product page",
+  "Helmet with chin strap: EN 12492 for work at height, EN 397 on the ground; unvented shell - Petzl product page; Build UK: BS EN 397, BS EN 12492 or BS EN 14052",
+  "Full-body harness: BS EN 361; a wind harness is black and yellow, five attachment points, padded waistbelt and leg loops, tool loops - MCA MSN 1870, Petzl product page",
+  "Twin lanyard with energy absorber: BS EN 355 (absorber), EN 354 (lanyard), EN 362 (connectors); two arms with large hooks, one connector to the harness - MCA MSN 1870, Petzl product page",
+  "On the boat-landing ladder a self-retracting lifeline (EN 360) is clipped to the harness, with a connector usable with gloves - ACP",
+  "Gloves: BS EN 388:2016+A1:2018 (mechanical risks) - MCA MSN 1870, RenewableUK",
+  "Safety boots: BS EN ISO 20345:2022+A1:2024 - MCA MSN 1870, RenewableUK",
+  "Eye protection: BS EN 166:2002, being replaced by BS EN ISO 16321-1:2022+A1:2025 - MCA MSN 1870",
+  "Hearing protection: BS EN 352-1:2020 (earmuffs), 352-2 (plugs), 352-3 (muffs on a helmet) - MCA MSN 1870",
+  "Lifejacket, suit and harness must work together without hindering each other - RenewableUK"
+ ],
+ "marks": [
+  "V-GARD and V-GARD C1 are claimed as registered trademarks or trademarks by MSA in the US and the EU - MSA trademark page",
+  "MSA also claims helmet designs and shapes: 'V Design (3D)', 'V-GARD (Crown Device) (2D)', 'H1 Climbing Helmet 3D Design', 'TOPGARD Design (3D)', a cross-shaped headgear design - MSA trademark page",
+  "'3M, SCOTCHLITE, and designs are trademarks of 3M' - stated on MSA's trademark page (3M's own page not read)",
+  "Petzl writes its product names with the registered sign: VERTEX, VOLT, ABSORBICA - Petzl product pages",
+  "Blender Extensions terms: third-party logos or trademarked images only if the owner's guidelines allow it - Blender Extensions terms 2.4",
+  "No open licence read gives trademark rights: CC BY 'Patent and trademark rights are not licensed'; CC0 waives no trademark rights - CC legal codes",
+  "Keep away from: brand names, logos, printed markings on reflective tape, and recognisable branded shapes such as a raised V ridge on a helmet crown"
+ ],
+ "not_verified": [
+  "The text of EN ISO 20471 itself (paid) - every hi-vis number is from secondary pages that agree",
+  "Area of 'combined performance material' (0.20 m2 for class 1) - search snippet of 3M's page only",
+  "Jacket route 'one torso band plus shoulder bands' - HAVEP and a Kuebler snippet only",
+  "ISO's own abstract of ISO 20471 - site answered 403",
+  "Any US helmet-colour rule: OSHA pages answered 403; the US mining rule 30 CFR 75.1720-1 is a snippet only",
+  "Network Rail's own PPE standard - known only through Build UK and Highways England",
+  "An offshore-wind operator's helmet-colour rule - none found in public",
+  "The G+ transfer and work-at-height guidelines and the GWO standard's PPE lists - not readable; G+ is known only through ACP's quotes",
+  "'S3' class for safety boots - not on any page read",
+  "A standard number for immersion or transfer suits (ISO 15027 / SOLAS wording) - not on any page read",
+  "Suit colours other than hi-vis yellow / black (orange, red) - not on the pages read",
+  "What a PLB looks like - not described on any page read",
+  "3M's and Petzl's own trademark notices - 3M answered 403, Petzl's legal text is filled in by script",
+  "MCA MSN 1870 is a list for ships' crews, used here only for standard numbers; it does not cover life-saving appliances"
+ ],
+ "links": [
+  [
+   "EU-OSHA OSHwiki: reflective clothing",
+   "https://oshwiki.osha.europa.eu/en/themes/protective-clothing-reflective-clothing"
+  ],
+  [
+   "Centexbel: EN ISO 20471",
+   "https://www.centexbel.be/en/problem-solving/testing/high-visibility-clothing-according-en-iso-204712013a12016"
+  ],
+  [
+   "HAVEP: EN ISO 20471",
+   "https://www.havep.com/en/node/150"
+  ],
+  [
+   "BP: EN ISO 20471",
+   "https://www.bp-online.com/en-gb/work-protection/norms/en-iso-20471"
+  ],
+  [
+   "HSE: high visibility clothing",
+   "https://www.hse.gov.uk/workplacetransport/factsheets/clothing.htm"
+  ],
+  [
+   "MCA MSN 1870 Amendment 6",
+   "https://www.gov.uk/government/publications/msn-1870-mf-amendment-6-personal-protective-equipment-regs-1999/msn-1870-mf-amendment-6-the-merchant-shipping-and-fishing-vessels-personal-protective-equipment-regulations-1999"
+  ],
+  [
+   "Build UK: safety helmet colours",
+   "https://builduk.org/SafetyHelmetColours"
+  ],
+  [
+   "Highways England: safety helmet colours",
+   "https://assets.publishing.service.gov.uk/media/5a8185dbe5274a2e8ab5471f/B31_Safety_Helmet_Colours_Sept_16_V2.pdf"
+  ],
+  [
+   "AIMS Industrial: hard hat guide Australia",
+   "https://aimsindustrial.com.au/blogs/product-guides/hard-hat-guide-australia"
+  ],
+  [
+   "Petzl: helmet page",
+   "https://www.petzl.com/INT/en/Professional/Helmets/VERTEX"
+  ],
+  [
+   "Petzl: wind harness page",
+   "https://www.petzl.com/INT/en/Professional/Harnesses/VOLT-WIND-European-Version"
+  ],
+  [
+   "Petzl: twin lanyard page",
+   "https://www.petzl.com/int/en/professional/products/fall-arrest-energy-absorbing-lanyards/absorbica-y-mgo-european-version/ABSORBICA-Y-MGO-version-europe_PRO_a2m68000001126VAAQ.html"
+  ],
+  [
+   "ACP: Offshore Marine Transfer Guidance",
+   "https://cleanpower.org/wp-content/uploads/gateway/2024/03/ACP-Offshore-Marine-Transfer-Guidance.pdf"
+  ],
+  [
+   "RenewableUK: Offshore Wind and Marine Energy H&S Guidelines",
+   "https://tethys-engineering.pnnl.gov/sites/default/files/publications/Offshore_Marine_HealthSafety_Guidelines.pdf"
+  ],
+  [
+   "UK seafarers' code chapter 32 (2019 draft)",
+   "https://assets.publishing.service.gov.uk/media/5cc2c7ffed915d0567d2360c/Chapter_32_Ships_serving_offshore_renewables_installations_consultation_2019.pdf"
+  ],
+  [
+   "HSE AIS1: personal buoyancy equipment",
+   "https://www.hse.gov.uk/pubns/ais1.pdf"
+  ],
+  [
+   "IRATA code of practice Annex S",
+   "https://irata.org/uploads/documents/TC-102ENG_ICOP_Annex_S__001_03.10.2024.pdf"
+  ],
+  [
+   "Viking: PPE for offshore wind",
+   "https://www.viking-life.com/industries/offshore-wind/ppe-offshore-wind/"
+  ],
+  [
+   "Viking: crew-transfer suit",
+   "https://www.viking-life.com/products/personal-protective-equipment/suits/constant-wear-suits/constant-wear-suit-viking-yousafe-cyclone/"
+  ],
+  [
+   "Viking: immersion suit",
+   "https://www.viking-life.com/products/personal-protective-equipment/suits/immersion-suits/immersion-suit-viking-yousafe-storm/"
+  ],
+  [
+   "Viking: lifejacket",
+   "https://www.viking-life.com/products/personal-protective-equipment/lifejackets/inflatable-lifejackets/lifejacket-viking-yousafe-pro/"
+  ],
+  [
+   "MSA: trademark information",
+   "https://us.msasafety.com/Trademarks"
+  ],
+  [
+   "Blender Extensions terms of service",
+   "https://extensions.blender.org/terms-of-service/"
+  ],
+  [
+   "CC BY 4.0 legal code",
+   "https://creativecommons.org/licenses/by/4.0/legalcode.en"
+  ],
+  [
+   "CC0 legal code",
+   "https://creativecommons.org/publicdomain/zero/1.0/legalcode.en"
+  ]
+ ]
+}

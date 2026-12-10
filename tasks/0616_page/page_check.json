@@ -1,0 +1,23 @@
+{
+ "1280px mock-up B: hook heights equal the prototype": "36 values",
+ "1280px Rough, active": "The winch keeps up: at most 1.50 of 2.0 m/s. 93 % taken out, ±0.15 m left.",
+ "1280px Rough × 1.5, passive": "On its end stops 6 % of the time (stroke 5 m): ±4.99 m – worse than Off.",
+ "1280px Rough × 1.5, active": "The winch reaches its limits (2.0 m/s, 1.5 m/s²): ±1.08 m left at worst.",
+ "1280px deck, start (Hs 2.0 m)": "Close to the chart at this wave height. Slew 90° · radius 14.0 m · chart (Hs 2.0 m): 9.0 t → 93 % with 8 t + block · winch: Active (AHC).",
+ "1280px deck, harbour": "Slew 90° · radius 14.0 m · chart (harbour (no waves)): 12.0 t → 70 % with 8 t + block · winch: Active (AHC).",
+ "1280px deck, slew 180°": "May not slew over: Accommodation. Slew 180° · radius 14.0 m · chart (harbour (no waves)): 12.0 t → 70 % with 8 t + block · winch: Active (AHC).",
+ "1280px A-frame at +30°": "A-frame AF-25 (invented), tilt +30°: the rope hangs 4.00 m behind the stern · the cylinders can move 25.0 t here (34 % with 8 t) · with the winch still the hook is +2.72 m from where it was upright.",
+ "1280px copy line": "0616 pick: 1 same-window · 2 three · 3 own-kind · 4 samples · 5 click-deck · 6 typed-and-propose · 7 four · 8 winch-limits · 9 seabed-or-deck · 10 all-rows · 11 sea-you-see · 12 same-item · 13 allow-and-warn · 14 gear · 15 split · 16 say-so · note: -",
+ "1280px scroll width": 1280,
+ "390px mock-up B: hook heights equal the prototype": "36 values",
+ "390px Rough, active": "The winch keeps up: at most 1.50 of 2.0 m/s. 93 % taken out, ±0.15 m left.",
+ "390px Rough × 1.5, passive": "On its end stops 6 % of the time (stroke 5 m): ±4.99 m – worse than Off.",
+ "390px Rough × 1.5, active": "The winch reaches its limits (2.0 m/s, 1.5 m/s²): ±1.08 m left at worst.",
+ "390px deck, start (Hs 2.0 m)": "Close to the chart at this wave height. Slew 90° · radius 14.0 m · chart (Hs 2.0 m): 9.0 t → 93 % with 8 t + block · winch: Active (AHC).",
+ "390px deck, harbour": "Slew 90° · radius 14.0 m · chart (harbour (no waves)): 12.0 t → 70 % with 8 t + block · winch: Active (AHC).",
+ "390px deck, slew 180°": "May not slew over: Accommodation. Slew 180° · radius 14.0 m · chart (harbour (no waves)): 12.0 t → 70 % with 8 t + block · winch: Active (AHC).",
+ "390px A-frame at +30°": "A-frame AF-25 (invented), tilt +30°: the rope hangs 4.00 m behind the stern · the cylinders can move 25.0 t here (34 % with 8 t) · with the winch still the hook is +2.72 m from where it was upright.",
+ "390px copy line": "0616 pick: 1 same-window · 2 three · 3 own-kind · 4 samples · 5 click-deck · 6 typed-and-propose · 7 four · 8 winch-limits · 9 seabed-or-deck · 10 all-rows · 11 sea-you-see · 12 same-item · 13 allow-and-warn · 14 gear · 15 split · 16 say-so · note: -",
+ "390px scroll width": 390,
+ "errors": []
+}
