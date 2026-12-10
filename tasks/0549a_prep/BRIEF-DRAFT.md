@@ -2,7 +2,8 @@
 
 Four task files as the lead would write them, from `tasks/TEMPLATE.md`. Design, numbers and the owner's questions:
 `DESIGN.md` beside this file. Prototype: branch `prep/0549a-colours` (commit `b40656d`). Proposed numbers 0549a1 … a4 –
-the lead names them.
+the lead names them. **Owner's 0585 pick 3 (10 Dec):** until Wave 0 is in, run them as ONE task 0549a (Opus · Medium,
+the four briefs' Do lists in order on one branch) – DESIGN.md, "After the owner's 0585 picks".
 
 ---
 

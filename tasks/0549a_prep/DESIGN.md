@@ -113,6 +113,18 @@ Not in M1 (it is M2 / M3): the mode list, Settings > Look, the Fresing menu, Fol
 `colours.notes()`' words "Dark on the dark panel" (Settings > Colours – M2 rewrites that tab); the PC-check line, tour
 stop, function entry and guide chapter (M2 – M1 shows nothing new in Dark).
 
+## After the owner's 0585 picks (10 Dec 17:57, landed while this prep ran)
+
+Pick 3: features are cut into pieces **only once Wave 0 (0585a–e) is in**; until then one task per feature. So the lead
+has two ways, same files and same order:
+
+- **Before Wave 0:** one task 0549a (Opus · Medium) that does P0, then P1, P2, P3 in that order on one branch – one
+  `[full run]`, one claim. ~1 session (P0 is ready on the prep branch; P1–P3 are small, ~15 files of drawing constants).
+- **After Wave 0:** the four pieces of BRIEF-DRAFT.md (P0, then P1 ∥ P2 ∥ P3).
+
+M1 adds no counter, stamp, tour stop, PC-check line, function entry or Settings tab – none of Wave 0's hotspots – so it
+is a good candidate to run **before** Wave 0 as one task without adding to the conflicts Wave 0 is meant to remove.
+
 ## Risks
 
 - **A user's own theme change in Full access** (Preferences > Themes) does not call `app_colour.apply`: Make's icons
