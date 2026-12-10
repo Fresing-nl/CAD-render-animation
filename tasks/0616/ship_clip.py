@@ -20,7 +20,7 @@ IMG = os.path.join(HERE, "img")
 INK, GREY, LIGHT = "#1f2937", "#6b7280", "#e5e7eb"
 BLUE, ORANGE, GREEN, RED, SEA, STEEL = "#2f6db5", "#d07a1f", "#15803d", "#b91c1c", "#bfdbfe", "#9ca3af"
 T0, T1 = 300.0, 330.0                 # the half minute shown (it holds the 10 minutes' largest wave but one)
-FPS = 20
+FPS = 25                              # two of the prototype's 0.02 s steps a frame: real time
 SEAS = (("Calm", "CALM", 1.0), ("Rough", "ROUGH", 1.0), ("Rough × 1.5", "ROUGH", 1.5))
 
 
@@ -79,8 +79,8 @@ def _ship(ax, roll, rise, d, plt):
     hull = [w(-11, 5), w(11, 5), w(11, -2), w(8, -5), w(-8, -5), w(-11, -2)]
     ax.add_patch(plt.Polygon(hull, fc="#d1d5db", ec=INK, lw=1.0, zorder=3))
     py, pz = d["pedestal"][1], d["pedestal"][2]
-    ax.plot(*zip(w(py, 5), w(py, pz)), color=STEEL, lw=6, zorder=4)
     fy, fz = d["foot"][1], d["foot"][2]
+    ax.plot(*zip(w(py, 5), w(fy, fz)), color=STEEL, lw=6, zorder=4)
     hy, hz = d["head"][1], d["head"][2]
     ky, kz = fy + 0.45 * (hy - fy), fz + 0.45 * (hz - fz) + 4.5
     ax.plot(*zip(w(fy, fz), w(ky, kz), w(hy, hz)), color=BLUE, lw=3.5, solid_capstyle="round", zorder=5)
