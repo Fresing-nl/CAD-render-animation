@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.452 – 10 Dec 2026 – Exploded views: dragging no longer traps the mouse (task 0600)
+
+- **Drag in the view lets the mouse go.** Pressed in the Exploded views window, the drag used to hold the mouse inside
+  that window. Now the mouse moves freely (also to a second screen); the drag happens in the 3D view, and the piece
+  no longer jumps when the mouse comes in. While it runs, the button's row says "Move to the 3D view and drag ·
+  click: keep · Esc / right-click: put back".
+- **Any button ends it first.** A click on another button in the window keeps the move and then does its own work
+  (Ctrl+Z takes back one step at a time); Esc or a right-click in the window puts the piece back.
+- **New: press on the piece and drag.** In the 3D view, press on the piece the window shows and drag it straight away;
+  let go and it stays. A press on empty space still draws the selection box.
+
 ## 0.2.451 – 10 Dec 2026 – Inner change: each button says itself whether it works in the Client view (task 0585c)
 
 - Inner change – no difference for the user. Which buttons still work in the Client view, and which forms open in a

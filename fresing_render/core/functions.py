@@ -587,6 +587,7 @@ fn(id="poses.explode", short="View from a pose",
 fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
    tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   changed="0.2.452",
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out, in an order that works",
