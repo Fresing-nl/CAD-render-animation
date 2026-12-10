@@ -1,6 +1,6 @@
 # 0583c – Cut the long single pytest tests to ≤ ~4 min each (for the ~125-job layout)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/task-0583c-cad-render-i0oqeg`
+**Who:** worker · **Status:** done (10 Dec, merged as db140513, no version) · **Branch:** `claude/task-0583c-cad-render-i0oqeg`
 **Started by:** lead, 10 Dec 2026 (owner's 0583 picks 10 Dec: at least ~125 jobs) · **Model:** Opus · effort Medium
 **Area:** the test files below and the test helpers they use (`tests/…`); app code only where a test needs a hook it
 does not have (then a version and the usual stamps). **Never** `tools/ci_*`, `tests.yml`, `tests/test_ci_tools.py`
@@ -90,7 +90,21 @@ Thor window – it does not tie the windows to one job. The tour's lazy build li
 tests open. `test_fast3axis_hole`'s module set-up (~17 s) runs once per process.
 
 **Tested and measured:** locally (4 cores, often with 2–3 other runs at once – numbers above): every changed test
-passed; the whole `test_tour.py` (278 tests) with the lazy build in 8 min. GitHub: see below.
+passed; the whole `test_tour.py` (278 tests) with the lazy build in 8 min.
+
+**On GitHub** (pytest's slowest-10 list of each group; first full run 48527772521 → final full run 48551963187, s):
+test_site_turbine_standin check animation 179 → 135, loop 108 → 73; test_video_labels 173 → 119; test_render_kit thor /
+press 279 / 279 → 90 / 66 (after the clip cut); Thor's clash windows 88–126 (10 tests); test_tour build pieces 41–70,
+automatic run 121 → 66; test_fast3axis_hole pieces 44–86; test_air 51 → 49; test_phase2 28 → 21; test_idprops 13;
+test_node_sockets below the top 10 (< 13). Every listed test ≤ 3 min in the final run. The slowest single tests left in
+the suite are other files (test_lifting_pose_clash_cc_b[CC-750] 163, test_web3d_own_bake marine 156, test_machining
+queue 136 – not on this task's list; worth a look in 0583d).
+
+**Runs: 3 full + 1 lane (cancelled) + reuse on main.** 1) `[full run]` f9b0eec: one red job – the known timing flake
+`test_lifting_path_app::test_drag_is_no_slower_with_the_plan` (0.457 against 0.447; same fault in 0536h, 0558, 0564,
+0511, 0575), re-run green; it showed the render kit at 279 s. 2) The clip cut + merge of main pushed without
+`[full run]` → a lane run (no proof); cancelled and 3) the same commit run in full by hand (workflow_dispatch) while
+holding the claim, green. 4) Fast-forward of main: reuse, green.
 
 **Open points / follow-up tasks:**
 - `tools/ci_times.json` still holds the old per-file times; 0583a / 0583d record them again.
