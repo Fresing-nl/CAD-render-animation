@@ -761,7 +761,7 @@ def _decide(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api
 SLOTS = 500                # GitHub Enterprise Cloud, organization Fresing-nl since 10 Dec 2026 (task 0583s): jobs at once (Free 20, Pro 40, Team 60 until 10 Dec, Enterprise 500)
 MERGE_RESERVE = 16         # kept free while a claim is held: a catch-up (8-20 jobs) and main's chain of single jobs
 IDLE_RESERVE = 6           # kept free with no claim: a main run's single jobs, prechecks, the owner's other projects
-WIP_MIN = 2                # a work-in-progress run always gets this many jobs at once
+WIP_MIN = 2                # a work-in-progress run always gets this many jobs at once  # (500 slots: 64 jobs each up to ~7 runs, task 0583s)
 WIP_MAX = 64               # and never more: twice a full run's ~32 jobs, so a building run is never held below its own job count (task 0583s)
 MERGING = "tasks/MERGING.md"
 
