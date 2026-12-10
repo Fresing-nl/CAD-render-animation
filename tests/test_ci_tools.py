@@ -277,7 +277,9 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
-    assert all(g["xdist"] for g in p["pytest"] if not set(g["files"].split()) & set(L.XDIST_PLAIN))
+    for g in p["pytest"]:                       # plain: an XDIST_PLAIN file, or an item too long to share 4 cores
+        assert g["xdist"] or g["minutes"] > (L.TARGET_MIN - L.PYTEST_START) / L.XDIST_SLOWDOWN \
+            or set(g["files"].split()) & set(L.XDIST_PLAIN), g
     for g in p["pytest"] + p["demo"] + p["realapp"] + p["windows"]:
         assert g["timeout"] >= L.TIMEOUT_MIN
     assert p == L.plan()                                                                # deterministic
@@ -1926,3 +1928,20 @@ def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live()
     assert wait == L.WIN_BUILD_WAIT
     for w in L.plan()["windows"]:
         assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w
+
+
+def test_tour_stops_that_lean_on_each_other_never_share_a_piece():
+    """Run 48521767983: 'Lifting: plan and drawings' failed right after 'Lifting: clearance and zones' in one piece
+    (task 0583b): the planner keeps TOUR_APART pairs in different pieces; pack() keeps any 'apart' pair apart."""
+    import json as _json
+    L = _layout()
+    assert ("tour.lifting_zones", "tour.lifting_plan") in L.TOUR_APART
+    for target in (16, 12, 9, 6):
+        p = L.plan(target=target)
+        for g in p["realapp"]:
+            for x in _json.loads(g["pcc"] or "[]"):
+                for a, b in L.TOUR_APART:
+                    assert not (a in x["ids"] and b in x["ids"]), (target, g["name"])
+        assert L.cover_problems(p) == []
+    bins = L.pack([("a", 1.0), ("b", 1.0), ("c", 1.0)], 10, apart=(("a", "b"),))
+    assert len(bins) == 2 and not any({"a", "b"} <= {n for n, _ in b} for b in bins)

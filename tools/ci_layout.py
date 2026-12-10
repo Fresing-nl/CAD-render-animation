@@ -59,9 +59,21 @@ WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MI
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
 XDIST_WORKERS = 4
-XDIST_SPEEDUP = 2.5                # minutes of recorded (one-core) work a job does per minute
+XDIST_SPEEDUP = 2.1                # minutes of recorded (one-core) work a job does per minute (run 48521767983: median
+                                   # 2.2 over 11 pieces; trial 2 of study 0583 measured 2.3-2.9 on two groups)
+XDIST_SLOWDOWN = 2.4               # one long item under xdist takes this x its one-core time (the four workers share the
+                                   # four cores: test_video_labels' queued animation 304 s -> 725 s, a crane made in the
+                                   # app 97 s -> 278 s). An item that would not fit the target this way runs plain.
 # Files that fail under xdist and pass without it: {file: why}. They go into pieces that run plain.
-XDIST_PLAIN: dict[str, str] = {}
+XDIST_PLAIN: dict[str, str] = {        # found by run 48521767983 (task 0583a), each green on its own before
+    "tests/test_moving_lowering.py": "a time box (< 60 s) for the lowering; 66 s with 4 workers on 4 cores",
+    "tests/test_sea_view_cut.py": "measures the view cut's cost (< 1.5 s more); 8.9 s more with 4 workers",
+    "tests/test_drum_side_0409_independent.py": "a wind-speed time box (< 1.5 s); 1.53 s with 4 workers",
+    "tests/test_lifting_path_app.py": "a drag compared with a whole search (<= 5 %); 6 % with 4 workers",
+    "tests/test_liquid_cache.py": "a frame read in under 2 ms; 4.6 ms with 4 workers",
+    "tests/test_workspaces_independent.py": "its last test checks Blender's File menu is as it was; another file in "
+                                            "the same worker process left its own draw there",
+}
 
 # Minutes a job spends before its work (measured in study 0583's trial 1, 10 Dec 2026): checkout, Python, caches, apt,
 # the extension built and installed (real app); Windows: artifacts, the Blender zip, Install.bat on a fresh machine.
@@ -88,6 +100,9 @@ SELFTEST_SECS = 150.0              # the packaged self-test when not recorded
 # The real-app tests that are cut by line instead of run whole (``ci_real_app.TESTS`` keeps them for a run on a chat
 # machine: the whole PC check / Heavy / tour).
 PCC = {"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}
+# Tour stops that fail when the first runs before the second in one piece (a stop's Go leans on what ran before it):
+# kept in different pieces until the stop is fixed. Take a pair out when its task is merged.
+TOUR_APART = (("tour.lifting_zones", "tour.lifting_plan"),)   # task 0583b
 PCC_KEYS = set(PCC.values())
 
 
@@ -175,9 +190,15 @@ def windows_skips() -> tuple:
 
 # ---------------------------------------------------------------------------------------------- packing
 
-def pack(items: list[tuple[str, float]], cap: float, floor_jobs: int = 1) -> list[list[tuple[str, float]]]:
+def pack(items: list[tuple[str, float]], cap: float, floor_jobs: int = 1,
+         apart: tuple = ()) -> list[list[tuple[str, float]]]:
     """Items (name, minutes) into as few bins as keep every bin <= cap (an item above cap gets a bin of its own);
-    longest first into the lightest bin, ties by name: the same on every machine."""
+    longest first into the lightest bin, ties by name: the same on every machine. ``apart``: pairs of item names that
+    never share a bin."""
+    clash = {}
+    for a, b in apart:
+        clash.setdefault(a, set()).add(b)
+        clash.setdefault(b, set()).add(a)
     items = sorted(items, key=lambda x: (-x[1], x[0]))
     if not items:
         return []
@@ -186,12 +207,16 @@ def pack(items: list[tuple[str, float]], cap: float, floor_jobs: int = 1) -> lis
     while True:
         bins: list[list[tuple[str, float]]] = [[] for _ in range(n)]
         load_ = [0.0] * n
+        names: list[set] = [set() for _ in range(n)]
         for it in items:
-            i = min(range(n), key=lambda k: (load_[k], k))
+            ok = [k for k in range(n) if not (clash.get(it[0], set()) & names[k])] or list(range(n))
+            i = min(ok, key=lambda k: (load_[k], k))
+            names[i].add(it[0])
             bins[i].append(it)
             load_[i] += it[1]
         over = [ld for ld, b in zip(load_, bins) if ld > cap + 1e-9 and len(b) > 1]
-        if not over or n >= len(items):
+        mixed = any(clash.get(x, set()) & nm for nm in names for x in nm)
+        if (not over and not mixed) or n >= len(items):
             return [b for b in bins if b]
         n += 1
 
@@ -202,7 +227,7 @@ def _pytest_minutes(raw: list[float], xdist: bool, selftest_min: float = 0.0) ->
     """A pytest job's minutes of work: with xdist the files share 4 workers (never shorter than the longest item)."""
     if not raw:
         return selftest_min
-    work = max(max(raw), sum(raw) / XDIST_SPEEDUP) if xdist else sum(raw)
+    work = max(max(raw) * XDIST_SLOWDOWN, sum(raw) / XDIST_SPEEDUP) if xdist else sum(raw)
     return PYTEST_START + work + selftest_min
 
 
@@ -254,9 +279,21 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
     st_min = float(secs.get(ci_groups.SELFTEST, SELFTEST_SECS)) / 60
     # pytest: xdist pieces and plain pieces (XDIST_PLAIN) packed apart; the self-test rides in the lightest xdist piece
     pytest = []
+    moved: list = []                                  # xdist items too long for a piece under xdist: run plain
     for xd in (True, False):
         mine = [f for f in files if f not in demo_all and ((f in XDIST_PLAIN) != xd)]
         items, alone_of = _pytest_items(mine, secs, big, target)
+        if xd:
+            longest = target - PYTEST_START
+            moved = [(n, m) for n, m in items if m * XDIST_SLOWDOWN > longest]
+            items = [(n, m) for n, m in items if m * XDIST_SLOWDOWN <= longest]
+            moved_alone = alone_of
+        else:
+            items += moved
+            for n, _m in moved:
+                f = n.split("@")[0]
+                if f in moved_alone:
+                    alone_of[f] = moved_alone[f]
         if xd and selftest and items:                 # the self-test packed as an item of its own (it runs after pytest)
             items.append((ST_ITEM, st_min * XDIST_SPEEDUP))
         if not items:
@@ -341,11 +378,14 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
         chunks = []                                    # a set's stops together, a big set (the crane) in chunks
         for s, ids in by_set.items():
             work = [(i, float(pcc_lin.get(i, LINE_DEFAULT)) / 60) for i in ids]
-            parts = pack(work, cap / 2) if sum(m for _, m in work) > cap / 2 else [work]
+            apart = tuple(p for p in TOUR_APART if p[0] in ids and p[1] in ids)
+            parts = pack(work, cap / 2, apart=apart) if sum(m for _, m in work) > cap / 2 or apart else [work]
             for k, b in enumerate(parts):
                 chunks.append((f"{s}#{k}", sum(m for _, m in b) + per_set_build, [i for i, _ in b]))
         stops_of = {name: ids for name, _m, ids in chunks}
-        for b in pack([(n, m) for n, m, _ in chunks], cap):
+        chunk_of = {i: name for name, _m, ids in chunks for i in ids}
+        apart = tuple((chunk_of[a], chunk_of[b]) for a, b in TOUR_APART if a in chunk_of and b in chunk_of)
+        for b in pack([(n, m) for n, m, _ in chunks], cap, apart=apart):
             mine = {i for n, _ in b for i in stops_of[n]}
             ids = [i for i in order if i in mine]
             sets = sorted({set_of[i] for i in ids})
