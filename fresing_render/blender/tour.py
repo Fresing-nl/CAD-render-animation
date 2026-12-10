@@ -5757,7 +5757,7 @@ def _check_props(scene):
 
 
 
-@tour_set("maker", "Your floor plan under the mill", "test_mill.step", added="0.2.451", changed="0.2.451")
+@tour_set("maker", "Your floor plan under the mill", "test_mill.step", added="0.2.449", changed="0.2.449")
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
     mill, scaled by two clicks on its long wall and a typed 40.3 m, put round the mill and shown in the picture
@@ -7061,7 +7061,7 @@ stop("maker_plan", LOOK, "maker", "Your floor plan under the floor",
      "Surroundings maker…: the window shows the plan from above, the Workshop tab's Plan step lists the DXF's layers "
      "(untick one and its lines go), Fade makes it lighter, Move and Turn drag it; Set the scale – two clicks on a "
      "wall's ends, type 40.3 m – keeps it to scale.", where="Fresing > Surroundings maker… (Workshop, Plan)",
-     since="0.2.451", check=_check_maker)
+     since="0.2.449", check=_check_maker)
 stop("looks", LOOK, HUB_SET, "Light looks",
      "The Dark studio look: a dark background with rim lights. The other looks are one click each in 5 Scene & Render > Light look.",
      where="5 Scene & Render > Light look", check=_check_looks, since="0.2.47")

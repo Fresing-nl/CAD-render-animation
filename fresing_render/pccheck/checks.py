@@ -12079,7 +12079,7 @@ def make_parts_list(ctx):
 
 
 
-@line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.451",
+@line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.449",
       what="Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
            "bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed "
            "40.3 m, put round the test mill and shown in the picture; rendered small from above (processor, draft): "

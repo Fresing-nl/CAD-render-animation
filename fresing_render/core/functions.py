@@ -788,7 +788,7 @@ fn(id="scene.props_detail", title="Props: detail by distance", family="scene", p
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.maker_plan", title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
-   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.451", short="Floor plan",
+   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.449", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",

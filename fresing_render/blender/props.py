@@ -5776,7 +5776,8 @@ class FRPlan(bpy.types.PropertyGroup):
         description="Puts the plan into renders and videos too, lying on the floor. Off: you see it only while you "
                     "work (never by itself in a picture)")
     layers: CollectionProperty(type=FRPlanLayer)
-    layer_index: IntProperty(default=0)
+    layer_index: IntProperty(name="Selected layer", default=0,
+                             description="The layer picked in the list of the plan's DXF layers")
     unit_text: StringProperty(default="", description="The DXF's own unit, in words")
     left_out: StringProperty(default="", description="What the DXF reader left out, by kind (texts, hatches …)")
 
