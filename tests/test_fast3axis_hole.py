@@ -54,8 +54,21 @@ def scene(tmp_path_factory):
     fresing_render.unregister()
 
 
-def test_no_column_of_the_block_is_dropped(scene):
+# Task 0583c: the frames in PIECES windows, one test each (the whole loop took 4–5 min on GitHub): every frame is still
+# looked at, by exactly one piece; the module's set-up (~17 s) runs once per process.
+PIECES = 4
+
+
+def _window(sc, piece):
+    frames = list(range(sc.frame_start, sc.frame_end + 1))
+    n = -(-len(frames) // PIECES)
+    return frames[piece * n:(piece + 1) * n]
+
+
+@pytest.mark.parametrize("piece", range(PIECES))
+def test_no_column_of_the_block_is_dropped(scene, piece):
     sc = scene
+    assert sorted(f for i in range(PIECES) for f in _window(sc, i)) == list(range(sc.frame_start, sc.frame_end + 1))
     tl = machining._timeline(sc)
     assert tl.map is not None and tl.stats.extra["map_moves"] > 1000
     hm = tl.map.hm
@@ -65,7 +78,7 @@ def test_no_column_of_the_block_is_dropped(scene):
     xs = np.arange(lo[0] + 0.25, hi[0] - 0.2, 0.5)
     ys = np.arange(lo[1] + 0.25, hi[1] - 0.2, 0.5)
     bad_tiles, misses = [], []
-    for f in range(sc.frame_start, sc.frame_end + 1):
+    for f in _window(sc, piece):
         v, t = tl.mesh_at(float(f))[:2]
         bvh = BVHTree.FromPolygons([Vector(p) for p in np.asarray(v, float) / MM], np.asarray(t).tolist())
         miss = sum(bvh.ray_cast(Vector((x, y, hi[2] + 10.0)), Vector((0, 0, -1)))[0] is None for x in xs for y in ys)

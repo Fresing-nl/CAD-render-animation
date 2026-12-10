@@ -331,7 +331,11 @@ def test_update_model_keeps_work(scene):
     assert len(list(build.iter_parts(scene))) == 20         # revision B: 21 placed, one bolt less (task 0122)
 
 
-def test_render_queue_still_and_video(scene, tmp_path):
+def test_render_queue_still_and_video(scene, tmp_path, monkeypatch):
+    import sys
+    sys.path.insert(0, os.path.dirname(__file__))
+    from queue_small import small_frames
+    small_frames(monkeypatch, 0.25)     # task 0583c: the animation's frames 240 x 136 – files and words are checked here
     s = scene.fresing
     j = boom_joint(scene)
     s.out_resolution = "preview"

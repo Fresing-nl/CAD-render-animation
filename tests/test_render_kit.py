@@ -125,39 +125,56 @@ def test_bat_asks_when_to_start():
     assert "fresing_site_kit.zip" in readme and "site_pictures_<date>.zip" in readme and "Save draft" in readme
 
 
-def test_kit_end_to_end_small(tmp_path):
-    """Both moving models through the kit, small (480 px, Draft, processor, clips of half a second): the projects are
-    made, the stills taken in a saved pose, Thor's loop and the press's product video (taking the DRAWER apart)
-    rendered with posters, everything in site_pictures_<date>.zip with the log."""
+INI_THOR = ("[thor]\nfile = thor.step\ntitle = Thor\nlook = DARK\nviews = LOW\nproject = thor\n"
+            "pose = Lift and turn\nvideo = animation\ncredit = Thor by AngelLM, CC BY-SA 4.0\n")
+INI_PRESS = ("[ceb_press]\nfile = ceb_press.step\ntitle = Press\nlook = SUN\nsurroundings = SKY\n"
+             "weather = Clear day\nviews = ISO_LEFT\nproject = ceb_press\nvideo = product\n"
+             "take_apart = DRAWER\ncredit = CEB Press by Open Source Ecology, CC BY-SA 4.0\n")
+
+
+def _kit_small(tmp_path, model):
+    """One moving model through the kit, small (480 px, Draft, processor, clips of half a second), with both models
+    in models.ini and ``--only=<model>``. Task 0583c: one test per model (they were one test of ~6–9 min on
+    GitHub); every check of the old test is in one of the two, the ones about the run as a whole in both."""
     pytest.importorskip("bpy")
     pytest.importorskip("OCP")
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import make_site_projects as msp
     models = tmp_path / "kit" / "models"
-    for model in ("thor", "ceb_press"):
-        msp.convert(model, str(models))
-    ini = _ini(tmp_path, "[thor]\nfile = thor.step\ntitle = Thor\nlook = DARK\nviews = LOW\nproject = thor\n"
-                         "pose = Lift and turn\nvideo = animation\ncredit = Thor by AngelLM, CC BY-SA 4.0\n"
-                         "[ceb_press]\nfile = ceb_press.step\ntitle = Press\nlook = SUN\nsurroundings = SKY\n"
-                         "weather = Clear day\nviews = ISO_LEFT\nproject = ceb_press\nvideo = product\n"
-                         "take_apart = DRAWER\ncredit = CEB Press by Open Source Ecology, CC BY-SA 4.0\n")
+    msp.convert(model, str(models))
+    ini = _ini(tmp_path, INI_THOR + INI_PRESS)
     out = tmp_path / "kit" / "output"
     res = subprocess.run([sys.executable, os.path.join(KIT, "make_site_pictures.py"), str(models), str(out), ini,
-                          "--small"], capture_output=True, text=True, timeout=1500)
+                          "--small", f"--only={model}"], capture_output=True, text=True, timeout=1500)
     log = (out / "log.txt").read_text(encoding="utf-8")
     assert res.returncode == 0, log[-4000:] + res.stderr[-2000:]
-    assert "Expected time on an RTX 3090" in log and "weather: Clear day" in log
-    assert "motion: 18 joints" in log and "motion: 2 joints, 2 cylinders" in log
+    assert "Expected time on an RTX 3090" in log
     zips = [f for f in os.listdir(out) if f.startswith("site_pictures_") and f.endswith(".zip")]
     assert zips == [_kit().zip_name()]
     with zipfile.ZipFile(out / zips[0]) as z:
         names = set(z.namelist())
         info = json.loads(z.read("site_pictures.json"))
-    assert {"log.txt", "site_pictures.json", "thor_low.jpg", "thor_loop.mp4", "thor_loop_poster.jpg",
-            "ceb_press_iso_left.jpg", "ceb_press_product.mp4", "ceb_press_product_poster.jpg"} <= names
+    assert {"log.txt", "site_pictures.json"} <= names and info["app"]
     videos = {i["file"]: i for i in info["items"] if i["kind"] == "video"}
+    return log, names, info, videos
+
+
+def test_kit_end_to_end_small_thor(tmp_path):
+    """Thor: the project made, the still taken in a saved pose, its loop rendered with a poster, in the zip."""
+    log, names, _info, videos = _kit_small(tmp_path, "thor")
+    assert "motion: 18 joints" in log
+    assert {"thor_low.jpg", "thor_loop.mp4", "thor_loop_poster.jpg"} <= names
     assert videos["thor_loop.mp4"]["loop"] and videos["thor_loop.mp4"]["poster"] == "thor_loop_poster.jpg"
+
+
+def test_kit_end_to_end_small_press(tmp_path):
+    """The press: the project made in the weather asked for, its still, its product video (taking the DRAWER apart)
+    rendered with a poster, in the zip."""
+    log, names, info, videos = _kit_small(tmp_path, "ceb_press")
+    assert "weather: Clear day" in log
+    assert "motion: 2 joints, 2 cylinders" in log
+    assert {"ceb_press_iso_left.jpg", "ceb_press_product.mp4", "ceb_press_product_poster.jpg"} <= names
     assert videos["ceb_press_product.mp4"]["video"] == "product"
-    assert info["models"]["ceb_press"]["credit"].startswith("CEB Press") and info["app"]
+    assert info["models"]["ceb_press"]["credit"].startswith("CEB Press")
     assert "take-apart" not in log, "the product video left out the take-apart of DRAWER"
     assert "small test: DRAWER is chosen" in log

@@ -15,16 +15,23 @@ INPUT = r"\b%s\.inputs\[\s*(\d+)\s*\]"
 def problems_in(text, name="<text>"):
     """Lines that pick an input of a moved node by number. A variable counts as that node from the line that makes
     it until it is assigned again."""
+    # Task 0583c: only the variables that hold a moved node are kept (a variable assigned anything else is dropped –
+    # it could never give a line), and each line is first looked at for ".inputs[" at all. The same lines are found;
+    # looking at every variable ever assigned on every line took 4–7 min on GitHub.
     out, kind = [], {}
     for i, line in enumerate(text.splitlines(), 1):
-        for var, t in kind.items():
-            for m in re.finditer(INPUT % re.escape(var), line):
-                if t and int(m.group(1)) >= MOVED_NODES[t]:
-                    out.append(f"{name}:{i}: {line.strip()}")
+        if kind and ".inputs[" in line.replace(" ", ""):
+            for var, t in kind.items():
+                for m in re.finditer(INPUT % re.escape(var), line):
+                    if int(m.group(1)) >= MOVED_NODES[t]:
+                        out.append(f"{name}:{i}: {line.strip()}")
         m = ASSIGN.match(line)
         if m:
             c = CREATE.search(m.group(2))
-            kind[m.group(1)] = c.group(1) if c and c.group(1) in MOVED_NODES else None
+            if c and c.group(1) in MOVED_NODES:
+                kind[m.group(1)] = c.group(1)
+            else:
+                kind.pop(m.group(1), None)
     return out
 
 
