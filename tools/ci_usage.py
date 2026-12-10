@@ -15,7 +15,9 @@ the release without tests, stale = the precheck alone, cancelled), and prints:
 - the busiest moments: how many jobs ran and how many waited (sampled every minute).
 
 Times are GitHub's own (job `created_at`, `started_at`, `completed_at`). A slot-minute is one job running for one
-minute on one runner (Linux or Windows; the limit counts both – 60 at a time for the organization on GitHub Team since 1 Dec 2026, 40 on Pro before).
+minute on one runner (Linux or Windows; the limit counts both – 500 at a time for the organization on GitHub Enterprise
+since 10 Dec 2026, 60 on Team from 1 Dec, 40 on Pro before). Task 0583a: a run has ~40-50 jobs of ~12 min (the pieces of
+tools/ci_layout.py); the helper runs of task 0466 are gone, older ones still count as mode "helper".
 """
 
 from __future__ import annotations
@@ -95,7 +97,7 @@ def mode_of(run: dict) -> str:
         return "lane"
     if "catch-up" in verdict:
         return "catchup"
-    if "helper run" in verdict:                      # task 0466: groups held back in another run of the same commit
+    if "helper run" in verdict:                      # task 0466 (until 0583a): groups held back in another run
         return "helper"
     pre = next((j for n, j in names.items() if n.startswith("Precheck")), None)
     tests = [n for n in ran if is_test_job(n)]

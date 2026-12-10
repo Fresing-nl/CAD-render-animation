@@ -37,7 +37,7 @@ its own, fresh settings folder (BLENDER_USER_RESOURCES), then runs:
            this version on a local GitHub-like server, Update now, closes, is updated and starts again
 
     python3 tools/ci_real_app.py --blender <blender program> --wheels <linux wheels dir> --out <dir>
-                                 [--only ui1,paths | --group ui] [--timeout-min 40]
+                                 [--only ui1,paths] [--pcc <pieces json>] [--timeout-min 40]
 
 Needs xvfb-run and ImageMagick ("import") for ui1/ui2. Every test's log and screenshots land in
 <out>/<test>/; the verdict per test is printed, written to <out>/summary.md and to the GitHub job
@@ -47,6 +47,7 @@ summary. Exit code 1 when any test failed, did not finish, or reported no RESULT
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -73,7 +74,7 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 43, "pccheck2": 4, "pccheckheavy": 17, "update": 66, "tour": 180, "tour2": 2, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 244, "pccheckheavy": 17, "update": 66, "tour": 180, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
@@ -84,41 +85,14 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 53,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
               "sidelook": 49}
-# Tests that take ~10 min on a usual runner get a longer box than --timeout-min (task 0298: the PC check's first half
-# took 10 min on one runner and over 15 on two others – every line 1.4-1.8x slower, from the first import on). Task 0319:
-# the test tour's halves too – 0299's half took 15.0 min, and one new stop moved its weather stops into the other half.
-LONG_MIN = {"pccheck": 25, "pccheck2": 25, "tour": 25, "tour2": 25}
+# The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
+# pieces of ~12 minutes (task 0583a, --pcc), each with the box of --timeout-min.
+LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
 MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "studio": 20, "video": 9, "callouts": 8}   # UITEST_QUICK=1 skips renders and the queue
 
-# The real-app tests run on GitHub as parallel jobs, one per group (task 0036, regrouped in task 0063 so that no job
-# takes more than about 8 minutes; task 0108: pccheck had grown to 14 min, two EEVEE lines moved to pccheck-b). Seconds of the tests on a runner (run 42815485418, 10 Nov 2026): pccheck (Full, first
-# part, ~44 lines) ~250 | pccheck-b: pccheck2 (video.labels + queue.time_test) ~215 + ui2 51 + faces 14 + rulesets 32 +
-# decals 20 | callouts 442 (its queued video varies most: alone) | paths 130 + pccheckheavy ~330 | tour ~210 | ui1 377 |
-# surroundings 403 | video 219 + studio 96 + update 28 | milling 32 + cylinder 24 + linkage 27 + waycover + gcode + tourui
-# + clash (task 0065).
-# Add about 1 minute of set-up per job. A new test goes into the group with the fewest minutes
-# (add it to TESTS and MIN_CHECKS too); a test that is in no group, or in two, fails the precheck
-# (tools/ci_precheck.py). The longest job sets the run's length (with the queued-render test of test_air.py, ~10 min).
-# Task 0386: 10 -> 8 groups (28 Nov times: pccheck 14.1, paths-heavy 10.8, ui 10.4, machines 11.2, callouts 13.7 min):
-# paths-heavy's PC check Heavy joined pccheck (a group lane runs never pick: only PC-check tests; every catch-up runs it,
-# so Heavy runs on the merged code too), its panel / setup / firstsetup joined ui, callouts (its queued video varies most,
-# 5-14 min) joined machines. The two job slots went to the pytest groups (10).
-GROUPS = {
-    "pccheck": ["pccheck", "pccheckheavy"],   # task 0386: + the PC check Heavy (scaled down, ~8 min; lane runs skip both)   # the PC check (Full) in two halves, task 0063: lines of tools/ci_pccheck_lines.py
-    "pccheck-b": ["pccheck2", "lock", "clientkeys", "keys", "demokits", "drawn", "quiet", "lesson", "move", "jointfold"],   # jointfold: task 0290 (~40 s)   # move: task 0307 (~40 s)   # lesson: task 0230 (~1.5 min)   # quiet: task 0241 (~40 s)   # drawn: task 0240 (~0.5 min); demokits: task 0228 (~1 min)   # lock: task 0213 (~1 min); clientkeys: task 0227 (~40 s)          # task 0108: + the two EEVEE lines (~495 s); its small tests moved below
-    "tour": ["tour", "toolbox", "forms", "welds", "trackdrive"],   # trackdrive: task 0529 (~1 min)   # welds: task 0319 (~40 s)     # forms: task 0282 (~1 min); toolbox: task 0217 (~2 min: two small house bakes); the automatic test tour (task 0060: with paths-heavy it took 18 min);
-    "tour-b": ["tour2", "highlight", "start", "route", "workspaces2", "fromproject"],   # fromproject: task 0523 (~1 min)   # workspaces2: task 0294 (~1 min)   # route: task 0298 (~30 s)   # task 0062: + the lesson highlight (~1.5 min)                # task 0108: in two halves (729 s of stops in one job, 10-13 min)
-    "ui": ["ui1", "spool", "layout", "left", "settings", "locations",
-           "panel", "setup", "firstsetup", "gearnodes"],     # gearnodes: task 0545 (~1.5 min); spool: task 0080, about 1 minute; left: task 0260; settings: 0271; locations: 0272 (~40 s)
-    "scenes": ["surroundings", "vessel", "rulesets", "decals", "usage", "setupcrane", "backups", "lessoni", "projectlock", "assetpicker", "blendkit"],   # assetpicker: task 0508 (~1 min)   # projectlock: 0394 (~1.5 min: five small apps started and ended)   # backups: 0246 (~1.5 min); lessoni: 0230 (~3 min)   # usage: task 0181 (~1 min);
-    # setupcrane: task 0203 (~4 min)
-    "motion": ["applayout", "video", "studio", "update", "ui2", "faces", "lifting", "liftingmake", "leadmotions", "uselooks",
-               "renderview", "colours", "quicklook", "xviews", "steps", "libraries", "queuepc", "jointarrows", "handkeys", "cameracurve", "customer", "anim_bars", "layline", "partshow", "paintundo", "gear", "clickpick", "viewnav", "leadcomposite", "search", "partslist", "sidelook", "sales"],   # sales: task 0517 (~1 min)   # sidelook: task 0481a (~1.5 min: two apps)   # partslist: task 0568 (~40 s)   # search: task 0537c (~1 min)   # leadcomposite: task 0572b (~40 s)   # viewnav: task 0564 (~1.5 min)   # clickpick: task 0553a (~1.5 min)   # gear: task 0546 (~1.5 min)   # paintundo: task 0565 (~40 s)   # partshow: task 0476a (~2 min)   # layline: task 0532b (~1.5 min)   # anim_bars: task 0480d (~1 min)   # customer: task 0516 (~1.5 min)   # cameracurve: task 0528 (~1 min)   # xviews: task 0480c (~1.2 min)   # jointarrows: task 0502 (~1.5 min)   # queuepc: task 0515 (~0.5 min)   # libraries: task 0506 (~1 min: four short starts)   # quicklook: task 0513 (~1 min)   # colours: task 0477a (~1.5 min)   # renderview: task 0467 (~1 min)   # uselooks: 0359 (~40 s)   # leadmotions: 0309 (~1.5 min)   # lifting: 0201; liftingmake: 0204
-    "machines": ["sea", "milling", "cylinder", "linkage", "waycover", "gcode", "tourui", "doublearm", "clash", "flex",
-                 "cables", "paths", "undorebake",
-                 "callouts", "importagain", "importsettings", "place", "copy", "names", "materials", "measure", "menus",
-                 "renderstop", "lessonb"],   # lessonb: task 0304 (~1 min)   # renderstop: task 0444 (~2 min: a second app with real X events)
-}
+# Task 0583a: no groups any more – the precheck packs the tests into jobs of ~12 minutes by their recorded times
+# (tools/ci_layout.py, tools/ci_layout_times.json), and cuts the PC check (Full, Heavy) and the test tour into pieces of
+# lines (--pcc). A new test goes into TESTS and MIN_CHECKS; the precheck fails when a test is in no job or in two.
 
 TESTS = {
     "search": ("Real app: one search inside the app (task 0537c) – Fresing > Search… opens its window, \"turntabel\" typed "
@@ -297,16 +271,11 @@ TESTS = {
     "doublearm": ("Real app: double-arm tool changer – click the hub and the hinge, Check, hand-overs "
                   "(ui_test_doublearm.py)", "ui_test_doublearm.py", True),
     "paths": ("Paths with spaces, accents, ' and – (paths_test_blender.py)", "paths_test_blender.py", False),
-    "pccheck": ("PC check, Full, first part (all lines but four), from the installed launcher (pccheck/launcher.py)", "",
+    "pccheck": ("PC check, Full, from the installed launcher (pccheck/launcher.py); on GitHub in pieces (--pcc)", "",
                 "pccheck"),
-    "pccheck2": ("PC check, Full, second part (the four longest lines: video with labels, queue time test, the two "
-                 "EEVEE queue lines)", "",
-                 "pccheck"),
     "pccheckheavy": ("PC check, Heavy (scaled down), from the installed launcher", "", "pccheck"),
-    "tour": ("Test tour, the automatic run (PC check mode Tour) from the installed launcher: every other stop "
-             "(the rest in tour2, task 0108)", "", "pccheck"),
-    "tour2": ("Test tour, the automatic run: the other half of the stops (tools/ci_pccheck_lines.py tour2)", "",
-              "pccheck"),
+    "tour": ("Test tour, the automatic run (PC check mode Tour) from the installed launcher; on GitHub in pieces of "
+             "stops, each building only its sets (--pcc)", "", "pccheck"),
     "layout": ("Real app: the layout kept on open, Live preview kept, the header button (ui_test_layout.py)",
                "ui_test_layout.py", True),
     "tourui": ("Real app: test tour – make, open, Go here and in another project, OK / Problem, Copy results "
@@ -541,7 +510,7 @@ def fake_install(blender: str, folder: str) -> str:
     return os.path.join(bdir, os.path.basename(blender))
 
 
-def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
+def judge(key: str, code, text: str, timeout_min: float, quick: bool = False, minimum: int | None = None):
     """Verdict of one test from its exit code (None = stopped at the timeout) and its output.
 
     Returns (passed, detail, failure lines)."""
@@ -556,10 +525,8 @@ def judge(key: str, code, text: str, timeout_min: float, quick: bool = False):
     if key == "blendkit":             # their add-on's own tracebacks (its helper program is not running here) are theirs
         stray = [i for i in stray if "fresing_render" in "\n".join(lines[i:i + 80])
                  or "blenderkit/" not in "\n".join(lines[i:i + 80])]
-    minimum = (MIN_CHECKS_QUICK if quick else {}).get(key, MIN_CHECKS[key])
-    if key in ("tour", "tour2"):                  # each job runs its half of the stops (task 0108): all of that half
-        import ci_pccheck_lines
-        minimum = len(ci_pccheck_lines.ids_for("tour1" if key == "tour" else "tour2"))
+    if minimum is None:                           # task 0583a: a piece of the PC check / tour – every line of the piece
+        minimum = (MIN_CHECKS_QUICK if quick else {}).get(key, MIN_CHECKS[key])
     if code is None:
         verdict, detail = False, f"did not finish within {timeout_min:.0f} minutes"
     elif m is None:
@@ -585,8 +552,10 @@ def main(argv=None) -> int:
     ap.add_argument("--wheels", required=True, help="folder with the Linux OpenCascade wheels")
     ap.add_argument("--out", required=True)
     ap.add_argument("--only", default=",".join(TESTS), help="tests to run, comma-separated (default: all)")
-    ap.add_argument("--group", help="run one group of GROUPS (a parallel job on GitHub) instead of --only")
     ap.add_argument("--timeout-min", type=float, default=15, help="per test (they take 1-7 minutes)")
+    ap.add_argument("--pcc", default="", help="task 0583a: pieces of the PC check / Heavy / test tour as JSON "
+                    "[{\"pcc\": \"full\"|\"heavy\"|\"tour\", \"ids\": [line ids], \"with\": [lines they need], "
+                    "\"sets\": [tour sets]}] (tools/ci_layout.py), each run like its whole test with only those lines")
     args = ap.parse_args(argv)
 
     blender = os.path.abspath(args.blender)
@@ -602,10 +571,21 @@ def main(argv=None) -> int:
     base_env = dict(os.environ, BLENDER_USER_RESOURCES=user_res, PYTHONUNBUFFERED="1",
                     TOOLBOX_HOME=os.path.join(work, "Toolbox é"))   # task 0217: never the runner's own home folder
     rows = []
-    keys = GROUPS[args.group] if args.group else [k.strip() for k in args.only.split(",") if k.strip()]
+    keys = [k.strip() for k in args.only.split(",") if k.strip()]
+    pieces = {}                                      # task 0583a: "pccheck#3" -> {"pcc", "ids", "with", "sets"}
+    for n, piece in enumerate(json.loads(args.pcc) if args.pcc else [], 1):
+        base = {"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}[piece["pcc"]]
+        pieces[f"{base}#{n}"] = piece
+        keys.append(f"{base}#{n}")
+    secs_of = {}                                     # task 0583a: seconds per test, for ci_status.py --record
     for key in keys:
+        piece = pieces.get(key)
+        key, part = (key.split("#")[0], key) if piece else (key, key)
+        run_ids = list(piece["ids"]) + list(piece.get("with", [])) if piece else []
         title, script, gui = TESTS[key]
-        folder = os.path.join(out, key)
+        if piece:
+            title = f"{title.split(',')[0].split(' (')[0]} – piece {part.split('#')[1]}: {len(piece['ids'])} lines"
+        folder = os.path.join(out, part)
         os.makedirs(folder, exist_ok=True)
         env = dict(base_env, UITEST_OUT=folder)
         # task 0515: the PC's one render queue lives in the settings folder – each test gets an empty one of its own
@@ -645,16 +625,13 @@ def main(argv=None) -> int:
             launcher = os.path.join(user_res, "extensions", "user_default", "fresing_render", "pccheck", "launcher.py")
             env.update(FRESING_PCCHECK_DIR=os.path.join(folder, "history"), FRESING_PCCHECK_NO_OPEN="1")
             cmd = ["xvfb-run", "-a", "-s", SCREEN, blender, "--background", "--online-mode", "--python-exit-code", "1",
-                   "--python", launcher, "--", folder, {"pccheckheavy": "heavy", "tour": "tour", "tour2": "tour"}.get(key, "full")]
-            if key in ("pccheck", "pccheck2"):         # Full is split over two jobs (task 0063, tools/ci_pccheck_lines.py)
-                import ci_pccheck_lines
-                part = "linux1" if key == "pccheck" else "linux2"
-                env["FRESING_PCCHECK_ONLY"] = ",".join(ci_pccheck_lines.ids_for(part))
-            if key in ("tour", "tour2"):               # the tour in two jobs (task 0108)
-                import ci_pccheck_lines
-                env["FRESING_PCCHECK_ONLY"] = ",".join(ci_pccheck_lines.ids_for("tour1" if key == "tour" else "tour2"))
+                   "--python", launcher, "--", folder, {"pccheckheavy": "heavy", "tour": "tour"}.get(key, "full")]
             if key == "pccheckheavy":
                 env["FRESING_PCCHECK_HEAVY_SMALL"] = "1"
+            if piece:                                  # task 0583a: only this piece's lines (and the tour sets they use)
+                env["FRESING_PCCHECK_ONLY"] = ",".join(run_ids)
+                if piece.get("sets"):
+                    env["FRESING_TOUR_SETS"] = ",".join(piece["sets"])
         elif gui is None:                            # a driver of its own (own settings folder and screen)
             cmd = [sys.executable, script_path, "--gui", "--blender", blender, "--wheels", os.path.abspath(args.wheels),
                    "--out", folder, "--timeout-min", str(args.timeout_min)]
@@ -682,7 +659,7 @@ def main(argv=None) -> int:
         for cf in crash_files:
             if os.path.isfile(cf):
                 os.remove(cf)
-        minutes = max(args.timeout_min, LONG_MIN.get(key, 0))
+        minutes = args.timeout_min if piece else max(args.timeout_min, LONG_MIN.get(key, 0))
         code, secs, text = run(cmd, env, os.path.join(folder, "blender_output.log"), minutes * 60)
         if code not in (0, 1):                       # Blender itself stopped (139 = it crashed): show where
             import glob
@@ -690,18 +667,18 @@ def main(argv=None) -> int:
                 if os.path.isfile(cf):
                     with open(cf, encoding="utf-8", errors="replace") as fh:
                         print(f"-- Blender's crash file {cf} (exit code {code}):\n" + fh.read()[:6000], flush=True)
-        verdict, detail, fails = judge(key, code, text, minutes, bool(os.environ.get("UITEST_QUICK")))
+        verdict, detail, fails = judge(key, code, text, minutes, bool(os.environ.get("UITEST_QUICK")),
+                                       len(run_ids) if piece else None)
+        if not piece:
+            secs_of[key] = round(secs, 1)
         if gui == "pccheck":                         # skips only for "no graphics card", every line there
             import ci_check_pccheck
             block = os.path.join(folder, "history", "last_run.txt")
             text_block = open(block, encoding="utf-8").read() if os.path.isfile(block) else ""
-            import ci_pccheck_lines
-            _rows, problems = ci_check_pccheck.judge(
-                text_block, {"pccheckheavy": ci_check_pccheck.MIN_LINES_HEAVY,
-                             "tour": len(ci_pccheck_lines.ids_for("tour1")),
-                             "tour2": len(ci_pccheck_lines.ids_for("tour2")),
-                             "pccheck": len(ci_pccheck_lines.ids_for("linux1")),
-                             "pccheck2": len(ci_pccheck_lines.ids_for("linux2"))}.get(key, ci_check_pccheck.MIN_LINES_FULL))
+            want = len(run_ids) if piece else {"pccheckheavy": ci_check_pccheck.MIN_LINES_HEAVY,
+                                               "tour": ci_check_pccheck.MIN_LINES_TOUR}.get(key, ci_check_pccheck.MIN_LINES_FULL)
+            _rows, problems = ci_check_pccheck.judge(text_block, want)
+            ci_check_pccheck.print_line_secs(_rows, "linux")
             if problems:
                 verdict = False
                 detail += "; " + "; ".join(problems[:3])
@@ -709,7 +686,9 @@ def main(argv=None) -> int:
         rows.append((title, verdict, detail, secs, fails))
         print(f"== {title}: {'PASS' if verdict else 'FAIL'} - {detail} ({secs:.0f} s)", flush=True)
 
-    lines = [f"### Real app (Linux, virtual screen){f' - group {args.group}' if args.group else ''}", "", "| Test | Result | Time |", "| --- | --- | --- |"]
+    if secs_of:                                      # task 0583a: read by ci_status.py --record
+        print("REALAPP_SECS " + json.dumps(secs_of, sort_keys=True), flush=True)
+    lines = ["### Real app (Linux, virtual screen)", "", "| Test | Result | Time |", "| --- | --- | --- |"]
     for title, ok, detail, secs, _ in rows:
         lines.append(f"| {title} | {'✅' if ok else '❌'} {detail} | {secs / 60:.1f} min |")
     for title, ok, detail, secs, fails in rows:

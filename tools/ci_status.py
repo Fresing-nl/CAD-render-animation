@@ -6,7 +6,10 @@
     python3 tools/ci_status.py --wait               # wait until the run has finished – at most 9 min per call
                                                     # (task 0400): exit 2 + "STILL RUNNING" → call it again
     python3 tools/ci_status.py --run 123456789 --log "Windows"   # whole log of the job(s) matching "Windows"
-    python3 tools/ci_status.py --run 123456789 --record   # copy a green run's times into tools/ci_times.json
+    python3 tools/ci_status.py --run 123456789 --record   # copy a green full run's times into tools/ci_times.json and
+                                                    # tools/ci_layout_times.json (the planner packs the jobs by them)
+    python3 tools/ci_status.py --run 123456789 --pieces   # every job of the run with its result and planned minutes
+                                                    # (the verdict job prints this; task 0583a)
     python3 tools/ci_status.py --claimed             # the version claim (tasks/MERGING.md on main) and its age
     python3 tools/ci_status.py --claim               # take the claim: the next version, for this branch's task
     python3 tools/ci_status.py --claim --no-version  # a task that raises no version (tools, docs) takes its turn
@@ -30,7 +33,8 @@ background let sessions end their turn while they held the version claim (0389 s
 (still running / no run yet: call it again – CLAUDE.md section 2: never end the turn while you hold the claim).
 
 Prints the mode of the run (full / docs / reuse, chosen by the precheck job, task 0036), each job with its
-time, the run's total, a flag for a job that took more than 1.5 x its recorded time, and for a failed job
+time, the run's total, a flag for a job that took more than 1.5 x its planned minutes (task 0583a: the precheck's
+PLAN_MINUTES line; else its recorded time), and for a failed job
 the failing step, the error annotations and the last lines of its log. Exit code: 0 = all jobs passed, 1 = something failed, 2 = still running
 or no run found, 3 = this branch's task lost the version claim (task 0438). Uses the `gh` command (set up in the chats); only the GitHub API paths for runs,
 jobs, job logs and annotations are needed.
@@ -108,7 +112,7 @@ def find_run(args):
     else:
         sha = _git("rev-parse", "HEAD")
     runs = gh(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?head_sha={sha}&per_page=20")["workflow_runs"]
-    runs = [r for r in runs if r["head_sha"] == sha and not is_helper_run(r)]   # task 0466: a helper is never the run
+    runs = [r for r in runs if r["head_sha"] == sha]
     if args.branch:          # a commit pushed to a task branch and to main has a run on each
         runs = [r for r in runs if r["head_branch"] == args.branch]
     return _prefer_push(runs) if runs else None
@@ -130,7 +134,8 @@ def still_running_note() -> str:
 
 TASK_LIST_GRACE = 90                             # s: --wait looks this long for a run before "task list only: no run"
 TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_times.json")
-SLOW = 1.5                                       # flag a job that takes more than 1.5 x its recorded time
+LAYOUT_TIMES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ci_layout_times.json")
+SLOW = 1.5                                       # flag a job that takes more than 1.5 x its planned (or recorded) time
 
 
 def _minutes(a: str | None, b: str | None) -> float | None:
@@ -155,12 +160,27 @@ def _recorded() -> dict:
         return {}
 
 
-def slow_note(name: str, minutes: float | None, recorded: dict) -> str:
-    """' - SLOW: usually 4.0 min' when the job took more than SLOW x its recorded minutes (and over a minute)."""
-    usual = recorded.get(name)
+def slow_note(name: str, minutes: float | None, recorded: dict, planned: dict | None = None) -> str:
+    """' - SLOW: planned 11.0 min' when the job took more than SLOW x its planned minutes (task 0583a: the precheck's
+    PLAN_MINUTES, the piece's own plan – job names change from run to run), else ' - SLOW: usually …' against its
+    recorded minutes; never under a minute."""
+    plan = (planned or {}).get(name)
+    usual = plan or recorded.get(name)
     if minutes is None or not usual or minutes <= max(1.0, SLOW * usual):
         return ""
-    return f" - SLOW: usually {usual:.1f} min"
+    return f" - SLOW: {'planned' if plan else 'usually'} {usual:.1f} min"
+
+
+def plan_minutes(jobs) -> dict:
+    """{job name: planned minutes} from the precheck's PLAN_MINUTES line (task 0583a), {} for older runs."""
+    pre = [j for j in jobs if j["name"].startswith("Precheck") and j.get("conclusion") == "success"]
+    if not pre:
+        return {}
+    m = re.search(r"^PLAN_MINUTES (\{.*\})\s*$", _log(pre[0]["id"]), re.M)
+    try:
+        return json.loads(m.group(1)) if m else {}
+    except ValueError:
+        return {}
 
 
 def run_mode(jobs) -> str:
@@ -191,16 +211,15 @@ def show(run, log_filter: str | None) -> int:
     mode = run_mode(jobs)
     if mode:
         print(f"  Mode: {mode}")
-    for line in helper_notes(run):
-        print(f"  {line}")
     recorded = _recorded()
+    planned = plan_minutes(jobs)
     bad = False
     for job in jobs:
         state = job["conclusion"] or job["status"]
         mark = {"success": "OK  ", "failure": "FAIL", "cancelled": "STOP", "skipped": "skip"}.get(state, state)
         mins = _minutes(job.get("started_at"), job.get("completed_at")) if state != "skipped" else None
         print(f"  [{mark}] {job['name']} ({'-' if state == 'skipped' else _secs(job)})"
-              f"{slow_note(job['name'], mins, recorded)}")
+              f"{slow_note(job['name'], mins, recorded, planned)}")
         if state in ("failure", "cancelled", "timed_out"):
             bad = True
             for st in job["steps"]:
@@ -234,38 +253,36 @@ def show(run, log_filter: str | None) -> int:
     return 1 if bad or run.get("conclusion") != "success" else 0
 
 
-HELPER_TITLE = "Helper for run "                  # task 0466: tests.yml's run-name of a helper run (tools/ci_helper.py)
-
-
-def is_helper_run(run) -> bool:
-    return run.get("event") == "workflow_dispatch" and str(run.get("display_title") or "").startswith(HELPER_TITLE)
-
-
-def helper_notes(run, api=None) -> list[str]:
-    """Task 0466: a helper run and the run it helps are one result – the helped run's jobs take the helper's results
-    and its verdict says it. These lines point from one to the other."""
+def pieces(run, api=None, log=None) -> tuple[list[str], bool]:
+    """Task 0583a: the verdict's list – every test job of the run (a piece) with its result, minutes and planned
+    minutes, failed ones first, and how to run one failed piece again. (lines, any failed)."""
     api = api or gh
-    title = str(run.get("display_title") or "")
-    if is_helper_run(run):
-        return [f"A helper run (task 0466): its groups count in run {title[len(HELPER_TITLE):].split()[0]} – read that "
-                "run for the result."]
-    try:
-        runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?head_sha={run['head_sha']}&per_page=20")
-    except RuntimeError:
-        return []
-    return [f"Helper run {r['id']} ({r['status']} {r.get('conclusion') or ''}".rstrip() + ") ran some of this run's "
-            "held-back groups at once; this run's jobs took its results (task 0466)."
-            for r in runs.get("workflow_runs", [])
-            if r.get("event") == "workflow_dispatch" and str(r.get("display_title") or "") == f"{HELPER_TITLE}{run['id']}"]
-
-
-def taken_from_twin(job) -> bool:
-    """Task 0466: a test job that did not run its tests – it took the result of its twin in a helper run (or handed
-    the group back): its minutes are not the group's."""
-    steps = job.get("steps") or []
-    test = [st for st in steps if st.get("name", "").startswith(("Test suite (pytest", "Real-app tests"))]
-    twin = [st for st in steps if st.get("name", "").startswith("Run here, or take the result of the twin run")]
-    return bool(twin) and bool(test) and all(st.get("conclusion") == "skipped" for st in test)
+    log = log or _log
+    jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+    planned = {}
+    pre = [j for j in jobs if j["name"].startswith("Precheck") and j.get("conclusion") == "success"]
+    if pre:
+        m = re.search(r"^PLAN_MINUTES (\{.*\})\s*$", log(pre[0]["id"]), re.M)
+        try:
+            planned = json.loads(m.group(1)) if m else {}
+        except ValueError:
+            planned = {}
+    tests = [j for j in jobs if j["name"].startswith(("Linux - test suite", "Linux - real app", "Windows - install",
+                                                      "Build the Windows", "Linux - real assets"))]
+    bad = [j for j in tests if j.get("conclusion") not in ("success", "skipped", None)]
+    rows = ["| Piece | Result | Minutes | Planned |", "| --- | --- | --- | --- |"]
+    for j in sorted(tests, key=lambda j: (j.get("conclusion") in ("success", "skipped"), j["name"])):
+        state = j.get("conclusion") or j.get("status") or "?"
+        mark = {"success": "✅", "skipped": "⏭️"}.get(state, "❌")
+        m = _minutes(j.get("started_at"), j.get("completed_at")) if state != "skipped" else None
+        p = planned.get(j["name"])
+        rows.append(f"| {j['name']} | {mark} {state} | {'-' if m is None else f'{m:.1f}'} | "
+                    f"{'-' if p is None else f'{p:.1f}'} |")
+    out = [f"{len(tests)} pieces, {len(bad)} failed"] + rows
+    if bad:
+        out += ["", "A failed piece runs again by itself: the run's page → the failed job → Re-run this job (or "
+                "\"Re-run failed jobs\"). The verdict and the release follow when it goes green (CLAUDE.md section 5)."]
+    return out, bool(bad)
 
 
 def _log(job_id: int) -> str:
@@ -278,6 +295,49 @@ def _log(job_id: int) -> str:
 
 
 HISTORY = 3                                       # runs whose file times are kept; the slowest of them balances the groups
+DURATION = re.compile(r"^\s*(?P<secs>\d+(?:\.\d+)?)s (?P<when>call|setup|teardown)\s+(?P<node>tests/\S+::\S+)\s*$")
+BIG_SECS = 20.0                                   # single pytest tests this long are kept (pytest_big: cutting a file)
+LAYOUT_KINDS = ("real_app", "pcc_linux", "pcc_windows", "pytest_big")
+
+
+def layout_times_of(jobs, log) -> dict:
+    """Task 0583a: one green full run's seconds for tools/ci_layout_times.json – real_app (REALAPP_SECS lines of the
+    real-app jobs), pcc_linux / pcc_windows (PCC_LINE_SECS of the PC-check pieces), pytest_big (pytest's --durations
+    lines of BIG_SECS and more, call + setup of one test)."""
+    out = {k: {} for k in LAYOUT_KINDS}
+    for j in jobs:
+        if j.get("conclusion") != "success" or not j["name"].startswith(("Linux - test suite", "Linux - real app",
+                                                                        "Windows - install")):
+            continue
+        for line in log(j["id"]).splitlines():
+            line = line.strip()
+            if line.startswith("REALAPP_SECS "):
+                out["real_app"].update(json.loads(line[len("REALAPP_SECS "):]))
+            elif line.startswith("PCC_LINE_SECS "):
+                plat, _, rest = line[len("PCC_LINE_SECS "):].partition(" ")
+                if plat in ("linux", "windows"):
+                    out[f"pcc_{plat}"].update(json.loads(rest))
+            elif (m := DURATION.match(line)) and m.group("when") != "teardown":
+                node = m.group("node")
+                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + float(m.group("secs")), 1)
+    out["pytest_big"] = {k: v for k, v in out["pytest_big"].items() if v >= BIG_SECS}
+    return out
+
+
+def merge_layout_times(lt: dict, new: dict) -> None:
+    """Keep the last HISTORY values of every key (``_history``) and the slowest of them as the planner's value; a key
+    missing from this run keeps what it had (a test that was not run here is not forgotten)."""
+    hist = lt.setdefault("_history", {})
+    for kind, values in new.items():
+        h = hist.setdefault(kind, {})
+        have = lt.setdefault(kind, {})
+        for key, secs in values.items():
+            if key not in h:
+                h[key] = [have[key]] if key in have else []
+            h[key] = (h[key] + [round(float(secs), 1)])[-HISTORY:]
+            have[key] = round(max(h[key]), 1)
+        lt[kind] = dict(sorted(have.items()))
+        hist[kind] = dict(sorted(h.items()))
 
 
 def merge_file_times(times: dict, files: dict) -> None:
@@ -310,8 +370,6 @@ def record(run) -> int:
         times = json.load(fh)
     for j in jobs:
         m = _minutes(j.get("started_at"), j.get("completed_at"))
-        if taken_from_twin(j):                       # task 0466: not run here – its minutes say nothing
-            continue
         if j.get("conclusion") == "success" and m is not None and m > 0.05:
             times.setdefault("jobs", {})[j["name"]] = round(m, 1)
     files = {}
@@ -326,6 +384,15 @@ def record(run) -> int:
                 if m:
                     files["packaged self-test"] = round(m * 60, 1)
     merge_file_times(times, files)
+    layout = layout_times_of(jobs, _log)
+    with open(LAYOUT_TIMES, encoding="utf-8") as fh:
+        lt = json.load(fh)
+    merge_layout_times(lt, layout)
+    lt["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
+    with open(LAYOUT_TIMES, "w", encoding="utf-8") as fh:
+        json.dump(lt, fh, indent=1, ensure_ascii=False, sort_keys=False)
+        fh.write("\n")
+    print("Recorded into tools/ci_layout_times.json: " + ", ".join(f"{len(v)} {k}" for k, v in layout.items()))
     times["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
     with open(TIMES, "w", encoding="utf-8") as fh:
         json.dump(times, fh, indent=1)
@@ -446,8 +513,7 @@ def claim_quiet(claim: dict | None, now: datetime, api=None) -> str:
     api = api or gh
     try:
         runs = api(f"repos/{REPO}/actions/workflows/{WORKFLOW}/runs?branch={claim['branch']}&per_page=10")
-        runs = [r for r in runs.get("workflow_runs", []) if r.get("head_branch") == claim["branch"]
-                and not is_helper_run(r)]               # task 0466: a helper's result counts in its run
+        runs = [r for r in runs.get("workflow_runs", []) if r.get("head_branch") == claim["branch"]]
     except (RuntimeError, ValueError, KeyError):
         return ""
     if not runs:
@@ -707,7 +773,10 @@ def main() -> int:
     ap.add_argument("--wait-min", type=float, default=None,
                     help=f"minutes one --wait call waits at most (default {WAIT_CALL_MIN:g})")
     ap.add_argument("--log", metavar="JOB_NAME_PART")
-    ap.add_argument("--record", action="store_true", help="copy this green run's times into tools/ci_times.json")
+    ap.add_argument("--record", action="store_true", help="copy this green full run's times into tools/ci_times.json "
+                    "and tools/ci_layout_times.json")
+    ap.add_argument("--pieces", action="store_true", help="every test job of the run (--run) with its result and "
+                    "planned minutes, as a table (the verdict job's summary; task 0583a)")
     ap.add_argument("--claim", action="store_true", help="take the version claim (tasks/MERGING.md on main)")
     ap.add_argument("--unclaim", action="store_true", help="give the version claim back")
     ap.add_argument("--claimed", action="store_true", help="show the version claim and its age")
@@ -722,6 +791,18 @@ def main() -> int:
     args = ap.parse_args()
     if args.claim or args.unclaim or args.claimed or args.check:
         return claim(args)
+    if args.pieces:
+        run = find_run(args)
+        if run is None:
+            print("No run found.")
+            return 2
+        lines, _bad = pieces(run)
+        text = "\n".join(["### The pieces of this run", ""] + lines) + "\n"
+        print(text)
+        if os.environ.get("GITHUB_STEP_SUMMARY"):
+            with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
+                fh.write(text + "\n")
+        return 0
     if args.wait:                                  # task 0438: every exit of --wait also says when the claim was lost
         code = wait(args)
         branch = args.claim_branch or args.branch or _git("rev-parse", "--abbrev-ref", "HEAD")

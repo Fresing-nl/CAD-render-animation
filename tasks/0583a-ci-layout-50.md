@@ -75,6 +75,23 @@ release chain or helper – those are this task's work.
 
 ---
 
+## Design
+
+- `tools/ci_layout.py` = the planner (no GitHub, no Blender): `plan(target, times, lt, pick, …)` → matrices `pytest`,
+  `demo`, `realapp`, `windows` + `jobs` (kind, name, minutes). Bins packed longest-first into the lightest, as few as
+  keep each ≤ `TARGET_MIN`; `cover_problems(plan)` = every test file / real-app test / Full + Heavy line / tour stop in
+  exactly one piece. Times: `tools/ci_times.json` (pytest files) + `tools/ci_layout_times.json` (real-app tests, PC-check
+  lines Linux / Windows, single long pytest tests), both written by `ci_status.py --record`.
+- `tools/ci_groups.py`: lane / catch-up decide *what* (files → tests) and call `ci_layout.plan(pick=…)` for the pieces.
+- `tools/ci_precheck.py`: cover check, width (`SLOTS` 500, `busy_slots`, `share`), job list + `PLAN_MINUTES`.
+- `tools/ci_real_app.py --only <tests> --pcc <JSON pieces>`; a PC-check / tour piece sets `FRESING_PCCHECK_ONLY` and
+  `FRESING_TOUR_SETS` (`pccheck/tour.py` → `tour.build_all(only=)`).
+- Windows: `ci_windows_install.ps1 -Part u|i|p|b -PcCheckOnly <ids>`; the job `needs: precheck`, prepares, then
+  `tools/ci_wait_build.py` waits for the build job, then the artifacts.
+- `tools/ci_shard.py` (pytest plugin, `FR_SHARDS`): one piece of a long file. pytest-xdist `-n 4 --dist loadfile`.
+- Helper runs (`tools/ci_helper.py`, twin steps, sweeps) removed.
+- Subagents: one independent reviewer of the PowerShell / Windows job (read-only).
+
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:**

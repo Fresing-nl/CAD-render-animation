@@ -1,24 +1,17 @@
-"""How the automatic tests are split over parallel jobs on GitHub (task 0036).
+"""Which tests a run needs, and the lists the planner reads (task 0036; task 0583a).
 
-    python tools/ci_groups.py                 # the pytest groups and the real-app groups, with expected minutes
+Since task 0583a the jobs themselves are planned by `tools/ci_layout.py` (pytest files, real-app tests, pieces of the
+PC check / Heavy / test tour and the Windows parts u / i / p / b packed into jobs of ~12 minutes by their recorded
+times). This file keeps the test-file lists (`test_files`, `demo_files`, SKIPS_ON_GITHUB, `load_times`) and decides
+WHICH tests a lane or catch-up run needs; the planner then packs them the same way as the full run.
 
-pytest: every `tests/test_*.py` file goes into one of PYTEST_GROUPS groups, balanced by the seconds recorded
-for it in `tools/ci_times.json` (the slowest of the last three runs, `ci_status.py --record`) (longest first, each into the lightest group). A new file without a
-recorded time counts NEW_FILE_SECS until its time is recorded (`python3 tools/ci_status.py --record`), so
-no file is ever left out. The packaged self-test (built zip installed into Blender, ~100 s) is placed the
-same way, as one more item; it runs after the group's tests.
+    python tools/ci_groups.py --lane <file> …   # what a lane run of these files would run
 
-Demo (task 0145): the test files that check the made demo project (they import `tests/demo_made.py`) go into
-DEMO_GROUPS groups of their own, "demo 1" …, balanced the same way. On GitHub each such job makes the demo project
-first (~1.5 min) and then runs its files (task 0383: the separate make job was one more job for one group).
+Demo (task 0145): the test files that check the made demo project (they import `tests/demo_made.py`) run in a job of
+their own, "demo 1", which makes the demo first (~1.5 min).
 
 Order (task 0383): GitHub hands its runners to the jobs that wait in about the order they were queued, so every matrix
-lists its slowest group first (`slowest_first`): the run's longest jobs start first when runners are short.
-
-Real app: the groups are the list `GROUPS` in `tools/ci_real_app.py` (kept by hand, next to MIN_CHECKS).
-
-Windows (task 0171): the Windows install test runs as WINDOWS_PARTS, two jobs at once after the build (each installs
-what it needs; `tools/ci_windows_install.ps1 -Part a|b`).
+lists its slowest job first (`slowest_first`).
 
 Lane runs (task 0171): a branch push whose version is not raised yet (the task is still being built) runs only the
 jobs its changed files need: `lane_plan(files)` (`python tools/ci_groups.py --lane <file> …` prints it). A test file
@@ -45,17 +38,12 @@ from __future__ import annotations
 
 import glob
 import json
-import math
 import os
 import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 TIMES = os.path.join(ROOT, "tools", "ci_times.json")
-PYTEST_GROUPS = 10                                 # task 0063: 4 groups 8-14 min; 0108: 7 groups 7-14; 0383: 8 (18-38 min, group 3 hit the 40-min job limit twice); 0386: 10
-                                                   # (slowest of 3 runs); task 0383: 8 – one full run fits GitHub Free's 20
-                                                   # jobs at once (8 pytest + 1 demo + the real-app groups + build)
-DEMO_GROUPS = 1                                    # task 0145: the demo's checks after one make (task 0247: ~5 min)
 DEMO_MARK = "demo_made"                            # a test file that opens the shared made demo imports this module
 NEW_FILE_SECS = 30.0
 SELFTEST = "packaged self-test"
@@ -97,79 +85,9 @@ def demo_files(files: list[str], root: str = ROOT) -> list[str]:
     return out
 
 
-def pytest_groups(files: list[str], secs: dict[str, float], n: int = PYTEST_GROUPS,
-                  selftest_secs: float | None = None, selftest: bool = True, prefix: str = "") -> list[dict]:
-    """[{"name": "1", "files": [...], "selftest": bool, "secs": float}], n groups, every file in exactly one.
-
-    Longest-first into the lightest group; ties broken by name so the split is the same on every machine."""
-    groups = [{"name": prefix + str(i + 1), "files": [], "selftest": False, "secs": 0.0} for i in range(n)]
-    cost = dict(secs)
-    if selftest_secs is not None:
-        cost[SELFTEST] = selftest_secs
-    cost.setdefault(SELFTEST, 100.0)
-    items = sorted(list(files) + ([SELFTEST] if selftest else []), key=lambda f: (-float(cost.get(f, NEW_FILE_SECS)), f))
-    for f in items:
-        pool = groups
-        if f in SKIPS_ON_GITHUB:                # (into a group without another one, while there is one)
-            pool = [g for g in groups if not SKIPS_ON_GITHUB.intersection(g["files"])] or groups
-        g = min(pool, key=lambda g: (g["secs"], g["name"]))
-        if f == SELFTEST:
-            g["selftest"] = True
-        else:
-            g["files"].append(f)
-        g["secs"] += float(cost.get(f, NEW_FILE_SECS))
-    for g in groups:
-        g["files"].sort()
-    return [g for g in groups if g["files"] or g["selftest"]]
-
-
-def matrix_pytest(times: dict | None = None, root: str = ROOT) -> list[dict]:
-    """The plain pytest groups: every test file except the demo's (``matrix_demo``)."""
-    times = load_times() if times is None else times
-    secs = times.get("pytest_files", {})
-    files = test_files(root)
-    demo = set(demo_files(files, root))
-    return slowest_first([{"name": g["name"], "files": " ".join(g["files"]), "selftest": g["selftest"],
-                           "minutes": round(g["secs"] / 60, 1)}
-                          for g in pytest_groups([f for f in files if f not in demo], secs)])
-
-
 def slowest_first(groups: list[dict]) -> list[dict]:
     """The groups with the most minutes first (task 0383); ties keep their order."""
     return sorted(groups, key=lambda g: -float(g.get("minutes") or 0.0))
-
-
-def matrix_demo(times: dict | None = None, root: str = ROOT) -> list[dict]:
-    """The demo groups (task 0145): the files that check the made demo project, after the job that makes it."""
-    times = load_times() if times is None else times
-    secs = times.get("pytest_files", {})
-    return [{"name": g["name"], "files": " ".join(g["files"]), "selftest": False, "minutes": round(g["secs"] / 60, 1)}
-            for g in pytest_groups(demo_files(test_files(root), root), secs, n=DEMO_GROUPS, selftest=False,
-                                   prefix="demo ")]
-
-
-REAL_APP_JOB = "Linux - real app "
-
-
-def matrix_real_app(times: dict | None = None) -> list[dict]:
-    """GROUPS of tools/ci_real_app.py, the group whose recorded job took longest first (task 0383)."""
-    sys.path.insert(0, os.path.join(ROOT, "tools"))
-    import ci_real_app
-    jobs = (load_times() if times is None else times).get("jobs", {})
-    return slowest_first([{"name": k, "tests": ",".join(v), "minutes": jobs.get(REAL_APP_JOB + k, 0.0)}
-                          for k, v in ci_real_app.GROUPS.items()])
-
-
-# ---------------------------------------------------------------------------------------------- Windows parts
-
-WINDOWS_PARTS = [
-    {"name": "A", "part": "a", "what": "update, install, icons, self-test, PC check Full, uninstall"},
-    {"name": "B", "part": "b", "what": "install, PC check Heavy (scaled down)"},
-]
-
-
-def matrix_windows(parts=("a", "b")) -> list[dict]:
-    return [p for p in WINDOWS_PARTS if p["part"] in parts]
 
 
 # ---------------------------------------------------------------------------------------------- lane runs (task 0171)
@@ -190,7 +108,7 @@ FULL_PREFIXES = ("fresing_render/pccheck/", "fresing_render/importer/", "install
 DOC_TESTS = {"docs/": "tests/test_user_guide.py", "site/": "tests/test_site.py", "tools/build_site.py": "tests/test_site.py",
              "CHANGELOG.md": "tests/test_updates.py"}
 NO_TESTS = ("TASKS.md", "tasks/", "CLAUDE.md", "README.md")
-# Windows-only code: the lane run also builds the installer and runs Windows part A
+# Windows-only code: the lane run also builds the installer and runs the Windows parts u, i and p (task 0583a)
 WINDOWS_FILES = {"fresing_render/update_helper.py", "fresing_render/selftest.py", "fresing_render/core/updates.py",
                  "fresing_render/appicon.py", "fresing_render/winexe.py", "fresing_render/queue_runner.py",
                  "fresing_render/blender/files.py", "fresing_render/blender/updates.py",
@@ -201,26 +119,24 @@ WINDOWS_MARK = re.compile(r"""os\.name\s*==\s*["']nt|sys\.platform|ctypes|CREATE
 REALPACK_FILES = {"fresing_render/core/assets_pack.py", "fresing_render/core/assets_registry.py", "tools/assets_check.py"}
 REALPACK_TESTS = "tests/real_pack/"                        # the with-pack tests: only that job runs them
 SELFTEST_FILES = {"fresing_render/selftest.py"}            # the packaged self-test runs in the lane run too
-LANE_GROUP_SECS = 900.0                                    # a lane run's pytest groups: about 15 minutes each (0400: was 10;
-                                                           # each job costs ~1-2 min of set-up, and the width cap runs them
-                                                           # a few at a time anyway)
-LANE_SKIP_REALAPP = {"pccheck", "pccheck2", "pccheckheavy", "tour", "tour2"}   # cover everything: full run only
-# Task 0386: every catch-up (= every merge to main) runs the PC check (Full, both halves) and the test tour (both halves)
-# on the merged code – the owner often installs only every 4-10 updates. Looked up by test name, never by group name.
-CATCHUP_ALWAYS = ("pccheck", "pccheck2", "tour", "tour2")
+LANE_SKIP_REALAPP = {"pccheck", "pccheckheavy", "tour"}   # cover everything: full run only
+# Task 0386: every catch-up (= every merge to main) runs the PC check (Full) and the test tour on the merged code – the
+# owner often installs only every 4-10 updates. Task 0583a: in pieces of lines, like the full run.
+CATCHUP_ALWAYS = ("pccheck", "tour")
+LANE_WINDOWS = ("u", "i", "p")                     # task 0583a: the Windows parts of a lane / catch-up run with Windows code
 # Task 0383: shared files that every feature task appends its own entries to (the function list, the test tour, the PC
 # check, the CI counts). When MAIN brings one in a catch-up, it ran every test on main already; what is new is only its
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).
 CATCHUP_REGISTRY = {
     "fresing_render/core/functions.py": ({"tests/test_functions.py"}, set()),
     "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py"},
-                                       {"tour", "tour2"}),
-    "fresing_render/blender/ops_tour.py": ({"tests/test_tour.py"}, {"tour", "tour2"}),
-    "fresing_render/blender/ui_tour.py": ({"tests/test_tour.py"}, {"tour", "tour2"}),
+                                       {"tour"}),
+    "fresing_render/blender/ops_tour.py": ({"tests/test_tour.py"}, {"tour"}),
+    "fresing_render/blender/ui_tour.py": ({"tests/test_tour.py"}, {"tour"}),
 }
 CATCHUP_REGISTRY_PREFIXES = {
     "fresing_render/pccheck/heavy": ({"tests/test_pccheck.py"}, {"pccheckheavy"}),
-    "fresing_render/pccheck/": ({"tests/test_pccheck.py"}, {"pccheck", "pccheck2"}),
+    "fresing_render/pccheck/": ({"tests/test_pccheck.py"}, {"pccheck"}),
     "tools/ci_": ({"tests/test_ci_tools.py"}, set()),
     ".github/": ({"tests/test_ci_tools.py"}, set()),
 }
@@ -352,7 +268,8 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
     """What a lane run of these changed files needs.
 
     {"full": True, "why": [...]} when a shared file changed or a file is named by no test; else {"full": False,
-    "why": [...], "pytest": matrix, "demo": matrix, "realapp": matrix, "windows": matrix, "build": bool}.
+    "why": [...], "pytest", "demo", "realapp", "windows": matrices of tools/ci_layout.py, "build": bool, "realpack": bool,
+    "jobs": the planner's jobs with their minutes}.
 
     ``extra`` (task 0383, the catch-up): the branch's own changed files; of them only the test files and real-app test
     scripts are added (they ran green in the branch's full run, on the main it left). They never make the run full. ``catchup``: the plan
@@ -418,7 +335,7 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
                 (f.endswith(".py") and f.startswith(("fresing_render/", "tools/")) and WINDOWS_MARK.search(
                     _read(root, f) if diff_of is None or catchup else _changed_lines(diff_of(f)))):
             windows = True
-            why.append(f"{f}: Windows code → build + Windows part A")
+            why.append(f"{f}: Windows code → build + Windows parts {', '.join(LANE_WINDOWS)}")
         selftest = selftest or f in SELFTEST_FILES
         if f in texts:                                     # a test file itself
             picked.add(f)
@@ -466,40 +383,17 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
             picked |= new
             real |= new_real
             why.append(f"{f}: changed on this branch" + (f" (real app {', '.join(sorted(new_real))})" if new_real else ""))
-    demo_set = set(demo_files(sorted(picked), root))
-    plain = sorted(picked - demo_set)
-
-    def regroup(fs, n_max, selftest_on, prefix):
-        if not fs and not selftest_on:
-            return []
-        total = sum(float(secs.get(f, NEW_FILE_SECS)) for f in fs) + (100.0 if selftest_on else 0.0)
-        n = max(1, min(n_max, math.ceil(total / LANE_GROUP_SECS)))
-        return [{"name": g["name"], "files": " ".join(g["files"]), "selftest": g["selftest"],
-                 "minutes": round(g["secs"] / 60, 1)}
-                for g in pytest_groups(fs, secs, n=n, selftest=selftest_on, prefix=prefix)]
-
     if catchup:
         new = set(CATCHUP_ALWAYS) - real
         real |= set(CATCHUP_ALWAYS)
         if new:
             why.append(f"every merge runs the PC check and the test tour: real app {', '.join(sorted(new))}")
-    groups = {k: v for k, v in ci_real_app.GROUPS.items()}
-    jobs = times.get("jobs", {})
+    import ci_layout                                   # task 0583a: packed into jobs like the full run
+    p = ci_layout.plan(times=times, root=root, pick={"pytest": sorted(picked), "real": sorted(real),
+                                                     "windows": LANE_WINDOWS if windows else (), "selftest": selftest})
+    plan = {"full": False, "why": why, "pytest": p["pytest"], "demo": p["demo"], "realapp": p["realapp"],
+            "windows": p["windows"], "build": windows or catchup, "realpack": realpack, "jobs": p["jobs"]}
     if catchup:
-        realapp = [{"name": g, "tests": ",".join(ts), "minutes": jobs.get(REAL_APP_JOB + g, 0.0), "only": ""}
-                   for g, ts in groups.items() if real & set(ts)]
-    else:
-        realapp = pack_real_app(real, groups, jobs)
-    plan = {"full": False, "why": why,
-            "pytest": regroup(plain, PYTEST_GROUPS, selftest, ""),
-            "demo": regroup(sorted(demo_set), DEMO_GROUPS, False, "demo "),
-            "realapp": realapp,
-            "windows": matrix_windows(("a",)) if windows else [],
-            "build": windows or catchup,
-            "realpack": realpack}
-    if catchup:
-        for k in ("pytest", "demo", "realapp"):
-            plan[k] = slowest_first(plan[k])
         if not (plan["pytest"] or plan["demo"] or plan["windows"]) and real == set(CATCHUP_ALWAYS):
             plan["why"].append("no test file names what main brought: the build, its documentation checks, the PC "
                                "check and the test tour")
@@ -507,33 +401,6 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
     if not (plan["pytest"] or plan["demo"] or plan["realapp"] or plan["windows"] or plan["realpack"]):
         return {"full": True, "why": ["no test is named by the changed files: everything"]}
     return plan
-
-
-LANE_REAL_MIN = 12.0                               # task 0400: a lane run's real-app job holds about this many minutes
-
-
-def pack_real_app(real: set[str], groups: dict, jobs: dict) -> list[dict]:
-    """Task 0400: a lane run's picked real-app tests packed into as few jobs as fit LANE_REAL_MIN each (one job costs
-    ~2-3 min of set-up: Blender, the virtual screen); a test's minutes are its group's recorded job time shared out
-    over the group's tests. Each job runs only its tests (``only``)."""
-    est = {}
-    for g, ts in groups.items():
-        per = float(jobs.get(REAL_APP_JOB + g, 0.0) or 8.0) / max(1, len(ts))
-        for t in ts:
-            est[t] = per
-    order = [t for ts in groups.values() for t in ts if t in real]
-    order += sorted(real - set(order))                 # a test in no group (cannot happen: the precheck checks it)
-    packs: list[dict] = []
-    for t in sorted(order, key=lambda t: -est.get(t, 4.0)):
-        m = est.get(t, 4.0)
-        box = next((p for p in packs if p["minutes"] + m <= LANE_REAL_MIN), None)
-        if box is None:
-            box = {"name": f"lane {len(packs) + 1}", "tests": "", "minutes": 0.0, "only": ""}
-            packs.append(box)
-        box["only"] = ",".join([x for x in box["only"].split(",") if x] + [t])
-        box["tests"] = box["only"]
-        box["minutes"] = round(box["minutes"] + m, 1)
-    return packs
 
 
 def catchup_plan(main_files: list[str], branch_files: list[str], root: str = ROOT, times: dict | None = None) -> dict:
@@ -549,11 +416,11 @@ def describe(plan: dict) -> list[str]:
     if plan.get("full"):
         return [f"full: {w}" for w in plan["why"]]
     out = [f"why: {w}" for w in plan["why"]]
-    out += [f"pytest group {g['name']}: ~{g['minutes']} min{' + packaged self-test' if g['selftest'] else ''}: "
-            f"{g['files']}" for g in plan["pytest"]]
-    out += [f"pytest group {g['name']} (after the demo is made): ~{g['minutes']} min: {g['files']}" for g in plan["demo"]]
-    out += [f"real-app group {g['name']}: {g.get('only') or g['tests']}" for g in plan["realapp"]]
-    out += [f"Windows part {p['name']}: {p['what']}" for p in plan["windows"]]
+    out += [f"job Linux - test suite {g['label']}: ~{g['minutes']} min: {g['files']}" for g in plan["pytest"]]
+    out += [f"job Linux - test suite {g['label']} (after the demo is made): ~{g['minutes']} min: {g['files']}"
+            for g in plan["demo"]]
+    out += [f"job Linux - real app {g['name']}: ~{g['minutes']} min: {g['what']}" for g in plan["realapp"]]
+    out += [f"job Windows - install {p['name']}: {p['what']}" for p in plan["windows"]]
     if not plan["windows"]:
         out.append("the installer is built (the release takes it), no Windows job (no Windows code changed)"
                    if plan.get("build") else "no installer build, no Windows job (no Windows code changed)")
@@ -567,14 +434,7 @@ def main() -> int:
         for line in describe(lane_plan(sys.argv[2:])):
             print(line)
         return 0
-    for g in matrix_pytest():
-        print(f"pytest {g['name']}: ~{g['minutes']} min{' + packaged self-test' if g['selftest'] else ''}: {g['files']}")
-    for g in matrix_demo():
-        print(f"pytest {g['name']} (after the demo is made): ~{g['minutes']} min: {g['files']}")
-    for g in matrix_real_app():
-        print(f"real app {g['name']}: {g['tests']}")
-    for p in matrix_windows():
-        print(f"Windows part {p['name']}: {p['what']}")
+    print(__doc__)
     return 0
 
 
