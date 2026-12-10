@@ -82,7 +82,7 @@ def shell(sc, roots, corbels=True):
         half = c.span / 2.0
         lo = np.minimum(lo, (o[0], o[1] - half))
         hi = np.maximum(hi, (o[0] + c.length, o[1] + half))
-        top = max(top, c.rail_z + 3.2)
+        top = max(top, c.rail_z + 6.0)
         if corbels and c.supports == "HALL":
             beams = wc.objects(root)["runway/Runway beams"]
             zb = min((beams.matrix_world @ v.co).z for v in beams.data.vertices)
@@ -94,7 +94,8 @@ def shell(sc, roots, corbels=True):
                     y = o[1] + sy * (half + s.beam[1] / 2.0 + 0.2)
                     slab(sc, "Column", (x - 0.2, y - 0.2, 0.0), (x + 0.2, y + 0.2, top), col)
                     yb = o[1] + sy * half
-                    slab(sc, "Corbel", (x - 0.2, min(y, yb - sy * 0.25), zb - 0.35), (x + 0.2, max(y, yb - sy * 0.25), zb), col)
+                    slab(sc, "Corbel", (x - 0.16, min(y, yb - sy * 0.25), zb - 0.35), (x + 0.16, max(y, yb - sy * 0.25), zb),
+                         col)
     slab(sc, "Floor", (lo[0] - 14.0, lo[1] - 22.0, -0.2), (hi[0] + 6.0, hi[1] + 2.0, 0.0), floor)
     slab(sc, "Back wall", (lo[0] - 14.0, hi[1] + 1.0, 0.0), (hi[0] + 6.0, hi[1] + 1.3, top), wall)
     slab(sc, "End wall", (hi[0] + 2.0, lo[1] - 22.0, 0.0), (hi[0] + 2.3, hi[1] + 1.3, top), wall)
@@ -146,6 +147,11 @@ def still(sc, path, px, quality, samples):
     print(f"[pictures] {os.path.basename(path)}: {time.time() - t0:.0f} s", flush=True)
 
 
+def WHOLE(c):
+    """The whole crane as someone standing in the hall sees it: (camera, target, lens)."""
+    return (-6.0, -(c.span / 2.0 - 2.2), 2.4), (c.length * 0.44, 0.6, c.rail_z - 0.9), 21.0
+
+
 def scene_one(sc):
     """The crane of pictures 1–4 and the clip: 15 m span, 10 t, double girder, carried by the hall."""
     from fresing_render.blender import workshop_crane as wc
@@ -168,14 +174,14 @@ def pictures(out, px, quality, only, samples):
         c = wc.crane_of(root)
         s = core.sizes(c)
         half, L = c.span / 2.0, c.length
-        b, t, h = 9.0, 2.5, 2.4
+        b, t, h = 9.0 - s.park, 2.5, 2.4                         # the bridge half way between two columns
         set_values(sc, root, b, t, h)
         X, hk = s.park + b, s.hook_high - h
         views = {
-            "whole": ((-9.5, -(half + 13.0), c.rail_z + 3.0), (L * 0.47, 0.0, c.rail_z * 0.62), 24.0),
+            "whole": WHOLE(c),
             "trolley": ((X + 3.0, t - 3.6, s.z_gt + 2.3), (X, t, s.z_gt + 0.3), 35.0),
-            "hook": ((X + 2.3, t - 2.8, hk + 0.75), (X, t, hk + 0.4), 40.0),
-            "carriage": ((X + 2.9, -(half + 2.7), c.rail_z + 1.35), (X + 0.1, -half, c.rail_z + 0.22), 40.0),
+            "hook": ((X + 1.9, t - 2.3, hk + 0.6), (X, t, hk + 0.33), 45.0),
+            "carriage": ((X - 3.0, -(half + 2.7), c.rail_z + 1.35), (X - 0.2, -half, c.rail_z + 0.22), 40.0),
         }
         for n, name in enumerate(("whole", "trolley", "hook", "carriage"), 1):
             if want(name):
@@ -199,7 +205,8 @@ def pictures(out, px, quality, only, samples):
         shell(sc, roots, corbels=False)
         kw = cranes[0]
         L, z = kw["length"], kw["rail_z"]
-        camera(sc, (L + 1.5 + 0.9 * gap, -(1.55 * gap + 3.0), z + 3.0), (L * 0.45, 0.0, z * 0.72), 26.0)
+        sp = kw["span"]
+        camera(sc, (-0.75 * gap, -(1.1 * gap + sp / 2.0), z + 2.5), (L * 0.5, 0.0, z * 0.72), 26.0)
         still(sc, os.path.join(out, f"{n}_{name}.png"), px, quality, samples)
 
 
@@ -216,7 +223,7 @@ def clip(out, px=960, samples=24, seconds=8.0, fps=12):
     lm = wc.lift_and_move(sc, root, Vector((5.0, -4.5, 1.2)), Vector((18.0, 4.0, 1.6)))
     lm.position = 0.0
     bpy.context.view_layer.update()
-    camera(sc, (-9.5, -(c.span / 2.0 + 13.0), c.rail_z + 3.0), (c.length * 0.47, 0.0, c.rail_z * 0.62), 24.0)
+    camera(sc, *WHOLE(c))
     a = sc.fresing.animations.add()
     a.name, a.fps, a.tail = "Lift and move", "25", 0.0
     lead_motions.add_step(sc, a, lm, 0.0, 100.0, start=0.0, seconds=seconds)

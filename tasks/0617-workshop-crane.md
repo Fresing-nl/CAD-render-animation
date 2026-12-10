@@ -71,12 +71,69 @@ Runways drawn in the maker, several cranes on one runway (0623); jib / gantry (0
 
 ---
 
+## Design (as built)
+
+- **`core/workshop_crane.py`** (no Blender): `Crane` = the choices (span, runway length, rail height, capacity, girders,
+  lowest hook, supports HALL / COLUMNS, bay, PENDANT / RADIO, walkway, colour, `runway` on / off, name; `kind` keeps room
+  for 0626's jib and gantry – only "BRIDGE" is built). `fitted()` brings any input inside what can be made, `problems()`
+  says why in plain words. `sizes()` = every dimension from rules of thumb (wheel series 125–800 mm by wheel load, rope
+  0.085 x sqrt(line pull) on 2 / 4 / 8 falls, sheaves 21 d, drum 20 d and more, box girder about span / 20, rolled
+  girder for the single). `parts()` = triangles per moving group and piece, each piece with its looks; `rig()` = the
+  three slide joints with limits; `hook_point()`, `rope_length()`, `reeving()`; `from_runway()` for 0623.
+- **`blender/workshop_crane.py`**: a model root marked like an import (`fr_kind`, `fr_uid`, `fr_root`) with the
+  sub-assemblies Runway > Bridge > Trolley > Hook, every piece one mesh object. Every object stays at the identity:
+  the sizes live in the meshes, so `remake` rewrites meshes and moves no object and no joint. The rope is one mesh
+  with a shape key "Lower" (lower ends 10 m down) driven by the hoist joint with a simple expression – a driven
+  object scale would read as "moved by hand" (`joints.free_moves`). Looks are material groups of the scene ("Crane
+  paint", "Crane rails" …), so 3 Looks changes them. Saved: the root's `fr_wcrane` (the choices as JSON, kind
+  *choice*) and each object's `fr_wcrane_part` (which piece it is, kind *name*).
+- **Triangle budget:** the crane itself 19,000–36,000 (limit 40,000), the runway at most 400 a metre (a test holds
+  both). Why: round parts need 24–32 sides and main members chamfers to stand a close-up (the study's 1,288 did not);
+  one test mill is ~150,000, so several cranes in a hall stay light.
+
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker (web, `claude/cool-knuth-6t3dw7`), 10 Dec 2026 – **round 1: pictures for the owner's OK; not
+merged, no version yet.**
 
 **What changed:**
 
-**Tested and measured** (name the machine and the model):
+- New `core/workshop_crane.py` and `blender/workshop_crane.py` (Design above): single and double girder, 1–50 t,
+  spans 5–35 m; runway beams with rails, clips and red end stops, a conductor line, own columns when asked; end
+  carriages with flanged wheels, buffers and travel drives; box or rolled girders with end plates and capacity plates
+  (the entered tonnes, no name); a crab (double) or an underslung hoist (single) with rope drum, gearbox, brake motor,
+  sheaves; 2 / 4 / 8 falls to a hook block with sheaves, a hook and its latch; pendant or radio box; walkway and
+  handrail on the bigger ones.
+- Three stacked slide joints with limits (bridge, trolley, hoist); `lift_and_move()` makes the lead motion.
+- Seen without the maker: tour set + stop "Overhead crane" (10 t over the test mill), PC-check line
+  `scene.overhead_crane` with a picture, function entry `scene.overhead_crane`, guide section "Overhead crane"
+  (5 Scene & Render), search words and a guide question.
+- Tests: `tests/test_workshop_crane.py` (114), `tests/test_workshop_crane_blender.py` (21),
+  `tests/test_workshop_crane_independent.py` (an agent that did not write the code), real-app test
+  `tools/ui_test_workshop_crane.py` (29 checks). `tools/workshop_crane_pictures.py` renders the pictures below.
+
+**Pictures (round 1)** – `tasks/0617/`: 2560 px, the app's Final quality, on the web machine's processor.
+
+**Tested and measured** (web machine, 4 cores, no graphics card; Blender 5.2.3):
+
+| Crane | Triangles (crane + runway) | Falls · rope · wheel |
+| --- | --- | --- |
+| 5 m · 1 t · single | 19,024 + 592 (10 m) | 2 · 6 mm · 125 mm |
+| 8 m · 5 t · single | 22,560 + 724 (16 m) | 4 · 10 mm · 200 mm |
+| 15 m · 10 t · double | 28,088 + 5,184 (24 m) | 4 · 14 mm · 315 mm |
+| 28 m · 32 t · double | 35,372 + 8,244 (40 m) | 8 · 18 mm · 630 mm |
+| 35 m · 50 t · double | 35,288 + 12,120 (60 m) | 8 · 22 mm · 710 mm |
+
+- Make: 0.55–0.68 s (shapes 0.07–0.10 s of it); remake (new span / height / capacity) 0.11–0.18 s; one slider step of
+  the lead motion 0.5 ms (bpy module); in the real app made in 0.55 s, changed in 0.15 s.
+- Rope: its lowest point is on the hook block's sheave axis within 0.01 mm at every hook height tried, in the real
+  app too, also in a project reopened with Python scripts off (the driver is a simple expression).
+- Clash check: 0 rows along Lift and move on the crane alone and in the tour animation over the test mill. It found
+  one real fault on the way: the bridge's current collector ran through a runway beam stiffener (fixed).
 
 **Open points / follow-up tasks:**
+
+- "Update to new revision…" and the Up-axis buttons still show for an app-made root (outside this task's area).
+- The drum, wheels and sheaves do not turn with the motion; no festoon cable to the trolley (a conductor line is
+  drawn); the hook does not swivel.
+- With supports "HALL" the runway beams need the hall's columns (0618) – the pictures' shell has plain ones.
