@@ -1,6 +1,6 @@
 # 0583 – Study: the automatic tests for 500 jobs at once – split every slow job, start every job at once (findings + prototype)
 
-**Who:** worker · **Status:** open – can start (findings only) · **Branch:** `task/0583-study-ci-500-jobs`
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `task/0583-study-ci-500-jobs`
 **Started by:** lead, 10 Dec 2026 03:3x (owner: GitHub Team → Enterprise Cloud on 10 Dec; research overnight, the lead
 compares 0583 / 0584 / 0585 in the morning) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0583-study-ci-500-jobs.md`, `tasks/0583/` and this task's
