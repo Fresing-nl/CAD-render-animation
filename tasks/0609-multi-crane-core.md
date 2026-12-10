@@ -124,7 +124,7 @@ VERSION_HERE.
   load again = red, in words); the hand-over band (10 cm of hook place moves > 0.3 t) with its warning; events found
   and renamable by id; each crane's worst moment (0348's `search`, moments shared, keys = bar ends + events);
   **propose from the load's poses** (one lead motion per crane per phase + the master Sequence, keys added until every
-  rope is within 1° – no key count); the recipes "Upend with a tailing crane" and "Tandem: lift, travel, set down";
+  rope is within 1° and every hook within 10 cm of its planned place – no key count; a key at every via pose); the recipes "Upend with a tailing crane" and "Tandem: lift, travel, set down";
   three cranes; a spreader beam between two cranes; the sheet's sentences; the plan as data.
 - **`core/lifting_hang.py`** (additive): `solve(..., start=, supports=, several_hooks=, tol=)`, `Support` /
   `SupportResult` (push-only), `Hang.supports`, `Hang.residual`, the words for a load between several hooks. With
@@ -145,6 +145,15 @@ VERSION_HERE.
 - The **band** is measured with plumb statics at the played hooks, any carrying hook moved 10 cm either way: for the
   study's column 70–84 % of the slider, up to 7.6 t (the study moved only the tail hook: 73–85 %).
 - Joint values are the crane file's **degrees / mm**; 0610 converts to the app's rad / m.
+- **Keys also by the hooks' place** (10 cm, `PLACE_TOL`), not only by the rope's 1° (pick 3): where both hooks move
+  alike no rope leans, and the load then cut the corner of a planned way by metres (the tester's fault 3).
+- **A crane at its slew stop**: a boom at one end of a whole-turn slew range starts at the other end when that is the
+  short way; a lift that passes the stop is refused in words that name the crane and its range (the built-in cranes'
+  files give ±180° / ±200° – whether a real crane slews on is the file's to say).
+- **Problem sentences are not rows**: a moment's colour comes from its rows; "the load tips", "three hooks on one
+  line", "does not hang as planned" are in `problems` – 0610 / 0611 must show them with the rows (in the API document).
+- A hook's share is **signed** (hooks + supports = the load's mass): below 0 means the rope pulls the hook up, and a
+  sentence says so.
 - `lifting_set.py`, `lifting_gear.py`, `lifting_path.py`, `lifting_reach.py`, `lifting_zones.py`: not touched, nothing
   needed from them.
 
@@ -155,25 +164,49 @@ VERSION_HERE.
 | Shares at lift-off | 10.67 / 9.33 t (live and 3-D) |
 | Hand-over found | 84.99 % (16 even keys, as the study) |
 | Worst moment | crane 1 58 % of its chart (alone, 85–90 %), crane 2 63 % (while it follows in) |
-| Ropes off plumb with the proposal | 0.82° at most (17 stretches placed by the 1° rule, 0.35 s to propose) |
+| Ropes off plumb with the proposal | 0.82° at most (19 stretches placed by the 1° / 10 cm rule, 0.36 s to propose) |
 | Supports | shares 0 at 0 %, growing in the lever rule's proportion, "Off the saddles" at 2.0 %, "Set down" at 99.4 % |
-| One slider step, two cranes (live) | 3.4 ms median, 8 ms max (target ≈ 10) |
-| One step with the 3-D hang, same lift | 12 ms median |
-| One step, two cranes outside the load's plane / three cranes (3-D only) | 45 ms / 28 ms (the study: ~26 ms) |
-| Worst-moment search, two cranes | 0.8 s; the whole check (events + band + worst, 270 moments) 1.7 s (target ≤ ~4 s) |
-| Check, three cranes | 6.5 s |
+| One slider step, two cranes (live) | 4.0 ms median, 8 ms max (target ≈ 10) |
+| One step with the 3-D hang, same lift | 13 ms median |
+| One step, two cranes outside the load's plane / three cranes (3-D only) | 49 ms / 23 ms (the study: ~26 ms) |
+| One step with a spreader beam between two cranes | 71 ms median, 161 ms max |
+| Worst-moment search, two cranes | 0.85 s; the whole check (events + band + worst, 270 moments) 1.9 s (target ≤ ~4 s) |
+| Check, three cranes / with a spreader | 6.4 s / 8.2 s |
 
 - **0611, where the 3-D hang is the live one** (cranes outside the load's plane, three cranes, a spreader): show the
   planned share while the slider is dragged and work the played one out when the mouse rests.
-- Tests: `tests/test_lifting_multi.py` (39: statics by hand, the planar hang, the study's numbers, every pick with its
+- Tests: `tests/test_lifting_multi.py` (44: statics by hand, the planar hang, the study's numbers, every pick with its
   words, no forbidden word in any sentence, 4 cranes refused, the trap, three cranes, the spreader, events in data both
-  ways, the recipes, the plan as data), `tests/test_lifting_multi_indep.py` (INDEP_HERE).
-- Subagents: one, the independent tester (it wrote only its test file). INDEP_FINDINGS_HERE
+  ways, the recipes, the plan as data, the slew stop, a load that tips, three hooks on one line),
+  `tests/test_lifting_multi_indep.py` (89, by the independent tester: its own loads – a beam on trestles, a vessel,
+  a module on three hooks, a skid under a spreader, a gearbox on hooks 1.5 m apart – with its own statics by hand).
+  The prototype's 18 tests (`tasks/0573`) and the hang's 53 still pass.
+- **Subagents: one, the independent tester** (it did not see the code being written and wrote only its test file).
+  All 39 of the author's tests passed when it started; **it found 8 real faults** (marked as failing tests), all
+  fixed in the core before the merge – its 89 tests are plain tests now:
+  1. the live share was wrong for a steeply tilted load and depended on what was asked before (279 kg instead of
+     3,514 kg of 8 t) – the planar hang now looks all round when it has no near guess;
+  2. a load turned more than a quarter turn in plan was played upside down – the side is taken from the load;
+  3. a via pose was not on the played way (5.5 m off) – keys at via poses + the 10 cm rule;
+  4. a boom pointing along its own −x could not follow a sideways move (the slew took the long way round) – see
+     "slew stop" above;
+  5. a tandem limit of 0 read "none entered" in the row and "entered" on the sheet – one reading (`Crane.entered`);
+  6. a leg to a body that is not there gave a traceback – refused in words;
+  7. two phases of one name lost one phase's keys – "Move", "Move (2)";
+  8. a load that tips (CoG outside its lift points) got no word and its live shares did not add up – three sentences
+     and signed shares.
+  Its doubts, also taken: three hooks on one line showed green tandem numbers (now "not checked" with the reason),
+  `tilt` counted a turn in plan (now only the lean), the spreader's step time was missing in the document.
 - GitHub runs: RUNS_HERE
 
 **Open points / follow-up tasks:**
-- The 3-D hang is 30–45 ms a step (its search zigzags along the stiff ropes): fine for Check, slow for dragging – see
-  the advice for 0611 above. A faster solver (ropes as constraints) would be a task of its own.
+- The 3-D hang is 25–50 ms a step, 70–160 ms with a spreader (its search zigzags along the stiff ropes): fine for
+  Check, slow for dragging – see the advice for 0611 above. A faster solver (ropes as constraints) would be a task
+  of its own.
+- "Not steady between its hooks" (CoG above the line between the lift points) comes from the exact hang: it shows
+  at Check, not while two cranes in one plane are dragged live.
+- A moment's colour (`Moment.status`) is its rows' worst; problem sentences do not colour it. If the lead wants a
+  problem to make the moment red, that is one line in the core – say so in 0610's brief.
 - Hooks are fixed points: a rope off plumb is reported, the hook is not pulled sideways and no side load on the boom
   is worked out.
 - The upending recipe leaves the load as it hangs at the hand-over (1.6° past upright for the column) and sets it down

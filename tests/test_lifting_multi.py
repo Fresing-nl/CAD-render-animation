@@ -364,7 +364,15 @@ def test_the_proposal_places_keys_by_the_ropes_angle_not_by_a_count(proposed):
     assert ks["Upend"][0] == 10.0 and ks["Upend"][-1] == 85.0 and 6 <= len(ks["Upend"]) <= 40
     loose = column()
     few = MM.propose(loose, upend(loose), tol_deg=3.0)
-    assert len(few.keys["Upend"]) < len(ks["Upend"])                 # a looser angle needs fewer keys
+    assert len(few.keys["Upend"]) <= len(ks["Upend"])                # a looser angle never needs more keys …
+    tight = column()
+    many = MM.propose(tight, upend(tight), tol_deg=0.3)
+    assert len(many.keys["Upend"]) > len(ks["Upend"]) and many.rope_deg <= 0.3      # … a tighter one more
+    # … and between the keys every hook stays near where the plan has it (a way round something is kept)
+    for p in np.linspace(10.0, 85.0, 31):
+        m = loose.moment(float(p))
+        for k in ("Crane 1", "Crane 2"):
+            assert np.linalg.norm(m.hooks[k] - loose.plan.hook(k, float(p))) <= MM.PLACE_TOL + 0.02
     assert pr.lowered["Crane 2"] >= 1.2 + MM.SLACK_MARGIN            # further than the set-down that follows
     # each crane got its own lead motions, one per phase, and the master slider runs them
     assert list(pr.machines["Crane 1"]) == ["Lift off", "Upend", "Set down"]
@@ -622,7 +630,9 @@ def test_three_cranes_share_by_statics_in_one_sequence(three):
     mid = lift.moment(85.0)
     g = mid.poses[0][:3, :3] @ np.array([0.0, 0.0, 1.0]) + mid.poses[0][:3, 3]
     assert g == pytest.approx((2.0, 1.0, 2.0), abs=0.02)
-    assert mid.tilt == pytest.approx(10.0, abs=0.2)
+    R = mid.poses[0][:3, :3]
+    assert math.degrees(math.atan2(R[1, 0], R[0, 0])) == pytest.approx(10.0, abs=0.2)     # turned in plan …
+    assert mid.tilt == pytest.approx(0.0, abs=0.2)                                        # … and hanging level
     apart = mid.apart
     assert set(apart) == {"Crane A", "Crane B", "Crane C"} and all(a.m > 0 for a in apart.values())
 
@@ -711,3 +721,74 @@ def test_the_tandem_recipe():
     x = lift.moment(50.0, exact=True)
     assert x.share["Crane 2"] == pytest.approx(m.share["Crane 2"], rel=2e-3) and not x.problems
     assert [e.name for e in lift.find_events()] == ["Off the ground"]            # it ends hanging: never set down
+
+
+# ---- found by the independent tester (tests/test_lifting_multi_indep.py) and fixed: the words that came with it ------
+
+def pair(cog=(0.15, 0.0, 0.8), east_heading=0.0):
+    """Two AT-100s face to face 24 m apart, a gearbox between them on two hooks 1.5 m apart."""
+    load = MM.Load("Gearbox G", 8000.0, cog)
+    c2 = MM.Crane.from_item("East", os.path.join(LIB, "AT-100"), place=(12.0, 0.0), heading=east_heading, limit=0.75,
+                            limit_by="J. Smit")
+    holds = [MM.Hold("West", (-0.75, 0.0, 1.6), 4.0, "eye W"), MM.Hold("East", (0.75, 0.0, 1.6), 4.0, "eye E")]
+    return MM.Lift("Gearbox", load, [crane("West", "AT-100", (-12.0, 0.0), 0.75, "J. Smit"), c2], holds)
+
+
+def test_a_boom_at_the_end_of_its_slew_range_starts_at_the_other_end_when_that_is_the_short_way():
+    """East's boom points along its own -x: slew -180 = +180. The load goes to its +y side: from +180 that is 5°,
+    from -180 it is 355° the long way round."""
+    lift = pair()
+    pr = MM.propose(lift, [MM.Pose("Up", MM.shift(0, 0, 2.0), 50), MM.Pose("Along", MM.shift(0, 1.0, 2.0), 50)])
+    assert pr.start_values["East"]["Slew"] == pytest.approx(180.0)
+    assert pr.rope_deg <= 1.0 and not pr.problems
+    slews = [lift.joint_values(p)["East"]["Slew"] for p in np.linspace(0.0, 100.0, 21)]
+    assert max(slews) - min(slews) < 10.0
+
+
+def test_a_crane_that_meets_its_slew_stop_is_said_in_words():
+    """The load passes behind East on both sides: whichever end its slew starts at, it meets its stop."""
+    lift = pair()
+    with pytest.raises(MM.LiftError) as e:
+        MM.propose(lift, [MM.Pose("Up", MM.shift(0, 0, 2.0), 30), MM.Pose("Left", MM.shift(0, 1.0, 2.0), 30),
+                          MM.Pose("Right", MM.shift(0, -1.0, 2.0), 40)])
+    text = str(e.value)
+    assert text.startswith("In “Right” at ") and "East would have to slew through its stop" in text
+    assert "from -180° to 180°" in text and "its heading" in text
+    assert lift.plan is None and lift.machines == {"West": {}, "East": {}}        # the lift stays as it was
+    # turned to face the load, the same lift is proposed
+    faced = pair(east_heading=180.0)
+    assert MM.propose(faced, [MM.Pose("Up", MM.shift(0, 0, 2.0), 30), MM.Pose("Left", MM.shift(0, 1.0, 2.0), 30),
+                              MM.Pose("Right", MM.shift(0, -1.0, 2.0), 40)]).rope_deg <= 1.0
+
+
+def test_a_load_that_tips_as_planned_is_said_once_and_its_shares_add_up():
+    lift = pair(cog=(1.5, 0.0, 0.8))                                  # 0.75 m outside the eyes
+    pr = MM.propose(lift, [MM.Pose("Lift", MM.shift(0, 0, 1.5))])
+    assert pr.problems == ["In “Lift”: " + MM.PLAN_TIPS] and pr.notes == []
+    assert pr.keys == {"Lift": [0.0, 100.0]}                          # no keys can help: none are tried
+    for m in (lift.moment(50.0), lift.moment(50.0, exact=True)):
+        assert sum(m.share.values()) + m.resting == pytest.approx(8000.0, abs=5.0)
+        assert MM.PLAN_TIPS in m.problems
+        assert any("does not hang as planned" in w for w in m.problems)
+    assert not [w for w in all_words(lift, [m]) + pr.problems for bad in L.FORBIDDEN_WORDS if bad in w]
+
+
+def test_three_hooks_on_one_line_are_not_given_a_tandem_verdict():
+    load = MM.Load("Beam", 9000.0, (0.5, 0.0, 1.0))
+    cranes = [crane(k, "AT-100", (x, -10.0), 0.75, "J. Smit") for k, x in (("A", -5.0), ("B", 0.0), ("C", 5.0))]
+    holds = [MM.Hold(k, (x, 0.0, 1.4), 5.0) for k, x in (("A", -5.0), ("B", 0.0), ("C", 5.0))]
+    lift = MM.Lift("Three in line", load, cranes, holds)
+    pr = MM.propose(lift, [MM.Pose("Lift", MM.shift(0, 0, 1.5))])
+    assert len(pr.problems) == 1 and "Three hooks on one line" in pr.problems[0]
+    m = lift.moment(50.0)
+    assert m.problems.count("Three hooks on one line: the shares depend on how stiff the ropes and the load are – "
+                            "statics cannot say.") == 1
+    for k in "ABC":
+        row = m.row(k, "TANDEM")
+        assert row.status == L.NOT_CHECKED and row.words.startswith("Tandem limit: not checked – three hooks on one")
+
+
+def test_two_phases_of_one_name_keep_their_own_keys():
+    lift = pair()
+    pr = MM.propose(lift, [MM.Pose("Move", MM.shift(0, 0, 1.0), 50), MM.Pose("Move", MM.shift(0, 0, 2.0), 50)])
+    assert pr.keys == {"Move": [0.0, 50.0], "Move (2)": [50.0, 100.0]}

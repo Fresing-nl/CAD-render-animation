@@ -55,6 +55,10 @@ STEADY = 0.5             # m: supports on one line are taken this wide either si
 BAND_MOVE = 0.10         # m of hook place …
 BAND_KG = 300.0          # … that moves a share by more than this: the hand-over band (pick 7)
 PLUMB_TOL = 1.0          # degrees: the proposal's keys keep every rope within this of plumb (pick 3)
+PLACE_TOL = 0.10         # m: … and every hook this near where the plan has it (a path round something is kept)
+AS_PLANNED = 15.0        # degrees the hanging load may be turned from the plan's pose before a sentence says so
+PLAN_TIPS = ("The load's CoG lies outside its lift points as planned: one rope would have to push – the load tips "
+             "off that hook.")
 HOOK_BLOCK_M = 1.0       # m of the rope above the hook that is called "hook block" in the distance row
 SLACK_MARGIN = 0.25      # m: a crane that has let go keeps its rope at least this slack until the end
 LOWER_STEP = 0.25        # m: the steps a released hook's lowering is found in
@@ -96,6 +100,10 @@ def _pct(u: float) -> str:
 
 def _deg(a: float) -> str:
     return f"{a:.1f}°"
+
+
+def lifting_words(n: int) -> str:
+    return "1 spreader" if n == 1 else f"{n} spreaders"
 
 
 # =====================================================================================================================
@@ -417,6 +425,15 @@ class Crane:
         self.limit = None if limit is None else float(limit)
         self.limit_by = str(limit_by or "")
 
+    @property
+    def entered(self):
+        """The tandem limit entered for this crane, or None (nothing entered; 0 or less counts as nothing)."""
+        try:
+            v = None if self.limit is None else float(self.limit)
+        except (TypeError, ValueError):
+            v = None
+        return v if v is not None and math.isfinite(v) and v > 0 else None
+
     @classmethod
     def from_item(cls, key: str, path: str, **kw) -> "Crane":
         """A crane read from a library item's folder (``lifting_library.read_item``)."""
@@ -667,7 +684,7 @@ class Moment:
     resting: float             # kg the supports carry
     rows: dict                 # {crane: [lifting_path.Row]} – its own checks + TANDEM, PLUMB, APART (+ LETGO)
     poses: list                # per body: 4 x 4, at rest -> now
-    tilt: float                # degrees the load is turned from how it stood
+    tilt: float                # degrees the load is tilted from how it stood (a turn about the upright line: none)
     apart: dict                # {crane: Apart to the nearest other crane}
     per_10cm: float            # kg a share moves when a hook is moved 10 cm (plumb statics at the played hooks)
     method: str                # "planar" | "3-D"
@@ -761,20 +778,28 @@ class _PlanarForm:
         d0 = np.cross(np.array([0.0, 0.0, 1.0]), n)        # along the plane, level, as the load stands
         f.d0 = d0 / np.linalg.norm(d0)
         f.theta0 = math.degrees(math.atan2(float(u[2]), float(u @ f.d0)))
-        f.dhat = f.d0.copy()
+        f.side = n.copy()                                  # where the load's plane faced at the last hang
         return f
 
-    def frame(self, ha, hb):
-        """(d, origin): the level direction along the two hooks' line (kept the way it was before) and hook b's
-        place in plan."""
+    def frame(self, ha, hb, ref=None):
+        """(d, origin): the level direction of the upright plane through the two hooks, and hook b's place in plan.
+        Which way d points decides which side of that plane the load's own side ``n`` faces – it is taken from the
+        pose ``ref`` (the plan's) when given, else from the last hang: the load does not turn over between two looks.
+        (Hooks that pass over each other in plan, as at the end of an upending, so keep one description.)"""
+        up = np.array([0.0, 0.0, 1.0])
+        side = self.side if ref is None else np.asarray(ref, float)[:3, :3] @ self.n
+        side = np.array([side[0], side[1], 0.0])
         d = np.array([ha[0] - hb[0], ha[1] - hb[1], 0.0])
         L = float(np.linalg.norm(d))
-        if L > 1e-4:
+        if L > 1e-6:
             d = d / L
-            if float(d @ self.dhat) < 0:
-                d = -d
-            self.dhat = d
-        return self.dhat, np.array([hb[0], hb[1], 0.0])
+        else:                                              # one hook straight over the other: the plane as it was
+            d = np.cross(up, side)
+            d = d / max(1e-12, float(np.linalg.norm(d)))
+        if float(np.cross(d, up) @ side) < 0:
+            d = -d
+        self.side = np.cross(d, up)
+        return d, np.array([hb[0], hb[1], 0.0])
 
     def pose(self, d, origin, theta, t) -> np.ndarray:
         r = math.radians(theta)
@@ -835,6 +860,29 @@ class Lift:
         for k in keys:
             if not any(h.crane == k for h in self.holds):
                 raise LiftError(f"{k} holds no lift point: hook it to the load, or take it out of the lift.")
+        nb = 1 + len(self.spreaders)
+
+        def body_of(b, what):
+            if not (isinstance(b, (int, np.integer)) and 0 <= int(b) < nb):
+                raise LiftError(f"{what} names body {b}: this lift has the load (0)"
+                                + (f" and {lifting_words(nb - 1)} (1 … {nb - 1})." if nb > 1 else " only."))
+            return int(b)
+        for h in self.holds:
+            body_of(h.body, f"{h.crane}'s leg {h.name or 'to its lift point'}")
+        held = {int(h.body) for h in self.holds}
+        for i, ln in enumerate(self.links):
+            what = f"The leg {ln.name or i + 1} between two bodies"
+            body_of(ln.top[0], what)
+            held.add(body_of(ln.bottom[0], what))
+            if not float(ln.length) > 0:
+                raise LiftError(f"{what} has no length.")
+        for b in range(nb):
+            if b not in held and not (b == 0 and load.supports):
+                name = load.name if b == 0 else (self.spreaders[b - 1].name or f"body {b}")
+                raise LiftError(f"Nothing holds the {name}: hook a crane to it, or hang it under something.")
+        for b in self.spreaders:
+            if not float(b.mass) > 0:
+                raise LiftError(f"The {b.name or 'spreader'} has no mass: enter its mass.")
         self.bodies = [LH.Body(float(load.mass), tuple(load.cog), load.name)] + \
                       [LH.Body(float(b.mass), tuple(b.cog), b.name) for b in self.spreaders]
         self.mass = sum(b.mass for b in self.bodies)
@@ -848,7 +896,6 @@ class Lift:
         self.let_go: dict = {}                 # {crane: the slider % from which it should carry nothing}
         self._pf = _PlanarForm.make(self)
         self._sup = None
-        self._last_theta = None
 
     # ---- the master slider ------------------------------------------------------------------------------------
     def set_motions(self, machines: dict, seq, start_values: dict | None = None) -> None:
@@ -1032,22 +1079,33 @@ class Lift:
     def planar(self, hooks: dict, guess: float | None = None, ref=None) -> tuple:
         """The fast hang for a lift that is two ropes in one plane: (``Planar``, the load's pose 4 x 4, the supports
         used). ``guess``: the tilt to look round (degrees in the plane); ``ref``: a pose near where the load is (the
-        plan's) – it says which supports are near and where the load lies along them."""
+        plan's) – it says which supports are near, where the load lies along them and round which tilt to look.
+        With neither the tilt is looked for all the way round (the lowest hang there is); a tilt found at the edge of
+        the range looked at is looked for again all round."""
         f = self._pf
         if f is None:
             raise LiftError("This lift is not two ropes in one plane: use the 3-D hang.")
         ha, hb = hooks[f.a], hooks[f.b]
-        d, origin = f.frame(ha, hb)
-        if guess is None:
-            guess = f.theta_of(ref, d) if ref is not None else (self._last_theta if self._last_theta is not None
-                                                               else f.theta0)
+        d, origin = f.frame(ha, hb, ref)
+        if guess is None and ref is not None:
+            guess = f.theta_of(ref, d)
         two = lambda H: (float((np.asarray(H, float) - origin) @ d), float(H[2]))   # noqa: E731
         W = float(self.load.mass)
         cog = (0.0, 0.0)
 
         def run(near, x_ref=None):
             sup = [(f.q(q), h, k * self.mass / W) for _n, q, h, k in near]
-            return planar_hang(W, cog, f.qa, f.la, two(ha), f.qb, f.lb, two(hb), guess, supports=sup, x_ref=x_ref)
+            try:
+                if guess is not None:
+                    pl = planar_hang(W, cog, f.qa, f.la, two(ha), f.qb, f.lb, two(hb), guess, supports=sup,
+                                     x_ref=x_ref)
+                    if abs(pl.theta - guess) < 24.0:
+                        return pl
+                return planar_hang(W, cog, f.qa, f.la, two(ha), f.qb, f.lb, two(hb), 0.0, span=180.0, n=1441,
+                                   supports=sup, x_ref=x_ref)
+            except LiftError:
+                raise LiftError(f"The ropes do not reach the load: {f.a}'s and {f.b}'s hooks stand too far from "
+                                "its lift points.") from None
         near = []
         if self.load.supports:
             if ref is None:
@@ -1056,7 +1114,6 @@ class Lift:
             near = self._near(ref)
         x_ref = float((_apply(ref, self.load.cog) - origin) @ d) if (near and ref is not None) else None
         pl = run(near, x_ref)
-        self._last_theta = pl.theta
         return pl, f.pose(d, origin, pl.theta, pl.t), near
 
     # ---- one moment --------------------------------------------------------------------------------------------
@@ -1101,7 +1158,7 @@ class Lift:
                     continue
                 dv = lg.top - lg.bottom
                 dv = dv / max(1e-12, float(np.linalg.norm(dv)))
-                share[h.crane] += lg.force * max(0.0, float(dv[2])) / G
+                share[h.crane] += lg.force * float(dv[2]) / G
                 pull[h.crane] += lg.force * dv
             angle = {k: (math.degrees(math.atan2(math.hypot(v[0], v[1]), v[2])) if v[2] > 0 else 0.0)
                      for k, v in pull.items()}
@@ -1114,12 +1171,27 @@ class Lift:
                 problems.append("The hang could not be worked out exactly at this moment: check the lift points and "
                                 "the leg lengths.")
         R0 = poses[0][:3, :3]
-        tilt = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(R0)) - 1.0) / 2.0))))
+        tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(R0[2, 2])))))
         carrying = [c.key for c in self.cranes if share[c.key] >= CARRIES * self.mass]
+        for c in self.cranes:
+            if share[c.key] < -RESTS * self.mass:
+                problems.append(f"{c.key}'s rope pulls its hook upwards with {_t(-share[c.key])}: the load has "
+                                "tipped over that hook – a hook cannot hold a load down.")
+        unknown = ""
         if len(carrying) == 3:
             got, words = plumb_shares(1.0, (0.0, 0.0), [hooks[k] for k in carrying])
             if got is None:
+                unknown = words
                 problems.append(words)
+        if ref is not None and resting < CARRIES * self.mass:
+            said = self.plan.words(p, self)
+            if said and said not in problems:
+                problems.append(said)
+            cos = 0.5 * (float(np.trace(ref[:3, :3].T @ R0)) - 1.0)
+            off = math.degrees(math.acos(max(-1.0, min(1.0, cos))))
+            if off > AS_PLANNED:
+                problems.append(f"The load does not hang as planned here: it is turned {off:.0f}° from the plan's "
+                                "pose – its CoG does not come under its lift points the way the plan has it.")
         apart = self.apart(vals)
         per = self._per_10cm(hooks, poses, carrying, resting)
         plan_share = self.plan.shares(p, self) if self.plan is not None else None
@@ -1128,7 +1200,7 @@ class Lift:
             k = c.key
             own = c.rows(vals[k], share[k])
             c1 = next((r for r in own if r.id == "C1"), None)
-            own.append(self.tandem_row(c, c1, share[k]))
+            own.append(self.tandem_row(c, c1, share[k], unknown if k in carrying else ""))
             own.append(self.plumb_row(c, angle[k], share[k]))
             own.append(self.apart_row(apart.get(k)))
             lg = self.letgo_row(c, p, share[k])
@@ -1143,10 +1215,15 @@ class Lift:
         return self.moment(p, exact=False)
 
     # ---- the three rows of a multi-crane lift (and the one after a hand-over) ---------------------------------------
-    def tandem_row(self, crane: Crane, c1, share_kg: float) -> LP.Row:
-        """Pick 5: the crane's use of its chart with its share against the tandem limit entered for it."""
+    def tandem_row(self, crane: Crane, c1, share_kg: float, unknown: str = "") -> LP.Row:
+        """Pick 5: the crane's use of its chart with its share against the tandem limit entered for it.
+        ``unknown``: why the share cannot be said (three hooks on one line) – the row is then not checked."""
         row = LP.Row(TANDEM, TITLES[TANDEM], amber_at=1.0)
         k = crane.key
+        if unknown:
+            row.status = lifting.NOT_CHECKED
+            row.words = f"Tandem limit: not checked – {unknown[0].lower()}{unknown[1:]}"
+            return row
         if c1 is None or c1.use is None:
             row.status = lifting.NOT_CHECKED
             row.words = f"Tandem limit: not checked – {k}'s crane use is not checked."
@@ -1154,17 +1231,18 @@ class Lift:
         row.value = f"{_pct(c1.use)} of its chart"
         row.measure = c1.use
         head = f"{k} at {_pct(c1.use)} of its chart with its share of {_t(share_kg)}"
-        if crane.limit is None or not crane.limit > 0:
+        limit = crane.entered
+        if limit is None:
             row.status = lifting.AMBER
             row.limit = "no limit entered"
             row.words = f"{head} – {NO_TANDEM_LIMIT} – amber."
             return row
         who = f"entered by {crane.limit_by}" if crane.limit_by else "entered (not said by whom)"
-        row.use = c1.use / crane.limit
-        row.limit = f"{_pct(crane.limit)} of its chart, {who}"
+        row.use = c1.use / limit
+        row.limit = f"{_pct(limit)} of its chart, {who}"
         row.status = lifting.RED if row.use > 1.0 + 1e-9 else lifting.OK
         how = "above" if row.status == lifting.RED else "within"
-        row.words = (f"{head} – {how} the tandem limit of {_pct(crane.limit)} {who} – "
+        row.words = (f"{head} – {how} the tandem limit of {_pct(limit)} {who} – "
                      f"{LP.COLOUR[row.status]}.")
         return row
 
@@ -1352,7 +1430,7 @@ class Lift:
             elif not r0 and r1:
                 p = cross(m0.p, m1.p, lambda m: m.resting > RESTS * W)
                 events.append(LM.Event(round(p, 2), "Set down", {
-                    "id": "down", "text": f"The load touches the {word}: the hooks carry less from here."}))
+                    "id": "down", "text": "The load touches down: the hooks carry less from here."}))
             for c in self.cranes:
                 k = c.key
                 if m0.share[k] >= CARRIES * W and not r0:
@@ -1495,15 +1573,15 @@ class Lift:
         that the lift is a directed one, and the hand-over warning(s) once ``find_events`` / ``bands`` ran."""
         who = []
         for c in self.cranes:
-            if c.limit is None:
+            if c.entered is None:
                 who.append(f"no limit entered for {c.key}")
             else:
-                who.append(f"{_pct(c.limit)} for {c.key}, entered by {c.limit_by or '____'}")
-        names = {c.limit_by for c in self.cranes if c.limit is not None}
-        if all(c.limit is not None for c in self.cranes) and len(names) == 1 and \
-                len({round(c.limit, 6) for c in self.cranes}) == 1:
+                who.append(f"{_pct(c.entered)} for {c.key}, entered by {c.limit_by or '____'}")
+        names = {c.limit_by for c in self.cranes if c.entered is not None}
+        if all(c.entered is not None for c in self.cranes) and len(names) == 1 and \
+                len({round(c.entered, 6) for c in self.cranes}) == 1:
             c = self.cranes[0]
-            limit = f"the limit per crane ({_pct(c.limit)} of its chart) entered by {c.limit_by or '____'}"
+            limit = f"the limit per crane ({_pct(c.entered)} of its chart) entered by {c.limit_by or '____'}"
         else:
             limit = "the limit per crane: " + "; ".join(who)
         return [f"{SHEET_STATICS}; {limit}.", SHEET_DIRECTED, SHEET_DIRECTOR_LINE]
@@ -1647,6 +1725,19 @@ class _Plan:
                 out[k] = max(0.0, float(f))
         return out
 
+    def words(self, p: float, lift: Lift) -> str:
+        """What statics says against the planned pose at p ("" = nothing): hung on plumb ropes as planned the load
+        would tip off a hook, or its share cannot be said."""
+        M = self.pose(p)
+        keys = [c.key for c in lift.cranes if self.holding(c.key, p)]
+        cog = sum(b.mass * _apply(M, b.cog) for b in lift.bodies) / lift.mass
+        got, w = plumb_shares(lift.mass, cog, [self.hook(k, p) for k in keys])
+        if got is None:
+            return w
+        if min(got) < -RESTS * lift.mass:
+            return PLAN_TIPS
+        return ""
+
 
 @dataclass
 class Proposal:
@@ -1677,26 +1768,51 @@ def propose(lift: Lift, poses, tol_deg: float = PLUMB_TOL, keys: int | None = No
     old = lift.plan
     lift.plan = plan
     lift._sup = None
+    turned: dict = {}
     try:
-        return _propose(lift, plan, float(tol_deg), keys, float(seconds))
+        while True:
+            try:
+                return _propose(lift, plan, float(tol_deg), keys, float(seconds), turned)
+            except _Stop as stop:
+                if stop.crane in turned:
+                    raise LiftError(str(stop)) from None
+                turned[stop.crane] = (stop.way, str(stop))   # once more, its slew started a whole turn on
     except Exception:
         lift.plan = old
         lift._sup = None
         raise
 
 
-def _propose(lift, plan, tol_deg, keys, seconds) -> Proposal:
+class _Stop(LiftError):
+    """A crane's slew jumped to the other end of its range between two keys: it met its stop. ``way``: +1 / -1."""
+
+    def __init__(self, text: str, crane: str, way: int):
+        super().__init__(text)
+        self.crane, self.way = crane, way
+
+
+def _propose(lift, plan, tol_deg, keys, seconds, turned=None) -> Proposal:
     cranes = lift.cranes
     cur = {}
+    slew = {}
     for c in cranes:
+        name = c.rig.role.get("slew")
+        slew[c.key] = (name, c.rig.limits(name)) if name else None
         try:
             cur[c.key] = c.hook_to(plan.hook(c.key, 0.0), c.start, load_kg=0.0)
         except LiftError as exc:
             raise LiftError(f"At the start: {exc}") from None
+    for k, (way, text) in (turned or {}).items():
+        # a boom that stands at one end of a slew range of a whole turn stands at its other end as well: start there
+        name, (lo, hi) = slew[k]
+        v = cur[k].get(name, 0.0) + 360.0 * way
+        if not lo - 1e-6 <= v <= hi + 1e-6:
+            raise LiftError(text)
+        cur[k][name] = min(max(v, lo), hi)
     start_values = {k: dict(v) for k, v in cur.items()}
     machines = {c.key: {} for c in cranes}
     seq_rows = []
-    key_log, notes = {}, list(plan.problems)
+    key_log, notes, problems = {}, list(plan.problems), list(plan.problems)
     worst_deg = 0.0
     used: dict = {c.key: set() for c in cranes}
 
@@ -1712,12 +1828,28 @@ def _propose(lift, plan, tol_deg, keys, seconds) -> Proposal:
                 out[k] = c.hook_to(plan.hook(k, p), before[k], load_kg=sh.get(k, 0.0))
             except LiftError as exc:
                 raise LiftError(f"In “{ph.name}” at {p:.0f} % of the slider: {exc}") from None
+            if slew[k] is not None:
+                name, (lo, hi) = slew[k]
+                jump = out[k].get(name, 0.0) - before[k].get(name, 0.0)
+                if abs(jump) > 180.0:
+                    raise _Stop(f"In “{ph.name}” at {p:.0f} % of the slider: {k} would have to slew through its "
+                                f"stop to follow the load (its slew goes from {lo:g}° to {hi:g}°) – turn the crane "
+                                "(its heading) so that its boom does not pass that stop.", k, 1 if jump > 0 else -1)
         return out
 
-    def off_plumb(ph, p, va, vb, u):
-        """The most a rope is off plumb with the joints a share u of the way from va to vb (the played hang)."""
+    def stray(ph, p, va, vb, u, quick=True):
+        """(degrees, m) with the joints a share u of the way from va to vb: the most a rope is off plumb (the played
+        hang) and the most a holding hook is from where the plan has it at p. ``quick``: no hang (None) when a hook
+        is further than ``PLACE_TOL`` – the stretch is cut anyway."""
         vals = {k: {j: va[k][j] + (vb[k].get(j, va[k][j]) - va[k][j]) * u for j in va[k]} for k in va}
         hooks = lift.hooks(vals)
+        far = max((float(np.linalg.norm(hooks[c.key] - plan.hook(c.key, p))) for c in cranes
+                   if plan.holding(c.key, p)), default=0.0)
+        if quick and far > PLACE_TOL:
+            return None, far
+        return off_plumb(ph, p, hooks), far
+
+    def off_plumb(ph, p, hooks):
         ref = plan.pose(p)
         if lift._pf is not None:
             pl, _M, _near = lift.planar(hooks, ref=ref)
@@ -1738,33 +1870,46 @@ def _propose(lift, plan, tol_deg, keys, seconds) -> Proposal:
         a, b = ph.a, ph.b
         moving = any(not np.allclose(M0, M1, atol=1e-9) or path is not None for _u0, _u1, M0, M1, _ab, path in ph.pieces)
         ps = [a, b]
+        if moving and keys is None and b - a > 1e-9:
+            # a key at every point on the way (a via pose): the load's way is kept, whatever the ropes say
+            ps = sorted({a, b} | {min(max(_unease(ph, u1), a), b) for _u0, u1, *_r in ph.pieces[:-1]})
         vals = [dict((k, dict(v)) for k, v in cur.items())]
-        vals.append(values_at(ph, b, vals[0]))
+        for p in ps[1:]:
+            vals.append(values_at(ph, p, vals[-1]))
         if moving and keys is not None and keys > 1:
             ps = [a + (b - a) * i / keys for i in range(keys + 1)]
             vals = vals[:1]
             for p in ps[1:]:
                 vals.append(values_at(ph, p, vals[-1]))
-        elif moving and b - a > 1e-9:
+        elif moving and b - a > 1e-9 and not any(plan.words(p, lift) for p in ps):
+            # (a load that tips as planned cannot follow its plan: no keys can help, the sentence below says so)
             # one stretch plays eased (SMOOTH, as the load's own way): its middle in joint space is the plan's middle
             mid_p = lambda p0, p1: 0.5 * (p0 + p1)         # noqa: E731
-            todo = [0]
+            todo = list(range(len(ps) - 1))[::-1]
             least = (b - a) / 512.0
+            left = [0.0, 0.0, 0.0, 0.0]                     # what stayed above the tolerances: °, at %, m, at %
             while todo:
                 i = todo.pop()
                 p0, p1 = ps[i], ps[i + 1]
                 single = len(ps) == 2
-                pm = a + (b - a) * 0.5 if single else mid_p(p0, p1)
                 # the slider position whose planned pose the joints' halfway point should match
-                if single:
-                    pm = _unease(ph, 0.5)
-                ang = max(off_plumb(ph, pm if u == 0.5 else (_unease(ph, u) if single else p0 + (p1 - p0) * u),
-                                    vals[i], vals[i + 1], u) for u in (0.5, 0.25, 0.75))
-                if ang <= tol_deg * 0.9 or p1 - p0 <= least:
+                pm = _unease(ph, 0.5) if single else mid_p(p0, p1)
+                last = p1 - p0 <= least
+                ang, far = 0.0, 0.0
+                for u in (0.5, 0.25, 0.75):
+                    got, f = stray(ph, _unease(ph, u) if single else p0 + (p1 - p0) * u, vals[i], vals[i + 1], u,
+                                   quick=not last)
+                    far = max(far, f)
+                    if got is None:
+                        ang = None
+                        break
+                    ang = max(ang, got)
+                if last or (ang is not None and ang <= tol_deg * 0.9 and far <= PLACE_TOL):
                     worst_deg = max(worst_deg, ang)
-                    if ang > tol_deg:
-                        notes.append(f"In “{ph.name}” a rope still goes {ang:.1f}° off plumb near {pm:.0f} % of the "
-                                     "slider.")
+                    if ang > tol_deg and ang > left[0]:
+                        left[:2] = ang, pm
+                    if far > PLACE_TOL and far > left[2]:
+                        left[2:] = far, pm
                     continue
                 if single:                                  # from one eased stretch to even stretches: start over
                     ps = [a, 0.5 * (a + b), b]
@@ -1776,12 +1921,24 @@ def _propose(lift, plan, tol_deg, keys, seconds) -> Proposal:
                 ps.insert(i + 1, pk)
                 vals.insert(i + 1, vk)
                 todo = [j + 1 if j > i else j for j in todo] + [i + 1, i]
-        elif keys is not None and not moving:
-            pass
+            if left[0]:
+                notes.append(f"In “{ph.name}” a rope still goes {left[0]:.1f}° off plumb near {left[1]:.0f} % of the "
+                             "slider.")
+            if left[2]:
+                notes.append(f"In “{ph.name}” a hook is still {left[2]:.2f} m from its planned place near "
+                             f"{left[3]:.0f} % of the slider.")
         if keys is not None and moving and len(ps) > 2:
             for i in range(len(ps) - 1):
-                worst_deg = max(worst_deg, off_plumb(ph, 0.5 * (ps[i] + ps[i + 1]), vals[i], vals[i + 1], 0.5))
-        key_log[ph.name] = [round(float(p), 4) for p in ps]
+                worst_deg = max(worst_deg, stray(ph, 0.5 * (ps[i] + ps[i + 1]), vals[i], vals[i + 1], 0.5,
+                                                 quick=False)[0])
+        kname, i = ph.name, 1
+        while kname in key_log:                             # two phases of one name: "Move", "Move (2)"
+            i += 1
+            kname = f"{ph.name} ({i})"
+        key_log[kname] = [round(float(p), 4) for p in ps]
+        said = next((w for w in (plan.words(p, lift) for p in ps) if w), "")
+        if said:
+            problems.append(f"In “{ph.name}”: {said}")
         n = len(ps) - 1
         for c in cranes:
             k = c.key
@@ -1812,7 +1969,7 @@ def _propose(lift, plan, tol_deg, keys, seconds) -> Proposal:
     seq = LM.Sequence(lift.name, seq_rows, [], seconds)
     lift.set_motions(machines, seq, start_values)
     lift.let_go = dict(plan._release_end)
-    return Proposal(machines, seq, start_values, key_log, worst_deg, dict(plan.lowered), notes, list(plan.problems))
+    return Proposal(machines, seq, start_values, key_log, worst_deg, dict(plan.lowered), notes, problems)
 
 
 def _unease(ph: _Phase, u: float) -> float:
