@@ -1,6 +1,6 @@
 # 0587 – Study: what would run faster outside Python – Rust, NumPy or a better algorithm (findings + one prototype each)
 
-**Who:** worker · **Status:** open – can start (findings only) · **Branch:** `task/0587-study-faster-engine`
+**Who:** worker · **Status:** running (findings only) – branch `claude/cad-render-animation-0587-kzalgk` · **Branch:** `task/0587-study-faster-engine`
 **Started by:** lead, 10 Dec 2026 04:1x (owner 04:04: many programs are being rewritten in Rust with AI help – "could
 something run more efficient than what we now do?") · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0587-study-faster-engine.md`, `tasks/0587/` and this task's
