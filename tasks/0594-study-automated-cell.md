@@ -1,6 +1,6 @@
 # 0594 – Study: an automated cell end to end – a robot loads a CNC mill, conveyors bring and take the parts, a PLC holds it together (findings only)
 
-**Who:** worker · **Status:** waits – after **0592**'s report is on `main` (then can start) · **Branch:** the session's
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `claude/pensive-volta-4anr74`
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: "with the research tasks done to robot arm and PLC code … we will soon
 be able to do factory simulation, custom systems and machines and fully automatic CNC milling system simulation";
 box 18:4x: start after 0592's report) · **Model:** Opus · effort High
