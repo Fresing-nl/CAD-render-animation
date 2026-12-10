@@ -304,6 +304,42 @@ def test_area_building_door_faces_its_road():
     assert track["path"][0] == [G.r3(dx), G.r3(dy)]
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# task 0618's real core (read from git; skipped where no ref holds it)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _core():
+    import to_core
+    try:
+        return to_core, to_core.load_core()
+    except SystemExit:
+        pytest.skip("task 0618's core/workshop.py is on no git ref here")
+
+
+def test_real_core_reads_and_passes_generated_workshops():
+    to_core, core = _core()
+    for kind in ORDER:
+        for size in "SML":
+            for seed in range(1, 6):
+                d = G.generate(kind, size, seed)
+                ws = core.from_data(to_core.convert(d))
+                assert [p.sentence() for p in core.check(ws)] == [], (kind, size, seed)
+                assert len(core.layout(ws)) == len(d["rooms"])
+                back = core.to_data(ws)
+                assert back["generated"] == d["generated"]           # the recipe rides along as an unknown key
+                assert back.get("things") == d.get("things")
+
+
+def test_real_core_builds_generated_workshops_at_both_levels():
+    to_core, core = _core()
+    for kind in ORDER:
+        ws = core.from_data(to_core.convert(G.generate(kind, "M", 2)))
+        for detail in ("simple", "full"):
+            probs = []
+            ps = core.parts(ws, detail, problems=probs)
+            assert probs == [] and sum(p.tris() for p in ps.values()) > 50
+
+
 if __name__ == "__main__":
     if "--record" in sys.argv:
         with open(GOLDEN, "w") as f:

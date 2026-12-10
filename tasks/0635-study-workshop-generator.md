@@ -83,7 +83,10 @@ Everything measured: **web machine, 4 cores, no graphics card, Blender 5.2.3 as 
 
 - **The lead's reading holds: the generator writes settings, never meshes** – and then "always editable" is free.
   Kind + size (S / M / L) + seed (+ what the user fixed) → ONE settings dict → the checks → shapes at two levels.
-  **2,100 workshops (7 kinds × 3 sizes × 100 seeds): 0 fail the checks**; a dict is made in 0.07–0.5 ms (median per
+  **2,100 workshops (7 kinds × 3 sizes × 100 seeds): 0 fail the checks – the prototype's own and, written as
+  0618's dict, the REAL `core/workshop.py` of task 0618** (read from its branch, commit 424304a5: all 2,100 read,
+  0 problems, the rooms found = the rooms written, every unknown key – the recipe, the things – comes back out of
+  `to_data`; its shapes build at both levels for all 21 kind × size cases); a dict is made in 0.07–0.5 ms (median per
   kind), is 1.3–7.3 kB of JSON on average (largest 11.8 kB) and holds 76–508 settings on average.
 - **Edit-after proof:** fabrication hall · M · seed 3, its front wall pushed out 6.0 m and a door added in the new bay:
   frames 10 → 11, columns 20 → 22, lamps 42 → 45, runway 53.55 → 59.55 m by rule; 34 old openings and 24 things stay
@@ -110,19 +113,25 @@ Everything measured: **web machine, 4 cores, no graphics card, Blender 5.2.3 as 
 
 **Open points:**
 
-1. **0618's code is not on GitHub yet** (only `tasks/0618/WORKSHOP-API.md`, read 10 Dec ~23:00; no branch holds
-   `core/workshop.py`). The prototype therefore stands on `tasks/0571/proto/workshop.py` with a stand-in format and
-   its own stand-in checks (`proto/checks.py`); section 9 maps it onto 0618's dict. G1's first job is to run the
-   generated workshops through the real `check()`.
+1. **0618's code came onto its branch (`claude/admiring-mendel-ni364e`, 22:13) while this study was being
+   finished – not on `main` yet.** The pictures and the build numbers are therefore from the stand-in (0571's
+   prototype + `proto/build.py`); the settings were then run through the real core (`proto/to_core.py`,
+   `proto/core_check.py`, `data/core_check.json`): all pass. The real core draws the same shells lighter and faster
+   (simple 112–1,072 triangles in 0.3–1.9 ms, full 414–9,168 in 0.5–7.7 ms – without cranes, mezzanines, things and
+   the extra fittings, which it does not have yet). G1 starts from `to_core.convert`, not from the stand-in format.
 2. **Sources were not opened** (network: search summaries only). Before a rule is fixed on a number, open its source
    once – above all the dock (UFC numbers are from a cancelled 2002 edition), crane classes and door sizes. Not found
    at all: dock-door sizes and spacing, typical crane rail heights, quay apron widths, gutter rules.
-3. **For 0618 / 0620 (questions, not faults):** (a) are unknown keys kept inside a room / an opening too, or only at
-   the top (`generated`, `things` ride at the top – fine either way)? (b) when a corner moves, do openings keep their
-   place in the world (the note says so for `split_wall`; the generator's edits need it for `move_node` – the
-   prototype's `edit.move_nodes(openings="stay")`)? (c) columns "along the walls" at `column_bay`: evenly re-spaced
-   (as the prototype) or on a fixed grid from the room's first corner with the rest in the last bay? A fixed grid
-   keeps columns out of doors when a gable moves by less than a bay.
+3. **Three things the real core showed (for 0620 and the lead – asks, not faults of 0618):**
+   (a) **Unknown keys are kept** at the top and inside walls, rooms and openings (tested) – the recipe needs no
+   format change. (b) **A corner moved with `move_node` takes the openings along:** an opening keeps its distance
+   from its wall's corner a, so pushing the gable out 6 m moved 12 of 34 doors and windows 6 m in the world. The
+   tab's "move a wall" (0620) must work the `at` of those openings out again so they stay where they stand – the
+   prototype's `edit.move_nodes(openings="stay")`, 20 lines. (c) **Columns are re-spaced evenly** when a room's
+   length changes (as in the prototype): a move that is not a whole bay (2.5 m) put a column in a door's way, **and
+   the real `check` says nothing** – it has no "column in a doorway" rule (the prototype's stand-in has: "A column
+   of "Hall" at 28.9, 0.3 m stands in a door's way."). Ask: that check as a remark in the core (small, additive),
+   or columns on a fixed grid from the room's first corner; the generator itself never places a door on a column.
 4. **Cranes above 50 t** (assembly 32–100 t, shipyard 50–200 t in the kinds' tables) are beyond 0617's 1–50 t: either
    0617's table is extended or those kinds cap at 50 t until then (G5).
 5. **A roof in several spans** (warehouses wider than ~30 m; the prototype falls back to one flat roof over inner
@@ -280,8 +289,9 @@ place may hold generated buildings and still say which seed made each.
 | `proto/edit.py` | the tab's edits: move corners / a wall, add an opening, a free bay for a door, the settings that differ |
 | `proto/dock.py` | the dock: generate, checks, shapes, the invented hull |
 | `proto/area_gen.py` | areas: generate, replay on 0571's terrain prototype, checks, placed things |
+| `proto/to_core.py`, `core_check.py` | the settings written as 0618's dict (section 9 as code); every generated workshop through the real `from_data` / `check` / `parts`, the edit proof on the real core. 0618's file is read from git at run time – nothing of it is copied here |
 | `proto/shots.py`, `sheets.py`, `measure.py` | pictures (Blender as a module), the page's sheets, the numbers (`data/*.json`) |
-| `tests/test_gen.py` (+ `golden.json`) | 40 tests, 24 s: same seed → same dict (also in a fresh process with another hash seed), golden hashes or a new rules number, every dict passes the checks (kinds × sizes × 30 seeds), builds at both levels, fixed choices, streams independent, Again, the two edits, an edit that does not fit, the dock, the areas |
+| `tests/test_gen.py` (+ `golden.json`) | 42 tests, 22 s (two of them on the real core, skipped where no git ref holds it): same seed → same dict (also in a fresh process with another hash seed), golden hashes or a new rules number, every dict passes the checks (kinds × sizes × 30 seeds), builds at both levels, fixed choices, streams independent, Again, the two edits, an edit that does not fit, the dock, the areas |
 
 Measured (plain Python, `data/measure.json`): generate 0.07–0.5 ms, checks 0.13–1.6 ms per workshop (medians per kind);
 build detailed 5–62 ms (warehouse L 207 ms), simple 3–11 ms; dock detailed 14–30 ms, simple 7–11 ms; area generate
@@ -290,6 +300,10 @@ build detailed 5–62 ms (warehouse L 207 ms), simple 3–11 ms; dock detailed 1
 samples 32–62 s, a dock 12–18 s – stand-in looks, so no statement about final render times.
 
 ### 9 · The stand-in format against 0618's dict
+
+`proto/to_core.py` `convert()` is this table as code. The edit proof repeated on the real core (`data/core_check.json`
+`edit_on_core`): wall pushed out 6.0 m – columns 20 → 22, lamps 18 → 21 (the core hangs fewer lamps than the
+stand-in), 0 problems, all 58–60 parts rebuilt in 5–7 ms; `changes()` names 39 of 58 parts for the two moved corners.
 
 | Prototype | 0618 (`WORKSHOP-API.md`) |
 | --- | --- |
