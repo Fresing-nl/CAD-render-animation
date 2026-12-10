@@ -1,6 +1,6 @@
 # 0645 – Study: the 360° photo background round 2 – the machine really stands in the photo (findings + prototype + pick page)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's own
+**Who:** worker · **Status:** running · **Branch:** `task/0645-photo-ground-round-2`
 **Started by:** lead, 10 Dec 2026 (owner 22:36 + "Go" 22:57) · **Model:** Opus · effort High
 **Area:** findings only: this file (report), `tasks/0645/` (scripts, measurements), a pick page `tasks/0645_page/`
 (index.html + img/). Every push `[skip ci]`, touching only these and this task's TASKS.md row. **No change to
