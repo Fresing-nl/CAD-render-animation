@@ -1649,7 +1649,7 @@ def looks_finishes(ctx):
     path = os.path.join(ctx.work, "finishes.png")
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "finishes", "Finishes: the headset's cup close up (processor, draft)", model_check=False)
-    return (f"{len(fin_core.FINISHES)} finishes; knob Ø{radius * 2000:.1f} mm, "
+    return (f"{len(fin_core.on_board())} finishes; knob Ø{radius * 2000:.1f} mm, "
             f"{fin_core.teeth(radius, 0.0008, 30.0)} teeth; render {info['seconds']} s")
 
 

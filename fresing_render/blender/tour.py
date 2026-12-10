@@ -2327,7 +2327,7 @@ def _check_finishes(scene):
              if parts[n].active_material is None or parts[n].active_material.get("fr_material") != m]
     _check(not wrong, f"without their finish: {', '.join(wrong)}")
     built = {parts[n].active_material.get(finishes.PROP_FINISH) for n in FINISH_BOARD} - {None}
-    _check(len(built) == len(fin_core.FINISHES), f"{len(built)} finishes built, not {len(fin_core.FINISHES)}")
+    _check(len(built) == len(fin_core.on_board()), f"{len(built)} finishes built, not {len(fin_core.on_board())}")
     # task 0318: the rust row rusts where it is logical, the carbon dome is a sphere, the tube has a closed ring
     from . import rust
     rusty = [n for n in RUST_BOARD if float(parts[n].active_material.get(rust.PROP, 0.0)) > 0]
