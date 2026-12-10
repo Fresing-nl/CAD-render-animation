@@ -1,6 +1,6 @@
 """Study 0597, piece S: the measurements (results/*.json). Run each part on one core:
 
-    taskset -c 1 ~/venv/bin/python tasks/0597/shore/measure.py --part round1|straight|eikonal|maps|breaking|cost
+    taskset -c 1 ~/venv/bin/python tasks/0597/shore/measure.py --part round1|straight|eikonal|maps|breaking|cost|scale
 
 Timings are medians of 5 repeats on one core of the web machine (4 cores shared with other work at the time).
 """
@@ -677,11 +677,6 @@ def part_cost():
     dump("cost.json", res)
 
 
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--part", required=True)
-    a = ap.parse_args()
-    globals()["part_" + a.part]()
 
 
 def part_scale():
@@ -702,3 +697,10 @@ def part_scale():
             print(tid, how, v)
         res["types"][tid] = out
     dump("scale.json", res)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--part", required=True)
+    a = ap.parse_args()
+    globals()["part_" + a.part]()

@@ -74,7 +74,7 @@ class Shore:
         self.sat4, self.spast4 = S2.saturation(dep4, hs_unb, self.M.kept[node], STEP, CO.HALF)
         self.hs4 = hs_unb * self.sat4
         self.bright4 = S2.white_brightness(self.sat4, self.spast4)
-        # run-up at the plain beach (one setup / swash for the whole coast in this prototype)
+        # run-up of the plain beach (1:30) for the whole coast in the top views and the clip; the cut uses its own slope
         tp = max(SEA.systems(self.spec), key=lambda s: s[0])[1]
         self.tp = tp
         self.run = S2.stockdon(SEA.hs_total(self.spec), tp, 1 / 30)
@@ -203,7 +203,7 @@ def fig_rays(tid="ATLANTIC", T=13.0, toward=-20.0):
     # crest lines: where the (continuous) phase is pi/2 + 2 pi n
     ph = np.where(dep > 0.05, phi, np.nan)
     lv = np.arange(np.floor(np.nanmin(ph) / (2 * math.pi)), np.ceil(np.nanmax(ph) / (2 * math.pi)) + 1) * 2 * math.pi + 0.5 * math.pi
-    ax.contour(X, Y, ph, levels=lv, colors="white", linewidths=1.1)
+    ax.contour(X, Y, ph, levels=lv, colors="white", linewidths=1.1, linestyles="solid")
     ax.contour(X, Y, zt, levels=[0], colors="k", linewidths=1.2)
     ax.set_xlim(-500, 500)
     ax.set_ylim(-500, 500)
@@ -236,6 +236,11 @@ def fig_runup(sh, y_cut=-80.0, name="bay"):
     xs = np.arange(-300, 320, 0.5)
     ys = np.full_like(xs, y_cut)
     zt = -sh.F.depth_at(xs, ys)
+    # the run-up with this cut's own foreshore slope (over +-1 m of height round the waterline)
+    lo_x, hi_x = xs[np.argmin(np.abs(zt + 1.0))], xs[np.argmin(np.abs(zt - 1.0))]
+    beta = 2.0 / max(abs(hi_x - lo_x), 1e-6)
+    run_all = sh.run
+    sh.run = S2.stockdon(SEA.hs_total(sh.spec), sh.tp, beta)
     fig, axs = plt.subplots(2, 1, figsize=(12, 8), sharex=False)
     for ax, (lo, hi) in zip(axs, ((-300, 320), (150, 310))):
         m = (xs >= lo) & (xs <= hi)
@@ -268,10 +273,11 @@ def fig_runup(sh, y_cut=-80.0, name="bay"):
     axs[0].set_title(f"{ST.TYPES[sh.tid].title} sea, a cut across the {name} (y = {y_cut:.0f} m): the whole cut, and "
                      "the last 160 m enlarged")
     axs[0].legend(loc="lower right", fontsize=8)
-    axs[1].set_xlabel("metres across the shore (the open sea to the left)")
+    axs[1].set_xlabel(f"metres across the shore (the open sea to the left); beach slope at the waterline 1:{1 / beta:.0f}")
     fig.tight_layout()
     fig.savefig(os.path.join(IMG, "runup.png"), dpi=110)
     plt.close(fig)
+    sh.run = run_all
 
 
 def clip(sh, seconds=10.0, fps=12, width=960):

@@ -51,7 +51,7 @@ def test_map_of_a_turn_matches_the_exact_distance_and_time(texel, tol_d, tol_t, 
     assert m.first is None                                     # the track never comes back near itself
     rng = np.random.default_rng(3)
     x, y = _points_near(m, 400, rng)
-    first, last = W.exact(m.px, m.py, m.s, m.t_in, m.t_out, m.pu, x, y, reach=m.reach)
+    first, last = W.exact(m.px, m.py, m.s, m.t_in, m.t_out, m.pu, x, y, reach=m.reach, pa=m.pa)
     d, T, s, U = m.read(x, y)
     # where the nearest point jumps (the inside of the turn far from the track: |d| > the radius is not in reach
     # here; the track's two ends) the picture is not smooth: compare where the exact answer is smooth nearby
@@ -148,7 +148,7 @@ def test_a_track_that_crosses_itself_keeps_both_passages():
     # both layers against brute force at random points (texels with one passage: nothing in the older layer)
     rng = np.random.default_rng(5)
     x, y = _points_near(m, 300, rng, far=100.0)
-    first, last = W.exact(m.px, m.py, m.s, m.t_in, m.t_out, m.pu, x, y, reach=m.reach + 2 * m.texel)
+    first, last = W.exact(m.px, m.py, m.s, m.t_in, m.t_out, m.pu, x, y, reach=m.reach + 2 * m.texel, pa=m.pa)
     d1, T1, s1, U1 = m.read(x, y, "first")
     d2, T2, s2, U2 = m.read(x, y, "last")
     two = np.isfinite(first[:, 0]) & np.isfinite(last[:, 0]) & (np.abs(first[:, 1] - last[:, 1]) > 30.0) \
@@ -396,7 +396,8 @@ def test_the_nodes_compute_what_the_reference_computes(blender, tmp_path):
             bad = err > tol
             assert bad.mean() < (0.02 if name == "kelvin" else 0.002), (hull.length, name, float(err.max()),
                                                                          int(bad.sum()))
-            assert np.abs(want[name]).max() > 0.05, name       # (the test really saw the field)
+            if fast or name not in ("trough", "rooster"):       # (a ship never planes: no trough to see)
+                assert np.abs(want[name]).max() > 0.05, name   # (the test really saw the field)
 
 
 def test_the_map_is_read_as_the_reference_reads_it(blender, tmp_path):

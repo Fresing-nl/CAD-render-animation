@@ -191,6 +191,7 @@ class PassageMap:
     py: np.ndarray
     pu: np.ndarray
     seconds: float = 0.0
+    pa: np.ndarray | None = None   # the path's direction at each vertex (rad)
     info: dict = field(default_factory=dict)
 
     @property
@@ -230,7 +231,8 @@ def thin_track(t, x, y, u, step: float = 2.0, tol: float = 0.02, extend: float =
     then vertices dropped while the path stays within ``tol`` m and its time and speed within ``tol`` (s, m/s) of
     straight lines. A stop keeps one vertex with two times (arrived, left). ``extend``: metres added straight ahead
     of the end at the last speed (the water beside the hull at the last frame: the bow's waves).
-    Returns (s, px, py, t_in, t_out, pu) and the full-rate (time, arc length) table."""
+    Returns (s, px, py, t_in, t_out, pu, pa) – pa = the path's own direction at each vertex (rad; a chord round
+    a bend points a little off it) – and the full-rate (time, arc length) table."""
     t, x, y, u = (np.asarray(v, float) for v in (t, x, y, u))
     seg = np.hypot(np.diff(x), np.diff(y))
     s_full = np.concatenate([[0.0], np.cumsum(seg)])
@@ -260,6 +262,7 @@ def thin_track(t, x, y, u, step: float = 2.0, tol: float = 0.02, extend: float =
     t_out = np.maximum(t[hi] + (t[hi + 1] - t[hi]) * np.clip(f2, 0.0, 1.0), t_in)
     t_in[0], t_out[0] = t[0], t_out[0]
     t_out[-1] = max(t_in[-1], t_out[-1])
+    pa = np.arctan2(np.gradient(py, sg), np.gradient(px, sg)) if n > 1 else np.full(n + 1, math.atan2(py[-1] - py[0], px[-1] - px[0]))
     # greedy thinning: keep a vertex when dropping it would bend the path, the time or the speed
     keep = [0]
     i = 0
@@ -287,10 +290,10 @@ def thin_track(t, x, y, u, step: float = 2.0, tol: float = 0.02, extend: float =
         keep.append(best)
         i = best
     keep = np.array(keep)
-    s, px, py, t_in, t_out, pu = (v[keep] for v in (sg, px, py, t_in, t_out, pu))
+    s, px, py, t_in, t_out, pu, pa = (v[keep] for v in (sg, px, py, t_in, t_out, pu, pa))
     if extend > 0.0:
-        ex, ey = px[-1] - px[-2], py[-1] - py[-2]
-        ln = math.hypot(ex, ey)
+        ex, ey = math.cos(pa[-1]), math.sin(pa[-1])
+        ln = 1.0
         v = max(float(pu[-1]), 0.05)
         s = np.append(s, s[-1] + extend)
         px = np.append(px, px[-1] + ex / ln * extend)
@@ -298,7 +301,8 @@ def thin_track(t, x, y, u, step: float = 2.0, tol: float = 0.02, extend: float =
         t_in = np.append(t_in, t_out[-1] + extend / v)
         t_out = np.append(t_out, t_out[-1] + extend / v)
         pu = np.append(pu, pu[-1])
-    return (s, px, py, t_in, t_out, pu), (t, s_full)
+        pa = np.append(pa, pa[-1])
+    return (s, px, py, t_in, t_out, pu, pa), (t, s_full)
 
 
 def comes_back(px, py, s, reach: float) -> bool:
@@ -313,43 +317,48 @@ def comes_back(px, py, s, reach: float) -> bool:
     return bool((d[far] < 2.0 * reach).any()) if far.any() else False
 
 
-TIE = 1e-3            # a texel in the fan outside a bend is as near to both segments: the one it belongs to wins
+PAST = 1.0            # a texel past a segment's end (between the lines square to the path at its ends) belongs to
+                      # the next segment, also where this chord is a hair nearer: metres past count as distance
 
 
-def _half_turns(px, py):
-    """tan(half the turn) at every vertex of the polyline (left +; 0 at the two ends)."""
+def _end_tilts(px, py, pa=None):
+    """Per segment (tan a, tan b): how far the lines SQUARE TO THE PATH at its two ends lean from square to the
+    chord (a left bend +). ``pa`` = the path's direction at the vertices; without it the chords' own halved bends."""
     ex, ey = np.diff(px), np.diff(py)
-    ang = np.arctan2(ey, ex)
-    turn = np.zeros(len(px))
-    if len(ang) > 1:
-        dt = np.diff(ang)
-        turn[1:-1] = (dt + np.pi) % (2 * np.pi) - np.pi
-    good = np.hypot(ex, ey) > 1e-9                            # (a segment without length has no direction)
-    ok = np.ones(len(px), bool)
-    ok[1:-1] = good[:-1] & good[1:]
-    return np.where(ok, np.tan(np.clip(turn, -2.6, 2.6) / 2.0), 0.0)
+    ca = np.arctan2(ey, ex)
+    if pa is None:
+        turn = np.zeros(len(px))
+        if len(ca) > 1:
+            turn[1:-1] = (np.diff(ca) + np.pi) % (2 * np.pi) - np.pi
+        a, b = turn[:-1] / 2.0, turn[1:] / 2.0
+    else:
+        pa = np.asarray(pa, float)
+        a = (ca - pa[:-1] + np.pi) % (2 * np.pi) - np.pi
+        b = (pa[1:] - ca + np.pi) % (2 * np.pi) - np.pi
+    return np.tan(np.clip(a, -1.3, 1.3)), np.tan(np.clip(b, -1.3, 1.3))
 
 
 def _along(u, v, L, ta, tb):
-    """Where along a segment (0 … 1, not clipped) a point belongs: its place between the two lines that halve the
-    bends at the segment's ends (u along the chord, v to port, both m). On a straight path that is the foot of the
+    """Where along a segment (0 … 1, not clipped) a point belongs: its place between the two lines square to the
+    path at the segment's ends (u along the chord, v to port, both m; ta, tb from ``_end_tilts``). On a straight path that is the foot of the
     perpendicular; round a bend it is the place on the arc, so the time and the arc length read off the polyline do
     not jump from one chord to the next (a jump of chord x distance / radius: 1.3 m at 100 m beside a 300 m turn
     with 4 m chords)."""
     return (u - v * ta) / np.maximum(L - v * (ta + tb), 0.05 * L)
 
 
-def _scan(order, grid, px, py, s, t_in, t_out, pu, x0, y0, h, reach_c, lock: bool):
+def _scan(order, grid, px, py, s, t_in, t_out, pu, pa, x0, y0, h, reach_c, lock: bool):
     """One pass over the segments in ``order``: per texel the nearest point of the FIRST passage met in that order
     (``lock``) or of the nearest passage of all (not ``lock``)."""
     H, W = grid
     best = np.full((H, W), np.inf, np.float32)
     out = np.zeros((H, W, 4), np.float32)
     locked = np.zeros((H, W), bool) if lock else None
+    bestd = np.full((H, W), np.inf, np.float32) if lock else None        # the distance itself of the one taken
     seen = np.full((H, W), -10, np.int32) if lock else None
     xs = x0 + (np.arange(W) + 0.5) * h
     ys = y0 + (np.arange(H) + 0.5) * h
-    half = _half_turns(px, py)
+    tas, tbs = _end_tilts(px, py, pa)
     for n, k in enumerate(order):
         ax, ay, bx, by = px[k], py[k], px[k + 1], py[k + 1]
         ex, ey = bx - ax, by - ay
@@ -368,8 +377,8 @@ def _scan(order, grid, px, py, s, t_in, t_out, pu, x0, y0, h, reach_c, lock: boo
         qx, qy = rx - f * ex, ry - f * ey
         dist = np.sqrt(qx * qx + qy * qy).astype(np.float32)
         L = math.sqrt(L2)
-        fa = _along((rx * ex + ry * ey) / L, (ex * ry - ey * rx) / L, L, half[k], half[k + 1])
-        key = dist + (TIE * L * np.maximum(np.maximum(fa - 1.0, -fa), 0.0)).astype(np.float32)
+        fa = _along((rx * ex + ry * ey) / L, (ex * ry - ey * rx) / L, L, tas[k], tbs[k])
+        key = dist + (PAST * L * np.maximum(np.maximum(fa - 1.0, -fa), 0.0)).astype(np.float32)
         fa = np.clip(fa, 0.0, 1.0)
         b = best[j0:j1, i0:i1]
         inside = dist <= reach_c
@@ -377,9 +386,11 @@ def _scan(order, grid, px, py, s, t_in, t_out, pu, x0, y0, h, reach_c, lock: boo
             lk = locked[j0:j1, i0:i1]
             sn = seen[j0:j1, i0:i1]
             had = np.isfinite(b)
-            lk |= had & ((dist > b + HYST[0] + HYST[1] * b) | (inside & (sn < n - 1)))
+            bd = bestd[j0:j1, i0:i1]
+            lk |= had & ((dist > bd + HYST[0] + HYST[1] * bd) | (inside & (sn < n - 1)))
             take = inside & ~lk & (key < b)
             sn[inside] = n
+            bd[take] = dist[take]
         else:
             take = inside & (key < b)
         if not take.any():
@@ -402,7 +413,7 @@ def passage_map(t, x, y, u, texel: float = 1.0, reach: float = REACH, step: floa
     """The passage map of a stern's track (module docstring). ``layers``: "auto" (two only when the track comes back
     near itself), "one", "two"."""
     t0 = _time.perf_counter()
-    (s, px, py, t_in, t_out, pu), (tt, ss) = thin_track(t, x, y, u, step or max(2.0 * texel, 1.0), extend=extend)
+    (s, px, py, t_in, t_out, pu, pa), (tt, ss) = thin_track(t, x, y, u, step or max(2.0 * texel, 1.0), extend=extend)
     reach_c = reach + 2.0 * texel                 # worked out a little further than the fields reach: no mixed texels
     pad = reach_c + 2.0 * texel                   # + a border of "no passage" texels (the texture is read EXTEND)
     x0, y0 = px.min() - pad, py.min() - pad
@@ -410,7 +421,7 @@ def passage_map(t, x, y, u, texel: float = 1.0, reach: float = REACH, step: floa
     H = int(math.ceil((py.max() + pad - y0) / texel))
     nseg = len(s) - 1
     two = layers == "two" or (layers == "auto" and comes_back(px, py, s, reach_c))
-    args = (px, py, s, t_in, t_out, pu, x0, y0, texel, reach_c)
+    args = (px, py, s, t_in, t_out, pu, pa, x0, y0, texel, reach_c)
     sentinel = SENTINEL * reach                    # (the same number whatever the texel)
     if two:
         last, none = _scan(range(nseg - 1, -1, -1), (H, W), *args, lock=True)
@@ -427,6 +438,7 @@ def passage_map(t, x, y, u, texel: float = 1.0, reach: float = REACH, step: floa
     last[none, 0] = sentinel
     m = PassageMap(float(x0), float(y0), float(texel), float(reach), last, first, s, t_in, t_out, px, py, pu)
     m._tt, m._ss = tt, ss
+    m.pa = pa
     m._uu = np.asarray(u, float)
     m.seconds = _time.perf_counter() - t0
     m.info = {"segments": int(nseg), "width": int(W), "height": int(H), "layers": 2 if first is not None else 1,
@@ -434,14 +446,14 @@ def passage_map(t, x, y, u, texel: float = 1.0, reach: float = REACH, step: floa
     return m
 
 
-def exact(px, py, s, t_in, t_out, pu, x, y, reach: float = REACH):
+def exact(px, py, s, t_in, t_out, pu, x, y, reach: float = REACH, pa=None):
     """Brute force for the tests: for points (x, y) the list of passages – local minima of the distance along the
     polyline, a new one when the distance has risen by the hysteresis – each (d signed, T, s, U). Returns
     (first, last) arrays (N, 4); NaN d where the track never comes within ``reach``."""
     x, y = np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(y, float))
     first = np.full((len(x), 4), np.nan)
     last = np.full((len(x), 4), np.nan)
-    half = _half_turns(px, py)
+    tas, tbs = _end_tilts(px, py, pa)
     for i, (qx, qy) in enumerate(zip(x, y)):
         ax, ay, bx, by = px[:-1], py[:-1], px[1:], py[1:]
         ex, ey = bx - ax, by - ay
@@ -451,23 +463,23 @@ def exact(px, py, s, t_in, t_out, pu, x, y, reach: float = REACH):
         true = np.hypot(dx, dy)
         L = np.sqrt(L2)
         f = _along(((qx - ax) * ex + (qy - ay) * ey) / L, (ex * (qy - ay) - ey * (qx - ax)) / L, L,
-                   half[:-1], half[1:])
-        dist = true + TIE * L * np.maximum(np.maximum(f - 1.0, -f), 0.0)
+                   tas, tbs)
+        dist = true + PAST * L * np.maximum(np.maximum(f - 1.0, -f), 0.0)
         f = np.clip(f, 0.0, 1.0)
         side = np.where(ex * (qy - ay) - ey * (qx - ax) >= 0.0, 1.0, -1.0)
         vals = np.stack([true * side, t_out[:-1] + (t_in[1:] - t_out[:-1]) * f, s[:-1] + (s[1:] - s[:-1]) * f,
                          pu[:-1] + (pu[1:] - pu[:-1]) * f], axis=1)
 
         def scan(order):
-            best, bk, prev_in = np.inf, -1, -10
+            best, bk, prev_in, bd = np.inf, -1, -10, np.inf
             for n, k in enumerate(order):
-                dk = dist[k]
-                if bk >= 0 and (dk > best + HYST[0] + HYST[1] * best or (dk <= reach and prev_in < n - 1)):
+                dk = true[k]
+                if bk >= 0 and (dk > bd + HYST[0] + HYST[1] * bd or (dk <= reach and prev_in < n - 1)):
                     break
                 if dk <= reach:
                     prev_in = n
-                    if dk < best:
-                        best, bk = dk, k
+                    if dist[k] < best:
+                        best, bk, bd = dist[k], k, dk
             return bk
         kf, kl = scan(range(len(dist))), scan(range(len(dist) - 1, -1, -1))
         if kf >= 0:

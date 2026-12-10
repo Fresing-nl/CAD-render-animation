@@ -14,6 +14,7 @@ All timings: one core of the web machine (`taskset -c 1`, 4 cores shared with ot
 | `measure.py --part eikonal` | `results/rays_vs_eikonal.json`: rays vs eikonal on the coast (times at 4 m and 2 m, phase / amplitude differences, holes, crossings, kinks) |
 | `measure.py --part maps` | `results/maps.json`: how many maps (rows too short to need one; k-means groups vs a lattice of periods x directions; texel size; MB) |
 | `measure.py --part breaking` | `results/breaking.json`: surf zone, breaker height / depth, run-up per ocean type on three cuts |
+| `measure.py --part scale` | `results/scale.json`: how a group's map is handed to each row (local depth / by omega / none), error against all rows traced |
 | `measure.py --part cost` | `results/cost.json`: time to make maps per wave and grid; ns per point per row of the surface (open sea vs band) |
 | `pictures.py` / `--clip` | `img/coast_depth.png`, `img/rays.png`, `img/surface_t.png`, `img/runup.png` / `img/shore.mp4` |
 | `test_shore2.py` | pytest: straight beach = 0312's tables, flux, deep water = the Spec's own height, phase continuity, eikonal, wet sand |
