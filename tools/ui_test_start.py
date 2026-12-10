@@ -12,6 +12,10 @@ app's own start decides what to show, the splash shows it, then this script play
   and the same version again show nothing;
 * the Fresing menu after Help in Full access, another workspace and the Client view; pictures at UI scale 1 and 2.
 
+Task 0583d: two real-app tests run this script – "start" (everything but the update) and "startupdate" (the first start
+closed, then the existing user after an update: What's new, the tour of the new and changed models), chosen by
+UITEST_START_PART (``ui_test_start_update.py`` sets "update"). Together they make every check the one test made.
+
     FRESING_WELCOME_TEST=1 xvfb-run -a -s "-screen 0 1800x1400x24" blender --app-template fresing_render \\
         --enable-event-simulate --python tools/ui_test_start.py
 """
@@ -25,7 +29,8 @@ import bpy
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_start"))
 os.makedirs(OUT, exist_ok=True)
-LOG = open(os.path.join(OUT, "ui_test_start.log"), "w")
+PART = os.environ.get("UITEST_START_PART", "main")
+LOG = open(os.path.join(OUT, "ui_test_start.log" if PART == "main" else f"ui_test_start_{PART}.log"), "w")
 RESULTS = []
 STATE = {}
 
@@ -451,6 +456,12 @@ def s_finish():
     bpy.ops.wm.quit_blender()
     return None
 
+
+UPDATE = [s_update, s_whats_new_later, s_whats_new_pending, s_make_new_tour, s_wait_tour]
+if PART == "update":
+    STEPS[:] = [s_first_start, s_setup_window] + UPDATE + [s_finish]
+else:
+    STEPS[:] = [f for f in STEPS if f not in UPDATE]
 
 _i = [0]
 

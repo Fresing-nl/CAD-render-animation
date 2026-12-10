@@ -76,7 +76,7 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 21, "surroundingshall": 7, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
               "paths": 8, "pccheck": 249, "pccheckheavy": 17, "update": 66, "tour": 180, "tourui": 36, "layout": 66,
-              "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
+              "panel": 39, "start": 46, "startupdate": 13, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
@@ -328,9 +328,12 @@ TESTS = {
             "ui_test_sea.py", True),
     "highlight": ("Real app: the lesson highlight – six looks point at a button, a folded section and a part; "
                   "nothing left after clear (ui_test_highlight.py)", "ui_test_highlight.py", True),
-    "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), What's "
-              "new after an update (functions, the tour of only the new and changed models), the Fresing menu in "
+    "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), the "
+              "Fresing menu in "
               "every workspace (ui_test_start.py)", "ui_test_start.py", True),
+    "startupdate": ("Real app: Start here after an update – What's new once with the right functions and test models, "
+                    "Make the tour makes only the new and changed sets, then nothing more shows (task 0583d: the "
+                    "second half of the start test; ui_test_start_update.py)", "ui_test_start_update.py", True),
     "firstsetup": ("Real app: the first-start set-up – a settings folder without Blender's saved preferences: no "
                    "quick set-up, no splash, the set-up's window; Next clicked through every step (work ticks -> "
                    "workspace, the PC lines, a company's set-up file, the Learning hub started), Close, Set up again…, "
@@ -597,7 +600,7 @@ def main(argv=None) -> int:
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
-        if key == "start":                           # task 0199: the welcome shows although events are simulated
+        if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
             env.update(FRESING_WELCOME_TEST="1")
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
