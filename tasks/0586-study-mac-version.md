@@ -1,6 +1,6 @@
 # 0586 – Study: what a Mac version of Fresing Render takes (findings only)
 
-**Who:** worker · **Status:** open – can start (findings only) · **Branch:** `task/0586-study-mac-version`
+**Who:** worker · **Status:** running (findings only) · **Branch:** `claude/cad-render-task-0586-gy9yc8`
 **Started by:** lead, 10 Dec 2026 04:1x (owner 03:56: "What about adding Mac compatibility later?"; the Mac version
 itself comes after the paid Windows release, like the Linux version) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0586-study-mac-version.md`, `tasks/0586/` and this task's
