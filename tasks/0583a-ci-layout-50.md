@@ -1,6 +1,6 @@
 # 0583a – The new test layout on `main`: ~50 short jobs, pytest-xdist, every run at full width (~16 min)
 
-**Who:** worker · **Status:** waits – after **0583s** has merged (same files) · **Branch:** `task/0583a-ci-layout`
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `task/0583a-ci-layout`
 **Started by:** lead, 10 Dec 2026 (owner's 0583 picks 10 Dec: all ★ – layout A now, then cut the long tests and go to
 **at least ~125 jobs**; extra runner minutes yes; Windows prepares while the build runs; helper runs removed) ·
 **Model:** Opus · effort High
