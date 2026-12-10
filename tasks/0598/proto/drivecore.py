@@ -26,6 +26,7 @@ if HERE not in sys.path:
 
 import ride as R                                   # noqa: E402  (spline_c2: the C2 curve of 0306)
 
+V_FLOOR = 0.05                                     # m/s: a planned thing never stands still on its path
 REC_HZ = 30.0
 SUB = 0.02                                         # s: the longest model step
 KNOT = 0.514444
@@ -559,7 +560,7 @@ def fit(samples: np.ndarray, model, tol: float | None = None, kind: str = "c2", 
     if tol is None:
         tol = max(0.5, 0.03 * length) if vessel else (0.05 if model.kind in ("car", "forklift") else 0.10)
     step = 0.10 if not vessel else max(0.10, 0.01 * length)
-    v_tol = 0.3 * KNOT if vessel else 0.3
+    v_tol = max(0.02 * lim.u_max, 0.02)                 # 2 % of the top speed
     t, x, y, h = samples[:, 0], samples[:, 1], samples[:, 2], np.unwrap(samples[:, 3])
     u, vv = samples[:, 4], samples[:, 5]
     sp = np.hypot(u, vv)
@@ -591,7 +592,7 @@ def fit(samples: np.ndarray, model, tol: float | None = None, kind: str = "c2", 
             return tuple(q / max(np.linalg.norm(q), 1e-9))
         k = max(int(0.3 / step), 1)
         ends = (unit(rs[min(k, len(rs) - 1)] - rs[0]), unit(rs[-1] - rs[max(len(rs) - 1 - k, 0)]))
-        gap = 1.0 if not vessel else max(1.0, 0.5 * length)
+        gap = 1.0 if not vessel else max(1.0, 0.15 * length)
         pts, dev = reduce_path(rs, tol, r_min=0.0 if vessel else lim.r_min, gap=gap, ends=ends, kind=kind,
                                first=25.0 if not vessel else max(25.0, 8 * length))
         cv = Curve(pts, ends[0], ends[1], kind=kind)
@@ -599,7 +600,15 @@ def fit(samples: np.ndarray, model, tol: float | None = None, kind: str = "c2", 
         s_on = ss / s[-1] * cv.length
         at = cv.s_to_at(s_on)
         vs = _smooth(np.interp(ss, s, sp[seg])[:, None], 0.3 / step)[:, 0]
-        sk = reduce_keys(at, vs, v_tol)
+        vs[0] = sp[seg][0]
+        vs[-1] = sp[seg][-1]
+        sk = reduce_speed_keys(s_on, vs, v_tol)
+        moving = float(t[seg.stop - 1] - t[seg.start])
+        for _ in range(3):                             # the piece takes as long as it was driven
+            took = float(np.sum(np.diff(s_on) / np.maximum(0.5 * (keys_speed(sk[:, 0], sk[:, 1], s_on)[1:]
+                                                                 + keys_speed(sk[:, 0], sk[:, 1], s_on)[:-1]), V_FLOOR)))
+            sk[:, 1] *= took / max(moving, 1e-6)
+        sk[:, 0] = cv.s_to_at(sk[:, 0])
         hk = None
         if "side" in model.axes or "spin" in model.axes:
             off = np.interp(ss, s, h[seg]) - cv.head(s_on) - (math.pi if sign[i] < 0 else 0.0)
@@ -609,14 +618,14 @@ def fit(samples: np.ndarray, model, tol: float | None = None, kind: str = "c2", 
             if len(hk) == 2 and np.abs(hk[:, 1]).max() < math.radians(1.5):
                 hk = None
         pieces.append(Piece(points=pts, start_dir=ends[0], end_dir=ends[1], reverse=bool(sign[i] < 0),
-                            wait=float(t[i] - last_end), speed_keys=sk, heading_keys=hk,
+                            wait=float(max(t[seg.start] - last_end, 0.0)), speed_keys=sk, heading_keys=hk,
                             samples=samples[seg] if keep_samples else None, max_dev=float(dev.max()),
                             mean_dev=float(dev.mean()), driven_length=float(s[-1])))
         report.append(dict(reverse=bool(sign[i] < 0), driven_m=round(float(s[-1]), 1), points=len(pts),
                            max_dev_mm=round(float(dev.max()) * 1000, 1), mean_dev_mm=round(float(dev.mean()) * 1000, 1),
                            speed_keys=len(sk), heading_keys=0 if hk is None else len(hk),
-                           wait_s=round(float(t[i] - last_end), 2)))
-        last_end = float(t[min(j, n - 1)])
+                           wait_s=round(float(max(t[seg.start] - last_end, 0.0)), 2)))
+        last_end = float(t[seg.stop - 1])
         i = j
     return Drive(model.kind, model.name, pieces, made="driven", curve=kind), report
 
@@ -644,18 +653,44 @@ class Track:
         return len(self.t)
 
 
+def keys_speed(ks: np.ndarray, kv: np.ndarray, s: np.ndarray) -> np.ndarray:
+    """Speed between speed keys: v^2 runs straight over the metres (= a steady speeding-up or braking), so a start
+    from standstill takes a finite time and a recorded drive keeps its timing."""
+    return np.sqrt(np.maximum(np.interp(s, ks, np.asarray(kv, float) ** 2), 0.0))
+
+
+def reduce_speed_keys(s: np.ndarray, v: np.ndarray, tol: float) -> np.ndarray:
+    """Few (s, speed) keys whose ``keys_speed`` stays within ``tol`` of v (worst first, no recursion)."""
+    keep = {0, len(v) - 1}
+    stack = [(0, len(v) - 1)]
+    while stack:
+        i, j = stack.pop()
+        if j <= i + 1:
+            continue
+        e = np.abs(v[i:j + 1] - keys_speed(np.array([s[i], s[j]]), np.array([v[i], v[j]]), s[i:j + 1]))
+        k = int(np.argmax(e))
+        if e[k] > tol:
+            keep.add(i + k)
+            stack += [(i, i + k), (i + k, j)]
+    idx = sorted(keep)
+    return np.column_stack([s[idx], v[idx]])
+
+
 def speed_profile(cv: Curve, lim: Limits, v_want: np.ndarray, v0=0.0, v1=0.0, grip=None, slope=None,
-                  L: float | None = None) -> np.ndarray:
+                  L: float | None = None, ramps: bool = True) -> np.ndarray:
     """The speed at every ``cv.ss``: what is asked, lowered for bends (sideways pull x grip), for curvature changing
     faster than the steering can (``steer_rate``), then forward with ``acc`` and backward with ``dec``."""
     ss, kap = cv.ss, np.abs(cv.kappa)
     a_lat = lim.a_lat * (1.0 if grip is None else grip)
     v = np.minimum(np.minimum(v_want, lim.u_max), np.sqrt(a_lat / np.maximum(kap, 1e-9)))
     if lim.steer_rate > 0:
-        dk = np.abs(np.gradient(cv.kappa, ss))
-        dk = np.convolve(dk, np.ones(5) / 5, mode="same")
+        dk = np.abs(np.gradient(np.convolve(cv.kappa, np.ones(21) / 21, mode="same"), ss))    # over 1 m
+        dk[:21] = dk[21]
+        dk[-21:] = dk[-22]
         v = np.minimum(v, lim.steer_rate / np.maximum(dk, 1e-9))
     v = np.maximum(v, 0.3)
+    if not ramps:
+        return v
     ds = np.diff(ss)
     g = 0.0 if slope is None else 9.81 * slope             # downhill adds, uphill takes
     acc = np.maximum(lim.acc - (g if slope is not None else 0.0), 0.2) * np.ones(len(ss))
@@ -673,7 +708,7 @@ def _wanted_speed(piece: Piece, cv: Curve, cruise: float) -> np.ndarray:
     if piece.speed_keys is None or len(piece.speed_keys) == 0:
         return np.full(len(cv.ss), cruise)
     ks = cv.at_to_s(piece.speed_keys[:, 0])
-    return np.interp(cv.ss, ks, piece.speed_keys[:, 1])
+    return keys_speed(ks, piece.speed_keys[:, 1], cv.ss)
 
 
 def _heading_off(piece: Piece, cv: Curve, s: np.ndarray) -> np.ndarray:
@@ -701,15 +736,30 @@ def plan(drive: Drive, model, fps: float = 25.0, surface=None, cruise: float | N
             if hasattr(surface, "grip"):
                 grip = surface.grip(cv.xy[:, 0], cv.xy[:, 1])
         want = _wanted_speed(piece, cv, cruise)
-        if model.follows == "exact":
+        if as_driven and piece.samples is not None:
+            # an unedited recording plays as it was driven – exact for every kind (the model made these samples)
+            sm = piece.samples
+            n = max(int(math.floor((sm[-1, 0] - sm[0, 0]) * fps)) + 1, 2)
+            tf = np.arange(n) / fps
+            col = lambda k: np.interp(tf, sm[:, 0] - sm[0, 0], np.unwrap(sm[:, k]) if k == 3 else sm[:, k])   # noqa: E731
+            xs, ys = col(1), col(2)
+            rows["t"].append(t0 + tf)
+            rows["x"].append(xs); rows["y"].append(ys); rows["heading"].append(col(3))
+            rows["u"].append(col(4)); rows["v"].append(col(5)); rows["r"].append(col(6))
+            rows["s"].append(np.r_[0.0, np.cumsum(np.hypot(np.diff(xs), np.diff(ys)))])
+            rows["piece"].append(np.full(n, pi)); rows["off"].append(np.zeros(n)); rows["steer"].append(col(8))
+            t0 += tf[-1]
+        elif model.follows == "exact":
             driven = as_driven and drive.made == "driven"
             if driven:
-                v = np.maximum(want, 0.15)
+                v = np.maximum(want, V_FLOOR)
             else:
                 v = speed_profile(cv, lim0, want, 0.0, 0.0, grip=grip, slope=slope)
-                if (v < want - 0.3).mean() > 0.02:
-                    notes.append(f"piece {pi + 1}: slowed on {100 * (v < np.minimum(want, lim0.u_max) - 0.3).mean():.0f} % of the way (bends, getting"
-                                 f" up to speed and stopping); slowest {3.6 * v[5:-5].min():.0f} km/h in a bend")
+                cap = speed_profile(cv, lim0, want, None, None, grip=grip, slope=slope, ramps=False)
+                ask = np.minimum(want, lim0.u_max)
+                if (cap < ask - 0.3).mean() > 0.02:
+                    notes.append(f"piece {pi + 1}: bends slow it on {100 * (cap < ask - 0.3).mean():.0f} % of the way,"
+                                 f" down to {3.6 * cap.min():.0f} km/h (asked {3.6 * ask.max():.0f})")
             tight = cv.too_tight(lim0.r_min * 0.98)
             dist = np.sqrt(1 + slope ** 2) if slope is not None else np.ones(len(cv.ss))      # metres on the surface
             tt = np.r_[0.0, np.cumsum(np.diff(cv.ss) * 0.5 * (dist[1:] + dist[:-1]) / (0.5 * (v[1:] + v[:-1])))]
@@ -847,7 +897,7 @@ def state_at(drive: Drive, model, piece_i: int, at: float, fps: float = 25.0):
 
 
 def redrive(drive: Drive, model, piece_i: int, at: float, samples: np.ndarray, join: float = 0.5,
-            join_angle: float = math.radians(20.0)):
+            join_angle: float = math.radians(20.0), pins: bool = True):
     """Record over a stretch: the piece keeps its path up to ``at``, takes the new drive from there and – when the new
     line comes back to the old path – keeps the old path from there on. Returns (new Drive, info)."""
     old = drive.pieces[piece_i]
@@ -881,6 +931,20 @@ def redrive(drive: Drive, model, piece_i: int, at: float, samples: np.ndarray, j
         j_old = int(math.ceil(float(cv.s_to_at(back[1])) + 1e-9))
         tail = old.points[j_old:]
         s_new_end = back[0]
+    if pins:
+        # the curve is global (a moved point bends it a few points away): two extra points taken from the OLD curve
+        # hold the old path's shape on its side of each joint
+        def with_pins(s_knots, s_joint, sign):
+            """The old points on one side of a joint (given by their metres) plus two pins from the old curve in
+            the first stretch of at least 8 m beside the joint."""
+            far = [q for q in s_knots if sign * (q - s_joint) > 8.0]
+            s_far = (min(far) if sign > 0 else max(far)) if far else None
+            add = [] if s_far is None else [s_joint + (s_far - s_joint) * 0.15, s_joint + (s_far - s_joint) * 0.5]
+            return np.array(sorted(set(list(s_knots) + add)))
+        s_head = with_pins(cv.knot_s[: i_cut + 1], s0, -1)
+        head = cv.point(s_head)
+        if back is not None and len(tail):
+            tail = cv.point(with_pins(cv.knot_s[j_old:], back[1], +1))
     pts = np.vstack([head, cut_pt[None, :], mid, tail])
     keep = np.r_[True, np.linalg.norm(np.diff(pts, axis=0), axis=1) > 0.25]     # no two points on top of each other
     keep[-1] = True

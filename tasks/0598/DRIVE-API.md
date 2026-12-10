@@ -1,7 +1,9 @@
 # DRIVE-API – one drive / path tool for everything that drives
 
-**Version 1 – 10 Dec 2026 (early note of study 0598).** Written before the measurements; the parts marked
-**(open)** are settled later in the study and this file is then updated (the change list is at the bottom).
+**Version 2 – 10 Dec 2026 (end of study 0598).** Version 1 was written before the measurements; this version has
+what they settled (the change list is at the bottom; changed places are marked **v2**). Numbers: the study's report
+(`tasks/0598-study-vehicles-round-2.md`), measured with the prototype in `tasks/0598/proto/` (`drivecore.py` = this
+note as code, `measure_drive.py`) and `tasks/0598/curves/` on a 4-core web machine.
 Readers: study **0597** (vessels – it designs its vessel model and controls *behind* this interface), the lead (build
 briefs of the Vehicles and Sea lanes), later the build task of the shared drive core.
 
@@ -154,34 +156,64 @@ Piece
   reverse     bool                    driven backwards / astern
   closed      bool                    a loop (a circle track, a patrol)
   wait        seconds                 standing still before this piece starts
-  speed_keys  [(at, speed m/s)]       straight lines between keys; none = the preset's cruise speed with ramps
+  speed_keys  [(at, speed m/s)]       between keys the speed changes at a steady rate (v2); none = cruise with ramps
   heading_keys [(at, angle rad)]      heading OFF the path's direction (+ = nose to the left); none = along the path
   from_road                           optional: the road it was taken from (terrain O3) – then points follow that road
+  samples                             the raw recording of a driven piece – kept until the piece is edited (v2, below)
+  helpers                             v2: hidden points the tool adds itself (see "The curve")
 ```
 
 - **`at` is a place on the path counted in path points: point index + share of the way to the next point** (2.25 = a
   quarter of the way from point 2 to point 3). Moving a point moves only the keys next to it; adding a point renumbers.
   (0306 stored a share of the whole length, 0312 metres – both shift every key when one end of the path is edited.)
-  **(open: checked in the prototype.)**
+  **v2 – measured** on a 205 m path: after dragging a far point 8 m, adding a detour of two points or deleting a
+  point before it, a key stayed within 0.01–0.07 m of its place on the ground; stored as metres from the start it
+  moved 1.8–27 m, as a share of the length 0.35–5.2 m. (Dragging the key's *own* neighbour point 3 m moves the key
+  1.9 m with it in all three ways – as wanted.) Settled: `at`.
 - A direction change (a 3-point turn) or a stop is a **new piece**: a piece never changes direction inside.
 - **Heading channel off the path** – the third channel 0312 asked for: a vessel crabbing on DP, sliding sideways onto a
   quay, spinning on the spot (a piece of length ~0 with heading keys over *time* – see `spin_piece` below), and for
   wheels: an AT crane in crab steering. Kinds without `side` / `spin` never get heading keys.
 - `spin_piece`: a piece whose points are one place; its keys run over seconds instead of along the path (turn on the
   spot, hold on DP for 20 s).
-- **The curve through the points (open – settled by this study with measurements on a car and a vessel drive):**
-  candidates C2 cubic spline (0306), centripetal Catmull–Rom (`core/camera_path`, 0312), others. The core hides it:
-  `drive_curve.Curve(points, start_dir, end_dir, closed)` → `.length`, `.point(s)`, `.heading(s)`, `.curvature(s)`,
-  `.locate(xy)`, `.too_tight(r_min)`, `.at_to_s(at)` / `.s_to_at(s)`. Write nothing that depends on which curve it is.
-- The raw recording of a driven piece (the samples) is kept with the piece **until the user edits that piece** (so
-  the tolerance can be changed afterwards); after an edit only the form above stays. **(open: size measured in the
-  prototype.)**
+- **The curve (v2 – settled): a C2 cubic spline through the points, knots by chord length** (0306's), for every
+  kind. Measured (`tasks/0598/curves/`): on the same 8 clicks the steering angle jumps 12.05° at a point with
+  centripetal Catmull–Rom and 0.29° with C2 (steering rate at 30 km/h: 1,108 against 25 °/s); a recorded drive fitted
+  with C2 keeps the driver's own steering rate (40 against 44 °/s driven; Catmull–Rom 1,111) and needs the fewest
+  points; a vessel steered by its pilot ends up on the same track whichever curve (≤ 2.3 m apart while it is 16–64 m
+  off the path), a thing put exactly on the curve gets steps of 4.5–10 °/s in its turn rate with Catmull–Rom and none
+  with C2. Dense curve of 8 / 30 / 200 points: 0.4 / 1.4 / 10 ms. Clothoids and a local quintic were tried and dropped
+  (iterative, failed on 33 of 200 wild click sets; no gain). **Camera and walk paths keep their Catmull–Rom**
+  (`core/camera_path`) – nothing measured speaks for changing them.
+  What C2 costs, and what the core does about it:
+  1. **It bows off a straight beside a short span** (up to 1.72 m on a long straight into a tight corner). The core
+     adds hidden **helper points** on a span more than 2.5 x as long as its neighbour (three per end; 9.5 cm left); they are
+     never shown or dragged and are worked out again at every edit.
+  2. **A corner comes out tighter than clicked** (three clicks on a 6 m radius → 3.6 m at the tightest): the too-tight
+     warning (`Curve.too_tight(r_min)`) is part of the drawing, with the place marked.
+  3. **It is global**: dragging a point moves the curve a little 2–3 points away (> 1 cm over 3 points, Catmull–Rom
+     2). Editing one point is fine; **joining a re-driven stretch needs pins** (12).
+  The core hides the curve: `drive_curve.Curve(points, start_dir, end_dir, closed)` → `.length`, `.point(s)`,
+  `.heading(s)`, `.curvature(s)`, `.locate(xy)`, `.too_tight(r_min)`, `.at_to_s(at)` / `.s_to_at(s)`.
+- **The raw recording stays with a driven piece until that piece is edited (v2 – settled, and it is played):**
+  an unedited driven piece is **played back from its samples** – the thing does exactly what was driven, for every
+  kind (also a piloted vessel: measured 0.0 m off). Only when the user edits the piece (a point, a key) does the form
+  above take over, and the recording is dropped. Why: the fitted form holds the *line* within the tolerance (car
+  47 mm, truck 83 mm, tug 0.87 m) but not the *moment* – the same moment is 0.1–0.7 m off on average for wheels
+  (2.2 m at worst, car) – and a piloted vessel that follows its own fitted path again is 3.3 / 7.2 m off on average
+  (tug / PSV, 14 / 22 m at worst) and 27–60 % slower, because the pilot is more careful than a person at the keys.
+  Size in the project: 30 rows a second x 11 float32 = 1.3 kB a second (car, 37 s: 49 kB, 20 kB packed; PSV, 7 min:
+  605 kB, 259 kB packed) against 0.4–0.5 kB for the form. Stored packed (zlib) as one array per piece.
 
 ## 8 · From a Drive to a track – `plan`
 
 `plan(drive, model, fps, surface=None) -> Track` – at Build, and live (in a thread or in steps) while the user edits:
 
-1. Curve per piece; speed wanted = the speed keys (or cruise).
+0. **v2:** a driven piece that still has its recording is played from its samples (7); the rest below is for drawn
+   and edited pieces.
+1. Curve per piece; speed wanted = the speed keys (or cruise). **v2:** between two keys v² runs in a straight line
+   over the distance (a steady acceleration – a straight line in v gave seconds of drift on a 40 s drive), never below
+   0.05 m/s while moving.
 2. **Speed planner:** lowered where the model's limits say so – a bend tighter than `r_min(u)`, curvature changing
    faster than `steer_rate`, the grip the surface gives, then back-propagated with `dec` so the thing slows *before*
    the bend, forward with `acc`, a stop at a piece's end.
@@ -197,6 +229,11 @@ Piece
 
 The same `plan` gives the duration of the Drive step on the time line.
 
+**v2 – measured cost** (4-core web machine): a car's 241 m in 3 pieces: 5 ms; the 1 km round: curve 11 ms + speed
+plan 25 ms; a piloted tug's 1,059 m: 1.4 s, a PSV's 1,893 m: 5.1 s (the model stepped at 20 ms – 0597's to make
+faster or run in steps). A note the plan gives on a drawn 155 m path: "bends slow it on 81 % of the way, down to
+24 km/h (asked 54)".
+
 ## 9 · The surface – what the lanes hand to the plan and take from the track
 
 ```python
@@ -205,7 +242,19 @@ class Surface:                               # all optional; world metres; array
     def normal(self, x, y): ...              # unit vector (slope)
     def kind(self, x, y): ...                # ground kind id -> grip (and dust / spray later)
     def flow(self, x, y, t): ...             # m/s over the ground: a current (vessels); none on land
+    def prepare(self, xy, margin): ...       # v2: "a thing will pass along these points" – see below
 ```
+
+- **v2 – `height` must include everything a wheel feels**, not only the terrain's grid: the terrain's own heights
+  (0.5 m cells) + the ground kind's roughness + bumps, potholes and ruts (stamps and props with their height).
+  A 0.5 m grid alone gets a 0.9 m speed bump wrong by 41 mm. `prepare` lets the surface fill **fine tiles** (6.4 m
+  tiles at 5 cm) under the corridor once, so the per-wheel lookups are an array read (0.1 µs a point against 1.2 µs
+  direct and 21 µs by a ray): the 1 km round filled 334 tiles (22 MB) in 2.0 s. The study's interface note for the
+  terrain briefs (0571's O1 / O3 / O9) is in the report.
+- **v2 – the Vehicles lane's ride on a slope:** the track's place is turned onto a **carrying plane** through the
+  wheels' ground points (smoothed over 0.15 s) and 0306's ride (springs, dampers, tyres) runs only on what is left –
+  the unevenness – with gravity along the slope. (0306's ride fed with terrain heights directly pitched the car 9°
+  and sank its wheels 12 cm on a 6 % road.) `tasks/0598/proto/ride_terrain.py`.
 
 - Vehicles: `height` / `normal` / `kind` from the terrain (0571's tiles) or any mesh; the plan uses the slope for the
   speed along the surface and `kind` for grip in bends; the ride solve (wheels, suspension) is the Vehicles lane's own
@@ -233,12 +282,28 @@ class Surface:                               # all optional; world metres; array
 1. Split into pieces where the direction changes or the thing stands still (a twitch under 0.3 m is dropped).
 2. Per piece: resample every 10 cm (vessels: 1 % of the length), smooth the tick jitter, then **as few points as keep
    the curve within `tol`** of the driven line – and never tighter than `model.limits().r_min`.
-   `tol` default per kind: car 5 cm, truck 10 cm, vessel max(0.5 m, 3 % of its length).
-3. Speed keys: straight lines within 0.3 m/s (vessel 0.3 kn) of the driven speed.
+   `tol` default per kind: car 5 cm, truck 10 cm, vessel max(0.5 m, 3 % of its length). **v2:** a vessel's points
+   are at least 0.15 x its length apart (at a full length the fit missed its tolerance: 2.7 m against 0.96 m).
+3. Speed keys (**v2**): as few as keep the speed within 2 % of the kind's top speed (the v² rule of 8), then scaled
+   so the piece lasts exactly as long as it was driven.
 4. Heading keys (only kinds with `side` / `spin`): heading minus the path's direction, within 1.5°; zero where the
    thing barely moves.
 5. `report`: points, keys, largest and mean distance from the driven line per piece – shown to the user
    ("142.6 m → 22 points, within 25 mm").
+
+**v2 – measured** (simulated keys through each kind's model; fit time on the web machine):
+
+| Kind | Driven | Pieces | Points | Keys (speed + heading) | Line within (max / mean) | Fit |
+| --- | --- | --- | --- | --- | --- | --- |
+| Car | 241 m | 3 | 43 | 14 + 0 | 47 / 16 mm | 83 ms |
+| Truck | 167 m | 4 | 43 | 16 + 0 | 83 / 12 mm | 58 ms |
+| Rear-steer (forklift-like) | 62 m | 6 | 30 | 24 + 0 | 26 / 12 mm | 22 ms |
+| Crane carrier, crab steering | 283 m | 2 | 39 | 12 + 22 | 94 / 15 mm | 189 ms |
+| Tracked (skid steer, spins) | 37 m | 2 | 10 | 15 + 21 | 99 / 33 mm | 10 ms |
+| Tug (piloted) | 1,059 m | 1 | 37 | 18 + 51 | 0.87 / 0.15 m | 1.0 s |
+| PSV (piloted) | 1,893 m | 1 | 19 | 14 + 24 | 1.78 / 0.44 m (tolerance 2.55) | 0.6 s |
+
+The same code fitted all seven; only the model and its tolerance differ.
 
 ## 12 · Re-drive a stretch – `redrive`
 
@@ -248,6 +313,12 @@ track's state at that place (speed, heading, the model's own state) and the live
   kept from there on and the two are joined over one join length (no kink: the curve is fitted across the join);
 - else everything after `at` is replaced.
 Keys outside the re-driven stretch keep their places (that is why `at` counts in path points).
+
+**v2 – pins.** Because the curve is global, the kept parts of the old path moved when a stretch was replaced: by
+22 mm before the cut and 1.23 m after the rejoin. `redrive` therefore adds two **pin points** taken from the old
+curve on each kept side of a joint (in the first ~8 m): with them the old path moves 4 mm before the cut and 94 mm
+after the rejoin (10 mm when the new take ends somewhere else). Pins are ordinary points the user can delete.
+A re-drive takes 31–50 ms. The re-driven stretch keeps its own recording; the pieces beside it count as edited.
 
 ## 13 · Drawing and editing (what the user sees – the same for every kind)
 
@@ -268,13 +339,38 @@ waves met). Lead motions, cameras that follow, the clash check and the 3D page r
 
 1. Write the vessel as a `Model` (6): `step` = 0312's 3-way model on today's presets, `limits(u)`, `pilot` = its
    line-of-sight follower, `follows = "piloted"`, `reference` = the point it wants the path to go through.
+   **v2 – what this study measured with 0312's model and pilot behind this interface (for 0597 to improve):**
+   a tug on a drawn 155 m x 8 path: 2.8 m off on average, 16 m at worst; a PSV on a path 9 % tighter than its 149 m
+   turning radius: 19 m on average, 70 m at worst – the real line and its note matter most for vessels. A recorded
+   vessel drive is exact as long as it is not edited (7); once edited, the pilot decides how close it stays.
+   The curve kind makes no difference for a piloted vessel (7).
 2. Its controls map from the table in 5 (lever that stays, helm that returns, Q / E, A / D, Space = stop and hold).
 3. Say what it needs in `Surface.flow` (current) and what the Sea lane's bake hook reads from the `Track`.
 4. Where this note does not fit a vessel (towing a barge, two vessels in formation, a vessel following another
    thing's track, speed keys in time instead of along the path for DP work …): write it in 0597's "For the lead" and it
    is merged here – never a second recorder.
 
+## 16 · v2 – what the prototype covers and what it does not
+
+`tasks/0598/proto/drivecore.py` implements sections 3–9, 11 and 12 (no Blender): models car / truck / rear-steer /
+crab / tracked + 0312's vessel behind `Model`, `fit`, `plan`, `redrive`, the helper points and pins.
+`measure_drive.py` runs every kind through play → fit → plan and writes `tasks/0598/out/drive.json`.
+Not prototyped: the live modal drive in Blender for this API (0306's and 0312's own live drives ran in the real app),
+the `lever` / `hold` behaviours' feel on a real keyboard, the game controller (Windows only), `closed` pieces,
+`spin_piece` editing, `Surface.flow`. **A truck with a trailer stays "exact"**: the trailer is a follower worked out
+from the truck's track (1,488 frames in 9 ms), not a piloted kind.
+
+An independent tester (an agent that did not write `drivecore.py`) checked `fit` / `plan` / `redrive` with its own
+code; its table and the faults it found are in the study's report.
+
 ## Changes
 
 - v1, 10 Dec 2026: first note. Open: the curve kind (7), `at` in path points (7), keeping the raw recording (7),
   whether trucks with trailers are "exact" or "piloted" (6).
+- **v2, 10 Dec 2026 (end of the study):** the curve = C2 with chord-length knots, helper points, the too-tight
+  warning (7); `at` confirmed with numbers (7); the raw recording is kept **and played** until a piece is edited (7,
+  8); speed keys change at a steady rate (v² straight between keys), 2 % tolerance, duration matched (8, 11); a
+  vessel's point gap 0.15 x its length (11); pins at a re-drive's joints (12); `Surface.prepare`, heights that
+  include roughness and bumps, the carrying plane (9); the measured table per kind (11); trucks with trailers stay
+  "exact" (16). Nothing in sections 3–6 (units, samples, controls, the model protocol) changed: what 0597 wrote
+  against v1 still fits.

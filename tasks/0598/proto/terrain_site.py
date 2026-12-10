@@ -33,7 +33,7 @@ PAD = (-9.0, 21.0, -8.0, 8.0)
 ROAD = [(-125, -52), (-80, -42), (-40, -26), (-14, -18), (14, -16), (40, -24), (70, -40), (125, -48)]
 ROAD_W = 7.0
 TRACK = [(70.0, -36.5), (82.0, -22.0), (92.0, 2.0), (90.0, 26.0), (76.0, 46.0), (54.0, 54.0)]   # the off-road track
-YARD = (25.0, 39.0, -9.0, 9.0)                    # the potholed gravel yard beside the pad
+YARD = (-12.0, 26.0, -9.0, 21.0)                  # the potholed gravel yard: 0571's pad and the gravel round it
 
 # grip (share of dry asphalt) and roughness (amplitude m, shortest wave m) per ground kind
 GRIP = {"grass": 0.55, "gravel": 0.6, "sand": 0.5, "asphalt": 1.0, "concrete": 1.0, "rock": 0.7, "mud": 0.4,
@@ -42,7 +42,7 @@ ROUGH = {"grass": (0.020, 0.9), "gravel": (0.008, 0.35), "sand": (0.015, 1.2), "
          "concrete": (0.0, 1.0), "rock": (0.05, 0.7), "mud": (0.035, 0.8), "snow": (0.015, 1.5)}
 
 
-def make_site(seed: int = 3):
+def make_site(seed: int = 3, scenery: bool = False):
     """0571's site (the same strokes as its ``scene.make_terrain`` up to the road) + the Vehicles additions, all as
     ordinary terrain strokes: the off-road track (mud, coarse bumps) and the yard (gravel)."""
     t = TR.Terrain(half=130.0, step=0.5)
@@ -64,7 +64,7 @@ def make_site(seed: int = 3):
     t.paint("concrete", 44, 4, 13.0, 1.0, edge_noise=0.05)
     # --- Vehicles: the yard (gravel, flattened) and the off-road track (mud + coarse bumps), then the road last
     x0, x1, y0, y1 = YARD
-    for x in np.linspace(x0 + 3, x1 - 3, 4):
+    for x in np.linspace(x0 + 3, x1 - 3, 7):
         for y in np.linspace(y0 + 3, y1 - 3, 4):
             t.dab("flatten", x, y, 7.0, 0.9, target=0.0)
             t.paint("gravel", x, y, 6.5, 1.0, seed=21)
@@ -72,11 +72,31 @@ def make_site(seed: int = 3):
     track = TR.catmull_rom(np.asarray(TRACK, float), 1.0)
     for k in range(3):                                         # take the worst side slope out of the track's bed
         t.stroke(lambda x, y: t.dab("smooth", x, y, 4.0, 0.8), TRACK, 2.0)
-    t.stroke(lambda x, y: t.paint("mud", x, y, 2.6, 0.95, edge_noise=0.35, seed=31), TRACK, 1.2)
+    t.stroke(lambda x, y: t.paint("mud", x, y, 3.3, 1.0, edge_noise=0.15, seed=31), TRACK, 1.0)
     for i in range(8, len(track) - 6, 7):                      # coarse bumps and dips the 0.5 m grid can hold
         p = track[i] + rng.normal(0, 0.5, 2)
         t.dab("raise" if rng.random() < 0.5 else "lower", p[0], p[1], rng.uniform(2.0, 3.2), rng.uniform(0.10, 0.22))
+    for st in site_stamps(t, None, track, road=False):          # a pothole in gravel shows the dirt under it
+        if st["kind"] == "pothole" and x0 - 1 < st["x"] < x1 + 1 and y0 - 1 < st["y"] < y1 + 1:
+            t.paint("mud", st["x"], st["y"], st["r"] * 1.5, 0.9, edge_noise=0.1, seed=5)
     line = t.road(ROAD, ROAD_W, shoulder=4.0)
+    if scenery:                                                # 0571's later steps, as its scene.make_terrain has them
+        t.water_level = -1.2
+        t.water_seed = (8.0, 72.0)
+        dep = t.depth()
+        near = TR.grow(dep > 0, 8)
+        t.set_weight("sand", TR.smoothstep(-0.9, -0.2, dep) * near)
+        t.set_weight("mud", TR.smoothstep(-0.15, 0.3, dep))
+        t.stroke(lambda x, y: t.paint_scatter("tree", x, y, 14.0, 1.0), [(-125, 95), (-60, 110), (0, 100), (60, 112),
+                                                                          (125, 100)], 6.0)
+        t.stroke(lambda x, y: t.paint_scatter("tree", x, y, 10.0, 0.6), [(-110, 40), (-90, 62), (-80, 90)], 5.0)
+        t.stroke(lambda x, y: t.paint_scatter("tree", x, y, 9.0, 0.5), [(112, 30), (118, -10), (100, -70)], 6.0)
+        t.stroke(lambda x, y: t.paint_scatter("bush", x, y, 6.0, 1.0), [(-60, -12), (-30, -4), (-28, 20)], 3.0)
+        t.stroke(lambda x, y: t.paint_scatter("bush", x, y, 7.0, 1.0), [(-22, 62), (8, 88), (36, 64)], 3.0)
+        t.stroke(lambda x, y: t.paint_scatter("bush", x, y, 5.0, 0.8), [(60, -8), (70, 14), (64, 34)], 3.0)
+        t.stroke(lambda x, y: t.paint_scatter("rock", x, y, 9.0, 1.0), [(-62, 58), (-48, 68)], 3.0)
+        t.paint_scatter("rock", 104, 6, 6.0, 0.5)
+        t.scatter["grass"][:] = 1.0
     return t, line, track
 
 
@@ -84,22 +104,22 @@ def make_site(seed: int = 3):
 # stamps: what a 0.5 m grid cannot hold
 # =====================================================================================================================
 
-def site_stamps(t: TR.Terrain, road_line: np.ndarray, track: np.ndarray, seed: int = 9):
+def site_stamps(t: TR.Terrain, road_line, track: np.ndarray, seed: int = 9, road: bool = True):
     """The fine things of this site: a long speed hump and a short one across the road, potholes in the yard, ruts +
     potholes along the off-road track."""
     rng = np.random.default_rng(seed)
-    along = np.r_[0.0, np.cumsum(np.hypot(*np.diff(road_line[:, :2], axis=0).T))]
     st = []
-    for s_at, kind in ((92.0, "hump_long"), (176.0, "hump_short")):
+    along = np.r_[0.0, np.cumsum(np.hypot(*np.diff(road_line[:, :2], axis=0).T))] if road else None
+    for s_at, kind in ((92.0, "hump_long"), (176.0, "hump_short")) if road else ():
         i = int(np.searchsorted(along, s_at))
         d = road_line[i + 1, :2] - road_line[i - 1, :2]
         st.append(dict(kind=kind, x=float(road_line[i, 0]), y=float(road_line[i, 1]), dir=float(math.atan2(d[1], d[0])),
                        length=3.7 if kind == "hump_long" else 0.9, height=0.075 if kind == "hump_long" else 0.07,
                        width=ROAD_W))
     x0, x1, y0, y1 = YARD
-    for _ in range(16):
+    for _ in range(34):
         st.append(dict(kind="pothole", x=float(rng.uniform(x0 + 1, x1 - 1)), y=float(rng.uniform(y0 + 1, y1 - 1)),
-                       r=float(rng.uniform(0.25, 0.55)), depth=float(rng.uniform(0.05, 0.11))))
+                       r=float(rng.uniform(0.35, 0.8)), depth=float(rng.uniform(0.06, 0.12))))
     st.append(dict(kind="ruts", line=track, gauge=1.7, width=0.18, depth=0.06))
     ta = np.r_[0.0, np.cumsum(np.hypot(*np.diff(track, axis=0).T))]
     for s_at in np.arange(9.0, ta[-1] - 5, 9.0):

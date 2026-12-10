@@ -237,7 +237,7 @@ EV = [(0.3, "press", "UP"), (3.2, "release", "UP"), (2.6, "press", "LEFT"), (4.4
       (10.6, "press", "LEFT"), (12.6, "release", "LEFT"),
       (14.0, "press", "UP"), (17.5, "release", "UP"), (15.2, "press", "RIGHT"), (16.3, "release", "RIGHT"),
       (17.6, "press", "DOWN"), (20.5, "release", "DOWN")]
-start = model.start(27.0, -6.5, math.radians(10.0))
+start = model.start(-8.0, -5.0, math.radians(8.0))
 smp = DC.play(model, EV, 21.0, start=start, hz_ticks=ticks(21.0))
 t0 = time.perf_counter()
 drive, rep = DC.fit(smp, model)

@@ -1,0 +1,300 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:search" content="Fresing Render study 0598 vehicles round 2: test car and truck on the terrain, one drive and path tool for cars, trucks, cranes, forklifts and vessels, the path curve, game controller, vehicle kinds, build tasks, owner's picks">
+<title>0598 – vehicles round 2: on the terrain, one drive tool for everything that drives</title><style>
+:root{color-scheme:light}html,body{background:#fff}
+:root{--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29}
+*{box-sizing:border-box}
+body{margin:0;color:var(--fg);font:16px/1.5 system-ui,"Segoe UI",sans-serif;overflow-wrap:break-word}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 110px}h1{font-size:1.5rem;line-height:1.25}
+h2{margin-top:2.2rem;border-bottom:2px solid var(--acc);font-size:1.2rem}h3{font-size:1.02rem;margin:1.4rem 0 .3rem}
+ul,ol{padding-left:1.3rem}li{margin:.2rem 0}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.q{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:14px 0}
+.q h3{margin:0 0 4px;font-size:1rem}.q .why{color:var(--mut);font-size:.92rem;margin:4px 0 8px}
+.q label{display:block;margin:4px 0;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label:hover{background:#eaf3e6}.q input,td input{margin-right:8px;transform:scale(1.2)}
+.star{color:var(--acc);font-weight:700}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+figure{margin:0;max-width:100%}figure img,figure video{max-width:100%;height:auto;border:1px solid var(--line);display:block}
+figure img{cursor:zoom-in}
+figure.w{flex:1 1 100%}figure.h{flex:1 1 calc(50% - 10px);min-width:260px}
+figcaption,.d{font-size:.85rem;color:var(--mut)}
+.tbl{overflow-x:auto;max-width:100%}table{border-collapse:collapse;font-size:.9rem;min-width:560px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+td.n{white-space:nowrap}
+.flow{display:flex;flex-direction:column;gap:6px;align-items:stretch;margin:10px 0}
+.flow .row{display:flex;gap:8px;flex-wrap:wrap}
+.box{flex:1 1 200px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font-size:.9rem}
+.box>b:first-child{display:block}.box.core{border-color:var(--acc);background:#f1f8ed}.box.kind{border-style:dashed}
+.arrow{text-align:center;color:var(--mut);font-size:.85rem;line-height:1.2}
+#big{position:fixed;inset:0;background:rgba(20,24,30,.92);display:none;overflow:auto;z-index:9;cursor:zoom-out;padding:10px}
+#big img{display:block;margin:0 auto;max-width:none}
+#big.fit img{max-width:100%;height:auto}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--acc);padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:5}
+#bar code{flex:1;min-width:0;font-size:.8rem;word-break:break-word;max-height:3.6em;overflow:auto}
+#bar button{font:inherit;padding:6px 16px;cursor:pointer;background:var(--acc);color:#fff;border:0;border-radius:5px}
+</style></head><body><main>
+<h1>Vehicles, round 2: the Test car and the Test truck drive on the new terrain – and one Drive tool for cars, trucks, cranes, forklifts and vessels (study 0598)</h1>
+
+<div class="card"><b>In short.</b>
+<ul>
+<li><b>Round 1 (study 0306) still stands</b> on today's app: its import, ride, suspension and recorder numbers came out the same. Nothing of it has to be thrown away.</li>
+<li><b>The vehicles now drive on study 0571's terrain:</b> along its road as a ready path (one click: "Drive along this road"), up a muddy off-road track with ruts (grades up to 24 %), and round a potholed yard driven with the arrow keys. <b>The wheels stay on the ground</b> – within about a centimetre almost everywhere.</li>
+<li><b>Two things had to change for that.</b> The terrain's half-metre grid cannot hold a speed bump (a 70 mm bump came out up to 41 mm wrong), so the ground under a drive gets <b>fine tiles</b> by itself. And round 1's ride went wrong on slopes (the car pitched 9° and sank 12 cm into a 6 % road), so the body now rides on a <b>carrying plane</b> that follows the slope.</li>
+<li><b>It is quick:</b> a 1 km drive (138 s of video) is worked out in <b>11 seconds</b> – about 2.5 ms a frame.</li>
+<li><b>One Drive tool for everything that drives.</b> The same code recorded and smoothed a car, a truck, a rear-steered machine, a crane carrier in crab steering, a tracked machine and two vessels. Each kind only plugs in how it answers its controls.</li>
+<li><b>The curve is settled:</b> the smooth spline of round 1 (not the camera path's curve) for all drive paths – with two small additions so long straights stay straight. Camera and walk paths stay as they are.</li>
+<li><b>A take you drove plays back exactly as driven</b> until you edit it; only then the smoothed, editable path takes over.</li>
+<li>Recommended start: the <b>Drive core</b> (it also serves the vessels) and the <b>vehicle rig</b> side by side, on flat ground and on any mesh – the terrain parts follow when 0571's terrain is built.</li>
+</ul>
+Pick at each question below; <span class="star">★</span> = recommended. The bar at the bottom collects your picks – press <b>Copy</b> and paste it in the lead chat.</div>
+<p class="d">Measured on the web machine: 4 cores, no graphics card, Blender 5.2.3, Cycles on the processor. Anything about your PC (RTX 3090, a game controller, how smooth driving feels) is an expectation, not a measurement – section 8 says what only your PC can show. The Test car, the Test truck, the site and all other machines here are made up. Click a picture to see it large.</p>
+
+<h2>1 · On the terrain</h2>
+<div class="pics">
+<figure class="w"><img src="img/track_rear.jpg" alt="The Test car climbing the muddy off-road track, seen from behind"><figcaption>The off-road track (a path drawn with 9 clicks, orange): mud with two ruts, grades up to 24 %. Wheels 5–95 % within −9 … +14 mm of the ground.</figcaption></figure>
+<figure class="h"><img src="img/road_hump.jpg" alt="The Test car on the long speed hump of the road"><figcaption>"Drive along this road": the road's own lane became the path (58 points). Here on the long hump (75 mm high, 3.7 m long, painted marks).</figcaption></figure>
+<figure class="h"><img src="img/road_truck.jpg" alt="The Test truck with a front wheel on the short hump"><figcaption>The Test truck on the same road, at the short hump – a prop lying on the road that the wheels feel.</figcaption></figure>
+<figure class="h"><img src="img/track_climb.jpg" alt="The Test car on the steep part of the track"><figcaption>The steepest part of the track. The body leans with the slope; the springs only take up the ruts and stones.</figcaption></figure>
+<figure class="h"><img src="img/yard.jpg" alt="The yard with the driven line and the path made from it"><figcaption>The yard, driven with simulated arrow keys: forward, back, forward, back. Blue = as driven, orange = the path made from it, white dots = its points (21 in all; within 35 mm).</figcaption></figure>
+<figure class="h"><video controls preload="metadata" poster="img/clip_poster.jpg" src="img/clip_track.mp4"></video><figcaption>Short clip: 5 s of the climb (640 × 360, quick quality), the camera following.</figcaption></figure>
+<figure class="h"><img src="img/map.png" alt="Map of the site with the four drives"><figcaption>The site from above: 0571's terrain and road, with the humps, 46 potholes, the track and the four drives added by this study.</figcaption></figure>
+</div>
+<p class="d" id="rendernote">Stills: 2560 × 1440, 40 samples, on the processor.</p>
+
+<div class="tbl"><table>
+<tr><th>Drive</th><th>Length · time</th><th>Steepest ground</th><th>Body pitch · roll</th><th>Wheel travel</th><th>Wheels against the ground (5–95 % of all moments)</th><th>Worked out in</th></tr>
+<tr><td>Car, the road (ready path)</td><td class="n">261 m · 31.5 s</td><td class="n">4.3°</td><td>−2.2 … +1.4° · −1.2 … +1.1°</td><td class="n">−61 … +48 mm</td><td class="n">−9 … +10 mm</td><td class="n">1.8 s (2.3 ms a frame)</td></tr>
+<tr><td>Truck, the road</td><td class="n">261 m · 45.4 s</td><td class="n">4.1°</td><td>−0.8 … +0.5° · −3.5 … +3.0°</td><td class="n">−76 … +79 mm</td><td class="n">−10 … +11 mm</td><td class="n">2.6 s (2.3 ms)</td></tr>
+<tr><td>Car, the off-road track (drawn path)</td><td class="n">138 m · 37.6 s</td><td class="n">16.3° (24 %)</td><td>−1.5 … +1.4° · −1.7 … +2.5°</td><td class="n">−88 … +93 mm</td><td class="n">−9 … +14 mm</td><td class="n">2.1 s (2.2 ms)</td></tr>
+<tr><td>Car, the yard (driven with the keys)</td><td class="n">62 m · 21 s, 4 pieces</td><td class="n">1.1°</td><td>−1.3 … +0.9° · −3.4 … +2.4°</td><td class="n">−77 … +44 mm</td><td class="n">−7 … +6 mm</td><td class="n">0.9 s</td></tr>
+<tr><td>Car, a 1.08 km round over the whole site</td><td class="n">1,077 m · 138 s</td><td class="n">19.6°</td><td>−4.7 … +3.5° · −2.0 … +3.7°</td><td class="n">−92 … +95 mm</td><td class="n">−8 … +12 mm</td><td class="n"><b>10.8 s</b> in all (fine ground 2.0 s, wheels 6.5 s, ride 2.1 s)</td></tr>
+</table></div>
+<p class="d">Pitch and roll are against the ground under the car. "Wheels against the ground": how far a tyre's lowest point is above (+) or below (−) the ground; a tyre presses in about a centimetre by itself. Single worst moments (a wheel landing in a pothole): 18 mm on the road, 45 mm on the track, 70 mm on the round.</p>
+
+<h3>Why the ground under a drive gets fine tiles</h3>
+<div class="pics">
+<figure class="h"><img src="img/chart_grid.png" alt="A short hump on the half-metre grid and on a fine tile"><figcaption>A 0.9 m speed bump on the terrain's 0.5 m grid (orange) and on a 5 cm tile (blue dashes).</figcaption></figure>
+<figure class="h"><img src="img/chart_ride.png" alt="Body pitch along the road: round 1's ride and the ride on a carrying plane"><figcaption>Round 1's ride fed with terrain heights (orange) against this round's ride on a carrying plane (blue).</figcaption></figure>
+</div>
+<ul>
+<li>The terrain keeps its half-metre grid (0571). <b>Only under a drive</b> the app fills tiles of 6.4 m at 5 cm – terrain + the ground kind's roughness + bumps, potholes and ruts – once, at Build: 334 tiles (22 MB) for the 1 km round in 2.0 s. Without them the same drive would take about 80 s; with Blender's rays about 2 minutes.</li>
+<li><b>Any mesh</b> (an imported terrain, a model's deck or ramp) becomes such tiles without rays: 540,800 triangles in 0.6 s.</li>
+<li>The picture must show the same ground the wheels feel – so the terrain draws a fine strip under a drive from the same tiles (in the pictures above: 864,000 points for the track, made in 4.5 s).</li>
+</ul>
+
+<div class="q" data-k="bumps"><h3>Q1 · Speed bumps, potholes and ruts: props, brush strokes, or both?</h3>
+<p class="why">Both worked. A prop (a speed bump from the Assets window) is placed like any prop and the wheels feel it. A stroke (potholes, ruts along a track) is painted in the surroundings maker and keeps its real depth in mm – it is not pressed into the half-metre grid.</p>
+<label><input type="radio" name="bumps" value="both" checked><span class="star">★</span> Both: bumps and kerbs as props, potholes and ruts as brush strokes</label>
+<label><input type="radio" name="bumps" value="props">Props only</label>
+<label><input type="radio" name="bumps" value="strokes">Brush strokes only</label></div>
+
+<h2>2 · One Drive tool for everything that drives</h2>
+<div class="flow">
+<div class="row"><div class="box"><b>Draw</b>Click points on the ground or the water. Drag, add, delete.</div>
+<div class="box"><b>Drive it yourself</b>Arrow keys (or a game controller) → the kind's controls → the kind's motion model → a recording, 30 rows a second.</div>
+<div class="box"><b>Take a road</b>"Drive along this road": a terrain road's lane becomes the path.</div></div>
+<div class="arrow">▼ &nbsp;drawn as it is · a recording is smoothed into as few points as keep it within 5 cm (car)</div>
+<div class="row"><div class="box core"><b>The drive – one form, whoever made it</b>Pieces (forward / reverse / wait) · path points you can drag · speed keys on the path · heading keys off the path (crab steering, a vessel sliding sideways) · the raw recording, until you edit the piece.</div></div>
+<div class="arrow">▼ &nbsp;at Build, and live while you edit</div>
+<div class="row"><div class="box core"><b>The plan → the real line</b>Slows down before bends, respects what the thing can do (turning circle, acceleration). Where it cannot follow the path, the <b>real line</b> is drawn beside it with a note ("bends slow it on 81 % of the way, down to 24 km/h").</div></div>
+<div class="arrow">▼ &nbsp;each lane adds its own third dimension</div>
+<div class="row"><div class="box kind"><b>Vehicles</b>Wheels on the ground, the carrying plane, springs and dampers, steering and wheel spin, a trailer.</div>
+<div class="box kind"><b>Sea (study 0597)</b>The vessel's own model and pilot; heave, pitch and roll from the waves it meets.</div></div>
+</div>
+<p class="d">Green = the shared core, built once. Dashed = what a kind plugs in. The interface is written out in <code>tasks/0598/DRIVE-API.md</code> (on main since the start of this study, so the vessel study 0597 could design against it; updated at the end).</p>
+
+<figure class="w"><img src="img/chart_kinds.png" alt="Four kinds through the same recorder: car, crane carrier in crab steering, tracked machine, harbour tug"><figcaption>Four of the seven kinds, each driven with simulated keys through its own model, then smoothed by the same code. Grey = as driven, blue = the editable form played back, orange dots = path points, black ticks = where the nose points when that is not along the path.</figcaption></figure>
+
+<div class="tbl"><table>
+<tr><th>Kind</th><th>Driven</th><th>Pieces</th><th>Path points</th><th>Keys (speed + heading)</th><th>Path stays within</th><th>Smoothing took</th><th>Stored: path · recording</th></tr>
+<tr><td>Car</td><td class="n">241 m</td><td>3</td><td>43</td><td class="n">14 + 0</td><td class="n">47 mm</td><td class="n">0.08 s</td><td class="n">0.5 kB · 20 kB</td></tr>
+<tr><td>Truck</td><td class="n">167 m</td><td>4</td><td>43</td><td class="n">16 + 0</td><td class="n">83 mm</td><td class="n">0.06 s</td><td class="n">0.6 kB · 27 kB</td></tr>
+<tr><td>Rear-steered machine (like a forklift)</td><td class="n">62 m</td><td>6</td><td>30</td><td class="n">24 + 0</td><td class="n">26 mm</td><td class="n">0.02 s</td><td class="n">0.6 kB · 17 kB</td></tr>
+<tr><td>Crane carrier, crab steering</td><td class="n">283 m</td><td>2</td><td>39</td><td class="n">12 + 22</td><td class="n">94 mm</td><td class="n">0.19 s</td><td class="n">0.6 kB · 22 kB</td></tr>
+<tr><td>Tracked machine (spins on the spot)</td><td class="n">37 m</td><td>2</td><td>10</td><td class="n">15 + 21</td><td class="n">99 mm</td><td class="n">0.01 s</td><td class="n">0.4 kB · 58 kB</td></tr>
+<tr><td>Harbour tug</td><td class="n">1,059 m</td><td>1</td><td>37</td><td class="n">18 + 51</td><td class="n">0.87 m</td><td class="n">1.0 s</td><td class="n">– · 157 kB</td></tr>
+<tr><td>Supply vessel (PSV)</td><td class="n">1,893 m</td><td>1</td><td>19</td><td class="n">14 + 24</td><td class="n">1.78 m</td><td class="n">0.6 s</td><td class="n">– · 259 kB</td></tr>
+</table></div>
+<p class="d">The vehicle models are simple stand-ins of this study (the Test car's and Test truck's sizes); the vessels are study 0312's model behind the new interface. The recording sizes are packed.</p>
+
+<h3>The curve</h3>
+<figure class="w"><img src="img/chart_curves.png" alt="A long straight, a street corner clicked three times, a long straight: four curves and the steering they ask for"><figcaption>Five clicks: a long straight, a street corner, a long straight. Left: the lines. Right: the steering angle each one asks of the Test car.</figcaption></figure>
+<ul>
+<li>The camera path's curve (Catmull–Rom) makes the front wheels <b>jump at every point</b>: 12° within 10 cm on round 1's eight clicks – a steering wheel turned at 1,100° a second at 30 km/h. The smooth spline: 0.3°, 25° a second.</li>
+<li>A recorded drive smoothed with the spline keeps the driver's own steering speed (40 against 44° a second as driven) and needs the fewest points.</li>
+<li>For a vessel that is steered along the path by its pilot the curve makes no difference (the tracks are within 2.3 m of each other while the vessel is 16–64 m off the path).</li>
+<li>The spline's weak spot: it bows off a long straight next to a tight corner (1.7 m in the picture). The tool therefore adds a few <b>hidden helper points</b> on such a straight by itself – 10 cm left. And it <b>warns where a corner is tighter than the vehicle can turn</b>.</li>
+</ul>
+<div class="q" data-k="curve"><h3>Q2 · The curve of drive paths</h3>
+<p class="why">Measured on a car and on a vessel drive. Camera and walk paths were not found to need a change.</p>
+<label><input type="radio" name="curve" value="spline" checked><span class="star">★</span> The smooth spline for all drive paths (cars … vessels); camera and walk paths stay as they are</label>
+<label><input type="radio" name="curve" value="spline-all">The smooth spline everywhere, camera and walk paths too (changes how saved camera paths look)</label>
+<label><input type="radio" name="curve" value="camera">The camera path's curve for drive paths too (wheels jump at every point)</label></div>
+
+<h3>A take you drove</h3>
+<ul>
+<li>The smoothed path holds the <b>line</b> well (table above) but not the <b>moment</b>: the car is on average 0.7 m ahead of or behind where you had it at the same second (2.2 m at worst). A vessel that has to follow its own smoothed path again ends up 3–7 m off on average (14–22 m at worst) and takes 27–60 % longer, because its pilot steers more carefully than a person.</li>
+<li>So: <b>an unedited take is played back exactly</b> from its recording, for every kind. Once you drag a point or a key of a piece, that piece becomes the smoothed path.</li>
+<li>Driving one stretch again leaves the rest of the path where it was (4 mm before the new stretch, 9 cm after it).</li>
+</ul>
+<figure class="w"><img src="img/chart_redrive.png" alt="Driving a stretch again: the path before and after"><figcaption>Driving a stretch again: round something parked, back onto the old path.</figcaption></figure>
+<div class="q" data-k="take"><h3>Q3 · An unedited take: exactly as driven?</h3>
+<p class="why">Costs about 1.3 kB a second of driving in the project (a 37 s car drive: 20 kB packed; a 7 minute vessel drive: 259 kB).</p>
+<label><input type="radio" name="take" value="exact" checked><span class="star">★</span> Yes – exactly as driven until I edit that piece</label>
+<label><input type="radio" name="take" value="smooth">No – always the smoothed path (smaller, but not quite what I drove)</label></div>
+
+<h3>The game controller</h3>
+<ul>
+<li>Blender has no game-controller input of its own, so the app reads the controller itself on Windows (Microsoft's XInput – Xbox-type controllers). That code <b>cannot be run on the test machines</b>: it gets an independent review, a PC-check line, and you try it on your PC (section 8).</li>
+<li><b>The keyboard stays fully usable</b>: every control has keys. The controller only makes steering and speed smoother.</li>
+</ul>
+<div class="q" data-k="pad"><h3>Q4 · The game controller</h3>
+<p class="why">A small task of its own, after driving with the keyboard works.</p>
+<label><input type="radio" name="pad" value="xbox" checked><span class="star">★</span> Yes – Xbox-type controllers (XInput), as its own small task after the keyboard drive</label>
+<label><input type="radio" name="pad" value="more">Yes – and also other controllers and steering wheels (more to test on your PC)</label>
+<label><input type="radio" name="pad" value="no">Not now – keyboard only</label></div>
+
+<h2>3 · Round 1 against today</h2>
+<div class="tbl"><table>
+<tr><th>What</th><th>Round 1 (0306, 23 Nov)</th><th>Today (app 0.2.449)</th><th>What changes in the design</th></tr>
+<tr><td>Import of the Test car / truck</td><td>2.9 s · 28 parts</td><td>2.9 s · 28 parts (truck 3.1 s · 32)</td><td>Nothing</td></tr>
+<tr><td>Ride over a hump and a rough track</td><td>0.61 s for 505 frames (truck 0.85 s for 666)</td><td>0.56 s (truck 0.84 s)</td><td>On flat ground nothing. On slopes: the carrying plane (section 1)</td></tr>
+<tr><td>Suspension tables (double wishbone · MacPherson · trailing arm)</td><td>16 · 332 · 6 ms</td><td>14 · 288 · 6 ms</td><td>Nothing; the app's mechanism solver still needs no change</td></tr>
+<tr><td>Curve on the same 8 clicks</td><td>12° against 0.3°</td><td>12.05° against 0.29°</td><td>Settled for every kind; helper points and a warning added</td></tr>
+<tr><td>Recorder, car with keys</td><td>142.6 m → 22 points, within 25 mm, 62 ms</td><td>the same, 69 ms</td><td>One tool for all kinds; speed keys keep the timing; the recording is kept</td></tr>
+<tr><td>Ground under the wheels</td><td>"any mesh under the path", by rays (21 µs a point)</td><td>0571's terrain in tiles</td><td>Fine tiles under a drive (0.1 µs a point); meshes become tiles without rays</td></tr>
+<tr><td>Keys for the parts</td><td>about 4 ms a frame for 28 parts</td><td>3.9 ms (truck 5.1 ms)</td><td>Since the big-model work (0468): Build writes only the vehicle's own parts, as arrays</td></tr>
+<tr><td>Speeds and lengths</td><td>km/h written into the texts</td><td>the app's units (0536) exist</td><td>Every number through the units: km/h or mph, knots for vessels</td></tr>
+<tr><td>Set-up</td><td>dialogs</td><td>function windows (0282), the Set-up window</td><td>"Set up a vehicle" becomes a Set-up window flow, like the mill's</td></tr>
+<tr><td>Presets</td><td>"my / department / company"</td><td>Locations has 13 kinds, none for vehicles</td><td>One new Locations kind "Vehicles"</td></tr>
+<tr><td>Road and ground looks, bumps</td><td>the study's own</td><td>the Assets window (0508)</td><td>Speed bumps and kerbs come from Assets; ground looks from the terrain's layers</td></tr>
+<tr><td>Real size (0258)</td><td>Test car and truck at real size</td><td>the app checks sizes against a kind's usual range</td><td>A vehicle preset carries its size range; a model that is far off gets a hint at set-up</td></tr>
+<tr><td>The step on the time line</td><td>a new step in the shared animation files</td><td>the step-kinds registry is planned (0585g)</td><td>"Drive" becomes one file of its own – waits for 0585g</td></tr>
+<tr><td>Tracked machines</td><td>later</td><td>tracks follow any joint (0529)</td><td>A crawler's tracks simply follow the distance driven, left and right</td></tr>
+</table></div>
+
+<h2>4 · Vehicle kinds, tyres, wheels at speed</h2>
+<div class="tbl"><table>
+<tr><th>Kind</th><th>What is there today</th><th>What it needs</th><th>Proposed order</th></tr>
+<tr><td>Car, truck (two axles)</td><td>The Test car and Test truck (made up, with all suspension points)</td><td>The rig, the ride – everything in this study was proved on them</td><td class="n"><b>1</b></td></tr>
+<tr><td>All-terrain crane driving onto site</td><td>The Lifting lane's AT-40 … AT-500: axle count and wheel size only – no steering data</td><td>Steering on several axles and crab steering (the drive core has both); steering data added to the crane classes; boom and outriggers as lead motions</td><td class="n"><b>2</b></td></tr>
+<tr><td>Truck with a trailer</td><td>–</td><td>The trailer follows the truck's line (worked out for 1,493 frames in 9 ms); a coupling joint</td><td class="n">3</td></tr>
+<tr><td>Forklift</td><td>No forklift model yet (the Lifting lane's L8 will make FL-2.5 / 5 / 16)</td><td>Rear steering is in the drive core; mast and forks as lead motions</td><td class="n">with L8</td></tr>
+<tr><td>Tracked machines (crawler crane)</td><td>CC-100 … CC-1600 with real tracks (0079)</td><td>The skid-steer model (in the drive core); tracks follow the distance driven</td><td class="n">4</td></tr>
+</table></div>
+<div class="q" data-k="kinds"><h3>Q5 · Which vehicle kinds first?</h3>
+<p class="why">Presets are saved as Mine / Department / Company, like sea presets.</p>
+<label><input type="radio" name="kinds" value="car-truck-crane" checked><span class="star">★</span> Car and truck first, then the all-terrain crane, then trailer, forklift (with L8), tracked</label>
+<label><input type="radio" name="kinds" value="crane-first">The all-terrain crane first, then car and truck</label>
+<label><input type="radio" name="kinds" value="forklift-first">The forklift first (needs L8's forklift model before it can start)</label></div>
+
+<div class="q" data-k="tyres"><h3>Q6 · Tyres that squash on the ground</h3>
+<p class="why">Study 0300 has this as its build task E (a tyre with a flat where it meets the ground, about 0.2 ms a tyre). The ride already knows how hard each tyre is pressed at every frame, so the tyre gets that number instead of looking for the ground itself. E is not in the lead's default pick for 0300.</p>
+<label><input type="radio" name="tyres" value="E" checked><span class="star">★</span> Yes, after the ride is built – add E to 0300's picks; rigid tyres until then</label>
+<label><input type="radio" name="tyres" value="rigid">Rigid tyres are fine</label></div>
+
+<div class="q" data-k="blur"><h3>Q7 · Wheels at speed</h3>
+<p class="why">Round 1 measured: at 25 pictures a second a 5-spoke rim seems to stand still at 41 km/h and to turn backwards from 20 km/h. Motion blur cures it (not measured again in this round). It costs render time.</p>
+<label><input type="radio" name="blur" value="offer" checked><span class="star">★</span> The Drive step offers "Motion blur for this drive" with one tick and says why</label>
+<label><input type="radio" name="blur" value="auto">Switch motion blur on by itself for drives faster than 15 km/h</label>
+<label><input type="radio" name="blur" value="no">Leave it</label></div>
+
+<h2>5 · On the time line</h2>
+<div class="tbl"><table>
+<tr><th>What</th><th>How it works</th><th>Measured or expected</th></tr>
+<tr><td>The "Drive" step</td><td>A step like "Go to pose": pick the drive; its length comes from the plan. Build writes the vehicle's keys.</td><td>Design. Waits for the step-kinds registry (0585g).</td></tr>
+<tr><td>Lead motions while driving</td><td>Steering, wheel spin and suspension are written by the drive ("moved by Drive"). Boom, forks, outriggers, doors: ordinary lead motions or steps that overlap the Drive step – they ride along with the body.</td><td>Design. A joint the drive writes cannot also get keys from another step at the same time – Build says so.</td></tr>
+<tr><td>Camera</td><td>Today's "Ride along" (seat camera) works on a driving vehicle as on any part. A chase camera follows a point behind the vehicle that takes the turns smoothly and ignores the body's pitch and roll.</td><td>The clip above used such a chase camera. The Cameras study's "Follow" move (0580) is the home for it.</td></tr>
+<tr><td>Clash check</td><td>A driving vehicle is moving parts with keys – the check reads them as today. The terrain is left out; buildings, props and other models are checked.</td><td>Expected, not measured in this study.</td></tr>
+<tr><td>The 3D page</td><td>The web export already samples every part's place per frame, so a drive is exported as it is. The terrain on the page is 0571's task.</td><td>Expected, not measured.</td></tr>
+</table></div>
+
+<h2>6 · Build tasks</h2>
+<p>A new <b>Vehicles lane</b>, cut the way study 0585 asks: the shared core first, then pieces that can run side by side, each with its own files. Tick what you want built; <span class="star">★</span> = recommended now.</p>
+<div class="tbl"><table id="build">
+<tr><th>Build</th><th>Task</th><th>What you get</th><th>Model · effort · size</th><th>Waits for</th></tr>
+<tr><td><input type="checkbox" value="V0" checked></td><td class="n"><b>V0 ★</b></td><td><b>Drive core</b> (no Blender): the recorder, the curve, smoothing, the plan and the real line, re-drive. Also serves the vessels (0597).</td><td>Opus · High · medium</td><td>–</td></tr>
+<tr><td><input type="checkbox" value="V1" checked></td><td class="n"><b>V1 ★</b></td><td><b>Vehicle rig</b>: wheels, steering and a suspension kind set up in a few clicks (Set-up window); wheels turn, the steering wheel follows. On flat ground.</td><td>Opus · High · large</td><td>–</td></tr>
+<tr><td><input type="checkbox" value="V2" checked></td><td class="n"><b>V2 ★</b></td><td><b>Wheeled models</b> for the core: car, truck, rear steer, all-wheel and crab steer, tracked; the trailer follower.</td><td>Opus · Medium · small</td><td>V0</td></tr>
+<tr><td><input type="checkbox" value="V3" checked></td><td class="n"><b>V3 ★</b></td><td><b>Paths in the app</b>: draw and edit a path, speed and heading keys, the real line, the "Drive" step, Build.</td><td>Opus · High · large</td><td>V0, 0585g</td></tr>
+<tr><td><input type="checkbox" value="V4" checked></td><td class="n"><b>V4 ★</b></td><td><b>Drive it yourself</b> with the keyboard: live drive, takes, drive a stretch again, chase view.</td><td>Opus · High · medium</td><td>V3</td></tr>
+<tr><td><input type="checkbox" value="V5" checked></td><td class="n"><b>V5 ★</b></td><td><b>Ground and ride</b>: wheels on any mesh and on flat ground, fine tiles, the carrying plane, springs and dampers.</td><td>Opus · High · large</td><td>V1, V3</td></tr>
+<tr><td><input type="checkbox" value="V6" checked></td><td class="n"><b>V6 ★</b></td><td><b>On the terrain</b>: the terrain's heights and ground kinds, "Drive along this road", bumps as props and strokes.</td><td>Opus · Medium · medium</td><td>V5, 0571's O1, O3, O9</td></tr>
+<tr><td><input type="checkbox" value="V7" checked></td><td class="n"><b>V7 ★</b></td><td><b>Presets</b>: the Locations kind "Vehicles", Test car and Test truck as built-in models, the AT cranes' steering data.</td><td>Opus · Medium · medium</td><td>V1</td></tr>
+<tr><td><input type="checkbox" value="V8" checked></td><td class="n"><b>V8 ★</b></td><td><b>Game controller</b> (Windows only; independent review, PC-check line).</td><td>Opus · Medium · small</td><td>V4</td></tr>
+<tr><td><input type="checkbox" value="V9"></td><td class="n">V9</td><td>Tyres that squash (0300's E) and the motion-blur tick for wheels at speed.</td><td>Opus · Medium · small</td><td>V5, 0300's E</td></tr>
+<tr><td><input type="checkbox" value="V10"></td><td class="n">V10</td><td>Truck with trailer in the rig, tracked machines, the AT crane driving onto site with boom and outriggers.</td><td>Opus · High · medium</td><td>V5, V7</td></tr>
+</table></div>
+<p class="d">V0 and V1 can start now and run side by side; V2 beside V3. Sizes: small ≈ one short session, large ≈ one long session with helpers.</p>
+<div class="q" data-k="start"><h3>Q8 · When to start?</h3>
+<p class="why">0571's terrain is not built yet (its picks are with you). V0–V5 do not need it: they work on flat ground and on any model's surface (a deck, a ramp, an imported terrain).</p>
+<label><input type="radio" name="start" value="now" checked><span class="star">★</span> Start V0 and V1 now; the terrain task V6 follows when 0571's terrain is there</label>
+<label><input type="radio" name="start" value="core">Only V0 now (the vessels need it too); the rest after the terrain</label>
+<label><input type="radio" name="start" value="wait">Wait with all of it until the terrain is built</label></div>
+
+<h2>7 · What was measured, and what was not</h2>
+<ul>
+<li><b>Measured here</b> (4-core web machine): every number on this page, on the made-up Test car, Test truck and site.</li>
+<li><b>Checked by a second agent that did not write the code:</b> the smoothing, the play-back and the re-drive of the drive core. <span id="tester">Its findings are in the report.</span></li>
+<li><b>Not measured:</b> the clash check along a drive, the 3D page with a drive, motion blur on wheels, how the lever and hold keys feel on a real keyboard, anything with a game controller.</li>
+<li><b>The vehicle models</b> of this study are simple (no tyre slip, no engine): right for a drawn or driven path, not a driving simulator.</li>
+</ul>
+
+<h2>8 · What only your PC can show</h2>
+<ol>
+<li><b>How smooth driving feels.</b> On the test machines Blender draws without a graphics card (about 6 pictures a second, whatever the scene). The model itself costs 0.01 ms a step, so on your RTX 3090 it should follow the screen's rate – an expectation.</li>
+<li><b>The game controller:</b> whether Windows hands your controller to the app, pulling the plug while driving (the keyboard must take over at once), a second controller.</li>
+<li><b>Render times</b> with the graphics card, for the terrain with grass and a driving vehicle.</li>
+<li><b>Keyboards differ</b> in how many keys they pass at once (throttle + steer + sideways together).</li>
+</ol>
+<p>Each of these becomes a PC-check line or a test-tour stop in its build task, so you see it after the update.</p>
+
+<h2>For the lead</h2>
+<h3>What 0571's terrain tasks must give the Vehicles lane</h3>
+<div class="tbl"><table>
+<tr><th>0571 task</th><th>Must give</th><th>Why (measured)</th></tr>
+<tr><td>O1 terrain</td><td>For arrays of points in world metres: <b>height</b>, <b>slope</b> (normal) and the <b>shares of the 8 paint layers</b>. Per ground kind a small table: grip, roughness (height and length of its bumps), dust / spray yes or no.</td><td>The plan slows in bends by grip; the fine tiles add the kind's roughness so mud is bumpier than asphalt.</td></tr>
+<tr><td>O1 terrain</td><td>The pieces to fill <b>fine tiles</b> (6.4 m at 5 cm) under a corridor: base height, layer shares, the list of stamps. The Vehicles lane owns the tiles (<code>core/vehicle_ground.py</code>).</td><td>0.5 m grid: a 0.9 m bump 41 mm wrong, a 3.7 m hump 3 mm. Tiles: 0.1 µs a point against 1.2 µs direct.</td></tr>
+<tr><td>O1 terrain</td><td><b>Draw the same fine ground</b> under a drive corridor that the wheels feel (a strip from the fine tiles, or displacement from them), and say when a stroke changed ground under a drive (tiles are filled again at Build).</td><td>Else wheels seem to float or sink by up to 41 mm at a bump. Prototype: terrain cells under the corridor replaced by a 5 cm strip (864,000 points, 4.5 s).</td></tr>
+<tr><td>O3 roads</td><td>A road's <b>drawn points, width and lanes</b>; its centre line on the <b>drive curve</b> (the smooth spline of <code>core/drive_curve.py</code>), not a uniform Catmull–Rom; the road's own surface (cut / fill, camber) finer than the terrain grid across its width.</td><td>0571's prototype road line asks 35.8° of steering within 10 cm at a point; the same lane as a drive path: 58 points, within 25 mm, 0.15°.</td></tr>
+<tr><td>O3 roads</td><td>A lane as a path: road, side, offset from the centre. A drive taken from a road keeps the link (<code>from_road</code>) and follows when the road is edited. A warning where a road bends tighter than 7 m (the Test truck's turning circle is 6.7 m).</td><td>"Drive along this road" took 45 ms.</td></tr>
+<tr><td>O9 import + bumps</td><td>An imported terrain mesh → tiles by <b>raster</b>, no rays. Bumps, potholes and ruts as <b>stamps with their real height in mm</b> (kept as strokes, not pressed into the grid); a prop can carry a ground profile so wheels feel it.</td><td>540,800 triangles → 40 tiles in 0.6 s; rays would need 21 µs a point (2 minutes for 1 km).</td></tr>
+</table></div>
+<p class="d">If the owner picks a finer terrain grid in 0571, the fine tiles are still needed (5 cm everywhere would be 100 × the points).</p>
+
+<h3>Hand-over to 0597 (vessels)</h3>
+<ul>
+<li><code>tasks/0598/DRIVE-API.md</code> is at version 2. Sections 3–6 (units, samples, controls, the model protocol) did not change – what 0597 wrote against version 1 still fits.</li>
+<li>Settled for vessels too: the smooth spline; keys live at path points; an unedited take plays from its recording; a vessel's path points at least 0.15 × its length apart.</li>
+<li>Measured with 0312's vessel model and pilot behind the interface: following its own smoothed path again the tug is 3.3 m off on average (14 m at worst), the PSV 7.2 m (22 m), and 27–60 % slower. On a drawn path 9 % tighter than the PSV's 149 m turning radius: 19 m off on average, 70 m at worst. The plan for a 1.9 km vessel drive took 5.1 s – it must run in steps or get faster. All of that is 0597's to improve.</li>
+<li>Not prototyped: the current (<code>Surface.flow</code>), closed loops, a spin on the spot as its own piece.</li>
+</ul>
+
+<h3>Shared files the build tasks touch</h3>
+<div class="tbl"><table>
+<tr><th>File</th><th>Who</th><th>What</th></tr>
+<tr><td><code>core/locations.py</code></td><td>V7</td><td>One more kind ("vehicles"); 0571's W1 adds one too – append only</td></tr>
+<tr><td><code>blender/props.py</code>, <code>tests/data/compat/fields.json</code></td><td>V1, V3</td><td>New saved groups (vehicles, drives) – additions only</td></tr>
+<tr><td><code>blender/steps/drive.py</code> (new, after 0585g)</td><td>V3</td><td>The Drive step; before 0585g it would mean editing <code>animation.py</code>, <code>ui_motion.py</code>, <code>ops_motion.py</code> – so V3 waits</td></tr>
+<tr><td><code>lifting_model/classes.py</code></td><td>V7 (Lifting lane's file)</td><td>Wheelbase and steering data for the AT classes – agree with the Lifting lane</td></tr>
+<tr><td><code>blender/ui_setup.py</code></td><td>V1</td><td>One more Set-up flow ("Vehicle")</td></tr>
+<tr><td><code>core/functions.py</code>, <code>core/places.py</code>, <code>blender/tour.py</code>, <code>pccheck/checks.py</code>, <code>core/workspaces.py</code></td><td>every piece</td><td>The usual appends (the counts merge driver handles them)</td></tr>
+<tr><td><code>blender/clash.py</code>, <code>blender/web3d.py</code>, <code>blender/tracks.py</code>, <code>core/linkages.py</code></td><td>nobody</td><td>Used as they are (hooks, the stored tag, "follows a joint")</td></tr>
+</table></div>
+<p class="d">New files, one owner each: V0 <code>core/drive.py</code>, <code>core/drive_curve.py</code>, <code>core/drive_models.py</code> · V2 <code>core/drive_car.py</code>, <code>core/drive_trailer.py</code> · V1 <code>core/vehicle.py</code>, <code>blender/vehicle.py</code>, <code>ops_vehicle.py</code>, <code>ui_vehicle.py</code> · V3 <code>blender/drive.py</code>, <code>ops_drive.py</code>, <code>ui_drive.py</code> · V4 <code>blender/drive_live.py</code>, <code>ops_drive_live.py</code> · V5 <code>core/vehicle_ground.py</code>, <code>core/vehicle_ride.py</code>, <code>blender/vehicle_ride.py</code> · V6 <code>blender/vehicle_terrain.py</code> · V7 <code>core/vehicle_presets.py</code>, <code>vehicle_model/</code> · V8 <code>core/gamepad.py</code>.</p>
+</main>
+<div id="big"><img alt=""></div>
+<div id="bar"><code id="line"></code><button id="copy" type="button">Copy</button></div>
+<script>
+const qs=[...document.querySelectorAll('.q')];
+function line(){const p=qs.map(q=>{const c=q.querySelector('input:checked');return q.dataset.k+'='+(c?c.value:'-')}).join(', ');
+const b=[...document.querySelectorAll('#build input:checked')].map(i=>i.value).join(' ');return '0598 pick: '+p+'; build '+(b||'-')}
+function upd(){document.getElementById('line').textContent=line()}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=()=>{const t=line();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{document.getElementById('copy').textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('line'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');document.getElementById('copy').textContent='Copied'});setTimeout(()=>document.getElementById('copy').textContent='Copy',1500)};
+const big=document.getElementById('big'),bi=big.querySelector('img');
+document.querySelectorAll('figure img').forEach(i=>i.addEventListener('click',()=>{bi.src=i.currentSrc||i.src;big.classList.add('fit');big.style.display='block'}));
+big.addEventListener('click',e=>{if(e.target===bi&&big.classList.contains('fit')&&bi.naturalWidth>big.clientWidth){big.classList.remove('fit')}else{big.style.display='none';bi.removeAttribute('src')}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){big.style.display='none'}});
+</script></body></html>
