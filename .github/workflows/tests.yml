@@ -165,7 +165,7 @@ jobs:
           XDIST: ${{ matrix.group.xdist }}
           PYTHONPATH: tools              # tools/ci_shard.py (-p ci_shard)
         run: |
-          N=""; if [ "$XDIST" = true ]; then N="-n 4 --dist loadfile"; fi
+          N=""; if [ "$XDIST" = true ]; then N="-n 4 --dist loadfile --no-loadscope-reorder"; fi   # files longest first (ci_layout)
           python -m pytest $FILES $N -p ci_shard -q -rfE --durations=0 --durations-min=20 --disable-warnings \
             -p no:cacheprovider --junitxml=test-results/pytest.xml
 
@@ -721,6 +721,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 tools/ci_status.py --run "$GITHUB_RUN_ID" --pieces
+
+      - name: The API calls left this hour (GITHUB_TOKEN, task 0583a)
+        if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) }}
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api rate_limit --jq '"API_RATE core \(.resources.core.used) used of \(.resources.core.limit), \(.resources.core.remaining) left"'
 
       - name: All tests of this mode passed?
         env:

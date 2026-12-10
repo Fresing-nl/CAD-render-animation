@@ -223,11 +223,23 @@ def pack(items: list[tuple[str, float]], cap: float, floor_jobs: int = 1,
 
 # ---------------------------------------------------------------------------------------------- the plan
 
+def _xdist_span(raw: list[float]) -> float:
+    """Minutes of a piece's files on XDIST_WORKERS workers as tests.yml runs them: listed longest first with
+    --no-loadscope-reorder, xdist gives each free worker the next file (greedy, longest first); a file takes
+    XDIST_WORKERS / XDIST_SPEEDUP x its one-core time, a long one alone no less than XDIST_SLOWDOWN x."""
+    f = XDIST_WORKERS / XDIST_SPEEDUP
+    load = [0.0] * XDIST_WORKERS
+    for m in sorted(raw, reverse=True):
+        k = min(range(XDIST_WORKERS), key=lambda i: (load[i], i))
+        load[k] += m * f
+    return max(max(load), max(raw) * XDIST_SLOWDOWN)
+
+
 def _pytest_minutes(raw: list[float], xdist: bool, selftest_min: float = 0.0) -> float:
     """A pytest job's minutes of work: with xdist the files share 4 workers (never shorter than the longest item)."""
     if not raw:
         return selftest_min
-    work = max(max(raw) * XDIST_SLOWDOWN, sum(raw) / XDIST_SPEEDUP) if xdist else sum(raw)
+    work = _xdist_span(raw) if xdist else sum(raw)
     return PYTEST_START + work + selftest_min
 
 
@@ -299,7 +311,11 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
         if not items:
             continue
         cap = max(0.5, (target - PYTEST_START) * (XDIST_SPEEDUP if xd else 1.0))
-        for b in pack(items, cap):
+        bins = pack(items, cap)
+        while xd and len(bins) < len(items) and any(            # a worker's share must fit too, not only the sum
+                _xdist_span([m for n, m in b if n != ST_ITEM]) > target - PYTEST_START for b in bins):
+            bins = pack(items, cap, floor_jobs=len(bins) + 1)
+        for b in bins:
             has_st = any(n == ST_ITEM for n, _ in b)
             b = [(n, m) for n, m in b if n != ST_ITEM]
             names = [n for n, _ in b]
@@ -310,7 +326,11 @@ def plan(target: float = TARGET_MIN, times: dict | None = None, lt: dict | None 
                     i, k = ik.split("/")
                     got = shards.setdefault(f, {"i": [], "k": int(k), "alone": alone_of.get(f, [])})
                     got["i"].append(int(i))
-            fs = sorted({n.split("@")[0] for n in names})
+            longest: dict = {}
+            for n, m in b:
+                f = n.split("@")[0]
+                longest[f] = longest.get(f, 0.0) + m
+            fs = sorted(longest, key=lambda f: (-longest[f], f))   # longest first: xdist hands them out in this order
             pytest.append({"files": " ".join(fs), "shards": json.dumps(shards, sort_keys=True) if shards else "",
                            "selftest": has_st, "xdist": xd, "raw": [m for _, m in b],
                            "skips": max(1, len(set(fs) & ci_groups.SKIPS_ON_GITHUB))})

@@ -1945,3 +1945,18 @@ def test_tour_stops_that_lean_on_each_other_never_share_a_piece():
         assert L.cover_problems(p) == []
     bins = L.pack([("a", 1.0), ("b", 1.0), ("c", 1.0)], 10, apart=(("a", "b"),))
     assert len(bins) == 2 and not any({"a", "b"} <= {n for n, _ in b} for b in bins)
+
+
+def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
+    """Run 48526081834: xdist's own order (by number of tests) put the three longest files of a piece on one worker and
+    it ran 20 min (planned 11). tests.yml runs --no-loadscope-reorder and the planner lists files longest first."""
+    import json as _json
+    L = _layout()
+    assert "--no-loadscope-reorder" in _workflow_text()
+    secs = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))["pytest_files"]
+    for g in L.plan()["pytest"]:
+        fs = [f for f in g["files"].split() if not g["shards"] or f not in _json.loads(g["shards"])]
+        t = [secs.get(f, _groups().NEW_FILE_SECS) for f in fs]
+        assert t == sorted(t, reverse=True), g["label"]
+    assert L._xdist_span([5.0, 5.0, 5.0, 5.0]) == max(5.0 * L.XDIST_WORKERS / L.XDIST_SPEEDUP, 5.0 * L.XDIST_SLOWDOWN)
+    assert L._xdist_span([4.0, 4.0, 4.0, 4.0, 4.0]) > L._xdist_span([4.0, 4.0, 4.0, 4.0])   # a fifth file waits
