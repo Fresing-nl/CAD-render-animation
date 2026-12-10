@@ -138,7 +138,7 @@ def drive():
             "instead of midship – her heading then follows the path better (CTV 1.4° off instead of 2.8°).",
             "The curve: a vessel hardly feels the jumps the old curve (the camera path's) has, but the speed planner "
             "does (a CTV was slowed to 13.7 kn instead of 20). One smooth curve for cars and vessels is right.",
-            "16 points where the interface does not fit a vessel yet went to 0598 (list under \"For the lead\"): "
+            "16 points where the interface does not fit a vessel yet are listed for the lead (\"For the lead\"): "
             "wind, the current in the live drive, pushing on at a turbine, towing a barge, DP hold.",
             "<b>The independent check found seven faults in the first version</b> (letting go of the lever stopped a "
             "15,000 t ship faster than full astern; a RIB made 55 kn astern; hold lost a current; a doubled path "
