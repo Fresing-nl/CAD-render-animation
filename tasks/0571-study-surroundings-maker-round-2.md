@@ -1,6 +1,6 @@
 # 0571 – Study: the surroundings maker round 2 – Outdoor (0311 brought up to date) + a parametric Workshop maker with rooms, doors, a floor plan under it and a working overhead crane (findings + prototype + pick page)
 
-**Who:** worker · **Status:** done – findings (7 Dec 2026; pick page `tasks/0571_page/`) · **Branch:** the web session's own
+**Who:** worker · **Status:** done – findings (7 Dec 2026; pick page `tasks/0571_page/`) · **picked 10 Dec 22:22 → 0617–0634, studies 0635 + 0636** · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0571-study-surroundings-maker-round-2.md` (report), `tasks/0571/` (prototype scripts,
 measurements, pictures, clips), a pick page `tasks/0571_page/` (index.html + img/). Every push `[skip ci]`, touching
@@ -17,6 +17,36 @@ the Fresing 400 or a model of its size class; the owner's files or drawings (use
 
 Box 20:0x: **two studies** (0570 backgrounds, 0571 the maker); the maker = **one window with an Outdoor tab and a
 Workshop tab** (lead's proposal – confirm or argue against it with findings).
+
+## The owner's picks (10 Dec 2026 22:22)
+
+`0571 pick: window=one, first=W1, dxf=own, pdf=yes, photo=keep, doors=W2, mezz=W4, halls=yes, crane=C1, jib=W6,
+ground=app, O1=yes, O2=yes, O3=yes, O4=yes, O5=yes, O7=yes, O8=later, P2=yes`
+(all ★ except **O7 = yes** instead of "later").
+
+**Note:** "must look real – wall and roof materials (roofing, brick, metal cladding) and a realistic outdoors, pictures
+for my OK; saved workshops and outdoor areas also in Add model from project; study the generator (shed to drydock,
+simplified / detailed, always editable in the tab); study a real place from map data (warning for a large area, never
+blocking, editable after)". On the study's pictures (22:22): "It doesn't look real yet. I agree!"
+
+| Pick | Means | Built in |
+| --- | --- | --- |
+| window=one | one maker window, tabs Outdoor · Workshop, Simple / More | 0619 |
+| first=W1 | Workshop first, Outdoor after; W1 split by the lead into core ∥ window, then the tab | 0618 ∥ 0619 → 0620 |
+| dxf=own · pdf=yes · photo=keep | our own DXF reader (names what it leaves out), PDF pages by pypdfium2, a photo kept as it came (> 5 MB: offer smaller) | 0619 |
+| doors=W2 | doors that open (roller, sectional, double, personnel, gates) right after W1 | 0622 |
+| mezz=W4 | mezzanine + stairs, saw-tooth roof, trusses, roof lights, walkways | 0624 |
+| halls=yes | today's four halls as maker presets; a company workshop in the set-up file | 0625 |
+| crane=C1 · jib=W6 | the shared overhead crane first, on its own; jib / gantry later | 0617 · 0623 (on a runway) · 0626 |
+| ground=app | the app's own ground by default, a photo ground as a choice | 0627 · 0632 |
+| O1–O5 = yes | terrain + brushes + layers + Map view, plants and rocks, roads, buildings (= the workshop shell), water | 0627 – 0631 |
+| O7 = yes | a paint layer takes a photo ground from the asset picker – now, not later (realism) | 0632 |
+| O8 = later | surroundings on the 3D page, terrain import / bumps for Vehicles, seasons and wind | no task yet |
+| P2 = yes | beach / landfall with the Sea lane | with 0312 / 0597's picks |
+| note: must look real, pictures for my OK | the crane's look in 0617; **0621** workshop looks (cladding, brick, concrete, roofing, doors, lamps); **0633** realistic outdoors – each stops for his OK on pictures before its claim | 0617 · 0621 · 0633 |
+| note: saved ones in Add model from project | saved workshops and outdoor areas listed in `import.from_project` | 0625 · 0634 |
+| note: study the generator | kinds from a shed to a drydock, simplified / detailed, a seed, always editable (writes settings) | study **0635** |
+| note: study a real place | map data → the Outdoor tab's own pieces, licences, what leaves the PC, the size warning (never a block) | study **0636** |
 
 ## The owner's added wishes (10 Dec 2026 22:16, lead chat – before his picks; the lead works them into the briefs / a follow-up study once he picks)
 
