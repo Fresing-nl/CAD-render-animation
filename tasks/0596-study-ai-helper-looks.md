@@ -1,6 +1,6 @@
 # 0596 – Study: the AI helper round 2 – looks like the real machine, shots a human would make, easy to animate (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the session's
+**Who:** worker · **Status:** done – findings; waits for the owner's picks · **Branch:** `claude/intelligent-hopper-v752nr`
 **Started by:** lead, 10 Dec 2026 (owner 18:43: "further research into the AI helper in the app, to actually make the
 visuals human inspired and original, but making it easy to animate and change materials to look like the actual thing
 and such"; box 18:4x: the photo route and the helper's own window included) · **Model:** Opus · effort High
@@ -55,8 +55,8 @@ look – and make materials and animation quick to change.
 
 ## Done when
 
-- [ ] report + pick page as above; pictures at 2560 px; what was measured vs. written out by hand said plainly
-- [ ] TASKS.md: this row "done – findings" / "waits for the owner's picks"; pushed to `main` (`tasks/`-only, `[skip ci]`)
+- [x] report + pick page as above; pictures at 2560 px; what was measured vs. written out by hand said plainly
+- [x] TASKS.md: this row "done – findings" / "waits for the owner's picks"; pushed to `main` (`tasks/`-only, `[skip ci]`)
 
 ---
 
@@ -78,7 +78,7 @@ model can show is marked **(A0)** below.
   "RAL 5010 frame, hot-dip galvanised platform and grating, yellow RAL 1003 handrails, stainless covers, black rubber
   hoses" brings it to **86 % / 95 %** with a words table in the app (no AI), **91 % / 96 %** with the helper reading it
   (stand-in), **94 % / 98 %** after the helper asks about what is left and you answer one line.
-- **The photo route works for "which part is which colour", not for exact paint codes.** ⟨PHOTO⟩ Your RAL codes stay
+- **The photo route works for "which part is which colour", not for exact paint codes.** Read from a phone-like photo of the test crane, the colour in plain words (yellow, dark grey, dark blue …) was right for 5 of 6 painted parts – the exact RAL code for none (middle ΔE 26: sun, shade, the camera's tone curve and its colour cast all move the colour far more than the step between two RAL colours). Your RAL codes stay
   the truth; the photo fills in what your words did not say. It leaves the PC only when you tick it; one photo costs
   ≈ 0.5–1.3 US cents.
 - **Shots: the app can make them itself, from its own rules – no AI needed.** Nine plain rules for a still and five for
@@ -114,7 +114,7 @@ model can show is marked **(A0)** below.
 
 | | Rules in the app | The model's own taste (text) | A picture model (it looks at pictures) |
 | --- | --- | --- | --- |
-| **Looks** | words table: RAL codes, colour / material words, part words in EN / NL / DE – 86 % / 95 % of placed parts | reads any wording, asks about the rest – 91–94 % / 96–98 % (stand-in; **A0**) | a photo of the real machine → which part is which colour ⟨PHOTO_SHORT⟩ (**A0** for finding the parts) |
+| **Looks** | words table: RAL codes, colour / material words, part words in EN / NL / DE – 86 % / 95 % of placed parts | reads any wording, asks about the rest – 91–94 % / 96–98 % (stand-in; **A0**) | a photo of the real machine → which part is which colour – measured: colour family right for 5 of 6 parts, the exact RAL for none (**A0** for finding the parts) |
 | **Shots** | 9 + 5 rules, varied per project: 0 rule breaks in 600, 0.2 % alike | free camera numbers: may vary more, may break rules (**A0**) | judges 3 small previews and picks (**A0**) |
 | **Motion** | pacing rules: holds, speeds by size, overlap, orbit speed | splits the sentence into joints, steps and order – 0593 proved the tools; the split is **A0** | a check picture for the user, not needed by the model |
 | **Original per project** | yes – the project picks the variation (seeded), "more / less like this" per user | yes, but not repeatable | – |
@@ -162,20 +162,43 @@ black cylinder; it has been in service a few years" → 4 calls (wear 0.25 / 0.1
 grey RAL 7035 machine stand and bed, the gantry in RAL 5015 sky blue, black servo motors, a brushed stainless spindle,
 an aluminium block on the table" → 5 calls.
 Pictures: `img/crane_names_only.jpg` vs `img/crane_shot1.jpg`, gantry likewise; 100 % crops of paint and metal
-`img/*_crop1.png`, `*_crop2.png`. ⟨RENDERS⟩
+`img/*_crop1.png`, `*_crop2.png`. Render times (2560 × 1440, 64 samples + denoise, Cycles on the 4-core processor): crane 320 /
+352 / 242 / 475 s, gantry 336 / 325 /
+211 / 336 s (names only / shots 1–3); import 3 s / 1 s. The words changed what they should: the crane's
+boom, pedestal, base, trolley and cover were all light grey (paint RAL 7035) on names alone – the cylinder was already
+black (the library knows a hydraulic cylinder); the gantry's sides and beam went sky blue, its motors black. Light wear
+0.25 is hardly visible at 100 % on a clean overcast picture (crop 1) – "a few years in service" may need more than the
+app's wear gives today (a question for the looks lane, not this one).
 
 **3 · The photo route** (`photo_pick_bpy.py` → `results/photo_pick.json`). The only "photo" this session can make: the
 crane in its true look, rendered outdoors (quay, sun 30° high, 1280 × 720), then given what a phone photo has – a warm
 cast (red × 1.10, blue × 0.86, white balance off) and ½ stop under. Each painted part's pixels were read where the part
 is seen; its colour snapped to the nearest RAL by Lab (as the app names colours).
 
-⟨PHOTO_TABLE⟩
+| Part | True paint | Read as it is | Lit third | Lit third, cast taken out (grey world) |
+| --- | --- | --- | --- | --- |
+| Boom | RAL 1003 (yellow) | Brown ✘ · RAL 8001 · ΔE 55 | Yellow ✔ · RAL 1020 · ΔE 57 | Yellow ✔ · RAL 1020 · ΔE 63 |
+| Pedestal | RAL 1003 (yellow) | Brown ✘ · RAL 8000 · ΔE 55 | Orange ✘ · RAL 1011 · ΔE 42 | Yellow ✔ · RAL 1011 · ΔE 47 |
+| Base | RAL 7016 (dark grey) | Dark grey ✔ · RAL 8014 · ΔE 14 | Dark grey ✔ · RAL 7013 · ΔE 16 | Dark grey ✔ · RAL 7043 · ΔE 13 |
+| Trolley | RAL 7016 (dark grey) | Dark grey ✔ · RAL 7021 · ΔE 7 | Dark grey ✔ · RAL 7011 · ΔE 12 | Dark grey ✔ · RAL 7015 · ΔE 14 |
+| Cover | RAL 5010 (dark blue) | Dark blue ✔ · RAL 5008 · ΔE 26 | Dark blue ✔ · RAL 7024 · ΔE 27 | Dark blue ✔ · RAL 5001 · ΔE 23 |
+| Cylinder barrel | RAL 9005 (black) | Black ✔ · RAL 8022 · ΔE 12 | Dark grey ✘ · RAL 7039 · ΔE 40 | Dark grey ✘ · RAL 7012 · ΔE 40 |
+
+✔ = the colour in plain words (the app's own `colour_words.plain`) is the true one. **Exact RAL: 0 of 6 in every
+column. Plain colour: 4 / 4 / 5 of 6.** The middle
+ΔE was 26 as read and grew to 40 after the "correction": grey world
+assumes the picture averages grey, and a quay picture is mostly blue sky and sea, so it pushed every colour the wrong way.
+What moves a colour in a photo – sun and shade on the same part, the camera's tone curve (here the app's own AgX, as a
+phone has its own), white balance, exposure – is far bigger than the step between two RAL colours (ΔE ≈ 5–10). So a
+photo can say *which part is yellow and which is dark grey*; the code comes from the user's words, the STEP file or the
+user's pick in the material picker. Rendering the photo took 47 s.
 
 What a real photo adds that this cannot test: which part is where (the model's job – **A0** with real photos of
 invented or public machines), shadows across a part, dirt, glare, other things in front. How the user checks: the
-helper shows the photo with a numbered dot on each part it read, the colour it read beside the colour it proposes, and
-how sure it is (ΔE to the nearest RAL: close / check it / unsure); every colour is a step to Accept or Skip, and a RAL
-code in the user's words always wins.
+helper shows the photo with a numbered dot on each part it read and the colour family it read ("yellow", "dark grey")
+beside the look it proposes – never a RAL code taken from the photo alone (measured above: none came out right); where
+the family agrees with the user's words it says so, where it differs it asks; every colour is a step to Accept or Skip,
+and a RAL code in the user's words always wins.
 
 **4 · Shots from rules** (`shot_rules.py`, `bench_shots.py` → `results/shots.json`; pure Python). The rules, in the
 app's own words (general practice, no one's work copied):
@@ -189,7 +212,7 @@ app's own words (general practice, no one's work copied):
 | S5 | Paint shows its colour, metal shows reflections: a light look with a soft source for paint, something bright to reflect in for metal |
 | S6 | Background against the paint: a dark machine on a light ground, a light one on a dark ground, a faint opposite hue |
 | S7 | Big machines in a place that fits their use (quay, deck, hall) or with a person for scale; small ones may stay in the studio |
-| S8 | The machine fills 70–85 % of the picture's width |
+| S8 | The machine fills 70–85 % of the picture's width – in an animation, the whole motion does (found by the check picture, below) |
 | S9 | Sharp where it matters; a little blur only for a detail shot |
 | A1 | Hold 0.8–1.2 s before a motion and 1.0–1.5 s after it |
 | A2 | The far end of a moving part at most 0.6 m/s (0.25 m/s for parts under 1 m), × 1.6 for a smooth start and stop, at least 1.5 s |
@@ -232,7 +255,12 @@ functions:
 
 The times come from the pacing rules, not from the model: the boom's far end travels 2.6 m → 6.9 s; the trolley 1.5 m
 → 4.0 s; 15 % overlap → 10.3 s. Check picture of the end pose at 2560 px: `img/crane_clip_end_pose.jpg`; the clip:
-`img/crane_clip.mp4` ⟨CLIP⟩.
+`img/crane_clip.mp4` (640 × 360, 8 samples, 573 frames in 37 min – a check, not a finished film). **The check
+picture caught a fault in the first run:** the camera was fitted to the crane at rest (rule S8), so at the end pose the
+boom's tip and the trolley were out of the picture (`img/crane_clip_end_pose_v1_fit_at_rest.jpg`). Fixed in the
+prototype: for an animation the camera is fitted to the whole motion – the crane at 0 %, 50 % and 100 % of the lead
+motion (`img/crane_clip_end_pose.jpg`). The price: at rest the crane fills less of the picture; an orbit or a slow
+push-in can win that back (A-rule to add when H0 is built).
 
 **6 · The window** (`mockup_src.html` → `mockup.html` via `make_page.py`). Three directions, original, in the app's
 colours (Blender 5.2.3 Dark and Light as measured in 0549), dark and light:
@@ -265,7 +293,7 @@ colours (Blender 5.2.3 Dark and Light as measured in 0549), dark and light:
 | **H0** | **"Propose three shots" without AI:** the rules S1–S9 / A1–A5 as `core/shot_rules.py` (from `tasks/0596/proto/shot_rules.py`), three saved scenes in 0580's Cameras window, "Three others", "More like this / Less", the taste in a small per-user file (`<config>/fresing_taste.json`, never in the project); function entry, guide, tour stop, PC-check line | `core/shot_rules.py`, `blender/shot_proposals.py`, the Cameras window's file (0580's), `tests/test_shot_rules.py` | Opus · Medium | can start once 0580's window is merged – needs no key |
 | **H1** | **The helper's look / shot / motion tools (the API piece):** `set_look`, `list_groups`, `ask` (a question card), `propose_shots` / `use_shot` (H0's rules), `lead_motion`, `build_animation` with the pacing rules; recorded answers for tests | `core/helper_tools.py` (adds to 0593's A1), `blender/helper.py` (A2's), `tests/test_helper_looks.py` | Opus · High | after 0593's A1 + A2; first of this lane |
 | **H2** | **Looks from words without AI** (the fallback and the helper's first pass): `core/look_words.py` – RAL codes, colour and material words, part words in EN / NL / DE; a "Describe the looks" line in 3 Looks; the question about what is left | `core/look_words.py`, `blender/ops_looks_words.py`, `tests/test_look_words.py` | Sonnet · Medium | after H1, beside H3 / H4 |
-| **H3** | **The photo route:** a ticked photo (one at a time), the app reads each part's colour itself (lit side, grey-world, nearest RAL, sure / check / unsure), the model only says which part is where; dots on the photo, a step per colour; `COMPANY-USE.md` line (a picture leaves the PC) | `core/photo_colours.py`, `blender/helper_photo.py`, `docs/COMPANY-USE.md` | Opus · High | after H1 + A0's photo test |
+| **H3** | **The photo route:** a ticked photo (one at a time), the app reads each part's colour family itself (plain words – no RAL code from a photo; no grey-world correction, it made colours worse), the model only says which part is where; dots on the photo, a step per colour; `COMPANY-USE.md` line (a picture leaves the PC) | `core/photo_colours.py`, `blender/helper_photo.py`, `docs/COMPANY-USE.md` | Opus · High | after H1 + A0's photo test |
 | **H4** | **The window** in the direction the owner picks (mock-up `tasks/0596/mockup.html`): step rows with pictures, swatches, the shot strip, the slider, the check picture; light and dark | `blender/ui_helper.py` (0593 A3's file – after A3, never beside it) | Opus · Medium | after 0593's A3, beside H2 / H3 |
 | **H5** | Guide chapter, search words, tour stop and PC-check lines with recorded answers, a lesson step | `docs/USER-GUIDE.md`, `tour.py`, `pccheck/checks.py`, `functions.py` | Sonnet · Low | last |
 
@@ -280,8 +308,9 @@ work with the app's table first (H2), the photo route needs testing again.
    the Helper window (A + B) · only the Ask line in Search · only a Helper window · beside the model (C).
 2. **Looks from your words** – ★ the app's rules first, the helper reads your words for the rest and asks about what is
    left · rules only, no AI (a words table) · the helper decides every look.
-3. **A photo of the real machine** – ★ only when you tick it, one photo, every colour shown on the photo as a step to
-   accept · not at all · only on the PC: you click each part on the photo, no AI.
+3. **A photo of the real machine** – ★ only when you tick it, one photo; it gives each part's colour family (measured:
+   5 of 6 right, exact RAL 0 of 6), shown on the photo as a step to accept · not at all · only on the PC: you click each
+   part on the photo, no AI.
 4. **Who makes the shots** – ★ the app's own rules make three (no AI); the helper picks, explains and nudges by your
    "more like this" · the helper chooses camera numbers by its own taste · the helper looks at small previews and picks.
 5. **What comes first in the Helper lane** – ★ "Propose three shots" as a button in the Cameras window, no AI (H0) ·
@@ -304,3 +333,7 @@ work with the app's table first (H2), the photo route needs testing again.
   (`product_video.py`) could use the same `core/shot_rules.motion_seconds` / `orbit_seconds`.
 - **Not done here:** nothing ran with a real model; the clip is a check render (few samples), not a finished film; the
   owner's PC was not used.
+- **How it was done:** one worker session; one helper agent read Anthropic's vision, pricing and data-retention pages
+  (10 Dec 2026). No GitHub test run (only `tasks/` files). Leftover branch for the owner to delete once read:
+  `claude/intelligent-hopper-v752nr` (the prototype and the pictures' scripts; everything the build needs is copied in
+  `tasks/0596/`).

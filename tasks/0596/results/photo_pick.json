@@ -1,0 +1,240 @@
+{
+ "render_s": 47.1,
+ "cast": [
+  1.1,
+  1.0,
+  0.86
+ ],
+ "under_stops": 0.5,
+ "gain": [
+  0.886,
+  0.991,
+  1.159
+ ],
+ "rows": [
+  {
+   "part": "BOOM",
+   "true": "RAL 1003",
+   "seen_px": 226,
+   "at": [
+    0.409,
+    0.289
+   ],
+   "raw": {
+    "hex": "#91683A",
+    "de_true": 54.8,
+    "nearest_ral": "RAL 8001",
+    "same_ral": false,
+    "plain": "Brown",
+    "same_plain": false
+   },
+   "lit": {
+    "hex": "#A6835D",
+    "de_true": 57.0,
+    "nearest_ral": "RAL 1020",
+    "same_ral": false,
+    "plain": "Yellow",
+    "same_plain": true
+   },
+   "balanced": {
+    "hex": "#9D8364",
+    "de_true": 62.7,
+    "nearest_ral": "RAL 1020",
+    "same_ral": false,
+    "plain": "Yellow",
+    "same_plain": true
+   },
+   "plain_true": "Yellow"
+  },
+  {
+   "part": "PEDESTAL",
+   "true": "RAL 1003",
+   "seen_px": 129,
+   "at": [
+    0.177,
+    0.669
+   ],
+   "raw": {
+    "hex": "#896A37",
+    "de_true": 55.3,
+    "nearest_ral": "RAL 8000",
+    "same_ral": false,
+    "plain": "Brown",
+    "same_plain": false
+   },
+   "lit": {
+    "hex": "#BC8248",
+    "de_true": 42.0,
+    "nearest_ral": "RAL 1011",
+    "same_ral": false,
+    "plain": "Orange",
+    "same_plain": false
+   },
+   "balanced": {
+    "hex": "#B2824E",
+    "de_true": 47.2,
+    "nearest_ral": "RAL 1011",
+    "same_ral": false,
+    "plain": "Yellow",
+    "same_plain": true
+   },
+   "plain_true": "Yellow"
+  },
+  {
+   "part": "BASE",
+   "true": "RAL 7016",
+   "seen_px": 43,
+   "at": [
+    0.158,
+    0.688
+   ],
+   "raw": {
+    "hex": "#4F4036",
+    "de_true": 14.2,
+    "nearest_ral": "RAL 8014",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": true
+   },
+   "lit": {
+    "hex": "#62564F",
+    "de_true": 16.0,
+    "nearest_ral": "RAL 7013",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": true
+   },
+   "balanced": {
+    "hex": "#5D5655",
+    "de_true": 13.2,
+    "nearest_ral": "RAL 7043",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": true
+   },
+   "plain_true": "Dark grey"
+  },
+  {
+   "part": "TROLLEY",
+   "true": "RAL 7016",
+   "seen_px": 271,
+   "at": [
+    0.552,
+    0.181
+   ],
+   "raw": {
+    "hex": "#2F3231",
+    "de_true": 6.8,
+    "nearest_ral": "RAL 7021",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": true
+   },
+   "lit": {
+    "hex": "#4F5C62",
+    "de_true": 12.3,
+    "nearest_ral": "RAL 7011",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": true
+   },
+   "balanced": {
+    "hex": "#4A5B6A",
+    "de_true": 13.7,
+    "nearest_ral": "RAL 7015",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": true
+   },
+   "plain_true": "Dark grey"
+  },
+  {
+   "part": "COVER",
+   "true": "RAL 5010",
+   "seen_px": 171,
+   "at": [
+    0.583,
+    0.674
+   ],
+   "raw": {
+    "hex": "#344959",
+    "de_true": 26.1,
+    "nearest_ral": "RAL 5008",
+    "same_ral": false,
+    "plain": "Dark blue",
+    "same_plain": true
+   },
+   "lit": {
+    "hex": "#3A505F",
+    "de_true": 27.2,
+    "nearest_ral": "RAL 7024",
+    "same_ral": false,
+    "plain": "Dark blue",
+    "same_plain": true
+   },
+   "balanced": {
+    "hex": "#375066",
+    "de_true": 22.9,
+    "nearest_ral": "RAL 5001",
+    "same_ral": false,
+    "plain": "Dark blue",
+    "same_plain": true
+   },
+   "plain_true": "Dark blue"
+  },
+  {
+   "part": "HYDRAULIC CYLINDER.BARREL",
+   "true": "RAL 9005",
+   "seen_px": 493,
+   "at": [
+    0.349,
+    0.457
+   ],
+   "raw": {
+    "hex": "#28211C",
+    "de_true": 12.2,
+    "nearest_ral": "RAL 8022",
+    "same_ral": false,
+    "plain": "Black",
+    "same_plain": true
+   },
+   "lit": {
+    "hex": "#69645D",
+    "de_true": 40.3,
+    "nearest_ral": "RAL 7039",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": false
+   },
+   "balanced": {
+    "hex": "#636464",
+    "de_true": 39.5,
+    "nearest_ral": "RAL 7012",
+    "same_ral": false,
+    "plain": "Dark grey",
+    "same_plain": false
+   },
+   "plain_true": "Black"
+  }
+ ],
+ "summary": {
+  "raw": {
+   "same_ral": 0,
+   "same_plain": 4,
+   "de_median": 26.1,
+   "parts": 6
+  },
+  "lit": {
+   "same_ral": 0,
+   "same_plain": 4,
+   "de_median": 40.3,
+   "parts": 6
+  },
+  "balanced": {
+   "same_ral": 0,
+   "same_plain": 5,
+   "de_median": 39.5,
+   "parts": 6
+  }
+ }
+}

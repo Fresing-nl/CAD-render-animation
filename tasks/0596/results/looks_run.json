@@ -726,7 +726,9 @@
    ],
    "why": "Three-quarter view from the front left, camera high (1.01 × its height), 49 mm; light from the front, 34° high; in the quay"
   },
-  "end_pose_render_s": 361.5
+  "end_pose_render_s": 295.3,
+  "clip_render_s": 2247.0,
+  "clip": "crane_clip.mp4"
  },
  "gantry": {
   "import_s": 0.9,
@@ -1373,5 +1375,34 @@
   },
   "render_shot2_s": 210.9,
   "render_shot3_s": 336.5
+ },
+ "clip_v1_fit_at_rest": {
+  "end_pose_render_s": 361.5,
+  "shot": {
+   "name": "Hero, three-quarter",
+   "azimuth": 236.35469401311724,
+   "height_share": 1.008,
+   "pitch": -10.4,
+   "lens": 49,
+   "fill": 0.83,
+   "light": "OVERCAST",
+   "key_az": 285.0,
+   "key_el": 33.8,
+   "place": "QUAY",
+   "background": "",
+   "blur": "NONE",
+   "rules": [
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6",
+    "S7",
+    "S8",
+    "S9"
+   ],
+   "why": "Three-quarter view from the front left, camera high (1.01 × its height), 49 mm; light from the front, 34° high; in the quay"
+  }
  }
 }

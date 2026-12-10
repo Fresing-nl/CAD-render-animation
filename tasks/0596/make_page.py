@@ -50,7 +50,7 @@ CHOICES = [
     ]),
     ("photo", "A photo of the real machine", [
         ("tick", True, "Only when you tick it for one photo; every colour shown on the photo, a proposal you accept",
-         "The photo leaves the PC (≈ 0.5–1.3 US ct). Good for which part is which colour; RAL codes from your words win."),
+         "The photo leaves the PC (≈ 0.5–1.3 US ct). Measured: the colour family right for 5 of 6 parts, the exact RAL for none – your RAL codes win."),
         ("never", False, "Not at all", "Nothing but text ever leaves the PC."),
         ("local", False, "Only on the PC: the app reads colours from a photo you line up with the model, no AI",
          "Nothing leaves the PC; you click each part on the photo yourself."),
@@ -170,9 +170,9 @@ def mock_data(run, photo, cost):
     for i, r in enumerate([r for r in photo.get("rows", []) if r.get("seen_px")], 1):
         b = r["balanced"]
         sure = "hi" if b["de_true"] <= 6 else "mid" if b["de_true"] <= 12 else "lo"
-        prow.append({"n": i, "part": NICE[r["part"]], "ral": b["nearest_ral"], "hex": b["hex"], "sure": sure,
-                     "sure_text": {"hi": "close", "mid": "check it", "lo": "unsure"}[sure] + f" · ΔE {b['de_true']:.0f}",
-                     "agrees": b["same_ral"], "x": r["at"][0], "y": r["at"][1]})
+        prow.append({"n": i, "part": NICE[r["part"]], "ral": b["plain"], "hex": b["hex"], "sure": sure,
+                     "sure_text": f"nearest {b['nearest_ral']}: " + {"hi": "close", "mid": "check it", "lo": "unsure"}[sure],
+                     "agrees": b["same_plain"], "x": r["at"][0], "y": r["at"][1]})
     pic = cost["pictures_usd"]["photo_1920x1080"]
     data = {
         "asks": {"looks": words, "shots": "Three shots of the crane for the brochure.", "motion": run["clip"]["ask"]},
@@ -183,9 +183,9 @@ def mock_data(run, photo, cost):
         "rounds": [[dict(s, short=short(s)) for s in c["shots"]], [dict(s, short=short(s)) for s in c["shots_round2"]]],
         "photo": {"cost": f"{pic['Sonnet 5.5'] * 100:.1f} US ct", "rows": prow,
                   "dots": [{"n": r["n"], "x": r["x"], "y": r["y"]} for r in prow],
-                  "note": "Colours read from the photo's lit side, its colour cast taken out. RAL codes in your words win; "
-                          "the photo tells which part is which colour. Which part is where in a photo is the model's job – "
-                          "not measured yet (needs a key)."},
+                  "note": "The app read each part's colour from the photo (its cast taken out). A photo gives the colour "
+                          "family, not the paint code: RAL codes in your words win. Which part is where in a photo is the "
+                          "model's job – not measured yet (needs a key)."},
     }
     return data
 
@@ -216,30 +216,30 @@ def stage_table(mat):
 
 
 def photo_table(photo):
-    h = ["<table><tr><th>Part</th><th>True paint</th><th>Read as is</th><th>Lit side</th><th>Lit side, cast taken out</th></tr>"]
+    h = ["<table><tr><th>Part</th><th>True paint</th><th>Read as is</th><th>Cast taken out</th></tr>"]
     for r in photo.get("rows", []):
         if not r.get("seen_px"):
             continue
         cell = lambda k: (f"<span style='display:inline-block;width:12px;height:12px;background:{r[k]['hex']};"   # noqa: E731
-                          f"border:1px solid #0005;vertical-align:-1px'></span> {E(r[k]['nearest_ral'])} · ΔE {r[k]['de_true']:.0f}"
-                          + (" ✔" if r[k]["same_ral"] else ""))
-        h.append(f"<tr><td>{E(NICE[r['part']])}</td><td>{E(r['true'])}</td><td>{cell('raw')}</td><td>{cell('lit')}</td>"
-                 f"<td>{cell('balanced')}</td></tr>")
+                          f"border:1px solid #0005;vertical-align:-1px'></span> {E(r[k]['plain'])}"
+                          + (" ✔" if r[k]["same_plain"] else " ✘")
+                          + f"<br><small>{E(r[k]['nearest_ral'])} · ΔE {r[k]['de_true']:.0f}</small>")
+        h.append(f"<tr><td>{E(NICE[r['part']])}</td><td>{E(r['true'])}<br><small>{E(r['plain_true'])}</small></td>"
+                 f"<td>{cell('raw')}</td><td>{cell('balanced')}</td></tr>")
     h.append("</table>")
     return "".join(h)
 
 
 def photo_short(photo):
     """One sentence on the photo route's measured colours (results/photo_pick.json)."""
-    rows = [r for r in photo.get("rows", []) if r.get("seen_px")]
-    if not rows:
+    sm = photo.get("summary")
+    if not sm:
         return ""
-    same = sum(r["balanced"]["same_ral"] for r in rows)
-    des = sorted(r["balanced"]["de_true"] for r in rows)
-    raw = sorted(r["raw"]["de_true"] for r in rows)
-    return (f"read from a phone-like photo of the test crane, the app found the exact RAL for {same} of {len(rows)} "
-            f"painted parts and came within ΔE {des[len(des) // 2]:.0f} (middle part) once the photo's colour cast was "
-            f"taken out – read as it was, within ΔE {raw[len(raw) // 2]:.0f}.")
+    b, r = sm["balanced"], sm["raw"]
+    return (f"read from a phone-like photo of the test crane, the colour in plain words (yellow, dark grey, dark blue …) "
+            f"was right for <b>{b['same_plain']} of {b['parts']}</b> painted parts – but the exact RAL for "
+            f"<b>none</b> (middle part ΔE {r['de_median']:.0f}: sun, shade, the camera's tone curve and its colour cast "
+            f"all move the colour).")
 
 
 def main():
@@ -275,7 +275,7 @@ def main():
         p.append("<h3>The photo route – how close a colour from a photo lands</h3><p class='note'>A “photo” of the crane "
                  "(rendered outdoors, then a phone's warm cast and ½ stop under). The pixels of each part were read where "
                  "the part is seen; ΔE = the difference to the true paint (below ~5 hard to tell apart, above ~10 a "
-                 "different colour). ✔ = the nearest RAL is the true one. Which part is where in a real photo is the "
+                 "different colour). ✔ = the colour in plain words is the true one. Which part is where in a real photo is the "
                  "model's job and is <b>not</b> measured here.</p>")
         p.append("<div class='grid2'>" + fig("photo_phone_960.jpg", "The “phone photo”: warm cast, ½ stop under.", 640)
                  + "<div>" + photo_table(photo) + "</div></div>")
@@ -297,8 +297,11 @@ def main():
     tm = run.get("clip", {}).get("timing", {})
     p.append("<h2>3 · Easy to animate</h2><p class='note'>“" + E(run.get("clip", {}).get("ask", "")) + "” → joints, test moves "
              "with 0593's “left behind / distance” checks, one lead motion, an orbit, a check picture.</p>")
-    p.append("<div class='grid2'>" + fig("crane_clip_end_pose_960.jpg", "Check picture: the end pose (boom 30°, trolley "
-             "1.5 m out) – rendered at 2560 px.", 640) + "<div><table>" + "".join(
+    p.append("<div class='grid2'>" + fig("crane_clip_end_pose_v1_960.jpg", "First run – the check picture caught it: the "
+             "camera was fitted to the crane at rest, so at the end pose the boom's tip and the trolley left the picture.",
+             640) + fig("crane_clip_end_pose_960.jpg", "After the fix (the camera holds the whole motion: start, middle, "
+             "end) – the end pose, rendered at 2560 px.", 640) + "</div>")
+    p.append("<div class='grid2'><div></div>" + "<div><table>" + "".join(
         f"<tr><td>{E(k)}</td><td class=num>{v}</td></tr>" for k, v in
         [("hold before", f"{tm.get('hold_before', 0):.1f} s"), ("boom 30° (far end 2.6 m)", f"{tm.get('boom_s', 0)} s"),
          ("trolley 1.5 m", f"{tm.get('trolley_s', 0)} s"), ("lead motion (overlap 15 %)", f"{tm.get('lead_s', 0):.1f} s"),
