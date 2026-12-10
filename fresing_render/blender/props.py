@@ -5638,6 +5638,15 @@ def _xv_kinds():
     return [(k, label, tip, n) for k, label, tip, n in _xv.KINDS]
 
 
+def _xv_trail_changed(self, context):
+    """Task 0480h: a trail line setting changed: the 3D view draws again."""
+    try:
+        from . import xviews
+        xviews.redraw()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 class FRExplodedView(bpy.types.PropertyGroup):
     """A named exploded view (task 0480c): what it explodes, how, how far, and the pieces the user moved."""
     name: StringProperty(name="Name", default="Exploded view", update=_xv_renamed,
@@ -5650,6 +5659,21 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "twice as far). Press Explode to see it – pieces you moved stay where you put "
                                       "them")
     parts: CollectionProperty(type=FRExplodedPart)
+    # task 0480h: trail lines (additions only)
+    trail: BoolProperty(name="Trail lines", default=False, update=_xv_trail_changed,
+                        description="Draws a thin line from where each piece stands in its parent to where this view "
+                                    "puts it. Also in stills, saved scenes, the turntable and the video; "
+                                    "never saved as geometry")
+    trail_dashed: BoolProperty(name="Dashed", default=False, update=_xv_trail_changed,
+                               description="Draws the trail lines dashed instead of solid")
+    trail_width: FloatProperty(name="Width", default=1.0, min=0.3, soft_max=4.0, precision=1,
+                               update=_xv_trail_changed,
+                               description="How thick the trail lines are: 1 = thin (about one pixel in a 2560 px "
+                                           "picture), 2 = twice as thick")
+    trail_colour: FloatVectorProperty(name="Colour", subtype="COLOR", size=3, min=0.0, max=1.0,
+                                      default=(0.278, 0.608, 0.161),
+                                      update=_xv_trail_changed,
+                                      description="The colour of the trail lines (starts as Fresing Green)")
 
 
 def _anim_bars_toggled(self, context):

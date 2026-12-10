@@ -38,7 +38,7 @@ Mode of the run (output `mode`):
   full   everything else: all tests.
 
 Width (task 0400 – merges first): GitHub hands its runners to waiting jobs in about the order they were queued, with no
-priority, and the organization runs SLOTS jobs at once (60 on GitHub Team since 1 Dec 2026). A run on the merge path – on main, or the catch-up of the task that
+priority, and the organization runs SLOTS jobs at once (500 on GitHub Enterprise since 10 Dec 2026, was 60 on Team). A run on the merge path – on main, or the catch-up of the task that
 holds the version claim (tasks/MERGING.md on main) – runs every job at once. Every other run (work in progress: lane
 runs, a branch's [full run], a pull request) gets a fair share of the slots that are left once MERGE_RESERVE (a claim is
 held) or IDLE_RESERVE (none) are kept free: (SLOTS - reserve) / the work-in-progress runs going now, at least WIP_MIN,
@@ -758,11 +758,11 @@ def _decide(event: str, ref: str, sha: str, before: str, run_id: str, api=gh_api
 
 # ---------------------------------------------------------------------------------------------- width (task 0400)
 
-SLOTS = 60                 # GitHub Team, organization Fresing-nl since 1 Dec 2026 (task 0470): jobs at once (Free 20, Pro 40, Team 60)
+SLOTS = 500                # GitHub Enterprise Cloud, organization Fresing-nl since 10 Dec 2026 (task 0583s): jobs at once (Free 20, Pro 40, Team 60 until 10 Dec, Enterprise 500)
 MERGE_RESERVE = 16         # kept free while a claim is held: a catch-up (8-20 jobs) and main's chain of single jobs
 IDLE_RESERVE = 6           # kept free with no claim: a main run's single jobs, prechecks, the owner's other projects
-WIP_MIN = 2                # a work-in-progress run always gets this many jobs at once
-WIP_MAX = 24               # and never more (a full run's ~24 jobs: alone in the evening it runs as before)
+WIP_MIN = 2                # a work-in-progress run always gets this many jobs at once  # (500 slots: 64 jobs each up to 7 runs at once, task 0583s)
+WIP_MAX = 64               # and never more: twice a full run's ~32 jobs, so a building run is never held below its own job count (task 0583s)
 MERGING = "tasks/MERGING.md"
 
 
