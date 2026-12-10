@@ -714,7 +714,13 @@ def test_areas_of_a_flat_rectangle_by_hand():
         z0 = min(v[2] for v in walls.V)
         assert -0.25 <= z0 <= 0.0
         assert area_by(walls, outward) == pytest.approx(2 * (10.2 + 8.2) * (4.0 + par - z0) - holes, abs=1e-6), detail
-        assert area_by(walls, inward) == pytest.approx(2 * (9.8 + 7.8) * 4.0 - holes, abs=1e-6), detail
+        # the lining goes up to the top of the roof slab (decision after round 1: no strip of wall_out under the roof)
+        slab = W.sizes(4.0).roof
+        assert area_by(walls, inward) == pytest.approx(2 * (9.8 + 7.8) * (4.0 + slab) - holes, abs=1e-6), detail
+        # … and what a person in the room sees of it is the room's clear height
+        seen = [(c[2], a) for (k, c, a) in zip(walls.K, face_table(walls)[2], face_table(walls)[1])
+                if k in ("wall_in", "dado")]
+        assert max(z for z, a in seen) < 4.0 + slab
         assert area_by(walls, lambda k, n, c: k == "reveal") == pytest.approx(
             t * (2 * 3.0 + 3.0) + t * (2 * 1.2 + 2 * 2.0), abs=1e-6), detail
         floor = parts["floor r1"]
@@ -1343,9 +1349,15 @@ def test_check_sentences():
 
     ws = dangling_ws()
     p = [p for p in W.check(ws) if p.code == "open_wall"]
-    assert [q.sentence() for q in p] == ["The wall from M to N is not part of a closed room. It is built as a wall "
-                                         "on its own."]
+    assert [q.sentence() for q in p] == ['The wall from M to N ends in the middle of "Room 1": it closes no room of '
+                                         'its own. It is built as a wall inside that room.']
     assert p[0].stops is False and p[0].where == ("wall", "wMN")
+    ws = rect()                                                          # a wall beside the building, in no room
+    ws.nodes.update(P=(20.0, 0.0), Q=(25.0, 0.0))
+    ws.walls.append(W.Wall("wPQ", "P", "Q", 0.2))
+    p = [p for p in W.check(ws) if p.code == "open_wall"]
+    assert [q.sentence() for q in p] == ["The wall from P to Q is not part of a closed room. It is built as a wall "
+                                         "on its own."]
 
     ws = rect()
     ws.nodes["M"] = (0.1, 0.0)
@@ -2073,7 +2085,8 @@ def test_centre_points_the_walls_side():
         ws.add_wall(a, b, 0.3, sync=False)
     ws.sync_rooms()
     part = joined(W.parts(ws, "simple"))
-    assert area_by(part, lambda k, n, c: k == "wall_in") == pytest.approx(2 * (10 + 8) * ws.rooms[0].eaves)
+    eaves = ws.rooms[0].eaves                                             # the lining: up to the roof slab's top
+    assert area_by(part, lambda k, n, c: k == "wall_in") == pytest.approx(2 * (10 + 8) * (eaves + W.sizes(eaves).roof))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -2321,8 +2334,17 @@ def test_finding_an_office_in_a_yard_has_inside_faces_outside():
     part = W.parts(ws)["wall wIJ"]                                        # I (5, 4) -> J (10, 4): its outside is -y
     nrm, area, cen = face_table(part)
     outside = {part.K[i] for i in range(len(part.N)) if nrm[i][1] < -0.999}
-    assert outside <= {"wall_out", "plinth"}, f"the office's face to the yard is {sorted(outside)}"
+    assert {"wall_out"} <= outside <= {"wall_out", "plinth", "trim"}, f"the office's face to the yard is {sorted(outside)}"
     assert W.wall_heights(ws)["wIJ"] == pytest.approx(3.0 + W.sizes(3.0).parapet)
+    # the coping ("trim") is at the parapet's top only
+    low = [cen[i][2] for i in range(len(part.N)) if nrm[i][1] < -0.999 and part.K[i] == "trim"]
+    assert all(z > 3.0 for z in low), low
+    # the same office under the hall's roof is indoors: a lining, no parapet unless one is set
+    under = island_ws("flat", "flat")
+    part = W.parts(under)["wall wIJ"]
+    nrm, area, cen = face_table(part)
+    assert {part.K[i] for i in range(len(part.N)) if nrm[i][1] < -0.999} <= {"wall_in", "dado"}
+    assert W.wall_heights(under)["wIJ"] <= 3.0 + W.sizes(3.0).roof + 1e-9
 
 
 def test_finding_a_wall_ending_in_a_room_is_an_outdoor_wall():
@@ -2354,7 +2376,15 @@ def test_finding_short_wall_sentence_names_a_thickness_the_wall_does_not_have():
     ws.wall("wAB").a = "M"
     ws.walls.append(W.Wall("wAM", "A", "M", 0.12))
     got = sentences(ws).get("short_wall", [])
-    assert got and "0.20 m" not in got[0], got
+    assert got == ["The wall from A to M is only 0.15 m long – a wall is at least 0.20 m long. Remove it or move one "
+                   "of its corners."], got
+    # shorter than its own thickness: the sentence names the wall's real thickness
+    ws = rect()
+    ws.nodes["M"] = (0.25, 0.0)
+    ws.wall("wAB").a = "M"
+    ws.walls.append(W.Wall("wAM", "A", "M", 0.4))
+    got = sentences(ws).get("short_wall", [])
+    assert got and "0.40 m" in got[0] and "0.25 m" in got[0], got
 
 
 def test_finding_snapper_calls_a_curved_walls_joints_crossings():
@@ -2444,7 +2474,9 @@ def test_finding_not_a_number_set_from_code():
     # text: check raises TypeError ("check never raises").
     faults = []
     ws = rect()
-    ws.add_opening("wAB", float("nan"))
+    with pytest.raises(W.WorkshopError):                                  # the helper refuses it in words
+        ws.add_opening("wAB", float("nan"))
+    ws.openings.append(W.Opening("o1", "wAB", float("nan")))              # … set straight on the objects
     if not W.check(ws) and "opening o1 frame" not in W.parts(ws, problems=[]):
         faults.append("an opening at NaN: not built, and check has no problem")
     for value in (float("nan"), float("inf")):
