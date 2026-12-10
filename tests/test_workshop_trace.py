@@ -154,6 +154,91 @@ def test_a_t_joint_drawn_with_one_face_running_through():
     assert [(round(at, 3), round(w, 3)) for _wi, at, w in got.openings] == [(2.5, 1.0)]
 
 
+def _ws(nodes, walls, t=0.2) -> W.Workshop:
+    ws = W.Workshop()
+    ws.nodes.update(nodes)
+    for a, b in walls:
+        ws.walls.append(W.Wall("w" + a + b, a, b, t))
+    ws.sync_rooms()
+    return ws
+
+
+def _same(ws, traced, tol=1e-3) -> bool:
+    """The traced walls are the workshop's walls: each once, corner for corner."""
+    want = sorted(tuple(sorted((ws.nodes[w.a], ws.nodes[w.b]))) for w in ws.walls)
+    got = sorted(tuple(sorted((traced.nodes[i], traced.nodes[j]))) for i, j, _t in traced.walls)
+    return len(want) == len(got) and all(math.dist(a[0], b[0]) < tol and math.dist(a[1], b[1]) < tol
+                                         for a, b in zip(want, got))
+
+
+def test_walls_that_cross_are_cut_at_the_crossing():
+    # four rooms round one corner: both middle walls run through it
+    nodes = {f"{i}{j}": (i * 6.0, j * 5.0) for i in range(3) for j in range(3)}
+    walls = [(f"{i}{j}", f"{i + 1}{j}") for i in range(2) for j in range(3)] + \
+            [(f"{i}{j}", f"{i}{j + 1}") for i in range(3) for j in range(2)]
+    ws = _ws(nodes, walls)
+    for angle in (0.0, 37.0):
+        traced = T.walls_from_layer(moved(T.lines_of(ws), angle))
+        assert len(traced.walls) == 12 and traced.openings == [] and traced.unused == 0
+        back = traced.to_workshop()
+        assert W.check(back) == [] and len(back.rooms) == 4
+    assert _same(ws, T.walls_from_layer(T.lines_of(ws)))
+
+
+def test_a_building_a_little_out_of_square_keeps_its_corners():
+    # one wall 0.43 degrees out of parallel (0.15 m over 20 m): within ``angle``, yet it keeps its own direction
+    ws = _ws({"A": (0, 0), "B": (20, 0), "C": (20, 10.15), "D": (0, 10)}, ("AB", "BC", "CD", "DA"))
+    assert _same(ws, T.walls_from_layer(T.lines_of(ws)))
+    # a plan drawn by hand: the two faces of one wall 0.6 degrees apart are still a wall (second pass)
+    lines = [("W", 0, 0, 10, 0), ("W", 0, 0.3, 10, 0.3 + 10 * math.tan(math.radians(0.6)))]
+    assert len(T.walls_from_layer(lines).walls) == 1 and T.walls_from_layer(lines, angle=0.3).walls == []
+    # directions wrap: 179.8 degrees and 0.1 degrees are one direction
+    lines = [("W", 0, 0, 10, -10 * math.tan(math.radians(0.2))), ("W", 0, 0.3, 10, 0.3 + 10 * math.tan(math.radians(0.1)))]
+    assert len(T.walls_from_layer(lines).walls) == 1
+
+
+def test_a_door_near_a_corner_and_a_gate_as_wide_as_the_largest_gap():
+    ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
+    ws.add_opening("wAB", 1.05, "door")                       # its jamb 0.45 m from the inside corner
+    traced = T.walls_from_layer(T.lines_of(ws))
+    assert _same(ws, traced) and [(round(at, 3), round(w, 3)) for _wi, at, w in traced.openings] == [(1.05, 1.0)]
+    assert W.check(traced.to_workshop()) == []
+    ws = W.rectangle(14, 9, 7.0, "flat", doors=False)
+    ws.add_opening("wAB", 7.0, "gate")
+    assert ws.openings[0].width == T.GAP == 6.0
+    for angle in (0.0, 12.0, 33.3, 90.0, 137.0):              # whatever the plan's turn does to the last digit
+        traced = T.walls_from_layer(moved(T.lines_of(ws), angle))
+        assert len(traced.walls) == 4 and [round(w, 6) for _wi, _at, w in traced.openings] == [6.0], angle
+
+
+def test_a_recess_and_an_alley_are_not_openings():
+    # a T-shaped building: two of its walls lie on one line with the stem's 4 m between them
+    t_shape = [(0, 0), (4, 0), (4, 6), (9, 6), (9, 10), (-5, 10), (-5, 6), (0, 6)]
+    nodes = {chr(65 + k): p for k, p in enumerate(t_shape)}
+    ws = _ws(nodes, [(chr(65 + k), chr(65 + (k + 1) % 8)) for k in range(8)], 0.3)
+    traced = T.walls_from_layer(T.lines_of(ws))
+    assert _same(ws, traced) and traced.openings == [] and len(traced.to_workshop().rooms) == 1
+    # two buildings in line, an alley of 1.2 m between them
+    nodes = {"A": (0, 0), "B": (20, 0), "C": (20, 5), "D": (0, 5), "E": (0, 6.4), "F": (20, 6.4), "G": (20, 12),
+             "H": (0, 12)}
+    ws = _ws(nodes, ("AB", "BC", "CD", "DA", "EF", "FG", "GH", "HE"))
+    traced = T.walls_from_layer(T.lines_of(ws))
+    assert _same(ws, traced) and traced.openings == [] and len(traced.to_workshop().rooms) == 2
+    # … but a gap with a jamb on one side is an opening: a gate between a wall's end and a building's corner
+    lines = [("W", 0, 0, 5, 0), ("W", 0, 0.2, 5, 0.2), ("W", 5, 0, 5, 0.2),               # a wall, its end square
+             ("W", 8, 0, 14, 0), ("W", 8.2, 0.2, 14, 0.2), ("W", 8, 0, 8, -4), ("W", 8.2, 0.2, 8.2, -4)]   # a corner
+    traced = T.walls_from_layer(lines)
+    assert [(round(w, 3)) for _wi, _at, w in traced.openings] == [3.2]
+
+
+def test_rows_that_are_no_lines_are_left_out():
+    lines = [("W", 0, 0, 10, 0), ("W", 0, 0.3, 10, 0.3), ("W", 1, 2), None, ("W", "a", 0, 1, 1), 5,
+             ("W", float("nan"), 0, 1, 1)]
+    traced = T.walls_from_layer(lines)
+    assert traced.walls == [(0, 1, 0.3)] and traced.nodes == [(0.0, 0.15), (10.0, 0.15)]      # left to right
+    assert T.walls_from_layer([]).walls == [] and T.Snapper(lines).snap((5, 0.01), 0.1).kind == "middle"
+
+
 def test_what_is_not_a_wall():
     # two faces 0.7 m apart, a corridor 1.2 m wide: not walls
     assert T.walls_from_layer([("W", 0, 0, 10, 0), ("W", 0, 0.7, 10, 0.7), ("W", 0, 1.9, 10, 1.9)]).walls == []
@@ -266,6 +351,18 @@ def test_a_new_wall_snaps_to_a_right_angle(plan):
 # ----------------------------------------------------------------------------------------------------------------------
 # the wall's side
 # ----------------------------------------------------------------------------------------------------------------------
+
+def test_a_curved_walls_joints_are_no_crossings_and_no_direction_is_fine():
+    ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
+    ws.wall("wAB").bulge = 0.4
+    snapper = T.Snapper([], ws)
+    pts = W._arc_points(ws.nodes["A"], ws.nodes["B"], 0.4)
+    assert len(pts) > 6
+    for p in pts[2:-2]:                                       # at the joints between its straight pieces
+        assert snapper.snap(p, 0.03).kind == "wall"
+    assert T.square((5.0, 0.1), (0.0, 0.0), along=[]) == ((5.0, 0.0), (1.0, 0.0))
+    assert T.Snapper([]).snap((5.0, 0.1), 0.3, last=(0.0, 0.0), along=[]).kind == "square"
+
 
 def test_the_clicked_line_is_the_walls_inside_centre_or_outside():
     room = [(0, 0), (10, 0), (10, 8), (0, 8)]

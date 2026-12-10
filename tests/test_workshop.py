@@ -830,6 +830,144 @@ def test_a_part_that_cannot_be_made_is_named_not_raised(monkeypatch):
                                                 "The part \"floor shop\" could not be drawn (ZeroDivisionError)."]
 
 
+def test_values_that_do_not_fit_are_named_and_built_with_a_safe_value():
+    # set straight on the objects (the helpers and from_data refuse them): check() names each, parts() never raises
+    ws = W.example()
+    ws.room("hall").eaves = float("nan")
+    ws.room("hall").lamps, ws.room("hall").lamp_spacing = "highbay", 0.01
+    ws.wall("wAB").height = 5000
+    ws.wall("wBC").thickness = "thick"
+    ws.openings[0].width = None
+    got = {(q.code, q.sentence()) for q in W.check(ws)}
+    assert {("eaves", "\"Hall\": the eaves height is not a number."),
+            ("thickness", "Wall \"wBC\": its thickness is not a number."),
+            ("opening_size", "Opening \"o1\": its width is not a number."),
+            ("lamps", "\"Hall\": the lamps are set 0.01 m apart – use 0.50 m or more."),
+            ("wall_height", "The wall from A to B is set to 5000.00 m high – use 0.05 m to 1000.00 m, or leave its "
+                            "height to the rooms beside it.")} <= got
+    assert not {c for c, _s in got} & {"lost_room", "open_wall", "broken", "build"}     # one fault, one sentence
+    parts = W.parts(ws, "full")
+    assert faults(parts) == [] and len(W.layout(ws)) == 2
+    assert box(parts["wall wAB"])[5] == pytest.approx(W.HIGHEST)                    # not a wall to the moon
+    assert "opening o1 frame" not in parts and "opening o2 frame" in parts
+    ws.nodes["B"] = ("here", None)
+    assert ("number", "The corner B has no place: it needs two numbers.") in {(q.code, q.sentence()) for q in W.check(ws)}
+    W.parts(ws, "full")
+    # lamps and columns typed far too close: at least 0.5 m apart, a few thousand at most, and quick
+    ws = W.rectangle(120, 40, 12.0)
+    r = ws.rooms[0]
+    r.lamps, r.lamp_spacing, r.columns, r.column_bay, r.column_across = "highbay", 0.001, "grid", 0.01, 0.01
+    t = time.perf_counter()
+    lamps, columns = W.lamp_points(ws, r.id), W.column_points(ws, r.id)
+    assert len(lamps) <= 1.1 * W.MOST and len(columns) <= 1.1 * W.MOST and time.perf_counter() - t < 0.5
+    assert min(math.dist(a[:2], b[:2]) for a, b in zip(lamps, lamps[1:])) >= W.CLOSEST - 1e-9
+
+
+@pytest.mark.parametrize("edit, words", [
+    (lambda ws: ws.add_node(float("nan"), 0), "A corner needs a place: two numbers."),
+    (lambda ws: ws.move_node("A", 1, None), "A corner needs a place: two numbers."),
+    (lambda ws: ws.add_node(1, 1, "A"), "There is a \"A\" already."),
+    (lambda ws: ws.add_wall("A", "B", "x"), "A wall: its thickness is not a number."),
+    (lambda ws: ws.add_wall("A", "C", 0.3, colour=1), "A wall has no setting \"colour\"."),
+    (lambda ws: ws.add_opening("wAB", float("inf")), "An opening: its place along the wall is not a number."),
+    (lambda ws: ws.remove_node("Q"), "There is no corner \"Q\"."),
+    (lambda ws: (ws.add_opening("wAB", 3.0, "door"), ws.split_wall("wAB", 3.2)),
+     "The new corner would lie in the personnel door of this wall. Move the opening or pick another place."),
+])
+def test_the_editing_helpers_refuse_in_words(edit, words):
+    ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
+    before = W.to_data(ws)
+    with pytest.raises(W.WorkshopError) as e:
+        edit(ws)
+    assert str(e.value) == words
+    if "personnel" not in words:
+        assert W.to_data(ws) == before                       # a refused edit changes nothing
+
+
+def test_a_name_with_braces_is_shown_as_typed():
+    ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
+    ws.rooms[0].name, ws.rooms[0].eaves = "{eaves} {x", 100.0
+    (q,) = W.check(ws)
+    assert q.sentence() == "\"{eaves} {x\": the eaves are 100.00 m high – use 1.80 m to 60.00 m."
+    assert q.sentence(lambda v, kind: f"{v * 1000:.0f} mm") == "\"{eaves} {x\": the eaves are 100000 mm high – use " \
+                                                               "1800 mm to 60000 mm."
+
+
+def _three_in_a_row(low_eaves=3.0) -> W.Workshop:
+    """A yard (no roof), a flat room of 5 m and a flat room of ``low_eaves`` in a row, 10 x 8 m each."""
+    ws = W.Workshop()
+    ws.nodes.update({"A": (0, 0), "B": (10, 0), "C": (20, 0), "D": (30, 0), "E": (30, 8), "F": (20, 8), "G": (10, 8),
+                     "H": (0, 8)})
+    for a, b in ("AB", "BC", "CD", "DE", "EF", "FG", "GH", "HA", "BG", "CF"):
+        ws.walls.append(W.Wall("w" + a + b, a, b, 0.2))
+    ws.rooms += [W.Room("yard", tuple("ABGH"), "Yard", 3.0, "open"), W.Room("mid", tuple("BCFG"), "Mid", 5.0, "flat"),
+                 W.Room("low", tuple("CDEF"), "Low", low_eaves, "flat")]
+    return ws
+
+
+def test_a_flat_roof_has_its_parapet_where_it_meets_the_open_air_a_yard_or_a_lower_room():
+    ws = _three_in_a_row()
+    assert W.check(ws) == [] and W.sizes(5.0).parapet == 0.3 and W.sizes(3.0).parapet == 0.2
+    H = W.wall_heights(ws)
+    assert H["wBC"] == H["wBG"] == H["wCF"] == pytest.approx(5.3)        # outdoors, the yard, the lower room
+    assert H["wCD"] == pytest.approx(3.2) and H["wAB"] == pytest.approx(3.0)        # the yard's wall: no parapet
+    parts = W.parts(ws, "full")
+    assert faults(parts) == []
+    for name in ("wall wBG", "wall wCF"):                                # a coping on both, and the far side weathers
+        assert {"trim", "wall_out", "wall_in"} <= set(parts[name].K)
+    assert "wall_in" not in parts["wall wAB"].K
+    # beside a higher room there is no parapet: the wall is the higher room's
+    ws = _three_in_a_row(low_eaves=7.0)
+    H = W.wall_heights(ws)
+    assert H["wCF"] == H["wCD"] == pytest.approx(7.0 + W.sizes(7.0).parapet) and H["wBC"] == pytest.approx(5.3)
+    assert faults(W.parts(ws, "full")) == []
+
+
+def test_a_room_in_a_hall_is_indoors_and_in_a_yard_it_is_a_building():
+    ws = island()
+    wall = W.parts(ws, "full")["wall wRS"]
+    assert set(wall.K) == {"dado", "wall_in", "wall_top"} and box(wall)[5] == pytest.approx(2.8)   # no parapet inside
+    ws.rooms[0].roof = "open"                                 # the hall becomes a yard: the office stands outdoors
+    parts = W.parts(ws, "full")
+    wall = parts["wall wRS"]
+    assert {"plinth", "wall_out", "wall_in", "trim"} <= set(wall.K) and "dado" in wall.K
+    assert box(wall)[5] == pytest.approx(2.8 + W.sizes(2.8).parapet + 0.03) and faults(parts) == []
+
+
+def test_a_wall_that_ends_inside_a_room_is_a_wall_in_that_room():
+    ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
+    m = ws.split_wall("wAB", 5.0)
+    ws.nodes["S"] = (5.0, 4.0)
+    ws.walls.append(W.Wall("spur", m, "S", 0.15))
+    ws.sync_rooms()
+    (q,) = W.check(ws)
+    assert (q.code, q.stops) == ("open_wall", False)
+    assert q.sentence() == (f"The wall from {m} to S ends in the middle of \"Workshop\": it closes no room of its own. "
+                            "It is built as a wall inside that room.")
+    parts = W.parts(ws, "full")
+    assert len(W.layout(ws)) == 1 and faults(parts) == []
+    assert set(parts["wall spur"].K) == {"dado", "wall_in", "wall_top"}
+    assert box(parts["wall spur"]) == pytest.approx((4.925, 0.1, 0.0, 5.075, 4.0, 4.0))
+
+
+def test_a_wall_goes_up_to_the_roof_on_both_its_sides():
+    # a mono-pitch roof: the high wall and the two gables follow it; the inside lining goes up into the roof
+    ws = W.rectangle(18, 10, 4.5, "mono", 6.0, doors=False)
+    parts = W.parts(ws, "simple")
+    rise = math.tan(math.radians(6.0))
+    assert box(parts["wall wAB"])[5] == pytest.approx(4.5)
+    for name in ("wall wBC", "wall wCD", "wall wDA"):
+        assert box(parts[name])[5] == pytest.approx(4.5 + rise * 9.9, abs=0.02)
+    top = max(z for pts, _uv, k, _m in parts["wall wCD"].faces() if k == "wall_in" for _x, _y, z in pts)
+    assert top == pytest.approx(box(parts["wall wCD"])[5] - rise * 0.2, abs=1e-6)     # the wall's top at its inner face
+    # two rooms with different roofs share a wall: it is closed up to the higher of the two at every point
+    ws = skew()
+    parts = W.parts(ws, "full")
+    lay = {i.room.id: i for i in W.layout(ws)}
+    assert faults(parts) == [] and set(lay) == {"r1", "r2", "r3"}
+    assert box(parts["wall wBG"])[5] > 7.0 and box(parts["wall wGD"])[5] > 4.5      # above both rooms' eaves
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # kinds, sizes and speed
 # ----------------------------------------------------------------------------------------------------------------------

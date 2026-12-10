@@ -460,7 +460,7 @@ _SETTINGS = {
                 "open": "num", "flip": "bool", "material": "text"},
     "Column": {"x": "num", "y": "num", "section": "text", "height": "opt", "turn": "num"},
 }
-_SAFE = {"eaves": 6.0, "pitch": 6.0, "thickness": 0.0, "bulge": 0.0, "roof": "flat", "ridge": "long", "columns": "none",
+_SAFE = {"eaves": 6.0, "pitch": 6.0, "thickness": 0.3, "bulge": 0.0, "roof": "flat", "ridge": "long", "columns": "none",
          "lamps": "none", "kind": "door", "flip": False}        # what building takes for a setting that does not fit
 _SETTING_WORDS = {"eaves": "the eaves height", "pitch": "the roof angle", "thickness": "its thickness",
                   "bulge": "its curve", "height": "its height", "plinth": "the plinth's height",
