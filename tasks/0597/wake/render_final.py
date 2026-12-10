@@ -33,7 +33,7 @@ sys.path.insert(0, HERE)
 SHIP_VIEWS = {   # eye, at (m; x from the transom to the bow, z above the water), lens
     "aft": ((230.0, -130.0, 120.0), (-260.0, 20.0, 0.0), 24.0),
     "stern": ((-70.0, -32.0, 26.0), (-8.0, 0.0, 0.0), 30.0),
-    "drone": ((-160.0, -760.0, 400.0), (-130.0, 40.0, 0.0), 24.0),
+    "drone": ((-190.0, -760.0, 400.0), (-170.0, 40.0, 0.0), 20.0),
 }
 PICTURES = {     # kind, scenario, moment (s), weather, view, crop centre (share of the picture)
     "aft_day": ("ship", "straight", 600.0, "CLEAR_DAY", "aft", (0.50, 0.45)),

@@ -30,7 +30,7 @@ import wake2 as W
 
 CH = "fr_w2_"                                # scene custom properties (channels), read as View Layer attributes
 TURQUOISE = (0.045, 0.30, 0.29)              # the bubbly water's colour at full strength (linear RGB), tuned by eye
-SLICK_TINT = (0.020, 0.075, 0.080)           # added to the water's body colour inside the slick (x its strength)
+SLICK_TINT = (0.016, 0.060, 0.064)   # the slick's own colour, added by its strength (by eye: more reads as a flat ribbon from above)
 CALM = {"ripples": 0.92, "caps": 0.92, "rough": 0.55, "tiles": 0.9}
 DAMP_FROM, DAMP_TO = 6.0, 70.0               # m: waves shorter than FROM are damped fully, longer than TO not at all
 DAMP_CLASSES = 4
