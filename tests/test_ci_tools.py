@@ -874,8 +874,10 @@ def test_lane_plan_every_group_is_valid():
         tests = set(g["tests"].split(","))
         assert g["tests"] and tests <= set(ci_real_app.TESTS) and not g["pcc"]
         assert not tests & G.LANE_SKIP_REALAPP
-    files = [f for k in ("pytest", "demo") for g in plan[k] for f in g["files"].split()]
-    assert len(files) == len(set(files)) and set(files) <= set(G.test_files())
+    import json as _json
+    cut = {f for g in plan["pytest"] if g["shards"] for f in _json.loads(g["shards"])}   # a long file is cut by test
+    files = [f for k in ("pytest", "demo") for g in plan[k] for f in g["files"].split() if f not in cut]
+    assert len(files) == len(set(files)) and set(files) | cut <= set(G.test_files())
     assert all(g["minutes"] < 16 for g in plan["pytest"])
 
 
@@ -1956,7 +1958,20 @@ def test_xdist_pieces_list_their_files_longest_first_and_fit_on_four_workers():
     secs = _json.load(open(os.path.join(ROOT, "tools", "ci_times.json"), encoding="utf-8"))["pytest_files"]
     for g in L.plan()["pytest"]:
         fs = [f for f in g["files"].split() if not g["shards"] or f not in _json.loads(g["shards"])]
-        t = [secs.get(f, _groups().NEW_FILE_SECS) for f in fs]
+        big = L.load()["pytest_big"]
+        t = [max(secs.get(f, _groups().NEW_FILE_SECS), sum(v for n, v in big.items() if n.split("::")[0] == f))
+             for f in fs]
         assert t == sorted(t, reverse=True), g["label"]
     assert L._xdist_span([5.0, 5.0, 5.0, 5.0]) == max(5.0 * L.XDIST_WORKERS / L.XDIST_SPEEDUP, 5.0 * L.XDIST_SLOWDOWN)
     assert L._xdist_span([4.0, 4.0, 4.0, 4.0, 4.0]) > L._xdist_span([4.0, 4.0, 4.0, 4.0])   # a fifth file waits
+
+
+def test_times_measured_under_xdist_are_recorded_as_one_core_times():
+    S = _status()
+    L = _layout()
+    jobs = [{"id": 1, "name": "Linux - test suite 1", "conclusion": "success"},
+            {"id": 2, "name": "Linux - test suite 2", "conclusion": "success"}]
+    logs = {1: "  XDIST: true\n  95.00s call     tests/test_a.py::test_x", 2: "  XDIST: false\n  95.00s call     tests/test_b.py::test_y"}
+    got = S.layout_times_of(jobs, lambda j: logs[j])["pytest_big"]
+    assert got == {"tests/test_a.py::test_x": round(L.one_core(95.0), 1), "tests/test_b.py::test_y": 95.0}
+    assert L.one_core(95.0) < 95.0

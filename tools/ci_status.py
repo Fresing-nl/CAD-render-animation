@@ -298,6 +298,12 @@ HISTORY = 3                                       # runs whose file times are ke
 DURATION = re.compile(r"^\s*(?P<secs>\d+(?:\.\d+)?)s (?P<when>call|setup|teardown)\s+(?P<node>tests/\S+::\S+)\s*$")
 BIG_SECS = 20.0                                   # single pytest tests this long are kept (pytest_big: cutting a file)
 LAYOUT_KINDS = ("real_app", "pcc_linux", "pcc_windows", "pytest_big")
+XDIST_ON = re.compile(r"^\s*XDIST: true\s*$", re.M)   # the env line of an xdist piece's pytest step
+
+
+def _one_core(secs: float) -> float:
+    import ci_layout
+    return ci_layout.one_core(secs)
 
 
 def layout_times_of(jobs, log) -> dict:
@@ -309,7 +315,9 @@ def layout_times_of(jobs, log) -> dict:
         if j.get("conclusion") != "success" or not j["name"].startswith(("Linux - test suite", "Linux - real app",
                                                                         "Windows - install")):
             continue
-        for line in log(j["id"]).splitlines():
+        text = log(j["id"])
+        xd = XDIST_ON.search(text) is not None
+        for line in text.splitlines():
             line = line.strip()
             if line.startswith("REALAPP_SECS "):
                 out["real_app"].update(json.loads(line[len("REALAPP_SECS "):]))
@@ -319,7 +327,8 @@ def layout_times_of(jobs, log) -> dict:
                     out[f"pcc_{plat}"].update(json.loads(rest))
             elif (m := DURATION.match(line)) and m.group("when") != "teardown":
                 node = m.group("node")
-                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + float(m.group("secs")), 1)
+                secs = float(m.group("secs"))
+                out["pytest_big"][node] = round(out["pytest_big"].get(node, 0.0) + (_one_core(secs) if xd else secs), 1)
     out["pytest_big"] = {k: v for k, v in out["pytest_big"].items() if v >= BIG_SECS}
     return out
 
@@ -375,9 +384,12 @@ def record(run) -> int:
     files = {}
     for j in jobs:
         if j["name"].startswith("Linux - test suite") and j.get("conclusion") == "success":
-            for line in _log(j["id"]).splitlines():
+            text = _log(j["id"])
+            xd = XDIST_ON.search(text) is not None         # task 0583a: times under xdist -> one-core times
+            for line in text.splitlines():
                 if line.startswith("PYTEST_FILE_SECS "):
-                    files.update(json.loads(line[len("PYTEST_FILE_SECS "):]))
+                    got = json.loads(line[len("PYTEST_FILE_SECS "):])
+                    files.update({k: round(_one_core(v), 1) if xd else v for k, v in got.items()})
             if j["name"].endswith("packaged self-test"):
                 steps = [s for s in j["steps"] if s["name"].startswith("Packaged self-test")]
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None

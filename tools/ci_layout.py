@@ -225,6 +225,11 @@ def pack(items: list[tuple[str, float]], cap: float, floor_jobs: int = 1,
 
 # ---------------------------------------------------------------------------------------------- the plan
 
+def one_core(secs: float) -> float:
+    """A time measured in an xdist piece (four workers sharing four cores) as one-core time, as the planner counts."""
+    return secs * XDIST_SPEEDUP / XDIST_WORKERS
+
+
 def _xdist_span(raw: list[float]) -> float:
     """Minutes of a piece's files on XDIST_WORKERS workers as tests.yml runs them: listed longest first with
     --no-loadscope-reorder, xdist gives each free worker the next file (greedy, longest first); a file takes
@@ -249,7 +254,8 @@ def _pytest_items(files: list[str], secs: dict, big: dict, target: float):
     """(items [(name, raw minutes)], {file: alone list}): a file longer than the target becomes pieces 'f@i/k'."""
     items, alone_of = [], {}
     for f in files:
-        m = float(secs.get(f, ci_groups.NEW_FILE_SECS)) / 60
+        long_tests = sum(v for n, v in big.items() if n.split("::")[0] == f)
+        m = max(float(secs.get(f, ci_groups.NEW_FILE_SECS)), long_tests) / 60   # a file is no shorter than its tests
         if m <= target:
             items.append((f, m))
             continue
