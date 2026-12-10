@@ -1,7 +1,9 @@
 """Versions of the test tour's sets and stops (task 0199): what is new and what changed, so What's new after an update
 can offer the tour of only the new and changed test models.
 
-Every ``@tour_set(...)`` in ``fresing_render/blender/tour.py`` carries ``added=`` and ``changed=``; every ``stop(...)``
+Every ``@tour_set(...)`` (one file per set: ``fresing_render/blender/tour_sets/<set>.py``, task 0585d3; the framework
+and the helpers several sets share are in ``fresing_render/blender/tour.py``) carries ``added=`` and ``changed=``; every
+``stop(...)``
 ``since=`` (the version it came in) and, when it was changed, ``changed=``. Writing these by hand is easy to forget, so
 this tool records a **fingerprint** per set in ``tests/data/tour_versions.json``: its build function, the stops of the
 set, the helper functions only this set uses (all as source without comments and without the version words) and the
@@ -33,10 +35,16 @@ import sys
 import tokenize
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+from fresing_render.core import tour_files  # noqa: E402  (task 0585d3: the tour's files, read without Blender)
+
 TOUR = "fresing_render/blender/tour.py"
+SETS_DIR = "fresing_render/blender/tour_sets"
 DATA = "fresing_render/data"
 RECORD = "tests/data/tour_versions.json"
 VERSION_WORDS = ("added", "changed", "since")
+DROP_WORDS = VERSION_WORDS + ("order",)      # task 0585d3: a stop's place in the tour is no change of what it shows
 VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
 
 
@@ -56,9 +64,13 @@ def _kw(call: ast.Call, names: dict) -> dict:
     return {k.arg: _const(k.value, names) for k in call.keywords if k.arg}
 
 
-def _norm(src: str, node, drop=()) -> str:
+def _norm(src: str, node, drop=(), up: int = 0) -> str:
     """The source of ``node`` as tokens without comments, blank lines or the keyword arguments in ``drop`` (the
-    version words: raising ``changed=`` must not change the fingerprint). Stable across Python versions."""
+    version words: raising ``changed=`` must not change the fingerprint). Stable across Python versions.
+
+    ``up``: the file lies that many folders below ``blender/`` (a set file in ``tour_sets/``: 1) – a relative import
+    (``from .. import joints``) is read as it would be written in ``tour.py`` (``from . import joints``), so a set
+    moved into its own file keeps its fingerprint (task 0585d3)."""
     lines = src.encode("utf-8").splitlines(keepends=True)      # ast's columns count bytes, not characters
     base = sum(len(x) for x in lines[:node.lineno - 1])
     whole = b"".join(lines)
@@ -79,6 +91,8 @@ def _norm(src: str, node, drop=()) -> str:
             out.append(tok.string)
     except (tokenize.TokenError, IndentationError):
         out = seg.split()
+    if up:
+        out = _imports_up(out, up)
     text = " ".join(out)
     while True:                                      # commas left by a blanked keyword
         new = re.sub(r",\s*,", ",", text)
@@ -88,44 +102,47 @@ def _norm(src: str, node, drop=()) -> str:
         text = new
 
 
+def _imports_up(toks: list, up: int) -> list:
+    """``from .. x`` in a file ``up`` folders deeper reads as ``from . x`` (the tokens of a relative import's dots)."""
+    out, i = [], 0
+    while i < len(toks):
+        out.append(toks[i])
+        if toks[i] == "from":
+            j, dots = i + 1, ""
+            while j < len(toks) and toks[j] and set(toks[j]) == {"."}:
+                dots += toks[j]
+                j += 1
+            if len(dots) > up:
+                out += ["..."] * ((len(dots) - up) // 3) + ["."] * ((len(dots) - up) % 3)
+                i = j
+                continue
+        i += 1
+    return out
+
+
 def _refs(node) -> set:
     return {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
 
 
-def parse(src: str) -> dict:
-    """{"sets": {id: {...}}, "stops": {id: {...}}} read from tour.py's source."""
-    tree = ast.parse(src)
-    names, funcs = {}, {}
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
-                and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-            names[node.targets[0].id] = node.value.value
-        elif isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Tuple) \
-                and isinstance(node.value, ast.Name) and node.value.id == "GROUPS":
-            pass
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            funcs[node.name] = node
+def _up(fname: str) -> int:
+    return fname.count("/")
+
+
+def parse(srcs) -> dict:
+    """{"sets": {id: {...}}, "stops": {id: {...}}} read from the tour's files (``tour_files.sources()``: [(name, text)];
+    one text = a single ``tour.py``, as before task 0585d3), sets and stops in tour order."""
+    r = tour_files.read(srcs)
     sets, stops = {}, {}
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for d in node.decorator_list:
-                if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "tour_set" and d.args:
-                    sid = _const(d.args[0], names)
-                    if sid is None:
-                        continue
-                    kw = _kw(d, names)
-                    sets[sid] = {"build": node, "deco": d, "title": _const(d.args[1], names) if len(d.args) > 1 else "",
-                                 "models": [m for m in (_const(a, names) for a in d.args[2:]) if m],
-                                 "added": kw.get("added") or "", "changed": kw.get("changed") or ""}
-        call = node.value if isinstance(node, ast.Expr) else None
-        if isinstance(call, ast.Call) and getattr(call.func, "id", "") == "stop" and len(call.args) >= 3:
-            st = _const(call.args[0], names)
-            if st is None:
-                continue
-            kw = _kw(call, names)
-            stops[st] = {"call": call, "set": _const(call.args[2], names) or "",
-                         "since": kw.get("since") or "", "changed": kw.get("changed") or ""}
-    return {"sets": sets, "stops": stops, "funcs": funcs, "names": names}
+    for s in r["sets"]:
+        sets[s["id"]] = {"build": s["build"], "deco": s["deco"], "title": s["title"], "models": s["models"],
+                         "added": s["added"], "changed": s["changed"], "src": s["src"], "up": _up(s["file"]),
+                         "file": s["file"]}
+    for s in r["stops"]:
+        stops[s["id"]] = {"call": s["call"], "set": s["set"], "since": s["since"], "changed": s["changed"],
+                          "src": s["src"], "up": _up(s["file"]), "file": s["file"]}
+    funcs = {k: v[0] for k, v in r["funcs"].items()}
+    where = {k: (v[2], _up(v[1])) for k, v in r["funcs"].items()}
+    return {"sets": sets, "stops": stops, "funcs": funcs, "where": where, "names": r["names"]}
 
 
 def _closure(start: set, funcs: dict) -> set:
@@ -139,12 +156,13 @@ def _closure(start: set, funcs: dict) -> set:
     return seen
 
 
-def fingerprints(src: str, blob_of) -> dict:
+def fingerprints(src, blob_of) -> dict:
     """{set id: {"fp", "added", "changed", "models", "stops": {stop id: {"fp", "since", "changed"}}}}.
 
-    ``blob_of(model file name)`` gives the model's git blob hash ('' when it is missing)."""
+    ``src``: the tour's files ([(name, text)], or one text); ``blob_of(model file name)`` gives the model's git blob
+    hash ('' when it is missing)."""
     p = parse(src)
-    sets, stops, funcs = p["sets"], p["stops"], p["funcs"]
+    sets, stops, funcs, where = p["sets"], p["stops"], p["funcs"], p["where"]
     reach = {}
     for sid, s in sets.items():
         start = _refs(s["build"]) - {s["build"].name}
@@ -159,21 +177,22 @@ def fingerprints(src: str, blob_of) -> dict:
     out = {}
     for sid, s in sets.items():
         own = sorted(n for n in reach[sid] if count[n] == 1)
-        parts = ["build " + _norm(src, s["build"]).split(":", 1)[-1]]
+        parts = ["build " + _norm(s["src"], s["build"], up=s["up"]).split(":", 1)[-1]]
         st_out = {}
         for stid, st in stops.items():
             if st["set"] != sid:
                 continue
-            drop = [k for k in st["call"].keywords if k.arg in VERSION_WORDS]
-            text = _norm(src, st["call"], drop)
+            drop = [k for k in st["call"].keywords if k.arg in DROP_WORDS]
+            text = _norm(st["src"], st["call"], drop, up=st["up"])
             parts.append("stop " + text)
             st_out[stid] = {"fp": hashlib.sha256(text.encode()).hexdigest()[:16], "since": st["since"],
                             "changed": st["changed"]}
-        parts += ["helper " + _norm(src, funcs[n]) for n in own]
+        parts += ["helper " + _norm(where[n][0], funcs[n], up=where[n][1]) for n in own]
         models = {m: blob_of(m) for m in s["models"]}
         parts += [f"model {m} {h}" for m, h in sorted(models.items())]
         out[sid] = {"fp": hashlib.sha256("\n".join(parts).encode()).hexdigest()[:16], "added": s["added"],
-                    "changed": s["changed"], "models": sorted(models), "helpers": own, "stops": st_out}
+                    "changed": s["changed"], "models": sorted(models), "helpers": own, "stops": st_out,
+                    "file": s["file"]}
     return out
 
 
@@ -195,8 +214,7 @@ def tree_blob_of(root: str = ROOT):
 
 
 def current(root: str = ROOT) -> dict:
-    with open(os.path.join(root, TOUR), encoding="utf-8") as fh:
-        return fingerprints(fh.read(), tree_blob_of(root))
+    return fingerprints(tour_files.sources(os.path.join(root, TOUR)), tree_blob_of(root))
 
 
 def as_record(fps: dict) -> dict:
@@ -221,6 +239,10 @@ def vtuple(v: str) -> tuple:
     return tuple(int(x) for x in v.split(".")) if v and VERSION.match(v) else ()
 
 
+def _where(f: dict) -> str:
+    return "fresing_render/blender/" + f.get("file", "tour.py")
+
+
 def check(fps: dict, record: dict, main_record: dict | None, *, version: str, raised: bool) -> tuple[list, list]:
     """(problems, notes) for the tour's version fields.
 
@@ -235,11 +257,11 @@ def check(fps: dict, record: dict, main_record: dict | None, *, version: str, ra
                 problems.append(f"test tour set '{sid}': {word}='{f[word]}' is not a version like 0.2.47")
         if not f["added"]:
             problems.append(f"test tour set '{sid}': write added=\"{version}\" in its @tour_set(...) in "
-                            f"{TOUR} (the version it comes in), then run {rec_cmd}")
+                            f"{_where(f)} (the version it comes in), then run {rec_cmd}")
         for stid, st in f["stops"].items():
             if not st["since"]:
-                problems.append(f"test tour stop '{stid}': write since=\"{version}\" in its stop(...) in {TOUR} (the "
-                                "version it comes in)")
+                problems.append(f"test tour stop '{stid}': write since=\"{version}\" in its stop(...) in "
+                                f"{_where(f)} (the version it comes in)")
             elif not VERSION.match(st["since"]):
                 problems.append(f"test tour stop '{stid}': since='{st['since']}' is not a version like 0.2.47")
             if st["changed"] and not VERSION.match(st["changed"]):
@@ -256,7 +278,7 @@ def check(fps: dict, record: dict, main_record: dict | None, *, version: str, ra
                 continue
             what = "is new" if old is None else "changed (its build, its stops, a helper only it uses or its test model)"
             text = (f"test tour set '{sid}' {what} on this branch: write {word}=\"{version}\" in its "
-                    f"@tour_set(\"{sid}\", ...) in {TOUR} – the version this branch brings – then run {rec_cmd}")
+                    f"@tour_set(\"{sid}\", ...) in {_where(f)} – the version this branch brings – then run {rec_cmd}")
             if raised:
                 problems.append(text)
             else:
@@ -288,6 +310,9 @@ def history() -> dict:
         src = _git("show", f"{tag}:{TOUR}")
         if not src.strip():
             continue
+        names = [n for n in _git("ls-tree", "--name-only", f"{tag}:{SETS_DIR}").split() if n.endswith(".py")
+                 and not n.startswith("_")]
+        src = [("tour.py", src)] + [(f"tour_sets/{n}", _git("show", f"{tag}:{SETS_DIR}/{n}")) for n in sorted(names)]
 
         def blob_of(name, tag=tag):
             return _git("rev-parse", f"{tag}:{DATA}/{name}").strip()

@@ -41,7 +41,8 @@ def dump() -> dict:
                       "animation": st.animation, "at": st.at, "play": st.play, "select": list(st.select),
                       "check": _name(st.check), "auto": _name(st.auto), "setup": _name(st.setup), "live": st.live,
                       "makes": st.makes})
-    fps = tour_versions.current(ROOT)
+    fps = {k: {x: y for x, y in v.items() if x != "file"}       # where it is written: not part of what it is
+           for k, v in tour_versions.current(ROOT).items()}
     readers = {
         "ci_layout.tour_stops": [list(x) for x in ci_layout.tour_stops()],
         "ci_pccheck_lines.tour_ids": ci_pccheck_lines.tour_ids(),

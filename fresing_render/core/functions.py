@@ -1545,8 +1545,8 @@ def read_repo(root: str) -> dict:
     """Everything ``problems`` checks against, read from a checkout: the keyword arguments of ``problems``."""
     pkg = os.path.join(root, "fresing_render")
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
-    tour = os.path.join(pkg, "blender", "tour.py")
-    out["stops"] = re.findall(r'^stop\(\s*"([^"]+)"', _src(tour), re.M) if os.path.isfile(tour) else []
+    from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
+    out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
     lines = []
     for name in ("checks.py", "heavy.py"):
         path = os.path.join(pkg, "pccheck", name)
