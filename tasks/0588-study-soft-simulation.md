@@ -239,6 +239,7 @@ What the numbers say:
   That is why the ends are driven.
 - **Look at the pictures:** small waves along the strap's borders on the hanging side (0.6 mm). They come from the
   shear springs squeezing the width (60 → 58.5 mm). A build would use a proper membrane (triangle stretch) instead.
+  The 100 % crops also show faint shading lines from the 5 mm triangles where the strap bends over the edge.
 
 **Pictures** (`tasks/0588/img/`, Cycles, 2560 x 1440, and a 100 % crop of the corner of each):
 - `a_own_xpbd_sharp_edge.jpg`: own XPBD, sharp edge;
