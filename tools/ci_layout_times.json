@@ -78,7 +78,8 @@
   "setupcrane": 184.5,
   "sidelook": 59.0,
   "spool": 50.7,
-  "start": 256.7,
+  "start": 60.0,
+  "startupdate": 400.0,
   "steps": 12.3,
   "studio": 120.2,
   "surroundings": 145.1,
@@ -1316,9 +1317,10 @@
     45.1
    ],
    "start": [
-    256.7,
-    240.6,
-    193.8
+    60.0
+   ],
+   "startupdate": [
+    400.0
    ],
    "steps": [
     12.3,
