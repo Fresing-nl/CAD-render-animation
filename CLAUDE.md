@@ -462,6 +462,18 @@ fresing_render/            the Blender extension (Python package)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
+                           workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
+                           (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
+                           rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round
+                           openings, a shared wall as high as the higher room, gables, flat / pitched / mono roofs with
+                           roof lights, floors, columns, lamps, still door leaves; ``parts(ws, detail="simple" | "full",
+                           only=)`` → ``Part`` (per face: points, UVs in metres, a surface kind ``KINDS``, a material
+                           choice; ``arrays()`` for foreach_set), ``changes`` = the parts a change touches, ``check`` =
+                           problems in plain words; hand-over note tasks/0618/WORKSHOP-API.md)
+                           workshop_trace.py (task 0618: plan lines ``(layer, x0, y0, x1, y1)`` → walls: pairs of parallel
+                           lines 0.08–0.6 m apart, gaps = openings, T-joints no opening, ends into corners;
+                           ``Snapper`` = where a click lands (corner, end, crossing, middle, right angle, on a wall /
+                           line); ``centre_points`` = the clicked line is the wall's inside / centre / outside)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)

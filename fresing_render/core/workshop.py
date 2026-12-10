@@ -2190,14 +2190,27 @@ def parts(ws: Workshop, detail: str = "full", only=None, problems: list | None =
     return out
 
 
-def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail: str = "full") -> set:
+def topology(ws: Workshop) -> frozenset:
+    """Which rooms there are and which walls go round each – to see whether a change made rooms appear, vanish or
+    swap walls (a corner dragged across a wall): take it before the change and hand it to ``changes(was=…)``."""
+    T = _Topo(ws)
+    rooms = {(sh.room.id, tuple(T.loop_walls(sh)), sh.inside.room.id if sh.inside is not None else "") for sh in T.shapes}
+    loose = {("", wid, "") for wid, mine in T.of_wall.items()
+             if not any(T.side.get((j, f)) is not None for j in mine for f in (True, False))}
+    return frozenset(rooms | loose)
+
+
+def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail: str = "full", was=None) -> set:
     """The names of the parts a change touches – after the change was made to ``ws``. One of: a moved corner
     (``node``), a changed wall (its thickness, height, curve, material …), a changed room setting, a changed or
     moved opening. Never too few: a corner takes the walls at it, the rooms beside those and every wall round
     those rooms (their mitres and gables); an opening only its wall and itself. Parts that are new or gone show
-    when ``part_names`` is compared before and after."""
+    when ``part_names`` is compared before and after. ``was``: the ``topology`` from before the change – when the
+    rooms are no longer the same rooms, every part is named."""
     T = _Topo(ws)
     plan = _plan(T, detail)
+    if was is not None and was != topology(ws):
+        return set(plan)
     walls, door_walls, nodes, shapes, ops = set(), set(), set(), [], set()
 
     def add_shape(sh):

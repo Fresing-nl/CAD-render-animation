@@ -567,6 +567,22 @@ def test_a_door_touches_three_parts_and_a_corner_is_quick():
     assert best < 0.05, f"a corner change took {best:.3f} s"
 
 
+def test_a_change_that_makes_other_rooms_names_every_part():
+    ws = W.example()
+    was = W.topology(ws)
+    ws.move_node("C", 41.0, 1.0)
+    assert W.topology(ws) == was and W.changes(ws, node="C", was=was) == W.changes(ws, node="C")
+    # the wall between the rooms goes: one room where there were two
+    ws.remove_wall("wBE", sync=False)
+    assert W.topology(ws) != was and W.changes(ws, node="B", was=was) == set(W.part_names(ws))
+    ws.sync_rooms()
+    assert [r.id for r in ws.rooms] == ["hall"] and W.layout(ws)[0].area == pytest.approx(884.0)
+    # a wall out in the yard is part of it too
+    was = W.topology(ws)
+    ws.add_wall(ws.add_node(50, 0), ws.add_node(50, 9), 0.2)
+    assert W.topology(ws) != was and len(W.topology(ws)) == 2
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # openings
 # ----------------------------------------------------------------------------------------------------------------------
