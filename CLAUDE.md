@@ -175,7 +175,7 @@ The owner's AI usage is limited; every chat works economically:
 
 GitHub's minutes are free (public repository); the owner's *waiting time* and AI usage are not. **Since task 0583d
 (10 Dec 2026, GitHub Enterprise: 500 jobs at once) a full run is ~125 short jobs of ≤ ~5 min of plan each, all at once:
-about @@WALL@@ minutes** (section 5, "Jobs"; task 0583a: ~50 jobs of ≤ 12 min, about 16 minutes). Before it a full run took 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
+about 11 minutes** (measured 10.7–10.8 min in runs 48604530381 and 48609993143, ~8 planned: among ~125 jobs a few always draw a slow runner; while GitHub is short of runners a run waits far longer – 10 Dec evening: 3 h) (section 5, "Jobs"; task 0583a: ~50 jobs of ≤ 12 min, about 16 minutes). Before it a full run took 25–34 minutes (task 0487, 4 Dec 2026: 25 on Intel Xeon 6975P runners, 33–38 when a long job draws an AMD EPYC 7763 – GitHub picks the machine; 12 in task 0108's day; more while other tasks' runs share GitHub's job slots (60 since 1 Dec 2026, was 40); a docs-only run about 2), but a task is often run several times. **28 Nov 2026 measured:** a full run is ~32 jobs
 and the owner's account (GitHub Pro) ran 40 jobs at a time for all its repositories (since 1 Dec 2026 the organization `Fresing-nl` is on GitHub Team: 60, task 0470). With ≤ 6 tasks a full run took 30–35 min; with more,
 55–75 min, and its jobs waited ~10 min on average (up to 24) for a runner. That day: 31 green, 9 red, **14
 cancelled** runs. Every wasted full run costs every other task's waiting time. So:
@@ -997,7 +997,7 @@ cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --
 changes only the task list (`TASKS.md`, `tasks/`): that starts no run, and `ci_status.py` says so –, on GitHub's
 free runners (4 cores, no graphics card). A newer push to the same branch cancels the older
 run; runs on `main` always finish. **Since task 0583d (10 Dec 2026) a full run is ~125 short jobs ("pieces") that
-all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about @@WALL@@ minutes: as
+all start at once** – GitHub Enterprise gives the organization 500 jobs at a time – and takes about 11 minutes (10.7–10.8 measured, ~8 planned): as
 long as its longest piece plus the precheck (~1 min) and the verdict, on whatever runner that piece draws (task 0583a: ~50
 jobs, ~16 min). The planner `tools/ci_layout.py` (run inside the precheck) packs
 every piece up to `TARGET_MIN` (5; 12 in task 0583a) minutes of plan from `tools/ci_times.json` and `tools/ci_layout_times.json`: pytest
