@@ -1,6 +1,6 @@
 # 0603 – Slings round a part W2: slings that look real (shapes + look)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0603-sling-shapes-look`
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `claude/elegant-ramanujan-jkmpxe` (the web session's branch)
 **Started by:** lead, 10 Dec 2026 (study 0504 picked 21:40; **the owner's note is this task**) · **Model:** Opus ·
 effort High · **high priority = done well, not fast** (owner's rule, 25 Nov)
 **Area (only these):** `fresing_render/core/lifting_shapes.py`; the sling looks in the material library (the fabric
