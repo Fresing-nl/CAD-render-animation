@@ -1,6 +1,6 @@
 # 0589 – Study: animations for PLC work – every movement, live values, and a Siemens PLC driving the model (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0589-study-plc-animations`
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** `claude/cad-render-task-0589-08zp2e` (the session's branch)
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: an automation company in custom automation is interested – "animate
 every different possible movement, maybe a way to overlay the coordinates of a part / section in the PLC or
 something. This company uses Siemens PLC." They write the PLC software; the CAD models come from their customers.)
