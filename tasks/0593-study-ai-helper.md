@@ -1,6 +1,6 @@
 # 0593 – Study: an AI helper inside the app (findings only)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0593-study-ai-helper`
+**Who:** worker · **Status:** running · **Branch:** `task/0593-study-ai-helper`
 **Started by:** lead, 10 Dec 2026 (owner 10 Dec: "start lots of jobs and further research"; Claude in the app – ask in plain words, it sets things up) · **Model:** Opus · effort High
 **Area:** findings only. Pushes to `main` touch only `tasks/0593-study-ai-helper.md`, `tasks/0593/`, `tasks/0593_page/` and this
 task's TASKS.md row, each `[skip ci]`. Prototypes on the branch only. No version, no claim, no app code on `main`.
