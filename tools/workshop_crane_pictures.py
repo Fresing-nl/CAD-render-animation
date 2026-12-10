@@ -96,8 +96,8 @@ def shell(sc, roots, corbels=True):
                     yb = o[1] + sy * half
                     slab(sc, "Corbel", (x - 0.16, min(y, yb - sy * 0.25), zb - 0.35), (x + 0.16, max(y, yb - sy * 0.25), zb),
                          col)
-    slab(sc, "Floor", (lo[0] - 14.0, lo[1] - 22.0, -0.2), (hi[0] + 6.0, hi[1] + 2.0, 0.0), floor)
-    slab(sc, "Back wall", (lo[0] - 14.0, hi[1] + 1.0, 0.0), (hi[0] + 6.0, hi[1] + 1.3, top), wall)
+    slab(sc, "Floor", (lo[0] - 32.0, lo[1] - 22.0, -0.2), (hi[0] + 6.0, hi[1] + 2.0, 0.0), floor)
+    slab(sc, "Back wall", (lo[0] - 32.0, hi[1] + 1.0, 0.0), (hi[0] + 6.0, hi[1] + 1.3, top), wall)
     slab(sc, "End wall", (hi[0] + 2.0, lo[1] - 22.0, 0.0), (hi[0] + 2.3, hi[1] + 1.3, top), wall)
 
 
@@ -206,7 +206,7 @@ def pictures(out, px, quality, only, samples):
         kw = cranes[0]
         L, z = kw["length"], kw["rail_z"]
         sp = kw["span"]
-        camera(sc, (-0.75 * gap, -(1.1 * gap + sp / 2.0), z + 2.5), (L * 0.5, 0.0, z * 0.72), 26.0)
+        camera(sc, (-0.55 * (gap + sp), 0.0, z + 1.8), (0.4 * L, 0.0, z - 0.3), 24.0)       # both bridges broadside
         still(sc, os.path.join(out, f"{n}_{name}.png"), px, quality, samples)
 
 
