@@ -4770,6 +4770,24 @@
    "code": "56a15b0ee406efe7"
   },
   {
+   "id": "stress.click_level",
+   "title": "Stress model: a click on a big level, ms",
+   "since": "0.2.469",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.import_normal"
+   ],
+   "what": "A click on the model's deepest part at level 1 and at the top (task 0553d), each from the part alone, 3 times: the app's own work (the level's objects from the kept part tree, the selection changed by the difference), then Blender's update after the selection; in a second Fresing Render with a window (1920 x 1080, opens the saved project and closes again) Blender's redraw of the selected level and the undo step a click makes",
+   "expected": 40,
+   "shows": "How long a click on a whole deck or the whole model takes on this PC, split into the app's part and Blender's (update, redraw, undo) – the numbers to decide whether a big level should be shown without Blender's selection (the owner's question Q1 of task 0553)",
+   "not_shown": "The ray that finds the part under the pointer (see the hover line); the screen's own refresh",
+   "limit": 150,
+   "fn": "stress_click_level",
+   "code": "6195e0f33601e85e"
+  },
+  {
    "id": "stress.panel",
    "title": "Stress model: side panel redraw, part selected, ms",
    "since": "0.2.234",
