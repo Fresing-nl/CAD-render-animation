@@ -104,9 +104,11 @@ class Drag:
         if abs(r.start - s) < 1e-6 and abs(r.end - e) < 1e-6:
             return
         # the raw values: Starts at / Ends at have an update callback, and each such set makes Blender evaluate the
-        # whole scene (CLAUDE.md 8: ~50 ms each on the 11,500-part stress model, a drag move 129 ms -> 20 ms)
+        # whole scene (CLAUDE.md 8)
         r["start"], r["end"] = float(s), float(e)
-        lead_motions.row_changed(r)                  # the model follows once per move
+        # the model follows once per move – by the lead motion we hold: row_changed's owner_of (path_from_id) searches
+        # the whole file, 84 ms a call there
+        lead_motions.apply(self.scene, lm)
 
     def cancel(self) -> None:
         lm = self.lm()
