@@ -30,7 +30,7 @@ from . import ui
 
 STEPS = (("1", "plan", "Floor plan"), ("2", "walls", "Walls"), ("3", "rooms", "Rooms"), ("4", "openings", "Doors and windows"),
          ("5", "columns", "Columns"), ("6", "machine", "The machine"), ("7", "building", "Building"))
-FOLD = "fr_ws_step_"                     # + the step's key: the fold's id in ui.FOLDS
+FOLD = "maker_ws_step_"                    # + the step's key: the fold's id in ui.FOLDS
 PICK_STEP = {"wall": "walls", "corner": "walls", "room": "rooms", "opening": "openings", "column": "columns"}
 LIST_ROWS = 10                           # rooms / openings listed at most (the picked one always shows)
 
