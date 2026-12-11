@@ -1,6 +1,6 @@
 # 0607 – Own lifting gear O3: use it in a plan
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0607-own-gear-use`
+**Who:** worker · **Status:** running · **Branch:** `claude/beautiful-meitner-ipqw4z` (web session)
 **Started by:** lead, 11 Dec 2026 (study 0505 picks 10 Dec 21:46; O1 = 0605 (0.2.455), O2 = 0606 (0.2.466) merged)
 **Model:** Opus · effort Medium
 **Area:** `blender/lifting_rig.py`, `core/lifting_set.py` (the lookup only), `core/lifting_gear.py` (additive: a lifting
