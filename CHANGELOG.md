@@ -19,6 +19,7 @@ installer of that version was built from.
 - A lead motion whose "Show in the menu" is off has no row on the page, but still moves inside the composite that uses it.
 - Stops you named in the app are small buttons under the slider: a click plays there and stays.
 - Pages with plain lead motions are unchanged.
+- The link to a page (`lead=`) keeps the positions of a composite too.
 
 ## 0.2.452 – 11 Dec 2026 – Inner change: the test tour in one file per test model (task 0585d3)
 
