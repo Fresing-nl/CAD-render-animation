@@ -897,6 +897,53 @@ def lifting_ground(ctx):
     return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
+@line("lifting.own_gear", "Make lifting gear: an H-frame read from its STEP file, Use once, saved and opened again",
+      "0.2.464",
+      what="Task 0606, the window's steps without the window: the invented H-frame (test_gear_hframe.step) read with "
+           "door 1 (nothing enters the project), 1 top and 4 bottom points proposed, a click on a hook unticks it and "
+           "the window's own Ctrl+Z ticks it again, the WLL typed, Use once keeps ONE row and a mesh (no object), Save "
+           "to my library writes the item, its model (.glb), its picture and the STEP into a test folder, Edit… opens "
+           "it again with its points and WLL; the window's size for 1920 x 1080 at 100 % and 125 %")
+def lifting_own_gear(ctx):
+    from ..blender import own_gear as OG
+    from ..blender import own_gear_view as OV
+    scene = ctx.fresh(LOADS)
+    before = len(scene.objects)
+    t0 = time.time()
+    name = OG.set_up_example(scene, DATA)
+    ctx.metric("read + points + Use once", time.time() - t0, "s")
+    ctx.metric("points found", (OG.S["find_s"] or 0.0) * 1000.0, "ms")
+    s = OG.example_summary(scene, name)
+    _check(s["top"] == 1 and s["bottom"] == 4, f"{s['top']} top and {s['bottom']} bottom points: 1 and 4 expected")
+    _check(s["rows"] == 1 and s["triangles"] > 0, f"Use once kept {s['rows']} rows")
+    _check(len(scene.objects) == before, "Use once added objects to the project (it keeps a mesh only)")
+    hooks = [r for r in OG.hole_rays() if r[2] > 100.0]
+    _check(bool(hooks), "no hook of the H-frame can be clicked")
+    o, d = hooks[0][0], hooks[0][1]
+    words = OG.click_ray(o + d, -d)
+    _check("not ticked" in words, f"a click on a hook: '{words}'")
+    _check(OG.undo() and len(OG.S["item"].ticked("bottom")) == 4, "the window's Ctrl+Z did not tick the hook again")
+    lib = os.path.join(ctx.work, "own gear é")
+    os.makedirs(lib, exist_ok=True)
+    OG.save_library(lib)
+    path = OG.library_target(lib)
+    stem = os.path.splitext(path)[0]
+    for ext in (".json", ".glb", ".png", ".step"):
+        _check(os.path.isfile(stem + ext), f"Save to my library wrote no {ext}")
+    err = OG.edit_library(path)
+    _check(not err, f"Edit…: {err}")
+    it = OG.S["item"]
+    _check(len(it.ticked("top")) == 1 and len(it.position_points()) == 4 and it.lowest_wll() == OG.EXAMPLE_WLL,
+           "Edit… did not bring back its points and WLL")
+    _check(len(OG.S["axes"] or []) > 0, "Edit…: the holes of the model are gone")
+    ctx.picture(stem + ".png", "own_gear", "Make lifting gear: the H-frame's picture", model_check=False)
+    for scale in (1.0, 1.25):
+        w, h = OV.fit_size(OV.SIZE, scale, (1920, 1040))
+        _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
+                                                            f"{h * scale:.0f} px: it does not fit 1920 x 1080")
+    return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
+
+
 @line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
       what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
            "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "

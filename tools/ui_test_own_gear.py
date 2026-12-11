@@ -1,4 +1,4 @@
-"""PREP 0606 – real-app check of the Make lifting gear window's prototype (never merged; the task writes the real one).
+"""Task 0606 – real-app check of the Make lifting gear window (fresing_render/blender/own_gear*.py).
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/og xvfb-run -a -s "-screen 0 2560x1440x24" blender \\
         -p 0 0 2560 1440 --app-template fresing_render --enable-event-simulate --python tools/ui_test_own_gear.py
@@ -60,6 +60,10 @@ def OG():
     return mod("blender.own_gear")
 
 
+def V():
+    return mod("blender.own_gear_view")
+
+
 def LO():
     return mod("core.lifting_own")
 
@@ -73,11 +77,11 @@ def win0():
 
 
 def gwin():
-    return OG().window()
+    return V().window()
 
 
 def part(which):
-    return OG().parts(gwin())[which]
+    return V().parts(gwin())[which]
 
 
 def region(a, kind="WINDOW"):
@@ -209,11 +213,11 @@ def s_open():
 
 @step
 def s_laid():
-    if not OG().S.get("laid"):
+    if not V().W["laid"]:
         return "again"
     w = gwin()
-    R["times"]["open_and_layout_s"] = round(OG().S["layout_s"], 2)
-    p = OG().parts(w)
+    R["times"]["open_and_layout_s"] = round(V().W["layout_s"], 2)
+    p = V().parts(w)
     check("laid out: the page left, the gear's own view right", p["page"] is not None and p["view"] is not None)
     R["window_px"] = (w.width, w.height)
     check("the window fits a 1080p screen (≤ 1920 x 1000 px at UI scale 1)", w.width <= 1920 and w.height <= 1000,
@@ -353,7 +357,7 @@ def s_wll_shot():
     cs = OG().checks()
     check("without a WLL the checks refuse (red)", LO().refuses(cs), [c.id for c in cs])
     shot("0606_05_keep_no_wll")
-    f = bpy.context.window_manager.fr_own_gear
+    f = bpy.context.window_manager.own_gear_fields
     f.wll = 12.0
     check("typing the WLL folds the step: every step done, Use once in view", OG().S["open"] == "", OG().S["open"])
     redraw()
@@ -435,7 +439,7 @@ def s_select_yoke():
         o.select_set(False)
     roots[-1].select_set(True)
     bpy.context.view_layer.objects.active = roots[-1]
-    f = bpy.context.window_manager.fr_own_gear
+    f = bpy.context.window_manager.own_gear_fields
     f.door = "PROJECT"
     OG().S["open"] = "model"
     t = time.perf_counter()
@@ -448,7 +452,7 @@ def s_select_yoke():
         check("the yoke: kind proposed Yoke, one top hole ticked, the others spares",
               it.kind == "YOKE" and len(it.ticked("top")) == 1 and any(q.spare for q in it.top),
               (it.kind, len(it.ticked("top")), [q.spare for q in it.top]))
-    OG().frame()
+    V().frame()
     return 0.5
 
 
@@ -461,13 +465,13 @@ def s_yoke_shot():
 
 @step
 def s_adjust():
-    f = bpy.context.window_manager.fr_own_gear
+    f = bpy.context.window_manager.own_gear_fields
     f.door = "FILE"
     err = OG().read_file_now(data("test_gear_adjust.step"))
     it = OG().S["item"]
     check("the adjustable beam: its hole pairs proposed as positions", not err and it is not None and len(it.positions) >= 2,
           (err, it and [p.name for p in it.positions]))
-    mod("blender.ops_own_gear")._fill_positions(bpy.context)
+    OG().fill_fields()
     OG().S["open"] = "wll"
     redraw()
     return 0.4
@@ -489,7 +493,7 @@ def s_adjust_shot2():
 
 @step
 def s_save():
-    f = bpy.context.window_manager.fr_own_gear
+    f = bpy.context.window_manager.own_gear_fields
     for p in f.positions:
         p.wll = 10.0
     f.angle = 45.0
@@ -522,7 +526,7 @@ def s_save_shot():
 @step
 def s_close():
     S["size"] = (gwin().width, gwin().height)
-    OG().close()
+    V().close()
     return 0.6
 
 
@@ -536,7 +540,7 @@ def s_reopen():
 
 @step
 def s_reopen2():
-    if not OG().S.get("laid"):
+    if not V().W["laid"]:
         return "again"
     w = gwin()
     check("it opens again at the same size", abs(w.width - S["size"][0]) <= 10 and abs(w.height - S["size"][1]) <= 10,
@@ -547,7 +551,7 @@ def s_reopen2():
 @step
 def s_finish():
     if gwin() is not None:
-        OG().close()
+        V().close()
     bpy.context.preferences.system.use_region_overlap = S.get("overlap", True)
     json.dump({"results": RESULTS, **R}, open(os.path.join(OUT, "ui_test_own_gear.json"), "w"), indent=1, default=str)
     failed = [r for r in RESULTS if not r[1]]

@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.419", order=580)
+          changed="0.2.464", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -83,6 +83,9 @@ def build_lifting(b: Build):
     _update()
     _camera(b, LIFT_VIEW, "Tour lifting gear", lens=35.0, points=_gear_points(sc))
     _shot(b, "@lifting_gear")
+    _own_gear(sc)                              # task 0606: the H-frame made with Make lifting gear, kept by Use once
+    _update()
+    _shot(b, "@lifting_own_gear")
     _lift_rest(sc)
     sc.fresing.lifting.load_index = 0
 
@@ -238,6 +241,32 @@ def _lift_gear(scene) -> None:
         gear_window.set_up_example(scene, part, GEAR_LOAD, GEAR_MASS)
     except ValueError as exc:
         _check(False, str(exc))
+
+
+def _own_gear(scene) -> None:
+    """Task 0606: Make lifting gear – the invented H-frame read from its STEP file (door 1), its WLL typed, Use once."""
+    from .. import own_gear
+    _lift_rest(scene)
+    for g in list(scene.fresing.lifting.own_gear):
+        if g.name == OWN_GEAR:
+            scene.fresing.lifting.own_gear.remove(scene.fresing.lifting.own_gear.find(g.name))
+    try:
+        own_gear.set_up_example(scene, DATA)
+    except ValueError as exc:
+        _check(False, str(exc))
+
+
+OWN_GEAR = "HF-12 H-frame spreader"
+
+
+def _check_own_gear(scene):
+    from .. import own_gear
+    s = own_gear.example_summary(scene, OWN_GEAR)
+    _check(s["rows"] >= 1 and s["triangles"] > 0, f"'{OWN_GEAR}' is not kept in the project ({s['rows']} rows)")
+    _check(s["top"] == 1 and s["bottom"] == 4, f"{s['top']} top and {s['bottom']} bottom points: 1 and 4 expected")
+    _check(s["wll"] == own_gear.EXAMPLE_WLL, f"WLL {s['wll']} t: {own_gear.EXAMPLE_WLL} t typed")
+    _check(s["objects_named"] == 0, "Use once added an object to the project (it keeps a mesh only)")
+    return f"1 top · 4 bottom · {s['rows']} row, WLL {s['wll']:g} t, {s['triangles']} triangles"
 
 
 def _gear_points(scene):
@@ -484,6 +513,15 @@ stop("lifting_gear", MOTION, "lifting", "Lifting: the Lifting gear window",
      "for the 10 mm eye plates in the shackles' wider jaws (spacers keep a shackle in line).",
      where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.419", check=_check_lifting_gear, setup=_lift_gear,
      order=810)
+
+stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",
+     "An invented H-frame spreader was made from its STEP file with 8 Lifting plan > Equipment > Make lifting gear…: "
+     "the app proposed its top padeye and its four hooks (1 top · 4 bottom), its WLL 12 t was typed and Use once kept it "
+     "in the project. Equipment lists it under 'Own lifting gear in this project' (nothing new in the 3D view: it is "
+     "kept as data and a mesh). Press its Edit… to open the window: the page on the left (steps 1–5, one open; Keep it "
+     "at the bottom), the H-frame alone on the right with green top and blue bottom markers; hover a hole to light it.",
+     where="8 Lifting plan > Equipment > Make lifting gear…", since="0.2.464", check=_check_own_gear, setup=_own_gear,
+     order=815)
 
 stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      "The pump skid is lifted onto a spot on the quay beside it: 8 Lifting plan > Lift path & checks proposed the "

@@ -43,7 +43,7 @@ def _fresh() -> dict:
             "tri_axis": None, "axes": None, "axis_part": None, "hover": None, "msg": "", "bad": False,
             "open": "model", "history": [], "scene": "", "batch": None, "framed": False, "edit": None,
             "read_s": None, "find_s": None, "picture_s": None, "icon": 0, "image": None, "filling": False,
-            "t_read": 0.0}
+            "t_read": 0.0, "kept_positions": {}}
 
 
 S.update(_fresh())
@@ -88,7 +88,7 @@ def reset() -> None:
 def _clear_model() -> None:
     S.update(parts=[], item=None, mesh=None, bvh=None, tri_axis=None, axes=None, axis_part=None, hover=None,
              batch=None, history=[], framed=False, find_s=None, read_s=None, edit=None, icon=0, image=None,
-             page_top=0, page_bottom=0)
+             page_top=0, page_bottom=0, kept_positions={})
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -368,12 +368,14 @@ def sync_fields() -> None:
 # --------------------------------------------------------------------------------------------------------------------
 # the points: clicks, history
 
-def snapshot() -> None:
-    """Keep the item as it is for the window's own Ctrl+Z (before a change)."""
+def snapshot(sync: bool = True) -> None:
+    """Keep the item as it is for the window's own Ctrl+Z (before a change). ``sync=False``: the fields already hold
+    the change (a switch of "What it is"), so the item is kept as it was."""
     it = S["item"]
     if it is None:
         return
-    sync_fields()
+    if sync:
+        sync_fields()
     S["history"].append(copy.deepcopy(it))
     del S["history"][:-HISTORY]
 
@@ -383,7 +385,15 @@ def undo() -> bool:
     if not S["history"]:
         say("Nothing to undo in this window")
         return False
-    S["item"] = S["history"].pop()
+    now = S["item"]
+    sync_fields()
+    _remember_positions(now)
+    back = S["history"].pop()
+    # what was typed is not a click: the typed values stay (Ctrl+Z in a field takes typing back)
+    back.name, back.wll, back.mass_plate = now.name, now.wll, now.mass_plate
+    back.top_sling_angle_max = now.top_sling_angle_max
+    _restore_positions(back)
+    S["item"] = back
     fill_fields()
     say("Undone – the window's last change")
     return True
@@ -421,9 +431,13 @@ def all_points():
     return [(q, "top") for q in it.top] + [(q, "bottom") for q in it.bottom] + [(q, "") for q in it.left_out]
 
 
-def near_point(p, reach: float):
+def near_point(p, reach: float, patterns: bool = True):
+    """(distance, point, where) of the nearest point within reach of p, or None; ``patterns=False``: a grey row that
+    is a bolted joint's pattern is passed over (a click never makes one a lift point – 0605)."""
     best = None
     for q, where in all_points():
+        if not patterns and where == "" and q.kind == "pattern":
+            continue
         d = float(np.linalg.norm(np.asarray(q.p, float) - np.asarray(p, float)))
         if d <= max(reach, NEAR_M) and (best is None or d < best[0]):
             best = (d, q, where)
@@ -481,7 +495,7 @@ def click_ray(origin, direction, click_as: str = "AUTO") -> str:
         reach = bore or 0.0
     else:
         c, axis, bore, plate, part, reach = loc, None, None, None, "", 0.0
-    near = near_point(c, reach)
+    near = near_point(c, reach, patterns=False)
     if near is not None:
         snapshot()
         _d, q, where = near
@@ -507,17 +521,41 @@ def _renamed() -> None:
     """After a change of the points: names and positions again (the typed position WLLs kept by name)."""
     it = S["item"]
     sync_fields()
-    old = {p.name: p.wll for p in it.positions}
+    _remember_positions(it)
     if S["door"] == "EDIT":                            # the saved names stay; a new point gets a free one
         _name_new(it)
     else:
         LO.name_points(it.top, it.bottom, it.left_out)
     it.positions = LO.propose_positions(it.bottom, it.top, it.cog)
-    for p in it.positions:
-        if p.name in old and p.wll is None:
-            p.wll = old[p.name]
+    _restore_positions(it)
     it.position = min(it.position, max(0, len(it.positions) - 1))
     fill_fields()
+
+
+def _position_key(it, pos) -> tuple:
+    """A position by the places of its load points (its name may be typed, its index may move)."""
+    return tuple(sorted(tuple(np.round(np.asarray(it.bottom[i].p, float), 4)) for i in pos.bottom
+                        if 0 <= i < len(it.bottom)))
+
+
+def _remember_positions(it) -> None:
+    """Keep each position's name and typed WLL by its load points – a click that proposes the positions again (an
+    unticked top point, then ticked again) gives them back (found by the independent tests of task 0606)."""
+    kept = S.setdefault("kept_positions", {})
+    for p in it.positions:
+        key = _position_key(it, p)
+        if key:
+            kept[key] = (p.name, p.wll)
+
+
+def _restore_positions(it) -> None:
+    kept = S.get("kept_positions") or {}
+    for p in it.positions:
+        old = kept.get(_position_key(it, p))
+        if old is not None:
+            p.name = old[0] or p.name
+            if p.wll is None:
+                p.wll = old[1]
 
 
 def _name_new(it) -> None:
@@ -569,11 +607,33 @@ def hole_rays() -> list:
 # --------------------------------------------------------------------------------------------------------------------
 # the steps
 
+NAME_MAX = 80                    # characters: a library item's name is its folder's and file's name too
+
+
+def name_problem(name: str) -> str:
+    """Why a name cannot be saved ('' = it can): one the checks above it already refuse (empty) gives ''."""
+    from ..core import lifting_library as LL
+    name = (name or "").strip()
+    if not name:
+        return ""
+    if len(name) > NAME_MAX:
+        return f"The name is {len(name)} characters long: at most {NAME_MAX} (it names the item's file too)"
+    try:
+        LL.folder_name(name)
+    except LL.LibraryError:
+        return "The name needs a letter or a digit (it names the item's file too)"
+    return ""
+
+
 def checks() -> list:
     if S["item"] is None:
         return []
     sync_fields()
-    return LO.checks(S["item"])
+    cs = LO.checks(S["item"])
+    why = name_problem(S["item"].name)
+    if why:
+        cs = [LO.Check(LO.RED, why, "bad_name")] + list(cs)
+    return cs
 
 
 POINT_IDS = {"no_top", "no_bottom", "bottom_above_top", "empty_position", "no_position"}
@@ -588,7 +648,7 @@ def step_done(step: str, cs=None) -> bool:
         return False
     ids = {c.id for c in (checks() if cs is None else cs) if c.level == LO.RED}
     return {"kind": True, "points": not ids & POINT_IDS, "wll": not ids & WLL_IDS,
-            "name": "no_name" not in ids}.get(step, False)
+            "name": not ids & {"no_name", "bad_name"}}.get(step, False)
 
 
 def first_open() -> str:
@@ -755,6 +815,8 @@ def library_target(folder: str, name: str | None = None) -> str:
     name = (it.name if it is not None else "") if name is None else name
     if not folder or not name.strip():
         return ""
+    if name_problem(name):
+        return ""
     stem = LL.folder_name(name)
     return os.path.join(folder, stem, stem + ".json")
 
@@ -771,6 +833,9 @@ def save_library(folder: str) -> str:
         raise LO.OwnError("No folder for lifting equipment you can save into: add one in Fresing Settings > "
                           "Locations")
     sync_fields()
+    why = name_problem(S["item"].name)
+    if why:
+        raise LO.OwnError(why)
     target = library_target(folder)
     old_rev, old_hash = None, None
     if target and os.path.isfile(target):
@@ -905,3 +970,38 @@ def edit_library(path: str) -> str:
 def is_own(data) -> bool:
     """A library item's data made with Make lifting gear (Edit… is offered for it)."""
     return isinstance(data, dict) and str(data.get("source", "")) == LO.SOURCE
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# the example the test tour and the PC check share (one helper, CLAUDE.md 8: share set-up helpers)
+
+EXAMPLE_FILE = "test_gear_hframe.step"         # invented H-frame (task 0605's test gear): 1 top, 4 hooks
+EXAMPLE_WLL = 12.0                             # t, typed as from its plate (invented)
+
+
+def set_up_example(scene, data_folder: str) -> str:
+    """The H-frame read with door 1, its WLL typed, kept with Use once. Returns its name; ValueError in words."""
+    S["scene"] = scene.name
+    err = read_file_now(os.path.join(data_folder, EXAMPLE_FILE))
+    if err:
+        raise ValueError(f"Make lifting gear did not read the H-frame: {err}")
+    F().wll = EXAMPLE_WLL
+    sync_fields()
+    red = [c.words for c in checks() if c.level == LO.RED]
+    if red:
+        raise ValueError("Make lifting gear refuses the H-frame: " + " ".join(red))
+    use_once(scene)
+    return S["item"].name
+
+
+def example_summary(scene, name: str) -> dict:
+    """What a kept gear holds: {'top', 'bottom', 'rows', 'objects_named', 'wll', 'triangles'} (tour + PC check)."""
+    row = in_project(scene, name)
+    out = {"rows": len(scene.fresing.lifting.own_gear), "top": 0, "bottom": 0, "wll": None, "triangles": 0,
+           "objects_named": sum(1 for o in scene.objects if o.name.startswith(MESH_PREFIX))}
+    if row is None:
+        return out
+    item = LO.read(LO.read_copy(row.data))
+    out.update(top=len(item.ticked("top")), bottom=len(item.position_points()), wll=item.lowest_wll(),
+               triangles=len(row.mesh.polygons) if row.mesh is not None else 0)
+    return out

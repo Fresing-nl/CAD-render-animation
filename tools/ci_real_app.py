@@ -76,7 +76,7 @@ RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 21, "surroundingshall": 7, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 250, "pccheckheavy": 17, "update": 66, "tour": 182, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 251, "pccheckheavy": 17, "update": 66, "tour": 183, "tourui": 36, "layout": 66,
               "panel": 39, "start": 46, "startupdate": 13, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
@@ -85,7 +85,7 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 44, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 53,
-              "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
+              "paintundo": 24, "gear": 42, "owngear": 30, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
               "sidelook": 49, "maker": 23}
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
@@ -196,6 +196,12 @@ TESTS = {
              "lights its point, Remove, a card, a swivel from the gear strip, Put on the load (the gear drawn, the words), "
              "Take off, Save / Load a saved set, the Client view, Close and open again (ui_test_gear.py)",
              "ui_test_gear.py", True),
+    "owngear": ("Real app: the Make lifting gear window (task 0606) – opened and laid out at 1080p size, the H-frame's STEP "
+                "read (nothing enters the project), its points proposed, a hole lit by hovering, a click unticks a point "
+                "and Ctrl+Z over the window ticks it again, a click adds a hole, the WLL folds the steps, Use once (one "
+                "Ctrl+Z / Ctrl+Shift+Z in the main window), the yoke from selected parts, the adjustable beam's positions, "
+                "Save to my library, Close and open again at its size (ui_test_own_gear.py)",
+                "ui_test_own_gear.py", True),
     "gearnodes": ("Real app: the lifting-gear canvas, top-down (task 0545) – our Home at 100 %, one calm node look, dots and "
                   "use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and no "
                   "empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the gear "

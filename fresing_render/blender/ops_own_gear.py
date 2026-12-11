@@ -20,8 +20,14 @@ WHAT = {"SPREADER": "A beam: one or two top points, load points along one line (
         "TOOL": "Anything else: one top point, load points where you click them"}
 
 
+_KINDS: list = []          # kept alive: Blender reads a dynamic enum's strings after the callback returned
+
+
 def _kinds(self, context):
-    return [(k, str(v[2])[:1].upper() + str(v[2])[1:], WHAT.get(k, ""), i) for i, (k, v) in enumerate(LO.KINDS.items())]
+    if not _KINDS:
+        _KINDS.extend((k, str(v[2])[:1].upper() + str(v[2])[1:], WHAT.get(k, ""), i)
+                      for i, (k, v) in enumerate(LO.KINDS.items()))
+    return _KINDS
 
 
 def _view():
@@ -43,7 +49,7 @@ def _typed(self, context):
 def _kind_changed(self, context):
     if OG.S.get("filling") or OG.S["item"] is None:
         return
-    OG.snapshot()
+    OG.snapshot(sync=False)                    # the field holds the new kind already: keep the item as it was
     OG.sync_fields()
     OG.redraw()
 

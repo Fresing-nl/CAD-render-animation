@@ -10,6 +10,8 @@ Plain glTF 2.0 (a viewer shows it upright): Blender's (x, y, z) is written as gl
 
 from __future__ import annotations
 
+import struct
+
 import numpy as np
 
 from . import web3d
@@ -73,8 +75,17 @@ def write_glb(points, triangles, axes=None, axis_faces=None, name: str = "Liftin
 
 def read_glb(data: bytes) -> dict:
     """``write_glb``'s file back: {'points', 'triangles', 'axes', 'axis_faces'} (Blender's frame). ValueError when it is
-    not such a file."""
-    doc, binary = web3d.read_glb(data)
+    not such a file (also one cut short, or a model from another program with no points)."""
+    try:
+        return _read_glb(data)
+    except ValueError:
+        raise
+    except (KeyError, IndexError, TypeError, AttributeError, struct.error) as exc:
+        raise ValueError(f"the file is not a model this app wrote ({type(exc).__name__})") from None
+
+
+def _read_glb(data: bytes) -> dict:
+    doc, binary = web3d.read_glb(bytes(data or b""))
     meshes = doc.get("meshes") or []
     if not meshes or not meshes[0].get("primitives"):
         raise ValueError("the file holds no model")
@@ -92,6 +103,6 @@ def read_glb(data: bytes) -> dict:
         af = np.asarray(ex.get("axis_faces") or [], np.int64).reshape(-1, 3)
     except (TypeError, ValueError):
         ax, af = np.zeros((0, 7)), np.zeros((0, 3), np.int64)
-    if len(af) and (af[:, 2].max() >= len(ax) or af[:, 0].min() < 0 or (af[:, 0] + af[:, 1]).max() > len(T)):
+    if len(af) and (af[:, 2].max() >= len(ax) or af.min() < 0 or (af[:, 0] + af[:, 1]).max() > len(T)):
         af = np.zeros((0, 3), np.int64)                     # a damaged list of round faces: the model alone
     return {"points": P.astype(np.float32), "triangles": T, "axes": ax, "axis_faces": af}

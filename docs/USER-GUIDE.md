@@ -8165,6 +8165,47 @@ A set with a spreader and legs beside it (two paths to the hook) cannot be put o
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
 
+<a id="lifting-own-gear"></a>
+### Make your own lifting gear
+
+<img src="img/own_gear_window.png" alt="The Make lifting gear window: the steps on the left with 4 WLL and mass open, the H-frame on the right with its green top point and blue load points">
+
+**Make lifting gear…** (8 Lifting plan > Equipment) makes a piece of **your own lifting gear** – a spreader beam, a
+lifting frame, a yoke or a special tool – from its model, in a window of its own that fits a 1080p screen. Left the
+steps, right the gear's **own 3D view**: only the gear, never your project.
+
+1. **The model.** **Pick a STEP file…** reads the gear's STEP file in the background (a few seconds, **Cancel** stops
+   it): nothing enters your project. Or switch to *Parts in this project*, select the gear's parts (or its
+   sub-assembly) in the main 3D view and press **Use the selected parts**.
+2. **What it is** – spreader, frame, yoke or tool – is proposed from its points; pick another when it guessed wrong.
+3. **Where it hangs, where loads hang.** The app **proposes** the points: the top point where it hangs in **green**, the
+   load points in **blue**, the centre of gravity in orange; points it found but did not use are grey rows (a blind hole,
+   a hole a bolt sits in) – one click adds one. **Hover** a round hole on the right to light it; **click** a marker to
+   tick or untick it, or a hole to add it (*A click in a hole adds*: by height, a top point or a bottom point). A click
+   that is not on a hole says why at the bottom of the view. **Ctrl+Z over this window** undoes its last click (50
+   steps); Ctrl+Z over the main window is the project's own undo. An **adjustable spreader** gets its **positions**
+   (the load points used together), named by their width – *4 m*, *3 m*, *2 m*; the blue markers are the position
+   shown, the other positions' points are dim.
+4. **WLL and mass.** Type the **WLL** from the gear's plate or certificate – red until it is typed: the app never
+   guesses it. An adjustable spreader has **one WLL per position** (type a position's name over when the plate names it
+   otherwise). Its own mass comes from the model; type the **mass on the plate** when there is one (it wins – a hollow
+   section drawn solid weighs too much). The **top sling angle limit**: type it as the plate words it and pick beside it
+   *from the plumb* (the vertical) or *from the level* (60° from the level = 30° from the plumb).
+5. **Name and picture.** The name its card shows; the picture is made from the model.
+6. **Keep it** – always at the bottom, with at most two red and two amber lines of what is still wrong:
+   **Use once** keeps the gear in this project only (it opens on any PC, also without your library);
+   **Save to my library** saves it in your *Lifting equipment* folder for every project – the item, its model (a
+   `.glb` the app writes, plus the STEP when it came from one) and its picture. A name that is already there asks
+   before it replaces. Which of the two comes first and blue: **Fresing Settings > General > Own lifting gear**
+   (Use once unless you change it).
+
+Only one step is open at a time; the page opens the next one not done by itself (after the file is read it opens
+4 WLL – the only thing the app cannot propose). The window opens again at its size and place.
+
+**Edit…** opens a gear again with its points and WLLs: 8 Lifting plan > Equipment lists the gear kept in this project
+under *Own lifting gear in this project*, each with **Edit…** (and **X** to remove it); a gear in your library you
+made this way has **Edit <name>…** when you pick it in the library list.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 
