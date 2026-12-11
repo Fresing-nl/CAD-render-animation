@@ -538,8 +538,8 @@ class Terrain:
 
     def _dirty(self, win, normals: bool = False) -> None:
         """The tiles of ``win`` must be written again. A height change also turns the normals of the points next to it
-        (central differences), so with ``normals`` the window counts one point wider – else a tile beside the window
-        kept its old border normals and showed a seam."""
+        (central differences), so with ``normals`` the window counts one point wider: a change that reaches a window's
+        edge (a stamp's own shape, a hard edge) can never leave a neighbour tile with old border normals – a seam."""
         if normals:
             ny, nx = self.shape
             rows, cols = win
