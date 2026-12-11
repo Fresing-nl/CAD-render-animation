@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.460 – 11 Dec 2026 – Slings round a part: the groundwork (task 0602)
+
+- **Slings round a part – the groundwork.** The app can now work out how a sling lies when it goes *round* a part
+  instead of hanging from a lift point: choked, in a basket or wrapped twice, with a round sling, a new flat **web
+  sling** (EN 1492-1, colours by WLL) or a chain. It takes the part's own shape at the spot (only that part), finds
+  where a choke settles (120° on its own, or where you put it if friction holds it there), hangs the load with it and
+  rates the sling in that hitch: choke 0.8, basket 2.0 / 1.4 / 1.0 by the legs' angle, less for a tight choke angle or
+  a chain over a sharp edge. The checks say in plain words when an edge needs protection (ticked pads turn that line
+  green), when a single basket round a round part may roll out, when a sling is too short or carries more than its
+  rating – only red lines will stop "Put on the load". An endless round sling is reckoned as the two flattened strands
+  it really is. Nothing shows in the app yet: drawing the slings and the click on the part follow in the next tasks.
+
 ## 0.2.459 – 11 Dec 2026 – Exploded views: dragging no longer traps the mouse (task 0600)
 
 - **Drag in the view lets the mouse go.** Pressed in the Exploded views window, the drag used to hold the mouse inside
