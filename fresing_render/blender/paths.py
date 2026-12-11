@@ -1963,8 +1963,9 @@ def _summary(scene, item, geo: dict) -> list[str]:
     kinds = {}
     for c in item.contacts:
         kinds[c.kind] = kinds.get(c.kind, 0) + 1
-    words = {"BEND": "bend", "ROLLER": "roller", "SHEAVE": "sheave", "CHUTE": "chute"}
-    counts = ", ".join(plural(kinds[k], words[k]) for k in ("SHEAVE", "ROLLER", "CHUTE", "BEND") if kinds.get(k))
+    words = {"BEND": "bend", "ROLLER": "roller", "SHEAVE": "sheave", "CHUTE": "chute", "GRIP": "grip"}
+    counts = ", ".join(plural(kinds[k], words[k]) for k in ("SHEAVE", "ROLLER", "CHUTE", "BEND", "GRIP")
+                       if kinds.get(k))
     name = label(item)
     notes = [f"Cable '{name}': {counts}; Ø {_mm(item.cad_diameter)} mm, {geo['length']:.2f} m; the path is at most "
              f"{_mm(geo['deviation'])} mm off the cable as drawn in CAD"]
@@ -3049,6 +3050,9 @@ def _which_of(item, which) -> str:
         raise PathError(f"'{which}' is no end or contact of the cable") from None
     if not 0 <= i < len(item.contacts):
         raise PathError(f"The cable has no contact number {i + 1}")
+    if item.contacts[i].kind == "GRIP":
+        raise PathError(f"'{item.contacts[i].name}' grips the cable: untick its Grips to let the cable run free "
+                        "through it")
     if item.contacts[i].kind not in SHAPING:
         raise PathError(f"'{item.contacts[i].name}' is a roller: the cable only rests on it, so there is nothing "
                         "to let go")
@@ -3989,7 +3993,8 @@ def _fit_wheel(scene, item, row: dict, hit_dir, memo: dict):
                 index = n
                 break
             seen += 1
-    while index > 0 and item.contacts[index - 1].kind == "ROLLER" and item.contacts[index - 1].s > new["s"]:
+    while (index > 0 and item.contacts[index - 1].kind in ("ROLLER", "GRIP")
+           and item.contacts[index - 1].s > new["s"]):
         index -= 1
     return index, new
 
