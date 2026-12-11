@@ -15,6 +15,15 @@ with and without a slide; ``SWITCH_STEP=<file>``: that model instead of the test
 Screenshots and ui_test_switch.log go to $UITEST_OUT (default ~/fresing_ui_test_switch).
 """
 
+META = {
+    "key": "switch",
+    "checks": 23,
+    "run": "app",
+    "about": ("Real app: the Blender switch (task 0647) – off by default and not drawn, on: the pill at the top bar's "
+              "right end, a switch repaints the bar with no mouse move, the fill slides, a click on the pill goes "
+              "back, none in the Client view, Ctrl+Z after a switch keeps it, the user's choice kept (ui_test_switch.py)"),
+}
+
 import json
 import os
 import statistics

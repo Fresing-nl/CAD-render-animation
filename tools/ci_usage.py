@@ -34,6 +34,8 @@ from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ci_status import TASK_NO  # noqa: E402  (task 0654: one task-number pattern – 0585d3 too)
 REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
 WORKFLOW = "tests.yml"
 TEST_PREFIXES = ("Linux - test suite", "Linux - real app", "Windows - install", "Linux - real assets pack")
@@ -67,9 +69,9 @@ def fetch(since: str, until: str | None) -> list[dict]:
     for r in runs:
         jobs, jp = [], 1
         while True:
-            jd = gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=100&page={jp}&filter=latest")
+            jd = gh(f"repos/{REPO}/actions/runs/{r['id']}/jobs?per_page=50&page={jp}&filter=latest")  # 0583d: 100 gave 502
             jobs += jd.get("jobs", [])
-            if len(jd.get("jobs", [])) < 100:
+            if len(jd.get("jobs", [])) < 50:
                 break
             jp += 1
         out.append({
@@ -121,8 +123,8 @@ def minutes(a: datetime | None, b: datetime | None) -> float:
 
 
 def task_of(run: dict) -> str:
-    m = re.search(r"\b(?:Task|task|Study)[ /-]?(\d{4}[a-z]?)", run["message"]) or \
-        re.search(r"(\d{4}[a-z]?)", run["branch"] or "")
+    m = re.search(rf"\b(?:Task|task|Study)[ /-]?({TASK_NO})(?![0-9A-Za-z])", run["message"]) or \
+        re.search(rf"(?<![0-9A-Za-z])({TASK_NO})(?![0-9A-Za-z])", run["branch"] or "")
     return m.group(1) if m else "?"
 
 
@@ -190,8 +192,9 @@ def busiest(runs: list[dict], top: int = 8) -> list[tuple[datetime, int, int]]:
     return sorted(rows, key=lambda r: (-r[1] - r[2], r[0]))[:top]
 
 
-CLAIM_RE = re.compile(r"Version claim: (?:(\d+\.\d+\.\d+) for|no version for) task (\d{4}[a-z]?)")
-FREE_RE = re.compile(r"(?:Version claim: free again \(task (\d{4}[a-z]?)|Task (\d{4}[a-z]?): .*version claim emptied)")
+CLAIM_RE = re.compile(rf"Version claim: (?:(\d+\.\d+\.\d+) for|no version for) task ({TASK_NO})\b")
+FREE_RE = re.compile(rf"(?:Version claim: (?:free again \(task|taken out for task|taken back by task) ({TASK_NO})\b"
+                     rf"|Task ({TASK_NO}): .*version claim emptied)")
 
 
 def claims(since: datetime, ref: str = "origin/main") -> list[dict]:

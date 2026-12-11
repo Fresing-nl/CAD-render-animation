@@ -1520,9 +1520,13 @@ def register() -> None:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
+    from . import ops_xviews
+    ops_xviews.add_keys()                        # task 0600 (b): drag the piece straight in the 3D view
 
 
 def unregister() -> None:
+    from . import ops_xviews
+    ops_xviews.remove_keys()
     overlay_off()
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)

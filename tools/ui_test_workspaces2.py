@@ -10,6 +10,16 @@ end, so the next test in this settings folder starts as before.
         --app-template fresing_render --enable-event-simulate --python tools/ui_test_workspaces2.py
 Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_workspaces2)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "workspaces2",
+    "checks": 22,
+    "run": "app",
+    "about": ('Real app: workspaces round 2 – a new user starts in Essentials, the drop-down with stars on top, Sales, '
+              'Use for new projects, kept over a restart (ui_test_workspaces2.py)'),
+}
+
 import json
 import os
 import subprocess

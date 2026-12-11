@@ -89,5 +89,9 @@
  ["picture in each weather", ["each-weather"]],
  ["job cards", ["job-cards"]],
  ["screws turn out", ["unscrew-fasteners"]],
+ ["floor plan", ["surroundings-maker"]],
+ ["dxf of the hall under the machine", ["surroundings-maker"]],
+ ["make my own spreader beam", ["lifting-own-gear"]],
+ ["crane in the hall", ["overhead-crane"]],
  ["blender button top right", ["blender-switch"]]
 ]

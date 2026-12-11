@@ -11,6 +11,17 @@ mock-ups of the three places compared (top bar / 3D view header / a corner of th
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_lead_motions.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "leadmotions",
+    "checks": 27,
+    "run": "app",
+    "about": ('Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, one '
+              'click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their windows,'
+              ' the Client view moves the sliders but cannot edit (ui_test_lead_motions.py)'),
+}
+
 import importlib
 import math
 import os
@@ -208,12 +219,23 @@ def s_find_button():
 @step
 def s_find_button_2():
     ui_lm = mod("blender.ui_lead_motions")
+    if S.pop("regrab", False):                               # a second pair of pictures: the bar with the button
+        S["on"] = find_button()                              # again, then without it at the next call
+        redraw_all()
+        return "again"
     off = grab("_topbar_off.png", (0, 0, win0().width, topbar_height()))
     ui_lm.HIDE[0] = False
     redraw_all()
     cols = _diff_columns(S["on"], off)
-    check("the top bar draws the Lead motions button", ui_lm.DRAWN["button"] > S["drawn0"] and cols is not None,
-          f"columns {cols}")
+    # Task 0583d: on a slow runner the whole bar now and then differed between the two pictures (columns (1, 1797)),
+    # and the click landed in the bar's middle. A button is far narrower than the bar: take the pair again.
+    if (cols is None or cols[1] - cols[0] > win0().width // 3) and S.get("find_tries", 0) < 3:
+        S["find_tries"] = S.get("find_tries", 0) + 1
+        log(f"the top bar differed in columns {cols}: the pictures again ({S['find_tries']})")
+        S["regrab"] = True
+        return "again"
+    check("the top bar draws the Lead motions button", ui_lm.DRAWN["button"] > S["drawn0"] and cols is not None
+          and cols[1] - cols[0] <= win0().width // 3, f"columns {cols}")
     S["button"] = cols
     return 1.0
 

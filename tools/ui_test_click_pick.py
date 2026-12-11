@@ -22,6 +22,18 @@ On the test crane (draft), simulated clicks in the real app:
         -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_click_pick.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "clickpick",
+    "checks": 42,
+    "run": "app",
+    "about": ("Real app: what one click in the 3D view picks – the front part under the pointer at a part's edge and in"
+              ' 12 clicks at one spot, Subassembly then a click again one level deeper and back, Shift+click, '
+              "Ctrl+click and a drag stay Blender's, Measure / Paint faces / Place's arrow take their clicks, the "
+              'right-click menu and Exploded views follow, the Client view selects nothing (ui_test_click_pick.py)'),
+}
+
 import importlib
 import math
 import os

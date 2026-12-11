@@ -90,3 +90,14 @@ clash check along the slider = later (pick 11).
 - The usual: lane runs while building, one `[full run]`, claim, catch-up, merge (CLAUDE.md section 2).
 
 ## Report (filled in by the chat that did the task)
+
+**What changed.** `core/web3d_lead.py`: `motion_entry(…, kids)` writes child rows `{"m","from","to","start","end","easing"}`, `"menu": false` (only when off) and `"stops"` (only when any); `motion_values` / `child_positions` = the Python twins of the page's recursion; `joint_values` runs over composites. `blender/web3d_lead.py`: every lead motion that moves a page joint goes in (also one not in the menu), indexes = place in the list, `at` through `position_of(lib=)`. `fr_page.js`: `motionValues` recurses (4 deep, loops left out, later bar wins), `childPositions` makes the children's sliders follow (`fby` = "moved by <composite>", cleared when the child itself moves), `playToStop`, test hooks `page.motionValues` / `page.childPositions`. `fr_player.js`: no row for `menu` false, stop chips, count = rows shown. Guide paragraph in `#web3d-motions`; PC-check line `web3d.lead_motions` got a fourth lead motion "Set up" (hidden child, two stops).
+
+**Tests.** New `tests/test_web3d_lead_composite.py` (twin vs `core/lead_motions` on 80 random libraries incl. loops: within 1e-9; the page's JS vs the twin in Chromium; entry JSON of a joint-only motion byte for byte; the panel: rows, chips, children follow, `lead=` link); `test_web3d_lead_blender.py`: the crane with a composite + hidden child + stops, page vs app within 0.5 mm at 25 / 50 / 75 / 100 % and after a child moved by hand. Existing lead, player, xview, functions and guide tests pass.
+
+**Measured (4-core web machine, the tiny test page – the stress model is not available here).** One slider move: composite of 3 children 22 µs, 3 flat joint rows 11 µs (3,000 moves). Page code +5.5 KB (`fr_page.js` +3.6, `fr_player.js` +1.8). A composite adds no clip, only its rows to the page data. Joint clips unchanged; I saw no case where a composite's values leave its children's ranges.
+
+**Open / decisions.** (1) Tour not changed: the `web3d` stop checks every lead motion of the set reaches the page (a composite is one more); changing the shared lead set would touch the "Every function" animation – the PC-check line covers the composite. (2) A child that follows a composite shows "moved by <composite>" (brief + study mock); the app shows nothing there while its joints match – one line to change if the owner wants the page to match. (3) After Back to start the composite can say "moved by <child>" (the page's old used-order rule, same for flat motions). (4) No change in `core/lead_motions.py`; no bug found there.
+
+**Runs.** One `[full run]`; its 7 Windows pieces failed only because the build job queued over 15 min (GitHub's job cap, memory note), re-run → green.
+

@@ -25,10 +25,11 @@ FINISHES = os.path.join(HERE, "test_finishes.step")
 
 def test_the_25_finishes_are_library_materials():
     with_finish = {k for k, v in materials_lib.MATERIALS.items() if v.get("finish")}
-    assert with_finish == set(fc.FINISHES) and len(fc.FINISHES) == 25
-    # the study's numbers (0270): 23 in task 0274, carbon (17) and perlage (27) in 0318; welds (21) are 0319's own
+    assert with_finish == set(fc.FINISHES) and len(fc.FINISHES) == 27
+    # the study's numbers (0270): 23 in task 0274, carbon (17) and perlage (27) in 0318; welds (21) are 0319's own;
+    # the two sling looks (28, 29) in task 0603
     # objects, rust (23) is the groups' Rust slider
-    assert sorted(f["n"] for f in fc.FINISHES.values()) == sorted(set(range(1, 28)) - {21, 23})
+    assert sorted(f["n"] for f in fc.FINISHES.values()) == sorted(set(range(1, 30)) - {21, 23})
     numbers = list(materials_lib.UIDS.values())
     assert len(numbers) == len(set(numbers)) == len(materials_lib.MATERIALS)
     assert all(materials_lib.UIDS[k] >= 62 for k in fc.FINISHES)          # new numbers only, none reused
@@ -411,3 +412,86 @@ def test_sheet_faces_holes_only_on_the_sheet():
     # the see-through finishes write face data, the others with a box pattern do not
     assert fc.needs_faces("grille") and fc.needs_faces("perforated") and fc.needs_faces("expanded")
     assert not fc.needs_faces("tread") and not fc.needs_faces("crosshatch")
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# task 0603: the two sling looks, on a band drawn by core/lifting_shapes (its zones and stripes as mesh data)
+# ---------------------------------------------------------------------------------------------------------------
+
+def _sling_strip(bpy, name, look, colour, stripes):
+    """A flat band 0.4 m long along x, 60 mm wide: body, the plain label, the stitched overlap, the eye's sleeve –
+    0.1 m each – with the look on it. Returns the object."""
+    from fresing_render.blender import materials
+    from fresing_render.core import lifting_shapes as LS
+    n = 81
+    P = np.c_[np.linspace(0.0, 0.4, n), np.zeros(n), np.zeros(n)]
+    N = np.tile([0.0, 0.0, 1.0], (n, 1))
+    zone = np.repeat([LS.ZONE_BODY, LS.ZONE_LABEL, LS.ZONE_STITCH, LS.ZONE_SLEEVE], 20).tolist() + [LS.ZONE_SLEEVE]
+    m = LS._ribbon(P, N, 0.06, 0.006, LS.DETAIL["near"], zone=np.array(zone), band=True, stripes=stripes)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(m.verts.tolist(), [], m.tris.tolist())
+    me.update()
+    for key in (LS.SLING_ATTR, LS.SLING_WIDTH):
+        a = me.attributes.new(key, "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", np.ascontiguousarray(m.attrs[key], np.float32).reshape(-1))
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    materials.build_nodes(mat, look, colour)
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def test_the_sling_looks_draw_the_zones_of_a_sling_mesh(blender, tmp_path):
+    bpy = blender
+    from fresing_render.blender import finishes
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    web = _sling_strip(bpy, "web", "sling_web", "#3E8E41", 2)             # a 2 t web sling: green, two stripes
+    rnd = _sling_strip(bpy, "round", "sling_round", "#3E8E41", 0)
+    rnd.location.y = 0.1
+    for ob in (web, rnd):
+        nodes = ob.data.materials[0].node_tree.nodes
+        assert not [nd for nd in nodes if nd.type == "TEX_IMAGE"]         # a plain tag: no text, no logo, no picture
+        read = {nd.attribute_name for nd in nodes if nd.type == "ATTRIBUTE" and nd.attribute_type == "GEOMETRY"}
+        assert {finishes.SLING_ATTR, finishes.SLING_WIDTH} <= read
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 0.4
+    cam.location = (0.2, 0.05, 1.0)
+    sc.camera = cam
+    sc.world = bpy.data.worlds.new("w")
+    sc.world.use_nodes = True
+    sc.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 1.0
+    sc.world.node_tree.nodes["Background"].inputs["Color"].default_value = (1, 1, 1, 1)
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples, sc.cycles.use_denoising = 12, False
+    sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 400, 200, 100
+    sc.view_settings.view_transform = "Standard"
+    sc.render.image_settings.file_format, sc.render.image_settings.color_depth = "PNG", "8"
+    sc.render.filepath = str(tmp_path / "slings.png")
+    bpy.ops.render.render(write_still=True)
+    img = bpy.data.images.load(sc.render.filepath)
+    px = np.array(img.pixels[:], np.float32).reshape(200, 400, 4)[:, :, :3]          # rows from the bottom
+    # 1 mm a pixel: the web band is rows 20 … 80 (y −30 … 30 mm), the round sling's rows 120 … 180
+    for row0, striped in ((20, True), (120, False)):
+        band = px[row0 + 4:row0 + 56]
+        body, label, stitch, sleeve = (band[:, x0 + 8:x0 + 92] for x0 in (0, 100, 200, 300))
+        r, g, b = body.reshape(-1, 3).mean(0)
+        assert g > 1.3 * r and g > 1.3 * b                                           # the group's colour: green
+        r, g, b = label.reshape(-1, 3).mean(0)
+        assert b > 1.5 * g and b > 3 * r                                             # the label: plain blue
+        assert label.reshape(-1, 3).std(0).max() < 0.06                              # … and nothing written on it
+        assert sleeve.mean() < 0.9 * body.mean()                                     # the eye's sleeve: darker
+        across = body.mean(axis=(1, 2))                                              # brightness across the band
+        middle = across[len(across) // 2 - 8:len(across) // 2 + 8]
+        if striped:
+            assert middle.min() < 0.65 * np.median(across)                           # black tracer stripes
+            dark = middle < 0.8 * np.median(across)
+            assert 2 <= int((np.diff(dark.astype(int)) == 1).sum() + dark[0]) <= 2   # two of them (2 t)
+        else:
+            assert middle.min() > 0.7 * np.median(across)                            # a round sling's cover: none
+        along = stitch.mean(axis=(0, 2)) if striped else stitch.mean(axis=(1, 2))
+        assert stitch.std() > 1.15 * body.std() or np.ptp(along) > 0.02              # thread shows on the overlap
+    bpy.ops.wm.read_factory_settings(use_empty=True)

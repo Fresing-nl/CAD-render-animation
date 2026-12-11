@@ -1328,8 +1328,18 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
   once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
-  (minutes)** 1–60, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
-  project's backups take. A big project (the demo is about 226 MB) takes that much per backup.
+  (minutes)** 1–30, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
+  project's backups take. A big project (the demo is about 226 MB) takes that much per backup. **Back up now** makes
+  one at once.
+- **A folder of your own (for a team):** **Backup folder** in the same box sends the backups to a folder you pick –
+  for example a folder on the company share – instead of the Backups folder next to the project. Each project gets a
+  folder of its own inside it, so two colleagues' projects of the same name do not mix. When that folder cannot be
+  reached (the share is not there), the backups go to the usual place and the app says so once; they move back by
+  themselves when the share is back. Leave it empty for the usual place.
+- **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
+  Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
+  update** (Update without saving). The label is in the file's name, in brackets.
+- **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
   opened straight from the Backups folder it may miss them.
 
@@ -4538,10 +4548,14 @@ view keeps its name in the project: open the window again later and it is there,
 2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
    whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
-3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
-   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
-   sub-assembly's axis, or type a distance in mm. The piece follows the mouse whether you are close or far away; hold
-   **Shift** to move it slowly. Click or Return keeps it, Esc or a right-click puts it back. Or type the distance in
+3. Move it: **press on the piece in the 3D view and drag** – let go and it stays there. Or press **Drag in the view**
+   in the window, move the mouse into the 3D view and drag there (the button's row then says "Move to the 3D view and
+   drag · click: keep · Esc / right-click: put back"; the mouse stays free, also over a second screen). A part with a
+   round axis (a wheel, a pin, a bearing) slides along that axis (the yellow line), anything else along the way
+   Explode moved it. Press **X**, **Y** or **Z** for its sub-assembly's axis, or type a distance in mm. The piece
+   follows the mouse whether you are close or far away; hold **Shift** to move it slowly. Click or Return keeps it,
+   Esc or a right-click puts it back – in the 3D view or in the window. Any other button you press while dragging
+   first keeps the move, then does its own work (Ctrl+Z then takes back one step at a time). Or type the distance in
    **X mm**, **Y mm**, **Z mm**. With **Shown** below 100 % the drag and the mm are what you see now: type 100 and the
    piece moves 100 mm on the screen. (G does not move a piece of an exploded view while the window is open: the
    status bar says "Drag the piece in the view".)
@@ -4692,6 +4706,19 @@ Good to know:
 - Only the joints of the lead motion you drag are touched: a slider change costs what moving those joints by hand
   costs (measured on a 4-core test machine, without drawing the view: 0.2 ms on the test crane and the test mill,
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
+
+**A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
+slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)
+and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
+joint of the lift's cranes back where the lift has it. Under the slider each crane has a
+bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
+entered), its rope off plumb in degrees; a red row is a check over its limit. The moments the app found (Off the
+ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
+are shown, read-only. The load follows the slider in an animation, in the render queue and with scripts off too.
+After reopening a project the bars say **Working out the lift…** for a moment. Changed a crane's lead motion by hand?
+The lift says so: Propose again to have them worked out. Deleting the lift's slider in **Edit lead motions…** asks
+first and deletes the whole lift; its load is put back where it stood. A load in a multi-crane lift cannot be hung on
+one crane with Rigging's **Hang on the hook**.
 
 <a id="measure"></a>
 ### Measure in the 3D view
@@ -5703,7 +5730,7 @@ Their settings appear under the choice:
   and directions, as a real sea has them, so the sea never repeats – also seen from high above or towards the
   horizon. White caps form only where waves are steep, in patches that come and go and drift with the wind, about
   as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
-  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel.
+  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
   **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
   **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
   the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see
@@ -5802,6 +5829,46 @@ sea stays round the machine as before.
 file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;
 **Use a sea preset** lists yours and your company's and department's, and puts one into this project. A set-up file
 (`.frsetup`) can bring a company's sea presets.
+
+
+<a id="surroundings-maker"></a>
+### Surroundings maker: your floor plan under the floor
+
+<img src="img/maker_plan.png" alt="The Surroundings maker window: the Workshop tab's Plan step on the left, a made-up hall's DXF on the floor under the test mill, seen from above">
+
+The **Surroundings maker** builds the place round your machine. Open it from the **Fresing** menu > **Surroundings
+maker…**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
+its top: **Outdoor** (comes with a later update – today use [Background & surroundings](#surroundings)) and
+**Workshop**; **Simple** shows the main settings, **More** all of them.
+
+The Workshop's first step is **1 Floor plan**: a drawing of your hall lies on the floor under the machine, so you can
+see where the machine stands and, in a later update, draw the walls over it.
+
+1. **Load plan…** – pick a **picture** (a photo or scan of a paper plan: PNG, JPG, TIF …), a **PDF** (pick the
+   **Page** of a PDF with several) or a **DXF** (from AutoCAD, Inventor, Fusion …; save a DWG as DXF first). A DXF
+   lists its **layers** with how many lines each has: untick a layer (texts, dimensions, furniture) and its lines go.
+   Layers that were switched off in the drawing start unticked. Texts and hatches are left out – the plan shows lines
+   only – and the step says which layers had nothing else.
+2. **Set the scale** – a DXF lands to scale by itself (its unit shows: "the drawing's unit: millimetres"); a picture
+   or a PDF lies 40 m long until you scale it. Click the two ends of a distance you know – a wall, a dimension line:
+   the click snaps to the end or middle of a line nearby (a ring shows it, and "end of a line"). Then type the
+   distance (**40.3 m**, **40300 mm**, **132 ft**) and press **Set the scale**. A line within 10° of straight across
+   or up the screen is turned straight too (untick **Straighten it** in the form to leave it as it is). Esc stops clicking.
+3. **Move** and **Turn** – drag in the view: the plan follows the mouse; Ctrl turns in steps of 15°. A click keeps
+   it, Esc or a right-click puts it back. Or type **X**, **Y** and **Turn** (More).
+4. **Fade** makes the plan lighter so the machine stands out; **Show in the picture** puts it in renders too (off by
+   default – the plan is for laying out, not for the picture).
+5. **Remove the plan** takes it away; Ctrl+Z brings it back.
+
+<img src="img/maker_scale.png" alt="Set the scale: the first click snapped to the end of the hall's wall, the help line at the bottom of the view">
+
+The plan is kept inside the project: a PDF page as a picture (150 dots per inch), a DXF as its own text and a picture
+drawn from it, a photo as it came. Send the project to someone and the plan goes with it. A photo over 5 MB offers
+**Make it smaller (4096 px)**. The plan lies 2 mm above the floor, is never lit and never in the way of a click on the
+machine; the **Travel check** lists it as "floor plan" and leaves it out of a copy for a client unless you keep it.
+
+A PDF needs the app's PDF reader (it comes with the installer); if it is missing, the step says so in one line – a
+picture or a DXF still works.
 
 <a id="light"></a>
 ### Light
@@ -6105,6 +6172,40 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+
+<a id="overhead-crane"></a>
+### Overhead crane
+
+The app can make an **overhead crane** (a bridge crane) for a workshop scene: runway beams with rails and red end
+stops, end carriages with wheels, one or two girders, a trolley with its rope drum, motor and gearbox, the rope down to
+a hook block, a pendant or radio box, and a plate with the capacity you entered. It is made from a few numbers – span,
+runway length, rail height, capacity (1–50 t), single or double girder – at real sizes, in the app's own materials.
+
+The window in which you draw the runway and pick these numbers comes with the workshop maker. Until then you can see
+the crane in the [Learning hub](#tour): Fresing menu > **Open the Learning hub**, stop **Overhead crane** – a 10 t
+crane over the test mill.
+
+What you can do with it today:
+
+- **It moves like an imported machine.** It has three joints in 4 Motion > Joints – *bridge* (along the runway),
+  *trolley* (across the span) and *hoist* (hook down) – each with its end positions, so nothing runs past its stops.
+  The rope gets longer and shorter with the hook.
+- **One slider for a lift.** On the top bar, **Lead motions > Lift and move** takes the hook up, across the hall and
+  down again. Add it to an animation with a *Lead motion* step in 6 Animation.
+- **Colours by section.** The crane has four painted sections, each with its own colour: the **bridge** (girders,
+  end carriages, handrail – signal yellow at the start), the **trolley**, the **hook block** (both as the bridge
+  unless you give them their own) and the **runway** (beams and columns – grey). In 3 Looks they are the groups
+  "Crane paint", "Crane trolley", "Crane hook block" and "Crane runway": pick another colour or material there as
+  for any group. The other parts ("Crane rails", "Crane drives", "Crane cabinets" …) are groups too.
+- **Pendant or radio remote.** The crane is controlled by a pendant hanging from the bridge, or by radio: then a
+  receiver with its aerial sits on the bridge and a hand-held **radio remote** (two joysticks, an emergency stop)
+  lies on a small stand beside the start of the runway. The remote is a part of its own that you may move – for
+  example into a person's hands; it stays there when the crane is changed. It can also be left out of the scene.
+- **Clash check.** The crane is checked like any model (6 Animation > Clash check); its rope is left out, because a
+  rope touches its sheaves by design.
+
+The capacity only sets the crane's sizes and the text on its plate. Working load limits, load charts and lift checks
+are in [8 Lifting plan](#lifting).
 
 <a id="house"></a>
 ### House from House Planner
@@ -6547,6 +6648,15 @@ then "Boom up" to 50 %: the boom goes down to 17.5°, the trolley stays out.)
 **With the animation:** moving a slider **pauses** the animation; the parts it moved stand as in the file and the
 sliders move them. **Play** (Space), the time line or the Film give the parts back to the animation and the sliders
 go back to where they started. **Copy link** (L) keeps the sliders' positions (`lead=`).
+
+**A lead motion made of lead motions** (a composite: "Set up for work" = "Boom up", then "Trolley out") moves on the
+page exactly as in the app: its slider runs each child over the part of its range the bar says (whole, part of it or
+backwards, with the bar's window and easing), and the children's own sliders **follow** it and say **moved by Set up
+for work**. A lead motion whose **Show in the menu** is off has no row on the page, but still moves inside the
+composite that uses it. **Stops** you named in the app (Stowed, Transport, Working …) are small buttons under the
+slider: a click plays the slider there at the motion's own pace and stays. A link keeps the positions (`lead=`) of a
+composite as well. The joints' clips in the file are the same as before – a composite adds no clip, only a few numbers
+to the page.
 
 What the file holds: each joint the lead motions use once – the parts it moves, from its lowest to its highest value
 (within 0.1 mm), named Joint 1, Joint 2 … when **Hide part names** is on. Not on the sliders: **hoses, cables, wire
@@ -8124,6 +8234,47 @@ A set with a spreader and legs beside it (two paths to the hook) cannot be put o
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
 
+<a id="lifting-own-gear"></a>
+### Make your own lifting gear
+
+<img src="img/own_gear_window.png" alt="The Make lifting gear window: the steps on the left with 4 WLL and mass open, the H-frame on the right with its green top point and blue load points">
+
+**Make lifting gear…** (8 Lifting plan > Equipment) makes a piece of **your own lifting gear** – a spreader beam, a
+lifting frame, a yoke or a special tool – from its model, in a window of its own that fits a 1080p screen. Left the
+steps, right the gear's **own 3D view**: only the gear, never your project.
+
+1. **The model.** **Pick a STEP file…** reads the gear's STEP file in the background (a few seconds, **Cancel** stops
+   it): nothing enters your project. Or switch to *Parts in this project*, select the gear's parts (or its
+   sub-assembly) in the main 3D view and press **Use the selected parts**.
+2. **What it is** – spreader, frame, yoke or tool – is proposed from its points; pick another when it guessed wrong.
+3. **Where it hangs, where loads hang.** The app **proposes** the points: the top point where it hangs in **green**, the
+   load points in **blue**, the centre of gravity in orange; points it found but did not use are grey rows (a blind hole,
+   a hole a bolt sits in) – one click adds one. **Hover** a round hole on the right to light it; **click** a marker to
+   tick or untick it, or a hole to add it (*A click in a hole adds*: by height, a top point or a bottom point). A click
+   that is not on a hole says why at the bottom of the view. **Ctrl+Z over this window** undoes its last click (50
+   steps); Ctrl+Z over the main window is the project's own undo. An **adjustable spreader** gets its **positions**
+   (the load points used together), named by their width – *4 m*, *3 m*, *2 m*; the blue markers are the position
+   shown, the other positions' points are dim.
+4. **WLL and mass.** Type the **WLL** from the gear's plate or certificate – red until it is typed: the app never
+   guesses it. An adjustable spreader has **one WLL per position** (type a position's name over when the plate names it
+   otherwise). Its own mass comes from the model; type the **mass on the plate** when there is one (it wins – a hollow
+   section drawn solid weighs too much). The **top sling angle limit**: type it as the plate words it and pick beside it
+   *from the plumb* (the vertical) or *from the level* (60° from the level = 30° from the plumb).
+5. **Name and picture.** The name its card shows; the picture is made from the model.
+6. **Keep it** – always at the bottom, with at most two red and two amber lines of what is still wrong:
+   **Use once** keeps the gear in this project only (it opens on any PC, also without your library);
+   **Save to my library** saves it in your *Lifting equipment* folder for every project – the item, its model (a
+   `.glb` the app writes, plus the STEP when it came from one) and its picture. A name that is already there asks
+   before it replaces. Which of the two comes first and blue: **Fresing Settings > General > Own lifting gear**
+   (Use once unless you change it).
+
+Only one step is open at a time; the page opens the next one not done by itself (after the file is read it opens
+4 WLL – the only thing the app cannot propose). The window opens again at its size and place.
+
+**Edit…** opens a gear again with its points and WLLs: 8 Lifting plan > Equipment lists the gear kept in this project
+under *Own lifting gear in this project*, each with **Edit…** (and **X** to remove it); a gear in your library you
+made this way has **Edit <name>…** when you pick it in the library list.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 
@@ -9022,6 +9173,10 @@ the front when you then zoom in.
 - <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
   <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
 - Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- **Two switches** in Fresing > Settings… > General > **View**: **Zoom where the mouse points** (Blender's own setting,
+  on from the first start) and **Turn and zoom around the point under the pointer** (on; off = Blender's own way,
+  around the middle of the view). <kbd>Home</kbd> and the double-click with the middle mouse button are no switches:
+  they always show the whole model.
 - Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
   as in Blender.
 - On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the

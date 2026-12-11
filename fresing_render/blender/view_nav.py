@@ -63,10 +63,22 @@ def _view_under(context, event):
     return context.area, region, region.data, origin, direction
 
 
+def pointer_on() -> bool:
+    """Task 0525: "Turn and zoom around the point under the pointer" (on unless the user switched it off)."""
+    try:
+        from . import prefs
+        p = prefs.get()
+        return True if p is None else bool(p.view_pointer)
+    except Exception:  # noqa: BLE001 - never stop the view over a setting
+        return True
+
+
 def free(area, rv3d, turn: bool = False) -> bool:
     """May the app move this view? Not through a camera, not locked to an object or the 3D cursor, not a locked turn
     (a quad view's side views) – Blender's own navigation does those as before."""
     if rv3d is None or rv3d.view_perspective == "CAMERA":
+        return False
+    if not pointer_on():                       # task 0525: Settings > General > View – Blender's own way
         return False
     space = area.spaces.active if area is not None else None
     if space is not None and (getattr(space, "lock_object", None) is not None or getattr(space, "lock_cursor", False)):

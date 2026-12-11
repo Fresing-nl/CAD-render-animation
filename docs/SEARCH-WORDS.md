@@ -21,6 +21,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | aluminium, aluminum, steel, stainless, chrome, glossy, matte, plastic | #material-picker |
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
+| floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
@@ -78,3 +79,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | customer colours, colour code, colour numbers | #scheme-from-ral |
 | several weathers, all weathers, weather variants | #each-weather |
 | first job, beginner, quick job, newcomer | #job-cards |
+| spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, padeye, lifting tool | #lifting-own-gear |
+| bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |

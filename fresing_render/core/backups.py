@@ -5,6 +5,7 @@ A backup is a copy of the open project saved every few minutes while something c
 (``Documents\\Fresing Render\\Backups\\Unsaved projects``). File names::
 
     <project name> backup YYYY-MM-DD HH-MM.blend          (seconds added when that minute's name is taken)
+    <project name> backup YYYY-MM-DD HH-MM [label].blend  (task 0525: why this backup was made, ``LABELS``)
 
 The cleaning deletes only files of exactly that pattern for that project in that folder: never anything else, never
 the project itself. What is kept: the newest ``keep_last`` backups, plus the newest backup of each of the last
@@ -35,7 +36,7 @@ STATE_FILE = "fresing_backups.json"      # in Blender's config folder: unsaved b
 DEFAULT_MINUTES = 5
 DEFAULT_KEEP = 5
 DEFAULT_DAYS = 7
-RANGE_MINUTES = (1, 60)
+RANGE_MINUTES = (1, 30)             # task 0525: 1-30 minutes
 RANGE_KEEP = (1, 50)
 RANGE_DAYS = (0, 60)
 RETRY_SECONDS = 30                       # a backup that had to wait (a long job, a render …) is tried again then
@@ -43,7 +44,16 @@ FREE_FACTOR = 2.0                        # free space needed: twice the project'
 NEWER_MARGIN = 2.0                       # seconds: a backup counts as newer than the saved project only beyond this
 UNSAVED_HOURS = 24                       # an unsaved project's backup is offered at the start for this long
 
-_STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})(?:-(\d{2}))?")
+# Task 0525: a label says why a backup was made. No label in the name = made by the timer ("automatic").
+SAVED = "saved"                          # made on request (Back up now)
+BEFORE_RESTORE = "before Restore"
+BEFORE_MODEL_UPDATE = "before model update"
+BEFORE_LOOKS = "before new looks"
+BEFORE_APP_UPDATE = "before app update"
+AUTOMATIC = "automatic"
+LABELS = (SAVED, BEFORE_RESTORE, BEFORE_MODEL_UPDATE, BEFORE_LOOKS, BEFORE_APP_UPDATE)
+
+_STAMP = re.compile(r"(\d{4})-(\d{2})-(\d{2}) (\d{2})-(\d{2})(?:-(\d{2}))?(?: \[([^\]\\/]{1,40})\])?")
 
 
 @dataclass(frozen=True)
@@ -52,6 +62,7 @@ class Backup:
     when: datetime                       # from the name (local time)
     size: int                            # bytes
     mtime: float                         # the file's own time (seconds since the epoch)
+    label: str = ""                      # task 0525: why it was made ("" = the timer, shown as "automatic")
 
     @property
     def name(self) -> str:
@@ -70,21 +81,27 @@ def project_name(project_path: str) -> str:
     return base[:-len(EXT)] if base.lower().endswith(EXT) else base
 
 
-def backup_name(name: str, when: datetime, seconds: bool = False) -> str:
+def label_text(label: str) -> str:
+    """The word the lists show: "automatic" for a backup without a label."""
+    return label or AUTOMATIC
+
+
+def backup_name(name: str, when: datetime, seconds: bool = False, label: str = "") -> str:
     stamp = when.strftime("%Y-%m-%d %H-%M-%S" if seconds else "%Y-%m-%d %H-%M")
-    return f"{name}{WORD}{stamp}{EXT}"
+    tag = f" [{label}]" if label in LABELS else ""
+    return f"{name}{WORD}{stamp}{tag}{EXT}"
 
 
-def free_name(folder: str, name: str, when: datetime) -> str:
+def free_name(folder: str, name: str, when: datetime, label: str = "") -> str:
     """A file name in ``folder`` that is not taken yet: the minute, else the second, else the second and a count."""
-    path = os.path.join(folder, backup_name(name, when))
+    path = os.path.join(folder, backup_name(name, when, label=label))
     if not os.path.exists(path):
         return path
-    path = os.path.join(folder, backup_name(name, when, seconds=True))
+    path = os.path.join(folder, backup_name(name, when, seconds=True, label=label))
     n = 2
     while os.path.exists(path):          # (the count is not part of the pattern: only a burst within a second)
         when = when + timedelta(seconds=1)
-        path = os.path.join(folder, backup_name(name, when, seconds=True))
+        path = os.path.join(folder, backup_name(name, when, seconds=True, label=label))
         n += 1
         if n > 120:
             break
@@ -112,17 +129,33 @@ def parse_any(file_name: str):
 
 def parse(file_name: str, name: str) -> datetime | None:
     """The time in a backup's file name, or None when the file is not a backup of the project ``name``."""
+    got = parse_full(file_name, name)
+    return got[0] if got else None
+
+
+def parse_full(file_name: str, name: str):
+    """(time, label) of a backup's file name ("" = no label), or None when it is not a backup of ``name``."""
     prefix = f"{name}{WORD}"
     if not (file_name.startswith(prefix) and file_name.endswith(EXT)):
         return None
     m = _STAMP.fullmatch(file_name[len(prefix):-len(EXT)])
     if m is None:
         return None
-    y, mo, d, h, mi, s = (int(g) if g is not None else 0 for g in m.groups())
+    y, mo, d, h, mi, s = (int(g) if g is not None else 0 for g in m.groups()[:6])
+    label = m.group(7) or ""
     try:
-        return datetime(y, mo, d, h, mi, s)
+        return datetime(y, mo, d, h, mi, s), (label if label in LABELS else "")
     except ValueError:
         return None
+
+
+def label_of(file_name: str) -> str:
+    """The label in any backup's file name ("" = automatic, or not a backup)."""
+    i = file_name.rfind(WORD)
+    if i <= 0:
+        return ""
+    got = parse_full(file_name, file_name[:i])
+    return got[1] if got else ""
 
 
 # ---------------------------------------------------------------------------
@@ -162,11 +195,23 @@ def recovered_folder(documents: str) -> str:
     return os.path.join(documents, "Fresing Render", RECOVERED)
 
 
-def folders(project_path: str, documents: str) -> list[str]:
-    """Every folder that may hold this project's backups, the usual one first."""
+def custom_folder(base: str, project_path: str) -> str:
+    """Task 0525: where this project's backups go inside the folder the user picked (a share): one folder per project
+    PLACE (like the fallback's), so a team's projects of the same name never mix; never saved: ``Unsaved projects``."""
+    if not base:
+        return ""
     if not project_path:
-        return [unsaved_folder(documents)]
-    return [folder_next_to(project_path), fallback_folder(documents, project_path)]
+        return os.path.join(base, UNSAVED)
+    return os.path.join(base, f"{project_name(project_path)} {place_key(project_path)}")
+
+
+def folders(project_path: str, documents: str, custom: str = "") -> list[str]:
+    """Every folder that may hold this project's backups, the usual one first (the picked folder's, when set, before
+    them)."""
+    own = [custom_folder(custom, project_path)] if custom else []
+    if not project_path:
+        return own + [unsaved_folder(documents)]
+    return own + [folder_next_to(project_path), fallback_folder(documents, project_path)]
 
 
 def listing(folder: str, name: str | None) -> list[Backup]:
@@ -185,21 +230,22 @@ def listing(folder: str, name: str | None) -> list[Backup]:
             when = parse(e.name, name)
         if when is None:
             continue
+        label = label_of(e.name)
         try:
             if not e.is_file():
                 continue
             st = e.stat()
         except OSError:
             continue
-        out.append(Backup(e.path, when, st.st_size, st.st_mtime))
+        out.append(Backup(e.path, when, st.st_size, st.st_mtime, label))
     out.sort(key=lambda b: (b.when, b.mtime), reverse=True)
     return out
 
 
-def all_backups(project_path: str, documents: str) -> list[Backup]:
+def all_backups(project_path: str, documents: str, custom: str = "") -> list[Backup]:
     out = []
     name = project_name(project_path) if project_path else None      # unsaved: whatever name they carry
-    for f in folders(project_path, documents):
+    for f in folders(project_path, documents, custom):
         out += listing(f, name)
     out.sort(key=lambda b: (b.when, b.mtime), reverse=True)
     return out
@@ -373,12 +419,28 @@ def crash_offer(session: dict, backups, saved_mtime: float | None, handled=()) -
     return newest_newer(backups, saved_mtime, handled)
 
 
-def offer_text(backup: Backup, saved_mtime: float | None) -> str:
-    """The start question's first line."""
+def age_text(seconds: float) -> str:
+    """Task 0525: how old a backup is, in plain words ("2 min", "3 h 10 min", "2 days")."""
+    m = max(0, int(seconds / 60.0 + 0.5))
+    if m < 1:
+        return "less than a minute"
+    if m < 60:
+        return f"{m} min"
+    if m < 24 * 60:
+        h, r = divmod(m, 60)
+        return f"{h} h {r} min" if r else f"{h} h"
+    d = m // (24 * 60)
+    return f"{d} day" if d == 1 else f"{d} days"
+
+
+def offer_text(backup: Backup, saved_mtime: float | None, now: float | None = None) -> str:
+    """The start question's first line – with how old the backup is (task 0525)."""
+    import time
     at = datetime.fromtimestamp(backup.mtime)
     t = at.strftime("%H:%M") if at.date() == date.today() else at.strftime("%d %b %H:%M")
+    old = age_text((time.time() if now is None else now) - backup.mtime)
     if saved_mtime is None:
-        return f"Work that was never saved, from {t}."
+        return f"Work that was never saved, from {t} ({old} old)."
     s = datetime.fromtimestamp(saved_mtime)
     st = s.strftime("%H:%M") if s.date() == at.date() else s.strftime("%d %b %H:%M")
-    return f"A backup from {t} is newer than your saved project ({st})."
+    return f"A backup from {t} ({old} old) is newer than your saved project ({st})."

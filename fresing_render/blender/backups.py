@@ -69,6 +69,13 @@ def settings() -> tuple:
             core.clamp(p.backup_keep, core.RANGE_KEEP), core.clamp(p.backup_days, core.RANGE_DAYS))
 
 
+def custom_base() -> str:
+    """Task 0525: the folder the user picked for backups (a share) – "" = the usual places."""
+    from . import prefs
+    p = prefs.get()
+    return (getattr(p, "backup_folder", "") or "").strip() if p is not None else ""
+
+
 def documents() -> str:
     from . import rule_sets
     return rule_sets.documents_dir()
@@ -214,19 +221,28 @@ def _fits(folder: str, project_path: str) -> bool:
 def target_folder(project_path: str) -> tuple[str, str]:
     """(folder, note): where this project's backups go now; a note when it is the fallback (said once)."""
     docs = documents()
+    base = custom_base()
+    lost = ""
+    if base and (not project_path or other_user(project_path) is None):
+        mine = core.custom_folder(base, project_path)
+        if (not project_path or _fits(mine, project_path)) and _try_write(mine):    # (a share may come back: no cache)
+            return mine, ""
+        lost = f"The backup folder {base} cannot be written: "
     if not project_path:
         folder = core.unsaved_folder(docs)
-        return (folder, "") if _writable(folder) else ("", f"Backups cannot be written to {folder}")
+        if not _writable(folder):
+            return "", f"Backups cannot be written to {folder}"
+        return folder, (lost + f"backups go to {folder}") if lost else ""
     usual = core.folder_next_to(project_path)
     fb = core.fallback_folder(docs, project_path)
     other = other_user(project_path)
     if other is None and _fits(usual, project_path) and _writable(usual):
-        return usual, ""
+        return usual, (lost + f"backups go to {usual}") if lost else ""
     why = ("Someone else has this project open" if other is not None else
            "The folder next to the project cannot be written" if _fits(usual, project_path) else
            "The path next to the project is too long")
     if _writable(fb):
-        return fb, f"{why}: backups go to {fb}"
+        return fb, (lost + f"backups go to {fb}") if lost else f"{why}: backups go to {fb}"
     return "", f"Backups cannot be written next to the project nor to {fb}"
 
 
@@ -284,9 +300,10 @@ def write_copy(path: str) -> None:
         _S["saving"] = False
 
 
-def make(scene=None, force: bool = False, now: datetime | None = None, note: bool = True) -> str:
+def make(scene=None, force: bool = False, now: datetime | None = None, note: bool = True, label: str = "") -> str:
     """Make one backup of the open project now (``force``: also when nothing changed and not due; the waits for a
-    long job etc. still hold). Returns the backup's path, or "" with the reason in ``_S["last_reason"]``."""
+    long job etc. still hold). ``label``: why it is made (``core.LABELS``; "" = the timer, "automatic"). Returns the
+    backup's path, or "" with the reason in ``_S["last_reason"]``."""
     scene = scene if scene is not None else bpy.context.scene
     _S["last_reason"] = ""
     if _S["saving"]:
@@ -316,7 +333,7 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
         return ""
     when = now or datetime.now()
     name = core.project_name(project) if project else unsaved_name(scene)
-    path = core.free_name(folder, name, when)
+    path = core.free_name(folder, name, when, label)
     changes_before = _S["changes"]
     t0 = time.perf_counter()
     try:
@@ -327,7 +344,7 @@ def make(scene=None, force: bool = False, now: datetime | None = None, note: boo
         if fb and folder != fb and _writable(fb):            # e.g. a path Windows finds too long: the app folder
             _FAILED.add(folder)
             folder = fb
-            path = core.free_name(folder, name, when)
+            path = core.free_name(folder, name, when, label)
             try:
                 write_copy(path)
                 _once(scene, "fallback:" + folder, f"Backups go to {folder} (next to the project: {exc})")
@@ -375,7 +392,7 @@ def _timer():
 
 def project_backups(project_path: str | None = None) -> list:
     path = bpy.data.filepath if project_path is None else project_path
-    return core.all_backups(path, documents())
+    return core.all_backups(path, documents(), custom_base())
 
 
 def saved_mtime(project_path: str) -> float | None:
@@ -428,7 +445,7 @@ def restore(backup_path: str) -> str:
     if project:
         folder = os.path.dirname(backup_path)
         name = core.project_name(project)
-        keep = core.free_name(folder, name, datetime.now())
+        keep = core.free_name(folder, name, datetime.now(), core.BEFORE_RESTORE)
         write_copy(keep)                 # the work as it is now, in case the backup was the wrong one
         _replace(backup_path, project)
         target = project
@@ -450,6 +467,18 @@ def restore(backup_path: str) -> str:
     return target
 
 
+def before_model_update(scene=None) -> str:
+    """Task 0525: a backup labelled "before model update", made just before a model update changes the project (when
+    backups are on and one can be made now – a model update never waits for it, nor fails over it)."""
+    try:
+        if not settings()[0] or not enabled_here():
+            return ""
+        return make(scene, force=True, note=False, label=core.BEFORE_MODEL_UPDATE)
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render (backups):", exc)
+        return ""
+
+
 def keep_unsaved_work(scene=None) -> str:
     """Update without saving (task 0316): one backup of the work as it is now, when backups are on, and every backup
     the next start would offer for it marked as dealt with – the user chose not to keep these changes, so the start
@@ -457,7 +486,7 @@ def keep_unsaved_work(scene=None) -> str:
     a project never saved: the unsaved backups of this session. Returns the backup's path or ""."""
     if not settings()[0]:
         return ""
-    path = make(scene, force=True, note=False)
+    path = make(scene, force=True, note=False, label=core.BEFORE_APP_UPDATE)
     project = bpy.data.filepath
     if project:
         mt = saved_mtime(project) or 0.0
@@ -531,8 +560,8 @@ def restore_project(project: str, backup_path: str) -> str:
         raise RuntimeError("someone else has this project open: open it later, or save the backup under another "
                            "name from Fresing > Restore a backup…")
     folder = os.path.dirname(backup_path)
-    keep = core.free_name(folder, core.project_name(project), datetime.fromtimestamp(saved_mtime(project) or
-                                                                                      time.time()))
+    keep = core.free_name(folder, core.project_name(project),
+                          datetime.fromtimestamp(saved_mtime(project) or time.time()), core.BEFORE_RESTORE)
     shutil.copy2(project, keep)          # the saved project, in case the backup was the wrong one
     _replace(backup_path, project)
     bpy.ops.wm.open_mainfile(filepath=project)

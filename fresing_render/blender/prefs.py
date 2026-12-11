@@ -62,6 +62,14 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="The rule set every new project starts with (3 Looks). A default template that names "
                     "a rule set wins over this")
 
+    own_gear_keep: EnumProperty(
+        name="Own lifting gear: keep it with", default="ONCE",
+        items=[("ONCE", "Use once", "Make lifting gear's first, blue button is Use once: a new item is kept in the "
+                                    "project you work on"),
+               ("SAVE", "Save to my library", "Make lifting gear's first, blue button is Save to my library: a new "
+                                              "item is saved in your Lifting equipment folder")],
+        description="Which of Make lifting gear's two Keep buttons comes first and blue (task 0606: Use once unless "
+                    "you change it here)")
     check_updates: BoolProperty(
         name="Check for updates at start-up", default=True,
         description="Look on GitHub for a newer Fresing Render a few seconds after the app starts. When there "
@@ -223,7 +231,7 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
                     "the project (a project never saved: Documents\\Fresing Render\\Backups\\Unsaved projects). "
                     "Fresing > Restore a backup… puts one back. Untick it for none, e.g. on a very big project")
     backup_minutes: IntProperty(
-        name="Every (minutes)", default=5, min=1, max=60,
+        name="Every (minutes)", default=5, min=1, max=30,
         description="How often a backup is made while something changes. Nothing changed: no new file. Saving the "
                     "project yourself starts the time again")
     backup_keep: IntProperty(
@@ -233,6 +241,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="One a day for (days)", default=7, min=0, max=60,
         description="Also keeps the newest backup of each of these last days (today counts as one). 0: only the "
                     "last backups above")
+
+    backup_folder: StringProperty(
+        name="Backup folder", default="", subtype="DIR_PATH",
+        description="Task 0525: where the backups go instead of the Backups folder next to the project, for example a "
+                    "folder on a company share. Each project gets a folder of its own inside it. Empty: the usual "
+                    "place. A folder that cannot be reached: the backups go to the usual place, with one line saying so")
+
+    # ---- moving the 3D view (task 0525, 0564) ----
+    view_pointer: BoolProperty(
+        name="Turn and zoom around the point under the pointer", default=True,
+        description="The wheel and the middle-mouse drag zoom and turn around the point under the mouse pointer, and "
+                    "the view keeps going into a part instead of stopping in front of it (the app's own way). Off: "
+                    "Blender's own way, around the middle of the view")
 
     # ---- the Fresing assets pack (task 0357) ----
     assets_use: BoolProperty(
@@ -361,6 +382,8 @@ def draw_backups(layout, p) -> None:
     row.prop(p, "backup_minutes")
     row.prop(p, "backup_keep")
     row.prop(p, "backup_days")
+    box.prop(p, "backup_folder")
+    box.operator("fresing.backup_now", text="Back up now", icon="FILE_BACKUP")
     try:
         from ..core import backups as core
         from . import backups, ui

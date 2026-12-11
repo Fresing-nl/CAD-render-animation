@@ -95,10 +95,77 @@ Anything the user sees. The first visible build is 0620.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 10–11 Dec 2026, branch `claude/admiring-mendel-ni364e`. Version **0.2.457**.
 
 **What changed:**
 
-**Tested and measured** (name the machine and the model):
+- New `fresing_render/core/workshop.py` (pure Python; NumPy only in `Part.arrays()`): a workshop is ONE settings dict
+  (`to_data` / `from_data`, `FORMAT = 1`, unknown keys kept). Corners + walls as a graph, rooms = its closed faces
+  (`sync_rooms`), mitred corners with filled middles where three or more walls meet, curved walls (built as straight
+  pieces), a shared wall as high as the higher room, the wall's top following the roofs on both its sides (gables),
+  flat / pitched / mono roofs and yards, roof lights, parapets with copings, floors, six kinds of opening with frames
+  and still leaves, columns, lamps, gutters. `parts(ws, detail="simple" | "full", only=)` → `Part` (per face: points,
+  UVs in metres, one of 22 surface kinds, a material choice; `arrays()` for `foreach_set`), `changes()` = the parts a
+  change touches, `check()` = 26 kinds of problem as plain sentences with the numbers left to the window's units.
+- New `fresing_render/core/workshop_trace.py`: walls from a plan layer (`walls_from_layer`), `Snapper` (corner, end,
+  crossing, middle, right angle, on a wall / line), `centre_points` (the clicked line is the wall's inside / centre /
+  outside), `lines_of` (a workshop back as plan lines).
+- Tests: `tests/test_workshop.py` (95), `tests/test_workshop_trace.py` (28), and
+  `tests/test_workshop_independent.py` (157) **written by a helper that did not write the code**; the study's plan as
+  plan lines in `tests/data/workshop/plan_lines.json` (invented, from study 0571).
+- `tasks/0618/WORKSHOP-API.md` – the hand-over note, on `main` since the first working code and updated after each
+  round of the independent test. `CLAUDE.md` section 3: the two modules.
+- **Curved walls:** built (a wall's `bulge`, as in DXF). **An opening in a curved wall is refused in words**
+  (`curved_opening`); curved walls are not read from a plan as curves (they come out as short straight walls).
+- Nothing to see in the app yet: no panel, no function-list entry, no tour stop, no PC-check line (they come with 0620).
+
+**Tested and measured** (4-core web machine, Python 3.13, no Blender needed):
+
+- Study 0571's two-room workshop comes out as there: rooms of 572 and 308 m², the shared wall 9 m, a filled corner at
+  B and E, the shop's parapet 0.5 m, 15 openings. A 3 × 4 m shed and a 120 × 40 m hall build with the sizes that go
+  with their height.
+- **Speed** (target 0.05 s for a corner on the two-room workshop): two rooms – full 4.1 ms, simple 1.5 ms, **a corner
+  moved 4.4 ms** (27 of 39 parts rebuilt); twelve rooms with 62 openings – full 18 ms, a corner 10 ms; the 120 × 40 m
+  hall – full 6.4 ms. Walls from the study's plan layer (126 lines): 2.6 ms; the plan 40 times (26,960 lines) under
+  the test's 5 s box; a snap in a 27,000-line plan under 20 ms.
+- **Walls from a layer on the study's plan: 7 of 7 walls, all 7 door gaps, no gap at the two T-joints**; 62 of the
+  layer's 126 lines left out (jambs and the like). The same with the plan turned and moved (7 placings), and with
+  every line cut at random into pieces (480 trials on three plans at four angles: all the same walls).
+- Every check's sentence has a test with its exact words. 4,500 random workshops (my own fuzz, not in the repository)
+  build with no exception and no bad face.
+- **GitHub:** 2 lane runs while building (green), ONE `[full run]` (run 48678840737, green, 61 jobs, 32 min from start
+  to end – most of it waiting for runners), then after the claim (0.2.457; the merge slot was held by four other tasks in turn, 100 minutes of waiting)
+  the merge of `main` ran as a second **full** run, not a catch-up, because `main` had brought shared files (run
+  48697120996, 21 min): one job red on another lane's time box (`test_lifting_path_app.py::
+  test_drag_is_no_slower_with_the_plan`, 0.454 ms against a limit of 0.450 ms on a busy runner), green after
+  re-running only that job. Then `main` moved by documents only: merged once more and fast-forwarded.
+
+**Subagents:** one – the independent tester (general-purpose, the session's model), two rounds. It wrote
+`tests/test_workshop_independent.py` from the brief and the hand-over note and was told to break the code.
+Round 1: **16 faults + 5 doubtful points** while all 99 of my own tests passed – gables and mixed roofs that left
+walls open, a flat roof with no parapet beside a yard, lamps by the million from a typing slip, braces in a name
+breaking a sentence, `from_data` crashing on garbage, five walls at one corner, the editing helpers accepting NaN,
+and in the plan tracing: four walls at one crossing, a building a little out of square (corners 37 mm off), a door
+0.45 m from a corner lost, a 6.0 m gate found or not by the plan's angle, a recess and an alley read as doors.
+Round 2 on the fixes: **5 more** – a face drawn as several short lines lost a wall (the most serious for real DXF
+plans), a tall room inside a lower hall, a hole at a very sharp corner between a low and a high wall, lists and ids
+set from code. All 21 are fixed, each with the tester's failing test now passing; I re-did the wall builder's top
+(a height field over both rooms' roofs) and the tracing's pairing step (direction clusters in two passes, faces
+joined before pairing, corner / jamb rule for gaps). Decisions I made on its doubtful points are in the hand-over
+note (a wall ending inside a room is built as a wall in that room; a room in a yard is a building outdoors; the lining
+goes up through the roof's thickness).
 
 **Open points / follow-up tasks:**
+
+- **A door right in a corner**, with no piece of wall between the door and the wall it meets: the traced wall stops at
+  the door's far jamb, so the room is not closed – that wall has to be drawn by hand (said in the hand-over note; every
+  door with at least 0.1 m of wall to the corner traces right). For 0620 to mention in the tab, or a small follow-up.
+- A room inside a hall that is **higher than the hall's roof** is refused in words (`inside_height`), not built (the
+  hall's roof would need a hole round it). A follow-up if the owner wants a tower through a roof.
+- Not tried by the tester for lack of time: hand-drawn plans 0.3–0.9° out of parallel beyond my own two cases, and a
+  deeper garbage sweep of `from_data`.
+- With a stopping problem (a curved wall crossing another) `parts(problems=[])` still hands out what it can; 0620's
+  tab should show the problem, not trust those parts.
+- Openings in a curved wall; curved walls read from a plan as curves (`bulge`): not in this task.
+- The progress note `claude/render-app-progress.md` cannot be reached from this session: the lead adds the entry.
+- TASKS.md: 0620 and 0621 no longer wait for 0618 (0620 still waits for 0619).

@@ -22,6 +22,17 @@ Install the extension and the app template first (see ui_test_app.py), then run 
 ui_test_projectlock.log goes to $UITEST_OUT (default ~/fresing_ui_test_projectlock).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "projectlock",
+    "checks": 23,
+    "run": "app",
+    "about": ("Real app: the project's in-use file goes at File > Quit – also with an unsaved change and during a "
+              "render, a colleague's file stays, after a crash the file stays and the 15-minute rule frees it "
+              '(ui_test_projectlock.py)'),
+}
+
 import json
 import os
 import shutil

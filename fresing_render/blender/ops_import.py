@@ -415,7 +415,8 @@ class FRESING_OT_import_step(bpy.types.Operator, ImportHelper):
             return {"CANCELLED"}
         old_root = bpy.data.objects.get(self.update_root) if self.update_root else None
         if old_root is not None:
-            from . import reimport
+            from . import backups, reimport
+            backups.before_model_update(context.scene)       # task 0525: the work as it is, labelled
             try:
                 res = reimport.update_model(context, old_root, job.cache_dir)
             except reimport.UpdateFailed as exc:          # the project is as it was (task 0052)
@@ -790,7 +791,8 @@ class FRESING_OT_import_mesh(bpy.types.Operator, ImportHelper):
         before = {g.name for g in s.groups}
         old_root = bpy.data.objects.get(self.update_root) if self.update_root else None
         if old_root is not None:
-            from . import reimport
+            from . import backups, reimport
+            backups.before_model_update(context.scene)       # task 0525: the work as it is, labelled
             try:
                 res = reimport.update_model(context, old_root, job.cache_dir)
             except reimport.UpdateFailed as exc:

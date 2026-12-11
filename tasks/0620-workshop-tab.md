@@ -1,0 +1,209 @@
+# 0620a–e – Surroundings W1c: the Workshop tab (five pieces)
+
+**Started by:** lead, 11 Dec 2026 (study 0571 picks; prep P0620 `tasks/0620_prep/` – DESIGN, numbers, prototype on
+`prep/0620-workshop-tab`) · **Pieces and models:** each piece's header below. **0618 (0.2.457) and 0619 (0.2.458) are
+merged:** 0620a can start; 0620b, c, d after 0620a; 0620e after b, c, d.
+
+## Lead's review (11 Dec) – read first
+
+**Owner's answers (11 Dec 17:23):** "Continue" to the ★ defaults of DESIGN §11 – taken as his answers:
+Q1 the workshop built from the plan is listed in the travel check, default *keep* · Q2 making a workshop switches the
+one-click hall background off and says so in one line · Q3 one workshop per project for now · Q4 *Place the machine*
+moves all models together · Q5 the workshop stays out of the clash check · Q6 0620 also reads openings from a door
+layer ("Doors from layer ▾"). If he changes one, the lead adds it here before the piece it touches starts.
+- **Wave 0 today:** 0585c / e and **0585d3 are merged** – the tour stop goes in its own `tour_sets/<set>.py`, classes by
+  a `CLASSES` tuple (`blender/registry.py`), never `__init__.py`'s list. **0585d1 / d2 are not merged yet**, so the PC
+  check and the function list are still one file each: 0620e does them all, as the draft says (if d1 / d2 merged
+  first, follow their paste line).
+- **0621's looks (prep P0621, lead's L2):** 0620a calls `maker_looks.apply` where a part becomes an object (slots from
+  `Part.arrays()["slots"]`, `material_index` after the slots) **if 0621 has merged by then; otherwise a plain stand-in
+  material per surface kind and a single function `_look_for(kind, choice)` that 0621 will replace**; 0620c leaves room
+  for the look rows (0621 DESIGN §3.6).
+- 0617 (overhead crane, `claude/cool-knuth-6t3dw7`) and 0637 (halls) wait for the owner's picture OK; whoever merges
+  second merges `main` first. 0627 (terrain) runs beside – different tab, different files.
+
+**Starts when** 0618 (`claude/admiring-mendel-ni364e`) and 0619 (`claude/upbeat-tesla-q359a8`) are both on `main`.
+**Order** (0585 rules): **0620a** first and alone → **0620b ∥ 0620c ∥ 0620d** (one layer, three start sentences
+together) → **0620e**. Each piece takes from the prep branch `prep/0620-workshop-tab` what it names
+(`git show prep/0620-workshop-tab:<file>`); **never merge that branch** (it carries 0618's and 0619's unmerged work).
+If Wave 0's area registries (0585c–e) are in by then, 0620b–d each carry their own function entry / guide section /
+tour stop / PC-check line and 0620e shrinks to the real-app test + pictures; otherwise 0620e does them all.
+
+```
+0620a (API) ──► 0620b tools ∥ 0620c page ∥ 0620d machine + Simple ──► 0620e tour · PC check · guide · real-app test
+```
+
+---
+
+## 0620a – Workshop tab P0: the workshop in the scene (settings ↔ objects, rebuild in place, hooks)
+
+**Who:** worker · **Status:** done (11 Dec) · **Branch:** `claude/happy-maxwell-m08y65`
+**Model:** Opus · effort High · **Area:** new `blender/maker_workshop.py`, new `core/workshop_draw.py`, `props.py`
+(one block on `FRMaker`), `fresing_render/__init__.py` (registration), `tests/data/compat/fields.json`,
+`core/compat.py` (`FAMILY_DATA` / `COMPAT_SETS`: "workshop"), new `tests/test_maker_workshop.py`,
+`tests/test_workshop_draw.py`. **Not:** `core/workshop.py` / `workshop_trace.py` (0618 – call only), `maker_plan.py`
+(0619), any button or page.
+
+### Goal
+The calls every other piece uses: the workshop's settings stored in the project as one text, the building standing in
+the scene as app-made objects, rebuilt in place, fast on a big model – no buttons yet.
+
+### Background
+- DESIGN.md §3 (saved data), §4 (objects, the measured slot rule), §7 (the hooks) are the contract.
+- Take from the prep branch: `fresing_render/blender/maker_workshop.py`, `fresing_render/core/workshop_draw.py`, the
+  `FRMaker` block of `props.py` (the get / set pattern of `room_eaves`), `tests/test_maker_workshop_proto.py` and
+  `tests/test_workshop_draw_proto.py` (rename, keep every check). Numbers: `tasks/0620_prep/numbers.json`.
+- Big-model rules (0468 / 0498, CLAUDE.md 8): never walk `scene.objects`; no `update=` on these fields (get / set);
+  material slots never rewritten on a geometry change; new objects only when parts appear / go.
+
+### Do
+1. `FRMaker`: `workshop` (JSON), `detail` (SHELL / FULL, enum numbers fixed), `collection`, `pick`, `side`,
+   `thickness`, `opening_kind`, and the get / set fields of the picked room / wall / opening / column (DESIGN §6's
+   lists); `compat_fields.py --record` + mark the kinds (§3).
+2. `maker_workshop.py` finished: `get` / `put` / `copy`, `build`, `rebuild(names, was_names)`, `remove`, the change
+   calls (`move_corner`, `set_room`, `set_wall`, `set_opening`, `add_opening`, `remove_*`, `add_column`, `new_from`,
+   `from_layer`), `problems(scene)` = `check` sentences through `core/units.show`, the lamps instancer, `place_machine`,
+   the hooks `LOOKS`, `LOOK_CHOICES`, `LEAF_HOOKS` (claims / make / update / remove), `AFTER`. A load handler that drops
+   the cache; nothing rebuilt at load (the meshes are saved).
+3. `core/workshop_draw.py` finished: `Chain` (snaps, close, end on a corner / wall, side, back, finish), `pick`;
+   **openings from a door layer** (Q6 ★): a door line across or along a wall → an opening of its length.
+4. Tests: the prototype's 16, plus rebuild = fresh build for **every** change kind (corner, wall, room, opening,
+   column, detail), undo of a change in the module (two steps back), save / reopen / a project copy keep the text and
+   the objects, a newer `format` refused in words, Detail Shell ↔ Full; measure a corner move and a room setting with
+   25,000 objects (≤ 0.35 s on the web machine with one update) and on the Stress model.
+
+### Done when
+- [x] DESIGN §3–§4 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim --no-version` if
+      nothing visible)
+
+### Report (0620a, 11 Dec 2026)
+Branch `claude/happy-maxwell-m08y65` (the session's branch rule; the brief named `task/0620a-workshop-scene`).
+**What changed**
+- `blender/maker_workshop.py` (new): the settings are ONE JSON text `FRMaker.workshop` (sorted keys, compact) +
+  `detail`; read once per text (`_CACHE`, so it follows an undo; dropped at load). Unreadable / newer text → `get`
+  returns None and `error()` says why in words; `put` refuses nothing it can write. One object per part in the
+  collection "FR workshop" (`fr_ws_part`, `fr_ws_kind`), rebuilt in place from `W.changes` + parts that appear; gone
+  parts dropped. Every mesh has a slot for each of the 22 surface kinds from the start (a geometry change only renumbers
+  `material_index`). Lamps = one point cloud + Geometry Nodes instancing the light collection "FR ws lamp light".
+  Change calls `move_corner`, `set_room`, `set_wall`, `set_opening`, `add_opening`, `remove_opening`, `add_column`,
+  `set_column`, `remove_column`, `remove_wall`, `remove_corner`, `apply_chain`, `new_from`, `set_detail`,
+  `from_layer` (replace or merge), `doors_from_layer`, `place_machine` (roots through `panel_cache.model_roots`),
+  `remove`; `problems` / `problem_line` through `units.show`. Hooks `LOOKS` / `LOOK_CHOICES` (stand-in looks through ONE
+  `_look_for(kind, choice)` until 0621), `LEAF_HOOKS` (claims / make / update / remove), `AFTER`.
+- `core/workshop_draw.py` (new): `Chain`, `pick` from the prototype; **doors from a layer** (Q6 ★): a line along a wall
+  (≤ 15°, ≤ 0.30 m off) gives an opening over its span (touching / overlapping spans join); a line across a wall with one
+  end on it is a leaf – its length is the width, placed beside the hinge on the swing's side; kind by width (≤ 1.3 door,
+  ≤ 2.6 double, else roller). `Doors.apply` refuses (in words) a door that does not fit or that brings a new problem.
+- `props.py`: the `FRMaker` block – `workshop`, `detail` (SHELL 0 / FULL 1), `collection`, `pick`, `side`, `thickness`,
+  `opening_kind` and the picked room / wall / opening / column / corner fields, all get / set (no `update=`); "by size"
+  as ENUM_FLAG fields. `__init__.py`: `maker_workshop.register()`. `fields.json`: the five choices marked choice, every
+  picked-item field and the keys `fr_ws_kind` / `fr_ws_lamp` / `fr_ws_part` derived.
+- **Not changed, on purpose:** `core/compat.py`. There is no family "workshop" (the maker's functions are family
+  "scene", which already stores data and is covered; a new family name fails `family_problems`), and the tour set
+  "maker" has no workshop until 0620e – so 0620e adds "maker" to `COMPAT_SETS` when its stop builds one.
+**Tests** – `tests/test_workshop_draw.py` 12 (the prototype's 7 + doors along / across / mirrored / two leaves / refused
+/ none), `tests/test_maker_workshop.py` 27 (rebuild = fresh build for every change kind incl. Shell ↔ Full and a drawn
+chain, slots kept, hooks, picked fields, refusals, undo two steps, save / reopen / copy, newer format and garbage text,
+from layers + merge, place machine, lamps light the hall in Cycles: 0.05 → 0.78 mean, 25k objects).
+`test_compat_fields.py` 17 green; tooltip check strict OK.
+**Measured (4-core web machine, bpy module)**
+- 25,000 objects, one update: corner move 0.21–0.22 s, room eaves 0.22–0.24 s (target ≤ 0.35 s); writing the text 0.0 s.
+- Stress model (11,557 objects after a Draft import), 60 × 40 m hall: corner move 0.16–0.25 s, room eaves 0.16–0.17 s,
+  Shell → Full 1.4–1.8 s (Full adds objects and the lamps: a relations change, CLAUDE.md 8).
+- The example: 39 parts, 3,122 triangles, 20 lamps, built in 0.034 s; a corner move rebuilds 27 parts in 0.012 s.
+  The text 3.6 kB; the project 163 kB.
+**Runs** – 2: one `[full run]` (green, 33.6 min) and the catch-up after the claim (one real-app piece, the independent lesson test, red on the runner – 38/38 locally on the merged code, green when that job was re-run); then two merges of task-file-only commits of `main` (no run).
+**Open** – R1 (Ctrl+Z of a get / set field from the UI) belongs to 0620b / 0620c's real-app tests; EEVEE with the
+instanced lights (R3) not tried (no GL here); `fields.json`'s "files" lists of older entries drift (0585d3 moved the
+tour stops) – left as they were to avoid merge conflicts; a later `--record` sets them.
+
+---
+
+## 0620b – Workshop tab P1: the tools in the maker's view
+
+**Model:** Opus · effort High · **Branch:** `task/0620b-workshop-tools` · **Needs:** 0620a on `main`
+**Area:** new `blender/ops_maker_workshop.py` (the modals + the page's buttons), new `blender/maker_workshop_draw.py`
+(POST_VIEW drawing), new `tools/ui_test_maker_workshop.py` (its first steps); `__init__.py` (registration).
+**Not:** `ui_maker.py` (0620c), `maker_window.py` / `ops_maker_plan.py` (0619 – subclass `_ViewTool`, call
+`floor_at`, `say`).
+
+### Do
+1. Draw walls, Pick, Drag a corner, Add opening, Add column (DESIGN §5's table): help line words, snaps in pixels →
+   metres from `floor_at`, Esc / right click, navigation passes.
+2. **Undo** (CLAUDE.md 8, 0565): an undo step after every finished change (`ops_panels.undo_step`), no `UNDO` flag;
+   Ctrl+Z swallowed while a chain is pending, passed when idle. Real-app test: draw two chains, Ctrl+Z ×2, redo.
+3. The drag on a big model (DESIGN §4): live under ~5,000 objects, outlines + one rebuild at release above; measure on
+   the Stress model with a workshop (frames a second while dragging).
+4. Walls from layer / Doors from layer buttons (replace or add, asked when walls exist); the plan's Move / Turn /
+   Scale move the walls with it (R4).
+
+### Done when
+- [ ] every tool works in the real app (`ui_test_maker_workshop.py` on GitHub: draw the test hall's walls by clicks,
+      a T-wall, a door, drag a corner, undo / redo); tests green; merged
+
+---
+
+## 0620c – Workshop tab P2: the page (steps 2–7)
+
+**Model:** Opus · effort Medium · **Branch:** `task/0620c-workshop-page` · **Needs:** 0620a on `main`
+**Area:** `blender/ui_maker.py` (0619's – the Workshop steps replace the greyed box), new `blender/ui_maker_workshop.py`
+if `ui_maker.py` grows past ~400 lines, `tests/test_ui_maker_workshop.py`. **Not:** `props.py` (0620a made the fields –
+a missing one goes back to 0620a's author or into 0620e).
+
+### Do
+1. More: steps 2 Walls · 3 Rooms (a UIList of rooms + the picked one's fields) · 4 Doors and windows · 5 Columns ·
+   6 The machine (its buttons from 0620d) · 7 Building – DESIGN §6. Buttons of 0620b by their ids (`fresing.ws_*`,
+   DESIGN §5's list); a button whose operator is not registered yet is drawn greyed.
+2. The problems line always drawn (panel stays still); material choice fields only when `LOOK_CHOICES` has them.
+3. Fits 1080p at UI scale 1 and 1.25 (steps fold, one open at a time like Settings); every length through
+   `core/units`; tooltips (`tooltip_report.py --strict`).
+4. Draw time: the page's draw stays < 5 ms with a 40-room workshop (`ui_maker.DRAW_TIMES`).
+
+### Done when
+- [ ] pictures of every step at 1920 × 1080 looked at; tooltips; tests green; merged
+
+---
+
+## 0620d – Workshop tab P3: the Simple page, Place the machine
+
+**Model:** Sonnet · effort Medium · **Branch:** `task/0620d-workshop-simple` · **Needs:** 0620a on `main`
+**Area:** new `blender/maker_simple.py` (the Simple page's maker: rectangle + doors + detail → `new_from`), new
+`blender/ops_maker_machine.py` (Place the machine modal), their tests. **Not:** `ui_maker.py` (0620c draws the Simple
+page from `maker_simple.draw(layout, context)`, which this piece writes in its own file).
+
+### Do
+1. Simple (DESIGN §6): Start from ▾ My plan / A rectangle / Preset (greyed), width, depth, eaves, roof, how many doors
+   (roller doors spread on the long wall + one personnel door), Crane ☐ (greyed until 0623), Detail →
+   **Make the workshop**; the one-click hall background switched off with one line (Q2 ★) – set the background's
+   choice, never edit `world.py` / `surroundings.py`.
+2. Place the machine: every model root moves together (Q4 ★), follows the mouse, click puts it down, Ctrl+wheel / R
+   turns 15°; roots only (`panel_cache.model_roots`), never a part; Build after it keeps the place (test on the test
+   mill: place, Build, play, the parts' motion unchanged relative to the root).
+
+### Done when
+- [ ] a 3 × 4 m shed and a 120 × 40 m hall from the Simple page look right (pictures); place + Build test; merged
+
+---
+
+## 0620e – Workshop tab P4: tour stop, PC check, function entries, guide, the real-app test
+
+**Model:** Opus · effort Medium · **Branch:** `task/0620e-workshop-visible` · **Needs:** 0620b, 0620c, 0620d merged
+**Area:** appends to `tour.py` (stop `maker_workshop` in 0619's set "maker"), `pccheck/checks.py` (`maker.workshop`),
+`pccheck/heavy.py` (`heavy.maker_workshop`), `core/functions.py` (4 entries – DESIGN §8), `docs/USER-GUIDE.md` +
+pictures, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`, `tools/ci_real_app.py` / `ci_check_pccheck.py`
+counts; the travel-check line (Q1 ★: the workshop listed, default keep) in `blender/travel_check.py` /
+`core/travel_check.py`; CHANGELOG + version (CLAUDE.md 7).
+
+### Do
+0. (From 0620a's report) add "maker" to `core/compat.COMPAT_SETS` once the stop builds a workshop.
+1. Tour stop (DESIGN §8): walls from A-WALL + the door from A-DOOR (Q6), pitched roof, lamps, the mill placed; check
+   numbers; two shots (outside, inside). `tests/test_tour_clash.py` stays 0 for the set (the workshop is scenery,
+   Q5 ★ – make sure the clash check never sees it).
+2. PC check Full + Heavy lines with pictures and metrics; guide sections with window pictures at 1920 × 1080; search
+   words; a question each in `guide_questions.json`.
+3. The real-app test of 0620b extended over the whole tab (Simple → More → a room's eaves by its field → Ctrl+Z (R1) →
+   Place the machine → save → reopen → the same building).
+
+### Done when
+- [ ] every visible-bit rule of CLAUDE.md 6; GitHub green (one `[full run]`); version claimed; merged; release link to
+      the owner; report with the numbers of all five pieces

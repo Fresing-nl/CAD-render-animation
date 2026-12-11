@@ -7,7 +7,8 @@ its own, fresh settings folder (BLENDER_USER_RESOURCES), then runs:
     ui2    tools/ui_test_app2.py  - the remaining buttons, undo/redo
     faces  tools/ui_test_faces.py - painted faces: from CAD, 'Paint faces' with clicks in the view
     decals tools/ui_test_decals.py - logos & stickers: 'Add decal…' with a click, move with the mouse, one copy
-    surroundings  tools/ui_test_surroundings.py - sea, deck, halls, props, queue (Cycles + EEVEE)
+    surroundings  tools/ui_test_surroundings.py - sea, deck, halls, props, queue (the deck video, EEVEE)
+    surroundingshall  tools/ui_test_surroundings_hall.py - the same in the queue: the deck still (Cycles), the hall video
     studio  tools/ui_test_studio.py - light looks, camera views, blur + sharp spot, turntable in the queue
     callouts  tools/ui_test_callouts.py - labels on parts, picture card and music in a queued MP4, a still with a label
     video  tools/ui_test_video.py - brand kit in the library, logo, title/end card, captions, watermark in a queued MP4 and stills
@@ -47,6 +48,7 @@ summary. Exit code 1 when any test failed, did not finish, or reported no RESULT
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
@@ -68,382 +70,109 @@ import test_install_linux  # noqa: E402
 
 SCREEN = "-screen 0 1800x2600x24"
 SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),   # task 0532b: the report's pictures
-           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"])}  # task 0481a: 2560, then 1920
+           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),  # task 0481a: 2560, then 1920
+           "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"])}      # task 0619: fits 1080p
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
-# Fewest checks each test must report: a check that silently disappears turns the run red.
-# Raise these when a test gets new checks (never lower them without saying why in the commit).
-MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
-              "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 245, "pccheckheavy": 17, "update": 66, "tour": 182, "tourui": 36, "layout": 66,
-              "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
-              "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
-              "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
-              "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
-              "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
-              "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
-              "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 53,
-              "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
-              "sidelook": 49, "switch": 23}
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
-# pieces of ~12 minutes (task 0583a, --pcc), each with the box of --timeout-min.
+# pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
 LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
-MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "studio": 20, "video": 9, "callouts": 8}   # UITEST_QUICK=1 skips renders and the queue
 
-# Task 0583a: no groups any more – the precheck packs the tests into jobs of ~12 minutes by their recorded times
-# (tools/ci_layout.py, tools/ci_layout_times.json), and cuts the PC check (Full, Heavy) and the test tour into pieces of
-# lines (--pcc). A new test goes into TESTS and MIN_CHECKS; the precheck fails when a test is in no job or in two.
-
-TESTS = {
-    "search": ("Real app: one search inside the app (task 0537c) – Fresing > Search… opens its window, \"turntabel\" typed "
-               "gives the Turntable first (a slip), Return twice = Go there opens its panel and points at the button, Guide "
-               "opens its section, \"where are my renders\" gives the guide's section first, arrows pick a row, the "
-               "Learning hub's field fills the window, Show me opens the crane lesson at its step, Esc closes "
-               "(ui_test_search.py)", "ui_test_search.py", True),
-    "leadcomposite": ("Real app: a lead motion whose rows run other lead motions – its slider dragged 0 → 100 % moves "
-                      "the children's joints as the core says and sets their sliders, Delete of a child takes its bar "
-                      "and one Undo brings both back, a step to a named stop builds the stop's values, save + reopen "
-                      "keeps it all (ui_test_lead_composite.py)", "ui_test_lead_composite.py", True),
-    "clickpick": ("Real app: what one click in the 3D view picks – the front part under the pointer at a part's edge and "
-                  "in 12 clicks at one spot, Subassembly then a click again one level deeper and back, Shift+click, "
-                  "Ctrl+click and a drag stay Blender's, Measure / Paint faces / Place's arrow take their clicks, the "
-                  "right-click menu and Exploded views follow, the Client view selects nothing (ui_test_click_pick.py)",
-                  "ui_test_click_pick.py", True),
-    "layline": ("Real app: a lay line drawn with plain clicks – the carousel's coil, the loading arm's guide, the "
-                "tensioners' rollers, the deck rollers and the chute clicked, Enter; the carousel winds, the arm "
-                "follows; Into the sea, a 10 s lay built and played: the cable passes every station and leaves the "
-                "carousel where its rope ends (ui_test_lay_line.py)", "ui_test_lay_line.py", True),
-    "queuepc": ("Real app: one render queue for the PC – a picture queued in project Alpha shows in a new project Beta's "
-                "list, the later start keeps waiting through New and Open, Beta's job moved to the top (the PC's file "
-                "follows), Ctrl+Q asks \"2 jobs wait for HH:MM – keep the start?\" instead of quitting, Keep starts a "
-                "renderer that waits for the time (ui_test_queue_pc.py)", "ui_test_queue_pc.py", True),
-    "cameracurve": ("Real app: the camera path as a curve – Edit in the view on the crane's built flight: a dot dragged, "
-                    "the camera follows without a Build, Enter, undo / redo; a press on the line adds a point, X removes "
-                    "it, Esc puts the path back (ui_test_camera_curve.py)",
-                    "ui_test_camera_curve.py", True),
-    "libraries": ("Real app: libraries by address (task 0506) – a new user through the installer's preference step, every "
-                  "request through a proxy that answers nothing: no request for Blender's Online Essentials (no red "
-                  "line), + Add a library… refuses a wrong address and adds a local test library, Blender fetches its "
-                  "listing, the app's reader lists it with licence and size, one asset downloaded; Blender's "
-                  "preference file deleted, an offline start: the library is back, \"offline – N on this PC\", no "
-                  "request at all; Remove; it stays removed (ui_test_libraries.py)", "ui_test_libraries.py", None),
-    "anim_bars": ("Real app: the animation's steps as bars on the time line (task 0480d) – the crane lesson's animation "
-                  "+ the trolley after the lift + a camera riding beside it: three bars in two rows, the hover line, a "
-                  "bar dragged 12 frames later (starts at a time, built again at once) and one Ctrl+Z, the lift's end "
-                  "stretched and Esc, the scrub handle moves only the lift, Blender's clicks still work, the setting "
-                  "off draws nothing; the redraw time with 30 steps (ui_test_anim_bars.py)",
-                  "ui_test_anim_bars.py", True),
-    "steps": ("Real app: animation steps that start together and last the whole animation – + Move joint takes the "
-              "first free joint and starts after the one above; a Ride along camera With the one above + The whole "
-              "animation; the lift made longer: the camera follows, Build rides to the new end and keeps the user's "
-              "own camera key; Start scene lists the newest first (ui_test_steps.py)",
-              "ui_test_steps.py", True),
-    "trackdrive": ("Real app: a track follows a joint – Follows set to a motor, the radius asked for, From wheel grey "
-                   "until a wheel is selected, then the wheel's radius; Add a Run motor step on the motor, Build & play: "
-                   "the belt runs with it; cleared: its own speed joint again. Hoses in the clash check – a hose "
-                   "through a block found (Check hoses on by default), none with it off (ui_test_track_drive.py)",
-                   "ui_test_track_drive.py", True),
-    "sales": ("Real app: sales in one click (task 0517) – Morning mist sets the mist weather and a fitted brochure "
-              "camera, Overcast studio the Product look from its own side; New scheme from RAL numbers… refuses a wrong "
-              "number in its window and saves RAL 5015 as a scheme (colours unchanged); Queue a picture in each "
-              "weather… queues one picture per ticked weather; the job cards' windows (a picture queued, Make a part "
-              "move with nothing selected says so); the Saved scenes box lists what Use sets (ui_test_sales.py)",
-              "ui_test_sales.py", True),
-    "quicklook": ("Real app: Quick look records the 3D view as an MP4 in the Renders folder – the whole 4:5 film (540 px), "
-                  "then only the piece 0.5 – 1.5 s (exactly its frames), in seconds, the 3D view put back; a Draft "
-                  "video queued says its time, the same at Final 1080p asks first and Make it smaller > Draft sets "
-                  "Draft (ui_test_quick_look.py)", "ui_test_quick_look.py", True),
-    "customer": ("Real app: for the customer – the crane saved as a project, its camera animation built: Animation in "
-                 "Web 3D model ticks itself; Export (the modal path) leaves ONE file in \"<project> – for the customer\" "
-                 "– the page with the model inside, the .glb in Renders –, says \"Saved to … – for the customer\"; "
-                 "Render image saves there too and says so; an untick stays after another Build "
-                 "(ui_test_customer.py)", "ui_test_customer.py", True),
-    "partslist": ("Real app: Make draws Parts list (CSV)…; a click opens the save browser in the project's folder as "
-                  "'<project> parts list.csv', Whole model; Return saves it – read back with the PC's separator, every "
-                  "part counted, the totals; Selected sub-assembly lists only its parts (ui_test_parts_list.py)",
-                  "ui_test_parts_list.py", True),
-    "renderview": ("Real app: Render this view opens its settings window with the Picture's settings; Quality changed to "
-                   "Draft and a folder picked, Return renders: Draft at the view's shape in that folder, the Picture's "
-                   "settings, light and cameras unchanged; opened again it shows Draft; Esc renders nothing "
-                   "(ui_test_render_view_window.py)", "ui_test_render_view_window.py", True),
-    "renderstop": ("Real app: a picture can be stopped – no Fresing modal operator on the render window; with REAL X "
-                   "events (xdotool, a child app without event simulation) Esc over the picture and a click on ✕ stop "
-                   "Blender's own render (the control), Render image and Render this view within 3 s; the line says "
-                   "\"Stopped – nothing saved\", no file; a Draft picture shows the time left and \"Saved to "
-                   "Pictures…\" (ui_test_render_stop.py)", "ui_test_render_stop.py", True),
-    "projectlock": ("Real app: the project's in-use file goes at File > Quit – also with an unsaved change and during a "
-                    "render, a colleague's file stays, after a crash the file stays and the 15-minute rule frees it "
-                    "(ui_test_projectlock.py)", "ui_test_projectlock.py", True),
-    "viewnav": ("Real app: moving the view where the mouse is (task 0564) – on the crane with the sea, 40 wheel ticks over "
-                "a part reach it (each tick through the app once, Blender's own zoom still zooms), a middle drag turns "
-                "about the point under the mouse (it stays under it), Esc puts the view back, the double-click item and "
-                "Home show the whole crane without the sea, Measure open still zooms and turns, a camera view is left "
-                "alone, Full access: Home is Blender's Frame All (ui_test_view_nav.py)", "ui_test_view_nav.py", True),
-    "measure": ("Real app: Measure in the 3D view – the top bar's button opens its drop-down, M over the view starts it, "
-                "two clicks measure (top face to front face 90°), a click on a label copies it, Edge length from the "
-                "drop-down, the Client view measures, in Full access M is Blender's and Alt+M measures "
-                "(ui_test_measure.py)", "ui_test_measure.py", True),
-    "gear": ("Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a refused "
-             "click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its node, a node "
-             "lights its point, Remove, a card, a swivel from the gear strip, Put on the load (the gear drawn, the words), "
-             "Take off, Save / Load a saved set, the Client view, Close and open again (ui_test_gear.py)",
-             "ui_test_gear.py", True),
-    "gearnodes": ("Real app: the lifting-gear canvas, top-down (task 0545) – our Home at 100 %, one calm node look, dots and "
-                  "use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and no "
-                  "empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the gear "
-                  "strip (a click with and without a node selected, hover, 200 %), X by the rules, Ctrl+C / Ctrl+V, the "
-                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed; task 0548: the fold × 4 – a click unfolds, Fold alike, an edit on all four legs and one Ctrl+Z, the 190-node set folded / unfolded (ui_test_gear_nodes.py)",
-                  "ui_test_gear_nodes.py", True),
-    "leadmotions": ("Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, "
-                    "one click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their "
-                    "windows, the Client view moves the sliders but cannot edit (ui_test_lead_motions.py)",
-                    "ui_test_lead_motions.py", True),
-    "names": ("Real app: project names – Ctrl+S on a new project proposes the crane's name in its folder, Blender's own "
-              "Save too, Leave empty, Ctrl+Shift+S on a saved project proposes \"(1)\" selected to type over "
-              "(ui_test_names.py)", "ui_test_names.py", True),
-    "workspaces2": ("Real app: workspaces round 2 – a new user starts in Essentials, the drop-down with stars on top, "
-                    "Sales, Use for new projects, kept over a restart (ui_test_workspaces2.py)", "ui_test_workspaces2.py",
-                    True),
-    "importagain": ("Real app: a dropped STEP file comes in as with Import STEP…, Import again from the cache, a "
-                    "model's Up axis + Undo, Remove from cache (ui_test_import_again.py)", "ui_test_import_again.py",
-                    True),
-    "importsettings": ("Real app: the import settings window (task 0340) – a picked STEP file shows its colours with "
-                       "their defaults, Esc imports nothing, Return imports with a switched row and a picked look, "
-                       "Update to new revision… keeps the choices and names the new colour (ui_test_import_settings.py)", "ui_test_import_settings.py", True),
-    "ui1": ("Real app: import, looks, joints, animation, queue (ui_test_app.py)", "ui_test_app.py", True),
-    "ui2": ("Real app: remaining buttons, undo/redo (ui_test_app2.py)", "ui_test_app2.py", True),
-    "faces": ("Real app: painted faces (ui_test_faces.py)", "ui_test_faces.py", True),
-    "paintundo": ("Real app: Ctrl+Z and Ctrl+Shift+Z while Paint faces runs – a face of a part with two copies, New group, "
-                  "a face, New group, a face (the sequence that stopped Blender in 0.2.403), then Ctrl+Z x5 and "
-                  "Ctrl+Shift+Z x5 as keys: every step's looks come back; Only this copy, Enter, Ctrl+Z "
-                  "(ui_test_paint_undo.py)", "ui_test_paint_undo.py", True),
-    "decals": ("Real app: logos & stickers – add with a click, move with the mouse (ui_test_decals.py)",
-               "ui_test_decals.py", True),
-    "welds": ("Real app: welds – Add weld…, clicks on the two parts' faces, Enter, Esc, the right-click entry, undo / "
-              "redo (ui_test_welds.py)", "ui_test_welds.py", True),
-    "surroundings": ("Real app: surroundings, props, queue (ui_test_surroundings.py)",
-                     "ui_test_surroundings.py", True),
-    "rulesets": ("Real app: rule sets – copy, save, switch, undo (ui_test_rule_sets.py)",
-                 "ui_test_rule_sets.py", True),
-    "studio": ("Real app: light looks, views, blur, turntable (ui_test_studio.py)", "ui_test_studio.py", True),
-    "video": ("Real app: brand kit, logo, cards, captions, watermark in a queued video (ui_test_video.py)",
-              "ui_test_video.py", True),
-    "callouts": ("Real app: labels, picture card, music in a queued video (ui_test_callouts.py)",
-                 "ui_test_callouts.py", True),
-    "milling": ("Real app: milling – pick bit and block, cut follows the timeline (ui_test_milling.py)",
-                "ui_test_milling.py", True),
-    "cylinder": ("Real app: cylinders – barrel, rod, clicks on the pins, follow / drive (ui_test_cylinder.py)",
-                 "ui_test_cylinder.py", True),
-    "linkage": ("Real app: mechanisms – scissor lift, four-bar, height, Lift height step (ui_test_linkage.py)",
-                "ui_test_linkage.py", True),
-    "waycover": ("Real app: way covers – axis, five sections, Make it, the axis drives them (ui_test_waycover.py)",
-                 "ui_test_waycover.py", True),
-    "flex": ("Real app: hoses and drag chains – click a hose, Add hose, the arm luffs; click one link, Add drag "
-             "chain, X moves; undo, save and open (ui_test_flex.py)", "ui_test_flex.py", True),
-    "drawn": ("Real app: Draw hose – the picker's hover on the fittings, a click, Backspace, the clicks again, Enter; "
-              "the CAD hose replaced, the arm luffs; one click and Esc; undo and redo (ui_test_drawn.py)",
-              "ui_test_drawn.py", True),
-    "route": ("Real app: Avoid other parts and Shape the route – the hose lies on the block, a press on its line adds a "
-              "via point, a drag moves it, Enter; undo and redo; X over the dot, Esc (ui_test_route.py)",
-              "ui_test_route.py", True),
-    "cables": ("Real app: cables and paths – a mouse click on Add cable, a row of What it touches, Add (+) with a click "
-               "in the view, Flip side, undo and redo; Build: the rope follows the luffing frame, the sheaves turn; "
-               "save and open (ui_test_paths.py)", "ui_test_paths.py", True),
-    "lifting": ("Real app: 8 Lifting plan – first use, a crane placed by mouse, every crane class with its poses, "
-                "Remove, the load and its CoG, Hook to here by a click, save and open (ui_test_lifting.py)",
-                "ui_test_lifting.py", True),
-    "setupcrane": ("Real app: Set up a crane – the AT-40, CC-750 and KB-50 rigged from their bare STEP through the "
-                   "Set-up window by names, every step drawn, Check, Save = the built-in rig, placed again Hook to here "
-                   "as the built-in (ui_test_setup_crane.py)", "ui_test_setup_crane.py", True),
-    "liftingmake": ("Real app: 8 Lifting plan > Equipment > Make a crane… – the dialog, refused numbers, Make in the "
-                    "background, the crane in the library, Place now, Cancel leaves nothing (ui_test_lifting_make.py)",
-                    "ui_test_lifting_make.py", True),
-    "toolbox": ("Real app: a house from House Planner by itself – the app's Toolbox watcher, Bake now switches to the "
-                "house's own scene and bakes, the package goes back, the owner's scene again; cancel.json stops a "
-                "bake (ui_test_toolbox.py)", "ui_test_toolbox.py", True),
-    "undorebake": ("Real app: Undo after a cable re-bake works the cables out again for the motion the scene has "
-                   "(ui_test_undo_rebake.py)", "ui_test_undo_rebake.py", True),
-    "spool": ("Real app: drums and carousels – Add drum / Add carousel with a click in the view, a joint follows the "
-              "layer (search), undo and redo, off and on; Build, save and open (ui_test_spool.py)", "ui_test_spool.py",
-              True),
-    "gcode": ("Real app: CNC machine and Run G-code program – clicks, tip on the path, tool change "
-              "(ui_test_gcode.py)", "ui_test_gcode.py", True),
-    "doublearm": ("Real app: double-arm tool changer – click the hub and the hinge, Check, hand-overs "
-                  "(ui_test_doublearm.py)", "ui_test_doublearm.py", True),
-    "paths": ("Paths with spaces, accents, ' and – (paths_test_blender.py)", "paths_test_blender.py", False),
+# Task 0585a: no list to edit – every real-app script declares itself in a ``META = {...}`` at its top (read with ast,
+# no Blender): "key" (its name for --only), "checks" (the fewest checks it must report: a check that silently disappears
+# turns the run red – keep it at the number the script reports, never lower it without saying why in the commit),
+# "checks_quick" (with UITEST_QUICK=1, which skips renders and the queue), "run" ("app": the app under xvfb,
+# "background": a background Blender, "driver": a driver script of its own) and "about" (the line in the verdict).
+# A new script with a META is picked up by itself; a ui_test_*.py without one must be started by another script (the
+# precheck says so). The PC check and the test tour are judged by the line ids the code declares (ci_check_pccheck.py).
+SCRIPT_GLOBS = ("ui_test_*.py", "paths_test_blender.py", "ci_update_test.py")
+RUN_KINDS = {"app": True, "background": False, "driver": None}
+META_KEYS = {"key", "checks", "checks_quick", "run", "about"}
+# the PC check and the test tour: run from the installed launcher, no script of their own
+PCC_TESTS = {
     "pccheck": ("PC check, Full, from the installed launcher (pccheck/launcher.py); on GitHub in pieces (--pcc)", "",
                 "pccheck"),
     "pccheckheavy": ("PC check, Heavy (scaled down), from the installed launcher", "", "pccheck"),
     "tour": ("Test tour, the automatic run (PC check mode Tour) from the installed launcher; on GitHub in pieces of "
              "stops, each building only its sets (--pcc)", "", "pccheck"),
-    "layout": ("Real app: the layout kept on open, Live preview kept, the header button (ui_test_layout.py)",
-               "ui_test_layout.py", True),
-    "tourui": ("Real app: test tour – make, open, Go here and in another project, OK / Problem, Copy results "
-               "(ui_test_tour.py)", "ui_test_tour.py", True),
-    "clash": ("Real app: clash check – Build, Check for clashes, click the row (frame, red, zoom), Cancel, queue note, "
-              "Build again clears it (ui_test_clash.py)", "ui_test_clash.py", True),
-    "vessel": ("Real app: vessel motion – tick it, the crane and deck move, sea and camera stay, still parts, scripts "
-               "off (blender -Y) (ui_test_vessel.py)", "ui_test_vessel.py", True),
-    "update": ("In-app update: old version + 0.2.10 template -> Update now -> new version (ci_update_test.py)",
-               "ci_update_test.py", None),
-    "panel": ("Real app: the side panel – folded start, titles, Ctrl+click, tabs, workspaces, families, an own "
-              "workspace, the Client view's lock with clicks and keys, an older project, Make (ui_test_panel.py)",
-              "ui_test_panel.py", True),
-    "handkeys": ("Real app: your own key with I over the boom's value field, the Key button, Show its keys opens the "
-                 "Graph Editor and Esc goes back (ui_test_hand_keys.py, task 0527)", "ui_test_hand_keys.py", True),
-    "jointfold": ("Real app: 4 Motion's Joints fold opens with a click on its title, a clicked joint shows what it "
-                  "moves, 'Beyond limits' on the value row and the rows under it stay put (ui_test_joint_fold.py)",
-                  "ui_test_joint_fold.py", True),
-    "xviews": ("Real app: the Exploded views window (task 0480c) – an old exploded pose opens unchanged; the window opens "
-               "with the selection outline off; Explode in one click; one click on a wheel picks its sub-assembly; a "
-               "simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z / "
-               "redo; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
-               "ui_test_xviews.py", True),
-    "sidelook": ("Real app: the side panel's look (task 0481a) – step bars, function rows, the open function's frame, "
-                 "the app's fold rows: markers found and painted over, no marker colour left on the screen at 2560 and "
-                 "1920 px; one function open at a time, its setting, Ctrl+click; the theme field set and put back; a "
-                 "fold's state kept, its dashed line stops at its end; a lesson lights a folded step's row; a clicked "
-                 "row; Show all of Blender; a side window untouched; the safe way back and its one console line; Lines "
-                 "and shaded rows off / on (ui_test_side_look.py)", "ui_test_side_look.py", True),
-    "partshow": ("Real app: a list row shows its parts (task 0476a) – each of the five looks changes the view only on the "
-                 "row's parts and the label (Rest faded greys the rest), Edges only keeps the paint within dE 2 away "
-                 "from the edges, the edges read on a RAL 6018 crane, the mill's guides fainter under the way covers, "
-                 "the size fallbacks' label, a joint drawn through it, Esc / a selection / a render / another project "
-                 "end it, a Cycles and an EEVEE picture the same with it, the Client view (ui_test_part_show.py)",
-                 "ui_test_part_show.py", True),
-    "jointarrows": ("Real app: the clicked joint's arrow in each of the 8 styles (task 0502) changes the view only at the "
-                    "arrow and its label, the label reads the joint's name and value, Fainter draws it fainter behind "
-                    "the column, the settings are kept in the settings file (ui_test_joint_arrows.py)",
-                    "ui_test_joint_arrows.py", True),
-    "colours": ("Real app: the app colour (task 0477a) – the theme's accent and the picked joint row in it at start and "
-                "after Blue is picked; a magenta and a teal own colour give no false marker spot in the side panel; the "
-                "boom joint's show tints >= 99 % of the boom's visible pixels, the other parts unchanged "
-                "(ui_test_colours.py)", "ui_test_colours.py", True),
-    "sea": ("Real app: the Sea's rows – Custom keeps the old drop-down, an ocean type shows 9 Simple rows (Hs, Tp up "
-            "front) and 16 in the fold More, '(changed)' and Back to the type, the status row stays put (ui_test_sea.py)",
-            "ui_test_sea.py", True),
-    "highlight": ("Real app: the lesson highlight – six looks point at a button, a folded section and a part; "
-                  "nothing left after clear (ui_test_highlight.py)", "ui_test_highlight.py", True),
-    "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), What's "
-              "new after an update (functions, the tour of only the new and changed models), the Fresing menu in "
-              "every workspace (ui_test_start.py)", "ui_test_start.py", True),
-    "firstsetup": ("Real app: the first-start set-up – a settings folder without Blender's saved preferences: no "
-                   "quick set-up, no splash, the set-up's window; Next clicked through every step (work ticks -> "
-                   "workspace, the PC lines, a company's set-up file, the Learning hub started), Close, Set up again…, "
-                   "Skip clicked; a company's skip, an update shows What's new, never in the Client view "
-                   "(ui_test_first_setup.py)", "ui_test_first_setup.py", True),
-    "settings": ("Real app: Fresing Settings – Fresing > Settings… opens one window, each tab clicked draws its page, "
-                 "it stays open, opens again on the last tab, My usage… opens it on My usage, the Client view opens it; "
-                 "a played animation with no input adds no time to My usage; a setting of each tab kept over a restart "
-                 "with the app template, a damaged settings file gives the defaults and a note; Keys: a key changed by pressing "
-                 "it works, a clash is refused, kept over the restart (ui_test_settings.py)",
-                 "ui_test_settings.py", True),
-    "uselooks": ("Real app: Use the new Fresing looks (task 0359) – a project made with the built-in looks, the test pack put "
-                 "beside it: the window's list and its two Draft pictures from a background Blender on a copy, Esc = "
-                 "Cancel changes nothing, Return = OK makes a backup and changes the group and the world, Ctrl+Z gives "
-                 "the old looks back, not in the Client view (ui_test_use_new_looks.py)", "ui_test_use_new_looks.py", True),
-    "forms": ("Real app: function windows – Make a crane… opens a window with only its form, stays open after a click in "
-              "the main window, no second window, what was typed stays; a second function window beside it; Esc over "
-              "one closes it; its size kept in the settings file and used again; Return saves a pose (undo step); a "
-              "refused Save says why; the Client view refuses as before; another project closes them "
-              "(ui_test_forms.py)", "ui_test_forms.py", True),
-    "assetpicker": ("Real app: the asset picker (task 0508) – the Assets window opens on Environments, 360° photos, "
-                    "Props and Materials as one window and draws on each tab; a Mine prop used at its real size with "
-                    "fr_lib, Ctrl+Z / redo; a prop in mm named \"1000 × too big\" and made 1:1 only on the click; a 360° "
-                    "photo used twice is packed once; offline, a library item not on this PC is refused with a plain "
-                    "line, no dialog, no extra window, no Asset Browser; the strips start with the last used; Close; "
-                    "preferences put back (ui_test_asset_picker.py)", "ui_test_asset_picker.py", True),
-    "blendkit": ("Real app: Blendkit (task 0511) – before their add-on the Source list's line says Get… and opens "
-                 "blendkit.com/get-blendkit; their pinned release (installed at test time from GitHub, never kept here) "
-                 "is on: the line says Open, \"Blendkit (on this PC)\" lists made-up downloads with the licence from "
-                 "their own metadata, the company switch hides the line, Open shows Blender's sidebar tab Blendkit and "
-                 "Back to the Fresing window returns (ui_test_blendkit.py)", "ui_test_blendkit.py", True),
-    "materials": ("Real app: the material picker – More materials… opens one Materials window with only its page, a "
-                  "click on a name picks it and a second one uses it, the star and this project's list, Use for the "
-                  "group and Ctrl+Z, the filters, Save as my material… with its picture from a background Blender, "
-                  "From a Blender material…, the window follows the group, its draw under 20 ms, Close; task 0314: Adjust "
-                  "sliders live (node FR adjust), the large picture made again, Open in the shader editor (Full "
-                  "access only) "
-                  "(ui_test_material_picker.py)", "ui_test_material_picker.py", True),
-    "locations": ("Real app: Locations and Exports – two set-up files (company copied, department linked) and the "
-                  "user's own folder: a logo and a rule set of each with its badge, the same name twice shown twice, a "
-                  "company rule set used, saving asks where, Settings opens on Locations / Exports, a renamed newer "
-                  "set-up updates with its change list, a dead server does not slow the start, Save to and also a "
-                  "copy (ui_test_locations.py)", "ui_test_locations.py", True),
-    "usage": ("Real app: the usage tracker – the favourites bar sorted at a start, a click on a favourite, a click counted "
-              "with its panel, the question about an unused panel and Hide, My usage, Back as it came "
-              "(ui_test_usage.py)", "ui_test_usage.py", True),
-    "lock": ("Real app: the Client view's lock holds – Ctrl+Z after an import, every way back to an Outliner (menu, "
-             "Shift+F9, a new window, another workspace, Ctrl+Space), the Set-up step through Ctrl+Z (ui_test_lock.py)",
-             "ui_test_lock.py", True),
-    "demokits": ("Real app: demo kits – the Make window's list, Add a demo kit…, a broken zip and an old kit refused, "
-                 "Add / Remove off in the Client view, the list with no app demo, Make with the test kit in the "
-                 "background, Open it, Remove (ui_test_demo_kits.py)", "ui_test_demo_kits.py", True),
-    "clientkeys": ("Real app: the Client view – a part selected before, Ctrl+Z, a click, A, a part freed by a script: "
-                   "nothing selected; X, Delete, Shift+X, Shift+Delete, Tab and Object > Delete delete nothing; Full "
-                   "access: Delete works again (ui_test_client_keys.py)", "ui_test_client_keys.py", True),
-    "keys": ("Real app: Blender's keys outside Full access – 27 keys pressed on a selected part change nothing, H / Alt+H "
-             "still hide and show, F12 / Ctrl+F12 run the app's render, the right-click menu on a part (Return on its first entry, "
-             "each entry), on empty space, in the Client view; Full access: Blender's menu and Delete (ui_test_keys.py)",
-             "ui_test_keys.py", True),
-    "move": ("Real app: G / R in the 3D view – on the fresh import the boom is locked in place: G moves nothing and the "
-             "status bar says how to unlock it; the Unlock popup by the mouse (Esc / outside / × close it, Unlock moves at "
-             "once) and Lock it again top left (5 s, a click, its button; UI scale 2); the right-click menu's Unlock so "
-             "it can move; then G, X, 100, Enter, G "
-             "with the mouse and R, Z, 30, Enter move and turn it and it stays; after Build the message, after Stop it "
-             "moves again (ui_test_move.py)", "ui_test_move.py", True),
-    "place": ("Real app: Place and Remove – the boom's lock opened, Place open shows the arrows and rings, a + step moves "
-              "the boom and its joint and Ctrl+Z puts both back, Move with mouse X 100 Enter moves it 100 mm and it "
-              "stays; Delete opens the Remove window (nothing gone yet), Remove takes the crane with its joints and "
-              "cylinder, Ctrl+Z brings everything back; the Client view swallows Delete (ui_test_place.py)",
-              "ui_test_place.py", True),
-    "copy": ("Real app: Copy and Paste – Ctrl+C copies the crane, Ctrl+V pastes 'TEST.CRANE (2)' beside it with joints "
-             "'Boom (2)', 'Trolley (2)' and its cylinder, selected and free, the Move / turn window opens and says what "
-             "came along, the copy's boom moves by itself; Ctrl+Z takes the copy away in one step; the right-click "
-             "menu; Paste here puts it on the clicked spot; the Client view makes no copy (ui_test_copy.py)",
-             "ui_test_copy.py", True),
-    "fromproject": ("Real app: Add model from project… – the winch with its wire rope and drum written as a project of "
-                    "its own (a folder with an accent) is first in Recent projects, the window lists its model with its "
-                    "part count, ticked; Beside what is there, Add: 'TEST.PATHS (2)' beside it with its own rope and drum, "
-                    "selected and free, nothing of the other project left; Move / turn opens; Ctrl+Z takes it away in "
-                    "one step; the Client view refuses (ui_test_from_project.py)", "ui_test_from_project.py", True),
-    "lesson": ("Real app: lessons – Fresing > Learn…, Build it yourself on the crane by clicking where the highlight "
-               "points and Do it for me, a step done another way, Show me from the learning list at its step, Back, "
-               "saved half-way and going on, nothing left after Stop (ui_test_lesson.py)", "ui_test_lesson.py", True),
-    "lessoni": ("Real app: lessons, the independent tester's run – Ctrl+Z and redo after Build, the side panel closed and "
-                "on another tab, Blender's column shown and hidden, another project opened, saved half-way, the Client "
-                "view, both lessons to the end with Play on (ui_test_lesson_independent.py)",
-                "ui_test_lesson_independent.py", True),
-    "lessonb": ("Real app: the Learn window's Basics chapter (task 0304) – Basics first, How the app works to the end with "
-                "Got it and a workspace switched another way, Move the view done by a real middle-mouse drag, Shift-drag, "
-                "the wheel, Numpad 1 and Numpad ., Move and place with Show me to the end (ui_test_lesson_basics.py)",
-                "ui_test_lesson_basics.py", True),
-    "menus": ("Real app: shorter top-bar menus and Blender's side-panel tabs hidden – File / Render / Window / Help drawn "
-              "quiet, Help's sub-menu Blender, the Item tab gone with a part selected, another add-on's tab kept, Full "
-              "access and back, the Client view's File menu and greyed key settings (ui_test_menus.py)",
-              "ui_test_menus.py", True),
-    "applayout": ("Real app: started without the app's layout (as Blender's crash box's Restart does) from a made-up "
-                  "install folder – the left panel's line, Open Fresing Render's command with --app-template, New "
-                  "project opens the Fresing start (ui_test_app_layout.py)", "ui_test_app_layout.py", True),
-    "switch": ("Real app: the Blender switch (task 0647) – off by default and not drawn, on: the pill at the top bar's "
-               "right end, a switch repaints the bar with no mouse move, the fill slides, a click on the pill goes "
-               "back, none in the Client view, Ctrl+Z after a switch keeps it, the user's choice kept (ui_test_switch.py)",
-               "ui_test_switch.py", True),
-    "quiet": ("Real app: a quiet window – the 3D view header, tool header, top bar, splash and File > New / Ctrl+N "
-              "without Blender's editing parts; Fresing > Show all of Blender / Back, Full access, the Client view, "
-              "Edit Mode, a dummy add-on's items kept, projects open quiet, header width measured (ui_test_quiet.py)",
-              "ui_test_quiet.py", True),
-    "backups": ("Real app: automatic backups – the timer makes one after a change, the project keeps its path, unsaved "
-                "mark and undo, the save handlers keep out, none when idle, in the Client view or during a clash check, "
-                "Restore, the start question for a saved and an unsaved project (ui_test_backups.py)",
-                "ui_test_backups.py", True),
-    "setup": ("Real app: the Set-up window – opens with its tab, Next / Back, a click in the main window, save and "
-              "open, close (ui_test_setup.py)", "ui_test_setup.py", True),
-    "left": ("Real app: two panels – the left panel at a readable width without Blender's tools, its order, fold to the "
-             "strip and back, Full access and back, the Client view, scrolling, an old project saved narrow; Make's "
-             "output windows open, stay open on a click elsewhere, no second one, close; the Learning hub switch "
-             "(ui_test_left.py)", "ui_test_left.py", True),
 }
+
+
+def read_meta(path: str):
+    """The ``META`` dict of a real-app script (None when it has none), read with ast – the script is not run."""
+    with open(path, encoding="utf-8") as fh:
+        tree = ast.parse(fh.read(), path)
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and [getattr(t, "id", "") for t in node.targets] == ["META"]:
+            return ast.literal_eval(node.value)
+    return None
+
+
+def meta_problems(name: str, meta) -> list[str]:
+    """What is wrong with one script's META (task 0585a)."""
+    if not isinstance(meta, dict):
+        return [f"tools/{name}: META is not a dict"]
+    out = []
+    if set(meta) - META_KEYS:
+        out.append(f"tools/{name}: META has unknown keys {sorted(set(meta) - META_KEYS)} (known: {sorted(META_KEYS)})")
+    if not isinstance(meta.get("key"), str) or not re.fullmatch(r"[a-z0-9_]+", meta.get("key", "")):
+        out.append(f"tools/{name}: META \"key\" must be a short name of a-z, 0-9 and _")
+    for k in ("checks", "checks_quick"):
+        if k in meta or k == "checks":
+            v = meta.get(k)
+            if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+                out.append(f"tools/{name}: META \"{k}\" must be a whole number of at least 1")
+    if meta.get("run") not in RUN_KINDS:
+        out.append(f"tools/{name}: META \"run\" must be one of {', '.join(RUN_KINDS)}")
+    if not isinstance(meta.get("about"), str) or not meta.get("about"):
+        out.append(f"tools/{name}: META \"about\" must say what the test does")
+    return out
+
+
+def scan(tools_dir: str | None = None):
+    """(tests, min_checks, min_quick, problems) from the scripts' META (task 0585a)."""
+    import glob
+    tools_dir = tools_dir or os.path.dirname(os.path.abspath(__file__))
+    tests, mins, quick, problems, owner = dict(PCC_TESTS), {}, {}, [], {}
+    names = sorted({os.path.basename(p) for g in SCRIPT_GLOBS for p in glob.glob(os.path.join(tools_dir, g))})
+    texts = {}
+    for name in names:
+        path = os.path.join(tools_dir, name)
+        try:
+            meta = read_meta(path)
+        except (SyntaxError, ValueError) as exc:
+            problems.append(f"tools/{name}: META cannot be read ({type(exc).__name__}: {exc})")
+            continue
+        if meta is None:
+            texts[name] = None
+            continue
+        bad = meta_problems(name, meta)
+        if bad:
+            problems += bad
+            continue
+        key = meta["key"]
+        if key in tests:
+            problems.append(f"tools/{name}: META \"key\" {key!r} is taken by {owner.get(key, 'the PC check')}")
+            continue
+        owner[key] = f"tools/{name}"
+        tests[key] = (meta["about"], name, RUN_KINDS[meta["run"]])
+        mins[key] = meta["checks"]
+        if "checks_quick" in meta:
+            quick[key] = meta["checks_quick"]
+    if texts:                                    # a ui_test_*.py without META must be a helper another script starts
+        alltext = ""
+        for name in names:
+            with open(os.path.join(tools_dir, name), encoding="utf-8") as fh:
+                alltext += fh.read() if name not in texts else ""
+        for name in texts:
+            if name.startswith("ui_test_") and name not in alltext:
+                problems.append(f"tools/{name} has no META and no other test starts it: give it a META = {{\"key\": …, "
+                                "\"checks\": …, \"run\": \"app\", \"about\": …}} at its top (see tools/ci_real_app.py)")
+    mins.update({"pccheck": 1, "pccheckheavy": 1, "tour": 1})    # judged by their line ids (ci_check_pccheck.py)
+    return tests, mins, quick, problems
+
+
+TESTS, MIN_CHECKS, MIN_CHECKS_QUICK, META_PROBLEMS = scan()
+
 
 
 def run(cmd, env, log_path, timeout):
@@ -597,8 +326,14 @@ def main(argv=None) -> int:
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
-        if key == "start":                           # task 0199: the welcome shows although events are simulated
+        if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
             env.update(FRESING_WELCOME_TEST="1")
+            # task 0583d: both begin as a new user – the start file a test before them in the job left is taken away
+            # (the update half ran after "start" and found its file: What's new instead of the first-start set-up)
+            try:
+                os.remove(os.path.join(user_res, "config", "fresing_start.json"))
+            except OSError:
+                pass
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)
@@ -679,9 +414,10 @@ def main(argv=None) -> int:
             import ci_check_pccheck
             block = os.path.join(folder, "history", "last_run.txt")
             text_block = open(block, encoding="utf-8").read() if os.path.isfile(block) else ""
-            want = len(run_ids) if piece else {"pccheckheavy": ci_check_pccheck.MIN_LINES_HEAVY,
-                                               "tour": ci_check_pccheck.MIN_LINES_TOUR}.get(key, ci_check_pccheck.MIN_LINES_FULL)
-            _rows, problems = ci_check_pccheck.judge(text_block, want)
+            # task 0585a: every line id of the piece, or every id the code declares for a whole run
+            want = run_ids if piece else ci_check_pccheck.declared({"pccheckheavy": "heavy",
+                                                                    "tour": "tour"}.get(key, "full"))
+            _rows, problems = ci_check_pccheck.judge(text_block, len(want), want)
             ci_check_pccheck.print_line_secs(_rows, "linux")
             if problems:
                 verdict = False

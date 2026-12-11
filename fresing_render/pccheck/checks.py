@@ -897,6 +897,53 @@ def lifting_ground(ctx):
     return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
+@line("lifting.own_gear", "Make lifting gear: an H-frame read from its STEP file, Use once, saved and opened again",
+      "0.2.466",
+      what="Task 0606, the window's steps without the window: the invented H-frame (test_gear_hframe.step) read with "
+           "door 1 (nothing enters the project), 1 top and 4 bottom points proposed, a click on a hook unticks it and "
+           "the window's own Ctrl+Z ticks it again, the WLL typed, Use once keeps ONE row and a mesh (no object), Save "
+           "to my library writes the item, its model (.glb), its picture and the STEP into a test folder, Edit… opens "
+           "it again with its points and WLL; the window's size for 1920 x 1080 at 100 % and 125 %")
+def lifting_own_gear(ctx):
+    from ..blender import own_gear as OG
+    from ..blender import own_gear_view as OV
+    scene = ctx.fresh(LOADS)
+    before = len(scene.objects)
+    t0 = time.time()
+    name = OG.set_up_example(scene, DATA)
+    ctx.metric("read + points + Use once", time.time() - t0, "s")
+    ctx.metric("points found", (OG.S["find_s"] or 0.0) * 1000.0, "ms")
+    s = OG.example_summary(scene, name)
+    _check(s["top"] == 1 and s["bottom"] == 4, f"{s['top']} top and {s['bottom']} bottom points: 1 and 4 expected")
+    _check(s["rows"] == 1 and s["triangles"] > 0, f"Use once kept {s['rows']} rows")
+    _check(len(scene.objects) == before, "Use once added objects to the project (it keeps a mesh only)")
+    hooks = [r for r in OG.hole_rays() if r[2] > 100.0]
+    _check(bool(hooks), "no hook of the H-frame can be clicked")
+    o, d = hooks[0][0], hooks[0][1]
+    words = OG.click_ray(o + d, -d)
+    _check("not ticked" in words, f"a click on a hook: '{words}'")
+    _check(OG.undo() and len(OG.S["item"].ticked("bottom")) == 4, "the window's Ctrl+Z did not tick the hook again")
+    lib = os.path.join(ctx.work, "own gear é")
+    os.makedirs(lib, exist_ok=True)
+    OG.save_library(lib)
+    path = OG.library_target(lib)
+    stem = os.path.splitext(path)[0]
+    for ext in (".json", ".glb", ".png", ".step"):
+        _check(os.path.isfile(stem + ext), f"Save to my library wrote no {ext}")
+    err = OG.edit_library(path)
+    _check(not err, f"Edit…: {err}")
+    it = OG.S["item"]
+    _check(len(it.ticked("top")) == 1 and len(it.position_points()) == 4 and it.lowest_wll() == OG.EXAMPLE_WLL,
+           "Edit… did not bring back its points and WLL")
+    _check(len(OG.S["axes"] or []) > 0, "Edit…: the holes of the model are gone")
+    ctx.picture(stem + ".png", "own_gear", "Make lifting gear: the H-frame's picture", model_check=False)
+    for scale in (1.0, 1.25):
+        w, h = OV.fit_size(OV.SIZE, scale, (1920, 1040))
+        _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
+                                                            f"{h * scale:.0f} px: it does not fit 1920 x 1080")
+    return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
+
+
 @line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
       what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
            "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
@@ -1023,6 +1070,77 @@ def lifting_gear_fold(ctx):
     ctx.metric(f"the {len(gb.nodes)}-node set folded and drawn", round(ms, 1), "ms")
     return (f"4 legs: 5 nodes drawn with × 4, a swivel on all 4 legs, unfold 14 / fold 5; {len(gb.nodes)} nodes: "
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
+
+
+@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",
+      what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
+           "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
+           "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
+           "share bar within 1 % of the hang's; Delete puts the beam back")
+def lifting_multi_slider(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import lead_motions, lifting, lifting_multi, lifting_rig, ui_lifting_multi, workspaces
+    from ..core import lifting_multi as MM
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    lifting.forget()
+    lib = os.path.join(DATA, "lifting", "AT-100")
+    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
+    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
+    for c in (c1, c2):
+        lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
+    lifting._update()
+    for x in (-4.0, 4.0):
+        lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
+    for p in ld.points:
+        p.length = 5.0
+    it = lifting_multi.add(scene, ld, [c1, c2], "Beam in tandem")
+    for r in it.cranes:
+        r.limit, r.limit_by = 75.0, "PC check"
+    it.plumb_limit, it.plumb_by = 2.0, "PC check"
+    lifting_multi.hold(it, ld.points[0].name, "West")
+    lifting_multi.hold(it, ld.points[1].name, "East")
+    lift = lifting_multi.core_lift(scene, it, with_motions=False)
+    t0 = time.time()
+    pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
+    t_propose = time.time() - t0
+    _check(not pr.problems, "Propose: " + "; ".join(pr.problems[:2]))
+    master = lead_motions.find(scene, it.master)
+    _check(master is not None and master.in_menu, "the lift has no slider in the Lead motions menu")
+    lift = lifting_multi.core_lift(scene, it)
+    t1 = time.time()
+    master.position = 50.0
+    t_step = time.time() - t1
+    lifting._update()
+    want = lift.joint_values(50.0)
+    for k, vals in want.items():
+        have = lifting.values(scene, next(c for c in lifting.plan(scene).cranes if c.name == k))
+        for j, v in vals.items():
+            _check(abs(have.get(j, v) - v) < 1e-2, f"{k}'s {j} is {have.get(j)} on the slider, the plan has {v:.3f}")
+    m = lift.moment(50.0)
+    off = float(np.linalg.norm(lifting_multi.load_matrix(scene, it)[:3, 3] - m.poses[0][:3, 3]))
+    _check(off < 0.001, f"the beam is {off * 1000:.1f} mm from where the cranes hang it")
+    moved = float(np.linalg.norm(lifting_multi.load_matrix(scene, it)[:3, 3]))
+    _check(moved > 0.5, "the beam did not move with the slider")
+    total = sum(m.share.values())
+    for k, t, share, _use, _deg, _st in ui_lifting_multi.rows(scene, it, 50.0):
+        _check(abs(share - m.share[k] / total) < 0.01,
+               f"{k}'s share bar shows {share * 100:.1f} %, the hang {m.share[k] / total * 100:.1f} %")
+    lifting_multi.remove(scene, it)
+    lifting._update()
+    back = float(np.linalg.norm(np.array(ld.box.matrix_world)[:3, 3]))
+    _check(back < 1e-4 and not [x for x in scene.fresing.lead_motions if x.made_by],
+           "Delete left the lift's motions behind or did not put the beam back")
+    ctx.metric("propose a 2-crane lift", round(t_propose, 1), "s")
+    ctx.metric("slider step", round(t_step * 1000.0, 1), "ms")
+    shares = ", ".join(f"{k} {v / 1000:.1f} t" for k, v in m.share.items())
+    return f"at 50 %: {shares}; the beam {off * 1000:.2f} mm from its hang, {moved:.2f} m from where it stood"
 
 
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
@@ -1720,7 +1838,7 @@ def looks_finishes(ctx):
     path = os.path.join(ctx.work, "finishes.png")
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "finishes", "Finishes: the headset's cup close up (processor, draft)", model_check=False)
-    return (f"{len(fin_core.FINISHES)} finishes; knob Ø{radius * 2000:.1f} mm, "
+    return (f"{len(fin_core.on_board())} finishes; knob Ø{radius * 2000:.1f} mm, "
             f"{fin_core.teeth(radius, 0.0008, 30.0)} teeth; render {info['seconds']} s")
 
 
@@ -4598,7 +4716,8 @@ def states_all(ctx):
            "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
            "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
            "places, and put away every part is where the CAD file has it; Trail lines make a line for each moved "
-           "piece and none stay after the render (task 0480h); rendered small (processor, draft): judge "
+           "piece and none stay after the render (task 0480h); Drag in the view holds no mouse, a press in another "
+           "window ends a drag (kept) and Reset this part works after it (task 0600); rendered small (processor, draft): judge "
            "the crane taken apart, the trolley lifted off its boom")
 def motion_exploded_views(ctx):
     import bpy
@@ -4682,7 +4801,51 @@ def motion_exploded_views(ctx):
     info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
     ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
                 model_check=False)
-    return f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s"
+    drag = _xv_drag_from_window(scene)
+    return (f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s; "
+            f"{drag}")
+
+
+def _xv_drag_from_window(scene) -> str:
+    """Task 0600: Drag in the view never holds the mouse – no BLOCKING / GRAB_CURSOR; and the rule of a press in another
+    window while a drag runs, on the real trolley: the drag's own keys go to it, any other press ends it, kept, and the
+    window's Reset this part works after it. (The PC check runs in the background, without windows: a drag stands in
+    for the modal; the real-app test ui_test_xviews.py presses the button in the window.)"""
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import ops_xviews, xviews
+    opts = set(bpy.types.FRESING_OT_xv_drag.bl_options)
+    _check(not opts & {"BLOCKING", "GRAB_CURSOR", "GRAB_CURSOR_X", "GRAB_CURSOR_Y"},
+           f"Drag in the view holds the mouse in its window ({sorted(opts)})")
+    xviews.clicked(scene, _ob(scene, "WHEEL"))
+    uid = _ob(scene, "TROLLEY.ASM").get("fr_uid")
+    view = xviews.active_view(scene)
+
+    class _Stand:                                # the drag's own end, without its modal: what is drawn is stored
+        def keep(self, context):
+            xviews.move_piece(scene, uid, Vector(xviews.current_offset(scene)) + Vector((0.0, 0.0, 0.1)))
+            ops_xviews._DRAG["end"] = "keep"
+            xviews._S["drag"] = None
+
+        def back(self, context):
+            ops_xviews._DRAG["end"] = "back"
+            xviews._S["drag"] = None
+
+    saved = dict(ops_xviews._DRAG)
+    ops_xviews._DRAG.update(op=_Stand(), end=None, keys=[], out=False)
+    try:
+        _check(ops_xviews.press_elsewhere("X", "x") == "key" and ops_xviews.dragging(),
+               "X pressed in the window did not go to the drag")
+        _check(ops_xviews.press_elsewhere("LEFTMOUSE") == "keep" and not ops_xviews.dragging()
+               and xviews._S["drag"] is None, "a press in the window did not end the drag")
+        _check(xviews.row_of(view, uid) is not None, "the drag ended by a press in the window was not kept")
+        ok = bpy.ops.fresing.xv_reset_part.poll() and bpy.ops.fresing.xv_reset_part() == {"FINISHED"}
+        _check(ok and xviews.row_of(view, uid) is None, "after the drag, the window's Reset this part did not work")
+    finally:
+        ops_xviews._DRAG.clear()
+        ops_xviews._DRAG.update(saved)
+    return "the drag holds no mouse, a press in the window ends it (kept), Reset this part works"
 
 
 @line("anim.xview", "Play an exploded view: a step, a saved scene, the turntable", "0.2.392",
@@ -6357,7 +6520,10 @@ def outputs_customer(ctx):
            "joint (the boom, the trolley), kept out of the animation, and the page's Motions; the slider of 'Boom up "
            "and out' at 50 % gives the app's places (within 0.5 mm), and so does 'Boom up' at 50 % after it (the "
            "trolley stays out, as in the app); opened in Edge or Chrome without a window at that 50 %, the page gives "
-           "the joint values of the app's lead motion and the app's places, and the animation is paused")
+           "the joint values of the app's lead motion and the app's places, and the animation is paused. Task 0572e: a "
+           "fourth lead motion made of lead motions ('Set up': 'Boom up' – not in the menu – over 0–50 %, 'Trolley out' "
+           "over 50–100 %, with the stops 'Raised' and 'Out') goes to the page with its child rows, no row of its own "
+           "for the hidden child, and at its stops the page gives the app's places")
 def web3d_lead_motions(ctx):
     import bpy
     import numpy as np
@@ -6373,6 +6539,11 @@ def web3d_lead_motions(ctx):
                                                 lm.Row("Trolley", 0.0, tour.TROLLEY_RUN, 40, 100, "LINEAR")])
     lead_motions.add(scene, "Boom up", [lm.Row("Boom", 0.0, math.radians(35))], seconds=3.0)
     lead_motions.add(scene, "Trolley out", [lm.Row("Trolley", 0.0, tour.TROLLEY_RUN, easing="LINEAR")], seconds=3.0)
+    both = lead_motions.add(scene, "Set up", [], seconds=6.0)           # task 0572e: made of the other two
+    lead_motions.add_child_row(scene, both, "Boom up", 0.0, 50.0)
+    lead_motions.add_child_row(scene, both, "Trolley out", 50.0, 100.0)
+    lead_motions.set_stops(both, [lm.Stop("Raised", 50.0), lm.Stop("Out", 100.0)])
+    scene.fresing.lead_motions["Boom up"].in_menu = False
     for x in scene.fresing.lead_motions:
         x["position"] = 0.0
     t0 = time.perf_counter()
@@ -6386,7 +6557,11 @@ def web3d_lead_motions(ctx):
         st = env.page_settings(fh.read())
     block = st.get("lead") or {}
     names = [m["name"] for m in block.get("motions", [])]
-    _check(names == ["Boom up and out", "Boom up", "Trolley out"], f"the page's Motions are {names}")
+    _check(names == ["Boom up and out", "Boom up", "Trolley out", "Set up"], f"the page's Motions are {names}")
+    mset = block["motions"][3]
+    _check([("m" in r) for r in mset["rows"]] == [True, True] and block["motions"][1].get("menu") is False
+           and [x["name"] for x in mset.get("stops", [])] == ["Raised", "Out"],
+           f"'Set up' has no child rows, the hidden 'Boom up' is still in the menu or the stops are missing: {mset}")
     _check(len(block.get("joints", [])) == 2 and len(doc.get("animations", [])) == 3,
            f"{len(block.get('joints', []))} joint clips and {len(doc.get('animations', []))} clips in the file "
            "(want 2 and the animation)")
@@ -6404,7 +6579,8 @@ def web3d_lead_motions(ctx):
         return got
 
     worst = 0.0
-    for moves in ([("Boom up and out", 50.0)], [("Boom up and out", 100.0), ("Boom up", 50.0)]):
+    for moves in ([("Boom up and out", 50.0)], [("Boom up and out", 100.0), ("Boom up", 50.0)],
+                  [("Set up", 50.0)], [("Set up", 100.0)]):
         want = app(moves)
         got = lead.page_places(doc, binary, block, ids, [(names.index(n), p) for n, p in moves])
         off = float(np.abs(got[:, :3, 3] - want[:, :3, 3]).max())
@@ -6420,7 +6596,7 @@ def web3d_lead_motions(ctx):
     got = _web_page(out["html"], browser, "auto=0&frames=2&places=1&lead=0:50")
     ls = (got.get("player") or {}).get("lead") or {}
     _check(ls.get("on") and (got.get("player") or {}).get("paused"), "the slider did not pause the animation")
-    want_v = lead.joint_values(block["motions"], [50.0, 0.0, 0.0], [1, 0, 0])
+    want_v = lead.joint_values(block["motions"], [50.0, 0.0, 0.0, 0.0], [1, 0, 0, 0])
     for j, v in want_v.items():
         _check(ls["joints"][j] is not None and abs(ls["joints"][j] - v) <= 1e-9,
                f"the page's joint {j + 1} is at {ls['joints'][j]}, the app's lead motion gives {v}")
@@ -9038,6 +9214,36 @@ def backups_makes_one(ctx):
     _check(not (kept & set(gone)), "a backup the keep rule keeps was deleted")
     _check(len(core.listing(keep, "Mill")) == len(kept) and len(kept) >= 5, f"{len(kept)} backups kept")
     ctx.metric("backup", secs, "s")
+    # task 0525: the label in the name, the folder the user picks (a missing share falls back, with one line), the age
+    when = datetime(2026, 12, 9, 10, 30)
+    for label in core.LABELS:
+        name = core.backup_name("Mill", when, label=label)
+        _check(core.parse_full(name, "Mill") == (when, label) and core.label_of(name) == label,
+               f"the label '{label}' is not read back from {name}")
+    _check(core.parse_full(core.backup_name("Mill", when), "Mill") == (when, ""), "an unlabelled name changed")
+    share = os.path.join(ctx.work, "Share é")
+    os.makedirs(share, exist_ok=True)
+    mine = core.custom_folder(share, os.path.join(ctx.work, "Mill.blend"))
+    _check(os.path.dirname(mine) == share and core.folders("", ctx.work, share)[0].startswith(share),
+           "the picked folder is not the first place backups are looked for")
+    from ..blender import prefs
+    p = prefs.get()
+    if p is not None:
+        was = p.backup_folder
+        try:
+            p.backup_folder = os.path.join(ctx.work, "No such share", "x")
+            blocked = os.path.join(ctx.work, "A file é")
+            with open(blocked, "wb") as f:
+                f.write(b"x")
+            p.backup_folder = os.path.join(blocked, "inside")           # cannot be made: like a share that is gone
+            got, note = backups.target_folder(os.path.join(ctx.work, "Mill.blend"))
+            _check(bool(got) and got != p.backup_folder and "cannot be written" in note,
+                   f"a missing backup folder did not fall back with a line: {got!r} {note!r}")
+            p.backup_folder = share
+            got, note = backups.target_folder(os.path.join(ctx.work, "Mill.blend"))
+            _check(got.startswith(share) and not note, f"the picked folder was not used: {got!r} {note!r}")
+        finally:
+            p.backup_folder = was
     return f"a backup of {core.size_text(os.path.getsize(path))} in {secs:.2f} s; {len(gone)} old backups deleted, " \
            f"{len(kept)} kept, other files left alone"
 
@@ -11215,21 +11421,39 @@ def panel_side_look(ctx):
         panels.OPEN.update(kept)
 
 
-@line("tour.make", "Learning hub: the projects are made, every stop's Go works", "0.2.47",
-      what="Makes the Learning hub (a small project per test model) and does Go and the number check of every stop, "
-           "without pictures (the PC check's mode Learning hub renders them)")
-def tour_make(ctx):
+# Task 0583d: the Learning hub's check was one line of 7.4 min on GitHub (the longest of the PC check). It is six lines
+# now – each makes the projects of a sixth of the stops (in the tour's order) and does Go and the number check of
+# those stops; together they make every project and try every stop, as the one line did.
+TOUR_MAKE_PARTS = 6           # four parts took 50–290 s on a web machine (the sets differ a lot): six
+
+
+def _tour_make_part(k: int):
+    """(stops, sets) of part ``k`` (1 … TOUR_MAKE_PARTS) of the Learning hub's check: a sixth of the stops in the
+    tour's order and the sets they live in; the last part also makes any set no stop lives in."""
+    from ..blender import tour
+    stops = list(tour.STOPS)
+    n = TOUR_MAKE_PARTS
+    mine = stops[(k - 1) * len(stops) // n: k * len(stops) // n]
+    sets = {st.set for st in mine}
+    if k == n:
+        sets |= set(tour.SETS) - {st.set for st in stops}
+    return mine, tuple(s for s in tour.SETS if s in sets)
+
+
+def _tour_make(ctx, k: int):
     import bpy
 
     from .. import __version__
     from ..blender import tour
+    stops, sets = _tour_make_part(k)
     folder = os.path.join(ctx.work, "Test tour")
     t0 = time.time()
-    out = tour.build_all(folder, __version__)
+    out = tour.build_all(folder, __version__, only=sets)
     ctx.metric("make", time.time() - t0, "s")
-    _check(not out["errors"], "; ".join(f"{tour.SETS[k].title}: {v}" for k, v in out["errors"].items()))
+    _check(not out["errors"], "; ".join(f"{tour.SETS[s].title}: {v}" for s, v in out["errors"].items()))
+    _check(set(out["files"]) == set(sets), f"made {len(out['files'])} of the {len(sets)} projects")
     bad = []
-    for st in tour.STOPS:
+    for st in stops:
         from . import runner
         runner.check_cancel()
         tour.open_set(folder, __version__, st.set)
@@ -11241,7 +11465,49 @@ def tour_make(ctx):
         except Exception as exc:  # noqa: BLE001 - every stop is tried; the failures are listed
             bad.append(f"{st.number}. {st.title}: {exc}")
     _check(not bad, " | ".join(bad[:4]))
-    return f"{len(out['files'])} projects in {time.time() - t0:.0f} s, {len(tour.STOPS)} stops"
+    return (f"{len(out['files'])} projects in {time.time() - t0:.0f} s, stops {stops[0].number}–{stops[-1].number}"
+            if stops else f"{len(out['files'])} projects in {time.time() - t0:.0f} s")
+
+
+_TOUR_MAKE_WHAT = ("Makes the Learning hub's projects of a sixth of the stops (a small project per test model) and does "
+                   "Go and the number check of each of those stops, without pictures (the PC check's mode Learning hub "
+                   "renders them). The six parts together make every project and try every stop")
+
+
+@line("tour.make_1", "Learning hub (1 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_1(ctx):
+    return _tour_make(ctx, 1)
+
+
+@line("tour.make_2", "Learning hub (2 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_2(ctx):
+    return _tour_make(ctx, 2)
+
+
+@line("tour.make_3", "Learning hub (3 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_3(ctx):
+    return _tour_make(ctx, 3)
+
+
+@line("tour.make_4", "Learning hub (4 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_4(ctx):
+    return _tour_make(ctx, 4)
+
+
+@line("tour.make_5", "Learning hub (5 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_5(ctx):
+    return _tour_make(ctx, 5)
+
+
+@line("tour.make_6", "Learning hub (6 of 6): its projects are made, every stop's Go works", "0.2.47",
+      what=_TOUR_MAKE_WHAT)
+def tour_make_6(ctx):
+    return _tour_make(ctx, 6)
 
 
 @line("tour.go_shows", "Learning hub: Go makes the web 3D file, Find stop no. picks a stop, the tester's Help entry",
@@ -12239,6 +12505,109 @@ def make_parts_list(ctx):
     ctx.metric("parts_list.seconds", seconds, "s")
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
+
+@line("scene.overhead_crane", "Overhead crane made by the app", "0.2.465",
+      what="A 10 t double-girder overhead crane is made over the test mill: three slide joints with limits, the "
+           "lead motion Lift and move brings the hook from one side of the machine to the other, the rope reaches "
+           "the hook block at every step, a change of span and height keeps the same objects and joints; a picture")
+def overhead_crane(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import cameras, joints, render
+    from ..blender import workshop_crane as wc
+    from ..core import workshop_crane as core
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    t0 = time.perf_counter()
+    root, lm, pick, place = wc.set_up_example(scene)
+    made = time.perf_counter() - t0
+    c = wc.crane_of(root)
+    lim = core.sizes(c).limits
+    for key in ("bridge", "trolley", "hoist"):
+        j = wc.joint(scene, root, key)
+        _check(j is not None and j.kind == "SLIDE" and j.use_limits, f"the crane has no {key} joint with limits")
+        _check(abs(j.slide_max - lim[key][1]) < 1e-4, f"the {key} joint's end is {j.slide_max:.2f} m, not "
+               f"{lim[key][1]:.2f} m")
+    _update()
+    _check((wc.hook_point(scene, root) - pick).length < 0.002, "at 0 % the hook is not over the pick point")
+    steps = []
+    worst = 0.0
+    for pct in (20.0, 45.0, 70.0, 100.0):
+        t0 = time.perf_counter()
+        lm.position = pct
+        _update()
+        steps.append(time.perf_counter() - t0)
+        low, axis = wc.rope_reach(root)
+        worst = max(worst, abs(low - axis))
+    _check(worst < 0.003, f"the rope ends {worst * 1000:.1f} mm from the hook block's sheaves")
+    _check((wc.hook_point(scene, root) - place).length < 0.002, "at 100 % the hook is not over the place point")
+    _check(not joints.free_moves(scene), "a part of the crane reads as moved by hand")
+    lm.position = 45.0
+    _update()
+    names = sorted(o.name for o in wc.objects(root).values())
+    jn = [j.name for j in s.joints]
+    new = wc.crane_of(root)
+    new.span, new.rail_z = c.span + 1.0, c.rail_z + 0.5
+    t0 = time.perf_counter()
+    wc.remake(scene, root, new)
+    remade = time.perf_counter() - t0
+    _update()
+    _check(sorted(o.name for o in wc.objects(root).values()) == names, "a change of span and height made or removed "
+           "objects")
+    _check([j.name for j in s.joints] == jn, "a change of span and height changed the joints")
+    low, axis = wc.rope_reach(root)
+    _check(abs(low - axis) < 0.003, "after the change the rope does not reach the hook block")
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "PC check overhead crane")
+    _small_output(s, 640, 360)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "overhead_crane.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "overhead_crane", "A yellow overhead crane on grey columns over the mill, its hook half way "
+                "across on four falls of rope")
+    n = core.triangles(wc.crane_of(root))
+    ctx.metric("overhead_crane.make", made, "s")
+    ctx.metric("overhead_crane.remake", remade, "s")
+    ctx.metric("overhead_crane.slider_step", max(steps) * 1000.0, "ms")
+    ctx.metric("overhead_crane.triangles", n)
+    return (f"{core.capacity_text(c.capacity_t)}, span {c.span:g} m; made in {made:.2f} s, changed in {remade:.2f} s, a "
+            f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
+
+
+
+@line("maker.plan", "Surroundings maker: a floor plan under the floor (PDF and DXF)", "0.2.458",
+      what="Fresing > Surroundings maker…, Workshop, Plan: a made-up hall of 40.3 x 22.3 m loaded as a PDF page (the "
+           "bundled PDF reader) and as a DXF (layers ticked), each scaled by two clicks on its long wall and a typed "
+           "40.3 m, put round the test mill and shown in the picture; rendered small from above (processor, draft): "
+           "judge the hall's thin dark walls, the column grid and the door's arc on the floor round the mill")
+def maker_plan(ctx):
+    import bpy
+
+    from ..blender import cameras, maker_plan as M, render
+    from ..core import plan as P
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "maker"), "the menu item Surroundings maker… is missing")
+    _check(P.have_pdf(), "the PDF reader (pypdfium2) did not load: install this version again with Install.bat")
+    got = {}
+    for kind in ("PDF", "DXF"):
+        r = M.set_up_test(scene, ctx.work, kind)
+        _check(abs(r["wall"] - M.TEST_HALL[0]) < 0.1, f"the {kind}'s long wall reads {r['wall']:.2f} m after scaling")
+        got[kind] = r["load"]
+        ctx.metric(f"maker_plan.load_{kind.lower()}", r["load"], "s")
+    note = M.check_test(scene)
+    p = M.state(scene)
+    _check(len(p.layers) >= 3, f"the DXF lists {len(p.layers)} layers, the drawing has 3 with lines")
+    import numpy as np
+    pts = np.array([(x, y, 0.0) for x, y in M.corners(scene)])
+    cameras.add_camera(scene, "HIGH", 50.0, "PC check plan", points=pts)
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "maker_plan.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_plan", "Floor plan under the test mill (processor, draft)", model_check=False)
+    return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

@@ -22,6 +22,18 @@ FRESING_SETUP_PROBE_LINES (the PC check's lines shortened):
 GUIDE_OUT=<folder>: the guide pictures of each step go there.
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "firstsetup",
+    "checks": 59,
+    "run": "app",
+    "about": ("Real app: the first-start set-up – a settings folder without Blender's saved preferences: no quick set-"
+              "up, no splash, the set-up's window; Next clicked through every step (work ticks -> workspace, the PC "
+              "lines, a company's set-up file, the Learning hub started), Close, Set up again…, Skip clicked; a "
+              "company's skip, an update shows What's new, never in the Client view (ui_test_first_setup.py)"),
+}
+
 import os
 import subprocess
 import tempfile
