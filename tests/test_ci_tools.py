@@ -2003,3 +2003,221 @@ def test_times_measured_under_xdist_are_recorded_as_one_core_times():
     got = S.layout_times_of(jobs, lambda j: logs[j])["pytest_big"]
     assert got == {"tests/test_a.py::test_x": round(L.one_core(95.0), 1), "tests/test_b.py::test_y": 95.0}
     assert L.one_core(95.0) < 95.0
+
+
+# ------------------------------------------------------- task 0654: every task number, never a second version claim
+
+_HEAD_0654 = ("# Version claim – one merge at a time\n\nOne line below = the task that is merging now (CLAUDE.md section 2, "
+              "\"One merge at a time\"). Empty = free.\nFormat: `0.2.NN · task NNNN · <branch> · claimed <dd Mon HH:MM>` "
+              "(Amsterdam time; `python3 tools/ci_status.py --claim` writes it). A `tasks/`-only push starts no test run.\n")
+_L_0585D3 = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
+_STATES_11_DEC = {                                  # tasks/MERGING.md on main, 11 Dec 2026 (the double claim of 0.2.452)
+    "7eb32f10": _HEAD_0654 + _L_0585D3 + "\n",
+    "655e55d4": _HEAD_0654 + _L_0585D3 + "\n0.2.452 · task 0600 · claude/cad-render-animation-0600-mjvnpq · claimed "
+                                         "11 Dec 00:14\n",
+    "795d6b8b": _HEAD_0654 + _L_0585D3 + "\nno version · task 0652 · task/0652-site-in-development · claimed 11 Dec "
+                "01:10\ntook over from task 0600 (0.2.452, claude/cad-render-animation-0600-mjvnpq): no push since 11 Dec "
+                "00:16, no run going\n",
+}
+
+
+def test_every_task_number_is_read_whole():
+    """Task 0654 point 1: one pattern (ci_status.TASK_NO) reads 0585, 0551a, 0480j, 0585d3 – in branch names, claim
+    lines, take-over notes, commit messages; ci_usage and the precheck use it."""
+    import re
+    S = _status()
+    import ci_usage as U
+    import ci_precheck as P
+    for no in ("0585", "0551a", "0480j", "0585d3", "0350a1"):
+        assert re.fullmatch(S.TASK_NO, no), no
+        assert S.task_of_branch(f"task/{no}-short-name") == no and S.task_of_branch(f"task/{no}") == no
+        line = f"0.2.452 · task {no} · task/{no}-x · claimed 11 Dec 00:14"
+        assert S.read_claim(_HEAD_0654 + line + "\n") == {"version": "0.2.452", "task": no, "branch": f"task/{no}-x",
+                                                          "when": "11 Dec 00:14"}
+        note = f"took over from task {no} (0.2.452, task/{no}-x): no push since 11 Dec 00:16, no run going"
+        text = S.write_claim(_HEAD_0654, f"no version · task 0652 · task/0652-y · claimed 11 Dec 01:10", note)
+        assert S.claim_note(text) == note
+        history = [(None, text), (None, _HEAD_0654 + line + "\n")]
+        assert S.lost_claim(f"task/{no}-x", no, history)[0] == "lost"
+        assert U.task_of({"message": f"Task {no}: the report", "branch": "main"}) == no
+        assert U.task_of({"message": "merge", "branch": f"task/{no}-x"}) == no
+        assert U.task_of({"message": "merge", "branch": f"claude/cad-render-animation-{no}-mjvnpq"}) == no
+        assert U.CLAIM_RE.search(f"Version claim: 0.2.452 for task {no} (took over …)").group(2) == no
+        assert U.CLAIM_RE.search(f"Version claim: no version for task {no}").group(2) == no
+        for free in (f"Version claim: free again (task {no}, 0.2.452)",
+                     f"Version claim: taken out for task {no} (0.2.452), task 0600 holds it",
+                     f"Version claim: taken back by task {no} (0.2.452) – not the only claim line"):
+            assert U.FREE_RE.search(free).group(1) == no, free
+        rows = f"| Task | T |\n|---|---|\n| {no} | a |\n| {no} | b |\n"
+        assert any("twice" in p for p in P.check_tasks(rows)), no
+    assert S.task_of_branch("task/0585d3-x") != "0585d"                          # 11 Dec: the old rule's answer
+    assert S.task_of_branch("claude/fervent-curie-5yp3bh") == "" and U.task_of({"message": "x", "branch": "b"}) == "?"
+
+
+def test_the_three_claim_files_of_11_dec():
+    """Task 0654 point 8: 0585d3's line was read as 'free' (7eb32f10); then 0600's, then 0652's stood under it."""
+    S = _status()
+    c = S.read_claims(_STATES_11_DEC["7eb32f10"])
+    assert [x["task"] for x in c] == ["0585d3"] and S.read_claim(_STATES_11_DEC["7eb32f10"])["version"] == "0.2.452"
+    assert [x["task"] for x in S.read_claims(_STATES_11_DEC["655e55d4"])] == ["0585d3", "0600"]
+    assert [x["task"] for x in S.read_claims(_STATES_11_DEC["795d6b8b"])] == ["0585d3", "0652"]
+    assert S.claim_note(_STATES_11_DEC["795d6b8b"]).startswith("took over from task 0600 ")
+    from datetime import datetime, timezone
+    lines = S.describe_claims(S.read_claims(_STATES_11_DEC["795d6b8b"]), datetime(2026, 12, 11, 1, 0,
+                              tzinfo=timezone.utc), branch_moved=lambda b: "?")
+    assert lines[0].startswith("WARNING: 2 claim lines") and "only one may" in lines[0]
+    for t in ("0585d3", "0652"):
+        assert "Your claim line is not the only one" in S.not_only(S.read_claims(_STATES_11_DEC["795d6b8b"]), t, "")
+    assert S.not_only(S.read_claims(_STATES_11_DEC["7eb32f10"]), "0585d3", "") == ""
+    # 0585d3's --unclaim takes only its own line out; 0652's line and its note stay
+    left = S.remove_claims(_STATES_11_DEC["795d6b8b"], [_L_0585D3])
+    assert [x["task"] for x in S.read_claims(left)] == ["0652"] and S.claim_note(left).startswith("took over from")
+    assert left.startswith(_HEAD_0654)
+
+
+def test_a_claim_line_the_tool_cannot_read_still_counts_as_held():
+    """Task 0654 point 2: a line that starts like a claim but does not fit CLAIM_LINE means 'held', never 'free'."""
+    S = _status()
+    for odd in ("0.2.452 · task 05-85/d3 · claude/x · claimed 11 Dec 00:14",
+                "0.2.452 · task 0585d3 · claude/x · claimed at midnight",
+                "no version · task 0585D3 · claude/x",
+                "0.2.452  ·  Task 0585d3 · claude/x · claimed 11 Dec 00:14"):
+        c = S.read_claim(_HEAD_0654 + odd + "\n")
+        assert c and c["unreadable"] == odd.strip(), odd
+        assert S.write_claim(_HEAD_0654 + odd + "\n", "") == _HEAD_0654         # a new claim replaces it whole
+    assert S.read_claim(_HEAD_0654) is None                                     # the Format line is no claim
+
+
+def _second_clone(tmp_path, branch):
+    import subprocess
+    work = tmp_path / ("work_" + branch.replace("/", "_"))
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "origin.git"), str(work)], check=True, capture_output=True)
+    for k, v in (("user.email", "t@example.com"), ("user.name", "t")):
+        subprocess.run(["git", "-C", str(work), "config", k, v], check=True)
+    subprocess.run(["git", "-C", str(work), "checkout", "-q", "-b", branch], check=True)
+    return work
+
+
+def _main_merging(run):
+    run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    return run("git", "show", "origin/main:tasks/MERGING.md")
+
+
+def _claim_setup(tmp_path, monkeypatch, branch):
+    S = _status()
+    run = _claim_repo(tmp_path, monkeypatch, branch=branch)
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.451"})
+    monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
+    fake = _ClaimApi(pushed="2026-12-11T00:10:00Z")
+    monkeypatch.setattr(S, "gh", fake)
+    return S, run, fake
+
+
+def test_two_claimers_from_the_same_main_never_leave_two_claim_lines(tmp_path, monkeypatch, capsys):
+    """Task 0654 point 3: B read main before A pushed its claim; B's push is refused, B reads again and is refused."""
+    from datetime import datetime, timezone
+    S, run, _ = _claim_setup(tmp_path, monkeypatch, "task/0585d3-x")
+    work_a = os.getcwd()
+    work_b = _second_clone(tmp_path, "task/0600-y")
+    now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
+    real_push, done = S.push_claim, []
+
+    def push_b(new, msg):                       # A's whole --claim runs between B's read and B's push
+        if not done:
+            done.append(1)
+            here = os.getcwd()
+            os.chdir(work_a)
+            assert S.claim(_claim_args(claim=True), now=now) == 0
+            os.chdir(here)
+        return real_push(new, msg)
+    monkeypatch.setattr(S, "push_claim", push_b)
+    os.chdir(work_b)
+    assert S.claim(_claim_args(claim=True), now=now) == 1
+    out = capsys.readouterr().out
+    assert "refused" in out and "Held by another task" in out and "task 0585d3" in out
+    os.chdir(work_a)
+    claims = S.read_claims(_main_merging(run))
+    assert [c["task"] for c in claims] == ["0585d3"] and claims[0]["version"] == "0.2.452"
+    assert S.claim(_claim_args(check=True), now=now) == 0 and "You hold" in capsys.readouterr().out
+
+
+def test_a_claim_takes_itself_back_when_a_second_line_shows_up(tmp_path, monkeypatch, capsys):
+    """Task 0654 point 3: after its push --claim reads main again; another claim line beside its own (an old tool's
+    write) → its own line goes back out at once, exit 1, and it says who holds the claim."""
+    from datetime import datetime, timezone
+    S, run, _ = _claim_setup(tmp_path, monkeypatch, "task/0600-y")
+    now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
+    real_push = S.push_claim
+    other = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
+
+    def push_then_old_tool(new, msg):
+        ok, err = real_push(new, msg)
+        if ok and "taken back" not in msg:          # an old tool that kept lines it could not read writes its line
+            run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+            text = run("git", "show", "origin/main:tasks/MERGING.md")
+            lines = text.splitlines()
+            real_push("\n".join(lines[:-1] + [other, lines[-1]]) + "\n", "old tool")
+        return ok, err
+    monkeypatch.setattr(S, "push_claim", push_then_old_tool)
+    assert S.claim(_claim_args(claim=True), now=now) == 1
+    out = capsys.readouterr().out
+    assert "taken back out" in out and "task 0585d3" in out
+    text = _main_merging(run)
+    assert [c["task"] for c in S.read_claims(text)] == ["0585d3"]
+    assert "Version claim: taken back by task 0600" in run("git", "log", "-1", "--format=%s", "origin/main")
+
+
+def test_check_wait_and_unclaim_with_two_claim_lines(tmp_path, monkeypatch, capsys):
+    """Task 0654 points 4–5: --check / --wait exit 3 when the task's line is not the only one (and --check also when it
+    holds none); --unclaim takes out only its own line; --unclaim --force (the lead) a line nobody can read."""
+    from datetime import datetime, timezone
+    S, run, _ = _claim_setup(tmp_path, monkeypatch, "task/0585d3-x")
+    now = datetime(2026, 12, 11, 0, 30, tzinfo=timezone.utc)
+    S.push_claim(_STATES_11_DEC["795d6b8b"], "the state of 11 Dec 01:10")
+    assert S.claim(_claim_args(check=True), now=now) == 3
+    assert "not the only one" in capsys.readouterr().out
+    assert S.check_lost("task/0585d3-x", "0585d3") == 3 and "do not fast-forward" in capsys.readouterr().out
+    monkeypatch.setattr(S, "wait", lambda a: 0)
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait"])
+    assert S.main() == 3                                                           # green, but two claims: 3
+    assert S.claim(_claim_args(check=True, task="0652", claim_branch="task/0652-site-in-development"), now=now) == 3
+    assert S.claim(_claim_args(check=True, task="0700", claim_branch="task/0700-z"), now=now) == 3
+    assert "does not hold the version claim" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait", "--task", "0700"])
+    assert S.main() == 0                                                           # no line: the wait's own code
+    # 0585d3 gives its line back: only that line goes, 0652's (and its note) stay
+    assert S.claim(_claim_args(unclaim=True), now=now) == 0
+    text = _main_merging(run)
+    assert [c["task"] for c in S.read_claims(text)] == ["0652"] and S.claim_note(text)
+    assert "taken out for task 0585d3" in run("git", "log", "-1", "--format=%s", "origin/main")
+    assert S.claim(_claim_args(check=True, task="0652", claim_branch="task/0652-site-in-development"), now=now) == 0
+    # an unreadable line: --claim refuses and names it; --unclaim of another task refuses; --force takes it out
+    odd = "0.2.453 · task 06-54 · claude/odd · claimed soon"
+    S.push_claim(_HEAD_0654 + odd + "\n", "an odd line")
+    capsys.readouterr()
+    assert S.claim(_claim_args(claim=True, task="0654", claim_branch="claude/magical"), now=now) == 1
+    out = capsys.readouterr().out
+    assert "Held by another task" in out and odd in out and "cannot be read" in out
+    assert S.claim(_claim_args(unclaim=True, task="0654", claim_branch="claude/magical"), now=now) == 1
+    assert S.claim(_claim_args(unclaim=True, force=True, task="", claim_branch="main"), now=now) == 0
+    assert S.read_claims(_main_merging(run)) == []
+
+
+def test_a_merged_claim_is_freed_readable_or_not(tmp_path, monkeypatch, capsys):
+    """Task 0654 point 5–6: a claim line whose branch head main has is freed by the next --claim, also one the tool
+    cannot read (today's 0585d3 leftover after 0585d3 merged)."""
+    from datetime import datetime, timezone
+    S, run, fake = _claim_setup(tmp_path, monkeypatch, "task/0654-claim-task-numbers")
+    now = datetime(2026, 12, 11, 2, 0, tzinfo=timezone.utc)
+    odd = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed at 00:14"     # unreadable 'when'
+    S.push_claim(_HEAD_0654 + odd + "\n", "an odd line")
+    assert S.claim(_claim_args(claim=True), now=now) == 1                         # not merged: held
+    capsys.readouterr()
+    fake.cmp = "ahead"                                                            # its branch merged into main
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.452"})
+    assert S.claim(_claim_args(claim=True), now=now) == 0
+    out = capsys.readouterr().out
+    assert "task 0585d3 had merged" in out and "0.2.453 · task 0654" in out
+    claims = S.read_claims(_main_merging(run))
+    assert [c["task"] for c in claims] == ["0654"]
+    assert S.claim(_claim_args(check=True), now=now) == 0
