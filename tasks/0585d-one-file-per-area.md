@@ -5,7 +5,7 @@ ids, order, texts and fingerprints after it as before – proven by a test – a
 
 | Task | Move | Status | Model · effort | Branch |
 |---|---|---|---|---|
-| **0585d1** | `fresing_render/pccheck/checks.py` (12,064 lines) → `pccheck/lines/<area>.py`, imported in name order; a line's place in the run by `order=` / `needs=` | **waits – after 0583d** (it edits `checks.py`) | Sonnet · Medium | `task/0585d1-pccheck-lines` |
+| **0585d1** | `fresing_render/pccheck/checks.py` (12,064 lines) → `pccheck/lines/<area>.py`, imported in name order; a line's place in the run by `order=` | **done 11 Dec, 0.2.468** | Sonnet · Medium | `task/0585d1-pccheck-lines` |
 | **0585d2** | `fresing_render/core/functions.py` → `core/functions/<family>.py`; the id lists that conflict (`"help.fr_mark", …`) become fields on the entry (`headline=True`, `order=`); `functions.ALL` unchanged for its readers | **waits – after 0583d** (it edits `functions.py`) | Sonnet · Medium | `task/0585d2-functions-files` |
 | **0585d3** | `fresing_render/blender/tour.py` (9,758 lines, 65 sets, 179 stops) → `blender/tour_sets/<set>.py` (each set's build + stops together); `tour.py` = the framework | **open – can start** (no open branch touches `tour.py`) | Opus · Medium | `task/0585d3-tour-sets` |
 
@@ -69,6 +69,8 @@ test_web3d_read_page, test_pccheck_web_pages, test_first_setup, test_start, test
 lines (bpy module, 20 lines over all ten files, e.g. import.crane, lifting.plan, motion.flex, gcode.round, web3d.small,
 demo.cancel) gave the same result on `main` and on the branch (19 OK; `scene.ocean_types` fails the same way on both:
 "Hs typed: 1.0 s, not under 1 s" – not caused by the move).
+
+**Runs:** 2 full runs – `[full run]` 8716ae7 green (133 jobs, 32 min); version push 20c77fa (merge of main brought task 0610's new line `lifting.multi_slider`, which I moved into `lines/lifting.py`, `order=255`) red once on `web3d.surroundings` (browser without a window: no answer in 45 s, unrelated), green after re-running that one job. Fast-forward to `main` 6deb770 (merged two tasks-only queue pushes first), version 0.2.468.
 
 **Open points:**
 - **Paste line for open branches that add or change PC-check lines in checks.py** (0583d, 0548, 0578, 0525 and later):
