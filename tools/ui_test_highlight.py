@@ -13,6 +13,16 @@ Pictures (one per look, cropped) and the log go to $UITEST_OUT (default ~/fresin
 Lines ``METRIC name value`` give the highlight's own time per redraw in ms (xvfb draws in software) and the
 contrast of a button's label."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "highlight",
+    "checks": 74,
+    "run": "app",
+    "about": ('Real app: the lesson highlight – six looks point at a button, a folded section and a part; nothing left '
+              'after clear (ui_test_highlight.py)'),
+}
+
 import importlib
 import os
 import subprocess

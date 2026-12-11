@@ -904,6 +904,10 @@ fn(id="lifting.gear", short="Lifting gear", title="The Lifting gear window: card
    button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
    pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.450",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"
+fn(id="lifting.own_gear", short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
+   "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",
+   tour=("lifting_own_gear",), pccheck=("lifting.own_gear",), since="0.2.466", workspaces=_LIFT)   # task 0606
 
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
@@ -1057,7 +1061,8 @@ fn(id="animation.vessel_step", title="Vessel at work step", family="animation", 
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion",), lesson="crane:12", since="0.2.236", changed="0.2.328",
+   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:12", since="0.2.236",
+   changed="0.2.328",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
@@ -1347,6 +1352,12 @@ fn(id="scene.assets", short="Assets window", title="The Assets window: Materials
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
    since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+fn(id="scene.overhead_crane", short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
+   "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
+   "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "
+   "remote – shown in the Learning hub; its maker window follows", family="scene",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="overhead-crane", tour=("overhead_crane",),
+   pccheck=("scene.overhead_crane",), since="0.2.465")       # task 0617 (the maker: 0619 / 0623)
 fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the Assets window: its 360° photos (1k · 2k · 4k), "
    "textures as materials at their real size and models as props – labelled \"from Poly Haven\", CC0; its list read "
    "at most once a day, searched on this PC, a file downloaded only on Use or Keep…; nothing asked with online access "

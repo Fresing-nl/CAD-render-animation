@@ -17,6 +17,16 @@ real-app tests: this script renders the deck video (EEVEE) and does everything e
 the hall video (EEVEE).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "surroundings",
+    "checks": 21,
+    "checks_quick": 17,       # UITEST_QUICK=1 skips renders and the queue
+    "run": "app",
+    "about": ('Real app: surroundings, props, queue – the deck video (ui_test_surroundings.py)'),
+}
+
 import math
 import os
 import subprocess

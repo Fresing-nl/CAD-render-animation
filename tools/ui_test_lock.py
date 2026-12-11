@@ -13,6 +13,16 @@
         --enable-event-simulate --python tools/ui_test_lock.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_lock)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "lock",
+    "checks": 20,
+    "run": "app",
+    "about": ("Real app: the Client view's lock holds – Ctrl+Z after an import, every way back to an Outliner (menu, "
+              'Shift+F9, a new window, another workspace, Ctrl+Space), the Set-up step through Ctrl+Z (ui_test_lock.py)'),
+}
+
 import importlib
 import os
 import time

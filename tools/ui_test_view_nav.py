@@ -16,6 +16,19 @@ view's middle:
         --enable-event-simulate --python tools/ui_test_view_nav.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_view_nav)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "viewnav",
+    "checks": 21,
+    "run": "app",
+    "about": ('Real app: moving the view where the mouse is (task 0564) – on the crane with the sea, 40 wheel ticks '
+              "over a part reach it (each tick through the app once, Blender's own zoom still zooms), a middle drag "
+              'turns about the point under the mouse (it stays under it), Esc puts the view back, the double-click item'
+              ' and Home show the whole crane without the sea, Measure open still zooms and turns, a camera view is '
+              "left alone, Full access: Home is Blender's Frame All (ui_test_view_nav.py)"),
+}
+
 import importlib
 import math
 import os

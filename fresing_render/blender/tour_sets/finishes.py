@@ -76,7 +76,7 @@ def finishes_demo(scene) -> dict:
     return groups
 
 
-@tour_set("finishes", "Finishes", "test_finishes.step", added="0.2.229", changed="0.2.237", order=70)
+@tour_set("finishes", "Finishes", "test_finishes.step", added="0.2.229", changed="0.2.464", order=70)
 def build_finishes(b: Build):
     """Task 0274: the 23 finishes on the sample board and the headphone-like set, seen from the front; task 0318: the
     carbon fibre and perlage samples and the rust row in front of them."""
@@ -101,7 +101,7 @@ def _check_finishes(scene):
              if parts[n].active_material is None or parts[n].active_material.get("fr_material") != m]
     _check(not wrong, f"without their finish: {', '.join(wrong)}")
     built = {parts[n].active_material.get(finishes.PROP_FINISH) for n in FINISH_BOARD} - {None}
-    _check(len(built) == len(fin_core.FINISHES), f"{len(built)} finishes built, not {len(fin_core.FINISHES)}")
+    _check(len(built) == len(fin_core.on_board()), f"{len(built)} finishes built, not {len(fin_core.on_board())}")
     # task 0318: the rust row rusts where it is logical, the carbon dome is a sphere, the tube has a closed ring
     from .. import rust
     rusty = [n for n in RUST_BOARD if float(parts[n].active_material.get(rust.PROP, 0.0)) > 0]

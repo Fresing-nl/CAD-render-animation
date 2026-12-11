@@ -11,6 +11,20 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_material_picker.log go to $UITEST_OUT (default ~/fresing_ui_test_material_picker).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "materials",
+    "checks": 28,
+    "run": "app",
+    "about": ('Real app: the material picker – More materials… opens one Materials window with only its page, a click '
+              "on a name picks it and a second one uses it, the star and this project's list, Use for the group and "
+              'Ctrl+Z, the filters, Save as my material… with its picture from a background Blender, From a Blender '
+              'material…, the window follows the group, its draw under 20 ms, Close; task 0314: Adjust sliders live '
+              '(node FR adjust), the large picture made again, Open in the shader editor (Full access only) '
+              '(ui_test_material_picker.py)'),
+}
+
 import os
 import shutil
 import subprocess

@@ -43,7 +43,7 @@ def test_the_plate_look_has_no_tool_marks_and_a_number_at_the_end():
     assert "marks" not in spec and "finish" not in spec and not spec.get("needs_color")
     assert spec["metallic"] == 1.0 and 0.3 <= spec["roughness"] <= 0.45
     assert spec["variation"] and spec["bump"]                 # the soft, even grain: 3-D noise, no UVs, no seam
-    assert ML.UIDS["steel_plate"] == max(ML.UIDS.values())    # old projects keep their numbers
+    assert ML.UIDS["steel_plate"] == 88                       # old projects keep their numbers (newer looks follow it)
     assert len(set(ML.UIDS.values())) == len(ML.UIDS)
     assert "steel_plate" in ML.RUST_BARE and ML.tags("steel_plate")[0] == "Steel"
 
