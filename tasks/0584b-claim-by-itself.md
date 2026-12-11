@@ -1,7 +1,6 @@
 # 0584b – The claim taken by itself: green tasks queue and merge when the door is free
 
-**Who:** worker · **Status:** waits – after **0583d** (`tools/ci_status.py`) and **0584a** (`tools/merge_train.py`)
-have merged · **Branch:** `task/0584b-claim-by-itself`
+**Who:** worker · **Status:** done (11 Dec 2026, no version) · **Branch:** `task/0584b-claim-by-itself`
 **Started by:** lead, 10 Dec 2026 (owner's 0584 picks, all ★) · **Model:** Opus · effort Medium
 **Area (Quality & delivery lane, CI tools – no app code):** `tools/ci_status.py` (`--claim --when-free`),
 `tools/merge_train.py` (queue functions added), new `tasks/QUEUE.md`, `tasks/MERGING.md` (its header text),
@@ -46,10 +45,49 @@ session itself, green → on `main` goes from ~189 to ~74 min (simulated on the 
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026 (branch `claude/affectionate-hamilton-qlnffd`, `--task 0584b`).
+
+**The wait mechanism found (Do 2):** a background command **does** outlive the end of the session's turn and wakes the
+session when it exits. Measured here: a background job started 16:24:17 UTC, I ended the turn, it woke at 16:28:17
+after 240 s, waited for the lane run and its exit re-invoked the session with its output. A background command may run
+at most 2 hours (`timeout` 7200000). So CLAUDE.md section 2 step 2 now says exactly one way: once the `[full run]` is
+green, `--claim --when-free --wait-min 110 …` as a background command, end the turn; exit 0 = claimed (go on at once),
+2 = start it again, 1 = out of the queue. Not measured: a background wait of more than a few minutes – whether a container
+idle for hours is reclaimed while the command runs. The queue covers that case: a session whose line is not renewed
+for 30 min is passed over, and nobody waits behind it.
 
 **What changed:**
+- `tools/ci_status.py`: the merge queue `tasks/QUEUE.md` (lines `task NNNN · <branch> · queued … · seen …`, a log
+  "Left the queue" of the newest 20 reasons); `--claim --when-free` (`claim_when_free`): queues only with a green newest
+  run, renews its line every ~12 min, takes the claim when it is free and every older queued task has stopped waiting
+  (red, merged, or not renewed for 30 min – passed over, the reason in the log), the queue line leaves **in the same
+  commit** as the claim line; reads `main` by git every 60 s and GitHub's API at most every 10 min (~1 API round per
+  9-minute call; lesson 0574); own branch red while queued → out, logged, exit 1. A plain `--claim` now refuses while a
+  queued task is still waiting ahead. `--claimed` shows the queue; `--unclaim --why "…"` logs a claim given back unmerged
+  (a claim lost by take-over keeps its "took over from …" line in `tasks/MERGING.md`). `push_claim` writes several files
+  in one commit.
+- The queue code lives in `ci_status.py` beside the claim, not in `merge_train.py` as the brief listed: the claim code
+  is there, and the merge driver stays free of the GitHub code. 0584d can import it.
+- `CLAUDE.md` section 2 ("One merge at a time" steps 2–3, the turn rule, the expiry text) and the command list;
+  `tasks/MERGING.md` header; `tasks/QUEUE.md` is written by the tool on its first use.
 
-**Tested and measured:**
+**Tested and measured:** `tests/test_claim_queue.py` (10 tests: the file, order, renewal keeps the place, stale / red /
+merged passed over with log lines, red → out, only green queues, a plain `--claim` waits, two sessions with their own
+clones queueing at the same moment both get a line in push order, the API asked ≤ 4 times in a 9-minute call). Two
+older claim tests got the new `push_claim` argument. Locally `test_ci_tools.py` + `test_claim_queue.py` +
+`test_merge_driver.py`: 170 passed. GitHub: lane run red once (the CLAUDE.md test before its text was written), then
+`[full run]` – result below. "Two real sessions": tested with two separate clones against a local origin, and with
+this real session through the real queue on `main` for its own merge; no second real web session was started (it would
+have cost a whole session for a fake task).
+
+**Numbers to watch (the study's table, after a week – the lead):** per task, green `[full run]` → its commit on `main`
+(median; study: 148 min waited, ~189 → ~74 min simulated); hours the claim stood free while the queue was not empty
+(study: 17.2 h of 111); queue lines passed over per reason (the log in `tasks/QUEUE.md`: stopped waiting / red / merged);
+claims taken by plain `--claim` while the queue held lines (should be 0); `--when-free` sessions that hit the API limit
+(should be 0). `git log origin/main -- tasks/QUEUE.md tasks/MERGING.md` holds every event with its time.
 
 **Open points / follow-up tasks:**
+- A background wait longer than minutes is not measured; the first real queued waits will show it (a line "passed over:
+  its session stopped waiting" while its session was still meant to wait = the container was reclaimed).
+- If a session's claim line is taken back (task 0654: two lines at once), its queue line already left: it queues again
+  at the back. Rare; 0584d's train replaces this path.
