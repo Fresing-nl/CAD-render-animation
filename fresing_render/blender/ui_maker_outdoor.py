@@ -94,7 +94,7 @@ def draw_area(col, context, t, more: bool) -> None:
         row = col.row(align=True)
         for key in ("SMALL", "MEDIUM", "LARGE"):
             row.prop_enum(o, "size", key)
-    w, d = OPS.size_of(o)
+    w, d = OPS.planned_size(*OPS.size_of(o), float(o.step))
     n = OPS.planned_points(w, d, float(o.step))
     warn = OPS.planned_warning(n)
     line = col.row(align=True)                    # always drawn: the panel stays still when the warning comes
@@ -191,7 +191,9 @@ def _slot_name(t, i: int) -> str:
 def draw_view(col, context) -> None:
     o = context.scene.fresing.maker.outdoor
     _box_title(col, "4", "View")
-    col.row(align=True).prop(o, "view", expand=True)
+    row = col.row(align=True)                     # short words: the full names are cut at the window's width
+    for key, text in (("3D", "3D"), ("MAP", "Map"), ("CAMERA", "Camera")):
+        row.prop_enum(o, "view", key, text=text)
 
 
 def draw_later(col, context) -> None:

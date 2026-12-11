@@ -20,7 +20,7 @@ Pictures for the guide (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "maker_terrain",
-    "checks": 0,
+    "checks": 16,
     "run": "app",
     "about": ("Real app: the Surroundings maker's Outdoor tab (task 0627b) on a 1920 x 1080 screen – Make terrain round "
               "the test crane, a Raise stroke and a Paint stroke dragged with the mouse in the window's view, Esc, "
@@ -375,6 +375,18 @@ def s_map2():
 def s_back3d():
     sc = bpy.context.scene
     check("View: 3D – the map off again", not MM().is_on(sc) and sc.fresing.maker.outdoor.view == "3D")
+    from mathutils import Euler, Vector             # the guide's picture: the ground seen at an angle, not from above
+    rv = MW().area_of(mwin()).spaces.active.region_3d
+    rv.view_perspective = "PERSP"
+    rv.view_rotation = Euler((math.radians(62), 0.0, math.radians(35))).to_quaternion()
+    rv.view_location = Vector((-8.0, 4.0, 0.5))
+    rv.view_distance = 70.0
+    return 0.8
+
+
+@step
+def s_terrain_picture():
+    sc = bpy.context.scene
     path = shot("terrain")
     crop_window(path, "maker_terrain")
     t = MT().current(sc)

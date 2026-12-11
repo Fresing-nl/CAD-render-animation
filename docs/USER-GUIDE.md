@@ -5838,7 +5838,7 @@ picture or a DXF still works.
 <a id="outdoor-terrain"></a>
 ### Surroundings maker, Outdoor: the ground round the machine
 
-<img src="img/maker_terrain.png" alt="The Surroundings maker's Outdoor tab: the steps on the left, the test crane on its concrete pad among soft hills with painted patches of gravel, grass and sand">
+<img src="img/maker_terrain.png" alt="The Surroundings maker's Outdoor tab: the steps on the left – Ground area, Shape, Ground, View – and the test crane on its level pad on the new ground">
 
 The **Outdoor** tab of the **Surroundings maker** (Fresing > **Surroundings maker…**) makes a piece of land round the
 machine: hills and hollows you shape with brushes, eight ground kinds you paint, and a map of it. The machine always
@@ -5852,7 +5852,7 @@ stands level on a flat **pad** in the middle.
    away (Ctrl+Z brings it back).
 2. **Shape** – see [the brushes](#terrain-brushes).
 3. **Ground** – see [the ground kinds](#terrain-paint).
-4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Through the camera** (as the picture will show it).
+4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Camera** (through the scene's camera, as the picture will show it).
 
 **The pad.** When the terrain is made, a flat concrete pad is laid under every model, reaching **Pad margin**
 (2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never
@@ -5899,6 +5899,8 @@ follow in later updates. Rain and snow from [Weather](#weather) show on the terr
 **View: Map** turns the window's view to look straight down and lays a map over the ground: each ground kind in its
 colour, hill shading, and a height line every 1 m (every 5 m a darker one). The map is only in the window – it never
 shows in a picture. **View: 3D** puts the view back as it was.
+
+<img src="img/maker_terrain_map.png" alt="View: Map – the ground from straight above in green, a patch painted with gravel beside the crane, and the crane's pad">
 
 <a id="light"></a>
 ### Light

@@ -54,6 +54,8 @@ def _stub_terrain():
     def key(scene):
         return scene.name
 
+    m.take_the_floor = lambda scene: ""
+
     def current(scene):
         return m.live.get(key(scene))
 
@@ -560,3 +562,13 @@ def test_with_the_real_maker_terrain():
     assert O.brush_stroke(sc, LINE, brush="RAISE") == 5
     assert float(maker_terrain.current(sc).height(0.0, 0.0)) > 0.4
     _draw(sc)
+
+
+def test_the_page_says_the_size_it_will_make():
+    """Small (120 m) at 0.5 m covers whole tiles of 32 m: the page says 128 m, as the area header will after Make."""
+    import importlib
+    ops = importlib.import_module("fresing_render.blender.ops_maker_terrain")
+    assert ops.planned_size(120.0, 120.0, 0.5) == (128.0, 128.0)
+    w, d = ops.planned_size(100.0, 60.0, 0.5)
+    assert (w, d) == (128.0, 64.0)
+    assert ops.planned_points(w, d, 0.5) == ops.planned_points(100.0, 60.0, 0.5)

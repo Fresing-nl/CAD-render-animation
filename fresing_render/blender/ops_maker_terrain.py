@@ -95,6 +95,14 @@ def planned_points(width: float, depth: float, step: float) -> int:
     return (nx * T.TILE + 1) * (ny * T.TILE + 1)
 
 
+def planned_size(width: float, depth: float, step: float) -> tuple[float, float]:
+    """The (width, depth) in metres a terrain of width × depth at ``step`` really covers: whole tiles round 0, 0 (Small,
+    120 m, becomes 128 m at 0.5 m) – what the page says it will make."""
+    import math
+    t = T.TILE * step
+    return (2 * math.ceil(width / 2 / t) * t, 2 * math.ceil(depth / 2 / t) * t)
+
+
 def planned_warning(points: int) -> str:
     """The core's warning for a terrain of that many points ('' below ``T.POINT_BUDGET``) – never a block."""
     from types import SimpleNamespace
