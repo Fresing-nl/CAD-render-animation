@@ -186,10 +186,44 @@ worktree subagents write P1, P2, P3 side by side – one owner per file, interfa
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, branch `claude/quirky-johnson-bh4h99`, 11–12 Dec 2026.
 
 **What changed:**
+- **P0** (from the prep prototype, reviewed): `core/ui_colours.py` (ground, `pick`, shades per ground, `Box` / `box`,
+  `sheet`, `on_ground_text`, the palette, `problems`), `blender/ui_colours.py` (ground read from 9 theme fields, palette
+  kept by key). `app_colour.shades()` with no argument returns the kept palette's shades (no new work per draw);
+  `apply()` keys on the ground. Make's icons take the ground's ink; the top bar's Fr mark is the colour mark on a light
+  top bar (`brand/fresing-render-mark_colour_128px.png`). CLAUDE.md section 3 names `ui_colours`, section 6 has the rule.
+- **P1** (subagent, Sonnet): Learning-hub progress card and Place lock popups through `palette().box(...)` (main button
+  unchanged, white on the app colour); Set-up tick = `palette().tick`, its preview made again when the colour changes;
+  the lesson's dim sheet = `palette().dim` (a light veil on a light panel – owner's answer 1).
+- **P2** (subagent, Sonnet): `palette().under` (an under-line 2 px wider / text 1 px offset) under the 3D-view texts and
+  lines of `lifting.py` (CoG label only), `lifting_path.py`, `people.py`, `ops_route.py`, `ops_camera_path.py`,
+  `xview_client.py`, `xviews.py` **and three files that came after the prep** (`maker_window.py`, `maker_workshop_draw.py`,
+  `own_gear_view.py`). `under` is None in Dark and in Blender Light: the same draw calls as before.
+- **P3** (subagent, Sonnet): time-line names / handles / outline / hint through `on_ground_text`; "Rest faded" sheet through
+  `U.sheet` (blender/part_show.py; `core/part_show.SHEET` stays the dark value); gear canvas amber / red darker until 3 : 1
+  on a light node body, its two dark tip boxes through `palette().box`.
+- **The checklist:** `tools/colour_inventory.py` classifies the 16 files that came since the prep (Wave 0's `tour_sets/`
+  and `pccheck/lines/` out of scope, three alert-only panels, three pictures, the three 3D drawings above); every row is
+  "asks ui_colours", fine or out of scope – `--strict` passes and `tests/test_colour_inventory.py` is strict from now on
+  (a new drawing with its own colour that needs a light variant fails it).
 
 **Tested and measured:**
+- Local (4-core web machine): the tests of every touched file + `test_ui_colours*` – 671 passed, 1 skipped; P2's writer
+  ran the wider lifting / people / xviews / maker / own-gear suites: 3,384 passed.
+- Real app under xvfb (`tasks/0549/shots549.py`, shot "closed", test crane): **Dark on this branch vs Dark on `main`:
+  22 of 3.7 M pixels differ, all on the crane's antialiased edges in the 3D view** (viewport noise); side panel, Make
+  and top bar identical. Blender Light: Make's icons in dark ink, the colour Fr mark –
+  `tasks/0549a/img/make_and_mark_dark_light.png` (top: Dark, bottom: Light).
+- Not measured on the owner's PC; nothing visible changes in Dark, so no PC-check line, tour stop, function entry or
+  guide change (brief).
+- Subagents: P1, P2, P3 wrote their files in worktrees side by side; the worker reviewed each diff, merged, moved the
+  comment in `anim_bars.py` back above `KIND_SIGN`, and kept the checklist rows. No independent tester (no Windows code).
 
 **Open points / follow-up tasks:**
+- A user's own theme change in Full access (Preferences > Themes) does not remake Make's icons until the next start or
+  colour change (prep risk, accepted for M1); M2's switch calls `apply(force=True)`.
+- P2's call counts are tested for four drawings (marker, maker window, own-gear view, workshop lines); the other six only
+  by "asks `under` once" and the helper.
+- The P0 push (`843cb994`) ran a run of its own before the parts were done (it edits shared drawing files).
