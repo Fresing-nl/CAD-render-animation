@@ -1632,3 +1632,53 @@ def maker_plan(ctx):
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "maker_plan", "Floor plan under the test mill (processor, draft)", model_check=False)
     return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
+
+
+@line("maker.workshop", "Surroundings maker: a workshop round the mill, from the plan's layers", "0.2.469",
+      what="Fresing > Surroundings maker…, Workshop, More: the made-up hall's DXF under the test mill, its walls from the "
+           "layer A-WALL (pitched roof, eaves 7 m), the roller door from A-DOOR, high-bay lamps, Detail Full, the mill "
+           "placed in the room's middle; a corner moved and back, the room's eaves changed; rendered small from outside "
+           "and inside (processor, draft): judge four walls with a roof, the door's opening in the front wall, the mill "
+           "inside under lamps", order=2575)
+def maker_workshop(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M, render
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_draw"), "the Workshop tab's Draw walls is missing")
+    t0 = time.perf_counter()
+    r = M.set_up_test(scene, ctx.work)
+    made = time.perf_counter() - t0
+    note = M.check_test(scene)
+    ws = M.get(scene)
+    nid = sorted(ws.nodes)[0]
+    x, y = ws.nodes[nid]
+    t0 = time.perf_counter()
+    M.move_corner(scene, nid, x + 1.0, y + 0.5)
+    bpy.context.view_layer.update()
+    moved = time.perf_counter() - t0
+    M.move_corner(scene, nid, x, y)
+    rid = M.get(scene).rooms[0].id
+    t0 = time.perf_counter()
+    M.set_room(scene, rid, eaves=8.0)
+    bpy.context.view_layer.update()
+    eaves = time.perf_counter() - t0
+    M.set_room(scene, rid, eaves=M.TEST_EAVES)
+    M.check_test(scene)
+    for key, v in (("walls_from_layer", r["walls"]), ("doors_from_layer", r["doors"]), ("set_up", made),
+                   ("corner_move", moved), ("room_eaves", eaves)):
+        ctx.metric(f"maker_workshop.{key}", v, "s")
+    outside, inside = M.test_cameras(scene)
+    _small_output(s)
+    s.use_gpu = False
+    secs = 0.0
+    for cam, name, words in ((outside, "maker_workshop", "The workshop round the test mill from outside"),
+                             (inside, "maker_workshop_inside", "Inside the workshop: the mill under the lamps")):
+        scene.camera = cam
+        path = os.path.join(ctx.work, name + ".png")
+        info = render.render_still(scene, s, "draft", filepath=path)
+        secs += float(info["seconds"])
+        ctx.picture(path, name, words + " (processor, draft)", model_check=False)
+    return (f"{note}; made in {made:.2f} s, a corner moved in {moved:.3f} s, the eaves in {eaves:.3f} s; render "
+            f"{secs:.0f} s")

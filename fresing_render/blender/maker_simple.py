@@ -125,6 +125,7 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     """The workshop of the Simple page, built whole. Returns the line the page shows."""
     ws = W.rectangle(width, depth, eaves=eaves, roof=roof, pitch=pitch, name="Workshop", doors=False)
     lost = door_row(ws, doors)
+    _round_the_model(scene, ws, width, depth)
     stops = [p for p in W.check(ws) if p.stops]
     if stops:
         raise MW.WorkshopError(stops[0].sentence(MW._show))
@@ -138,6 +139,21 @@ def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched",
     if lost:
         line += " " + lost
     return line
+
+
+def _round_the_model(scene, ws, width: float, depth: float) -> None:
+    """Task 0620e: the rectangle's middle on the models' middle (their roots), so the machine stands inside the new
+    workshop, not in its corner at the origin; without a model it stays where ``rectangle`` put it."""
+    roots = MW.machine_roots(scene)
+    if not roots:
+        return
+    cx = sum(r.matrix_world.translation.x for r in roots) / len(roots)
+    cy = sum(r.matrix_world.translation.y for r in roots) / len(roots)
+    dx, dy = cx - width / 2, cy - depth / 2
+    for k, (x, y) in list(ws.nodes.items()):
+        ws.nodes[k] = (x + dx, y + dy)
+    for c in ws.columns:
+        c.x, c.y = c.x + dx, c.y + dy
 
 
 class FRESING_OT_ws_make(bpy.types.Operator):

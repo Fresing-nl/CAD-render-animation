@@ -22,6 +22,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
+| hall, shed, building, factory hall, walls, wall, draw walls | #workshop |
+| roof, roofs, ceiling, lamps, lights in the hall, columns, eaves | #workshop-rooms |
+| door, doors, gate, roller door, window, windows, opening | #workshop-doors |
+| place the machine, move the machine, put the machine, machine in the hall | #workshop-machine |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |

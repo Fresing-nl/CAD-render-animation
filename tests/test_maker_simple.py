@@ -197,3 +197,24 @@ def test_place_the_machine_says_why_it_cannot_start(scene):
     """No maker window open: the button answers in words and changes nothing (the real click test is 0620e's)."""
     got = bpy.ops.fresing.ws_machine("INVOKE_DEFAULT")
     assert not ({"FINISHED", "RUNNING_MODAL"} & set(got))
+
+
+def test_the_simple_workshop_stands_round_the_model(scene):
+    """Task 0620e: Make the workshop puts the rectangle's middle on the model's middle (it stood with its corner at
+    the origin, the machine in a corner)."""
+    from fresing_render.blender import panel_cache
+    from fresing_render.core import workshop as W
+    MS, MW = _mods()
+    assert bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft") == {"FINISHED"}
+    panel_cache.drop()
+    roots = MW.machine_roots(scene)
+    for r in roots:
+        r.location.x += 7.0                                              # the model away from the origin
+    bpy.context.view_layer.update()
+    MS.make(scene, 30.0, 18.0, 6.0)
+    info = W.layout(MW.get(scene))[0]
+    xs = [p[0] for p in info.outline]
+    ys = [p[1] for p in info.outline]
+    t = roots[0].matrix_world.translation
+    assert abs((min(xs) + max(xs)) / 2 - t.x) < 1e-4 and abs((min(ys) + max(ys)) / 2 - t.y) < 1e-4
+    assert abs(max(xs) - min(xs) - 30.0) < 1e-4 and not [p for p in W.check(MW.get(scene)) if p.stops]

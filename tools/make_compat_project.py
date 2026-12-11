@@ -31,7 +31,7 @@ ROOT = os.path.dirname(HERE)
 # tools = cnc (the tool library); cylinder = machines; cables = offshore; house = house; lifting = lifting.
 # tests/test_compat_projects.py works the coverage out again from core/functions.py and the tour's stops, and fails
 # when a family that stores data is missing.
-COMPAT_SETS = ("crane", "copies", "mill", "tools", "cylinder", "cables", "house", "lifting")
+COMPAT_SETS = ("crane", "copies", "mill", "tools", "cylinder", "cables", "house", "lifting", "maker")
 
 
 def covered_families(sets=COMPAT_SETS) -> set:

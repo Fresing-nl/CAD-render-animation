@@ -109,6 +109,10 @@ def items(scene, target: str) -> list:
     plan = maker_plan.travel_item(scene)
     if plan is not None:
         out.append(plan)
+    from . import maker_workshop                     # task 0620e: the workshop built in the maker (kept, an info line)
+    ws = maker_workshop.travel_item(scene)
+    if ws is not None:
+        out.append(ws)
     return out
 
 

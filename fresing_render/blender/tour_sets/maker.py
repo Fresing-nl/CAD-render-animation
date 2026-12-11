@@ -1,6 +1,7 @@
 """Test tour set "maker": Your floor plan under the mill – its build and its stops.
 
-Task 0619 (one file per set, task 0585d3): the Surroundings maker's Plan step; ``order=`` puts the set and its stop at
+Task 0619 (one file per set, task 0585d3): the Surroundings maker's Plan step; task 0620e: the Workshop tab – the hall
+built from the plan's layers round the mill, seen from outside and inside. ``order=`` puts the set and its stops at
 their place in the tour."""
 
 from __future__ import annotations
@@ -10,7 +11,8 @@ import os
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker", "Your floor plan under the mill", "test_mill.step", added="0.2.458", changed="0.2.458", order=495)
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.458",
+          order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
     mill, scaled by two clicks on its long wall and a typed 40.3 m, put round the mill and shown in the picture
@@ -24,6 +26,37 @@ def build_maker(b: Build):
     pts = np.array([(x, y, 0.0) for x, y in maker_plan.corners(b.scene)])
     cameras.add_camera(b.scene, "HIGH", 50.0, "Tour floor plan", points=pts)
     _shot(b, "@maker_plan")
+    # task 0620e: the workshop – walls from A-WALL, the roller door from A-DOOR, Full (lamps), the mill in the middle
+    from .. import maker_workshop
+    maker_workshop.set_up_test(b.scene, folder)
+    outside, inside = maker_workshop.test_cameras(b.scene)
+    b.scene.camera = outside
+    _shot(b, "@maker_workshop")
+    b.scene.camera = inside
+    _shot(b, "@maker_workshop_inside")
+    _workshop_shown(b.scene, False)              # the plan's stop (and the set's start) without the hall
+
+
+def _workshop_shown(scene, on: bool) -> None:
+    """The plan's stop shows the plan alone; the workshop's stops show the hall (its own collection, never a part)."""
+    from .. import maker_workshop
+    coll = maker_workshop.collection(scene, make=False)
+    if coll is not None and (coll.hide_render == on or coll.hide_viewport == on):
+        coll.hide_render = not on
+        coll.hide_viewport = not on
+
+
+def _plan_only(scene):
+    _workshop_shown(scene, False)
+
+
+def _with_workshop(scene):
+    _workshop_shown(scene, True)
+
+
+def _check_workshop(scene):
+    from .. import maker_workshop
+    return maker_workshop.check_test(scene)
 
 
 def _check_maker(scene):
@@ -37,4 +70,20 @@ stop("maker_plan", LOOK, "maker", "Your floor plan under the floor",
      "Surroundings maker…: the window shows the plan from above, the Workshop tab's Plan step lists the DXF's layers "
      "(untick one and its lines go), Fade makes it lighter, Move and Turn drag it; Set the scale – two clicks on a "
      "wall's ends, type 40.3 m – keeps it to scale.", where="Fresing > Surroundings maker… (Workshop, Plan)",
-     since="0.2.458", check=_check_maker, order=295)
+     since="0.2.458", check=_check_maker, setup=_plan_only, order=295)
+
+stop("maker_workshop", LOOK, "maker", "A workshop round the mill, from the plan",
+     "The made-up hall stands round the test mill: four walls 300 mm thick drawn from the plan's layer A-WALL, a "
+     "pitched roof with its eaves at 7 m, a roller door 5 m wide in the front wall where the plan's door layer A-DOOR "
+     "has it, the mill placed in the room's middle. Open Fresing > Surroundings maker…, tab Workshop, More: step 2 "
+     "Walls has Walls from layer…, step 3 Rooms the room's eaves and roof, step 4 Doors and windows the door, step 6 "
+     "The machine Place the machine; the line under step 1 says No problems.",
+     where="Fresing > Surroundings maker… (Workshop, More)", since="0.2.469", check=_check_workshop,
+     setup=_with_workshop, order=296)
+
+stop("maker_workshop_inside", LOOK, "maker", "Inside the workshop",
+     "Inside the hall at eye height from a corner: the mill in the middle of the floor, the walls and the roof "
+     "over it, rows of lamps under the roof (Detail Full) lighting the hall, the roller door's opening in the front "
+     "wall. Step 7 Building switches Shell (walls, roofs, floor) and Full (also columns and lamps).",
+     where="Fresing > Surroundings maker… (Workshop, More, 7 Building)", since="0.2.469", check=_check_workshop,
+     setup=_with_workshop, order=297)

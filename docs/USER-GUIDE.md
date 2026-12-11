@@ -5820,7 +5820,7 @@ its top: **Outdoor** (comes with a later update – today use [Background & surr
 **Workshop**; **Simple** shows the main settings, **More** all of them.
 
 The Workshop's first step is **1 Floor plan**: a drawing of your hall lies on the floor under the machine, so you can
-see where the machine stands and, in a later update, draw the walls over it.
+see where the machine stands and draw the walls over it ([The workshop](#workshop)).
 
 1. **Load plan…** – pick a **picture** (a photo or scan of a paper plan: PNG, JPG, TIF …), a **PDF** (pick the
    **Page** of a PDF with several) or a **DXF** (from AutoCAD, Inventor, Fusion …; save a DWG as DXF first). A DXF
@@ -5847,6 +5847,80 @@ machine; the **Travel check** lists it as "floor plan" and leaves it out of a co
 
 A PDF needs the app's PDF reader (it comes with the installer); if it is missing, the step says so in one line – a
 picture or a DXF still works.
+
+<a id="workshop"></a>
+### Surroundings maker: the workshop – walls, a quick hall or one from your plan
+
+<img src="img/maker_workshop_simple.png" alt="The Surroundings maker's Workshop tab, Simple: the made-up hall's plan on the floor and a 30 x 18 m workshop made round the test mill">
+
+On the **Workshop** tab the maker builds the hall round your machine: walls, roofs, floor, doors and windows, columns
+and lamps. It is scenery – it never moves and is never part of the clash check. One workshop per project. The line
+under step 1 always says how the building stands: **No workshop yet**, **No problems.** or the first problem in words
+(a wall too short for its door, a room too small) with "(and 2 more)"; step 7 lists them all.
+
+**Simple** – the quickest way: **Start from** A rectangle, type **Width**, **Depth** and **Eaves** (the height of the
+walls), pick the **Roof** (flat, pitched, mono-pitch) and how many **Doors**, and press **Make the workshop**. You get
+one hall with roller doors spread along its long wall and one personnel door beside them, a small shed gets personnel
+doors; it stands round the machine. It replaces the workshop you had; Ctrl+Z takes it away again. Making a workshop
+switches the one-click hall background (Factory, CNC, Assembly, Warehouse under [Background &
+surroundings](#surroundings)) to a plain colour and says so – the workshop is the surroundings now.
+
+<img src="img/maker_workshop_outside.jpg" alt="The made-up hall from outside: four walls, a pitched roof, the roller door from the plan's door layer">
+
+**More** has every setting, in steps; one step is open at a time (open one and the one before closes; picking
+something in the view opens its step):
+
+**2 Walls.** **Draw walls** – click the corners over the plan in the view beside the page: a click catches on a line's
+end, a crossing, a corner or a wall nearby (a ring and its name show where). Each click ends a wall and starts the
+next; click the first corner again to close the room, Enter to stop, Backspace takes the last corner back, Ctrl clicks
+without catching, Esc stops. **Thickness** and **Side** (the clicked line is the wall's inside, centre or outside)
+come before the clicks. A wall drawn from one wall to another splits the room in two. **Walls from layer…** reads the
+walls from a layer of your DXF plan (pairs of parallel lines 8–60 cm apart are walls, their gaps are openings) –
+replacing the workshop, or added to it. **Pick** (a click on a corner or wall in the view) shows its settings here: a
+corner's place, a wall's thickness, height, plinth; press and drag a corner and its walls follow. On a big model
+(over 5,000 objects) only the outlines move while you drag, and the walls are made once you let go.
+
+<a id="workshop-rooms"></a>
+### Workshop: rooms, roofs, columns and lamps
+
+<img src="img/maker_workshop_rooms.png" alt="More, step 3 Rooms: the hall's room picked, its eaves, roof, columns and lamps">
+
+**3 Rooms.** Every closed ring of walls is a room; the rooms are listed with their size, a click on one shows its
+settings: **Name**, **Eaves**, **Roof** (flat, pitched, mono-pitch, or none – a yard), **Roof angle**, **Ridge**
+(along the long or short side, or at an angle), **Roof lights**, **Parapet**, **Overhang**, **Columns** (none, a row
+along each long wall, or a grid over the whole room; their distances and section) and **Lamps** (none, high-bay lamps
+or light lines, their distance and how far they hang). A setting with a link button follows the room's size until you change it. A change
+rebuilds only the parts it touches; **Ctrl+Z** puts it back.
+
+**7 Building.** **Shell** – walls, roofs and floor only, the quickest – or **Full**, which adds the frames of doors and
+windows, columns, lamps, plinths, gutters and trims. **Rebuild all** makes it again from its settings; **Remove the
+workshop** takes the building and its settings out of the project. The lamps light the hall in Cycles.
+
+<a id="workshop-doors"></a>
+### Workshop: doors and windows
+
+**4 Doors and windows.** Pick the **Kind** (personnel door, double door, roller door, sectional door, gate, window) and
+press **Add a …**, then click the wall in the view: it goes where you click, its middle on whole 10 cm, kept clear of the end
+walls and under the eaves (if it does not fit, it says why at the click). **Doors from layer…** reads the doors of a
+door layer of your DXF: a door line along a wall, or a door leaf drawn across it (with its swing arc), becomes an
+opening of its width. The openings are listed; a click on one shows its place along the wall, width, height, sill and
+side. The doors stand still for now (doors that open come with a later update).
+
+<a id="workshop-machine"></a>
+### Workshop: place the machine
+
+<img src="img/maker_workshop_inside.jpg" alt="Inside the made-up hall: the test mill placed in the middle of the floor, high-bay lamps under the roof">
+
+**6 The machine** – **Place the machine**: move the mouse in the view and the machine follows; **R** (or Ctrl and the
+wheel) turns it 15°; a click puts it down, Esc puts it back. All the models in the project move together, keeping
+their places to each other. Only the model as a whole moves – its parts and joints stay as they are – so a Build
+afterwards keeps the place. Ctrl+Z puts it back.
+
+The workshop is kept in the project as one small text of its settings; its walls, roofs and lamps are made from it
+again whenever they are needed. Send the project and the workshop goes with it: the **Travel check** lists it as
+"workshop" and keeps it (it is a building, not your drawing – the floor plan under it is listed on its own and left out
+unless you keep it). The materials are plain colours for now; real-looking walls, roofs and floors come with a later
+update.
 
 <a id="light"></a>
 ### Light

@@ -911,3 +911,132 @@ def follow_plan(scene, was, now) -> bool:
     D.move_with(ws, lambda x, y: now.to_floor(*was.from_floor(x, y)))
     rebuild(scene, ws, set(W.part_names(ws, detail=det)), was_names)
     return True
+
+
+# ------------------------------------------------------------------------------------------------- the travel check
+
+def travel_item(scene):
+    """The workshop as an item of the travel check (owner's Q1): listed with every copy or page, kept (an info line –
+    it is a building, not the company's drawing; the plan under it is listed on its own)."""
+    from ..core import travel_check as core
+    if not has_workshop(scene):
+        return None
+    ws = get(scene)
+    return core.Item(name=(ws.name if ws is not None and getattr(ws, "name", "") else "Workshop"), kind="workshop",
+                     source="own", ref=("collections", COLLECTION, ""))
+
+
+# ------------------------------------------------------------------------------------------- the tour and the PC check
+
+TEST_EAVES = 7.0                    # m: the tour's / PC check's hall (task 0620e, DESIGN §8)
+
+
+def _inside(pt, poly) -> bool:
+    x, y = pt
+    inside = False
+    for i in range(len(poly)):
+        (x1, y1), (x2, y2) = poly[i][:2], poly[i - 1][:2]
+        if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def room_middle(scene) -> tuple:
+    """The middle of the workshop's biggest room (its outline's box) – where Place the machine puts the test mill."""
+    rooms = W.layout(get(scene))
+    big = max(rooms, key=lambda r: r.area)
+    xs = [p[0] for p in big.outline]
+    ys = [p[1] for p in big.outline]
+    return ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+
+
+def set_up_test(scene, folder: str) -> dict:
+    """The tour stop's and the PC check's workshop (task 0620e): the made-up DXF hall of 0619 under the model, its
+    walls from the layer A-WALL (pitched roof, eaves 7 m), the roller door from A-DOOR, Detail Full with high-bay lamps, the
+    model placed in the room's middle – as a user does it on the More page. Returns the times in s."""
+    import time
+    from . import maker_plan
+    if not maker_plan.has_plan(scene):
+        maker_plan.set_up_test(scene, folder, "DXF")
+    st = state(scene)
+    st["detail"] = list(DETAIL).index("FULL")
+    t0 = time.perf_counter()
+    walls = from_layer(scene, "A-WALL", eaves=TEST_EAVES, roof="pitched")
+    t_walls = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    doors = doors_from_layer(scene, "A-DOOR")
+    t_doors = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    set_room(scene, get(scene).rooms[0].id, lamps="highbay")
+    t_room = time.perf_counter() - t0
+    x, y = room_middle(scene)
+    place_machine(scene, x, y)
+    bpy.context.view_layer.update()
+    return {"walls": t_walls, "doors": t_doors, "room": t_room, "said": f"{walls} {doors}"}
+
+
+def check_test(scene) -> str:
+    """What the tour stop and the PC check check: 1 room 40.0 x 22.0 m on the walls' centre lines, 4 walls, 1 roller
+    door, the model's root inside the room, no stopping problem, lamps, the parts in the scene – and none of them a
+    model part (the clash check never sees the workshop, owner's Q5)."""
+    from . import build, clash
+    ws = get(scene)
+    _need(ws is not None, error(scene) or "there is no workshop in the project")
+    rooms = W.layout(ws)
+    _need(len(rooms) == 1, f"the workshop has {len(rooms)} rooms, the hall is one")
+    xs = [p[0] for p in rooms[0].outline]
+    ys = [p[1] for p in rooms[0].outline]
+    sx, sy = max(xs) - min(xs), max(ys) - min(ys)
+    _need(abs(sx - 40.0) < 0.05 and abs(sy - 22.0) < 0.05, f"the room is {sx:.2f} x {sy:.2f} m, not 40.00 x 22.00 m")
+    _need(len(ws.walls) == 4, f"the workshop has {len(ws.walls)} walls, the hall has 4")
+    _need(len(ws.openings) == 1 and ws.openings[0].kind == "roller",
+          f"the workshop has {len(ws.openings)} openings, the A-DOOR layer has one roller door")
+    stops = [p for p in checked(scene) if p.stops]
+    _need(not stops, "the workshop has a problem: " + (stops[0].sentence(_show) if stops else ""))
+    roots = machine_roots(scene)
+    _need(roots, "there is no model to place")
+    for r in roots:
+        t = r.matrix_world.translation
+        _need(_inside((t.x, t.y), rooms[0].outline), f"the model {r.name} stands outside the room")
+    obs = objects(scene)
+    _need(len(obs) >= 6, f"only {len(obs)} parts of the workshop are in the scene")
+    lamp = lamp_object(scene)
+    n_lamps = len(lamp.data.vertices) if lamp is not None and lamp.data is not None else 0
+    _need(n_lamps > 0, "the hall has no lamps (Detail Full)")
+    model = {o.name for o in build.iter_parts(scene)} | {o.name for o in clash.objects(scene)}
+    mixed = [o.name for o in obs.values() if o.name in model or o.get(build.PROP_NAME) is not None]
+    _need(not mixed, f"the clash check would see the workshop: {', '.join(mixed[:3])}")
+    return (f"1 room {sx:.1f} x {sy:.1f} m, {len(ws.walls)} walls, 1 roller door, {len(obs)} parts, "
+            f"{n_lamps} lamps; the model in the room")
+
+
+def test_cameras(scene) -> tuple:
+    """Two cameras for the tour and the PC check: "outside" from high on the door's side (the whole hall), "inside"
+    at eye height a few metres from the model, looking at it. Returns (outside, inside); the scene's camera is left as it was."""
+    import numpy as np
+    from mathutils import Vector
+    from . import cameras
+    keep = scene.camera
+    ws = get(scene)
+    room = W.layout(ws)[0]
+    xs = [p[0] for p in room.outline]
+    ys = [p[1] for p in room.outline]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    top = TEST_EAVES + (y1 - y0) / 2 * math.tan(math.radians(15.0)) + 0.5
+    pts = np.array([(x, y, z) for x in (x0 - 0.5, x1 + 0.5) for y in (y0 - 0.5, y1 + 0.5) for z in (0.0, top)])
+    out = cameras.add_camera(scene, "ISO", 50.0, "Workshop outside", points=pts)
+    inside = cameras.add_camera(scene, "ISO", 24.0, "Workshop inside")
+    mx, my = room_middle(scene)
+    eye = Vector((x0 + (mx - x0) * 0.6, y0 + (my - y0) * 0.35, 1.7))
+    aim = Vector((mx, my, 1.0))
+    m = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    m.translation = eye
+    inside.rotation_mode = "XYZ"
+    inside.matrix_world = m
+    scene.camera = keep
+    return out, inside
+
+
+def _need(ok: bool, why: str) -> None:
+    if not ok:
+        raise RuntimeError(why)

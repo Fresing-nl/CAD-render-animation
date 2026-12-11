@@ -30,8 +30,11 @@ KIND_WORDS = {
     "image": ("picture", "pictures"), "world": ("sky", "skies"), "node_group": ("node group", "node groups"),
     "library": ("linked file", "linked files"),
     "floor_plan": ("floor plan", "floor plans"),          # task 0619: your own drawing under the floor
+    "workshop": ("workshop", "workshops"),                # task 0620e: the building of the Surroundings maker
 }
 PLAN_WHY = "your company's own drawing – leave it out unless the receiver may see your floor plan"
+WORKSHOP_WHY = ("the building you made in the Surroundings maker goes along (it is a building, not your drawing) – "
+                "remove the workshop first if the receiver may not see it")
 FINE_SOURCES = ("pack", "own", "company")          # Fresing's own, the user's own, the organisation's
 CC0 = ("cc0", "cc0-1.0", "cc0_1.0", "cc_zero", "cc-zero", "cc0 1.0", "cc0 1.0 universal", "public domain")
 ROYALTY_FREE = ("royalty_free", "royalty free", "royalty-free", "rf")
@@ -94,6 +97,8 @@ def verdict(item: Item, target: str) -> tuple[str, str]:
     lic = item.licence if item.licence and item.licence != UNKNOWN else ""
     if item.kind == "floor_plan":                        # task 0619: listed every time (default: Leave them out)
         return "listed", PLAN_WHY
+    if item.kind == "workshop":                          # task 0620e (owner's Q1): listed, kept – an info line
+        return "info", WORKSHOP_WHY
     if item.kind == "library" and target == "project":
         return "info", "a linked file: it is not inside the copy – send it along only if its licence allows"
     if item.pass_on == "no":

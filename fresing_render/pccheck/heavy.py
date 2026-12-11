@@ -1494,3 +1494,47 @@ def heavy_welds(ctx):
     return (f"{info['welds']} welds in {info['parts']} parts: found and made in {float(got.get('seconds', 0.0)):.1f} s "
             f"at the import ({helpers_in} helper program{'s' if helpers_in != 1 else ''}), {spent[0]:.1f} s at the "
             f"model update ({info_b['changed_placed']} parts changed); all {st2['welds']} kept")
+
+
+@line("heavy.maker_workshop", "Big machine: a workshop round it, a corner moved and a room changed", "0.2.469", (H,),
+      requires=("heavy.import",), expected=60,
+      what="The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with "
+           "lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, "
+           "each five times, every change rebuilding only the workshop's parts it touches",
+      shows="How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the "
+            "4-core test machine): the aim is well under half a second, so dragging a corner feels live",
+      not_shown="The drag in the window itself (above 5,000 objects only outlines are drawn while the mouse moves and "
+                "the walls are made once at the release), your own floor plans")
+def heavy_maker_workshop(ctx):
+    import bpy
+
+    from ..blender import maker_workshop as M
+    scene = ctx.scene_of("heavy.import")
+    t0 = time.perf_counter()
+    M.set_up_test(scene, ctx.work)
+    ctx.metric("workshop made", time.perf_counter() - t0, "s")
+    M.check_test(scene)
+    ws = M.get(scene)
+    nid = sorted(ws.nodes)[0]
+    x, y = ws.nodes[nid]
+    rid = ws.rooms[0].id
+    moves, rooms = [], []
+    for k in range(5):
+        t0 = time.perf_counter()
+        M.move_corner(scene, nid, x + 0.2 * (k + 1), y)
+        bpy.context.view_layer.update()
+        moves.append(time.perf_counter() - t0)
+        t0 = time.perf_counter()
+        M.set_room(scene, rid, eaves=M.TEST_EAVES + 0.1 * (k + 1))
+        bpy.context.view_layer.update()
+        rooms.append(time.perf_counter() - t0)
+    M.move_corner(scene, nid, x, y)
+    M.set_room(scene, rid, eaves=M.TEST_EAVES)
+    M.check_test(scene)
+    n = len(scene.objects)
+    M.remove(scene)                              # the lines after this one see the machine as it was
+    ctx.metric("objects in the project", n, "")
+    ctx.metric("corner move (slowest of 5)", max(moves), "s")
+    ctx.metric("room's eaves (slowest of 5)", max(rooms), "s")
+    _memory(ctx)
+    return (f"{n} objects: a corner moved in {max(moves):.2f} s, a room's eaves in {max(rooms):.2f} s (slowest of 5)")

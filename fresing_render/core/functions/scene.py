@@ -34,6 +34,23 @@ fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
+fn(id="scene.maker_walls", order=1502, title="Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop",
+   tour=("maker_workshop",), pccheck=("maker.workshop",), since="0.2.469", short="Workshop walls",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model the machine hall's walls, roof and floor round the machine"))   # task 0620
+fn(id="scene.maker_rooms", order=1504, title="Workshop: rooms, roofs, lamps and columns; Shell or Full",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-rooms",
+   tour=("maker_workshop_inside",), since="0.2.469", short="Workshop rooms",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
+fn(id="scene.maker_openings", order=1506, title="Workshop: doors and windows, also from the plan's door layer",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-doors",
+   tour=("maker_workshop",), since="0.2.469", short="Workshop doors",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
+fn(id="scene.maker_machine", order=1508, title="Workshop: place the machine in the hall",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="workshop-machine",
+   tour=("maker_workshop",), since="0.2.469", short="Place machine",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                                  # task 0620
 fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
