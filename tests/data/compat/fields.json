@@ -16334,9 +16334,21 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_age": {
+   "files": [
+    "blender/maker_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_before_all": {
    "files": [
     "blender/quiet.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_key": {
+   "files": [
+    "blender/maker_looks.py"
    ],
    "kind": "derived"
   },
@@ -16357,6 +16369,12 @@
     "blender/maker_workshop.py"
    ],
    "kind": "derived"
+  },
+  "fr_ws_version": {
+   "files": [
+    "blender/maker_looks.py"
+   ],
+   "kind": "stamp"
   },
   "fr_wx_": {
    "files": [
