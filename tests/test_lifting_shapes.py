@@ -726,3 +726,134 @@ def test_a_flat_face_beside_a_rounding_drawn_in_facets_stays_flat():
     assert np.abs((ang[bottom] + 90.0 + 180.0) % 360.0 - 180.0).max() < 0.05
     edge = sel & (q[:, 1] < -0.15) & (np.abs(q[:, 0]) > 0.17 + 0.002)    # on the rounding: turning
     assert edge.any() and np.abs((ang[edge] + 90.0 + 180.0) % 360.0 - 180.0).max() > 5.0
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# what the independent tester's findings added (its own 800 checks: test_lifting_shapes_independent_0603.py)
+
+def _in_plane(d, X):
+    pl = d["plane"]
+    v = np.asarray(X, float) - np.array(pl["origin"])
+    return np.stack([v @ np.array(pl["e1"]), v @ np.array(pl["e2"])], axis=-1)
+
+
+def _depth_in(poly, q):
+    """How far the 2D points lie inside a convex polygon (ccw; m, positive = inside)."""
+    e = np.roll(poly, -1, axis=0) - poly
+    n = np.stack([e[:, 1], -e[:, 0]], axis=1) / np.linalg.norm(e, axis=1)[:, None]
+    return -((q[:, None, :] - poly[None]) * n[None]).sum(axis=2).max(axis=1)
+
+
+@pytest.mark.parametrize("kind", ("web_sling", "round_sling"))
+def test_with_the_parts_own_outline_nothing_is_drawn_in_its_hidden_side(kind):
+    """A choke on a hexagon bar leaves it on two edges; the edges and flats between them the sling never touches.
+    With the bar's own section handed over (``outline=``) no vertex, edge or face middle lies in the bar (1.2 mm:
+    the tolerance of the tester's checks, a little over the near level's sag of 0.8 mm)."""
+    r = 0.07
+    d = _path(kind, "choke", 2.0, sec=SP.section_facets(r, 6))
+    pl = d["plane"]
+    ang = np.arange(6) * math.pi / 3
+    hexa = np.stack([r * np.cos(ang), r * np.sin(ang)], axis=1)
+    outline = np.array(pl["origin"]) + hexa[:, :1] * np.array(pl["e1"]) + hexa[:, 1:] * np.array(pl["e2"])
+    m = SH.sling_round_part(d, outline=outline)["textile"]
+    assert _closed(m)
+    T = m.tris
+    X = np.vstack([m.verts, m.verts[T].mean(axis=1), 0.5 * (m.verts[T[:, 0]] + m.verts[T[:, 1]]),
+                   0.5 * (m.verts[T[:, 1]] + m.verts[T[:, 2]]), 0.5 * (m.verts[T[:, 2]] + m.verts[T[:, 0]])])
+    assert _depth_in(hexa, _in_plane(d, X)).max() < 0.0012
+
+
+def test_a_path_with_a_non_number_is_refused_in_plain_words():
+    d = _path("round_sling", "basket")
+    d["points"][3][2] = float("nan")
+    with pytest.raises(ValueError, match="not a number"):
+        SH.sling_round_part(d)
+
+
+def test_a_long_chain_stays_within_the_near_budget_and_ends_where_the_far_tube_ends():
+    """A 10 mm chain with its hook 3 m up: ~200 links. Their triangles stay within the study's 25,000 a sling
+    (lighter links on a long chain), and the far level's tube ends where the last whole link ends."""
+    d = SP.wrap(SP.section_round(0.15), SP.sling("chain", 2.0, 6.0), "basket", (0.0, 3.0))
+    near, far = SH.sling_round_part(d)["steel"], SH.sling_round_part(d, detail="far")["steel"]
+    assert len(near.tris) <= 25000
+    assert _closed(near) and _closed(far)
+    top = np.array(d["tops"][0]["point"])
+    reach = lambda m: np.linalg.norm(m.verts - top, axis=1).min()          # noqa: E731
+    assert abs(reach(near) - reach(far)) < 1.5 * d["diameter"]
+
+
+def test_a_chain_baskets_two_legs_hang_side_by_side_in_one_hook():
+    """Both tops of a basket in one hook are one point: the legs' links still hang beside each other there."""
+    d = SP.wrap(SP.section_round(0.15), SP.sling("chain", 2.0, 6.0), "basket", (0.0, 3.0))
+    m = SH.sling_round_part(d)["steel"]
+    top = np.array(d["tops"][0]["point"])
+    high = m.verts[np.linalg.norm(m.verts - top, axis=1) < 0.25]
+    e1 = np.array(d["plane"]["e1"])
+    side = (high - top) @ e1
+    wide = 3.35 * d["diameter"]
+    assert (side > 0.05 * wide).any() and (side < -0.05 * wide).any()
+    assert np.ptp(side) > 1.9 * wide                                   # two links' widths, not one
+
+
+def _sharp_folds(m, cos_max=0.3) -> int:
+    """Edges at which the mesh's two triangles fold by more than ~72 degrees."""
+    V, T = m.verts, m.tris
+    fn = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    area = np.linalg.norm(fn, axis=1)
+    fn = fn / np.maximum(area, 1e-30)[:, None]
+    edges = {}
+    for f, t in enumerate(T):
+        for j in range(3):
+            edges.setdefault(tuple(sorted((int(t[j]), int(t[(j + 1) % 3])))), []).append(f)
+    return sum(1 for fs in edges.values() if len(fs) == 2 and min(area[fs[0]], area[fs[1]]) > 1e-10
+               and float(fn[fs[0]] @ fn[fs[1]]) < cos_max)
+
+
+@pytest.mark.parametrize("kind", ("round_sling", "web_sling"))
+def test_doubled_points_and_hair_steps_of_a_path_read_off_a_mesh_change_nothing(kind):
+    """A path read off a part's mesh crosses the mesh's triangle edges: points twice, steps of 0.1 mm in the
+    middle of a facet (scene f of the pictures: the sling on the pipe spool came out crumpled). The sling is the
+    one of the clean path."""
+    d = _path(kind, "choke", 2.0, sec=SP.section_facets(0.2, 40))
+    clean = SH.sling_round_part(d)["textile"]
+    P, N = np.array(d["points"]), np.array(d["normal"])
+    on = np.array(d["on_part"])
+    dirty = {k: (list(v) if k in ("points", "normal", "side", "on_part") else v) for k, v in d.items()}
+    dirty["choke"] = dict(d["choke"])
+    added = 0
+    for i in range(len(P) - 2, 0, -1):                                 # from the end: the indexes before stay
+        step = np.linalg.norm(P[i + 1] - P[i])
+        if not (on[i] and on[i + 1]) or step < 0.01 or float(N[i] @ N[i + 1]) < 1 - 1e-9 or i % 9 != 1:
+            continue
+        hair = (P[i] + (P[i + 1] - P[i]) / step * 1e-4).tolist()
+        for k, extra in (("points", [d["points"][i], hair]), ("normal", [d["normal"][i]] * 2),
+                         ("side", [d["side"][i]] * 2), ("on_part", [True, True])):
+            dirty[k][i + 1:i + 1] = extra
+        if dirty["choke"]["index_through"] > i:
+            dirty["choke"]["index_through"] += 2
+        added += 2
+    assert added >= 8
+    m = SH.sling_round_part(dirty)["textile"]
+    assert m.verts.shape == clean.verts.shape and np.abs(m.verts - clean.verts).max() < 1e-6
+    assert _sharp_folds(m) == _sharp_folds(clean)
+
+
+def test_a_path_that_leaves_a_faceted_pipe_at_a_facet_edge_is_not_folded():
+    """The path's last points on the part are a facet edge's tiny rounding (0.4 mm steps, 4.5° each): the strand
+    leaves the pipe smoothly there, as at every other facet edge."""
+    sec = SP.section_facets(0.2, 40)
+    d = _path("round_sling", "choke", 2.0, sec=sec)
+    base = _sharp_folds(SH.sling_round_part(d)["textile"])
+    P, N = np.array(d["points"]), np.array(d["normal"])
+    on = np.flatnonzero(d["on_part"])
+    b = int(on[-1])
+    turns = np.degrees(np.arccos(np.clip((N[on[:-1]] * N[on[1:]]).sum(1), -1, 1)))
+    k = int(np.flatnonzero(turns > 1.0)[-1])                           # the last facet edge on the part
+    cut = int(on[k + 1])                                               # the path leaves the part right after it
+    short = dict(d)
+    for key in ("points", "normal", "side", "on_part"):
+        short[key] = list(d[key][:cut + 1]) + list(d[key][b + 1:])
+    short["choke"] = dict(d["choke"], index_through=d["choke"]["index_through"] - (b - cut))
+    m = SH.sling_round_part(short)["textile"]
+    assert _closed(m)
+    assert _sharp_folds(m) <= base + 4, (_sharp_folds(m), base)

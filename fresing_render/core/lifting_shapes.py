@@ -686,6 +686,10 @@ LEAN_SHARE, LEAN_MAX = 0.6, 25.0
 #: a part drawn in facets: flats whose normals differ by less than FACET_FLAT are one flat, and a turn of at most
 #: FACET_MAX at one place between two flats is a round surface's facet edge (``_Wrap._round_facets``)
 FACET_FLAT, FACET_MAX = math.radians(0.3), math.radians(30.0)
+#: the path comes onto / leaves a round surface drawn in facets at one of its facet edges: the turn it made there (at
+#: most END_MAX) is drawn over at least END_REACH (m) of the facet beside it
+END_MAX, END_REACH = FACET_MAX, 5e-3
+TIDY_SAME, TIDY_SHORT = 1e-5, 2e-3      # m: a point on its neighbour; a hair's step in the middle of a flat
 #: a seat's bar radius by what the top hangs on, when the caller gives none (m, planning numbers)
 SEAT_RADIUS = {"crane_hook": 0.024, "hoist_hook": 0.016, "hook": 0.014, "shackle": 0.012, "master_link": 0.011,
                "quad_set": 0.011, "spreader": 0.014, "fixed_point": 0.012}
@@ -1013,10 +1017,54 @@ class _Wrap:
             self.tops = [self.P[-1]]
         if not ck and len(self.tops) < 2:
             self.tops = [self.P[0], self.P[-1]]
+        self._tidy()
         self._round_facets()
         self.tilt = 0.0
         if ck:
             self._lean()
+
+    def _tidy(self) -> None:
+        """A path read off a mesh crosses the mesh's own triangle edges: it comes with points twice and with steps
+        of a hair's length in the middle of a flat face. They say nothing about the part and would fold the sling
+        drawn through them. On the part a point is dropped when it lies on its neighbour (``TIDY_SAME``), or when
+        it lies within ``TIDY_SHORT`` of one neighbour – and ten times nearer than the other – on the straight line
+        between them with the same normal as both: the line and the face stay exactly as they were. A path drawn
+        evenly dense keeps every point."""
+        a, b = self.a, self.b
+        if b - a < 3:
+            return
+        P, N = self.P, self.N
+        keep = list(range(a, b + 1))
+        again = True
+        while again and len(keep) > 3:
+            again = False
+            out = [keep[0]]
+            for k in range(1, len(keep) - 1):
+                i, h, j = keep[k], out[-1], keep[k + 1]
+                if i == self.ithr:
+                    out.append(i)
+                    continue
+                dh, dj = float(np.linalg.norm(P[i] - P[h])), float(np.linalg.norm(P[j] - P[i]))
+                if dh < TIDY_SAME and float(N[i] @ N[h]) > math.cos(FACET_FLAT):
+                    again = True
+                    continue
+                if min(dh, dj) < min(TIDY_SHORT, 0.1 * max(dh, dj)) and float(N[i] @ N[h]) > math.cos(FACET_FLAT) \
+                        and float(N[i] @ N[j]) > math.cos(FACET_FLAT):
+                    c = np.cross(P[i] - P[h], P[j] - P[h])
+                    if float(np.linalg.norm(c)) <= 1e-6 * max(float(np.linalg.norm(P[j] - P[h])), 1e-9) \
+                            and float((P[i] - P[h]) @ (P[j] - P[i])) >= 0.0:
+                        again = True
+                        continue
+                out.append(i)
+            out.append(keep[-1])
+            keep = out
+        if len(keep) == b - a + 1:
+            return
+        idx = np.r_[np.arange(a), np.array(keep, int), np.arange(b + 1, len(P))]
+        if self.ithr is not None:
+            self.ithr = int(np.flatnonzero(idx == self.ithr)[0])
+        self.P, self.N, self.S = self.P[idx], self.N[idx], self.S[idx]
+        self.b = a + len(keep) - 1
 
     def _round_facets(self) -> None:
         """A part's mesh is facets. Where the path on the part is flats that meet at a small turn (a round surface
@@ -1040,6 +1088,7 @@ class _Wrap:
             runs.append((bool(flat[j]), j, k))
             j = k + 1
         verts = []                                         # (first point, last point, the flat before, the flat after)
+        facets = set()                                     # the runs that are facets of a round surface
         for i in range(1, len(runs) - 1):
             f, j0, j1 = runs[i]
             if f or not (runs[i - 1][0] and runs[i + 1][0]):
@@ -1049,6 +1098,16 @@ class _Wrap:
             turn = math.acos(max(-1.0, min(1.0, float(N[j0] @ N[j1 + 1]))))
             if turn <= FACET_MAX and float(L[j0:j1 + 1].sum()) <= 0.25 * min(la, lb):
                 verts.append((j0, j1 + 1, la, lb))
+                facets.update((i - 1, i + 1))
+        for i, nb in ((0, 1), (len(runs) - 1, len(runs) - 2)):     # the path comes onto / leaves the part at a vertex
+            f, j0, j1 = runs[i]                                    # of such a round surface (the facet beside it
+            if f or nb not in facets:                              # ends in one): a real edge is left as it is
+                continue
+            lf = float(L[runs[nb][1]:runs[nb][2] + 1].sum())
+            turn = math.acos(max(-1.0, min(1.0, float(N[j0] @ N[j1 + 1]))))
+            run = float(L[j0:j1 + 1].sum())
+            if turn <= END_MAX and run <= 0.25 * lf and run < self.th:
+                verts.append((j0, j1 + 1, None, lf) if i == 0 else (j0, j1 + 1, lf, None))
         if not verts:
             return
         s = np.r_[0.0, np.cumsum(L)]
@@ -1059,18 +1118,30 @@ class _Wrap:
             mid = (j0 + j1) // 2
             pv = P[mid] if (j1 - j0) % 2 == 0 else 0.5 * (P[mid] + P[mid + 1])
             sv = 0.5 * (s[j0] + s[j1])
-            m = 0.5 * min(la, lb)
-            newP.append(pv), newN.append(_unit(N[j0] + N[j1])), newS.append(S[mid]), at.append(sv)
+            m = 0.5 * min(x for x in (la, lb) if x is not None)
+            nv = _unit(N[j0] + N[j1])
+            if la is None or lb is None:                              # at the path's end: the end point stays, with
+                mid = j0 if la is None else j1                        # its own normal; the turn is drawn over a
+                pv, sv, nv = P[mid], s[mid], N[mid].copy()            # length the strand can bend in
+                m = min(m, max(2.0 * self.th, END_REACH))
+            newP.append(pv), newN.append(nv), newS.append(S[mid]), at.append(sv)
             for sgn, jf, lf in ((-1.0, j0, la), (1.0, j1, lb)):       # where this vertex's share of the flat ends
+                if lf is None:
+                    continue
                 if m < 0.5 * lf * 0.98:
                     t = _unit(P[jf] - P[jf + int(sgn)]) * -1.0 if lf > 1e-9 else np.zeros(3)
                     newP.append(P[jf] + t * m), newN.append(N[jf]), newS.append(S[jf])
                     at.append(s[jf] + sgn * m)
         # a point of the path inside a vertex's share takes the normal carried from the vertex to the flat's own
         for j0, j1, la, lb in verts:
-            m = 0.5 * min(la, lb)
+            m = 0.5 * min(x for x in (la, lb) if x is not None)
             nv = _unit(N[j0] + N[j1])
-            for sgn, jf in ((-1.0, j0), (1.0, j1)):
+            if la is None or lb is None:
+                nv = N[j0 if la is None else j1].copy()
+                m = min(m, max(2.0 * self.th, END_REACH))
+            for sgn, jf, lf in ((-1.0, j0, la), (1.0, j1, lb)):
+                if lf is None:
+                    continue
                 d = (s - s[jf]) * sgn
                 inside = keep & (d > 0) & (d < m)
                 if inside.any():
