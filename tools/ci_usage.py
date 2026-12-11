@@ -27,6 +27,7 @@ import json
 import re
 import statistics
 import subprocess
+import time
 import os
 import sys
 from collections import defaultdict
@@ -41,11 +42,15 @@ WORKFLOW = "tests.yml"
 TEST_PREFIXES = ("Linux - test suite", "Linux - real app", "Windows - install", "Linux - real assets pack")
 
 
-def gh(path: str):
-    r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if r.returncode != 0:
-        raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
-    return json.loads(r.stdout)
+def gh(path: str, tries: int = 3):
+    """One GitHub API call; a failing call is asked twice more (task 0653: a 502 on one job page ended the report)."""
+    for n in range(tries):
+        r = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if r.returncode == 0:
+            return json.loads(r.stdout)
+        if n < tries - 1:
+            time.sleep(3 * (n + 1))
+    raise RuntimeError(f"gh api {path}: {r.stderr.strip() or r.stdout.strip()}")
 
 
 def ts(s: str | None) -> datetime | None:
