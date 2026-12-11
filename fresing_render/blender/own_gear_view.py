@@ -356,6 +356,15 @@ def _disc(cx, cy, r, n=20):
     return pts
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def draw_pixel() -> None:
     ctx = bpy.context
     if not is_view(ctx):
@@ -365,6 +374,7 @@ def draw_pixel() -> None:
     from gpu_extras.batch import batch_for_shader
     scale = ctx.preferences.system.ui_scale or 1.0
     gpu.state.blend_set("ALPHA")
+    under = _under()
     if OG.S["item"] is not None:
         sh = _shader("UNIFORM_COLOR")
         for q, where, (x, y) in markers(ctx.region):
@@ -375,17 +385,30 @@ def draw_pixel() -> None:
             sh.uniform_float("color", col)
             batch_for_shader(sh, "TRI_FAN", {"pos": _disc(x, y, r)}).draw(sh)
             blf.size(0, 12 * scale)
-            blf.color(0, 1, 1, 1, 1)
             text = "CoG" if where == "cog" else (q.label if q is not None else "")
+            if under is not None:
+                blf.color(0, *under)
+                blf.position(0, x + r + 4 * scale + 1, y - 4 * scale - 1, 0)
+                blf.draw(0, text)
+            blf.color(0, 1, 1, 1, 1)
             blf.position(0, x + r + 4 * scale, y - 4 * scale, 0)
             blf.draw(0, text)
     else:
         blf.size(0, 14 * scale)
+        note = "The item shows here once it is read (step 1 on the left)"
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, 20 * scale + 1, ctx.region.height / 2 - 1, 0)
+            blf.draw(0, note)
         blf.color(0, 0.8, 0.8, 0.8, 1.0)
         blf.position(0, 20 * scale, ctx.region.height / 2, 0)
-        blf.draw(0, "The item shows here once it is read (step 1 on the left)")
+        blf.draw(0, note)
     if OG.S["msg"]:
         blf.size(0, 13 * scale)
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, 14 * scale + 1, 14 * scale - 1, 0)
+            blf.draw(0, OG.S["msg"])
         blf.color(0, *((1.0, 0.45, 0.4, 1.0) if OG.S["bad"] else (0.9, 0.9, 0.9, 1.0)))
         blf.position(0, 14 * scale, 14 * scale, 0)
         blf.draw(0, OG.S["msg"])
