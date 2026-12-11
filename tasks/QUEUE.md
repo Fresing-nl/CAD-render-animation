@@ -7,4 +7,4 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0647 · claude/focused-tesla-alrx9z · queued 11 Dec 23:36 · seen 12 Dec 00:00
 task 0621a · claude/relaxed-carson-mzgzgs · queued 11 Dec 23:49 · seen 12 Dec 00:01
-task 0627b · claude/zen-pasteur-312gn0 · queued 11 Dec 23:57 · seen 11 Dec 23:57
+task 0627b · claude/zen-pasteur-312gn0 · queued 11 Dec 23:57 · seen 12 Dec 00:09
