@@ -10,22 +10,28 @@ Plain data in, plain data out:
 * :class:`Water` – the sea read **as drawn** from a ``core/sea.Drawn``: height (crest push undone by Newton steps,
   mode "exact") or plain sines (mode "plain"), the orbital velocity at each patch's depth below the drawn surface
   (finite depth: cosh / sinh; deep: e^(kz); the depth is measured from the local surface – Wheeler's stretching), the
-  current, and the Stokes drift of the waves (a slow current at the body's depth).
+  current, and optionally the Stokes drift of the waves (``stokes=True``; off by default since round 2: a body that
+  follows the water gets the waves' drift by itself).
 * :func:`step` – one fixed step of all bodies: ``state, info = step(bodies, state, water, t, dt, ...)``.
 
 Forces per patch (all bodies, all patches at once):
 
-* **water pressure** p = rho g (eta - z) on the wet part of the patch (eta = drawn height + the vessels' own Kelvin
-  waves at the patch), integrated over the patch's vertical extent in closed form – so a body floats any way up, and
-  a box's draught is Archimedes' exactly when level;
+* **water pressure** (round 2) p = rho g (-z + sum_r a_r sin(phase_r) f_r(z)) on the wet part of the patch: hydrostatic
+  to the still level plus each row's wave part falling off with depth (Froude-Krylov; f = cosh k(z+h) / cosh kh,
+  deep e^(kz), the depth measured from the drawn surface as for the orbital speed); the wet part reaches the drawn
+  height (+ the vessels' own Kelvin waves, whose pressure is not decayed), integrated over the patch's vertical extent
+  in closed form – so a body floats any way up, and a box's draught is Archimedes' exactly when level. (Round 1 took
+  rho g (eta - z) all the way down: a false wave drift of ~0.5 m/s.)
 * **water drag** on patches moving into the water (relative to the water's orbital velocity + current + Stokes
   drift): 0.5 rho Cd A s^2 along the normal (Cd ~ 1: a box's drag);
 * **wind drag** on the dry part of patches moving into the wind: 0.5 rho_air Cd_air A s^2.
 
 Per body: gravity; **roll / pitch damping** = linear (wave-making, a share ``zeta`` of critical) + quadratic (eddies
 shed at the sharp bilges: the strip formula of a plate turning about the centre of gravity, ``cd_eddy``) – see
-``damping_numbers``; **added mass** kept simple: + 0.5 rho V_wet sideways, + 1.0 rho V_wet up and down, + 20 % of the
-inertia for turning (our numbers, stated: no frequency dependence).
+``damping_numbers``; slow surge / sway / yaw damping (time constant ``TAU_SLOW``, relative to the water); **added mass**
+kept simple: + 0.5 rho V_wet sideways, + 1.0 rho V_wet up and down, + 20 % of the inertia for turning (our numbers,
+stated: no frequency dependence), in momentum form: d/dt [m v + ma (v - u_water)] = F. A guard stops the run on a body
+with no number (its id in the message) and clamps speeds past ``V_MAX`` / ``W_MAX``.
 
 Hits (:func:`hits`): a vessel is a moving waterline outline on a track (t, x, y, psi) – it is not moved by a hit;
 floaters are their waterline rectangles. Broad phase: sort-and-sweep along x (not N^2), narrow phase: separating axes
@@ -57,6 +63,10 @@ DT = 1.0 / 60.0
 CA_SIDE = 0.5            # added mass sideways, x rho V_wet (ours)
 CA_HEAVE = 1.0           # added mass up / down, x rho V_wet (ours)
 CA_TURN = 0.2            # added inertia, x the body's inertia (ours)
+TAU_SLOW = 60.0          # slow surge / sway / yaw damping: a slide relative to the water halves in ~42 s (ours)
+BODY_MODE_MAX = 10.0     # mode "body": bodies longer than this (m) read the water exactly (results/water_read.json)
+V_MAX = 15.0             # guard: largest speed relative to the water, m/s (clamped)
+W_MAX = 6.0              # guard: largest turn rate, rad/s (clamped)
 ZETA_HEAVE = 0.1         # linear heave damping (wave-making), share of critical (ours)
 
 
@@ -183,13 +193,18 @@ class State:
     R: np.ndarray        # (N, 3, 3) body -> world
     vel: np.ndarray      # (N, 3) m/s
     wb: np.ndarray       # (N, 3) turn rate in the body frame, rad/s
+    ma: np.ndarray = None   # (N, 3) the added mass of the last step (kg; x, y, z) – for its momentum (None: not yet)
+    uw: np.ndarray = None   # (N, 3) the water's mean velocity at the body at the last step (m/s)
 
     def copy(self):
-        return State(self.pos.copy(), self.R.copy(), self.vel.copy(), self.wb.copy())
+        c = lambda a: None if a is None else a.copy()
+        return State(self.pos.copy(), self.R.copy(), self.vel.copy(), self.wb.copy(), c(self.ma), c(self.uw))
 
     def take(self, idx):
         idx = np.asarray(idx)
-        return State(self.pos[idx].copy(), self.R[idx].copy(), self.vel[idx].copy(), self.wb[idx].copy())
+        c = lambda a: None if a is None else a[idx].copy()
+        return State(self.pos[idx].copy(), self.R[idx].copy(), self.vel[idx].copy(), self.wb[idx].copy(), c(self.ma),
+                     c(self.uw))
 
 
 def rot_zyx(roll, pitch, yaw):
@@ -244,7 +259,8 @@ class Water:
     crest push) or "body" (one Newton solve per body at its centre, its patches' rest points by the drawn map's
     Jacobian there)."""
 
-    def __init__(self, drawn, mode: str = "exact", steps: int = 4, stokes: bool = True, wind=(0.0, 0.0)):
+    def __init__(self, drawn, mode: str = "exact", steps: int = 4, stokes: bool = False, wind=(0.0, 0.0),
+                 refine: int = 1):
         r = np.array([tuple(row) for row in drawn.rows], float).reshape(-1, len(drawn.rows[0]) if drawn.rows else 6)
         self.amp, self.dx, self.dy, self.k, self.ph = (r[:, i].copy() for i in range(5))
         self.om = np.array([sea_core.row_omega(row) for row in drawn.rows], float)
@@ -253,6 +269,7 @@ class Water:
         self.cur = np.array(drawn.current, float)
         self.om_w = self.om - self.k * (self.dx * self.cur[0] + self.dy * self.cur[1])
         self.mode, self.steps, self.stokes = mode, steps, stokes
+        self.refine = refine        # mode "body": Newton steps per patch after the body's linear guess
         self.wind = np.array(wind, float)
         self.nrows = len(self.amp)
         if self.depth > 0.0:
@@ -281,12 +298,12 @@ class Water:
         p += self.ph - self.om * t
         return p
 
-    def rest(self, x, y, t):
-        x0, y0 = x.copy(), y.copy()
+    def rest(self, x, y, t, start=None, steps=None):
+        x0, y0 = (x.copy(), y.copy()) if start is None else (start[0].copy(), start[1].copy())
         if not self.lam:
             return x0, y0
         lam, c = self.lam, self._coeffs()
-        for _ in range(self.steps):
+        for _ in range(self.steps if steps is None else steps):
             p = self._phase(x0, y0, t)
             cs = np.cos(p)
             sn = np.sin(p, out=p)
@@ -325,7 +342,7 @@ class Water:
             x0, y0 = x, y
         return np.einsum("pr,r->p", np.sin(self._phase(x0, y0, t)), self.amp)
 
-    def read(self, x, y, z, t, rest=None, accel=False):
+    def read(self, x, y, z, t, rest=None, accel=False, fk=False):
         """Height (m) and the water's velocity (u, v, w) m/s at world points (1-D arrays), each at its own depth below
         the drawn surface (Wheeler: z - eta; points above the water read the surface's). ``rest``: the points' rest
         points when already known (mode "body"). ``accel``: also the water's acceleration (ax, ay, az) m/s^2 (the
@@ -350,6 +367,11 @@ class Water:
             vert = ez
         else:
             horiz = vert = ez
+        if fk:
+            # the wave part of the pressure head at the point (Froude-Krylov): each row's a sin(phase) falls off with
+            # depth like its horizontal orbital speed: cosh k(z+h) / cosh kh (finite depth), e^(kz) (deep)
+            prof = horiz / (1.0 + self._e2) if self.depth > 0.0 else horiz
+            head = np.einsum("pr,r->p", sn * prof, self.amp)
         if accel:
             ch = cs * horiz                       # d/dt of sin -> -omega cos (horizontal), of cos -> omega sin
             sv = sn * vert
@@ -361,9 +383,12 @@ class Water:
         u = np.einsum("pr,r->p", sn, c["cu"]) + self.cur[0]
         v = np.einsum("pr,r->p", sn, c["cv"]) + self.cur[1]
         w = np.einsum("pr,r->p", cs, c["cw"])
+        out = (h, u, v, w)
         if accel:
-            return h, u, v, w, ax, ay, az
-        return h, u, v, w
+            out = out + (ax, ay, az)
+        if fk:
+            out = out + (head,)
+        return out
 
     def stokes_at(self, depth_below):
         """Stokes drift (ux, uy) m/s of the waves ``depth_below`` m under the surface (one value per body):
@@ -466,18 +491,32 @@ def forces(b: Bodies, s: State, water: Water, t: float, vessels=()):
     t0 = _time.perf_counter()
     if water.mode == "body":
         x0, y0 = water.rest_linear(X, Y, s.pos[:, 0], s.pos[:, 1], t)
-        got = water.read(X.ravel(), Y.ravel(), Z.ravel(), t, rest=(x0.ravel(), y0.ravel()), accel=True)
+        x0, y0 = x0.ravel(), y0.ravel()
+        if water.refine:
+            x0, y0 = water.rest(X.ravel(), Y.ravel(), t, start=(x0, y0), steps=water.refine)
+        big = np.repeat(np.maximum(b.size[:, 0], b.size[:, 1]) > BODY_MODE_MAX, P)
+        if big.any():                                        # a long body: the exact reading (more Newton steps)
+            xb, yb = water.rest(X.ravel()[big], Y.ravel()[big], t, start=(x0[big], y0[big]), steps=water.steps)
+            x0, y0 = x0.copy(), y0.copy()
+            x0[big], y0[big] = xb, yb
+        got = water.read(X.ravel(), Y.ravel(), Z.ravel(), t, rest=(x0, y0), accel=True, fk=True)
     else:
-        got = water.read(X.ravel(), Y.ravel(), Z.ravel(), t, accel=True)
+        got = water.read(X.ravel(), Y.ravel(), Z.ravel(), t, accel=True, fk=True)
     water.time_reading += _time.perf_counter() - t0
-    h, uw, vw, ww, axw, ayw, azw = (a.reshape(n, P) for a in got)
+    h, uw, vw, ww, axw, ayw, azw, head = (a.reshape(n, P) for a in got)
     for ves in vessels:
         if ves.kelvin:
-            h = h + ves.waves(X, Y, t)
+            kw = ves.waves(X, Y, t)
+            h = h + kw
+            head = head + kw                                 # the Kelvin waves' pressure without decay (kept simple)
     d = h - Z
     es = np.maximum(e, 1e-6)
     pav = np.where(d >= es, d, np.where(d <= -es, 0.0, (d + es) ** 2 / (4.0 * es)))
     wet = np.clip((d + es) / (2.0 * es), 0.0, 1.0)
+    v_wet = (-pav * b.pa * nz).sum(-1)                       # the volume under the drawn surface
+    # the pressure head on the wet part: hydrostatic to the still level + each row's wave part falling off with depth
+    # (Froude-Krylov); at the drawn surface the two agree (head = h there), so only the wet part's head changes
+    pav = pav + wet * (head - h)
     pf = -RHO * G * pav * b.pa                               # along the normal
     Fx, Fy, Fz = pf * nx, pf * ny, pf * nz
     # the patches' own velocity: v + w x r (w in the world)
@@ -500,7 +539,6 @@ def forces(b: Bodies, s: State, water: Water, t: float, vessels=()):
     F = np.stack([Fx.sum(-1), Fy.sum(-1), Fz.sum(-1) - b.mass * G], -1)
     Mw = np.stack([(ry * Fz - rz * Fy).sum(-1), (rz * Fx - rx * Fz).sum(-1), (rx * Fy - ry * Fx).sum(-1)], -1)
     Mb = (R[:, 0, :] * Mw[:, 0, None] + R[:, 1, :] * Mw[:, 1, None] + R[:, 2, :] * Mw[:, 2, None])   # R^T M
-    v_wet = (pf * nz).sum(-1) / (RHO * G)                    # buoyancy / rho g = volume under the water
     share = np.clip(v_wet / np.maximum(b.v_still, 1e-9), 0.0, 1.0)
     wa = b.pa * wet
     wsum = np.maximum(wa.sum(-1), 1e-12)
@@ -519,6 +557,9 @@ def forces(b: Bodies, s: State, water: Water, t: float, vessels=()):
     turn_w = np.stack([gy, -gx, np.zeros_like(gx)], -1)
     turn_b = R[:, 0, :] * turn_w[:, 0, None] + R[:, 1, :] * turn_w[:, 1, None]        # R^T turn
     acc = np.stack([(axw * wa).sum(-1), (ayw * wa).sum(-1), (azw * wa).sum(-1)], -1) / wsum[:, None]
+    # the water's mean velocity at the body (for the added mass's momentum and the slow damping): kept on the water
+    # object so that the 7 numbers returned stay as they were
+    water.wet_mean = np.stack([(uw * wa).sum(-1) / wsum, (vw * wa).sum(-1) / wsum, w_water], -1)
     return F, Mb, v_wet, share, w_water, turn_b, acc
 
 
@@ -526,14 +567,15 @@ def step(b: Bodies, s: State, water: Water, t: float, dt: float = DT, vessels=()
     """One fixed step of every body. ``damping``: "new" (heave: linear on the motion relative to the water; roll and
     pitch: linear + eddy on the turn relative to the water surface's own turn, ``damping_numbers``), "none" (the patches' drag only)."""
     F, Mb, v_wet, share, w_water, turn_b, acc = forces(b, s, water, t, vessels)
-    m_side = b.mass + CA_SIDE * RHO * v_wet
-    m_up = b.mass + CA_HEAVE * RHO * v_wet
-    # the added mass is pushed by the water's acceleration too (the pressure alone pushes only the displaced water's
-    # mass): without it a body in long waves over-heaves and lags, and the lag drives a false drift
-    F = F + np.stack([CA_SIDE * RHO * v_wet * acc[:, 0], CA_SIDE * RHO * v_wet * acc[:, 1],
-                      CA_HEAVE * RHO * v_wet * acc[:, 2]], -1)
+    uw = water.wet_mean
+    ma = RHO * v_wet[:, None] * np.array([CA_SIDE, CA_SIDE, CA_HEAVE])
+    m_up = b.mass + ma[:, 2]
+    # the added mass in momentum form: d/dt [m v + ma (v - u_water)] = F. The water's acceleration then pushes the
+    # added mass by itself (ma du/dt), and a wetted volume that changes in time changes the momentum, not the speed
+    ma0 = ma if s.ma is None else s.ma
+    uw0 = uw if s.uw is None else s.uw
+    vel = (b.mass[:, None] * s.vel + ma0 * (s.vel - uw0) + dt * F + ma * uw) / (b.mass[:, None] + ma)
     I = b.inertia * (1.0 + CA_TURN * share[:, None])
-    vel = s.vel + dt * F / np.stack([m_side, m_side, m_up], -1)
     w = s.wb
     gyro = np.stack([w[:, 1] * w[:, 2] * (I[:, 1] - I[:, 2]), w[:, 2] * w[:, 0] * (I[:, 2] - I[:, 0]),
                      w[:, 0] * w[:, 1] * (I[:, 0] - I[:, 1])], -1)
@@ -548,6 +590,22 @@ def step(b: Bodies, s: State, water: Water, t: float, dt: float = DT, vessels=()
         c = (b.b1 + b.b2 * np.abs(rel)) * share[:, None] * dt / I[:, :2]
         wb = wb.copy()
         wb[:, :2] = (wb[:, :2] + c * turn_b[:, :2]) / (1.0 + c)
+        # slow surge / sway / yaw damping (skin friction and the wave-making of slow motions; ours): relative to the
+        # water, so it brakes a slide after a drop or a hit but not a drift with the current
+        cl = share * dt / TAU_SLOW
+        vel[:, :2] = (vel[:, :2] + cl[:, None] * uw[:, :2]) / (1.0 + cl[:, None])
+        wb[:, 2] = wb[:, 2] / (1.0 + cl)
+    # guard: a body that went wrong stops the run with its id; a speed past the limits is clamped (and counted)
+    bad = ~(np.isfinite(vel).all(-1) & np.isfinite(wb).all(-1) & np.isfinite(s.pos).all(-1))
+    if bad.any():
+        raise FloatingPointError("floaters: no number for bodies %s at %.3f s" % (b.uid[bad].tolist(), t))
+    rv = vel - uw
+    sp = np.sqrt((rv * rv).sum(-1))
+    over_v = sp > V_MAX
+    vel = np.where(over_v[:, None], uw + rv * (V_MAX / np.maximum(sp, 1e-12))[:, None], vel)
+    wn = np.sqrt((wb * wb).sum(-1))
+    over_w = wn > W_MAX
+    wb = np.where(over_w[:, None], wb * (W_MAX / np.maximum(wn, 1e-12))[:, None], wb)
     pos = s.pos + dt * vel
     # R <- R exp([wb dt]x)  (Rodrigues, body frame)
     ang = np.sqrt((wb * wb).sum(-1)) * dt
@@ -561,7 +619,8 @@ def step(b: Bodies, s: State, water: Water, t: float, dt: float = DT, vessels=()
     E = np.eye(3)[None] + sa[:, None, None] * K + ca[:, None, None] * KK
     E = np.where((ang > 1e-12)[:, None, None], E, np.eye(3)[None])
     Rn = np.stack([np.stack([(s.R[:, i, :] * E[:, :, j]).sum(-1) for j in range(3)], -1) for i in range(3)], -2)
-    return State(pos, _orthonormal(Rn), vel, wb), {"v_wet": v_wet, "share": share}
+    return State(pos, _orthonormal(Rn), vel, wb, ma, uw), {"v_wet": v_wet, "share": share,
+                                                          "clamped": int(over_v.sum() + over_w.sum())}
 
 
 # ---- hits -----------------------------------------------------------------------------------------------------------

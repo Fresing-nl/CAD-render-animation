@@ -171,6 +171,7 @@ class FRESING_OT_travel_ask(bpy.types.Operator):
     itself does not change"""
 
     bl_idname = "fresing.travel_ask"
+    fr_form = "popup"                 # one question before a page or a project copy leaves the PC: leave out / grey box / export anyway (task 0512)
     bl_label = "Before it leaves your PC"
     bl_options = {"INTERNAL"}
 

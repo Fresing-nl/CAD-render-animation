@@ -331,3 +331,132 @@ def test_gear_layout_needs_no_blender():
     mods = {a.name for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Import) for a in n.names}
     mods |= {n.module or "" for n in ast.walk(ast.parse(src)) if isinstance(n, ast.ImportFrom)}
     assert not {m for m in mods if m.split(".")[0] in ("bpy", "gpu", "blf", "mathutils")}
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# task 0548: the fold "× n" – alike branches drawn once
+
+def _spreaders(n: int, legs: int = 4):
+    """hook → quad set → n × (chain leg → spreader → ``legs`` round slings → lift points): legs under spreaders."""
+    G = LS.Graph()
+    h = G.add("crane_hook", wll=20.0)
+    q = G.add("quad_set", ref="builtin:QS8-10")
+    G.link(h, q)
+    for o in range(n):
+        leg = G.add("chain", grade=8, diameter=10, length=1.5, shorten_links=0)
+        G.link(q, leg, o)
+        sp = G.add("spreader", **TD.SPREADER)
+        G.link(leg, sp)
+        for k in range(legs):
+            sl = G.add("round_sling", wll=2.0, length=1.2)
+            G.link(sp, sl, k)
+            G.link(sl, G.add("lift_point", name=TD.next_letter(G)))
+    return G
+
+
+def test_four_alike_legs_fold_into_one_with_x4():
+    g = LS.template("4 legs")
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = TD.kids(g, qs)
+    assert TD.alike(g) == [(qs, legs)]                   # the lift points' own names (A … D) are no difference
+    f = TD.fold(g)
+    assert f.badge == {legs[0]: 4} and f.hide == legs[1:]
+    shown, _d = TD.slots(g, f.hide)
+    assert set(shown) == {n["id"] for n in g.nodes} - f.hidden and len(shown) == 14 - 9
+    assert TD.size(g, f.hide) == (1, 5) and TD.size(g) == (4, 5)
+
+
+def test_two_alike_legs_stay_open():
+    g = LS.template("2 legs")
+    assert len(TD.alike(g)) == 1 and len(TD.alike(g)[0][1]) == 2
+    f = TD.fold(g)
+    assert f.groups == [] and f.hide == [] and f.badge == {}
+
+
+def test_a_leg_that_differs_in_one_number_is_left_out():
+    g = LS.template("4 legs")
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = TD.kids(g, qs)
+    g.node(legs[2])["length"] = g.node(legs[2]).get("length", 2.0) + 0.5      # a longer leg stays its own
+    f = TD.fold(g)
+    assert f.badge == {legs[0]: 3} and f.hide == [legs[1], legs[3]]
+    assert legs[2] not in f.hidden
+    # a different shackle below one leg: also not alike
+    g2 = LS.template("4 legs")
+    sh = TD.kids(g2, legs[1])[0]
+    g2.node(sh)["wll"] = 8.5
+    assert TD.fold(g2).badge == {legs[0]: 3}
+
+
+def test_nested_repeats_legs_under_spreaders():
+    g = _spreaders(2)                                   # 2 spreaders stay open, each folds its 4 legs
+    f = TD.fold(g)
+    assert len(f.groups) == 2 and sorted(f.badge.values()) == [4, 4]
+    g3 = _spreaders(3)                                  # 3 spreaders fold too: one drawn, its legs folded inside
+    f3 = TD.fold(g3)
+    qs = next(n["id"] for n in g3.nodes if n["kind"] == "quad_set")
+    top = TD.kids(g3, qs)[0]
+    sp = TD.kids(g3, top)[0]
+    leg = TD.kids(g3, sp)[0]
+    assert f3.badge == {top: 3, leg: 4}                 # the inner groups of the hidden spreaders have no badge
+    assert TD.size(g3, f3.hide) == (1, 6) and TD.size(g3) == (12, 6)
+    assert len(TD.mirrors(g3, leg, f3)) == 12           # a drawn sling stands for 4 × 3
+    assert len(TD.mirrors(g3, sp, f3)) == 3
+    assert TD.mirrors(g3, qs, f3) == [qs]               # the quad set itself stands for nothing else
+    assert TD.repeats_words(g3, leg, f3) == "Changes go to all 12 round slings – unfold to change one."
+    assert TD.repeats_words(g3, qs, f3) == ""
+
+
+def test_unfold_and_fold_again():
+    g = LS.template("4 legs")
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    folded = TD.fold(g)
+    opened = TD.fold(g, opened={qs})
+    assert opened.hide == [] and opened.badge == {} and TD.size(g, opened.hide) == (4, 5)
+    assert TD.fold(g, opened=set()).hide == folded.hide           # fold again: the same as before
+    assert TD.fold(g, on=False).hide == []
+    g3 = _spreaders(3)
+    q3 = next(n["id"] for n in g3.nodes if n["kind"] == "quad_set")
+    inner = TD.fold(g3, opened={q3})                    # the spreaders open: each still folds its own legs
+    assert sorted(inner.badge.values()) == [4, 4, 4]
+
+
+def test_an_edit_goes_to_every_repeat_and_they_stay_alike():
+    g = _spreaders(3)
+    f = TD.fold(g)
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    sling = TD.kids(g, TD.kids(g, TD.kids(g, qs)[0])[0])[0]
+    n_before = len(g.nodes)
+    for x in TD.mirrors(g, sling, f):                   # a shackle in between below every sling (12)
+        d = TD.decide(g, x, "shackle")
+        assert d.ok and d.how == "between", d
+        TD.apply(g, d, "shackle")
+    assert len(g.nodes) == n_before + 12
+    f2 = TD.fold(g)
+    assert sorted(f2.badge.values()) == [3, 4] and len(f2.hide) == len(f.hide)
+    # remove: a drawn sling's places go with it
+    for x in TD.mirrors(g, sling, f2):
+        assert TD.remove(g, x)[0]
+    assert sum(1 for n in g.nodes if n["kind"] == "round_sling") == 0
+    assert sorted(TD.fold(g).badge.values()) == [3, 4]  # the shackles now hang from the spreaders: still alike
+
+
+def test_a_frame_hung_by_two_is_no_branch():
+    g = S.s_spreader_two_legs()
+    for n in g.nodes:
+        if n["kind"] == "spreader":
+            assert TD.branch(g, n["id"]) is None
+    legs = [n["id"] for n in g.nodes if n["kind"] in LS.LEGS and TD.kids(g, n["id"])
+            and g.kind(TD.kids(g, n["id"])[0]) == "spreader"]
+    assert all(TD.branch(g, x) is None for x in legs)
+
+
+def test_fold_speed_and_columns_of_the_190_node_set():
+    import time
+    g = S.big(200)
+    t0 = time.perf_counter()
+    f = TD.fold(g)
+    TD.slots(g, f.hide)
+    ms = (time.perf_counter() - t0) * 1000
+    assert TD.size(g) == (52, 9) and TD.size(g, f.hide) == (2, 9)
+    assert ms < 200, ms

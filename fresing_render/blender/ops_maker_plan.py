@@ -218,6 +218,7 @@ class FRESING_OT_plan_scale(bpy.types.Operator):
 
     bl_idname = "fresing.plan_scale"
     bl_label = "Set the scale"
+    fr_form = "window"                            # task 0619: the typed distance in a function window
     bl_options = {"REGISTER", "UNDO"}
 
     a: FloatVectorProperty(size=2, options={"HIDDEN", "SKIP_SAVE"})

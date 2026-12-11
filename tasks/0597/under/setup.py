@@ -23,7 +23,7 @@ _REGISTERED = []
 
 
 def build(work, model="test_thrusters.step", sea="NORTH_SEA", w=640, h=360, samples=16, threads=1,
-          depth=14.0, clarity=12.0, quality="LOW"):
+          depth=14.0, clarity=12.0, quality="LOW", water=5.15):
     os.makedirs(work, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
@@ -41,6 +41,7 @@ def build(work, model="test_thrusters.step", sea="NORTH_SEA", w=640, h=360, samp
     s.sea_moving = s.sea_foam = True
     s.use_gpu = False
     sea_settings.apply_type(scene, sea)
+    s.water_level = water                 # the test vessel floats: waterline at world z = 0 (draft 2.5 m)
     s.sea_depth = depth
     s.sea_clarity = clarity
     s.sea.quality = quality

@@ -68,6 +68,7 @@ class FRESING_OT_tour_make(bpy.types.Operator):
     the Learning hub"""
 
     bl_idname = "fresing.tour_make"
+    fr_form = "window"
     bl_label = "Make the Learning hub…"
 
     folder: StringProperty(name="Folder", subtype="DIR_PATH",
@@ -461,6 +462,7 @@ class FRESING_OT_tour_note(bpy.types.Operator):
     """Write a short note for this stop: what you saw, what was wrong. It goes into Copy results"""
 
     bl_idname = "fresing.tour_note"
+    fr_form = "window"
     bl_label = "Note for this stop"
     bl_options = {"INTERNAL"}
 

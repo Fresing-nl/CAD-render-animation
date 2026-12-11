@@ -118,6 +118,7 @@ class FRESING_OT_gear_window(bpy.types.Operator):
     from the strip onto a node), the load on the right – hover a hole or a padeye's eye and click it to make it a
     lifting point. Put on the load draws the gear and checks it; Hang on the hook then hangs the load on this set"""
     bl_idname = "fresing.gear_window"
+    fr_client_view = "the Lifting gear window opens look-only (task 0546)"
     bl_label = "Lifting gear…"
     bl_options = set()
 
@@ -137,6 +138,7 @@ class FRESING_OT_gear_window(bpy.types.Operator):
 class FRESING_OT_gear_window_close(bpy.types.Operator):
     """Closes the Lifting gear window. The set stays on the load; the window opens again where it was"""
     bl_idname = "fresing.gear_window_close"
+    fr_client_view = "the Lifting gear window opens look-only (task 0546)"
     bl_label = "Close"
     bl_options = set()
 
@@ -211,6 +213,7 @@ class FRESING_OT_gear_save(bpy.types.Operator):
     """Saves this set in your library (Mine, Department or Company – your Lifting equipment folders in Fresing
     Settings > Locations), so every project can start from it with Load a saved set"""
     bl_idname = "fresing.gear_save"
+    fr_form = "window"
     bl_label = "Save to my library…"
     bl_options = {"REGISTER"}
 

@@ -12160,6 +12160,12 @@
    ],
    "kind": "choice"
   },
+  "fr_client_view": {
+   "files": [
+    "blender/lock.py"
+   ],
+   "kind": "derived"
+  },
   "fr_cnc": {
    "files": [
     "blender/gcode.py",
@@ -12908,6 +12914,7 @@
   },
   "fr_form": {
    "files": [
+    "blender/form_window.py",
     "blender/ops_setup.py",
     "blender/panels.py"
    ],

@@ -6566,6 +6566,15 @@ then "Boom up" to 50 %: the boom goes down to 17.5°, the trolley stays out.)
 sliders move them. **Play** (Space), the time line or the Film give the parts back to the animation and the sliders
 go back to where they started. **Copy link** (L) keeps the sliders' positions (`lead=`).
 
+**A lead motion made of lead motions** (a composite: "Set up for work" = "Boom up", then "Trolley out") moves on the
+page exactly as in the app: its slider runs each child over the part of its range the bar says (whole, part of it or
+backwards, with the bar's window and easing), and the children's own sliders **follow** it and say **moved by Set up
+for work**. A lead motion whose **Show in the menu** is off has no row on the page, but still moves inside the
+composite that uses it. **Stops** you named in the app (Stowed, Transport, Working …) are small buttons under the
+slider: a click plays the slider there at the motion's own pace and stays. A link keeps the positions (`lead=`) of a
+composite as well. The joints' clips in the file are the same as before – a composite adds no clip, only a few numbers
+to the page.
+
 What the file holds: each joint the lead motions use once – the parts it moves, from its lowest to its highest value
 (within 0.1 mm), named Joint 1, Joint 2 … when **Hide part names** is on. Not on the sliders: **hoses, cables, wire
 ropes, the rope on a drum and track links** stay where the page starts (they follow the animation only). Measured (web
@@ -8117,6 +8126,14 @@ it, at its size.
    between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
    red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
    is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+   **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with
+   its shackle, eight slings under a spreader – show as one branch with a blue **× 4** on its top node, so a big set
+   fits the canvas (a set of 190 pieces needs 2 columns instead of 52). A change to the drawn branch goes to all of
+   them at once – one Ctrl+Z takes it back on all – and the words say so ("Changes go to all 4 chain legs – unfold to
+   change one"). Click **× 4** to draw them all again and change one on its own; **Fold alike** in the canvas's header
+   folds them again. A leg that differs in one number (a longer chain) is never folded with the others. Folding only
+   changes the view: the set, its lifting points and the markers on the load stay one per leg (pointing at a folded
+   node lights all its legs' points), and nothing of it is saved in the project – the window folds again when it opens.
 3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
    its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
    its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse

@@ -1,7 +1,7 @@
 """The floating container's roll (study 0597, piece F): why 0312's rolled ±29° on Bft 4, and the calibrated damping.
 
 A 20 ft container with 10 t inside (0312's: 6.06 x 2.44 x 2.59 m, 12.3 t, centre of gravity 0.645 m below its middle)
-floats 10 minutes alone on today's Beaufort 4 sea (``sea.from_wind(4)``, chop 0.5) and on the North Sea type:
+floats 20 minutes (round 2; 10 in round 1) alone on today's Beaufort 4 sea (``sea.from_wind(4)``, chop 0.5) and on the North Sea type:
   before – 0312's solver (proto0312), its damping 0.4 (2 pi / 3) (0.2 + wet share) x inertia;
   none   – floaters2 without the roll damping (only the patches' drag);
   after  – floaters2 with the calibrated damping (linear 3 % of critical + eddies at the sharp bilges, Cd_eddy 4).
@@ -22,13 +22,33 @@ import floaters2 as F2  # noqa: E402
 from fresing_render.core import sea as S, sea_types as T  # noqa: E402
 
 SIZE, MASS, CG = (6.06, 2.44, 2.59), 12300.0, -0.645
-SECONDS = 600.0
+SECONDS = 1200.0          # round 2: 20 minutes, two seeds (the sea's own 107 and 7)
+SEEDS = (107, 7)
+VARIANTS = ("before_0312", "floaters2_no_roll_damping", "floaters2_calibrated", "floaters2_cd_eddy_8_sensitivity")
+SERIES = os.path.join(HERE, "results", "roll_series")
 
 
-def seas():
-    bft4 = S.from_wind(4.0, chop=0.5)
-    ns = T.type_spec("NORTH_SEA")
+def seas(seed=107):
+    from dataclasses import replace
+    bft4 = S.from_wind(4.0, chop=0.5, seed=seed)
+    ns = replace(T.type_spec("NORTH_SEA"), seed=seed)
     return {"Beaufort 4 (today's sea)": S.drawn(bft4), "North Sea type": S.drawn(ns)}
+
+
+def piece(sea_i, seed, variant):
+    """One 20-minute run (<= 3 min on one core): the roll series every frame, float32, to results/roll_series/."""
+    name, drawn = list(seas(seed).items())[sea_i]
+    if variant == "before_0312":
+        r = before(drawn)
+    elif variant == "floaters2_no_roll_damping":
+        r = after(drawn, "none")
+    elif variant == "floaters2_calibrated":
+        r = after(drawn, "new")
+    else:
+        r = after(drawn, "new", cd_eddy=8.0)
+    os.makedirs(SERIES, exist_ok=True)
+    np.save(os.path.join(SERIES, "%d_%d_%s.npy" % (sea_i, seed, variant)), np.asarray(r, np.float32))
+    print(name, seed, variant, stats(r), flush=True)
 
 
 def before(drawn, seconds=SECONDS):
@@ -118,16 +138,18 @@ def main():
            "free_decay": {"after": decay("new"), "none": decay("none")}}
     print(out)
     runs = {}
-    for name, drawn in seas().items():
-        rb = before(drawn)
-        rn = after(drawn, "none")
-        ra = after(drawn, "new")
-        r8 = after(drawn, "new", cd_eddy=8.0)
-        runs[name] = {"before_0312": stats(rb), "floaters2_no_roll_damping": stats(rn),
-                      "floaters2_calibrated": stats(ra), "floaters2_cd_eddy_8_sensitivity": stats(r8)}
-        runs[name]["_series"] = (rb, rn, ra)
+    for sea_i, name in enumerate(seas()):
+        runs[name] = {}
+        for seed in SEEDS:
+            got = {v: np.load(os.path.join(SERIES, "%d_%d_%s.npy" % (sea_i, seed, v))) for v in VARIANTS}
+            runs[name]["seed %d" % seed] = {v: stats(r) for v, r in got.items()}
+            if seed == SEEDS[0]:
+                runs[name]["_series"] = (got["before_0312"], got["floaters2_no_roll_damping"],
+                                         got["floaters2_calibrated"])
         print(name, {k: v for k, v in runs[name].items() if k != "_series"})
-    out["roll_10_min"] = {k: {kk: vv for kk, vv in v.items() if kk != "_series"} for k, v in runs.items()}
+    out["roll_20_min"] = {k: {kk: vv for kk, vv in v.items() if kk != "_series"} for k, v in runs.items()}
+    out["roll_runs"] = ("20 minutes each, beam on at the start (the heading is free and wanders), the sea's own seed "
+                        "107 and seed 7; round 2 (Froude-Krylov pressure, added mass in momentum form, slow damping)")
     out["why_29_deg"] = (
         "The container's natural roll period (%.1f s; %.1f s without added inertia) sits inside the Beaufort 4 sea's "
         "wave periods (Tp %.1f s): it rolls in resonance, and its largest swings come with the bigger wave groups. "
@@ -146,16 +168,20 @@ def main():
         ax.plot(t, rb, color="#c0504d", lw=0.7, label="before (study 0312's damping)")
         ax.plot(np.arange(len(ra)) / 30.0, ra, color="#1f5f9f", lw=0.8, label="after (calibrated damping)")
         ax.set_ylabel("roll (degrees)")
-        a, b2 = v["before_0312"], v["floaters2_calibrated"]
+        a, b2 = v["seed %d" % SEEDS[0]]["before_0312"], v["seed %d" % SEEDS[0]]["floaters2_calibrated"]
         ax.set_title(f"{name}: before ±{a['two_sigma_deg']:.0f}° (largest {a['max_deg']:.0f}°) – "
                      f"after ±{b2['two_sigma_deg']:.0f}° (largest {b2['max_deg']:.0f}°)", fontsize=11, loc="left")
         ax.grid(alpha=0.3)
         ax.legend(loc="upper right", fontsize=9)
     axs[-1].set_xlabel("time (seconds)")
-    fig.suptitle("A floating 20 ft container with 10 t inside, beam on to the waves, 10 minutes", fontsize=13)
+    fig.suptitle("A floating 20 ft container with 10 t inside, beam on to the waves at the start, 20 minutes", fontsize=13)
     fig.tight_layout()
     fig.savefig(os.path.join(HERE, "img", "roll_before_after.png"), dpi=110, facecolor="white")
 
 
 if __name__ == "__main__":
-    main()
+    # python roll.py piece <0|1> <seed> <variant>   (each <= 3 min) ... then: python roll.py
+    if len(sys.argv) > 1 and sys.argv[1] == "piece":
+        piece(int(sys.argv[2]), int(sys.argv[3]), sys.argv[4])
+    else:
+        main()

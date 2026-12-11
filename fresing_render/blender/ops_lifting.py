@@ -81,6 +81,7 @@ def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float 
 class FRESING_OT_lifting_understand(bpy.types.Operator):
     """Shows the planning-aid line once: tick I understand to use the Lifting plan (asked once per user)"""
     bl_idname = "fresing.lifting_understand"
+    fr_form = "popup"                 # one click: I understand
     bl_label = "Lifting plans – planning aid"
     bl_options = {"INTERNAL"}
 
@@ -513,6 +514,7 @@ class FRESING_OT_lifting_load_selected(bpy.types.Operator):
 class FRESING_OT_lifting_box(bpy.types.Operator):
     """Adds a box load at the 3D cursor: type its length, width, height and mass"""
     bl_idname = "fresing.lifting_box"
+    fr_form = "window"
     bl_label = "Box…"
     bl_options = {"REGISTER", "UNDO"}
 

@@ -45,61 +45,15 @@ PREFIX = "fr_form_"                 # the window manager's pointer to a form's v
 WIDTH, HEIGHT = 420, 360            # a form window's size when its call names none (px at UI scale 1)
 TITLE_ROW = 1.2
 
-# The inventory of task 0282 (its report has the table): the dialogs that are windows now …
-WINDOWS = (
-    "fresing.about", "fresing.backups_window", "fresing.demo_make", "fresing.gcode_report", "fresing.gcode_go_line",
-    "fresing.learn_lessons", "fresing.learn_window", "fresing.lifting_box", "fresing.lifting_make",
-    "fresing.pose_save", "fresing.vis_save", "fresing.shot_save", "fresing.group_add", "fresing.scheme_save",
-    "fresing.rule_set_save_as", "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.tour_make",
-    "fresing.tour_note", "fresing.usage_export", "fresing.workspace_save", "fresing.workspace_rename",
-    "fresing.pc_check",
-    "fresing.place_window", "fresing.remove",       # task 0292: Move / turn…, Remove…
-    "fresing.lead_edit", "fresing.lead_keep_open",  # task 0309: Edit lead motions…, the sliders that stay open
-    "fresing.mat_save", "fresing.mat_from_blender",  # task 0273: Save as my material…, From a Blender material…
-    "fresing.weld_list",                            # task 0320: the weld list
-    "fresing.import_settings",                      # task 0340: a STEP file's import settings before it is read
-    "fresing.assets_use_new",                       # task 0359: Use the new Fresing looks
-    "fresing.render_view",                          # task 0467: Render this view's settings
-    "fresing.sea_preset_save",                      # task 0402: Save as my sea preset…
-    "fresing.usage_tidy", "fresing.text_size",      # task 0519: Hide what I don't use…, the text size
-    "fresing.xv_window",                            # task 0480c: Exploded views
-    "fresing.library_add",                          # task 0506: + Add a library… (name + address)
-    "fresing.add_from_project",                     # task 0523: Add model from project…
-    "fresing.gear_save",                            # task 0546: the Lifting gear window's Save to my library…
-    "fresing.search",                               # task 0537c: Fresing > Search… (functions, guide, lessons)
-    "fresing.scheme_from_ral", "fresing.queue_weathers", "fresing.job_card",   # task 0517: RAL scheme, weathers, jobs
-    "fresing.plan_scale",                           # task 0619: Set the scale's typed distance
-)
-# … and the ones that stay small popups: a yes / no question or a short message that needs one click (a click
-# elsewhere is "no"), a search list, or a file that belongs to another task (``tests/test_form_window.py`` checks
-# that every dialog of the app is in one of the two lists)
-POPUPS = {
-    "fresing.library_keep": "one choice: which of your folders the kept asset goes into (task 0507)",
-    "fresing.library_add_own_kind": "one question when a .blend fits both: Environment or Prop (task 0507)",
-    "fresing.library_add_texture_size": "one number: the real size of a texture folder's picture, then Add (task 0509)",
-    "fresing.travel_ask": "one question before a page or a project copy leaves the PC: leave out / grey box / "
-                          "export anyway (task 0512)",
-    "fresing.colleague_workspace": "a notice when a colleague's project opens: OK or Switch to theirs (task 0333)",
-    "fresing.backup_offer": "a question when a project opens: Open the backup or not",
-    "fresing.save_as": "one name, selected to type over, then Save (task 0291)",
-    "fresing.close_ask": "one question: Save changes before closing? Save / Don't save / Cancel (task 0560)",
-    "fresing.model_rename": "one name, selected to type over, then Rename (task 0522)",
-    "fresing.lifting_understand": "one click: I understand",
-    "fresing.loc_setup_update": "a question: Update the set-up (with what changes) or keep the old one",
-    "fresing.loc_setup_changes": "a short list of what the last update changed",
-    "fresing.rule_set_switch": "a question: Switch rule set (with what changes) or not",
-    "fresing.usage_clear": "Are you sure? (its one tick belongs to the question)",
-    "fresing.update_install": "a question before the app closes for an update: save the changes or not (task 0316)",
-    "fresing.open_app_layout": "a question before the app closes to start again with its layout: save or not (task 0563)",
-    "fresing.web3d_export": "a question before the file browser: bake the shadows anyway",
-    "fresing.family_toggle": "a question: hide a family the project uses",
-    "fresing.welcome": "the welcome – task 0276 makes it the first-start set-up (welcome.py is its file)",
-    "fresing.whats_new": "What's new after an update – welcome.py belongs to task 0276",
-    "fresing.gpu_notice": "task 0296: the calm graphics-card notice at the start – Use the graphics card / not now",
-    "fresing.gpu_how": "task 0296: Show me how – steps to read, with two buttons",
-    "fresing.toolbox_arrived": "task 0472: a job that just arrived – the side panel's box (Import now / Not now) "
-                               "in the middle of the window",
-}
+# The inventory of task 0282 (its report has the table). Task 0585c: each operator says it on its own class –
+# ``fr_form = "window"`` (a dialog that is a window now: its ``invoke`` ends in ``open``) or ``fr_form = "popup"`` (a
+# yes / no question or a short message that needs one click, a search list: the reason in a comment on that line);
+# ``collect`` builds the two sets at register (``tests/test_form_window.py`` checks that every dialog of the app is
+# in one of them)
+FORM_KINDS = ("window", "popup")
+WINDOWS: set = set()
+POPUPS: set = set()
+PROBLEMS: list = []                 # one line per class whose fr_form is neither "window" nor "popup"
 
 _FORMS: dict = {}                   # idname -> {"cls", "title", "confirm", "icon", "extra": {...}, "error": str}
 _GROUPS: dict = {}                  # idname -> the property group class made for it
@@ -734,10 +688,34 @@ def _on_load(_dummy=None):
     bpy.app.timers.register(later, first_interval=0.5)
 
 
+def collect() -> None:
+    """Task 0585c: build ``WINDOWS`` / ``POPUPS`` from the operator classes that declare ``fr_form`` themselves."""
+    from . import lock
+    win, pop, problems = set(), set(), []
+    for cls in lock._fresing_operators():
+        if "fr_form" not in vars(cls):
+            continue
+        kind = vars(cls)["fr_form"]
+        if kind == "window":
+            win.add(cls.bl_idname)
+        elif kind == "popup":
+            pop.add(cls.bl_idname)
+        else:
+            problems.append(f"{cls.bl_idname} ({cls.__module__}): fr_form must be \"window\" or \"popup\", not {kind!r}")
+    WINDOWS.clear()
+    WINDOWS.update(win)
+    POPUPS.clear()
+    POPUPS.update(pop)
+    PROBLEMS[:] = problems
+    for line in problems:
+        print("Fresing Render:", line)
+
+
 CLASSES = (FRESING_OT_form_ok, FRESING_OT_form_close, FRESING_OT_form_key, FRESING_PT_form_window)
 
 
 def register() -> None:
+    collect()                       # task 0585c: the windows and popups, from the registered classes
     add_keys()
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)

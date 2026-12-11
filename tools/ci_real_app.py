@@ -83,7 +83,7 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
-              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 53,
+              "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 53,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
               "sidelook": 49, "maker": 23}
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
@@ -199,7 +199,7 @@ TESTS = {
                   "use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and no "
                   "empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the gear "
                   "strip (a click with and without a node selected, hover, 200 %), X by the rules, Ctrl+C / Ctrl+V, the "
-                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed (ui_test_gear_nodes.py)",
+                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed; task 0548: the fold × 4 – a click unfolds, Fold alike, an edit on all four legs and one Ctrl+Z, the 190-node set folded / unfolded (ui_test_gear_nodes.py)",
                   "ui_test_gear_nodes.py", True),
     "leadmotions": ("Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, "
                     "one click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their "

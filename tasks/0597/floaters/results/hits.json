@@ -1,14 +1,14 @@
 {
  "tug_glance": {
-  "first_hit_s": 7.933,
-  "first_hit_speed_m_s": 1.2031289176664677,
-  "container_hits": 8,
-  "all_vessel_hits": 610,
-  "container_speed_before_hit_m_s": 0.7373485574574004,
-  "container_top_speed_after_hit_m_s": 1.8044459684248895,
-  "container_moved_m": 39.25134366846968,
-  "container_turned_deg": -77.07190119829768,
-  "container_roll_max_deg": 17.51477536175039,
+  "first_hit_s": 7.25,
+  "first_hit_speed_m_s": 1.6722001330439102,
+  "container_hits": 47,
+  "all_vessel_hits": 277,
+  "container_speed_before_hit_m_s": 0.770439798619196,
+  "container_top_speed_after_hit_m_s": 2.5030859153913867,
+  "container_moved_m": 34.34614145058299,
+  "container_turned_deg": 85.26810670154771,
+  "container_roll_max_deg": 16.680054640462455,
   "0312": {
    "first_hit_speed_m_s": 0.63,
    "container_moved_m_60s": 23.8,
@@ -30,8 +30,8 @@
  },
  "kelvin_rocking": {
   "with_kelvin": {
-   "heave_range_m": 0.1634018865954416,
-   "roll_max_deg": 7.520344081817925
+   "heave_range_m": 0.16470718123814437,
+   "roll_max_deg": 7.516342828522408
   },
   "without": {
    "heave_range_m": 1.1102230246251565e-16,

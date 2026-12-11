@@ -1,0 +1,166 @@
+{
+ "under_today": {
+  "seconds": 4.4,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "hull",
+  "prototype": false,
+  "effects": []
+ },
+ "under_hull": {
+  "seconds": 24.9,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "hull",
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks",
+   "shafts"
+  ]
+ },
+ "under_clarity_4": {
+  "seconds": 9.8,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 4.0,
+  "view": "hull",
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ]
+ },
+ "under_clarity_12": {
+  "seconds": 10.0,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 12.0,
+  "view": "hull",
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ]
+ },
+ "under_clarity_30": {
+  "seconds": 10.4,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 30.0,
+  "view": "hull",
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ]
+ },
+ "split_day_today": {
+  "seconds": 3.9,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 20.0,
+  "view": "split",
+  "prototype": false,
+  "effects": []
+ },
+ "split_day": {
+  "seconds": 8.0,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "NORTH_SEA",
+  "clarity_m": 20.0,
+  "view": "split",
+  "prototype": true,
+  "effects": [
+   "dome",
+   "caustics",
+   "specks"
+  ]
+ },
+ "tropical_today": {
+  "seconds": 4.3,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "TROPICAL",
+  "clarity_m": 30.0,
+  "view": "hull",
+  "prototype": false,
+  "effects": []
+ },
+ "tropical": {
+  "seconds": 10.1,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "sea": "TROPICAL",
+  "clarity_m": 30.0,
+  "view": "hull",
+  "prototype": true,
+  "effects": [
+   "caustics",
+   "specks"
+  ]
+ },
+ "under.mp4": {
+  "seconds": 57.5,
+  "per_frame_s": 9.6,
+  "frames": 6,
+  "fps": 12,
+  "samples": 4,
+  "size": [
+   320,
+   180
+  ],
+  "threads": 1,
+  "effects": [
+   "dome",
+   "caustics",
+   "specks"
+  ],
+  "clarity_m": 12.0
+ }
+}

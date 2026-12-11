@@ -247,6 +247,7 @@ class FRESING_OT_add_from_project(bpy.types.Operator):
     it is"""
 
     bl_idname = "fresing.add_from_project"
+    fr_form = "window"
     bl_label = "Add model from project…"
     bl_options = {"REGISTER", "UNDO"}
 
