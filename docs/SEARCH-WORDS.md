@@ -36,6 +36,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
+| tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |

@@ -3984,6 +3984,37 @@ swings with it, layer by layer. Add a **Run motor** step on the cable's joint (a
 **Build & play**: the carousel turns, the arm follows, the cable runs over every roller and the chute, and the
 touch-down moves aft.
 
+<a id="grip"></a>
+**A tensioner that grips the cable**
+
+A tensioner holds the cable between two caterpillar tracks. Once both tracks of a tensioner are made (4 Motion >
+**Tracks and belts**, **Add track** for the bottom and for the top track) and the cable runs between their pads, the
+tensioner **grips** the cable: it gets a line in the cable's list, **Tensioner 1**, **Tensioner 2** … in the order
+the cable runs.
+
+- The cable lies **straight** between the pads, over the whole length where the pads stand level, while you pose and
+  at every frame of a built animation.
+- The pads **close on the cable's Ø**. The app moves the track that can move: the lift joint you gave it yourself
+  (a slide joint across the cable), else a joint it makes, "Tensioner squeeze". Change the cable's **Diameter** and
+  the pads close on the new one; a model update closes them again.
+- The tensioner's own **inlet and outlet rollers** join the route by themselves, so the cable comes in straight.
+- It does not matter in which order you work: tracks first and then the cable, the cable first and then the tracks,
+  or a click on a track's pad while you **Draw cable route** – each gives the same grip. A click on a tensioner whose
+  tracks are not made yet is refused, with what to do first.
+
+Under the list, with a grip picked:
+
+- **Grips the cable**: untick it and the cable runs free through the pads again (it no longer has to lie on them).
+- **Closes**: which track moves onto the cable – the top, the bottom or both (the cable then lies in the middle);
+  **Switch side** swaps top and bottom.
+- **Tension**: for a cable into the sea, the tension on each side of each tensioner. The tension at the top of the
+  hanging cable steps down evenly over the tensioners to the **Back tension** (2 kN unless you type another) on the
+  carousel's side.
+
+When the cable bends into a tensioner (its inlet roller is not in the route), the cable says so: "bends 17° into
+'Tensioner 1' at its first pads – its inlet roller is not in the route". Such a kink counts as a bend of radius 0
+for the cable's smallest bend (**Min. bend (MBR)**).
+
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
 
@@ -4415,7 +4446,9 @@ A problem shows in red under the list, as "check" in the list line and in the pa
 A cable-laying tensioner grips the cable between two caterpillar tracks; a belt carries something on a loop of
 links. In the CAD file the links stand where they stood when you drew them. Here the chain **runs round its
 wheels**: every link, pad and plate travels round the loop, and the wheels turn one tooth for every link that
-passes. The pads on the run the cable passes move **with the cable, exactly as fast**.
+passes. The pads on the run the cable passes move **with the cable, exactly as fast**. Once both tracks of a
+tensioner are made, the tensioner grips the cable: its pads close on the cable's Ø and the cable runs straight
+between them (see [A tensioner that grips the cable](#grip)).
 
 <img class="panel" src="img/panel_tracks.png" alt="Tracks and belts: three tracks in the list, the bottom track chosen: its links, its speed from the cable, the wheels with their diameter and how far the chain wraps them">
 

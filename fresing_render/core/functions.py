@@ -670,6 +670,11 @@ fn(id="paths.lay_line", short="Lay line", title="A lay line with one cable: caro
    pccheck=("cables.lay_line",), since="0.2.403",
    manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
                                  "and keep the carousel, the arm and the cable in step through the lay"))
+fn(id="paths.grip", short="Tensioner grip", title="A tensioner that grips the cable: pads closed on its Ø, tension steps",
+   family="offshore", panel="FRESING_PT_cables", prop="grips", text="Grips the cable", guide="grip",
+   pccheck=("cables.grip",), since="0.2.468",
+   manual_estimate=("use", 1800, "close each tensioner's pads on the cable, keep the cable straight between them "
+                                 "through the lay and work out the tension each tensioner holds"))
 fn(id="paths.cable_kinds", title="Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
    family="offshore", panel="FRESING_PT_cables", prop="cable_kind", text="Kind", guide="cable-kinds",
    tour=("flex_kinds",), pccheck=("motion.flex_kinds",), since="0.2.182", changed="0.2.288")
