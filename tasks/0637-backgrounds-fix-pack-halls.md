@@ -263,6 +263,30 @@ cracks do. Keep them within the time rule. Retake 0637-warehouse-before-after.jp
 - The times printed on the pictures are the first machine's (sections 1–2); the retakes carry those times.
 - GitHub: a third lane run for this round.
 
+**Round 3 – the tyre marks (owner, 11 Dec 22:5x: "some tire marks in the warehouse I'm not happy with"; the cracks
+are fine). Done, waiting for the owner's look; no claim.** The lead's list: a row of short parallel dashes that looks
+stamped, two arcs crossing like a loop, dark thick arcs at the right. Wanted: the way forklifts leave them – few and
+faint, mostly along the aisles, wide gentle turns into the racks, darkness changing along each track, no dash rows.
+
+- **Before (rounds 1–2):** a noise stretched along the lane, taken twice a track width apart and cut off at a level
+  (= the dash rows), and rings round the points of a 7.5 m cell pattern (= the loops and thick arcs).
+- **Now (`floor_looks._marks`, plain maths on noises the floor has anyway):** one track per long lane – two tyre
+  lines 1.05 m apart, each ~20 cm wide with soft edges – whose middle drifts ± 0.4 m over tens of metres (two sines
+  of the way along, so the two lines stay parallel); a track is there for tens of metres, then not (the 10 m noise),
+  and darker and lighter along the way (the 4–5 m noise); at most every 12 m along a lane, in 7 of 10 places, a turn of
+  2.6 m radius leaves the track towards the racks and fades out (`TURN_EVERY`, `TURN_RADIUS`). Strength at most
+  0.9 x 0.6 of the rubber's colour on concrete (0.45 on a coating), mostly a third of that. `traffic_nodes` hands out
+  two more numbers for it: `across` (metres from the middle of the nearest long lane) and `side` (a number per lane).
+- **Time rule:** two noise patterns and one cell pattern left the material, ~40 maths nodes came. In turns on the
+  new machine, Assembly hall, 640 × 360 Preview – close shot: version of the OK 27.7 / 27.5 s, now 27.4 / 27.0 s; front
+  view: 30.0 / 30.2 s against 29.8 / 30.0 s. **About 1 % quicker than the version of the OK.**
+- Pictures: `0637-warehouse-before-after.jpg` retaken; new `0637-warehouse-marks-crop.jpg` – two places of the floor
+  at full size, round 2 left, now right. **The other halls' pictures still show the old marks** (factory, CNC, the
+  Assembly Final pair, the feet): the same function draws them, so their marks changed the same way; retakes on
+  request (the Final pair takes ~26 min on this machine).
+- Guide, tour stop text and the docstring say "faint forklift tracks" now; `tour_versions.json` recorded again.
+- GitHub: a fourth lane run for this round.
+
 ### Tests, PC check, tour, guide
 
 - `tests/test_hall_floor.py` (17 tests, ~35 s): ids kept / used ids / the same hall otherwise; the wear follows the

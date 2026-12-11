@@ -7135,7 +7135,7 @@ stop("usebox", LOOK, HUB_SET, "What Use sets",
      where=places.where("shots"), check=_check_use_box, since="0.2.443")
 stop("hall_floor", LOOK, "cables", "A used hall floor, racks differ",
      "The warehouse round the cable test model, rendered (Live preview): a concrete floor that is worked on – darker, "
-     "smoother lanes, black tyre marks, oil stains, lighter repaired patches, the slab's saw-cut joints, dust along the "
+     "smoother lanes, faint forklift tracks, oil stains, lighter repaired patches, the slab's saw-cut joints, dust along the "
      "walls – and scuffed yellow lines. Behind it the racks: no two bays next to each other hold the same goods (boxes, "
      "wrapped loads, crates, bins, drums, empty pallets). Set Floor to Clean to see the spotless floor of before.",
      where="5 Scene & Render > Background & surroundings > Floor", shot="Tour: cable", check=_check_hall_floor,

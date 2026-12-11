@@ -5707,9 +5707,9 @@ halls start with a floor that is worked on. Under **Background & surroundings**,
 
 - **Floor: Used** (the standard). The clean factory hall has grey paint, the CNC hall green paint, the assembly hall
   and the warehouse bare concrete. On a used floor the paint is dull and worn through to the concrete where people
-  and trucks go – round the machine, along the hall and most of all at the door –, there are black tyre marks (straight
-  ones along the lanes, curved ones where a truck turned), oil stains near the machines and benches and at the
-  machine itself, repaired patches, the saw-cut joints of the concrete slab, hairline cracks and dust along the
+  and trucks go – round the machine, along the hall and most of all at the door –, there are faint forklift tyre
+  tracks (along the lanes, with a wide turn towards the sides here and there), oil stains near the machines and
+  benches and at the machine itself, repaired patches, the saw-cut joints of the concrete slab, hairline cracks and dust along the
   walls. The yellow lines are scuffed where the traffic crosses them. The wear follows the hall: when the machine
   grows, the hall and its lanes grow with it. It never repeats, also not in a hall of 60 m.
 - **Floor: Clean**: the spotless floor of before, for a showroom picture.

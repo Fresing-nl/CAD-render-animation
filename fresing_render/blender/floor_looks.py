@@ -6,7 +6,7 @@ worked on and returns its shader:
 - a **coating** (epoxy, floor paint) worn through to the concrete where the traffic goes – ragged edges, islands of
   paint left, a pale rim where it lifts –, dull where it is only scuffed, glossy where nobody walks;
   or **bare concrete** (``coating=False``): darker and burnished in the lanes, the aggregate showing;
-- tyre marks: pairs of streaks along the lanes and arcs where a truck turned;
+- tyre marks: a forklift's track along each long lane, with a wide turn off it now and then;
 - oil stains, most where machines and benches stand and round the machine, some of them still wet;
 - repaired patches (fresher paint / newer concrete), the slab's saw-cut joints with chipped edges, hairline cracks;
 - dust along the walls; grit and fine scuffing for a close shot.
@@ -57,6 +57,8 @@ HALL_LOOKS = {
 #: hairline cracks: metres between two lines, how far they are turned from the slab's joints (rad), metres along a
 #: line from one branch to the next
 CRACK_APART, CRACK_TURN, CRACK_BRANCH = 6.3, 0.3, 11.0
+#: tyre marks: a turn towards the racks at most every so many metres along a lane, and its radius (m)
+TURN_EVERY, TURN_RADIUS = 12.0, 2.6
 HALL_SEEDS = {"FACTORY": 1.0, "CNC": 2.0, "ASSEMBLY": 3.0, "WAREHOUSE": 4.0}     # each hall its own stains and marks
 LINE_LOOKS = {"line_yellow_worn": "RAL 1023"}
 KEYS = tuple(HALL_LOOKS) + tuple(LINE_LOOKS)
@@ -212,7 +214,8 @@ def _layout(layout):
 
 def traffic_nodes(b: _B, x, y, layout=None, pitch: float = W.PITCH) -> dict:
     """``core/floor_wear.parts`` / ``traffic`` as nodes: {"T": everything, "lanes": the long lanes, "D": how likely a
-    stain is, "wall": metres to the nearest wall (None without a hall)}."""
+    stain is, "wall": metres to the nearest wall (None without a hall), "across": metres from the middle of the
+    nearest long lane (towards the wall = plus), "side": a number per long lane}."""
     e0, e1 = W.EDGE[0] * W.LANE, W.EDGE[1] * W.LANE
     A = W.AMOUNTS
 
@@ -224,7 +227,7 @@ def traffic_nodes(b: _B, x, y, layout=None, pitch: float = W.PITCH) -> dict:
         f = b.m("FRACT", b.m("DIVIDE", y, pitch))
         d = b.mul(b.sub(f, 0.5), pitch)
         T = lane(d, A["lanes"])
-        return {"T": T, "lanes": T, "D": 0.3, "wall": None}
+        return {"T": T, "lanes": T, "D": 0.3, "wall": None, "across": d, "side": b.m("FLOOR", b.m("DIVIDE", y, pitch))}
     absx, absy = b.m("ABSOLUTE", x), b.m("ABSOLUTE", y)
     ax = b.sub(absx, b.add(L["kx"], W.LANE))
     ay = b.sub(absy, b.add(L["ky"], W.LANE))
@@ -241,7 +244,8 @@ def traffic_nodes(b: _B, x, y, layout=None, pitch: float = W.PITCH) -> dict:
     work = b.step(box, -1.2, 0.2, A["work"], 0.0)
     wall = b.m("MINIMUM", b.sub(L["hx"], absx), b.sub(L["hy"], absy))
     D = b.mx(0.12, b.step(b.sub(L["hy"], absy), 2.0, 5.0, 0.85, 0.0), b.step(box, -0.5, 1.0, 0.6, 0.0))
-    return {"T": b.mx(ring, lanes, door, mouth, work), "lanes": b.mx(lanes, ring, door), "D": D, "wall": wall}
+    return {"T": b.mx(ring, lanes, door, mouth, work), "lanes": b.mx(lanes, ring, door), "D": D, "wall": wall,
+            "across": ay, "side": b.m("SIGN", y)}
 
 
 def fields(t, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout=None, pitch: float = W.PITCH,
@@ -262,10 +266,10 @@ def fields(t, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout
     # three more cell patterns, and rendered 1.4–1.5 x as long as a clean floor; task 0637's report has the numbers)
     n_big = b.noise(pn, 0.22, 1.0, 0.5)                        # 4–5 m: where a lane is used more
     n_mid = b.noise(pn, 1.3, 2.0, 0.6)                         # under a metre: mottling, uneven edges
-    n_side = b.noise(b.vec("ADD", pn, (37.0, 11.0, 0.0)), 1.7, 0.0)    # with n_mid: bends stains and cracks
+    n_side = b.noise(b.vec("ADD", pn, (37.0, 11.0, 0.0)), 1.7, 0.0)    # with n_mid: bends the stains
     n_fine = b.noise(pn, 9.0, 2.0, 0.7)                        # centimetres: ragged edges, chips
-    n_fade = b.noise(b.vec("ADD", pn, (91.0, 47.0, 0.0)), 0.3, 0.0)    # 3 m: where cracks and arcs start and stop
-    n_long = b.noise(b.vec("ADD", pn, (23.0, 61.0, 0.0)), 0.1, 0.0)    # 10 m: where a truck braked or spun
+    n_fade = b.noise(b.vec("ADD", pn, (91.0, 47.0, 0.0)), 0.3, 0.0)    # 3 m: where cracks start and stop
+    n_long = b.noise(b.vec("ADD", pn, (23.0, 61.0, 0.0)), 0.1, 0.0)    # 10 m: where a tyre track is there
     warp = b.combine(n_mid, n_side)
     warp_fine = b.combine(n_fine, b.sub(1.0, n_fine))
     tr = traffic_nodes(b, x, y, layout, pitch)
@@ -275,7 +279,7 @@ def fields(t, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout
     wf = b.add(b.mul(Tn, 0.5 * wear), b.m("MULTIPLY_ADD", n_mid, 0.30, b.mul(n_fine, 0.22)))
     return {"b": b, "vec": vec, "pn": pn, "x": x, "y": y, "n_big": n_big, "n_mid": n_mid, "n_fine": n_fine,
             "n_fade": n_fade, "n_long": n_long, "n_side": n_side, "warp": warp, "warp_fine": warp_fine, "T": T, "Tn": Tn, "wf": wf,
-            "lanes": tr["lanes"], "D": tr["D"], "wall": tr["wall"]}
+            "lanes": tr["lanes"], "D": tr["D"], "wall": tr["wall"], "across": tr["across"], "side": tr["side"]}
 
 
 # ---------------------------------------------------------------------------
@@ -314,25 +318,38 @@ def _only_seen(t, b: _B, full, plain):
 
 
 def _marks(f) -> object:
-    """Tyre marks, 0 … 1: pairs of streaks along the lanes and arcs where a truck turned."""
+    """Tyre marks, 0 … about 0.9, the way forklifts leave them (the owner's round 3, 11 Dec 2026): one track – two
+    tyre lines a track width apart – along each long lane, drifting a little from side to side, and now and then a
+    wide turn off it towards the racks; faint, and fading in and out along the way. Plain maths on noises the floor
+    has anyway. (Before: a stretched noise gave rows of short dashes that looked stamped, and rings round the points
+    of a cell pattern crossed like loops.)"""
     b = f["b"]
-    pn = f["pn"]
-    # streaks: a noise stretched 130 x along the lane, taken twice one track width apart (a truck has two tyres)
-    wob = b.combine(0.0, b.mul(f["n_big"], 0.5))
-    ps = b.vec("MULTIPLY", b.vec("ADD", pn, wob), (0.03, 4.0, 1.0))
-    s1 = b.noise(ps, 1.0, 0.0)
-    s2 = b.noise(b.vec("ADD", ps, (0.0, 4.0 * W.TRACK, 0.0)), 1.0, 0.0)
-    streak = b.m("MAXIMUM", b.step(s1, 0.66, 0.71), b.step(s2, 0.66, 0.71))
-    straight = b.mul(b.mul(streak, b.step(f["n_long"], 0.46, 0.6)), b.step(f["lanes"], 0.2, 0.5))
-    # arcs: rings round the points of a 7.5 m cell pattern – a cell's border cuts each ring to an arc
-    d, (r1, r2, _) = b.cells(b.vec("ADD", pn, (50.0, 80.0, 0.0)), 1.0 / 7.5)
-    off = b.sub(d, b.m("MULTIPLY_ADD", r1, 2.8, 1.5))
-    k1 = b.step(b.m("ABSOLUTE", off), 0.05, 0.10, 1.0, 0.0)
-    k2 = b.step(b.m("ABSOLUTE", b.sub(off, W.TRACK)), 0.05, 0.10, 1.0, 0.0)
-    arc = b.mul(b.mul(b.m("MAXIMUM", k1, k2), b.m("GREATER_THAN", r2, 0.4)),
-                b.mul(b.step(f["n_big"], 0.46, 0.54), b.step(f["Tn"], 0.2, 0.45)))
-    marks = b.m("MAXIMUM", b.mul(straight, 0.8), arc)
-    return b.mul(marks, b.m("MULTIPLY_ADD", f["n_fine"], 0.7, 0.3))
+    half = W.TRACK / 2
+
+    def tyre(d):                                                   # d: metres from the middle of the track
+        return b.step(b.m("ABSOLUTE", b.sub(d, half)), 0.06, 0.13, 1.0, 0.0)
+
+    # the track's middle drifts by a few decimetres over tens of metres – a function of the way along only, so the
+    # two tyre lines stay parallel
+    drift = b.m("MULTIPLY_ADD", b.m("SINE", b.m("MULTIPLY_ADD", f["x"], 0.21, b.mul(f["side"], 1.7))), 0.28,
+                b.mul(b.m("SINE", b.m("MULTIPLY_ADD", f["x"], 0.53, 1.3)), 0.12))
+    u = b.sub(f["across"], drift)
+    straight = tyre(b.m("ABSOLUTE", u))
+    # turns: one place every TURN_EVERY metres along the lane, each with its own spot, direction and yes / no
+    q = b.m("MULTIPLY_ADD", f["x"], 1.0 / TURN_EVERY, b.mul(f["side"], 0.37))
+    cell = b.m("MULTIPLY_ADD", f["side"], 7.31, b.m("FLOOR", q))
+    h = b.m("FRACT", b.mul(b.m("SINE", b.mul(cell, 12.9898)), 43758.5453))
+    spot = b.m("MULTIPLY_ADD", b.m("FRACT", b.mul(h, 8.0)), 0.4 * TURN_EVERY, -0.2 * TURN_EVERY)
+    m = b.mul(b.sub(b.m("MULTIPLY_ADD", b.m("FRACT", q), TURN_EVERY, -0.5 * TURN_EVERY), spot),
+              b.m("SIGN", b.sub(h, 0.5)))
+    r = b.vec("LENGTH", b.combine(m, b.sub(u, TURN_RADIUS)))
+    there = b.mul(b.mul(b.m("LESS_THAN", m, 0.0), b.step(u, TURN_RADIUS - 1.8, TURN_RADIUS, 1.0, 0.0)),
+                  b.m("GREATER_THAN", b.m("FRACT", b.mul(h, 64.0)), 0.3))
+    turn = b.mul(tyre(b.m("ABSOLUTE", b.sub(r, TURN_RADIUS))), there)
+    # a track is there for tens of metres, then not (n_long), and darker and lighter along the way (n_big)
+    lines = b.m("MAXIMUM", b.mul(straight, b.step(f["n_long"], 0.42, 0.56)), turn)
+    dark = b.step(f["n_big"], 0.3, 0.7, 0.3, 0.9)
+    return b.mul(b.mul(lines, dark), b.m("MULTIPLY_ADD", f["n_fine"], 0.5, 0.5))
 
 
 def _stains(f) -> tuple:
