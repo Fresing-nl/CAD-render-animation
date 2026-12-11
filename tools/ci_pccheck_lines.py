@@ -27,9 +27,9 @@ TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 # Not run on Windows (they run on Linux): long renders of the app's own code. The Windows-specific parts stay: install,
 # start, import, a CPU render, the queue's background Blender (queue.frame_shown), the update check, the launch from the
 # Tools-folder shortcut and the report.
-WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turntable", "tour.make",
-                 "looks.materials", "milling.coolant",
-                 "milling.toolpath", "motion.fade")     # task 0108: 51 + 33 s of pure app code on the Windows runner
+WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turntable", "tour.make_1",
+                 "tour.make_2", "tour.make_3", "tour.make_4", "tour.make_5", "tour.make_6", "looks.materials",
+                 "milling.coolant", "milling.toolpath", "motion.fade")     # task 0108: 51 + 33 s of pure app code on the Windows runner
 
 
 def full_ids(path: str = CHECKS) -> list[str]:
@@ -56,13 +56,12 @@ def full_ids(path: str = CHECKS) -> list[str]:
 
 def tour_ids(path: str = TOUR) -> list[str]:
     """The test tour's lines (task 0059): 'tour.build' (Make test tour project) and 'tour.<stop id>' for every
-    ``stop(...)`` of ``blender/tour.py``, in order (read without importing it)."""
-    with open(path, encoding="utf-8") as fh:
-        tree = ast.parse(fh.read())
-    stops = [n.value.args[0].value for n in tree.body
-             if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") == "stop"
-             and n.value.args and isinstance(n.value.args[0], ast.Constant)]
-    return ["tour.build"] + [f"tour.{i}" for i in stops]
+    ``stop(...)`` of ``blender/tour.py`` and its set files ``blender/tour_sets/`` (task 0585d3), in tour order (read
+    without importing them)."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from fresing_render.core import tour_files
+    return ["tour.build"] + [f"tour.{i}" for i, _s in tour_files.stops(path)]
 
 
 def ids_for(job: str, full: list[str] | None = None) -> list[str]:

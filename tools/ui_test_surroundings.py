@@ -10,11 +10,17 @@ Install the extension and the app template first (see tools/ui_test_app.py). Run
     FRESING_UI_OPEN_FOLDS=1 xvfb-run -a -s "-screen 0 1500x3000x24" blender -p 0 0 1500 3000 \
         --app-template fresing_render --enable-event-simulate --python tools/ui_test_surroundings.py
 UITEST_QUICK=1 skips the queue. Log and pictures go to $UITEST_OUT (default ~/fresing_ui_surroundings).
+
+Task 0583d: the queue's EEVEE frames take ~40 s each on a runner whatever their size, so the queue is shared by two
+real-app tests: this script renders the deck video (EEVEE) and does everything else; ``ui_test_surroundings_hall.py``
+(``UITEST_SURROUNDINGS_PART=hall``) imports the crane, saves the two scenes and renders the deck still (Cycles) and
+the hall video (EEVEE).
 """
 
 import math
 import os
 import subprocess
+import sys
 import time
 import traceback
 
@@ -22,11 +28,15 @@ import bpy
 from bpy_extras import view3d_utils
 from mathutils import Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_queue_small  # noqa: E402  task 0583d: the queued animation in small frames
+
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_surroundings"))
 CRANE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
 QUICK = bool(os.environ.get("UITEST_QUICK"))
+PART = os.environ.get("UITEST_SURROUNDINGS_PART", "deck")   # task 0583d: "deck" (this script) or "hall" (its twin)
 os.makedirs(OUT, exist_ok=True)
-LOG = open(os.path.join(OUT, "ui_test_surroundings.log"), "w")
+LOG = open(os.path.join(OUT, "ui_test_surroundings.log" if PART == "deck" else "ui_test_surroundings_hall.log"), "w")
 RESULTS = []
 STATE = {}
 
@@ -322,7 +332,8 @@ def s_queue():
                                   visibility="__current__")
     s.env_detail = "SIMPLE"                     # the queue switches to the saved scenes itself
     s.sea_state = "CALM"
-    for name, start in (("Deck video", "On deck"), ("Hall video", "In the hall")):
+    videos = (("Deck video", "On deck"),) if PART == "deck" else (("Hall video", "In the hall"),)
+    for name, start in videos:
         a = s.animations.add()
         a.name = name
         a.start_shot = start
@@ -333,11 +344,14 @@ def s_queue():
         b = a.blocks.add()
         b.kind, b.camera_mode, b.camera, b.start = "CAMERA", "CUT", sc.camera, 0.04   # 2 frames
     with override():
-        bpy.ops.fresing.queue_add(kind="SHOT", name="On deck")
-        s.queue[-1].quality = "draft"
-        s.out_resolution = "preview"
-        bpy.ops.fresing.queue_add(kind="ANIMATION", name="Deck video")
-        bpy.ops.fresing.queue_add(kind="ANIMATION", name="Hall video")
+        if PART == "hall":                      # task 0583d: the still and the hall video in the twin test
+            bpy.ops.fresing.queue_add(kind="SHOT", name="On deck")
+            s.queue[-1].quality = "draft"
+            s.out_resolution = "preview"
+            bpy.ops.fresing.queue_add(kind="ANIMATION", name="Hall video")
+        else:
+            bpy.ops.fresing.queue_add(kind="ANIMATION", name="Deck video")
+        ui_queue_small.small_frames(mod("blender.queue"))   # task 0583d: the queue took 5.3 of the test's 6.5 min
         res = bpy.ops.fresing.queue_start()
     check("queue starts a background Blender", res == {"FINISHED"} and s.queue_pid > 0, res)
     STATE["qt0"] = time.time()
@@ -354,13 +368,18 @@ def s_queue_wait():
         return "wait"
     q.sync(sc)
     jobs = [(j.label, j.status, j.message, j.output) for j in sc.fresing.queue]
-    check("queue: deck still (Cycles), deck and hall videos (EEVEE) rendered",
-          len(jobs) == 3 and all(j[1] == "DONE" for j in jobs), jobs)
+    if PART == "hall":
+        check("queue: deck still (Cycles) and hall video (EEVEE) rendered",
+              len(jobs) == 2 and all(j[1] == "DONE" for j in jobs), jobs)
+    else:
+        check("queue: deck video (EEVEE) rendered", len(jobs) == 1 and all(j[1] == "DONE" for j in jobs), jobs)
     try:
-        std, alpha = picture_stats(sc.fresing.queue[0].output)
-        check("queue still shows the deck, no empty background", std > 0.02 and alpha > 0.99, (std, alpha))
-        subprocess.run(["cp", sc.fresing.queue[0].output, os.path.join(OUT, "04_queue_still_deck.png")], check=False)
-        for i, what in ((1, "deck"), (2, "hall")):
+        if PART == "hall":
+            std, alpha = picture_stats(sc.fresing.queue[0].output)
+            check("queue still shows the deck, no empty background", std > 0.02 and alpha > 0.99, (std, alpha))
+            subprocess.run(["cp", sc.fresing.queue[0].output, os.path.join(OUT, "04_queue_still_deck.png")],
+                           check=False)
+        for i, what in (((1, "hall"),) if PART == "hall" else ((0, "deck"),)):
             frames = os.path.splitext(sc.fresing.queue[i].output)[0]
             pngs = sorted(f for f in os.listdir(frames) if f.endswith(".png"))
             std, alpha = picture_stats(os.path.join(frames, pngs[0]))
@@ -500,5 +519,8 @@ def driver():
     _i[0] += 1
     return r
 
+
+if PART == "hall":                              # task 0583d: the twin test – import, the queue, its checks
+    STEPS[:] = [s_start, s_import, s_wait_import, s_queue, s_queue_wait, s_finish]
 
 bpy.app.timers.register(driver, first_interval=3.0, persistent=True)

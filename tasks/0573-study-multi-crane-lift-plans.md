@@ -1,12 +1,37 @@
 # 0573 – Study: multi-crane lift plans with the same easy set-up – one load on two or more hooks, one master slider (findings + prototype + pick page)
 
-**Who:** worker · **Status:** done – findings (pick page `tasks/0573_page/`; 7 Dec 2026) · **Branch:** `claude/cad-render-task-0573-oqp5rj`
+**Who:** worker · **Status:** done – findings (pick page `tasks/0573_page/`; 7 Dec 2026) · **picked 10 Dec 21:55 → 0609–0615 (+ study 0616)** · **Branch:** `claude/cad-render-task-0573-oqp5rj`
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x: "study after 0572's picks") · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0573-study-multi-crane-lift-plans.md` (report), `tasks/0573/` (prototype scripts, tests,
 pictures, clips), a pick page `tasks/0573_page/`. Every push `[skip ci]`, touching only these and this TASKS.md row.
 **No change to `fresing_render/`.**
 **Not:** building it; lifting people; sea-state dynamics of vessel cranes beyond what L9 plans; real crane makes; the
 owner's employer, its clients or its equipment (invented loads only); the Fresing 400.
+
+## The owner's picks (10 Dec 2026 21:55) – all ★
+
+`0573 pick: 1 lift-item · 2 load-first · 3 rope-1deg · 4 played-live · 5 entered-75 · 6 found-renamed · 7 band-warn ·
+8 3-calc-4-refused · 9 row-2deg · 10 now · 11 mobile-first · 12 per-crane-plus-combined · 13 dropdown-and-client`
+
+**Note:** "Later i also want to be able to setup ondeck cranes for ships, so need study for this and the different types
+of cranes (including a-frames) and AHC. (on a ship there is the posibiliy of being multiple crames.)"
+
+| Pick | Means | Built in |
+| --- | --- | --- |
+| 1 lift-item | a "multi-crane lift" item owns its master slider (◆ in the drop-down), the cranes, which set holds which lift point, the tandem limit + who entered it, the events; delete it → its generated motions go | 0610 (M2) |
+| 2 load-first | drag the load's poses (or a recipe), the app writes each crane's lead motions; a crane's own Record / bars touch it up, the check shows the effect at once | 0609 propose · 0611 window |
+| 3 rope-1deg | keys placed until every rope stays ≤ 1° off plumb – no key count shown | 0609 |
+| 4 played-live | the played share live (planar hang, ~8 ms) with the plan's share as a dashed mark; the 3-D hang at Check and at the hand-over | 0609 · 0611 bars |
+| 5 entered-75 | a tandem limit per crane, 75 % offered, red above it, the sheet names who entered it; the app never decides it | 0609 row · 0610 field · 0612 sheet |
+| 6 found-renamed | events found by the app ("Off the saddles", "Handed over to crane 1", "Set down"), renamed by the user, shown as stops | 0609 find · 0610 save · 0611 rename |
+| 7 band-warn | a shaded band where 10 cm of hook place moves > 0.3 t + a warning; on the sheet too | 0609 band · 0611 · 0612 |
+| 8 3-calc-4-refused | 1–3 hooks calculated, 4+ refused with the sentence | 0609 |
+| 9 row-2deg | a "rope off plumb" check row against an entered limit (2° offered) | 0609 |
+| 10 now | clearance between the cranes (booms, ropes, hook blocks) at every moment as a check row now; the mesh clash along the slider stays later | 0609 |
+| 11 mobile-first | mobile + crawler cranes first; two overhead cranes after L8, a crane + a hoist after G3 | 0614 · 0615 |
+| 12 per-crane-plus-combined | one sheet per crane + one combined (slider strip with events, share curves, clearance, the limit + who, "Lift directed by: ____") | 0612 |
+| 13 dropdown-and-client | the master slider in the Lead motions drop-down and in the Client view, with the share bars, read-only for a client | 0610 · 0613 (3D page) |
+| note | cranes on a ship's deck: crane kinds incl. A-frames, AHC, several cranes on one ship | study **0616** (findings + pick page) |
 
 ## The owner's words (7 Dec 2026, lead chat)
 

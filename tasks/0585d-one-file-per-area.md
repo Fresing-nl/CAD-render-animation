@@ -53,4 +53,42 @@ or a block in its own area instead of a line at a shared end.
 
 ## Report 0585d3
 
-**Chat / date:** · **What changed:** · **Tested and measured:** · **Open points:**
+**Chat / date:** Claude Code on the web, 10 Dec 2026, branch `claude/fervent-curie-5yp3bh` (the session's branch).
+
+**What changed:**
+- `blender/tour.py` 9,806 → 1,454 lines: the framework (Stop / TourSet, `stop`, `@tour_set`, paths, results, Build,
+  Go, `build_all`) and the 132 names more than one set (or the framework) uses. At its end `_load_sets()` imports every
+  `blender/tour_sets/<set>.py` (65 files, name order, afresh each time `tour` is imported), sorts sets and stops by
+  `order=`, numbers the stops, then the Live / Makes flags and the milling check as before. What a set file defines is
+  copied into `tour`'s names, so every `tour.<name>` used elsewhere (pccheck, lessons, tests) still works.
+- Each set file: its build, its stops and the helpers only it uses, moved by a script (dependency closure over
+  functions and constants), unchanged except `from . import x` → `from .. import x` inside functions. Two crane checks
+  that read `ui.py` next to their file through `__file__` (`_check_add_own`, `_check_asset_picker`) stay in tour.py.
+- `order=` on every `@tour_set` and `stop` (10, 20, 30 … = today's order); a stop without one comes last.
+- `core/tour_files.py` (no Blender): reads tour.py + the set files in tour order. Used by `ci_layout.tour_stops`,
+  `ci_pccheck_lines.tour_ids`, the precheck's tour count, `functions.read_repo`, `assets_registry.tour_sets` and
+  `tools/tour_versions.py` (which reads a set file's relative imports one level up and ignores `order=`, so every
+  fingerprint is the same; its messages name the set's file). `ci_groups`: `tour_sets/` is checked like `tour.py`
+  (lane: test_tour, test_tour_clash, test_tour_versions, test_tour_split).
+- CLAUDE.md sections 3 and 6: where a new stop / set / shared helper goes.
+
+**Tested and measured:** `tests/test_tour_split.py` – the dump written from `main` before the move (65 sets, 180 stops
+with every field, every set and stop fingerprint and own-helper list, the five static readers) is equal after it; the
+readers agree with the imported tour. Locally: test_tour.py 284 passed (8.9 min), test_ci_tools + test_functions +
+test_tour_versions + test_workspaces_small_points 172 passed, `tour_versions.py`: "changed since the record: nothing".
+GitHub: `[full run]` 48614860214 green (61 jobs; 116 min wall time – Linux jobs waited ~1 h for runners); the version push 48670622744 ran **full** (not a catch-up: `main` had brought `app_template/__init__.py` and `tools/web_setup.sh`), green in 67 min; the fast-forward to `main` (6ec4e56, after two refusals because `main` moved with tasks-only pushes – merged each time, no new run) ran as main run 48682138606. Runs: 2 full, no red one.
+
+Version claim: `ci_status.py` cannot read the task number "0585d3" (`CLAIM_LINE` takes `\d{4}[a-z]?`), so task 0600 wrote a second claim for 0.2.452 and 0652 took over its line; on the owner's word I went on with my real claim line. `--unclaim` refused ("not yours"): the 0585d3 line is left in `tasks/MERGING.md` for task 0654 to clean.
+
+**Open points:**
+- **Paste line for open branches that add to tour.py** (0548, 0578, 0525, 0583d and any later): *"After merging main
+  (task 0585d3 split blender/tour.py), move your new or changed `stop(...)` / `@tour_set` / set-only helpers from
+  tour.py into `fresing_render/blender/tour_sets/<set>.py` (a new set: a new file), give each stop `order=` (a free
+  number between its neighbours: the stops are numbered 10, 20, 30 …; `python3 -c "from fresing_render.core import
+  tour_files; print(tour_files.stops())"` lists them), write relative imports inside functions with two dots
+  (`from .. import x`), then `~/venv/bin/python tests/test_tour_split.py --write` and `python3 tools/tour_versions.py
+  --record`."*
+- `LIVE_STOPS`, `MAKES_STOPS`, `MILLING_SETS` are still lists in tour.py (shared append points; could become stop /
+  set fields in a later Wave task).
+- The dump test pins today's tour: a task that adds or changes a stop rewrites it with `--write` (said in its
+  docstring).

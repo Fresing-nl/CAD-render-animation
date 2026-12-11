@@ -52,7 +52,8 @@ QUICK = "FRESING_PT_left_quick"     # … the one that shows also in the folded 
 SIDE_MARKS = ("fr_setup", "fr_output", "fr_settings", "fr_form",    # Set-up, output windows (task 0260),
               "fr_first_setup",                                 # + the first-start set-up (task 0276)
               "fr_materials",                                   # + the Materials window (task 0273)
-              "fr_gear")                                        # + the Lifting gear window (task 0546)
+              "fr_gear",                                        # + the Lifting gear window (task 0546)
+              "fr_maker")                                       # + the Surroundings maker (task 0619)
 #                                                    Settings (task 0271), function windows (task 0282)
 
 
@@ -795,6 +796,7 @@ def install(classes) -> None:
         cls.poll = _make_poll(cls, own)
         if not plain:
             cls.draw = _make_draw(cls, cls.draw)
+    lock.collect()                                     # task 0585c: the Client view's set, from the classes
     for cls in classes:
         if not (isinstance(cls, type) and issubclass(cls, bpy.types.Operator)):
             continue

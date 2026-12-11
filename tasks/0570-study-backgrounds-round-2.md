@@ -1,6 +1,6 @@
 # 0570 – Study: backgrounds round 2 – every one-click background better, and new ones (drydock, a workshop with a working overhead crane, …) (findings + pick page)
 
-**Who:** worker · **Status:** done – findings (pick page `tasks/0570_page/`; 7 Dec 2026) · **Branch:** the web session's own
+**Who:** worker · **Status:** done – findings (pick page `tasks/0570_page/`; 7 Dec 2026) · **picked 10 Dec 22:44 → 0637–0644 (0570c = 0617)** · **Branch:** the web session's own
 **Started by:** lead, 7 Dec 2026 (owner's wish 19:46, box 20:0x) · **Model:** Opus · effort High
 **Area:** findings only: `tasks/0570-study-backgrounds-round-2.md` (report), `tasks/0570/` (scripts, measurements,
 pictures), a pick page `tasks/0570_page/` (index.html + img/). Every push `[skip ci]`, touching only these and this
@@ -14,6 +14,42 @@ model of its size class, not the owner's files.
 
 > "I want to at one point improve all backgrounds, and add more options such as a drydock and more like a workshop
 > with working overhead liftcrane."
+
+## The owner's picks (10 Dec 2026 22:44)
+
+`0570 pick: F1=later, F2=yes, F3=yes, F4=yes, F5=yes, workshop=yes, crane_split=shared, drydock=both, site=later,
+yard=yes, next=fabquay+showroom`
+(the lead's picks, taken over by the owner: "Continue with these picks" – all ★ except **site = later** instead of
+"build it"; next = the ★ fabrication quay **+ showroom**).
+
+**Notes agreed with the picks:**
+- **Same bar as 0571** ("It doesn't look real yet"): the prototypes here are layouts with flat materials and box
+  ships. Every build task shows the owner pictures for his OK before its claim.
+- **One hall, not two:** the Workshop background is built from the maker's own parts (0617 crane, 0618 hall shell,
+  0621 looks) and sized round the machine – not a second hall from today's pieces. The industrial yard is the same
+  hall seen from outside.
+- **One dock, not two:** the drydock waits for study 0635's drydock kind.
+- **One invented hull** for F3 (vessel deck), F4 (the moored vessel) and the drydock ship – its home decided with
+  study 0597's findings (vessels on the sea round 2), never a real vessel.
+- **Land behind the quay:** in the wide F4 picture the quay is an island in open sea; the outdoor fix pack runs F5's
+  ground behind it.
+- The building site waits for the Outdoor maker's terrain and plants (0627, 0628): its weak spots are the grass and
+  the trees.
+- **Lead's correction (10 Dec 23:1x):** this study's 360° photo pictures were made with no photo picked. The app
+  already lays the photo's ground flat under the machine ("Stand on its ground" + "Photo taken at",
+  `surroundings._build_photo`), so table 1's line "the photo's ground is never under the shadow" does not hold with
+  a photo. Judging that background with real photos is study **0645**.
+
+| Pick | Means | Built in |
+| --- | --- | --- |
+| F2=yes · F1=later | used hall floors behind "Floor: Used / Clean"; racks as copies of a few bays; the hall light as one bounded try at ≤ 1.3 × – else left out | **0637** |
+| F5=yes · F3=yes · F4=yes | a ground under Sky and under 360° photo without a photo; a ship's hull under the deck; a moored vessel, used dock concrete and land behind the quay, the shed out of the camera's line | **0638** (after 0637, same files) |
+| crane_split=shared | one crane module for the background, the maker and Lifting L8 | **0617** (running; this study's 0570c is dropped) |
+| workshop=yes | one-click Workshop with a working overhead crane, from the maker's parts, sized round the machine | **0639** (after 0617, 0618, 0621) |
+| yard=yes | Industrial yard = that hall from outside + an asphalt yard | **0640** (after 0639) |
+| drydock=both | graving dock, one background with a switch: machine on the ship's deck / on the dock floor | **0641** (after 0635's picks and 0638) |
+| next=fabquay+showroom | Fabrication quay with a crawler crane as scenery · Showroom / exhibition stand with the brand kit | **0642** (after 0638) · **0643** (after 0638) |
+| site=later | Building site as an Outdoor-maker area | **0644** (after 0627 + 0628) |
 
 ## What the app has today (grepped 7 Dec, `main` at 0.2.408)
 

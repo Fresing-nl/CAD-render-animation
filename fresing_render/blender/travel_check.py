@@ -105,6 +105,10 @@ def items(scene, target: str) -> list:
                                       ("libraries", lb.name, ""))
         if it is not None:
             out.append(it)
+    from . import maker_plan                         # task 0619: the floor plan under the floor (the company's own)
+    plan = maker_plan.travel_item(scene)
+    if plan is not None:
+        out.append(plan)
     return out
 
 
@@ -167,6 +171,7 @@ class FRESING_OT_travel_ask(bpy.types.Operator):
     itself does not change"""
 
     bl_idname = "fresing.travel_ask"
+    fr_form = "popup"                 # one question before a page or a project copy leaves the PC: leave out / grey box / export anyway (task 0512)
     bl_label = "Before it leaves your PC"
     bl_options = {"INTERNAL"}
 
@@ -372,6 +377,10 @@ def apply(scene, target: str, choice: str) -> Applied:
 
 
 def _apply_one(a: Applied, scene, target: str, it: core.Item, mat) -> None:
+    if it.kind == "floor_plan":                      # task 0619: no grey box – the plan is simply not in it
+        from . import maker_plan
+        maker_plan.leave_out(a, scene, target)
+        return
     if it.kind == "library":
         lb = bpy.data.libraries.get(it.ref[1])
         objs = [ob for ob in scene.objects if ob.library == lb or (

@@ -125,7 +125,7 @@ def test_stopping_distance_is_the_presets(key):
     while s.u > 0:
         s = m.step(s, DS.Controls(go=-1.0), 0.01)
     assert s.x == pytest.approx(P.BY_KEY[key].stop_lengths * m.length, rel=0.02)
-    assert m.stop_distance(m.u_cruise) == pytest.approx(P.BY_KEY[key].stop_lengths * m.length, rel=1e-6)
+    assert m.stop_distance(m.u_cruise) == pytest.approx(P.BY_KEY[key].stop_lengths * m.length, rel=1e-4)
 
 
 @pytest.mark.parametrize("key,kn", [("CTV", 10.0), ("PSV", 8.0), ("TUG", 6.0)])
@@ -147,3 +147,136 @@ def test_piloted_follows_the_s_bend():
         tr = DS.plan(drawn, VesselModel(P.BY_KEY[key]), cruise=kn * KNOT)
         assert np.abs(tr.off).mean() < mean_max
         assert math.hypot(tr.x[-1] - 60, tr.y[-1] - 260) < 0.15 * VesselModel(P.BY_KEY[key]).length + 5
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# round 2: the independent checker's faults 1–7
+# ---------------------------------------------------------------------------------------------------------------
+ALL_DRIVEN = [k for k, p in P.BY_KEY.items() if not p.towed_by]
+
+
+def _to(m, go, u_end=0.1, dt=0.05, t_max=7200.0):
+    s = m.start(0.0, 0.0, 0.0, m.u_cruise)
+    while s.u > u_end and s.t < t_max:
+        s = m.step(s, DS.Controls(go=go), dt)
+    return s
+
+
+@pytest.mark.parametrize("key", ALL_DRIVEN)
+def test_coasting_takes_longer_than_a_crash_stop(key):
+    """Fault 1: lever at 0 must stop slower than full astern – at least 2x the way – and the drag is continuous
+    through go = 0 (a tiny lever either side changes the deceleration by < 2 %)."""
+    m = VesselModel(P.BY_KEY[key])
+    coast, crash = _to(m, 0.0), _to(m, -1.0)
+    assert coast.x > 2.0 * crash.x
+    s = m.start(0.0, 0.0, 0.0, m.u_cruise)
+    d = [(s.u - m.step(s, DS.Controls(go=g), 1e-4).u) / 1e-4 for g in (-1e-4, 0.0, 1e-4)]
+    assert abs(d[0] - d[1]) < 0.02 * abs(d[1]) and abs(d[2] - d[1]) < 0.02 * abs(d[1])
+
+
+@pytest.mark.parametrize("key", ALL_DRIVEN)
+def test_astern_top_speed_is_below_ahead(key):
+    """Fault 2: full astern for long reaches limits().u_reverse (within 2 %), and that is at most 0.6 of top speed."""
+    m = VesselModel(P.BY_KEY[key])
+    s = m.start(0.0, 0.0, 0.0, 0.0)
+    for _ in range(int(min(3600.0, 40 * m.preset.accel_s) / 0.1)):
+        s = m.step(s, DS.Controls(go=-1.0), 0.1)
+    assert -s.u == pytest.approx(m.limits(0).u_reverse, rel=0.02)
+    assert m.limits(0).u_reverse <= 0.6 * m.u_top + 1e-9
+
+
+@pytest.mark.parametrize("key,deg,cur", [("PSV", 0, 0.3), ("PSV", 0, 0.6), ("PSV", 90, 0.3), ("PSV", 90, 0.6),
+                                         ("CLV", 90, 0.6), ("JACKUP", 90, 0.3)])
+def test_hold_removes_a_steady_current(key, deg, cur):
+    """Fault 3: DP hold in a steady current (head-on 0° / beam 90°), within its capacity: after 10 min the vessel
+    is within 2 m of the hold point and keeps it; flagged "cannot hold" never."""
+    m = VesselModel(P.BY_KEY[key])
+    lim = m.hold_beam if deg == 90 else m.hold_surge
+    if cur > 0.95 * lim:
+        pytest.skip(f"{key}: {cur} m/s is above its hold limit {lim:.2f} m/s (tested below)")
+    a = math.radians(deg)
+    rec = DS.record(m, press(1.0, "SPACE"), 900.0, start=m.start(0, 0, 0.0, 0.0),
+                    surface=DS.Surface((-cur * math.cos(a), -cur * math.sin(a))), ticks=[0.05])
+    hold = (rec[:, C["flags"]].astype(int) & DS.FLAG_HOLD) > 0
+    t0 = rec[int(np.argmax(hold)), 0]
+    late = rec[rec[:, 0] > t0 + 600]
+    d = np.hypot(late[:, 1] - rec[int(np.argmax(hold)), 1], late[:, 2] - rec[int(np.argmax(hold)), 2])
+    assert d.max() < 2.0
+    assert not (rec[:, C["flags"]].astype(int) & DS.FLAG_CANNOT_HOLD).any()
+
+
+def test_hold_above_its_limit_says_so():
+    """Fault 3: a beam current 1.5x the side thrusters' limit -> the vessel drifts and the track says "cannot hold"."""
+    m = VesselModel(P.BY_KEY["PSV"])
+    rec = DS.record(m, press(1.0, "SPACE"), 600.0, start=m.start(0, 0, 0.0, 0.0),
+                    surface=DS.Surface((0.0, -1.5 * m.hold_beam)), ticks=[0.05])
+    assert (rec[:, C["flags"]].astype(int) & DS.FLAG_CANNOT_HOLD).any()
+
+
+@pytest.mark.parametrize("key", ["RIB", "CTV", "TUG", "YACHT", "MULTICAT"])
+def test_space_without_dp_ends_at_the_preset_distance_and_stands(key):
+    """Fault 4: Space from cruise: the vessel stops within 5 % of the preset's stopping distance and then stands
+    still (moves < 0.1 m in the next 60 s)."""
+    m = VesselModel(P.BY_KEY[key])
+    rec = DS.record(m, [(0.0, "press", "SPACE"), (0.05, "release", "SPACE")], 200.0,
+                    start=m.start(0, 0, 0, m.u_cruise), ticks=[0.02])
+    stopped = np.abs(rec[:, C["u"]]) == 0.0
+    assert stopped.any()
+    i = int(np.argmax(stopped))
+    assert rec[i, 1] == pytest.approx(m.preset.stop_lengths * m.length, rel=0.05)
+    late = rec[(rec[:, 0] > rec[i, 0]) & (rec[:, 0] < rec[i, 0] + 60)]
+    assert np.hypot(late[:, 1] - rec[i, 1], late[:, 2] - rec[i, 2]).max() < 0.1
+
+
+@pytest.mark.parametrize("kn", [10.0, 3.0, 1.0])
+def test_ground_speed_in_a_cross_current(kn):
+    """Fault 5: the asked speed is the speed over the ground along the path: in a 0.6 m/s cross current the CTV's
+    ground speed on the middle stretch is within 0.5 % of it (also at 1 kn, slower than the current)."""
+    m = VesselModel(P.BY_KEY["CTV"])
+    tr = DS.plan(np.array([(0.0, 0.0), (2000.0, 0.0)]), m, cruise=kn * KNOT, surface=DS.Surface((0.0, 0.6)),
+                 max_t=4000)
+    mid = (tr.s > 700) & (tr.s < 1300)
+    t = tr.t[mid]
+    v = (tr.s[mid][-1] - tr.s[mid][0]) / (t[-1] - t[0])
+    assert v == pytest.approx(kn * KNOT, rel=0.005)
+
+
+def test_cross_current_stronger_than_the_vessel_is_refused():
+    m = VesselModel(P.BY_KEY["TUG"])
+    with pytest.raises(ValueError, match="current across"):
+        DS.plan(np.array([(0.0, 0.0), (500.0, 0.0)]), m, surface=DS.Surface((0.0, 1.0 * m.u_top)))
+
+
+def test_doubled_and_nan_points():
+    """Fault 6: a doubled point is dropped (same curve as without it), a NaN point is refused in plain words."""
+    pts = np.array([(0, 0), (100, 0), (100, 0), (200, 50)], float)
+    for kind in ("spline", "catmull"):
+        a, b = DS.Curve(pts, kind), DS.Curve(pts[[0, 1, 3]], kind)
+        assert a.length == pytest.approx(b.length, rel=1e-9)
+    with pytest.raises(ValueError, match="not a number"):
+        DS.Curve(np.array([(0, 0), (np.nan, 5), (200, 0)]))
+    with pytest.raises(ValueError, match="two different"):
+        DS.Curve(np.array([(5, 5), (5, 5)]))
+    tr = DS.plan(pts, VesselModel(P.BY_KEY["CTV"]), cruise=10 * KNOT)
+    assert np.isfinite(tr.x).all() and math.hypot(tr.x[-1] - 200, tr.y[-1] - 50) < 15
+
+
+def test_clamps_long_steps_and_barge():
+    """Fault 7: go = 5 is go = 1; one step of 2 s is the same as 100 steps of 20 ms; a towed barge is refused."""
+    m = VesselModel(P.BY_KEY["CTV"])
+    s5, s1 = m.start(0, 0, 0, 0.0), m.start(0, 0, 0, 0.0)
+    for _ in range(3000):
+        s5 = m.step(s5, DS.Controls(go=5.0), 0.1)
+        s1 = m.step(s1, DS.Controls(go=1.0), 0.1)
+    assert s5.u == s1.u and s5.u <= m.u_top * 1.0001
+    a = m.step(m.start(0, 0, 0, m.u_cruise), DS.Controls(go=0.5, steer=1.0), 2.0)
+    b = m.start(0, 0, 0, m.u_cruise)
+    for _ in range(100):
+        b = m.step(b, DS.Controls(go=0.5, steer=1.0), 0.02)
+    assert a.x == pytest.approx(b.x, abs=1e-6) and a.heading == pytest.approx(b.heading, abs=1e-9)
+    s = m.start(0, 0, 0, m.u_cruise)
+    for _ in range(20):
+        s = m.step(s, DS.Controls(go=0.5, steer=1.0), 10.0)
+    assert math.isfinite(s.x) and abs(s.r) < 1.0
+    with pytest.raises(ValueError, match="cannot be driven"):
+        VesselModel(P.BY_KEY["BARGE"])

@@ -26,6 +26,7 @@ class FRESING_OT_backups_window(bpy.types.Operator):
     Restore puts one back: your work as it is now is kept as a backup first, so nothing is lost"""
 
     bl_idname = "fresing.backups_window"
+    fr_form = "window"
     bl_label = "Restore a backup…"
 
     @classmethod
@@ -160,6 +161,7 @@ class FRESING_OT_backup_offer(bpy.types.Operator):
     backups stay in Fresing > Restore a backup…)"""
 
     bl_idname = "fresing.backup_offer"
+    fr_form = "popup"                 # a question when a project opens: Open the backup or not
     bl_label = "A newer backup"
     bl_options = {"INTERNAL"}
 

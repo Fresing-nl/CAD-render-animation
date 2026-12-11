@@ -70,6 +70,7 @@ class FRESING_OT_sea_preset_save(bpy.types.Operator):
     presets folder (Fresing Settings > Locations), or a company or department folder you may write to"""
 
     bl_idname = "fresing.sea_preset_save"
+    fr_form = "window"
     bl_label = "Save as my sea preset"
     bl_options = {"REGISTER"}
 

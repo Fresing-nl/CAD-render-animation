@@ -14,15 +14,22 @@
    test off, fails here). The click keeps the move
    as the piece's row; the piece stands where the row says.
 6. **Ctrl+Z** puts the drag back (row and place).
+6b. **Task 0600 – the drag never holds the mouse.** Drag in the view pressed IN the function window: the drag runs in
+   the main 3D view (a watcher in the window, nothing modal of the drag's own there), the button's row shows the hint
+   line, the first move into the view does not jump the piece; "Keep in place" pressed in the window ends the drag
+   first (kept, one undo step: Ctrl+Z undoes Keep, then the drag) and works; Esc pressed in the window puts the piece
+   back and the window stays open. (b) A press on the piece straight in the 3D view and a drag drags it (release
+   keeps, Ctrl+Z puts it back); the same press-drag on empty space drags nothing (box select as before).
 7. **Save + reopen** – after a save the view still shows and the project is not "changed"; reopened, the view shows
    again at once (task 0551b); put away, the file holds the CAD places (places are derived); the window opened again:
    every place as before (< 1e-5 m). Closing the window puts the outline back.
 8. **A merged sub-assembly** (imported as one object per sub-assembly, 0341) – a click picks it, Explode moves it as a
    whole, the window offers Import settings….
 
-    BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/xv xvfb-run -a -s "-screen 0 1800x1300x24" blender \\
-        -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_xviews.py
-Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews).
+    BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/xv xvfb-run -a -s "-screen 0 1800x2600x24" blender \\
+        -p 0 0 1800 2600 --app-template fresing_render --enable-event-simulate --python tools/ui_test_xviews.py
+Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews). Use the screen of ci_real_app.py (1800 x 2600):
+at 1800 x 1300 the check "tint stays behind" fails (the piece is drawn too small; task 0600 found it on main too).
 """
 
 import importlib
@@ -633,6 +640,355 @@ def s_redone():
     by = X.model(sc).by_uid
     ours = sum(1 for u in X._S["touched"] if by.get(u) is not None and X._ours(by[u], u))
     log("after redo: touched", len(X._S["touched"]), "ours", ours, "put", len(X._S["put"]))
+    return 0.3
+
+
+# ---------------------------------------------------------------------------
+# 6b – task 0600: Drag in the view pressed IN the function window (no override: the cross-window path)
+# ---------------------------------------------------------------------------
+
+def fw_win():
+    return mod("blender.form_window").windows("fresing.xv_window")[0]
+
+
+def fw_page():
+    import form_shots
+    return form_shots.page(fw_win())
+
+
+def grab_fw(name):
+    """The function window's page (its toolbar region) as a picture."""
+    w, mw = fw_win(), main_win()
+    _a, r = fw_page()
+    top = mw.y + mw.height - (w.y + r.y + r.height)
+    path = os.path.join(OUT, name)
+    subprocess.run(["import", "-window", "root", "-crop", f"{r.width}x{r.height}+{w.x + r.x}+{top}", "+repage", path],
+                   check=False)
+    return path
+
+
+def fw_event(t, v, x, y, **kw):
+    fw_win().event_simulate(type=t, value=v, x=x, y=y, **kw)
+
+
+def modal_ops(win):
+    out = []
+    for op in win.modal_operators:
+        try:
+            out.append(op.bl_idname.lower())
+        except (AttributeError, ReferenceError):
+            pass
+    return out
+
+
+def tro_place():
+    bpy.context.view_layer.update()
+    return np.array(one("TROLLEY.ASM").matrix_world)
+
+
+@step
+def s_fw_shot_plain():
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    _a, r = fw_page()
+    S["fw_tx"], S["fw_ty"] = r.x + r.width // 2, r.y + 40     # the page's empty bottom: no button there
+    redraw()
+    return 0.6
+
+
+@step
+def s_fw_shot_line():
+    grab_fw("fw_page_plain.png")
+    X = mod("blender.ops_xviews")
+    S["dragging_was"] = X.dragging
+    X.dragging = lambda: True                    # the row as it reads while a drag runs (to find the button's row)
+    redraw()
+    return 0.6
+
+
+@step
+def s_fw_find():
+    grab_fw("fw_page_line.png")
+    X = mod("blender.ops_xviews")
+    X.dragging = S.pop("dragging_was")
+    redraw()
+    a, b = pixels(os.path.join(OUT, "fw_page_plain.png")), pixels(os.path.join(OUT, "fw_page_line.png"))
+    rows = np.where(np.abs(a - b).sum(axis=2).max(axis=1) > 40)[0]
+    _a, r = fw_page()
+    if not len(rows):
+        check("the Drag in the view button is found in the window", False)
+        S["fw_btn"] = None
+        return 0.3
+    lo, hi = int(rows.min()), int(rows.max())
+    S["fw_rows"] = (lo, hi)
+    S["fw_btn"] = (r.x + r.width // 2, r.y + r.height - (lo + hi) // 2)
+    S["fw_keep"] = (r.x + r.width * 3 // 4, r.y + r.height - (hi + 49))     # the row Reset this part · Keep in place
+    #                                                     (two rows under the drag's, at UI scale 1)
+    log("drag button rows", lo, hi, "event point", S["fw_btn"], "keep", S["fw_keep"])
+    fw_event("MOUSEMOVE", "NOTHING", S["fw_tx"], S["fw_ty"])     # (the first click into a region only focuses it)
+    fw_event("LEFTMOUSE", "PRESS", S["fw_tx"], S["fw_ty"])
+    fw_event("LEFTMOUSE", "RELEASE", S["fw_tx"], S["fw_ty"])
+    return 0.4
+
+
+def _press_drag_button():
+    S["fw_off0"] = Vector(xv().current_offset(bpy.context.scene) or (0, 0, 0))
+    S["fw_before"] = tro_place()
+    S["fw_view_before"] = places()
+    fw_event("MOUSEMOVE", "NOTHING", S["fw_tx"], S["fw_ty"])      # (keys went to the main window since: the first
+    fw_event("LEFTMOUSE", "PRESS", S["fw_tx"], S["fw_ty"])         # click into the window only focuses it)
+    fw_event("LEFTMOUSE", "RELEASE", S["fw_tx"], S["fw_ty"])
+    fw_event("MOUSEMOVE", "NOTHING", *S["fw_btn"])
+    fw_event("LEFTMOUSE", "PRESS", *S["fw_btn"])
+    fw_event("LEFTMOUSE", "RELEASE", *S["fw_btn"])
+
+
+@step
+def s_fw_press():
+    if not S.get("fw_btn"):
+        return 0.1
+    xv().STATS["drag_steps"] = []
+    _press_drag_button()
+    return 0.6
+
+
+@step
+def s_fw_pressed():
+    if not S.get("fw_btn"):
+        return 0.1
+    X = mod("blender.ops_xviews")
+    check("task 0600: Drag in the view pressed in the window starts the drag in the main 3D view",
+          X.dragging() and "fresing_ot_xv_drag" in modal_ops(main_win()), f"main: {modal_ops(main_win())}")
+    check("…the window is watched (a press there ends the drag), nothing else runs there",
+          modal_ops(fw_win()) == ["fresing_ot_xv_drag_watch"], f"window: {modal_ops(fw_win())}")
+    redraw()
+    return 0.5
+
+
+@step
+def s_fw_line_shot():
+    if not S.get("fw_btn"):
+        return 0.1
+    grab_fw("fw_page_dragging.png")
+    lo, hi = S["fw_rows"]
+    a = pixels(os.path.join(OUT, "fw_page_dragging.png"))[lo:hi + 1]
+    b = pixels(os.path.join(OUT, "fw_page_line.png"))[lo:hi + 1]
+    same = float((np.abs(a - b).sum(axis=2) <= 24).mean())
+    check("…and the window's row says what to do (Move to the 3D view and drag · click: keep · Esc / right-click: "
+          "put back)", same >= 0.98, f"{same:.3f} of the row as expected")
+    S["fw_p0"] = screen_xy(one("WHEEL"))
+    event("MOUSEMOVE", "NOTHING", *S["fw_p0"])          # the mouse comes into the main 3D view
+    return 0.4
+
+
+@step
+def s_fw_first_move():
+    if not S.get("fw_btn"):
+        return 0.1
+    d = float(np.abs(tro_place() - S["fw_before"]).max())
+    check("…the drag counts from where the mouse first moves in the 3D view (no jump)", d < PLACE, f"{d:.2e} m")
+    x, y = S["fw_p0"]
+    for i in range(1, 11):
+        event("MOUSEMOVE", "NOTHING", x + 3 * i, y + 2 * i)
+    return 0.6
+
+
+@step
+def s_fw_moved():
+    if not S.get("fw_btn"):
+        return 0.1
+    d = float(np.abs(tro_place() - S["fw_before"]).max())
+    S["fw_drawn"] = tro_place()
+    check("…the mouse in the main 3D view moves the piece", d > 0.01, f"{d:.3f} m")
+    fw_event("MOUSEMOVE", "NOTHING", *S["fw_keep"])        # back to the window: another of its buttons
+    fw_event("LEFTMOUSE", "PRESS", *S["fw_keep"])
+    fw_event("LEFTMOUSE", "RELEASE", *S["fw_keep"])
+    S["t_wait"] = time.time()
+    return 0.6
+
+
+@step
+def s_fw_kept():
+    if not S.get("fw_btn"):
+        return 0.1
+    X = mod("blender.ops_xviews")
+    left = modal_ops(main_win()) + modal_ops(fw_win())
+    if (X.dragging() or left) and time.time() - S["t_wait"] < 5:
+        return "wait"
+    sc = bpy.context.scene
+    r = xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"])
+    moved = (Vector(r.offset) - S["fw_off0"]).length if r is not None else 0.0   # (Keep in place itself puts the
+    check("…a press on another button of the window ends the drag first and keeps it (its row stores the move; "
+          "Ctrl+Z below shows the place)", not X.dragging() and moved > 0.01, f"{moved:.3f} m")   # piece home)
+    check("…and that button does its own thing (Keep in place)", r is not None and r.keep)
+    check("…no handler, tint or drag state left", not left and xv()._S["drag"] is None, f"left {left}")
+    check("…and the window stays open", mod("blender.form_window").is_open("fresing.xv_window"))
+    S["mid_xy"] = (ui()[2].x + ui()[2].width // 2, ui()[2].y + ui()[2].height // 2)
+    event("MOUSEMOVE", "NOTHING", *S["mid_xy"])
+    return 0.3
+
+
+@step
+def s_fw_undo1():
+    event("Z", "PRESS", *S["mid_xy"], ctrl=True)
+    event("Z", "RELEASE", *S["mid_xy"], ctrl=True)
+    return 1.0
+
+
+@step
+def s_fw_undo1_check():
+    if not S.get("fw_btn"):
+        return 0.1
+    sc = bpy.context.scene
+    r = xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"])
+    d = float(np.abs(tro_place() - S["fw_drawn"]).max())
+    check("…Ctrl+Z takes Keep in place back first (the drag's own undo step came before it)",
+          r is not None and not r.keep and d < PLACE, f"keep {r.keep if r else None}, {d:.2e} m")
+    event("Z", "PRESS", *S["mid_xy"], ctrl=True)
+    event("Z", "RELEASE", *S["mid_xy"], ctrl=True)
+    return 1.0
+
+
+@step
+def s_fw_undo2_check():
+    if not S.get("fw_btn"):
+        return 0.1
+    d, n = diff(places(), S["fw_view_before"])
+    check("…and Ctrl+Z again takes the drag back (one undo step)", d < PLACE, f"{d:.2e} m over {n}")
+    _press_drag_button()                                 # Esc in the window puts it back
+    return 0.6
+
+
+@step
+def s_esc_moves():
+    if not S.get("fw_btn"):
+        return 0.1
+    x, y = S["fw_p0"] = screen_xy(one("WHEEL"))
+    event("MOUSEMOVE", "NOTHING", x, y)
+    for i in range(1, 9):
+        event("MOUSEMOVE", "NOTHING", x + 3 * i, y + 2 * i)
+    return 0.5
+
+
+@step
+def s_esc_in_window():
+    if not S.get("fw_btn"):
+        return 0.1
+    d = float(np.abs(tro_place() - S["fw_before"]).max())
+    check("Drag in the view again from the window: the piece moves", d > 0.01, f"{d:.3f} m")
+    fw_event("MOUSEMOVE", "NOTHING", S["fw_tx"], S["fw_ty"])
+    fw_event("ESC", "PRESS", S["fw_tx"], S["fw_ty"])
+    fw_event("ESC", "RELEASE", S["fw_tx"], S["fw_ty"])
+    S["t_wait"] = time.time()
+    return 0.6
+
+
+@step
+def s_esc_back():
+    if not S.get("fw_btn"):
+        return 0.1
+    X = mod("blender.ops_xviews")
+    left = modal_ops(main_win()) + modal_ops(fw_win())
+    if (X.dragging() or left) and time.time() - S["t_wait"] < 5:
+        return "wait"
+    d, n = diff(places(), S["fw_view_before"])
+    check("Esc over the window puts the piece back (and leaves the window open)",
+          d < PLACE and not X.dragging() and not left
+          and mod("blender.form_window").is_open("fresing.xv_window"), f"{d:.2e} m over {n}, left {left}")
+    _w, _a, region = ui()                               # (a click on empty space: the main window had lost
+    S["empty_xy"] = (region.x + 30, region.y + 30)      # the keys to the window – the first click only focuses it)
+    event("MOUSEMOVE", "NOTHING", *S["empty_xy"])
+    event("LEFTMOUSE", "PRESS", *S["empty_xy"])
+    event("LEFTMOUSE", "RELEASE", *S["empty_xy"])
+    return 0.5
+
+
+@step
+def s_here_move():
+    S["here_xy"] = screen_xy(one("WHEEL"))
+    S["here_before"] = places()
+    # Blender gives a CLICK_DRAG the modifiers of the last KEY press (simulated mouse presses do not refresh them): the
+    # Ctrl+Z above would make this drag a Ctrl+drag. A plain Esc tap in the main view clears that, as a real hand does.
+    event("ESC", "PRESS", *S["here_xy"])
+    event("ESC", "RELEASE", *S["here_xy"])
+    event("MOUSEMOVE", "NOTHING", *S["here_xy"])
+    return 0.4
+
+
+@step
+def s_here_press():
+    xv().STATS["drag_here"] = "no press-and-drag reached it"
+    win, area, region = ui()
+    with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+        tool = win.workspace.tools.from_space_view3d_mode("OBJECT", create=False)
+    log("press-and-drag at", S["here_xy"], "piece", st().current, "tool", tool.idname if tool else None,
+        "keys", mod("blender.ops_xviews").keys())
+    event("LEFTMOUSE", "PRESS", *S["here_xy"])
+    return 0.1
+
+
+@step
+def s_here_drag():
+    x, y = S["here_xy"]
+    for i in range(1, 13):
+        event("MOUSEMOVE", "NOTHING", x + 3 * i, y + 2 * i)
+    return 0.6
+
+
+@step
+def s_here_mid():
+    X = mod("blender.ops_xviews")
+    d = float(np.abs(tro_place() - S["here_before"][one("TROLLEY.ASM")["fr_uid"]]).max())
+    check("task 0600 (b): a press on the piece in the 3D view and a drag drags it straight away (no button)",
+          X.dragging() and d > 0.01, f"dragging {X.dragging()}, {d:.3f} m, {xv().STATS.get('drag_here')}")
+    S["here_drawn"] = tro_place()
+    x, y = S["here_xy"]
+    event("LEFTMOUSE", "RELEASE", x + 36, y + 24)
+    S["t_wait"] = time.time()
+    return 0.6
+
+
+@step
+def s_here_released():
+    X = mod("blender.ops_xviews")
+    if X.dragging() and time.time() - S["t_wait"] < 5:
+        return "wait"
+    sc = bpy.context.scene
+    r = xv().row_of(xv().active_view(sc), one("TROLLEY.ASM")["fr_uid"])
+    d = float(np.abs(tro_place() - S["here_drawn"]).max())
+    check("…releasing the mouse keeps it as the piece's row", not X.dragging() and r is not None and d < PLACE,
+          f"{d:.2e} m")
+    event("MOUSEMOVE", "NOTHING", *S["mid_xy"])
+    event("Z", "PRESS", *S["mid_xy"], ctrl=True)
+    event("Z", "RELEASE", *S["mid_xy"], ctrl=True)
+    return 1.0
+
+
+@step
+def s_here_undone():
+    d, n = diff(places(), S["here_before"])
+    check("…Ctrl+Z takes it back (one undo step)", d < PLACE, f"{d:.2e} m over {n}")
+    event("MOUSEMOVE", "NOTHING", *S["empty_xy"])          # a press-and-drag on empty space: Blender's own (a box)
+    event("LEFTMOUSE", "PRESS", *S["empty_xy"])
+    return 0.2
+
+
+@step
+def s_empty_drag():
+    x, y = S["empty_xy"]
+    for i in range(1, 8):
+        event("MOUSEMOVE", "NOTHING", x + 8 * i, y + 6 * i)
+    event("LEFTMOUSE", "RELEASE", x + 56, y + 42)
+    return 0.6
+
+
+@step
+def s_empty_dragged():
+    X = mod("blender.ops_xviews")
+    d, _n = diff(places(), S["here_before"])
+    check("…a press-and-drag on empty space drags nothing (Blender's own box select)", not X.dragging() and d < PLACE,
+          f"{d:.2e} m")
+    S["dragged"] = places()                              # (what the save below must keep)
     return 0.3
 
 

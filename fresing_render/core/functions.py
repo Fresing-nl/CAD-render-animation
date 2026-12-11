@@ -587,6 +587,7 @@ fn(id="poses.explode", short="View from a pose",
 fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
    tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   changed="0.2.459",
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out, in an order that works",
@@ -786,6 +787,11 @@ fn(id="animation.people", title="People walk, carry and meet", family="animation
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.maker_plan", title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
+   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
@@ -895,8 +901,9 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
 fn(id="lifting.gear", short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
-   button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",), pccheck=("lifting.gear_window",),
-   since="0.2.419", workspaces=_LIFT)   # task 0546
+   button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
+   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.450",
+   workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"
 
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
@@ -989,7 +996,7 @@ fn(id="web.film", short="Web 3D Film", title="Web 3D page: Film – the motion s
    pccheck=("web3d.film",), since="0.2.194")
 fn(id="web.lead_motions", short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
-   pccheck=("web3d.lead_motions",), since="0.2.238")
+   pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
 fn(id="web.exploded_views", short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
@@ -1182,7 +1189,8 @@ fn(id="help.allow_online", short="Online access", title="Allow online access: on
 fn(id="help.pc_check", title="PC check", family="help", panel="TOPBAR_MT_help", button="fresing.pc_check",
    guide="pc-check", pccheck=("app.start",), since="0.2.24", changed="0.2.320")
 fn(id="help.tour", title="Learning hub", family="help", panel="TOPBAR_MT_help", button="fresing.tour_make",
-   guide="tour", pccheck=("tour.make",), since="0.2.47", changed="0.2.370")
+   guide="tour", pccheck=("tour.make_1", "tour.make_2", "tour.make_3", "tour.make_4", "tour.make_5",
+                             "tour.make_6"), since="0.2.47", changed="0.2.370")
 fn(id="help.tour_test", short="Test the app",
    title="Test the app – OK / Problem…: the Learning hub with OK, Problem and notes; Go shows the look and makes the file, "
          "Find stop no.", family="help", panel="TOPBAR_MT_help", button="fresing.tour_test", guide="tour-test",
@@ -1220,7 +1228,7 @@ fn(id="help.view_whole", short="Whole model", title="Show the whole model: the v
 fn(id="help.view_pointer", short="Zoom at pointer", title="Zoom and turn where the pointer is: the mouse wheel "
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
-   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.442")      # task 0525: Settings > General > View switches it off
+   pccheck=("app.view_nav",), since="0.2.426", changed="0.2.463")      # task 0525: Settings > General > View switches it off
 fn(id="help.whats_new", headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -1374,7 +1382,7 @@ fn(id="usage.profiles", title="Profiles: your workspace with the favourites bar 
 
 fn(id="help.backups", headline=True, short="Backups", title="Automatic backups every few minutes (1–30) next to the "
    "project or in a folder you pick, each labelled; Fresing > Restore a backup… puts one back", family="help", panel="TOPBAR_MT_fresing", button="fresing.backups_window",
-   guide="backups", tour=("backups",), pccheck=("backups.makes_one",), lesson="basics_app:6", since="0.2.187", changed="0.2.442",
+   guide="backups", tour=("backups",), pccheck=("backups.makes_one",), lesson="basics_app:6", since="0.2.187", changed="0.2.463",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))     # not the Client view: greyed there
 fn(id="help.project_names", short="Project names", title="Saving a new project proposes its first model's name; Save "
    "As proposes \"name (1)\", selected to type over", family="help", panel="TOPBAR_MT_file", button="fresing.save",
@@ -1545,8 +1553,8 @@ def read_repo(root: str) -> dict:
     """Everything ``problems`` checks against, read from a checkout: the keyword arguments of ``problems``."""
     pkg = os.path.join(root, "fresing_render")
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
-    tour = os.path.join(pkg, "blender", "tour.py")
-    out["stops"] = re.findall(r'^stop\(\s*"([^"]+)"', _src(tour), re.M) if os.path.isfile(tour) else []
+    from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
+    out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
     lines = []
     for name in ("checks.py", "heavy.py"):
         path = os.path.join(pkg, "pccheck", name)

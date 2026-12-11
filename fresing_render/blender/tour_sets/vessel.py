@@ -1,0 +1,125 @@
+"""Test tour set "vessel": Vessel motion – its build and its stops.
+
+Task 0585d3: one file per set, loaded by ``blender/tour.py`` (the framework); ``order=`` puts the set and
+each stop at their place in the tour."""
+
+from __future__ import annotations
+
+import math
+import os
+
+from ..tour import (  # noqa: F401
+    Build, LOOK, OUT, VESSEL_ANIM, _animation, _boom_joint, _camera, _check, _joint_step, _look, _ob, _shot, _update,
+    files_dir, stop, tour_of_file, tour_set)
+
+VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
+
+
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.370", order=470)
+def build_vessel(b: Build):
+    from mathutils import Vector
+
+    from .. import joints
+    sc, s = b.scene, b.s
+    _look("PRODUCT")
+    _boom_joint(sc)
+    trolley = _ob(sc, "TROLLEY.ASM")              # rides on the boom (else the boom turns through it)
+    joints.create(sc, "SLIDE", [trolley], trolley.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(sc, "BOOM.ASM"), name="Trolley")
+    s.env_detail = "DETAILED"
+    s.background = "DECK"
+    s.sea_state = "CALM"
+    s.vessel.heading = "BEAM"
+    _update()
+    import numpy as np
+
+    from .. import build, props_scale, surroundings  # task 0234: a person and a tank on the deck give the scale
+    props = [surroundings.add_prop(sc, kind) for kind in VESSEL_PROPS]
+    mn, mx = build.world_bounds(list(build.iter_parts(sc)))
+    for ob, (dx, dy) in zip(props, ((-0.2, 1.0), (1.2, 1.6))):      # behind the crane, seen from the camera
+        ob.location.x, ob.location.y = float(mx[0]) + dx, float(mx[1]) + dy
+    _update()
+    crane = np.array([(x, y, z) for x in (mn[0], mx[0]) for y in (mn[1], mx[1]) for z in (mn[2], mx[2])], float)
+    _camera(b, "ISO", "Tour deck", lens=24.0, points=np.vstack([crane, props_scale.corners(props)]))
+    s.vessel.enabled = True
+    _update()
+    a = _animation(b, VESSEL_ANIM)
+    _joint_step(a, "Boom", 1.0, 6.0, math.radians(20), label="Boom up at sea")
+    a.start_shot = _shot(b, "@vessel").name
+    # task 0106: the web page with its surroundings (stop "web3d_env"): the project's sea and motion, rain and haze
+    from .. import web3d_env
+    w = s.web3d
+    w.texture_size = "512"
+    w.env_mode = "PROJECT"
+    web3d_env.fill_from_project(sc)
+    w.env_haze = True
+    w.env_haze_strength = 30.0
+    w.env_rain = True
+    w.env_clouds = "SOME"
+    _shot(b, "@web3d_env")
+
+
+def _check_vessel(scene):
+    from .. import vessel_motion
+    _check(vessel_motion.effective(scene), "vessel motion is off (or the surroundings are not the Vessel deck)")
+    _check(vessel_motion.rig("pivot") is not None, "the vessel's rig is missing")
+    sea = next((o for o in scene.objects if o.get("fr_env") == "sea"), None)
+    _check(sea is not None and not sea.constraints, "the sea moves with the vessel")
+    pk = vessel_motion.peaks(scene)
+    _check(1.0 <= pk.get("roll", 0.0) <= 2.0, f"roll ±{pk.get('roll', 0.0):.2f}° is not a calm beam sea (1-2°)")
+    _check(pk.get("roll", 0.0) > 2 * pk.get("pitch", 9.0), "in a beam sea the vessel should roll more than pitch")
+    base = _ob(scene, "BASE")
+    scene.frame_set(1)
+    a = base.matrix_world.copy()
+    scene.frame_set(max(2, scene.frame_end // 2))
+    moved = (base.matrix_world.translation - a.translation).length
+    _check(moved > 0.01, f"the crane's base moved only {moved * 1000:.0f} mm")
+    from .. import surroundings
+    props = sorted(p.get(surroundings.PROP_TAG) for p in surroundings.props(scene))
+    _check(props == sorted(VESSEL_PROPS), f"the deck's props are {props}, not a person and an IBC tank")
+    for p in surroundings.props(scene):
+        _check(p.constraints.get(vessel_motion.CON) is not None, f"the {p.name} does not ride on the vessel")
+    return vessel_motion.words(scene) + "; a person and an IBC tank ride on the deck"
+
+
+stop("vessel", LOOK, "vessel", "Vessel motion at sea",
+     "The crane stands on the vessel deck in a calm beam sea, a person and an IBC tank beside it for scale: "
+     "deck, containers, the person and the crane roll gently (about ±1.5°, once in 11 s), pitch a little and rise and "
+     "fall with the long waves while the boom goes up. The sea, the sky and the camera stay put.",
+     where="5 Scene & Render > Vessel motion; Props for scale", since="0.2.65", animation=VESSEL_ANIM,
+     at=0.5, play=True, check=_check_vessel, auto="clip", changed="0.2.196", order=170)
+
+
+def _check_web3d_env(scene):
+    """Web 3D model with surroundings (task 0106): export the crane on the deck with the sea, vessel motion, sky,
+    haze and rain next to the tour and read the page's settings back."""
+    import tempfile
+
+    from ...core import web3d as core
+    from ...core import web3d_env as env
+    from .. import web3d, web3d_env
+    folder, version = tour_of_file(scene)
+    out_dir = files_dir(folder, version) if folder else tempfile.mkdtemp(prefix="fr_tour_web3d_env_")
+    os.makedirs(out_dir, exist_ok=True)
+    ch = web3d_env.choice(scene)
+    _check(ch is not None and ch["sea"] and ch["vessel"], "Surroundings on the page is not 'As in the project' "
+                                                          "with the sea and vessel motion")
+    out = web3d.export(scene, os.path.join(out_dir, "Crane at sea web 3D.glb"), size=512, surroundings=ch)
+    with open(out["path"], "rb") as fh:
+        bad = core.problems(fh.read())
+    _check(not bad, f"the file is not valid glTF: {bad[:1]}")
+    with open(out["html"], encoding="utf-8") as fh:
+        st = env.page_settings(fh.read())
+    _check(st["sea"] and st["vessel"] and st["haze"] and st["rain"], "the page lacks the sea, the motion, haze or rain")
+    _check(st["sea"]["state"] == scene.fresing.sea_state, "the page's sea is not the project's")
+    return f"{out['text']}; on the page: {out.get('env_items', '')} (Open page in the panel)"
+
+
+stop("web3d_env", OUT, "vessel", "Web 3D model with surroundings",
+     "Go saves the crane on the vessel deck as a web 3D model with its surroundings in the Learning hub's folder "
+     "(about 20 s). Press "
+     "Open page in 5 Scene & Render > Web 3D model: your browser shows the crane on the deck on a moving calm sea "
+     "under a sky with some clouds; the deck rolls gently with the waves, it rains lightly and the horizon is hazy; "
+     "the sun's shadows move with the boom. Drag to turn, scroll to zoom. The fold Surroundings on the page shows "
+     "what was picked.", where="5 Scene & Render > Web 3D model > Surroundings on the page", since="0.2.86",
+     check=_check_web3d_env, changed="0.2.370", order=1480)

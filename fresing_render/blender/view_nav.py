@@ -22,7 +22,7 @@ never a pause while the user moves the view. Small models (``SMALL``
 objects) use ``hover.ray`` as it is.
 
 Own keymap items in the add-on keyconfig's "3D View" keymap (``_ITEMS``, at its head so they come before Blender's
-own); the three operators join ``lock.ALLOWED`` from here (``OPS``), lock.py is not changed. Nothing is stored in
+own); the three operators are allowed in the Client view (``fr_client_view`` on each class). Nothing is stored in
 the project.
 """
 
@@ -36,11 +36,9 @@ from bpy.props import EnumProperty
 from ..core import view_nav as core
 from . import lock
 
-# The view moves in the Client view too: the lock's list of what still works gets the three view operators here
-# (``fresing.view_whole`` is on it since task 0519). lock.py belonged to another task when this was written; the lead
-# may move these names into ``lock.ALLOWED`` there.
+# The view moves in the Client view too: the three view operators say so on their classes (``fr_client_view``, task
+# 0585c).
 OPS = ("fresing.view_pivot", "fresing.view_turn", "fresing.view_home")
-lock.ALLOWED.update(OPS)
 
 SMALL = 5000                   # objects: below this, hover's ray as it is (boxes made at once, or Blender's ray)
 IDLE_S = 0.6                   # s without a view event before the boxes of a big model are made
@@ -291,6 +289,7 @@ class FRESING_OT_view_pivot(bpy.types.Operator):
     not move), then Blender's own zoom or pan goes on. Zooming never stops in front of the part"""
 
     bl_idname = "fresing.view_pivot"
+    fr_client_view = "the view moves in the Client view too (view_nav)"
     bl_label = "Zoom and pan where the pointer is"
     bl_options = {"INTERNAL"}
 
@@ -324,6 +323,7 @@ class FRESING_OT_view_turn(bpy.types.Operator):
     turns about the last point. Blender's own turn settings (turntable or trackball, speed) are used"""
 
     bl_idname = "fresing.view_turn"
+    fr_client_view = "the view moves in the Client view too (view_nav)"
     bl_label = "Turn the view where the pointer is"
     bl_options = {"INTERNAL", "BLOCKING", "GRAB_CURSOR"}
 
@@ -405,6 +405,7 @@ class FRESING_OT_view_home(bpy.types.Operator):
     """Home: shows the whole model (outside Full access); in Full access Home stays Blender's Frame All"""
 
     bl_idname = "fresing.view_home"
+    fr_client_view = "the view moves in the Client view too (view_nav)"
     bl_label = "Show the whole model (Home)"
     bl_options = {"INTERNAL"}
 

@@ -114,6 +114,32 @@ def gh_api(path: str):
     return json.loads(r.stdout)
 
 
+JOBS_PAGE = 50                    # jobs per page of the GitHub API (task 0583d: 100 gave HTTP 502)
+
+
+def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list:
+    """Every job of a run, page by page (task 0583d: a full run has more than 100 jobs – the first page alone missed
+    the verdict and the build). 50 a page: GitHub answered 100 a page of a ~125-job run with "502 Server Error"
+    every time (10 Dec 2026); a page that fails is asked twice more."""
+    out, page = [], 1
+    while True:
+        q = f"per_page={JOBS_PAGE}&page={page}" + ("&filter=latest" if latest else "")
+        for tries in range(3):
+            try:
+                data = api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
+                break
+            except RuntimeError:
+                if tries == 2:
+                    raise
+                time.sleep(3 * (tries + 1))
+        got = data.get("jobs") or []
+        out += got
+        total = data.get("total_count")
+        if len(got) < JOBS_PAGE or (total is not None and len(out) >= total) or page >= 40:
+            return out
+        page += 1
+
+
 def vtuple(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-", 1)[0])[:3])
 
@@ -221,7 +247,8 @@ def check_counts() -> list[str]:
                             f"{'Full' if mode == 'F' else 'Heavy'} lines: raise it to {n}")
     tour = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
     if os.path.isfile(tour):                     # the test tour (task 0059): Make test tour project + one per stop
-        n = 1 + len(re.findall(r"^stop\(", read("fresing_render/blender/tour.py"), re.M))
+        from fresing_render.core import tour_files       # task 0585d3: tour.py + one file per set
+        n = 1 + len(tour_files.stops(tour))
         have = getattr(ci_check_pccheck, "MIN_LINES_TOUR", None)
         if have is not None and have < n:
             problems.append(f"MIN_LINES_TOUR in tools/ci_check_pccheck.py is {have}, but the test tour has {n} "
@@ -305,6 +332,7 @@ def check_tour_versions(version: str, *, raised: bool, main_ref: str = "origin/m
 
 def check_tasks(text: str) -> list[str]:
     """TASKS.md: every table has rows with as many cells as its header; no task number twice in a table."""
+    import ci_status
     problems = []
     lines = text.splitlines()
     i = 0
@@ -319,7 +347,7 @@ def check_tasks(text: str) -> list[str]:
                     problems.append(f"TASKS.md line {j + 1}: {len(cells)} cells, the table has {ncol} – "
                                     "a '|' too many or too few")
                 num = cells[0].strip() if cells else ""
-                if re.fullmatch(r"\d{4}", num):
+                if re.fullmatch(ci_status.TASK_NO, num):     # task 0654: 0585d3 too
                     if num in seen:
                         problems.append(f"TASKS.md line {j + 1}: task {num} appears twice in the same table")
                     seen.add(num)
@@ -397,7 +425,7 @@ def find_proven_run(tree: str, own_run: str, api=gh_api) -> tuple[dict | None, s
     for run in sorted(runs, key=lambda r: r["created_at"], reverse=True):
         if str(run["id"]) == str(own_run) or (run.get("head_commit") or {}).get("tree_id") != tree:
             continue
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         ok, why = run_is_proven(run, jobs)
         if not ok:
             continue
@@ -474,7 +502,7 @@ def proven_state(sha: str, api=gh_api) -> tuple[str, str]:
         return "no", "no run"
     why, running = "", False
     for run in sorted(runs, key=lambda r: r.get("created_at", ""), reverse=True):
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         if run.get("status") == "completed":
             ok, w = run_is_proven(run, jobs)
             if ok:
@@ -806,7 +834,7 @@ def busy_slots(own_run: str, api=gh_api) -> int:
                 continue
             seen.add(rid)
             try:
-                jobs = api(f"repos/{REPO}/actions/runs/{rid}/jobs?filter=latest&per_page=100")["jobs"]
+                jobs = run_jobs(api, rid, latest=True)
             except Exception:
                 continue
             n += sum(1 for j in jobs if j.get("status") in ("in_progress", "queued", "waiting", "pending"))

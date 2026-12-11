@@ -88,5 +88,7 @@
  ["ral numbers", ["scheme-from-ral"]],
  ["picture in each weather", ["each-weather"]],
  ["job cards", ["job-cards"]],
- ["screws turn out", ["unscrew-fasteners"]]
+ ["screws turn out", ["unscrew-fasteners"]],
+ ["floor plan", ["surroundings-maker"]],
+ ["dxf of the hall under the machine", ["surroundings-maker"]]
 ]
