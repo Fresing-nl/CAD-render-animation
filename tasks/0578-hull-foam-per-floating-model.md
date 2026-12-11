@@ -1,6 +1,6 @@
 # 0578 – Hull foam per floating model: no white band across the sea when a wind park is loaded
 
-**Who:** worker · **Status:** running 9 Dec (0405 merged in 0.2.434) – waiting for the owner's OK on the pictures · **Branch:** your own (`task/0578-hull-foam-per-model` or the session's)
+**Who:** worker · **Status:** done 11 Dec 2026 – 0.2.462 (owner's OK on the pictures 10 Dec) · **Branch:** your own (`task/0578-hull-foam-per-model` or the session's)
 **Started by:** lead, 8 Dec 2026 (0576's report, open point "an app bug (public)") · **Model:** Opus · effort Medium
 **Area:** `fresing_render/blender/surroundings.py` (`_waterline` l. ~2338, `_measure_waterline`, the hull-foam strip
 `_hull_foam_mesh` / `_hull_foam_arrays` l. ~2417–2479, the `hull_foam` role), tests; the guide's sea paragraph if it
@@ -117,3 +117,18 @@ Run locally: `test_sea_in_place`, `test_vessel_work`, `test_sea_horizon`, `test_
 - A ship moored within 5 m of a pile of the **same** model is one group. The depth test then follows the widest part
   (the hull), so the foam goes round both.
 - No PC-check line or tour stop: a fix of an existing look.
+
+### Merge (11 Dec)
+
+- Owner's OK on the pictures: "OK merge 0578" (10 Dec). Version **0.2.462**.
+- Runs: lane 48277185345 green; `[full run]` 48637539595 green (61 jobs); the claim was held by other tasks for ~7 h
+  (0548 → 0585c → 0600 → 0652 → 0572e → 0585e → 0605 → 0609 → 0654); merge run 48719908305 ran full (main had changed CI
+  files) – one piece red twice on `test_lifting_path_app::test_drag_is_no_slower_with_the_plan` (0.456 ms vs a limit of
+  0.453 ms); the same test on main measured 4.4–4.6 % of its 5 % limit here, so a noisy time box, not this change:
+  re-run of that job green. Main fast-forwarded to 0b37139 (plus main's task-list commits).
+- **Open point for the lead:** the owner asked what the demo's cut-away sea box ("FR Sea: cut-away water", 150 × 30 m
+  behind the stern) is for now that the cable-lay equipment is private. Answer given: a leftover of the cable-lay demo
+  that still shows turbine A's seabed cable and the two under-water cameras; options offered – remove it, shrink it to
+  turbine A's foot, or fix how its top draws. No pick yet.
+- **Open point:** `test_lifting_path_app`'s 5 % time box is at its edge on 0583d's pieces (4.0–4.9 % on a web machine).
+
