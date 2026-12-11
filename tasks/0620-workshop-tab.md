@@ -209,7 +209,9 @@ a missing one goes back to 0620a's author or into 0620e).
 
 ### Report (0620c, 11 Dec 2026)
 Branch `claude/cool-allen-2u2n6b` (the session's branch rule; the brief named `task/0620c-workshop-page`). No version
-(nothing works yet without 0620b's tools: `--claim --no-version`); the CHANGELOG line comes with 0620e.
+(`--claim --no-version`; the CHANGELOG line and the release come with 0620e). 0620b merged just before this piece:
+its operators carry exactly the page's ids, so after the merge every button but Simple's is live (`fresing.ws_later` stays
+for a button whose operator is missing).
 **What changed**
 - `blender/ui_maker_workshop.py` (new, `ui_maker.py` would have passed 400 lines): More = **2 Walls** (Draw walls blue,
   Walls from layer… with a DXF plan, thickness, side; the picked wall's thickness / height / plinth / curve, the picked
@@ -241,7 +243,9 @@ with 40 rooms); `test_maker_plan`, `test_maker_workshop`, `test_client_view_froz
 In the real app under xvfb (`ui_maker.DRAW_TIMES`, the whole page with step 1, the made-up 40 × 22 m hall from 0619's
 DXF): 3.0–5.3 ms a draw (the most of the last 5 draws). Pictures at 1920 × 1080, UI scale 1 and 1.25, every step looked
 at – the Rooms step fits at both (at 1.25 to the bottom edge): `tasks/img/0620c_page.png`.
-**Runs** – RUNS.
+**Runs** – 3: `[full run]` red on one test (`test_compat_fields` read the fold id "fr_ws_step_" as a saved key – renamed
+"maker_ws_step_"), `[full run]` green (34 min, 133 jobs), then after the claim the merge of `main` (0620b) – a lane run,
+green (6 min); `main` fast-forwarded to it (810a0fb).
 **Open** – R1 (Ctrl+Z of a get / set field from the page) is not proven in the real app here: 0620e's real-app test does
 it (a room's eaves by its field → Ctrl+Z). The rows of rooms / openings are buttons, not a UIList (a UIList needs a
 collection property, and props.py was not this piece's). For 0620b / 0620d: give the operators exactly the ids above;
