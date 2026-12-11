@@ -420,4 +420,5 @@ def test_a_screen_touches_only_its_own_objects():
     TIMES["update after"] = time.perf_counter() - t
     assert len(screen_objects()) == 1
     assert {o.name: (o.get(screens.PROP_KEY), o.animation_data is not None) for o in many} == before
+    # measured on the 4-core web machine (11 Dec 2026): add 0.35 s, sync 5 ms, the update after 0.15 s
     assert add < 2.0 and sync < 0.5, (add, sync)
