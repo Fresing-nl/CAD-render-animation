@@ -1447,11 +1447,11 @@ def heavy_terrain(ctx):
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     path = [(cx + 40.0 + 2.0 * i, cy + 30.0) for i in range(20)]
     t0 = time.perf_counter()
-    dabs = O.brush_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6, spacing=2.0 / 8.0)
+    dabs = O.brush_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6)
     per = (time.perf_counter() - t0) / max(1, dabs) * 1000.0
     ctx.metric("raise touch", per, "ms")
     t0 = time.perf_counter()
-    pd = O.brush_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0, spacing=2.0 / 8.0)
+    pd = O.brush_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0)
     ctx.metric("paint touch", (time.perf_counter() - t0) / max(1, pd) * 1000.0, "ms")
     path_blend = os.path.join(ctx.work, "heavy_terrain.blend")
     t0 = time.time()
