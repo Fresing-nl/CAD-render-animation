@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.456 – 11 Dec 2026 – Groundwork for lifts with two or three cranes (task 0609)
+
+- **Nothing new to see yet.** This version holds the calculation behind lifts with more than one crane; the window,
+  the buttons and the plan sheet come in the next versions.
+- **What it works out:** each crane's share of the load from where the hooks really are (2 or 3 cranes; 4 hooks are
+  refused, because statics cannot say), how the shares grow while the load leaves its supports, where one crane hands
+  the load over to the other, each crane's own checks with its share, the tandem limit you enter per crane, how far a
+  rope pulls off plumb, and the distance between the cranes.
+- **It proposes the cranes' motions from the load's way:** you say where the load goes, the app works out each crane's
+  motion so the ropes stay within 1° of plumb.
+- Checked against the study's example (a 20 t column upended by two cranes): 10.67 t and 9.33 t at lift-off, the
+  hand-over at 85 % of the lift.
+
 ## 0.2.455 – 11 Dec 2026 – Groundwork for your own lifting gear (task 0605)
 
 - **Nothing new to click yet.** This version lays the groundwork under "Make lifting gear" (your own spreader beam,
