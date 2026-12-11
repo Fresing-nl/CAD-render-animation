@@ -4146,6 +4146,21 @@ it – its yellow stripes stand still there, while they run down the curve. With
 the vessel and the curve follows it; the touch-down and the cable on the seabed stay on the seabed. Nothing of this
 costs time while the animation plays: Build & play works out every frame once.
 
+<a id="sea-current"></a>
+**In the sea's current.** On an ocean type with a current (5 Scene & Render > Background & surroundings > Sea: North
+Sea 0.6 m/s, North Sea storm 0.8, Severe North Sea storm 1.0, Shallow coast 0.4 – the current is one of the sea's
+**More** settings) the hanging cable leans in it. The water pushes on the part of the current that runs across the
+cable (Cd 1.2, the cable's Ø): a current across the lay leans the span sideways, downstream – in the North Sea's 0.6 m/s
+a 200 mm power cable in 35 m of water hangs about 1.7 m to the side, in 1.0 m/s about 4.3 m –, and a current along the
+lay moves the touch-down: with the lay it lies further from the vessel, against it nearer. The cable keeps its length
+and stays on its contacts; the cable's box says it in one line ("Current 0.6 m/s across the lay: the span leans 1.7 m to
+port"). It is worked out the same way while you pose by hand and at **Build** (one moment takes 20–30 ms; Build adds
+about half a second for a minute of video). A current too strong for the cable to reach the seabed in is drawn in the
+share of it the cable can hang in, and the line says so. When the current pulls the cable more than 10° off the side of
+its chute or horn, the cable's problem line warns: "is pulled off the side of 'STERN CHUTE' by the current: 14°" –
+in reality it would ride on the chute's side or jump it. A change of the current, the ocean type or Waves from hangs
+the cables again; Calm, Rough and From the wind have no current: the cable hangs as before.
+
 <a id="sea-bends"></a>
 **Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
 Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked

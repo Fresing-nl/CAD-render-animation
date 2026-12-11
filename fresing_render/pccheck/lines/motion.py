@@ -684,6 +684,64 @@ def motion_sea_cable(ctx):
     return note
 
 
+@line("motion.sea_cable_current", "A sea cable leans in the ocean type's current", "0.2.470",
+      what="The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the "
+           "current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – "
+           "and with the current across the lay it leans further; Custom again hangs it in still water as before "
+           "(task 0403)", order=665)
+def motion_sea_cable_current(ctx):
+    import numpy as np
+
+    from ...blender import animation, paths, paths_sea, sea_settings
+    from ...core import sea_types as T
+    scene = ctx.fresh(SEA_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    made = paths_sea.set_up_test_model(scene)
+    a = s.animations[made["animation"]]
+
+    def built():
+        t0 = time.time()
+        info = animation.bake(scene, a)
+        took = time.time() - t0
+        _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+        item = paths.find(scene, made["cable"])
+        scene.frame_set(scene.frame_start)
+        line = np.array(paths.shape_now(scene, item))
+        return item, line, paths_sea._STATE["sea"][paths._k(scene, item)], took
+
+    def length(p):
+        return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
+
+    item0, line0, got0, still = built()
+    ctx.metric("build in still water", still, "s")
+    _check(not got0["cur"].any(), "the cable hangs in a current on a Custom sea")
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    item, line, got, took = built()
+    ctx.metric("build in the North Sea's current", took, "s")
+    words = paths_sea.numbers(scene, item).get("current", "")
+    _check(got["cur"].all() and words.startswith("Current 0.6 m/s"), f"the cable row says '{words}'")
+    _check(abs(length(line) - length(line0)) < 0.01, f"the cable is {length(line):.3f} m, {length(line0):.3f} m still")
+    lean = float(got["lean"].max())
+    _check(lean > 0.05, f"the cable leans {lean:.2f} m in the current")
+    across = dict(sea_settings.values(scene))
+    best = (lean, words)
+    for frm in (0.0, 90.0, 180.0, 270.0):            # the current from every side: the most across the lay leans most
+        across["current_from"] = frm
+        sea_settings.set_values(scene, across)
+        it, _line, g, _t = built()
+        w = paths_sea.numbers(scene, it).get("current", "")
+        if float(g["lean"].max()) > best[0]:
+            best = (float(g["lean"].max()), w)
+    _check("across" in best[1], f"the cable leans most ({best[0]:.2f} m) with '{best[1]}'")
+    sea_settings.apply_type(scene, T.CUSTOM)
+    _it, line1, got1, _t = built()
+    _check(not got1["cur"].any() and float(np.abs(line1 - line0).max()) < 1e-6,
+           "back on Custom the cable does not hang as before")
+    return f"{words}; the most across the lay: {best[1]} ({best[0]:.2f} m)"
+
+
 @line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.381",
       what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
            "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "

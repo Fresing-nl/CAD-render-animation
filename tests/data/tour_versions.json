@@ -303,8 +303,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.370",
-   "fp": "c34fa8774cc55168"
+   "changed": "0.2.470",
+   "fp": "6f28f3039a7fbe13"
   },
   "vessel_work": {
    "added": "0.2.127",
