@@ -135,10 +135,65 @@ See **Not** at the top. No change to `core/web3d_lead.py`, `fr_page.js`, `ui_top
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026, branch `claude/charming-cannon-cr8gr5` → **0.2.VERSION**.
 
-**What changed:**
+### In short
 
-**Tested and measured:**
+Edit lead motions… (720 × 960) now has a **strip of bars** at its bottom: one bar per row (joint rows and lead motions
+it runs), the ruler = the slider, the stops as ticks. Drag a bar, its ends, a stop's tick or the ruler; Shift snaps
+to the other bars' ends, the stops and the quarters; Esc / right mouse put it back; one Undo per drag. Above it: All at
+once, One after another (at each one's own pace or equal, Overlap %), Add pause after, Add (with the loop / depth
+refusal said on the line), Backwards, Make the way back, Record bars, "At each one's own pace: n s [Use]", the
+**warning line** (always two lines + "+n more" / All warnings + Put it after) and a **Stops** list (name, at, Remove,
+Add stop at Now, Stops at the bar ends). Guide section "Bars on the slider" (`#lead-bars`) with its picture, function
+`motion.lead_bars`, tour stop `lead_bars` (crane hub set: "Set up" = Boom up, then Trolley out), PC-check line
+`motion.lead_bars` (Full). No new saved field (the window's own choices are the operator's properties; one fold key
+`fr_lead_more` marked "name" in `fields.json`).
 
-**Open points / follow-up tasks:**
+### Measured
+
+| What | Crane (test model) | Stress model (11,542 objects, Draft) |
+| --- | --- | --- |
+| The strip's draw (real app, xvfb, web machine) | median 5.5 ms, slowest 14.8 ms | not drawn there; its bars + layout 0.06 ms (the draw does not depend on the model) |
+| A bar drag, one mouse move (model follows) | 0.12 ms (PC line: slowest 0.12–0.17 ms) | **19 ms** median (slowest 114 ms) – the slider itself 23 ms (slowest 102) |
+| The warnings worked out (only when rows change) | – | 0.4 ms |
+| The strip laid out after the button | 2.7–3.7 s (xvfb: the split waits for the page to settle) | – |
+
+The stress drag was **129 ms** at first: a row's Starts at / Ends at have an `update=` callback (a whole-scene
+evaluation per set, CLAUDE.md 8) and `lead_motions.row_changed` finds the lead motion by `path_from_id` (84 ms a call
+there). The drag now writes the raw values and applies the lead motion it holds.
+
+### Tests
+
+- `tests/test_lead_strip.py` 10 (core: layout, hit, drag, snap, 0 % bar, stop tick); `tests/test_lead_bars.py` 16 (every
+  button on the crane, refusals word for word, Record with a jump and a pause, the way back = `core.way_back`, the
+  warning line + Put it after, drag / Esc / Shift); **`tests/test_lead_bars_independent.py` 34** by an independent
+  tester subagent (did not write the code): **14 of 34 failed first** – all fixed: drag ends past 0 / 100 %, a row typed
+  backwards drawn as a sliver and dragged outside, the last of 10–11 squeezed lanes "hidden" by rounding, Shift with
+  nothing in reach not in whole per cent, Shift's reach not scaled with the UI, Put it after leaving a 0 % bar (the
+  earlier bar ends at 100 %: it now gives up room), a refusal shown on the next lead motion's line, a red bar staying
+  red after its lead motion was renamed into place; two doubtful ones taken as asked (One after another gives a still
+  child 1 %; Stops at the bar ends keeps the user's own named stops).
+- Real app `tools/ui_test_lead_strip.py` 31/31 (strip laid out by itself, app colour on the selected bar, end / body /
+  stop / ruler drags, Esc in a drag, one Undo per drag ×3, redraw after a page edit, buttons, Record, Esc closes the
+  window, reopen); `ui_test_lead_motions.py` 28/28 (it now waits for the strip before its picture), `ui_test_lead_composite.py`
+  17/17. `test_lead_motions*.py`, `test_web3d_lead*.py`, `test_form_window.py` unchanged and green.
+- **0572a's core, one fix** (a real bug, smallest change): `from_recording` gave a click on a slider (a jump, no time)
+  a bar of 0 % – it now gets `min_width` (1 %).
+- Runs: RUNS.
+
+### For 0572d
+
+- The drop-down can read `lead_strip.bars_of(scene, lm)` / `core/lead_strip.layout` for a small strip if wanted; a
+  composite's stops are `lm.stops` (sorted, names unique).
+- `lead_motions.row_changed(row)` costs ~84 ms on a big model (`owner_of` → `path_from_id`): anything per mouse move
+  should apply the lead motion it already holds.
+- The edit window's Esc runs through the "Text" keymap (`fresing.form_key`, head) – the strip is a Text editor.
+
+### Open points
+
+- One after another on a lead motion that moves nothing (0 s at its own pace) gives it a 1 % bar that overlaps the next
+  by 1 % (a warning only when both move one joint).
+- The strip is laid out 2.7–3.7 s after the window opens on the web machine (xvfb); on a real PC expected quicker, not
+  measured.
+- Stress-model numbers are from the bpy module (no drawing); the owner's PC not measured.
