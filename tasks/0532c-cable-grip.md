@@ -124,6 +124,37 @@ interfaces of piece A, and commit it before any subagent starts.
    belts); `docs/SEARCH-WORDS.md` (tensioner, caterpillar, squeeze, pads); a guide question. No tour stop (0535 is the
    lesson; give 0535 its step list for the grip in the report).
 
+## Design (worker, 11 Dec 2026 – the subagents' brief)
+
+Split as DESIGN.md section 7, one owner per file. **Pieces A, B and C were done by the worker itself** (they share
+`grips.py` ↔ `paths.py` calls at every step; splitting them cost more than it saved); D and the independent tests go to
+subagents (worktrees, "`git merge claude/dazzling-cerf-f7al3i`" first).
+
+**Interfaces (piece A, on the branch):**
+- `core/paths.solve_frames(..., grips=[(k, entry (F,3), exit (F,3))])` / `solve(..., grips=[(k, entry, exit)])`: k =
+  SHAPING contacts before the grip; result + `grip_first` (G,), `grip_kink` (F, G, 2) rad (solve: (G, 2)).
+- `core/grip.py`: `Run`, `Grip(a, b, face_a, face_b, normal a→b, direction, gap, length)`, `runs_of`, `best_grip`,
+  `passes(g, pts, Ø) -> float` (k + share along the polyline, -1), `middle`, `line`, `closing`,
+  `tension_steps(top, back, n) -> [(carousel side, sea side, held)]`.
+- `props.FRCableContact`: kind `GRIP` (number 4) + `grips` (choice, "Grips the cable"), `normal`, `length`, `tracks`
+  ("key\nkey": standing track first), `closes` (key of the track whose pads move, '' = both), `squeeze`
+  ("joint|+1" per line), `squeeze_made`, `gap_cad`; `centre` = the standing track's pad faces mid-grip, `axis` = the
+  way the cable runs, `carrier` = the standing track's carrier. `FRCable.back_tension` (kN, default 2).
+- `blender/grips.py`: `find_on(scene, item) -> notes` (all three ways end here), `track_added(scene, track)`,
+  `track_removed(scene, key)`, `after_model_update(scene)`, `squeeze(scene, item, contact)`,
+  `diameter_changed(scene, item)`, `toggled(scene, contact)`, `switch_side(scene, item, contact)` ("Closes"),
+  `grip_removed`, `tensions(scene, item) -> [(name, carousel side kN, sea side kN, held kN)]` (sea cables only),
+  `kinked(item, res, shown)` / `kinks(...)`, `grips_of_item(item)`, `track_keys(c)`, `TAG` (made squeeze joint).
+- `blender/paths.py`: `grip_contacts(scene, item) -> [(k, c)]`, `grips_of(scene, item, rel, slots, scale, W=None)`; a
+  slot per grip carrier in `_inputs_of`; `_solve_item`, `_free_of`, `paths_sea._Arrive` pass `grips=`; `read_cad` ends in
+  `grips.find_on`; `_merge` keeps GRIP rows (`GRIPS_WAS` over a model update); `remove_contact` / `remove` drop a made
+  squeeze; `_note` adds the kink words and the MBR at radius 0.
+- `blender/tracks.py`: `pad_height`, `gripping_runs(scene, item, carrier=None)`; `add(..., grip=True)` →
+  `grips.track_added`; `remove` → `grips.track_removed`; `after_model_update` → `grips.after_model_update`.
+
+**Piece D (subagent, Sonnet):** `ui_paths.py`, `ui_tracks.py`, `ops_paths.py` (+ an operator "Closes" → 
+`grips.switch_side`), tooltips. **Independent tests (subagent, Opus):** `tests/test_grips.py` only.
+
 ## Done when
 
 - [ ] GRIP contacts made by Add track along a cable, by a cable read / drawn after its tracks, and by a click on a

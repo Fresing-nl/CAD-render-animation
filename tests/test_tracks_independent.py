@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "tools"))
 import make_test_tracks as M  # noqa: E402
 
 import fresing_render  # noqa: E402
-from fresing_render.blender import animation, build, clash, joints, tracks  # noqa: E402
+from fresing_render.blender import animation, build, clash, joints, paths, tracks  # noqa: E402
 
 MODEL = os.path.join(HERE, "data", "test_tracks.step")
 NUM = M.NUMBERS
@@ -968,6 +968,10 @@ def test_model_update_while_posed(model):
     new parts' CAD places all the same."""
     sc = _sc()
     zero_all()
+    for it in paths.items(sc):                  # (task 0532c: a grip closes the pads again after a model update –
+        for c in it.contacts:                   # off here, so the lift stays where it was put)
+            if c.kind == "GRIP":
+                c.grips = False
     set_joint(CABLE, 0.37)
     set_joint(LIFT, 0.1)
     root = build.model_roots(sc)[0]

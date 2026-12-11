@@ -62,6 +62,7 @@ on its own it is made for hoses and loses a cable that is hundreds of radii long
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -103,6 +104,9 @@ class Path:
     counts: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))   # (W,) points per arc
     lifted: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))   # the wheels the cable does
     #                             not reach (indices): it passes them straight, their wrap is 0 (see ``solve``)
+    grip_first: np.ndarray = field(default_factory=lambda: np.zeros(0, dtype=np.int64))   # task 0532c: the index
+    #                             of each grip's entry in ``points`` (its exit is the next point)
+    grip_kink: np.ndarray = field(default_factory=lambda: np.zeros((0, 2)))   # (G, 2) rad: in and out of each grip
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -973,7 +977,8 @@ def _path(ch: _Chain, counts, step, name=_number, ease: int = 0, start_dir=None,
 
 def solve(start, wheels: list[Wheel], end, start_on_wheel: bool = False, end_on_wheel: bool = False,
           counts: list[int] | None = None, step: float = STEP, held: bool | None = None, wraps0=None,
-          ease: int = 0, start_dir=None, start_radius: float | None = None, lift_near: bool = False) -> Path:
+          ease: int = 0, start_dir=None, start_radius: float | None = None, lift_near: bool = False,
+          grips=None) -> Path:
     """The cable from ``start`` over the wheels to ``end`` (see the module's text).
 
     ``start_on_wheel`` / ``end_on_wheel``: the point lies on the first / last wheel (it is put on its circle) and
@@ -1002,7 +1007,13 @@ def solve(start, wheels: list[Wheel], end, start_on_wheel: bool = False, end_on_
     wheel the cable has left (``lifted`` names it). Wheels it really goes round are solved as without it; a drum the
     cable starts or ends on is never lifted.
 
+    ``grips`` (task 0532c): ``[(k, entry (3,), exit (3,)), …]`` – the cable runs straight through each tensioner's grip
+    (see ``solve_frames``); ``grip_first`` / ``grip_kink`` say where and how it meets them.
+
     Never raises on a path that cannot be: ``ok`` is False, ``problem`` says why, ``points`` is empty."""
+    if grips:
+        return _gripped_one(start, wheels, end, grips, start_on_wheel, end_on_wheel, counts, step, held, wraps0, ease,
+                            start_dir, start_radius, lift_near)
     wrong = _asked(len(wheels), counts, step, wraps0)
     if wrong:
         return _refusal(len(wheels), wrong)
@@ -1031,7 +1042,7 @@ def near_misses(ch: _Chain, on0: bool, on1: bool):
 
 def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool = False,
                  end_on_wheel: bool = False, counts=None, step: float = STEP, held: bool | None = None,
-                 wraps0=None, ease: int = 0, start_dir=None, start_radius=None) -> dict:
+                 wraps0=None, ease: int = 0, start_dir=None, start_radius=None, grips=None) -> dict:
     """``solve`` for F frames at once: starts (F, 3), centres (F, W, 3), axes (F, W, 3), radii (W,), sides (W,),
     ends (F, 3). Returns {"points": (F, n, 3), "s": (F, n), "wrap": (F, W), "length": (F,), "first": (W,),
     "counts": (W,), "ok": (F,), "bad": (F,), "problems": {frame: text}, "held": (F,) which frames have their
@@ -1051,7 +1062,17 @@ def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool
     frame has. A frame without a path (``ok`` False) keeps the shape of the last frame before it that has one (the
     first ones: of the first that has); with no good frame at all the points are 0.
 
-    ``ease`` / ``start_dir`` (F, 3) / ``start_radius`` (F,): as ``solve`` (task 0409)."""
+    ``ease`` / ``start_dir`` (F, 3) / ``start_radius`` (F,): as ``solve`` (task 0409).
+
+    ``grips`` (task 0532c): ``[(k, entry (F, 3), exit (F, 3)), …]`` in order along the cable – a tensioner's grip
+    between wheel k - 1 and wheel k (``k`` = how many wheels lie before it, 0 … W, never falling): the cable runs
+    straight from ``entry`` to ``exit`` there. It is solved in sections joined by the grips' straights
+    (``_gripped_frames``); the result has the keys above, wheel numbers as without grips, plus ``grip_first`` (G,) =
+    the index in ``points`` of each grip's entry (its exit is the next point) and ``grip_kink`` (F, G, 2) = the angle
+    (rad) between the cable and the grip's line where it comes in and where it goes out."""
+    if grips:
+        return _gripped_frames(starts, centres, axes, radii, sides, ends, grips, start_on_wheel, end_on_wheel, counts,
+                               step, held, wraps0, ease, start_dir, start_radius)
     starts = np.asarray(starts, dtype=np.float64).reshape(-1, 3)
     F = len(starts)
     radii = np.asarray(radii, dtype=np.float64).reshape(-1)
@@ -1089,6 +1110,158 @@ def solve_frames(starts, centres, axes, radii, sides, ends, start_on_wheel: bool
     problems = {int(f): _sentence(int(ch.code[f]), int(ch.bad[f]), int(ch.other[f])) for f in np.flatnonzero(~ok)}
     return {"points": pts, "s": s, "wrap": wrap, "length": s[:, -1].copy(), "first": first, "counts": cnt,
             "ok": ok, "bad": ch.bad.copy(), "problems": problems, "held": ch.held & ok, "lifted": lifted}
+
+
+GRIP_KINK = math.radians(1.0)   # task 0532c: a cable that meets a grip's line at more than this has a kink there
+
+
+def _grip_cuts(grips, W: int, F: int | None = None) -> tuple:
+    """(the grips as (k, entry, exit) arrays, the section borders [0, k1, k2, …, W]). Raises ValueError for grips
+    that do not lie between the wheels in order."""
+    shape = (-1, 3) if F is None else (F, 3)
+    gs = [(int(k), np.asarray(a, dtype=np.float64).reshape(shape), np.asarray(b, dtype=np.float64).reshape(shape))
+          for k, a, b in grips]
+    ks = [k for k, _a, _b in gs]
+    if any(k < 0 or k > W for k in ks) or ks != sorted(ks):
+        raise ValueError("grips must lie between the wheels, in order")
+    return gs, [0] + ks + [W]
+
+
+def _grip_words(text: str, i: int, last: bool) -> str:
+    """A section's refusal in the whole cable's words: its contacts renumbered, its ends named by their grips."""
+    if i:
+        text = text.replace("the cable's start", f"where the cable leaves grip {i}")
+        text = text.replace("The cable's start", f"Where the cable leaves grip {i}")
+    if not last:
+        text = text.replace("the cable's end", f"where the cable enters grip {i + 1}")
+        text = text.replace("The cable's end", f"Where the cable enters grip {i + 1}")
+    return text
+
+
+def _renumber(text: str, offset: int) -> str:
+    """A section's refusal names its contacts from 1: shift them to their numbers along the whole cable."""
+    if not offset:
+        return text
+    return re.sub(r"contact (\d+)", lambda m: f"contact {int(m.group(1)) + offset}", text)
+
+
+def _kinks(points: np.ndarray, firsts, gs) -> np.ndarray:
+    """(..., G, 2): the angle between the cable and each grip's line where it comes in and where it goes out."""
+    n = points.shape[-2]
+    out = np.zeros(points.shape[:-2] + (len(gs), 2))
+    for g, (_k, a, b) in enumerate(gs):
+        line = _unit(b - a)
+        e = int(firsts[g])
+        come = _unit(points[..., e, :] - points[..., max(e - 1, 0), :])
+        go = _unit(points[..., min(e + 2, n - 1), :] - points[..., e + 1, :])
+        come_ok = np.linalg.norm(points[..., e, :] - points[..., max(e - 1, 0), :], axis=-1) > 1e-12
+        go_ok = np.linalg.norm(points[..., min(e + 2, n - 1), :] - points[..., e + 1, :], axis=-1) > 1e-12
+        out[..., g, 0] = np.where(come_ok, np.arccos(np.clip(_dot(come, line), -1.0, 1.0)), 0.0)
+        out[..., g, 1] = np.where(go_ok, np.arccos(np.clip(_dot(go, line), -1.0, 1.0)), 0.0)
+    return out
+
+
+def _gripped_frames(starts, centres, axes, radii, sides, ends, grips, start_on_wheel: bool = False,
+                    end_on_wheel: bool = False, counts=None, step: float = STEP, held: bool | None = None,
+                    wraps0=None, ease: int = 0, start_dir=None, start_radius=None) -> dict:
+    """Task 0532c: ``solve_frames`` for a cable held straight by grips (tensioners) along its way. The cable is solved
+    in sections – start → the wheels before grip 1 → its entry; grip 1's exit → the wheels up to grip 2 → its entry;
+    … ; the last grip's exit → the rest → end – joined by the grips' straights (entry → exit). Only the first section
+    starts on a wheel / eases off a spool, only the last ends on one. Two grips with no wheel between them: a
+    straight between them."""
+    starts = np.asarray(starts, dtype=np.float64).reshape(-1, 3)
+    F = len(starts)
+    radii = np.asarray(radii, dtype=np.float64).reshape(-1)
+    W = len(radii)
+    centres = np.asarray(centres, dtype=np.float64).reshape(F, W, 3)
+    axes = np.asarray(axes, dtype=np.float64).reshape(F, W, 3)
+    sides = np.asarray(sides, dtype=np.float64).reshape(W)
+    ends = np.asarray(ends, dtype=np.float64).reshape(F, 3)
+    gs, cuts = _grip_cuts(grips, W, F)
+    heads = [starts] + [b for _k, _a, b in gs]
+    tails = [a for _k, a, _b in gs] + [ends]
+    cnt_all = None if counts is None else list(counts)
+    ref = None if wraps0 is None else list(np.asarray(wraps0, dtype=np.float64).reshape(W))
+    parts = []
+    for i in range(len(cuts) - 1):
+        lo, hi = cuts[i], cuts[i + 1]
+        last = i == len(cuts) - 2
+        parts.append(solve_frames(heads[i], centres[:, lo:hi], axes[:, lo:hi], radii[lo:hi], sides[lo:hi], tails[i],
+                                  start_on_wheel if i == 0 else False, end_on_wheel if last else False,
+                                  None if cnt_all is None else cnt_all[lo:hi], step, held,
+                                  None if ref is None else ref[lo:hi], ease,
+                                  start_dir if i == 0 else None, start_radius if i == 0 else None))
+    pts, ss, firsts, grip_first = [], [], [], []
+    offset, length = 0, np.zeros(F)
+    for i, r in enumerate(parts):
+        if i:
+            grip_first.append(offset - 1)       # the previous section's last point is the grip's entry
+            a, b = gs[i - 1][1], gs[i - 1][2]
+            length = length + np.linalg.norm(b - a, axis=1)
+        pts.append(r["points"])
+        ss.append(r["s"] + length[:, None])
+        firsts.append(np.asarray(r["first"], dtype=np.int64) + offset)
+        offset += r["points"].shape[1]
+        length = ss[-1][:, -1].copy()
+    points, s = np.concatenate(pts, axis=1), np.concatenate(ss, axis=1)
+    ok = np.logical_and.reduce([r["ok"] for r in parts])
+    bad = np.full(F, -1, dtype=np.int64)
+    problems: dict = {}
+    for i in reversed(range(len(parts))):
+        r, lo = parts[i], cuts[i]
+        for f, text in r["problems"].items():
+            problems[int(f)] = _grip_words(_renumber(text, lo), i, i == len(parts) - 1)
+            bad[f] = r["bad"][f] + lo if r["bad"][f] >= 0 else r["bad"][f]
+    return {"points": points, "s": s, "wrap": np.concatenate([r["wrap"] for r in parts], axis=1),
+            "length": s[:, -1].copy(), "first": np.concatenate(firsts).astype(np.int64),
+            "counts": np.concatenate([np.asarray(r["counts"], dtype=np.int64) for r in parts]), "ok": ok, "bad": bad,
+            "problems": problems, "held": np.logical_and.reduce([r["held"] for r in parts]),
+            "lifted": np.concatenate([r["lifted"] for r in parts], axis=1),
+            "grip_first": np.array(grip_first, dtype=np.int64), "grip_kink": _kinks(points, grip_first, gs)}
+
+
+def _gripped_one(start, wheels: list, end, grips, start_on_wheel: bool, end_on_wheel: bool, counts, step, held,
+                 wraps0, ease, start_dir, start_radius, lift_near: bool) -> Path:
+    """Task 0532c: ``solve`` for a cable held straight by grips (see ``_gripped_frames``): one ``solve`` per section,
+    ``lift_near`` in each."""
+    W = len(wheels)
+    try:
+        gs, cuts = _grip_cuts(grips, W)
+    except ValueError as exc:
+        return _refusal(W, str(exc))
+    gs = [(k, a.reshape(3), b.reshape(3)) for k, a, b in gs]
+    heads = [np.asarray(start, dtype=np.float64)] + [b for _k, _a, b in gs]
+    tails = [a for _k, a, _b in gs] + [np.asarray(end, dtype=np.float64)]
+    paths = []
+    for i in range(len(cuts) - 1):
+        lo, hi = cuts[i], cuts[i + 1]
+        last = i == len(cuts) - 2
+        r = solve(heads[i], wheels[lo:hi], tails[i], start_on_wheel if i == 0 else False,
+                  end_on_wheel if last else False, None if counts is None else list(counts)[lo:hi], step, held,
+                  None if wraps0 is None else list(wraps0)[lo:hi], ease, start_dir if i == 0 else None,
+                  start_radius if i == 0 else None, lift_near)
+        if not r.ok:
+            bad = r.bad + lo if r.bad >= 0 else r.bad
+            return _refusal(W, _grip_words(_renumber(r.problem, lo), i, last), bad)
+        paths.append(r)
+    pts, ss, firsts, lifted, grip_first = [], [], [], [], []
+    offset, length = 0, 0.0
+    for i, r in enumerate(paths):
+        if i:
+            grip_first.append(offset - 1)
+            length += float(np.linalg.norm(gs[i - 1][2] - gs[i - 1][1]))
+        pts.append(r.points)
+        ss.append(np.asarray(r.s) + length)
+        firsts.append(np.asarray(r.first, dtype=np.int64) + offset)
+        lifted.append(np.asarray(r.lifted, dtype=np.int64) + cuts[i])
+        offset += len(r.points)
+        length = float(ss[-1][-1])
+    points, s = np.concatenate(pts, axis=0), np.concatenate(ss)
+    return Path(True, "", -1, points, s, np.concatenate(firsts).astype(np.int64),
+                np.concatenate([np.asarray(r.wrap, dtype=np.float64) for r in paths]), float(s[-1]),
+                np.concatenate([np.asarray(r.counts, dtype=np.int64) for r in paths]),
+                np.concatenate(lifted).astype(np.int64), np.array(grip_first, dtype=np.int64),
+                _kinks(points, grip_first, gs))
 
 
 def tightest(wheels, wrap, least_wrap: float = math.radians(1.0)) -> tuple[int, float]:

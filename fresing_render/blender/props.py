@@ -3220,6 +3220,10 @@ def _cable_edited(self, context):
     from . import kinds
     kinds.edited(self)
     _cable_changed(self, context)
+    if context is not None and context.scene is not None and not self.get("_busy") \
+            and any(c.kind == "GRIP" for c in self.contacts):
+        from . import grips                     # (task 0532c: its tensioners' pads close on the new diameter)
+        grips.diameter_changed(context.scene, self)
 
 
 def _band_picked(self, context):
@@ -3408,6 +3412,14 @@ def _look_changed(self, context):
     _cable_changed(self, context)
 
 
+def _grip_changed(self, context):
+    """Task 0532c: "Grips the cable" switched: the cable is drawn with or without the grip, the pads close again."""
+    if context is None or context.scene is None or self.get("_busy"):
+        return
+    from . import grips
+    grips.toggled(context.scene, self)
+
+
 def _cable_contact_changed(self, context):
     """A setting of one contact changed (turns or not): the cable it belongs to is brought up to date."""
     if context is None or context.scene is None or self.get("_busy"):
@@ -3429,10 +3441,11 @@ class FRCableContact(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", description="The part the cable touches here")
     kind: EnumProperty(
         name="Kind", default="ROLLER",
-        items=[("SHEAVE", "Sheave", "The cable bends round it and turns it"),
-               ("ROLLER", "Roller", "The cable rests on it or runs past it and turns it"),
-               ("CHUTE", "Chute", "The cable bends round it and slides over it: it does not turn"),
-               ("BEND", "Bend", "A bend the cable was drawn with where no single part carries it")])
+        items=[("SHEAVE", "Sheave", "The cable bends round it and turns it", 0),
+               ("ROLLER", "Roller", "The cable rests on it or runs past it and turns it", 1),
+               ("CHUTE", "Chute", "The cable bends round it and slides over it: it does not turn", 2),
+               ("BEND", "Bend", "A bend the cable was drawn with where no single part carries it", 3),
+               ("GRIP", "Grip", "A tensioner whose pads hold the cable straight between its two tracks", 4)])
     part: PointerProperty(type=bpy.types.Object)           # the round part or the chute (none for a bend)
     part_uid: StringProperty()
     carrier: PointerProperty(type=bpy.types.Object)        # centre and axis are in this object's coordinates
@@ -3463,6 +3476,21 @@ class FRCableContact(bpy.types.PropertyGroup):
     let_go_frame: IntProperty(default=-1)                  # task 0082: from this frame on it stays where it was then
     #                                                        (in the seabed's coordinates for a cable into the sea),
     #                                                        whatever its carrier does; -1 = it stays with its carrier
+    # ---- task 0532c: a GRIP (a tensioner's two tracks hold the cable straight between their pads) ----
+    grips: BoolProperty(
+        name="Grips the cable", default=True, update=_grip_changed,
+        description="On: the tensioner's pads hold the cable straight between them, closed on its diameter, and the "
+                    "tension steps there. Off: its tracks only run with the cable, the cable is drawn as if the "
+                    "tensioner were not there")
+    normal: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))    # carrier coordinates: from the standing track's
+    #                                                        pad faces (``centre``) towards the cable's middle
+    length: FloatProperty(default=0.0)                     # m: the gripping length (the overlap of the pad rows)
+    tracks: StringProperty(default="")                     # the two tracks' keys (tracks.key_of), one per line
+    closes: StringProperty(default="")                     # the key of the track whose pads move ('' = both)
+    squeeze: StringProperty(default="")                    # the slide joint(s) that close the pads, one per line as
+    #                                                        "<joint name>|+1" or "|-1" (the way its + closes them)
+    squeeze_made: BoolProperty(default=False)              # the app made that joint (removed with the grip)
+    gap_cad: FloatProperty(default=0.0)                    # m: the pads' gap in the CAD pose
     swivel: StringProperty(
         name="Swivel", default="", update=_cable_contact_changed,
         description="The rotate joint of the swivel this sheave sits on (a sheave head that turns about a post). The "
@@ -3648,6 +3676,11 @@ class FRCable(bpy.types.PropertyGroup):
         name="Paint wear", subtype="FACTOR", default=0.35, min=0.0, max=1.0, update=_cable_changed,
         description="Served cable: how worn the bands' paint is. 0 = fresh with clean edges, 1 = ragged edges, "
                     "paint gone from the grooves and smudged black in places")
+    back_tension: FloatProperty(
+        name="Back tension", default=2.0, min=0.0, soft_max=100.0, precision=2,
+        description="The pull (kN) left in the cable on the carousel's or drum's side of the first tensioner that "
+                    "grips it. The tensioners share the drop from the cable's top tension down to this evenly; "
+                    "each grip's row shows what it holds. Friction on rollers and chutes is left out")
     mbr: FloatProperty(
         name="Smallest bend", unit="LENGTH", default=0.0, min=0.0, soft_max=10.0, precision=4, update=_cable_edited,
         description="The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middle of "
