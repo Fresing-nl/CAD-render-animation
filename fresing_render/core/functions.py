@@ -792,6 +792,22 @@ fn(id="scene.maker_plan", title="Surroundings maker: your floor plan under the f
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
+fn(id="scene.terrain", title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
+   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.467", short="Terrain",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
+fn(id="scene.terrain_brushes", title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",
+   since="0.2.467", short="Shape the ground",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
+fn(id="scene.terrain_paint", title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
+   since="0.2.467", short="Paint the ground",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
+fn(id="scene.terrain_map", title="The ground as a map: ground kinds in colour, hill shading, height lines",
+   family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.467",
+   short="Map view", workspaces=("cnc", "offshore", "product", "education", "lifting"))           # task 0627b
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
