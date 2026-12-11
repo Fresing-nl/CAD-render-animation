@@ -16,6 +16,18 @@ On the test crane with the crane lesson's joints, cylinder and animation, in the
         --enable-event-simulate --python tools/ui_test_copy.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_copy)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "copy",
+    "checks": 20,
+    "run": "app",
+    "about": ("Real app: Copy and Paste – Ctrl+C copies the crane, Ctrl+V pastes 'TEST.CRANE (2)' beside it with joints"
+              " 'Boom (2)', 'Trolley (2)' and its cylinder, selected and free, the Move / turn window opens and says "
+              "what came along, the copy's boom moves by itself; Ctrl+Z takes the copy away in one step; the right-"
+              'click menu; Paste here puts it on the clicked spot; the Client view makes no copy (ui_test_copy.py)'),
+}
+
 import importlib
 import math
 import os

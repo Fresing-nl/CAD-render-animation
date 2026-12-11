@@ -9,6 +9,18 @@ What it drives (so a lane run that changes them picks it): the app's surrounding
 Run as ``ui_test_surroundings.py`` (the same install, screen and folds); log and pictures go to $UITEST_OUT.
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "surroundingshall",
+    "checks": 7,
+    "checks_quick": 2,       # UITEST_QUICK=1 skips renders and the queue
+    "run": "app",
+    "about": ('Real app: surroundings in the queue – a still on a vessel deck (Cycles) and a video in a detailed '
+              "factory hall (EEVEE), the other half of the surroundings test's queue (task 0583d; "
+              'ui_test_surroundings_hall.py)'),
+}
+
 import os
 import runpy
 

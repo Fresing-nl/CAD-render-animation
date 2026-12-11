@@ -2,7 +2,7 @@ name: Tests
 
 # Runs by itself at every push and pull request (task 0036 made it parallel; task 0583a: ~40-50 jobs of ~12 min, about
 # 16 minutes in all):
-#   - precheck (~1 min, first): version clash, CHANGELOG heading, MIN_CHECKS / MIN_LINES_*, the plan covers every
+#   - precheck (~1 min, first): version clash, CHANGELOG heading, real-app META / PC-check line ids, the plan covers every
 #     test, TASKS.md; it also picks the mode of the run (tools/ci_precheck.py):
 #       full   everything below
 #       docs   only documentation/version lines changed since a green commit: build + tooltip check + guide

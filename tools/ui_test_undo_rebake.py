@@ -6,6 +6,16 @@ changes, the re-bake job runs; any other action; Undo – the app works the cabl
         --python tools/ui_test_undo_rebake.py
 Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_undo_rebake)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "undorebake",
+    "checks": 4,
+    "run": "app",
+    "about": ('Real app: Undo after a cable re-bake works the cables out again for the motion the scene has '
+              '(ui_test_undo_rebake.py)'),
+}
+
 import importlib
 import os
 import time

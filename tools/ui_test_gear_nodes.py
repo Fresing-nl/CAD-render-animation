@@ -15,6 +15,21 @@ pictures). Pictures for the owner go to $UITEST_OUT/img.
         -p 0 0 2560 1440 --app-template fresing_render --enable-event-simulate --python tools/ui_test_gear_nodes.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "gearnodes",
+    "checks": 45,
+    "run": "app",
+    "about": ('Real app: the lifting-gear canvas, top-down (task 0545) – our Home at 100 %, one calm node look, dots '
+              'and use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and '
+              "no empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the "
+              'gear strip (a click with and without a node selected, hover, 200 %), X by the rules, Ctrl+C / Ctrl+V, '
+              'the Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed; task 0548: the fold × 4 – a '
+              'click unfolds, Fold alike, an edit on all four legs and one Ctrl+Z, the 190-node set folded / unfolded '
+              '(ui_test_gear_nodes.py)'),
+}
+
 import importlib
 import json
 import os
