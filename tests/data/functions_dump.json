@@ -4690,6 +4690,30 @@
 "short": ""
 },
 {
+"id": "scene.hall_floor",
+"title": "A hall's floor: Used or Clean",
+"family": "scene",
+"panel": "FRESING_PT_scene",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "env_floor",
+"guide": "hall-floor",
+"tour": [
+"hall_floor"
+],
+"pccheck": [
+"scene.hall_floor"
+],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "scene.light",
 "title": "Light",
 "family": "scene",

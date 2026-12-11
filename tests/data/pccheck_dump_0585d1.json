@@ -2346,6 +2346,22 @@
    "code": "937c0f883a6e3c44"
   },
   {
+   "id": "scene.hall_floor",
+   "title": "Halls: a floor that is worked on, the warehouse from bay copies",
+   "since": "0.2.469",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then Floor: Clean gives the floor of before",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_hall_floor",
+   "code": "c4f127aeac6ac396"
+  },
+  {
    "id": "scene.props",
    "title": "Props for scale and people in detail",
    "since": "0.2.124",
@@ -5420,6 +5436,7 @@
   "scene_blur",
   "scene_format_fit",
   "scene_hall",
+  "scene_hall_floor",
   "scene_looks",
   "scene_ocean_types",
   "scene_props",
@@ -5635,6 +5652,7 @@
    "scene.vessel_motion",
    "scene.vessel_work",
    "scene.hall",
+   "scene.hall_floor",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -6042,6 +6060,7 @@
     "scene.vessel_motion",
     "scene.vessel_work",
     "scene.hall",
+    "scene.hall_floor",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -6219,6 +6238,7 @@
     "tour.leave_out",
     "tour.ralscheme",
     "tour.usebox",
+    "tour.hall_floor",
     "tour.joint",
     "tour.stack",
     "tour.fade",
@@ -6513,6 +6533,7 @@
    "scene.vessel_motion",
    "scene.vessel_work",
    "scene.hall",
+   "scene.hall_floor",
    "scene.props",
    "toolchange.person",
    "people.walk",
