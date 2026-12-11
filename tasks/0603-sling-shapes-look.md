@@ -58,11 +58,11 @@ A sling round a part looks like the real thing in a render and close up – the 
 
 ## Done when
 
-- [ ] the owner's OK on the pictures (his words in the report)
-- [ ] tests: closed meshes, triangle counts per detail level, colours by WLL, two strands for an endless sling, the
+- [x] the owner's OK on the pictures (his words in the report)
+- [x] tests: closed meshes, triangle counts per detail level, colours by WLL, two strands for an endless sling, the
       through-pass at a choke, nothing inside the part / floating (tolerance named), a band's normal follows the part
-- [ ] every size and colour rule read at its source and named, or marked as a planning number
-- [ ] tests green on GitHub, merged with a version (CLAUDE.md 7), report filled in; TASKS.md: 0604 "after 0603" lifted
+- [x] every size and colour rule read at its source and named, or marked as a planning number
+- [x] tests green on GitHub, merged with a version (CLAUDE.md 7), report filled in; TASKS.md: 0604 "after 0603" lifted
 
 ## Not in this task
 
@@ -219,5 +219,18 @@ does pass through its eye); a web choke on a hexagon that moves 2.9 mm with the 
 - The label sits on the free leg the path is written toward – which leg that is follows the path's direction.
 - The looks cost 1.40 x / 1.33 x a plain paint in Cycles (`data/look_costs.json`; `spangle` is 1.41 x).
 - The sizes and the colour code are planning numbers until someone reads EN 1492-1 / -2 at the source.
-- **Runs:** so far 1 lane run (red: one test of another look asked to be the newest in the library – fixed) + the
-  lane run of the pictures push. The `[full run]`, the claim and the catch-up follow after the owner's OK.
+- **Merged as 0.2.464** (11 Dec 2026; `main` at `cee0eebc`, release published, the old-version update check and
+  "Offer the release" green).
+- **Runs:** 2 lane runs (the first red: one test of another look asked to be the newest in the library – fixed);
+  1 `[full run]` (green after re-running two pieces that failed outside the change: Windows `web3d.small` got no
+  answer from the browser, real-app `renderstop` stopped 0.9 s late); after the claim **2 full runs instead of one
+  catch-up**: `main` had moved the test tour into one file per set (0585d3), so the one-line change of the finishes
+  check had to be carried over by hand (a hand-settled conflict runs full), and the first of them was red for a real
+  reason – `tests/test_tour_split.py` compares the tour with a recorded list, which had to be written again for the
+  set's new `changed=` (fixed, one push); in both, the piece with `test_drum_side_0409_independent`'s wind-speed time
+  box (1.55 / 1.56 s against 1.5 s; plain, not this task's code) was red and went green on a re-run of that piece.
+  The fast-forward's run on `main` was a docs run (`main` had moved by a task-list file).
+- **Waited for the version claim about 50 min** (several tasks queued; 0620a held it 39 min).
+- **For the lead:** `test_drum_side_0409_independent.py::test_wind_speed_ten_layers_twenty_turns[LEBUS]` is at its
+  limit on GitHub's runners (failed 2 of 3 times here) – its box wants widening or the test a faster set-up. A task
+  that changes a tour set's `changed=` must run `python tests/test_tour_split.py --write` (not in CLAUDE.md yet).
