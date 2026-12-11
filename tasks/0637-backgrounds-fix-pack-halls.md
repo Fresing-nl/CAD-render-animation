@@ -239,7 +239,29 @@ In `tasks/img/` (before = `main` at 0.2.449, after = this branch with Floor: Use
 - `0637-racks-before-after.jpg` – the warehouse's racks close up at 100 %.
 - `0637-light-try.jpg` – the light try that was left out (section 4).
 
-**The owner's OK:** not given yet.
+**The owner's OK (11 Dec 2026):** "My OK on the pictures, with one change: the hairline cracks in the warehouse floor
+are wavy loops that look scribbled. Make them run mostly straight with small kinks and the odd branch, as concrete
+cracks do. Keep them within the time rule. Retake 0637-warehouse-before-after.jpg and
+0637-feet-cnc-assembly-after.jpg, then stop with WAITING FOR YOU. Don't claim yet: the queue is 0610 → 0584b first."
+
+**Round 2 – the cracks (done, waiting for the owner's look at the two retakes; no claim):**
+
+- Cracks are now lines 6.3 m apart, turned 0.3 rad from the joints, that run straight and change direction by a few
+  degrees every metre or so (two triangle waves of different lengths), with a branch at 23° about every 11 m along a
+  line; a noise shows pieces of them. Plain maths, no pattern node (`floor_looks._joints`, `CRACK_APART / _TURN /
+  _BRANCH`).
+- **Time rule:** the session's machine was swapped at a restart (the same renders take ~1.45 × as long on the new
+  one), so old and new were timed side by side on the new machine, Assembly hall, 640 × 360 Preview, in turns:
+  close shot at the feet – version of the OK 28.5 / 28.8 / 28.7 s, new 28.3 / 28.5 / 28.4 s; front view – 31.3 / 32.3 s
+  against 31.2 / 31.8 s; with the final width and colour once more: close 27.3 / 27.1 s against 27.7 / 27.4 s, front
+  30.6 s against 29.8 s. **The same as the version of the OK within the measuring noise (about ± 2 %).** Two forms that were not kept: the edges of long,
+  narrow cells (a Voronoi "distance to edge": looked right, +4 %), and the maths lines with the joints' groove still
+  in the bump (+0.6 % front, +1.7 % close). The joint's groove left the bump to pay for the cracks; the joint itself
+  is drawn as before.
+- Half a crack's width is 2 mm, broken out to 8 mm in places, dark with dirt. **From across the hall they hardly
+  show** (a pixel is 6–15 mm of floor there): the warehouse retake shows the loops gone, the close-up shows the cracks.
+- The times printed on the pictures are the first machine's (sections 1–2); the retakes carry those times.
+- GitHub: a third lane run for this round.
 
 ### Tests, PC check, tour, guide
 

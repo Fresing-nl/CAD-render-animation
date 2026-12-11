@@ -54,6 +54,9 @@ HALL_LOOKS = {
     "floor_worn_green": {"base": srgb(0.42, 0.52, 0.47), "coating": True},
     "floor_worn_concrete": {"base": srgb(0.62, 0.61, 0.58), "coating": False},
 }
+#: hairline cracks: metres between two lines, how far they are turned from the slab's joints (rad), metres along a
+#: line from one branch to the next
+CRACK_APART, CRACK_TURN, CRACK_BRANCH = 6.3, 0.3, 11.0
 HALL_SEEDS = {"FACTORY": 1.0, "CNC": 2.0, "ASSEMBLY": 3.0, "WAREHOUSE": 4.0}     # each hall its own stains and marks
 LINE_LOOKS = {"line_yellow_worn": "RAL 1023"}
 KEYS = tuple(HALL_LOOKS) + tuple(LINE_LOOKS)
@@ -372,12 +375,22 @@ def _joints(f, chipped: float = 1.0) -> tuple:
     half = W.JOINT / 2
     jd = b.m("MINIMUM", b.m("PINGPONG", b.add(f["x"], 1.7), half), b.m("PINGPONG", b.add(f["y"], 3.0), half))
     joint = b.m("LESS_THAN", jd, b.step(f["n_fine"], 0.55, 0.8, 0.004, 0.004 + 0.013 * chipped))
-    # cracks: the level line of a wide noise, made ragged by the fine one, shown where n_fade lets it (a cell
-    # pattern's edges looked better from above and cost as much as six octaves of noise)
-    line = b.m("ABSOLUTE", b.m("MULTIPLY_ADD", f["n_fine"], 0.02, b.sub(f["n_side"], 0.51)))
-    # … and only on one side of a second noise: a level line alone closes into rings, like a map's contour lines
-    shown = b.mul(b.step(f["n_fade"], 0.56, 0.62), b.m("GREATER_THAN", f["n_mid"], 0.53))
-    crack = b.mul(b.m("LESS_THAN", line, 0.0035), shown)
+    # cracks: lines a few metres apart that run mostly straight (turned a little from the joints), change direction
+    # by a few degrees every metre or so (two triangle waves of different lengths: four slopes), and send off a
+    # branch at a shallow angle now and then; shown where n_fade lets them. Plain maths, no pattern node: a level line
+    # of a noise closed into wavy rings (the owner's "scribbled", 11 Dec 2026), and the edges of long cells looked
+    # right but cost 4 % of a render.
+    ca, sa = math.cos(CRACK_TURN), math.sin(CRACK_TURN)
+    along = b.m("MULTIPLY_ADD", f["x"], ca, b.mul(f["y"], sa))
+    strip = b.m("MULTIPLY_ADD", f["x"], -sa / CRACK_APART, b.mul(f["y"], ca / CRACK_APART))
+    along = b.m("MULTIPLY_ADD", b.m("FLOOR", strip), 3.7, along)           # every line its own kinks
+    bend = b.m("MULTIPLY_ADD", b.m("PINGPONG", along, 2.6), 0.07, b.mul(b.m("PINGPONG", along, 0.83), 0.05))
+    side = b.sub(b.m("MULTIPLY_ADD", b.m("FRACT", strip), CRACK_APART, -0.5 * CRACK_APART + 0.11), bend)
+    width = b.step(f["n_fine"], 0.45, 0.8, 0.002, 0.008)        # half the width: 4 mm, broken out to 16
+    main = b.m("LESS_THAN", b.m("ABSOLUTE", side), width)
+    away = b.m("MULTIPLY_ADD", b.m("FRACT", b.mul(along, 1.0 / CRACK_BRANCH)), -0.42 * CRACK_BRANCH, side)
+    branch = b.mul(b.m("LESS_THAN", b.m("ABSOLUTE", away), width), b.m("LESS_THAN", side, 1.3))
+    crack = b.mul(b.m("MAXIMUM", main, branch), b.step(f["n_fade"], 0.54, 0.60))
     return joint, crack, jd
 
 
@@ -396,7 +409,7 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
     b = f["b"]
     n_mid, n_fine, Tn = f["n_mid"], f["n_fine"], f["Tn"]
     patch, patch_edge, patch_rnd = _patches(f)
-    joint, crack, joint_at = _joints(f, 0.25 if coating else 1.0)
+    joint, crack, _ = _joints(f, 0.25 if coating else 1.0)
     marks = _marks(f)
     stain, wet = _stains(f)
     grit = b.noise(f["pn"], 240.0, 0.0)
@@ -426,7 +439,7 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.add(rough, b.mul(b.mul(scratch, 0.10), b.mul(scuff, b.sub(1.0, gone))))
         coat = b.mul(b.mul(b.sub(1.0, scuff), b.sub(1.0, gone)), 0.3)
         height = b.mul(grit, 0.0004)
-        joint_dark, joint_deep, mark_k = 0.45, 0.001, 0.45
+        joint_dark, mark_k = 0.45, 0.45
         plain = tuple(0.8 * c + 0.2 * 0.4 for c in base)
     else:
         cloud = b.m("MULTIPLY_ADD", f["n_big"], 0.55, b.mul(n_mid, 0.45))
@@ -442,10 +455,10 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.add(rough, b.mul(scratch, 0.08))
         coat = None
         height = b.mul(grit, 0.0008)
-        joint_dark, joint_deep, mark_k = 0.9, 0.006, 0.6
+        joint_dark, mark_k = 0.9, 0.6
         plain = tuple(0.82 * c for c in base)
     col = b.mix(b.mul(joint, joint_dark), col, (0.06, 0.06, 0.06))
-    col = b.mix(b.mul(crack, 0.55), col, (0.08, 0.08, 0.08))
+    col = b.mix(b.mul(crack, 0.75), col, (0.07, 0.07, 0.07))
     col = b.mix(b.mul(marks, mark_k), col, RUBBER)
     col = b.mix(stain, col, OIL)
     rough = b.lerp(b.mul(marks, 0.6), rough, 0.6)
@@ -455,8 +468,8 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.lerp(b.mul(dust, 0.8), rough, 0.9)
         if coat is not None:
             coat = b.mul(coat, b.sub(1.0, dust))
-    height = b.m("MULTIPLY_ADD", b.m("LESS_THAN", joint_at, 0.005), -joint_deep, height)
-    # (a Bump node works its height out three times: it gets the grit and the joints only, never the whole look)
+    # (a Bump node works its height out three times: it gets the grit only – never the whole look, and since the
+    # straight cracks (11 Dec 2026) not the joints' groove either: that pays for the cracks; the joint stays drawn)
     bump = t.node("ShaderNodeBump", Strength=1.0, Distance=1.0, Height=height)
     full = _principled(t, b, col, rough, bump.outputs["Normal"], coat)
     if not fast:
