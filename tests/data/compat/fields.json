@@ -14178,6 +14178,12 @@
    ],
    "kind": "derived"
   },
+  "fr_lead_more": {
+   "files": [
+    "blender/ui_lead_motions.py"
+   ],
+   "kind": "name"
+  },
   "fr_lead_rebuild": {
    "files": [
     "blender/lead_motions.py"
