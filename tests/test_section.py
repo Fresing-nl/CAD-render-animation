@@ -1,6 +1,7 @@
 """Cutaway / section view (task 0086): plane and box cuts, cap colour, the cut as a slide joint."""
 
 import math
+import pickrow  # noqa: E402
 import os
 import subprocess
 import sys
@@ -474,7 +475,7 @@ def test_operators_and_decals_go_along():
     bpy.ops.object.select_all(action="DESELECT")
     panel.select_set(True)
     bpy.context.view_layer.objects.active = panel
-    sc.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     sc.fresing.cut_new_shape = "BOX"
     assert bpy.ops.fresing.cut_add(what="SELECTED") == {"FINISHED"}
     cut = section.active(sc)

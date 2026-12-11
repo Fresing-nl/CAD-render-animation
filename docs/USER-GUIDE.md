@@ -2197,9 +2197,9 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
-- **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part). **Click the same part again** to go one level deeper – see
-  [What a click picks](#click-pick).
+- **What a click in the view selects** is set by the row **Pick: Part · Sub · 1 · 2 · 3 · Top** in the 3D view's
+  header (it starts at 1: the first sub-assembly under the model). **Click the same part again** to go one level deeper
+  – see [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2228,17 +2228,37 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
 A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
 shows, never one beside it or behind it, also when you click the same spot many times.
 
-1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
-   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
-   active one, and 2 Structure opens down to what was picked.
+1. **Click a part.** What gets selected is the level the row **Pick** in the 3D view's header says (see
+   [The level row](#pick-row)): the part itself, its sub-assembly, the first, second or third level under the model,
+   or the whole model. The part you clicked is the active one, and 2 Structure opens down to what was picked.
 2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
    next one, down to the part itself. One more click goes back to where you started. A click on another part starts
-   again at the level of **Click selects**.
+   again at the level of the row.
 3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
    select. A click on empty space selects nothing.
 
 While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
 to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
+
+<a id="pick-row"></a>
+### The level row, the breadcrumb and Page Up / Page Down
+
+<img class="wide" src="img/pick_row.png" alt="The 3D view's header: the row Pick: Part, Sub, 1, 2, 3, Top and the breadcrumb of the picked part">
+
+In the 3D view's header, next to the view buttons:
+
+1. **Pick: Part · Sub · 1 · 2 · 3 · Top** – what a click selects. **Part** is the one part, **Sub** the sub-assembly
+   the part is in, **1 · 2 · 3** the first, second and third level under the model, **Top** the whole model. It starts
+   at **1**. The choice is yours: it stays for every project and after you restart the app.
+2. **The breadcrumb** right of it shows where the picked part sits in the model, from the whole model down to the
+   part – each name is a button; click one to select that level. The one that is picked is pressed in. On a narrow
+   window the middle names fold into **…**; click it for the list of them.
+3. **Page Up** selects one level up, **Page Down** one level down, from what is picked; the row follows. At the
+   whole model and at the part they stop. Many compact and laptop keyboards have them as **Fn + Up / Down**. You can
+   give them other keys in **Fresing Settings > Keys**.
+4. A sub-assembly you picked in 2 Structure: **Page Up** goes up from it; **Page Down** does nothing.
+
+The row and the breadcrumb are also in the Client view; there they only change what the next click would pick.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -4523,7 +4543,7 @@ view keeps its name in the project: open the window again later and it is there,
 1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
    each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
    the parts.
-2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (the **Pick** row in the 3D view's header: the
    whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
 3. Move it: **press on the piece in the 3D view and drag** – let go and it stays there. Or press **Drag in the view**

@@ -1678,14 +1678,14 @@ def _check_click_pick(scene):
     vl = ctx.view_layer
     before = [o for o in ctx.selected_objects]
     act = vl.objects.active
-    old = scene.fresing.pick_mode
+    old = pick.row_id()
     try:
-        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.set_row("L1", create=True)
         pick.forget()
         got = [pick.click(ctx, wheel, 400, 300).get("fr_name") for _k in range(3)]
         n = len(ctx.selected_objects)
     finally:
-        scene.fresing.pick_mode = old
+        pick.set_row(old, create=True)
         pick.forget()
         for o in ctx.selected_objects:
             o.select_set(False)
@@ -1698,12 +1698,71 @@ def _check_click_pick(scene):
 
 
 stop("click_pick", OUT, HUB_SET, "What a click picks",
-     "Click the trolley's wheel: the whole trolley turns orange (2 Structure > Click selects: Subassembly) and the wheel "
+     "Click the trolley's wheel: the whole trolley turns orange (the row Pick in the 3D view's header says 1) and the wheel "
      "is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many "
      "times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click "
      "the boom adds it; a drag on empty space is a box select.",
-     where="The 3D view; 2 Structure > Click selects", since="0.2.423", shot="Tour view",
+     where="The 3D view and its header (Pick row)", since="0.2.423", shot="Tour view",
      check=_check_click_pick, auto=lambda ctx, scene, st: "", order=1610)
+
+
+def _check_pick_row(scene):
+    """Task 0553b: the header's row Part · Sub · 1 · 2 · 3 · Top – Top, then Page Down twice, then a crumb (the clicks'
+    own work without a window: ``pick.click``, the operators the keys and the crumbs run; the row is put back)."""
+    import bpy
+
+    from .. import build, logic, pick, pick_header
+    wheel = next((o for o in scene.objects if o.get("fr_name") == "WHEEL"), None)
+    _check(wheel is not None, "the trolley's wheel is missing")
+    _check(hasattr(bpy.ops.fresing, "pick_step") and hasattr(bpy.types, "FRESING_MT_pick_folded"),
+           "the level row's key operator or the folded-crumbs menu is missing")
+    ctx = bpy.context
+    vl = ctx.view_layer
+    before = [o for o in ctx.selected_objects]
+    act = vl.objects.active
+    old = pick.row_id()
+    try:
+        pick.set_row("TOP", create=True)
+        pick.forget()
+        top = pick.click(ctx, wheel, 400, 300)
+        chain = logic.chain_of(wheel, logic.cached_tree(scene))
+        _check(top == chain[0], f"with the row on Top a click picked {top.get('fr_name')}, not the whole model")
+        names = []
+        steps = min(2, len(chain) - 1)
+        for _k in range(steps):
+            _check(bpy.ops.fresing.pick_step(up=False) == {"FINISHED"}, "Page Down did nothing")
+            got = pick.picked_depth(ctx)
+            names.append(got[1][got[2]].get(build.PROP_NAME))
+            _check(got[1][got[2]] == chain[_k + 1], f"Page Down {_k + 1} picked {names[-1]}")
+        _check(pick.row_id() == core_id(len(chain), steps), f"the row says {pick.row_id()} after {steps} steps down")
+        _check(bpy.ops.fresing.pick_crumb(depth=len(chain) - 1) == {"FINISHED"}
+               and [o.name for o in ctx.selected_objects] == [wheel.name] and pick.row_id() == "PART",
+               "a crumb on the part did not select only the part, or the row did not follow")
+        shown, folded = pick_header.core.plan(["MODEL", "DECK", "ROOM", "LINEUP", "CABINET", "BODY"], 5, 40)
+        _check(bool(folded) and shown[0][0] == 0 and 5 in [i for i, _t in shown], "a narrow header does not fold the crumbs into the '…' menu")
+    finally:
+        pick.set_row(old, create=True)
+        pick.forget()
+        for o in ctx.selected_objects:
+            o.select_set(False)
+        for o in before:
+            o.select_set(True)
+        vl.objects.active = act
+    return f"Top: {top.get('fr_name')}, Page Down: {', '.join(names)}, then the part"
+
+
+def core_id(n: int, depth: int) -> str:
+    from ...core import pick as core
+    return core.id_of_depth(depth, n)
+
+
+stop("pick_row", OUT, HUB_SET, "The level row, the breadcrumb and Page Up / Page Down",
+     "In the 3D view's header: Pick: Part · Sub · 1 · 2 · 3 · Top – the choice stays after a restart. Put it on Top and "
+     "click the trolley's wheel: the whole crane turns orange, the breadcrumb right of the row shows the chain from the "
+     "model to the wheel with the model pressed in. Press Page Down twice (Fn + Down on a compact keyboard): one level "
+     "down each time, the row follows. Click a name in the breadcrumb: that level is picked.",
+     where="The 3D view's header (Pick row); Page Up / Page Down", since="0.2.469", shot="Tour view",
+     check=_check_pick_row, auto=lambda ctx, scene, st: "", order=1615)
 
 
 def _check_usage(scene):

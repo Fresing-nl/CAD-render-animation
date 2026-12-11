@@ -704,7 +704,8 @@ def stress_panel(ctx):
     pick = parts[len(parts) // 2]
     pick.select_set(True)
     bpy.context.view_layer.objects.active = pick
-    scene.fresing.pick_mode = "SUBASSEMBLY"
+    from ..blender import pick as pick_row
+    pick_row.set_row("L1", create=True)
     context = bpy.context
 
     def old():

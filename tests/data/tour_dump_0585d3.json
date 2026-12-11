@@ -4127,8 +4127,8 @@
    "group": "Output",
    "set": "crane",
    "title": "What a click picks",
-   "see": "Click the trolley's wheel: the whole trolley turns orange (2 Structure > Click selects: Subassembly) and the wheel is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click the boom adds it; a drag on empty space is a box select.",
-   "where": "The 3D view; 2 Structure > Click selects",
+   "see": "Click the trolley's wheel: the whole trolley turns orange (the row Pick in the 3D view's header says 1) and the wheel is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click the boom adds it; a drag on empty space is a box select.",
+   "where": "The 3D view and its header (Pick row)",
    "since": "0.2.423",
    "changed": "",
    "shot": "Tour view",
@@ -4144,6 +4144,27 @@
   },
   {
    "number": 165,
+   "id": "pick_row",
+   "group": "Output",
+   "set": "crane",
+   "title": "The level row, the breadcrumb and Page Up / Page Down",
+   "see": "In the 3D view's header: Pick: Part · Sub · 1 · 2 · 3 · Top – the choice stays after a restart. Put it on Top and click the trolley's wheel: the whole crane turns orange, the breadcrumb right of the row shows the chain from the model to the wheel with the model pressed in. Press Page Down twice (Fn + Down on a compact keyboard): one level down each time, the row follows. Click a name in the breadcrumb: that level is picked.",
+   "where": "The 3D view's header (Pick row); Page Up / Page Down",
+   "since": "0.2.469",
+   "changed": "",
+   "shot": "Tour view",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_pick_row",
+   "auto": "<lambda>",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 166,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -4164,7 +4185,7 @@
    "makes": false
   },
   {
-   "number": 166,
+   "number": 167,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -4185,7 +4206,7 @@
    "makes": false
   },
   {
-   "number": 167,
+   "number": 168,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -4206,7 +4227,7 @@
    "makes": false
   },
   {
-   "number": 168,
+   "number": 169,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -4227,7 +4248,7 @@
    "makes": false
   },
   {
-   "number": 169,
+   "number": 170,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -4248,7 +4269,7 @@
    "makes": false
   },
   {
-   "number": 170,
+   "number": 171,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -4269,7 +4290,7 @@
    "makes": false
   },
   {
-   "number": 171,
+   "number": 172,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -4290,7 +4311,7 @@
    "makes": false
   },
   {
-   "number": 172,
+   "number": 173,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -4311,7 +4332,7 @@
    "makes": false
   },
   {
-   "number": 173,
+   "number": 174,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -4332,7 +4353,7 @@
    "makes": false
   },
   {
-   "number": 174,
+   "number": 175,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -4353,7 +4374,7 @@
    "makes": false
   },
   {
-   "number": 175,
+   "number": 176,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -4374,7 +4395,7 @@
    "makes": false
   },
   {
-   "number": 176,
+   "number": 177,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -4395,7 +4416,7 @@
    "makes": false
   },
   {
-   "number": 177,
+   "number": 178,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -4416,7 +4437,7 @@
    "makes": false
   },
   {
-   "number": 178,
+   "number": 179,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -4437,7 +4458,7 @@
    "makes": false
   },
   {
-   "number": 179,
+   "number": 180,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -4458,7 +4479,7 @@
    "makes": false
   },
   {
-   "number": 180,
+   "number": 181,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -4479,7 +4500,7 @@
    "makes": false
   },
   {
-   "number": 181,
+   "number": 182,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -4500,7 +4521,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 183,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -4521,7 +4542,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 184,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -4544,7 +4565,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "c7d40e0273a3c224",
+   "fp": "7b730f694729a5fb",
    "added": "0.2.47",
    "changed": "0.2.446",
    "models": [
@@ -4586,6 +4607,7 @@
     "_check_own_material",
     "_check_panel_back",
     "_check_parts_list",
+    "_check_pick_row",
     "_check_poly_haven",
     "_check_queue",
     "_check_quick_look",
@@ -4628,6 +4650,7 @@
     "bpy_abspath",
     "camera_curve",
     "camera_rides",
+    "core_id",
     "fade_and_trail",
     "hand_key",
     "lead_set_up",
@@ -4847,8 +4870,13 @@
      "changed": ""
     },
     "click_pick": {
-     "fp": "7e151dc6fee2c20d",
+     "fp": "b50a67e998edfc3d",
      "since": "0.2.423",
+     "changed": ""
+    },
+    "pick_row": {
+     "fp": "ffbe07ac3378e7e3",
+     "since": "0.2.469",
      "changed": ""
     },
     "usage": {
@@ -7202,6 +7230,10 @@
     "crane"
    ],
    [
+    "tour.pick_row",
+    "crane"
+   ],
+   [
     "tour.usage",
     "crane"
    ],
@@ -7444,6 +7476,7 @@
    "tour.start_here",
    "tour.keys",
    "tour.click_pick",
+   "tour.pick_row",
    "tour.usage",
    "tour.settings",
    "tour.keys_tab",
@@ -7629,6 +7662,7 @@
    "start_here",
    "keys",
    "click_pick",
+   "pick_row",
    "usage",
    "settings",
    "keys_tab",

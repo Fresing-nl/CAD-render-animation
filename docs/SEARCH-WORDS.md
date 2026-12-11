@@ -80,3 +80,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | first job, beginner, quick job, newcomer | #job-cards |
 | spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
+| level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |

@@ -2149,11 +2149,11 @@
 "id": "structure.click_pick",
 "title": "A click in the view: the part right under the pointer, or its sub-assembly; click it again to go one level deeper",
 "family": "import",
-"panel": "FRESING_PT_structure",
+"panel": "VIEW3D_HT_header",
 "fold": "",
-"button": "",
+"button": "fresing.click_pick",
 "text": "",
-"prop": "pick_mode",
+"prop": "",
 "guide": "click-pick",
 "tour": [
 "click_pick"
@@ -2163,7 +2163,7 @@
 ],
 "lesson": "",
 "since": "0.2.423",
-"changed": "",
+"changed": "0.2.469",
 "workspaces": [
 "cnc",
 "offshore",
@@ -8120,6 +8120,37 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Zoom at pointer"
+},
+{
+"id": "help.pick_row",
+"title": "What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the 3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",
+"family": "help",
+"panel": "VIEW3D_HT_header",
+"fold": "",
+"button": "fresing.pick_step",
+"text": "",
+"prop": "",
+"guide": "pick-row",
+"tour": [
+"pick_row"
+],
+"pccheck": [
+"app.pick_row"
+],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting",
+"client"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pick level"
 },
 {
 "id": "help.whats_new",

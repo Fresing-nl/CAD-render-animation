@@ -3149,7 +3149,7 @@
   },
   {
    "id": "app.click_pick",
-   "title": "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same spot again goes one level deeper, then back",
+   "title": "A click on a part picks the front part under the pointer, at the level the header row says; the same spot again goes one level deeper, then back",
    "since": "0.2.423",
    "modes": [
     "full"
@@ -3161,7 +3161,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_click_pick",
-   "code": "c6359df51e59fa95"
+   "code": "d1d609e296b0205e"
+  },
+  {
+   "id": "app.pick_row",
+   "title": "The level row in the 3D view's header: Top, Page Down, Page Up, a crumb; the row is kept per user",
+   "since": "0.2.469",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane: the row's preference is one of the settings kept in the settings file; with the row on Top a click picks the whole model; Page Down / Page Up (the operator the keys run) go one level down / up and the row follows, they stop at the ends; a breadcrumb button picks that level; the keys are in the app's own key list (Settings > Keys can change them) and the folded-crumbs menu is there",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_pick_row",
+   "code": "35249afa2ffd4c65"
   },
   {
    "id": "app.menus",
@@ -4785,7 +4801,7 @@
    "not_shown": "Drawing the buttons themselves on your screen",
    "limit": 10,
    "fn": "stress_panel",
-   "code": "34fce2764b6909ee"
+   "code": "b2445a232b7e58d4"
   },
   {
    "id": "stress.solid",
@@ -5248,6 +5264,7 @@
   "app_lessons",
   "app_licences",
   "app_menus",
+  "app_pick_row",
   "app_quiet",
   "app_search",
   "app_settings",
@@ -5684,6 +5701,7 @@
    "app.quiet",
    "app.keys",
    "app.click_pick",
+   "app.pick_row",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -6091,6 +6109,7 @@
     "app.quiet",
     "app.keys",
     "app.click_pick",
+    "app.pick_row",
     "app.menus",
     "structure.move",
     "structure.unlock_popup",
@@ -6345,6 +6364,7 @@
     "tour.start_here",
     "tour.keys",
     "tour.click_pick",
+    "tour.pick_row",
     "tour.usage",
     "tour.settings",
     "tour.keys_tab",
@@ -6562,6 +6582,7 @@
    "app.quiet",
    "app.keys",
    "app.click_pick",
+   "app.pick_row",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",

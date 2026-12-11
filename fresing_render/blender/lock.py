@@ -634,7 +634,11 @@ APP_KEYS = (("Screen", "EMPTY", "F12", {}, "fresing.key_render", {"animation": F
             # task 0322: M = Measure (outside Full access, where Blender's M "move to collection" was off already);
             # Alt+M = Measure everywhere (Blender has nothing on Alt+M in Object Mode)
             ("Object Mode", "EMPTY", "M", {}, "fresing.measure_key", {}),
-            ("Object Mode", "EMPTY", "M", {"alt": True}, "fresing.measure", {}))
+            ("Object Mode", "EMPTY", "M", {"alt": True}, "fresing.measure", {}),
+            # task 0553b: Page Up / Page Down = one level up / down from what is picked (Fn + Up / Down on a compact
+            # keyboard); Blender has nothing on them in Object Mode (Ctrl+Page Up / Down = workspaces stays)
+            ("Object Mode", "EMPTY", "PAGE_UP", {}, "fresing.pick_step", {"up": True}),
+            ("Object Mode", "EMPTY", "PAGE_DOWN", {}, "fresing.pick_step", {"up": False}))
 
 
 # task 0421: keys that are the app's in the Client view only; elsewhere their poll is False and Blender's key runs.

@@ -638,7 +638,7 @@ def app_keys(ctx):
     return f"{len(lock.BLENDER_KEYS)} Blender keys swallowed outside Full access, back in Full access; F12 = the app's render"
 
 
-@line("app.click_pick", "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same "
+@line("app.click_pick", "A click on a part picks the front part under the pointer, at the level the header row says; the same "
       "spot again goes one level deeper, then back", "0.2.423",
       what="On the test crane: the app's left click is in the 3D view's key map (plain and Shift, before Blender's own "
            "select); a ray aimed at the trolley's wheel finds the front part (the one Blender's own ray finds first); "
@@ -675,9 +675,9 @@ def app_click_pick(ctx):
     _check(hit and getattr(first, "original", first) == wheel,
            f"the app's ray and Blender's own ray find different parts ({getattr(first, 'name', None)})")
     vl = bpy.context.view_layer
-    old = scene.fresing.pick_mode
+    old = pick.row_id()
     try:
-        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.set_row("L1", create=True)
         pick.forget()
         got, ms = [], []
         for _k in range(3):
@@ -692,13 +692,56 @@ def app_click_pick(ctx):
         _check(logic.pick_target(scene, wheel) == sub, "after the third click the right-click target is not the "
                "sub-assembly")
     finally:
-        scene.fresing.pick_mode = old
+        pick.set_row(old, create=True)
         pick.forget()
     ctx.metric("ray", ray_ms, "ms")
     ctx.metric("click level 1", ms[0], "ms")
     ctx.metric("click again", ms[1], "ms")
     _check(ms[0] < 500 and ms[1] < 500, f"a click took {max(ms):.0f} ms on the test crane")
     return f"picked {got[0]}, again {got[1]}, again {got[2]}"
+
+
+@line("app.pick_row", "The level row in the 3D view's header: Top, Page Down, Page Up, a crumb; the row is kept per user",
+      "0.2.469", (F,),
+      what="On the test crane: the row's preference is one of the settings kept in the settings file; with the row on "
+           "Top a click picks the whole model; Page Down / Page Up (the operator the keys run) go one level down / up "
+           "and the row follows, they stop at the ends; a breadcrumb button picks that level; the keys are in the "
+           "app's own key list (Settings > Keys can change them) and the folded-crumbs menu is there", order=1945)
+def app_pick_row(ctx):
+    import bpy
+
+    from ...blender import build, lock, logic, pick, pick_header, settings_store
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    _check("pick_level" in settings_store.spec(), "the level row is not one of the settings the app keeps")
+    _check(hasattr(bpy.ops.fresing, "pick_step") and hasattr(bpy.types, "FRESING_MT_pick_folded"),
+           "the key operator or the folded-crumbs menu is missing")
+    bound = {(k, op, tuple(sorted(p.items()))) for _n, _sp, k, _m, op, p in lock.app_keys({})}
+    _check(("PAGE_UP", "fresing.pick_step", (("up", True),)) in bound
+           and ("PAGE_DOWN", "fresing.pick_step", (("up", False),)) in bound, "Page Up / Page Down are not app keys")
+    wheel = next((o for o in scene.objects if o.get(build.PROP_NAME) == "WHEEL"), None)
+    _check(wheel is not None, "the test crane has no WHEEL")
+    ctx_ = bpy.context
+    chain = logic.chain_of(wheel, logic.cached_tree(scene))
+    old = pick.row_id()
+    try:
+        pick.set_row("TOP", create=True)
+        pick.forget()
+        top = pick.click(ctx_, wheel, 300, 200)
+        _check(top == chain[0], f"with the row on Top a click picked {top.get(build.PROP_NAME)}")
+        _check(bpy.ops.fresing.pick_step(up=True) == {"CANCELLED"}, "Page Up went past the whole model")
+        _check(bpy.ops.fresing.pick_step(up=False) == {"FINISHED"} and pick.picked_depth(ctx_)[2] == 1,
+               "Page Down did not pick the first level")
+        _check(pick.row_id() == pick_header.core.id_of_depth(1, len(chain)), f"the row says {pick.row_id()}")
+        _check(bpy.ops.fresing.pick_step(up=True) == {"FINISHED"} and pick.row_id() == "TOP", "Page Up did not go back")
+        _check(bpy.ops.fresing.pick_crumb(depth=len(chain) - 1) == {"FINISHED"} and pick.row_id() == "PART"
+               and [o.name for o in ctx_.selected_objects] == [wheel.name], "a crumb on the part did not pick the part")
+        _check(bpy.ops.fresing.pick_step(up=False) == {"CANCELLED"}, "Page Down went past the part")
+    finally:
+        pick.set_row(old, create=True)
+        pick.forget()
+        for o in ctx_.selected_objects:
+            o.select_set(False)
+    return f"Top: {top.get(build.PROP_NAME)}, a level down, up, the part by its crumb"
 
 
 @line("app.menus", "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a "

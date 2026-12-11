@@ -410,11 +410,12 @@ def node_at(ob, level=1, tree: Tree | None = None):
 
 
 def pick_level(scene=None):
-    """The level the user picks with (task 0553a; 0553b points it at the header row): today 2 Structure's "Click
-    selects" – Subassembly = level 1, Part = "part"."""
-    scene = scene or bpy.context.scene
-    s = getattr(scene, "fresing", None)
-    return "part" if s is not None and s.pick_mode == "PART" else 1
+    """The level the user picks with (task 0553b): the row in the 3D view's header, ``prefs.pick_level`` – kept per
+    user over a restart. Level 1 without preferences (a background Blender, a module test)."""
+    from ..core import pick as core_pick
+    from . import prefs
+    p = prefs.get()
+    return core_pick.level_of_id(p.pick_level) if p is not None else 1
 
 
 PICKED = {"part": "", "node": ""}   # the app's last click (blender/pick.py): the part and what it picked (task 0553a)
