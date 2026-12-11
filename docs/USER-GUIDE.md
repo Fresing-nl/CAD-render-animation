@@ -4686,8 +4686,9 @@ Good to know:
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
 
 **A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
-slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase –
-they are not in the menu themselves) and moves the load where the cranes hang it. Under the slider each crane has a
+slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)
+and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
+joint of the lift's cranes back where the lift has it. Under the slider each crane has a
 bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
 entered), its rope off plumb in degrees; a red row is a check over its limit. The moments the app found (Off the
 ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
