@@ -4,6 +4,9 @@
 it into `tasks/0622-doors-that-open.md` (or one file per piece) and gives the start sentences; the owner's answers to
 DESIGN §11 (Q1–Q8) may change it – the ★ defaults are written in.
 
+**The owner's note during the prep** (11 Dec): roller doors roll into a roll at the top – in the prototype and
+in 0622a below.
+
 **Starts when** 0620a–d are on `main` (they are). 0622d also waits for **0620e** (running: it adds the set "maker"'s
 tour stop, PC-check line and guide chapter the doors join).
 **Order** (0585 rules): **0622a** first and alone → **0622b ∥ 0622c** → **0622d**.
@@ -60,7 +63,9 @@ app-made model and its joints.
 - [ ] The example workshop has 7 doors, 8 joints; each stands in its opening (`opening_spec`) within 1 mm
 - [ ] A corner / opening move or size change keeps every door's objects and joints (names, values), limits follow
 - [ ] A kind / style change remakes the door; removing the opening (or making it a window) removes it
-- [ ] Sectional panels on the track within 0.5 mm (core) and the nodes within 1e-5 m of the core; roller rows at the box
+- [ ] Sectional panels on the track within 0.5 mm (core) and the nodes within 1e-5 m of the core
+- [ ] A roller curtain winds onto its roll: no stretch, its top edge on the barrel, nodes within 1e-4 m of the core;
+      the roll shows on end plates or sits in a hood (`hood`)
 - [ ] Drivers are simple expressions; the root is out of the clash check and out of Place the machine
 - [ ] Save / reopen keeps values; undo after a change gives the doors back
 - [ ] At 25,000 objects: 7 doors made ≤ ~5 s, a corner move ≤ ~0.4 s (web machine numbers)
@@ -76,7 +81,8 @@ app-made model and its joints.
 
 ### Do
 
-1. `FRMaker.door_hand` (Left / Right), `door_style` (Swing / Sliding), `door_swing` (30–180°): get/set into the picked
+1. `FRMaker.door_hand` (Left / Right), `door_style` (Swing / Sliding), `door_swing` (30–180°), `door_hood` (Shows /
+   In a box): get/set into the picked
    opening's `more` through `maker_workshop.set_opening` (as 0620's opening fields). Tooltips per CLAUDE.md 6.
 2. `opening_open` for a door that opens: get = joint value / travel, set = `joints.set_value` only (no workshop
    rebuild). Decide with the lead how `Opening.open` follows (DESIGN §6, Q2 ★: the joint is the truth, `open` written

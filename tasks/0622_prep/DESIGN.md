@@ -17,9 +17,10 @@ or sliding) – becomes a small **app-made model with one joint** (a double door
 following it). It hangs in its wall's opening and **rebuilds with it**: a corner, a wall, the opening's place, width or
 height moves → the door's objects move and change size in place, its joint keeps its name and value, its limits follow
 the new size. The door's leaf that 0618 drew still is no longer drawn for such an opening (0620a's `LEAF_HOOKS` claim);
-the frame, the roller's box and the sectional's tracks stay 0618's still parts. A roller door's curtain runs up into its
-box and a sectional door's panels run up and over **along their tracks** – both done by Geometry Nodes that read the
-joint through one simple-expression driver (works with scripts off, nothing runs in Python while playing). One button
+the frame, the roller's guides and barrel and the sectional's tracks stay 0618's still parts. A roller door's curtain
+**winds onto a roll at the top** that grows as it opens (owner, 11 Dec: "also doors that roll into a roll in the top"),
+and a sectional door's panels run up and over **along their tracks** – both done by Geometry Nodes that read the joint
+through one simple-expression driver (works with scripts off, nothing runs in Python while playing). One button
 makes a lead motion **"Open the doors"** (every door, staggered). All doors share ONE model root "Workshop doors", left
 out of the clash check and out of Place the machine.
 
@@ -27,9 +28,9 @@ out of the clash check and out of Place the machine.
 
 | File | New / shared | Who (piece) | What |
 | --- | --- | --- | --- |
-| `fresing_render/core/workshop_doors.py` | new | 0622a | the doors without Blender: choices (`Door`, `door_of`), which openings open (`opens`), the door's frame in the wall (`frame`), the sectional's track (`track`, `track_point`, `panel_place`), the model of each kind (`model` → `Model`: empties, pieces = `workshop.Part`s, joints, node numbers), `problems(ws)` |
+| `fresing_render/core/workshop_doors.py` | new | 0622a | the doors without Blender: choices (`Door`, `door_of`), which openings open (`opens`), the door's frame in the wall (`frame`), the roller's roll (`coil`, `wound`, `curtain_point`), the sectional's track (`track`, `track_point`, `panel_place`), the model of each kind (`model` → `Model`: empties, pieces = `workshop.Part`s, joints, node numbers), `problems(ws)` |
 | `fresing_render/blender/maker_doors.py` | new | 0622a | the hook (`HOOK` in `LEAF_HOOKS`, `finish` in `AFTER`), the objects, joints, Geometry Nodes groups "FR door roll" / "FR door panels", drivers, `update` / `remove`, `doors` / `joint` / `joint_names` lookups |
-| `fresing_render/core/workshop.py` | **shared (0618's)** | 0622a | `_build_opening`'s sectional branch only: the still tracks follow `workshop_doors.track` (up, a bend of 6 pieces, level) and the still panels sit by `panel_place` – the moving panels and the still tracks are the SAME curve (prototype diff: 29 lines) |
+| `fresing_render/core/workshop.py` | **shared (0618's)** | 0622a | `_build_opening`'s roller and sectional branches only: the roller's guides end where `workshop_doors.coil` says and its barrel turns in two end plates (hood "open") or sits in a hood sized round the FULL roll (hood "box"); the sectional's still tracks follow `workshop_doors.track` (up, a bend of 6 pieces, level) and its still panels sit by `panel_place` – what moves and what stands are the SAME curves |
 | `fresing_render/blender/maker_workshop.py` | **shared (0620's)** | 0622a | `machine_roots` leaves out roots tagged in `NOT_MACHINE` (`fr_ws_doors`, `fr_wcrane`); `checked` adds the problems of a new hook list `PROBLEMS` (`maker_doors` puts `workshop_doors.problems` in it) – both additions |
 | `fresing_render/blender/joints.py` | **shared** | 0622a | addition `batch_made(scene, objs)`: tells the running `_batch` that these objects were made in it (their places are worked out from their parents, no scene update first). The prototype writes `joints._BATCH` itself – not for `main` |
 | `fresing_render/__init__.py` | **shared** | 0622a | `maker_doors.register()` / `unregister()` beside the other hand-called `register()` hooks (an addition: lane) |
@@ -42,7 +43,7 @@ out of the clash check and out of Place the machine.
 
 | What | Where it is saved | `fields.json` kind |
 | --- | --- | --- |
-| a door's choices: `hand` ("left" / "right"), `style` ("swing" / "sliding", gates only), `swing` (degrees, 30–180, hinged only) | keys in the opening's `more` inside the ONE workshop text `FRMaker.workshop` (0618 keeps unknown keys and writes them back – checked: `test_door_choices_from_more`) | none new: `FRMaker.workshop` is already a choice |
+| a door's choices: `hand` ("left" / "right"), `style` ("swing" / "sliding", gates only), `swing` (degrees, 30–180, hinged only), `hood` ("open" / "box", roller doors only) | keys in the opening's `more` inside the ONE workshop text `FRMaker.workshop` (0618 keeps unknown keys and writes them back – checked: `test_door_choices_from_more`) | none new: `FRMaker.workshop` is already a choice |
 | how far a door stands open | the joint's own value (the joints are saved as today) | none new |
 | `Opening.open` (0618: "how far it stands open in the picture") | stays in the workshop text; **re-meant** for a door that opens: the share it starts at when it is made or remade | none new (inside the text) |
 | the door's objects, meshes, node groups, drivers, joint limits, the root | rebuilt from the text (derived) | `fr_ws_doors`, `fr_ws_door`, `fr_ws_door_key`, `fr_ws_door_shape` = **derived** (`tools/compat_fields.py --record`, then mark them) |
@@ -57,7 +58,8 @@ Workshop doors                (empty, model root: PROP_ROOT, UID scope, tag fr_w
 └─ Roller door o1             (empty, the door: tag fr_ws_door = "o1", fr_ws_door_shape = "roller/swing/1")
    ├─ Roller door o1 carrier  (empty: the curtain's plane, TRACK_GAP in front of the wall's inner face)
    │  ├─ Roller door o1 bottom bar   (mesh; joint "Roller door o1" SLIDE up, 0 … height − 0.15)
-   │  └─ Roller door o1 curtain      (mesh + GN "FR door roll": z = min(z + Lift, Top); Lift driven = the joint)
+   │  └─ Roller door o1 curtain      (mesh in rows of 5 cm + GN "FR door roll": in the guides / on the free run / wound
+   │                                  on the roll, `workshop_doors.curtain_point`; Lift driven = the joint)
 Sectional door o3 → "track" empty, "panels" mesh + GN "FR door panels" (point attribute fr_s0 = the panel's start
                     along the track; Lift driven), joint "Sectional door o3" SLIDE that moves nothing (allow_empty)
 Double door o15   → "hinge 1", "hinge 2" empties, "leaf 1", "leaf 2" meshes; joint "Double door o15" ROTATE (leaf 1)
@@ -87,8 +89,16 @@ Gate o14          → swing: as the double door; sliding: "carrier" empty + gate
   along the track: a fixed-point step + 2 secant steps (< 0.1 mm off the track). The node group does the same steps with
   ~160 Math nodes (`sectional nodes vs core`: 5.4e-7 m). Open = the lowest panel's top edge at the bend
   (travel = height + 0.05).
-- **The roller's curtain** is cut in rows of 0.10 m; open, the rows that reached the box's height stay there (the box
-  hides them) – a stand-in for winding (question Q5).
+- **The roller's roll** (`workshop_doors.coil`): the guides end 5 cm above the opening; the barrel (radius 80 mm) turns
+  on an axle placed so that the FULL roll touches the curtain's plane and clears the guides by 5 cm. The curtain
+  (20 mm, a turn adds 22 mm) runs straight up in the guides, then free from the guides' top to its touch point on the
+  roll (the tangent – it leans a little while the roll is small), then winds on an Archimedes spiral; its top edge is
+  fixed on the barrel. The amount on the roll = the bar's lift + what the free run gave up as the roll grew (two
+  fixed-point steps; the nodes take the same two). Every 5 mm of curtain stays 5 mm (no stretch), the top edge stays on
+  the barrel within 0.1 mm, the nodes agree with the core within 0.0015 mm (`numbers.json`). A 4 m door's roll: 0.19 m
+  radius when open; it needs ~0.55 m above the opening (`problems`: "needs … above it for its roll").
+  `hood` "open" shows the roll on two end plates (the picture `img/roll.png`); "box" closes it in a hood round the full
+  roll – the moving curtain is the same.
 
 ## 5. Joints and motion
 
@@ -119,6 +129,7 @@ At / Width / Height / Sill  …
 Open        [====|-----] 40 %        ← moves the door's joint now (0.07 s a step at 25k objects)
 Other side  [ ]
 Hinges      (•) Left  ( ) Right      ← door: by hand; double / swing gate: not shown
+Roll        (•) Shows ( ) In a box   ← roller door only
 Gate        (•) Swing ( ) Sliding    ← gate only
 Opens to    [ 90° ]                  ← hinged only (30–180)
             [Open the doors]  (makes / refreshes the lead motion; 0622c)
@@ -138,7 +149,7 @@ remake – question Q2). A still opening (window) keeps 0620's behaviour.
   The crane root is in `NOT_MACHINE` already.
 - **0625 (presets):** a workshop saved alone carries its doors' choices in the text; the joints' values are not part
   of a preset (they start at `Opening.open`).
-- **Later kinds** (high-lift / vertical-lift sectional, a fold door, a winding roller coil): a new `Model` maker in
+- **Later kinds** (high-lift / vertical-lift sectional, a fold door, a fast PVC roll-up door): a new `Model` maker in
   `core/workshop_doors.py` and, if it moves along a curve, a node group in `maker_doors.py` – nothing else changes.
 
 ## 8. Visible bits (CLAUDE.md 6)
@@ -148,7 +159,8 @@ remake – question Q2). A still opening (window) keeps 0620's behaviour.
 - **Tour stop** `maker_doors` in `tour_sets/maker.py` (0619's set): the example workshop, "Open the doors" built, frame
   in the middle – shot; check = 7 doors, 8 joints, the sectional's top panel on its level track.
 - **PC-check line** `maker.doors` in `pccheck/lines/scene.py`: make the example workshop, open every door by its joint,
-  read the parts' places (roller curtain at the box, sectional panels on the track within 1 mm), a picture.
+  read the parts' places (roller curtain on its roll, sectional panels on the track, each within 1 mm of the core), a
+  picture.
 - **Heavy:** `heavy.maker_workshop` (0620e) gains its doors (no new line) – the 25k numbers in `numbers.json`.
 - **Guide:** a section "Doors that open" in the Workshop chapter + one picture; `SEARCH-WORDS.md` ("garage door",
   "shutter", "overhead door" → sectional / roller); a question in `guide_questions.json`.
@@ -164,8 +176,8 @@ remake – question Q2). A still opening (window) keeps 0620's behaviour.
 | `fresing_render/blender/maker_doors.py` | yes (0622a): replace the `joints._BATCH` write in `finish` with `joints.batch_made`; give `open_all` to 0622c's file |
 | `fresing_render/core/workshop.py` (sectional branch) | yes, the diff as it is |
 | `fresing_render/blender/maker_workshop.py` (`NOT_MACHINE`) | yes; add `PROBLEMS` |
-| `tests/test_workshop_doors_proto.py` (9 tests) | yes → `tests/test_workshop_doors.py` |
-| `tests/test_maker_doors_proto.py` (12 tests: hangs, nodes vs core, roller, double, changes, kind change + remove, rebuild all + detail, lead motion, save / reopen, Place the machine, undo, 25k scene) | yes → `tests/test_maker_doors.py`; the 25k test's numbers become a time box or move to the Heavy line |
+| `tests/test_workshop_doors_proto.py` (12 tests) | yes → `tests/test_workshop_doors.py` |
+| `tests/test_maker_doors_proto.py` (12 tests: hangs, nodes vs core (sectional and roller), double, changes, kind change + remove, rebuild all + detail, lead motion, save / reopen, Place the machine, undo, 25k scene) | yes → `tests/test_maker_doors.py`; the 25k test's numbers become a time box or move to the Heavy line |
 | `tasks/0622_prep/proto_render.py` | as a model for the guide / PC-check picture (its door colours come through a stand-in `LOOKS`) |
 
 ## 10. Risks
@@ -201,8 +213,9 @@ remake – question Q2). A still opening (window) keeps 0620's behaviour.
   picture) then means "where it starts when it is made again".
 - **Q3** A new gate: swing pair (★) or sliding?
 - **Q4** Sectional doors: the usual low-headroom tracks only (★); high-lift and vertical-lift tracks later?
-- **Q5** A roller door's curtain runs up into its box (★, the box hides it), or a coil that visibly grows (later, with
-  the drums' method)?
+- **Q5** ~~Roller curtain into a box, or a roll that grows?~~ Answered by the owner during the prep (11 Dec: "also doors
+  that roll into a roll in the top"): the curtain winds onto a visible roll – in the prototype. Left: does a new roller
+  door show its roll on end plates (★ "open") or sit in a closed hood ("box")?
 - **Q6** Doors left out of the clash check (★)? (A crane on a runway, 0623, could then pass through an open sectional's
   panels unseen.)
 - **Q7** In the light "Shell" detail the doors stay and still open (★)?
