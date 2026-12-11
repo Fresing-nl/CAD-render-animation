@@ -208,12 +208,23 @@ def s_find_button():
 @step
 def s_find_button_2():
     ui_lm = mod("blender.ui_lead_motions")
+    if S.pop("regrab", False):                               # a second pair of pictures: the bar with the button
+        S["on"] = find_button()                              # again, then without it at the next call
+        redraw_all()
+        return "again"
     off = grab("_topbar_off.png", (0, 0, win0().width, topbar_height()))
     ui_lm.HIDE[0] = False
     redraw_all()
     cols = _diff_columns(S["on"], off)
-    check("the top bar draws the Lead motions button", ui_lm.DRAWN["button"] > S["drawn0"] and cols is not None,
-          f"columns {cols}")
+    # Task 0583d: on a slow runner the whole bar now and then differed between the two pictures (columns (1, 1797)),
+    # and the click landed in the bar's middle. A button is far narrower than the bar: take the pair again.
+    if (cols is None or cols[1] - cols[0] > win0().width // 3) and S.get("find_tries", 0) < 3:
+        S["find_tries"] = S.get("find_tries", 0) + 1
+        log(f"the top bar differed in columns {cols}: the pictures again ({S['find_tries']})")
+        S["regrab"] = True
+        return "again"
+    check("the top bar draws the Lead motions button", ui_lm.DRAWN["button"] > S["drawn0"] and cols is not None
+          and cols[1] - cols[0] <= win0().width // 3, f"columns {cols}")
     S["button"] = cols
     return 1.0
 

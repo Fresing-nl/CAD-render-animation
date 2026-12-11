@@ -22,6 +22,12 @@ def test_wheel_versions_match_workflow_and_requirements():
     assert sh_var("MANIFOLD_VERSION") == re.search(r'MANIFOLD_VERSION: "([^"]+)"', wf).group(1)
     assert f"cadquery-ocp=={sh_var('OCP_VERSION')}" in req
     assert f"manifold3d=={sh_var('MANIFOLD_VERSION')}" in req
+    assert sh_var("PDFIUM_VERSION") == re.search(r'PDFIUM_VERSION: "([^"]+)"', wf).group(1)
+    assert f"pypdfium2=={sh_var('PDFIUM_VERSION')}" in req
+    build = (ROOT / "tools" / "build_release.py").read_text(encoding="utf-8")
+    manifest = (ROOT / "fresing_render" / "blender_manifest.toml").read_text(encoding="utf-8")
+    assert f'("pypdfium2", "{sh_var("PDFIUM_VERSION")}"' in build
+    assert f"pypdfium2-{sh_var('PDFIUM_VERSION')}-py3-none-win_amd64.whl" in manifest
 
 
 def test_script_uses_the_workflows_download_and_paths():

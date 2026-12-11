@@ -7,7 +7,8 @@ its own, fresh settings folder (BLENDER_USER_RESOURCES), then runs:
     ui2    tools/ui_test_app2.py  - the remaining buttons, undo/redo
     faces  tools/ui_test_faces.py - painted faces: from CAD, 'Paint faces' with clicks in the view
     decals tools/ui_test_decals.py - logos & stickers: 'Add decal…' with a click, move with the mouse, one copy
-    surroundings  tools/ui_test_surroundings.py - sea, deck, halls, props, queue (Cycles + EEVEE)
+    surroundings  tools/ui_test_surroundings.py - sea, deck, halls, props, queue (the deck video, EEVEE)
+    surroundingshall  tools/ui_test_surroundings_hall.py - the same in the queue: the deck still (Cycles), the hall video
     studio  tools/ui_test_studio.py - light looks, camera views, blur + sharp spot, turntable in the queue
     callouts  tools/ui_test_callouts.py - labels on parts, picture card and music in a queued MP4, a still with a label
     video  tools/ui_test_video.py - brand kit in the library, logo, title/end card, captions, watermark in a queued MP4 and stills
@@ -68,27 +69,28 @@ import test_install_linux  # noqa: E402
 
 SCREEN = "-screen 0 1800x2600x24"
 SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),   # task 0532b: the report's pictures
-           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"])}  # task 0481a: 2560, then 1920
+           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),  # task 0481a: 2560, then 1920
+           "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"])}      # task 0619: fits 1080p
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
-MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
+MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 21, "surroundingshall": 7, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 244, "pccheckheavy": 17, "update": 66, "tour": 181, "tourui": 36, "layout": 66,
-              "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
+              "paths": 8, "pccheck": 250, "pccheckheavy": 17, "update": 66, "tour": 182, "tourui": 36, "layout": 66,
+              "panel": 39, "start": 46, "startupdate": 13, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
               "clientkeys": 25, "keys": 32, "search": 20, "demokits": 30, "drawn": 25, "route": 12, "backups": 29, "forms": 29, "uselooks": 21,
               "move": 27, "importagain": 23, "importsettings": 24, "place": 22, "jointfold": 11, "handkeys": 14, "sea": 37, "workspaces2": 22, "copy": 20, "fromproject": 20, "welds": 23, "names": 19, "measure": 17,
               "firstsetup": 59,
-              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 27, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
-              "jointarrows": 24, "cameracurve": 16, "gearnodes": 36, "layline": 23, "partshow": 53,
+              "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 44, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
+              "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 53,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
-              "sidelook": 49}
+              "sidelook": 49, "maker": 23}
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
-# pieces of ~12 minutes (task 0583a, --pcc), each with the box of --timeout-min.
+# pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
 LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
-MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "studio": 20, "video": 9, "callouts": 8}   # UITEST_QUICK=1 skips renders and the queue
+MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "surroundingshall": 2, "studio": 20, "video": 9, "callouts": 8}   # UITEST_QUICK=1 skips renders and the queue
 
 # Task 0583a: no groups any more – the precheck packs the tests into jobs of ~12 minutes by their recorded times
 # (tools/ci_layout.py, tools/ci_layout_times.json), and cuts the PC check (Full, Heavy) and the test tour into pieces of
@@ -183,6 +185,12 @@ TESTS = {
                 "two clicks measure (top face to front face 90°), a click on a label copies it, Edge length from the "
                 "drop-down, the Client view measures, in Full access M is Blender's and Alt+M measures "
                 "(ui_test_measure.py)", "ui_test_measure.py", True),
+    "maker": ("Real app: the Surroundings maker (task 0619) on a 1920 x 1080 screen – the window fits, its page and the "
+              "floor from above; a made-up DXF hall to scale, Set the scale's two clicks caught on the wall's ends and the "
+              "typed distance; a photo of the hall scaled by two clicks (its corners within 0.1 m); Move + Ctrl+Z, Turn + "
+              "Esc, Fade, Show in the picture; save, delete the DXF, reopen: the plan packed with its choices; Remove; "
+              "the window opens again at its size (ui_test_maker.py)",
+              "ui_test_maker.py", True),
     "gear": ("Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a refused "
              "click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its node, a node "
              "lights its point, Remove, a card, a swivel from the gear strip, Put on the load (the gear drawn, the words), "
@@ -192,7 +200,7 @@ TESTS = {
                   "use % in amber / red, Shift+A + carry + click snaps with its mark mid-drag, one Ctrl+Z per snap and no "
                   "empty step, a refused drop's long message wrapped in the canvas, a node moved with its branch, the gear "
                   "strip (a click with and without a node selected, hover, 200 %), X by the rules, Ctrl+C / Ctrl+V, the "
-                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed (ui_test_gear_nodes.py)",
+                  "Client view, a frame hung by two legs, a drop at 41 / 190 nodes timed; task 0548: the fold × 4 – a click unfolds, Fold alike, an edit on all four legs and one Ctrl+Z, the 190-node set folded / unfolded (ui_test_gear_nodes.py)",
                   "ui_test_gear_nodes.py", True),
     "leadmotions": ("Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, "
                     "one click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their "
@@ -221,8 +229,11 @@ TESTS = {
                "ui_test_decals.py", True),
     "welds": ("Real app: welds – Add weld…, clicks on the two parts' faces, Enter, Esc, the right-click entry, undo / "
               "redo (ui_test_welds.py)", "ui_test_welds.py", True),
-    "surroundings": ("Real app: surroundings, props, queue (ui_test_surroundings.py)",
+    "surroundings": ("Real app: surroundings, props, queue – the deck video (ui_test_surroundings.py)",
                      "ui_test_surroundings.py", True),
+    "surroundingshall": ("Real app: surroundings in the queue – a still on a vessel deck (Cycles) and a video in a "
+                         "detailed factory hall (EEVEE), the other half of the surroundings test's queue (task 0583d; "
+                         "ui_test_surroundings_hall.py)", "ui_test_surroundings_hall.py", True),
     "rulesets": ("Real app: rule sets – copy, save, switch, undo (ui_test_rule_sets.py)",
                  "ui_test_rule_sets.py", True),
     "studio": ("Real app: light looks, views, blur, turntable (ui_test_studio.py)", "ui_test_studio.py", True),
@@ -297,7 +308,9 @@ TESTS = {
     "xviews": ("Real app: the Exploded views window (task 0480c) – an old exploded pose opens unchanged; the window opens "
                "with the selection outline off; Explode in one click; one click on a wheel picks its sub-assembly; a "
                "simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z / "
-               "redo; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
+               "redo; task 0600: Drag in the view pressed in the window runs in the main view, never holds the mouse, any window "
+               "button ends it (kept, one undo step), Esc puts back, press-and-drag on the piece in the view; Save + "
+               "reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)",
                "ui_test_xviews.py", True),
     "sidelook": ("Real app: the side panel's look (task 0481a) – step bars, function rows, the open function's frame, "
                  "the app's fold rows: markers found and painted over, no marker colour left on the screen at 2560 and "
@@ -324,9 +337,12 @@ TESTS = {
             "ui_test_sea.py", True),
     "highlight": ("Real app: the lesson highlight – six looks point at a button, a folded section and a part; "
                   "nothing left after clear (ui_test_highlight.py)", "ui_test_highlight.py", True),
-    "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), What's "
-              "new after an update (functions, the tour of only the new and changed models), the Fresing menu in "
+    "start": ("Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), the "
+              "Fresing menu in "
               "every workspace (ui_test_start.py)", "ui_test_start.py", True),
+    "startupdate": ("Real app: Start here after an update – What's new once with the right functions and test models, "
+                    "Make the tour makes only the new and changed sets, then nothing more shows (task 0583d: the "
+                    "second half of the start test; ui_test_start_update.py)", "ui_test_start_update.py", True),
     "firstsetup": ("Real app: the first-start set-up – a settings folder without Blender's saved preferences: no "
                    "quick set-up, no splash, the set-up's window; Next clicked through every step (work ticks -> "
                    "workspace, the PC lines, a company's set-up file, the Learning hub started), Close, Set up again…, "
@@ -593,8 +609,14 @@ def main(argv=None) -> int:
         env["FRESING_QUEUE_STORE"] = os.path.join(folder, "pc_queue", "queue.json")
         if key == "workspaces2":                     # task 0294: a real new user – not chosen means Essentials
             env["FRESING_WORKSPACE_START"] = ""
-        if key == "start":                           # task 0199: the welcome shows although events are simulated
+        if key in ("start", "startupdate"):          # task 0199: the welcome shows although events are simulated
             env.update(FRESING_WELCOME_TEST="1")
+            # task 0583d: both begin as a new user – the start file a test before them in the job left is taken away
+            # (the update half ran after "start" and found its file: What's new instead of the first-start set-up)
+            try:
+                os.remove(os.path.join(user_res, "config", "fresing_start.json"))
+            except OSError:
+                pass
         if key == "firstsetup":                      # task 0276: a new settings folder of its own – no Blender
             first = os.path.join(work, "first setup é")         # preferences, no start file –, the PC lines shortened
             shutil.rmtree(first, ignore_errors=True)

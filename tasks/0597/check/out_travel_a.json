@@ -1,0 +1,164 @@
+{
+ "a": {
+  "head sea, wave 8 s, 12 kn": {
+   "omega": 0.7853981633974483,
+   "k": 0.0628797426165224,
+   "wave_speed_m_s": 12.490479933851947,
+   "my_omega_e": 1.1735757744834467,
+   "my_encounter_period_s": 5.353881226753467,
+   "wave_period_s": 8.0,
+   "period_measured_in_their_heave_s": 5.353881221471087,
+   "their_encounter_period_fn_s": 5.353881226753467,
+   "errors": {
+    "heave": {
+     "peak": 0.15712112801375824,
+     "max_diff_share_of_peak": 0.0,
+     "their_peak_first_100s": 0.15712113361663188
+    },
+    "roll": {
+     "peak": 3.0522790430467823e-19,
+     "max_diff_share_of_peak": null,
+     "their_peak_first_100s": 3.0521797071920387e-19
+    },
+    "pitch": {
+     "peak": 0.004196841007262359,
+     "max_diff_share_of_peak": 0.00020945771917375047,
+     "their_peak_first_100s": 0.004198507387453118
+    }
+   },
+   "their_time_domain_vs_their_closed_form_share_of_peak": {
+    "heave": 2.2734671361660558e-13,
+    "roll": 1.399770757690924e-10,
+    "pitch": 0.00020338026844503272
+   }
+  },
+  "following sea OVERTAKEN, wave 3 s, 12 kn": {
+   "omega": 2.0943951023931953,
+   "k": 0.4471448363841593,
+   "wave_speed_m_s": 4.683929975194481,
+   "my_omega_e": -0.6659790208850151,
+   "my_encounter_period_s": 9.43450936161608,
+   "wave_period_s": 3.0,
+   "period_measured_in_their_heave_s": 9.434509361698536,
+   "their_encounter_period_fn_s": 9.43450936161608,
+   "errors": {
+    "heave": {
+     "peak": 0.016854835044695524,
+     "max_diff_share_of_peak": 0.0,
+     "their_peak_first_100s": 0.016854835046826815
+    },
+    "roll": {
+     "peak": 0.0,
+     "max_diff_share_of_peak": null,
+     "their_peak_first_100s": 0.0
+    },
+    "pitch": {
+     "peak": 0.0011450379418517153,
+     "max_diff_share_of_peak": 0.0007418501314502396,
+     "their_peak_first_100s": 0.0011442406013185522
+    }
+   },
+   "their_time_domain_vs_their_closed_form_share_of_peak": {
+    "heave": 3.9205340084943217e-13,
+    "roll": 0.0,
+    "pitch": 6.389363644030469e-05
+   }
+  },
+  "following sea not overtaken, wave 8 s, 12 kn": {
+   "omega": 0.7853981633974483,
+   "k": 0.0628797426165224,
+   "wave_speed_m_s": 12.490479933851947,
+   "my_omega_e": 0.3972205523114499,
+   "my_encounter_period_s": 15.817875662820967,
+   "wave_period_s": 8.0,
+   "period_measured_in_their_heave_s": 15.817875666427733,
+   "their_encounter_period_fn_s": 15.817875662820967,
+   "errors": {
+    "heave": {
+     "peak": 0.15712121644844165,
+     "max_diff_share_of_peak": 0.0,
+     "their_peak_first_100s": 0.15712121107275465
+    },
+    "roll": {
+     "peak": 0.0,
+     "max_diff_share_of_peak": null,
+     "their_peak_first_100s": 0.0
+    },
+    "pitch": {
+     "peak": 0.003775270343296544,
+     "max_diff_share_of_peak": 0.00037210518000006635,
+     "their_peak_first_100s": 0.0037766752012327624
+    }
+   },
+   "their_time_domain_vs_their_closed_form_share_of_peak": {
+    "heave": 1.133545569681882e-13,
+    "roll": 0.0,
+    "pitch": 2.29120808885833e-05
+   }
+  },
+  "beam sea, wave 8 s, 12 kn": {
+   "omega": 0.7853981633974483,
+   "k": 0.0628797426165224,
+   "wave_speed_m_s": 12.490479933851947,
+   "my_omega_e": 0.7853981633974483,
+   "my_encounter_period_s": 8.0,
+   "wave_period_s": 8.0,
+   "period_measured_in_their_heave_s": 8.0,
+   "their_encounter_period_fn_s": 8.0,
+   "errors": {
+    "heave": {
+     "peak": 0.7811373488933795,
+     "max_diff_share_of_peak": 0.0,
+     "their_peak_first_100s": 0.7811373488933795
+    },
+    "roll": {
+     "peak": 0.04665885566059614,
+     "max_diff_share_of_peak": 7.435199023756673e-05,
+     "their_peak_first_100s": 0.046659885423654686
+    },
+    "pitch": {
+     "peak": 3.011199056747963e-18,
+     "max_diff_share_of_peak": null,
+     "their_peak_first_100s": 3.011047820630835e-18
+    }
+   },
+   "their_time_domain_vs_their_closed_form_share_of_peak": {
+    "heave": 5.684606457394891e-14,
+    "roll": 0.00015270146077777397,
+    "pitch": 2.4993380674505504e-10
+   }
+  },
+  "bow quarter 40 deg off, wave 6 s, 12 kn": {
+   "omega": 1.0471975511965976,
+   "k": 0.11178620909603983,
+   "wave_speed_m_s": 9.367859950388961,
+   "my_omega_e": 1.5750101967394996,
+   "my_encounter_period_s": 3.989298177362086,
+   "wave_period_s": 6.0,
+   "period_measured_in_their_heave_s": 3.9892981649540227,
+   "their_encounter_period_fn_s": 3.989298177362086,
+   "errors": {
+    "heave": {
+     "peak": 0.11742634482260772,
+     "max_diff_share_of_peak": 0.0,
+     "their_peak_first_100s": 0.11742634487783751
+    },
+    "roll": {
+     "peak": 0.0011207098146517479,
+     "max_diff_share_of_peak": 0.00032030223665284696,
+     "their_peak_first_100s": 0.001120886791399867
+    },
+    "pitch": {
+     "peak": 0.0013986335138841991,
+     "max_diff_share_of_peak": 0.0004901792997139946,
+     "their_peak_first_100s": 0.001398329185617008
+    }
+   },
+   "their_time_domain_vs_their_closed_form_share_of_peak": {
+    "heave": 4.547438486068844e-13,
+    "roll": 0.0011234828568872036,
+    "pitch": 0.000505181546448267
+   }
+  }
+ }
+}

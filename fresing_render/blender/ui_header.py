@@ -175,6 +175,7 @@ class FRESING_OT_show_panel(bpy.types.Operator):
     Same as View > Sidebar, then the Fresing tab"""
 
     bl_idname = "fresing.show_panel"
+    fr_client_view = "shows a part of the side panel – changes nothing"
     bl_label = "Show the Fresing panel"
 
     def execute(self, context):
@@ -230,6 +231,7 @@ class FRESING_OT_view_whole(bpy.types.Operator):
     Blender's Frame All in Full access)"""
 
     bl_idname = "fresing.view_whole"
+    fr_client_view = "the view and the text size (task 0519)"
     bl_label = "Show the whole model"
     bl_options = set()
 

@@ -15,10 +15,14 @@ UITEST_QUICK=1 skips the queue. Log and pictures go to $UITEST_OUT (default ~/fr
 import math
 import os
 import subprocess
+import sys
 import time
 import traceback
 
 import bpy
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_queue_small  # noqa: E402  task 0583d: the queued animation in small frames
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_callouts"))
 CRANE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
@@ -224,6 +228,7 @@ def s_queue_start():
     op("fresing.queue_add", kind="STILL")
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "callouts.blend"))
     queue = mod("blender.queue")
+    ui_queue_small.small_frames(queue)       # task 0583d: the video's frames took 6 of the test's 7 minutes
     with override():
         STATE["qdir"] = queue.start(bpy.context)
     check("two jobs in the queue", len(s.queue) == 2)
@@ -263,7 +268,8 @@ def s_check_video():
     finally:
         bpy.data.movieclips.remove(clip)
     total = 12 + len(frames)
-    check("MP4 has the title card and the animation", size == (960, 540) and dur == total, (size, dur, len(frames)))
+    want = ui_queue_small.size(960, 540)     # the job's 960 x 540 in the queue's small frames (task 0583d)
+    check("MP4 has the title card and the animation", size == want and dur == total, (size, want, dur, len(frames)))
     import aud
     sound = aud.Sound(mp4)
     seconds = sound.length / sound.specs[0]

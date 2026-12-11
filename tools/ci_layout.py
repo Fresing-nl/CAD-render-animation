@@ -53,9 +53,10 @@ CHECKS = os.path.join(ROOT, "fresing_render", "pccheck", "checks.py")
 HEAVY = os.path.join(ROOT, "fresing_render", "pccheck", "heavy.py")
 TOUR = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
 
-# Minutes of work per job. Task 0583a: 12 (~50 jobs, a full run ~16 min). Task 0583d lowers it to ~6 (~125 jobs,
-# ~8 min) once the long single tests are cut (0583c pytest, 0583d real app) – below 12 nothing gets shorter before that.
-TARGET_MIN = 12.0
+# Minutes of work per job. Task 0583a: 12 (~50 jobs, a full run ~16 min). Task 0583d: 5 (~120 jobs, ~8 min) – the long
+# single tests cut (0583c pytest; 0583d the real-app tests' queued videos in small frames, the surroundings test in two,
+# the Learning hub's PC-check line in four). 6 gave ~95 jobs; the owner asked for at least ~125.
+TARGET_MIN = 5.0
 WIN_TARGET_MIN = None              # the Windows pieces' target (None: TARGET_MIN)
 
 # pytest-xdist (task 0583 trial 2: two groups 2.3x and 2.9x faster on GitHub's 4-core runner, no test broken)
@@ -108,7 +109,8 @@ WIN_UPDATE = 1.6                   # Windows u: old build installed, Update now,
 WIN_INSTALL = 4.6                  # Windows i: kit window 0.6, install + repair 0.6, W2/W3 0.9, icons 0.2,
                                    # self-test 2.1, uninstall 0.2
 DEMO_MAKE = 1.5                    # the demo project made before its files (tests/demo_made.py)
-TIMEOUT_MIN = 20                   # a job's timeout (was 40): a stuck job fails within this; a piece planned longer gets
+TIMEOUT_MIN = 15                   # a job's timeout (40 before 0583a, 20 before 0583d): a stuck job fails within this; a
+                                   # piece planned longer gets
 SLOW_RUNNER = 1.5                  # 1.5 x its plan (a slow runner is ~1.4 x slower)
 WIN_BUILD_WAIT = 15                # min: a Windows job starts with the precheck and may wait this long for the build
                                    # (a runner for it on a busy day + ~1.5 min); its timeout gets it on top
@@ -121,8 +123,9 @@ SELFTEST_SECS = 150.0              # the packaged self-test when not recorded
 # machine: the whole PC check / Heavy / tour).
 PCC = {"full": "pccheck", "heavy": "pccheckheavy", "tour": "tour"}
 # Tour stops that fail when the first runs before the second in one piece (a stop's Go leans on what ran before it):
-# kept in different pieces until the stop is fixed. Take a pair out when its task is merged.
-TOUR_APART = (("tour.lifting_zones", "tour.lifting_plan"),)   # task 0583b
+# kept in different pieces until the stop is fixed. Take a pair out when its task is merged. (Task 0583d: empty – the
+# lifting pair of task 0583b is fixed.)
+TOUR_APART: tuple = ()
 PCC_KEYS = set(PCC.values())
 
 
@@ -174,22 +177,12 @@ def requires() -> dict[str, list[str]]:
 
 
 def tour_stops(path: str = TOUR) -> list[tuple[str, str]]:
-    """[(line id 'tour.<stop>', its set)] of every ``stop(...)`` in blender/tour.py, in order."""
-    try:
-        tree = ast.parse(open(path, encoding="utf-8").read())
-    except OSError:
-        return []
-    consts = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant)
-              for t in n.targets if isinstance(t, ast.Name)}
-    out = []
-    for n in tree.body:
-        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") == "stop" \
-                and n.value.args and isinstance(n.value.args[0], ast.Constant):
-            a = n.value.args[2] if len(n.value.args) > 2 else next((k.value for k in n.value.keywords if k.arg == "set"),
-                                                                    None)
-            s = a.value if isinstance(a, ast.Constant) else consts.get(getattr(a, "id", ""), "?")
-            out.append((f"tour.{n.value.args[0].value}", s))
-    return out
+    """[(line id 'tour.<stop>', its set)] of every ``stop(...)`` of the test tour (blender/tour.py and the set files in
+    blender/tour_sets/, task 0585d3), in tour order."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from fresing_render.core import tour_files
+    return [(f"tour.{i}", s or "?") for i, s in tour_files.stops(path)]
 
 
 def with_requires(ids: list[str], order: list[str], req: dict) -> list[str]:
@@ -279,10 +272,11 @@ def _pytest_items(files: list[str], secs: dict, big: dict, target: float):
             continue
         mine = {n: v for n, v in big.items() if n.split("::")[0] == f}
         alone = sorted((n for n, v in mine.items() if v / 60 >= target / 2 and " " not in n), key=lambda n: -mine[n])
-        k = max(2, math.ceil(m / target), len(alone) + 1)
-        alone = alone[:k - 1]
-        alone_of[f] = alone
         rest = max(0.0, m - sum(mine[n] / 60 for n in alone))
+        # task 0583d: the rest gets as many pieces as it needs (it was one piece: four of Thor's loop windows left
+        # over after six went alone made a piece of 9.3 min at target 5)
+        k = max(2, math.ceil(m / target), len(alone) + max(1, math.ceil(rest / target)))
+        alone_of[f] = alone
         for i in range(1, k + 1):
             share = mine[alone[i - 1]] / 60 if i <= len(alone) else rest / max(1, k - len(alone))
             items.append((f"{f}@{i}/{k}", share + 0.1))
