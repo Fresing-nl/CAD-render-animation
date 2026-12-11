@@ -213,6 +213,61 @@ Commit the interfaces (DESIGN §3.3–3.7, function names below) under "Design" 
 - [ ] tour stop (0 clashes), PC-check lines, function entries, guide, saved fields recorded; tests green on GitHub;
       merged with a version (CLAUDE.md 7); report: subagents, what each did, what was re-done after merging
 
+## Design (0627b – the interfaces between the pieces; written by the worker before spawning)
+
+Core: `core/terrain.py` as it is (`tasks/0627/TERRAIN-API.md`) – no piece changes it. The props are the worker's and are
+on the branch already: `props.FRMakerOutdoor` = `scene.fresing.maker.outdoor` (size SMALL / MEDIUM / LARGE / TYPED,
+width, depth, step "0.25" / "0.5" / "1" / "2", brush RAISE / LOWER / SMOOTH / FLATTEN / ROUGHEN / RESET / PAINT / ERASE,
+radius, strength, hardness, spacing (share of the radius), pressure, flatten_typed, flatten_height, slot 0–7 (the
+paint slot and the slot More shows), edge_noise; get / set: `view` (3D / MAP / CAMERA → `maker_map.view` /
+`set_view`), `pad_margin` / `pad_slope` (→ `maker_terrain.pad_settings` / `set_pad`), `slot_kind` (the kind of slot
+`slot` → `maker_terrain.slot_kind` / `set_kind`). No `update=` anywhere. **The slots and the pad live in the terrain's
+store only** (no `FRTerrainSlot` collection: one place for them).
+
+**P1 – `blender/maker_terrain.py`** (+ `core/ground_looks.py`, `blender/ground_looks.py`, `tests/test_maker_terrain.py`,
+`tests/test_ground_looks.py`):
+
+| Name | What |
+| --- | --- |
+| `COLL = "FR terrain"`, `TAG = "fr_terrain_tile"` (on each tile: `(tx, ty)`), `COLL_TAG = "fr_terrain"` (on the collection), `STORE = "fr_terrain_store"` (on the collection: `T.store_text`), `MAT = "FR terrain"` | names; the collection of a scene is found by `COLL_TAG` among `scene.collection.children` (name may get ".001") |
+| `current(scene) -> T.Terrain \| None` | the live core (cached per scene; after an undo read back from the tiles, after a load from the store) |
+| `make(scene, width, depth, step, centre=None) -> T.Terrain` | replaces any terrain; centre = the models' middle (else 0, 0); a `T.Pad` fitted to the model roots' `fr_min` / `fr_max` when there are models; tiles in a new collection linked once |
+| `remove(scene) -> bool` | tiles, meshes, collection gone (the material stays if used elsewhere) |
+| `update(scene) -> int` | writes the dirty tiles in place, calls every `AFTER_UPDATE` hook `fn(scene, tiles)` (the Map view's), returns how many |
+| `AFTER_UPDATE: list` | hooks; `maker_map.register()` appends its refresh |
+| `fit_pad(scene) -> bool`, `pad_off(scene) -> bool`, `pad_settings(scene) -> dict`, `set_pad(scene, **kw)` | the machine's pad |
+| `slot_kind(scene, i) -> str`, `set_kind(scene, i, kind)`, `set_look(scene, i, look)`, `slot_colour(scene, i) -> rgb` | the 8 slots (material rebuilt when a look changes) |
+| `hills(scene, amp, scale, seed, keep_flat)`, `grow(scene, metres)` | whole-terrain changes (write every dirty tile) |
+| `summary(scene) -> str` | "250 × 250 m · 0.5 m" (numbers through `core/units.py`) or "" |
+| `tiles(scene) -> list`, `is_tile(ob) -> bool` | |
+| `set_up_test(scene) -> T.Terrain`, `check_test(scene) -> tuple` | the tour / PC-check scene: a 120 m terrain at 0.5 m round the model, hills (keep flat round the machine), the pad, painted gravel / grass / sand patches, one raise stroke; the check = (points, three heights rounded to mm, painted share sums) |
+| handlers `save_pre` / `save_post` / `load_post` / `undo_post` / `redo_post` + safety timer; `register()` / `unregister()` | DESIGN §3.4 |
+
+Ground looks: `core/ground_looks.py` – `IDS` = `ground:<kind>` for the 8 kinds of `T.KINDS`, `look(id) -> dict`
+(colours, roughness, pattern scale, bump, pattern kind), `swatch(id) -> rgb`, `name(id)`; `blender/ground_looks.py` –
+`group(look_id) -> bpy.types.ShaderNodeTree` (a node group with one output "BSDF", made once, reused), `material(t)`.
+
+**P2 – `blender/ops_maker_terrain.py` + `blender/ui_maker_outdoor.py`** (+ `tests/test_ops_maker_terrain.py`):
+`ui_maker_outdoor.draw(layout, context)` (DESIGN §3.6; `ui_maker.draw_window` calls it for the Outdoor tab);
+operators `fresing.terrain_make`, `fresing.terrain_remove`, `fresing.terrain_grow`, `fresing.terrain_hills` (a form
+window, `fr_form = "window"`), `fresing.terrain_fit_pad`, `fresing.terrain_brush` (the modal, DESIGN §3.5: works in the
+maker window's view `maker_window.is_view`; `maker_window.say` for the help line; one undo push per stroke via
+`ops_panels.undo_step`, no UNDO flag, no GRAB_CURSOR / BLOCKING; Esc / right-click end it), `fresing.terrain_slot`
+(pick the paint slot). A plain function per action (`brush_stroke(scene, points, brush=…)` used by the modal AND the
+tests / PC check, so the same code runs without a mouse). Each module has its `CLASSES`.
+
+**P3 – `blender/maker_map.py`** (+ `tests/test_maker_map.py`): `view(scene) -> "3D" | "MAP" | "CAMERA"`,
+`set_view(scene, mode)` (MAP: the maker view to top orthographic and the map on; CAMERA: the view through the scene
+camera; 3D: back), `show(scene, on)`, `refresh(scene, tiles=None)` (a `gpu` texture per terrain from `T.map_window`,
+only the dirty tiles' windows; nothing in `bpy.data`), a POST_VIEW draw handler in the maker window's view only,
+`register()` (handler + `maker_terrain.AFTER_UPDATE.append(refresh)`) / `unregister()`. In the background (no GPU) it
+keeps the picture as a NumPy array (`picture(scene)`) so tests can check it.
+
+**The worker:** props, registration (`__init__.register()` calls `maker_terrain.register()`, `maker_map.register()`),
+the one line in `ui_maker.py`, `assets_registry.py` (kind `ground`), `weather_look.py`, compat + `fields.json`,
+`tools/ui_test_maker_terrain.py`, tour set `outdoor` (`tour_sets/outdoor.py`) + stop `outdoor_terrain`, PC check
+`maker.terrain` + `heavy.terrain`, function entries, guide, the independent tester at the end.
+
 ## Not in this task
 
 Plants and rocks (0628), roads (0629), buildings (0630), water (0631), photo grounds from the picker (0632), realistic
