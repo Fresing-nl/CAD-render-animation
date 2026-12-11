@@ -1114,6 +1114,22 @@
    "code": "cd1e5bef43b0e966"
   },
   {
+   "id": "cables.grip",
+   "title": "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
+   "since": "0.2.468",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > Tracks and belts > Add track, twice per tensioner): each tensioner grips the cable (a GRIP in its list), the cable made Ø 100 mm – the pads close on it –, the cable straight between the pads, live and at three frames of the built 10 s lay, the tension stepping down at each grip to the Back tension (task 0532c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_grip",
+   "code": "089649649b615073"
+  },
+  {
    "id": "motion.moving_cable",
    "title": "A cable on a moving part: kept tight, hung on, let go, settles",
    "since": "0.2.95",
@@ -5266,6 +5282,7 @@
   "assets_update",
   "assets_use_new",
   "backups_makes_one",
+  "cables_grip",
   "cables_lay_line",
   "camera_curve",
   "camera_path",
@@ -5558,6 +5575,7 @@
    "motion.sea_cable",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -5965,6 +5983,7 @@
     "motion.sea_cable",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.grip",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
@@ -6436,6 +6455,7 @@
    "motion.sea_cable",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
