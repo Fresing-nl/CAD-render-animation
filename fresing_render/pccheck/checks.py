@@ -944,6 +944,72 @@ def lifting_own_gear(ctx):
     return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
 
 
+@line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
+      "model and checked with its own WLL", "0.2.468",
+      what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "
+           "with Use once, picked as the Spreader of a 3 t box (8 Lifting plan > Rigging, 'In this project' first), "
+           "Hang on the hook – the yoke drawn with its own model (not boxes), its lugs under the legs within 1 cm, its "
+           "row 'Own gear' with the WLL and each lug's share; then the box's CoG moved 0.6 m and the lugs given 2 t "
+           "each: Hang on the hook refused with the lug's own WLL")
+def lifting_own_gear_use(ctx):
+    import json
+
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import lifting
+    from ..blender import lifting_rig as RG
+    from ..core import lifting_own as LO
+    scene = ctx.fresh(LOADS)
+    t0 = time.time()
+    ld, c, h = RG.own_gear_example(scene, DATA)
+    ctx.metric("Use once + hang", time.time() - t0, "s")
+    ctx.metric("own model drawn", RG.DRAW_TIME.get("seconds", 0.0) * 1000.0, "ms")
+    choices = RG.gear_choices("spreader", scene)
+    _check(bool(choices) and LO.is_project_ref(choices[0][0]), "the Spreader row does not list the yoke first")
+    ob, ref = RG.own_drawn(ld, scene)
+    _check(ob is not None, "the yoke is not drawn with its own model")
+    bpy.context.view_layer.update()
+    P, _T = RG.model_of(ref, scene)
+    W = np.empty(len(ob.data.vertices) * 3, np.float32)
+    ob.data.vertices.foreach_get("co", W)
+    Mw = np.asarray(ob.matrix_world)
+    W = W.reshape(-1, 3).astype(float) @ Mw[:3, :3].T + Mw[:3, 3]
+    k = np.linspace(0, len(P) - 1, min(len(P), 200)).astype(int)
+    A, B = P[k].astype(float), W[k]
+    ca, cb = A.mean(axis=0), B.mean(axis=0)
+    U, _s, Vt = np.linalg.svd((A - ca).T @ (B - cb))
+    R = Vt.T @ np.diag([1.0, 1.0, np.sign(np.linalg.det(Vt.T @ U.T))]) @ U.T
+    d = RG.project_data(ref, scene)
+    legs = [lg for lg in h.legs if not lg.at_hook]
+    worst = max(min(float(np.linalg.norm(np.asarray(lg.top, float) - (R @ (np.asarray(b, float) - ca) + cb)))
+                    for lg in legs) for b in d["rigging"]["bottom"])
+    _check(worst < 0.01, f"a lug of the drawn yoke is {worst * 1000:.0f} mm from its leg")
+    own = [x for x in RG.result(ld)["checks"] if x["check"] == "Own gear"]
+    _check(bool(own) and own[0]["status"] != "red", "no 'Own gear' row after the hang")
+    _check(f"WLL {RG.EXAMPLE_WLL:g} t" in own[0]["title"], f"the row does not say the WLL: {own[0]['title']}")
+    shares = own[0]["shares"]
+    # each lug its own 2 t, the box's CoG 0.6 m towards one lug: one lug carries more than 2 t – refused
+    row = scene.fresing.lifting.own_gear[0]
+    data = LO.read_copy(row.data)
+    data["rigging"]["bottom_wll"] = [2.0] * len(data["rigging"]["bottom"])
+    row.data = json.dumps(LO.project_copy(data), separators=(",", ":"))
+    RG.remove(scene, ld)
+    lifting._update()
+    mk = lifting.ensure_marker(scene, ld)
+    mk.location = Vector((0.6, 0.0, 0.5))
+    lifting._update()
+    try:
+        RG.hang(scene, c, ld)
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    _check("own WLL" in refused, f"Hang on the hook was not refused for the overloaded lug ({refused or 'it hung'})")
+    return (f"yoke hung with its own model, lugs {worst * 1000:.1f} mm from the legs, shares "
+            + " / ".join(f"{x:.2f} t" for x in shares) + f"; off-centre refused: {refused[:60]}")
+
+
 @line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
       what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
            "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
