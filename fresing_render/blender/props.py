@@ -1554,6 +1554,9 @@ class FRLeadMotion(bpy.types.PropertyGroup):
     in_menu: BoolProperty(name="Show in the menu", default=True,
                           description="Shows this lead motion in the Lead motions menu on the top bar. Untick it for "
                                       "a lead motion that is only a part of others")
+    # task 0610: the multi-crane lift that wrote this lead motion (its ``FRMultiLift.uid``); "" = the user's own
+    made_by: StringProperty(default="", description="The multi-crane lift that made this lead motion (its id): Delete "
+                                                    "the lift takes it away with it")
 
 
 
@@ -5221,6 +5224,69 @@ class FRLiftLoad(bpy.types.PropertyGroup):
     rig_result: StringProperty(default="", description="The last hang's result (JSON): legs, forces, checks")
 
 
+# ---- multi-crane lifts (task 0610, study 0573 pick 1: a lift item) ----
+
+class FRMultiLiftCrane(bpy.types.PropertyGroup):
+    """A crane of a multi-crane lift: which placed crane, and the tandem limit entered for it (pick 5)."""
+    crane: StringProperty(name="Crane", description="The placed crane (8 Lifting plan > Equipment) this row is")
+    limit: FloatProperty(name="Tandem limit", subtype="PERCENTAGE", default=0.0, min=0.0, max=100.0, precision=0,
+                         description="The share of its chart this crane may use in this lift, %. 0 = none entered: "
+                                     "the Tandem limit row is amber until you enter one (75 % is offered)")
+    limit_by: StringProperty(name="Entered by", description="Who entered the tandem limit: it is printed on the plan "
+                                                            "sheet beside it")
+    start: StringProperty(name="Start", default="",
+                          description="The start (crane hook) of the load's Lifting gear set this crane's hook is: the "
+                                      "lift points below it are held by this crane. Empty: the hold rows say it")
+
+
+class FRMultiLiftHold(bpy.types.PropertyGroup):
+    """Which crane holds which lift point of the load (one row per leg)."""
+    point: StringProperty(name="Lift point", description="The lift point of the load (its name in Rigging)")
+    crane: StringProperty(name="Crane", description="The crane whose hook holds this lift point")
+
+
+class FRMultiLiftEvent(bpy.types.PropertyGroup):
+    """The user's name for an event the app found (pick 6), kept by the event's id ("off", "handover:Crane 2")."""
+    event: StringProperty(description="The event's id")
+    name: StringProperty(name="Name", description="Your name for this moment of the lift: it is the stop's name on "
+                                                  "the lift's slider and on the plan sheet")
+
+
+class FRMultiLift(bpy.types.PropertyGroup):
+    """A multi-crane lift: one load on 2 or 3 cranes' hooks, one master slider (a lead motion) over each crane's
+    lead motions, the limits entered and who entered them."""
+    name: StringProperty(name="Name", default="Multi-crane lift",
+                         description="The lift's name: its slider in the Lead motions menu has this name")
+    uid: StringProperty(description="The lift's own id: the lead motions it made carry it (made_by)")
+    load: StringProperty(name="Load", description="The load (8 Lifting plan > Load) the cranes lift together")
+    cranes: CollectionProperty(type=FRMultiLiftCrane)
+    holds: CollectionProperty(type=FRMultiLiftHold)
+    plumb_limit: FloatProperty(name="Rope off plumb", default=0.0, min=0.0, soft_max=10.0, precision=1,
+                               description="How far a hoist rope may pull off plumb, degrees. 0 = none entered: the "
+                                           "row is amber until you enter one (2° is offered)")
+    plumb_by: StringProperty(name="Entered by", description="Who entered the rope-off-plumb limit")
+    apart_m: FloatProperty(name="Between the cranes", default=0.0, min=0.0, soft_max=30.0, unit="LENGTH",
+                           description="How far the cranes' booms, ropes and hook blocks must stay apart, m. 0 = none "
+                                       "entered: the row is amber until you enter one")
+    apart_by: StringProperty(name="Entered by", description="Who entered the distance the cranes must keep")
+    stands_on: StringProperty(name="Stands on", default="ground",
+                              description="What the load stands on before the lift, as the first event says it "
+                                          "(Off the ground, Off the saddles)")
+    give: FloatProperty(name="Give", default=0.0, min=0.0, soft_max=0.5, unit="LENGTH",
+                        description="How far the hooks rise between the ropes going tight and the load coming free, "
+                                    "m (rope stretch, boom bending). 0 = the app's 5 cm")
+    poses: StringProperty(description="The load's poses (JSON, core lifting_multi.plan_to_data): the plan the cranes' "
+                                      "lead motions were made from")
+    lowered: StringProperty(description="How far each crane's hook is lowered when it lets go (JSON {crane: m})")
+    master: StringProperty(description="The lead motion that is this lift's slider")
+    slider_joint: StringProperty(description="The joint that moves nothing and carries the slider's % (the load "
+                                             "follows it by a table)")
+    made: StringProperty(description="A fingerprint of the lead motions as the lift wrote them: a different one = "
+                                     "touched up by hand")
+    events: CollectionProperty(type=FRMultiLiftEvent)
+    found: StringProperty(description="The events and bands of the last Check (JSON) – worked out again, never edited")
+
+
 def _lift_zones_changed(self, context):
     from . import lifting_zones
     lifting_zones.changed(context.scene if context else None)
@@ -5341,6 +5407,10 @@ class FRLifting(bpy.types.PropertyGroup):
                                             "title block. The app itself signs nothing")
     approval_on: StringProperty(name="Date", default="", description="The date of that sign-off. Empty: written by "
                                                                       "hand")
+    # ---- multi-crane lifts (task 0610) ----
+    multi_lifts: CollectionProperty(type=FRMultiLift)
+    multi_index: IntProperty(name="Multi-crane lift row", default=0,
+                             description="Which multi-crane lift is selected")
 
 
 # ---- Set up a crane (task 0203) ----
@@ -6993,7 +7063,8 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
-           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear, FRLifting,
+           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
+           FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
            FRExplodedPart, FRExplodedView,

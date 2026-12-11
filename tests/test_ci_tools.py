@@ -1497,7 +1497,7 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     """Feature tasks append to the function list, the test tour, the PC check and the CI counts: brought by main in a
     catch-up they get their own checks; props / reimport / the importer still make it full. In a lane run all stay full."""
     G = _groups()
-    plan = G.catchup_plan(["fresing_render/blender/tour.py", "fresing_render/core/functions.py",
+    plan = G.catchup_plan(["fresing_render/blender/tour.py", "fresing_render/core/functions/__init__.py",
                            "fresing_render/pccheck/checks.py", "tools/ci_check_pccheck.py"], [])
     assert not plan["full"], plan["why"]
     files = _plan_files(plan)
@@ -1755,7 +1755,8 @@ def test_lane_plan_additive_shared_files_run_the_named_modules_tests():
 
 def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
     G = _groups()
-    for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
+    for path, test in (("fresing_render/core/functions/__init__.py", "tests/test_functions.py"),
+                       ("fresing_render/core/functions/scene.py", "tests/test_functions_split.py"),   # task 0585d2
                        ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
                        ("fresing_render/blender/tour.py", "tests/test_tour.py"),
                        ("fresing_render/blender/tour_sets/crane.py", "tests/test_tour_split.py"),   # task 0585d3
@@ -2120,7 +2121,8 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
-    src = open(L.CHECKS, encoding="utf-8").read()
+    from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
+    src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
     assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
     stops = [i for i, _ in L.tour_stops()]
     n = 6
@@ -2245,14 +2247,14 @@ def test_two_claimers_from_the_same_main_never_leave_two_claim_lines(tmp_path, m
     now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
     real_push, done = S.push_claim, []
 
-    def push_b(new, msg):                       # A's whole --claim runs between B's read and B's push
+    def push_b(new, msg, extra=None):                       # A's whole --claim runs between B's read and B's push
         if not done:
             done.append(1)
             here = os.getcwd()
             os.chdir(work_a)
             assert S.claim(_claim_args(claim=True), now=now) == 0
             os.chdir(here)
-        return real_push(new, msg)
+        return real_push(new, msg, extra)
     monkeypatch.setattr(S, "push_claim", push_b)
     os.chdir(work_b)
     assert S.claim(_claim_args(claim=True), now=now) == 1
@@ -2273,8 +2275,8 @@ def test_a_claim_takes_itself_back_when_a_second_line_shows_up(tmp_path, monkeyp
     real_push = S.push_claim
     other = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
 
-    def push_then_old_tool(new, msg):
-        ok, err = real_push(new, msg)
+    def push_then_old_tool(new, msg, extra=None):
+        ok, err = real_push(new, msg, extra)
         if ok and "taken back" not in msg:          # an old tool that kept lines it could not read writes its line
             run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
             text = run("git", "show", "origin/main:tasks/MERGING.md")
@@ -2465,3 +2467,97 @@ def test_the_precheck_refuses_a_vanished_line(monkeypatch):
     monkeypatch.setattr(L, "removed", lambda path=L.REMOVED: {"gone.line"})
     assert P.check_counts("HEAD") == []
     assert P.check_counts(None) == [] and P.check_counts("no-such-ref-0585a") == []
+
+
+# ---------------------------------------------------------------------------------------------- task 0653
+
+def _census_api(running: int, waiting: int, waited_s: float, now, own_run="9", own_jobs=1):
+    """A fake GitHub: one repository; run `own_run` (this precheck, `own_jobs` running), run 1 with `running` jobs on a
+    runner, run 2 with `waiting` jobs queued `waited_s` seconds ago."""
+    from datetime import timedelta
+    created = (now - timedelta(seconds=waited_s)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    jobs = {own_run: [{"status": "in_progress"}] * own_jobs, "1": [{"status": "in_progress"}] * running,
+            "2": [{"status": "queued", "created_at": created}] * waiting}
+    runs = {"in_progress": [{"id": int(own_run)}, {"id": 1}], "queued": [{"id": 2}]}
+
+    def api(path):
+        if "/jobs?" in path:
+            page = int(path.split("&page=")[1].split("&")[0])
+            got = jobs[path.split("/runs/")[1].split("/")[0]]
+            return {"jobs": got[(page - 1) * 50: page * 50], "total_count": len(got)}
+        if path.startswith("orgs/"):
+            return [{"full_name": "Fresing-nl/CAD-render-animation"}]
+        return {"workflow_runs": runs[path.split("status=")[1].split("&")[0]]}
+    return api
+
+
+def test_0653_no_waiting_jobs_means_full_width():
+    from datetime import datetime, timezone
+    P, now = _pre(), datetime(2026, 12, 11, 16, 34, tzinfo=timezone.utc)
+    c = P.job_census("9", _census_api(40, 0, 0, now), now=now, repos=[P.REPO])
+    assert c["ceiling"] is None and c["running"] == 41 and c["busy"] == 40
+    assert P.slots_seen(c["ceiling"]) == P.SLOTS == 500
+    assert P.share(False, None, c["busy"], 125, P.slots_seen(c["ceiling"])) == 0
+    assert P.width_line(c, 0, 125) == "No jobs waiting – full width (SLOTS 500). This run: 125 jobs at once."
+
+
+def test_0653_a_ceiling_seen_sizes_work_in_progress_never_the_merge_path():
+    from datetime import datetime, timezone
+    P, now = _pre(), datetime(2026, 12, 11, 16, 34, tzinfo=timezone.utc)
+    c = P.job_census("9", _census_api(75, 127, 300, now), now=now)       # 76 running (with my precheck), 127 waiting
+    assert c["ceiling"] == 76 and c["waiting_long"] == 127 and c["busy"] == 75 + 127
+    slots = P.slots_seen(c["ceiling"])
+    assert slots == 76
+    for claim in (None, {"task": "0001"}):
+        free = slots - (P.MERGE_RESERVE if claim else P.IDLE_RESERVE) - c["busy"]
+        assert P.share(False, claim, c["busy"], 125, slots) == max(P.WIP_MIN, free) == P.WIP_MIN
+        assert P.share(True, claim, c["busy"], 125, slots) == 0                    # merge path: all, always
+    assert P.share(False, None, 0, 60, slots) == 76 - P.IDLE_RESERVE and P.share(False, None, 0, 46, slots) == 0
+    line = P.width_line(c, P.WIP_MIN, 125)
+    assert line == ("GitHub ran 76 jobs at once while 127 waited over 1 min – Enterprise should give 500 "
+                    "(ticket #5132294). This run: 10 jobs at once.")
+
+
+def test_0653_short_waits_are_no_ceiling_and_a_tiny_ceiling_counts_as_60():
+    from datetime import datetime, timezone
+    P, now = _pre(), datetime(2026, 12, 11, 16, 34, tzinfo=timezone.utc)
+    c = P.job_census("9", _census_api(75, 127, 30, now), now=now, repos=[P.REPO])   # queued 30 s: GitHub is just slow
+    assert c["ceiling"] is None and c["waiting"] == 127 and c["waiting_long"] == 0
+    assert P.slots_seen(None) == 500
+    c = P.job_census("9", _census_api(11, 50, 600, now), now=now, repos=[P.REPO])
+    assert c["ceiling"] == 12 and P.slots_seen(12) == P.CEILING_FLOOR == 60
+    assert P.share(True, None, c["busy"], 125, 60) == 0
+    assert P.slots_seen(900) == 500                                          # never above SLOTS
+    assert "(counted as 60" in P.width_line(c, 10, 125)
+
+
+def test_0653_census_without_github_is_empty_and_nothing_is_stored():
+    P = _pre()
+
+    def down(path):
+        raise OSError("no network")
+    c = P.job_census("9", down)
+    assert c["ceiling"] is None and c["busy"] == 0 and "could not list" in c["seen"]
+    src = open(os.path.join(ROOT, "tools", "ci_precheck.py"), encoding="utf-8").read()
+    body = src.split("def job_census")[1].split("\ndef share")[0]
+    assert "open(" not in body and "json.dump" not in body                   # measured anew, never stored
+
+
+def test_0653_usage_report_has_jobs_at_once_per_hour():
+    import io
+    U = _usage()
+
+    def job(c, s, e):
+        return {"name": "Linux - test suite 1", "created": c, "started": s, "completed": e, "conclusion": "success",
+                "status": "completed", "labels": [], "runner": "r"}
+    jobs = [job("2026-12-11T08:00:00Z", "2026-12-11T08:00:30Z", "2026-12-11T08:20:00Z") for _ in range(70)]
+    jobs += [job("2026-12-11T08:01:00Z", "2026-12-11T08:21:00Z", "2026-12-11T08:30:00Z") for _ in range(30)]
+    jobs += [job("2026-12-11T09:10:00Z", "2026-12-11T09:10:00Z", "2026-12-11T09:15:00Z") for _ in range(120)]
+    runs = [{"id": 1, "branch": "main", "event": "push", "sha": "a", "status": "completed", "conclusion": "success",
+             "created": "2026-12-11T08:00:00Z", "updated": "", "message": "x", "jobs": jobs}]
+    rows, lifted = U.jobs_at_once(runs)
+    by_hour = {h.hour: (rn, wn) for h, rn, wn, _ in rows}
+    assert by_hour[8] == (70, 30) and by_hour[9][0] == 120 and lifted.hour == 9
+    buf = io.StringIO()
+    U.jobs_at_once_report(runs, buf)
+    assert "Jobs at once" in buf.getvalue() and "looks lifted from 11 Dec 09h" in buf.getvalue()

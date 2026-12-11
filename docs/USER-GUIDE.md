@@ -4685,6 +4685,19 @@ Good to know:
   costs (measured on a 4-core test machine, without drawing the view: 0.2 ms on the test crane and the test mill,
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
 
+**A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
+slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)
+and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
+joint of the lift's cranes back where the lift has it. Under the slider each crane has a
+bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
+entered), its rope off plumb in degrees; a red row is a check over its limit. The moments the app found (Off the
+ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
+are shown, read-only. The load follows the slider in an animation, in the render queue and with scripts off too.
+After reopening a project the bars say **Working out the lift…** for a moment. Changed a crane's lead motion by hand?
+The lift says so: Propose again to have them worked out. Deleting the lift's slider in **Edit lead motions…** asks
+first and deletes the whole lift; its load is put back where it stood. A load in a multi-crane lift cannot be hung on
+one crane with Rigging's **Hang on the hook**.
+
 <a id="measure"></a>
 ### Measure in the 3D view
 

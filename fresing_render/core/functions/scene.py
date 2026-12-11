@@ -1,0 +1,163 @@
+"""The functions of the family "scene" (task 0585d2: the function list in one file per family).
+
+A new function adds its entry here, at its place: ``order=`` is a free number between its neighbours (the
+entries are numbered 10, 20, 30 … in the order the side panel shows them; ``python3 -c "from fresing_render.core
+import functions as F; print([(f.id, f.order) for f in F.FUNCTIONS.values()])"`` lists them). The id lists
+of the task workspaces are fields of the entry: ``common=True`` (shown in every one) and ``task_ws=("sales",
+…)``. See ``core/functions/__init__.py`` for what every field means.
+"""
+
+from __future__ import annotations
+
+from . import _WORK, fn
+
+fn(id="scene.render_view", order=140, task_ws=('animator', 'welding', 'builder', 'video', 'houses'), short="Render this view", title="Render this view: what the 3D view shows, no camera needed",
+   family="scene", panel="FRESING_PT_make", button="fresing.render_view", guide="render-this-view",
+   tour=("render_view",), pccheck=("scene.render_view", "scene.render_view_window"), lesson="basics_render:2", since="0.2.223",
+   changed="0.2.340")                                  # task 0444: Esc / ✕ stop it; task 0467: its settings window
+
+# ----- 5 Scene & Render -----
+fn(id="looks.light_look", order=1440, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light look", family="scene", panel="FRESING_PT_scene", button="fresing.light_look",
+   text="Product studio", guide="light-look", tour=("looks",), pccheck=("scene.looks",), lesson="crane:2", since="0.2.17", changed="0.2.372")
+fn(id="scene.surroundings", order=1450, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Background & surroundings", family="scene", panel="FRESING_PT_scene",
+   prop="background", guide="surroundings", tour=("sea_cable",), pccheck=("scene.sea", "scene.hall", "scene.sea_spec"), since="0.2.12")
+fn(id="scene.light", order=1460, task_ws=('essentials', 'sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Light", family="scene", panel="FRESING_PT_scene", prop="lighting", guide="light",
+   lesson="ws_quick:2", since="0.2.12")
+fn(id="scene.props", order=1470, task_ws=('sales', 'houses'), title="Props for scale", family="scene", panel="FRESING_PT_props", button="fresing.prop_add",
+   guide="props", tour=("props", "vessel"), pccheck=("scene.props",), since="0.2.17", changed="0.2.344",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.props_detail", order=1490, title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
+   prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
+   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
+fn(id="scene.terrain", order=1502, title="Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_make", guide="outdoor-terrain",
+   tour=("outdoor_terrain",), pccheck=("maker.terrain",), since="0.2.466", short="Terrain",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 1800, "model a landscape round the machine and texture it by hand"))   # task 0627b
+fn(id="scene.terrain_brushes", order=1504, title="Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_brush", guide="terrain-brushes",
+   since="0.2.466", short="Shape the ground",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
+fn(id="scene.terrain_paint", order=1506, title="Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.terrain_slot", guide="terrain-paint",
+   since="0.2.466", short="Paint the ground",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0627b
+fn(id="scene.terrain_map", order=1508, title="The ground as a map: ground kinds in colour, hill shading, height lines",
+   family="scene", panel="FRESING_PT_maker_window", prop="view", guide="terrain-map", since="0.2.466",
+   short="Map view", workspaces=("cnc", "offshore", "product", "education", "lifting"))           # task 0627b
+fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
+   family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
+   pccheck=("scene.ocean_types", "scene.sea_horizon"),
+   since="0.2.360", changed="0.2.434", workspaces=("offshore", "education", "product"))
+fn(id="scene.sea_more", order=1520, title="Sea: wave height and period, swells, current, crest length, foam (More)", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", prop="hs", guide="ocean-types", pccheck=("scene.ocean_types",),
+   since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.sea_presets", order=1530, title="Sea presets: save a sea, use your company's", family="scene",
+   panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_preset_save", guide="sea-presets",
+   since="0.2.360", workspaces=("offshore", "education"))
+fn(id="scene.sea_fine", order=1540, title="The fine sea: real short waves and white water near the camera (Quality Medium / High)",
+   family="scene", panel="FRESING_PT_scene", fold="fr_sea_more", button="fresing.sea_fine_make", guide="fine-sea",
+   tour=("fine_sea",), pccheck=("scene.sea_detail",), since="0.2.397", workspaces=("offshore", "education", "product"))
+fn(id="scene.sea_ground", order=1550, title="Sea cut-away shows the ground", family="scene", panel="FRESING_PT_scene",
+   prop="sea_cut_ground", guide="sea-ground", tour=("marine",), pccheck=("scene.sea_ground",), since="0.2.115",
+   workspaces=("offshore", "education"))
+fn(id="scene.weather", order=1560, task_ws=('sales', 'animator', 'video', 'houses'), title="Weather & time", family="scene", panel="FRESING_PT_weather", prop="enabled",
+   guide="weather", tour=("weather",),
+   pccheck=("weather.time", "weather.rain", "weather.snow", "weather.fog", "weather.sea"), since="0.2.88",
+   lesson="weather:2", workspaces=("offshore", "education"))
+# task 0299: weather round 2
+fn(id="scene.weather_presets", order=1570, task_ws=('animator', 'video', 'houses'), short="Weather presets", title="Weather presets with pictures", family="scene",
+   panel="FRESING_PT_weather", fold="fr_weather_presets", button="fresing.weather_preset", guide="weather-presets",
+   tour=("wx_sunrise", "wx_sunset"), pccheck=("weather.sunrise", "weather.sunset"), lesson="weather:3", since="0.2.228",
+   changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: one name each, the picture clicks
+fn(id="scene.lightning", order=1590, task_ws=('animator', 'video'), title="Thunderstorm and lightning", family="scene", panel="FRESING_PT_weather",
+   prop="lightning", guide="weather-lightning", tour=("wx_thunder",), pccheck=("weather.thunderstorm",), since="0.2.228",
+   workspaces=("offshore", "education"))
+fn(id="scene.sea_mist", order=1600, task_ws=('animator', 'video'), title="Fog and sea mist", family="scene", panel="FRESING_PT_weather", prop="mist",
+   guide="weather-mist", tour=("wx_mist",), pccheck=("weather.mist",), since="0.2.228",
+   changed="0.2.330", workspaces=("offshore", "education"))     # task 0452: says when the air hides the model
+fn(id="scene.hail", order=1610, task_ws=('animator', 'video'), title="Hail and sleet", family="scene", panel="FRESING_PT_weather", prop="hail",
+   guide="weather-hail", tour=("wx_hail",), pccheck=("weather.hail",), since="0.2.228",
+   workspaces=("offshore", "education"))
+fn(id="scene.heat", order=1620, task_ws=('animator', 'video'), title="Hot and calm: heat haze", family="scene", panel="FRESING_PT_weather", prop="heat",
+   guide="weather-heat", tour=("wx_heat",), pccheck=("weather.heat",), since="0.2.228",
+   workspaces=("offshore", "education"))
+fn(id="scene.start_scene_save", order=1630, task_ws=('animator', 'video'), short="Save start scene", title="Save into start scene", family="scene", panel="FRESING_PT_weather",
+   button="fresing.save_into_start_scene", guide="start-scene", tour=("start_scene",), since="0.2.125",
+   changed="0.2.330",                                  # task 0452: the background and the light look too
+   workspaces=("offshore", "education"))
+fn(id="scene.night", order=1640, task_ws=('animator', 'video', 'houses'), short="Night shift", title="Night shift and work lights", family="scene", panel="FRESING_PT_weather",
+   button="fresing.work_light_add", guide="weather", tour=("night",), since="0.2.88",
+   workspaces=("offshore", "education"))
+fn(id="scene.camera", order=1650, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="Camera views", family="scene", panel="FRESING_PT_camera", button="fresing.camera_add",
+   text="3/4 hero, high", guide="camera", tour=("blur",), pccheck=("scene.views",), lesson="crane:5", since="0.2.12")
+fn(id="scene.blur", order=1660, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), short="Background blur", title="Background blur and sharp spot", family="scene", panel="FRESING_PT_camera",
+   button="fresing.focus_pick", guide="camera", tour=("blur",), pccheck=("scene.blur",), since="0.2.17",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.turntable", order=1670, task_ws=('essentials', 'sales', 'quick', 'animator', 'video', 'houses'), title="Turntable video", family="scene", panel="FRESING_PT_turntable",
+   button="fresing.turntable", guide="turntable", tour=("turntable",), pccheck=("scene.turntable",), lesson="basics_animate:7", since="0.2.17",
+   changed="0.2.426",                                  # task 0566: a Time test (0.2.247: Turntable again keeps the user's steps)
+   manual_estimate=("use", 900, "camera on a circle, keys, render settings and the video file"))
+fn(id="scene.still", order=1680, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Render a picture", family="scene", panel="FRESING_PT_output", button="fresing.render",
+   guide="image-size", tour=("still",), pccheck=("render.gpu", "render.cpu", "render.eevee", "gpu.device",
+                                                  "render.stop"),
+   lesson="basics_render:3", since="0.1.0", changed="0.2.306")                   # task 0444: Esc / ✕ stop it, time left, the size saved
+fn(id="scene.shapes", order=1700, task_ws=('sales', 'quick', 'animator', 'welding', 'video', 'houses'), title="Upright 9:16, upright 4:5 and square 1:1 pictures", family="scene", panel="FRESING_PT_output",
+   prop="out_orientation", guide="image-size", tour=("shapes",), pccheck=("scene.format_fit",), since="0.2.23",
+   changed="0.2.371")                                  # task 0513 (V8): 4:5 (LinkedIn, Instagram) in every size list
+fn(id="scene.save", order=1710, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'welding', 'video', 'houses'), title="Saved scenes", family="scene", panel="FRESING_PT_shots", button="fresing.shot_save",
+   guide="saved-scenes", tour=("still", "usebox"), pccheck=("states.poses",), lesson="crane:6", since="0.2.12",
+   changed="0.2.443")                                  # task 0517 (V7): the box lists everything Use sets
+# task 0322: measuring in the 3D view – on the top bar in every workspace and in the Client view, keys M / Alt+M
+fn(id="view.measure", order=2330, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Measure", title="Measure in the 3D view: distance, edge, gap, angle, Ø, point to axis",
+   family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure", guide="measure", tour=("measure",),
+   pccheck=("view.measure",), since="0.2.244", headline=True,
+   workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
+   manual_estimate=("use", 90, "read the size off the drawing or measure it in the CAD program and type it in"))
+# task 0395: the selection's size in the Measure drop-down; File > Export mesh… (STL / OBJ / glTF)
+fn(id="view.size", order=2340, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Size", title="The size of what is selected: X × Y × Z of the box round its shown parts",
+   family="scene", panel="TOPBAR_PT_fresing_measure", button="fresing.measure_size_copy", guide="measure-size",
+   tour=("size_export",), pccheck=("view.size_export",), since="0.2.291", changed="0.2.300",
+   workspaces=_WORK + ("client", "lifting"),
+   manual_estimate=("use", 60, "read the overall size off the drawing or the CAD program"))
+# task 0517 (user tests S4, S5, S7, V6, V7): sales in one click
+fn(id="scene.brochure", order=2550, task_ws=('essentials', 'sales', 'quick'), short="Brochure", title="Brochure picture: weather, light and a fitted camera in one click",
+   family="scene", panel="FRESING_PT_scene", button="fresing.brochure", guide="brochure", tour=("brochure",),
+   pccheck=("scene.sales",), since="0.2.443", workspaces=_WORK + ("lifting",))
+fn(id="scene.add_own", order=3010, short="Add my own", title="+ Add my own…: a 360° photo (.exr / .hdr), an environment or a "
+   "prop (.blend) of your own into Mine, or your department's or company's folder, in one click – it shows in the "
+   "lists at once (badge Mine …), with an asset.json beside it; a .blend's pictures come along. Keep… copies a "
+   "downloaded asset of a library the same way; a company set-up file can switch online sources off",
+   family="scene", panel="FRESING_PT_scene", button="fresing.library_add_own", guide="add-my-own",
+   tour=("add_own",), pccheck=("libraries.keep",), since="0.2.389",
+   workspaces=_WORK + ("lifting",))          # task 0507; not the Client view: it never adds files
+fn(id="scene.assets", order=3030, task_ws=('sales',), short="Assets window", title="The Assets window: Materials, Environments, 360° photos and Props "
+   "in one window – Fresing's own first, then the libraries by address, Company, Department and Mine; a search on this "
+   "PC, pictures with a source and a licence badge, a download mark for what is not on this PC yet; Use puts it in (a prop at its "
+   "real size, a wrong unit named with Make it 1:1), Keep… keeps a download; picture strips under Background & "
+   "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
+   button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
+   since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+fn(id="scene.overhead_crane", order=3035, short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
+   "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
+   "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "
+   "remote – shown in the Learning hub; its maker window follows", family="scene",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="overhead-crane", tour=("overhead_crane",),
+   pccheck=("scene.overhead_crane",), since="0.2.465")       # task 0617 (the maker: 0619 / 0623)
+fn(id="scene.poly_haven", order=3040, task_ws=('sales',), short="Poly Haven", title="Poly Haven in the Assets window: its 360° photos (1k · 2k · 4k), "
+   "textures as materials at their real size and models as props – labelled \"from Poly Haven\", CC0; its list read "
+   "at most once a day, searched on this PC, a file downloaded only on Use or Keep…; nothing asked with online access "
+   "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
+   button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
+   since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
+fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
+   "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
+   "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
+   "PC)\" with the licence their file gives; a company's set-up file can hide it", family="scene",
+   panel="FRESING_PT_scene", button="fresing.blendkit_get", guide="blendkit", pccheck=("libraries.blendkit",),
+   since="0.2.437", workspaces=_WORK + ("lifting",))          # task 0511

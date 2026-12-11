@@ -2,7 +2,7 @@
 (``maker_window.py``), beside the view of the floor.
 
 Top: the tabs **Outdoor · Workshop** and **Simple | More**. The Workshop tab's steps, top to bottom – today only the
-first, **1 Floor plan** (the steps after it come with 0620). The Outdoor tab says it comes with a later update.
+first, **1 Floor plan**; steps 2–7 are ``ui_maker_workshop.py`` (task 0620c). The Outdoor tab says it comes with a later update.
 Lengths through ``core/units.py`` (stored in metres).
 """
 
@@ -40,7 +40,15 @@ def draw_plan(layout, context) -> None:
     box = layout.box()
     col = box.column()
     has = maker_plan.has_plan(scene)
-    _box_title(col, "1", "Floor plan", maker_plan.summary(scene) if has else "none yet")
+    state = maker_plan.summary(scene) if has else "none yet"
+    if more and mk.tab == "WORKSHOP":           # task 0620c: a fold, one of the Workshop steps (one open at a time)
+        from . import ui, ui_maker_workshop as UW
+        col = ui.fold(col, UW.FOLD + "plan", "1  Floor plan", closed=not UW.default_open(scene, "plan"),
+                      state=state)
+        if col is None:
+            return
+    else:
+        _box_title(col, "1", "Floor plan", state)
     if not has:
         _hint(col, context, "A picture, a PDF page or a DXF of your workshop: it lies on the floor under the machine, "
                             "so the walls can be drawn over it.")
@@ -111,12 +119,11 @@ def draw_window(layout, context) -> None:
         from . import ui_maker_outdoor             # task 0627b: the terrain, its brushes, ground kinds and the Map
         ui_maker_outdoor.draw(col, context)
         return
+    from . import ui_maker_workshop        # task 0620c: steps 2–7 (More) or the Simple page
+    if mk.mode == "MORE":
+        ui_maker_workshop.one_open(scene)
     draw_plan(col, context)
-    box = col.box()
-    b = box.column()
-    b.active = False
-    _box_title(b, "2", "Walls, rooms, doors")
-    _hint(b, context, "Drawn over the plan with snaps – a later update.")
+    ui_maker_workshop.draw(col, context)
 
 
 class FRESING_UL_plan_layers(bpy.types.UIList):

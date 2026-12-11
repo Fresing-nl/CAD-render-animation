@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.466"
+__version__ = "0.2.469"
 
 _modules = []
 
@@ -230,6 +230,8 @@ def register():
     from .blender import maker_terrain, maker_map
     maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
+    from .blender import maker_simple
+    maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -342,6 +344,8 @@ def unregister():
     from .blender import maker_terrain, maker_map
     maker_map.unregister()
     maker_terrain.unregister()
+    from .blender import maker_simple
+    maker_simple.unregister_props()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane
