@@ -463,6 +463,18 @@ fresing_render/            the Blender extension (Python package)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
+                           workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
+                           (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
+                           rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round
+                           openings, a shared wall as high as the higher room, gables, flat / pitched / mono roofs with
+                           roof lights, floors, columns, lamps, still door leaves; ``parts(ws, detail="simple" | "full",
+                           only=)`` → ``Part`` (per face: points, UVs in metres, a surface kind ``KINDS``, a material
+                           choice; ``arrays()`` for foreach_set), ``changes`` = the parts a change touches, ``check`` =
+                           problems in plain words; hand-over note tasks/0618/WORKSHOP-API.md)
+                           workshop_trace.py (task 0618: plan lines ``(layer, x0, y0, x1, y1)`` → walls: pairs of parallel
+                           lines 0.08–0.6 m apart, gaps = openings, T-joints no opening, ends into corners;
+                           ``Snapper`` = where a click lands (corner, end, crossing, middle, right angle, on a wall /
+                           line); ``centre_points`` = the clicked line is the wall's inside / centre / outside)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -527,6 +539,10 @@ fresing_render/            the Blender extension (Python package)
                            = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
                            its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
                            = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
+    registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
+                           `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
+                           opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
+                           `tests/test_registration_0585e.py` holds 0.2.451's order
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -950,7 +966,7 @@ stored for later sessions (about 7 days, only if the script ends within 5 minute
 | --- | --- |
 | Python venv with the pinned packages (`tools/requirements-dev.txt`, incl. `bpy`) | `~/venv` (`~/venv/bin/python`) |
 | Real Blender 5.2.3, Linux, sha256 checked | `~/blender-5.2.3/blender-5.2.3-linux-x64/blender` |
-| Linux OpenCascade + manifold wheels for the packaged test | `~/linux-wheels` |
+| Linux OpenCascade + manifold + pypdfium2 wheels for the packaged test | `~/linux-wheels` |
 | xvfb, ImageMagick (`import`, `convert`) and Blender's system libraries | system |
 
 **Limits (task 0471):** a download that stalls (below 100 kB/s for 20 s) or does not connect (15 s) fails and is retried 3×,
@@ -991,7 +1007,7 @@ then `~/venv/bin/python -m pytest tests/ -q` (about 6 minutes, all must pass).
 | Help menu opens the guide (real app, guide inside the installed extension) | `xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_test_app.py` | app template, packaging |
 
 Linux wheels for the packaged test: `pip download cadquery-ocp-novtk==8.0.1.1.0
-cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64
+cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 pypdfium2==5.15.2 --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64
 --python-version 3.13 -d <dir>`.
 
 ### Automatic tests on GitHub
@@ -1273,6 +1289,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   `family` – and `workspaces=` when it belongs to some kinds of work only. A text that names a place in
   the side panel asks `places.where()` / `ui.where()`. Real-app tests and pictures open panels with `panels.open_to()` /
   `panels.show_only()`, never by registering a class again.
+- **A new module's classes** (task 0585e): give the module a `CLASSES` tuple (panels of the Fresing tab may go in
+  `CLASSES` or `PANELS`) – `blender/registry.py` finds it; never edit `fresing_render/__init__.py`'s class list (there
+  is none). Where a panel shows is `core/places.py`'s (Fresing tab) or the left panel's order, not the module's. A module
+  whose own `register()` registers its classes says `REGISTERS_ITSELF = True`. Its `register()` hooks (handlers, keys)
+  are still called from `__init__.register()` by hand.
 - **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
   must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
   refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says

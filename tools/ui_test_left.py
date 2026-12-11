@@ -176,6 +176,7 @@ def s_left_parts():
                                     "FRESING_PT_form_window",        # task 0282: only in a function window
                                     "FRESING_PT_first_setup",        # task 0276: only in the set-up window
                                     "FRESING_PT_make_strip",         # task 0308: only in an output window
+                                    "FRESING_PT_maker_window",       # task 0619: only in the Surroundings maker
                                     "FRESING_PT_materials_window")]  # task 0273: only in the Materials window
     check("the left panel's parts in order", order[:4] == ["FRESING_PT_left_quick", "FRESING_PT_app_layout",   # task 0563
                                                            "FRESING_PT_update", "FRESING_PT_workspace"] and order[-1] == "FRESING_PT_next",

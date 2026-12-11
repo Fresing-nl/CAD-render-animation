@@ -31,6 +31,8 @@ def joint_ranges(lms) -> dict:
     out: dict = {}
     for lm in lms:
         for r in lm_core._rows(lm):
+            if lm_core.is_child(r):
+                continue                  # a child row runs another lead motion: its joints come from that one's rows
             lo, hi = sorted((float(r.v0), float(r.v1)))
             if r.joint in out:
                 lo, hi = min(lo, out[r.joint][0]), max(hi, out[r.joint][1])
@@ -108,15 +110,87 @@ def apply_order(n: int, carriers: dict, sizes=None) -> list:
     return out
 
 
+def _win(r) -> tuple:
+    a = min(max(float(r["start"]), 0.0), 100.0)
+    b = min(max(float(r["end"]), 0.0), 100.0)
+    return (a, b) if a <= b else (b, a)
+
+
+def _share(r, pct: float) -> float:
+    a, b = _win(r)
+    pct = min(max(float(pct), 0.0), 100.0)
+    if b - a < 1e-9:
+        return 1.0 if pct >= b else 0.0
+    return lm_core.ease(r["easing"], (pct - a) / (b - a))
+
+
+def _kid(motions, r, path):
+    """The page's lead motion a child row runs (its index), or None: a loop, a 5th level, a missing one (as
+    ``core/lead_motions._child``)."""
+    k = r["m"]
+    if k in path or len(path) >= lm_core.MAX_DEPTH or not 0 <= k < len(motions):
+        return None
+    return k
+
+
+def motion_values(motions: list, k: int, pct: float, path=None) -> dict:
+    """{joint id: value} lead motion ``k`` gives at slider position ``pct`` – joint rows and child rows (task 0572e;
+    fr_page.js ``motionValues``): a child row runs the child over part of its range (``from`` → ``to``, through the
+    row's window and easing, rule 1); of two entries for one joint the one whose window started last at or before
+    ``pct`` wins (rule 2). Same numbers as ``core/lead_motions.values``."""
+    path = (k,) if path is None else path
+    contribs = []
+    for i, r in enumerate(motions[k]["rows"]):
+        a = _win(r)[0]
+        if "j" in r:
+            contribs.append((a, i, r["j"], r["v0"] + (r["v1"] - r["v0"]) * _share(r, pct)))
+            continue
+        c = _kid(motions, r, path)
+        if c is None:
+            continue
+        cp = r["from"] + (r["to"] - r["from"]) * _share(r, pct)
+        for j, v in motion_values(motions, c, cp, path + (c,)).items():
+            contribs.append((a, i, j, v))
+    out: dict = {}
+    for a, _i, j, v in sorted(contribs, key=lambda c: (c[0], c[1])):
+        if j in out and a > pct + 1e-9:
+            continue
+        out[j] = v
+    return out
+
+
+def child_positions(motions: list, k: int, pct: float, path=None) -> dict:
+    """{lead motion index: its own slider %} when ``k`` stands at ``pct`` – the children follow (pick 8; fr_page.js
+    ``childPositions``; ``core/lead_motions.child_positions``)."""
+    path = (k,) if path is None else path
+    entries = []
+    for i, r in enumerate(motions[k]["rows"]):
+        if "m" not in r:
+            continue
+        c = _kid(motions, r, path)
+        if c is None:
+            continue
+        a = _win(r)[0]
+        cp = r["from"] + (r["to"] - r["from"]) * _share(r, pct)
+        entries.append((a, i, c, cp))
+        for m, v in child_positions(motions, c, cp, path + (c,)).items():
+            entries.append((a, i, m, v))
+    out: dict = {}
+    for a, _i, m, v in sorted(entries, key=lambda e: (e[0], e[1])):
+        if m in out and a > pct + 1e-9:
+            continue
+        out[m] = v
+    return out
+
+
 def joint_values(motions: list, positions: list, used: list) -> dict:
     """{joint id: value} the sliders give (fr_page.js ``jointValues``): ``motions`` = the page's lead motions
-    (``rows`` with ``j`` = joint id), ``positions`` their sliders (%), ``used[k]`` when lead motion k was last moved (0:
-    never; higher = later). A joint in several of them takes the value of the one moved last; a joint no moved slider
-    names is not set (it stays as in the file)."""
+    (``rows`` with ``j`` = joint id, or ``m`` = a child), ``positions`` their sliders (%), ``used[k]`` when lead motion
+    k was last moved (0: never; higher = later). A joint in several of them takes the value of the one moved last; a
+    joint no moved slider names is not set (it stays as in the file)."""
     out: dict = {}
     for k in sorted((k for k in range(len(motions)) if used[k]), key=lambda k: used[k]):
-        rows = [lm_core.Row(r["j"], r["v0"], r["v1"], r["start"], r["end"], r["easing"]) for r in motions[k]["rows"]]
-        out.update(lm_core.values(rows, positions[k]))
+        out.update(motion_values(motions, k, positions[k]))
     return out
 
 
@@ -135,14 +209,32 @@ def mixed(rest: np.ndarray, places: dict, apply: dict) -> np.ndarray:
     return out
 
 
-def motion_entry(lm, joint_ids: dict, at, ends) -> dict:
+def motion_entry(lm, joint_ids: dict, at, ends, kids: dict | None = None) -> dict:
     """A lead motion in the page's settings (``ST.lead.motions``): name, description, seconds, its rows with joint ids,
-    the slider position of the export's pose (``at``, None when none fits) and the slider's two end labels."""
-    return {"name": lm.name, "about": getattr(lm, "description", "") or "", "seconds": round(float(lm.seconds), 3),
-            "rows": [{"j": int(joint_ids[r.joint]), "v0": float(r.v0), "v1": float(r.v1), "start": float(r.start),
-                      "end": float(r.end), "easing": r.easing if r.easing in lm_core.EASINGS else "SMOOTH"}
-                     for r in lm_core._rows(lm) if r.joint in joint_ids],
-            "at": None if at is None else round(float(at), 3), "ends": [str(e) for e in ends]}
+    the slider position of the export's pose (``at``, None when none fits) and the slider's two end labels.
+    Task 0572e: a row that runs another lead motion is ``{"m": k, "from", "to", "start", "end", "easing"}`` with ``k``
+    = ``kids[child name]`` (the child's index in the page's list; a child not in ``kids`` is left out); ``"menu":
+    false`` when "Show in the menu" is off (it only moves inside another); ``"stops": [{"name", "at"}]`` when it has
+    any. A lead motion of joint rows only, with no stops and in the menu, gives exactly what it gave before."""
+    kids = kids or {}
+    rows = []
+    for r in lm_core._rows(lm):
+        if lm_core.is_child(r):
+            if r.child in kids:
+                rows.append({"m": int(kids[r.child]), "from": float(r.child_from), "to": float(r.child_to),
+                             "start": float(r.start), "end": float(r.end),
+                             "easing": r.easing if r.easing in lm_core.EASINGS else "LINEAR"})
+        elif r.joint in joint_ids:
+            rows.append({"j": int(joint_ids[r.joint]), "v0": float(r.v0), "v1": float(r.v1), "start": float(r.start),
+                         "end": float(r.end), "easing": r.easing if r.easing in lm_core.EASINGS else "SMOOTH"})
+    out = {"name": lm.name, "about": getattr(lm, "description", "") or "", "seconds": round(float(lm.seconds), 3),
+           "rows": rows, "at": None if at is None else round(float(at), 3), "ends": [str(e) for e in ends]}
+    if not getattr(lm, "in_menu", True):
+        out["menu"] = False
+    stops = sorted(getattr(lm, "stops", None) or (), key=lambda s: float(s.at))
+    if stops:
+        out["stops"] = [{"name": str(s.name), "at": round(min(max(float(s.at), 0.0), 100.0), 3)} for s in stops]
+    return out
 
 
 def joint_entry(clip: int, lo: float, hi: float, apply: int, kind: str, parts: int) -> dict:

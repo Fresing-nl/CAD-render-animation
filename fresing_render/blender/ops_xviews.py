@@ -9,7 +9,7 @@ from __future__ import annotations
 import time
 
 import bpy
-from bpy.props import StringProperty
+from bpy.props import BoolProperty, StringProperty
 from mathutils import Vector
 
 from ..core.words import plural
@@ -366,12 +366,21 @@ AXES = {"X": Vector((1, 0, 0)), "Y": Vector((0, 1, 0)), "Z": Vector((0, 0, 1))}
 
 
 class FRESING_OT_xv_drag(bpy.types.Operator):
-    """Drag the piece in the 3D view along its round axis (the yellow line), or along the way Explode moved it. X, Y, Z
-    switch to its sub-assembly's axis; type a distance in mm. Click or Return keeps it, Esc or right-click puts it
-    back"""
+    """Drag the piece in the 3D view along its round axis (the yellow line), or along the way Explode moved it. Press
+    this, move the mouse into the 3D view and drag; or press on the piece in the 3D view and drag it straight away.
+    X, Y, Z switch to its sub-assembly's axis; type a distance in mm. Click, release or Return keeps it, Esc or
+    right-click puts it back; a press anywhere else keeps it and does its own thing"""
     bl_idname = "fresing.xv_drag"
     bl_label = "Drag in the view"
-    bl_options = {"REGISTER", "UNDO", "BLOCKING", "GRAB_CURSOR"}
+    # task 0600: no BLOCKING / GRAB_CURSOR – Blender held the mouse with them (in the function window the button was
+    # pressed in, and in the main 3D view); the drag pushes its own undo step when it keeps (``finish``)
+    bl_options = {"REGISTER"}
+
+    armed: BoolProperty(options={"HIDDEN", "SKIP_SAVE"},
+                        description="Started from another window or panel: the drag counts from where the mouse first "
+                                    "moves in the 3D view")
+    here: BoolProperty(options={"HIDDEN", "SKIP_SAVE"},
+                       description="Pressed on the piece in the 3D view and dragged: releasing the mouse keeps it")
 
     @classmethod
     def poll(cls, context):
@@ -383,12 +392,36 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
 
     def invoke(self, context, event):
         from . import ops_setup
+        if self.here:
+            return self._invoke_here(context, event)
+        finish("keep")                            # one drag at a time
         win, area, region = ops_setup.main_view(context)
-        if area is None:
+        if area is None or region is None:
             return {"CANCELLED"}
-        if context.area != area:                  # pressed in the window: the drag runs in the main 3D view
+        if context.area != area or context.region != region:
+            # pressed in the window (or a panel): the drag runs in the main 3D view. This press ends here – a
+            # RUNNING_MODAL returned from here made Blender hold the mouse in the window it was pressed in (task 0600)
             with context.temp_override(window=win, screen=win.screen, area=area, region=region):
-                return bpy.ops.fresing.xv_drag("INVOKE_DEFAULT")
+                r = bpy.ops.fresing.xv_drag("INVOKE_DEFAULT", armed=True)
+            return {"FINISHED"} if "RUNNING_MODAL" in r else {"CANCELLED"}
+        return self.start(context, event.mouse_region_x, event.mouse_region_y)
+
+    def _invoke_here(self, context, event):
+        """Task 0600 (b): a press on the window's piece in the 3D view, then a drag – else Blender's own (a box)."""
+        from . import form_window, hover
+        if not form_window.is_open(WINDOW) or context.area is None or context.area.type != "VIEW_3D" \
+                or context.region is None or context.region.type != "WINDOW":
+            xviews.STATS["drag_here"] = "not in the main 3D view, or the window is closed"
+            return {"PASS_THROUGH"}
+        v, uid = _current(context)
+        mdl = xviews.model(context.scene)
+        piece = mdl.by_uid.get(uid) if v is not None else None
+        hit = hover.pick(context, event)              # (a drag's event stands where the press was)
+        if piece is None or not hit or hit[0] not in xviews._piece_objects(piece, mdl):
+            xviews.STATS["drag_here"] = f"pressed on {hit[0].name if hit else 'nothing'}, not on the piece"
+            return {"PASS_THROUGH"}
+        xviews.STATS["drag_here"] = "dragged"
+        finish("keep")
         return self.start(context, event.mouse_region_x, event.mouse_region_y)
 
     def start(self, context, mx, my):
@@ -424,10 +457,17 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         self.now = self.start_off.copy()
         self.slow = False
         self._base(way or AXES["Z"], mx, my)
+        if self.armed:
+            self.last = None                      # task 0600: the main window's mouse place is old – count from where
+            #                                       the mouse first moves in the 3D view (no jump)
         xviews._S["drag"] = {"uid": self.uid, "world": xviews.world_at(self.ob, self.now, self._share())}
+        wm = context.window_manager
+        self.timer = wm.event_timer_add(TICK, window=context.window)
+        _DRAG.update(op=self, end=None, keys=[], out=False, n=_DRAG["n"] + 1)
         context.window_manager.modal_handler_add(self)
-        context.workspace.status_text_set("Drag along its way · Shift: slow · X Y Z: its sub-assembly's axis · "
-                                          "type mm · click / Return: keep · Esc / right-click: put back")
+        _watch(context)
+        context.workspace.status_text_set(HINT_HERE if self.here else HINT)
+        xviews.redraw()
         return {"RUNNING_MODAL"}
 
     def _share(self):
@@ -470,41 +510,104 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         if self.region is not None:
             self.region.tag_redraw()
 
+    def _inside(self, event) -> bool:
+        """The mouse is over the main 3D view's region (window coordinates: the modal's own region numbers)."""
+        r = self.region
+        try:
+            return r.x <= event.mouse_x < r.x + r.width and r.y <= event.mouse_y < r.y + r.height
+        except ReferenceError:
+            return False
+
     def modal(self, context, event):
-        if event.type == "MOUSEMOVE":
-            p = Vector((event.mouse_region_x, event.mouse_region_y))
+        if _DRAG.get("op") is not self or _DRAG.get("end"):        # ended from another window, the window closed
+            how = _DRAG.get("end") if _DRAG.get("op") is self else None
+            if how == "closed":                   # (closing a window may not change the project: kept here)
+                self.keep(context)
+            return self._end(context, {"CANCELLED"} if how in (None, "back") else {"FINISHED"})
+        for typ, uni in _DRAG["keys"]:            # keys typed while the mouse was over another window
+            r = self._key(context, typ, uni, None)
+            if r is not None:
+                _DRAG["keys"].clear()
+                return r
+        _DRAG["keys"].clear()
+        if event.type == "TIMER":
+            return {"PASS_THROUGH"}
+        inside = self._inside(event)
+        if event.type in ("MOUSEMOVE", "INBETWEEN_MOUSEMOVE"):
+            if _DRAG["out"] or not inside:        # over another window or area: the drag waits (task 0600)
+                _DRAG["out"] = False
+                self.last = None
+                return {"RUNNING_MODAL"} if inside else {"PASS_THROUGH"}
+            p = Vector((event.mouse_x - self.region.x, event.mouse_y - self.region.y))
+            if self.last is None:                 # (back in the view: it counts from here – no jump)
+                self.last = p
+                return {"RUNNING_MODAL"}
             step = (p - self.last).dot(self.dir) * self.m_per_px * (SLOW if event.shift else 1.0)
             self.last = p
             if not self.typed:
                 self.drawn += step
                 self._apply(context, self.from_off + self.way * (self.drawn / self._share()))
             return {"RUNNING_MODAL"}
+        if event.type in ("WINDOW_DEACTIVATE", "NDOF_MOTION"):
+            self.last = None
+            return {"PASS_THROUGH"}
+        if self.here and event.type == "LEFTMOUSE" and event.value == "RELEASE":
+            self.keep(context)                    # (b): pressed on the piece, dragged, released
+            return self._end(context, {"FINISHED"})
         if event.value != "PRESS":
-            return {"RUNNING_MODAL"}
-        if event.type in AXES:
+            return {"RUNNING_MODAL"} if inside else {"PASS_THROUGH"}
+        if event.type in ("ESC", "RIGHTMOUSE"):
+            self.back(context)
+            return self._end(context, {"CANCELLED"})
+        if not inside and ((event.type.endswith("MOUSE") and not event.type.startswith("WHEEL"))
+                           or event.ctrl or event.alt or event.oskey):
+            self.keep(context)                    # task 0600: a press on another area of the main window: the drag
+            return self._end(context, {"FINISHED", "PASS_THROUGH"})      # keeps, then the press does its own thing
+        r = self._key(context, event.type, event.unicode, event)
+        if r is not None:
+            return r
+        return {"RUNNING_MODAL"} if inside else {"PASS_THROUGH"}
+
+    def _key(self, context, typ, uni, event):
+        """A key of the drag's own (X Y Z, digits, Backspace, Return, a left click): what it returns, or None."""
+        if typ in AXES:
             self.typed = ""
-            self._base(AXES[event.type], event.mouse_region_x, event.mouse_region_y)
+            if event is not None and self._inside(event):
+                self._base(AXES[typ], event.mouse_x - self.region.x, event.mouse_y - self.region.y)
+            else:
+                self._base(AXES[typ], 0, 0)
+                self.last = None
             return {"RUNNING_MODAL"}
-        if event.type == "BACK_SPACE" and self.typed:
+        if typ == "BACK_SPACE" and self.typed:
             self.typed = self.typed[:-1]
             self._typed(context)
             return {"RUNNING_MODAL"}
-        if event.unicode and event.unicode in "0123456789.-":
-            self.typed += event.unicode
+        if uni and uni in "0123456789.-":
+            self.typed += uni
             self._typed(context)
             return {"RUNNING_MODAL"}
-        if event.type in ("LEFTMOUSE", "RET", "NUMPAD_ENTER"):
-            t = time.perf_counter()
-            self._apply(context, self.now, store=True)           # the choice, once
-            xviews.STATS["release_s"] = time.perf_counter() - t
+        if typ in ("LEFTMOUSE", "RET", "NUMPAD_ENTER"):
+            self.keep(context)
             return self._end(context, {"FINISHED"})
-        if event.type in ("ESC", "RIGHTMOUSE"):
-            if self.big:
-                xviews._S["drag"] = None
-            else:
-                xviews.move_piece(context.scene, self.uid, self.start_off, store=False, shown=self.shown)
-            return self._end(context, {"CANCELLED"})
-        return {"RUNNING_MODAL"}
+        return None
+
+    def keep(self, context):
+        """The choice, once – and its undo step (the operator has no UNDO flag: it may end from another window)."""
+        from . import ops_panels
+        t = time.perf_counter()
+        self._apply(context, self.now, store=True)
+        xviews.STATS["release_s"] = time.perf_counter() - t
+        _DRAG["end"] = _DRAG.get("end") or "keep"
+        xviews._S["drag"] = None
+        ops_panels.undo_step(self.bl_label)
+
+    def back(self, context):
+        if self.big:
+            xviews._S["drag"] = None
+        else:
+            xviews.move_piece(context.scene, self.uid, self.start_off, store=False, shown=self.shown)
+        _DRAG["end"] = _DRAG.get("end") or "back"
+        xviews._S["drag"] = None
 
     def _typed(self, context):
         try:
@@ -512,13 +615,148 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         except ValueError:
             return
         self._apply(context, self.from_off + self.way * (mm / 1000.0 / self._share()))     # mm as drawn (#7)
-        context.workspace.status_text_set(f"{self.typed} mm along its way · Return: keep · Esc: put back")
+        try:
+            context.workspace.status_text_set(f"{self.typed} mm along its way · Return: keep · Esc: put back")
+        except (AttributeError, ReferenceError):
+            pass
 
     def _end(self, context, result):
-        xviews._S["drag"] = None
-        context.workspace.status_text_set(None)
+        mine = self._tidy(context)
+        if mine:
+            try:
+                context.workspace.status_text_set(None)
+            except (AttributeError, ReferenceError):
+                pass
         xviews.redraw()
         return result
+
+    def _tidy(self, context) -> bool:
+        """Timer and shared state away. False when a newer drag runs already (its state stays)."""
+        t = getattr(self, "timer", None)
+        if t is not None:
+            try:
+                context.window_manager.event_timer_remove(t)
+            except (ReferenceError, ValueError, RuntimeError):
+                pass
+            self.timer = None
+        if _DRAG.get("op") is not self and _DRAG.get("op") is not None:
+            return False
+        _DRAG.update(op=None, keys=[], out=False)
+        xviews._S["drag"] = None
+        return True
+
+    def cancel(self, context):
+        """Blender took the handler away (another project opened, the app closes): nothing is stored."""
+        self._tidy(context)
+
+
+TICK = 0.05                # s: the drag looks at what another window did this often (it never waits for the mouse)
+HINT = ("Move to the 3D view and drag · Shift: slow · X Y Z: its sub-assembly's axis · type mm · click / Return: keep "
+        "· Esc / right-click: put back")
+HINT_HERE = "Drag along its way · Shift: slow · release: keep · Esc / right-click: put back"
+LINE = "Move to the 3D view and drag · click: keep · Esc / right-click: put back"     # the window's row meanwhile
+
+# task 0600: the drag's state between its modal (main window) and the watchers in the other windows
+_DRAG = {"op": None, "end": None, "keys": [], "out": False, "n": 0}
+
+
+def dragging() -> bool:
+    """A drag runs and has not ended."""
+    return _DRAG.get("op") is not None and not _DRAG.get("end")
+
+
+def finish(how: str = "keep") -> bool:
+    """Ends a running drag now: ``"keep"`` stores what is drawn (one undo step), ``"back"`` puts the piece back. The
+    drag's modal tidies up at its next tick. False when no drag runs."""
+    op = _DRAG.get("op")
+    if op is None or _DRAG.get("end"):
+        return False
+    try:
+        op.keep(bpy.context) if how == "keep" else op.back(bpy.context)
+    except (AttributeError, ReferenceError, RuntimeError) as exc:
+        print("Fresing Render (exploded views): the drag ended:", exc)
+        xviews._S["drag"] = None
+    _DRAG["end"] = how
+    xviews.redraw()
+    return True
+
+
+def press_elsewhere(kind: str, unicode: str = "", ctrl: bool = False) -> str:
+    """What a press in another window does while a drag runs (the watcher's rule; the PC check calls it): "back" (Esc,
+    right-click: put back, the press is used up), "key" (a key of the drag's own: handed to it), "keep" (anything
+    else: kept first, then the press does its own thing) or "" (no drag)."""
+    if not dragging():
+        return ""
+    if kind in ("ESC", "RIGHTMOUSE"):
+        finish("back")
+        return "back"
+    if not ctrl and (kind in AXES or kind in ("BACK_SPACE", "RET", "NUMPAD_ENTER")
+                     or (unicode and unicode in "0123456789.-")):
+        _DRAG["keys"].append((kind, unicode))
+        return "key"
+    finish("keep")
+    return "keep"
+
+
+def _watch(context) -> None:
+    """A watcher in every other window: a press there ends the drag first (task 0600)."""
+    main = context.window
+    for w in context.window_manager.windows:
+        if w == main:
+            continue
+        try:
+            with context.temp_override(window=w, screen=w.screen):
+                bpy.ops.fresing.xv_drag_watch("INVOKE_DEFAULT")
+        except (RuntimeError, TypeError) as exc:
+            print("Fresing Render (exploded views): no drag watcher in a window:", exc)
+
+
+class FRESING_OT_xv_drag_watch(bpy.types.Operator):
+    """While a piece is dragged in the main 3D view: a press in this window keeps the drag first and then does its own
+    thing; Esc or right-click puts the piece back"""
+    bl_idname = "fresing.xv_drag_watch"
+    bl_label = "Watch the drag"
+    bl_options = {"INTERNAL"}
+
+    def invoke(self, context, event):
+        if not dragging():
+            return {"CANCELLED"}
+        self.n = _DRAG["n"]
+        self.timer = context.window_manager.event_timer_add(TICK * 2, window=context.window)
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    def modal(self, context, event):
+        if not dragging() or _DRAG["n"] != self.n:
+            self._tidy(context)
+            return {"FINISHED", "PASS_THROUGH"}
+        if event.type in ("MOUSEMOVE", "INBETWEEN_MOUSEMOVE"):
+            _DRAG["out"] = True                   # the mouse is over this window: the drag waits
+            return {"PASS_THROUGH"}
+        if event.value != "PRESS" or event.type in ("TIMER", "WINDOW_DEACTIVATE") or event.type.startswith("WHEEL") \
+                or event.type in ("LEFT_SHIFT", "RIGHT_SHIFT", "LEFT_CTRL", "RIGHT_CTRL", "LEFT_ALT", "RIGHT_ALT",
+                                  "OSKEY"):
+            return {"PASS_THROUGH"}
+        what = press_elsewhere(event.type, event.unicode, event.ctrl or event.alt or event.oskey)
+        if what == "key":
+            return {"RUNNING_MODAL"}
+        self._tidy(context)
+        return {"FINISHED"} if what == "back" else {"FINISHED", "PASS_THROUGH"}
+
+    def _tidy(self, context):
+        t = getattr(self, "timer", None)
+        if t is not None:
+            try:
+                context.window_manager.event_timer_remove(t)
+            except (ReferenceError, ValueError, RuntimeError):
+                pass
+            self.timer = None
+
+    def cancel(self, context):
+        """This window closes (or another project opens): the drag keeps what is drawn at its next tick."""
+        self._tidy(context)
+        if dragging() and _DRAG["n"] == getattr(self, "n", -1):
+            _DRAG["end"] = "closed"
 
 
 FORESHORTEN = 4.0          # a way seen almost end on moves at most this many times what a pixel is at the piece
@@ -656,4 +894,45 @@ def exploded_pose(scene):
 CLASSES = (FRESING_OT_xv_window, FRESING_OT_xv_explode, FRESING_OT_xv_new, FRESING_OT_xv_duplicate,
            FRESING_OT_xv_remove, FRESING_OT_xv_use_clicked, FRESING_OT_xv_whole, FRESING_OT_xv_level,
            FRESING_OT_xv_reset_part, FRESING_OT_xv_keep, FRESING_OT_xv_remove_gone, FRESING_OT_xv_import_settings,
-           FRESING_OT_xv_drag, FRESING_OT_xv_from_pose, FRESING_OT_xv_from_saved_pose, FRESING_MT_xv_from_pose)
+           FRESING_OT_xv_drag, FRESING_OT_xv_drag_watch, FRESING_OT_xv_from_pose, FRESING_OT_xv_from_saved_pose,
+           FRESING_MT_xv_from_pose)
+
+
+# task 0600 (b): a press on the window's piece in the 3D view, then a drag, drags it. Blender's select tool takes a
+# click-drag before the "3D View" keymap (a box select), so the key sits in the select tools' own keymaps, at their
+# head; while the window is closed or the press is not on the piece the operator passes the event on (Blender's box).
+DRAG_TOOLS = ("3D View Tool: Select Box", "3D View Tool: Select Lasso")
+_KEYMAPS: list = []
+
+
+def add_keys() -> None:
+    wm = bpy.context.window_manager
+    kc = wm.keyconfigs.addon if wm is not None else None
+    if kc is None or bpy.app.background:
+        return
+    remove_keys()
+    for name in DRAG_TOOLS:
+        km = kc.keymaps.new(name=name, space_type="VIEW_3D", region_type="WINDOW", tool=True)
+        kmi = km.keymap_items.new(FRESING_OT_xv_drag.bl_idname, "LEFTMOUSE", "CLICK_DRAG", head=True)
+        kmi.properties.here = True
+        _KEYMAPS.append((km, kmi))
+
+
+def remove_keys() -> None:
+    for km, kmi in _KEYMAPS:
+        try:
+            km.keymap_items.remove(kmi)
+        except (RuntimeError, ReferenceError):
+            pass
+    _KEYMAPS.clear()
+
+
+def keys() -> list:
+    """The keymap items added now: [(keymap, operator, key, value)] (tests, the PC check)."""
+    out = []
+    for km, kmi in _KEYMAPS:
+        try:
+            out.append((km.name, kmi.idname, kmi.type, kmi.value))
+        except ReferenceError:
+            pass
+    return out

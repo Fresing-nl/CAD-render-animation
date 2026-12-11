@@ -5900,6 +5900,38 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.mode": {
+   "default": "SIMPLE",
+   "file": "blender/props.py",
+   "items": {
+    "MORE": 1,
+    "SIMPLE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMaker.plan": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPlan",
+   "type": "POINTER"
+  },
+  "FRMaker.tab": {
+   "default": "WORKSHOP",
+   "file": "blender/props.py",
+   "items": {
+    "OUTDOOR": 0,
+    "WORKSHOP": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRMaterialGroup.adj_coat": {
    "default": 0.0,
    "file": "blender/props.py",
@@ -6955,6 +6987,179 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRPlan.fade": {
+   "default": 0.85,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlan.file_bytes": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRPlan.file_name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRPlan.h": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlan.image": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Image",
+   "type": "POINTER"
+  },
+  "FRPlan.in_picture": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPlan.kind": {
+   "default": "PICTURE",
+   "file": "blender/props.py",
+   "items": {
+    "DXF": 2,
+    "PDF": 1,
+    "PICTURE": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRPlan.layer_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRPlan.layers": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRPlanLayer",
+   "type": "COLLECTION"
+  },
+  "FRPlan.left_out": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRPlan.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRPlan.object": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
+  },
+  "FRPlan.page": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRPlan.pages": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRPlan.scaled": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRPlan.source_path": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRPlan.text": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Text",
+   "type": "POINTER"
+  },
+  "FRPlan.turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlan.u0": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlan.unit_m": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlan.unit_text": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRPlan.v0": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlan.w": {
+   "default": 1.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRPlan.x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlan.y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRPlanLayer.count": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRPlanLayer.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRPlanLayer.use": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRPose.joints": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -7882,6 +8087,12 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "BOOLEAN"
+  },
+  "FRSceneSettings.maker": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMaker",
+   "type": "POINTER"
   },
   "FRSceneSettings.mech_base": {
    "file": "blender/props.py",
@@ -13638,6 +13849,15 @@
    ],
    "kind": "derived"
   },
+  "fr_maker": {
+   "files": [
+    "blender/maker_window.py",
+    "blender/ops_make.py",
+    "blender/ops_setup.py",
+    "blender/panels.py"
+   ],
+   "kind": "derived"
+  },
   "fr_mark": {
    "files": [
     "blender/tour.py",
@@ -14086,6 +14306,24 @@
   "fr_plain": {
    "files": [
     "blender/sea_view_cut.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_plan": {
+   "files": [
+    "blender/maker_plan.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_plan_lines": {
+   "files": [
+    "blender/maker_plan.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_plan_twin": {
+   "files": [
+    "blender/maker_plan.py"
    ],
    "kind": "derived"
   },

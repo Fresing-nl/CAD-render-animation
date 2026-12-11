@@ -5,6 +5,82 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.459 – 11 Dec 2026 – Exploded views: dragging no longer traps the mouse (task 0600)
+
+- **Drag in the view lets the mouse go.** Pressed in the Exploded views window, the drag used to hold the mouse inside
+  that window. Now the mouse moves freely (also to a second screen); the drag happens in the 3D view, and the piece
+  no longer jumps when the mouse comes in. While it runs, the button's row says "Move to the 3D view and drag ·
+  click: keep · Esc / right-click: put back".
+- **Any button ends it first.** A click on another button in the window keeps the move and then does its own work
+  (Ctrl+Z takes back one step at a time); Esc or a right-click in the window puts the piece back.
+- **New: press on the piece and drag.** In the 3D view, press on the piece the window shows and drag it straight away;
+  let go and it stays. A press on empty space still draws the selection box.
+
+## 0.2.458 – 11 Dec 2026 – Surroundings maker: your floor plan under the floor (task 0619)
+
+- **Fresing > Surroundings maker…** opens a new window: the steps on the left, the floor seen from above on the right,
+  tabs **Outdoor** (comes with a later update) and **Workshop**, **Simple | More**. It keeps its size and place.
+- **Workshop > 1 Floor plan:** **Load plan…** lays a drawing of your hall on the floor under the machine – a photo or
+  scan of a paper plan, a **PDF** page (pick the page) or a **DXF** (its layers listed with a tick each; texts,
+  hatches and dimensions are left out and named). A DXF lands to scale; for a photo or PDF click the two ends of a
+  wall you know, type its length (40.3 m, 40300 mm, 132 ft) and **Set the scale**. Then **Move**, **Turn**, **Fade**,
+  **Show in the picture** (off by default) or **Remove**.
+- The plan is kept inside the project (a PDF page as a picture, a DXF as its own text): send the project and the plan
+  goes with it. The travel check lists it as "floor plan".
+- PDF pages are read by **pypdfium2** (free, BSD / Apache licence), now part of the installer. The self-test checks it.
+- New: a test tour stop "Your floor plan under the floor", a PC check line, a user guide section.
+
+## 0.2.457 – 11 Dec 2026 – Workshop maker: the groundwork for walls, rooms and roofs (task 0618)
+
+Nothing new to see in the app yet. This version brings the part of the coming **Surroundings maker > Workshop** that
+works a workshop out from its settings: walls with clean corners, rooms, flat / pitched / mono-pitch roofs with roof
+lights, doors and windows, columns and lamps – and the step that finds the walls and door gaps on the wall layer of a
+floor plan. The window, the drawing tools and the looks follow in the next versions.
+
+## 0.2.456 – 11 Dec 2026 – Groundwork for lifts with two or three cranes (task 0609)
+
+- **Nothing new to see yet.** This version holds the calculation behind lifts with more than one crane; the window,
+  the buttons and the plan sheet come in the next versions.
+- **What it works out:** each crane's share of the load from where the hooks really are (2 or 3 cranes; 4 hooks are
+  refused, because statics cannot say), how the shares grow while the load leaves its supports, where one crane hands
+  the load over to the other, each crane's own checks with its share, the tandem limit you enter per crane, how far a
+  rope pulls off plumb, and the distance between the cranes.
+- **It proposes the cranes' motions from the load's way:** you say where the load goes, the app works out each crane's
+  motion so the ropes stay within 1° of plumb.
+- Checked against the study's example (a 20 t column upended by two cranes): 10.67 t and 9.33 t at lift-off, the
+  hand-over at 85 % of the lift.
+
+## 0.2.455 – 11 Dec 2026 – Groundwork for your own lifting gear (task 0605)
+
+- **Nothing new to click yet.** This version lays the groundwork under "Make lifting gear" (your own spreader beam,
+  lifting frame, yoke or special tool as a piece of lifting equipment); its window comes with the next task.
+- **The app can find the lift points in a model of your own gear:** where it hangs (top points) and where loads hang
+  from it (hooks, padeyes, holes in plates) – by the shapes, not by the part names, so gear welded as one part and
+  named "Part1" is read too. What it is not sure of becomes a grey row to tick by hand, never a ticked point: bolt
+  patterns, blind holes, holes with a bolt in them, bushes, a carrying handle.
+- **A WLL per hole position and a top sling angle limit.** An adjustable beam can hold a WLL for each hole position
+  and the largest angle its top slings may stand at, as its plate states them. The app never guesses these numbers:
+  they stay empty until you type them from the plate.
+- **The hole's real size is kept per lift point**, so a plan can later say "The Ø70 mm shackle pin does not fit the
+  Ø64 mm hole".
+- Lifting equipment made by an older version reads exactly as before.
+
+## 0.2.454 – 11 Dec 2026 – The app finds its own parts by name (task 0585e)
+
+- Nothing you can see changes: every button, panel and window is where it was. Inside, the app now finds each of its
+  modules by name when it starts, instead of a long hand-kept list – so several improvements can be built at the same
+  time without getting in each other's way.
+
+## 0.2.453 – 11 Dec 2026 – Lead motions made of lead motions on the 3D page (task 0572e)
+
+- A lead motion made of other lead motions (for example "Set up for work" = "Boom up", then "Trolley out") now moves on the
+  web 3D page exactly as in the app: each child runs over the part of its range the bar says, and the children's sliders
+  follow it ("moved by …").
+- A lead motion whose "Show in the menu" is off has no row on the page, but still moves inside the composite that uses it.
+- Stops you named in the app are small buttons under the slider: a click plays there and stays.
+- Pages with plain lead motions are unchanged.
+- The link to a page (`lead=`) keeps the positions of a composite too.
+
 ## 0.2.452 – 11 Dec 2026 – Inner change: the test tour in one file per test model (task 0585d3)
 
 - Inner change – no difference for the user. The Learning hub's test models and their stops now live in one file each
