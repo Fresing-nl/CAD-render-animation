@@ -2245,14 +2245,14 @@ def test_two_claimers_from_the_same_main_never_leave_two_claim_lines(tmp_path, m
     now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
     real_push, done = S.push_claim, []
 
-    def push_b(new, msg):                       # A's whole --claim runs between B's read and B's push
+    def push_b(new, msg, extra=None):                       # A's whole --claim runs between B's read and B's push
         if not done:
             done.append(1)
             here = os.getcwd()
             os.chdir(work_a)
             assert S.claim(_claim_args(claim=True), now=now) == 0
             os.chdir(here)
-        return real_push(new, msg)
+        return real_push(new, msg, extra)
     monkeypatch.setattr(S, "push_claim", push_b)
     os.chdir(work_b)
     assert S.claim(_claim_args(claim=True), now=now) == 1
@@ -2273,8 +2273,8 @@ def test_a_claim_takes_itself_back_when_a_second_line_shows_up(tmp_path, monkeyp
     real_push = S.push_claim
     other = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
 
-    def push_then_old_tool(new, msg):
-        ok, err = real_push(new, msg)
+    def push_then_old_tool(new, msg, extra=None):
+        ok, err = real_push(new, msg, extra)
         if ok and "taken back" not in msg:          # an old tool that kept lines it could not read writes its line
             run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
             text = run("git", "show", "origin/main:tasks/MERGING.md")
