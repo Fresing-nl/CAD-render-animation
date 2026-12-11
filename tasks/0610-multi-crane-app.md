@@ -1,6 +1,6 @@
 # 0610 – Multi-crane lift M2: in the app – the lift item, the generated lead motions, the master slider
 
-**Who:** worker · **Status:** open – can start (0609 merged 0.2.456) · **Branch:** `task/0610-multi-crane-app`
+**Who:** worker · **Status:** running (11 Dec, branch `claude/exciting-bohr-rpzya5`) · **Branch:** `task/0610-multi-crane-app`
 **Started by:** lead, 11 Dec 2026 (study 0573 picked 10 Dec 21:55, all ★; prep P0610 `tasks/0610_prep/`) · **Model:**
 Opus · effort High
 **Area:** new `fresing_render/blender/lifting_multi.py`, `lifting_multi_table.py`, `lifting_multi_sets.py`,
