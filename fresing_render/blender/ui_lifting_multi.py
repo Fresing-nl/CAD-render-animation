@@ -46,7 +46,8 @@ def draw_shares(layout, scene, lm) -> bool:
     if it is None:
         return False
     col = layout.column(align=True)
-    probs = ML.problems(scene, it)
+    fp = ML._fingerprint(scene, it)                         # once a draw: problems and the table's key share it
+    probs = ML.problems(scene, it, fp)
     gone = [p for p in probs if "no longer" in p or "deleted" in p or "gone" in p]
     if gone:
         r = col.row()
@@ -55,7 +56,7 @@ def draw_shares(layout, scene, lm) -> bool:
         _done(t0)
         return True
     work = T.working(scene, it)
-    if work is None and T.refresh_if_stale(scene, it):    # a touch-up by hand: the table again (a job, ~0.15 ms here)
+    if work is None and T.refresh_if_stale(scene, it, fp):    # a touch-up by hand: the table again (a job, ~0.15 ms here)
         work = T.working(scene, it)
     err = T.error(it) if work is None else ""
     if err:

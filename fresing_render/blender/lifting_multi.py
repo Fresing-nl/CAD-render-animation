@@ -176,7 +176,7 @@ def slider_of(scene, it):
     return j
 
 
-def problems(scene, it) -> list:
+def problems(scene, it, fp: str | None = None) -> list:
     """What keeps the lift from playing as proposed, in plain words (0611's window and the drop-down show them)."""
     out = []
     if _load(scene, it) is None:
@@ -198,10 +198,10 @@ def problems(scene, it) -> list:
         return out
     names = {x.name for x in scene.fresing.lead_motions}
     lost = [r.child for r in m.rows if r.kind == "LEAD" and r.child not in names]
-    kids = [x for x in generated(scene, it) if x is not m]
-    if lost or len(kids) < len([r for r in m.rows if r.kind == "LEAD"]):
+    kids = [x for x in generated(scene, it) if x.name != m.name]
+    if lost or len(kids) < _made_count(it, len([r for r in m.rows if r.kind == "LEAD"])):
         out.append("A crane's lead motion of the lift was deleted: Propose again or delete the lift.")
-    elif touched(scene, it):
+    elif touched(scene, it, fp):
         out.append("A crane's lead motion of the lift was changed by hand: Propose again to have it worked out.")
     if slider_of(scene, it) is None:
         out.append("The lift's slider joint is gone: Propose again.")
@@ -354,9 +354,19 @@ def _fingerprint(scene, it) -> str:
     return hashlib.sha1(json.dumps(d, sort_keys=True, default=float).encode()).hexdigest()[:16]
 
 
-def touched(scene, it) -> bool:
-    """A lead motion of the lift was changed by hand since the lift wrote it (Propose again asks first)."""
-    return bool(it.made) and _fingerprint(scene, it) != it.made
+def _made_count(it, default: int) -> int:
+    """How many crane lead motions Propose wrote (kept in ``made`` after the fingerprint: a deleted one also takes its
+    bar out of the master, so the master's rows cannot tell)."""
+    fp, _, n = it.made.partition(":")
+    return int(n) if n.isdigit() else default
+
+
+def touched(scene, it, fp: str | None = None) -> bool:
+    """A lead motion of the lift was changed by hand since the lift wrote it (Propose again asks first). ``fp``: the
+    lift's ``_fingerprint`` when the caller has it already (the share bars' draw works it out once)."""
+    if not it.made:
+        return False
+    return (fp if fp is not None else _fingerprint(scene, it)) != it.made.partition(":")[0]
 
 
 def from_app(scene, it) -> tuple[dict, object, dict]:
@@ -408,12 +418,15 @@ def propose(scene, it, poses) -> MM.Proposal:
     import time
     t0 = time.perf_counter()
     T.detach(scene, it)                         # measured at rest
+    lifting._update()                           # the parts' places off the hang (else the hung place is read)
     try:
         lift = core_lift(scene, it, with_motions=False)
         pr = MM.propose(lift, poses)
     except Exception:
-        if it.made and master_of(scene, it) is not None:
+        if it.made and master_of(scene, it) is not None and all(
+                _crane(scene, r.crane) is not None for r in it.cranes):
             T.attach(scene, it)
+            lifting._update()
         raise
     t1 = time.perf_counter()
     write(scene, it, lift, pr, poses)
@@ -439,6 +452,22 @@ def _remove_generated(scene, it) -> None:
     it.master = it.slider_joint = it.made = ""
 
 
+def _held_rows(scene, crane: str, lms: dict, name: str, pr: MM.Proposal) -> list:
+    """The crane's joints none of its lead motions move, held at the lift's start values by its first lead motion:
+    the master's 0 % puts them back where the lift was worked out (a slew moved by hand, another lift on the cranes)."""
+    first = min(lms, key=lambda n: min((r.start for r in pr.seq.rows if r.child == (crane, n)), default=1e9))
+    if name != first:
+        return []
+    moved = {r.joint for lm in lms.values() for r in lm.rows}
+    out = []
+    for joint, v in sorted(pr.start_values.get(crane, {}).items()):
+        if joint in moved or joints.find(scene, crane + lifting.SEP + joint) is None:
+            continue
+        jn, va = _to_app(scene, crane, joint, v)
+        out.append(LMC.Row(jn, va, va, 0.0, 100.0, "LINEAR", 1))
+    return out
+
+
 def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
     T.detach(scene, it)
     _remove_generated(scene, it)
@@ -453,6 +482,7 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
                     jn, v0 = _to_app(scene, crane, r.joint, r.v0)
                     _jn, v1 = _to_app(scene, crane, r.joint, r.v1)
                     rows.append(LMC.Row(jn, v0, v1, r.start, r.end, r.easing, r.stage))
+                rows += _held_rows(scene, crane, lms, name, pr)
                 m = lead_motions.add(scene, f"{crane} · {name}", rows, seconds=float(lm.seconds))
                 m.in_menu = False
                 m.made_by = it.uid
@@ -468,7 +498,7 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
     it.master = master.name
     it.poses = json.dumps(MM.plan_to_data(poses))
     it.lowered = json.dumps({k: float(v) for k, v in pr.lowered.items()})
-    it.made = _fingerprint(scene, it)
+    it.made = f"{_fingerprint(scene, it)}:{len(names)}"
     from . import lifting_multi_sets as S
     S.draw_spreaders(scene, it)                 # a gear-window set's spreaders, drawn at rest (bodies 1, 2 …)
     T.drive(scene, it, lift, pr)
@@ -597,6 +627,7 @@ def after_model_update(scene) -> None:
         if it.made and master_of(scene, it) is not None and not any(
                 _crane(scene, r.crane) is None for r in it.cranes):
             T.attach(scene, it)
+            lifting._update()                   # the new parts' places on the hang before the table measures
             T.schedule(scene, it)
 
 

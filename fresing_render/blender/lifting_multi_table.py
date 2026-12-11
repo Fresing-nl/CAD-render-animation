@@ -315,11 +315,11 @@ def ready(it) -> bool:
     return it.uid in _BARS
 
 
-def key(scene, it) -> str:
+def key(scene, it, fp: str | None = None) -> str:
     """What the table is made from: the lift's generated lead motions (``lifting_multi._fingerprint``), its saved
     poses, holds and limits, the cranes' places and the load's parts at rest. A different key = a stale table."""
     from . import lifting_multi as ML
-    d = [ML._fingerprint(scene, it), it.poses, it.lowered, it.load, it.stands_on, float(it.give),
+    d = [fp if fp is not None else ML._fingerprint(scene, it), it.poses, it.lowered, it.load, it.stands_on, float(it.give),
          float(it.plumb_limit), float(it.apart_m), sorted((h.point, h.crane) for h in it.holds)]
     for r in it.cranes:
         c = ML._crane(scene, r.crane)
@@ -335,20 +335,24 @@ def key(scene, it) -> str:
     return hashlib.sha1(json.dumps(d, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
-def stale(scene, it) -> bool:
+def stale(scene, it, fp: str | None = None) -> bool:
     """The share bars / drivers were made from other rows (or places) than the project has now – or are not there
     (after a reopen). Costs a fingerprint of the lift's lead motions: call it from a light place, not every draw."""
     got = _BARS.get(it.uid)
-    return got is None or got[2] != key(scene, it)
+    return got is None or got[2] != key(scene, it, fp)
 
 
-def refresh_if_stale(scene, it) -> bool:
+def refresh_if_stale(scene, it, fp: str | None = None) -> bool:
     """Schedule a new table when ``stale`` (and none is being made for what the project has now). True when one was
     asked for (a job; in a background Blender it is made at once)."""
-    if not it.made or not stale(scene, it):
+    if not it.made:
+        return False
+    k = key(scene, it, fp)
+    got = _BARS.get(it.uid)
+    if got is not None and got[2] == k:
         return False
     job = _S["job"]
-    if job is not None and job.uid == it.uid and job.key == key(scene, it):
+    if job is not None and job.uid == it.uid and job.key == k:
         return False
     if any(q[1] == it.uid for q in _S["queue"]):
         return False
