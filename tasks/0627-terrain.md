@@ -23,7 +23,7 @@ draft). 6 – 0627a raises no version (`--claim --no-version`).
 
 # 0627a – Surroundings O1a: the terrain core (pure Python) + its hand-over note
 
-**Who:** worker · **Status:** open – can start now · **Branch:** `task/0627a-terrain-core`
+**Who:** worker · **Status:** done (11 Dec) · **Branch:** `task/0627a-terrain-core`
 **Started by:** lead (from prep 0627) · **Model:** Opus · effort Medium
 **Area (only these):** new `fresing_render/core/terrain.py`, `tests/test_terrain.py`, `tasks/0627/TERRAIN-API.md`.
 No Blender, no shared file. Raises no version (`ci_status.py --claim --no-version`): nothing imports the core yet.
@@ -67,12 +67,12 @@ leaving a mark, and that the Vehicles lane, the scatter, the roads and the water
 
 ## Done when
 
-- [ ] `core/terrain.py` reviewed and finished; `tests/test_terrain.py` + the independent tester's tests pass (also on
+- [x] `core/terrain.py` reviewed and finished; `tests/test_terrain.py` + the independent tester's tests pass (also on
       GitHub: a lane run picks them)
-- [ ] the costs in the report on the web machine: make a 260 m site, a dab (r 3 / 8 / 25 m), `height` of 1 M points, the
+- [x] the costs in the report on the web machine: make a 260 m site, a dab (r 3 / 8 / 25 m), `height` of 1 M points, the
       ray, `map_window` of one dab's window, `store_text` / `from_store` (prep: 0.23 s, 0.05–3.6 ms, 63 ms, 0.37 ms, –,
       0.07 / 0.30 s)
-- [ ] `TERRAIN-API.md` on `main`; report filled in; merged (`--claim --no-version`)
+- [x] `TERRAIN-API.md` on `main`; report filled in; merged (`--claim --no-version`)
 
 ## Not in this task
 
@@ -131,7 +131,12 @@ infinity / negative seeds / bad `circle` / `touch` / `centre` inputs – all ref
 ray against a brute march first showed 20 "disagreements": all were rays entering the area under its edge, where the
 reference was wrong (they never meet the terrain from above) – the reference was fixed, not the ray.
 
-**Runs:** RUNS
+**Runs:** 2 lane runs, both green: 48829001036 on the finished branch (2 pytest pieces; it waited 19 min for its
+first runner) and 48834392904 after the claim (`--claim --no-version`) and the one merge of `main`; then a second
+merge of `main` that brought only `tasks/QUEUE.md` (no run) and the fast-forward of `main` to 187cc41. `main`'s own run
+(48836712605) tests the combination. No `[full run]` on the branch: nothing imports the new module, and the brief named
+a lane run. Subagents: one – the independent tester (wrote `tests/test_terrain_breakers.py` only); its faults were fixed
+by me, the author, and every one of its tests now passes.
 
 **Left open:** the grip numbers are still textbook values (V5 checks them at a source); `normal` / `shares_at` /
 `kind_at` cost 0.4–0.8 s for 1 M points (fine for the fine tiles under a wheel, not for a whole site at once – 0598
@@ -141,7 +146,7 @@ reads small windows); the store's pack is 2 × the prep's zlib alone (the larges
 
 # 0627b – Surroundings O1b: the Outdoor tab – terrain, brushes, 8 ground layers, Map view
 
-**Who:** worker · **Status:** waits – after **0627a** (0619 is merged) · **Branch:** `task/0627b-outdoor-tab`
+**Who:** worker · **Status:** open – can start (0627a done 11 Dec; 0619 is merged) · **Branch:** `task/0627b-outdoor-tab`
 **Started by:** lead (from prep 0627) · **Model:** Opus · effort High
 **Area (only these):** new `blender/maker_terrain.py`, `blender/ops_maker_terrain.py`, `blender/ui_maker_outdoor.py`,
 `blender/maker_map.py`, `core/ground_looks.py`, `blender/ground_looks.py`, their tests, `tools/ui_test_maker_terrain.py`;
