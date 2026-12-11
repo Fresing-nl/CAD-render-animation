@@ -110,8 +110,9 @@ in its dict form (`tasks/0602/WRAP-PATH.md`) and returns `{"textile", "steel", "
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:** worker, Claude Code on the web, 10–11 Dec 2026, branch `claude/elegant-ramanujan-jkmpxe`.
-**State: WAITING for the owner's OK on the pictures** (`tasks/0603/index.html`, `tasks/0603/img/`). Not merged, no
-version yet.
+**The owner's OK on the pictures (11 Dec 2026), his words:** "Yes this looks good. […] Picture looks good, you have
+my ok". With a question: "is it also possible to have different sizes and colours for the different strengths and
+allowing a company to set their own standards for colour and size?" – see Open points.
 
 **What changed:**
 
@@ -202,6 +203,12 @@ outline (2.6 mm; 0.9 mm with `outline=`); two cases where the tester's through-c
 does pass through its eye); a web choke on a hexagon that moves 2.9 mm with the path's point spacing (its limit 2.5).
 
 **Open points / follow-up tasks:**
+
+- **The owner's wish (11 Dec): a company's own standard for sling colours and sizes.** The shapes are ready for it:
+  they draw the width, thickness and colour the path hands over (sizes already grow with the WLL, the colour follows
+  the WLL's name), and since his question `colour` may also be three numbers (any colour). What is missing is the
+  place a company sets its table – the lifting equipment library (`core/lifting_gear.py`, a set-up of Locations),
+  0602's `sling_of` reading it, and 0604's end node showing it. **For the lead: a task after 0602 / 0604.**
 
 - **0604: hand over the part's section as `outline=`** (points in the path's frame) – the path alone only knows the
   part where the sling lies on it.

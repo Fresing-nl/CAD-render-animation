@@ -2320,8 +2320,18 @@ SLING_COLOURS = {"violet": (0.200, 0.045, 0.330), "green": (0.030, 0.260, 0.065)
 
 
 def sling_colour(path: dict) -> tuple:
-    """The colour a textile sling is drawn in (linear RGB): by its WLL's colour name; an unknown name: white."""
-    return SLING_COLOURS.get(str(path.get("colour") or "").lower(), (0.75, 0.75, 0.72))
+    """The colour a textile sling is drawn in (linear RGB): by its WLL's colour name; an unknown name: a plain light
+    sling. A company's own colour (owner, 11 Dec 2026): ``colour`` may also be three numbers 0 … 1 (linear RGB)."""
+    col = path.get("colour")
+    if isinstance(col, (list, tuple)) and len(col) == 3:
+        try:
+            rgb = tuple(float(c) for c in col)
+        except (TypeError, ValueError):
+            rgb = None
+        if rgb is not None and all(math.isfinite(c) for c in rgb):
+            return tuple(min(1.0, max(0.0, c)) for c in rgb)
+        return (0.75, 0.75, 0.72)
+    return SLING_COLOURS.get(str(col or "").lower(), (0.75, 0.75, 0.72))
 
 
 def sling_stripes(path: dict) -> int:

@@ -857,3 +857,14 @@ def test_a_path_that_leaves_a_faceted_pipe_at_a_facet_edge_is_not_folded():
     m = SH.sling_round_part(short)["textile"]
     assert _closed(m)
     assert _sharp_folds(m) <= base + 4, (_sharp_folds(m), base)
+
+
+def test_a_sling_takes_a_companys_own_colour_as_three_numbers():
+    """Owner, 11 Dec 2026: a company may have its own colour standard – the path may carry the colour itself."""
+    assert SH.sling_colour({"colour": [0.9, 0.3, 0.5]}) == (0.9, 0.3, 0.5)
+    assert SH.sling_colour({"colour": (2.0, -1.0, 0.5)}) == (1.0, 0.0, 0.5)             # kept within 0 … 1
+    assert SH.sling_colour({"colour": [0.1, "x", 0.2]}) == SH.sling_colour({})            # not numbers: the plain sling
+    assert SH.sling_colour({"colour": [0.1, float("nan"), 0.2]}) == SH.sling_colour({})
+    d = _path("web_sling", "basket", 2.0)
+    d["colour"] = [0.9, 0.3, 0.5]
+    assert _closed(SH.sling_round_part(d)["textile"])
