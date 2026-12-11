@@ -43,6 +43,7 @@ S = {"shown": None, "frm": "fresing", "to": "fresing", "t0": 0.0, "busy": False,
      "frames": [], "rest_ms": -1.0}
 REGIONS: dict = {}             # window pointer -> the top bar's right region (kept by the pill's draw)
 AREAS: dict = {}               # window pointer -> the top bar's area (kept by the Fresing menu's draw)
+WINDOWS = [frozenset()]        # the open windows when a bar was last kept
 DRAWN = {"pill": 0, "slide": 0, "skipped": 0, "short": 0}     # tests, the PC check
 TIMES: list = []               # ms of the pill's own Python per draw (the last 50; the PC check)
 
@@ -247,6 +248,7 @@ def _undo_post(*_args):
 
 @persistent
 def _forget_view(*_args):
+    AREAS.clear()                            # the windows (and their top bars) are made again: never tag a freed one
     VIEW.clear()
     _PRE.clear()
     put_back()                               # a tour stop's pill ends with its project
@@ -268,14 +270,33 @@ def keep_area(context) -> None:
     if area is not None and win is not None:
         try:
             AREAS[win.as_pointer()] = area
+            WINDOWS[0] = _open_windows()
         except (AttributeError, ReferenceError):
             pass
 
 
+def _open_windows() -> frozenset:
+    try:
+        return frozenset(w.as_pointer() for w in bpy.context.window_manager.windows)
+    except (AttributeError, ReferenceError):
+        return frozenset()
+
+
 def redraw_bar() -> int:
-    """Tag every kept top-bar area (both regions) for a redraw; how many were tagged."""
+    """Tag every kept top-bar area (both regions) for a redraw; how many were tagged. Only areas of windows that are
+    open now: a closed window's top bar is freed memory (a tag on it crashed Blender), and a load clears them all."""
+    open_now = _open_windows()
+    if open_now != WINDOWS[0]:
+        # a window opened or closed since the bars were kept: Blender may have reused a closed window's memory, so
+        # forget them all – each is kept again at its next draw
+        AREAS.clear()
+        WINDOWS[0] = open_now
+        return 0
     n = 0
     for key, area in list(AREAS.items()):
+        if key not in open_now:
+            AREAS.pop(key, None)
+            continue
         try:
             area.tag_redraw()
             n += 1
@@ -363,8 +384,13 @@ def _hook(on: bool) -> None:
     bar = getattr(bpy.types, "TOPBAR_HT_upper_bar", None)
     if bar is None:
         return
-    bar.remove(draw)
-    if on:
+    # Off: the bar's draw list is not touched at all (asking it for its list wraps Blender's own draw, and the
+    # Fr mark's turn-off test then saw a top bar that did not redraw).
+    funcs = getattr(bar.draw, "_draw_funcs", None)
+    there = funcs is not None and draw in funcs
+    if there and not on:
+        bar.remove(draw)
+    elif on and not there:
         bar.append(draw)                     # last: at the far right
 
 

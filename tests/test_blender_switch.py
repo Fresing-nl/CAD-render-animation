@@ -183,10 +183,13 @@ def test_the_button_both_ways_no_undo_step():
         workspaces.switch(scene, before if before != "Client view" else "All functions")
 
 
-def test_the_top_bar_area_is_kept_and_tagged():
+def test_the_top_bar_area_is_kept_and_tagged(monkeypatch):
     tagged = []
     area = types.SimpleNamespace(tag_redraw=lambda: tagged.append(1))
     win = types.SimpleNamespace(as_pointer=lambda: 7)
+    others = [types.SimpleNamespace(as_pointer=lambda: 8), types.SimpleNamespace(as_pointer=lambda: 9)]
+    wm = types.SimpleNamespace(windows=[win] + others)
+    monkeypatch.setattr(B.bpy, "context", types.SimpleNamespace(window_manager=wm), raising=False)
     B.AREAS.clear()
     B.keep_area(types.SimpleNamespace(area=area, window=win))
     assert B.redraw_bar() == 1 and tagged == [1]
@@ -195,6 +198,17 @@ def test_the_top_bar_area_is_kept_and_tagged():
         raise ReferenceError("freed")
     B.AREAS[8] = types.SimpleNamespace(tag_redraw=gone)
     assert B.redraw_bar() == 1 and 8 not in B.AREAS
+
+    # a window that closed: its top bar is freed memory – never tagged, all forgotten
+    B.AREAS[5] = types.SimpleNamespace(tag_redraw=lambda: tagged.append(5))
+    wm.windows = [win, others[0]]
+    assert B.redraw_bar() == 0 and B.AREAS == {} and 5 not in tagged
+    B.keep_area(types.SimpleNamespace(area=area, window=win))
+    assert B.redraw_bar() == 1
+
+    # a file load forgets them all (the new windows' top bars are kept again at their first draw)
+    B._forget_view()
+    assert B.AREAS == {}
     B.AREAS.clear()
 
 
