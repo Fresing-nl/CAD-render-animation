@@ -18,6 +18,76 @@ from . import lifting_multi_table as T
 
 ICON = {"red": "ERROR", "amber": "INFO", "ok": "CHECKMARK", "not_checked": "QUESTION"}
 TIMING = {"last_ms": 0.0, "count": 0}       # the last draw's time (tests, the PC check, the report)
+HOLD_S = 0.5                                # s: a lift's problems / staleness are looked at again after this
+_SEEN: dict = {}                            # uid -> (time, problems, fingerprint)
+_LATER: set = set()                         # (scene name, uid) a timer looks at again
+
+
+def forget(uid: str | None = None) -> None:
+    """The lift is gone or reopened: nothing kept (the next draw looks at it)."""
+    if uid is None:
+        _SEEN.clear()
+    else:
+        _SEEN.pop(uid, None)
+
+
+def look(scene, it) -> tuple[list, str]:
+    """Look at the lift now: its problems and its lead motions' fingerprint (kept for the draws), and a new table when
+    the lift was touched up by hand. Propose, Check and the timer call it – a draw only reads what it kept."""
+    fp = ML._fingerprint(scene, it)
+    probs = ML.problems(scene, it, fp)
+    _SEEN[it.uid] = (time.monotonic(), probs, fp)
+    if T.working(scene, it) is None and not [p for p in probs if "no longer" in p or "deleted" in p or "gone" in p]:
+        T.refresh_if_stale(scene, it, fp)
+    return probs, fp
+
+
+def _look_later(scene, it) -> None:
+    """A timer looks at the lift again and draws once more, so a touch-up by hand shows by itself (the draw itself
+    stays < 1 ms: a fingerprint costs ~0.15–0.4 ms, more on a slow PC)."""
+    key = (scene.name, it.uid)
+    if key in _LATER:
+        return
+    import bpy
+    _LATER.add(key)
+
+    def tick():
+        _LATER.discard(key)
+        sc = bpy.data.scenes.get(key[0])
+        lift = ML.by_uid(sc, key[1]) if sc is not None else None
+        if lift is None:
+            _SEEN.pop(key[1], None)
+            return None
+        try:
+            look(sc, lift)
+        except Exception as exc:  # noqa: BLE001 - a draw must never fail for it
+            print(f"Fresing Render (multi-crane lift): could not look at the lift: {exc}")
+        wm = getattr(bpy.context, "window_manager", None)
+        for win in (wm.windows if wm is not None else []):
+            for area in win.screen.areas:
+                area.tag_redraw()
+        return None
+    try:
+        bpy.app.timers.register(tick, first_interval=0.05)
+    except Exception:  # noqa: BLE001 - no timers: the next draw after HOLD_S looks itself
+        _LATER.discard(key)
+
+
+def seen(scene, it) -> tuple[list, str, bool]:
+    """(problems, fingerprint, fresh) for a draw: what ``look`` kept; older than ``HOLD_S`` → a timer looks again (or,
+    without a timer, this draw). Nothing kept (the first draw after a reopen): looked at now (``fresh``)."""
+    got = _SEEN.get(it.uid)
+    if got is None:
+        probs, fp = look(scene, it)
+        return probs, fp, True
+    if time.monotonic() - got[0] >= HOLD_S:
+        import bpy
+        if bpy.app.timers is not None and not bpy.app.background:
+            _look_later(scene, it)
+        else:
+            probs, fp = look(scene, it)
+            return probs, fp, True
+    return got[1], got[2], False
 
 
 def lift_of(scene, lm):
@@ -46,8 +116,7 @@ def draw_shares(layout, scene, lm) -> bool:
     if it is None:
         return False
     col = layout.column(align=True)
-    fp = ML._fingerprint(scene, it)                         # once a draw: problems and the table's key share it
-    probs = ML.problems(scene, it, fp)
+    probs, fp, fresh = seen(scene, it)                      # twice a second at most (problems, the table's key)
     gone = [p for p in probs if "no longer" in p or "deleted" in p or "gone" in p]
     if gone:
         r = col.row()
@@ -55,9 +124,7 @@ def draw_shares(layout, scene, lm) -> bool:
         r.label(text=gone[0], icon="ERROR")
         _done(t0)
         return True
-    work = T.working(scene, it)
-    if work is None and T.refresh_if_stale(scene, it, fp):    # a touch-up by hand: the table again (a job, ~0.15 ms here)
-        work = T.working(scene, it)
+    work = T.working(scene, it)                             # (a touch-up by hand: ``look`` asked for the table)
     err = T.error(it) if work is None else ""
     if err:
         r = col.row()

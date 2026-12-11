@@ -439,7 +439,20 @@ def saved_poses(it) -> list | None:
     return MM.plan_from_data(json.loads(it.poses)) if it.poses else None
 
 
+def _forget(it) -> None:
+    """The share bars keep nothing of the lift (it goes, or its motions are written again)."""
+    from . import ui_lifting_multi
+    ui_lifting_multi.forget(it.uid)
+
+
+def _look(scene, it) -> None:
+    """The share bars take the lift as the app just wrote it (their draws only read this)."""
+    from . import ui_lifting_multi
+    ui_lifting_multi.look(scene, it)
+
+
 def _remove_generated(scene, it) -> None:
+    _forget(it)
     s = scene.fresing
     gone = {m.name for m in generated(scene, it)}
     for i in reversed(range(len(s.lead_motions))):
@@ -504,6 +517,7 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
     T.drive(scene, it, lift, pr)
     master.position = 0.0
     lead_motions.apply(scene, master, 0.0)
+    _look(scene, it)
 
 
 def _anchor(scene, it):
@@ -579,6 +593,7 @@ def rename_event(scene, it, event_id: str, name: str) -> None:
 def remove(scene, it) -> None:
     """Delete the lift: its lead motions, the slider joint, the hang empties and the constraints go; the load is back
     where it stood (pick 1)."""
+    _forget(it)
     T.detach(scene, it)
     _remove_generated(scene, it)
     T.remove_objects(scene, it)
@@ -637,6 +652,7 @@ def after_load(scene) -> None:
     if bpy.app.background:
         return
     for it in lifts(scene):
+        _forget(it)
         if it.made and master_of(scene, it) is not None:
             T.schedule(scene, it)
 

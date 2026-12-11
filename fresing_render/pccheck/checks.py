@@ -1025,7 +1025,7 @@ def lifting_gear_fold(ctx):
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
 
 
-@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.464",
+@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.463",
       what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
            "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
            "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
