@@ -13641,6 +13641,18 @@
    ],
    "kind": "derived"
   },
+  "fr_ground_key": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_look": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_group": {
    "files": [
     "blender/build.py",
@@ -15592,9 +15604,39 @@
    ],
    "kind": "derived"
   },
+  "fr_tb": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tc_": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tc_operator": {
    "files": [
     "blender/tc_person.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain_boxes": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain_key": {
+   "files": [
+    "blender/ground_looks.py"
    ],
    "kind": "derived"
   },
@@ -15604,8 +15646,21 @@
    ],
    "kind": "derived"
   },
+  "fr_terrain_meta": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_terrain_store": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "choice"
+  },
   "fr_terrain_tile": {
    "files": [
+    "blender/maker_terrain.py",
     "blender/weather_look.py"
    ],
    "kind": "derived"
@@ -15753,6 +15808,18 @@
    ],
    "kind": "derived"
   },
+  "fr_tp0": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tp1": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_track": {
    "files": [
     "blender/copy.py",
@@ -15818,6 +15885,20 @@
     "blender/product_video.py",
     "blender/turntable.py",
     "blender/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tw0": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tw1": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/maker_terrain.py"
    ],
    "kind": "derived"
   },
