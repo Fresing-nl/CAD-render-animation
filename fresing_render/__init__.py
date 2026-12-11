@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.463"
+__version__ = "0.2.467"
 
 _modules = []
 
@@ -223,6 +223,10 @@ def register():
     gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
     from .blender import maker_window
     maker_window.register()                  # task 0619: the Surroundings maker (its help line in the view)
+    from .blender import own_gear_view
+    own_gear_view.register()                 # task 0606: Make lifting gear (its fields, drawing, keys)
+    from .blender import maker_workshop
+    maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -328,6 +332,10 @@ def unregister():
     gear_window.unregister()
     from .blender import maker_window
     maker_window.unregister()
+    from .blender import own_gear_view
+    own_gear_view.unregister()
+    from .blender import maker_workshop
+    maker_workshop.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

@@ -12,6 +12,17 @@
         --python tools/ui_test_lesson_independent.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "lessoni",
+    "checks": 38,
+    "run": "app",
+    "about": ("Real app: lessons, the independent tester's run – Ctrl+Z and redo after Build, the side panel closed and"
+              " on another tab, Blender's column shown and hidden, another project opened, saved half-way, the Client "
+              'view, both lessons to the end with Play on (ui_test_lesson_independent.py)'),
+}
+
 import importlib
 import os
 import time

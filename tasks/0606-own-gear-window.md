@@ -54,6 +54,21 @@ library**, whichever he made the default in Settings.
   code (`tests/test_own_gear_independent.py`, new real-app checks) – its findings go back to B / C; **E** guide text
   and pictures at the end (`sonnet`). Shared files stay with the worker.
 
+### Final split (worker, 11 Dec)
+
+- `blender/own_gear.py` – the state API (no window): `start_file` / `cancel_file` / `poll_job` / `read_file_now`,
+  `take_objects`, `take`, `fill_fields` / `sync_fields`, `toggle`, `click_ray(origin, direction, click_as)`,
+  `snapshot` / `undo` (50), `set_position`, `checks`, `step_done`, `first_open`, `advance`, `picture`,
+  `use_once(scene)`, `save_library(folder)` (json + `.glb` in the item's frame with its round faces + `.png` + the STEP),
+  `edit_project(scene, name)`, `edit_library(path)`, `in_project`, `library_target`, `is_own`, `hole_rays`.
+- `core/lifting_own_model.py` – the `.glb` beside a library item: `write_glb`, `read_glb`, `runs`, `tri_axis_of`.
+- `blender/own_gear_view.py` – the window: `open_window`, `layout_step`, `dress_view`, `frame`, `close`, `fit_size`,
+  drawing, `hover_event`, `click`, keys; `register()` puts `WindowManager.own_gear_fields` on.
+- `blender/ops_own_gear.py` – fields + operators (`fresing.own_gear_open / close / file / cancel / selected / step /
+  tick / position / keep / edit / remove`, `frowngear.hover / pick / undo`); `ui_own_gear.py` – the page.
+- B and C were done by the worker (the prototype held them; a split into subagents would have cost more than it
+  saved); D = independent tests by a subagent; E = guide text by the worker.
+
 ## Done when
 
 - [ ] **Make lifting gear…** opens the window from 8 Lifting plan > Equipment; its size and place are kept; it fits

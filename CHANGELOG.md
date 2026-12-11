@@ -5,6 +5,65 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.467 – 11 Dec 2026 – Multi-crane lift: one slider for the whole lift (task 0610)
+
+- **New: a multi-crane lift in your project.** Propose works out each crane's lead motions for the lift and gives the
+  lift ONE slider in the Lead motions menu, under the lift's name. Drag it and both cranes move together and the load
+  hangs where their hooks put it (within 1 mm, also in an animation, in the render queue and with scripts off).
+- Under the slider each crane has a bar: its share of the load in tonnes and %, how much of its tandem limit (or its
+  chart) it uses, and its rope off plumb – in the Client view too, read-only.
+- Check puts the lift's moments (off the ground, each hand-over, set down) on the slider as stops; names you give them
+  are kept after a new Check and after reopening the project.
+- Changed or deleted one of the cranes' lead motions by hand? The lift says so. Deleting the lift's slider asks first,
+  then deletes the whole lift and puts the load back where it stood. A load in a lift cannot be hung on one crane.
+- New PC check line: Multi-crane lift – one slider moves two cranes and the load.
+
+## 0.2.466 – 11 Dec 2026 – Make your own lifting gear (task 0606)
+
+- **New: Make lifting gear…** (8 Lifting plan > Equipment) makes your own spreader beam, lifting frame, yoke or special
+  tool from its STEP file – or from parts already in your project – in a window of its own that fits a 1080p screen.
+  The app proposes where it hangs (green) and where loads hang (blue); click a marker to untick it or a hole to add
+  one, Ctrl+Z over the window takes a click back. You type the WLL from its plate (never guessed), one per position
+  for an adjustable spreader (positions named by width: 4 m, 3 m …), and the top sling angle from the plumb or from
+  the level.
+- **Use once** keeps it in this project only (it opens on any PC); **Save to my library** puts it in your Lifting
+  equipment folder with its model and picture. Which of the two comes first: Fresing Settings > General > Own lifting
+  gear. **Edit…** opens a kept gear again with its points and WLLs.
+
+## 0.2.465 – 11 Dec 2026 – An overhead crane made by the app (task 0617)
+
+- **New: an overhead crane (bridge crane) for workshop scenes.** The app makes it from a few numbers – span (5–35 m),
+  runway length, rail height, capacity (1–50 t), single or double girder – at real sizes: runway beams with rails,
+  clips and red end stops, end carriages with wheels and buffers, box or rolled girders, a trolley with its rope
+  drum, gearbox and motor, 2, 4 or 8 falls of rope down to a hook block with a latch, a walkway with handrail on the
+  bigger ones, and a plate with the capacity you entered.
+- **It moves.** Three joints with end positions – bridge, trolley, hoist – in 4 Motion > Joints; the rope gets longer
+  and shorter with the hook and always hangs plumb. The lead motion **Lift and move** takes the hook up, across and
+  down with one slider, and plays in an animation. The clash check finds nothing in it.
+- **A colour per section.** Bridge, trolley, hook block and runway each have their own colour; in 3 Looks they are
+  the groups "Crane paint", "Crane trolley", "Crane hook block" and "Crane runway".
+- **Pendant or radio remote.** With radio control a hand-held remote lies on a small stand beside the runway; you
+  may move it (into a person's hands) or leave it out of the scene.
+- **Where to see it:** Fresing menu > Open the Learning hub > stop **Overhead crane** – a 10 t crane over the test
+  mill. The window in which you draw the runway and pick the numbers and colours comes with the workshop maker.
+- Not in this version: the rope and the load do not swing when the crane speeds up or stops (planned as its own
+  task). The capacity only sets the sizes and the plate; lift checks stay in 8 Lifting plan.
+- PC check: a new line "Overhead crane made by the app" with a picture.
+
+## 0.2.464 – 11 Dec 2026 – Slings that look real (task 0603)
+
+- **Round slings and web slings are drawn as they are.** A round sling is an endless loop: two strands side by side
+  under the part and over the hook, one bight through the other at a choke, turn beside turn in a double wrap. A web
+  sling is a flat band with a sewn eye at each end; at a choke one eye goes round the band.
+- **They follow the part.** A sling lies flat on a face, bends round a corner or a pipe without folds, and leaves the
+  part straight to the hook. Plain pads lie under a web sling at sharp edges.
+- **Two new looks: "Round sling" and "Web sling".** The woven cover shows close up and fades to a plain colour far
+  away. The colour and the width follow the sling's working load (planning numbers: one black stripe per tonne on a
+  web sling). A sling can also take its own colour.
+- **Light on big jobs.** Far away a sling is drawn with far fewer triangles: a set of 40 slings is about 218,000
+  triangles close up and 48,000 far away (measured on the 4-core test machine).
+- The lifting plan does not use these shapes yet – that comes with the next tasks of the lifting lane.
+
 ## 0.2.463 – 11 Dec 2026 – Backups for a team, and a zoom switch (task 0525)
 
 - **Backups: your own folder, your own interval.** In Fresing Settings > Backups you can now pick a folder for the

@@ -10,6 +10,16 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_lifting.log go to $UITEST_OUT (default ~/fresing_ui_test_lifting).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "lifting",
+    "checks": 29,
+    "run": "app",
+    "about": ('Real app: 8 Lifting plan – first use, a crane placed by mouse, every crane class with its poses, Remove,'
+              ' the load and its CoG, Hook to here by a click, save and open (ui_test_lifting.py)'),
+}
+
 import importlib
 import math
 import os

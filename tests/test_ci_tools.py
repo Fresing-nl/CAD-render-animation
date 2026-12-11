@@ -147,7 +147,7 @@ def test_self_test_skips_graphics_card_only_when_asked(monkeypatch, value, expec
 
 def test_real_app_verdicts():
     import ci_real_app as R
-    n = R.MIN_CHECKS["ui2"]                 # (raised whenever the test gets new checks)
+    n = R.MIN_CHECKS["ui2"]                 # (task 0585a: the "checks" of ui_test_app2.py's META)
     ok = "".join(f"[UITEST] PASS check {i}\n" for i in range(n)) + f"[UITEST] RESULT {n}/{n} passed\n"
     assert R.judge("ui2", 0, ok, 15)[0] is True
     # a failing check, a crash before RESULT, a timeout
@@ -224,9 +224,7 @@ def test_precheck_counts_groups_and_task_list_pass_on_this_repository():
     assert P.check_counts() == []
     assert P.check_groups() == []
     assert P.check_tasks(open(os.path.join(ROOT, "TASKS.md"), encoding="utf-8").read()) == []
-    import ci_check_pccheck
-    assert P.full_pccheck_lines(open(os.path.join(ROOT, "fresing_render", "pccheck", "checks.py"),
-                                     encoding="utf-8").read()) <= ci_check_pccheck.MIN_LINES_FULL
+    assert P.check_counts("HEAD") == []           # task 0585a: no line gone since the last commit
 
 
 def test_precheck_counts_full_lines_of_the_pc_check():
@@ -2346,3 +2344,124 @@ def test_a_merged_claim_is_freed_readable_or_not(tmp_path, monkeypatch, capsys):
     claims = S.read_claims(_main_merging(run))
     assert [c["task"] for c in claims] == ["0654"]
     assert S.claim(_claim_args(check=True), now=now) == 0
+
+
+# ---------------------------------------------------------------------------------------------- task 0585a: no counts
+
+def _script(folder, name, meta=None, body="print('RESULT 1/1 passed')\n"):
+    text = '"""A test."""\n\n' + (f"META = {meta!r}\n\n" if meta is not None else "") + body
+    (folder / name).write_text(text, encoding="utf-8")
+
+
+def test_real_app_tests_are_read_from_each_scripts_meta():
+    """Every real-app test is a script's META; TESTS / MIN_CHECKS are built from them, no list to edit."""
+    import ci_real_app as R
+    src = open(R.__file__, encoding="utf-8").read()
+    assert R.META_PROBLEMS == [] and "MIN_CHECKS = {" not in src and "\nTESTS = {" not in src
+    assert {"pccheck", "pccheckheavy", "tour", "ui2", "update", "paths"} <= set(R.TESTS) and len(R.TESTS) > 90
+    assert set(R.TESTS) == set(R.MIN_CHECKS) and set(R.MIN_CHECKS_QUICK) <= set(R.TESTS)
+    meta = R.read_meta(os.path.join(ROOT, "tools", "ui_test_app2.py"))
+    assert meta["key"] == "ui2" and R.MIN_CHECKS["ui2"] == meta["checks"] and R.TESTS["ui2"][1] == "ui_test_app2.py"
+    assert R.TESTS["update"][2] is None and R.TESTS["paths"][2] is False and R.TESTS["ui2"][2] is True
+    for key, (about, script, gui) in R.TESTS.items():            # each script declares itself once
+        if gui != "pccheck":
+            assert R.read_meta(os.path.join(ROOT, "tools", script))["key"] == key
+
+
+def test_a_new_real_app_script_is_picked_up_with_no_list_edit(tmp_path):
+    import ci_real_app as R
+    _script(tmp_path, "ui_test_new.py", {"key": "new", "checks": 7, "run": "app", "about": "Real app: new"})
+    _script(tmp_path, "ui_test_new_child.py")                     # started by another script: a helper
+    (tmp_path / "ui_test_parent.py").write_text(
+        'META = {"key": "parent", "checks": 3, "run": "background", "about": "p", "checks_quick": 2}\n'
+        'CHILD = "ui_test_new_child.py"\n', encoding="utf-8")
+    tests, mins, quick, problems = R.scan(str(tmp_path))
+    assert problems == []
+    assert tests["new"] == ("Real app: new", "ui_test_new.py", True) and mins["new"] == 7
+    assert tests["parent"][2] is False and quick == {"parent": 2} and "ui_test_new_child.py" not in str(tests)
+    # its verdict: fewer checks than its META says is red
+    ok = "[UITEST] RESULT 7/7 passed\n"
+    old = R.MIN_CHECKS.copy()
+    try:
+        R.MIN_CHECKS.update(mins)
+        assert R.judge("new", 0, ok, 5)[0] is True
+        v, detail, _f = R.judge("new", 0, "[UITEST] RESULT 6/6 passed\n", 5)
+        assert v is False and "at least 7 checks" in detail
+    finally:
+        R.MIN_CHECKS.clear()
+        R.MIN_CHECKS.update(old)
+
+
+@pytest.mark.parametrize("meta, says", [
+    (None, "has no META and no other test starts it"),
+    ({"key": "x", "checks": 0, "run": "app", "about": "a"}, '"checks" must be a whole number'),
+    ({"key": "x", "checks": True, "run": "app", "about": "a"}, '"checks" must be a whole number'),
+    ({"key": "X y", "checks": 3, "run": "app", "about": "a"}, '"key" must be'),
+    ({"key": "x", "checks": 3, "run": "gui", "about": "a"}, '"run" must be one of'),
+    ({"key": "x", "checks": 3, "run": "app", "about": ""}, '"about" must say'),
+    ({"key": "x", "checks": 3, "run": "app", "about": "a", "group": 2}, "unknown keys"),
+    ({"key": "tour", "checks": 3, "run": "app", "about": "a"}, "is taken by"),
+    ("not a dict", "META is not a dict"),
+])
+def test_a_wrong_or_missing_meta_is_refused(tmp_path, meta, says):
+    import ci_real_app as R
+    _script(tmp_path, "ui_test_bad.py", meta)
+    problems = R.scan(str(tmp_path))[3]
+    assert len(problems) == 1 and says in problems[0], problems
+
+
+def test_two_scripts_with_one_key_are_refused(tmp_path):
+    import ci_real_app as R
+    for n in ("a", "b"):
+        _script(tmp_path, f"ui_test_{n}.py", {"key": "same", "checks": 1, "run": "app", "about": n})
+    assert any("is taken by tools/ui_test_a.py" in p for p in R.scan(str(tmp_path))[3])
+
+
+def test_pc_check_lines_are_the_ids_the_code_declares():
+    import ci_check_pccheck as chk
+    import ci_pccheck_lines as L
+    assert not [n for n in dir(chk) if n.startswith("MIN_LINES")]
+    d = L.declared()
+    assert len(d["full"]) > 200 and len(d["heavy"]) > 20 and d["tour"][0] == "tour.build"
+    assert d["full"] == L.full_ids() and d["tour"] == L.tour_ids() and chk.declared("heavy") == d["heavy"]
+    src = ('@line("a", "A", "0.1", (Q, F))\ndef a(ctx): pass\n@line("b", "B", "0.1")\ndef b(ctx): pass\n'
+           '@line("h", "H", "0.1", modes=(H,))\ndef h(ctx): pass\n@line("o", "O", "0.1", (OWN,))\ndef o(ctx): pass\n')
+    assert L.line_ids([("x", src)], "F") == ["a", "b"] and L.line_ids([("x", src)], "H") == ["h"]
+
+
+def test_the_judge_wants_every_declared_line_in_the_report():
+    import ci_check_pccheck as chk
+    block = "Fresing Render PC check 0.2.1 – Full\n[ OK ] a 1.0 s |\n[SKIP] b 0.0 s | no graphics card\n"
+    assert chk.judge(block, 0, ["a", "b"])[1] == []
+    rows, problems = chk.judge(block, 0, ["a", "b", "c"])
+    assert len(rows) == 2 and problems and "not in the report: c" in problems[0]
+    assert chk.judge("", 0, ["a"])[1] == ["no PC check text block (the check did not run or did not finish)"]
+    # a crash half-way is still red, with or without the ids
+    assert any("did not finish" in p for p in chk.judge(block.replace("Full", "Full – DID NOT FINISH"), 0, ["a", "b"])[1])
+
+
+def test_a_line_that_vanishes_needs_an_entry_in_pccheck_removed(tmp_path):
+    import ci_pccheck_lines as L
+    before = {"full": ["a", "b"], "heavy": ["heavy.x"], "tour": ["tour.build", "tour.s1"]}
+    now = {"full": ["a"], "heavy": [], "tour": ["tour.build", "tour.s1", "tour.s2"]}
+    assert L.dropped(before, now, set()) == ["b", "heavy.x"]
+    f = tmp_path / "removed.txt"
+    f.write_text("# header\nb            # task 9999: went\n\n", encoding="utf-8")
+    assert L.removed(str(f)) == {"b"} and L.dropped(before, now, L.removed(str(f))) == ["heavy.x"]
+    assert L.dropped(before, {"full": ["b", "a"], "heavy": ["heavy.x"], "tour": before["tour"]}, set()) == []
+    # a line moved to another file (task 0585d1: pccheck/lines/<area>.py) is not gone
+    assert L.dropped({"full": ["a"]}, {"heavy": [], "full": ["a"]}, set()) == []
+    assert os.path.isfile(L.REMOVED)
+
+
+def test_the_precheck_refuses_a_vanished_line(monkeypatch):
+    P = _pre()
+    import ci_pccheck_lines as L
+    real = L.declared
+    monkeypatch.setattr(L, "declared", lambda ref=None: (dict(real(), full=["gone.line"] + real()["full"])
+                                                         if ref else real()))
+    problems = P.check_counts("HEAD")
+    assert len(problems) == 1 and "gone.line" in problems[0] and "pccheck_removed.txt" in problems[0]
+    monkeypatch.setattr(L, "removed", lambda path=L.REMOVED: {"gone.line"})
+    assert P.check_counts("HEAD") == []
+    assert P.check_counts(None) == [] and P.check_counts("no-such-ref-0585a") == []

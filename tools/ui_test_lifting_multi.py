@@ -10,6 +10,17 @@ slider in the lead-motion editor deletes the lift and puts the beam back.
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_lifting_multi.py
 """
 
+META = {
+    "key": "liftingmulti",
+    "checks": 19,
+    "run": "app",
+    "about": ("Real app: a multi-crane lift (task 0610) – two AT-100s and a beam, Propose by its button gives ONE "
+              "slider in the Lead motions menu, Ctrl+Z takes the Propose back and Ctrl+Shift+Z brings it, the "
+              "slider dragged moves both cranes and the beam with them, the drop-down's share bars (< 1 ms a "
+              "draw), in the Client view read-only, Delete on the renamed slider deletes the lift "
+              "(ui_test_lifting_multi.py)"),
+}
+
 import importlib
 import os
 import subprocess

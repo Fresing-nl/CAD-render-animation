@@ -274,11 +274,18 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   run, and that run has already held runners other tasks were waiting for (28 Nov: 0347 pushed 7× in an hour). A
   run that fails in `precheck` is a version / changelog / list problem (its message says what to change): fix that
   and push.
-- **A new test:** a new `tests/test_*.py` file joins a pytest piece by itself; a new real-app test goes into
-  `TESTS` and `MIN_CHECKS` (`tools/ci_real_app.py`) – the planner packs it (`tools/ci_layout.py`), the precheck fails
-  otherwise. A file that fails under pytest-xdist goes into `ci_layout.XDIST_PLAIN` with its reason. After a big
+- **A new test:** a new `tests/test_*.py` file joins a pytest piece by itself; a new real-app script
+  `tools/ui_test_<name>.py` declares itself at its top with `META = {"key": "<name>", "checks": <the number it reports>,
+  "run": "app", "about": "Real app: …"}` (task 0585a; `"run"`: `app` / `background` / `driver`, `"checks_quick"` for
+  UITEST_QUICK) – nothing else to edit: `ci_real_app.TESTS` / `MIN_CHECKS` are read from the scripts, the planner packs
+  it (`tools/ci_layout.py`); a test that gets more checks raises its own `"checks"`. A `ui_test_*.py` without META must
+  be started by another script (the precheck says so). A file that fails under pytest-xdist goes into `ci_layout.XDIST_PLAIN` with its reason. After a big
   change in test times: `python3 tools/ci_status.py --run <green full run> --record` and commit `tools/ci_times.json`
   and `tools/ci_layout_times.json` (they balance the pieces).
+- **Wave 0 (task 0585a, 11 Dec 2026): counts are gone.** `MIN_LINES_FULL` / `_HEAVY` / `_TOUR` and the `MIN_CHECKS` /
+  `TESTS` lists no longer exist. A branch made before that which still raises one: when it merges `main`, drop that
+  edit (take `main`'s `tools/ci_check_pccheck.py` / `tools/ci_real_app.py`) and put a `META` header on its own new
+  real-app script instead – its `"checks"` = the number it reports.
 - **Say in the report** how many runs the task needed and why (version clash, real failure).
 
 - **No installer per task:** bump the version, write the changelog, merge, check the GitHub run.
@@ -475,6 +482,9 @@ fresing_render/            the Blender extension (Python package)
                            lines 0.08–0.6 m apart, gaps = openings, T-joints no opening, ends into corners;
                            ``Snapper`` = where a click lands (corner, end, crossing, middle, right angle, on a wall /
                            line); ``centre_points`` = the clicked line is the wall's inside / centre / outside)
+                           workshop_draw.py (task 0620a: the Workshop tab's rules without Blender – ``Chain`` = Draw
+                           walls' clicks → walls (snaps, close, T-joints, side), ``pick`` = what a click picks,
+                           ``doors_from_layer`` = door lines along / across a wall on a door layer → openings)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -539,6 +549,13 @@ fresing_render/            the Blender extension (Python package)
                            = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
                            its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
                            = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
+    maker_workshop.py      task 0620a: the workshop in the scene – its settings ONE JSON text (`maker.workshop`, 0618's
+                           dict) + `maker.detail`; one object per part in the collection "FR workshop" (tag `fr_ws_part`),
+                           rebuilt in place (`changes`), slots for every surface kind from the start (a slot rewrite costs
+                           ~1.5 s at 25k objects), the lamps one point cloud instancing a light; the change calls
+                           (`move_corner`, `set_room` …, `apply_chain`, `from_layer`, `doors_from_layer`, `place_machine`),
+                           `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623);
+                           the picked item's page fields are get / set on `FRMaker` (never `update=`)
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -1099,10 +1116,10 @@ When the precheck fails, nothing else starts. On `main` with a new version, thre
 
 | Job | What it does | Time (run 42261621440) |
 | --- | --- | --- |
-| Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); `MIN_CHECKS` names every real-app test, `MIN_LINES_FULL` ≥ the PC check's Full lines; every test file, real-app test, Full / Heavy line and tour stop in exactly one piece (the cover check, task 0583a); `TASKS.md` tables parse; picks the mode, plans the pieces (`ci_layout.plan`) and prints them with their planned minutes (`PLAN_MINUTES`) | 0.1 min |
+| Precheck | `tools/ci_precheck.py`: the two version files agree; a branch that raised the version is newer than `main` and every release and has its CHANGELOG heading (else "someone took your version number: merge main and renumber to …"); every real-app script's `META` reads and has a key of its own, no PC-check line / tour stop gone since the branch left `main` unless `tools/pccheck_removed.txt` names it (task 0585a); every test file, real-app test, Full / Heavy line and tour stop in exactly one piece (the cover check, task 0583a); `TASKS.md` tables parse; picks the mode, plans the pieces (`ci_layout.plan`) and prints them with their planned minutes (`PLAN_MINUTES`) | 0.1 min |
 | Linux - test suite 1 … N (task 0583d: ~50 pieces; 0583a: ~11) | pytest with pytest-xdist (`-n 4 --dist loadfile`; files that fail under it run plain: `ci_layout.XDIST_PLAIN`, each with its reason – mostly time boxes; a file or piece whose one-core time x `XDIST_SLOWDOWN` (2.4: four workers share four cores) would not fit the target runs plain too), the `tests/test_*.py` files packed into pieces of ≤ `TARGET_MIN` minutes by `tools/ci_layout.py` from `tools/ci_times.json` (the slowest of each file's last 3 recorded runs, a new file joins by itself); a file longer than the target is cut by test (`tools/ci_shard.py`, single tests' times in `ci_layout_times.json` `pytest_big`); one piece also runs the packaged self-test (`test_install_linux.py`). A venv cache (by the hash of `tools/requirements-dev.txt`) saves the package install | ≤ ~5.3 planned each (0583a: ~11.5; before it 10 groups of 16–33 min, task 0487) |
 | Linux - test suite demo 1 | task 0145: the files that open the made demo project (they import `tests/demo_made.py`: `test_demo_project*.py`; task 0247: one group) run in a piece of their own (`ci_layout.DEMO_MAKE`). Each demo job first makes the demo (`python tests/demo_made.py <dir>`, ~1.5 min) and sets `FRESING_DEMO_MADE` (task 0383: the separate make job and its artifact were one more job for one group). On a chat machine the first demo file of a pytest session makes it, the others reuse it. A new demo check: a `test_demo_project_<topic>.py` with `from demo_made import made`, not a longer file | ~4 min (make ~1.5 + checks; the cable-lay demo took 3.7 + 4 x 6–10) |
-| Linux - real app r1 … rN (task 0583d: ~45 pieces; 0583a: ~20) | `tools/ci_real_app.py --only <tests> --pcc <pieces>`: whole real-app tests (`TESTS`, `MIN_CHECKS`) packed by `tools/ci_layout.py` from `tools/ci_layout_times.json` `real_app`, and pieces of the PC check Full, the PC check Heavy (scaled down, task 0033) and the automatic test tour (mode Tour, task 0059): each piece runs its lines (`FRESING_PCCHECK_ONLY`, plus the lines they `requires=`), a tour piece builds only its stops' sets (`FRESING_TOUR_SETS`), judged by `tools/ci_check_pccheck.py` with its own line count as minimum (`ci_layout_times.json` `pcc_linux` = each line's seconds). The precheck's cover check: every test, Full / Heavy line and tour stop in exactly one piece. Blender 5.2.3 under xvfb, each piece installs the extension itself; no pip cache (only `markdown` is installed) | ≤ ~5.3 planned (task 0583d: the queued videos of ui1, callouts, surroundings and video render in small frames – `tools/ui_queue_small.py`, the queue's `scale`; surroundings and start are two tests each; 0583a: ~11–13.7, ui1 alone the longest) |
+| Linux - real app r1 … rN (task 0583d: ~45 pieces; 0583a: ~20) | `tools/ci_real_app.py --only <tests> --pcc <pieces>`: whole real-app tests (`TESTS`, `MIN_CHECKS`, read from each script's `META`, task 0585a) packed by `tools/ci_layout.py` from `tools/ci_layout_times.json` `real_app`, and pieces of the PC check Full, the PC check Heavy (scaled down, task 0033) and the automatic test tour (mode Tour, task 0059): each piece runs its lines (`FRESING_PCCHECK_ONLY`, plus the lines they `requires=`), a tour piece builds only its stops' sets (`FRESING_TOUR_SETS`), judged by `tools/ci_check_pccheck.py`: every line id of the piece must be in the report (a whole run: every id the code declares, task 0585a) (`ci_layout_times.json` `pcc_linux` = each line's seconds). The precheck's cover check: every test, Full / Heavy line and tour stop in exactly one piece. Blender 5.2.3 under xvfb, each piece installs the extension itself; no pip cache (only `markdown` is installed) | ≤ ~5.3 planned (task 0583d: the queued videos of ui1, callouts, surroundings and video render in small frames – `tools/ui_queue_small.py`, the queue's `scale`; surroundings and start are two tests each; 0583a: ~11–13.7, ui1 alone the longest) |
 | Build the Windows installer zip | `tools/build_release.py`, as for a release, plus an "old" build (`--version-as 0.0.1 --template-from tests/data/old_app_template`); installer, old installer and the update listing go to the Windows job; mode docs: also `tooltip_report.py --strict`, `build_guide.py` and the documentation tests | 0.6 min |
 | Windows - install u / i / p1…pN / b1…bN (task 0583a; `-Part` of `tools/ci_windows_install.ps1`) | Each part starts with the precheck, prepares (checkout, Python, Blender's zip from the cache) while the build runs, then waits for the build (`tools/ci_wait_build.py`) and takes its artifacts: every part tests the one zip the build made. **u:** the old build installed with `Install.bat -UpdateUrl` (local listing in a folder with a space and an accent) updates itself in the app (`update_test_blender.py`: check, Update now, helper, restart). **i:** the current zip unzipped into a folder with a space and an accent, `LOCALAPPDATA` with a space and an accent, `Install.bat` unattended (install, then repair), files, shortcuts, icons, the toolbox, the self-test from its Start-menu shortcut, then `Uninstall.bat`. **p1…:** install once + the pack, then a piece of the Windows lines of the PC check Full from its shortcut (`-PcCheckOnly`). **b1…:** install once, a piece of the PC check Heavy (scaled down). Parts a / b / all of the script still work by hand.
 **Which PC-check lines run where (task 0063):** Linux runs all Full lines (in pieces); Windows runs all Full lines except `video.labels`, `queue.time_test`, `queue.video`, `scene.turntable`, `tour.make_1` … `tour.make_6` (task 0583d: the Learning hub's line in six), `looks.materials`, `milling.coolant`, `milling.toolpath`, `motion.fade` (task 0108) (long renders of the app's own code, `WINDOWS_SKIPS` in `tools/ci_pccheck_lines.py`) – the Windows-specific parts (install, start, import, CPU render, the queue's background Blender, update check, the launch from the shortcut, the report) stay | u ~2, i ~5, p / b ≤ ~5 planned each (task 0583a: ~7–12; before it A and B ~12 min each, after the build) |
@@ -1316,18 +1333,19 @@ small render of every item shows no pink and no black. OK / one line per problem
   `fresing_render/pccheck/checks.py` in the same task – `@line("area.name", "Title", since="<the version it
   comes in>", modes=(F,))`, testing the feature on a test model in `fresing_render/data/` the way a user would,
   raising with a plain reason when it does not work; a render adds `ctx.picture(...)`, a speed `ctx.metric(...)`.
-  Raise `MIN_LINES_FULL` in `tools/ci_check_pccheck.py`. A feature whose speed depends on load (big models,
-  long animations, 4K, memory) also gets a **Heavy** line in `pccheck/heavy.py` (`modes=(H,)`, with `expected`,
-  `shows`, `not_shown`; sizes from `heavy.sizes()` so the scaled-down form works) and `MIN_LINES_HEAVY`
-  is raised. The owner runs the check after each update and sends
+  No count to raise (task 0585a): the judge wants every line id the code declares. A feature whose speed depends on
+  load (big models, long animations, 4K, memory) also gets a **Heavy** line in `pccheck/heavy.py` (`modes=(H,)`, with
+  `expected`, `shows`, `not_shown`; sizes from `heavy.sizes()` so the scaled-down form works). **Taking a line out
+  on purpose** (or renaming it): add its old id to `tools/pccheck_removed.txt` (append only, with the task in a
+  comment) – the precheck refuses a Full / Heavy line or tour stop that is gone since the branch left `main` otherwise. The owner runs the check after each update and sends
   back its text block; GitHub runs it at every push.
 - **Test tour stop** (owner's rule, task 0059): a task that adds a function the owner can see adds its stop to the
   test tour in the same task – one `stop(...)` entry in its set's file `fresing_render/blender/tour_sets/<set>.py`
   (title, "what you should see", where in the side panel, the set it lives in, `shot` or `animation`, a number `check`,
   `order=` a free number between the stops it goes between – task 0585d3), set up in that set's build function
   (another test model: a new `@tour_set(..., order=)` in a new file `tour_sets/<set>.py`; a helper two sets use goes
-  into the framework `fresing_render/blender/tour.py`). Raise `MIN_LINES_TOUR` in `tools/ci_check_pccheck.py` and
-  `MIN_CHECKS["tour"]` in `tools/ci_real_app.py` (the precheck says so); `tests/test_tour.py` runs its Go and check.
+  into the framework `fresing_render/blender/tour.py`). No count to raise (task 0585a); a stop taken out goes into
+  `tools/pccheck_removed.txt` as `tour.<stop id>`; `tests/test_tour.py` runs its Go and check.
   **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash.py` (one test per set, task 0127)
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that
   fails it has a fault in its test model or its set-up (a part left standing that the motion runs through, a shape

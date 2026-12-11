@@ -897,6 +897,53 @@ def lifting_ground(ctx):
     return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
 
 
+@line("lifting.own_gear", "Make lifting gear: an H-frame read from its STEP file, Use once, saved and opened again",
+      "0.2.466",
+      what="Task 0606, the window's steps without the window: the invented H-frame (test_gear_hframe.step) read with "
+           "door 1 (nothing enters the project), 1 top and 4 bottom points proposed, a click on a hook unticks it and "
+           "the window's own Ctrl+Z ticks it again, the WLL typed, Use once keeps ONE row and a mesh (no object), Save "
+           "to my library writes the item, its model (.glb), its picture and the STEP into a test folder, Edit… opens "
+           "it again with its points and WLL; the window's size for 1920 x 1080 at 100 % and 125 %")
+def lifting_own_gear(ctx):
+    from ..blender import own_gear as OG
+    from ..blender import own_gear_view as OV
+    scene = ctx.fresh(LOADS)
+    before = len(scene.objects)
+    t0 = time.time()
+    name = OG.set_up_example(scene, DATA)
+    ctx.metric("read + points + Use once", time.time() - t0, "s")
+    ctx.metric("points found", (OG.S["find_s"] or 0.0) * 1000.0, "ms")
+    s = OG.example_summary(scene, name)
+    _check(s["top"] == 1 and s["bottom"] == 4, f"{s['top']} top and {s['bottom']} bottom points: 1 and 4 expected")
+    _check(s["rows"] == 1 and s["triangles"] > 0, f"Use once kept {s['rows']} rows")
+    _check(len(scene.objects) == before, "Use once added objects to the project (it keeps a mesh only)")
+    hooks = [r for r in OG.hole_rays() if r[2] > 100.0]
+    _check(bool(hooks), "no hook of the H-frame can be clicked")
+    o, d = hooks[0][0], hooks[0][1]
+    words = OG.click_ray(o + d, -d)
+    _check("not ticked" in words, f"a click on a hook: '{words}'")
+    _check(OG.undo() and len(OG.S["item"].ticked("bottom")) == 4, "the window's Ctrl+Z did not tick the hook again")
+    lib = os.path.join(ctx.work, "own gear é")
+    os.makedirs(lib, exist_ok=True)
+    OG.save_library(lib)
+    path = OG.library_target(lib)
+    stem = os.path.splitext(path)[0]
+    for ext in (".json", ".glb", ".png", ".step"):
+        _check(os.path.isfile(stem + ext), f"Save to my library wrote no {ext}")
+    err = OG.edit_library(path)
+    _check(not err, f"Edit…: {err}")
+    it = OG.S["item"]
+    _check(len(it.ticked("top")) == 1 and len(it.position_points()) == 4 and it.lowest_wll() == OG.EXAMPLE_WLL,
+           "Edit… did not bring back its points and WLL")
+    _check(len(OG.S["axes"] or []) > 0, "Edit…: the holes of the model are gone")
+    ctx.picture(stem + ".png", "own_gear", "Make lifting gear: the H-frame's picture", model_check=False)
+    for scale in (1.0, 1.25):
+        w, h = OV.fit_size(OV.SIZE, scale, (1920, 1040))
+        _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
+                                                            f"{h * scale:.0f} px: it does not fit 1920 x 1080")
+    return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
+
+
 @line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
       what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
            "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
@@ -1025,7 +1072,7 @@ def lifting_gear_fold(ctx):
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
 
 
-@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.463",
+@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",
       what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
            "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
            "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
@@ -1791,7 +1838,7 @@ def looks_finishes(ctx):
     path = os.path.join(ctx.work, "finishes.png")
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "finishes", "Finishes: the headset's cup close up (processor, draft)", model_check=False)
-    return (f"{len(fin_core.FINISHES)} finishes; knob Ø{radius * 2000:.1f} mm, "
+    return (f"{len(fin_core.on_board())} finishes; knob Ø{radius * 2000:.1f} mm, "
             f"{fin_core.teeth(radius, 0.0008, 30.0)} teeth; render {info['seconds']} s")
 
 
@@ -12366,6 +12413,75 @@ def make_parts_list(ctx):
     ctx.metric("parts_list.parts", counted)
     ctx.metric("parts_list.seconds", seconds, "s")
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
+
+
+@line("scene.overhead_crane", "Overhead crane made by the app", "0.2.465",
+      what="A 10 t double-girder overhead crane is made over the test mill: three slide joints with limits, the "
+           "lead motion Lift and move brings the hook from one side of the machine to the other, the rope reaches "
+           "the hook block at every step, a change of span and height keeps the same objects and joints; a picture")
+def overhead_crane(ctx):
+    import time
+
+    import bpy
+
+    from ..blender import cameras, joints, render
+    from ..blender import workshop_crane as wc
+    from ..core import workshop_crane as core
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    t0 = time.perf_counter()
+    root, lm, pick, place = wc.set_up_example(scene)
+    made = time.perf_counter() - t0
+    c = wc.crane_of(root)
+    lim = core.sizes(c).limits
+    for key in ("bridge", "trolley", "hoist"):
+        j = wc.joint(scene, root, key)
+        _check(j is not None and j.kind == "SLIDE" and j.use_limits, f"the crane has no {key} joint with limits")
+        _check(abs(j.slide_max - lim[key][1]) < 1e-4, f"the {key} joint's end is {j.slide_max:.2f} m, not "
+               f"{lim[key][1]:.2f} m")
+    _update()
+    _check((wc.hook_point(scene, root) - pick).length < 0.002, "at 0 % the hook is not over the pick point")
+    steps = []
+    worst = 0.0
+    for pct in (20.0, 45.0, 70.0, 100.0):
+        t0 = time.perf_counter()
+        lm.position = pct
+        _update()
+        steps.append(time.perf_counter() - t0)
+        low, axis = wc.rope_reach(root)
+        worst = max(worst, abs(low - axis))
+    _check(worst < 0.003, f"the rope ends {worst * 1000:.1f} mm from the hook block's sheaves")
+    _check((wc.hook_point(scene, root) - place).length < 0.002, "at 100 % the hook is not over the place point")
+    _check(not joints.free_moves(scene), "a part of the crane reads as moved by hand")
+    lm.position = 45.0
+    _update()
+    names = sorted(o.name for o in wc.objects(root).values())
+    jn = [j.name for j in s.joints]
+    new = wc.crane_of(root)
+    new.span, new.rail_z = c.span + 1.0, c.rail_z + 0.5
+    t0 = time.perf_counter()
+    wc.remake(scene, root, new)
+    remade = time.perf_counter() - t0
+    _update()
+    _check(sorted(o.name for o in wc.objects(root).values()) == names, "a change of span and height made or removed "
+           "objects")
+    _check([j.name for j in s.joints] == jn, "a change of span and height changed the joints")
+    low, axis = wc.rope_reach(root)
+    _check(abs(low - axis) < 0.003, "after the change the rope does not reach the hook block")
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "PC check overhead crane")
+    _small_output(s, 640, 360)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "overhead_crane.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "overhead_crane", "A yellow overhead crane on grey columns over the mill, its hook half way "
+                "across on four falls of rope")
+    n = core.triangles(wc.crane_of(root))
+    ctx.metric("overhead_crane.make", made, "s")
+    ctx.metric("overhead_crane.remake", remade, "s")
+    ctx.metric("overhead_crane.slider_step", max(steps) * 1000.0, "ms")
+    ctx.metric("overhead_crane.triangles", n)
+    return (f"{core.capacity_text(c.capacity_t)}, span {c.span:g} m; made in {made:.2f} s, changed in {remade:.2f} s, a "
+            f"slider step {max(steps) * 1000:.1f} ms; {n} triangles; render {info['seconds']:.0f} s")
 
 
 

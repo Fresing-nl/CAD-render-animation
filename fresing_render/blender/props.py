@@ -5292,12 +5292,24 @@ def _lift_zones_changed(self, context):
     lifting_zones.changed(context.scene if context else None)
 
 
+class FROwnGear(bpy.types.PropertyGroup):
+    """Task 0606: an own piece of lifting gear kept in this project (Make lifting gear > Use once): the item's copy
+    (``core/lifting_own.project_copy``) and its model as one mesh in its own frame – never a link to the library, so
+    the project opens on any PC."""
+    data: StringProperty(default="", description="The item's copy (core/lifting_own.project_copy) as JSON")
+    mesh: PointerProperty(type=bpy.types.Mesh, description="The item's model as one mesh, in the item's own frame")
+    revision: IntProperty(default=1, min=1, description="The item's revision: raised each time Use once replaces it "
+                                                        "with other numbers")
+
+
 class FRLifting(bpy.types.PropertyGroup):
     """The project's lifting plan (8 Lifting plan)."""
     cranes: CollectionProperty(type=FRLiftCrane)
     crane_index: IntProperty(name="Crane row", default=0, **_row_shows("cranes", "crane_index"),
         description="Which row of the crane list is selected")
     loads: CollectionProperty(type=FRLiftLoad)
+    own_gear: CollectionProperty(type=FROwnGear, description="Own lifting gear kept in this project (Make lifting "
+                                                              "gear > Use once, task 0606)")
     load_index: IntProperty(name="Load row", default=0, **_row_shows("loads", "load_index"),
         description="Which row of the load list is selected")
     pick: StringProperty(default="", description="The library item Place… places")
@@ -5795,6 +5807,169 @@ def _plan_call(name):
     return update
 
 
+# ---- task 0620a: the workshop's settings (blender/maker_workshop.py; DESIGN tasks/0620_prep §3) ----
+# The workshop is ONE JSON text (``FRMaker.workshop``). The fields of the picked room / wall / opening / column /
+# corner are get / set: nothing stored twice, and no ``update=`` (0498: an update re-evaluates the whole scene at every
+# set, ~150 ms at 25,000 objects). A set makes the change through maker_workshop and rebuilds in place.
+
+def _ws_item(self, kind):
+    from . import maker_workshop as MW
+    try:
+        k, ident, item = MW.picked(self.id_data)
+    except Exception:  # noqa: BLE001 – a redraw never stops
+        return None, ""
+    return (item, ident) if k == kind else (None, "")
+
+
+def _ws_num(kind, key, default=0.0, conv=float):
+    """A number of the picked item; an optional one left to the size table shows the table's value."""
+    def get(self):
+        item, _ident = _ws_item(self, kind)
+        if item is None:
+            return conv(default)
+        try:
+            if kind == "corner":
+                return conv(item["xy".index(key)])
+            v = getattr(item, key)
+            if v is None:
+                from . import maker_workshop as MW
+                return conv(MW.by_size(self.id_data, kind, item, key))
+            return conv(v) if not isinstance(v, str) else conv(default)
+        except (TypeError, ValueError, AttributeError, IndexError):
+            return conv(default)
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        item, _ident = _ws_item(self, kind)
+        if item is not None:
+            v = conv(value)
+            if isinstance(v, float):
+                v = round(v, 6)          # the field is float32: 0.4 arrives as 0.4000000059604645
+            MW.set_picked(self.id_data, **{key: v})
+    return get, put
+
+
+def _ws_text(kind, key):
+    def get(self):
+        item, _ident = _ws_item(self, kind)
+        v = getattr(item, key, "") if item is not None else ""
+        return v if isinstance(v, str) else ""
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        item, _ident = _ws_item(self, kind)
+        if item is not None and getattr(item, key, None) != value:
+            MW.set_picked(self.id_data, **{key: str(value)})
+    return get, put
+
+
+def _ws_bool(kind, key):
+    def get(self):
+        item, _ident = _ws_item(self, kind)
+        return bool(getattr(item, key, False)) if item is not None else False
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        item, _ident = _ws_item(self, kind)
+        if item is not None:
+            MW.set_picked(self.id_data, **{key: bool(value)})
+    return get, put
+
+
+def _ws_enum(kind, key, values, other=None):
+    """An enum of the picked item: ``values`` = the stored choices in the order of the enum's numbers; ``other`` =
+    the number shown for a stored value that is none of them (a ridge given as an angle)."""
+    def get(self):
+        item, _ident = _ws_item(self, kind)
+        v = getattr(item, key, None) if item is not None else None
+        if v in values:
+            return values.index(v)
+        return other if other is not None and item is not None else 0
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        item, _ident = _ws_item(self, kind)
+        if item is None or not 0 <= value < len(values) or values[value] is None:
+            return
+        if getattr(item, key, None) != values[value]:
+            MW.set_picked(self.id_data, **{key: values[value]})
+    return get, put
+
+
+def _ws_sized(kind, keys):
+    """An ENUM_FLAG of which optional settings of the picked item are left to the size table (stored as None)."""
+    def get(self):
+        item, _ident = _ws_item(self, kind)
+        if item is None:
+            return 0
+        return sum(1 << i for i, k in enumerate(keys) if getattr(item, k, 0) is None)
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        item, _ident = _ws_item(self, kind)
+        if item is None:
+            return
+        change = {}
+        for i, k in enumerate(keys):
+            now = getattr(item, k, 0) is None
+            want = bool(value & (1 << i))
+            if want and not now:
+                change[k] = None
+            elif now and not want:
+                shown = MW.by_size(self.id_data, kind, item, k)
+                change[k] = round(shown, 6) if shown > 0 else _WS_OWN.get(k, 1.0)
+        if change:
+            MW.set_picked(self.id_data, **change)
+    return get, put
+
+
+_WS_OWN = {"light_width": 1.5, "height": 6.0}        # a number to start from when "by size" shows none
+
+
+def _ws_ridge_angle():
+    def get(self):
+        item, _ident = _ws_item(self, "room")
+        v = getattr(item, "ridge", None) if item is not None else None
+        return float(v) if isinstance(v, (int, float)) else 0.0
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        item, _ident = _ws_item(self, "room")
+        if item is not None:
+            MW.set_picked(self.id_data, ridge=round(float(value), 6))
+    return get, put
+
+
+def _ws_detail_get(self):
+    return self.get("detail", 1)
+
+
+def _ws_detail_put(self, value):
+    from . import maker_workshop as MW
+    MW.set_detail(self.id_data, ("SHELL", "FULL")[value])
+
+
+_ROOM_SIZED = ("light_width", "parapet", "overhang", "column_bay", "column_across", "lamp_spacing", "lamp_drop")
+_ROOF = ("flat", "pitched", "mono", "open")
+_RIDGE = ("long", "short", None)
+_COLUMNS = ("none", "walls", "grid")
+_LAMPS = ("none", "highbay", "line")
+_OPENING_KINDS = ("door", "double", "roller", "sectional", "gate", "window")
+_OPENING_ITEMS = [("DOOR", "Personnel door", "A single door for people", 0),
+                  ("DOUBLE", "Double door", "A door with two leaves", 1),
+                  ("ROLLER", "Roller door", "A door that rolls up into a hood over the opening", 2),
+                  ("SECTIONAL", "Sectional door", "A door of panels that runs up along tracks under the roof", 3),
+                  ("GATE", "Gate", "A wide gate with two leaves", 4),
+                  ("WINDOW", "Window", "A window with its frame and glass", 5)]
+_WS = {}
+
+
+def _ws(name, *args, **kw):
+    """get / set pair, kept by name (Blender keeps the functions)."""
+    _WS[name] = args[0](*args[1:], **kw)
+    return _WS[name]
+
+
 class FRPlanLayer(bpy.types.PropertyGroup):
     name: StringProperty(name="Layer", description="A layer of the DXF plan")
     use: BoolProperty(
@@ -5862,6 +6037,203 @@ class FRMaker(bpy.types.PropertyGroup):
         items=[("SIMPLE", "Simple", "The steps and their main buttons"),
                ("MORE", "More", "Every setting: numbers for place and turn, the DXF's layers, what was left out")])
     plan: PointerProperty(type=FRPlan)
+    # ---- task 0620a: the workshop (blender/maker_workshop.py) ----
+    workshop: StringProperty(
+        name="Workshop", default="",
+        description="The workshop's settings (corners, walls, rooms, openings, columns) as one text – everything "
+                    "else is made from them")
+    detail: EnumProperty(
+        name="Detail", default="FULL", get=_ws_detail_get, set=_ws_detail_put,
+        description="How much of the building is made. Changing it builds the workshop again",
+        items=[("SHELL", "Shell", "Walls with their holes, roofs and floors only – light and quick", 0),
+               ("FULL", "Full", "Also frames and doors, columns, lamps, plinths, gutters and trims", 1)])
+    collection: PointerProperty(type=bpy.types.Collection, description="The workshop's own objects")
+    pick: StringProperty(
+        default="", description="What is picked on the Workshop tab (\"room r1\", \"wall w2\" …): the page shows "
+                                "its settings")
+    side: EnumProperty(
+        name="The line is", default="CENTRE",
+        description="Which line of the wall your clicks draw: its inside face, its middle or its outside face",
+        items=[("INSIDE", "Inside face", "You click along the wall's inside face (the room's side)", 0),
+               ("CENTRE", "Middle", "You click along the middle of the wall", 1),
+               ("OUTSIDE", "Outside face", "You click along the wall's outside face", 2)])
+    thickness: FloatProperty(
+        name="Thickness", default=0.30, min=0.05, max=1.0, subtype="DISTANCE", unit="LENGTH",
+        description="How thick the walls you draw next are. An outer wall is usually 0.30 m, an inside wall 0.20 m")
+    opening_kind: EnumProperty(
+        name="Kind", default="DOOR", items=_OPENING_ITEMS,
+        description="What Add opening puts in the wall you click next")
+    # the picked room (get / set: read from and written to the workshop's text – nothing stored twice)
+    room_name: StringProperty(name="Name", get=_ws("rn", _ws_text, "room", "name")[0], set=_WS["rn"][1],
+                              description="The room's name, as the page and its problems call it")
+    room_eaves: FloatProperty(
+        name="Eaves", subtype="DISTANCE", unit="LENGTH", min=1.8, max=60.0,
+        get=_ws("re", _ws_num, "room", "eaves", 6.0)[0], set=_WS["re"][1],
+        description="How high the room's walls are at the eaves, from the floor. Its roof starts there")
+    room_roof: EnumProperty(
+        name="Roof", get=_ws("rr", _ws_enum, "room", "roof", _ROOF)[0], set=_WS["rr"][1],
+        description="The room's kind of roof",
+        items=[("FLAT", "Flat", "A flat roof inside a parapet", 0),
+               ("PITCHED", "Pitched", "Two slopes meeting at a ridge", 1),
+               ("MONO", "Mono-pitch", "One slope from one wall to the other", 2),
+               ("OPEN", "No roof (a yard)", "No roof: a yard between buildings", 3)])
+    room_pitch: FloatProperty(
+        name="Roof angle", min=1.0, max=45.0, get=_ws("rp", _ws_num, "room", "pitch", 6.0)[0], set=_WS["rp"][1],
+        description="How steep the room's sloped roof is, in degrees (a pitched roof 2–45°, a mono-pitch 1–30°)")
+    room_ridge: EnumProperty(
+        name="Ridge", get=_ws("rg", _ws_enum, "room", "ridge", _RIDGE, other=2)[0], set=_WS["rg"][1],
+        description="Which way the ridge (or the slope of a mono-pitch roof) runs",
+        items=[("LONG", "Along the long side", "The ridge runs along the room's long side", 0),
+               ("SHORT", "Along the short side", "The ridge runs along the room's short side", 1),
+               ("ANGLE", "At an angle", "The ridge runs at the angle set below", 2)])
+    room_ridge_angle: FloatProperty(
+        name="Ridge angle", min=-360.0, max=360.0, get=_ws("ra", _ws_ridge_angle)[0], set=_WS["ra"][1],
+        description="The ridge's direction in degrees from the floor's x axis")
+    room_roof_lights: IntProperty(
+        name="Roof lights", min=0, max=6, get=_ws("rl", _ws_num, "room", "roof_lights", 0, int)[0],
+        set=_WS["rl"][1], description="How many strips of roof light each slope of the roof has")
+    room_light_width: FloatProperty(
+        name="Roof light width", subtype="DISTANCE", unit="LENGTH", min=0.2, max=20.0,
+        get=_ws("rw", _ws_num, "room", "light_width")[0], set=_WS["rw"][1],
+        description="How wide each strip of roof light is")
+    room_parapet: FloatProperty(
+        name="Parapet", subtype="DISTANCE", unit="LENGTH", min=0.0, max=5.0,
+        get=_ws("rpa", _ws_num, "room", "parapet")[0], set=_WS["rpa"][1],
+        description="How far the walls stand above a flat roof. 0: the roof runs over the walls")
+    room_overhang: FloatProperty(
+        name="Overhang", subtype="DISTANCE", unit="LENGTH", min=0.0, max=5.0,
+        get=_ws("ro", _ws_num, "room", "overhang")[0], set=_WS["ro"][1],
+        description="How far a sloped roof reaches past the walls")
+    room_roof_material: StringProperty(
+        name="Roof material", get=_ws("rm", _ws_text, "room", "roof_material")[0], set=_WS["rm"][1],
+        description="The roof's material choice (empty: the usual one)")
+    room_floor: StringProperty(
+        name="Floor", get=_ws("rf", _ws_text, "room", "floor")[0], set=_WS["rf"][1],
+        description="The floor's material choice (empty: the usual one)")
+    room_columns: EnumProperty(
+        name="Columns", get=_ws("rc", _ws_enum, "room", "columns", _COLUMNS)[0], set=_WS["rc"][1],
+        description="Where the room's steel columns stand",
+        items=[("NONE", "None", "No columns", 0),
+               ("WALLS", "Along the walls", "A row along each long wall", 1),
+               ("GRID", "Grid", "Rows across the whole room", 2)])
+    room_column_bay: FloatProperty(
+        name="Column distance", subtype="DISTANCE", unit="LENGTH", min=0.5, max=60.0,
+        get=_ws("rcb", _ws_num, "room", "column_bay")[0], set=_WS["rcb"][1],
+        description="How far apart the columns stand along a row (rounded so they fill the room evenly)")
+    room_column_across: FloatProperty(
+        name="Row distance", subtype="DISTANCE", unit="LENGTH", min=0.5, max=60.0,
+        get=_ws("rca", _ws_num, "room", "column_across")[0], set=_WS["rca"][1],
+        description="How far apart the rows of a column grid stand")
+    room_column_section: StringProperty(
+        name="Column section", get=_ws("rcs", _ws_text, "room", "column_section")[0], set=_WS["rcs"][1],
+        description="The columns' steel section, for example HEA 300 (empty: by the room's height)")
+    room_lamps: EnumProperty(
+        name="Lamps", get=_ws("rla", _ws_enum, "room", "lamps", _LAMPS)[0], set=_WS["rla"][1],
+        description="The lamps hanging in the room",
+        items=[("NONE", "None", "No lamps", 0),
+               ("HIGHBAY", "High-bay lamps", "Round lamps hanging high, for tall halls", 1),
+               ("LINE", "Light lines", "Long lamps in rows, for lower rooms", 2)])
+    room_lamp_spacing: FloatProperty(
+        name="Lamp distance", subtype="DISTANCE", unit="LENGTH", min=0.5, max=60.0,
+        get=_ws("rls", _ws_num, "room", "lamp_spacing")[0], set=_WS["rls"][1],
+        description="How far apart the lamps hang")
+    room_lamp_drop: FloatProperty(
+        name="Lamp drop", subtype="DISTANCE", unit="LENGTH", min=0.0, max=20.0,
+        get=_ws("rld", _ws_num, "room", "lamp_drop")[0], set=_WS["rld"][1],
+        description="How far under the eaves the lamps hang")
+    room_by_size: EnumProperty(
+        name="By size", options={"ENUM_FLAG"}, get=_ws("rbs", _ws_sized, "room", _ROOM_SIZED)[0], set=_WS["rbs"][1],
+        description="The room's settings that follow its height (the size table). Untick one to type your own",
+        items=[(k.upper(), w, f"{w} follows the room's height", 1 << i)
+               for i, (k, w) in enumerate(zip(_ROOM_SIZED, ("Roof light width", "Parapet", "Overhang",
+                                                             "Column distance", "Row distance", "Lamp distance",
+                                                             "Lamp drop")))])
+    # the picked wall
+    wall_thickness: FloatProperty(
+        name="Thickness", subtype="DISTANCE", unit="LENGTH", min=0.05, max=1.0,
+        get=_ws("wt", _ws_num, "wall", "thickness", 0.3)[0], set=_WS["wt"][1],
+        description="How thick the picked wall is")
+    wall_height: FloatProperty(
+        name="Height", subtype="DISTANCE", unit="LENGTH", min=0.05, max=1000.0,
+        get=_ws("wh", _ws_num, "wall", "height")[0], set=_WS["wh"][1],
+        description="How high the picked wall is (by size: as high as the higher room beside it)")
+    wall_plinth: FloatProperty(
+        name="Plinth", subtype="DISTANCE", unit="LENGTH", min=0.0, max=10.0,
+        get=_ws("wp", _ws_num, "wall", "plinth")[0], set=_WS["wp"][1],
+        description="How high the plinth at the foot of the wall is (inside: the dado)")
+    wall_bulge: FloatProperty(
+        name="Curve", min=-2.0, max=2.0, get=_ws("wb", _ws_num, "wall", "bulge")[0], set=_WS["wb"][1],
+        description="0: a straight wall. More or less than 0 curves it to the left or right (1: half a circle)")
+    wall_material: StringProperty(
+        name="Outside", get=_ws("wm", _ws_text, "wall", "material")[0], set=_WS["wm"][1],
+        description="The material choice of the wall's outside face (empty: the usual one)")
+    wall_lining: StringProperty(
+        name="Inside", get=_ws("wl", _ws_text, "wall", "lining")[0], set=_WS["wl"][1],
+        description="The material choice of the wall's inside faces (empty: the usual one)")
+    wall_by_size: EnumProperty(
+        name="By size", options={"ENUM_FLAG"}, get=_ws("wbs", _ws_sized, "wall", ("height", "plinth"))[0],
+        set=_WS["wbs"][1], description="The wall's settings that follow the rooms beside it. Untick one to type your own",
+        items=[("HEIGHT", "Height", "The wall is as high as the higher room beside it", 1),
+               ("PLINTH", "Plinth", "The plinth follows the size table", 2)])
+    # the picked opening
+    opening_type: EnumProperty(
+        name="Kind", get=_ws("ok", _ws_enum, "opening", "kind", _OPENING_KINDS)[0], set=_WS["ok"][1],
+        items=_OPENING_ITEMS, description="What the picked opening is")
+    opening_at: FloatProperty(
+        name="Place", subtype="DISTANCE", unit="LENGTH", min=0.0, max=1.0e5,
+        get=_ws("oa", _ws_num, "opening", "at")[0], set=_WS["oa"][1],
+        description="Where the middle of the picked opening is, measured along its wall from the wall's first "
+                    "corner")
+    opening_width: FloatProperty(
+        name="Width", subtype="DISTANCE", unit="LENGTH", min=0.2, max=60.0,
+        get=_ws("ow", _ws_num, "opening", "width", 1.0)[0], set=_WS["ow"][1],
+        description="How wide the picked opening is")
+    opening_height: FloatProperty(
+        name="Height", subtype="DISTANCE", unit="LENGTH", min=0.2, max=60.0,
+        get=_ws("oh", _ws_num, "opening", "height", 2.1)[0], set=_WS["oh"][1],
+        description="How high the picked opening is")
+    opening_sill: FloatProperty(
+        name="Sill", subtype="DISTANCE", unit="LENGTH", min=0.0, max=60.0,
+        get=_ws("os", _ws_num, "opening", "sill")[0], set=_WS["os"][1],
+        description="How high above the floor the picked opening starts (a window's sill; 0 for a door)")
+    opening_open: FloatProperty(
+        name="Open", subtype="FACTOR", min=0.0, max=1.0,
+        get=_ws("oo", _ws_num, "opening", "open")[0], set=_WS["oo"][1],
+        description="How far the door stands open in the picture (it does not move)")
+    opening_flip: BoolProperty(
+        name="Other side", get=_ws("of", _ws_bool, "opening", "flip")[0], set=_WS["of"][1],
+        description="Puts the door's leaf and its gear on the other side of the wall")
+    opening_material: StringProperty(
+        name="Material", get=_ws("om", _ws_text, "opening", "material")[0], set=_WS["om"][1],
+        description="The material choice of the door's leaf or the window's glass (empty: the usual one)")
+    # the picked single column
+    column_x: FloatProperty(
+        name="X", subtype="DISTANCE", unit="LENGTH", get=_ws("cx", _ws_num, "column", "x")[0], set=_WS["cx"][1],
+        description="Where the picked column stands along the floor's x axis")
+    column_y: FloatProperty(
+        name="Y", subtype="DISTANCE", unit="LENGTH", get=_ws("cy", _ws_num, "column", "y")[0], set=_WS["cy"][1],
+        description="Where the picked column stands along the floor's y axis")
+    column_section: StringProperty(
+        name="Section", get=_ws("cs", _ws_text, "column", "section")[0], set=_WS["cs"][1],
+        description="The column's steel section, for example HEA 300 (empty: by the room's height)")
+    column_height: FloatProperty(
+        name="Height", subtype="DISTANCE", unit="LENGTH", min=0.1, max=1000.0,
+        get=_ws("ch", _ws_num, "column", "height")[0], set=_WS["ch"][1],
+        description="How high the picked column is (by size: up to the roof above it)")
+    column_turn: FloatProperty(
+        name="Turn", min=-360.0, max=360.0, get=_ws("ct", _ws_num, "column", "turn")[0], set=_WS["ct"][1],
+        description="How far the picked column is turned, in degrees")
+    column_by_size: EnumProperty(
+        name="By size", options={"ENUM_FLAG"}, get=_ws("cbs", _ws_sized, "column", ("height",))[0],
+        set=_WS["cbs"][1], description="The column reaches up to the roof above it. Untick it to type its height",
+        items=[("HEIGHT", "Height", "The column reaches up to the roof above it", 1)])
+    # the picked corner
+    corner_x: FloatProperty(
+        name="X", subtype="DISTANCE", unit="LENGTH", get=_ws("nx", _ws_num, "corner", "x")[0], set=_WS["nx"][1],
+        description="Where the picked corner is along the floor's x axis: typing a number moves it with its walls")
+    corner_y: FloatProperty(
+        name="Y", subtype="DISTANCE", unit="LENGTH", get=_ws("ny", _ws_num, "corner", "y")[0], set=_WS["ny"][1],
+        description="Where the picked corner is along the floor's y axis: typing a number moves it with its walls")
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
@@ -6555,7 +6927,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
-           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad,
+           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,

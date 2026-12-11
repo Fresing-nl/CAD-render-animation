@@ -20,6 +20,16 @@ UITEST_START_PART (``ui_test_start_update.py`` sets "update"). Together they mak
         --enable-event-simulate --python tools/ui_test_start.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "start",
+    "checks": 46,
+    "run": "app",
+    "about": ('Real app: Start here – the welcome of a new user (three starts, Later, never, Take the test tour), the '
+              'Fresing menu in every workspace (ui_test_start.py)'),
+}
+
 import os
 import subprocess
 import time

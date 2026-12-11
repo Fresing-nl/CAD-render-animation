@@ -13,6 +13,17 @@
         --enable-event-simulate --python tools/ui_test_demo_kits.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_demo_kits); the kits folder and the demo go there too."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "demokits",
+    "checks": 30,
+    "run": "app",
+    "about": ("Real app: demo kits – the Make window's list, Add a demo kit…, a broken zip and an old kit refused, Add "
+              '/ Remove off in the Client view, the list with no app demo, Make with the test kit in the background, '
+              'Open it, Remove (ui_test_demo_kits.py)'),
+}
+
 import importlib
 import os
 import subprocess

@@ -32,6 +32,20 @@ Pictures and the log go to $UITEST_OUT (default ~/fresing_ui_test_xviews). Use t
 at 1800 x 1300 the check "tint stays behind" fails (the piece is drawn too small; task 0600 found it on main too).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "xviews",
+    "checks": 44,
+    "run": "app",
+    "about": ('Real app: the Exploded views window (task 0480c) – an old exploded pose opens unchanged; the window '
+              'opens with the selection outline off; Explode in one click; one click on a wheel picks its sub-assembly;'
+              " a simulated drag tints >= 99 % of the piece's visible pixels mid-drag, the click keeps the move; Ctrl+Z"
+              ' / redo; task 0600: Drag in the view pressed in the window runs in the main view, never holds the mouse,'
+              ' any window button ends it (kept, one undo step), Esc puts back, press-and-drag on the piece in the '
+              'view; Save + reopen = the same places; a merged sub-assembly moves whole (ui_test_xviews.py)'),
+}
+
 import importlib
 import os
 import shutil
