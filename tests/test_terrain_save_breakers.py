@@ -349,9 +349,6 @@ def test_scene_renamed_between_save_and_reopen(tmp_path):
     _same(bpy.context.scene, want)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 2: the kept core is keyed by the scene's NAME (maker_terrain._key): "
-                                       "rename the scene, stroke, rename it back – the old core comes back and the "
-                                       "stroke is lost from the save")
 def test_scene_renamed_and_back_keeps_the_work(tmp_path):
     sc = _scene()
     MT().make(sc, 40.0, 40.0, 0.5)
@@ -365,10 +362,6 @@ def test_scene_renamed_and_back_keeps_the_work(tmp_path):
     assert np.array_equal(MT().current(sc).base, want["base"])
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 1: a Linked copy of the scene shares the terrain's collection but "
-                                       "gets a core of its own (cache per scene name); save_pre packs the FIRST "
-                                       "scene's core and save_post refills the tiles from it – a stroke made in the "
-                                       "copy is lost from the file and from the tiles")
 def test_linked_scene_copy_keeps_a_stroke_made_in_the_copy(tmp_path):
     sc = _scene()
     MT().make(sc, 40.0, 40.0, 0.5)
@@ -454,9 +447,6 @@ def test_a_damaged_or_newer_store_is_refused_in_words_and_kept(tmp_path, capfd, 
     assert MT().collection(bpy.context.scene)[MT().STORE] == text
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 4: a store that cannot be read is decoded again at EVERY current() "
-                                       "(the page asks at each redraw: pad margin, slope, kind, summary …) – ~0.1 s "
-                                       "a call on a 260 m site and one console line each time")
 def test_an_unreadable_store_is_read_once(tmp_path, capfd):
     t = T.Terrain.new(260.0, 260.0, 0.5)
     p = _file_with_store(tmp_path, _damaged(t), "slow.blend")
@@ -512,10 +502,6 @@ def test_undo_read_back_of_another_state_by_hand():
     assert np.array_equal(MT().current(sc).base, other.base)
 
 
-@pytest.mark.xfail(strict=True, reason="FAULT 3: one tile object missing (deleted in the Outliner, or not in an "
-                                       "undo step) makes _read drop ALL the work: the core comes back flat while the "
-                                       "other tiles still show the hills, and the next save stores it flat "
-                                       "(maker_terrain._read, the 'nothing kept of the work' fallback)")
 def test_a_missing_tile_does_not_flatten_the_rest(tmp_path):
     sc = _scene()
     t = MT().make(sc, 70.0, 70.0, 0.5)

@@ -57,7 +57,9 @@ PAD_TOL = 1e-3                   # m: a pad this close to the models' footprint 
 AFTER_UPDATE: list = []          # hooks fn(scene, tiles): the tiles written (the Map view's refresh)
 TIMES: dict = {}                 # the last operations' times (s) – tests and the PC check read them
 
-_CACHE: dict = {}                # (scene name, collection pointer) -> T.Terrain
+_CACHE: dict = {}                # collection pointer -> T.Terrain: ONE core per terrain collection, whichever scene
+#                                  asks (a Linked copy of a scene shares the collection; a renamed scene keeps it)
+_REFUSED: dict = {}              # collection pointer -> (fingerprint of its store, the refusal in words): read once
 _EMPTIED: list = []              # collections save_pre emptied, until save_post / the timer fills them again
 _FACES: dict = {}
 
@@ -97,8 +99,10 @@ def tile_name(tx: int, ty: int) -> str:
     return f"{PREFIX}{tx},{ty}"
 
 
-def _key(scene, coll) -> tuple:
-    return (scene.name, coll.as_pointer())
+def _key(scene, coll) -> int:
+    """The kept core's key: the terrain's collection alone (never the scene's name: a rename, or a Linked copy of
+    the scene that shares the collection, must find the same core)."""
+    return coll.as_pointer()
 
 
 def forget() -> None:
@@ -239,9 +243,21 @@ def _remove_objects(obs) -> None:
 
 # ---------------------------------------------------------------------------------------------------- the live core
 
+def _store_mark(store) -> tuple:
+    """A cheap fingerprint of a store text (its length and both ends): a refusal stays until the store changes."""
+    return (len(store), store[:96], store[-96:]) if isinstance(store, str) else None
+
+
+class _Refused(Exception):
+    pass
+
+
 def _read(scene, coll) -> T.Terrain | None:
-    """The terrain from the project: from the tiles' attributes when every tile is there with its points (after an
-    undo, in an autosave), else from the store (a saved file), and the tiles made again where empty."""
+    """The terrain from the project. The settings come from the collection (``META``; else the store's); the work
+    from the store where tiles are empty (a saved file) and from every tile that has its points (they are newer:
+    after an undo, in an autosave) – a missing or empty tile never throws away the others. Tiles are made again where
+    missing or empty. A store that cannot be read while some tile needs it is refused (None; ``problem`` says why,
+    the store is kept as it was)."""
     text = coll.get(META)
     store = coll.get(STORE)
     try:
@@ -250,28 +266,37 @@ def _read(scene, coll) -> T.Terrain | None:
         meta = None
     have = _tile_map(coll)
     try:
-        t = None
         if meta is not None:
             ids = _ids_of(meta)
-            if all(_full(have.get(tid)) for tid in ids):
-                t = T.Terrain.from_data(meta)
-                chans = meta.get("channels", ())
-                for tid in ids:
-                    t.take_tile(tid[0], tid[1], *_read_tile(have[tid], chans))
-                t.refresh_all()
-        if t is None and isinstance(store, str):
-            t = T.from_store(store)
-        if t is None and meta is not None:
-            t = T.Terrain.from_data(meta)            # nothing kept of the work: flat, with its stamps
+            full = [tid for tid in ids if _full(have.get(tid))]
+        else:
+            ids, full = None, []
+        arrays = None
+        if isinstance(store, str) and (ids is None or len(full) < len(ids)):
+            ts = T.from_store(store)
+            smeta, sarr = ts.to_data()
+            if meta is None:
+                meta, ids = smeta, _ids_of(smeta)
+                full = [tid for tid in ids if _full(have.get(tid))]
+            if tuple(smeta["tiles"]) == tuple(meta["tiles"]) and float(smeta["step"]) == float(meta["step"]):
+                arrays = sarr
+        if meta is None:
+            return None
+        if arrays is not None:
+            arrays = {k: a for k, a in arrays.items() if not k.startswith("c_") or k[2:] in meta.get("channels", ())}
+        t = T.Terrain.from_data(meta, arrays)
+        chans = meta.get("channels", ())
+        for tid in full:
+            t.take_tile(tid[0], tid[1], *_read_tile(have[tid], chans))
+        t.refresh_all()
     except (T.TerrainError, KeyError, TypeError, ValueError) as e:
+        msg = f"The terrain in this project could not be read: {e}"
         print(f"Fresing Render: the terrain could not be read ({e})")
-        return None
-    if t is None:
+        _REFUSED[_key(scene, coll)] = (_store_mark(store), msg)
         return None
     t.take_dirty()
     _sync_tiles(coll, t)
-    if meta is None:
-        _put_meta(coll, t)
+    _put_meta(coll, t)
     return t
 
 
@@ -281,20 +306,34 @@ def _ids_of(meta: dict) -> list:
 
 
 def current(scene) -> T.Terrain | None:
-    """The scene's live terrain (None: there is none). Kept per scene; after an undo / redo it is read back from the
-    tiles, after a load from the store."""
+    """The scene's live terrain (None: there is none, or it cannot be read – ``problem``). One per terrain collection,
+    whichever scene asks; after an undo / redo it is read back from the tiles, after a load from the store."""
     coll = collection(scene)
     if coll is None:
         return None
     key = _key(scene, coll)
     t = _CACHE.get(key)
     if t is None:
+        ref = _REFUSED.get(key)
+        if ref is not None:
+            if ref[0] == _store_mark(coll.get(STORE)):
+                return None                          # refused already, and the store has not changed since
+            del _REFUSED[key]
         t0 = time.perf_counter()
         t = _read(scene, coll)
         TIMES["read"] = time.perf_counter() - t0
         if t is not None:
             _CACHE[key] = t
     return t
+
+
+def problem(scene) -> str:
+    """Why the scene's terrain cannot be used, in words ('' when it is fine or there is none) – the page shows it."""
+    coll = collection(scene)
+    if coll is None or current(scene) is not None:
+        return ""
+    ref = _REFUSED.get(_key(scene, coll))
+    return ref[1] if ref is not None else ""
 
 
 def _after(scene, ids) -> None:
@@ -435,6 +474,7 @@ def make(scene, width: float, depth: float, step: float = T.STEP, centre=None) -
     t.take_dirty()
     scene.collection.children.link(coll)
     _CACHE[_key(scene, coll)] = t
+    _REFUSED.pop(_key(scene, coll), None)
     TIMES["make_core"] = t1 - t0
     TIMES["make"] = time.perf_counter() - t0
     _after(scene, t.tile_ids())
@@ -450,6 +490,7 @@ def remove(scene) -> bool:
     mats = {ob.data.materials[0] for ob in obs if ob.data is not None and len(ob.data.materials)
             and ob.data.materials[0] is not None}
     _CACHE.pop(_key(scene, coll), None)
+    _REFUSED.pop(_key(scene, coll), None)
     if obs:
         _remove_objects(obs)
     bpy.data.collections.remove(coll)
@@ -765,6 +806,7 @@ def load_post(*_args) -> None:
     """Every scene's terrain read from its store (the tiles are empty in the file) and its tiles made."""
     t0 = time.perf_counter()
     forget()
+    _REFUSED.clear()
     _EMPTIED.clear()
     for sc, coll in _terrains():
         t = current(sc)
