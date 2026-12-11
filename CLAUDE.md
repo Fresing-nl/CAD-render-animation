@@ -526,6 +526,10 @@ fresing_render/            the Blender extension (Python package)
                            = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
                            its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
                            = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
+    registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
+                           `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
+                           opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
+                           `tests/test_registration_0585e.py` holds 0.2.451's order
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -1270,6 +1274,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   `family` – and `workspaces=` when it belongs to some kinds of work only. A text that names a place in
   the side panel asks `places.where()` / `ui.where()`. Real-app tests and pictures open panels with `panels.open_to()` /
   `panels.show_only()`, never by registering a class again.
+- **A new module's classes** (task 0585e): give the module a `CLASSES` tuple (panels of the Fresing tab may go in
+  `CLASSES` or `PANELS`) – `blender/registry.py` finds it; never edit `fresing_render/__init__.py`'s class list (there
+  is none). Where a panel shows is `core/places.py`'s (Fresing tab) or the left panel's order, not the module's. A module
+  whose own `register()` registers its classes says `REGISTERS_ITSELF = True`. Its `register()` hooks (handlers, keys)
+  are still called from `__init__.register()` by hand.
 - **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
   must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
   refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says
