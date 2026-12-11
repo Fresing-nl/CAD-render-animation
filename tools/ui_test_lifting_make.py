@@ -11,6 +11,16 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_lifting_make.log go to $UITEST_OUT (default ~/fresing_ui_test_lifting_make).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "liftingmake",
+    "checks": 25,
+    "run": "app",
+    "about": ('Real app: 8 Lifting plan > Equipment > Make a crane… – the dialog, refused numbers, Make in the '
+              'background, the crane in the library, Place now, Cancel leaves nothing (ui_test_lifting_make.py)'),
+}
+
 import importlib
 import os
 import sys

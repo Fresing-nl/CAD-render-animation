@@ -12,6 +12,17 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_camera_curve.log go to $UITEST_OUT (default ~/fresing_ui_test_camera_curve).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "cameracurve",
+    "checks": 16,
+    "run": "app",
+    "about": ("Real app: the camera path as a curve – Edit in the view on the crane's built flight: a dot dragged, the "
+              'camera follows without a Build, Enter, undo / redo; a press on the line adds a point, X removes it, Esc '
+              'puts the path back (ui_test_camera_curve.py)'),
+}
+
 import os
 import subprocess
 import time

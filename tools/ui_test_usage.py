@@ -11,6 +11,17 @@ workspace as it came shows it again. Buttons are found through the lesson highli
         blender -p 0 0 1800 1300 --app-template fresing_render --enable-event-simulate --python tools/ui_test_usage.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "usage",
+    "checks": 33,
+    "run": "app",
+    "about": ('Real app: the usage tracker – the favourites bar sorted at a start, a click on a favourite, a click '
+              'counted with its panel, the question about an unused panel and Hide, My usage, Back as it came '
+              '(ui_test_usage.py)'),
+}
+
 import importlib
 import os
 import subprocess

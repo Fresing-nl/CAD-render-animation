@@ -9,6 +9,19 @@ in the main window), door 2 (the yoke imported into the project and selected), t
 Settings default, Save to my library, close and open again. Pictures: $UITEST_OUT/img.
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "owngear",
+    "checks": 32,
+    "run": "app",
+    "about": ("Real app: the Make lifting gear window (task 0606) – opened and laid out at 1080p size, the H-frame's "
+              "STEP read (nothing enters the project), its points proposed, a hole lit by hovering, a click unticks a "
+              "point and Ctrl+Z over the window ticks it again, a click adds a hole, the WLL folds the steps, Use once "
+              "(one Ctrl+Z / Ctrl+Shift+Z in the main window), the yoke from selected parts, the adjustable beam's "
+              "positions, Save to my library, Close and open again at its size (ui_test_own_gear.py)"),
+}
+
 import importlib
 import json
 import os

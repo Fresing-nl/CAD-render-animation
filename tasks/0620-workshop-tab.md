@@ -37,7 +37,7 @@ tour stop / PC-check line and 0620e shrinks to the real-app test + pictures; oth
 
 ## 0620a – Workshop tab P0: the workshop in the scene (settings ↔ objects, rebuild in place, hooks)
 
-**Who:** worker · **Status:** open · **Branch:** `task/0620a-workshop-scene`
+**Who:** worker · **Status:** done (11 Dec) · **Branch:** `claude/happy-maxwell-m08y65`
 **Model:** Opus · effort High · **Area:** new `blender/maker_workshop.py`, new `core/workshop_draw.py`, `props.py`
 (one block on `FRMaker`), `fresing_render/__init__.py` (registration), `tests/data/compat/fields.json`,
 `core/compat.py` (`FAMILY_DATA` / `COMPAT_SETS`: "workshop"), new `tests/test_maker_workshop.py`,
@@ -73,8 +73,49 @@ the scene as app-made objects, rebuilt in place, fast on a big model – no butt
    25,000 objects (≤ 0.35 s on the web machine with one update) and on the Stress model.
 
 ### Done when
-- [ ] DESIGN §3–§4 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim --no-version` if
+- [x] DESIGN §3–§4 in code; `fields.json` marked; tests green locally and on GitHub; merged (`--claim --no-version` if
       nothing visible)
+
+### Report (0620a, 11 Dec 2026)
+Branch `claude/happy-maxwell-m08y65` (the session's branch rule; the brief named `task/0620a-workshop-scene`).
+**What changed**
+- `blender/maker_workshop.py` (new): the settings are ONE JSON text `FRMaker.workshop` (sorted keys, compact) +
+  `detail`; read once per text (`_CACHE`, so it follows an undo; dropped at load). Unreadable / newer text → `get`
+  returns None and `error()` says why in words; `put` refuses nothing it can write. One object per part in the
+  collection "FR workshop" (`fr_ws_part`, `fr_ws_kind`), rebuilt in place from `W.changes` + parts that appear; gone
+  parts dropped. Every mesh has a slot for each of the 22 surface kinds from the start (a geometry change only renumbers
+  `material_index`). Lamps = one point cloud + Geometry Nodes instancing the light collection "FR ws lamp light".
+  Change calls `move_corner`, `set_room`, `set_wall`, `set_opening`, `add_opening`, `remove_opening`, `add_column`,
+  `set_column`, `remove_column`, `remove_wall`, `remove_corner`, `apply_chain`, `new_from`, `set_detail`,
+  `from_layer` (replace or merge), `doors_from_layer`, `place_machine` (roots through `panel_cache.model_roots`),
+  `remove`; `problems` / `problem_line` through `units.show`. Hooks `LOOKS` / `LOOK_CHOICES` (stand-in looks through ONE
+  `_look_for(kind, choice)` until 0621), `LEAF_HOOKS` (claims / make / update / remove), `AFTER`.
+- `core/workshop_draw.py` (new): `Chain`, `pick` from the prototype; **doors from a layer** (Q6 ★): a line along a wall
+  (≤ 15°, ≤ 0.30 m off) gives an opening over its span (touching / overlapping spans join); a line across a wall with one
+  end on it is a leaf – its length is the width, placed beside the hinge on the swing's side; kind by width (≤ 1.3 door,
+  ≤ 2.6 double, else roller). `Doors.apply` refuses (in words) a door that does not fit or that brings a new problem.
+- `props.py`: the `FRMaker` block – `workshop`, `detail` (SHELL 0 / FULL 1), `collection`, `pick`, `side`, `thickness`,
+  `opening_kind` and the picked room / wall / opening / column / corner fields, all get / set (no `update=`); "by size"
+  as ENUM_FLAG fields. `__init__.py`: `maker_workshop.register()`. `fields.json`: the five choices marked choice, every
+  picked-item field and the keys `fr_ws_kind` / `fr_ws_lamp` / `fr_ws_part` derived.
+- **Not changed, on purpose:** `core/compat.py`. There is no family "workshop" (the maker's functions are family
+  "scene", which already stores data and is covered; a new family name fails `family_problems`), and the tour set
+  "maker" has no workshop until 0620e – so 0620e adds "maker" to `COMPAT_SETS` when its stop builds one.
+**Tests** – `tests/test_workshop_draw.py` 12 (the prototype's 7 + doors along / across / mirrored / two leaves / refused
+/ none), `tests/test_maker_workshop.py` 27 (rebuild = fresh build for every change kind incl. Shell ↔ Full and a drawn
+chain, slots kept, hooks, picked fields, refusals, undo two steps, save / reopen / copy, newer format and garbage text,
+from layers + merge, place machine, lamps light the hall in Cycles: 0.05 → 0.78 mean, 25k objects).
+`test_compat_fields.py` 17 green; tooltip check strict OK.
+**Measured (4-core web machine, bpy module)**
+- 25,000 objects, one update: corner move 0.21–0.22 s, room eaves 0.22–0.24 s (target ≤ 0.35 s); writing the text 0.0 s.
+- Stress model (11,557 objects after a Draft import), 60 × 40 m hall: corner move 0.16–0.25 s, room eaves 0.16–0.17 s,
+  Shell → Full 1.4–1.8 s (Full adds objects and the lamps: a relations change, CLAUDE.md 8).
+- The example: 39 parts, 3,122 triangles, 20 lamps, built in 0.034 s; a corner move rebuilds 27 parts in 0.012 s.
+  The text 3.6 kB; the project 163 kB.
+**Runs** – 2: one `[full run]` (green, 33.6 min) and the catch-up after the claim (one real-app piece, the independent lesson test, red on the runner – 38/38 locally on the merged code, green when that job was re-run); then two merges of task-file-only commits of `main` (no run).
+**Open** – R1 (Ctrl+Z of a get / set field from the UI) belongs to 0620b / 0620c's real-app tests; EEVEE with the
+instanced lights (R3) not tried (no GL here); `fields.json`'s "files" lists of older entries drift (0585d3 moved the
+tour stops) – left as they were to avoid merge conflicts; a later `--record` sets them.
 
 ---
 
@@ -154,6 +195,7 @@ counts; the travel-check line (Q1 ★: the workshop listed, default keep) in `bl
 `core/travel_check.py`; CHANGELOG + version (CLAUDE.md 7).
 
 ### Do
+0. (From 0620a's report) add "maker" to `core/compat.COMPAT_SETS` once the stop builds a workshop.
 1. Tour stop (DESIGN §8): walls from A-WALL + the door from A-DOOR (Q6), pitched roof, lamps, the mill placed; check
    numbers; two shots (outside, inside). `tests/test_tour_clash.py` stays 0 for the set (the workshop is scenery,
    Q5 ★ – make sure the clash check never sees it).

@@ -18,6 +18,19 @@ Pictures for the guide (the whole 1920 x 1080 screen) go to $UITEST_OUT/img.
         -p 0 0 1920 1080 --app-template fresing_render --enable-event-simulate --python tools/ui_test_maker.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "maker",
+    "checks": 23,
+    "run": "app",
+    "about": ('Real app: the Surroundings maker (task 0619) on a 1920 x 1080 screen – the window fits, its page and the'
+              " floor from above; a made-up DXF hall to scale, Set the scale's two clicks caught on the wall's ends and"
+              ' the typed distance; a photo of the hall scaled by two clicks (its corners within 0.1 m); Move + Ctrl+Z,'
+              ' Turn + Esc, Fade, Show in the picture; save, delete the DXF, reopen: the plan packed with its choices; '
+              'Remove; the window opens again at its size (ui_test_maker.py)'),
+}
+
 import importlib
 import json
 import math

@@ -15,6 +15,17 @@ Show me from the learning list's hook, Back, saving half-way and going on, the c
         blender -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_lesson.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "lesson",
+    "checks": 43,
+    "run": "app",
+    "about": ('Real app: lessons – Fresing > Learn…, Build it yourself on the crane by clicking where the highlight '
+              'points and Do it for me, a step done another way, Show me from the learning list at its step, Back, '
+              'saved half-way and going on, nothing left after Stop (ui_test_lesson.py)'),
+}
+
 import importlib
 import os
 import subprocess

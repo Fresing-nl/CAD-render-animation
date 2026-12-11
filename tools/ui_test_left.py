@@ -18,6 +18,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_left.log go to $UITEST_OUT (default ~/fresing_ui_test_left).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "left",
+    "checks": 59,
+    "run": "app",
+    "about": ("Real app: two panels – the left panel at a readable width without Blender's tools, its order, fold to "
+              'the strip and back, Full access and back, the Client view, scrolling, an old project saved narrow; '
+              "Make's output windows open, stay open on a click elsewhere, no second one, close; the Learning hub "
+              'switch (ui_test_left.py)'),
+}
+
 import os
 import subprocess
 import tempfile

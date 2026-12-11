@@ -20,6 +20,18 @@ On the test crane in the workspace All functions (not Full access), with the boo
         --enable-event-simulate --python tools/ui_test_keys.py
 The log goes to $UITEST_OUT (default ~/fresing_ui_test_keys). Linux only (as ui_test_client_keys.py)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "keys",
+    "checks": 32,
+    "run": "app",
+    "about": ("Real app: Blender's keys outside Full access – 27 keys pressed on a selected part change nothing, H / "
+              "Alt+H still hide and show, F12 / Ctrl+F12 run the app's render, the right-click menu on a part (Return "
+              "on its first entry, each entry), on empty space, in the Client view; Full access: Blender's menu and "
+              'Delete (ui_test_keys.py)'),
+}
+
 import importlib
 import os
 import time

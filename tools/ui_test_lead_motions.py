@@ -11,6 +11,17 @@ mock-ups of the three places compared (top bar / 3D view header / a corner of th
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_lead_motions.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "leadmotions",
+    "checks": 27,
+    "run": "app",
+    "about": ('Real app: the Lead motions drop-down – drawn on the top bar in every workspace and the Client view, one '
+              'click opens it, a slider moves the joints, ▶ plays, Keep open and Edit lead motions… open their windows,'
+              ' the Client view moves the sliders but cannot edit (ui_test_lead_motions.py)'),
+}
+
 import importlib
 import math
 import os
