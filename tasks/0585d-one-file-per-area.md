@@ -43,9 +43,44 @@ or a block in its own area instead of a line at a shared end.
 
 ---
 
-## Report 0585d1 (filled in by the chat that did the task)
+## Report 0585d1
 
-**Chat / date:** · **What changed:** · **Tested and measured:** · **Open points:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026, branch `claude/relaxed-brahmagupta-2iptv8` (the session's branch), Sonnet.
+
+**What changed:**
+- `pccheck/checks.py` 12,451 → ~300 lines: the test-model paths, `LINES`, the `line` decorator (new `order=`), the 12
+  helpers more than one area (or Heavy / Stress) uses. At its end `_load_lines()` imports `pccheck/lines/*.py` (name
+  order), copies what they define into `checks`' own names (so `checks._ob`, `checks.MILL`, `checks.<line function>`
+  still work) and sorts `LINES` by `order=` (10, 20, 30 … = today's run order; none = last); then Heavy and Stress as
+  before. `core.Line` got a field `order`.
+- Ten area files, 253 Full lines moved by a script (AST: each line to its area by id prefix, each helper / constant to the
+  one area that uses it, shared ones stay), text unchanged except `order=` and one more dot on relative imports inside
+  functions (`from ..blender` → `from ...blender`); one `__file__` use became `CHECKS_FILE`: `app` 58, `motion` 46,
+  `looks` 38, `scene` 36, `animation` 34, `milling` 30, `importing` 21, `workspaces` 19, `lifting` 15, `web3d` 14 chunks.
+- `core/pccheck_files.py` (no Blender) reads checks.py + the area files + heavy.py in run order; used by
+  `tools/ci_layout.py` (`lines`, `requires`), `tools/ci_pccheck_lines.py` (`full_ids`, `line_ids`, hence `declared`,
+  the precheck) and `functions.read_repo`. `COMPANY-USE.md` (both copies) names the Update check's new place.
+- CLAUDE.md sections 3 and 6: where a new line goes now.
+
+**Tested and measured:** `tests/test_pccheck_split.py` – the dump written from `main` before the move (257 lines with
+every field and a fingerprint of each function's code, the names `checks` offers, what the planner / precheck / function
+list read) equals the result after it. Locally: test_ci_tools, test_pccheck, test_functions, test_apptools,
+test_web3d_read_page, test_pccheck_web_pages, test_first_setup, test_start, test_pccheck_split 307 passed. Real PC-check
+lines (bpy module, 20 lines over all ten files, e.g. import.crane, lifting.plan, motion.flex, gcode.round, web3d.small,
+demo.cancel) gave the same result on `main` and on the branch (19 OK; `scene.ocean_types` fails the same way on both:
+"Hs typed: 1.0 s, not under 1 s" – not caused by the move).
+
+**Open points:**
+- **Paste line for open branches that add or change PC-check lines in checks.py** (0583d, 0548, 0578, 0525 and later):
+  *"After merging main (task 0585d1 split pccheck/checks.py), move your new or changed `@line(...)` functions (and the
+  constants / helpers only they use) from checks.py into `fresing_render/pccheck/lines/<area>.py` (the file of the line's
+  area; a new area: a new file with the header of its neighbours), give each line `order=` (a free number between its
+  neighbours – the lines are numbered 10, 20, 30 … in run order; `python3 -c "import sys; sys.path.insert(0,'tools');
+  import ci_layout; print(ci_layout.lines('F'))"` lists them), write relative imports inside functions with three dots
+  (`from ...blender import x`), import shared helpers with `from ..checks import …`, then `~/venv/bin/python
+  tests/test_pccheck_split.py --write`."*
+- `area` files are by id prefix (`app` is the biggest, 2,800 lines); a later task may split it.
+- The dump test pins today's lines: a task that adds or changes a line writes it again with `--write`.
 
 ## Report 0585d2
 

@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.468 – 11 Dec 2026 – The PC check's lines in one file per area (task 0585d1)
+
+Nothing changes for you: the PC check's lines moved from one 12,000-line file into ten files, one per area, so
+the next tasks can add their lines without getting in each other's way. The check runs the same lines in the same order.
+
+## 0.2.467 – 11 Dec 2026 – Multi-crane lift: one slider for the whole lift (task 0610)
+
+- **New: a multi-crane lift in your project.** Propose works out each crane's lead motions for the lift and gives the
+  lift ONE slider in the Lead motions menu, under the lift's name. Drag it and both cranes move together and the load
+  hangs where their hooks put it (within 1 mm, also in an animation, in the render queue and with scripts off).
+- Under the slider each crane has a bar: its share of the load in tonnes and %, how much of its tandem limit (or its
+  chart) it uses, and its rope off plumb – in the Client view too, read-only.
+- Check puts the lift's moments (off the ground, each hand-over, set down) on the slider as stops; names you give them
+  are kept after a new Check and after reopening the project.
+- Changed or deleted one of the cranes' lead motions by hand? The lift says so. Deleting the lift's slider asks first,
+  then deletes the whole lift and puts the load back where it stood. A load in a lift cannot be hung on one crane.
+- New PC check line: Multi-crane lift – one slider moves two cranes and the load.
+
 ## 0.2.466 – 11 Dec 2026 – Make your own lifting gear (task 0606)
 
 - **New: Make lifting gear…** (8 Lifting plan > Equipment) makes your own spreader beam, lifting frame, yoke or special

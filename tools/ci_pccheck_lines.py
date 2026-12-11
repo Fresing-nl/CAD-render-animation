@@ -40,26 +40,18 @@ WINDOWS_SKIPS = ("video.labels", "queue.time_test", "queue.video", "scene.turnta
                  "milling.coolant", "milling.toolpath", "motion.fade")     # task 0108: 51 + 33 s of pure app code on the Windows runner
 
 
+def _core():
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from fresing_render.core import pccheck_files
+    return pccheck_files
+
+
 def full_ids(path: str = CHECKS) -> list[str]:
-    """Ids of the lines that are in mode Full (`F`), in file order."""
-    with open(path, encoding="utf-8") as fh:
-        tree = ast.parse(fh.read())
-    names = {"Q": "quick", "F": "full", "OWN": "own", "H": "heavy"}
-    out = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.FunctionDef):
-            continue
-        for dec in node.decorator_list:
-            if not (isinstance(dec, ast.Call) and getattr(dec.func, "id", "") == "line" and dec.args
-                    and isinstance(dec.args[0], ast.Constant)):
-                continue
-            modes = ["full"]                          # the default of @line
-            node_modes = dec.args[3] if len(dec.args) > 3 else next((k.value for k in dec.keywords if k.arg == "modes"), None)
-            if node_modes is not None:
-                modes = [names.get(getattr(e, "id", ""), "") for e in getattr(node_modes, "elts", [])]
-            if "full" in modes:
-                out.append((dec.lineno, dec.args[0].value))
-    return [i for _n, i in sorted(out)]
+    """Ids of the lines that are in mode Full (`F`) in the PC check's order: ``checks.py`` and the area files in
+    ``pccheck/lines/`` (task 0585d1), by ``order=``."""
+    pf = _core()
+    return [r["id"] for r in pf.declared(pf.sources(path)) if "F" in r["modes"] and r["file"] != "heavy.py"]
 
 
 def _git(*args: str) -> str | None:
@@ -97,25 +89,10 @@ def _texts(rels: tuple[str, ...], ref: str | None = None) -> list[tuple[str, str
 
 
 def line_ids(texts, mode: str) -> list[str]:
-    """Ids of the ``@line(...)`` lines in mode ``mode`` ("F" Full – the default of @line –, "H" Heavy, "Q" quick) in
-    the given [(name, source text)], in file order."""
-    out = []
-    for _name, src in texts:
-        found = []
-        for node in ast.walk(ast.parse(src)):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            for dec in node.decorator_list:
-                if not (isinstance(dec, ast.Call) and getattr(dec.func, "id", "") == "line" and dec.args
-                        and isinstance(dec.args[0], ast.Constant)):
-                    continue
-                modes = dec.args[3] if len(dec.args) > 3 else next((k.value for k in dec.keywords
-                                                                     if k.arg == "modes"), None)
-                names = {n.id for n in ast.walk(modes) if isinstance(n, ast.Name)} if modes is not None else {"F"}
-                if mode in names:
-                    found.append((dec.lineno, dec.args[0].value))
-        out += [i for _n, i in sorted(found)]
-    return out
+    """Ids of the ``@line(...)`` lines in mode ``mode`` ("F" Full - the default of @line -, "H" Heavy, "Q" quick) in
+    the given [(name, source text)], in the PC check's order (task 0585d1: by ``order=``, none = last, then file by
+    file and as written)."""
+    return [r["id"] for r in _core().declared(texts) if mode in r["modes"]]
 
 
 def declared(ref: str | None = None) -> dict[str, list[str]]:
