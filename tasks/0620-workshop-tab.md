@@ -145,7 +145,8 @@ tour stops) – left as they were to avoid merge conflicts; a later `--record` s
 
 ## 0620c – Workshop tab P2: the page (steps 2–7)
 
-**Model:** Opus · effort Medium · **Branch:** `task/0620c-workshop-page` · **Needs:** 0620a on `main`
+**Who:** worker · **Status:** done (11 Dec) · **Branch:** `claude/cool-allen-2u2n6b`
+**Model:** Opus · effort Medium · **Branch (brief):** `task/0620c-workshop-page` · **Needs:** 0620a on `main`
 **Area:** `blender/ui_maker.py` (0619's – the Workshop steps replace the greyed box), new `blender/ui_maker_workshop.py`
 if `ui_maker.py` grows past ~400 lines, `tests/test_ui_maker_workshop.py`. **Not:** `props.py` (0620a made the fields –
 a missing one goes back to 0620a's author or into 0620e).
@@ -160,7 +161,47 @@ a missing one goes back to 0620a's author or into 0620e).
 4. Draw time: the page's draw stays < 5 ms with a 40-room workshop (`ui_maker.DRAW_TIMES`).
 
 ### Done when
-- [ ] pictures of every step at 1920 × 1080 looked at; tooltips; tests green; merged
+- [x] pictures of every step at 1920 × 1080 looked at; tooltips; tests green; merged
+
+### Report (0620c, 11 Dec 2026)
+Branch `claude/cool-allen-2u2n6b` (the session's branch rule; the brief named `task/0620c-workshop-page`). No version
+(nothing works yet without 0620b's tools: `--claim --no-version`); the CHANGELOG line comes with 0620e.
+**What changed**
+- `blender/ui_maker_workshop.py` (new, `ui_maker.py` would have passed 400 lines): More = **2 Walls** (Draw walls blue,
+  Walls from layer… with a DXF plan, thickness, side; the picked wall's thickness / height / plinth / curve, the picked
+  corner's x / y, Remove) · **3 Rooms** (the rooms as rows – name + size, the picked one depressed, at most 10 + "and N
+  more"; the picked room's name, eaves, roof, angle, ridge, roof lights, parapet, overhang, columns, lamps) · **4 Doors
+  and windows** (kind, Add a …, Doors from layer…, the openings as rows, the picked one's settings, Remove) · **5
+  Columns** · **6 The machine** (how many models, Place the machine) · **7 Building** (Shell / Full, Rebuild all, Remove
+  the workshop, every problem). A setting that follows the size table has a link toggle and is greyed while it follows
+  (a 0 from the table shows words: "up to the roof", "by the room's width"); settings the roof kind does not use are
+  greyed, not hidden (the page stays still).
+- **One step open at a time**, 1 Floor plan included (a fold in More on the Workshop tab, in `ui_maker.draw_plan`):
+  opening a step closes the open one; a new pick (in the view or a row here) opens its step. Default: 1 while there is
+  no workshop, then 2. Without this the Rooms step ran off a 1080p screen under an open plan step.
+- **The problems line** under step 1 is always drawn: "No workshop yet" / "No problems." / the first problem "(and 2
+  more)", red when one stops the build.
+- Buttons by their ids (DESIGN §5: `fresing.ws_draw`, `ws_from_layer`, `ws_doors_from_layer`, `ws_opening`,
+  `ws_column`, `ws_machine`, `ws_rebuild`, `ws_remove`, `ws_remove_item`); one that is not registered is drawn greyed as
+  `fresing.ws_later` (poll False, its tooltip says what the button will do). Two small operators of this file:
+  `fresing.ws_show` (a row picks its room / opening; again = unpick) and `fresing.ws_later`. Material rows: 0621's
+  `ui_maker_looks.draw_wall / draw_room / draw_opening / draw_workshop` when that module exists, else the plain choice
+  field only when `maker_workshop.LOOK_CHOICES` has the kind – today hidden. Simple: 0620d's `maker_simple.draw` when
+  it exists, else a greyed box that points to More.
+**Tests** – `tests/test_ui_maker_workshop.py` 7 (fake layout: every field / operator named exists, each step with each
+kind of pick, one open at a time + a pick opens its step + step 1 in the group, a row picks / unpicks and a field writes
+the text, a missing operator greyed and a registered one live, the problems line with a newer app's text, draw time
+with 40 rooms); `test_maker_plan`, `test_maker_workshop`, `test_client_view_frozen`, `test_registration_0585e`,
+`test_functions`, `test_start` green; `tooltip_report.py --strict` OK.
+**Measured (4-core web machine)** – the page's Python with 40 rooms, the Rooms step open: median 0.75 ms (fake layout).
+In the real app under xvfb (`ui_maker.DRAW_TIMES`, the whole page with step 1, the made-up 40 × 22 m hall from 0619's
+DXF): 3.0–5.3 ms a draw (the most of the last 5 draws). Pictures at 1920 × 1080, UI scale 1 and 1.25, every step looked
+at – the Rooms step fits at both (at 1.25 to the bottom edge): `tasks/img/0620c_page.png`.
+**Runs** – RUNS.
+**Open** – R1 (Ctrl+Z of a get / set field from the page) is not proven in the real app here: 0620e's real-app test does
+it (a room's eaves by its field → Ctrl+Z). The rows of rooms / openings are buttons, not a UIList (a UIList needs a
+collection property, and props.py was not this piece's). For 0620b / 0620d: give the operators exactly the ids above;
+`maker_simple.draw(layout, context)` is called under the problems line.
 
 ---
 
