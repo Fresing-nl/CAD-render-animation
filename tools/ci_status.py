@@ -8,6 +8,8 @@
     python3 tools/ci_status.py --run 123456789 --log "Windows"   # whole log of the job(s) matching "Windows"
     python3 tools/ci_status.py --run 123456789 --record   # copy a green full run's times into tools/ci_times.json and
                                                     # tools/ci_layout_times.json (the planner packs the jobs by them)
+    python3 tools/ci_status.py --run 123456789 --record --fresh tests/test_x.py   # the same, the older times of a
+                                                    # test made shorter on purpose forgotten first (task 0583d)
     python3 tools/ci_status.py --run 123456789 --pieces   # every job of the run with its result and planned minutes
                                                     # (the verdict job prints this; task 0583a)
     python3 tools/ci_status.py --claimed             # the version claim (tasks/MERGING.md on main) and its age
@@ -54,6 +56,13 @@ from datetime import datetime, timedelta, timezone
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
 from fresing_render.core import repo as _repo  # noqa: E402  (task 0384: one place for the address)
 REPO = os.environ.get("GITHUB_REPOSITORY") or _repo.REPO
+
+
+def _jobs(api, run_id, latest: bool = False) -> list:
+    """Every job of a run, page by page (``ci_precheck.run_jobs``; task 0583d: more than 100 jobs a run)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ci_precheck
+    return ci_precheck.run_jobs(api, run_id, latest=latest, repo=REPO)
 
 
 def gh(path: str, raw: bool = False):
@@ -207,7 +216,7 @@ def show(run, log_filter: str | None) -> int:
     print(f"Run {run['id']} ({run['event']}) on {run['head_branch']} @ {run['head_sha'][:7]}: "
           f"{run['status']} {run.get('conclusion') or ''}")
     print(f"  {run['html_url']}")
-    jobs = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+    jobs = _jobs(gh, run['id'])
     mode = run_mode(jobs)
     if mode:
         print(f"  Mode: {mode}")
@@ -258,7 +267,7 @@ def pieces(run, api=None, log=None) -> tuple[list[str], bool]:
     minutes, failed ones first, and how to run one failed piece again. (lines, any failed)."""
     api = api or gh
     log = log or _log
-    jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?filter=latest&per_page=100")["jobs"]
+    jobs = _jobs(api, run['id'], latest=True)
     planned = {}
     pre = [j for j in jobs if j["name"].startswith("Precheck") and j.get("conclusion") == "success"]
     if pre:
@@ -333,10 +342,37 @@ def layout_times_of(jobs, log) -> dict:
     return out
 
 
-def merge_layout_times(lt: dict, new: dict) -> None:
+def forget(lt: dict, times: dict, fresh) -> list[str]:
+    """Task 0583d: drop the recorded history of tests made shorter on purpose, so the next record counts only the new
+    time (the slowest of the last HISTORY runs kept a test cut by 0583c at its old length for two more runs). ``fresh``:
+    test files (``tests/test_x.py``: the file and its single tests), single tests (``file::name``), real-app tests and
+    PC-check line ids. Returns the keys dropped."""
+    gone = []
+    for want in fresh or ():
+        for kind in ("real_app", "pcc_linux", "pcc_windows", "pytest_big"):
+            for d in (lt.get(kind, {}), lt.get("_history", {}).get(kind, {})):
+                for key in [k for k in d if k == want or k.startswith(want + "::")]:
+                    del d[key]
+                    gone.append(f"{kind}:{key}")
+        for d in (times.get("pytest_files", {}), times.get("pytest_history", {})):
+            if want in d:
+                del d[want]
+                gone.append(f"pytest_files:{want}")
+    return sorted(set(gone))
+
+
+def merge_layout_times(lt: dict, new: dict, ran_files=None) -> None:
     """Keep the last HISTORY values of every key (``_history``) and the slowest of them as the planner's value; a key
-    missing from this run keeps what it had (a test that was not run here is not forgotten)."""
+    missing from this run keeps what it had (a test that was not run here is not forgotten). Task 0583d: a single
+    pytest test (``pytest_big``) whose file ran in this run (``ran_files``) but which is not among this run's long tests
+    is dropped – it got shorter than BIG_SECS, or it was renamed or removed."""
     hist = lt.setdefault("_history", {})
+    if ran_files:
+        ran = set(ran_files)
+        big = new.get("pytest_big", {})
+        for d in (lt.get("pytest_big", {}), hist.get("pytest_big", {})):
+            for key in [k for k in d if k.split("::")[0] in ran and k not in big]:
+                del d[key]
     for kind, values in new.items():
         h = hist.setdefault(kind, {})
         have = lt.setdefault(kind, {})
@@ -365,12 +401,13 @@ def merge_file_times(times: dict, files: dict) -> None:
             times["pytest_files"][name] = round(max(values), 1)
 
 
-def record(run) -> int:
-    """Copy a green run's job minutes and pytest file seconds into tools/ci_times.json (balances the groups)."""
+def record(run, fresh=()) -> int:
+    """Copy a green run's job minutes and pytest file seconds into tools/ci_times.json (balances the groups).
+    ``fresh``: tests whose older times are forgotten first (``forget``)."""
     if run.get("conclusion") != "success":
         print(f"Run {run['id']} is not green: its times are not recorded.")
         return 1
-    jobs = gh(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+    jobs = _jobs(gh, run['id'])
     if not run_mode(jobs).startswith("full"):
         print(f"Run {run['id']} is not a full run (mode {run_mode(jobs).split(' ')[0] or '?'}): its times are not "
               "recorded (its groups are not the full run's).")
@@ -395,11 +432,13 @@ def record(run) -> int:
                 m = _minutes(steps[0].get("started_at"), steps[0].get("completed_at")) if steps else None
                 if m:
                     files["packaged self-test"] = round(m * 60, 1)
-    merge_file_times(times, files)
-    layout = layout_times_of(jobs, _log)
     with open(LAYOUT_TIMES, encoding="utf-8") as fh:
         lt = json.load(fh)
-    merge_layout_times(lt, layout)
+    for key in forget(lt, times, fresh):
+        print(f"Forgot the older times of {key}")
+    merge_file_times(times, files)
+    layout = layout_times_of(jobs, _log)
+    merge_layout_times(lt, layout, ran_files=files)
     lt["recorded_from"] = f"run {run['id']} ({run['head_branch']} @ {run['head_sha'][:7]}, {run['created_at'][:10]})"
     with open(LAYOUT_TIMES, "w", encoding="utf-8") as fh:
         json.dump(lt, fh, indent=1, ensure_ascii=False, sort_keys=False)
@@ -416,20 +455,73 @@ def record(run) -> int:
 # ---------------------------------------------------------------------------------------------- the version claim
 
 MERGING = "tasks/MERGING.md"
-CLAIM_LINE = re.compile(r"^(?P<version>\d+\.\d+\.\d+|no version) · task (?P<task>\d{4}[a-z]?) · (?P<branch>\S+) · "
+# Task 0654: ONE task-number pattern for every tool (ci_usage.py, the precheck import it): four digits, then letters and
+# digits starting with a letter – 0585, 0551a, 0480j, 0585d3. `\d{4}[a-z]?` could not read 0585d3 (11 Dec 2026: its
+# claim line read as "free", and task 0600 claimed the same version under it).
+TASK_NO = r"\d{4}(?:[a-z][a-z0-9]*)?"
+TASK_NO_ALONE = re.compile(rf"(?<![0-9A-Za-z]){TASK_NO}(?![0-9A-Za-z])")   # a task number standing alone in a text
+CLAIM_LINE = re.compile(rf"^(?P<version>\d+\.\d+\.\d+|no version) · task (?P<task>{TASK_NO}) · (?P<branch>\S+) · "
                         r"claimed (?P<when>\d{1,2} \w{3} \d{1,2}:\d{2})\s*$")
+# task 0654: anything that LOOKS like a claim line counts as a claim (held), also when CLAIM_LINE cannot read it
+CLAIM_LIKE = re.compile(r"^(?:\d+\.\d+\.\d+|no version)\s*·\s*task\b", re.I)
 EXPIRE_MIN = 45                                   # task 0438: a claim this old, its branch this quiet, no run → expired
 NOTE_LINE = re.compile(r"^(took over from task \S+ \(|task \S+ had merged \()")    # the line under a taken-over claim
 GOING = ("queued", "in_progress", "waiting", "requested", "pending")
 
 
-def read_claim(text: str) -> dict | None:
-    """The claim line of tasks/MERGING.md as a dict (version, task, branch, when), None when it is free."""
+def task_of_branch(branch: str) -> str:
+    """The task number a branch is named after: the whole number up to the next '-' (task/0585d3-x → 0585d3); '' when
+    the branch is not task/NNNN…."""
+    m = re.match(rf"task/({TASK_NO})(?![^-/])", branch or "")
+    return m.group(1) if m else ""
+
+
+def is_claim_line(line: str) -> bool:
+    return bool(CLAIM_LIKE.match(line.strip()))
+
+
+def _loose_claim(line: str) -> dict:
+    """A claim-looking line CLAIM_LINE cannot read, read as far as it goes (task 0654): it still counts as held. The
+    dict has the usual keys ('?' where unreadable) and ``unreadable`` = the line itself."""
+    parts = [p.strip() for p in line.strip().split("·")]
+    task = re.match(r"(?i)task\s+(\S+)", parts[1]) if len(parts) > 1 else None
+    when = re.search(r"claimed\s+(.+)$", parts[3]) if len(parts) > 3 else None
+    return {"version": parts[0] or "?", "task": task.group(1) if task else "?",
+            "branch": parts[2] if len(parts) > 2 and parts[2] and " " not in parts[2] else "?",
+            "when": when.group(1).strip() if when else "?", "unreadable": line.strip()}
+
+
+def claim_blocks(text: str) -> list[tuple[str, dict, list[str]]]:
+    """Every claim line of tasks/MERGING.md, in file order: (the line, its dict, the note lines under it). A line that
+    only looks like a claim is in it too (``dict['unreadable']``)."""
+    out: list[tuple[str, dict, list[str]]] = []
     for line in text.splitlines():
-        m = CLAIM_LINE.match(line.strip())
+        s_ = line.strip()
+        m = CLAIM_LINE.match(s_)
         if m:
-            return m.groupdict()
-    return None
+            out.append((s_, m.groupdict(), []))
+        elif is_claim_line(s_):
+            out.append((s_, _loose_claim(s_), []))
+        elif out and NOTE_LINE.match(s_):
+            out[-1][2].append(s_)
+    return out
+
+
+def read_claims(text: str) -> list[dict]:
+    """Every claim of tasks/MERGING.md (task 0654: there must be at most one; [] = free)."""
+    return [c for _, c, _ in claim_blocks(text)]
+
+
+def read_claim(text: str) -> dict | None:
+    """The (first) claim line of tasks/MERGING.md as a dict (version, task, branch, when), None when it is free. A line
+    that looks like a claim but cannot be read counts too (task 0654), with ``unreadable`` = the line."""
+    claims = read_claims(text)
+    return claims[0] if claims else None
+
+
+def is_me(c: dict | None, task: str, branch: str) -> bool:
+    """Is this claim the task's own (by task number; without one, by branch)?"""
+    return bool(c) and ((bool(task) and c["task"] == task) or (not task and c["branch"] == branch))
 
 
 def _last_sunday(year: int, month: int) -> int:
@@ -473,17 +565,33 @@ def claim_time(when: str, now: datetime) -> datetime | None:
 def write_claim(text: str, line: str, note: str = "") -> str:
     """tasks/MERGING.md with its claim line replaced by ``line`` ('' empties it) and, under it, ``note`` (task 0438: who
     it was taken over from); an older note goes with the old claim line, the header lines stay."""
-    keep = [ln for ln in text.splitlines() if not CLAIM_LINE.match(ln.strip()) and not NOTE_LINE.match(ln.strip())]
+    keep = [ln for ln in text.splitlines() if not is_claim_line(ln) and not NOTE_LINE.match(ln.strip())]
     while keep and not keep[-1].strip():
         keep.pop()
     return "\n".join(keep + ([line] if line else []) + ([note] if line and note else [])) + "\n"
 
 
+def remove_claims(text: str, lines: list[str]) -> str:
+    """tasks/MERGING.md without the claim lines ``lines`` (and the notes under them); every other line stays."""
+    gone, out, dropping = {ln.strip() for ln in lines}, [], False
+    for ln in text.splitlines():
+        s_ = ln.strip()
+        if is_claim_line(s_):
+            dropping = s_ in gone
+        elif not NOTE_LINE.match(s_):
+            dropping = False
+        if not dropping:
+            out.append(ln)
+    while out and not out[-1].strip():
+        out.pop()
+    return "\n".join(out) + "\n"
+
+
 def claim_note(text: str) -> str:
-    """The take-over line under the claim line ('' = none)."""
-    for line in text.splitlines():
-        if NOTE_LINE.match(line.strip()):
-            return line.strip()
+    """The (first) take-over line under a claim line ('' = none)."""
+    for _, _, notes in claim_blocks(text):
+        if notes:
+            return notes[0]
     return ""
 
 
@@ -602,6 +710,9 @@ def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved
     age = (now - t).total_seconds() / 60 if t else None
     out = [f"Claimed: {claim['version']} · task {claim['task']} · {claim['branch']} · since {claim['when']} (Amsterdam)"
            + (f" ({age:.0f} min ago)" if age is not None else "")]
+    if claim.get("unreadable"):
+        out.append(f"  this claim line cannot be read by the claim tool, but it counts as held: «{claim['unreadable']}»"
+                   " (the lead: `--unclaim --force`)")
     moved = branch_moved(claim["branch"])
     mt = None
     try:
@@ -621,6 +732,17 @@ def describe_claim(claim: dict | None, now: datetime, branch_moved=_branch_moved
     return out
 
 
+def describe_claims(claims: list[dict], now: datetime, branch_moved=_branch_moved, api=None) -> list[str]:
+    """describe_claim for each claim line; more than one = a warning first (task 0654: there may be only one)."""
+    if len(claims) <= 1:
+        return describe_claim(claims[0] if claims else None, now, branch_moved, api)
+    out = [f"WARNING: {len(claims)} claim lines stand in tasks/MERGING.md – only one may: "
+           + ", ".join(f"task {c['task']} ({c['version']})" for c in claims)]
+    for c in claims:
+        out += describe_claim(c, now, branch_moved, api)
+    return out
+
+
 def _claim_history(n: int = 60) -> list[tuple[datetime | None, str]]:
     """tasks/MERGING.md on origin/main, newest first: (commit time, text) of its last ``n`` changes."""
     out = []
@@ -635,26 +757,36 @@ def lost_claim(branch: str, task: str, history) -> tuple[str, str]:
     ``history`` = [(time, MERGING.md text)] newest first. Finds the newest version where this task (or, without a task
     number, this branch) held the claim; the version right after it tells: taken over by another task = 'lost', freed
     after the task had merged = 'freed', emptied (an unclaim) or still held = ''."""
-    def is_me(c):
-        return bool(c) and ((task and c["task"] == task) or (not task and c["branch"] == branch))
     for i, (_, text) in enumerate(history):
-        c = read_claim(text)
-        if not is_me(c):
+        mine = [c for c in read_claims(text) if is_me(c, task, branch)]
+        if not mine:
             continue
         if i == 0:
-            return "", ""                          # still yours
+            return "", ""                          # still yours (whether it is the only one: check_lost / --check)
+        c = mine[0]
         when, after = history[i - 1]
-        note, taker = claim_note(after), read_claim(after)
         me = f"task {c['task']} "
         hm = amsterdam(when).strftime("%H:%M") if when else "?"
-        if taker and note.startswith("took over from " + me):
-            return "lost", (f"You lost the version claim to task {taker['task']} at {hm}: do not fast-forward main; when "
-                            "your branch is green again, `--claim` once more (you get a new number).")
-        if taker and note.startswith(me) and "had merged" in note:
-            return "freed", (f"Your version claim was freed at {hm} by task {taker['task']} after your merge: nothing "
-                             "left to unclaim.")
+        for _, taker, notes in claim_blocks(after):
+            if is_me(taker, task, branch):
+                continue
+            if any(n.startswith("took over from " + me) for n in notes):
+                return "lost", (f"You lost the version claim to task {taker['task']} at {hm}: do not fast-forward main; "
+                                "when your branch is green again, `--claim` once more (you get a new number).")
+            if any(n.startswith(me) and "had merged" in n for n in notes):
+                return "freed", (f"Your version claim was freed at {hm} by task {taker['task']} after your merge: "
+                                 "nothing left to unclaim.")
         return "", ""
     return "", ""
+
+
+def not_only(claims: list[dict], task: str, branch: str) -> str:
+    """Task 0654: the line to print when this task has a claim line but it is not the only one ('' = fine)."""
+    if len(claims) < 2 or not any(is_me(c, task, branch) for c in claims):
+        return ""
+    others = ", ".join(f"task {c['task']} ({c['version']})" for c in claims if not is_me(c, task, branch))
+    return (f"Your claim line is not the only one on main (also: {others}): do not fast-forward main. Give yours back "
+            "(`--unclaim`) and `--claim` again when the claim is free (you get a new number).")
 
 
 def check_lost(branch: str, task: str) -> int:
@@ -665,12 +797,17 @@ def check_lost(branch: str, task: str) -> int:
     state, line = lost_claim(branch, task, _claim_history())
     if line:
         print(line)
-    return 3 if state == "lost" else 0
+    if state == "lost":
+        return 3
+    twice = not_only(read_claims(_main_text(MERGING)), task, branch)
+    if twice:
+        print(twice)
+        return 3
+    return 0
 
 
 def _current_task(branch: str) -> str:
-    m = re.match(r"task/(\d{4}[a-z]?)", branch)
-    return m.group(1) if m else ""
+    return task_of_branch(branch)
 
 
 def push_claim(new_text: str, message: str) -> tuple[bool, str]:
@@ -703,75 +840,132 @@ def claim(args, now: datetime | None = None) -> int:
         if subprocess.run(["git", "fetch", "-q", "origin", "main:refs/remotes/origin/main"]).returncode:
             print("Could not fetch main from GitHub.")
             return 2
-        text = _main_text(MERGING)
-        held = read_claim(text)
+        text = _main_text(MERGING)                 # task 0654: read right before writing, every attempt
+        blocks = claim_blocks(text)
+        claims = [c for _, c, _ in blocks]
         if args.claimed:
-            print("\n".join(describe_claim(held, now)))
+            print("\n".join(describe_claims(claims, now)))
             return 0
-        mine = bool(held and task and held["task"] == task)
+        mine = [(ln, c) for ln, c, _ in blocks if is_me(c, task, branch)]
+        others = [(ln, c) for ln, c, _ in blocks if not is_me(c, task, branch)]
         if getattr(args, "check", False):
             state, line = lost_claim(branch, task, _claim_history())
             if line:
                 print(line)
-            elif mine:
-                print(f"You hold the version claim ({held['version']}): go on.")
-            else:
-                print("\n".join(describe_claim(held, now)))
-                print(f"Task {task or '?'} does not hold the version claim.")
-            return 3 if state == "lost" else 0
+            if state == "lost":
+                return 3
+            if mine and not others:
+                print(f"You hold the version claim ({mine[0][1]['version']}): go on.")
+                return 0
+            if state == "freed":
+                return 0
+            print("\n".join(describe_claims(claims, now)))
+            print(not_only(claims, task, branch) or
+                  f"Task {task or '?'} does not hold the version claim: do not fast-forward main; `--claim` when it is "
+                  "free (you get a new number).")
+            return 3
+        note = ""
         if args.unclaim:
-            if not held:
+            if not claims:
                 print("The claim is free already.")
                 return 0
             if not mine and not args.force:
-                print("\n".join(describe_claim(held, now)))
+                print("\n".join(describe_claims(claims, now)))
                 print(f"Not yours (task {task or '?'}): only the task that holds a claim gives it back.")
                 line = lost_claim(branch, task, _claim_history())[1]
                 if line:
                     print(line)
                 return 1
-            new = write_claim(text, "")
-            msg = f"Version claim: free again (task {held['task']}, {held['version']})"
+            gone = mine or others                  # --force (the lead): its own line if it has one, else every line
+            new = remove_claims(text, [ln for ln, _ in gone])
+            left = read_claims(new)
+            g = gone[0][1]
+            msg = (f"Version claim: free again (task {g['task']}, {g['version']})" if not left else
+                   f"Version claim: taken out for task {g['task']} ({g['version']}), task {left[0]['task']} holds it")
         else:
             if not task:
                 print("No task number: work on a branch task/NNNN-… or give --task NNNN.")
                 return 2
-            expired = claim_expired(held, now) if held and not mine else ""
-            if held and not mine and not expired:
-                print("\n".join(describe_claim(held, now)))
+            live, notes = [], []
+            for ln, c in others:                   # an expired or merged line is freed, readable or not
+                why = claim_expired(c, now)
+                if why:
+                    notes.append(why[len("merged: "):] if why.startswith("merged: ") else why)
+                else:
+                    live.append(c)
+            if live:
+                print("\n".join(describe_claims(live, now)))
                 print("Held by another task: do not merge main, do not raise the version, do not push code. Finish the "
                       "report and the guide; check again with this command in about 15 minutes.")
                 return 1
-            if mine:
-                print("\n".join(describe_claim(held, now)))
+            if mine and not others:
+                print("\n".join(describe_claims(claims, now)))
                 print("You hold the claim already.")
                 return 0
-            if args.no_version:
-                version = "no version"
+            if mine:                               # mine + only expired / merged others: keep mine, free them
+                line, version = mine[0][0], mine[0][1]["version"]
             else:
-                main_v = re.search(r'(?m)^version\s*=\s*"([^"]+)"', _main_text("fresing_render/blender_manifest.toml"))
-                version = next_version(main_v.group(1) if main_v else "0.0.0", _released())
-            line = f"{version} · task {task} · {branch} · claimed {amsterdam(now).strftime('%d %b %H:%M').lstrip('0')}"
-            note = expired[len("merged: "):] if expired.startswith("merged: ") else expired
+                if args.no_version:
+                    version = "no version"
+                else:
+                    main_v = re.search(r'(?m)^version\s*=\s*"([^"]+)"', _main_text("fresing_render/blender_manifest.toml"))
+                    version = next_version(main_v.group(1) if main_v else "0.0.0", _released())
+                line = (f"{version} · task {task} · {branch} · claimed "
+                        f"{amsterdam(now).strftime('%d %b %H:%M').lstrip('0')}")
+            note = "\n".join(notes)
             new = write_claim(text, line, note)
-            msg = f"Version claim: {version} for task {task}" + (f" ({note.split(':')[0]})" if note else "")
+            msg = f"Version claim: {version} for task {task}" + (f" ({notes[0].split(':')[0]})" if notes else "")
         if args.trailer:                           # the session's attribution lines, after a blank line
             msg += "\n\n" + "\n".join(args.trailer)
         ok, err = push_claim(new, msg)
         if ok:
             if args.unclaim:
-                print("The claim is free again (tasks/MERGING.md on main).")
-            else:
-                print(f"Claimed: {line}")
-                if note:
-                    print(note)
-                if version != "no version":
-                    print(f"Next: merge main once, raise both version files to {version}, its CHANGELOG heading, the "
-                          "tour / function versions, push once (a catch-up run when your [full run] was green). "
-                          "Green: fast-forward main, then --unclaim in the report push.")
-            return 0
+                print("The claim is free again (tasks/MERGING.md on main)." if not left else
+                      f"Your claim line is out of tasks/MERGING.md; task {left[0]['task']} holds the claim.")
+                return 0
+            return _after_claim(args, task, branch, line, version, note, now)
         print(f"The push to main was refused ({err.splitlines()[-1] if err else '?'}): someone pushed first; reading "
               "the claim again.")
+    return 1
+
+
+def _after_claim(args, task: str, branch: str, line: str, version: str, note: str, now: datetime) -> int:
+    """Task 0654: after the claim's push, read main once more. Our line must be the one and only claim line; if another
+    showed up beside it, take ours back out at once and say who holds the claim."""
+    if subprocess.run(["git", "fetch", "-q", "origin", "main:refs/remotes/origin/main"]).returncode:
+        print(f"Claimed: {line} (could not read main again to check it is the only claim: run --check)")
+        return 0
+    text = _main_text(MERGING)
+    claims = read_claims(text)
+    if len(claims) == 1 and is_me(claims[0], task, branch):
+        print(f"Claimed: {line}")
+        if note:
+            print(note)
+        if version != "no version":
+            print(f"Next: merge main once, raise both version files to {version}, its CHANGELOG heading, the "
+                  "tour / function versions, push once (a catch-up run when your [full run] was green). "
+                  "Green: fast-forward main, then --unclaim in the report push.")
+        return 0
+    others = [c for c in claims if not is_me(c, task, branch)]
+    mine = [ln for ln, c, _ in claim_blocks(text) if is_me(c, task, branch)]
+    if mine:
+        msg = f"Version claim: taken back by task {task} ({version}) – not the only claim line"
+        if args.trailer:
+            msg += "\n\n" + "\n".join(args.trailer)
+        for _ in range(3):
+            ok, err = push_claim(remove_claims(text, mine), msg)
+            if ok:
+                break
+            subprocess.run(["git", "fetch", "-q", "origin", "main:refs/remotes/origin/main"])
+            text = _main_text(MERGING)
+            mine = [ln for ln, c, _ in claim_blocks(text) if is_me(c, task, branch)]
+            if not mine:
+                break
+        else:
+            print(f"Could not take the claim line back out ({err}): tell the lead.")
+    print("\n".join(describe_claims(others, now)))
+    print(f"Another claim line stood beside yours, so yours was taken back out: do not merge main, do not raise the "
+          "version; `--claim` again in about 15 minutes.")
     return 1
 
 
@@ -787,6 +981,9 @@ def main() -> int:
     ap.add_argument("--log", metavar="JOB_NAME_PART")
     ap.add_argument("--record", action="store_true", help="copy this green full run's times into tools/ci_times.json "
                     "and tools/ci_layout_times.json")
+    ap.add_argument("--fresh", action="append", metavar="TEST",
+                    help="with --record: forget the older times of this test file, single test, real-app test or "
+                         "PC-check line first (one made shorter on purpose; repeat for several)")
     ap.add_argument("--pieces", action="store_true", help="every test job of the run (--run) with its result and "
                     "planned minutes, as a table (the verdict job's summary; task 0583a)")
     ap.add_argument("--claim", action="store_true", help="take the version claim (tasks/MERGING.md on main)")
@@ -852,7 +1049,7 @@ def wait(args) -> int:
         code = show(run, args.log)
         if args.wait and run["status"] != "completed":
             print(still_running_note())
-        return record(run) if args.record and run["status"] == "completed" else code
+        return record(run, args.fresh or ()) if args.record and run["status"] == "completed" else code
 
 
 if __name__ == "__main__":

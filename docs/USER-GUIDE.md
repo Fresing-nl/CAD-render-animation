@@ -1308,8 +1308,18 @@ mark and Ctrl+Z stay as they were. The bottom line of the Fresing tab says **Bac
   is also unsaved work; Open puts the chosen one back, the other stays in Restore a backup…. A backup is asked about
   once per start. When the welcome or What's new shows, the question waits until it is closed.
 - **Settings:** Fresing > Settings… > **Backups**: the switch (on), **Every
-  (minutes)** 1–60, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
-  project's backups take. A big project (the demo is about 226 MB) takes that much per backup.
+  (minutes)** 1–30, **Keep the last** 1–50 and **One a day for (days)** 0–60. The box shows how much room this
+  project's backups take. A big project (the demo is about 226 MB) takes that much per backup. **Back up now** makes
+  one at once.
+- **A folder of your own (for a team):** **Backup folder** in the same box sends the backups to a folder you pick –
+  for example a folder on the company share – instead of the Backups folder next to the project. Each project gets a
+  folder of its own inside it, so two colleagues' projects of the same name do not mix. When that folder cannot be
+  reached (the share is not there), the backups go to the usual place and the app says so once; they move back by
+  themselves when the share is back. Leave it empty for the usual place.
+- **Labels:** every backup says why it was made – **automatic** (the timer), **saved** (Back up now), **before
+  Restore**, **before model update** (updating a model with a new STEP file), **before new looks**, **before app
+  update** (Update without saving). The label is in the file's name, in brackets.
+- **After a sudden stop** the question tells you how old the newest backup is ("from 14:35 (3 min old)").
 - Open a backup only through **Restore**: a backup keeps the project's own links to its files (cache, pictures), so
   opened straight from the Backups folder it may miss them.
 
@@ -4516,10 +4526,14 @@ view keeps its name in the project: open the window again later and it is there,
 2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
    whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
-3. Move it: **Drag in the view** and move the mouse – a part with a round axis (a wheel, a pin, a bearing) slides along
-   that axis (the yellow line), anything else along the way Explode moved it. Press **X**, **Y** or **Z** for its
-   sub-assembly's axis, or type a distance in mm. The piece follows the mouse whether you are close or far away; hold
-   **Shift** to move it slowly. Click or Return keeps it, Esc or a right-click puts it back. Or type the distance in
+3. Move it: **press on the piece in the 3D view and drag** – let go and it stays there. Or press **Drag in the view**
+   in the window, move the mouse into the 3D view and drag there (the button's row then says "Move to the 3D view and
+   drag · click: keep · Esc / right-click: put back"; the mouse stays free, also over a second screen). A part with a
+   round axis (a wheel, a pin, a bearing) slides along that axis (the yellow line), anything else along the way
+   Explode moved it. Press **X**, **Y** or **Z** for its sub-assembly's axis, or type a distance in mm. The piece
+   follows the mouse whether you are close or far away; hold **Shift** to move it slowly. Click or Return keeps it,
+   Esc or a right-click puts it back – in the 3D view or in the window. Any other button you press while dragging
+   first keeps the move, then does its own work (Ctrl+Z then takes back one step at a time). Or type the distance in
    **X mm**, **Y mm**, **Z mm**. With **Shown** below 100 % the drag and the mm are what you see now: type 100 and the
    piece moves 100 mm on the screen. (G does not move a piece of an exploded view while the window is open: the
    status bar says "Drag the piece in the view".)
@@ -5681,7 +5695,7 @@ Their settings appear under the choice:
   and directions, as a real sea has them, so the sea never repeats – also seen from high above or towards the
   horizon. White caps form only where waves are steep, in patches that come and go and drift with the wind, about
   as many as measured at sea (hardly any at Beaufort 3, a few per cent at 6, much more in a gale; foam streaks
-  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel.
+  along the wind from Beaufort 7). Foam lies round the hull at the waterline and moves with the vessel – round each floating model (a second boat gets its own); things that stand on the seabed (monopiles, jacket legs, a park marked as scenery or Still in Vessel motion) get none.
   **Waves**: **Foam** (white caps and hull foam), **Moving** waves in videos (off: the sea stands still).
   **Water level** (open sea only) raises or lowers the water. **Water depth**: down to the seabed (it shows through
   the cut-away; a cable into the sea lies on it). **Cut-away behind the stern** and **Water clarity**: see
@@ -5780,6 +5794,46 @@ sea stays round the machine as before.
 file in your Sea presets folder ([Locations](#locations)), or in a company or department folder you may write to;
 **Use a sea preset** lists yours and your company's and department's, and puts one into this project. A set-up file
 (`.frsetup`) can bring a company's sea presets.
+
+
+<a id="surroundings-maker"></a>
+### Surroundings maker: your floor plan under the floor
+
+<img src="img/maker_plan.png" alt="The Surroundings maker window: the Workshop tab's Plan step on the left, a made-up hall's DXF on the floor under the test mill, seen from above">
+
+The **Surroundings maker** builds the place round your machine. Open it from the **Fresing** menu > **Surroundings
+maker…**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
+its top: **Outdoor** (comes with a later update – today use [Background & surroundings](#surroundings)) and
+**Workshop**; **Simple** shows the main settings, **More** all of them.
+
+The Workshop's first step is **1 Floor plan**: a drawing of your hall lies on the floor under the machine, so you can
+see where the machine stands and, in a later update, draw the walls over it.
+
+1. **Load plan…** – pick a **picture** (a photo or scan of a paper plan: PNG, JPG, TIF …), a **PDF** (pick the
+   **Page** of a PDF with several) or a **DXF** (from AutoCAD, Inventor, Fusion …; save a DWG as DXF first). A DXF
+   lists its **layers** with how many lines each has: untick a layer (texts, dimensions, furniture) and its lines go.
+   Layers that were switched off in the drawing start unticked. Texts and hatches are left out – the plan shows lines
+   only – and the step says which layers had nothing else.
+2. **Set the scale** – a DXF lands to scale by itself (its unit shows: "the drawing's unit: millimetres"); a picture
+   or a PDF lies 40 m long until you scale it. Click the two ends of a distance you know – a wall, a dimension line:
+   the click snaps to the end or middle of a line nearby (a ring shows it, and "end of a line"). Then type the
+   distance (**40.3 m**, **40300 mm**, **132 ft**) and press **Set the scale**. A line within 10° of straight across
+   or up the screen is turned straight too (untick **Straighten it** in the form to leave it as it is). Esc stops clicking.
+3. **Move** and **Turn** – drag in the view: the plan follows the mouse; Ctrl turns in steps of 15°. A click keeps
+   it, Esc or a right-click puts it back. Or type **X**, **Y** and **Turn** (More).
+4. **Fade** makes the plan lighter so the machine stands out; **Show in the picture** puts it in renders too (off by
+   default – the plan is for laying out, not for the picture).
+5. **Remove the plan** takes it away; Ctrl+Z brings it back.
+
+<img src="img/maker_scale.png" alt="Set the scale: the first click snapped to the end of the hall's wall, the help line at the bottom of the view">
+
+The plan is kept inside the project: a PDF page as a picture (150 dots per inch), a DXF as its own text and a picture
+drawn from it, a photo as it came. Send the project to someone and the plan goes with it. A photo over 5 MB offers
+**Make it smaller (4096 px)**. The plan lies 2 mm above the floor, is never lit and never in the way of a click on the
+machine; the **Travel check** lists it as "floor plan" and leaves it out of a copy for a client unless you keep it.
+
+A PDF needs the app's PDF reader (it comes with the installer); if it is missing, the step says so in one line – a
+picture or a DXF still works.
 
 <a id="light"></a>
 ### Light
@@ -6525,6 +6579,15 @@ then "Boom up" to 50 %: the boom goes down to 17.5°, the trolley stays out.)
 **With the animation:** moving a slider **pauses** the animation; the parts it moved stand as in the file and the
 sliders move them. **Play** (Space), the time line or the Film give the parts back to the animation and the sliders
 go back to where they started. **Copy link** (L) keeps the sliders' positions (`lead=`).
+
+**A lead motion made of lead motions** (a composite: "Set up for work" = "Boom up", then "Trolley out") moves on the
+page exactly as in the app: its slider runs each child over the part of its range the bar says (whole, part of it or
+backwards, with the bar's window and easing), and the children's own sliders **follow** it and say **moved by Set up
+for work**. A lead motion whose **Show in the menu** is off has no row on the page, but still moves inside the
+composite that uses it. **Stops** you named in the app (Stowed, Transport, Working …) are small buttons under the
+slider: a click plays the slider there at the motion's own pace and stays. A link keeps the positions (`lead=`) of a
+composite as well. The joints' clips in the file are the same as before – a composite adds no clip, only a few numbers
+to the page.
 
 What the file holds: each joint the lead motions use once – the parts it moves, from its lowest to its highest value
 (within 0.1 mm), named Joint 1, Joint 2 … when **Hide part names** is on. Not on the sliders: **hoses, cables, wire
@@ -8077,6 +8140,14 @@ it, at its size.
    between, or the words say why it cannot. Each node shows its use % of the load under its name (amber from 80 %,
    red from 100 %). Under the canvas: the set's problems in red, else its rating against the load – a tick when the load
    is below 80 % of the rating, the warning sign from 80 %, red when the rating is below the load.
+   **Alike legs are drawn once.** Three or more branches under one piece that are the same – four chain legs each with
+   its shackle, eight slings under a spreader – show as one branch with a blue **× 4** on its top node, so a big set
+   fits the canvas (a set of 190 pieces needs 2 columns instead of 52). A change to the drawn branch goes to all of
+   them at once – one Ctrl+Z takes it back on all – and the words say so ("Changes go to all 4 chain legs – unfold to
+   change one"). Click **× 4** to draw them all again and change one on its own; **Fold alike** in the canvas's header
+   folds them again. A leg that differs in one number (a longer chain) is never folded with the others. Folding only
+   changes the view: the set, its lifting points and the markers on the load stay one per leg (pointing at a folded
+   node lights all its legs' points), and nothing of it is saved in the project – the window folds again when it opens.
 3. **Click the holes on the load** (right). The hole under the mouse is lit; a click gives the selected lifting point
    its hole – or the next one without a hole. A round marker with the number shows each point; click a marker to select
    its node, click a node to light its point. A click that is not on a round hole is refused in words beside the mouse
@@ -8992,6 +9063,10 @@ the front when you then zoom in.
 - <kbd>Shift</kbd> + middle mouse drag moves the view sideways; the part under the pointer follows the mouse exactly.
   <kbd>Ctrl</kbd> + middle mouse drag zooms smoothly at the pointer.
 - Your turn settings stay Blender's own (**Preferences > Navigation**: Turntable or Trackball and its speed).
+- **Two switches** in Fresing > Settings… > General > **View**: **Zoom where the mouse points** (Blender's own setting,
+  on from the first start) and **Turn and zoom around the point under the pointer** (on; off = Blender's own way,
+  around the middle of the view). <kbd>Home</kbd> and the double-click with the middle mouse button are no switches:
+  they always show the whole model.
 - Looking through a camera, nothing of this changes: the wheel zooms the camera's frame and a drag leaves the camera
   as in Blender.
 - On a big model (tens of thousands of parts) the first zoom after a change (a part hidden, a joint moved) zooms the

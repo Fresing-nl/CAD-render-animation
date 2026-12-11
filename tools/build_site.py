@@ -67,10 +67,11 @@ FORBIDDEN_MODELS = ("fresing_400", "fresing400", "f400")   # not public (owner, 
 COPY_DIRS = ("brand", "fonts")
 TOOLS_JSON = os.path.join(SITE, "tools.json")       # task 0267: the tool switcher in the header
 HOW_PAGE = os.path.join("how-it-works", "index.html")   # task 0267: the "How it works" page (template and built)
+BANNER = ('<div class="banner" role="note"><div class="wrap"><b>In development \u2013 not released yet.</b> '
+          '<span>Licensing and pricing will be announced at release.</span></div></div>')   # task 0652
 SUB_PAGES = {                               # task 0285: a page of its own per menu button: folder -> (title, description)
     "who": ("Who it is for", "Who Fresing Render is for: engineers, sales teams and animators."),
     "what": ("What it does", "What Fresing Render does: STEP import, materials, motion, CNC milling, surroundings, videos."),
-    "install": ("Download and install", "Download Fresing Render for Windows and install it in three steps."),
 }
 PAGES = ("index.html", HOW_PAGE) + tuple(os.path.join(k, "index.html") for k in SUB_PAGES)
 
@@ -87,8 +88,6 @@ def asset_name(version: str) -> str:
     return f"FresingRender-{version}-windows.zip"
 
 
-def download_url(version: str) -> str:
-    return f"{REPO_URL}/releases/download/v{version}/{asset_name(version)}"
 
 
 def manifest_version() -> str:
@@ -487,7 +486,7 @@ def nav_html(media: dict, base: str = "", here: str = "") -> str:
     links = [("who/", "Who it is for"), ("what/", "What it does")]
     if web_models(media):
         links.append(("model/", "Turn it"))
-    links += [("how-it-works/", "How it works"), ("install/", "Install"), ("guide/", "User guide")]
+    links += [("how-it-works/", "How it works"), ("guide/", "User guide")]
     out = []
     for href, text in links:
         cur = ' aria-current="page"' if href == here else ""
@@ -588,7 +587,7 @@ def build(out: str = DEFAULT_OUT, version: str = "", size: int = 0, guide: bool 
     tools = load_tools()
     common = {
         "version": _esc(version), "date": _esc(entry["date"]), "size": _mb(size),
-        "download_url": download_url(version), "asset_name": asset_name(version),
+        "banner": BANNER,
         "releases_url": f"{REPO_URL}/releases", "repo_url": REPO_URL, "blender": blender_version(),
     }
     page = fill(open(os.path.join(SITE, "index.html"), encoding="utf-8").read(), dict(common, **{

@@ -18,6 +18,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_left.log go to $UITEST_OUT (default ~/fresing_ui_test_left).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "left",
+    "checks": 59,
+    "run": "app",
+    "about": ("Real app: two panels – the left panel at a readable width without Blender's tools, its order, fold to "
+              'the strip and back, Full access and back, the Client view, scrolling, an old project saved narrow; '
+              "Make's output windows open, stay open on a click elsewhere, no second one, close; the Learning hub "
+              'switch (ui_test_left.py)'),
+}
+
 import os
 import subprocess
 import tempfile
@@ -176,6 +188,7 @@ def s_left_parts():
                                     "FRESING_PT_form_window",        # task 0282: only in a function window
                                     "FRESING_PT_first_setup",        # task 0276: only in the set-up window
                                     "FRESING_PT_make_strip",         # task 0308: only in an output window
+                                    "FRESING_PT_maker_window",       # task 0619: only in the Surroundings maker
                                     "FRESING_PT_materials_window")]  # task 0273: only in the Materials window
     check("the left panel's parts in order", order[:4] == ["FRESING_PT_left_quick", "FRESING_PT_app_layout",   # task 0563
                                                            "FRESING_PT_update", "FRESING_PT_workspace"] and order[-1] == "FRESING_PT_next",

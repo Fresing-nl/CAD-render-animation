@@ -40,6 +40,8 @@ def draw_general(layout, context) -> None:
     layout.separator()
     draw_text_size(layout, context)                 # task 0557: the text size, also for a user who skipped the set-up
     layout.separator()
+    draw_view(layout, context, p)                   # task 0525: zoom where the mouse points, turn about the pointer
+    layout.separator()
     draw_import(layout, context, p)                 # task 0342: ask for import settings, the saved ones
     layout.separator()
     from . import gpu_choice
@@ -55,6 +57,19 @@ def draw_text_size(layout, context) -> None:
     col = layout.column()
     col.label(text="Text size", icon="FONT_DATA")
     view_start.draw_choice(col, context, later=False)
+
+
+def draw_view(layout, context, p) -> None:
+    """Task 0525: Settings > General > View – the two switches of moving the 3D view (0519's zoom, 0564's turn)."""
+    from . import ui
+    col = layout.column()
+    col.label(text="View", icon="VIEW3D")
+    try:
+        col.prop(context.preferences.inputs, "use_zoom_to_mouse", text="Zoom where the mouse points")
+    except AttributeError:
+        pass
+    col.prop(p, "view_pointer")
+    ui.hint(col, context, "Home and a double-click with the middle mouse button always show the whole model")
 
 
 def draw_import(layout, context, p) -> None:

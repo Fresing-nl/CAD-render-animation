@@ -3,6 +3,15 @@
 Run: xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_render --enable-event-simulate --python ui_test2.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "ui2",
+    "checks": 50,
+    "run": "app",
+    "about": ('Real app: remaining buttons, undo/redo (ui_test_app2.py)'),
+}
+
 import math
 import os
 import subprocess

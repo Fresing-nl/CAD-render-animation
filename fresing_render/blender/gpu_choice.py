@@ -314,6 +314,8 @@ class FRESING_OT_gpu_notice(bpy.types.Operator):
     how to set it in Windows"""
 
     bl_idname = "fresing.gpu_notice"
+    fr_client_view = "the graphics card notice – the PC's set-up, not the model (task 0296)"
+    fr_form = "popup"                 # task 0296: the calm graphics-card notice at the start – Use the graphics card / not now
     bl_label = "Graphics card"
     bl_options = {"INTERNAL"}
 
@@ -359,6 +361,7 @@ class FRESING_OT_gpu_use_card(bpy.types.Operator):
     performance. It takes effect when you start the app again"""
 
     bl_idname = "fresing.gpu_use_card"
+    fr_client_view = "the graphics card notice – the PC's set-up, not the model (task 0296)"
     bl_label = "Use the graphics card"
 
     @classmethod
@@ -392,6 +395,8 @@ class FRESING_OT_gpu_how(bpy.types.Operator):
     and the monitor cable, step by step"""
 
     bl_idname = "fresing.gpu_how"
+    fr_client_view = "the graphics card notice – the PC's set-up, not the model (task 0296)"
+    fr_form = "popup"                 # task 0296: Show me how – steps to read, with two buttons
     bl_label = "Show me how"
 
     def invoke(self, context, event):
@@ -418,6 +423,7 @@ class FRESING_OT_gpu_windows_page(bpy.types.Operator):
     """Open Windows' Graphics settings (Settings > System > Display > Graphics), where a program's GPU is chosen"""
 
     bl_idname = "fresing.gpu_windows_page"
+    fr_client_view = "the graphics card notice – the PC's set-up, not the model (task 0296)"
     bl_label = "Open Windows' Graphics settings"
 
     @classmethod

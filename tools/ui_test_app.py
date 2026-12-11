@@ -9,6 +9,16 @@ Run:  xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_ren
       UITEST_QUICK=1 skips the slow renders. Screenshots and ui_test.log go to $UITEST_OUT (default ~/fresing_ui_test).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "ui1",
+    "checks": 32,
+    "checks_quick": 27,       # UITEST_QUICK=1 skips renders and the queue
+    "run": "app",
+    "about": ('Real app: import, looks, joints, animation, queue (ui_test_app.py)'),
+}
+
 import math
 import os
 import subprocess
@@ -19,6 +29,9 @@ import traceback
 import bpy
 from bpy_extras import view3d_utils
 from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui_queue_small  # noqa: E402  task 0583d: the queued animation in small frames
 
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test"))
 CRANE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_crane_a.step")
@@ -417,6 +430,12 @@ def s_queue():
     a = s.animations[0]
     a.out_resolution = "preview"
     a.quality = "eevee"                   # also tests the EEVEE path of the queue
+    # Task 0583d: the queued animation was 11.7 of the test's 12.7 min on GitHub – 16 EEVEE frames of ~40 s each on the
+    # runner's software graphics (not the size: 240 x 136 took as long as 960 x 540). The queue renders a short copy
+    # (the pose and the orbit in 0.06 s: a few frames) in small frames; the checks read that it rendered and made the MP4.
+    for b in a.blocks:
+        b.duration = 0.06
+    ui_queue_small.small_frames(mod("blender.queue"))
     with override():
         bpy.ops.fresing.queue_add(kind="SHOT", name="Hero")
         s.queue[-1].quality = "draft"

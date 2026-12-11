@@ -12,6 +12,15 @@ for the user guide are also printed into the log as base64 (between GUIDE-PNG li
 download the run's files can still read them.
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "gcode",
+    "checks": 36,
+    "run": "app",
+    "about": ('Real app: CNC machine and Run G-code program – clicks, tip on the path, tool change (ui_test_gcode.py)'),
+}
+
 import base64
 import math
 import os

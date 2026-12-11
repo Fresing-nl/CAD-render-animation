@@ -67,6 +67,9 @@ h2 { font-size: 1.6rem; font-weight: 600; }
 .hero h1 .app-icon { display: inline-block; width: .95em; height: .95em; vertical-align: -.14em; margin-right: .3em; border-radius: 22%; box-shadow: 0 0 0 1px #3A4550; }
 .hero h1::after { content: ""; display: block; width: 56px; height: 5px; background: var(--green); margin-top: 14px; }
 .lead { font-size: 1.15rem; color: var(--line); margin: 0 0 28px; }
+.banner { background: var(--mist); border-bottom: 1px solid var(--line); color: var(--charcoal); font-size: .95rem; padding: 8px 0; }
+.banner b { margin-right: 8px; }
+.banner span { opacity: .85; }
 .download { display: inline-flex; flex-direction: column; gap: 2px; background: var(--green); color: var(--white);
   text-decoration: none; padding: 14px 30px 14px 26px; border-radius: 0; }
 .download.cut { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }

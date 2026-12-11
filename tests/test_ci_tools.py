@@ -1,6 +1,7 @@
 """The helpers of the automatic tests on GitHub (tools/ci_*.py) and the self-test's skip switch."""
 
 import os
+import re
 import sys
 
 import pytest
@@ -146,7 +147,7 @@ def test_self_test_skips_graphics_card_only_when_asked(monkeypatch, value, expec
 
 def test_real_app_verdicts():
     import ci_real_app as R
-    n = R.MIN_CHECKS["ui2"]                 # (raised whenever the test gets new checks)
+    n = R.MIN_CHECKS["ui2"]                 # (task 0585a: the "checks" of ui_test_app2.py's META)
     ok = "".join(f"[UITEST] PASS check {i}\n" for i in range(n)) + f"[UITEST] RESULT {n}/{n} passed\n"
     assert R.judge("ui2", 0, ok, 15)[0] is True
     # a failing check, a crash before RESULT, a timeout
@@ -223,9 +224,7 @@ def test_precheck_counts_groups_and_task_list_pass_on_this_repository():
     assert P.check_counts() == []
     assert P.check_groups() == []
     assert P.check_tasks(open(os.path.join(ROOT, "TASKS.md"), encoding="utf-8").read()) == []
-    import ci_check_pccheck
-    assert P.full_pccheck_lines(open(os.path.join(ROOT, "fresing_render", "pccheck", "checks.py"),
-                                     encoding="utf-8").read()) <= ci_check_pccheck.MIN_LINES_FULL
+    assert P.check_counts("HEAD") == []           # task 0585a: no line gone since the last commit
 
 
 def test_precheck_counts_full_lines_of_the_pc_check():
@@ -273,7 +272,7 @@ def test_full_plan_covers_everything_once_and_fits_the_target():
     p = L.plan()
     assert L.cover_problems(p) == []
     s = L.summary(p)
-    assert s["wall"] <= 20 and s["jobs"] <= 60                                          # ~16 min, ~40-50 jobs
+    assert s["wall"] <= 10 and 80 <= s["jobs"] <= 160                                   # task 0583d: ~8 min, ~100-125 jobs
     assert sum(g["selftest"] for g in p["pytest"]) == 1
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
     assert {w["part"] for w in p["windows"]} == {"u", "i", "p", "b"}
@@ -314,11 +313,12 @@ def test_cover_check_finds_a_lost_or_doubled_piece():
     L = _layout()
     p = L.plan()
     lost = copy.deepcopy(p)
-    files = lost["pytest"][0]["files"].split()
-    lost["pytest"][0]["files"] = " ".join(files[1:])
+    k = next(i for i, g in enumerate(lost["pytest"]) if not g["shards"])     # a piece of whole files (not a cut file)
+    files = lost["pytest"][k]["files"].split()
+    lost["pytest"][k]["files"] = " ".join(files[1:])
     assert any(files[0] in x and "in 0 pytest jobs" in x for x in L.cover_problems(lost))
     twice = copy.deepcopy(p)
-    twice["pytest"][1]["files"] += " " + files[0]
+    twice["pytest"][k + 1 if k + 1 < len(p["pytest"]) else k - 1]["files"] += " " + files[0]
     assert any("in 2 pytest jobs" in x for x in L.cover_problems(twice))
     real = copy.deepcopy(p)
     g = next(g for g in real["realapp"] if g["tests"])
@@ -455,6 +455,18 @@ def test_a_long_file_is_cut_into_pieces_by_test(monkeypatch):
     assert sorted(got) == sorted(ids)
 
 
+def test_a_long_files_rest_gets_as_many_pieces_as_it_needs():
+    """Task 0583d: after its slow tests went alone, a file's rest was one piece however long it was – four of Thor's
+    loop windows (2–2.5 min each) made a piece of 9.3 min at target 5. The rest now gets ceil(rest / target) pieces."""
+    L = _layout()
+    big = {f"tests/test_x.py::w[{i}]": (200 if i < 6 else 130) for i in range(10)}
+    items, alone = L._pytest_items(["tests/test_x.py"], {"tests/test_x.py": 60}, big, 5.0)
+    assert len(alone["tests/test_x.py"]) == 6
+    pieces = [(n, m) for n, m in items if n.startswith("tests/test_x.py@")]
+    assert len(pieces) == 6 + 2                                          # 4 x 130 s = 8.7 min: two pieces
+    assert max(m for _, m in pieces) <= 5.0
+
+
 def test_docs_only_changes():
     P = _pre()
     diff_ver = ('diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -9 +9 @@\n-__version__ = "0.2.28"\n'
@@ -517,7 +529,7 @@ def test_reuse_finds_the_green_run_of_the_same_tree():
     def api(path, jobs=NEW_JOBS, arts=arts):
         if "/runs?" in path:
             return {"workflow_runs": runs}
-        if path.endswith("jobs?per_page=100"):
+        if "/jobs?" in path:
             return {"jobs": jobs}
         return {"artifacts": arts}
     run, _ = P.find_proven_run("t1", "99", api)
@@ -529,12 +541,36 @@ def test_reuse_finds_the_green_run_of_the_same_tree():
     assert P.find_proven_run("t1", "99", lambda p: api(p, jobs=NEW_JOBS[:2]))[0] is None
 
 
+def test_jobs_of_a_run_are_read_page_by_page():
+    """Task 0583d: a full run has more than 100 jobs and GitHub gives 100 a page – the verdict and the build came on
+    the second page, so a green run with them there must still prove its tree (reuse, the release's check)."""
+    P = _pre()
+    import release_tools
+    many = [{"name": f"Linux - test suite {i}", "conclusion": "success", "status": "completed"} for i in range(1, 121)]
+    jobs = many + [j for j in NEW_JOBS]
+    asked = []
+
+    def api(path):
+        if "/jobs?" not in path:
+            return _run(5, "tree5")
+        asked.append(path)
+        page = int(re.search(r"[?&]page=(\d+)", path).group(1))
+        per = int(re.search(r"per_page=(\d+)", path).group(1))
+        return {"jobs": jobs[(page - 1) * per: page * per], "total_count": len(jobs)}
+    got = P.run_jobs(api, 5)
+    assert len(got) == len(jobs) and len(asked) == 3            # 50 a page: 125 jobs
+    assert release_tools.verify_run("5", "tree5", api)[0]
+    asked.clear()
+    assert len(P.run_jobs(api, 5, latest=True)) == len(jobs) and all("filter=latest" in a for a in asked)
+    assert not P.run_is_proven(_run(5, "tree5"), jobs[:100])[0]          # the first page alone has no verdict
+
+
 def test_release_verifies_the_reused_run(monkeypatch):
     import release_tools
     run = _run(5, "tree5")
 
     def api(path):
-        return {"jobs": NEW_JOBS} if path.endswith("jobs?per_page=100") else run
+        return {"jobs": NEW_JOBS} if "/jobs?" in path else run
     assert release_tools.verify_run("5", "tree5", api)[0]
     ok, why = release_tools.verify_run("5", "other", api)
     assert not ok and "tree" in why
@@ -1624,22 +1660,24 @@ def test_merge_path_runs_every_job_work_in_progress_gets_all_its_jobs_when_they_
 
 
 def test_widths_with_the_organizations_500_slots():
-    """Task 0583a (GitHub Enterprise, 500 jobs at once): a full run of the layout fits several times over."""
+    """Task 0583a (GitHub Enterprise, 500 jobs at once): a full run of the layout fits several times over. Task 0583d:
+    ~125 jobs a run – three full runs side by side, a claim held, each still runs every job at once."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
-    assert n <= 60, n
+    assert n <= 145, n
     busy = 0
-    for _ in range(7):                                                # seven full runs side by side, a claim held
+    for _ in range(3):                                                # three full runs side by side, a claim held
         assert P.share(False, {"task": "0001"}, busy, n) == 0
         busy += n
 
 
 def test_ten_tasks_building_each_get_a_full_runs_jobs():
-    """Task 0583s, in 0583a's terms: with seven other full runs going, a work-in-progress full run still runs wide."""
+    """Task 0583s, in 0583a's terms: with other full runs going, a work-in-progress full run still runs wide (task
+    0583d: ~125 jobs a run – two others beside it; lane runs, a few jobs each, fit beside them)."""
     P = _pre()
     n = len(_layout().plan()["jobs"])
     for claim in (None, {"task": "0001"}):
-        assert P.share(False, claim, 7 * n, n) == 0
+        assert P.share(False, claim, 2 * n, n) == 0
 
 
 def test_split_width_shares_a_run_over_its_matrices():
@@ -1720,6 +1758,7 @@ def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
     for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
                        ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
                        ("fresing_render/blender/tour.py", "tests/test_tour.py"),
+                       ("fresing_render/blender/tour_sets/crane.py", "tests/test_tour_split.py"),   # task 0585d3
                        ("tools/ci_precheck.py", "tests/test_ci_tools.py"),
                        (".github/workflows/tests.yml", "tests/test_ci_tools.py")):
         plan = G.lane_plan([path])
@@ -1959,12 +1998,15 @@ def test_wait_build_reads_every_page_and_waits_less_than_the_windows_jobs_live()
         assert w["timeout"] >= wait + L.SETUP["win"] + w["minutes"], w
 
 
-def test_tour_stops_that_lean_on_each_other_never_share_a_piece():
+def test_tour_stops_that_lean_on_each_other_never_share_a_piece(monkeypatch):
     """Run 48521767983: 'Lifting: plan and drawings' failed right after 'Lifting: clearance and zones' in one piece
-    (task 0583b): the planner keeps TOUR_APART pairs in different pieces; pack() keeps any 'apart' pair apart."""
+    (task 0583b): the planner keeps TOUR_APART pairs in different pieces; pack() keeps any 'apart' pair apart. Task
+    0583d: 0583b fixed that pair (a stop's Go puts its camera back), so TOUR_APART is empty; the rule is tried here
+    with that pair put back."""
     import json as _json
     L = _layout()
-    assert ("tour.lifting_zones", "tour.lifting_plan") in L.TOUR_APART
+    assert L.TOUR_APART == ()
+    monkeypatch.setattr(L, "TOUR_APART", (("tour.lifting_zones", "tour.lifting_plan"),))
     for target in (16, 12, 9, 6):
         p = L.plan(target=target)
         for g in p["realapp"]:
@@ -2002,3 +2044,424 @@ def test_times_measured_under_xdist_are_recorded_as_one_core_times():
     got = S.layout_times_of(jobs, lambda j: logs[j])["pytest_big"]
     assert got == {"tests/test_a.py::test_x": round(L.one_core(95.0), 1), "tests/test_b.py::test_y": 95.0}
     assert L.one_core(95.0) < 95.0
+
+
+def test_record_forgets_a_test_made_shorter_and_drops_a_long_test_that_got_short(tmp_path):
+    """Task 0583d: the slowest of the last 3 runs kept the tests 0583c had cut at their old length (test_node_sockets
+    386 s for a test of 0.8 s); ``--fresh`` forgets a test's older times, and a single test whose file ran but which is
+    no longer among the long ones (renamed, or now under BIG_SECS) leaves pytest_big."""
+    S = _status()
+    lt = {"pytest_big": {"tests/test_a.py::test_x": 400.0, "tests/test_a.py::test_gone": 300.0,
+                         "tests/test_b.py::test_y": 50.0},
+          "real_app": {"ui1": 760.0}, "pcc_linux": {"tour.make": 445.0},
+          "_history": {"pytest_big": {"tests/test_a.py::test_x": [400.0, 30.0]}, "real_app": {"ui1": [760.0]},
+                       "pcc_linux": {"tour.make": [445.0, 0.1]}}}
+    times = {"pytest_files": {"tests/test_a.py": 700.0, "tests/test_b.py": 60.0},
+             "pytest_history": {"tests/test_a.py": [700.0, 40.0], "tests/test_b.py": [60.0]}}
+    gone = S.forget(lt, times, ["tests/test_a.py", "ui1"])
+    assert "pytest_big:tests/test_a.py::test_x" in gone and "real_app:ui1" in gone and "pytest_files:tests/test_a.py" in gone
+    assert "tests/test_a.py" not in times["pytest_files"] and times["pytest_files"]["tests/test_b.py"] == 60.0
+    assert lt["pytest_big"] == {"tests/test_b.py::test_y": 50.0} and "ui1" not in lt["real_app"]
+    S.merge_file_times(times, {"tests/test_a.py": 45.0})
+    assert times["pytest_files"]["tests/test_a.py"] == 45.0                       # the new time alone
+    lt2 = {"pytest_big": {"tests/test_a.py::test_x": 400.0, "tests/test_c.py::test_z": 90.0},
+           "_history": {"pytest_big": {"tests/test_a.py::test_x": [400.0], "tests/test_c.py::test_z": [90.0]}}}
+    S.merge_layout_times(lt2, {"pytest_big": {"tests/test_a.py::test_new": 25.0}}, ran_files={"tests/test_a.py": 1})
+    assert lt2["pytest_big"] == {"tests/test_a.py::test_new": 25.0, "tests/test_c.py::test_z": 90.0}   # c did not run
+    assert "tests/test_a.py::test_x" not in lt2["_history"]["pytest_big"]
+
+
+def test_real_app_queue_small_frames_writes_the_scale_and_sizes_as_the_queue(tmp_path):
+    """Task 0583d: the real-app tests' queued animations in small frames – the job key the queue reads, written into
+    queue.json just before the runner starts; the size the tests expect is the queue's own rounding."""
+    import json as _json
+    import types
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ui_queue_small as Q
+    started = []
+    queue = types.SimpleNamespace(_spawn=lambda qdir, exe=None: started.append((qdir, exe)) or "proc")
+    (tmp_path / "queue.json").write_text(_json.dumps({"jobs": [{"kind": "ANIMATION"}, {"kind": "STILL"}]}))
+    Q.small_frames(queue)
+    Q.small_frames(queue)                                                   # a second call keeps one wrapper
+    assert queue._spawn(str(tmp_path)) == "proc" and started == [(str(tmp_path), None)]
+    assert [j["scale"] for j in _json.loads((tmp_path / "queue.json").read_text())["jobs"]] == [Q.SCALE, Q.SCALE]
+    assert Q.size(960, 540) == (240, 136) and Q.size(540, 540) == (136, 136) and Q.size(40, 40) == (16, 16)
+    src = open(os.path.join(ROOT, "fresing_render", "blender", "queue.py"), encoding="utf-8").read()
+    assert "max(16, round(size.width * k / 2) * 2)" in src and "max(16, round(size.height * k / 2) * 2)" in src
+    for script in ("ui_test_app.py", "ui_test_callouts.py", "ui_test_surroundings.py", "ui_test_video.py"):
+        assert "ui_queue_small.small_frames(" in open(os.path.join(ROOT, "tools", script), encoding="utf-8").read()
+
+
+def test_the_start_and_surroundings_tests_are_two_tests_each_and_clean_up():
+    """Task 0583d: "start" and "surroundings" are two real-app tests each (one script, a part chosen by an environment
+    variable); both start tests begin as a new user and the update half takes away the Learning hub it made, so the
+    two run in either order in one job (found on the web machine: the main half's Take the test tour opened the hub
+    the update half had made)."""
+    import ci_real_app as R
+    for key, script in (("start", "ui_test_start.py"), ("startupdate", "ui_test_start_update.py"),
+                        ("surroundings", "ui_test_surroundings.py"),
+                        ("surroundingshall", "ui_test_surroundings_hall.py")):
+        assert R.TESTS[key][1] == script and key in R.MIN_CHECKS
+    tools = os.path.join(ROOT, "tools")
+    start = open(os.path.join(tools, "ui_test_start.py"), encoding="utf-8").read()
+    assert 'UITEST_START_PART' in start and "tour.hub_path(folder, w.version())" in start
+    assert 'os.environ["UITEST_START_PART"] = "update"' in open(os.path.join(tools, "ui_test_start_update.py"),
+                                                                encoding="utf-8").read()
+    runner = open(os.path.join(tools, "ci_real_app.py"), encoding="utf-8").read()
+    assert 'if key in ("start", "startupdate"):' in runner and '"fresing_start.json"' in runner
+
+
+def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
+    """Task 0583d: the PC check's Learning hub line (7.4 min) is six lines; together they take every stop once, in the
+    tour's order, and their projects cover every set; Windows leaves all six out as it left the one."""
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import ci_pccheck_lines
+    L = _layout()
+    ids = [f"tour.make_{k}" for k in range(1, 7)]
+    assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
+    assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
+    src = open(L.CHECKS, encoding="utf-8").read()
+    assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
+    stops = [i for i, _ in L.tour_stops()]
+    n = 6
+    parts = [stops[(k - 1) * len(stops) // n: k * len(stops) // n] for k in range(1, n + 1)]
+    assert sum(parts, []) == stops
+
+
+# ------------------------------------------------------- task 0654: every task number, never a second version claim
+
+_HEAD_0654 = ("# Version claim – one merge at a time\n\nOne line below = the task that is merging now (CLAUDE.md section 2, "
+              "\"One merge at a time\"). Empty = free.\nFormat: `0.2.NN · task NNNN · <branch> · claimed <dd Mon HH:MM>` "
+              "(Amsterdam time; `python3 tools/ci_status.py --claim` writes it). A `tasks/`-only push starts no test run.\n")
+_L_0585D3 = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
+_STATES_11_DEC = {                                  # tasks/MERGING.md on main, 11 Dec 2026 (the double claim of 0.2.452)
+    "7eb32f10": _HEAD_0654 + _L_0585D3 + "\n",
+    "655e55d4": _HEAD_0654 + _L_0585D3 + "\n0.2.452 · task 0600 · claude/cad-render-animation-0600-mjvnpq · claimed "
+                                         "11 Dec 00:14\n",
+    "795d6b8b": _HEAD_0654 + _L_0585D3 + "\nno version · task 0652 · task/0652-site-in-development · claimed 11 Dec "
+                "01:10\ntook over from task 0600 (0.2.452, claude/cad-render-animation-0600-mjvnpq): no push since 11 Dec "
+                "00:16, no run going\n",
+}
+
+
+def test_every_task_number_is_read_whole():
+    """Task 0654 point 1: one pattern (ci_status.TASK_NO) reads 0585, 0551a, 0480j, 0585d3 – in branch names, claim
+    lines, take-over notes, commit messages; ci_usage and the precheck use it."""
+    import re
+    S = _status()
+    import ci_usage as U
+    import ci_precheck as P
+    for no in ("0585", "0551a", "0480j", "0585d3", "0350a1"):
+        assert re.fullmatch(S.TASK_NO, no), no
+        assert S.task_of_branch(f"task/{no}-short-name") == no and S.task_of_branch(f"task/{no}") == no
+        line = f"0.2.452 · task {no} · task/{no}-x · claimed 11 Dec 00:14"
+        assert S.read_claim(_HEAD_0654 + line + "\n") == {"version": "0.2.452", "task": no, "branch": f"task/{no}-x",
+                                                          "when": "11 Dec 00:14"}
+        note = f"took over from task {no} (0.2.452, task/{no}-x): no push since 11 Dec 00:16, no run going"
+        text = S.write_claim(_HEAD_0654, f"no version · task 0652 · task/0652-y · claimed 11 Dec 01:10", note)
+        assert S.claim_note(text) == note
+        history = [(None, text), (None, _HEAD_0654 + line + "\n")]
+        assert S.lost_claim(f"task/{no}-x", no, history)[0] == "lost"
+        assert U.task_of({"message": f"Task {no}: the report", "branch": "main"}) == no
+        assert U.task_of({"message": "merge", "branch": f"task/{no}-x"}) == no
+        assert U.task_of({"message": "merge", "branch": f"claude/cad-render-animation-{no}-mjvnpq"}) == no
+        assert U.CLAIM_RE.search(f"Version claim: 0.2.452 for task {no} (took over …)").group(2) == no
+        assert U.CLAIM_RE.search(f"Version claim: no version for task {no}").group(2) == no
+        for free in (f"Version claim: free again (task {no}, 0.2.452)",
+                     f"Version claim: taken out for task {no} (0.2.452), task 0600 holds it",
+                     f"Version claim: taken back by task {no} (0.2.452) – not the only claim line"):
+            assert U.FREE_RE.search(free).group(1) == no, free
+        rows = f"| Task | T |\n|---|---|\n| {no} | a |\n| {no} | b |\n"
+        assert any("twice" in p for p in P.check_tasks(rows)), no
+    assert S.task_of_branch("task/0585d3-x") != "0585d"                          # 11 Dec: the old rule's answer
+    assert S.task_of_branch("claude/fervent-curie-5yp3bh") == "" and U.task_of({"message": "x", "branch": "b"}) == "?"
+
+
+def test_the_three_claim_files_of_11_dec():
+    """Task 0654 point 8: 0585d3's line was read as 'free' (7eb32f10); then 0600's, then 0652's stood under it."""
+    S = _status()
+    c = S.read_claims(_STATES_11_DEC["7eb32f10"])
+    assert [x["task"] for x in c] == ["0585d3"] and S.read_claim(_STATES_11_DEC["7eb32f10"])["version"] == "0.2.452"
+    assert [x["task"] for x in S.read_claims(_STATES_11_DEC["655e55d4"])] == ["0585d3", "0600"]
+    assert [x["task"] for x in S.read_claims(_STATES_11_DEC["795d6b8b"])] == ["0585d3", "0652"]
+    assert S.claim_note(_STATES_11_DEC["795d6b8b"]).startswith("took over from task 0600 ")
+    from datetime import datetime, timezone
+    lines = S.describe_claims(S.read_claims(_STATES_11_DEC["795d6b8b"]), datetime(2026, 12, 11, 1, 0,
+                              tzinfo=timezone.utc), branch_moved=lambda b: "?")
+    assert lines[0].startswith("WARNING: 2 claim lines") and "only one may" in lines[0]
+    for t in ("0585d3", "0652"):
+        assert "Your claim line is not the only one" in S.not_only(S.read_claims(_STATES_11_DEC["795d6b8b"]), t, "")
+    assert S.not_only(S.read_claims(_STATES_11_DEC["7eb32f10"]), "0585d3", "") == ""
+    # 0585d3's --unclaim takes only its own line out; 0652's line and its note stay
+    left = S.remove_claims(_STATES_11_DEC["795d6b8b"], [_L_0585D3])
+    assert [x["task"] for x in S.read_claims(left)] == ["0652"] and S.claim_note(left).startswith("took over from")
+    assert left.startswith(_HEAD_0654)
+
+
+def test_a_claim_line_the_tool_cannot_read_still_counts_as_held():
+    """Task 0654 point 2: a line that starts like a claim but does not fit CLAIM_LINE means 'held', never 'free'."""
+    S = _status()
+    for odd in ("0.2.452 · task 05-85/d3 · claude/x · claimed 11 Dec 00:14",
+                "0.2.452 · task 0585d3 · claude/x · claimed at midnight",
+                "no version · task 0585D3 · claude/x",
+                "0.2.452  ·  Task 0585d3 · claude/x · claimed 11 Dec 00:14"):
+        c = S.read_claim(_HEAD_0654 + odd + "\n")
+        assert c and c["unreadable"] == odd.strip(), odd
+        assert S.write_claim(_HEAD_0654 + odd + "\n", "") == _HEAD_0654         # a new claim replaces it whole
+    assert S.read_claim(_HEAD_0654) is None                                     # the Format line is no claim
+
+
+def _second_clone(tmp_path, branch):
+    import subprocess
+    work = tmp_path / ("work_" + branch.replace("/", "_"))
+    subprocess.run(["git", "clone", "-q", str(tmp_path / "origin.git"), str(work)], check=True, capture_output=True)
+    for k, v in (("user.email", "t@example.com"), ("user.name", "t")):
+        subprocess.run(["git", "-C", str(work), "config", k, v], check=True)
+    subprocess.run(["git", "-C", str(work), "checkout", "-q", "-b", branch], check=True)
+    return work
+
+
+def _main_merging(run):
+    run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+    return run("git", "show", "origin/main:tasks/MERGING.md")
+
+
+def _claim_setup(tmp_path, monkeypatch, branch):
+    S = _status()
+    run = _claim_repo(tmp_path, monkeypatch, branch=branch)
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.451"})
+    monkeypatch.setattr(S, "_branch_moved", lambda b: "?")
+    fake = _ClaimApi(pushed="2026-12-11T00:10:00Z")
+    monkeypatch.setattr(S, "gh", fake)
+    return S, run, fake
+
+
+def test_two_claimers_from_the_same_main_never_leave_two_claim_lines(tmp_path, monkeypatch, capsys):
+    """Task 0654 point 3: B read main before A pushed its claim; B's push is refused, B reads again and is refused."""
+    from datetime import datetime, timezone
+    S, run, _ = _claim_setup(tmp_path, monkeypatch, "task/0585d3-x")
+    work_a = os.getcwd()
+    work_b = _second_clone(tmp_path, "task/0600-y")
+    now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
+    real_push, done = S.push_claim, []
+
+    def push_b(new, msg):                       # A's whole --claim runs between B's read and B's push
+        if not done:
+            done.append(1)
+            here = os.getcwd()
+            os.chdir(work_a)
+            assert S.claim(_claim_args(claim=True), now=now) == 0
+            os.chdir(here)
+        return real_push(new, msg)
+    monkeypatch.setattr(S, "push_claim", push_b)
+    os.chdir(work_b)
+    assert S.claim(_claim_args(claim=True), now=now) == 1
+    out = capsys.readouterr().out
+    assert "refused" in out and "Held by another task" in out and "task 0585d3" in out
+    os.chdir(work_a)
+    claims = S.read_claims(_main_merging(run))
+    assert [c["task"] for c in claims] == ["0585d3"] and claims[0]["version"] == "0.2.452"
+    assert S.claim(_claim_args(check=True), now=now) == 0 and "You hold" in capsys.readouterr().out
+
+
+def test_a_claim_takes_itself_back_when_a_second_line_shows_up(tmp_path, monkeypatch, capsys):
+    """Task 0654 point 3: after its push --claim reads main again; another claim line beside its own (an old tool's
+    write) → its own line goes back out at once, exit 1, and it says who holds the claim."""
+    from datetime import datetime, timezone
+    S, run, _ = _claim_setup(tmp_path, monkeypatch, "task/0600-y")
+    now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
+    real_push = S.push_claim
+    other = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
+
+    def push_then_old_tool(new, msg):
+        ok, err = real_push(new, msg)
+        if ok and "taken back" not in msg:          # an old tool that kept lines it could not read writes its line
+            run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
+            text = run("git", "show", "origin/main:tasks/MERGING.md")
+            lines = text.splitlines()
+            real_push("\n".join(lines[:-1] + [other, lines[-1]]) + "\n", "old tool")
+        return ok, err
+    monkeypatch.setattr(S, "push_claim", push_then_old_tool)
+    assert S.claim(_claim_args(claim=True), now=now) == 1
+    out = capsys.readouterr().out
+    assert "taken back out" in out and "task 0585d3" in out
+    text = _main_merging(run)
+    assert [c["task"] for c in S.read_claims(text)] == ["0585d3"]
+    assert "Version claim: taken back by task 0600" in run("git", "log", "-1", "--format=%s", "origin/main")
+
+
+def test_check_wait_and_unclaim_with_two_claim_lines(tmp_path, monkeypatch, capsys):
+    """Task 0654 points 4–5: --check / --wait exit 3 when the task's line is not the only one (and --check also when it
+    holds none); --unclaim takes out only its own line; --unclaim --force (the lead) a line nobody can read."""
+    from datetime import datetime, timezone
+    S, run, _ = _claim_setup(tmp_path, monkeypatch, "task/0585d3-x")
+    now = datetime(2026, 12, 11, 0, 30, tzinfo=timezone.utc)
+    S.push_claim(_STATES_11_DEC["795d6b8b"], "the state of 11 Dec 01:10")
+    assert S.claim(_claim_args(check=True), now=now) == 3
+    assert "not the only one" in capsys.readouterr().out
+    assert S.check_lost("task/0585d3-x", "0585d3") == 3 and "do not fast-forward" in capsys.readouterr().out
+    monkeypatch.setattr(S, "wait", lambda a: 0)
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait"])
+    assert S.main() == 3                                                           # green, but two claims: 3
+    assert S.claim(_claim_args(check=True, task="0652", claim_branch="task/0652-site-in-development"), now=now) == 3
+    assert S.claim(_claim_args(check=True, task="0700", claim_branch="task/0700-z"), now=now) == 3
+    assert "does not hold the version claim" in capsys.readouterr().out
+    monkeypatch.setattr(sys, "argv", ["ci_status.py", "--wait", "--task", "0700"])
+    assert S.main() == 0                                                           # no line: the wait's own code
+    # 0585d3 gives its line back: only that line goes, 0652's (and its note) stay
+    assert S.claim(_claim_args(unclaim=True), now=now) == 0
+    text = _main_merging(run)
+    assert [c["task"] for c in S.read_claims(text)] == ["0652"] and S.claim_note(text)
+    assert "taken out for task 0585d3" in run("git", "log", "-1", "--format=%s", "origin/main")
+    assert S.claim(_claim_args(check=True, task="0652", claim_branch="task/0652-site-in-development"), now=now) == 0
+    # an unreadable line: --claim refuses and names it; --unclaim of another task refuses; --force takes it out
+    odd = "0.2.453 · task 06-54 · claude/odd · claimed soon"
+    S.push_claim(_HEAD_0654 + odd + "\n", "an odd line")
+    capsys.readouterr()
+    assert S.claim(_claim_args(claim=True, task="0654", claim_branch="claude/magical"), now=now) == 1
+    out = capsys.readouterr().out
+    assert "Held by another task" in out and odd in out and "cannot be read" in out
+    assert S.claim(_claim_args(unclaim=True, task="0654", claim_branch="claude/magical"), now=now) == 1
+    assert S.claim(_claim_args(unclaim=True, force=True, task="", claim_branch="main"), now=now) == 0
+    assert S.read_claims(_main_merging(run)) == []
+
+
+def test_a_merged_claim_is_freed_readable_or_not(tmp_path, monkeypatch, capsys):
+    """Task 0654 point 5–6: a claim line whose branch head main has is freed by the next --claim, also one the tool
+    cannot read (today's 0585d3 leftover after 0585d3 merged)."""
+    from datetime import datetime, timezone
+    S, run, fake = _claim_setup(tmp_path, monkeypatch, "task/0654-claim-task-numbers")
+    now = datetime(2026, 12, 11, 2, 0, tzinfo=timezone.utc)
+    odd = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed at 00:14"     # unreadable 'when'
+    S.push_claim(_HEAD_0654 + odd + "\n", "an odd line")
+    assert S.claim(_claim_args(claim=True), now=now) == 1                         # not merged: held
+    capsys.readouterr()
+    fake.cmp = "ahead"                                                            # its branch merged into main
+    monkeypatch.setattr(S, "_released", lambda: {"0.2.452"})
+    assert S.claim(_claim_args(claim=True), now=now) == 0
+    out = capsys.readouterr().out
+    assert "task 0585d3 had merged" in out and "0.2.453 · task 0654" in out
+    claims = S.read_claims(_main_merging(run))
+    assert [c["task"] for c in claims] == ["0654"]
+    assert S.claim(_claim_args(check=True), now=now) == 0
+
+
+# ---------------------------------------------------------------------------------------------- task 0585a: no counts
+
+def _script(folder, name, meta=None, body="print('RESULT 1/1 passed')\n"):
+    text = '"""A test."""\n\n' + (f"META = {meta!r}\n\n" if meta is not None else "") + body
+    (folder / name).write_text(text, encoding="utf-8")
+
+
+def test_real_app_tests_are_read_from_each_scripts_meta():
+    """Every real-app test is a script's META; TESTS / MIN_CHECKS are built from them, no list to edit."""
+    import ci_real_app as R
+    src = open(R.__file__, encoding="utf-8").read()
+    assert R.META_PROBLEMS == [] and "MIN_CHECKS = {" not in src and "\nTESTS = {" not in src
+    assert {"pccheck", "pccheckheavy", "tour", "ui2", "update", "paths"} <= set(R.TESTS) and len(R.TESTS) > 90
+    assert set(R.TESTS) == set(R.MIN_CHECKS) and set(R.MIN_CHECKS_QUICK) <= set(R.TESTS)
+    meta = R.read_meta(os.path.join(ROOT, "tools", "ui_test_app2.py"))
+    assert meta["key"] == "ui2" and R.MIN_CHECKS["ui2"] == meta["checks"] and R.TESTS["ui2"][1] == "ui_test_app2.py"
+    assert R.TESTS["update"][2] is None and R.TESTS["paths"][2] is False and R.TESTS["ui2"][2] is True
+    for key, (about, script, gui) in R.TESTS.items():            # each script declares itself once
+        if gui != "pccheck":
+            assert R.read_meta(os.path.join(ROOT, "tools", script))["key"] == key
+
+
+def test_a_new_real_app_script_is_picked_up_with_no_list_edit(tmp_path):
+    import ci_real_app as R
+    _script(tmp_path, "ui_test_new.py", {"key": "new", "checks": 7, "run": "app", "about": "Real app: new"})
+    _script(tmp_path, "ui_test_new_child.py")                     # started by another script: a helper
+    (tmp_path / "ui_test_parent.py").write_text(
+        'META = {"key": "parent", "checks": 3, "run": "background", "about": "p", "checks_quick": 2}\n'
+        'CHILD = "ui_test_new_child.py"\n', encoding="utf-8")
+    tests, mins, quick, problems = R.scan(str(tmp_path))
+    assert problems == []
+    assert tests["new"] == ("Real app: new", "ui_test_new.py", True) and mins["new"] == 7
+    assert tests["parent"][2] is False and quick == {"parent": 2} and "ui_test_new_child.py" not in str(tests)
+    # its verdict: fewer checks than its META says is red
+    ok = "[UITEST] RESULT 7/7 passed\n"
+    old = R.MIN_CHECKS.copy()
+    try:
+        R.MIN_CHECKS.update(mins)
+        assert R.judge("new", 0, ok, 5)[0] is True
+        v, detail, _f = R.judge("new", 0, "[UITEST] RESULT 6/6 passed\n", 5)
+        assert v is False and "at least 7 checks" in detail
+    finally:
+        R.MIN_CHECKS.clear()
+        R.MIN_CHECKS.update(old)
+
+
+@pytest.mark.parametrize("meta, says", [
+    (None, "has no META and no other test starts it"),
+    ({"key": "x", "checks": 0, "run": "app", "about": "a"}, '"checks" must be a whole number'),
+    ({"key": "x", "checks": True, "run": "app", "about": "a"}, '"checks" must be a whole number'),
+    ({"key": "X y", "checks": 3, "run": "app", "about": "a"}, '"key" must be'),
+    ({"key": "x", "checks": 3, "run": "gui", "about": "a"}, '"run" must be one of'),
+    ({"key": "x", "checks": 3, "run": "app", "about": ""}, '"about" must say'),
+    ({"key": "x", "checks": 3, "run": "app", "about": "a", "group": 2}, "unknown keys"),
+    ({"key": "tour", "checks": 3, "run": "app", "about": "a"}, "is taken by"),
+    ("not a dict", "META is not a dict"),
+])
+def test_a_wrong_or_missing_meta_is_refused(tmp_path, meta, says):
+    import ci_real_app as R
+    _script(tmp_path, "ui_test_bad.py", meta)
+    problems = R.scan(str(tmp_path))[3]
+    assert len(problems) == 1 and says in problems[0], problems
+
+
+def test_two_scripts_with_one_key_are_refused(tmp_path):
+    import ci_real_app as R
+    for n in ("a", "b"):
+        _script(tmp_path, f"ui_test_{n}.py", {"key": "same", "checks": 1, "run": "app", "about": n})
+    assert any("is taken by tools/ui_test_a.py" in p for p in R.scan(str(tmp_path))[3])
+
+
+def test_pc_check_lines_are_the_ids_the_code_declares():
+    import ci_check_pccheck as chk
+    import ci_pccheck_lines as L
+    assert not [n for n in dir(chk) if n.startswith("MIN_LINES")]
+    d = L.declared()
+    assert len(d["full"]) > 200 and len(d["heavy"]) > 20 and d["tour"][0] == "tour.build"
+    assert d["full"] == L.full_ids() and d["tour"] == L.tour_ids() and chk.declared("heavy") == d["heavy"]
+    src = ('@line("a", "A", "0.1", (Q, F))\ndef a(ctx): pass\n@line("b", "B", "0.1")\ndef b(ctx): pass\n'
+           '@line("h", "H", "0.1", modes=(H,))\ndef h(ctx): pass\n@line("o", "O", "0.1", (OWN,))\ndef o(ctx): pass\n')
+    assert L.line_ids([("x", src)], "F") == ["a", "b"] and L.line_ids([("x", src)], "H") == ["h"]
+
+
+def test_the_judge_wants_every_declared_line_in_the_report():
+    import ci_check_pccheck as chk
+    block = "Fresing Render PC check 0.2.1 – Full\n[ OK ] a 1.0 s |\n[SKIP] b 0.0 s | no graphics card\n"
+    assert chk.judge(block, 0, ["a", "b"])[1] == []
+    rows, problems = chk.judge(block, 0, ["a", "b", "c"])
+    assert len(rows) == 2 and problems and "not in the report: c" in problems[0]
+    assert chk.judge("", 0, ["a"])[1] == ["no PC check text block (the check did not run or did not finish)"]
+    # a crash half-way is still red, with or without the ids
+    assert any("did not finish" in p for p in chk.judge(block.replace("Full", "Full – DID NOT FINISH"), 0, ["a", "b"])[1])
+
+
+def test_a_line_that_vanishes_needs_an_entry_in_pccheck_removed(tmp_path):
+    import ci_pccheck_lines as L
+    before = {"full": ["a", "b"], "heavy": ["heavy.x"], "tour": ["tour.build", "tour.s1"]}
+    now = {"full": ["a"], "heavy": [], "tour": ["tour.build", "tour.s1", "tour.s2"]}
+    assert L.dropped(before, now, set()) == ["b", "heavy.x"]
+    f = tmp_path / "removed.txt"
+    f.write_text("# header\nb            # task 9999: went\n\n", encoding="utf-8")
+    assert L.removed(str(f)) == {"b"} and L.dropped(before, now, L.removed(str(f))) == ["heavy.x"]
+    assert L.dropped(before, {"full": ["b", "a"], "heavy": ["heavy.x"], "tour": before["tour"]}, set()) == []
+    # a line moved to another file (task 0585d1: pccheck/lines/<area>.py) is not gone
+    assert L.dropped({"full": ["a"]}, {"heavy": [], "full": ["a"]}, set()) == []
+    assert os.path.isfile(L.REMOVED)
+
+
+def test_the_precheck_refuses_a_vanished_line(monkeypatch):
+    P = _pre()
+    import ci_pccheck_lines as L
+    real = L.declared
+    monkeypatch.setattr(L, "declared", lambda ref=None: (dict(real(), full=["gone.line"] + real()["full"])
+                                                         if ref else real()))
+    problems = P.check_counts("HEAD")
+    assert len(problems) == 1 and "gone.line" in problems[0] and "pccheck_removed.txt" in problems[0]
+    monkeypatch.setattr(L, "removed", lambda path=L.REMOVED: {"gone.line"})
+    assert P.check_counts("HEAD") == []
+    assert P.check_counts(None) == [] and P.check_counts("no-such-ref-0585a") == []

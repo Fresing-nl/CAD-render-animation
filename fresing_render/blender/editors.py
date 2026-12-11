@@ -365,6 +365,7 @@ class FRESING_OT_blender_editors(bpy.types.Operator):
     is kept for every project and the next start"""
 
     bl_idname = "fresing.blender_editors"
+    fr_client_view = "its own poll greys it in the Client view, with the reason (task 0221)"
     bl_label = "Show Blender's editors"
 
     @classmethod

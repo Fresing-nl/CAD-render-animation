@@ -358,3 +358,73 @@ def test_a_backup_already_asked_about_is_not_asked_again(project, monkeypatch):
     monkeypatch.setitem(backups._S, "offered", set())
     assert backups.ask(force=True) and asked[0]["path"] == path
     assert not backups.ask(force=True) and len(asked) == 1
+
+
+def test_labels_and_the_picked_folder(project, tmp_path, monkeypatch):
+    """Task 0525: a backup made on request / before a Restore carries its label; the folder the user picks gets the
+    backups (one folder per project); a folder that cannot be written falls back with one line."""
+    from fresing_render.blender import prefs
+    p = prefs.get()
+    if p is None:
+        entry = bpy.context.preferences.addons.new()
+        entry.module = prefs.ADDON_ID
+        p = prefs.get()
+    share = tmp_path / "share é"
+    share.mkdir()
+    p.backup_folder = str(share)
+    try:
+        _change("work")
+        path = backups.make(force=True, label=core.SAVED, now=datetime(2026, 12, 9, 10, 30))
+        assert path == os.path.join(core.custom_folder(str(share), project),
+                                    "Crane é backup 2026-12-09 10-30 [saved].blend")
+        found = backups.project_backups(project)
+        assert [b.label for b in found] == [core.SAVED] and found[0].path == path
+        restored = backups.restore(path)
+        assert restored == project
+        labels = sorted(b.label for b in backups.project_backups(project))
+        assert core.BEFORE_RESTORE in labels                      # the work as it was, kept before the Restore
+        # the share is gone: the backups go to the usual place, with one line
+        blocked = tmp_path / "file"
+        blocked.write_bytes(b"x")
+        p.backup_folder = str(blocked / "inside")
+        backups._S["said"].clear()
+        folder, note = backups.target_folder(bpy.data.filepath)
+        assert folder == core.folder_next_to(bpy.data.filepath) and "cannot be written" in note
+        _change("more")
+        assert backups.make(force=True, now=datetime(2026, 12, 9, 11, 0))
+        assert bpy.context.scene.fresing.last_message.startswith("Backup saved") or "cannot be written" in \
+            bpy.context.scene.fresing.last_message
+        assert core.label_of(os.path.basename(backups.project_backups(project)[0].path)) == ""
+    finally:
+        p.backup_folder = ""
+
+
+def test_the_interval_is_one_to_thirty_minutes():
+    from fresing_render.blender import prefs
+    p = prefs.get()
+    if p is None:
+        entry = bpy.context.preferences.addons.new()
+        entry.module = prefs.ADDON_ID
+        p = prefs.get()
+    p.backup_minutes = 99
+    assert p.backup_minutes == 30
+    p.backup_minutes = 5
+
+
+def test_the_view_switch_hands_the_view_back_to_blender():
+    from fresing_render.blender import prefs, view_nav
+    p = prefs.get()
+    if p is None:
+        entry = bpy.context.preferences.addons.new()
+        entry.module = prefs.ADDON_ID
+        p = prefs.get()
+
+    class _R:
+        view_perspective = "PERSP"
+        lock_rotation = False
+    assert p.view_pointer is True and view_nav.free(None, _R())
+    p.view_pointer = False
+    try:
+        assert not view_nav.pointer_on() and not view_nav.free(None, _R())
+    finally:
+        p.view_pointer = True

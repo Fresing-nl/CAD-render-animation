@@ -33,7 +33,7 @@
  },
  "free_decay": {
   "after": {
-   "period_s": 3.9638788145286927,
+   "period_s": 3.9638787980146866,
    "roll_peaks_deg": [
     7.57,
     5.96,
@@ -46,7 +46,7 @@
    ]
   },
   "none": {
-   "period_s": 3.854372080851851,
+   "period_s": 3.854371552446887,
    "roll_peaks_deg": [
     9.8,
     9.61,
@@ -59,43 +59,84 @@
    ]
   }
  },
- "roll_10_min": {
+ "roll_20_min": {
   "Beaufort 4 (today's sea)": {
-   "before_0312": {
-    "two_sigma_deg": 18.90894694500689,
-    "max_deg": 35.27116797309745
+   "seed 107": {
+    "before_0312": {
+     "two_sigma_deg": 19.704607009887695,
+     "max_deg": 35.79705047607422
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 26.855165481567383,
+     "max_deg": 50.66119384765625
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 11.534944534301758,
+     "max_deg": 18.64667320251465
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 9.217392921447754,
+     "max_deg": 15.715662956237793
+    }
    },
-   "floaters2_no_roll_damping": {
-    "two_sigma_deg": 24.62846534125531,
-    "max_deg": 42.49766507529227
-   },
-   "floaters2_calibrated": {
-    "two_sigma_deg": 14.681696652640788,
-    "max_deg": 22.963668496568868
-   },
-   "floaters2_cd_eddy_8_sensitivity": {
-    "two_sigma_deg": 11.871127072087193,
-    "max_deg": 24.604548164171597
+   "seed 7": {
+    "before_0312": {
+     "two_sigma_deg": 20.015026092529297,
+     "max_deg": 36.7451057434082
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 22.837350845336914,
+     "max_deg": 35.460025787353516
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 10.777934074401855,
+     "max_deg": 18.07379913330078
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 9.233824729919434,
+     "max_deg": 16.751087188720703
+    }
    }
   },
   "North Sea type": {
-   "before_0312": {
-    "two_sigma_deg": 21.467535567854412,
-    "max_deg": 37.6448276477302
+   "seed 107": {
+    "before_0312": {
+     "two_sigma_deg": 23.074296951293945,
+     "max_deg": 44.57846450805664
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 25.8719425201416,
+     "max_deg": 38.2623176574707
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 13.582073211669922,
+     "max_deg": 25.00354766845703
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 11.61038875579834,
+     "max_deg": 17.76162338256836
+    }
    },
-   "floaters2_no_roll_damping": {
-    "two_sigma_deg": 34.186364867726084,
-    "max_deg": 56.38262801018741
-   },
-   "floaters2_calibrated": {
-    "two_sigma_deg": 17.153103704382474,
-    "max_deg": 30.01925647419267
-   },
-   "floaters2_cd_eddy_8_sensitivity": {
-    "two_sigma_deg": 14.208517443501636,
-    "max_deg": 23.375939663639024
+   "seed 7": {
+    "before_0312": {
+     "two_sigma_deg": 23.09821128845215,
+     "max_deg": 41.35624313354492
+    },
+    "floaters2_no_roll_damping": {
+     "two_sigma_deg": 28.87401008605957,
+     "max_deg": 49.634639739990234
+    },
+    "floaters2_calibrated": {
+     "two_sigma_deg": 14.227458953857422,
+     "max_deg": 23.12306785583496
+    },
+    "floaters2_cd_eddy_8_sensitivity": {
+     "two_sigma_deg": 11.044995307922363,
+     "max_deg": 19.342758178710938
+    }
    }
   }
  },
+ "roll_runs": "20 minutes each, beam on at the start (the heading is free and wanders), the sea's own seed 107 and seed 7; round 2 (Froude-Krylov pressure, added mass in momentum form, slow damping)",
  "why_29_deg": "The container's natural roll period (3.7 s; 3.4 s without added inertia) sits inside the Beaufort 4 sea's wave periods (Tp 5.0 s): it rolls in resonance, and its largest swings come with the bigger wave groups. 0312's damping is linear, about 12 % of critical at any roll: the swing grows in proportion to the group. Eddies shed at a box's sharp bilges damp with the square of the roll rate: little at small rolls, much at large ones, so the peaks are cut."
 }

@@ -1,8 +1,8 @@
 """Task 0584a: the counts merge driver – git settles the one-line counts and list ends every task raises.
 
-Files that every task appends to (``MIN_LINES_FULL``, ``MIN_CHECKS``, the GROUPS lists, tour / function stamps, the
-version lines) conflict at almost every merge of ``main``. ``.gitattributes`` names them ``merge=frcounts``; once the
-driver is installed in a clone, git calls this file for them:
+Files that every task appends to (``MIN_LINES_FULL``, ``MIN_CHECKS`` – both gone since task 0585a –, the GROUPS lists,
+tour / function stamps, the version lines) conflict at almost every merge of ``main``. ``.gitattributes`` names them
+``merge=frcounts``; once the driver is installed in a clone, git calls this file for them:
 two sides that each raised a count from the same base -> base + both raises; two sides that each added at the same
 place -> both kept (ours, then theirs); version lines -> the higher. Anything else stays a real conflict.
 A clone without the driver installed falls back to git's normal merge – nothing breaks.
