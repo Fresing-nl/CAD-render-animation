@@ -106,6 +106,8 @@ def select_level(context, node, part, tree, extend: bool = False, times: dict | 
             n += 1
         except RuntimeError:
             pass
+    from . import hover
+    hover.expect_selection()                # prep 0553c: the ray index stays (only the selection changes)
     if handlers._LAST["key"] != (part.name, True):
         handlers.ignore_next(part)          # the handler would run for this change: it must keep exactly this
     vl.objects.active = part

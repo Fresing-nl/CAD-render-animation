@@ -137,6 +137,8 @@ def register():
     context_menu.register()                  # task 0253: the right-click menu (switched with the quiet window)
     from .blender import pick
     pick.register()                          # task 0553a: the app's own left click (the part under the pointer)
+    from .blender import pick_list
+    pick_list.register()                     # prep 0553c: Alt+click = Pick from list
     from .blender import ops_usage
     ops_usage.register()                     # task 0181: counting, the session, My usage in the Help menu
     from .blender import ops_settings
@@ -394,6 +396,8 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import pick
     pick.unregister()                        # task 0553a: Blender's own left click back
+    from .blender import pick_list
+    pick_list.unregister()                   # prep 0553c
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews

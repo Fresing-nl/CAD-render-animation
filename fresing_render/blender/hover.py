@@ -264,6 +264,7 @@ def stats() -> dict:
 
 def stale() -> None:
     """The model changed: the boxes are made again before they are used."""
+    _B.pop("expect", None)
     _B["gen"] += 1
     _B["index"] = None
 
@@ -836,7 +837,14 @@ def _before_load(_dummy=None):
 def _on_update(_scene=None, depsgraph=None):
     """Task 0475: any change the depsgraph saw (a move, a joint, hide / show, an object added or removed, a mesh
     edited) makes the boxes stale; when a mesh changed, the meshes' own boxes are read again. Never looks at the
-    single updates' IDs (a model update frees many while this runs)."""
+    single updates' IDs (a model update frees many while this runs).
+
+    Prep 0553c: the selection change the app's own pick announced (``expect_selection``) keeps the boxes: nothing
+    moved. Before, the Alt+click list and the next click right after a click paid a new index
+    (0.12 s on the stress topside, ~0.85 s at 100k) or Blender's whole-scene ray."""
+    if selection_only(depsgraph):
+        _B["kept"] = _B.get("kept", 0) + 1
+        return
     stale()
     try:
         mesh = depsgraph is None or depsgraph.id_type_updated("MESH")
@@ -844,6 +852,25 @@ def _on_update(_scene=None, depsgraph=None):
         mesh = True
     if mesh:
         _MBOX.clear()
+
+
+def expect_selection() -> None:
+    """Prep 0553c: the app's own pick (a click, the Alt+click list, Page Up / Down) changed only what is selected /
+    active: the next depsgraph update keeps the boxes, if it changed no mesh and no collection and did update the scene
+    (a selection change updates OBJECT + SCENE, a move OBJECT alone – measured in Blender 5.2.3). Never reads
+    ``depsgraph.updates`` (task 0475's crash)."""
+    _B["expect"] = True
+
+
+def selection_only(depsgraph) -> bool:
+    """True when this update is the selection change the app announced (``expect_selection``); takes the mark."""
+    if not _B.pop("expect", False) or depsgraph is None:
+        return False
+    try:
+        return (depsgraph.id_type_updated("SCENE") and not depsgraph.id_type_updated("MESH")
+                and not depsgraph.id_type_updated("COLLECTION"))
+    except (AttributeError, ReferenceError, RuntimeError, TypeError):
+        return False
 
 
 @persistent
