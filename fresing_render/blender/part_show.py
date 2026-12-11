@@ -873,6 +873,7 @@ class FRESING_OT_part_show_clear(bpy.types.Operator):
     """Stop showing the clicked row's parts in the view"""
 
     bl_idname = "fresing.part_show_clear"
+    fr_client_view = "Esc ends a list row's picture (task 0476a)"
     bl_label = "Stop showing the row's parts"
     bl_options = {"INTERNAL"}
 

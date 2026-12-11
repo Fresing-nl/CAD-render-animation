@@ -875,6 +875,7 @@ class FRESING_OT_update_install(bpy.types.Operator):
     settings stay as they are"""
 
     bl_idname = "fresing.update_install"
+    fr_form = "popup"                 # a question before the app closes for an update: save the changes or not (task 0316)
     bl_label = "Update now"
 
     save: bpy.props.EnumProperty(

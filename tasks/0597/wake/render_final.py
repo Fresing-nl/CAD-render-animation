@@ -3,8 +3,8 @@ same sea, same speed – and the time-lapse clip. Each render's seconds, samples
 results/renders_final.json.
 
     taskset -c 1-3 ~/venv/bin/python tasks/0597/wake/render_final.py <work folder> [--scale 1.0] [--samples 24]
-        [--threads 3] [--only aft_day,top_turn,…,clip] [--clip 854x480] [--clip-samples 8] [--clip-every 1]
-        [--clip-modes round2] [--results <file>] [--moire]
+        [--threads 3] [--only aft_day,top_turn,…,clip] [--clip 854x480] [--clip-samples 10] [--clip-every 1]
+        [--clip-modes round2] [--results <file>] [--moire] [--recrop]
 
 ``<work folder>`` holds what is made on the way (the ship's and the boat's projects, the passage maps, lossless
 renders, the clip's frames); the pictures go to tasks/0597/wake/img/ (JPEG + a 100 % crop of 640 x 360 as PNG), the
@@ -22,7 +22,11 @@ The pictures (2560 x 1440 at scale 1), in the order they are made:
   aft_overcast   as aft_day, the sky closed
   dp_current     the ship holding her place over the ground, bow into a 0.5 m/s current, for 10 minutes: through the
                  water she sails 1 kn (today: Ahead 1 kn – the app's own way to say it; no thrusters pushing sideways)
-  clip           turn.mp4: the turn, the stop and the trail ageing as a time-lapse (x36: a frame = 3 s), round 2
+  clip           turn.mp4: the turn, the stop and the trail ageing as a time-lapse, round 2 only (x36: a frame = 3 s
+                 of the sail; from 30 s on; the last frame held 1.5 s) + turn_poster.jpg
+
+As run for the study (10 Dec 2026): the first five pairs with --threads 3 on cores 1-3, dp_current and the clip with
+--threads 4 on all four cores; then --recrop after three crop centres were moved.
 """
 import argparse
 import json
@@ -44,14 +48,15 @@ SHIP_VIEWS = {   # eye, at (m; x from the transom to the bow, z above the water)
 PICTURES = {     # kind, scenario, moment (s), knots, weather, view, sea detail, crop centre (share of the picture)
     "aft_day": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "aft", "LOW", (0.52, 0.50)),
     "top_turn": ("ship", "turn", 280.0, 10.0, "CLEAR_DAY", "drone", "LOW", (0.75, 0.53)),
-    "stern_close": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "stern", "MEDIUM", (0.36, 0.56)),
-    "fast_day": ("rib", "fast", 150.0, 20.0, "CLEAR_DAY", "wide", "LOW", (0.50, 0.40)),
+    "stern_close": ("ship", "straight", 600.0, 10.0, "CLEAR_DAY", "stern", "MEDIUM", (0.50, 0.56)),
+    "fast_day": ("rib", "fast", 150.0, 20.0, "CLEAR_DAY", "wide", "LOW", (0.49, 0.48)),
     "aft_overcast": ("ship", "straight", 600.0, 10.0, "OVERCAST", "aft", "LOW", (0.52, 0.50)),
-    "dp_current": ("ship", "straight", 600.0, 1.0, "CLEAR_DAY", "dp", "LOW", (0.50, 0.55)),
+    "dp_current": ("ship", "straight", 600.0, 1.0, "CLEAR_DAY", "dp", "LOW", (0.47, 0.50)),
 }
 SEA = {"ship": "North Sea", "rib": "Sheltered fjord"}
 LEAD = 150.0                 # s of straight sailing before the turn (the trail begins outside the picture)
 CLIP_SPEED, CLIP_FPS = 36.0, 12
+CLIP_HOLD = 1.5             # s the last frame stands at the end of the clip
 CLIP_FROM = 30.0            # s of the sail at the clip's first frame (she enters the picture)
 CROP = (640, 360)
 
@@ -148,10 +153,7 @@ def picture(work, blend, name, mode, args) -> dict:
         if os.path.getsize(jpg) <= 1.5e6 or q <= 70:
             break
         q -= 4
-    cw, ch = min(CROP[0], w), min(CROP[1], h)
-    x0 = int(min(max(crop[0] * w - cw / 2, 0), w - cw))
-    y0 = int(min(max(crop[1] * h - ch / 2, 0), h - ch))
-    im.crop((x0, y0, x0 + cw, y0 + ch)).save(os.path.join(HERE, "img", f"crop_{mode}_{name}.png"))
+    x0, y0, cw, ch = _crop(im, crop, name, mode)
     notes.update(picture=name, mode=mode, width=w, height=h, samples=args.samples, denoise=True, threads=args.threads,
                  engine="Cycles, processor", file=f"img/{mode}_{name}.jpg", jpeg_quality=q,
                  megabytes=round(os.path.getsize(jpg) / 1e6, 2), crop=f"img/crop_{mode}_{name}.png",
@@ -160,13 +162,38 @@ def picture(work, blend, name, mode, args) -> dict:
     return notes
 
 
+def _crop(im, centre, name, mode):
+    """The 100 % crop of a picture round ``centre`` (shares of its width and height) into img/."""
+    w, h = im.size
+    cw, ch = min(CROP[0], w), min(CROP[1], h)
+    x0 = int(min(max(centre[0] * w - cw / 2, 0), w - cw))
+    y0 = int(min(max(centre[1] * h - ch / 2, 0), h - ch))
+    im.crop((x0, y0, x0 + cw, y0 + ch)).save(os.path.join(HERE, "img", f"crop_{mode}_{name}.png"))
+    return x0, y0, cw, ch
+
+
+def recrop(work, res) -> None:
+    """The crops again from the lossless renders kept in the work folder (after a crop centre in PICTURES changed)."""
+    from PIL import Image
+    for name in PICTURES:
+        for mode in ("today", "round2"):
+            png = os.path.join(work, "final", f"{mode}_{name}.png")
+            if os.path.isfile(png) and f"{mode}_{name}" in res["pictures"]:
+                res["pictures"][f"{mode}_{name}"]["crop_at"] = list(_crop(Image.open(png).convert("RGB"), PICTURES[name][-1],
+                                                                          name, mode))
+
+
 def moire(work, blend, args) -> dict:
     """One test of the fine parallel lines near the camera in stern_close (today's side): the same corner of the
-    picture at full size with 24 and with 96 samples, and at a quarter of the size with 12 – into trials/."""
+    picture at full size with 24 and with 96 samples, at full size with the sea's Low detail, and at a quarter of the
+    size with 12 samples – into trials/."""
     import bpy
     import scene2 as S2
     out = {}
-    for tag, scale, samples in (("full_24", 1.0, 24), ("full_96", 1.0, 96), ("quarter_12", 0.25, 12)):
+    keep = PICTURES["stern_close"]
+    for tag, scale, samples, detail in (("full_24", 1.0, 24, "MEDIUM"), ("full_96", 1.0, 96, "MEDIUM"),
+                                        ("full_24_low", 1.0, 24, "LOW"), ("quarter_12", 0.25, 12, "MEDIUM")):
+        PICTURES["stern_close"] = keep[:6] + (detail,) + keep[7:]
         sc, _notes = _scene(work, blend, "stern_close", "today")
         S2.cycles(sc, int(2560 * scale), int(1440 * scale), samples, threads=args.threads)
         r = sc.render
@@ -174,6 +201,7 @@ def moire(work, blend, args) -> dict:
         r.border_min_x, r.border_max_x, r.border_min_y, r.border_max_y = 0.30, 0.55, 0.05, 0.30
         out[tag + "_s"] = S2.render(sc, os.path.join(HERE, "trials", f"moire_{tag}.jpg"))
         bpy.ops.wm.read_factory_settings(use_empty=True)
+    PICTURES["stern_close"] = keep
     return out
 
 
@@ -212,6 +240,9 @@ def clip(work, blend, args) -> dict:
     except OSError:
         font = ImageFont.load_default()
     names = {"today": "Today's app", "round2": "Round 2"}
+    for f in os.listdir(folder):                           # (frames of an earlier, other run)
+        if f.startswith("both_"):
+            os.remove(os.path.join(folder, f))
     shown, poster = 0, None
     for k in range(0, n, args.clip_every):
         both = Image.new("RGB", (len(modes) * cw, ch))
@@ -237,13 +268,14 @@ def clip(work, blend, args) -> dict:
     fps = CLIP_FPS if args.clip_every == 1 else 2
     for crf in (20, 23, 26, 29):
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i",
-                        os.path.join(folder, "both_%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", str(crf),
+                        os.path.join(folder, "both_%04d.png"), "-vf", "crop=trunc(iw/2)*2:trunc(ih/2)*2,tpad=stop_mode=clone:stop_duration=%g" % CLIP_HOLD, "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                        "-crf", str(crf),
                         "-movflags", "+faststart", out], check=True)
         if os.path.getsize(out) < 6e6:
             break
     (poster or both).save(os.path.join(HERE, "img", "turn_poster.jpg"), quality=88)
     notes.update(file="img/turn.mp4", poster="img/turn_poster.jpg", crf=crf, megabytes=round(os.path.getsize(out) / 1e6, 2),
-                 clip_seconds=round(shown / fps, 1), sea_type="North Sea", knots=10.0,
+                 clip_seconds=round(shown / fps + CLIP_HOLD, 1), last_frame_held_s=CLIP_HOLD, sea_type="North Sea", knots=10.0,
                  starts_at_s=CLIP_FROM, lead_s=LEAD,
                  camera={"eye_m": SHIP_VIEWS["drone_clip"][0], "looks_at_m": SHIP_VIEWS["drone_clip"][1],
                          "lens_mm": SHIP_VIEWS["drone_clip"][2]})
@@ -258,10 +290,11 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--only", default="")
     ap.add_argument("--clip", default="854x480")
-    ap.add_argument("--clip-samples", type=int, default=8)
+    ap.add_argument("--clip-samples", type=int, default=10)
     ap.add_argument("--clip-every", type=int, default=1)
     ap.add_argument("--clip-modes", default="round2")
     ap.add_argument("--moire", action="store_true")
+    ap.add_argument("--recrop", action="store_true")
     ap.add_argument("--results", default=os.path.join(HERE, "results", "renders_final.json"))
     args = ap.parse_args([a for a in sys.argv[1:] if not a.endswith(".py")])
     work = os.path.abspath(args.work)
@@ -277,6 +310,10 @@ def main() -> None:
                                                        "the cores this run was not pinned to"}
     if args.moire:
         res["moire_test"] = moire(work, blend, args)
+        S2.save_json(args.results, res)
+        return
+    if args.recrop:
+        recrop(work, res)
         S2.save_json(args.results, res)
         return
     want = [s for s in args.only.split(",") if s] or list(PICTURES) + ["clip"]

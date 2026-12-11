@@ -146,3 +146,5 @@ is a good candidate to run **before** Wave 0 as one task without adding to the c
 2. **The two own boxes in Light** (Learning-hub progress card, Place lock popups): ★ light grey like Blender's own
    menus in Light · keep them dark cards in every mode (like the lesson card, which stays dark – study 0549).
 3. **The Fr mark on a light top bar:** ★ the colour mark (dark Fr, green bar) · the charcoal mono mark.
+
+**Owner's answers (10 Dec 2026 23:4x, lead chat box): all ★** – 1 a light veil · 2 light grey like Blender's menus · 3 the colour Fr mark.

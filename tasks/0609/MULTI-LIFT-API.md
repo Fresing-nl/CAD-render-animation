@@ -36,7 +36,10 @@ lift = MM.Lift("Upend Column C-24", load, [c1, c2], holds,
   a `Hold(..., body=1)` hooks a crane to the beam, `links=[MM.Link((1, point), (0, point), length, name)]` are the legs
   between bodies. The points are where everything is **before the lift with every leg just tight**.
 - **Refused with `MM.LiftError`** (its text is the sentence for the user): 4 or more cranes (`MM.refused_words(n)`), a
-  crane that holds no point, a hold of an unknown crane, two cranes of one name, a load without mass.
+  crane that holds no point, a hold of an unknown crane, two cranes of one name, a load or spreader without mass, a
+  leg without length, a leg or link to a body that is not there, a spreader nothing holds.
+- **A tandem limit of 0 (or below) is "none entered"** – `Crane.entered` gives the limit that counts (None = none);
+  the row and the sheet both read it.
 - `Crane.plan.load_kg` is set by the core at every moment (the crane's share) – everything else in the `Plan` is
   0348's (contingency, hook block, counterweight, spread, `allowable_pa`, `mat`, `line_pull`, `limits`).
 
@@ -64,11 +67,23 @@ pr = MM.propose(lift, poses)            # raises LiftError("In “Upend” at 62
 pr.machines      # {crane: {lead motion name: lead_motions.LeadMotion}}  – one per phase, the crane's own joints
 pr.seq           # lead_motions.Sequence: rows ChildRow((crane, name), start %, end %)
 pr.start_values  # {crane: {joint: value}} at 0 %
-pr.keys          # {phase: [slider % of its keys]} – as many as the rope's 1° needs, never a count
+pr.keys          # {phase: [slider % of its keys]} – as many as the rope's 1° and the hooks' 10 cm need, never a count
+                 # (two phases of one name: "Move", "Move (2)" – as their lead motions)
 pr.rope_deg      # the most a rope is off plumb between the keys
 pr.lowered       # {crane: m its hook is lowered when it lets go} – further than everything that follows
-pr.notes, pr.problems
+pr.notes         # what stayed above a tolerance ("In “Upend” a rope still goes 1.4° off plumb near 62 % of the slider.")
+pr.problems      # what makes the plan impossible as it is – show them: "In “Lift”: The load's CoG lies outside its lift
+                 # points as planned: one rope would have to push – the load tips off that hook."
 ```
+
+- **Keys** (pick 3): a key is added in the middle of every stretch where a rope would leave plumb by more than 1°
+  **or a hook would be more than 10 cm (`MM.PLACE_TOL`) from where the plan has it** – so the load keeps its planned
+  way also where both hooks move alike and no rope leans (a way round something). Every via pose gets a key.
+- **A crane at its slew stop.** A boom standing at one end of a slew range of a whole turn (−180° = +180°) starts at
+  the end from which the lift is the short way (`pr.start_values` has it – **0610 writes the start values into the
+  crane's joints**). A lift that passes the stop anyway is refused: "In “Right” at 100 % of the slider: East would have
+  to slew through its stop to follow the load (its slew goes from -180° to 180°) – turn the crane (its heading) so
+  that its boom does not pass that stop."
 
 - `Pose(name, matrix, span, via, release, about, path, names)`: `matrix` = 4 × 4, the load **at rest → this pose**
   (None = stays where it is); `span` = the phase's weight on the slider; `via=True` = a point on the way, no phase ends
@@ -85,17 +100,20 @@ pr.notes, pr.problems
 ## 3. Play and check
 
 ```python
-m = lift.moment(p)                  # live: ~4 ms for two cranes in one plane, ~30 ms otherwise (4-core web session)
+m = lift.moment(p)                  # live: ~4 ms for two cranes in one plane; else 25–50 ms, with a spreader
+                                    # 70 ms (up to 160) – 4-core web session
 m = lift.moment(p, exact=True)      # the 3-D hang (lifting_hang.solve, hooks as fixed tops, started from the live pose)
-m.share        # {crane: kg} – PLAYED: from where the hooks really are
+m.share        # {crane: kg} – PLAYED: from where the hooks really are; hooks + m.resting = the load's mass.
+               # Below 0 = that rope pulls its hook UP (the load tipped over it) – m.problems says so
 m.plan_share   # {crane: kg} – by the plan (plumb ropes at the planned pose); None without a plan → the dashed curve
 m.angle        # {crane: degrees its rope pulls off plumb}
 m.resting      # kg the supports carry
 m.rows         # {crane: [lifting_path.Row]} – its own checks with its share + the rows below, in MM.ORDER
 m.row(crane, "TANDEM")
-m.hooks, m.values, m.poses (per body: 4 × 4 rest → now), m.tilt, m.apart, m.per_10cm, m.method, m.notes, m.problems
+m.hooks, m.values, m.poses (per body: 4 × 4 rest → now), m.apart, m.per_10cm, m.method, m.notes, m.problems
+m.tilt         # degrees the load's upright line leans from where it was at rest (a turn in plan is no tilt)
 
-ck = lift.check()                   # ~2 s for two cranes, ~7 s for three (4-core web session)
+ck = lift.check()                   # ~2 s for two cranes, ~7 s for three, ~8 s with a spreader (4-core web session)
 ck.events      # [lead_motions.Event] – also in lift.events and lift.seq.events
 ck.bands       # [MM.Band(start, end, most_kg, words)] – pick 7
 ck.worst       # {crane: lifting_path.Found}
@@ -108,13 +126,15 @@ lift.sheet_words()                  # the sheet's sentences (below)
 
 **Events** (`Event.data["id"]`, default name, `data["text"]`): `off` "Off the {stands_on}" · `handover:<crane>`
 "Handed over to {the crane left}" (two left: "{crane} lets go") – its share fell below 1 % of the load while the load
-hangs · `slack:<crane>` "{crane}'s rope slack" · `down` "Set down" – the load touches its end supports. A second event
+hangs · `slack:<crane>` "{crane}'s rope slack" · `down` "Set down" – the load touches its end supports ("The load touches down: the hooks
+carry less from here."). A second event
 of one kind gets `#2`. `lift.names` = {id: the user's name} is what 0610 saves beside the Sequence.
 
 **The live hang** is exact statics in the plane for two cranes whose ropes and the load's CoG lie in one upright plane
-(one leg, or two mirrored legs, per crane). Every other lift (three cranes, a spreader, cranes outside the load's plane)
-uses the 3-D hang at once: about 30 ms a step – **0611: while the slider is dragged show `m.plan_share` and call
-`moment` when the mouse rests (or every third step)**; `moment(p, start=previous.poses)` starts from the moment before.
+(one leg, or two mirrored legs, per crane); it does not depend on what was asked before (any `p`, any order). Every
+other lift (three cranes, a spreader, cranes outside the load's plane) uses the 3-D hang at once: 25–50 ms a step, a
+spreader 70–160 ms – **0611: while the slider is dragged show `m.plan_share` and call `moment` when the mouse rests
+(or every third step)**.
 
 ## 4. The rows and their words
 
@@ -132,8 +152,19 @@ All are `lifting_path.Row` (`id`, `title`, `status`, `use`, `value`, `limit`, `w
   It applies through the whole lift, also while the crane carries alone (after a hand-over).
 - `PLUMB` measures the angle of the pull of all of a crane's legs together against plumb.
 - `APART`: booms (and jibs), ropes and hook blocks as centre lines – like 0349's clearance row, no mesh clash.
-- Not a row, a problem sentence (`m.problems`): three hooks on one line; a load "not steady between its hooks" (its
-  CoG above the line between its lift points); "The hang could not be worked out exactly at this moment …".
+- **Problem sentences** (`m.problems`, `ck.problems`, `pr.problems` – not rows; a row's colour does not show them, so
+  **0610 / 0611 show them with the rows**):
+  - "Three hooks on one line: the shares depend on how stiff the ropes and the load are – statics cannot say." – the
+    three `TANDEM` rows are then **not checked** ("Tandem limit: not checked – three hooks on one line: …"), never green;
+  - `MM.PLAN_TIPS` "The load's CoG lies outside its lift points as planned: one rope would have to push – the load
+    tips off that hook.";
+  - "The load does not hang as planned here: it is turned 54° from the plan's pose – its CoG does not come under its
+    lift points the way the plan has it." (more than `MM.AS_PLANNED` = 15° from the plan while it hangs);
+  - "West's rope pulls its hook upwards with 0.13 t: the load has tipped over that hook – a hook cannot hold a load
+    down.";
+  - a load "not steady between its hooks" (its CoG above the line between its lift points – from the exact hang, so
+    at Check, not while dragging two cranes in one plane);
+  - "The hang could not be worked out exactly at this moment …".
 - **The band's warning** (`Band.words`, also in `ck.notes`): "Between 70 % and 84 % of the slider a few centimetres
   move tonnes: 10 cm of hook place moves a crane's share by up to 7.6 t. Crane 2 lets go at 85 %."
 - **4 or more hooks** (`MM.refused_words(4)`): "With 4 hooks the shares depend on how stiff the ropes and the load are –

@@ -1,6 +1,6 @@
 # 0645 – Study: the 360° photo background round 2 – the machine really stands in the photo (findings + prototype + pick page)
 
-**Who:** worker · **Status:** running · **Branch:** `task/0645-photo-ground-round-2`
+**Who:** worker · **Status:** done – findings (pick page `tasks/0645_page/`) · **Branch:** `task/0645-photo-ground-round-2`
 **Started by:** lead, 10 Dec 2026 (owner 22:36 + "Go" 22:57) · **Model:** Opus · effort High
 **Area:** findings only: this file (report), `tasks/0645/` (scripts, measurements), a pick page `tasks/0645_page/`
 (index.html + img/). Every push `[skip ci]`, touching only these and this task's TASKS.md row. **No change to
@@ -94,10 +94,54 @@ and from Blender's own manual.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** worker, Claude Code on the web, 10 Dec 2026. Branch `task/0645-photo-ground-round-2` (tasks/ only).
 
 **In short:**
+- **Today's "Stand on its ground" works for a small machine at eye height** (the test mill looks real on 6 of 8
+  photos). Mid-size (test crane, camera 12 m out): the ground in front smears radially, upright things in the photo
+  (crates, bollards, planes) lie smeared on the floor. Large (AT-100, camera 56 m out): the foreground is streaks on
+  every photo but plain asphalt. Indoors (hangar) is the hardest case. That is geometry: one 2k pixel covers 1 cm of
+  ground 2 m from the photo's point, 19 cm at 10 m, 73 cm at 20 m (`tasks/0645/ground_texels.txt`).
+- **Two faults (fix pack):** **F1** the photo is projected from the scene's origin, not from above the machine's floor
+  (`surroundings._photo_update` sets `fr_origin` = (0, 0, h) in world space): the mill acts as if photographed at
+  2.6 m, the crane's photo point lies 4.3 m to its side, the AT-100's 6.4 m. Fixed in the prototype, the crane stands
+  on the path instead of smeared sand – the biggest single gain. **F2** the ground colour (photo × π ÷ E) is not
+  capped: up to ~4 in the hangar (2.5 % above 1), the floor burns out white – cap at 0.9 (no outdoor photo changes).
+- **Worth building:** a flat part sized from the machine + a soft rise into the dome (crates stand up); "Photo taken
+  at" measured from two clicked ground points of known distance (Poly Haven publishes no height; every ground distance
+  scales with it – Mall Parking Lot measured 1.52 m from its 2.5 m bays); puddles (1.15 ×); a 4k ground with 2k light;
+  "Hide the tripod" for own photos; two Level values; the ground in the Web 3D page (three.js `GroundedSkybox`, already
+  in the bundled model-viewer 4.4.0).
+- **Not worth it:** relief and gloss from the photo (hardly visible, 1.34–1.42 ×); the shadow catcher (shows the photo
+  from the wrong place, 1.37 ×); the world-shader way (same picture, no surface for wet ground, 1.20 ×). A
+  camera-matched backplate gives the sharpest still but one fixed view, matched by eye – a later mode.
+- **Found on the way:** when the camera stands outside the dome, Blender shows the plain photo there – at eye height
+  that reads better than the stretched ground for a big machine (AT-100). The build must choose on purpose.
+- Pick page `tasks/0645_page/index.html`: 14 picks with ★, the limits table, the how-to for own 360° photos
+  (Insta360 X5), a build-task table (a fix pack · b ground looks · c measure / level · d sharp ground · e Web 3D ·
+  f guide · g backplate later · h JPG photos later).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (name the machine and the model): the web machine, 4 cores, **no graphics card**, Cycles on the
+processor, 64 samples, Blender 5.2.3 as a Python module with the app's own import, `render.render_still` and set-up;
+the prototypes patch `blender/surroundings` at run time (`tasks/0645/protos.py`), no app code changed. Models: test
+mill, test crane, Lifting AT-100 in Working pose. Photos: 8 from Poly Haven (CC0, licence read at
+polyhaven.com/license on 10 Dec), downloaded with the app's `core/polyhaven.py` at 1k / 2k / 4k, 8k / 16k for
+Factory Yard and Mall Parking Lot; not committed. 24 base renders + 32 prototypes (1280 × 720; the sharpness series
+1920 × 1080 with 100 % crops) + 9 camera sweeps (960 × 540) – **pictures are 1280 wide, not 1920**: a render took
+20–120 s, so 1920 would have fitted the 6-minute rule; I kept 1280 to fit 65 renders into the session (≈ 2.25 × more
+time at 1920), and the sharpness question was rendered at 1920. Render time per change in section 8 of the page
+(e.g. puddles 1.15 ×, wet all over 1.27 ×, relief 1.34–1.42 ×, catcher 1.37 ×, world shader 1.20 ×, F1 / shape /
+softer shadow / tripod / bigger ground ≤ 1.06 ×). Memory (whole process peak, 1920 px): ground from 2k 2.33 GB, 4k
+2.47, 8k 2.86, 16k 4.40, light and ground 16k 8.02 GB. Downloads: 2k 4.7 MB, 4k 19 MB, 8k 77 MB, 16k 287 MB. Build of
+the photo ground 0.13–0.3 s, every prototype adds < 0.1 s. Page checked headless (Chromium) at 1280 and 390 px: no
+console errors, no sideways scroll, every picture present, the Copy bar line follows the radios.
 
 **Open points / follow-up tasks:**
+- Not checked here (no graphics card): the 3D view in Material Preview / Quick look (the dome is a wire cage there by
+  code), and every time on an RTX 3090 – the GPU memory numbers on the page are expectations.
+- No camera-ride animation was rendered; the animation row of the limits table comes from the geometry and the still
+  sweep.
+- The shape's rule (dome round the camera vs plain photo beyond the flat part) needs a decision in build task a.
+- The Insta360 X5 facts in the how-to are marked "check in the camera's manual"; no photo of the owner's was used.
+- F1 changes how existing projects look (allowed before the baseline; say it in What's new).
+- Runs: none (tasks/-only pushes, `[skip ci]`). Subagents: none.

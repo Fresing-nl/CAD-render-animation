@@ -129,6 +129,7 @@ class FRESING_OT_rule_set_switch(bpy.types.Operator):
     what will change. Parts you put in a group by hand stay there; Undo goes back"""
 
     bl_idname = "fresing.rule_set_switch"
+    fr_form = "popup"                 # a question: Switch rule set (with what changes) or not
     bl_label = "Switch rule set"
     bl_options = {"REGISTER", "UNDO"}
     bl_property = "name"
@@ -220,6 +221,7 @@ class FRESING_OT_rule_set_save_as(bpy.types.Operator):
     the project uses the new one from now on"""
 
     bl_idname = "fresing.rule_set_save_as"
+    fr_form = "window"
     bl_label = "Save as new rule set"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -268,6 +270,7 @@ class FRESING_OT_rule_set_new_empty(bpy.types.Operator):
     Find & sort parts and 'Make it a rule'. Parts you put in a group by hand stay there"""
 
     bl_idname = "fresing.rule_set_new_empty"
+    fr_form = "window"
     bl_label = "New, empty rule set"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -310,6 +313,7 @@ class FRESING_OT_rule_set_rename(bpy.types.Operator):
     """Renames a rule set. Other projects that use it keep their own copy under the old name"""
 
     bl_idname = "fresing.rule_set_rename"
+    fr_form = "window"
     bl_label = "Rename rule set"
     bl_options = {"REGISTER", "UNDO"}
     bl_property = "name"
