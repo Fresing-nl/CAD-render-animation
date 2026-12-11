@@ -298,6 +298,15 @@ def _stand_off() -> None:
         _DRAW["handler"] = None
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_stand() -> None:
     from . import form_window, xviews
     st = xviews._S["stand"]
@@ -321,6 +330,11 @@ def _draw_stand() -> None:
         gpu.state.depth_test_set("LESS_EQUAL")
         sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
         sh.uniform_float("viewportSize", (context.region.width, context.region.height))
+        under = _under()
+        if under is not None:
+            sh.uniform_float("lineWidth", 5.5)
+            sh.uniform_float("color", under)
+            batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
         sh.uniform_float("lineWidth", 1.5)
         sh.uniform_float("color", (*main, 0.9))
         batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)

@@ -147,6 +147,15 @@ def _wall_quads(pts: list, thickness: float, closed: bool = False) -> list:
     return D.outlines(ws)
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def draw_view() -> None:
     from . import maker_window
     ctx = bpy.context
@@ -159,6 +168,7 @@ def draw_view() -> None:
     line = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
     fill = gpu.shader.from_builtin("UNIFORM_COLOR")
     scale = ctx.preferences.system.ui_scale or 1.0
+    under = _under()
 
     def loops(shapes, col, width=2.0):
         if not shapes:
@@ -168,6 +178,10 @@ def draw_view() -> None:
             for a, b in zip(sh, sh[1:] + sh[:1]):
                 pos += [(a[0], a[1], Z), (b[0], b[1], Z)]
         line.uniform_float("viewportSize", (region.width, region.height))
+        if under is not None:
+            line.uniform_float("lineWidth", (width + 4.0) * scale)
+            line.uniform_float("color", under)
+            batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
         line.uniform_float("lineWidth", width * scale)
         line.uniform_float("color", col)
         batch_for_shader(line, "LINES", {"pos": pos}).draw(line)
