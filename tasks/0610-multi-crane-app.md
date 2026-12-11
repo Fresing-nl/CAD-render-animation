@@ -1,6 +1,6 @@
 # 0610 – Multi-crane lift M2: in the app – the lift item, the generated lead motions, the master slider
 
-**Who:** worker · **Status:** running (11 Dec, branch `claude/exciting-bohr-rpzya5`) · **Branch:** `task/0610-multi-crane-app`
+**Who:** worker · **Status:** done (11 Dec, 0.2.467, branch `claude/exciting-bohr-rpzya5`) · **Branch:** `task/0610-multi-crane-app`
 **Started by:** lead, 11 Dec 2026 (study 0573 picked 10 Dec 21:55, all ★; prep P0610 `tasks/0610_prep/`) · **Model:**
 Opus · effort High
 **Area:** new `fresing_render/blender/lifting_multi.py`, `lifting_multi_table.py`, `lifting_multi_sets.py`,
@@ -134,10 +134,68 @@ cranes (0614), hoists (0615), `core/lifting_set.py` (0602 / 0605).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026 (branch `claude/exciting-bohr-rpzya5`).
 
 **What changed:**
+- `blender/lifting_multi.py` (new): the lift item's logic – add (refuses 4+ cranes and a second lift on one load),
+  `problems` in plain words (load / crane gone, not proposed, master / crane motion deleted, changed by hand, slider
+  joint gone), the core lift from the project (cranes, load at rest, holds – from Rigging or a gear-window set),
+  Propose → one lead motion per crane phase (`in_menu` off, `made_by` = the lift's uid) + the master (the lift's name,
+  ChildRows + the slider joint's row, stops at the events); `made` = a fingerprint + the count of crane motions
+  (touch-up and deletion told apart); Check → events as stops, user names kept (`rename_event`); Delete (button and
+  the editor's Delete on the master, after a question); model update (off the hang before, on again + a new table
+  after); reopen (a new table by a job). Joints a crane's lift motions do not move are held at the lift's start by its
+  first motion, so the slider puts a hand-moved slew back.
+- `blender/lifting_multi_table.py` (new, piece B): the load's table (every 1 % + keys + events, refined to 0.5 mm
+  between samples), the hang empty per body with 7 simple-expression table drivers on the slider joint (scripts off),
+  Child Of on the load's parts, the share bars' cache, the timer job (a long table is made in steps; 1 % quick table
+  first), `stale` / `refresh_if_stale`.
+- `blender/lifting_multi_sets.py` (new, piece C): a gear-window set's starts read as the lift's holds, spreaders and
+  links (read-only walk; `lifting_set.problems` unchanged – lead's answer 2), spreaders drawn as bodies 1, 2 ….
+- `blender/ui_lifting_multi.py` (new) + one line in `ui_lead_motions.py`: the share bars under the master's slider in
+  the Lead motions drop-down and the Client view (crane · t · % · use % · rope angle), read-only.
+- `core/lifting_multi.py`: `Lift.set_plan(poses, lowered)` (lead's answer 5) + its test.
+- `props.py`: `FRMultiLift` (+ crane / hold / event rows), `FRLeadMotion.made_by`, `FRLifting.multi_lifts`;
+  `tests/data/compat/fields.json` marked (no guesses).
+- Hooks: Rigging's Hang refuses a load in a lift in one sentence (lead's answer 1); removing a crane takes the load off
+  the hang; model update and load handlers call the lift's.
+- PC-check line `lifting.multi_slider`, real-app test `liftingmulti` (19 checks), guide paragraph in Lead motions.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Blender 5.2.3 as a module and real Blender under xvfb; two AT-100s and a
+12 t beam, 9 m, two lift points with 5 m legs):
+- The load against the played hang `lift.moment(p)` at ¼ % steps: ≤ 1 mm everywhere after refinement (0.20 mm worst
+  in the prototype test; it was 2.5–4.1 mm with the plain 1 % table, found by the real-app test and the tester);
+  after a Build within 5 mm; only simple-expression drivers.
+- Propose 0.5–1.0 s, a slider step 0.16–0.40 ms (real app / PC check), a share-bar draw ~0.4 ms (< 1 ms).
+- PC check line alone: OK – West 6.0 t, East 6.0 t at 50 %, the beam 0.00 mm from its hang, 2.16 m from its rest.
+- Tests: 106 in the multi-lift / lead-motion files (new: `test_lifting_multi_app.py`, `_table.py` 8, `_sets.py` 5,
+  `_break.py` 20, set_plan 1) + lifting, rigging, fields, functions 77; real app `liftingmulti` 19/19 (incl. Ctrl+Z /
+  Ctrl+Shift+Z of Propose, Client view, Delete on the renamed master).
+- Subagents: **B** (worktree) wrote the table / drivers / job module and its tests; on the worker's report of 2.5 mm
+  between samples it made 0.5 mm refinement the default. **C** (worktree) wrote the gear-window set reading and its
+  tests. **E** (worktree, did not write A–D) wrote 20 break tests from the brief: 7 failed at first. Re-done by the
+  worker after merging: the load measured at its hang when Propose ran again with the slider moved (2.16 m off) and
+  after a model update (2.15 m off) – an update after taking it off; a refused Propose hung the load again with a
+  crane gone; a deleted crane motion read as "changed by hand" (the master was counted as a crane motion by an `is`
+  comparison of Blender items, and the master's bar goes with the motion); a slew moved by hand was not put back by
+  the slider (465 mm; two lifts on one pair of cranes 1,009 mm); one share-bar draw at 1.2 ms (the fingerprint worked
+  out twice a draw). All 20 pass now. Pieces A and D (the item, the hooks, the bars) were the worker's.
+- Runs: 4 lane runs while building; full run 1 red (share-bar draw 1.04–1.10 ms on GitHub's runners, the PC line's
+  `since=` ahead of the app's version); full run 2 green after re-running one job (a lifting-plan drag-speed test of the
+  single-crane plan, 0.47 ms against 0.46 allowed – code this task did not touch); after the claim (0.2.467) a full run
+  (a conflict settled by hand: main's 0585a moved the real-app list into each script's `META`) green; then a docs run
+  on `main` for task-list files merged once more.
+- Version 0.2.467.
 
 **Open points / follow-up tasks:**
+- The share bars look at the lift again twice a second (a timer while they are drawn), so a touch-up by hand shows
+  within ~0.5 s; a draw only reads (0.15 ms in the real app).
+- The crane phases' lead motions still show in the Lead motions menu: honouring `in_menu` is task 0572d's.
+- Two lifts on the same cranes share the cranes' joints: whichever slider moved last sets them (each lift's master
+  puts every joint back to its own start).
+- In a background Blender (render queue, PC check) the share bars' table is not made after a reopen (nothing draws
+  them); the load's drivers come with the file and play.
+- Piece C's gaps: an earlier single-start gear spreader is not used as a body; hoist chains / master links add no
+  length.
+- Three cranes: the refined table is 1.7 mm worst at 99.97 % (two cranes ≤ 0.2 mm).
+- The window of the lift (crane picks, limits, Check's event list) and the tour stop are 0611's.
