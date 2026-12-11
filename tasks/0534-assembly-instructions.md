@@ -130,6 +130,26 @@ User tests B3 (E4: "I still need my step sheets"), the owner's pick M7.
 - `xviews.py`, `freeways.py`, `ops_xviews.py`, `ui_xviews.py` (the Exploded views lane): read only; a change there goes
   to that lane.
 
+## Design (worker, 11 Dec – the API the pieces share)
+
+- `core/instructions.py` (no Blender): `Piece` (uid, name, file, fastener, lo/hi box m, axis, window, status, parts),
+  `plan(pieces) -> [Step]` (refuses > `MAX_PIECES` 300 with `TooMany`), `lines_of` (counted by `core.parts_list.rows`;
+  a sub-assembly piece one line "sub-assembly, N parts"), `line_key`, `bill(steps) -> [(item, Line, [steps])]`,
+  `items_of(bill)`, `step_items(step, items, by) -> {uid: item}`, `state_at(steps, k) -> {uid: placed|new|hidden}`,
+  `step_distance(length, full)` (length x 1.3, at most the plan's), `frame_distance(pts_cam, tx, ty)` /
+  `ortho_scale(pts, aspect)` (8 % margin), `to_data` / `from_data` (the queue job's plain data), `summary`.
+- `core/instructions_sheet.py`: `Info` (project, assembly, date, version, cover, pictures {step: (rgb, w, h)},
+  balloons {step: [(item, x, y)] 0 … 1 from the picture's bottom left}), `balloon_places(points, box)`,
+  `build(steps, bill, info, paper, per_page) -> pdf.Document`, `write(path, …)`.
+- `blender/instructions.py`: `views(scene)` (Realistic views), `pieces(scene, view) -> ([Piece], Read)` (boxes and axes
+  from the CAD places in the target's frame – nothing is moved), `steps_of(scene, view) -> (steps, pieces, read)`,
+  `Picture` (a context: hides outside the target, trail tick, active view, camera – everything put back on exit),
+  `place_step(scene, read, steps, k)`, `frame(scene, cam, objs)`, `balloons(scene, cam, read, step, items)`,
+  `run(scene, job, progress, should_stop) -> generator` (one picture per call, then the PDF; the queue job and tests).
+- `blender/ops_instructions.py`: `fresing.instructions` (a function window: view, camera, quality, paper, per page,
+  item numbers; Make = `queue.add_job(scene, "INSTRUCTIONS")` with the steps as data; `fr_client_view`).
+- Saved: `props.FRInstructions` at `scene.fresing.instructions` (view, camera, quality, paper, per_page, balloons).
+
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:**
