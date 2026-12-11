@@ -28,7 +28,7 @@
    ],
    "build": "build_faces",
    "added": "0.2.47",
-   "changed": "0.2.370"
+   "changed": "0.2.463"
   },
   {
    "id": "decals",
@@ -4474,10 +4474,10 @@
    "group": "Output",
    "set": "faces",
    "title": "Automatic backups",
-   "see": "Fresing > Restore a backup… opens a window of its own (it stays open while you work) listing a backup of this Learning hub project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In Fresing Settings > Backups the switch Automatic backups is, every 5 minutes, keep the last 5 and one a day for 7 days.",
+   "see": "Fresing > Restore a backup… opens a window of its own (it stays open while you work) listing a backup of this Learning hub project made just now (Today and the time, its size), with Restore and a folder button. Restore keeps your work as a backup first, then opens the backup. In Fresing Settings > Backups the switch Automatic backups is, every 5 minutes (1–30), keep the last 5 and one a day for 7 days; a Backup folder (a share for a team) and Back up now. Each backup in the list says why it was made – this one says automatic.",
    "where": "Fresing menu > Restore a backup…; Fresing menu > Settings… > Backups",
    "since": "0.2.187",
-   "changed": "0.2.370",
+   "changed": "0.2.463",
    "shot": "Painted faces",
    "animation": "",
    "at": 0.0,
@@ -4931,9 +4931,9 @@
    }
   },
   "faces": {
-   "fp": "5a616d84fe89f89d",
+   "fp": "159862630851524f",
    "added": "0.2.47",
-   "changed": "0.2.370",
+   "changed": "0.2.463",
    "models": [
     "test_faces_r.step"
    ],
@@ -4949,9 +4949,9 @@
      "changed": ""
     },
     "backups": {
-     "fp": "54e9dd74d3a816ca",
+     "fp": "4fd18c5c4bb4bfb3",
      "since": "0.2.187",
-     "changed": "0.2.370"
+     "changed": "0.2.463"
     }
    }
   },
