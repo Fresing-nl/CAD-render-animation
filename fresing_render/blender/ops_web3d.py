@@ -42,6 +42,7 @@ class FRESING_OT_web3d_export(bpy.types.Operator):
     is made too: send that one"""
 
     bl_idname = "fresing.web3d_export"
+    fr_form = "popup"                 # a question before the file browser: bake the shadows anyway
     bl_label = "Export web 3D model"
     bl_options = {"REGISTER"}
 

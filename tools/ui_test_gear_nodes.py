@@ -6,7 +6,10 @@ shown, 48–56 px on a node (owner 7 Dec) with no name or use % cut short, dots 
 snap, no empty step), a refused drop with a long message wrapped inside the canvas, a node dragged onto another with
 its branch, the gear strip (a click with a node selected, with nothing selected, hover, 100 % and 200 %), X in a chain /
 with a branch / on the start, Ctrl+C / Ctrl+V, the Client view (read-only), a click → ON_CLICK, a frame hung by two legs,
-a drop at 41 and 190 nodes timed (≤ 50 / ≤ 150 ms with the redraw). Pictures for the owner go to $UITEST_OUT/img.
+a drop at 41 and 190 nodes timed (≤ 50 / ≤ 150 ms with the redraw). Task 0548, the fold "× n": a 4-leg set shows
+one leg with "× 4", a click on the badge unfolds to four, Fold alike folds again, a swivel from the strip on the folded
+leg goes to all four and one Ctrl+Z takes all four back, the 190-node set folded / unfolded (columns, redraw ms,
+pictures). Pictures for the owner go to $UITEST_OUT/img.
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/gn xvfb-run -a -s "-screen 0 2560x1440x24" blender \\
         -p 0 0 2560 1440 --app-template fresing_render --enable-event-simulate --python tools/ui_test_gear_nodes.py
@@ -307,6 +310,7 @@ def s_start():
     S["clicks"] = []
     GN().ON_CLICK.append(lambda gid: S["clicks"].append(gid))
     GN().canvas(a, bpy.context.scene)
+    GN().STATE["fold_on"] = False                     # the checks of 0545 reach every node; the fold's own at the end
     use_set(sets().c_0478_b)
     return 1.5
 
@@ -1061,6 +1065,150 @@ def timing(n, limit):
 
 timing(41, 50.0)
 timing(190, 150.0)
+
+
+# ----- task 0548: the fold "× n" ------------------------------------------------------------------------------------------
+
+def badge_xy(gid):
+    """The window point in the middle of a node's "× n" badge."""
+    r = region()
+    x0, y0, x1, y1 = GN().badge_box(node(gid), GN().fac())
+    x, y = r.view2d.view_to_region((x0 + x1) / 2, (y0 + y1) / 2, clip=False)
+    return r.x + x, r.y + y
+
+
+def legs():
+    g = graph()
+    return GL().kids(g, gid_of("quad_set", 0, g))
+
+
+@step
+def s_fold_set():
+    if settle() == "again":                           # the timings' refused drops take Blender's steps back first
+        return "again"
+    GN().STATE["fold_on"] = True
+    GN().STATE["open"].clear()
+    use_set(LS().template("4 legs"))
+    home()
+    log("fold set:", len(graph().nodes), "nodes,", len(tree().nodes), "drawn")
+    return 0.8
+
+
+@step
+def s_fold_shown():
+    if settle() == "again":
+        return "again"
+    log("fold shown:", len(graph().nodes), "nodes,", len(tree().nodes), "drawn,", GN().STATE["undos"], "undos")
+    redraw()
+    with ov():
+        bpy.ops.wm.redraw_timer(type="DRAW", iterations=1)
+    lg = legs()
+    b = GN().STATE["badges"].get(lg[0])
+    check("a 4-leg set: one leg drawn, with a badge × 4", len(tree().nodes) == 5 and b is not None and b[1] == 4,
+          f"{len(tree().nodes)} nodes, badge {b}")
+    shot("0548_1_four_legs_folded")
+    S["fold_text"] = text()
+    x, y = badge_xy(lg[0])
+    click(x, y)
+    return 0.6
+
+
+@step
+def s_fold_unfolded():
+    check("a click on × 4 unfolds to four legs (the set unchanged)", len(tree().nodes) == 14
+          and text() == S["fold_text"], f"{len(tree().nodes)} nodes · {GN().STATE['msg']}")
+    shot("0548_2_four_legs_unfolded")
+    check("Fold alike is offered while unfolded", GN().can_fold())
+    with ov():
+        bpy.ops.frgear.fold()
+    return 0.6
+
+
+@step
+def s_fold_again():
+    check("Fold alike: one leg again", len(tree().nodes) == 5 and not GN().can_fold(), len(tree().nodes))
+    sh = GL().kids(graph(), legs()[0])[0]
+    click(*node_xy(node(sh)))
+    return 0.5
+
+
+@step
+def s_fold_selected():
+    check("a folded node clicked: the words say a change goes to all four",
+          GN().STATE["msg"] == "Changes go to all 4 shackles – unfold to change one.", GN().STATE["msg"])
+    tools = region(kind="TOOLS")
+    click(tools.x + tools.width // 2, tools.y + tools.height - 4)        # the first click into a region only focuses it
+    return 0.4
+
+
+@step
+def s_fold_strip():
+    click(*strip_cell("Swivel"))
+    return 0.6
+
+
+@step
+def s_fold_edited():
+    if settle() == "again":
+        return "again"
+    g = graph()
+    n = sum(1 for x in g.nodes if x["kind"] == "swivel")
+    check("a swivel on the folded leg goes to all four legs (still folded), and the words say so",
+          n == 4 and len(tree().nodes) == 6 and GN().STATE["msg"].endswith("On all 4 shackles."),
+          f"{n} swivels · {GN().STATE['msg']}")
+    shot("0548_3_four_legs_edited")
+    key("Z", ctrl=True)
+    return 0.8
+
+
+@step
+def s_fold_undo():
+    if settle() == "again":
+        return "again"
+    n = sum(1 for x in graph().nodes if x["kind"] == "swivel")
+    check("one Ctrl+Z after an edit of a folded leg brings all four back as they were",
+          text() == S["fold_text"] and n == 0 and len(tree().nodes) == 5, f"{n} swivels")
+    return 0.3
+
+
+def wide(folded):
+    def a():
+        if settle() == "again":
+            return "again"
+        GN().STATE["fold_on"] = folded
+        GN().STATE["open"].clear()
+        use_set(lambda: sets().big(200), push=False)
+        home()
+        return 0.8
+
+    def b():
+        ms = []
+        for _ in range(5):
+            redraw()
+            with ov():
+                bpy.ops.wm.redraw_timer(type="DRAW", iterations=1)
+            ms.append(GN().STATE["draw_ms"] + GN().STATE["pixel_ms"])
+        g = graph()
+        cols, rows = GL().size(g, GN().folding(g).hide)
+        tag = "folded" if folded else "unfolded"
+        R["times"][f"redraw_190_{tag}"] = [round(x, 1) for x in ms]
+        R[f"columns_190_{tag}"] = [cols, rows, len(tree().nodes), round(zoom(), 3)]
+        log(f"190 nodes {tag}: {cols} columns x {rows} rows, {len(tree().nodes)} nodes drawn, "
+            f"redraw {min(ms):.1f} ms, zoom {zoom():.2f}")
+        shot(f"0548_{4 if folded else 5}_190_nodes_{tag}")
+        if folded:
+            check("the 190-node set folded: 2 columns, drawn at 100 %", cols == 2 and abs(zoom() - 1.0) < 0.03,
+                  R[f"columns_190_{tag}"])
+        else:
+            check("the 190-node set unfolded: 52 columns, the redraw slower than folded",
+                  cols == 52 and min(ms) > min(R["times"]["redraw_190_folded"]), R[f"columns_190_{tag}"])
+        return 0.3
+    a.__name__, b.__name__ = f"wide_{folded}_a", f"wide_{folded}_b"
+    STEPS.extend([a, b])
+
+
+wide(True)
+wide(False)
 
 
 @step

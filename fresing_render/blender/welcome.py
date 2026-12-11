@@ -379,6 +379,8 @@ class FRESING_OT_welcome(bpy.types.Operator):
     models. Open the Learning hub makes it (in the background) or opens it"""
 
     bl_idname = "fresing.welcome"
+    fr_client_view = "the welcome and What's new only show a window (task 0199)"
+    fr_form = "popup"                 # the welcome – task 0276 makes it the first-start set-up (welcome.py is its file)
     bl_label = "Welcome screen…"
 
     never: BoolProperty(name="Don't show this again", options={"SKIP_SAVE"},
@@ -417,6 +419,7 @@ class FRESING_OT_welcome_answer(bpy.types.Operator):
     """Answer the welcome: open the Learning hub now, ask again at the next start, or never show it again"""
 
     bl_idname = "fresing.welcome_answer"
+    fr_client_view = "the welcome and What's new only show a window (task 0199)"
     bl_label = "Answer the welcome"
     bl_options = {"INTERNAL"}
 
@@ -444,6 +447,8 @@ class FRESING_OT_whats_new(bpy.types.Operator):
     Learning hub makes only those (much quicker than the whole Learning hub)"""
 
     bl_idname = "fresing.whats_new"
+    fr_client_view = "the welcome and What's new only show a window (task 0199)"
+    fr_form = "popup"                 # What's new after an update – welcome.py belongs to task 0276
     bl_label = "What's new"
 
     at_start: BoolProperty(options={"HIDDEN", "SKIP_SAVE"})
@@ -568,6 +573,7 @@ class FRESING_OT_whats_new_guide(bpy.types.Operator):
     """Open the user guide in your web browser at this function's section"""
 
     bl_idname = "fresing.whats_new_guide"
+    fr_client_view = "the welcome and What's new only show a window (task 0199)"
     bl_label = "Show in guide"
     bl_options = {"INTERNAL"}
 
@@ -590,6 +596,7 @@ class FRESING_OT_release_notes(bpy.types.Operator):
     """Open this version's release page in your web browser: every change, in full"""
 
     bl_idname = "fresing.release_notes"
+    fr_client_view = "only opens a window or a file (task 0206)"
     bl_label = "All release notes"
 
     def execute(self, context):

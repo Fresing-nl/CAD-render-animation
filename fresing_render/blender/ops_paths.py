@@ -631,6 +631,7 @@ class FRESING_OT_rebake(bpy.types.Operator):
     then taken off and you press Build again"""
 
     bl_idname = "fresing.rebake"
+    fr_client_view = "cables follow a sea change the Client view may make"
     bl_label = "Work the cables out again"
     bl_options = {"INTERNAL"}
 
@@ -727,6 +728,7 @@ class FRESING_OT_rebake_cancel(bpy.types.Operator):
     """Stops working the cables out again for the new sea. The built animation is taken off: press Build again"""
 
     bl_idname = "fresing.rebake_cancel"
+    fr_client_view = "cables follow a sea change the Client view may make"
     bl_label = "Cancel"
 
     def execute(self, context):

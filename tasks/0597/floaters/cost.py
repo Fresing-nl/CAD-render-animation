@@ -45,7 +45,7 @@ def one(n, mode, frames):
 
 
 def main():
-    out = {"timing": f"median of {REPS} repeats, 1 core (taskset -c 0) of the shared 4-core web machine; 30 fps, "
+    out = {"timing": f"median of {REPS} repeats, 1 core (round 2: taskset -c 1) of the shared 4-core web machine; 30 fps, "
                      "2 steps of 1/60 s per frame, hits included; North Sea type, 64 rows; 54 patches a floater",
            "0312_ms_per_floater_per_frame": 1.2, "runs": {}}
     for mode in ("body", "exact"):

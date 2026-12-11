@@ -58,6 +58,49 @@ class FRGEAR_OT_strip_click(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRGEAR_OT_unfold(bpy.types.Operator):
+    """Unfolds alike branches drawn once as "× n": each one is drawn and can be changed on its own"""
+    bl_idname = "frgear.unfold"
+    bl_label = "Unfold"
+    bl_options = {"INTERNAL"}            # a view only (task 0548): no undo step, nothing saved
+
+    gid: bpy.props.StringProperty(options={"SKIP_SAVE"})
+
+    @classmethod
+    def poll(cls, context):
+        return getattr(context.space_data, "tree_type", "") == GN.TREE
+
+    def invoke(self, context, event):
+        area = _area_at(context, event.mouse_x, event.mouse_y)
+        gid = GN.badge_at(area, event.mouse_x, event.mouse_y) if area is not None else None
+        if gid is None:
+            return {"PASS_THROUGH"}
+        GN.unfold(gid)
+        area.tag_redraw()
+        return {"FINISHED"}
+
+    def execute(self, context):
+        return {"FINISHED"} if self.gid and GN.unfold(self.gid) else {"CANCELLED"}
+
+
+class FRGEAR_OT_fold(bpy.types.Operator):
+    """Draws alike branches (3 or more under one piece) once again, with "× n" on the drawn one; a change to it then
+    goes to all of them"""
+    bl_idname = "frgear.fold"
+    bl_label = "Fold alike"
+    bl_options = {"INTERNAL"}            # a view only (task 0548): no undo step, nothing saved
+
+    @classmethod
+    def poll(cls, context):
+        return getattr(context.space_data, "tree_type", "") == GN.TREE
+
+    def execute(self, context):
+        GN.fold_all()
+        if context.area is not None:
+            context.area.tag_redraw()
+        return {"FINISHED"}
+
+
 class FRGEAR_OT_strip_hover(bpy.types.Operator):
     """Shows the name and working load limit of the piece under the mouse"""
     bl_idname = "frgear.strip_hover"
@@ -78,10 +121,18 @@ class FRGEAR_OT_strip_hover(bpy.types.Operator):
                 for r in area.regions:
                     if r.type == "TOOLS":
                         r.tag_redraw()
+        over = GN.node_at(area, event.mouse_x, event.mouse_y) if area is not None else None
+        if over != GN.STATE.get("over"):           # task 0548: a hovered folded node lights its legs' points
+            lit = GN.lit_points(over) or GN.lit_points(GN.STATE.get("over"))
+            GN.STATE["over"] = over
+            if lit:
+                from . import gear_window
+                gear_window.redraw()
         return {"PASS_THROUGH"}
 
 
-CLASSES = (FRGEAR_OT_home, FRGEAR_OT_strip_click, FRGEAR_OT_strip_hover)
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
+CLASSES = (FRGEAR_OT_home, FRGEAR_OT_strip_click, FRGEAR_OT_strip_hover, FRGEAR_OT_unfold, FRGEAR_OT_fold)
 _KEYS: list = []
 
 
@@ -90,7 +141,8 @@ def add_keys():
     if kc is None:
         return
     km = kc.keymaps.new(name="Node Generic", space_type="NODE_EDITOR")
-    for idname, typ, val, kw in (("frgear.strip_click", "LEFTMOUSE", "PRESS", {}),
+    for idname, typ, val, kw in (("frgear.unfold", "LEFTMOUSE", "PRESS", {}),
+                                 ("frgear.strip_click", "LEFTMOUSE", "PRESS", {}),
                                  ("frgear.strip_hover", "MOUSEMOVE", "ANY", {}),
                                  ("frgear.home", "HOME", "PRESS", {})):
         kmi = km.keymap_items.new(idname, typ, val, head=True, **kw)

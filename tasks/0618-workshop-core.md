@@ -1,6 +1,6 @@
 # 0618 – Surroundings W1a: the workshop core (walls, rooms, roofs, openings – pure Python)
 
-**Who:** worker · **Status:** open – can start · **Branch:** the web session's branch
+**Who:** worker · **Status:** running (10 Dec) · **Branch:** the web session's branch
 **Started by:** lead, 10 Dec 2026 (study 0571 picked 22:22 – picks table at the top of
 `tasks/0571-study-surroundings-maker-round-2.md`) · **Model:** Opus · effort High
 **Area (only these):** new `fresing_render/core/workshop.py`, new `fresing_render/core/workshop_trace.py`, new
@@ -78,6 +78,20 @@ workshop building – fast enough to redraw while the user drags a corner.
 Anything the user sees. The first visible build is 0620.
 
 ---
+
+## Design (worker, 10 Dec 2026)
+
+- **Files and owners.** The worker writes `core/workshop.py`, `core/workshop_trace.py`, `tests/test_workshop.py`,
+  `tests/test_workshop_trace.py` and the fixture `tests/data/workshop/plan_lines.json` (the study plan's lines).
+  One helper that did not write the code writes `tests/test_workshop_independent.py` from the hand-over note only
+  and tries to break the code; its findings go back to the worker.
+- **Interfaces:** `tasks/0618/WORKSHOP-API.md` (on `main` since 10 Dec) – the settings dict, `parts` / `part_names` /
+  `changes`, `Part` (per-face points, UVs in metres, kind, material choice; `arrays()`), `check` → `Problem`, the
+  trace calls, the line format.
+- **Decisions.** Curved walls are built (a `bulge` per wall → straight pieces); an opening in a curved wall is refused
+  in words; a plan's arcs are not turned into curved walls. Openings on one wall may sit above each other, holes that
+  overlap are refused. A gable is part of its wall (no second mesh on a shared wall). Roofs: flat, pitched, mono, open.
+  A room inside a room works. Roof steel, mezzanine, markings wait for 0624; looks for 0621 (a plain colour per kind).
 
 ## Report (filled in by the chat that did the task)
 

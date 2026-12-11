@@ -114,7 +114,8 @@ def angle():
             ha="right")
     g = W.G
     marks = (("The ship: 120 m, 10 kn", 10.0, 119.84, (0.10, -4.2)), ("Crew boat: 23 m on the water, 25 kn", 25.0, 22.7, (0.08, 1.6)),
-             ("RIB: 8.4 m on the water, 25 kn", 25.0, 8.37, (0.06, 1.6)))
+             ("The RIB at 20 kn (the picture)", 20.0, 8.37, (0.05, 1.75)),
+             ("RIB: 8.4 m on the water, 25 kn", 25.0, 8.37, (0.06, 1.3)))
     for name, kn, L, (dx, dy) in marks:
         f = kn * W.KNOT / math.sqrt(g * L)
         a = float(np.degrees(W.wake_angle(f)))

@@ -83,6 +83,9 @@ FAST_TRANSVERSE = 0.15   # share of the transverse waves left for a fast boat
 FAST_SIGMA = 0.45        # the V's waves lie within this share of its angle
 FAST_GAIN = 0.75         # their share of the height
 AMP_PER_LENGTH = 0.045   # the waves are never taller than this x the hull's length (a RIB: 0.4 m)
+FAST_MUTE = (0.9, 1.2, 0.85)   # Froude number a … b: the waves inside the V are drawn this much lower (c) – above Fr ~1
+                         # a boat leaves two crisp arms, not a fan of parallel stripes (by eye, owner's remark phase 2)
+FAST_ARMS = 2.5          # … and the two foam arms that much whiter (x (1 + this))
 PLANE = (0.6, 1.0)       # Froude number: the transom runs dry between these (trough, rooster tail)
 TROUGH_LEN = (2.0, 4.0)  # x half beam: the trough's length = (a + b * Fr) * hb
 TROUGH_DEPTH = 0.30      # x half beam
@@ -648,6 +651,16 @@ def churn(d, xs, load, hull: Hull):
         across = 1.0 - smoothstep(0.45 * w, w, q)
         out = np.maximum(out, rise * along * across)
     return np.clip(load, 0.0, 1.0) * out * np.where(xs > 0.0, 1.0, 0.0)
+
+
+def fast_mute(U, hull: Hull):
+    """What is left of the wave pattern's height behind a very fast boat (1 … 1 - FAST_MUTE[2])."""
+    return 1.0 - FAST_MUTE[2] * smoothstep(FAST_MUTE[0], FAST_MUTE[1], hull.froude(U))
+
+
+def fast_arms(U, hull: Hull):
+    """How much whiter the V's two foam arms are behind a very fast boat (1 … 1 + FAST_ARMS)."""
+    return 1.0 + FAST_ARMS * smoothstep(FAST_MUTE[0], FAST_MUTE[1], hull.froude(U))
 
 
 def planing(U, hull: Hull):

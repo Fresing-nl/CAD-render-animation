@@ -141,6 +141,7 @@ class FRESING_OT_usage_tidy(bpy.types.Operator):
     came", in the same place, shows them again"""
 
     bl_idname = "fresing.usage_tidy"
+    fr_form = "window"
     bl_label = "Hide what I don't use…"
     bl_options = {"INTERNAL"}
 
@@ -192,6 +193,7 @@ class FRESING_OT_usage_clear(bpy.types.Operator):
     Your switches, pins and hidden panels stay; the learning list stays unless you tick it"""
 
     bl_idname = "fresing.usage_clear"
+    fr_form = "popup"                 # Are you sure? (its one tick belongs to the question)
     bl_label = "Clear my usage data"
     bl_options = {"INTERNAL"}
 
@@ -240,6 +242,7 @@ class FRESING_OT_usage_export(bpy.types.Operator):
     counts go in only when you tick it"""
 
     bl_idname = "fresing.usage_export"
+    fr_form = "window"
     bl_label = "Export profile"
     bl_options = {"INTERNAL"}
 

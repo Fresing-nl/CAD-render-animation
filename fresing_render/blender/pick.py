@@ -144,6 +144,7 @@ class FRESING_OT_click_pick(bpy.types.Operator):
     sub-assembly, as "Click selects" says. Click the same part again to go one level deeper, down to the part, then
     back. Shift+click adds or takes away; drag for a box"""
     bl_idname = "fresing.click_pick"
+    fr_client_view = "a click tells Measure the part, no selection (task 0553a)"
     bl_label = "Select what you click"
     bl_options = {"REGISTER", "UNDO"}
 
