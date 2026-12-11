@@ -10,7 +10,7 @@ from __future__ import annotations
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.467", changed="0.2.467", order=497)
+@tour_set("outdoor", "The ground round the crane", "test_crane_a.step", added="0.2.466", changed="0.2.466", order=497)
 def build_outdoor(b: Build):
     """Task 0627b: a 120 m terrain at 0.5 m round the test crane – hills, the crane level on its concrete pad, painted
     patches of gravel, grass and sand, one raised mound – seen from a camera high on one side."""
@@ -37,4 +37,4 @@ stop("outdoor_terrain", LOOK, "outdoor", "The ground round the crane",
      "Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and "
      "Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground "
      "kinds in colour with height lines.", where="Fresing > Surroundings maker… (Outdoor)",
-     since="0.2.467", check=_check_outdoor, order=296)
+     since="0.2.466", check=_check_outdoor, order=296)

@@ -1426,7 +1426,7 @@ def make_weld_frame(path: str, cells: int, revision: str = "A") -> dict:
         raise RuntimeError("the welded test frame's maker gave no numbers: " + r.stdout.strip()[-200:]) from None
 
 
-@line("heavy.terrain", "Big ground: a 1 km terrain round the machine, shaped and saved", "0.2.467", (H,), expected=60,
+@line("heavy.terrain", "Big ground: a 1 km terrain round the machine, shaped and saved", "0.2.466", (H,), expected=60,
       what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; "
            "scaled down 250 m) made round the test crane, a 20-touch raise stroke and a paint stroke dragged as the "
            "brush tool does, the project saved (how big) and opened again (how long until the ground is back)",

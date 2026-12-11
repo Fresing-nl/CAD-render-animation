@@ -211,6 +211,11 @@
    "changed": "0.2.303",
    "fp": "4a852a1354ade0c0"
   },
+  "outdoor": {
+   "added": "0.2.466",
+   "changed": "0.2.466",
+   "fp": "e3eef9af42be4061"
+  },
   "painted": {
    "added": "0.2.305",
    "changed": "0.2.305",

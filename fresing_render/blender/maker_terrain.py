@@ -114,8 +114,8 @@ def forget() -> None:
 
 def _faces() -> np.ndarray:
     if "f" not in _FACES:
-        _FACES["f"] = np.ascontiguousarray(T.Terrain.tile_faces().reshape(-1), dtype=np.int32)
-        _FACES["s"] = np.arange(0, len(_FACES["f"]), 4, dtype=np.int32)
+        f = np.ascontiguousarray(T.Terrain.tile_faces().reshape(-1), dtype=np.int32)     # a plain dict, not an ID
+        _FACES.update(f=f, s=np.arange(0, len(f), 4, dtype=np.int32))
     return _FACES["f"]
 
 
@@ -209,7 +209,13 @@ def _material(coll, t: T.Terrain):
 
 def _put_meta(coll, t: T.Terrain) -> None:
     meta, _arrays = t.to_data()
-    coll[META] = json.dumps(meta)
+    text = json.dumps(meta)
+    if coll.get(META) == text:                    # unchanged: no write (a read may run while the page draws)
+        return
+    try:
+        coll[META] = text
+    except (AttributeError, RuntimeError):        # "Writing to ID classes in this context is not allowed" (a draw):
+        pass                                      # the next save or stroke writes it
 
 
 def _sync_tiles(coll, t: T.Terrain) -> int:
@@ -741,10 +747,11 @@ def _terrains() -> list:
 @persistent
 def save_pre(*_args) -> None:
     """The work into one text on the collection, every tile emptied (the file stays small)."""
-    if _blocked():
-        return
+    found = _terrains()
+    if not found or _blocked():                   # no terrain: ask nothing (blocked() takes a newer stamp in memory
+        return                                    # as look-only – the newer app's own save in compat's tests)
     t0 = time.perf_counter()
-    for sc, coll in _terrains():
+    for sc, coll in found:
         t = current(sc)
         if t is None:
             continue

@@ -12448,7 +12448,7 @@ def maker_plan(ctx):
     return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
 
 @line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
-      "0.2.467",
+      "0.2.466",
       what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
            "flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke "
            "dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and "
