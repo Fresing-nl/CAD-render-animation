@@ -13,6 +13,8 @@ nothing of the private cable-lay equipment – and switches its vessel motion on
   – the motion a small boat gets (Vessel motion > Size);
 * ``wake``: the ship laying at 0.3 kn in North Sea's 0.6 m/s current, seen from above: the current from the bow, and
   across.
+* ``cable`` (needs no demo: give any folder as the first argument): the sea cable test model (test_sea.step) on North
+  Sea with the current across the lay at 0, 0.6 and 1.0 m/s, seen through the cut-away.
 
 Clips are written as numbered PNGs and put together with ffmpeg when it is there (else left as frames).
 """
@@ -48,10 +50,13 @@ def main() -> None:
     ap.add_argument("--limit", type=float, default=0.0)
     ap.add_argument("--seconds", type=float, default=12.0)
     a = ap.parse_args()
-    info = json.load(open(os.path.join(a.made, "made.json"), encoding="utf-8"))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     addon_utils.enable("cycles", default_set=True)
     fresing_render.register()
+    if a.only == "cable":
+        cable(a)
+        return
+    info = json.load(open(os.path.join(a.made, "made.json"), encoding="utf-8"))
     bpy.ops.wm.open_mainfile(filepath=info["out"]["path"])
     from fresing_render.blender import render, world
     sc = bpy.context.scene
@@ -103,6 +108,49 @@ def main() -> None:
             bpy.context.view_layer.update()
             print("WAKE", name, vessel_work.words(sc), flush=True)
             still(sc, a.width, os.path.join(a.out, f"0403-0{7 + i}-wake-current-{name}.png"), camera=cam)
+
+
+def cable(a) -> None:
+    """The sea cable test model in the North Sea's current across the lay: 0, 0.6 and 1.0 m/s."""
+    import tempfile
+
+    from fresing_render.blender import animation, cameras, paths, paths_sea, render, sea_settings
+    sc = bpy.context.scene
+    s = sc.fresing
+    s.out_folder = tempfile.mkdtemp()
+    model = os.path.join(ROOT, "tests", "data", "test_sea.step")
+    assert bpy.ops.fresing.import_step(filepath=model, quality="draft") == {"FINISHED"}
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    made = paths_sea.set_up_test_model(sc)
+    sea_settings.apply_type(sc, "NORTH_SEA")
+    item = paths.find(sc, made["cable"])
+    vals = dict(sea_settings.values(sc))
+    best = None
+    for frm in range(0, 360, 15):                       # the side the current is most across the lay from
+        vals["current_from"] = float(frm)
+        sea_settings.set_values(sc, vals)
+        animation.bake(sc, s.animations[made["animation"]])
+        got = paths_sea._STATE["sea"][paths._k(sc, item)]
+        lean = float(got["lean"].max())
+        if best is None or lean > best[0]:
+            best = (lean, frm)
+    vals["current_from"] = float(best[1])
+    s.sea_cutaway = True
+    sc.camera = cameras.add_camera(sc, "ISO", 30.0, "Sea view")
+    sc.camera.matrix_world = paths_sea.view_matrix(sc, item)
+    render.apply_quality(sc, "draft", use_gpu=False)
+    if a.limit:
+        sc.cycles.time_limit = a.limit
+    sc.render.resolution_percentage = 100
+    sc.render.image_settings.file_format = "PNG"
+    for i, speed in enumerate((0.0, 0.6, 1.0)):
+        vals["current"] = speed
+        sea_settings.set_values(sc, vals)
+        animation.bake(sc, s.animations[made["animation"]])
+        item = paths.find(sc, made["cable"])
+        print("CABLE", speed, paths_sea.numbers(sc, item).get("current", ""), item.problem, flush=True)
+        still(sc, a.width, os.path.join(a.out, f"0403-{9 + i:02d}-cable-current-{str(speed).replace('.', '')}.png"))
 
 
 def sea(sc, tid, waves) -> None:
