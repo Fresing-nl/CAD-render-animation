@@ -1,6 +1,6 @@
 # 0653 – Jobs at once: use the limit GitHub really gives, found anew at every run
 
-**Who:** worker · **Status:** running · **Branch:** `claude/zealous-meitner-dwonm1`
+**Who:** worker · **Status:** done · **Branch:** `claude/zealous-meitner-dwonm1`
 **Started by:** lead, 11 Dec 2026 (owner 20:43) · **Model:** Opus · effort Medium · **Place:** Claude Code on the web
 **Area (only these):** `tools/ci_precheck.py` (`busy_slots`, `share`, the run summary's width line), `tools/ci_usage.py`
 (a "jobs at once" section), `tests/test_ci_tools.py` (append at the end), CLAUDE.md section 5 "Width" and the
@@ -97,7 +97,7 @@ Asking GitHub (the owner's ticket); helper runs (removed in 0583a); the claim an
   | 11 Dec 19h | 96 | 31 | 19:51 |
 
   No hour with more than 100 jobs at once: the limit is not seen lifted.
-- Runs: 1 lane, 1 `[full run]` (narrow by design: work in progress under the ceiling), then the merge.
+- Runs: 1 lane; 1 `[full run]` (10 jobs at once while GitHub ran ~95 – this task working; ~70 min) whose r37 (lessons undo, `lessoni`, not touched here) failed once and went green on "Re-run failed jobs"; 1 lane run of the merge with main (green); the fast-forward of main runs it again.
 
 **Open points / follow-up tasks:**
 - `ci_usage.py` counts this workflow's runs only (the precheck counts the organization); its window began at 16h UTC
