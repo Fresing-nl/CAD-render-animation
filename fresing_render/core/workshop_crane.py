@@ -67,12 +67,16 @@ class Crane:
     kind: str = "BRIDGE"
     supports: str = "HALL"              # "COLUMNS": the runway stands on columns of its own (a free-standing crane)
     bay: float = 6.0                    # m, the columns' spacing with supports "COLUMNS"
-    control: str = "PENDANT"            # a pendant hanging from the bridge, or a radio box on it
+    control: str = "PENDANT"            # a pendant hanging from the bridge, or radio: a receiver on it + a remote
     pendant_at: float = 0.85            # the pendant's place along the bridge: 0 = middle, 1 = at the +y end carriage
     walkway: str = "AUTO"               # a walkway + handrail along one girder: by itself on the bigger double girders
-    colour: str = "RAL 1003"            # the crane's paint (signal yellow)
+    colour: str = "RAL 1003"            # the bridge's paint (signal yellow): girders, end carriages, handrail
     runway: bool = True                 # False: a second crane on a runway another crane's model already has
     name: str = "Overhead crane"
+    colour_trolley: str = ""            # the trolley's paint; "" = as the bridge
+    colour_hook: str = ""               # the hook block's paint; "" = as the bridge
+    colour_runway: str = ""             # the runway beams' and columns' paint; "" = grey (RAL 7001)
+    remote: bool = True                 # control "RADIO": the hand-held remote stands in the scene, on its stand
 
     def to_data(self) -> dict:
         """The choices as plain data (JSON): what a project or a preset keeps."""
@@ -164,6 +168,10 @@ def fitted(c: Crane) -> Crane:
     d["bay"] = _clamp(_num(c.bay, z.bay), 3.0, 12.0)
     d["pendant_at"] = _clamp(_num(c.pendant_at, z.pendant_at), -1.0, 1.0)
     d["colour"] = c.colour if isinstance(c.colour, str) and c.colour else z.colour
+    for k in ("colour_trolley", "colour_hook", "colour_runway"):  # ("" = the section follows its start colour)
+        v = getattr(c, k)
+        d[k] = v.strip() if isinstance(v, str) else ""
+    d["remote"] = bool(c.remote)
     d["name"] = c.name if isinstance(c.name, str) and c.name else z.name
     d["runway"] = bool(c.runway)
     d["length"] = _num(c.length, z.length)
@@ -830,10 +838,12 @@ class Piece:
     """One object of the crane: a name, its main look (material slot 0), and its triangles with a look each – in
     the crane's frame at the rig's zero. ``moves`` (the hoist rope only): the points that go down with the hook."""
 
-    def __init__(self, name: str, look: str):
+    def __init__(self, name: str, look: str, at=None, loose: bool = False):
         self.name, self.look = name, look
         self.looks = [look]
         self.moves = None
+        self.at = None if at is None else np.asarray(at, dtype=np.float64)   # where its own origin sits (4 x 4);
+        self.loose = bool(loose)                                 # None: the crane's. loose: the user may move it
         self._m, self._k = [], []
 
     def add(self, mesh: Mesh | None, look: str | None = None) -> "Piece":
@@ -863,6 +873,8 @@ class Piece:
     def bounds(self):
         """(lowest corner, highest corner) in the crane's frame."""
         v = np.concatenate([m.v for m in self._m])
+        if self.at is not None:
+            v = v @ self.at[:3, :3].T + self.at[:3, 3]
         return v.min(axis=0), v.max(axis=0)
 
 
@@ -870,10 +882,13 @@ class Piece:
 # the looks and the machine elements
 # ----------------------------------------------------------------------------------------------------------------------
 
-#: look -> (the scene's material group, the app's material, colour, wear, rust). "paint" takes the crane's own colour.
-#: The Blender side makes one group per look, so the user repaints a crane in 3 Looks like any other part.
+#: look -> (the scene's material group, the app's material, colour, wear, rust). The painted sections take the
+#: crane's own colours (``colour_of``). The Blender side makes one group per look, so the user repaints a crane in
+#: 3 Looks like any other part.
 LOOKS = {
     "paint": ("Crane paint", "paint_satin", "", 0.3, 0.04),
+    "trolley": ("Crane trolley", "paint_satin", "", 0.3, 0.04),
+    "block": ("Crane hook block", "paint_satin", "", 0.3, 0.04),
     "structure": ("Crane runway", "paint_satin", "RAL 7001", 0.2, 0.05),
     "rail": ("Crane rails", "steel_raw", "", 0.5, 0.15),
     "steel": ("Crane bare steel", "steel_machined", "", 0.35, 0.08),
@@ -884,6 +899,34 @@ LOOKS = {
     "rubber": ("Crane rubber and cables", "rubber_black", "", 0.0, 0.0),
     "deck": ("Crane walkway", "galvanized", "", 0.1, 0.0),
 }
+#: the sections whose colour is a choice of the crane: the choice's field -> (its look, what it paints – for the
+#: maker's colour rows, 0623 –, the colour it has when the choice is empty)
+SECTIONS = {
+    "colour": ("paint", "Bridge", "RAL 1003"),
+    "colour_trolley": ("trolley", "Trolley", ""),
+    "colour_hook": ("block", "Hook block", ""),
+    "colour_runway": ("structure", "Runway", "RAL 7001"),
+}
+_SECTION_OF = {look: field for field, (look, _what, _start) in SECTIONS.items()}
+
+
+def colour_of(c: Crane, look: str) -> str:
+    """The colour of a look: a section's own choice, else the colour it starts with (the trolley and the hook block:
+    the bridge's; the runway: grey), else the look's fixed colour ("" = the material's own)."""
+    field = _SECTION_OF.get(look)
+    if field is None:
+        return LOOKS[look][2] if look in LOOKS else ""
+    own = getattr(c, field, "")
+    if isinstance(own, str) and own:
+        return own
+    return SECTIONS[field][2] or (c.colour if isinstance(c.colour, str) and c.colour else Crane.colour)
+
+
+def start_colour(look: str) -> str:
+    """The colour a look has on a crane with the start choices (the scene's shared material group has it)."""
+    return colour_of(Crane(), look)
+
+
 #: small fixed looks the Blender side makes itself: the capacity plate (a picture with the entered tonnes), the red of
 #: end stops and the emergency stop, the pendant's yellow box, the beacon's amber glass
 FIXED = ("plate", "red", "pendant", "beacon")
@@ -1377,7 +1420,7 @@ def _crab(c: Crane, s: Sizes) -> list:
     """The double girder's trolley (the crab): side beams with wheels on the girders' rails, cross beams, the drum
     across the gauge with its gearbox, brake and motor, the sheaves, a travel drive, the collector and a small
     cabinet."""
-    frame, drum, drive = Piece("Trolley frame", "paint"), Piece("Hoist drum", "steel"), \
+    frame, drum, drive = Piece("Trolley frame", "trolley"), Piece("Hoist drum", "steel"), \
         Piece("Hoist drive", "drive")
     M = _hoist_frame(s, False)
     g2, bw2, dwt = s.gauge / 2.0, s.t_beam_w / 2.0, s.t_wheel_d
@@ -1467,7 +1510,7 @@ def _crab(c: Crane, s: Sizes) -> list:
 def _monorail(c: Crane, s: Sizes) -> list:
     """The single girder's trolley: a rope hoist hanging under the girder from a trolley on its bottom flange –
     motor, drum and gearbox in one line along the girder."""
-    frame, drum, drive = Piece("Trolley frame", "paint"), Piece("Hoist drum", "steel"), \
+    frame, drum, drive = Piece("Trolley frame", "trolley"), Piece("Hoist drum", "steel"), \
         Piece("Hoist drive", "drive")
     M = _hoist_frame(s, True)                                    # u -> y, v -> -x
     d, rs = s.rope_d, s.sheave_d / 2.0
@@ -1555,7 +1598,7 @@ def _block(c: Crane, s: Sizes) -> list:
     single = c.girders == 1
     zb = s.z_rope - s.block_gap                                  # the sheave axis at the hook's highest
     M = _hoist_frame(s, single) @ T(0.0, 0.0, zb)
-    blk = Piece("Hook block", "paint")
+    blk = Piece("Hook block", "block")
     d, rs, ws, a1 = s.rope_d, s.sheave_d / 2.0, s.sheave_w, s.hook_a
     us = [0.0] if s.falls == 2 else [-s.u_in, s.u_in] if s.falls == 4 else [-s.u_out, -s.u_in, s.u_in, s.u_out]
     sh = _sheave(s.sheave_d, d, ws, n=28)
@@ -1663,16 +1706,58 @@ def _pendant(c: Crane, s: Sizes) -> list:
     return [pen]
 
 
-GROUPS = ("runway", "bridge", "trolley", "hook", "rope", "pendant")
+def remote_place(c: Crane) -> tuple:
+    """Where the radio remote's stand is, in the crane's frame: (x, y, the height of its shelf) – beside the start
+    of the runway, 0.6 m inside the −y rail: behind the bridge's parking place, where the hook never comes."""
+    return 0.45, -(c.span / 2.0 - 0.6), 1.0
+
+
+def _remote(c: Crane, s: Sizes) -> list:
+    """Control "RADIO" with ``remote``: the hand-held remote (a belly box with two joysticks, an emergency stop and
+    an aerial; an object of its own that the user may move – into a person's hands) on a stand with a shelf."""
+    x, y, zs = remote_place(c)
+    stand = Piece("Remote stand", "cabinet")
+    stand.add(box(x - 0.12, x + 0.12, y - 0.12, y + 0.12, 0.0, 0.01, chamfer=0.003), "steel")
+    stand.add(copies(bolt(0.012, 0.01), [T(x + ax * 0.09, y + ay * 0.09, 0.0) for ax in (-1, 1) for ay in (-1, 1)]),
+              "steel")
+    stand.add(box(x - 0.025, x + 0.025, y - 0.025, y + 0.025, 0.01, zs - 0.012, chamfer=0.004))
+    stand.add(box(x - 0.15, x + 0.15, y - 0.1, y + 0.1, zs - 0.012, zs, chamfer=0.003))
+    for sy in (-1.0, 1.0):                                       # the shelf's rim
+        stand.add(box(x - 0.15, x + 0.15, y + sy * 0.1 - 0.004, y + sy * 0.1 + 0.004, zs, zs + 0.02))
+    stand.add(box(x - 0.15, x - 0.142, y - 0.1, y + 0.1, zs, zs + 0.02))
+    stand.add(box(x - 0.1, x - 0.02, y - 0.03, y + 0.03, zs - 0.07, zs - 0.012, chamfer=0.004), "rubber")   # charger
+    # the remote itself, in its own frame: the middle of its underside, the joysticks up, the aerial at +x
+    rem = Piece("Radio remote", "pendant", at=T(x + 0.01, y, zs + 0.0005), loose=True)
+    rem.add(box(-0.1, 0.1, -0.065, 0.065, 0.0, 0.06, chamfer=0.008))
+    rem.add(box(-0.092, 0.092, -0.057, 0.057, 0.06, 0.064, chamfer=0.002), "rubber")
+    for sy in (-1.0, 1.0):                                       # two joysticks in their bellows
+        rem.add(lathe(((0.0, 0.064), (0.022, 0.064), (0.016, 0.074), (0.012, 0.084), (0.0, 0.084)), 12)
+                .to(-0.02, sy * 0.032, 0.0), "rubber")
+        rem.add(cyl(0.004, 0.084, 0.1, 8).to(-0.02, sy * 0.032, 0.0), "steel")
+        rem.add(lathe(((0.0, 0.098), (0.009, 0.1), (0.011, 0.108), (0.007, 0.116), (0.0, 0.118)), 10,
+                      smooth_deg=60.0).to(-0.02, sy * 0.032, 0.0), "rubber")
+        rem.add(tube(((-0.08, sy * 0.065, 0.03), (-0.08, sy * 0.085, 0.03), (0.08, sy * 0.085, 0.03),
+                      (0.08, sy * 0.065, 0.03)), 0.006, 8), "rubber")                    # a grip on either side
+    rem.add(cyl(0.008, 0.064, 0.072, 12).to(0.045, 0.0, 0.0), "rubber")                  # the emergency stop
+    rem.add(lathe(((0.0, 0.072), (0.016, 0.072), (0.016, 0.079), (0.01, 0.085), (0.0, 0.086)), 14,
+                  smooth_deg=60.0).to(0.045, 0.0, 0.0), "red")
+    for sy in (-0.036, 0.036):                                   # two push buttons
+        rem.add(cyl(0.007, 0.064, 0.07, 10).to(0.06, sy, 0.0), "rubber")
+    rem.add(cyl(0.005, 0.0, 0.03, 8).at(T(0.1, -0.04, 0.04) @ ALONG_X), "rubber")        # the aerial's stub
+    return [stand, rem]
+
+
+GROUPS = ("runway", "bridge", "trolley", "hook", "rope", "pendant", "remote")
 #: what each group hangs on (the Blender side makes the objects' tree from it)
 ON = {"runway": "", "bridge": "runway", "trolley": "bridge", "hook": "trolley", "rope": "trolley",
-      "pendant": "bridge"}
+      "pendant": "bridge", "remote": "runway"}
 
 
 def parts(c: Crane) -> dict:
     """The crane's shapes at the rig's zero, in its own frame: {group: [Piece, …]} for the groups that move together –
     "runway" (stands still; left out with ``runway=False``), "bridge", "trolley", "hook" (the block and the hook),
-    "rope" (the falls; see ``_rope``) and "pendant" (control "PENDANT")."""
+    "rope" (the falls; see ``_rope``), "pendant" (control "PENDANT") and "remote" (control "RADIO" with ``remote``:
+    the hand-held remote on its stand; its piece has ``at`` – it is an object of its own that the user may move)."""
     c = fitted(c)
     s = sizes(c)
     out = {}
@@ -1684,6 +1769,8 @@ def parts(c: Crane) -> dict:
     out["rope"] = _rope(c, s)
     if c.control == "PENDANT":
         out["pendant"] = _pendant(c, s)
+    elif c.remote:
+        out["remote"] = _remote(c, s)
     return out
 
 

@@ -3,7 +3,7 @@ trolley, the hook block, an end carriage on its rail, single against double gird
 clip of the lead motion "Lift and move". Rendered with the app's own render (Cycles, the quality asked for).
 
     ~/venv/bin/python tools/workshop_crane_pictures.py <out folder> [--px 2560] [--quality final]
-        [--only whole,trolley,hook,carriage,girders,capacity] [--clip] [--samples N]
+        [--only whole,trolley,hook,carriage,girders,capacity,colours] [--clip] [--samples N]
 
 The hall shell (floor, two walls, plain columns with a corbel under each runway beam) is only this script's: the
 halls are task 0618's. Blender as a Python module (the venv's ``bpy``); no graphics card needed.
@@ -208,6 +208,18 @@ def pictures(out, px, quality, only, samples):
         sp = kw["span"]
         camera(sc, (-0.55 * (gap + sp), 0.0, z + 1.8), (0.4 * L, 0.0, z - 0.3), 24.0)       # both bridges broadside
         still(sc, os.path.join(out, f"{n}_{name}.png"), px, quality, samples)
+    if want("colours"):                                          # picture 8: colours by section, the radio remote
+        sc = start()
+        root = wc.make(sc, core.Crane(span=15.0, length=24.0, rail_z=6.5, capacity_t=10.0, girders=2,
+                                      control="RADIO", colour="RAL 5010", colour_trolley="RAL 2004",
+                                      colour_hook="RAL 1003", colour_runway="RAL 7016"))
+        shell(sc, [root])
+        c = wc.crane_of(root)
+        s = core.sizes(c)
+        set_values(sc, root, 10.0 - s.park, -1.5, 2.6)
+        x, y, zs = core.remote_place(c)
+        camera(sc, (x - 2.4, y - 0.5, zs + 0.6), (x + 7.5, y + 5.6, zs + 1.85), 22.0)  # over the remote's stand
+        still(sc, os.path.join(out, "8_colours_remote.png"), px, quality, samples)
 
 
 def clip(out, px=960, samples=24, seconds=8.0, fps=12):

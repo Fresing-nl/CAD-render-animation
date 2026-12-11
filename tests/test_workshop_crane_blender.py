@@ -412,3 +412,110 @@ def test_the_picture_script_renders_a_picture(scene, tmp_path):
     assert img.size[0] == 192 and px.std() > 0.02                            # a picture, not one flat colour
     sc = bpy.context.scene
     assert len(wc.cranes(sc)) == 1 and any(o.name.startswith("Corbel") for o in sc.objects)     # its hall shell
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# colours by section, and the radio remote (the owner's wishes on the first pictures, 11 Dec 2026)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def group_of(scene, ob):
+    return scene.fresing.groups.get(ob[build.PROP_GROUP])
+
+
+def test_the_sections_are_groups_with_the_cranes_colours(scene):
+    root = wc.make(scene)                                                    # start colours: the shared groups
+    have = wc.objects(root)
+    names = {k: have[k][build.PROP_GROUP] for k in ("bridge/Girders", "trolley/Trolley frame", "hook/Hook block",
+                                                    "runway/Runway beams")}
+    assert names == {"bridge/Girders": "Crane paint", "trolley/Trolley frame": "Crane trolley",
+                     "hook/Hook block": "Crane hook block", "runway/Runway beams": "Crane runway"}
+    assert [group_of(scene, have[k]).color for k in names] == ["RAL 1003", "RAL 1003", "RAL 1003", "RAL 7001"]
+    two = wc.make(scene, core.Crane(colour="RAL 5010", colour_trolley="RAL 2004", colour_runway="RAL 6011"),
+                  at=(0.0, 40.0, 0.0))
+    h2 = wc.objects(two)
+    got = {k: (h2[k][build.PROP_GROUP], group_of(scene, h2[k]).color) for k in names}
+    assert got == {"bridge/Girders": ("Crane paint RAL 5010", "RAL 5010"),
+                   "trolley/Trolley frame": ("Crane trolley RAL 2004", "RAL 2004"),
+                   "hook/Hook block": ("Crane hook block RAL 5010", "RAL 5010"),     # follows the bridge
+                   "runway/Runway beams": ("Crane runway RAL 6011", "RAL 6011")}
+    assert {k: have[k][build.PROP_GROUP] for k in names} == names            # the first crane kept its own
+    for k in names:
+        assert h2[k].material_slots[0].material is not have[k].material_slots[0].material
+
+
+def test_a_new_section_colour_repaints_only_that_section(scene):
+    root = wc.make(scene)
+    have = wc.objects(root)
+    c = wc.crane_of(root)
+    c.colour_hook = "RAL 2004"
+    wc.remake(scene, root, c)
+    assert have["hook/Hook block"][build.PROP_GROUP] == "Crane hook block RAL 2004"
+    assert group_of(scene, have["hook/Hook block"]).color == "RAL 2004"
+    assert have["bridge/Girders"][build.PROP_GROUP] == "Crane paint"
+    assert have["trolley/Trolley frame"][build.PROP_GROUP] == "Crane trolley"
+    assert wc.crane_of(root).colour_hook == "RAL 2004"
+    c.colour_hook = ""                                                       # back to "as the bridge"
+    wc.remake(scene, root, c)
+    assert have["hook/Hook block"][build.PROP_GROUP] == "Crane hook block"
+    # a part the user moved to a group of their own stays there through a new colour
+    mine = logic.ensure_group(scene.fresing, "My own red")
+    have["trolley/Trolley frame"]["fr_group_manual"] = mine.name
+    have["trolley/Trolley frame"][build.PROP_GROUP] = mine.name
+    c.colour_trolley = "RAL 6011"
+    wc.remake(scene, root, c)
+    assert have["trolley/Trolley frame"][build.PROP_GROUP] == "My own red"
+
+
+def test_the_radio_remote_is_an_object_the_user_may_move(scene):
+    root = wc.make(scene, core.Crane(control="RADIO"), at=(3.0, 2.0, 0.0))
+    update()
+    have = wc.objects(root)
+    c = wc.crane_of(root)
+    rem, stand = have["remote/Radio remote"], have["remote/Remote stand"]
+    assert "bridge/Pendant" not in have and "pendant/Pendant" not in have
+    assert rem.parent is have["runway"] and stand.parent is have["runway"]   # they stand still
+    x, y, zs = core.remote_place(c)
+    assert (rem.matrix_world.translation - Vector((3.0 + x + 0.01, 2.0 + y, zs + 0.0005))).length < 1e-5
+    assert not any(rem.lock_location) and not any(rem.lock_rotation) and all(stand.lock_location)
+    lo, hi = box_of(rem)
+    slo, shi = box_of(stand)
+    assert lo[2] > shi[2] - 0.021 and lo[2] == pytest.approx(zs + 0.0005, abs=1e-4)      # it lies on the shelf
+    assert not joints.free_moves(scene)                                      # where it was made is its rest place
+    # moved by hand – into somebody's hands: a change of the crane leaves it there
+    rem.matrix_basis = Matrix.Translation((6.0, 1.0, 1.1)) @ Matrix.Rotation(0.4, 4, "Z")
+    update()
+    assert list(joints.free_moves(scene)) == [rem.name]
+    was = rem.matrix_world.copy()
+    c.span = 20.0
+    wc.remake(scene, root, c)
+    update()
+    assert wc.objects(root)["remote/Radio remote"] is rem
+    assert np.allclose(np.array(rem.matrix_world), np.array(was), atol=1e-6)
+    assert box_of(stand)[0][1] == pytest.approx(2.0 - (10.0 - 0.6) - 0.12, abs=2e-3)     # the stand went with the rail
+    # left out of the scene, and in again: at its stand
+    c.remote = False
+    wc.remake(scene, root, c)
+    assert not [k for k in wc.objects(root) if k.startswith("remote/")]
+    c.remote = True
+    wc.remake(scene, root, c)
+    update()
+    rem = wc.objects(root)["remote/Radio remote"]
+    x, y, zs = core.remote_place(wc.crane_of(root))
+    assert (rem.matrix_world.translation - Vector((3.0 + x + 0.01, 2.0 + y, zs + 0.0005))).length < 1e-5
+    # a pendant instead: no remote
+    c.control = "PENDANT"
+    wc.remake(scene, root, c)
+    assert not [k for k in wc.objects(root) if k.startswith("remote/")] and "pendant/Pendant" in wc.objects(root)
+
+
+def test_a_radio_crane_with_its_remote_does_not_clash(scene):
+    root = wc.make(scene, core.Crane(length=30.0, control="RADIO"))
+    _c, _pick, _place, lm = lift(scene, root)
+    a = scene.fresing.animations.add()
+    a.name, a.fps = "Lift", "25"
+    lead_motions.add_step(scene, a, lm, 0.0, 100.0, start=0.0, seconds=4.0)
+    lm.position = 0.0
+    update()
+    assert not animation.bake(scene, a)["warnings"]
+    rows = clash.check(scene, store=False).rows
+    assert not rows, [(x.a, x.b, round(x.depth * 1000, 2)) for x in rows][:5]

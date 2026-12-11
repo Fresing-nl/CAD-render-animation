@@ -1341,7 +1341,8 @@ fn(id="scene.assets", short="Assets window", title="The Assets window: Materials
    since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
 fn(id="scene.overhead_crane", short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
    "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
-   "a rope that follows the hook – shown in the Learning hub; its maker window follows", family="scene",
+   "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "
+   "remote – shown in the Learning hub; its maker window follows", family="scene",
    panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="overhead-crane", tour=("overhead_crane",),
    pccheck=("scene.overhead_crane",), since="0.2.449")       # task 0617 (the maker: 0619 / 0623)
 fn(id="scene.poly_haven", short="Poly Haven", title="Poly Haven in the Assets window: its 360° photos (1k · 2k · 4k), "

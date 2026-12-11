@@ -6103,8 +6103,15 @@ What you can do with it today:
   The rope gets longer and shorter with the hook.
 - **One slider for a lift.** On the top bar, **Lead motions > Lift and move** takes the hook up, across the hall and
   down again. Add it to an animation with a *Lead motion* step in 6 Animation.
-- **Looks.** Its parts are in 3 Looks as groups named "Crane paint", "Crane runway", "Crane rails" and so on: pick
-  another colour or material there as for any group.
+- **Colours by section.** The crane has four painted sections, each with its own colour: the **bridge** (girders,
+  end carriages, handrail – signal yellow at the start), the **trolley**, the **hook block** (both as the bridge
+  unless you give them their own) and the **runway** (beams and columns – grey). In 3 Looks they are the groups
+  "Crane paint", "Crane trolley", "Crane hook block" and "Crane runway": pick another colour or material there as
+  for any group. The other parts ("Crane rails", "Crane drives", "Crane cabinets" …) are groups too.
+- **Pendant or radio remote.** The crane is controlled by a pendant hanging from the bridge, or by radio: then a
+  receiver with its aerial sits on the bridge and a hand-held **radio remote** (two joysticks, an emergency stop)
+  lies on a small stand beside the start of the runway. The remote is a part of its own that you may move – for
+  example into a person's hands; it stays there when the crane is changed. It can also be left out of the scene.
 - **Clash check.** The crane is checked like any model (6 Animation > Clash check); its rope is left out, because a
   rope touches its sheaves by design.
 

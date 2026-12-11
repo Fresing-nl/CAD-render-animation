@@ -98,8 +98,9 @@ def hook_point(scene, root) -> Vector:
 
 def _group_name(look: str, c: core.Crane) -> str:
     name = core.LOOKS[look][0]
-    if look == "paint" and c.colour != core.Crane.colour:        # a crane in another colour: a group of its own
-        name = f"{name} {c.colour}"
+    col = core.colour_of(c, look)
+    if col != core.start_colour(look):                           # a section in another colour: a group of its own
+        name = f"{name} {col}"
     return name
 
 
@@ -107,10 +108,9 @@ def _group_look(scene, look: str, c: core.Crane):
     """(the group's name, its material) of a look that is a material group of the scene; the group is made with the
     crane's start look when it is new, and left as the user set it when it is there."""
     from . import logic, materials
-    _n, mat, col, wear, rust = core.LOOKS[look]
+    _n, mat, _col, wear, rust = core.LOOKS[look]
     name = _group_name(look, c)
-    if look == "paint":
-        col = c.colour
+    col = core.colour_of(c, look)
     s = scene.fresing
     g = s.groups.get(name)
     if g is None:
@@ -371,6 +371,7 @@ def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
                 have[key] = ob
             elif ob.parent is not owner:                         # (its sub-assembly was deleted by hand and made again)
                 _under(ob, owner)
+            _own_place(ob, piece)
             _write(ob.data, piece)
             _materials(scene, ob, piece, c, was)
             if piece.moves is not None:
@@ -386,6 +387,23 @@ def _sync(scene, root, c: core.Crane, was: core.Crane | None = None) -> dict:
             bpy.data.meshes.remove(me)
     logic.SORT_GEN[0] += 1                                       # the parts' groups changed: the group index is made again
     return have
+
+
+def _own_place(ob, piece: core.Piece) -> None:
+    """A piece with a place of its own (the radio remote): its object sits there and the user may move it. Made
+    again (another span), it goes to its new place only when the user left it where it was."""
+    if piece.at is None:
+        return
+    at = Matrix(piece.at.tolist())
+    rest = build.get_mat(ob, build.PROP_REST_BASIS)
+    unmoved = rest is None or all(abs(a - b) < 1e-6 for ra, rb in zip(ob.matrix_basis, rest) for a, b in zip(ra, rb))
+    if rest is None or any(abs(a - b) > 1e-9 for ra, rb in zip(rest, at) for a, b in zip(ra, rb)):
+        for k in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
+            build.set_mat(ob, k, at)
+    if unmoved:
+        ob.matrix_basis = at
+    if piece.loose:
+        ob.lock_location = ob.lock_rotation = (False,) * 3
 
 
 def _limits(scene, root, c: core.Crane) -> None:

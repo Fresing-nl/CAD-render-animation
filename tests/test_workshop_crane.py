@@ -354,3 +354,76 @@ def test_no_blender_in_the_shape_module():
     src = open(wc.__file__, encoding="utf-8").read()
     assert "import bpy" not in src and "mathutils" not in src
     assert "bpy" in sys.modules or True
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# colours by section, and the radio remote (the owner's wishes on the first pictures, 11 Dec 2026)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_the_sections_have_a_colour_each():
+    c = wc.Crane()
+    assert [wc.colour_of(c, k) for k in ("paint", "trolley", "block", "structure")] == \
+        ["RAL 1003", "RAL 1003", "RAL 1003", "RAL 7001"]
+    blue = wc.Crane(colour="RAL 5010")                                       # the bridge's colour: trolley and hook follow
+    assert [wc.colour_of(blue, k) for k in ("paint", "trolley", "block", "structure")] == \
+        ["RAL 5010", "RAL 5010", "RAL 5010", "RAL 7001"]
+    mix = wc.Crane(colour="RAL 5010", colour_trolley="RAL 2004", colour_hook="RAL 1003", colour_runway="RAL 6011")
+    assert [wc.colour_of(mix, k) for k in ("paint", "trolley", "block", "structure")] == \
+        ["RAL 5010", "RAL 2004", "RAL 1003", "RAL 6011"]
+    assert wc.colour_of(mix, "drive") == "RAL 7031" and wc.colour_of(mix, "rail") == ""   # (not a choice)
+    assert {look for look, _what, _start in wc.SECTIONS.values()} == {"paint", "trolley", "block", "structure"}
+    assert all(hasattr(c, field) and what for field, (_look, what, _start) in wc.SECTIONS.items())
+
+
+def test_each_section_is_painted_with_its_own_look():
+    for c in (wc.Crane(), wc.Crane(girders=1, span=8.0, capacity_t=5.0)):
+        p = wc.parts(c)
+        look = {x.name: x.look for ps in p.values() for x in ps}
+        assert look["Girders"] == look["End carriages"] == "paint"
+        assert look["Trolley frame"] == "trolley" and look["Hook block"] == "block"
+        assert look["Runway beams"] == "structure"
+    assert wc.parts(wc.Crane(supports="COLUMNS"))["runway"][-1].look == "structure"
+
+
+def test_the_colour_choices_are_kept_and_cleaned():
+    mix = wc.Crane(colour_trolley="RAL 2004", colour_hook=" RAL 9005 ", colour_runway="RAL 6011", remote=False)
+    back = wc.Crane.from_data(mix.to_data())
+    assert (back.colour_trolley, back.colour_hook, back.colour_runway, back.remote) == \
+        ("RAL 2004", "RAL 9005", "RAL 6011", False)
+    old = {k: v for k, v in wc.Crane().to_data().items() if not k.startswith("colour_") and k != "remote"}
+    back = wc.Crane.from_data(old)                                           # a crane saved before the sections
+    assert (back.colour_trolley, back.colour_hook, back.colour_runway, back.remote) == ("", "", "", True)
+    odd = wc.fitted(wc.Crane(colour_trolley=None, colour_hook=7, colour_runway=["x"], remote="yes"))
+    assert (odd.colour_trolley, odd.colour_hook, odd.colour_runway, odd.remote) == ("", "", "", True)
+    assert wc.Crane.from_data({"remote": "no"}).remote is False
+
+
+def test_the_radio_remote_is_in_the_scene_or_left_out():
+    assert "remote" not in wc.parts(wc.Crane())                              # a pendant crane has none
+    assert "remote" not in wc.parts(wc.Crane(control="RADIO", remote=False))
+    for c in (wc.Crane(control="RADIO"), wc.Crane(control="RADIO", span=5.0, capacity_t=1.0, girders=1, length=10.0),
+              wc.Crane(control="RADIO", span=35.0, capacity_t=50.0, length=60.0, supports="COLUMNS")):
+        c = wc.fitted(c)
+        p, s = wc.parts(c), wc.sizes(c)
+        assert "pendant" not in p
+        stand, rem = p["remote"]
+        assert (stand.name, rem.name) == ("Remote stand", "Radio remote")
+        assert rem.loose and rem.at is not None and stand.at is None         # the remote is the user's to move
+        x, y, zs = wc.remote_place(c)
+        (lo, hi), (slo, shi) = rem.bounds(), stand.bounds()
+        assert slo[2] == pytest.approx(0.0) and lo[2] == pytest.approx(zs + 0.0005)      # on the floor; on the shelf
+        assert 0.15 < hi[0] - lo[0] < 0.3 and 0.1 < hi[1] - lo[1] < 0.25 and hi[2] < 1.2  # a thing for two hands
+        assert slo[0] <= lo[0] and hi[0] <= shi[0] + 0.02 and slo[1] <= lo[1] and hi[1] <= shi[1]
+        # inside the rails, clear of the runway's own columns, and behind everything the bridge takes along
+        assert -c.span / 2.0 + 0.4 < slo[1] and shi[1] < 0.0
+        for q in p["runway"]:
+            if q.name == "Runway columns":
+                v = q.mesh.v
+                near = v[(v[:, 0] < shi[0] + 0.05) & (v[:, 1] < 0.0)]
+                assert not len(near) or near[:, 1].max() < slo[1] - 0.05
+        for g in ("bridge", "trolley", "hook", "rope"):
+            for q in p[g]:
+                qlo, _qhi = q.bounds()
+                assert qlo[0] > shi[0] + 0.05 or qlo[2] > shi[2] + 0.3, (g, q.name)
+        own = sum(q.triangles for g, ps in p.items() if g != "runway" for q in ps)
+        assert own <= wc.BUDGET
