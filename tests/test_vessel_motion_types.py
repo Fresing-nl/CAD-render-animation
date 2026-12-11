@@ -155,18 +155,19 @@ def test_what_moves_things_is_in_the_rebake_keys_and_the_looks_are_not(scene):
     changes = 0
     k = keys()
     for look in (lambda: setattr(s.sea, "foam_amount", 0.4), lambda: setattr(s.sea, "ripples", 0.7),
-                 lambda: setattr(s.sea, "chop", 0.3), lambda: setattr(s.sea, "foam_fade", 6.0)):
+                 lambda: setattr(s.sea, "foam_fade", 6.0)):
         look()
         changes += keys() != k
         k = keys()
     assert changes == 0
     for move in (lambda: sea_settings.typed(s.sea, "hs", 2.6), lambda: sea_settings.typed(s.sea, "tp", 7.5),
                  lambda: setattr(s.sea, "from_deg", 70.0), lambda: setattr(s.sea, "swell_hs", 1.1),
-                 lambda: setattr(s.sea, "current", 0.9), lambda: sea_settings.apply_type(sc, "STORM")):
+                 lambda: setattr(s.sea, "current", 0.9), lambda: setattr(s.sea, "chop", 0.3),
+                 lambda: sea_settings.apply_type(sc, "STORM")):
         move()
         changes += keys() != k
         k = keys()
-    assert changes == 6
+    assert changes == 7
     cur = json.loads(paths.water_key(sc))[-1]
     assert isinstance(cur, list) and len(cur) == 2
     sea_settings.apply_type(sc, "CUSTOM")

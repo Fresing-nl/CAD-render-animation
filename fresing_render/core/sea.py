@@ -458,13 +458,14 @@ def turned(spec: Spec, deg: float) -> Spec:
                    current=(spec.current[0], _wrap_deg(spec.current[1] + deg)))
 
 
-MOTION_FIELDS = ("hs", "tp", "gamma", "toward", "spread", "swells", "depth", "current", "seed", "height_scale")
+MOTION_FIELDS = ("hs", "tp", "gamma", "toward", "spread", "swells", "depth", "current", "seed", "height_scale", "chop")
 
 
 def motion_key(spec: Spec | None) -> str:
     """A short hash of what in a Spec moves things – the vessel, the sea cables (task 0403): the wave systems, their
-    directions, depth, current, seed and the picture's height scale. Not the looks (chop, ripples, foam, colours, the
-    wind of the white caps): changing those rebuilds no rig and re-bakes no cable. '' for None (Custom)."""
+    directions, depth, current, seed, the picture's height scale and the crest push (chop: it lowers the mean water
+    the hull rides on, ``vessel_motion.set_down`` – found by the independent tester). Not the looks (ripples, foam,
+    colours, the wind of the white caps): changing those rebuilds no rig and re-bakes no cable. '' for None (Custom)."""
     if spec is None:
         return ""
     import hashlib

@@ -218,9 +218,9 @@ def test_motion_key_ignores_the_looks():
     from dataclasses import replace
     k = S.motion_key(spec)
     assert S.motion_key(None) == ""
-    for look in (dict(chop=0.1), dict(ripples=0.3), dict(foam=0.2), dict(wind_bft=8.0),
+    for look in (dict(ripples=0.3), dict(foam=0.2), dict(wind_bft=8.0),
                  dict(colours=((0.1, 0.1, 0.1), (0.2, 0.2, 0.2)))):
         assert S.motion_key(replace(spec, **look)) == k, look
     for moves in (dict(hs=3.0), dict(tp=8.0), dict(toward=10.0), dict(current=(1.0, 20.0)), dict(height_scale=2.0),
-                  dict(depth=20.0), dict(seed=5)):
+                  dict(depth=20.0), dict(seed=5), dict(chop=0.9)):
         assert S.motion_key(replace(spec, **moves)) != k, moves
