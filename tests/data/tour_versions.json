@@ -171,6 +171,11 @@
    "changed": "0.2.425",
    "fp": "e825762029469eb3"
   },
+  "maker": {
+   "added": "0.2.458",
+   "changed": "0.2.458",
+   "fp": "2cb95a84b7395269"
+  },
   "marine": {
    "added": "0.2.94",
    "changed": "0.2.203",
@@ -253,8 +258,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.402",
-   "fp": "4c58232e7efd0879"
+   "changed": "0.2.449",
+   "fp": "9b3e305fce72f6c2"
   },
   "sequenceframe": {
    "added": "0.2.102",

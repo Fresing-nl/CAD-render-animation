@@ -5638,6 +5638,26 @@ def _xv_kinds():
     return [(k, label, tip, n) for k, label, tip, n in _xv.KINDS]
 
 
+def _xv_unscrew_get(self):
+    """Task 0480j: "Unscrew fasteners" as drawn – As the kind says = on for a realistic take-apart."""
+    from . import xviews
+    return xviews.unscrew_on(self)
+
+
+def _xv_unscrew_set(self, value):
+    from . import xview_client, xviews
+    scene = bpy.context.scene
+    if xview_client.refuse(scene):
+        return
+    self.unscrew_mode = "ON" if value else "OFF"
+    try:
+        if self == xviews.active_view(scene) and xviews.shown_now(scene):
+            xviews.show(scene)
+        xviews.redraw()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _xv_trail_changed(self, context):
     """Task 0480h: a trail line setting changed: the 3D view draws again."""
     try:
@@ -5674,12 +5694,104 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       default=(0.278, 0.608, 0.161),
                                       update=_xv_trail_changed,
                                       description="The colour of the trail lines (starts as Fresing Green)")
+    # task 0480j: screws and nuts turn out along their thread (additions only)
+    unscrew_mode: EnumProperty(name="Unscrew fasteners", default="AUTO",
+                               items=[("AUTO", "As the kind says", "On for a realistic take-apart, off for the others", 0),
+                                      ("ON", "On", "Screws and nuts turn out along their thread", 1),
+                                      ("OFF", "Off", "Screws and nuts slide out without turning", 2)],
+                               description="Whether screws and nuts turn out along their thread while they move")
+    unscrew: BoolProperty(name="Unscrew fasteners", get=_xv_unscrew_get, set=_xv_unscrew_set,
+                          description="Screws and nuts turn about their axis while they move out along it, as many "
+                                      "turns as their thread is long for its pitch (at most 8). On by itself for a "
+                                      "realistic take-apart. Shown on the slider, in the video, saved scenes and the "
+                                      "3D web page")
 
 
 def _anim_bars_toggled(self, context):
     """Task 0480d: "Steps on the time line" switched: the time lines draw again."""
     from . import anim_bars
     anim_bars.toggled(self, context)
+
+
+# ---- task 0619: the Surroundings maker window and the floor plan under the floor (blender/maker_plan.py) ----
+
+def _plan_call(name):
+    def update(self, context):
+        from . import maker_plan
+        scene = self.id_data if isinstance(self.id_data, bpy.types.Scene) else context.scene
+        said = getattr(maker_plan, name)(scene)
+        if isinstance(said, str) and said:
+            maker_plan.tell(said)                       # task 0619: e.g. the PDF is not on this PC any more
+    return update
+
+
+class FRPlanLayer(bpy.types.PropertyGroup):
+    name: StringProperty(name="Layer", description="A layer of the DXF plan")
+    use: BoolProperty(
+        name="Show", default=True, update=_plan_call("layers_changed"),
+        description="Shows this layer's lines in the plan on the floor, and lets walls snap to them. Layers the "
+                    "drawing had switched off or frozen start unticked")
+    count: IntProperty(default=0, description="How many lines and arcs this layer has")
+
+
+class FRPlan(bpy.types.PropertyGroup):
+    object: PointerProperty(type=bpy.types.Object, description="The plan on the floor (an image in the view)")
+    image: PointerProperty(type=bpy.types.Image, description="The plan's picture, packed in the project")
+    text: PointerProperty(type=bpy.types.Text, description="A DXF plan's own text, packed in the project")
+    kind: EnumProperty(
+        name="Kind", default="PICTURE", description="What the plan was made from",
+        items=[("PICTURE", "Picture", "A photo or a scan (PNG, JPG …), packed as it came"),
+               ("PDF", "PDF page", "One page of a PDF, drawn at 150 dpi, with its lines for snapping"),
+               ("DXF", "DXF drawing", "A DXF from a CAD program: to scale, with its layers")])
+    file_name: StringProperty(name="File", description="The name of the file the plan came from")
+    source_path: StringProperty(
+        name="From", description="Where the plan's file was when it was loaded (used to pick another PDF page; the "
+                                 "plan itself is inside the project)")
+    file_bytes: IntProperty(default=0, description="The loaded picture's size in bytes (for the offer to make a big "
+                                                   "photo smaller)")
+    page: IntProperty(
+        name="Page", default=1, min=1, update=_plan_call("page_changed"),
+        description="Which page of the PDF lies on the floor. The PDF must still be where it was loaded from")
+    pages: IntProperty(default=0, description="How many pages the PDF has")
+    unit_m: FloatProperty(name="Scale", default=1.0, min=1e-9, precision=6, update=_plan_call("apply_place"),
+                          description="Metres on the floor per pixel of the picture (per metre of a DXF). Set the "
+                                      "scale with two clicks sets it for you")
+    turn: FloatProperty(name="Turn", default=0.0, subtype="ANGLE", update=_plan_call("apply_place"),
+                        description="How far the plan is turned on the floor, anticlockwise seen from above")
+    x: FloatProperty(name="X", default=0.0, subtype="DISTANCE", unit="LENGTH", update=_plan_call("apply_place"),
+                     description="Where the plan's own lower left corner lies on the floor, along X")
+    y: FloatProperty(name="Y", default=0.0, subtype="DISTANCE", unit="LENGTH", update=_plan_call("apply_place"),
+                     description="Where the plan's own lower left corner lies on the floor, along Y")
+    u0: FloatProperty(default=0.0, description="The picture's lower left corner in the plan's own units")
+    v0: FloatProperty(default=0.0, description="The picture's lower left corner in the plan's own units")
+    w: FloatProperty(default=1.0, description="The picture's width in the plan's own units")
+    h: FloatProperty(default=1.0, description="The picture's height in the plan's own units")
+    scaled: BoolProperty(default=False, description="The plan's scale was set (by two clicks, or a DXF's own)")
+    fade: FloatProperty(
+        name="Fade", default=0.85, min=0.1, max=1.0, subtype="FACTOR", update=_plan_call("fade_changed"),
+        description="How strongly the plan shows on the floor: 100 % is the drawing as it is, less lets the floor "
+                    "and the machine show through")
+    in_picture: BoolProperty(
+        name="Show in the picture", default=False, update=_plan_call("in_picture_changed"),
+        description="Puts the plan into renders and videos too, lying on the floor. Off: you see it only while you "
+                    "work (never by itself in a picture)")
+    layers: CollectionProperty(type=FRPlanLayer)
+    layer_index: IntProperty(name="Selected layer", default=0,
+                             description="The layer picked in the list of the plan's DXF layers")
+    unit_text: StringProperty(default="", description="The DXF's own unit, in words")
+    left_out: StringProperty(default="", description="What the DXF reader left out, by kind (texts, hatches …)")
+
+
+class FRMaker(bpy.types.PropertyGroup):
+    tab: EnumProperty(
+        name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
+        items=[("OUTDOOR", "Outdoor", "Ground, roads, plants and buildings round the machine (a later update)"),
+               ("WORKSHOP", "Workshop", "A workshop or hall round the machine, drawn over your own floor plan")])
+    mode: EnumProperty(
+        name="Detail", default="SIMPLE", description="How much the window shows",
+        items=[("SIMPLE", "Simple", "The steps and their main buttons"),
+               ("MORE", "More", "Every setting: numbers for place and turn, the DXF's layers, what was left out")])
+    plan: PointerProperty(type=FRPlan)
 
 
 class FRSceneSettings(bpy.types.PropertyGroup):
@@ -6308,6 +6420,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     crane_setup: PointerProperty(type=FRCraneSetup, description="Set up a crane: the steps' settings (task 0203)")
     lifting: PointerProperty(type=FRLifting, description="The lifting plan: placed cranes and loads "
                                                          "(8 Lifting plan)")
+    maker: PointerProperty(type=FRMaker, description="The Surroundings maker: its tab, Simple / More and the floor "
+                                                     "plan under the floor (task 0619)")
 
     # ---- the side panel: workspace, what shows, the set-up window (task 0062) ----
     ws_name: StringProperty(
@@ -6362,6 +6476,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     bounds_max: FloatVectorProperty(size=3, default=(1.0, 1.0, 1.0))
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,
@@ -6374,6 +6489,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
            FRExplodedPart, FRExplodedView,
+           FRPlanLayer, FRPlan, FRMaker,
            FRPlaceSettings, FRSceneSettings)
 
 

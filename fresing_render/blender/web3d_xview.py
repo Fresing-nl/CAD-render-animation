@@ -52,14 +52,14 @@ def place(pieces, share: float) -> None:
     that frame turns once the others stand) – without ``show``'s book-keeping, the app's view is put back after."""
     from . import xviews
     hung = []
-    for ob, off, w in pieces:
-        ob.matrix_basis = xviews.basis_at(ob, off, X.share_at(w, share))
+    for ob, off, w, sp in pieces:
+        ob.matrix_basis = xviews.placed(ob, off, X.share_at(w, share), sp)
         if xviews._conj(ob) is not None:
-            hung.append((ob, off, w))
+            hung.append((ob, off, w, sp))
     bpy.context.view_layer.update()
     if hung:
-        for ob, off, w in hung:
-            ob.matrix_basis = xviews.basis_at(ob, off, X.share_at(w, share))
+        for ob, off, w, sp in hung:
+            ob.matrix_basis = xviews.placed(ob, off, X.share_at(w, share), sp)
         bpy.context.view_layer.update()
 
 
@@ -116,7 +116,7 @@ def read(job, block: dict | None) -> dict | None:
     out, reads = [], 0
     mdl = xviews.model(scene)
     kept_S = {k: (dict(xviews._S[k]) if isinstance(xviews._S.get(k), dict) else xviews._S.get(k))
-              for k in ("plan", "key", "touched", "put", "stand", "windows", "view", "shown")}
+              for k in ("plan", "key", "touched", "put", "stand", "windows", "spins", "view", "shown")}
     kept_b = [_keep(mdl.by_uid[uid]) for uid in xviews._S["touched"] if uid in mdl.by_uid]
     xviews.reset(scene)                                # every plan worked out with the model at its CAD places
     xviews._S["plan"] = None
@@ -126,16 +126,19 @@ def read(job, block: dict | None) -> dict | None:
         plans = []
         for view in views:
             wins: dict = {}
-            plan = xviews.plan_of(scene, view, wins)   # the active view: the plan the app keeps (what it shows)
-            pieces = [(mdl.by_uid[uid], off, wins.get(uid)) for uid, (off, _why) in plan.items()
+            spins: dict = {}
+            plan = xviews.plan_of(scene, view, wins, spins)   # the active view: the plan the app keeps (what it shows)
+            pieces = [(mdl.by_uid[uid], off, wins.get(uid), spins.get(uid)) for uid, (off, _why) in plan.items()
                       if uid in mdl.by_uid and float(off.length) > 1e-9]
-            hung = any(xviews._conj(ob) is not None for ob, _o, _w in pieces)
-            plans.append((view, pieces, core.moments((wins.get(uid) for uid in plan), even=core.EVEN if hung else 0)))
+            hung = any(xviews._conj(ob) is not None for ob, _o, _w, _s in pieces)
+            turning = [(wins.get(uid), sp[2]) for uid, sp in spins.items() if uid in plan]
+            plans.append((view, pieces, core.moments((wins.get(uid) for uid in plan), even=core.EVEN if hung else 0,
+                                                     turning=turning)))
         for k, (view, pieces, times) in enumerate(plans):
             if not pieces:
                 continue
             job.text = f"Exploded views: {k + 1} of {len(views)}"
-            bases = [_keep(ob) for ob, _o, _w in pieces]
+            bases = [_keep(ob) for ob, _o, _w, _s in pieces]
             mats = np.empty((len(times), len(obs), 4, 4))
             try:
                 for i, s in enumerate(times):

@@ -52,7 +52,9 @@ _S: dict = {
     "batch": {"key": None, "batch": None, "axis": None},
     "saved": None,           # round a save: what was shown
     "windows": {},           # {uid: (start, end)} – each piece's part of the slider (task 0480i: Realistic)
+    "spins": {},             # {uid: Spin} – the fasteners that turn out along their thread (task 0480j)
 }
+_THREADS: dict = {}          # (mesh name, vertex count, part name) -> (extent m, diameter m) – task 0480j
 _OWNER = object()
 
 
@@ -304,6 +306,7 @@ def model(scene) -> Model:
 
 def forget() -> None:
     """The plan and the model are made again at the next question (undo, load, a model update)."""
+    _THREADS.clear()
     _S["model"] = None
     _S["plan"] = None
     _S["key"] = None
@@ -363,6 +366,120 @@ def world_at(ob, offset, shown: float) -> Matrix:
     lp = build.logical_parent(ob)
     base = logic.world(lp) if lp is not None else Matrix.Identity(4)
     return base @ Matrix.Translation(Vector(offset) * shown) @ rest_local(ob)
+
+
+# ---------------------------------------------------------------------------
+# task 0480j: screws and nuts turn out along their thread
+# ---------------------------------------------------------------------------
+
+def unscrew_on(view) -> bool:
+    """Does ``view`` turn its screws and nuts out? "As the kind says" = on for a realistic take-apart."""
+    mode = getattr(view, "unscrew_mode", "AUTO")
+    return mode == "ON" or (mode == "AUTO" and view.kind == "REALISTIC")
+
+
+def _measure(ob, axis):
+    """(length along its axis, thread diameter) of a fastener's mesh in its own frame, metres; kept per mesh."""
+    me = ob.data
+    key = (me.name, len(me.vertices), name_of(ob))
+    got = _THREADS.get(key)
+    if got is not None:
+        return got
+    n = len(me.vertices)
+    co = np.empty(n * 3, np.float32)
+    me.vertices.foreach_get("co", co)
+    t = co.reshape(-1, 3).astype(float) @ np.asarray(axis[1], float)
+    extent = float(t.max() - t.min()) if n else 0.0
+    dia = None
+    rows = me.get("fr_axes")
+    if rows:
+        a = np.array(list(rows), float).reshape(-1, 7)
+        p0, d0 = np.asarray(axis[0], float), np.asarray(axis[1], float)
+        on = []
+        for r in a:
+            d = r[3:6] / (np.linalg.norm(r[3:6]) or 1.0)
+            v = r[:3] - p0
+            if abs(float(d @ d0)) > 0.999 and np.linalg.norm(v - (v @ d0) * d0) < max(1e-4, 0.05 * r[6]):
+                on.append(float(r[6]))
+        if on:
+            dia = 2.0 * min(on)
+    _THREADS[key] = (extent, dia)
+    return extent, dia
+
+
+def spin_for(ob, off, view=None):
+    """Task 0480j: how ``ob`` turns while it moves by ``off`` (its CAD parent's frame): (point, direction in its own
+    frame – the way it travels –, Thread, travel m), or None when it does not turn (not a screw or nut, no round axis,
+    a move across its axis, unscrewing off)."""
+    from ..core import unscrew
+    if view is not None and not unscrew_on(view):
+        return None
+    if ob.type != "MESH" or ob.data is None or is_merged(ob):
+        return None
+    if unscrew.fasteners.parse(name_of(ob)) is None:
+        return None
+    a = axis_of(ob)
+    if a is None:
+        return None
+    d_par = np.array(rest_local(ob).to_3x3() @ Vector(a[1].tolist()))
+    sign = unscrew.along(np.asarray(off, float), d_par)
+    if not sign:
+        return None
+    extent, dia = _measure(ob, a)
+    th = unscrew.thread_of(name_of(ob), extent, dia)
+    if th is None:
+        return None
+    return (a[0], sign * a[1], th, float(np.linalg.norm(np.asarray(off, float))))
+
+
+def spins_of(plan: dict, view, by_uid) -> dict:
+    """{uid: spin} of a plan's pieces that turn out (only the fastener pieces of the view are looked at)."""
+    out: dict = {}
+    if view is None or not unscrew_on(view):
+        return out
+    for uid, (off, _why) in plan.items():
+        ob = by_uid.get(uid)
+        if ob is None:
+            continue
+        try:
+            sp = spin_for(ob, off)
+        except ReferenceError:
+            continue
+        if sp is not None:
+            out[uid] = sp
+    return out
+
+
+def spun(sp, share: float) -> Matrix:
+    """The turn (in the piece's own frame) of a spin at ``share`` of its own way."""
+    from ..core import unscrew
+    if sp is None:
+        return Matrix.Identity(4)
+    point, d, th, _travel = sp
+    return Matrix(unscrew.spin(point, d, unscrew.angle(th, share)).tolist())
+
+
+def unscrew_words(scene, view) -> str:
+    """The window's row beside "Unscrew fasteners": how many turn out (the active view's kept plan; cheap)."""
+    from ..core import unscrew
+    if not unscrew_on(view):
+        return "off: they slide out"
+    if view != active_view(scene) or _S["plan"] is None:
+        return ""
+    sp = _S["spins"]
+    return unscrew.words(len(sp), sum(1 for v in sp.values() if v[2].capped))
+
+
+def placed(ob, offset, share: float, sp=None) -> Matrix:
+    """``basis_at`` and, for a fastener that unscrews, its turn about its own axis (task 0480j)."""
+    m = basis_at(ob, offset, share)
+    return m @ spun(sp, share) if sp is not None else m
+
+
+def _at(ob, uid: str, off, shown: float) -> Matrix:
+    """The active plan's piece ``uid`` at the slider's ``shown``: its window's share, its turn."""
+    s = X.share_at(_S["windows"].get(uid), shown)
+    return placed(ob, off, s, _S["spins"].get(uid))
 
 
 def axis_of(ob):
@@ -531,7 +648,7 @@ def row_of(view, uid: str, make: bool = False):
 
 def _view_key(view) -> tuple:
     """What a view's plan depends on of the view itself: its name, target, kind, spread and rows."""
-    return (view.name, view.target, view.kind, round(view.spread, 6),
+    return (view.name, view.target, view.kind, round(view.spread, 6), unscrew_on(view),
             tuple((r.uid, tuple(round(v, 7) for v in r.offset), round(r.spread_at, 6), r.keep, r.order_only,
                    r.together, r.win_set, round(r.win_start, 4), round(r.win_end, 4)) for r in view.parts))
 
@@ -571,6 +688,7 @@ def plan(scene, view=None) -> dict:
         out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
         wins = _windows(view, out, rows, given_w if view.kind == "REALISTIC" else None)
     _S["plan"], _S["key"], _S["windows"] = out, key, wins
+    _S["spins"] = spins_of(out, view, mdl.by_uid)
     STATS["plan_s"] = time.perf_counter() - t
     STATS["plan_pieces"] = len(out)
     return out
@@ -607,16 +725,19 @@ def share_of(scene, uid: str, shown: float) -> float:
     return X.share_at(_S["windows"].get(uid), shown)
 
 
-def plan_of(scene, view, windows: dict | None = None) -> dict:
+def plan_of(scene, view, windows: dict | None = None, spins: dict | None = None) -> dict:
     """Task 0480f: the plan of any view – the active one's kept plan, another's worked out without touching what the
     window keeps (Build, a sequence that ends in a view). ``windows`` (a dict) gets each piece's part of the slider
-    (task 0480i: a realistic take-apart's pieces leave one round after another; a row's own From / To)."""
+    (task 0480i: a realistic take-apart's pieces leave one round after another; a row's own From / To); ``spins`` (a
+    dict) gets each screw or nut that turns out (task 0480j, ``spin_for``)."""
     if view is None:
         return {}
     if view == active_view(scene):
         p = plan(scene, view)
         if windows is not None:
             windows.update(_S["windows"])
+        if spins is not None:
+            spins.update(_S["spins"])
         return p
     mdl = model(scene)
     target = mdl.target(scene, view)
@@ -631,6 +752,8 @@ def plan_of(scene, view, windows: dict | None = None) -> dict:
     out = {uid: (Vector(o.tolist()), why) for uid, (o, why) in p.items() if uid in mdl.by_uid}
     if windows is not None:
         windows.update(_windows(view, out, rows, given_w))
+    if spins is not None:
+        spins.update(spins_of(out, view, mdl.by_uid))
     return out
 
 
@@ -719,7 +842,7 @@ def show(scene, shown: float | None = None, view=None) -> int:
         if ob is None:
             continue
         try:
-            _set_basis(ob, basis_at(ob, off, X.share_at(_S["windows"].get(uid), shown)))
+            _set_basis(ob, _at(ob, uid, off, shown))
             if _conj(ob) is not None:
                 hung.append((uid, ob, off))
         except ReferenceError:
@@ -732,7 +855,7 @@ def show(scene, shown: float | None = None, view=None) -> int:
         bpy.context.view_layer.update()
         for uid, ob, off in hung:
             try:
-                _set_basis(ob, basis_at(ob, off, X.share_at(_S["windows"].get(uid), shown)))
+                _set_basis(ob, _at(ob, uid, off, shown))
             except ReferenceError:
                 pass
     for uid in [u for u in _S["touched"] if u not in now]:
@@ -914,13 +1037,18 @@ def move_piece(scene, uid: str, offset, store: bool = True, shown: float | None 
     s = state().shown / 100.0 if shown is None else shown
     s = X.share_at(_S["windows"].get(uid), s)
     off = Vector(offset)
+    sp = spin_for(ob, off, view)                     # task 0480j: a screw dragged along its axis turns too
+    if sp is not None:
+        _S["spins"][uid] = sp
+    else:
+        _S["spins"].pop(uid, None)
     if store:
         r = row_of(view, uid, make=True)
         r.keep = False
         r.order_only = False
         r.offset = off
         r.spread_at = view.spread                    # (#9: the move grows with Spread from here)
-    _set_basis(ob, basis_at(ob, off, s))
+    _set_basis(ob, placed(ob, off, s, sp))
     if _S["plan"] is not None:
         _S["plan"][uid] = (off.copy(), "moved")
         if store:
@@ -1303,7 +1431,8 @@ def _undo_relaid(scene, view) -> None:
         n = 0
         for uid, (off, _why) in p.items():
             ob = mdl.by_uid.get(uid)
-            if ob is not None and _stands(ob, basis_at(ob, off, X.share_at(wins.get(uid), share))):
+            if ob is not None and _stands(ob, placed(ob, off, X.share_at(wins.get(uid), share),
+                                                 _S["spins"].get(uid))):
                 n += 1
         if n > best_n:
             best, best_n = share, n
@@ -1314,7 +1443,7 @@ def _undo_relaid(scene, view) -> None:
             if ob is None:
                 continue
             hung = uid in _S["touched"] and _conj(ob) is not None     # (a cylinder's rod: its frame turned too)
-            if not hung and not _stands(ob, basis_at(ob, off, X.share_at(wins.get(uid), best))):
+            if not hung and not _stands(ob, placed(ob, off, X.share_at(wins.get(uid), best), _S["spins"].get(uid))):
                 continue
             keep.add(uid)
             if uid not in _S["touched"]:                     # (redo of a move that placed it first)
@@ -1391,9 +1520,13 @@ def register() -> None:
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
+    from . import ops_xviews
+    ops_xviews.add_keys()                        # task 0600 (b): drag the piece straight in the 3D view
 
 
 def unregister() -> None:
+    from . import ops_xviews
+    ops_xviews.remove_keys()
     overlay_off()
     for name, fn in HANDLERS:
         lst = getattr(bpy.app.handlers, name)

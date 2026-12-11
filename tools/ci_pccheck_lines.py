@@ -56,13 +56,12 @@ def full_ids(path: str = CHECKS) -> list[str]:
 
 def tour_ids(path: str = TOUR) -> list[str]:
     """The test tour's lines (task 0059): 'tour.build' (Make test tour project) and 'tour.<stop id>' for every
-    ``stop(...)`` of ``blender/tour.py``, in order (read without importing it)."""
-    with open(path, encoding="utf-8") as fh:
-        tree = ast.parse(fh.read())
-    stops = [n.value.args[0].value for n in tree.body
-             if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") == "stop"
-             and n.value.args and isinstance(n.value.args[0], ast.Constant)]
-    return ["tour.build"] + [f"tour.{i}" for i in stops]
+    ``stop(...)`` of ``blender/tour.py`` and its set files ``blender/tour_sets/`` (task 0585d3), in tour order (read
+    without importing them)."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from fresing_render.core import tour_files
+    return ["tour.build"] + [f"tour.{i}" for i, _s in tour_files.stops(path)]
 
 
 def ids_for(job: str, full: list[str] | None = None) -> list[str]:

@@ -136,6 +136,7 @@ class FRESING_OT_demo_make(bpy.types.Operator):
     few minutes); you can keep working. Then open it with Help > Open demo project"""
 
     bl_idname = "fresing.demo_make"
+    fr_form = "window"
     bl_label = "Make demo project…"
 
     folder: StringProperty(name="Folder", subtype="DIR_PATH",

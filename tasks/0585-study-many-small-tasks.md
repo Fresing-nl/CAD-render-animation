@@ -9,6 +9,20 @@ task's TASKS.md row, each `[skip ci]`. No version, no claim, no app code.
 are 0584's; mention them only as a count).
 **Running beside it:** 0583 and 0584 – findings only, no shared files.
 
+## Owner's picks (10 Dec 2026 17:57, in the worker chat) – read this first
+
+**All ★** ("I'll go with all your recommendations for 0585"):
+
+| # | Choice | Pick |
+| --- | --- | --- |
+| 1 | Wave 0 before the next big feature wave | **Yes** – 0585a–e (counters computed, stamps at the claim, declared on the class, one file per area, registration by discovery), in a quiet moment, ~2 days |
+| 2 | Code tasks at once as the normal level | **Up to ~15 once Wave 0 is in** (20+ for fix waves of small tasks); the CLAUDE.md start-sentence rule "fewer than about four" changes with it |
+| 3 | Cut every feature bigger than one session into an API piece + 3–5 pieces | **Yes** – after Wave 0 is in (until then one task per feature, as the worker advised: cutting before it multiplies the counter conflicts); small fixes stay one task |
+| 4 | Wave 1 registries | **Settings sections now** (0585f, before 0536b / 0549b), **step kinds before the Screen step** (0585g, before 0579d), **panel slots when a wave needs them** (0585h) |
+
+For the lead: 0585b goes into / right after 0584's build, 0585a's real-app groups half with 0583 if it rewrites `GROUPS`
+(report, "For the lead"). Briefs of 0585a–h by the lead.
+
 ## The owner's words (10 Dec 03:0x)
 
 > "Spread each task much wider and do many small jobs."

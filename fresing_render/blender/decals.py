@@ -238,6 +238,7 @@ class FRDecalSettings(bpy.types.PropertyGroup):
     count: IntProperty(default=0)                 # decals in the project (for the panel header)
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRDecal, FRDecalSettings)
 
 

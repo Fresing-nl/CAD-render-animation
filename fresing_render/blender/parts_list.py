@@ -209,6 +209,7 @@ class FRESING_OT_parts_list(bpy.types.Operator):
     where the mass comes from). Pick where it goes; the whole model or the selected sub-assembly"""
 
     bl_idname = "fresing.parts_list"
+    fr_client_view = "the parts list only reads the model (task 0568)"
     bl_label = "Save the parts list"
     bl_options = {"REGISTER"}
 
