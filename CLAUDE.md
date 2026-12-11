@@ -214,8 +214,12 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   catch-up – or full run, when its push must run full (task 0466) – of the task holding the claim run every job at
   once; every other run (lane runs, a branch's `[full run]` pushed before the claim) also runs every job at once when
   they fit in the slots free beyond a reserve, else what is free (at least 10) – the precheck's "Width" line says
-  which. With 500 slots that is nearly always all of them. `python3 tools/ci_usage.py --since <time>` measures where
-  the slots went. (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
+  which. **The slots are measured at every run (task 0653):** when jobs have waited over a minute for a runner, the
+  number GitHub runs at that moment is the ceiling (at least 60) and work in progress is sized against it; no waiting
+  jobs = 500. Nothing is stored – the day GitHub lifts its limit (11 Dec: ~76 at once, ticket #5132294) the next run goes
+  full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once").
+  `python3 tools/ci_usage.py --since <time>` measures where the slots went (its "Jobs at once" table: per hour the most
+  running, and the first hour with more than 100). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
 - **Documentation-only pushes are cheap.** A push that changes only `docs/`, `CHANGELOG.md`, `CLAUDE.md`,
   `README.md`, `TASKS.md`, `tasks/` and at most the version line of the two version files, on top of a commit
   whose run is green, runs mode **docs**: build, tooltip check, guide and their tests, a few minutes.
@@ -1101,7 +1105,12 @@ first job, `precheck`, picks the **mode** of the run (`ci_status.py` prints it):
 `par`): the merge path (`main`, the claim holder's catch-up or full run (task 0466), a run started by hand) runs every
 job at once; a work-in-progress run too when its jobs fit in the slots free beyond a reserve (`MERGE_RESERVE` 55 while a
 claim is held – one merge run plus main's chain –, else `IDLE_RESERVE` 30), else what is free, at least `WIP_MIN` 10
-(`ci_precheck.share`, `busy_slots` counts the jobs of other runs running or queued). Its warnings (a second `[full
+(`ci_precheck.share`; `job_census` counts the organization's jobs running or queued outside this run). **Task 0653:**
+the slots are not taken as 500 blindly – every precheck measures them: jobs waiting over `WAIT_SEEN_S` (60 s) while
+others run make the number running the ceiling seen (`slots_seen`: at least `CEILING_FLOOR` 60, never above `SLOTS`);
+none waiting = `SLOTS`. Never stored or carried to the next run, so a lifted limit shows at once; the merge path is
+never narrowed (it is our standing test of the limit). The summary line "Jobs at once" (a notice when a ceiling is
+seen) says what GitHub gave and this run's width. Its warnings (a second `[full
 run]`, a catch-up without the claim, a claim sitting after a green run) show in the run summary and as annotations;
 they never fail a run. **Helper runs** (task 0466: a second run on the same commit that took a narrow run's held-back
 groups, `tools/ci_helper.py`, twin steps in every job) existed until task 0583a; with 500 slots they were removed.
