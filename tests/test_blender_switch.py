@@ -199,6 +199,12 @@ def test_the_top_bar_area_is_kept_and_tagged(monkeypatch):
     B.AREAS[8] = types.SimpleNamespace(tag_redraw=gone)
     assert B.redraw_bar() == 1 and 8 not in B.AREAS
 
+    # a window that opened: nothing was freed, the kept bars are still tagged
+    wm.windows = [win] + others + [types.SimpleNamespace(as_pointer=lambda: 10)]
+    assert B.redraw_bar() == 1
+    wm.windows = [win] + others
+    B.keep_area(types.SimpleNamespace(area=area, window=win))
+
     # a window that closed: its top bar is freed memory – never tagged, all forgotten
     B.AREAS[5] = types.SimpleNamespace(tag_redraw=lambda: tagged.append(5))
     wm.windows = [win, others[0]]
