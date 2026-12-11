@@ -6095,7 +6095,7 @@ class FRMakerOutdoor(bpy.types.PropertyGroup):
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
-        items=[("OUTDOOR", "Outdoor", "Ground, roads, plants and buildings round the machine (a later update)"),
+        items=[("OUTDOOR", "Outdoor", "The ground round the machine: its shape, its ground kinds and a map (plants, roads and water follow)"),
                ("WORKSHOP", "Workshop", "A workshop or hall round the machine, drawn over your own floor plan")])
     mode: EnumProperty(
         name="Detail", default="SIMPLE", description="How much the window shows",

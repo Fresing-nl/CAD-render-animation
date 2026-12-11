@@ -108,10 +108,8 @@ def draw_window(layout, context) -> None:
     row.prop(mk, "mode", expand=True)
     col.separator()
     if mk.tab == "OUTDOOR":
-        box = col.box()
-        box.label(text="Outdoor comes with a later update", icon="WORLD")
-        _hint(box, context, "Ground, roads, plants and buildings round the machine. Today: 5 Scene & Render > "
-                            "Background & surroundings.")
+        from . import ui_maker_outdoor             # task 0627b: the terrain, its brushes, ground kinds and the Map
+        ui_maker_outdoor.draw(col, context)
         return
     draw_plan(col, context)
     box = col.box()
