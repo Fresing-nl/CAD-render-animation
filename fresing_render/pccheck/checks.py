@@ -6885,7 +6885,7 @@ def scene_hall(ctx):
     return f"rendered in {info['seconds']} s"
 
 
-@line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.450",
+@line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.449",
       what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
            "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "
            "Floor: Clean gives the floor of before")

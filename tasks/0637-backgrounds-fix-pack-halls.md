@@ -256,6 +256,8 @@ In `tasks/img/` (before = `main` at 0.2.449, after = this branch with Floor: Use
 - Function list `scene.hall_floor`, guide section `#hall-floor` (+ the Floor line under Background & surroundings),
   a search-words line and a guide question. No guide picture changed: the guide's surroundings picture shows the
   vessel deck, where the Floor row does not show.
+- GitHub runs so far: 1 lane run (red: the new PC-check line's `since` was a version ahead of the app's – it stays at
+  the current version until the claim), then this push's lane run.
 - Subagents: none (independent review skipped: no Windows-only code, nothing risky beyond the render time, which is
   measured).
 
