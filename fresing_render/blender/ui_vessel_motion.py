@@ -3,6 +3,8 @@ ui.py."""
 
 from __future__ import annotations
 
+import math
+
 import bpy
 
 from . import vessel_motion, vessel_work
@@ -206,6 +208,17 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
                     col.prop(th, "reverse", text="Turns the other way")
             else:
                 wrap(body, context, "Or pick a propeller's joint in 4 Motion > Joints and press +.", icon="INFO")
+
+        # -- more (task 0403)
+        gap(layout)
+        body = fold(layout, "fr_vessel_work_more", "More", "PREFERENCES")
+        if body:
+            split_props(body).prop(vw, "trail_from", text="Trail from current")
+            cu, cv = vessel_work.current_uv(scene)
+            if cu or cv:
+                wrap(body, context, f"The sea's current here: {math.hypot(cu, cv):.2f} m/s.", icon="INFO")
+            else:
+                hint(body, context, "Only an ocean type with a current (Background & surroundings > Sea) has one.")
 
 
 PANELS = (FRESING_PT_vessel_motion, FRESING_PT_vessel_work)

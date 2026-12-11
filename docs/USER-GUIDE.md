@@ -6137,6 +6137,16 @@ step already moves (a Run motor step) is left to that step; Build says so. Saved
 Build (what the vessel does, the speed, a thruster) and the built animation is taken off, as it would still show the
 vessel as before: press **Build & play** again.
 
+<a id="vessel-work-current"></a>
+**In a current** (an ocean type with a current, Background & surroundings > Sea – Calm, Rough and From the wind have
+none): the wake follows the water flowing past the hull, not the bow. A ship laying cable at 0.3 kn in the North Sea's
+0.6 m/s current from the side leaves a trail that drifts off about 75° from the stern line, downstream, and its waves
+belong to its speed through the water; the line under the buttons says so ("the wake drifts 76° to port, 1.2 kn
+through the water"). The thrusters' jets are bent downstream too. A vessel lying still shows a faint trail drifting
+downstream from its stern once the current is at least **Trail from current** (in **More**, standard 0.5 m/s): raise
+it to keep a still vessel's water clean, lower it to show the trail in a weaker current. Without a current all of this
+is as before.
+
 It plays with "Auto Run Python Scripts" off, in EEVEE and Cycles and in the render queue. The waves and jets are drawn
 in the water's surface (light and shading, no real height): from low over the water the bow wave looks flat. No bubbles
 under water yet.
