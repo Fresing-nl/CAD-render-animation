@@ -216,6 +216,32 @@ def main(report_path: str | None = None) -> bool:
 
     check("Milling (Manifold library)", _milling)
 
+    def _plans():
+        """Task 0619: a floor plan from a PDF page (the bundled pypdfium2) and from a DXF (the app's own reader)."""
+        import tempfile
+
+        from .core import dxf, dxf_read, pdf, plan
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            w = dxf.Writer({"A-WALL": (7,)})
+            w.polyline([(0, 0), (40300, 0), (40300, 22300), (0, 22300)], closed=True, layer="A-WALL")
+            d = dxf_read.read(w.write(os.path.join(tmp, "plan.dxf")))
+            walls = sum(((s[3] - s[1]) ** 2 + (s[4] - s[2]) ** 2) ** 0.5 for s in d.on("A-WALL"))
+            if abs(walls - 125.2) > 1e-6:
+                raise RuntimeError(f"the DXF read back {walls:.3f} m of wall, expected 125.200 m")
+            if not plan.have_pdf():
+                raise RuntimeError("the PDF part (pypdfium2) did not load: install this version again with Install.bat")
+            doc = pdf.Document(title="Self-test plan")
+            pg = doc.page(pdf.A4)
+            pg.line((20, 20), (190, 20), width=0.5)
+            t0 = time.perf_counter()
+            px, lines = plan.pdf_page(doc.write(os.path.join(tmp, "plan.pdf")), 0)
+            ms = (time.perf_counter() - t0) * 1000
+            if px.shape[0] < 1000 or not lines:
+                raise RuntimeError(f"the PDF page came back {px.shape[1]} × {px.shape[0]} px with {len(lines)} lines")
+        return f"DXF read, PDF page drawn ({px.shape[1]} × {px.shape[0]} px, {len(lines)} line) in {ms:.0f} ms"
+
+    check("Floor plans (PDF and DXF)", _plans)
+
     def _template():
         import subprocess
         exe = bpy.app.binary_path

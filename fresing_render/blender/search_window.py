@@ -235,6 +235,7 @@ class FRESING_OT_search(bpy.types.Operator):
     logo …); each row has Go there, Show me and Guide where it has them"""
 
     bl_idname = "fresing.search"
+    fr_form = "window"
     bl_label = "Search…"
     bl_options = {"INTERNAL"}
 

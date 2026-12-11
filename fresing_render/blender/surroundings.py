@@ -2389,14 +2389,20 @@ def _resample(poly: np.ndarray, step: float = 1.0) -> np.ndarray:
 
 
 WL_KEY, WL = "fr_wl_key", "fr_wl"     # task 0554: the kept waterline (on the surroundings' root) and what it was for
+WL_N = "fr_wl_n"                       # task 0578: the number of points of each kept outline (the first = the main hull)
+WL_RULE = 2                            # task 0578: one outline per floating model (1 = one hull round all, before)
+FOAM_GAP = 5.0                         # m: parts of one model whose waterlines lie closer than this float as one hull
+PILE_DEPTH = 1.5                       # a group of parts reaching deeper under the water than this x its own width: fixed
+HULL_MAX = 500.0                       # m: no hull is longer (the largest ships ~460 m); a larger outline gets no foam
 
 
 def _waterline_key(scene, s, kind: str, root, level: float) -> str:
     """What the open sea's waterline depends on (task 0554): the models (names, their size stamp, their own place –
     ``matrix_basis``, so vessel motion does not count), every joint's value, the frame, the number of objects (an
     import or a removed part), the surroundings' place and the water level. Not the sea's own numbers: the waterline
-    is measured on a still sea, so Hs, Tp, the ocean type or the swell never change it."""
-    from . import joints, panel_cache
+    is measured on a still sea, so Hs, Tp, the ocean type or the swell never change it. Task 0578: the models the user
+    marked Still (vessel motion) count too – they get no hull foam."""
+    from . import joints, panel_cache, vessel_motion
     roots = []
     for r in panel_cache.model_roots(scene):
         try:
@@ -2410,9 +2416,13 @@ def _waterline_key(scene, s, kind: str, root, level: float) -> str:
             vals.append(round(float(joints.get_value(j)), 5))
         except Exception:
             vals.append(None)
+    try:
+        still = sorted([m.uid, m.mode] for m in vessel_motion.settings(scene).still)
+    except Exception:
+        still = []
     return json.dumps({"kind": kind, "level": round(float(level), 4), "frame": int(scene.frame_current),
                        "at": [round(float(v), 4) for v in root.location], "objects": _model_object_count(),
-                       "roots": roots, "joints": vals}, sort_keys=True)
+                       "roots": roots, "joints": vals, "still": still, "rule": WL_RULE}, sort_keys=True)
 
 
 def _model_object_count() -> int:
@@ -2423,39 +2433,90 @@ def _model_object_count() -> int:
 
 def _waterline(scene, s, kind: str, root, level: float):
     """The outline (x, y in the surroundings' frame, anticlockwise) where the hull meets the water: the Vessel
-    deck's hull, or on the open sea the convex hull of the model's points within 0.6 m of the water (measured on
-    a still sea). None: nothing touches the water.
+    deck's hull, or on the open sea the main floating model's hull (the largest of :func:`_waterlines`). None:
+    nothing floats on the water. The wake, the bow spray, the bow's direction and the vessel's work read this one."""
+    rings = _waterlines(scene, s, kind, root, level)
+    return rings[0] if rings else None
 
-    Task 0554: the open sea's outline is kept on the surroundings' root (``WL``, with ``WL_KEY`` =
+
+def _waterlines(scene, s, kind: str, root, level: float) -> list:
+    """Every floating model's outline (task 0578), the main hull first; the hull foam goes round each.
+
+    Task 0554: the open sea's outlines are kept on the surroundings' root (``WL`` + ``WL_N``, with ``WL_KEY`` =
     :func:`_waterline_key`): typing a sea's Hs or Tp read every part's box and the points of those near the water again
     – 1.6 / 2.1 / 7.2 s at 11k / 25k / 100k parts (task 0552) – for the same outline."""
     if kind != "SEA":
-        return _measure_waterline(scene, s, kind, root, level)
+        return _measure_waterlines(scene, s, kind, root, level)
     key = _waterline_key(scene, s, kind, root, level)
     if key and root.get(WL_KEY) == key and WL in root:
-        flat = np.asarray(root[WL], float)
-        return flat.reshape(-1, 2).copy() if len(flat) else None
-    out = _measure_waterline(scene, s, kind, root, level)
+        flat = np.asarray(root[WL], float).reshape(-1, 2)
+        counts = [int(n) for n in root.get(WL_N, [len(flat)] if len(flat) else [])]
+        if sum(counts) == len(flat):
+            out, at = [], 0
+            for n in counts:
+                out.append(flat[at:at + n].copy())
+                at += n
+            return out
+    out = _measure_waterlines(scene, s, kind, root, level)
     if key:
         from . import idprops
-        idprops.store_array(root, WL, np.zeros(0) if out is None else np.asarray(out, float).ravel())
+        idprops.store_array(root, WL, np.concatenate([r.ravel() for r in out]) if out else np.zeros(0))
+        idprops.store_array(root, WL_N, np.array([len(r) for r in out], np.int32))
         root[WL_KEY] = key
     return out
 
 
-def _measure_waterline(scene, s, kind: str, root, level: float):
+def _still_names(scene) -> set:
+    """Objects that keep their place in the world while the vessel moves (vessel motion's Still marks, with
+    everything under them in the CAD structure): they do not float."""
+    from . import vessel_motion
+    try:
+        if not len(vessel_motion.settings(scene).still):
+            return set()
+        marks = {n for n, mode in vessel_motion.marked(scene).items() if mode == "STILL"}
+    except Exception:
+        return set()
+    return marks
+
+
+def _is_still(ob, still: set, memo: dict) -> bool:
+    from . import build
+    chain, p, found = [], ob, False
+    while p is not None:
+        if p.name in memo:
+            found = memo[p.name]
+            break
+        chain.append(p.name)
+        if p.name in still:
+            found = True
+            break
+        p = build.logical_parent(p)
+    for n in chain:
+        memo[n] = found
+    return found
+
+
+def _measure_waterlines(scene, s, kind: str, root, level: float) -> list:
+    """The outlines where floating models meet the water, the largest first (x, y in the surroundings' frame,
+    anticlockwise). Task 0578: on the open sea the points of every part within 0.6 m of the still water are grouped
+    per model, and within a model into groups of parts whose waterlines lie within ``FOAM_GAP`` of each other (a
+    part's own points always stay together: a hull side drawn as one long face). A group is left out when it does not
+    float: scenery (``build.PROP_SCENERY``, the demo's wind park), a model or subassembly marked Still in vessel
+    motion, a group whose widest part reaches deeper under the water than ``PILE_DEPTH`` x its own width (a monopile,
+    a jacket's leg, a wire going down) or one longer than ``HULL_MAX``. Each group left gets its own convex hull."""
     if kind == "DECK":
         mn, mx = np.array(root["fr_min"]), np.array(root["fr_max"])
         lay = S.build("DECK", tuple(float(v) for v in np.maximum(mx - mn, 0.05)), s.env_detail, s.water_level)
         box = next((bx for bx in lay.parts.get("structure", []) if isinstance(bx, S.Box) and bx.mat == "hull"), None)
         if box is None:
-            return None
+            return []
         hx, hy = box.sx / 2, box.sy / 2
-        return np.array([(box.x - hx, -hy), (box.x + hx, -hy), (box.x + hx, hy), (box.x - hx, hy)], float)
+        return [np.array([(box.x - hx, -hy), (box.x + hx, -hy), (box.x + hx, hy), (box.x - hx, hy)], float)]
     if kind != "SEA":
-        return None
+        return []
     from . import build
     STATS["waterline reads"] += 1
+    still, still_memo, root_memo = _still_names(scene), {}, {}
     with _vessel().at_rest(scene):
         try:
             bpy.context.view_layer.update()
@@ -2463,13 +2524,18 @@ def _measure_waterline(scene, s, kind: str, root, level: float):
             pass
         water = float(root.location.z) + level
         z0, z1 = water - 0.6, water + 0.6
-        found, cache = [], {}
+        found, cache = [], {}                   # found: (model key, points xy, depth under the water)
         for ob in build.iter_parts(scene):
             if ob.get(build.PROP_EXCLUDED) or ob.hide_render or ob.data is None:
                 continue
             mw = np.array(ob.matrix_world)
             bb = np.array([list(c) + [1.0] for c in ob.bound_box]) @ mw.T
             if bb[:, 2].max() < z0 or bb[:, 2].min() > z1:
+                continue
+            if ob.get(build.PROP_SCENERY) or (still and _is_still(ob, still, still_memo)):
+                continue
+            model = build.model_root_of(ob, root_memo)
+            if model is not None and model.get(build.PROP_SCENERY):
                 continue
             got = cache.get(ob.data.name)
             if got is None:
@@ -2482,28 +2548,75 @@ def _measure_waterline(scene, s, kind: str, root, level: float):
             co, ed = got
             w = co @ mw[:3, :3].T + mw[:3, 3]
             near = w[(w[:, 2] >= z0) & (w[:, 2] <= z1)]
-            if len(near):
-                found.append(near[:, :2])
+            pts = [near[:, :2]] if len(near) else []
             # where edges cross the water (a hull side drawn as one tall face has no point near it)
             za, zb = w[ed[:, 0], 2], w[ed[:, 1], 2]
             cross = (za - water) * (zb - water) < 0.0
             if np.any(cross):
                 a, b = w[ed[cross, 0]], w[ed[cross, 1]]
                 f = ((water - a[:, 2]) / (b[:, 2] - a[:, 2]))[:, None]
-                found.append((a + (b - a) * f)[:, :2])
+                pts.append((a + (b - a) * f)[:, :2])
+            if pts:
+                found.append((model.name if model is not None else "", np.concatenate(pts),
+                              water - float(bb[:, 2].min())))
     if not found:
-        return None
-    pts = np.concatenate(found) - np.array(root.location)[:2]
-    hull = _convex_hull(pts)
-    if len(hull) < 3 or np.ptp(hull[:, 0]) < 0.3 or np.ptp(hull[:, 1]) < 0.3:
-        return None
-    return hull
+        return []
+    at = np.array(root.location)[:2]
+    return _floating_hulls([(m, p - at, d) for m, p, d in found])
 
 
-def _hull_foam_mesh(name: str, outline: np.ndarray, width: float, bow_sign: float = -1.0) -> bpy.types.Mesh:
+def _floating_hulls(found: list) -> list:
+    """``found``: (model, points xy, depth under the water) per part. The convex hulls of the floating groups, the
+    largest first (see :func:`_measure_waterlines`)."""
+    n = len(found)
+    up = list(range(n))
+
+    def top(i):
+        while up[i] != i:
+            up[i] = up[up[i]]
+            i = up[i]
+        return i
+
+    models = {m: k for k, m in enumerate(sorted({f[0] for f in found}))}
+    rows = np.concatenate([np.column_stack([np.full(len(p), models[m]), np.floor(p / FOAM_GAP), np.full(len(p), i)])
+                           for i, (m, p, _d) in enumerate(found)]).astype(np.int64)
+    cells: dict = {}
+    for m, cx, cy, i in np.unique(rows, axis=0).tolist():
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                j = cells.get((m, cx + dx, cy + dy))
+                if j is not None:
+                    a, b = top(i), top(j)
+                    if a != b:
+                        up[a] = b
+        cells.setdefault((m, cx, cy), i)
+    groups: dict = {}
+    for i in range(n):
+        groups.setdefault(top(i), []).append(i)
+    span = [float(max(np.ptp(f[1][:, 0]), np.ptp(f[1][:, 1]))) for f in found]
+    out = []
+    for members in groups.values():
+        # the widest part of the group (by its own waterline) says whether it floats or stands on the seabed
+        wide = max(members, key=lambda i: span[i])
+        if found[wide][2] > PILE_DEPTH * max(span[wide], 0.3):
+            continue
+        pts = np.concatenate([found[i][1] for i in members])
+        if max(np.ptp(pts[:, 0]), np.ptp(pts[:, 1])) > HULL_MAX:
+            continue
+        hull = _convex_hull(pts)
+        if len(hull) < 3 or np.ptp(hull[:, 0]) < 0.3 or np.ptp(hull[:, 1]) < 0.3:
+            continue
+        x, y = hull[:, 0], hull[:, 1]
+        out.append((float(0.5 * abs(np.dot(x, np.roll(y, -1)) - np.dot(y, np.roll(x, -1)))), hull))
+    out.sort(key=lambda a: -a[0])
+    return [h for _a, h in out]
+
+
+def _hull_foam_mesh(name: str, outline, width: float, bow_sign: float = -1.0) -> bpy.types.Mesh:
     """A strip round the waterline from 0.8 m inside the hull out to 1.8 x the foam's reach, with the point
-    attribute ``fr_d`` = distance from the hull / the reach there (wider at the bow and the stern)."""
-    verts, faces, d, u = _hull_foam_arrays(outline, width, bow_sign)
+    attribute ``fr_d`` = distance from the hull / the reach there (wider at the bow and the stern). ``outline``: one
+    outline, or a list of them (task 0578: one strip round each floating model, in one mesh)."""
+    verts, faces, d, u = _hull_foam_rings(outline, width, bow_sign)
     m = _Mesh()
     m._add(verts, faces, 0, smooth=True)
     me = m.to_mesh(name)
@@ -2515,10 +2628,10 @@ def _hull_foam_mesh(name: str, outline: np.ndarray, width: float, bow_sign: floa
     return me
 
 
-def _hull_foam_points(me, outline: np.ndarray, width: float, bow_sign: float) -> bool:
+def _hull_foam_points(me, outline, width: float, bow_sign: float) -> bool:
     """Task 0554: the hull foam strip's points (and ``fr_u``) set in its own mesh for a new foam reach; False when the
     strip needs another number of points (then a new mesh is made)."""
-    verts, _faces, _d, u = _hull_foam_arrays(outline, width, bow_sign)
+    verts, _faces, _d, u = _hull_foam_rings(outline, width, bow_sign)
     at = me.attributes.get("fr_u")
     if len(me.vertices) != len(verts) or at is None or me.attributes.get("fr_d") is None:
         return False
@@ -2534,6 +2647,23 @@ def _hull_foam_points(me, outline: np.ndarray, width: float, bow_sign: float) ->
         at.data.foreach_set("value", u)
         me.update()
     return True
+
+
+def _hull_foam_rings(outlines, width: float, bow_sign: float = -1.0) -> tuple:
+    """:func:`_hull_foam_arrays` of each outline (one array, or a list of them), joined into one strip mesh's arrays;
+    one outline gives exactly its own arrays."""
+    if isinstance(outlines, np.ndarray):
+        outlines = [outlines]
+    parts = [_hull_foam_arrays(o, width, bow_sign) for o in outlines]
+    if len(parts) == 1:
+        return parts[0]
+    verts, faces, at = [], [], 0
+    for v, f, _d, _u in parts:
+        verts.append(v)
+        faces.append(f + at)
+        at += len(v)
+    return (np.concatenate(verts), np.concatenate(faces), np.concatenate([p[2] for p in parts]),
+            np.concatenate([p[3] for p in parts]))
 
 
 def _hull_foam_arrays(outline: np.ndarray, width: float, bow_sign: float = -1.0) -> tuple:
@@ -2690,11 +2820,13 @@ def _hull_foam_nodes(nt, sea_ob, rows, moving: bool, near: float, chop: float = 
 
 
 def _build_hull_foam(scene, s, col, root, sea_ob, outline, bft: float, rows, near: float, detailed: bool,
-                     cut: bool = False, chop: float = 0.0, into=None):
-    """``into`` (task 0554): the hull foam object, given the new numbers in place."""
+                     cut: bool = False, chop: float = 0.0, into=None, rings=None):
+    """``into`` (task 0554): the hull foam object, given the new numbers in place. ``rings`` (task 0578): every
+    floating model's outline, ``outline`` (the main hull) first; None = only ``outline``."""
     width = sea_core.hull_foam_width(bft, _max_speed(s))
     bow = -float(stern_side(s, outline))
     mat = _hull_foam_material(cut)
+    outline = rings if rings else outline
     if into is not None and into.type == "MESH" and into.data is not None \
             and _hull_foam_points(into.data, outline, width, bow):
         ob = into
@@ -2997,6 +3129,15 @@ def stern_side(s, outline) -> int:
     return 1
 
 
+def _foam_rings(scene, s, kind: str, root, level: float, outline) -> list:
+    """Task 0578: the outlines the hull foam goes round – every floating model's (kept with the main one), or only
+    ``outline`` when that is not the kept main outline (the Vessel deck, a caller's own)."""
+    if kind != "SEA":
+        return [outline]
+    rings = _waterlines(scene, s, kind, root, level)
+    return rings if rings and np.array_equal(rings[0], outline) else [outline]
+
+
 def _wants_outline(s) -> bool:
     """The sea needs the hull's waterline: hull foam, the bow spray, or the bow's direction."""
     return bool(s.sea_foam) or _spray_wind(s) is not None or _need_bow(s)
@@ -3106,7 +3247,7 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
         if foam:
             _build_hull_foam(scene, s, col, root, ob, outline, bft, own + swell_rows, near, detailed, cut,
                              chop if not fine else max(chop, 1.0),    # (task 0404: on the drawn mesh, tiles and all)
-                             into=(into or {}).get("hull_foam"))
+                             into=(into or {}).get("hull_foam"), rings=_foam_rings(scene, s, kind, root, level, outline))
     _build_spray(s, col, root, ob, own, bft, toward, outline, near, detailed, into=(into or {}).get("spray"))
     if kind == "SEA" and into:                     # task 0554: the seabed where the water depth puts it now
         _under_water_values(s, into, level, detailed, near, swell, (bft, toward))

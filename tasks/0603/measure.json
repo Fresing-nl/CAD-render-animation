@@ -1,0 +1,178 @@
+{
+ "machine": "web session, 4 cores, one process",
+ "slings": [
+  {
+   "sling": "round sling 3 t, basket",
+   "near": {
+    "triangles": {
+     "textile": 7012
+    },
+    "total": 7012,
+    "ms": 16.6
+   },
+   "far": {
+    "triangles": {
+     "textile": 1338
+    },
+    "total": 1338,
+    "ms": 9.7
+   }
+  },
+  {
+   "sling": "round sling 2 t, choke",
+   "near": {
+    "triangles": {
+     "textile": 6076
+    },
+    "total": 6076,
+    "ms": 18.8
+   },
+   "far": {
+    "triangles": {
+     "textile": 1392
+    },
+    "total": 1392,
+    "ms": 10.3
+   }
+  },
+  {
+   "sling": "round sling 3 t, double wrap basket",
+   "near": {
+    "triangles": {
+     "textile": 9700
+    },
+    "total": 9700,
+    "ms": 27.5
+   },
+   "far": {
+    "triangles": {
+     "textile": 1824
+    },
+    "total": 1824,
+    "ms": 11.5
+   }
+  },
+  {
+   "sling": "round sling 2 t, double wrap choke",
+   "near": {
+    "triangles": {
+     "textile": 8876
+    },
+    "total": 8876,
+    "ms": 27.0
+   },
+   "far": {
+    "triangles": {
+     "textile": 1932
+    },
+    "total": 1932,
+    "ms": 12.5
+   }
+  },
+  {
+   "sling": "web sling 2 t, choke on a box",
+   "near": {
+    "triangles": {
+     "textile": 2720
+    },
+    "total": 2720,
+    "ms": 12.5
+   },
+   "far": {
+    "triangles": {
+     "textile": 736
+    },
+    "total": 736,
+    "ms": 10.2
+   }
+  },
+  {
+   "sling": "web sling 2 t, basket",
+   "near": {
+    "triangles": {
+     "textile": 2600
+    },
+    "total": 2600,
+    "ms": 10.5
+   },
+   "far": {
+    "triangles": {
+     "textile": 616
+    },
+    "total": 616,
+    "ms": 8.2
+   }
+  },
+  {
+   "sling": "chain 10 mm, choke",
+   "near": {
+    "triangles": {
+     "steel": 19200,
+     "fittings": 628
+    },
+    "total": 19828,
+    "ms": 9.1
+   },
+   "far": {
+    "triangles": {
+     "steel": 276,
+     "fittings": 628
+    },
+    "total": 904,
+    "ms": 7.0
+   }
+  },
+  {
+   "sling": "chain 10 mm, basket",
+   "near": {
+    "triangles": {
+     "steel": 23100
+    },
+    "total": 23100,
+    "ms": 9.6
+   },
+   "far": {
+    "triangles": {
+     "steel": 192
+    },
+    "total": 192,
+    "ms": 6.8
+   }
+  }
+ ],
+ "sets": [
+  {
+   "slings": 1,
+   "near": {
+    "triangles": 6076,
+    "ms": 17.1
+   },
+   "far": {
+    "triangles": 1392,
+    "ms": 9.7
+   }
+  },
+  {
+   "slings": 8,
+   "near": {
+    "triangles": 43648,
+    "ms": 125.3
+   },
+   "far": {
+    "triangles": 9596,
+    "ms": 76.4
+   }
+  },
+  {
+   "slings": 40,
+   "near": {
+    "triangles": 218240,
+    "ms": 628.8
+   },
+   "far": {
+    "triangles": 47980,
+    "ms": 386.1
+   }
+  }
+ ]
+}

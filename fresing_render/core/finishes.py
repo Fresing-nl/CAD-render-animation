@@ -193,6 +193,22 @@ FINISHES: dict[str, dict] = {
         n=22, kind="as_cast", pat=dict(grain=0.0006, wave=0.03, roughness=0.62),
         kinds=("CAST_AL", "CAST_FE"), web="tile", far_rough=0.0, period=lambda p: p["grain"],
         what="a sand-cast surface: sand grain, a soft waviness, darker blotches"),
+    # task 0603: the two textile lifting slings. On a sling mesh of ``core/lifting_shapes`` (its ``fr_sling``
+    # attribute) the weave runs along the strand, with its seam, stitching, eye sleeve and plain label; on any other
+    # part it is the same weave in the part's box axes. ``board=False``: not on the finishes' sample board (the test
+    # model of task 0274) – its checks count ``on_board()``
+    "sling_round": dict(
+        n=28, kind="sling", board=False, pat=dict(pitch=0.0022, roughness=0.82, web=0.0),
+        size=("Thread size", "pitch", 0.0022, 0.001, 0.005), web="average", far_rough=0.0, far_color=0.8,
+        period=lambda p: p["pitch"],
+        what="a round sling's woven polyester cover: a fine rib weave along the sling, slack folds, a side seam, the "
+             "sewn joint and a plain label"),
+    "sling_web": dict(
+        n=29, kind="sling", board=False, pat=dict(pitch=0.003, roughness=0.8, web=1.0),
+        size=("Thread size", "pitch", 0.003, 0.0015, 0.006), web="average", far_rough=0.0, far_color=0.8,
+        period=lambda p: p["pitch"],
+        what="a web sling's flat woven polyester webbing: ribs along the band, black tracer stripes, stitched "
+             "overlaps, the eyes' wear sleeves and a plain label"),
     "carbon_fibre": dict(
         n=17, kind="carbon", faces=True, pat=dict(tow=0.002, roughness=0.3, anisotropic=0.75, gloss=1.0, twill=1.0),
         size=("Tow width", "tow", 0.002, 0.001, 0.008), amount=("Gloss", 1.0, "gloss"), kinds=("TWILL", "PLAIN"),
@@ -214,6 +230,12 @@ FINISHES: dict[str, dict] = {
 }
 
 SETTING_NAMES = ("size", "angle", "amount", "base", "kind")
+
+
+def on_board() -> tuple[str, ...]:
+    """The finishes that have a sample on the finishes' test board (``test_finishes.step``): all but the looks of the
+    app's own gear meshes (task 0603: the slings)."""
+    return tuple(k for k, f in FINISHES.items() if f.get("board", True))
 
 
 def get(material_id: str) -> dict | None:

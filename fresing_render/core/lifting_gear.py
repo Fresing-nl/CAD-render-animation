@@ -156,6 +156,18 @@ class Gear:
     cog: tuple = (0.0, 0.0, 0.0)
     sample: bool = False
     problems: list = field(default_factory=list)
+    # task 0605 – own gear (format 1.1; all empty for a 1.0 item): see ``_read_own``
+    tool: str = ""                                # a lifting tool's kind: "yoke" | "special"
+    top_spare: list = field(default_factory=list)     # m: top holes not in use
+    top_wll: list = field(default_factory=list)       # kg per top point, None = the item's own
+    bottom_wll: list = field(default_factory=list)    # kg per bottom point, None = the item's own
+    top_bore: list = field(default_factory=list)      # m per top point: the hole's Ø, None = not known
+    bottom_bore: list = field(default_factory=list)
+    top_plate: list = field(default_factory=list)     # m per top point: the plate at the hole, None = not known
+    bottom_plate: list = field(default_factory=list)
+    positions: list = field(default_factory=list)     # [OwnPosition]: which bottom points are used together
+    position: int = 0                             # the one in use (``bottom`` is its points)
+    top_sling_angle_max: float | None = None      # degrees to the plumb, the item's; a position may have its own
 
     def sling_mass(self, lengths=None) -> float:
         """A sling set's mass (kg): its legs' lengths x mass per metre + the master link."""
@@ -177,7 +189,7 @@ def gear_of(item) -> Gear:
     if getattr(item, "problems", None):
         g.problems = list(item.problems)
         return g
-    if g.kind not in KINDS:
+    if g.kind not in KINDS and not is_own_tool(d):          # task 0605: a lifting tool made from an own model
         g.problems.append(f"'{g.name}' is not rigging gear (kind '{g.kind}').")
         return g
     fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
@@ -220,6 +232,7 @@ def gear_of(item) -> Gear:
                 g.problems.append("A spreader needs its top and bottom padeyes.")
             g.height = float(r.get("height", 0.3))
             g.cog = tuple(float(x) for x in r.get("cog", (0.0, 0.0, 0.0)))
+            _read_own(g, d, r)                              # task 0605: positions, spare holes, the sling angle limit
     except (TypeError, ValueError, LL.LibraryError) as e:
         g.problems.append(f"'{g.name}': {e}")
     return g
@@ -390,3 +403,141 @@ def chain_wll(diameter_mm: float, grade: int = 8) -> float | None:
     """One chain leg's WLL (t) by size and grade, None for a size not in the table."""
     table = CHAIN10 if int(grade) == 10 else CHAIN_LEGS
     return next((w for d, w, _ in table if abs(d - diameter_mm) < 1e-6), None)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0602 (slings round a part W1, study 0504): web slings (EN 1492-1) and the sizes a sling has where it bears on a
+# part. Kept apart from ``builtins()`` / ``catalogue()`` like 0479's first set was: the Lifting gear window lists web
+# slings from task 0604 on (its node, picture and card). Every number is an invented SAMPLE in public catalogue ranges
+# (no maker's table copied); where each range was read is in task 0602's report.
+
+MATERIALS_WRAP = {"web": "Web sling"}            # a sling file's ``material`` 0604 adds to the window's list
+# EN 1492-1 duplex flat web sling: WLL straight (t) -> the band's width (mm) and its colour (the same code as EN 1492-2).
+# Width: makers' rule "every 30 mm of band width is 1 t" (Certex, Mennens product pages – read through search, 10 Dec).
+WEB_SLINGS = ((1.0, 30.0, "violet"), (2.0, 60.0, "green"), (3.0, 90.0, "yellow"), (4.0, 120.0, "grey"),
+              (5.0, 150.0, "red"), (6.0, 180.0, "brown"), (8.0, 240.0, "blue"), (10.0, 300.0, "orange"))
+WEB_THICKNESS = 6.0          # mm: duplex webbing (makers' 2 t duplex sheets: 6 mm overall – Arco, Dolezych)
+WEB_EYE = 4.0                # a sewn eye's length as a multiple of the band's width (makers: 250 mm on a 60 mm band)
+WEB_EYE_MIN = 0.25           # m: the shortest sewn eye (the same sheets)
+MODES_WEB = {"straight": 1.0, "choke": 0.8, "basket": 2.0}   # EN 1492-1 mode factors (LEEA COPSULE 18.5.6)
+# EN 1492-2 round sling, ONE strand of the endless loop where it bears: WLL straight (t) -> its contact width (mm) and
+# its thickness under load (mm). Ranges as makers print "contact width / thickness under load" (SpanSet Round Sling
+# Eco: 1 t 45 x 6, 2 t 48 x 7, 3 t 60 x 8, 5 t 75 x 10; heavy duty 10 t 99 x 15; other sheets 4 t 65, 6 t 80, 10 t 95
+# mm wide) – invented rows in those ranges; 4, 6 and 8 t thickness between their neighbours (planning numbers). Round
+# a part the sling lies as TWO such strands side by side (the endless loop doubled – the owner's note, 10 Dec).
+ROUND_LAY = ((1.0, 45.0, 6.0), (2.0, 50.0, 7.0), (3.0, 60.0, 8.0), (4.0, 66.0, 9.0), (5.0, 75.0, 10.0),
+             (6.0, 80.0, 11.0), (8.0, 90.0, 13.0), (10.0, 98.0, 15.0))
+
+
+def _between(table, wll: float, col: int) -> float:
+    """A table's column at a WLL (t): the row's value, straight lines between rows, the end rows beyond them."""
+    rows = sorted(table, key=lambda r: r[0])
+    if wll <= rows[0][0]:
+        return float(rows[0][col])
+    for a, b in zip(rows, rows[1:]):
+        if wll <= b[0]:
+            t = (wll - a[0]) / (b[0] - a[0])
+            return float(a[col] + t * (b[col] - a[col]))
+    return float(rows[-1][col])
+
+
+def web_sling_sizes(wll_t: float) -> dict:
+    """A web sling's sizes (m) by its WLL straight (t): ``width``, ``thickness``, ``eye`` (a sewn eye's length) and its
+    EN 1492-1 ``colour`` ("" for a WLL off the colour steps)."""
+    w = _between(WEB_SLINGS, float(wll_t), 1) / 1000.0
+    return {"width": w, "thickness": WEB_THICKNESS / 1000.0, "eye": max(WEB_EYE_MIN, WEB_EYE * w),
+            "colour": next((c for t, _w, c in WEB_SLINGS if abs(t - wll_t) < 1e-6), "")}
+
+
+def round_sling_lay(wll_t: float) -> dict:
+    """A round sling's sizes where it bears (m) by its WLL straight (t): one strand's flat ``strand_width``, both
+    strands' ``lay_width`` (the endless loop doubled), one strand's loaded ``thickness`` and its round ``diameter`` in
+    free air (a flattened tube's width is half its round circumference: d = 2 w / π)."""
+    w = _between(ROUND_LAY, float(wll_t), 1) / 1000.0
+    t = _between(ROUND_LAY, float(wll_t), 2) / 1000.0
+    return {"strand_width": w, "lay_width": 2.0 * w, "thickness": t, "diameter": 2.0 * w / math.pi,
+            "colour": _round_colour(float(wll_t))}
+
+
+def web_catalogue_data() -> list[dict]:
+    """The web slings as library files' data (format 1.1, 1-leg sets of 2 m): what 0604 adds to the window's list."""
+    out = []
+    for wll, width, colour in WEB_SLINGS:
+        s = web_sling_sizes(wll)
+        out.append(_sample11("sling", f"WS-{wll:g}", f"Web sling {wll:g} t ({colour}, {width:g} mm)", wll, 0.0,
+                             {"material": "web", "legs": 1, "length": 2.0, "mass_per_m": round(0.35 * wll, 3),
+                              "width": width, "thickness": WEB_THICKNESS, "eye": round(s["eye"] * 1000.0, 1),
+                              "modes": MODES_WEB, "colour": colour, "master_link": 0.0}))
+    for d in out:
+        d["source"] = "invented sample – Fresing Render (task 0602)"
+    return out
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0605 – own lifting gear (format 1.1 additions, ``core/lifting_own.py`` makes the items)
+
+@dataclass
+class OwnPosition:
+    """One position of an own spreader / frame / tool: the bottom points used together, SI."""
+    name: str
+    bottom: list                                  # m
+    wll: float | None = None                      # kg, None = the item's
+    top_sling_angle_max: float | None = None      # degrees to the plumb, None = the item's
+    bottom_wll: list = field(default_factory=list)
+    bottom_bore: list = field(default_factory=list)
+    bottom_plate: list = field(default_factory=list)
+
+
+def is_own_tool(data) -> bool:
+    """A library item of kind ``lifting_tool`` that says what tool it is (``rigging.tool``: a yoke, a special tool) and
+    so has top and bottom points like a spreader. A lifting tool without it is not rigging gear, as before."""
+    r = data.get("rigging") if isinstance(data, dict) else None
+    return (isinstance(data, dict) and data.get("kind") == "lifting_tool" and isinstance(r, dict)
+            and isinstance(r.get("tool"), str) and bool(r["tool"].strip()))
+
+
+def _beside(v, n: int, factor: float) -> list:
+    """A list beside a list of points as SI numbers (None where not known); [] when the file has none."""
+    if not isinstance(v, list) or len(v) != n:
+        return []
+    return [float(x) * factor if LL._own_num(x) else None for x in v]
+
+
+def _read_own(g: Gear, d: dict, r: dict) -> None:
+    """Format 1.1's additions of a spreader, frame or lifting tool into its Gear; a 1.0 item leaves them empty."""
+    fm = lifting.MASS_UNITS[LL.units_of(d)[0]]
+    g.tool = str(r.get("tool", "") or "")
+    if r.get("top_spare") is not None:
+        g.top_spare = _vecs(r.get("top_spare"))
+    for base, pts in (("top", g.top), ("bottom", g.bottom)):
+        setattr(g, f"{base}_wll", _beside(r.get(f"{base}_wll"), len(pts), fm))
+        setattr(g, f"{base}_bore", _beside(r.get(f"{base}_bore"), len(pts), 0.001))
+        setattr(g, f"{base}_plate", _beside(r.get(f"{base}_plate"), len(pts), 0.001))
+    a = r.get("top_sling_angle_max")
+    g.top_sling_angle_max = float(a) if LL._own_num(a) else None
+    rows = r.get("positions")
+    if rows is not None and (not isinstance(rows, list) or not rows or not all(isinstance(x, dict) for x in rows)):
+        raise LL.LibraryError("'positions' must be a list of positions, each with its bottom points")
+    for row in rows or []:
+        pts = _vecs(row.get("bottom"))
+        w, lim = row.get("wll"), row.get("top_sling_angle_max")
+        g.positions.append(OwnPosition(
+            str(row.get("name", "")), pts, float(w) * fm if LL._own_num(w) else None,
+            float(lim) if LL._own_num(lim) else None, _beside(row.get("bottom_wll"), len(pts), fm),
+            _beside(row.get("bottom_bore"), len(pts), 0.001), _beside(row.get("bottom_plate"), len(pts), 0.001)))
+    at = r.get("position", 0)
+    ok = isinstance(at, int) and not isinstance(at, bool) and 0 <= at < max(len(g.positions), 1)
+    g.position = int(at) if ok else 0
+
+
+def own_limits(g: Gear, position: int | None = None) -> tuple:
+    """(WLL kg or None, largest top sling angle to the plumb in degrees or None) of a spreader / frame / tool in a
+    position (default: the one in use). An item without positions: its own WLL and limit. A position the item does
+    not have: (None, None)."""
+    if g.positions:
+        at = g.position if position is None else position
+        if not (isinstance(at, int) and not isinstance(at, bool) and 0 <= at < len(g.positions)):
+            return None, None
+        p = g.positions[at]
+        return (p.wll if p.wll is not None else g.wll,
+                p.top_sling_angle_max if p.top_sling_angle_max is not None else g.top_sling_angle_max)
+    return g.wll, g.top_sling_angle_max

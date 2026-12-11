@@ -1,0 +1,262 @@
+{
+ "pictures": {
+  "today_aft_day": {
+   "setup_s": 25.7,
+   "render_s": 22.7,
+   "picture": "aft_day",
+   "mode": "today",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/today_aft_day.jpg",
+   "crop": "img/crop_today_aft_day.png"
+  },
+  "round2_aft_day": {
+   "map": {
+    "segments": 2,
+    "width": 3515,
+    "height": 308,
+    "layers": 1,
+    "length_m": 3206.5040000000167,
+    "seconds": 0.153,
+    "megabytes": 17.32
+   },
+   "install_s": 14.4,
+   "nodes": {
+    "nodes": 1158,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 691
+   },
+   "setup_s": 40.0,
+   "render_s": 24.0,
+   "picture": "aft_day",
+   "mode": "round2",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/round2_aft_day.jpg",
+   "crop": "img/crop_round2_aft_day.png"
+  },
+  "today_aft_overcast": {
+   "setup_s": 26.4,
+   "render_s": 24.4,
+   "picture": "aft_overcast",
+   "mode": "today",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/today_aft_overcast.jpg",
+   "crop": "img/crop_today_aft_overcast.png"
+  },
+  "round2_aft_overcast": {
+   "map": {
+    "segments": 2,
+    "width": 3515,
+    "height": 308,
+    "layers": 1,
+    "length_m": 3206.5040000000167,
+    "seconds": 0.118,
+    "megabytes": 17.32
+   },
+   "install_s": 13.8,
+   "nodes": {
+    "nodes": 1158,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 691
+   },
+   "setup_s": 39.6,
+   "render_s": 22.1,
+   "picture": "aft_overcast",
+   "mode": "round2",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/round2_aft_overcast.jpg",
+   "crop": "img/crop_round2_aft_overcast.png"
+  },
+  "today_stern_close": {
+   "setup_s": 23.9,
+   "render_s": 26.4,
+   "picture": "stern_close",
+   "mode": "today",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/today_stern_close.jpg",
+   "crop": "img/crop_today_stern_close.png"
+  },
+  "round2_stern_close": {
+   "map": {
+    "segments": 2,
+    "width": 3515,
+    "height": 308,
+    "layers": 1,
+    "length_m": 3206.5040000000167,
+    "seconds": 0.104,
+    "megabytes": 17.32
+   },
+   "install_s": 12.6,
+   "nodes": {
+    "nodes": 1158,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 691
+   },
+   "setup_s": 36.6,
+   "render_s": 26.0,
+   "picture": "stern_close",
+   "mode": "round2",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/round2_stern_close.jpg",
+   "crop": "img/crop_round2_stern_close.png"
+  },
+  "today_top_turn": {
+   "setup_s": 40.0,
+   "render_s": 25.5,
+   "picture": "top_turn",
+   "mode": "today",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/today_top_turn.jpg",
+   "crop": "img/crop_today_top_turn.png"
+  },
+  "round2_top_turn": {
+   "map": {
+    "segments": 113,
+    "width": 1146,
+    "height": 1001,
+    "layers": 1,
+    "length_m": 1418.0939506672476,
+    "seconds": 0.563,
+    "megabytes": 18.35
+   },
+   "install_s": 12.8,
+   "nodes": {
+    "nodes": 1169,
+    "image_textures": 1,
+    "noise_textures": 7,
+    "math": 698
+   },
+   "setup_s": 38.1,
+   "render_s": 24.0,
+   "picture": "top_turn",
+   "mode": "round2",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/round2_top_turn.jpg",
+   "crop": "img/crop_round2_top_turn.png"
+  },
+  "today_fast_day": {
+   "kind": "rib",
+   "mode": "today",
+   "waterline_length_m": 8.37,
+   "half_beam_m": 0.915,
+   "knots": 20.0,
+   "setup_s": 13.5,
+   "render_s": 22.5,
+   "picture": "fast_day",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/today_fast_day.jpg",
+   "crop": "img/crop_today_fast_day.png"
+  },
+  "round2_fast_day": {
+   "kind": "rib",
+   "mode": "round2",
+   "waterline_length_m": 8.37,
+   "half_beam_m": 0.915,
+   "knots": 25.0,
+   "froude": 1.42,
+   "wake_angle_deg": 8.1,
+   "map": {
+    "segments": 2,
+    "width": 4124,
+    "height": 248,
+    "layers": 1,
+    "length_m": 1937.535000000008,
+    "seconds": 0.133,
+    "megabytes": 16.36
+   },
+   "setup_s": 27.3,
+   "render_s": 26.5,
+   "picture": "fast_day",
+   "width": 640,
+   "height": 360,
+   "samples": 12,
+   "denoise": true,
+   "threads": 2,
+   "quality": "LOW",
+   "engine": "Cycles, processor",
+   "file": "img/round2_fast_day.jpg",
+   "crop": "img/crop_round2_fast_day.png"
+  }
+ },
+ "machine": {
+  "cores": 4,
+  "note": "Claude Code web machine, no graphics card"
+ },
+ "clip": {
+  "width": 960,
+  "height": 270,
+  "each_side": [
+   480,
+   270
+  ],
+  "samples": 8,
+  "fps": 12,
+  "speed": 24.0,
+  "threads": 2,
+  "seconds_per_frame": {
+   "today": 10.0,
+   "round2": 10.0
+  },
+  "frames_rendered": 7,
+  "frames": 196,
+  "file": "img/turn.mp4",
+  "megabytes": 0.41,
+  "clip_seconds": 3.5
+ }
+}

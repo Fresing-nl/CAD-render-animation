@@ -1,0 +1,284 @@
+{
+ "a_bit_identical": {
+  "exact": {
+   "identical": true,
+   "hits": 52,
+   "sum": 41648.25113955561
+  },
+  "body": {
+   "identical": true,
+   "hits": 179,
+   "sum": 42411.50499205709
+  },
+  "plain": {
+   "identical": true,
+   "hits": 19,
+   "sum": 44111.28063871454
+  },
+  "_seconds": 13.3
+ },
+ "b_no_cross_talk": {
+  "exact/north_sea": {
+   "bit_identical": true,
+   "largest_difference": 0.0,
+   "hits_in_batch": 0,
+   "moved_m_max": 6.810012628782715
+  },
+  "exact/storm": {
+   "bit_identical": true,
+   "largest_difference": 0.0,
+   "hits_in_batch": 0,
+   "moved_m_max": 12.165306440982135
+  },
+  "body/north_sea": {
+   "bit_identical": true,
+   "largest_difference": 0.0,
+   "hits_in_batch": 0,
+   "moved_m_max": 6.887532060423837
+  },
+  "body/storm": {
+   "bit_identical": true,
+   "largest_difference": 0.0,
+   "hits_in_batch": 0,
+   "moved_m_max": 14.697106775713905
+  },
+  "_seconds": 76.0
+ },
+ "c_momentum": {
+  "one_call_80_bodies": {
+   "pair_hits": 47,
+   "relative_change": 9.788086231431423e-18
+  },
+  "plain_mass_momentum": {
+   "before": 12275.0,
+   "after": 12275.0,
+   "relative_change": 0.0
+  },
+  "run_10s_30_bodies": {
+   "pair_hits": 772,
+   "largest_relative_change_in_a_hits_call": 1.1486113167929409e-16,
+   "finite": true
+  },
+  "angular_momentum_two_bodies": {
+   "hits": 1,
+   "before": 6377.57686009976,
+   "after": 6377.576860099761
+  },
+  "same_place": {
+   "finite": true,
+   "pos": [
+    [
+     0.0,
+     0.4
+    ],
+    [
+     0.0,
+     -0.4
+    ]
+   ],
+   "vel": [
+    [
+     0.5,
+     0.0
+    ],
+    [
+     -0.5,
+     0.0
+    ]
+   ]
+  },
+  "_seconds": 1.4
+ },
+ "d_rest_and_draught": {
+  "container empty": {
+   "moved_m_max": 0.0,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 1.0000000000000002,
+   "end_speed_m_s": 1.391084742550028e-15,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999999999990657,
+    "end_speed_m_s": 0.01519658928542027,
+    "end_roll_pitch_deg": [
+     1.0744324211887901e-05,
+     1.176479487646412e-05
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 5.228484312169712e-12,
+    "drifted_xy_m": 7.281852272480075
+   }
+  },
+  "container 10 t": {
+   "moved_m_max": 1.1102230246251565e-16,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 0.9999999999999997,
+   "end_speed_m_s": 3.042879888388278e-16,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 1.0000000000345854,
+    "end_speed_m_s": 0.004082252509411932,
+    "end_roll_pitch_deg": [
+     -0.0002529146514654009,
+     2.6707348126134418e-06
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 1.7453052891802656e-10,
+    "drifted_xy_m": 1.5536582439582303
+   }
+  },
+  "pallet": {
+   "moved_m_max": 6.938893903907228e-18,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 0.9999999999999997,
+   "end_speed_m_s": 2.5455395151040675e-18,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999999999982642,
+    "end_speed_m_s": 0.01193595026322447,
+    "end_roll_pitch_deg": [
+     -1.0399379829693724e-05,
+     4.247925712914721e-06
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 5.238171008059567e-14,
+    "drifted_xy_m": 7.725908952923051
+   }
+  },
+  "person": {
+   "moved_m_max": 1.0408340855860843e-17,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 0.9999999999999998,
+   "end_speed_m_s": 3.090589689991739e-17,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999999999894764,
+    "end_speed_m_s": 0.010701930525005166,
+    "end_roll_pitch_deg": [
+     0.00010717013818982283,
+     -2.3336763280232027e-06
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 1.1426727619667787e-12,
+    "drifted_xy_m": 4.9772711511453265
+   }
+  },
+  "buoy": {
+   "moved_m_max": 5.551115123125783e-17,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 1.0000000000000002,
+   "end_speed_m_s": 1.1299625145797048e-16,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999999999894424,
+    "end_speed_m_s": 0.01698919508827446,
+    "end_roll_pitch_deg": [
+     4.293435008559659e-05,
+     -1.4886665981587731e-05
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 3.1640849662561976e-11,
+    "drifted_xy_m": 6.41783294423455
+   }
+  },
+  "cube 1 m 500 kg": {
+   "moved_m_max": 0.0,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 1.0,
+   "end_speed_m_s": 0.0,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999955696871288,
+    "end_speed_m_s": 0.014959916216040009,
+    "end_roll_pitch_deg": [
+     44.53359568313698,
+     34.79244597318338
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 2.200686395342419e-06,
+    "drifted_xy_m": 4.152357546879452
+   }
+  },
+  "nearly sinking (97 % of its volume)": {
+   "moved_m_max": 7.84958917552098e-15,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 1.0000000000000002,
+   "end_speed_m_s": 6.63832287984179e-17,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999999999971345,
+    "end_speed_m_s": 0.008486359528284575,
+    "end_roll_pitch_deg": [
+     1.8056789387395888e-05,
+     1.8944756820880944e-07
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 4.435063427621344e-13,
+    "drifted_xy_m": 3.267142231524379
+   }
+  },
+  "top-heavy drum (GM < 0)": {
+   "moved_m_max": 5.551115123125783e-17,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 1.0,
+   "end_speed_m_s": 3.675212540775063e-41,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 1.0000000539564728,
+    "end_speed_m_s": 0.008037890402290998,
+    "end_roll_pitch_deg": [
+     -179.96922383067795,
+     -0.07401242920912543
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 8.282769036749293e-07,
+    "drifted_xy_m": 3.8435867211590904
+   }
+  },
+  "plank on edge": {
+   "moved_m_max": 2.72886306144446e-12,
+   "turned_max": 0.0,
+   "displaced_water_over_weight": 1.0,
+   "end_speed_m_s": 4.5474735088640236e-14,
+   "end_roll_pitch_deg": [
+    0.0,
+    -0.0
+   ],
+   "dropped": {
+    "displaced_water_over_weight": 0.9999990436104258,
+    "end_speed_m_s": 0.028565417132697703,
+    "end_roll_pitch_deg": [
+     90.00157038180379,
+     0.0015136760124114538
+    ],
+    "finite": true,
+    "z_range_last_30s_m": 2.8479386789820316e-08,
+    "drifted_xy_m": 8.555753869738746
+   }
+  },
+  "_seconds": 66.3
+ }
+}

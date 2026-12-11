@@ -15,6 +15,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 ui_test_queue_pc.log goes to $UITEST_OUT (default ~/fresing_ui_test_queue_pc).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "queuepc",
+    "checks": 21,
+    "run": "app",
+    "about": ("Real app: one render queue for the PC – a picture queued in project Alpha shows in a new project Beta's "
+              "list, the later start keeps waiting through New and Open, Beta's job moved to the top (the PC's file "
+              'follows), Ctrl+Q asks "2 jobs wait for HH:MM – keep the start?" instead of quitting, Keep starts a '
+              'renderer that waits for the time (ui_test_queue_pc.py)'),
+}
+
 import json
 import os
 import sys

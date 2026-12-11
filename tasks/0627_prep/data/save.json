@@ -1,0 +1,14 @@
+{
+ "blob MB (base f32 + paint u8, zlib)": 1.498,
+ "pack s": 0.068,
+ "text/string write s": 0.124,
+ "clear 100 tiles s": 0.0014,
+ "blend with tiles emptied + store MB": 3.217,
+ "empty project MB": 0.488,
+ "rebuild 100 tiles s": 0.182,
+ "unpack s": 0.302,
+ "base equal": true,
+ "paint max error (uint8)": 0.00196,
+ "bytes ID property": "cut at the first zero byte (b'a\\x00b' reads back b'a') - binary must be base85 text",
+ "base85 string ID property, 300 rewrites of 10 B - 2 MB, del first": "ok in the bpy module and in real Blender 5.2.3 -b"
+}

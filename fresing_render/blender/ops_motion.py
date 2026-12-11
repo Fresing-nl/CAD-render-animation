@@ -117,6 +117,7 @@ class FRESING_OT_report_clear(bpy.types.Operator):
     """Closes this model update report. The model and your work do not change"""
 
     bl_idname = "fresing.report_clear"
+    fr_client_view = "clears the import's report text"
     bl_label = "Close report"
 
     def execute(self, context):
@@ -641,6 +642,7 @@ class FRESING_OT_pose_save(bpy.types.Operator):
     """Save the current joint positions and moved subassemblies as a pose"""
 
     bl_idname = "fresing.pose_save"
+    fr_form = "window"
     bl_label = "Save pose"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -749,6 +751,7 @@ class FRESING_OT_vis_save(bpy.types.Operator):
     """Save which parts are hidden now as a visibility set"""
 
     bl_idname = "fresing.vis_save"
+    fr_form = "window"
     bl_label = "Save visibility set"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -821,6 +824,8 @@ class FRESING_OT_shot_save(bpy.types.Operator):
     """Save colours, pose, visibility, camera, background and image size together as a scene"""
 
     bl_idname = "fresing.shot_save"
+    fr_client_view = "camera views and saved scenes are the Client view's own (the new camera is locked like the rest, task 0213)"
+    fr_form = "window"
     bl_label = "Save scene"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -861,6 +866,7 @@ class FRESING_OT_shot_apply(bpy.types.Operator):
     """Switch to this scene: colours, pose, visibility, camera, background and image size"""
 
     bl_idname = "fresing.shot_apply"
+    fr_client_view = "looks through a camera view / a saved scene"
     bl_label = "Use scene"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -1777,6 +1783,7 @@ class FRESING_OT_queue_add(bpy.types.Operator):
     """Add a render to the queue"""
 
     bl_idname = "fresing.queue_add"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Add to queue"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -1996,6 +2003,7 @@ class FRESING_OT_queue_start(bpy.types.Operator):
     """Start rendering the queue in the background (keeps going when you close the app)"""
 
     bl_idname = "fresing.queue_start"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start queue"
 
     @classmethod
@@ -2047,6 +2055,7 @@ class FRESING_OT_queue_start_later(bpy.types.Operator):
     """Start the queue by itself later: in a few hours or at a clock time (keep the app open until then)"""
 
     bl_idname = "fresing.queue_start_later"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start later"
 
     seconds: FloatProperty(name="Seconds", default=-1.0, options={"HIDDEN", "SKIP_SAVE"},
@@ -2079,6 +2088,7 @@ class FRESING_OT_queue_start_cancel(bpy.types.Operator):
     """Cancel the delayed start (the queue stays as it is)"""
 
     bl_idname = "fresing.queue_start_cancel"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Cancel"
 
     def execute(self, context):
@@ -2091,6 +2101,7 @@ class FRESING_OT_queue_start_now(bpy.types.Operator):
     """Start the queue now, without waiting for the delayed start time"""
 
     bl_idname = "fresing.queue_start_now"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Start now"
 
     @classmethod
@@ -2131,6 +2142,7 @@ class FRESING_OT_queue_stop(bpy.types.Operator):
     """Stop after the current frame or image (start again later to continue an animation)"""
 
     bl_idname = "fresing.queue_stop"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Stop queue"
 
     now: BoolProperty(name="Stop now", default=False, options={"SKIP_SAVE"})
@@ -2161,6 +2173,7 @@ class FRESING_OT_time_test_esc(bpy.types.Operator):
     """Esc over the side panel stops a Time test that renders (task 0559); anywhere else Esc is left alone"""
 
     bl_idname = "fresing.time_test_esc"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Stop the Time test"
     bl_options = {"INTERNAL"}
 
@@ -2183,6 +2196,7 @@ class FRESING_OT_queue_remove(bpy.types.Operator):
     """Take the selected job out of the queue (its files stay)"""
 
     bl_idname = "fresing.queue_remove"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Remove from queue"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -2223,6 +2237,7 @@ class FRESING_OT_queue_open(bpy.types.Operator):
     """Open the rendered file or folder"""
 
     bl_idname = "fresing.queue_open"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Open result"
 
     def execute(self, context):
@@ -2241,6 +2256,7 @@ class FRESING_OT_open_file(bpy.types.Operator):
     """Opens the rendered picture or video in the program Windows uses for that kind of file"""
 
     bl_idname = "fresing.open_file"
+    fr_client_view = "opens a file or a folder – changes nothing"
     bl_label = "Open"
 
     path: StringProperty(options={"SKIP_SAVE"})
@@ -2259,6 +2275,7 @@ class FRESING_OT_show_in_folder(bpy.types.Operator):
     """Open the folder of this render, with the file selected"""
 
     bl_idname = "fresing.show_in_folder"
+    fr_client_view = "opens a file or a folder – changes nothing"
     bl_label = "Show in folder"
 
     path: StringProperty(options={"SKIP_SAVE"})
@@ -2277,6 +2294,7 @@ class FRESING_OT_queue_log(bpy.types.Operator):
     """Open the queue's log file (useful when a job failed)"""
 
     bl_idname = "fresing.queue_log"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Open log"
 
     def execute(self, context):

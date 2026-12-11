@@ -1,0 +1,9 @@
+--model crane --photo factory_yard --size 960x540 --samples 64 --cam 12,1.7 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/crane_12_1.7.png
+--model crane --photo factory_yard --size 960x540 --samples 64 --cam 30,1.7 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/crane_30_1.7.png
+--model crane --photo factory_yard --size 960x540 --samples 64 --cam 30,5 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/crane_30_5.png
+--model crane --photo factory_yard --size 960x540 --samples 64 --cam 30,10 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/crane_30_10.png
+--model crane --photo factory_yard --size 960x540 --samples 64 --cam 30,20 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/crane_30_20.png
+--model crane --photo factory_yard --size 960x540 --samples 64 --cam 60,10 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/crane_60_10.png
+--model mill --photo docklands_02 --size 960x540 --samples 64 --cam 2.6,1.7 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/mill_2.6_1.7.png
+--model at100 --photo abandoned_parking --size 960x540 --samples 64 --cam 45,1.7 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/at100_45_1.7.png
+--model at100 --photo abandoned_parking --size 960x540 --samples 64 --cam 45,20 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/sweep/at100_45_20.png

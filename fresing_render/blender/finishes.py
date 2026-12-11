@@ -902,13 +902,102 @@ def perlage(b: F, s: dict):
                 anisotropic=b.math("MULTIPLY", vis, s.get("anisotropic", 0.85)))
 
 
+SLING_ATTR, SLING_WIDTH = "fr_sling", "fr_sling_w"      # ``core/lifting_shapes``: (u, s, zone + 1), (width, stripes, 0)
+SLING_LABEL = (0.012, 0.075, 0.38)                      # the plain label: blue (linear RGB) – no text, no mark
+
+
+def sling(b: F, s: dict):
+    """A textile lifting sling (task 0603): woven polyester in the group's colour. On a sling mesh of
+    ``core/lifting_shapes`` (point attributes ``fr_sling`` = across m, along m, zone + 1 and ``fr_sling_w`` = the
+    way across m, tracer stripes) the weave runs along the strand and the zones are drawn: the stitched overlap, the
+    eye's wear sleeve, the plain label, a web sling's black tracer stripes, a round sling cover's side seam and slack
+    folds. On any other mesh: the same weave in the part's box axes. Slightly used: mottled, a little dirt."""
+    p = s["pitch"]
+    web = float(s.get("web", 0.0)) >= 0.5
+    a = b.node("ShaderNodeAttribute", -2100, 1300)
+    a.attribute_type, a.attribute_name = "GEOMETRY", SLING_ATTR
+    au, av, az = b.sep(a.outputs["Vector"])
+    a2 = b.node("ShaderNodeAttribute", -2100, 1150)
+    a2.attribute_type, a2.attribute_name = "GEOMETRY", SLING_WIDTH
+    width, stripes, _ = b.sep(a2.outputs["Vector"])
+    has = b.math("GREATER_THAN", az, 0.5)
+    zone = b.math("FLOOR", b.math("ADD", az, 0.01))                    # 1 body, 2 sleeve, 3 stitched, 4 label
+    bu, bv, _ = b.sep(b.box(lambda u, v: b.comb(u, v, 0.0), blend=False))
+    u = b.mix("FLOAT", has, bu, au)
+    v = b.mix("FLOAT", has, bv, av)
+    is_sleeve, is_stitch, is_label = b.cmp(zone, 2.0), b.cmp(zone, 3.0), b.cmp(zone, 4.0)
+    # the weave: ribs across the strand (the weft's picks), finer under the eye's sleeve
+    pu, pv = (p, 0.62 * p) if web else (p, 0.7 * p)
+    fine = b.math("ADD", 1.0, b.math("MULTIPLY", is_sleeve, 0.7))
+    us, vs = b.math("MULTIPLY", u, fine), b.math("MULTIPLY", v, fine)
+    iu = b.math("FLOOR", b.math("DIVIDE", us, pu))
+    iv = b.math("FLOOR", b.math("DIVIDE", vs, pv))
+    par = b.math("FLOORED_MODULO", b.math("ADD", iu, iv), 2.0)
+    tu, tv = b.tri(b.math("DIVIDE", us, pu)), b.tri(b.math("DIVIDE", vs, pv))
+    thr_u = b.math("SQRT", b.math("MAXIMUM", tv, 0.0))
+    thr_v = b.math("SQRT", b.math("MAXIMUM", tu, 0.0))
+    bend_u = b.math("SINE", b.math("MULTIPLY", tu, math.pi / 2))
+    bend_v = b.math("SINE", b.math("MULTIPLY", tv, math.pi / 2))
+    top_u = b.math("MULTIPLY", thr_u, b.mix("FLOAT", par, bend_v, b.math("SUBTRACT", 1.0, bend_v)))
+    top_v = b.math("MULTIPLY", thr_v, b.mix("FLOAT", par, b.math("SUBTRACT", 1.0, bend_u), bend_u))
+    vis = b.lod(min(pu, pv))
+    flat = b.math("SUBTRACT", 1.0, b.math("MULTIPLY", is_label, 0.85))   # the label: a smooth printed tag
+    h = b.math("MULTIPLY", b.math("MULTIPLY", b.math("MAXIMUM", top_u, top_v), vis), flat)
+    # the stitching: zigzag rows of thread along the overlap
+    if web:                                                           # rows of zigzag along the band
+        zig = b.math("MULTIPLY", b.math("SUBTRACT", b.tri(b.math("DIVIDE", v, 0.016)), 0.5), 0.007)
+        row = b.tri(b.math("DIVIDE", b.math("ADD", u, zig), 0.011))
+        dash = b.smooth(b.tri(b.math("DIVIDE", v, 0.0045)), 0.10, 0.30)
+    else:                                                             # a round sling's cover: rows across it
+        row = b.tri(b.math("DIVIDE", v, 0.014))
+        dash = b.smooth(b.tri(b.math("DIVIDE", u, 0.0045)), 0.10, 0.30)
+    line = b.math("SUBTRACT", 1.0, b.smooth(row, 0.10, 0.24))
+    seen = b.lod(0.004)
+    st = b.math("MULTIPLY", b.math("MULTIPLY", is_stitch, line), b.math("MULTIPLY", dash, seen))
+    height = b.math("ADD", b.math("MULTIPLY", h, 0.45 * p), b.math("MULTIPLY", st, 0.0007))
+    base = lin(s["color"])
+    body = b.math("MULTIPLY", has, b.cmp(zone, 1.0))
+    dark = None
+    if web:
+        # black tracer stripes woven in along the band, about its middle
+        gap = 0.006
+        x = b.math("ADD", b.math("DIVIDE", u, gap), b.math("MULTIPLY", b.math("SUBTRACT", stripes, 1.0), 0.5))
+        r = b.math("ROUND", x)
+        near = b.math("LESS_THAN", b.math("ABSOLUTE", b.math("SUBTRACT", x, r)), 0.21)
+        inside = b.math("MULTIPLY", b.math("GREATER_THAN", r, -0.5),
+                        b.math("LESS_THAN", r, b.math("SUBTRACT", stripes, 0.5)))
+        dark = b.math("MULTIPLY", b.math("MULTIPLY", near, inside), body)
+    else:
+        # the cover's side seam (a ridge along one edge) and the slack cover's folds across the strand
+        edge = b.math("ADD", u, b.math("MULTIPLY", width, 0.5))
+        seam = b.math("MULTIPLY", b.math("SUBTRACT", 1.0, b.smooth(edge, 0.0012, 0.0036)), body)
+        folds = b.noise3(vec=b.comb(b.math("MULTIPLY", u, 9.0), b.math("MULTIPLY", v, 70.0), 0.0), scale=1.0,
+                         detail=1.0)
+        height = b.math("ADD", height, b.math("ADD", b.math("MULTIPLY", seam, 0.0009),
+                                              b.math("MULTIPLY", b.math("MULTIPLY", folds, body), 0.0011)))
+        dark = b.math("MULTIPLY", seam, 0.35)
+    # colour: the weave's valleys darker; sleeve darker; thread lighter; the label blue; used: mottled
+    mott = b.smooth(b.noise3(scale=9.0, detail=3.0), 0.42, 0.78)
+    shade = b.math("MULTIPLY", b.mix("FLOAT", vis, 0.3, b.math("SUBTRACT", 1.0, h)), 0.55)
+    shade = b.math("ADD", shade, b.math("MULTIPLY", mott, 0.16), clamp=True)
+    col = b.mix("RGBA", shade, (*base, 1), (*[c * 0.22 for c in base], 1))
+    col = b.mix("RGBA", b.math("MULTIPLY", is_sleeve, 0.6), col, (*[c * 0.25 for c in base], 1))
+    col = b.mix("RGBA", b.math("MULTIPLY", st, 0.8), col, (*[min(1.0, c * 1.5 + 0.12) for c in base], 1))
+    col = b.mix("RGBA", dark, col, (0.012, 0.012, 0.013, 1))
+    col = b.mix("RGBA", is_label, col, (*SLING_LABEL, 1))
+    fib = b.noise3(scale=1.0 / p * 5, detail=2.0)
+    rough = b.math("ADD", s["roughness"], b.math("MULTIPLY", fib, 0.05), clamp=True)
+    rough = b.math("SUBTRACT", rough, b.math("MULTIPLY", is_label, 0.3), clamp=True)
+    return dict(color=col, roughness=rough, normal=b.bump(height, 1.0))
+
+
 SMOOTH_COAT = frozenset(("carbon",))     # kinds whose clear coat lies smooth over the pattern (``coat_normal=False``)
 
 BUILDERS = {"knurl": knurl, "spun": spun, "faced": faced, "honed": honed, "crosshatch": crosshatch, "fabric": fabric,
             "grille": grille, "perforated": perforated, "expanded": expanded, "tread": tread, "scraped": scraped,
             "soft_touch": soft_touch, "blasted": blasted, "hammertone": hammertone, "wrinkle": wrinkle,
             "antiskid": antiskid, "vdi": vdi, "leather": leather, "spangle": spangle, "as_cast": as_cast,
-            "carbon": carbon, "perlage": perlage}
+            "carbon": carbon, "perlage": perlage, "sling": sling}
 
 
 # ---------------------------------------------------------------------------------------------------------------

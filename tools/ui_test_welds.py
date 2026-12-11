@@ -9,6 +9,16 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_welds.log go to $UITEST_OUT (default ~/fresing_ui_test_welds).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "welds",
+    "checks": 23,
+    "run": "app",
+    "about": ("Real app: welds – Add weld…, clicks on the two parts' faces, Enter, Esc, the right-click entry, undo / "
+              'redo (ui_test_welds.py)'),
+}
+
 import os
 import subprocess
 import time

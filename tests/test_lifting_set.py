@@ -435,3 +435,92 @@ def test_the_set_keeps_its_lookups_right_through_changes():
     assert old not in g.children(q) and g.ins(x) and len(g.ins(old)) == 0
     g.links = [k for k in g.links if k["to"] != x]          # a new list: seen without touch()
     assert x not in g.children(q)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Task 0602: a web sling and the end "Round a part"
+
+def test_web_sling_and_round_part_are_known_but_kept_out_of_the_gear_windows_kinds():
+    assert LS.WEB_SLING not in LS.KINDS and LS.ROUND_PART not in LS.KINDS        # 0604 folds them in
+    assert LS.LEGS == ("chain", "wire", "round_sling")
+    assert set(LS.LATER) <= set(LS.KNOWN) and set(LS.KINDS) <= set(LS.KNOWN)
+    assert LS.SLINGS == LS.LEGS + ("web_sling",) and LS.END_KINDS == ("lift_point", "round_part")
+    assert LS.TITLES["web_sling"] == "Web sling" and LS.TITLES["round_part"] == "Round a part"
+
+
+def test_a_round_part_set_reads_and_rates():
+    for kind in ("round_sling", "web_sling", "chain"):
+        g = LS.round_part_set(2, kind, wll=2.0, length=3.0)
+        assert LS.problems(g, solving=False) == []
+        assert [e["name"] for e in g.ends()] == ["A", "B"]
+        assert [e["name"] for e in LS.ends_of(g)] == ["A", "B"]
+        h = LS.Graph.from_json(g.to_json())
+        assert h.data() == g.data()
+    g = LS.round_part_set(1, "web_sling", wll=2.0, length=3.0)
+    assert LS.problems(g) == ["Round a part A: pick the spot on the part."]
+    end = g.ends()[0]
+    end.update(part="Pipe", spot=[0.0, 0.0, 0.61])
+    assert LS.problems(g) == []
+    assert LS.problems(g, points=0) == []                  # only lift points count as picked points
+    r = LS.rate(g, 0.0)
+    assert r.rating == pytest.approx(1600.0)                # 2 t × choke 0.8
+    assert r.words.endswith("; round a part: web sling A choke 0.8.")
+    assert LS.rate(g, 0.0, hitch={end["id"]: 0.696}).rating == pytest.approx(0.696 * 2000)
+    end["hitch"] = "basket"
+    assert LS.rate(g, 0.0).rating == pytest.approx(4000.0)  # basket 2.0, legs parallel
+    assert LS.mass(g) == pytest.approx(LS.numbers(g.node(g.parent(end["id"]))).mass)
+
+
+def test_web_sling_numbers():
+    nm = LS.numbers({"id": "n1", "kind": "web_sling", "wll": 3, "length": 4.0})
+    assert nm.wll == 3000.0 and nm.length == 4.0 and nm.diameter == 0.0
+    assert nm.mass == pytest.approx(4.0 * 0.35 * 3)
+    assert LS.hitch_factor({"hitch": "choke"}, "web_sling") == 0.8
+    assert LS.hitch_factor({"hitch": "basket"}, "round_sling") == 2.0
+    assert LS.hitch_factor({"hitch": "basket"}, "chain") is None
+
+
+def test_round_part_refusals_in_plain_words():
+    g = LS.round_part_set(1, "chain", diameter=10, length=2.0, hitch="basket")
+    assert "A chain sling is not used in a basket here: choke it, or use a round or web sling." in LS.problems(
+        g, solving=False)
+    r = LS.rate(g, 0.0)
+    assert r.rating is None and r.problems == [
+        "A chain sling is not used in a basket here: choke it, or use a round or web sling."]
+    g = LS.round_part_set(1, "round_sling")
+    end = g.ends()[0]
+    end.update(hitch="bridle", wraps=3, turn="x", pads="yes", spot=[1, 2])
+    out = LS.problems(g, solving=False)
+    assert out == ["Round a part A: its hitch must be choke or basket, not 'bridle'.",
+                   "Round a part A: a sling goes round a part once or twice (double wrap).",
+                   "Round a part A: its turn must be a number of degrees.",
+                   "Round a part A: 'pads' is yes or no.",
+                   "Round a part A: its spot must be [x, y, z] in metres."]
+    g = LS.Graph()
+    top = g.add("crane_hook")
+    w = g.add("wire", diameter=12, length=2.0)
+    g.link(top, w)
+    e = g.add("round_part", name="A")
+    g.link(w, e)
+    assert ("Round a part A: a wire rope sling round a part is not offered yet – use a round sling, a web sling or "
+            "a chain.") in LS.problems(g, solving=False)
+    g = LS.Graph()
+    top = g.add("crane_hook")
+    s = g.add("shackle", wll=2.0)
+    g.link(top, s)
+    e = g.add("round_part", name="A")
+    g.link(s, e)
+    below = g.add("lift_point")
+    g.link(e, below)
+    out = LS.problems(g, solving=False)
+    assert "Round a part A is an end: nothing hangs below it." in out
+    assert "Put a sling above round a part A: a sling goes round the part, a shackle does not." in out
+    g2 = LS.Graph()
+    t2 = g2.add("crane_hook")
+    a = g2.add("web_sling", wll=2.0, length=2.0)
+    b = g2.add("round_sling", wll=2.0, length=2.0)
+    g2.link(t2, a)
+    g2.link(a, b)
+    g2.link(b, g2.add("round_part", name="A"))
+    assert LS.problems(g2, solving=False) == ["The web sling A runs straight into the round sling A: put a connector "
+                                              "(a master link, a shackle or a hook) between two legs."]

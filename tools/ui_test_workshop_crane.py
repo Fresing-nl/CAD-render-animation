@@ -15,6 +15,16 @@ import traceback
 
 import bpy
 
+META = {
+    "key": "workshopcrane",
+    "checks": 29,
+    "run": "app",
+    "about": ('Real app: the overhead crane made by the app (task 0617) – made over the test mill as a model with '
+              'three slide joints, the top bar\'s play button runs Lift and move with the rope on the hook block all '
+              'the way, Build, a wider span and Undo, and the saved project reopened with Python scripts off still '
+              'has a rope that follows the hook (ui_test_workshop_crane.py)'),
+}
+
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_workshop_crane"))
 MODEL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "tests", "data", "test_mill.step")
 os.makedirs(OUT, exist_ok=True)

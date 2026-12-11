@@ -75,6 +75,7 @@ class FRESING_OT_scheme_from_ral(bpy.types.Operator):
     Your colours stay as they are – Use scheme in the list switches to it, and Every paint scheme renders in it"""
 
     bl_idname = "fresing.scheme_from_ral"
+    fr_form = "window"
     bl_label = "New scheme from RAL numbers…"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -161,6 +162,7 @@ class FRESING_OT_queue_weathers(bpy.types.Operator):
     Then Start queue, or Start later for the night"""
 
     bl_idname = "fresing.queue_weathers"
+    fr_form = "window"
     bl_label = "Queue a picture in each weather…"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -249,6 +251,7 @@ class FRESING_OT_job_card(bpy.types.Operator):
     """A job in one or two questions"""
 
     bl_idname = "fresing.job_card"
+    fr_form = "window"
     bl_label = "Job"
     bl_options = {"REGISTER", "UNDO"}
 

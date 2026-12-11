@@ -14,6 +14,16 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_flex.log go to $UITEST_OUT (default ~/fresing_ui_test_flex).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "flex",
+    "checks": 31,
+    "run": "app",
+    "about": ('Real app: hoses and drag chains – click a hose, Add hose, the arm luffs; click one link, Add drag chain,'
+              ' X moves; undo, save and open (ui_test_flex.py)'),
+}
+
 import math
 import os
 import subprocess

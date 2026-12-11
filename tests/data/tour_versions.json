@@ -78,8 +78,8 @@
   },
   "faces": {
    "added": "0.2.47",
-   "changed": "0.2.370",
-   "fp": "5a616d84fe89f89d"
+   "changed": "0.2.463",
+   "fp": "159862630851524f"
   },
   "fine_sea": {
    "added": "0.2.397",
@@ -88,8 +88,8 @@
   },
   "finishes": {
    "added": "0.2.229",
-   "changed": "0.2.237",
-   "fp": "59cbcbd4d1134578"
+   "changed": "0.2.464",
+   "fp": "c79625687265633f"
   },
   "flex_avoid": {
    "added": "0.2.225",
@@ -170,6 +170,11 @@
    "added": "0.2.47",
    "changed": "0.2.425",
    "fp": "e825762029469eb3"
+  },
+  "maker": {
+   "added": "0.2.458",
+   "changed": "0.2.458",
+   "fp": "2cb95a84b7395269"
   },
   "marine": {
    "added": "0.2.94",
@@ -327,9 +332,9 @@
    "fp": "89115026febafdcf"
   },
   "workshop_crane": {
-   "added": "0.2.449",
-   "changed": "0.2.449",
-   "fp": "d547d13d01b7a2c9"
+   "added": "0.2.465",
+   "changed": "0.2.465",
+   "fp": "03dd7731344bdac8"
   }
  }
 }

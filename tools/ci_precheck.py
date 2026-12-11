@@ -8,8 +8,8 @@ Checks (each problem is printed with what to do; any problem fails the job and t
   - a branch / pull request that raised the version: it is newer than the version on `main` and every release,
     and CHANGELOG.md has its heading ("someone took your version number: merge main and renumber to …");
     on `main`: a version without a release has its CHANGELOG heading;
-  - MIN_CHECKS (tools/ci_real_app.py) names every real-app test, MIN_LINES_FULL / MIN_LINES_HEAVY
-    (tools/ci_check_pccheck.py) are not lower than the number of Full / Heavy lines of the PC check;
+  - every real-app script's META can be read (tools/ci_real_app.py), and no PC-check line or tour stop vanished since
+    the branch left main without an entry in tools/pccheck_removed.txt (task 0585a: no counts to raise);
   - the plan covers everything (task 0583a, tools/ci_layout.py `cover_problems`): every tests/test_*.py file, every
     real-app test, every PC-check Full and Heavy line and every test tour stop is in exactly one piece;
   - TASKS.md parses (every table row has its columns, no task number twice in the open list).
@@ -114,6 +114,32 @@ def gh_api(path: str):
     return json.loads(r.stdout)
 
 
+JOBS_PAGE = 50                    # jobs per page of the GitHub API (task 0583d: 100 gave HTTP 502)
+
+
+def run_jobs(api, run_id, latest: bool = False, repo: str | None = None) -> list:
+    """Every job of a run, page by page (task 0583d: a full run has more than 100 jobs – the first page alone missed
+    the verdict and the build). 50 a page: GitHub answered 100 a page of a ~125-job run with "502 Server Error"
+    every time (10 Dec 2026); a page that fails is asked twice more."""
+    out, page = [], 1
+    while True:
+        q = f"per_page={JOBS_PAGE}&page={page}" + ("&filter=latest" if latest else "")
+        for tries in range(3):
+            try:
+                data = api(f"repos/{repo or REPO}/actions/runs/{run_id}/jobs?{q}")
+                break
+            except RuntimeError:
+                if tries == 2:
+                    raise
+                time.sleep(3 * (tries + 1))
+        got = data.get("jobs") or []
+        out += got
+        total = data.get("total_count")
+        if len(got) < JOBS_PAGE or (total is not None and len(out) >= total) or page >= 40:
+            return out
+        page += 1
+
+
 def vtuple(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v.split("-", 1)[0])[:3])
 
@@ -184,50 +210,25 @@ def check_versions(init_v: str, manifest_v: str, changelog: list[str], *, on_mai
 
 def full_pccheck_lines(src: str, mode: str = "F") -> int:
     """Number of PC check lines that run in a mode ("F" Full, "H" Heavy; the default is modes=(F,))."""
-    count = 0
-    for node in ast.walk(ast.parse(src)):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        for d in node.decorator_list:
-            if not (isinstance(d, ast.Call) and getattr(d.func, "id", "") == "line"):
-                continue
-            modes = d.args[3] if len(d.args) >= 4 else None
-            for k in d.keywords:
-                if k.arg == "modes":
-                    modes = k.value
-            names = {n.id for n in ast.walk(modes) if isinstance(n, ast.Name)} if modes is not None else {"F"}
-            count += mode in names
-    return count
+    import ci_pccheck_lines
+    return len(ci_pccheck_lines.line_ids([("src", src)], mode))
 
 
-def check_counts() -> list[str]:
-    import ci_check_pccheck
+def check_counts(base: str | None = None) -> list[str]:
+    """Task 0585a: no count to raise. Every real-app script's META can be read and names a key of its own
+    (``ci_real_app.META_PROBLEMS``); and no PC-check line (Full, Heavy) or tour stop that the code declared at ``base``
+    (where the branch left main) is gone now unless ``tools/pccheck_removed.txt`` names it."""
+    import ci_pccheck_lines
     import ci_real_app
-    problems = []
-    missing = sorted(set(ci_real_app.TESTS) - set(ci_real_app.MIN_CHECKS))
-    extra = sorted(set(ci_real_app.MIN_CHECKS) - set(ci_real_app.TESTS))
-    if missing:
-        problems.append(f"MIN_CHECKS in tools/ci_real_app.py has no entry for {', '.join(missing)}: add the number "
-                        "of checks each test reports")
-    if extra:
-        problems.append(f"MIN_CHECKS in tools/ci_real_app.py names tests that do not exist: {', '.join(extra)}")
-    srcs = [read(f"fresing_render/pccheck/{f}") for f in ("checks.py", "heavy.py")
-            if os.path.isfile(os.path.join(ROOT, "fresing_render", "pccheck", f))]
-    for mode, name in (("F", "MIN_LINES_FULL"), ("H", "MIN_LINES_HEAVY")):
-        n = sum(full_pccheck_lines(src, mode) for src in srcs)
-        have = getattr(ci_check_pccheck, name, None)
-        if have is not None and have < n:
-            problems.append(f"{name} in tools/ci_check_pccheck.py is {have}, but the PC check has {n} "
-                            f"{'Full' if mode == 'F' else 'Heavy'} lines: raise it to {n}")
-    tour = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
-    if os.path.isfile(tour):                     # the test tour (task 0059): Make test tour project + one per stop
-        n = 1 + len(re.findall(r"^stop\(", read("fresing_render/blender/tour.py"), re.M))
-        have = getattr(ci_check_pccheck, "MIN_LINES_TOUR", None)
-        if have is not None and have < n:
-            problems.append(f"MIN_LINES_TOUR in tools/ci_check_pccheck.py is {have}, but the test tour has {n} "
-                            f"lines (Make test tour project + {n - 1} stops): raise it to {n}")
-        if ci_real_app.MIN_CHECKS.get("tour", n) < n:
-            problems.append(f"MIN_CHECKS['tour'] in tools/ci_real_app.py is below the {n} lines of the test tour")
+    problems = [f"real-app tests: {p}" for p in ci_real_app.META_PROBLEMS]
+    if base:
+        before = ci_pccheck_lines.declared(base)
+        if before:
+            gone = ci_pccheck_lines.dropped(before, ci_pccheck_lines.declared(), ci_pccheck_lines.removed())
+            if gone:
+                problems.append(f"{len(gone)} PC-check / tour line(s) are gone since main: {', '.join(gone[:12])}"
+                                f"{' …' if len(gone) > 12 else ''}. Put them back, or, when taking them out is meant, add "
+                                "each id on a line of its own to tools/pccheck_removed.txt")
     return problems
 
 
@@ -305,6 +306,7 @@ def check_tour_versions(version: str, *, raised: bool, main_ref: str = "origin/m
 
 def check_tasks(text: str) -> list[str]:
     """TASKS.md: every table has rows with as many cells as its header; no task number twice in a table."""
+    import ci_status
     problems = []
     lines = text.splitlines()
     i = 0
@@ -319,7 +321,7 @@ def check_tasks(text: str) -> list[str]:
                     problems.append(f"TASKS.md line {j + 1}: {len(cells)} cells, the table has {ncol} – "
                                     "a '|' too many or too few")
                 num = cells[0].strip() if cells else ""
-                if re.fullmatch(r"\d{4}", num):
+                if re.fullmatch(ci_status.TASK_NO, num):     # task 0654: 0585d3 too
                     if num in seen:
                         problems.append(f"TASKS.md line {j + 1}: task {num} appears twice in the same table")
                     seen.add(num)
@@ -397,7 +399,7 @@ def find_proven_run(tree: str, own_run: str, api=gh_api) -> tuple[dict | None, s
     for run in sorted(runs, key=lambda r: r["created_at"], reverse=True):
         if str(run["id"]) == str(own_run) or (run.get("head_commit") or {}).get("tree_id") != tree:
             continue
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         ok, why = run_is_proven(run, jobs)
         if not ok:
             continue
@@ -474,7 +476,7 @@ def proven_state(sha: str, api=gh_api) -> tuple[str, str]:
         return "no", "no run"
     why, running = "", False
     for run in sorted(runs, key=lambda r: r.get("created_at", ""), reverse=True):
-        jobs = api(f"repos/{REPO}/actions/runs/{run['id']}/jobs?per_page=100")["jobs"]
+        jobs = run_jobs(api, run['id'])
         if run.get("status") == "completed":
             ok, w = run_is_proven(run, jobs)
             if ok:
@@ -806,7 +808,7 @@ def busy_slots(own_run: str, api=gh_api) -> int:
                 continue
             seen.add(rid)
             try:
-                jobs = api(f"repos/{REPO}/actions/runs/{rid}/jobs?filter=latest&per_page=100")["jobs"]
+                jobs = run_jobs(api, rid, latest=True)
             except Exception:
                 continue
             n += sum(1 for j in jobs if j.get("status") in ("in_progress", "queued", "waiting", "pending"))
@@ -965,7 +967,7 @@ def main(argv=None) -> int:
                           base_v=version_at(base) if base else main_v, released=released)
     problems += p
     notes += n
-    problems += check_counts()
+    problems += check_counts(f"{sha}^" if on_main else base)
     problems += check_groups()
     problems += check_functions()
     problems += check_compat()

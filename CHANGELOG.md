@@ -5,6 +5,180 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.465 – 11 Dec 2026 – An overhead crane made by the app (task 0617)
+
+- **New: an overhead crane (bridge crane) for workshop scenes.** The app makes it from a few numbers – span (5–35 m),
+  runway length, rail height, capacity (1–50 t), single or double girder – at real sizes: runway beams with rails,
+  clips and red end stops, end carriages with wheels and buffers, box or rolled girders, a trolley with its rope
+  drum, gearbox and motor, 2, 4 or 8 falls of rope down to a hook block with a latch, a walkway with handrail on the
+  bigger ones, and a plate with the capacity you entered.
+- **It moves.** Three joints with end positions – bridge, trolley, hoist – in 4 Motion > Joints; the rope gets longer
+  and shorter with the hook and always hangs plumb. The lead motion **Lift and move** takes the hook up, across and
+  down with one slider, and plays in an animation. The clash check finds nothing in it.
+- **A colour per section.** Bridge, trolley, hook block and runway each have their own colour; in 3 Looks they are
+  the groups "Crane paint", "Crane trolley", "Crane hook block" and "Crane runway".
+- **Pendant or radio remote.** With radio control a hand-held remote lies on a small stand beside the runway; you
+  may move it (into a person's hands) or leave it out of the scene.
+- **Where to see it:** Fresing menu > Open the Learning hub > stop **Overhead crane** – a 10 t crane over the test
+  mill. The window in which you draw the runway and pick the numbers and colours comes with the workshop maker.
+- Not in this version: the rope and the load do not swing when the crane speeds up or stops (planned as its own
+  task). The capacity only sets the sizes and the plate; lift checks stay in 8 Lifting plan.
+- PC check: a new line "Overhead crane made by the app" with a picture.
+
+## 0.2.464 – 11 Dec 2026 – Slings that look real (task 0603)
+
+- **Round slings and web slings are drawn as they are.** A round sling is an endless loop: two strands side by side
+  under the part and over the hook, one bight through the other at a choke, turn beside turn in a double wrap. A web
+  sling is a flat band with a sewn eye at each end; at a choke one eye goes round the band.
+- **They follow the part.** A sling lies flat on a face, bends round a corner or a pipe without folds, and leaves the
+  part straight to the hook. Plain pads lie under a web sling at sharp edges.
+- **Two new looks: "Round sling" and "Web sling".** The woven cover shows close up and fades to a plain colour far
+  away. The colour and the width follow the sling's working load (planning numbers: one black stripe per tonne on a
+  web sling). A sling can also take its own colour.
+- **Light on big jobs.** Far away a sling is drawn with far fewer triangles: a set of 40 slings is about 218,000
+  triangles close up and 48,000 far away (measured on the 4-core test machine).
+- The lifting plan does not use these shapes yet – that comes with the next tasks of the lifting lane.
+
+## 0.2.463 – 11 Dec 2026 – Backups for a team, and a zoom switch (task 0525)
+
+- **Backups: your own folder, your own interval.** In Fresing Settings > Backups you can now pick a folder for the
+  backups – a share the whole team can reach. If the share is not there, the app uses the local Backups folder and
+  tells you in one line. The interval goes from 1 to 30 minutes, and **Back up now** makes one at once.
+- **Every backup says why it was made.** The list in Restore a backup… has a new column: saved, before Restore,
+  before model update, before new looks, or automatic. After a crash, the question to restore says how old the newest
+  backup is.
+- **Zoom where the mouse points.** Fresing Settings > General > View has the switch for Blender's own "Zoom to mouse
+  position", and a second one – "Turn and zoom around the point under the pointer" – that you can turn off to get
+  Blender's own pivot back.
+
+## 0.2.462 – 11 Dec 2026 – Foam only round what floats (task 0578)
+
+- **Foam only round what floats.** On the open sea the white foam strip at the waterline went round everything near
+  the water at once: with a wind park loaded it became a white band kilometres long round the turbines' feet. Now each
+  floating model (a ship, a work boat, a barge) gets its own strip round its own hull, and fixed piles, monopiles,
+  jackets and models marked as scenery or Still get none. A ship on its own looks exactly as before.
+
+## 0.2.461 – 11 Dec 2026 – Faster automatic tests (about 125 short jobs) (task 0583d)
+
+The automatic tests on GitHub are cut into about 125 short jobs that all run at once, so – when GitHub has the machines free – a full test run takes about
+11 minutes instead of about 16. Nothing changes in the app itself, apart from the PC check:
+
+- **PC check:** the line "Learning hub: its projects are made, every stop's Go works" is now six lines, "Learning hub
+  (1 of 6)" … "Learning hub (6 of 6)". Each makes the projects of a sixth of the stops and tries those stops; together
+  they do exactly what the one line did. Your PC check's text block therefore has five more lines.
+
+## 0.2.460 – 11 Dec 2026 – Slings round a part: the groundwork (task 0602)
+
+- **Slings round a part – the groundwork.** The app can now work out how a sling lies when it goes *round* a part
+  instead of hanging from a lift point: choked, in a basket or wrapped twice, with a round sling, a new flat **web
+  sling** (EN 1492-1, colours by WLL) or a chain. It takes the part's own shape at the spot (only that part), finds
+  where a choke settles (120° on its own, or where you put it if friction holds it there), hangs the load with it and
+  rates the sling in that hitch: choke 0.8, basket 2.0 / 1.4 / 1.0 by the legs' angle, less for a tight choke angle or
+  a chain over a sharp edge. The checks say in plain words when an edge needs protection (ticked pads turn that line
+  green), when a single basket round a round part may roll out, when a sling is too short or carries more than its
+  rating – only red lines will stop "Put on the load". An endless round sling is reckoned as the two flattened strands
+  it really is. Nothing shows in the app yet: drawing the slings and the click on the part follow in the next tasks.
+
+## 0.2.459 – 11 Dec 2026 – Exploded views: dragging no longer traps the mouse (task 0600)
+
+- **Drag in the view lets the mouse go.** Pressed in the Exploded views window, the drag used to hold the mouse inside
+  that window. Now the mouse moves freely (also to a second screen); the drag happens in the 3D view, and the piece
+  no longer jumps when the mouse comes in. While it runs, the button's row says "Move to the 3D view and drag ·
+  click: keep · Esc / right-click: put back".
+- **Any button ends it first.** A click on another button in the window keeps the move and then does its own work
+  (Ctrl+Z takes back one step at a time); Esc or a right-click in the window puts the piece back.
+- **New: press on the piece and drag.** In the 3D view, press on the piece the window shows and drag it straight away;
+  let go and it stays. A press on empty space still draws the selection box.
+
+## 0.2.458 – 11 Dec 2026 – Surroundings maker: your floor plan under the floor (task 0619)
+
+- **Fresing > Surroundings maker…** opens a new window: the steps on the left, the floor seen from above on the right,
+  tabs **Outdoor** (comes with a later update) and **Workshop**, **Simple | More**. It keeps its size and place.
+- **Workshop > 1 Floor plan:** **Load plan…** lays a drawing of your hall on the floor under the machine – a photo or
+  scan of a paper plan, a **PDF** page (pick the page) or a **DXF** (its layers listed with a tick each; texts,
+  hatches and dimensions are left out and named). A DXF lands to scale; for a photo or PDF click the two ends of a
+  wall you know, type its length (40.3 m, 40300 mm, 132 ft) and **Set the scale**. Then **Move**, **Turn**, **Fade**,
+  **Show in the picture** (off by default) or **Remove**.
+- The plan is kept inside the project (a PDF page as a picture, a DXF as its own text): send the project and the plan
+  goes with it. The travel check lists it as "floor plan".
+- PDF pages are read by **pypdfium2** (free, BSD / Apache licence), now part of the installer. The self-test checks it.
+- New: a test tour stop "Your floor plan under the floor", a PC check line, a user guide section.
+
+## 0.2.457 – 11 Dec 2026 – Workshop maker: the groundwork for walls, rooms and roofs (task 0618)
+
+Nothing new to see in the app yet. This version brings the part of the coming **Surroundings maker > Workshop** that
+works a workshop out from its settings: walls with clean corners, rooms, flat / pitched / mono-pitch roofs with roof
+lights, doors and windows, columns and lamps – and the step that finds the walls and door gaps on the wall layer of a
+floor plan. The window, the drawing tools and the looks follow in the next versions.
+
+## 0.2.456 – 11 Dec 2026 – Groundwork for lifts with two or three cranes (task 0609)
+
+- **Nothing new to see yet.** This version holds the calculation behind lifts with more than one crane; the window,
+  the buttons and the plan sheet come in the next versions.
+- **What it works out:** each crane's share of the load from where the hooks really are (2 or 3 cranes; 4 hooks are
+  refused, because statics cannot say), how the shares grow while the load leaves its supports, where one crane hands
+  the load over to the other, each crane's own checks with its share, the tandem limit you enter per crane, how far a
+  rope pulls off plumb, and the distance between the cranes.
+- **It proposes the cranes' motions from the load's way:** you say where the load goes, the app works out each crane's
+  motion so the ropes stay within 1° of plumb.
+- Checked against the study's example (a 20 t column upended by two cranes): 10.67 t and 9.33 t at lift-off, the
+  hand-over at 85 % of the lift.
+
+## 0.2.455 – 11 Dec 2026 – Groundwork for your own lifting gear (task 0605)
+
+- **Nothing new to click yet.** This version lays the groundwork under "Make lifting gear" (your own spreader beam,
+  lifting frame, yoke or special tool as a piece of lifting equipment); its window comes with the next task.
+- **The app can find the lift points in a model of your own gear:** where it hangs (top points) and where loads hang
+  from it (hooks, padeyes, holes in plates) – by the shapes, not by the part names, so gear welded as one part and
+  named "Part1" is read too. What it is not sure of becomes a grey row to tick by hand, never a ticked point: bolt
+  patterns, blind holes, holes with a bolt in them, bushes, a carrying handle.
+- **A WLL per hole position and a top sling angle limit.** An adjustable beam can hold a WLL for each hole position
+  and the largest angle its top slings may stand at, as its plate states them. The app never guesses these numbers:
+  they stay empty until you type them from the plate.
+- **The hole's real size is kept per lift point**, so a plan can later say "The Ø70 mm shackle pin does not fit the
+  Ø64 mm hole".
+- Lifting equipment made by an older version reads exactly as before.
+
+## 0.2.454 – 11 Dec 2026 – The app finds its own parts by name (task 0585e)
+
+- Nothing you can see changes: every button, panel and window is where it was. Inside, the app now finds each of its
+  modules by name when it starts, instead of a long hand-kept list – so several improvements can be built at the same
+  time without getting in each other's way.
+
+## 0.2.453 – 11 Dec 2026 – Lead motions made of lead motions on the 3D page (task 0572e)
+
+- A lead motion made of other lead motions (for example "Set up for work" = "Boom up", then "Trolley out") now moves on the
+  web 3D page exactly as in the app: each child runs over the part of its range the bar says, and the children's sliders
+  follow it ("moved by …").
+- A lead motion whose "Show in the menu" is off has no row on the page, but still moves inside the composite that uses it.
+- Stops you named in the app are small buttons under the slider: a click plays there and stays.
+- Pages with plain lead motions are unchanged.
+- The link to a page (`lead=`) keeps the positions of a composite too.
+
+## 0.2.452 – 11 Dec 2026 – Inner change: the test tour in one file per test model (task 0585d3)
+
+- Inner change – no difference for the user. The Learning hub's test models and their stops now live in one file each
+  instead of one big file, so several improvements can be worked on at the same time. The stops, their order and what
+  each one shows are exactly as before.
+
+## 0.2.451 – 10 Dec 2026 – Inner change: each button says itself whether it works in the Client view (task 0585c)
+
+- Inner change – no difference for the user. Which buttons still work in the Client view, and which forms open in a
+  window of their own, is now written on each button's own code instead of in two shared lists. The Client view
+  allows exactly the same buttons as before (checked by a test that holds today's list).
+
+## 0.2.450 – 10 Dec 2026 – Alike legs folded on the lifting gear canvas (task 0548)
+
+- **Fold alike legs.** In the Lifting gear window, three or more legs under one piece that are the same (same parts,
+  numbers and links) are now drawn once, with a blue **× 4** badge. Two alike legs stay open, and a leg that differs in
+  any number is never folded. A big set of 190 pieces now fits in 2 columns instead of 52.
+- **One change for all legs.** A swivel, shackle, paste or delete on the folded leg goes onto every leg it stands for,
+  and one Ctrl+Z takes it back from all of them; the words say so ("On all 4 shackles.").
+- **Unfold to change one.** A click on the badge unfolds the legs; **Fold alike** at the top of the canvas folds them
+  again. A leg changed on its own after unfolding no longer folds with the others.
+- Pointing at or picking a folded leg lights the lifting points of all its legs on the load. Folding is a view only:
+  nothing in the project changes.
+
 ## 0.2.449 – 10 Dec 2026 – Screws and nuts unscrew as a view comes apart (task 0480j)
 
 - **Unscrew fasteners.** In a realistic take-apart (Fresing > Exploded views…, Kind Realistic take-apart) the screws,

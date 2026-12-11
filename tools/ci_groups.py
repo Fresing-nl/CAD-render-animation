@@ -129,12 +129,14 @@ LANE_WINDOWS = ("u", "i", "p")                     # task 0583a: the Windows par
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).
 CATCHUP_REGISTRY = {
     "fresing_render/core/functions.py": ({"tests/test_functions.py"}, set()),
-    "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py"},
-                                       {"tour"}),
+    "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py",
+                                        "tests/test_tour_split.py"}, {"tour"}),
     "fresing_render/blender/ops_tour.py": ({"tests/test_tour.py"}, {"tour"}),
     "fresing_render/blender/ui_tour.py": ({"tests/test_tour.py"}, {"tour"}),
 }
+TOUR_SETS = "fresing_render/blender/tour_sets/"    # task 0585d3: one file per test tour set – checked like tour.py
 CATCHUP_REGISTRY_PREFIXES = {
+    TOUR_SETS: CATCHUP_REGISTRY["fresing_render/blender/tour.py"],
     "fresing_render/pccheck/heavy": ({"tests/test_pccheck.py"}, {"pccheckheavy"}),
     "fresing_render/pccheck/": ({"tests/test_pccheck.py"}, {"pccheck"}),
     "tools/ci_": ({"tests/test_ci_tools.py"}, set()),
@@ -310,7 +312,7 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
                 why.append(f"{f}: only adds ({', '.join(sorted(mods)[:4]) or 'no module named'}): "
                            f"{len(hit)} test file{'s' if len(hit) != 1 else ''}")
                 continue
-        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES:
+        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES or f.startswith(TOUR_SETS):
             reg = catchup_registry(f) if catchup else lane_registry(f)
             if reg is None:
                 if f in LANE_REGISTRY_FILES:           # not shared after all (places.py in a catch-up): as any file
