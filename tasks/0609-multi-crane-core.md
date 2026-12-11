@@ -109,8 +109,8 @@ sheet (0612); the 3D page (0613); overhead cranes and hoists (0614 / 0615); cran
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** worker (Claude Code on the web, branch `claude/friendly-maxwell-47yco1`), 10 Dec 2026. Version
-VERSION_HERE.
+**Chat / date:** worker (Claude Code on the web, branch `claude/friendly-maxwell-47yco1`), 10–11 Dec 2026. Version
+**0.2.456**.
 
 **What changed:**
 
@@ -197,7 +197,14 @@ VERSION_HERE.
      and signed shares.
   Its doubts, also taken: three hooks on one line showed green tandem numbers (now "not checked" with the reason),
   `tilt` counted a turn in plan (now only the lean), the spreader's step time was missing in the document.
-- GitHub runs: RUNS_HERE
+- GitHub runs: 2 lane runs while building (the second red only on the real-app lead-motions test, because the
+  branch was behind `main` – it passes on `main` with this task's three files; so `main` was merged before the full
+  run), **1 `[full run]`** (53 of 54 pieces green at once; one piece red on a timing test this task does not touch,
+  `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan`, 0.475 s against 0.464 s – that one job re-run:
+  green; the run took 61 min because GitHub ran few jobs at once that night), the version push (ran **full**, not
+  catch-up: 17 min, green), a documents-only merge of `main` (0605's report) and the fast-forward (docs run on
+  `main`, release). **The claim: 2 h 40 min of waiting** (11 Dec 00:15–02:56) behind five tasks – the slot was taken
+  within seconds each time it came free, also when this session tried every 30 s; it got it trying every ~5 s.
 
 **Open points / follow-up tasks:**
 - The 3-D hang is 25–50 ms a step, 70–160 ms with a spreader (its search zigzags along the stiff ropes): fine for
