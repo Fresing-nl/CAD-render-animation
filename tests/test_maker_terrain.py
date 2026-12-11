@@ -583,3 +583,21 @@ def test_a_model_update_keeps_the_terrain(tmp_path):
     assert MT().current(sc) is not None
     tiles = {ob.name for ob in MT().tiles(sc)}
     assert not tiles & {ob.name for ob in build.iter_parts(sc)}
+
+
+def test_problem_says_why_a_store_cannot_be_read():
+    sc = _scene()
+    assert MT().problem(sc) == ""
+    MT().make(sc, 40.0, 40.0, 0.5)
+    assert MT().problem(sc) == ""
+    coll = MT().collection(sc)
+    for ob in MT().tiles(sc):
+        ob.data.clear_geometry()
+    coll[MT().STORE] = "FRT2:" + "x" * 50
+    MT().forget()
+    assert MT().current(sc) is None
+    said = MT().problem(sc)
+    assert said.startswith("The terrain in this project could not be read") and "newer" in said
+    # a new terrain clears it
+    MT().make(sc, 40.0, 40.0, 0.5)
+    assert MT().problem(sc) == "" and MT().current(sc) is not None
