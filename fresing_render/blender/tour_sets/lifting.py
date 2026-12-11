@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.464", order=580)
+          changed="0.2.463", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -520,7 +520,7 @@ stop("lifting_own_gear", MOTION, "lifting", "Lifting: Make lifting gear",
      "in the project. Equipment lists it under 'Own lifting gear in this project' (nothing new in the 3D view: it is "
      "kept as data and a mesh). Press its Edit… to open the window: the page on the left (steps 1–5, one open; Keep it "
      "at the bottom), the H-frame alone on the right with green top and blue bottom markers; hover a hole to light it.",
-     where="8 Lifting plan > Equipment > Make lifting gear…", since="0.2.464", check=_check_own_gear, setup=_own_gear,
+     where="8 Lifting plan > Equipment > Make lifting gear…", since="0.2.463", check=_check_own_gear, setup=_own_gear,
      order=815)
 
 stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",

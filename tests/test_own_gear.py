@@ -67,8 +67,7 @@ def test_a_damaged_glb_is_refused_in_plain_words():
 # --------------------------------------------------------------------------------------------------------------------
 # the window's size (owner: it must fit 1080p, also at 125 %)
 
-def test_the_window_fits_1080p_at_100_and_125_percent():
-    bpy = pytest.importorskip("bpy")  # noqa: F841
+def test_the_window_fits_1080p_at_100_and_125_percent(registered):
     from fresing_render.blender import own_gear_view as V
     for scale in (1.0, 1.25):
         w, h = V.fit_size(V.SIZE, scale, (1920, 1040))
@@ -80,16 +79,31 @@ def test_the_window_fits_1080p_at_100_and_125_percent():
 # --------------------------------------------------------------------------------------------------------------------
 # the state API end to end on the H-frame (Blender as a module)
 
-@pytest.fixture
-def scene(tmp_path):
+@pytest.fixture(scope="module")
+def registered(tmp_path_factory):
     bpy = pytest.importorskip("bpy")
-    bpy.ops.wm.read_factory_settings(use_empty=True)
     import fresing_render
-    try:
+    os.environ["FRESING_LIFTING_UNDERSTOOD"] = "1"
+    mine = not hasattr(bpy.types.Scene, "fresing")
+    if mine:
         fresing_render.register()
-    except ValueError:
-        pass
+    from fresing_render.blender import ops_import
+    ops_import.use_cache_root(str(tmp_path_factory.mktemp("own_gear_cache")))
+    yield
+    ops_import.use_cache_root(None)
+    if mine:
+        bpy.ops.wm.read_homefile(use_empty=True)
+        fresing_render.unregister()
+
+
+@pytest.fixture
+def scene(registered, tmp_path):
+    import bpy
     from fresing_render.blender import own_gear as OG
+    from fresing_render.blender import workspaces
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    bpy.context.scene.fresing.out_folder = str(tmp_path / "out")
     OG.reset()
     yield bpy.context.scene
     OG.reset()

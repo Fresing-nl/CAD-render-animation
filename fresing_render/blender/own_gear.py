@@ -306,7 +306,8 @@ def _mesh(parts: list) -> None:
     pts = np.concatenate(P)
     tris = np.concatenate(T)
     S["mesh"] = (pts, tris)
-    S["tri_axis"] = np.concatenate(A)
+    tri_axis = np.concatenate(A)
+    S["tri_axis"] = tri_axis
     S["axes"] = AX
     S["axis_part"] = AP
     from mathutils.bvhtree import BVHTree

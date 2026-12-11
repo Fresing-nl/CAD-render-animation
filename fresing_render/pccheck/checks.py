@@ -898,7 +898,7 @@ def lifting_ground(ctx):
 
 
 @line("lifting.own_gear", "Make lifting gear: an H-frame read from its STEP file, Use once, saved and opened again",
-      "0.2.464",
+      "0.2.463",
       what="Task 0606, the window's steps without the window: the invented H-frame (test_gear_hframe.step) read with "
            "door 1 (nothing enters the project), 1 top and 4 bottom points proposed, a click on a hook unticks it and "
            "the window's own Ctrl+Z ticks it again, the WLL typed, Use once keeps ONE row and a mesh (no object), Save "
