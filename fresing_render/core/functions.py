@@ -1565,24 +1565,9 @@ def read_repo(root: str) -> dict:
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
     from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
     out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
-    lines = []
-    for name in ("checks.py", "heavy.py"):
-        path = os.path.join(pkg, "pccheck", name)
-        if not os.path.isfile(path):
-            continue
-        for node in ast.walk(ast.parse(_src(path))):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            for d in node.decorator_list:
-                if not (isinstance(d, ast.Call) and getattr(d.func, "id", "") == "line" and d.args):
-                    continue
-                modes = d.args[3] if len(d.args) >= 4 else None
-                for k in d.keywords:
-                    if k.arg == "modes":
-                        modes = k.value
-                names = {n.id for n in ast.walk(modes) if isinstance(n, ast.Name)} if modes is not None else {"F"}
-                if "F" in names and _strings(d.args[0]):
-                    lines.append(_strings(d.args[0]))
+    from . import pccheck_files                       # task 0585d1: checks.py + one file per area in pccheck/lines/
+    lines = [r["id"] for r in pccheck_files.declared(pccheck_files.sources(os.path.join(pkg, "pccheck")))
+             if "F" in r["modes"]]
     out["lines"] = lines
     panels, folds, operators, props, texts = set(), set(), set(), set(), []
     for path in sorted(glob.glob(os.path.join(pkg, "**", "*.py"), recursive=True)):
