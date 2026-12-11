@@ -1,7 +1,6 @@
 # 0654 – Version claim: read every task number (0585d3 too) and never let a second claim in
 
-**Who:** worker · **Status:** open – can start (beside 0583d: different functions of `ci_status.py`, see "Running
-beside it") · **Branch:** `task/0654-claim-task-numbers`
+**Who:** worker · **Status:** running (11 Dec, branch `claude/magical-goldberg-k75qoe`) · **Branch:** `task/0654-claim-task-numbers`
 **Started by:** lead, 11 Dec 2026 01:3x (owner 01:1x: "show me first"; the double claim of 0.2.452 at 00:14) ·
 **Model:** Opus · effort Medium
 **Area:** `tools/ci_status.py` (the version-claim part only: `CLAIM_LINE`, `read_claim`, `write_claim`, the
