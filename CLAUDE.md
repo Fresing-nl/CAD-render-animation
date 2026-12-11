@@ -193,7 +193,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   that name the files your branch changed (mode **lane**: e.g. a change in `blender/web3d.py` starts 2 pytest jobs,
   no real app, no Windows). The precheck lists what it picked and why. Task 0400 made them real (before it, 2 of 126
   runs were lane runs): a test counts only when it uses the module (an import, `module.x`, `mod("blender.module")`);
-  the files every task appends to (`functions.py`, `tour.py`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
+  the files every task appends to (`functions.py`, `tour.py` + `tour_sets/`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
   their own checks; `__init__.py`, `props.py` and `ui.py` stay lane when your change there only **adds**; a file no test
   names is followed to the files that import it; picked real-app tests run alone, packed into a job or two; Windows
   only when the changed lines touch Windows code. Still a full run: an edit (not an addition) of `props.py` / `ui.py` /
@@ -824,9 +824,11 @@ fresing_render/            the Blender extension (Python package)
                            ``run`` = View's recipe (the crane hub's and the mill set's builds run it first); one module
                            per lesson in lessons/ (crane.py, mill.py); ui_lesson.py = the Lesson panel; the Learn window
                            (Fresing > Learn…, View / Show me / Build it yourself per set) in ops_learning.py
-    tour.py                test tour (task 0059): the stops (one `stop(...)` each) and the sets (one small project per
-                           test model, `@tour_set`), the build, Go (`apply`), OK / Problem results (JSON next to the
-                           tour); ops_tour.py (Help > Make / Open test tour project, Go, marks, Copy results);
+    tour.py                test tour (task 0059): the framework – `Stop`, `stop(...)`, `@tour_set`, the build, Go
+    tour_sets/             (`apply`), OK / Problem results (JSON next to the tour), helpers several sets share; task
+                           0585d3: each set (one small project per test model) in `tour_sets/<set>.py` with its build,
+                           its stops and the helpers only it uses, `order=` = the place in the tour (read without
+                           Blender by `core/tour_files.py`); ops_tour.py (Help > Make / Open test tour project, Go, marks, Copy results);
                            ui_tour.py (the Test tour panel, only in a tour project, on top of the Fresing tab)
     web3d.py               web 3D model (task 0099): the visible parts -> one .glb; each Principled input that is fed
                            by nodes is baked once per node signature as a 0.2 m tile (one bake object, one atlas; a
@@ -1301,9 +1303,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   is raised. The owner runs the check after each update and sends
   back its text block; GitHub runs it at every push.
 - **Test tour stop** (owner's rule, task 0059): a task that adds a function the owner can see adds its stop to the
-  test tour in the same task – one `stop(...)` entry in `fresing_render/blender/tour.py` (title, "what you should
-  see", where in the side panel, the set it lives in, `shot` or `animation`, a number `check`), set up in that set's
-  build function (another test model: a new `@tour_set`). Raise `MIN_LINES_TOUR` in `tools/ci_check_pccheck.py` and
+  test tour in the same task – one `stop(...)` entry in its set's file `fresing_render/blender/tour_sets/<set>.py`
+  (title, "what you should see", where in the side panel, the set it lives in, `shot` or `animation`, a number `check`,
+  `order=` a free number between the stops it goes between – task 0585d3), set up in that set's build function
+  (another test model: a new `@tour_set(..., order=)` in a new file `tour_sets/<set>.py`; a helper two sets use goes
+  into the framework `fresing_render/blender/tour.py`). Raise `MIN_LINES_TOUR` in `tools/ci_check_pccheck.py` and
   `MIN_CHECKS["tour"]` in `tools/ci_real_app.py` (the precheck says so); `tests/test_tour.py` runs its Go and check.
   **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash.py` (one test per set, task 0127)
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that

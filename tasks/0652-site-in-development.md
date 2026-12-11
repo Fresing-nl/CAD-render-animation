@@ -1,6 +1,6 @@
 # 0652 – Website and README: "in development", no download button, no "free"
 
-**Who:** worker · **Status:** open – can start (site + README only) · **Branch:** `task/0652-site-in-development`
+**Who:** worker · **Status:** done (11 Dec 2026) · **Branch:** `task/0652-site-in-development`
 **Started by:** lead, 11 Dec 2026 00:4x (owner 00:34: a stranger starred the repository; 00:36: "update the github page
 that it is work in progress, and remove the part saying it's free – we are planning to licence certain parts"; picks
 00:4x: **remove the download button**, **facts only** for the licence) · **Model:** Sonnet · effort Medium
@@ -83,10 +83,28 @@ study.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, Sonnet, 11 Dec 2026
 
-**What changed:**
+**What changed:** A banner ("In development – not released yet." + "Licensing and pricing will be announced at release.")
+sits under the top bar of the home page, "How it works" and every sub-page (`BANNER` in `tools/build_site.py`, `{{banner}}`
+in the three templates, `.banner` in `style.css`). All download buttons are gone (hero, How it works) and the install page
+is removed from the site with its menu link and home-page card (smaller change than reducing it); the home page says
+"Current development version 0.2.NN" without a link. `download_url()` removed (nothing else used it). Meta description and
+footer reworded as the brief says; the strip already had no "Free" (task 0582). README: "Free and open source" out, the
+in-development line in, "Website", licence section reworded. Nothing in the app reads the page (only the installer's
+HelpLink and a URL constant); GitHub Releases are untouched.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (2-core web machine): `tests/test_site.py` 35 passed (new test: banner, no release link / "Download
+for Windows", no "Free for / free software / Free ·", licence link); site build 0 problems; pictures of the home page at
+1440 px and 390 px looked at – banner under the menu, hero not covered. GitHub run 48674949162 (docs mode) green. 1 run.
 
-**Open points / follow-up tasks:**
+**Open points / follow-up tasks:** (1) The user guide page (built from `docs/USER-GUIDE.md`, out of scope) still says
+"free software under the GPL" – the lead should brief a docs task. (2) The full-screen 3D viewer pages (`model/<id>/`)
+have no banner (they are players, not site pages). (3) The in-app About / `docs/COMPANY-USE.md` also say "free
+software" (not in this task).
+
+**Merge path note:** my `--claim --no-version` took over 0600's lapsed claim, but task 0585d3 also held one (0.2.452) that
+`ci_status.py` could not read ("0585d3" is not a number; fixed by task 0654). On the owner's word I waited until `main`
+had 0.2.452, merged `main` once (docs-mode run 48682201476 green), `--check` OK, fast-forwarded `main` to f31e894,
+`--unclaim`. The Pages workflow for f31e894 succeeded; **I could not look at the live page** (this session's proxy refuses
+fresing-nl.github.io) – the lead or owner should open it once and confirm the banner and no download button.

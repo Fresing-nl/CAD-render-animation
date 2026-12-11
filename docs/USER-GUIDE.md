@@ -6526,6 +6526,15 @@ then "Boom up" to 50 %: the boom goes down to 17.5°, the trolley stays out.)
 sliders move them. **Play** (Space), the time line or the Film give the parts back to the animation and the sliders
 go back to where they started. **Copy link** (L) keeps the sliders' positions (`lead=`).
 
+**A lead motion made of lead motions** (a composite: "Set up for work" = "Boom up", then "Trolley out") moves on the
+page exactly as in the app: its slider runs each child over the part of its range the bar says (whole, part of it or
+backwards, with the bar's window and easing), and the children's own sliders **follow** it and say **moved by Set up
+for work**. A lead motion whose **Show in the menu** is off has no row on the page, but still moves inside the
+composite that uses it. **Stops** you named in the app (Stowed, Transport, Working …) are small buttons under the
+slider: a click plays the slider there at the motion's own pace and stays. A link keeps the positions (`lead=`) of a
+composite as well. The joints' clips in the file are the same as before – a composite adds no clip, only a few numbers
+to the page.
+
 What the file holds: each joint the lead motions use once – the parts it moves, from its lowest to its highest value
 (within 0.1 mm), named Joint 1, Joint 2 … when **Hide part names** is on. Not on the sliders: **hoses, cables, wire
 ropes, the rope on a drum and track links** stay where the page starts (they follow the animation only). Measured (web
