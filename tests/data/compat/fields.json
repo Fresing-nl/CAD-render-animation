@@ -14268,6 +14268,12 @@
    ],
    "kind": "name"
   },
+  "fr_multi_spreader": {
+   "files": [
+    "blender/lifting_multi_sets.py"
+   ],
+   "kind": "name"
+  },
   "fr_n_own": {
    "files": [
     "blender/surroundings.py"

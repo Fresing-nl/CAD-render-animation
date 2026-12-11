@@ -180,7 +180,12 @@ def problems(scene, it) -> list:
     """What keeps the lift from playing as proposed, in plain words (0611's window and the drop-down show them)."""
     out = []
     if _load(scene, it) is None:
-        out.append(f"The load “{it.load}” is no longer in the lifting plan: delete the lift.")
+        return [f"The load “{it.load}” is no longer in the lifting plan: delete the lift."]
+    from . import lifting_multi_sets as S
+    try:
+        out += S.problems(scene, it)            # a gear-window set: which start holds what
+    except MM.LiftError as e:
+        out.append(str(e))
     for r in it.cranes:
         c = _crane(scene, r.crane)
         if c is None or c.root is None:
@@ -464,6 +469,8 @@ def write(scene, it, lift: MM.Lift, pr: MM.Proposal, poses) -> None:
     it.poses = json.dumps(MM.plan_to_data(poses))
     it.lowered = json.dumps({k: float(v) for k, v in pr.lowered.items()})
     it.made = _fingerprint(scene, it)
+    from . import lifting_multi_sets as S
+    S.draw_spreaders(scene, it)                 # a gear-window set's spreaders, drawn at rest (bodies 1, 2 …)
     T.drive(scene, it, lift, pr)
     master.position = 0.0
     lead_motions.apply(scene, master, 0.0)
