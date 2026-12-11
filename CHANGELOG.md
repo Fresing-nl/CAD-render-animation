@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.454 – 11 Dec 2026 – The app finds its own parts by name (task 0585e)
+
+- Nothing you can see changes: every button, panel and window is where it was. Inside, the app now finds each of its
+  modules by name when it starts, instead of a long hand-kept list – so several improvements can be built at the same
+  time without getting in each other's way.
+
 ## 0.2.453 – 11 Dec 2026 – Lead motions made of lead motions on the 3D page (task 0572e)
 
 - A lead motion made of other lead motions (for example "Set up for work" = "Boom up", then "Trolley out") now moves on the
