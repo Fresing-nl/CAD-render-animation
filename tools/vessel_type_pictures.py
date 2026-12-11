@@ -8,7 +8,8 @@ nothing of the private cable-lay equipment – and switches its vessel motion on
 
 * ``stills``: frame 1 on North Sea (waves from the bow quarter), Atlantic (from the beam), Severe North Sea storm (from
   the beam);
-* ``clip``: 12 s of North Sea from the bow quarter (Draft, 12 frames a second);
+* ``clip``: 12 s of North Sea from the bow quarter (Draft, 12 frames a second); ``clips``: Atlantic and Severe North Sea
+  storm from the beam the same way;
 * ``harbour``: 12 s in the Harbour, the ship as she is (124 m) and with the vessel size set to 10 x 3.5 m in the panel
   – the motion a small boat gets (Vessel motion > Size);
 * ``wake``: the ship laying at 0.3 kn in North Sea's 0.6 m/s current, seen from above: the current from the bow, and
@@ -84,6 +85,11 @@ def main() -> None:
     if "clip" in jobs:
         sea(sc, "NORTH_SEA", "BOW")
         clip(sc, a.clip_width, a.seconds, os.path.join(a.out, "0403-04-north-sea-bow-clip"))
+    if "clips" in jobs:                                  # the other two of the stills
+        for tid, waves, n in (("ATLANTIC", "BEAM", "04b"), ("SEVERE_STORM", "BEAM", "04c")):
+            sea(sc, tid, waves)
+            clip(sc, a.clip_width, a.seconds,
+                 os.path.join(a.out, f"0403-{n}-{tid.lower().replace('_', '-')}-{waves.lower()}-clip"))
     if "harbour" in jobs:
         sea(sc, "HARBOUR", "BEAM")
         clip(sc, a.clip_width, a.seconds, os.path.join(a.out, "0403-05-harbour-124m-clip"))
