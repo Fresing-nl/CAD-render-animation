@@ -163,6 +163,12 @@ Fresing window back. It costs nothing you can feel, also on a model of 10,000–
 - Pictures for the owner: `tasks/img/0647_bar_off.png`, `0647_bar_on.png`, `0647_fit_1920_125.png` (short words; hub,
   All functions, full Blender, Client view), `0647_fit_2560.png` (1.0 and 1.25), `0647_first_start_step2.png`.
 - Subagents: none. Independent review: skipped (no Windows-only code).
+- GitHub: 3 full runs. Run 1 red: the Fresing-mark tests' bare context had no window; the tour stop's check returned a
+  number; `since=` named the unclaimed version. Run 2 red: real-app tests crashed – the kept top-bar areas outlived a
+  file load / a closed window and a redraw tagged freed memory (now forgotten at every load and whenever the set of
+  windows changes); and with the setting off, touching the top bar's draw list kept the quiet test's Fr-mark turn-off
+  from redrawing (now the list is not touched when off). Run 3 green (22.5 min).
+- Stamps are `0.2.451` until the claim; at the catch-up they become the claimed number.
 
 **Open points / follow-up tasks:**
 - Slide smoothness and fps can only be judged on the owner's PC (PC check `app.switch`).
