@@ -87,7 +87,7 @@ Runways drawn in the maker, several cranes on one runway (0623); jib / gantry (0
   object scale would read as "moved by hand" (`joints.free_moves`). Looks are material groups of the scene ("Crane
   paint", "Crane rails" …), so 3 Looks changes them. Saved: the root's `fr_wcrane` (the choices as JSON, kind
   *choice*) and each object's `fr_wcrane_part` (which piece it is, kind *name*).
-- **Triangle budget:** the crane itself 19,000–36,000 (limit 40,000), the runway at most 400 a metre (a test holds
+- **Triangle budget:** the crane itself 19,800–35,100 (limit 40,000), the runway at most 400 a metre (a test holds
   both). Why: round parts need 24–32 sides and main members chamfers to stand a close-up (the study's 1,288 did not);
   one test mill is ~150,000, so several cranes in a hall stay light.
 
@@ -109,7 +109,7 @@ merged, no version yet.**
   `scene.overhead_crane` with a picture, function entry `scene.overhead_crane`, guide section "Overhead crane"
   (5 Scene & Render), search words and a guide question.
 - Tests: `tests/test_workshop_crane.py` (114), `tests/test_workshop_crane_blender.py` (21),
-  `tests/test_workshop_crane_independent.py` (an agent that did not write the code), real-app test
+  `tests/test_workshop_crane_independent.py` (105 cases, by an agent that did not write the code), real-app test
   `tools/ui_test_workshop_crane.py` (29 checks). `tools/workshop_crane_pictures.py` renders the pictures below.
 
 **Pictures (round 1)** – `tasks/0617/`: 2560 px, the app's Final quality, on the web machine's processor.
@@ -118,18 +118,39 @@ merged, no version yet.**
 
 | Crane | Triangles (crane + runway) | Falls · rope · wheel |
 | --- | --- | --- |
-| 5 m · 1 t · single | 19,024 + 592 (10 m) | 2 · 6 mm · 125 mm |
-| 8 m · 5 t · single | 22,560 + 724 (16 m) | 4 · 10 mm · 200 mm |
+| 5 m · 1 t · single | 19,824 + 592 (10 m) | 2 · 6 mm · 125 mm |
+| 8 m · 5 t · single | 23,360 + 724 (16 m) | 4 · 10 mm · 200 mm |
 | 15 m · 10 t · double | 28,088 + 5,184 (24 m) | 4 · 14 mm · 315 mm |
-| 28 m · 32 t · double | 35,372 + 8,244 (40 m) | 8 · 18 mm · 630 mm |
-| 35 m · 50 t · double | 35,288 + 12,120 (60 m) | 8 · 22 mm · 710 mm |
+| 28 m · 32 t · double | 34,488 + 8,244 (40 m) | 8 · 18 mm · 630 mm |
+| 35 m · 50 t · double | 33,924 + 12,120 (60 m) | 8 · 22 mm · 710 mm |
 
-- Make: 0.55–0.68 s (shapes 0.07–0.10 s of it); remake (new span / height / capacity) 0.11–0.18 s; one slider step of
-  the lead motion 0.5 ms (bpy module); in the real app made in 0.55 s, changed in 0.15 s.
+Swept: 7 spans x 10 capacities x single / double x both supports = 280 cranes; the heaviest 35,044 triangles, the
+runway at most 344 a metre; every mesh finite.
+
+- Make: 0.53–0.68 s (shapes 0.05–0.07 s of it); remake (new span / height / capacity) 0.10–0.18 s; one slider step of
+  the lead motion 0.5 ms (bpy module; the PC-check line: make 0.53 s, remake 0.10 s, a step 0.46 ms); in the real app
+  made in 0.55 s, changed in 0.15 s.
 - Rope: its lowest point is on the hook block's sheave axis within 0.01 mm at every hook height tried, in the real
   app too, also in a project reopened with Python scripts off (the driver is a simple expression).
 - Clash check: 0 rows along Lift and move on the crane alone and in the tour animation over the test mill. It found
   one real fault on the way: the bridge's current collector ran through a runway beam stiffener (fixed).
+
+**Independent tests (subagent, did not write the code):** 105 cases written from the brief; it found **18 faults**,
+all fixed, its tests now pass without marks: the hook could go under the floor (and `fitted()` was not stable); on
+walkway cranes the crab's hoist drive ran through the bridge cabinet; the single-girder trolley ran through the
+pendant; the collector arm cut the conductor line on shallow girders; monorail wheel flanges sat in the girder's
+flange; the end stops' gussets were inside-out; a remake with the runway off lost a sub-assembly, did not repaint a
+new colour, did not bring back a removed hoist joint's rope driver and made a 4th joint after a deleted sub-assembly;
+`remove()` left the rope in the clash check's leave-out list; NaN / wrong types in saved data and in `make(at=)` /
+`lift_and_move`; **8 falls were not plumb** (27–35 mm, 3.1°) – the upper sheaves now sit turned in forks under a
+beam; a conductor-line bracket cut the monorail's side plate (5 m span); the crab's frame touched the handrail's end
+return (50 t, short spans). Not tested by it: undo, and the app's own clash check on every size (the tour's is).
+
+**Subagents:** two read-only Explore agents at the start (materials; app-made models and joints) and the independent
+tester above. Nothing of theirs was merged by hand except the tester's test file; its findings were fixed by the worker.
+
+**GitHub runs so far:** 2 lane runs (the first red: the tour stop stood after the Output group and the version stamps named a
+later version – both bookkeeping; the second green, 20 min). No full run yet – it comes after the owner's OK.
 
 **Open points / follow-up tasks:**
 
@@ -137,3 +158,7 @@ merged, no version yet.**
 - The drum, wheels and sheaves do not turn with the motion; no festoon cable to the trolley (a conductor line is
   drawn); the hook does not swivel.
 - With supports "HALL" the runway beams need the hall's columns (0618) – the pictures' shell has plain ones.
+- For 0623: `fitted()` raises a rail that is too low for the crane without a word (up to +1.2 m: 35 m / 50 t single
+  at 2.5 m); `problems()` says it – the maker window should show that line.
+- After `remove()` the crane's material groups stay (they may be in use) and a lead motion made for it still names
+  the removed joints.
