@@ -38,11 +38,20 @@ MARK = "fr_setup"              # screen ID property: this screen is a Set-up win
 # the green tick (Blender has no coloured text: an icon drawn here, no picture file)
 # ---------------------------------------------------------------------------------------------------------------
 
-_ICONS = {"coll": None, "tick": 0}
+_ICONS = {"coll": None, "tick": 0, "colour": None}
 GREEN = (0.36, 0.74, 0.22)     # the Fresing green, a little lighter: it has to read on the dark panel
 
 
-def _tick_pixels(n: int = 32) -> list:
+def _tick_colour() -> tuple:
+    """The tick's colour on the theme in use (task 0549a2): ``GREEN`` in Dark."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().tick
+    except Exception:  # noqa: BLE001 - a background run without a theme
+        return GREEN
+
+
+def _tick_pixels(n: int = 32, green=None) -> list:
     """A tick of two strokes, soft edges, ``n`` x ``n`` RGBA floats (rows from the bottom). Blender wants an
     icon's colour already multiplied by its alpha: plain green with alpha 0 drew a light green square."""
     def dist(px, py, a, b):
@@ -51,6 +60,7 @@ def _tick_pixels(n: int = 32) -> list:
         dx, dy = bx - ax, by - ay
         t = max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)))
         return ((px - ax - t * dx) ** 2 + (py - ay - t * dy) ** 2) ** 0.5
+    green = green or GREEN
     low, knee, high = (0.14, 0.50), (0.40, 0.22), (0.88, 0.80)
     half = 0.10
     out = []
@@ -59,14 +69,23 @@ def _tick_pixels(n: int = 32) -> list:
             px, py = (x + 0.5) / n, (y + 0.5) / n
             d = min(dist(px, py, low, knee), dist(px, py, knee, high))
             alpha = max(0.0, min(1.0, (half - d) * n + 0.5))
-            out.extend((GREEN[0] * alpha, GREEN[1] * alpha, GREEN[2] * alpha, alpha))    # colour times alpha
+            out.extend((green[0] * alpha, green[1] * alpha, green[2] * alpha, alpha))    # colour times alpha
     return out
 
 
 def tick() -> int:
-    """The green tick's icon number (``icon_value=``); 0 where no icon can be made (the plain tick is used)."""
-    if _ICONS["tick"]:
+    """The green tick's icon number (``icon_value=``); 0 where no icon can be made (the plain tick is used). Made again
+    when the theme's tick colour changed (a picture made in memory)."""
+    col = _tick_colour()                    # asked once per call
+    if _ICONS["tick"] and _ICONS["colour"] == tuple(col):
         return _ICONS["tick"]
+    if _ICONS["tick"]:
+        try:
+            _ICONS["coll"]["fr_setup_tick"].icon_pixels_float = _tick_pixels(32, col)
+            _ICONS["colour"] = tuple(col)
+            return _ICONS["tick"]
+        except Exception:  # noqa: BLE001
+            _free_icons()
     if _ICONS["coll"] is not None:          # tried before: no second try at every redraw
         return 0
     try:
@@ -75,15 +94,16 @@ def tick() -> int:
         _ICONS["coll"] = coll
         icon = coll.new("fr_setup_tick")
         icon.icon_size = (32, 32)
-        icon.icon_pixels_float = _tick_pixels(32)
+        icon.icon_pixels_float = _tick_pixels(32, col)
         _ICONS["tick"] = icon.icon_id
+        _ICONS["colour"] = tuple(col)
     except Exception:  # noqa: BLE001 - drawing never fails over an icon
         _ICONS["coll"] = _ICONS["coll"] or False
     return _ICONS["tick"]
 
 
 def _free_icons() -> None:
-    coll, _ICONS["coll"], _ICONS["tick"] = _ICONS["coll"], None, 0
+    coll, _ICONS["coll"], _ICONS["tick"], _ICONS["colour"] = _ICONS["coll"], None, 0, None
     if coll:
         try:
             import bpy.utils.previews
