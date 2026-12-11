@@ -108,7 +108,7 @@ merged, no version yet.**
 - Seen without the maker: tour set + stop "Overhead crane" (10 t over the test mill), PC-check line
   `scene.overhead_crane` with a picture, function entry `scene.overhead_crane`, guide section "Overhead crane"
   (5 Scene & Render), search words and a guide question.
-- Tests: `tests/test_workshop_crane.py` (114), `tests/test_workshop_crane_blender.py` (21),
+- Tests: `tests/test_workshop_crane.py` (118), `tests/test_workshop_crane_blender.py` (25),
   `tests/test_workshop_crane_independent.py` (105 cases, by an agent that did not write the code), real-app test
   `tools/ui_test_workshop_crane.py` (29 checks). `tools/workshop_crane_pictures.py` renders the pictures below.
 
@@ -127,7 +127,33 @@ choice. The hall shell (floor, two walls, plain columns) is only the picture scr
 | `6_capacity.png` | 32 t (left: 8 falls, walkway and handrail) next to 5 t (right) | 12 min |
 | `7_lift_and_move.mp4` | the lead motion "Lift and move", 8 s, 960 x 540 px, 24 samples (preview look) | 23 min |
 
-**Waiting for the owner's OK on these pictures** (the brief: before the version claim).
+**The owner's OK (11 Dec 2026), his words:** "It looks good. colours should also be easily selected by the user for
+the crane parts (with a few sections to change) there should also be posibility for wireless controller, and have this
+be included in scene and posibility to not include in scene. is the cable simulated when accelerating it that it isnt
+just a solit cable straight down the same for the lifted object that it might move arround alittle simulated (the
+simulation part can be toggled on and off)"
+
+**Round 2 – his wishes, as far as they fit this task's area:**
+
+- **A colour per section.** The crane's choices have four colours: `colour` (the bridge: girders, end carriages,
+  handrail), `colour_trolley`, `colour_hook` (both empty = as the bridge) and `colour_runway` (empty = grey RAL 7001);
+  `core.SECTIONS` names them for the maker's colour rows (0623). Each section is a material group of its own in
+  3 Looks ("Crane paint", "Crane trolley", "Crane hook block", "Crane runway"; a crane in other colours gets groups
+  named with the colour), so the colours can be changed there today. A remake repaints only the section that
+  changed; a part the user moved to a group of their own stays there.
+- **Radio remote in the scene, or not.** Control "RADIO" (was: only a receiver on the bridge) now also makes a
+  hand-held remote (two joysticks, emergency stop, aerial) on a small stand beside the start of the runway – behind
+  the bridge's parking place, where the hook never comes. The remote is an object of its own, unlocked: the user may
+  move it (into a person's hands); a remake leaves a moved remote where it is. `remote=False` leaves it and its
+  stand out. 1,232 triangles; the heaviest crane is now 36,276 (limit 40,000).
+- **Not done here – the swinging rope and load:** today the rope hangs straight down and nothing swings. A swing
+  needs a pendulum worked out from the bridge's and trolley's acceleration at Build, a hook block that can tilt, a
+  load on the hook (the Lifting lane's rigging) and an on / off switch – outside this task's area (`animation.py`,
+  the lifting lane). **Follow-up task for the lead** (see open points).
+- `8_colours_remote.png`: a crane with a blue bridge, orange trolley, yellow hook block, dark grey runway and the
+  radio remote on its stand in front (same settings as pictures 1–6).
+- No independent tester for round 2 (a small addition along the existing pattern; 8 new tests by the worker, the
+  independent file's 105 cases still pass).
 
 **Tested and measured** (web machine, 4 cores, no graphics card; Blender 5.2.3):
 
@@ -169,6 +195,14 @@ stamps named a later version – both bookkeeping; the second green, 20 min). No
 owner's OK.
 
 **Open points / follow-up tasks:**
+
+- **Owner's wish, 11 Dec: the rope and the load swing a little when the crane speeds up and stops, switchable on /
+  off.** A task of its own (suggested: a damped pendulum in `core/`, driven by the joints' built keys; the hook
+  block on two tilt joints under the trolley, the rope's falls following; the load = what hangs on the hook in the
+  lifting plan; a tick box "Swing" per crane; baked at Build so playing costs nothing).
+- **Owner's wish, 11 Dec: colours "easily selected by the user"** – the choices and the groups are there; the colour
+  rows and the Pendant / Radio / remote choice belong in the maker window (0623's brief should name them:
+  `core.SECTIONS`, `control`, `remote`).
 
 - "Update to new revision…" and the Up-axis buttons still show for an app-made root (outside this task's area).
 - The drum, wheels and sheaves do not turn with the motion; no festoon cable to the trolley (a conductor line is
