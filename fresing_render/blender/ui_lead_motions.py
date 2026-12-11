@@ -159,8 +159,14 @@ def test_text(scene) -> str:
     return "Test (takes the Build off)" if animation.has_keys(scene) else "Test"
 
 
+NO_WARNINGS = "No warnings: no joint is moved by two bars at once, nothing jumps."
+
+
 def draw_editor(layout, context) -> None:
-    from . import joints
+    """The lead motions window's page (task 0309; task 0572c's order): the list, the picked one, its rows, the bars'
+    buttons with the warning line, the picked row's details, the stops, the other ways to give it joints. The strip of
+    bars is the window's bottom area (``lead_strip``)."""
+    from . import ui
     scene = context.scene
     s = scene.fresing
     col = layout.column()
@@ -174,6 +180,7 @@ def draw_editor(layout, context) -> None:
     side.operator("fresing.lead_move", text="", icon="TRIA_UP").direction = "UP"
     side.operator("fresing.lead_move", text="", icon="TRIA_DOWN").direction = "DOWN"
     lm = lead_motions.active(scene)
+    _strip_follows(scene, lm)
     if lm is None:
         col.label(text="Press + for a new lead motion.", icon="INFO")
         return
@@ -183,13 +190,170 @@ def draw_editor(layout, context) -> None:
     r = box.row(align=True)
     r.prop(lm, "seconds", text="Seconds for ▶")
     r.prop(lm, "position", text="Now", slider=True)
+    _pace_row(box, scene, lm)
     r = box.row(align=True)                # its own row: the longer text when a Build stands fits
     # task 0460 (B4 row 24): Test moves the model, so a built animation comes off – the button says so first
     r.operator("fresing.lead_test", text=test_text(scene), icon="PLAY").index = s.lead_index
 
-    # the three ways to give it its joints
-    col.separator()
-    col.label(text="Its joints – three ways:", icon="CON_PIVOT")
+    # its rows: joints and lead motions (task 0572c: each a bar in the strip below)
+    ui.gap(col)
+    col.label(text=f"Rows of '{lm.name}' – each is a bar in the strip below:", icon="SEQ_STRIP_DUPLICATE")
+    row = col.row()
+    row.template_list("FRESING_UL_lead_rows", "", lm, "rows", lm, "rows_index", rows=3)
+    side = row.column(align=True)
+    side.operator("fresing.lead_row_remove", text="", icon="REMOVE")
+    side.separator()
+    side.operator("fresing.lead_row_move", text="", icon="TRIA_UP").direction = "UP"
+    side.operator("fresing.lead_row_move", text="", icon="TRIA_DOWN").direction = "DOWN"
+    draw_bars(col, context, scene, lm)
+    if 0 <= lm.rows_index < len(lm.rows):
+        _row_details(col, scene, s, lm, lm.rows[lm.rows_index])
+    _stops(col, lm)
+
+    # the other ways to give it joints, and the stages (folded once it has rows)
+    ui.gap(col)
+    body = ui.fold(col, "fr_lead_more", "More ways to give it joints", icon="CON_PIVOT", closed=bool(len(lm.rows)))
+    if body is not None:
+        _more_ways(body, s)
+
+
+def _strip_follows(scene, lm) -> None:
+    """The strip draws what the page shows: when the rows (or the picked one) differ from its last drawing, again."""
+    from . import lead_strip
+    try:
+        if lead_strip.STATE.get("drawn_key") != lead_strip.shown_key(scene, lm):
+            lead_strip.redraw()
+    except Exception:  # noqa: BLE001 – the page never fails for the strip
+        pass
+
+
+def _pace_row(box, scene, lm) -> None:
+    """ "At each one's own pace: 20 s [Use]" – always there (the panel stays still), greyed without a child bar."""
+    r = box.row(align=True)
+    kids = any(lead_motions.is_child(x) for x in lm.rows)
+    if kids:
+        secs = core.natural_seconds(lead_motions.to_core(lm), lead_motions.lib_of(scene))
+        text = f"At each one's own pace: {secs:.1f} s"
+    else:
+        text = "At each one's own pace: – (no lead motion on its slider)"
+    lab = r.row()
+    lab.active = kids
+    lab.label(text=text, icon="TIME")
+    r.operator("fresing.lead_use_pace", text="Use")
+
+
+def warning_line(scene, lm) -> tuple[str, bool, str, tuple]:
+    """(text, red, tooltip with all of them, (i, j) for Put it after or ()) of the warning line (task 0572c)."""
+    from . import lead_strip
+    warn = lead_strip.warnings(scene, lm)
+    refused = lead_strip.STATE.get("refused") or ""
+    if refused:
+        return refused, True, refused, ()
+    if not warn:
+        return NO_WARNINGS, False, NO_WARNINGS, ()
+    return warn[0], True, "\n".join(warn), lead_strip.put_after_pair(scene, lm)
+
+
+def draw_bars(col, context, scene, lm) -> None:
+    """The bars' buttons (task 0572c, study 0572 picks 2–5, 7, 10) and the warning line, always there."""
+    from . import form_window, lead_strip, ui
+    d = form_window.data("fresing.lead_edit", context)
+    box = col.box()
+    r = box.row(align=True)
+    r.operator("fresing.lead_bars", text="All at once").do = "ALL"
+    op = r.operator("fresing.lead_bars", text="One after another")
+    op.do = "SEQ"
+    op.pace = bool(getattr(d, "pace", True))
+    r = box.row(align=True)
+    if d is not None:
+        r.prop(d, "pace")
+    r.prop(scene.fresing, "lead_overlap", text="Overlap")
+    r = box.row(align=True)
+    op = r.operator("fresing.lead_bars", text="Add pause after", icon="PAUSE")
+    op.do = "PAUSE"
+    op.size = float(getattr(d, "pause", 10.0))
+    if d is not None:
+        r.prop(d, "pause", text="")
+    r = box.row(align=True)
+    if d is not None:
+        r.prop_search(d, "child", scene.fresing, "lead_motions", text="", icon="CON_ACTION")
+    r.operator("fresing.lead_add_child", text="Add", icon="ADD").child = getattr(d, "child", "")
+    r = box.row(align=True)
+    if lead_strip.recording() == lm.name:
+        n = len({e[1] for e in lead_strip.REC["events"]})
+        r.operator("fresing.lead_record_bars", text=f"Stop recording ({n} sliders)", icon="CHECKMARK",
+                   depress=True).stop = True
+    else:
+        r.operator("fresing.lead_record_bars", text="Record bars", icon="REC")
+    r.operator("fresing.lead_way_back", text="Make the way back", icon="LOOP_BACK")
+    if lead_strip.recording() == lm.name:
+        ui.hint(box, context, "Recording: drag the sliders of the lead motions it should run (Lead motions on the top "
+                              "bar, or Keep open), then Stop recording.")
+    text, red, tip, after = warning_line(scene, lm)
+    line = box.row(align=True)                    # always there: the panel stays still
+    lab = line.row()
+    lab.alert = red
+    lab.label(text=text, icon="ERROR" if red else "CHECKMARK")
+    more = len(lead_strip.warnings(scene, lm)) - 1 if not lead_strip.STATE.get("refused") else 0
+    if more > 0:                                  # all of them in its tooltip (a label has none)
+        line.operator("fresing.lead_warnings", text=f"+{more} more")
+    if after:
+        op = line.operator("fresing.lead_bars", text="Put it after")
+        op.do, op.i, op.j = "AFTER", after[0], after[1]
+
+
+def _row_details(col, scene, s, lm, rr) -> None:
+    from . import joints
+    box = col.box()
+    child = lead_motions.is_child(rr)          # task 0572b: a row that runs another lead motion (0572c: bars)
+    if child:
+        box.prop_search(rr, "child", s, "lead_motions", text="Lead motion", icon="CON_ACTION")
+    else:
+        box.prop_search(rr, "joint", s, "joints", text="Joint")
+    why = lead_motions.row_problem(scene, rr, lm)
+    if why:
+        w = box.row()
+        w.alert = True
+        w.label(text=f"This row is left out: {why}", icon="ERROR")
+    if child:
+        r = box.row(align=True)
+        r.prop(rr, "child_from", text="From")
+        r.prop(rr, "child_to", text="To")
+        r.operator("fresing.lead_backwards", text="Backwards", icon="ARROW_LEFTRIGHT")
+    else:
+        j = joints.find(scene, rr.joint)
+        suffix = "angle" if j is None or j.kind == "ROTATE" else "dist"
+        r = box.row(align=True)
+        r.prop(rr, f"v0_{suffix}", text="At 0 %")
+        r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V0"
+        r = box.row(align=True)
+        r.prop(rr, f"v1_{suffix}", text="At 100 %")
+        r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V1"
+    r = box.row(align=True)
+    r.prop(rr, "start", text="Starts at")
+    r.prop(rr, "end", text="Ends at")
+    r = box.row(align=True)
+    r.prop(rr, "easing", text="")
+    r.prop(rr, "stage", text="Stage")
+
+
+def _stops(col, lm) -> None:
+    """The stops (task 0572c; 0572b's data): name and place each, Add stop at Now, Stops at the bar ends, Remove."""
+    box = col.box()
+    box.label(text=f"Stops on its slider ({len(lm.stops)}): ticks on the strip's ruler", icon="BOOKMARKS")
+    for k, st in enumerate(lm.stops):
+        r = box.row(align=True)
+        r.prop(st, "name", text="")
+        r.prop(st, "at", text="At")
+        r.operator("fresing.lead_stop_remove", text="", icon="X").index = k
+    r = box.row(align=True)
+    r.operator("fresing.lead_stop_add", text="Add stop at Now", icon="ADD")
+    r.operator("fresing.lead_bars", text="Stops at the bar ends").do = "STOPS"
+
+
+def _more_ways(col, s) -> None:
+    """From two poses, Record joints, Pick a joint (task 0309's three ways) and Order by stages."""
+    from . import ui
     box = col.box()
     box.label(text="From two poses (4 Motion > Poses): start = 0 %, end = 100 %")
     r = box.row(align=True)
@@ -197,7 +361,7 @@ def draw_editor(layout, context) -> None:
     r.prop_search(s, "lead_pose_b", s, "poses", text="End")
     box.operator("fresing.lead_from_poses", icon="ARMATURE_DATA")
     box = col.box()
-    if lead_motions.recording(scene):
+    if lead_motions.recording(s.id_data):
         box.label(text="Recording: move the joints to where the motion ends, then Set end", icon="REC")
     else:
         box.label(text="Record: machine where it starts → Set start, move the joints → Set end")
@@ -209,51 +373,7 @@ def draw_editor(layout, context) -> None:
     r = box.row(align=True)
     r.prop_search(s, "lead_pick", s, "joints", text="", icon="CON_PIVOT")
     r.operator("fresing.lead_row_add", icon="ADD")
-
-    # the rows
-    col.separator()
-    col.label(text=f"Joints of '{lm.name}' (joints that follow one of them move along):")
-    row = col.row()
-    row.template_list("FRESING_UL_lead_rows", "", lm, "rows", lm, "rows_index", rows=3)
-    side = row.column(align=True)
-    side.operator("fresing.lead_row_remove", text="", icon="REMOVE")
-    side.separator()
-    side.operator("fresing.lead_row_move", text="", icon="TRIA_UP").direction = "UP"
-    side.operator("fresing.lead_row_move", text="", icon="TRIA_DOWN").direction = "DOWN"
-    if 0 <= lm.rows_index < len(lm.rows):
-        rr = lm.rows[lm.rows_index]
-        box = col.box()
-        child = lead_motions.is_child(rr)          # task 0572b: a row that runs another lead motion (0572c: bars)
-        if child:
-            box.prop_search(rr, "child", s, "lead_motions", text="Lead motion", icon="CON_ACTION")
-        else:
-            box.prop_search(rr, "joint", s, "joints", text="Joint")
-        why = lead_motions.row_problem(scene, rr, lm)
-        if why:
-            w = box.row()
-            w.alert = True
-            w.label(text=f"This row is left out: {why}", icon="ERROR")
-        if child:
-            r = box.row(align=True)
-            r.prop(rr, "child_from", text="From")
-            r.prop(rr, "child_to", text="To")
-        else:
-            j = joints.find(scene, rr.joint)
-            suffix = "angle" if j is None or j.kind == "ROTATE" else "dist"
-            r = box.row(align=True)
-            r.prop(rr, f"v0_{suffix}", text="At 0 %")
-            r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V0"
-            r = box.row(align=True)
-            r.prop(rr, f"v1_{suffix}", text="At 100 %")
-            r.operator("fresing.lead_row_here", text="", icon="EYEDROPPER").end = "V1"
-        r = box.row(align=True)
-        r.prop(rr, "start", text="Starts at")
-        r.prop(rr, "end", text="Ends at")
-        r = box.row(align=True)
-        r.prop(rr, "easing", text="")
-        r.prop(rr, "stage", text="Stage")
-    # stages
-    col.separator()
+    ui.gap(col)
     box = col.box()
     box.label(text="Order the joints: give each joint a stage (1 first, then 2 …)", icon="SORTTIME")
     r = box.row(align=True)

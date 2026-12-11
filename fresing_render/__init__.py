@@ -162,6 +162,8 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import ops_lead_strip
+    ops_lead_strip.register()                # task 0572c: the lead motions window's strip (draw handler, its keys)
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import render_pace
@@ -404,6 +406,8 @@ def unregister():
     xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
+    from .blender import ops_lead_strip
+    ops_lead_strip.unregister()              # task 0572c
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514
