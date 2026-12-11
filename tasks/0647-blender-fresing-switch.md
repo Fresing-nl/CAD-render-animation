@@ -1,7 +1,6 @@
 # 0647 – The Blender / Fresing switch at the top bar's right end (0297 picks: look B, slide 150 ms, words)
 
-**Who:** worker · **Status:** waits – after **0585c** is merged (it changes `lock.py` and how an operator declares the
-Client view) · **Branch:** `task/0647-blender-fresing-switch`
+**Who:** worker · **Status:** open – can start (0585c merged 0.2.451; read the Lead's addition first) · **Branch:** `task/0647-blender-fresing-switch`
 **Started by:** lead, 10 Dec 2026 23:1x (owner's pick `0297 pick: look B · slide 150 ms · logo words`, note: "The
 performance should be very good also in heavy models") · **Model:** Opus · effort Medium
 **Area:** `blender/ui_topbar.py` (the button, right region only), `blender/quiet.py` (full Blender's right part keeps
@@ -9,6 +8,38 @@ the button), `blender/lock.py` (`_topbar_redraw` only), their tests, a Full PC-c
 the function entry, the guide. **Start & learn lane.**
 **Not:** what `fresing.blender_all` switches (Full access, Blender's menus) – only how fast it does it (below); the
 Fresing menu's own "Show all of Blender" entry stays as it is; the Client view's lock (0585c); colours (0549a).
+
+**Lead's addition (11 Dec 01:3x) – the switch only for users who want it (owner 11 Dec 01:12–01:14).** The owner's
+question: Blender users run their own Blender with their own add-ons – does the pill deserve the top bar's space?
+The app bundles its own Blender 5.2 LTS, so the pill serves the users who know Blender (mostly skilled animators);
+sales people and CAD users new to rendering may be confused by it. **His pick:**
+- The pill shows **only when the setting "Show the Blender switch" is on. It is off by default.** With it off, nothing
+  is drawn in the top bar and the draw returns before any work (a test, and a number: the top bar's draw cost with
+  the setting off must not be more than without this task).
+- **Fresing menu > "Show all of Blender" stays for everyone** (unchanged). With the setting off, the way back from
+  full Blender stays as it is today – check that one exists and name it in the report; do not add the pill for it.
+- **Where the setting lives:** the user's own small file, not `prefs.py` (many Settings tasks queue on it):
+  `<config>/fresing_layout.json` already keeps the user's "Show Blender's editors" choice (`blender/editors.py`,
+  `load()` / `choose()`) – add a key for the switch there, default off. **Read it once and keep it in memory** (the top
+  bar draws often – no file read per draw); a change in Settings updates the memory copy and redraws the top bar.
+- **The Settings row:** a tick "Show the Blender switch" (tooltip: what the pill does, that Fresing menu > Show all of
+  Blender always works) in **Settings > Colours** (`draw_colours` only – task 0549b later turns this tab into Look and
+  moves the row with it). 0525 is running in `ui_settings.py` but only in `draw_general` / `draw_text_size`; whoever
+  merges second merges `main` first.
+- **The first start** (`first_setup.py` / `ui_setup.py`, no other task in them now): today's step 2 "Your work" has
+  work ticks only (CNC, Offshore, … Animation) – **none asks whether the user knows Blender, and "Animation" alone does
+  not mean it.** Add one tick under the work ticks: **"I already know Blender"** (off by default; tooltip: shows the
+  Fresing Render | Blender switch at the top right; change it any time in Settings > Colours). Ticked → the setting
+  on. Skip set-up leaves it off. A set-up file (`.frsetup`) may carry the choice like its other ticks – only if that
+  is one line in the existing pattern.
+- **Guide, tour, PC check with the setting off and on:** the guide section says where to turn it on; the tour stop
+  turns it on for the stop and restores the user's choice after; the Full PC-check line `app.switch` and
+  `stress.switch` turn it on for the check and restore it; a test that the user's choice is the same after the tour
+  and after the PC check.
+- **Pictures for the owner's OK:** the top bar with the setting off (no pill, the space free) and on, plus the first
+  start's step 2 with the new tick.
+- Done when (added): the setting off by default and nothing drawn then; the Settings tick; the first-start tick; the
+  choice kept after a restart, the tour and the PC check.
 
 ## Goal
 
