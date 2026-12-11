@@ -41,6 +41,12 @@ TRACK_GAP = 0.06        # roller / sectional: the curtain's plane, in front of t
 RISE_GAP = 0.05         # sectional: the bend starts this far above the opening
 CHORD_STEPS = 2         # secant steps for the upper roller (the nodes do the same): < 0.1 mm
 SWING = 90.0            # a hinged leaf's largest angle (degrees); "swing" in ``more`` changes it (30 … 180)
+HOODS = ("open", "box")  # roller door: the roll shows on two end plates, or sits in a closed hood
+COIL_BARREL = 0.08      # roller door: the barrel's radius the curtain winds onto
+COIL_LAYER = 0.022      # one turn of the roll: the curtain's 20 mm and a little play
+COIL_CLEAR = 0.05       # between the guides' top and the full roll's lowest point
+GUIDE_OVER = 0.05       # the guides end this far above the opening
+SLAT_COIL = 0.05        # a winding curtain's rows (the roll is drawn by them: shorter rows, a rounder roll)
 
 
 @dataclass
@@ -49,6 +55,7 @@ class Door:
     hand: str = "left"
     style: str = "swing"
     swing: float = SWING
+    hood: str = "open"
 
 
 def door_of(o: W.Opening) -> Door:
@@ -58,10 +65,12 @@ def door_of(o: W.Opening) -> Door:
     hand = m.get("hand", "left")
     style = m.get("style", "swing")
     swing = m.get("swing", SWING)
+    hood = m.get("hood", "open")
     return Door(o.kind,
                 hand if hand in HANDS else "left",
                 style if style in STYLES else "swing",
-                float(swing) if isinstance(swing, (int, float)) and math.isfinite(swing) else SWING)
+                float(swing) if isinstance(swing, (int, float)) and math.isfinite(swing) else SWING,
+                hood if hood in HOODS else "open")
 
 
 def opens(o: W.Opening) -> bool:
@@ -106,6 +115,75 @@ def headroom(spec: dict) -> float:
     """What a sectional door needs above its opening for the bend and the level track."""
     rise, radius, _ = track(spec)
     return rise - clear_height(spec) + radius + 0.12
+
+
+def roll_travel(spec: dict) -> float:
+    """How far a roller door's bottom bar goes up: to just under the guides' top."""
+    return max(0.0, clear_height(spec) - 0.15)
+
+
+def coil(spec: dict) -> dict:
+    """A roller door's roll, in the curtain's frame (y into the room from the curtain's plane, z up from the sill):
+    the guides end at ``guide``; the barrel's axle at (``axle_y``, ``axle_z``) lies so that the FULL roll (radius
+    ``full``) touches the curtain's plane and clears the guides; ``core`` = the first turn's radius (barrel + half
+    the curtain), ``layer`` = one turn's growth; ``top`` = where the curtain's top edge is when the door is shut (it
+    is fixed to the barrel there: the straight run from the guides' top to the empty barrel)."""
+    ht = clear_height(spec)
+    guide = ht + GUIDE_OVER
+    core = COIL_BARREL + 0.011
+    most = roll_travel(spec) + 0.3                                # what is wound when open, and a little more
+    full = math.sqrt(core * core + COIL_LAYER * most / math.pi)
+    ay, az = full, guide + full + COIL_CLEAR
+    d2 = ay * ay + (az - guide) ** 2
+    return {"guide": guide, "core": core, "layer": COIL_LAYER, "axle_y": ay, "axle_z": az, "full": full,
+            "top": guide + math.sqrt(d2 - core * core)}
+
+
+def _theta(a: float, core: float, layer: float) -> float:
+    """The turn (radians) at which ``a`` metres of curtain are wound on (an Archimedes spiral r = core + layer θ/2π;
+    its length core θ + layer θ² / 4π)."""
+    return 2.0 * math.pi / layer * (math.sqrt(core * core + layer * max(a, 0.0) / math.pi) - core)
+
+
+def _span(r: float, c: dict) -> tuple:
+    """The free run from the guides' top to the roll of radius r: (length, the touch point's angle round the axle)."""
+    vy, vz = -c["axle_y"], c["guide"] - c["axle_z"]
+    d = math.sqrt(vy * vy + vz * vz)
+    return math.sqrt(max(d * d - r * r, 0.0)), math.atan2(vz, vy) - math.acos(min(r / d, 1.0))
+
+
+def wound(lift: float, c: dict) -> float:
+    """How much curtain is on the roll when the bar is ``lift`` up: the lift, and what the free run gave up as the
+    roll grew (one fixed-point step; the nodes take the same step)."""
+    s0, _ = _span(c["core"], c)
+    w = lift
+    for _ in range(2):
+        r = c["core"] + c["layer"] * _theta(w, c["core"], c["layer"]) / (2.0 * math.pi)
+        w = max(lift + s0 - _span(r, c)[0], 0.0)
+    return w
+
+
+def curtain_point(m: float, w: float, lift: float, c: dict) -> tuple:
+    """(y, z) of the curtain's point that stands ``m`` up from the sill when the door is shut, ``w`` across the
+    curtain (+ into the room), with the bar ``lift`` up: in the guides, on the free run, or wound on the roll."""
+    core, layer, G = c["core"], c["layer"], c["guide"]
+    on = wound(lift, c)
+    tw = _theta(on, core, layer)
+    rw = core + layer * tw / (2.0 * math.pi)
+    span, phi_t = _span(rw, c)
+    mm = m + lift
+    if mm <= G:
+        return w, mm
+    ty, tz = c["axle_y"] + rw * math.cos(phi_t), c["axle_z"] + rw * math.sin(phi_t)
+    dy, dz = ty / span, (tz - G) / span
+    if mm <= G + span:
+        k = mm - G
+        return dy * k + dz * w, G + dz * k - dy * w
+    a = on - (mm - G - span)                                      # from the curtain's top edge on the barrel
+    t = _theta(a, core, layer)
+    r = core + layer * t / (2.0 * math.pi) - w
+    phi = phi_t - (tw - t)
+    return c["axle_y"] + r * math.cos(phi), c["axle_z"] + r * math.sin(phi)
 
 
 def track_point(s: float, rise: float, radius: float) -> tuple:
@@ -230,13 +308,17 @@ def _sliding_gate(spec: dict, d: Door) -> Model:
 
 
 def _roller(spec: dict, d: Door) -> Model:
-    t, wd, ht = spec["thickness"], spec["width"], clear_height(spec)
+    """The bottom bar (the joint's part) and the curtain: rows from the bar to the barrel; the nodes put each row in
+    the guides, on the free run or wound on the roll (``curtain_point``)."""
+    t, wd = spec["thickness"], spec["width"]
     y = t / 2 + TRACK_GAP
+    c = coil(spec)
+    travel = roll_travel(spec)
     bar = W.Part("bar", "openings")
     bar.beam((-wd / 2, 0.0, 0.04), (wd / 2, 0.0, 0.04), 0.07, 0.08, "hardware")
     cur = W.Part("curtain", "openings")
-    rows = max(1, int(math.ceil((ht + 0.05 - 0.08) / SLAT)))
-    z0, z1 = 0.08, ht + 0.05
+    z0, z1 = 0.08, c["top"]
+    rows = max(1, int(math.ceil((z1 - z0) / SLAT_COIL)))
     for i in range(rows):
         a, b = z0 + (z1 - z0) * i / rows, z0 + (z1 - z0) * (i + 1) / rows
         for side in (-1.0, 1.0):                                  # both faces of a 20 mm curtain
@@ -246,14 +328,13 @@ def _roller(spec: dict, d: Door) -> Model:
                 cur.wallrect(p0, p1, a, b, -wd / 2, wd / 2, "leaf", "")
             else:
                 cur.wallrect(p1, p0, a, b, wd / 2, -wd / 2, "leaf", "")
-    top = ht + 0.05
     empties = [Empty("carrier", (0.0, y, 0.0))]
     return Model(empties,
                  [Piece("bar", "Bottom bar", bar, on="carrier"),
                   Piece("curtain", "Curtain", cur, on="carrier", travel="roll")],
-                 [Joint("bar", "SLIDE", "", (0.0, y, 0.0), (0.0, 0.0, 1.0), (0.0, max(0.0, ht - 0.15)), moves="bar",
-                        travel=max(0.0, ht - 0.15))],
-                 {"top": top})
+                 [Joint("bar", "SLIDE", "", (0.0, y, 0.0), (0.0, 0.0, 1.0), (0.0, travel), moves="bar",
+                        travel=travel)],
+                 {k: c[k] for k in ("guide", "core", "layer", "axle_y", "axle_z")})
 
 
 def _sectional(spec: dict, d: Door) -> Model:
@@ -316,6 +397,16 @@ def problems(ws: W.Workshop) -> list:
         except W.WorkshopError:
             continue                                               # core.workshop.check names it
         d = door_of(o)
+        if o.kind == "roller":
+            c = coil(spec)
+            need = c["axle_z"] + c["full"] + 0.05 - clear_height(spec)
+            room = spec["wall_height"] - max(spec["sill"], 0.0) - spec["height"]
+            if room < need - 1e-6:
+                out.append(W.Problem("headroom", name + " needs {need} above it for its roll; the wall leaves "
+                                     "{room}. Make the door lower or the wall higher.", ("opening", o.id),
+                                     {"need": (need, "distance"), "room": (max(room, 0.0), "distance")}))
+        if "hood" in m and m["hood"] not in HOODS:
+            out.append(W.Problem("number", f"{name}: its roll sits in a box or shows.", ("opening", o.id), {}))
         if o.kind == "sectional":
             need = headroom(spec)
             room = spec["wall_height"] - max(spec["sill"], 0.0) - spec["height"]

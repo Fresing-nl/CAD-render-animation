@@ -144,3 +144,44 @@ def test_the_still_sectional_door_stands_on_the_same_track():
     tops = [D.panel_place(k * m.nodes["pitch"], 0.5 * sp["height"], m.nodes["pitch"], m.nodes["rise"],
                           m.nodes["radius"]) for k in range(int(round(sp["height"] / m.nodes["pitch"])))]
     assert z1 == pytest.approx(max(p[0][1] + p[1][1] * m.nodes["pitch"] for p in tops), abs=0.05)
+
+
+def _roller_spec(ht=4.0, wall=6.0):
+    return {"thickness": 0.25, "width": 4.0, "height": ht, "sill": 0.0, "wall_height": wall, "kind": "roller"}
+
+
+def test_a_roller_curtain_keeps_its_length_and_winds_onto_the_barrel():
+    spec = _roller_spec()
+    c = D.coil(spec)
+    ms = [0.08 + 0.005 * i for i in range(int((c["top"] - 0.08) / 0.005) + 1)]
+    for lift in (0.0, 0.4, 1.7, 3.0, D.roll_travel(spec)):
+        pts = [D.curtain_point(m, 0.0, lift, c) for m in ms]
+        steps = [math.dist(a, b) for a, b in zip(pts, pts[1:])]
+        assert max(steps) == pytest.approx(0.005, abs=2e-4) and min(steps) > 0.0045     # no stretch, no jump
+        top = D.curtain_point(c["top"], 0.0, lift, c)                     # the top edge is fixed on the barrel
+        assert math.hypot(top[0] - c["axle_y"], top[1] - c["axle_z"]) == pytest.approx(c["core"], abs=1e-4)
+        assert pts[0][1] == pytest.approx(0.08 + lift)
+    full = D.wound(D.roll_travel(spec), c)
+    r = c["core"] + c["layer"] * D._theta(full, c["core"], c["layer"]) / (2 * math.pi)
+    assert r <= c["full"] + 1e-9                                          # the full roll touches the curtain's plane
+    assert c["axle_y"] - c["full"] == pytest.approx(0.0)
+
+
+def test_a_roller_door_without_room_for_its_roll_is_named():
+    ws = _ex()
+    o = next(o for o in ws.openings if o.kind == "roller")
+    spec = W.opening_spec(ws, o.id)
+    o.height = spec["wall_height"] - 0.30                                 # a 0.4-0.6 m roll does not fit
+    assert any(p.code == "headroom" and p.where == ("opening", o.id) for p in D.problems(ws))
+    o.height = spec["wall_height"] - 1.0
+    assert not any(p.code == "headroom" and p.where == ("opening", o.id) for p in D.problems(ws))
+
+
+def test_the_hood_is_a_choice():
+    ws = _ex()
+    o = next(o for o in ws.openings if o.kind == "roller")
+    assert D.door_of(o).hood == "open"
+    o.more["hood"] = "box"
+    assert D.door_of(o).hood == "box"
+    o.more["hood"] = "lid"
+    assert D.door_of(o).hood == "open" and any("box or shows" in p.sentence() for p in D.problems(ws))

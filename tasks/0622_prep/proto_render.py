@@ -77,3 +77,11 @@ roof = [ob for n, ob in MW.objects(sc).items() if n.startswith(("roof ", "trim "
 for ob in roof:
     ob.hide_render = True                                         # cut away: see the sectional door on its track
 shot("inside", (31.0, 10.0, 6.8), (37.5, 0.5, 3.0), 22)
+# the roller door o1 from the room, close: its curtain leaves the guides and winds onto the roll
+from fresing_render.core import workshop_doors as D  # noqa: E402
+from mathutils import Matrix  # noqa: E402
+spec = W.opening_spec(MW.get(sc), "o1")
+c = D.coil(spec)
+F = Matrix(D.frame(spec))
+y = spec["thickness"] / 2 + D.TRACK_GAP + c["axle_y"]
+shot("roll", F @ Vector((-3.2, 5.5, 3.4)), F @ Vector((-0.6, y, c["axle_z"] - 0.6)), 30)

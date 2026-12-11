@@ -19,9 +19,9 @@
    0.0711
   ]
  },
- "corner_move_with_doors_s": 0.0169,
- "door_triangles": 334,
- "example_build_with_doors_s": 0.2,
+ "corner_move_with_doors_s": 0.0179,
+ "door_triangles": 548,
+ "example_build_with_doors_s": 0.44,
  "objects_per_door": 6.0,
  "sectional_nodes_vs_core_m": 5.399486700294446e-07,
  "sectional_update_and_read_s": 0.0007,
@@ -39,10 +39,32 @@
   "add_a_still_door_s": 1.5
  },
  "pictures_cycles_cpu_960x540_24_samples_s": {
-  "outside": 7.8,
-  "inside": 8.5
+  "outside": 7.5,
+  "inside": 8.3,
+  "roll": 10.7
  },
  "tests": {
-  "tests/test_workshop.py + test_maker_workshop.py + the two proto files": "143 passed, 33.5 s"
+  "tests/test_workshop.py + test_maker_workshop.py + the two proto files": "146 passed (with the roll), 34 s"
+ },
+ "roller_nodes_vs_core_m": 1.4901161193847656e-06,
+ "roller_update_and_read_s": 0.0007,
+ "roller_curtain_triangles": 424,
+ "big_scene_25k_with_the_roll": {
+  "add_a_door_with_update_s": [
+   1.5768,
+   1.6535,
+   1.6297
+  ],
+  "make_workshop_with_7_doors_s": 4.293,
+  "move_corner_with_update_s": [
+   0.3643,
+   0.3659,
+   0.3725
+  ],
+  "sectional_slider_step_s": [
+   0.0717,
+   0.0741,
+   0.0737
+  ]
  }
 }

@@ -190,7 +190,7 @@ def _group(kind: str):
     g = bpy.data.node_groups.new(name, "GeometryNodeTree")
     g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
     g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
-    names = ("Lift", "Top") if kind == "roll" else ("Lift", "Rise", "Radius", "Pitch")
+    names = ("Lift", "Guide", "Core", "Layer", "AxleY", "AxleZ") if kind == "roll" else ("Lift", "Rise", "Radius", "Pitch")
     for n in names:
         g.interface.new_socket(n, in_out="INPUT", socket_type="NodeSocketFloat")
     N, L = g.nodes, g.links
@@ -205,9 +205,8 @@ def _group(kind: str):
     L.new(setp.outputs[0], go.inputs["Geometry"])
     L.new(comb.outputs[0], setp.inputs["Position"])
     L.new(x, comb.inputs[0])
-    if kind == "roll":                                          # the rows go up with the bar and fold into the hood
-        L.new(y, comb.inputs[1])
-        L.new(_math(N, L, "MINIMUM", _math(N, L, "ADD", z, gi.outputs["Lift"]), gi.outputs["Top"]), comb.inputs[2])
+    if kind == "roll":                                          # core.workshop_doors.curtain_point, node for node
+        _roll(N, L, gi, y, z, comb)
         return g
     att = N.new("GeometryNodeInputNamedAttribute")
     att.data_type = "FLOAT"
@@ -256,6 +255,58 @@ def _group(kind: str):
     return g
 
 
+def _roll(N, L, gi, w, m, comb) -> None:
+    """The winding curtain (``core.workshop_doors.curtain_point``): in the guides, on the free run, on the roll."""
+    lift, G, core, layer = gi.outputs["Lift"], gi.outputs["Guide"], gi.outputs["Core"], gi.outputs["Layer"]
+    ay, az = gi.outputs["AxleY"], gi.outputs["AxleZ"]
+    M = lambda op, a, b=None: _math(N, L, op, a, b)              # noqa: E731
+    two_pi = 2.0 * math.pi
+
+    def theta(a):
+        root = M("SQRT", M("ADD", M("MULTIPLY", core, core), M("DIVIDE", M("MULTIPLY", layer, M("MAXIMUM", a, 0.0)),
+                                                                 math.pi)))
+        return M("DIVIDE", M("MULTIPLY", M("SUBTRACT", root, core), two_pi), layer)
+
+    def radius(t):
+        return M("ADD", core, M("DIVIDE", M("MULTIPLY", layer, t), two_pi))
+
+    vy, vz = M("MULTIPLY", ay, -1.0), M("SUBTRACT", G, az)
+    d = M("SQRT", M("ADD", M("MULTIPLY", vy, vy), M("MULTIPLY", vz, vz)))
+    base = M("ARCTAN2", vz, vy)
+
+    def span(r):
+        ln = M("SQRT", M("MAXIMUM", M("SUBTRACT", M("MULTIPLY", d, d), M("MULTIPLY", r, r)), 0.0))
+        return ln, M("SUBTRACT", base, M("ARCCOSINE", M("MINIMUM", M("DIVIDE", r, d), 1.0)))
+
+    s0, _ = span(core)
+    on = lift
+    for _ in range(2):                                          # core.workshop_doors.wound
+        on = M("MAXIMUM", M("SUBTRACT", M("ADD", lift, s0), span(radius(theta(on)))[0]), 0.0)
+    tw = theta(on)
+    rw = radius(tw)
+    sp, pt = span(rw)
+    ty, tz = M("ADD", ay, M("MULTIPLY", rw, M("COSINE", pt))), M("ADD", az, M("MULTIPLY", rw, M("SINE", pt)))
+    dy, dz = M("DIVIDE", ty, sp), M("DIVIDE", M("SUBTRACT", tz, G), sp)
+    mm = M("ADD", m, lift)
+    k = M("SUBTRACT", mm, G)
+    # the free run
+    fy = M("ADD", M("MULTIPLY", dy, k), M("MULTIPLY", dz, w))
+    fz = M("SUBTRACT", M("ADD", G, M("MULTIPLY", dz, k)), M("MULTIPLY", dy, w))
+    # on the roll
+    t = theta(M("SUBTRACT", on, M("SUBTRACT", k, sp)))
+    r = M("SUBTRACT", radius(t), w)
+    phi = M("SUBTRACT", pt, M("SUBTRACT", tw, t))
+    ry, rz = M("ADD", ay, M("MULTIPLY", r, M("COSINE", phi))), M("ADD", az, M("MULTIPLY", r, M("SINE", phi)))
+    # pick: 0/1 masks (no branch in a field)
+    in_run, on_roll = M("GREATER_THAN", mm, G), M("GREATER_THAN", k, sp)
+
+    def pick(a, b, c):
+        return M("ADD", a, M("ADD", M("MULTIPLY", in_run, M("SUBTRACT", b, a)), M("MULTIPLY", on_roll, M("SUBTRACT", c, b))))
+
+    L.new(pick(w, fy, ry), comb.inputs[1])
+    L.new(pick(mm, fz, rz), comb.inputs[2])
+
+
 def _inputs(g) -> dict:
     return {it.name: it.identifier for it in g.interface.items_tree
             if getattr(it, "in_out", "") == "INPUT" and it.socket_type == "NodeSocketFloat"}
@@ -268,7 +319,7 @@ def _nodes(ob, piece: D.Piece, numbers: dict) -> None:
         mod.node_group = g
     ins = _inputs(g)
     for name, value in numbers.items():
-        key = name.capitalize()
+        key = "".join(p.capitalize() for p in name.split("_"))
         if key in ins:
             getattr(mod.properties.inputs, ins[key]).value = float(value)
 

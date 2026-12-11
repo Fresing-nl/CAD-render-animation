@@ -143,21 +143,37 @@ def test_the_sectional_panels_follow_the_track_as_the_core_says():
     NUMBERS["sectional_update_and_read_s"] = round(min(times), 4)
 
 
-def test_the_roller_curtain_rolls_up_with_its_bar():
+def test_the_roller_curtain_winds_onto_its_roll_as_the_core_says():
     MW, MD, joints = _mods()
     sc = _example()
+    ws = MW.get(sc)
+    spec = W.opening_spec(ws, "o1")
+    c = D.coil(spec)
     have = MD.objects(sc, "o1")
+    cur = have["curtain"]
+    rest = np.empty(len(cur.data.vertices) * 3, np.float32)
+    cur.data.vertices.foreach_get("co", rest)
+    rest = rest.reshape(-1, 3)
     j = MD.joint(sc, "o1")
     lo, hi = joints.limits(j)
-    assert (lo, round(hi, 4)) == (0.0, 4.85)
-    for lift in (0.0, 2.0, hi):
+    assert (lo, round(hi, 4)) == (0.0, round(D.roll_travel(spec), 4))
+    worst, times = 0.0, []
+    for lift in (0.0, 1.3, 2.9, hi):
         joints.set_value(j, lift)
+        t0 = time.perf_counter()
         bpy.context.view_layer.update()
-        v = _evaluated(have["curtain"])
-        bar_z = have["bar"].matrix_world.translation.z
-        assert bar_z == pytest.approx(lift, abs=1e-5)
-        assert v[:, 2].min() == pytest.approx(0.08 + lift, abs=1e-4)      # the curtain's foot rides on the bar
-        assert v[:, 2].max() == pytest.approx(5.05, abs=1e-4)             # and goes into the hood
+        v = _evaluated(cur)
+        times.append(time.perf_counter() - t0)
+        assert have["bar"].matrix_world.translation.z == pytest.approx(lift, abs=1e-5)
+        for i in range(len(v)):
+            y, z = D.curtain_point(float(rest[i, 2]), float(rest[i, 1]), lift, c)
+            worst = max(worst, math.hypot(v[i, 1] - y, v[i, 2] - z))
+        assert v[:, 0] == pytest.approx(rest[:, 0])
+        assert v[:, 2].min() == pytest.approx(0.08 + lift, abs=1e-3)      # the curtain's foot rides on the bar
+    assert worst < 2e-4, worst                                            # float32 nodes vs float64 core
+    NUMBERS["roller_nodes_vs_core_m"] = float(worst)
+    NUMBERS["roller_update_and_read_s"] = round(min(times), 4)
+    NUMBERS["roller_curtain_triangles"] = sum(len(p.vertices) - 2 for p in cur.data.polygons)
 
 
 def test_a_double_door_opens_both_leaves_from_one_joint():
