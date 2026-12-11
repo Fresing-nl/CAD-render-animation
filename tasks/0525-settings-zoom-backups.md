@@ -89,7 +89,7 @@ green (134). `[full run]` 48642456932 green (100 min wall, queue-bound).
 
 **Open points / follow-up:** the picture `backups_window.png` still shows the old list without the label column
 (`guide_screens.py` has no mode for it). A real network share was not tried (only an unwritable folder); the owner's check does.
-Runs: 1 full run.
+Runs: 3 – the `[full run]` (green, run 48642456932); the catch-up on 0.2.463 (red: `test_tour_split` needed its dump written again after my tour stop moved to `tour_sets/faces.py`, and `test_lifting_path_app` drag timing, a known flaky limit also seen on 0578); the second catch-up green (run 48728028657). Released as 0.2.463.
 
 ### Owner's check (on your PC, after the update)
 
