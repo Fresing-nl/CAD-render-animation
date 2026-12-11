@@ -66,8 +66,8 @@ one-liners nearly every task edits. After this task no branch edits them: the ju
 **Tested and measured:** 10 new tests in `tests/test_ci_tools.py` (META read / new script picked up / 9 kinds of wrong
 META / duplicate key / judge wants every id / vanished line refused, accepted with a `pccheck_removed.txt` entry);
 `test_ci_tools.py`, `test_pccheck.py` (judge, Heavy), `test_merge_driver.py`, `test_tour_split.py`, `test_functions.py`
-… green locally; real app `paths` + `search` run locally with the new headers (8/8, 20/20). GitHub: one `[full run]`
-(see below), no version, merged by fast-forward.
+… green locally; real app `paths` + `search` run locally with the new headers (8/8, 20/20). GitHub: **one run** – the `[full run]` of e420231 (run 48825165705): 124 jobs green, 39.5 min (it
+waited in GitHub's queue); `main` brought only task files, so no catch-up run; no version, merged by fast-forward.
 
 **Open points / follow-up tasks:**
 - **Paste line for open branches that still raise a count** (0548 is one): "When you merge `main`: drop your edits of
