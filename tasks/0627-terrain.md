@@ -146,7 +146,7 @@ reads small windows); the store's pack is 2 × the prep's zlib alone (the larges
 
 # 0627b – Surroundings O1b: the Outdoor tab – terrain, brushes, 8 ground layers, Map view
 
-**Who:** worker · **Status:** open – can start (0627a done 11 Dec; 0619 is merged) · **Branch:** `task/0627b-outdoor-tab`
+**Who:** worker · **Status:** running (11 Dec) · **Branch:** `claude/zen-pasteur-312gn0` (the session's branch)
 **Started by:** lead (from prep 0627) · **Model:** Opus · effort High
 **Area (only these):** new `blender/maker_terrain.py`, `blender/ops_maker_terrain.py`, `blender/ui_maker_outdoor.py`,
 `blender/maker_map.py`, `core/ground_looks.py`, `blender/ground_looks.py`, their tests, `tools/ui_test_maker_terrain.py`;
