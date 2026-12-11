@@ -1815,3 +1815,74 @@ def motion_hover(ctx):
     ctx.metric("time per mouse move (median)", round(statistics.median(times), 2), "ms")
     ctx.metric("time per mouse move (slowest)", round(max(times), 2), "ms")
     return f"{spots} spots right ({', '.join(sorted(kinds))}); {statistics.median(times):.2f} ms per mouse move"
+
+
+@line("motion.lead_bars", "Lead motions: bars on the slider", "0.2.471",
+      what="A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own "
+           "pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip "
+           "moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the "
+           "way back runs it backwards (task 0572c)", order=925)
+def lead_bars(ctx):
+    import bpy
+
+    from ...blender import joints, lead_motions, lead_strip, ops_lead_strip
+    from ...blender.lessons import crane
+    from ...core import lead_motions as core
+    from ...core import lead_strip as S
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _boom_joint(scene)
+    crane._trolley(scene)
+    _update()
+    lead_motions.add(scene, "Boom up", [core.Row("Boom", 0.0, math.radians(30))], seconds=6.0)
+    lead_motions.add(scene, "Trolley out", [core.Row("Trolley", 0.0, 1.5, easing="LINEAR")], seconds=4.0)
+    lm = lead_motions.add(scene, "Set up")
+    for child in ("Boom up", "Trolley out"):
+        lead_motions.add_child_row(scene, lm, child)
+    s.lead_index = list(s.lead_motions).index(lm)
+    s.lead_overlap = 0.0
+    _check(bpy.ops.fresing.lead_bars(do="SEQ", pace=True) == {"FINISHED"}, "One after another failed")
+    wins = [(round(r.start, 1), round(r.end, 1)) for r in lm.rows]
+    _check(wins == [(0.0, 60.0), (60.0, 100.0)], f"at each one's own pace the bars are {wins}, not 0–60 / 60–100 %")
+    lm.position = 30.0
+    want = core.values(lead_motions.to_core(lm), 30.0, lead_motions.lib_of(scene))
+    err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
+    _check(err < 1e-5, f"at 30 % the joints are {err:.6f} off what the bars give")
+    # a drag of the second bar's start back to 50 % (as the mouse does in the strip); the model follows
+    lay = S.layout(lead_strip.bars_of(scene, lm), 700, 230, 1.0, [])
+    p = lay.placed[1]
+    times = []
+    d = ops_lead_strip.Drag(scene, lm, lay, p.x0, S.START, 1)
+    d.start()
+    for k in range(1, 21):
+        t0 = time.perf_counter()
+        d.move(p.x0 - k * 10 * lay.px_per_pct() / 20)
+        times.append((time.perf_counter() - t0) * 1000.0)
+    _check(abs(lm.rows[1].start - 50.0) < 0.6 and abs(lm.rows[1].end - 100.0) < 1e-6,
+           f"the dragged bar is {lm.rows[1].start:.1f}–{lm.rows[1].end:.1f} %, not 50–100 %")
+    # a joint row beside the children that moves the boom too: the warning line names both, Put it after clears it
+    with lead_motions.quiet():
+        r = lm.rows.add()
+        r.joint = "Boom"
+        r["v0"], r["v1"] = math.radians(30), math.radians(10)
+        r.start, r.end = 40.0, 100.0
+    lead_motions.row_changed(r)
+    from ...blender import ui_lead_motions
+    text, red, _tip, after = ui_lead_motions.warning_line(scene, lm)
+    _check(red and "both move Boom" in text and after, f"no warning for two bars that move the boom at once: {text!r}")
+    _check(bpy.ops.fresing.lead_bars(do="AFTER", i=after[0], j=after[1]) == {"FINISHED"}, "Put it after failed")
+    text, red, _tip, after = ui_lead_motions.warning_line(scene, lm)
+    _check(not red and not after, f"Put it after left a warning: {text!r}")
+    # Make the way back: at its 0 % the joints are where Set up leaves them at 100 %
+    lm.position = 100.0
+    at_end = {n: joints.get_value(joints.find(scene, n)) for n in ("Boom", "Trolley")}
+    lm.position = 0.0
+    _check(bpy.ops.fresing.lead_way_back() == {"FINISHED"}, "Make the way back failed")
+    back = [m for m in s.lead_motions if m.name not in ("Boom up", "Trolley out", "Set up")]
+    _check(len(back) == 1, f"Make the way back made {len(back)} lead motions")
+    back = back[0]
+    lead_motions.apply(scene, back, 0.0)
+    off = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in at_end.items())
+    _check(off < 1e-5, f"the way back does not start where '{lm.name}' ends ({off:.6f} off)")
+    ctx.metric("a bar drag step (slowest)", round(max(times), 2), "ms")
+    return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"

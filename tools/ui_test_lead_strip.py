@@ -367,6 +367,10 @@ def s_ruler_check():
     ms = mod("blender.lead_strip").STATE.get("drag_ms") or [0.0]
     log(f"a ruler drag's move: median {sorted(ms)[len(ms)//2]:.2f} ms, slowest {max(ms):.2f} ms ({len(ms)} moves)")
     shot("03_ruler.png")
+    win = mod("blender.lead_strip").window()                  # the guide's picture: the window alone
+    path = os.path.join(OUT, "lead_bars.png")
+    subprocess.run(["import", "-window", "root", "-crop", f"{win.width}x{win.height}+{max(0, win.x)}+"
+                    f"{max(0, win0().height - win.y - win.height)}", "+repage", path], check=False)
     ls = mod("blender.lead_strip")
     warn = ls.warnings(sc, lm)
     log("warning line: " + " | ".join(warn))

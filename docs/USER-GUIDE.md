@@ -4650,10 +4650,11 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 - A note next to a name, **"moved by Boom up"**: a joint of it was moved since by another lead motion (the last one
   moved wins) – or **"moved by hand"** in the joint box. Drag its slider and it takes over again.
 
-<img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, three ways to make one, the joints and their part of the slider">
+<img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, the rows and their buttons, and the strip of bars at the bottom">
 
 **Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion; double-click to rename it; the
-arrows set the menu's order. Then give it its joints, one of three ways:
+arrows set the menu's order. Then give it its joints – or other lead motions, as bars (below) – one of three ways (in
+the fold **More ways to give it joints**, folded once it has rows):
 
 1. **From two poses**: pick a **Start** and an **End** pose (4 Motion > Poses) and press **Use these poses**. Every
    joint that differs between them becomes a row; the machine goes to the start pose.
@@ -4684,6 +4685,52 @@ Good to know:
 - Only the joints of the lead motion you drag are touched: a slider change costs what moving those joints by hand
   costs (measured on a 4-core test machine, without drawing the view: 0.2 ms on the test crane and the test mill,
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
+
+<a id="lead-bars"></a>
+#### Bars on the slider: lead motions made of lead motions
+
+<img class="panel" src="img/lead_bars.png" alt="The lead motions window: the rows, the bars' buttons, the warning line and the strip of bars at the bottom">
+
+A lead motion can run **other lead motions**: "Set up for work" = "Outriggers out", then "Boom up", then "Trolley out".
+Its slider then plays them in the order and over the part of the slider you give them. In **Edit lead motions…** each
+row is a **bar** in the strip at the bottom of the window – joint rows too – on a ruler from 0 % to 100 %:
+
+- **Drag a bar** to move when it runs; drag its **ends** to change where it starts and ends (whole per cent; hold
+  **Shift** to snap to the other bars' ends, the stops and the quarters). **Esc** while dragging puts it back; each drag
+  is one **Undo**. A click on a bar picks its row: its details show above the strip.
+- **Drag the ruler** to try the slider: the model follows, and so do the sliders of the lead motions it runs. The red
+  line is where the slider stands now; the small green ticks on the ruler are its stops (drag one to move it); the light
+  bands are pauses, where nothing moves.
+- **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. A
+  lead motion that would end up running itself, or more than 4 inside each other, is refused and the line under the
+  buttons says why ("“Set up” cannot run itself.").
+- **All at once**: every bar over the whole slider. **One after another**: the bars end to end in the list's order –
+  with **Each at its own pace** ticked each as long as its lead motion takes at its own **Seconds for ▶** (6 s and 4 s
+  give 60 % and 40 %), else all equally long; **Overlap** lets each run that much into the next. **Add pause after**
+  puts a pause of the size beside it after the picked bar.
+- **At each one's own pace: 10.0 s · Use** – the play-through time at which no lead motion it runs moves faster than
+  its own slider plays it; **Use** sets it as Seconds for ▶.
+- In a picked bar's details: **From** / **To** run part of its lead motion (20 → 80 %), **Backwards** swaps them.
+- **Record bars**: press it, then drag the sliders of the lead motions it should run (Lead motions on the top bar, or
+  Keep open) in the order and at the pace you want, and press **Stop recording**. Every stroke of a slider becomes a bar
+  (a click that makes a slider jump still gets a bar), a wait becomes a pause, and Seconds for ▶ becomes how long you
+  recorded. It replaces the bars – it asks first.
+- **Make the way back**: a new lead motion "… – back" whose 0 % is this one at 100 % – at first the same way reversed,
+  so you can reorder its bars (outriggers in last).
+- **Stops**: named places on its slider (Stowed 0 %, Transport 40 %, Working 100 %): **Add stop at Now**, **Stops at the
+  bar ends** (one where each bar ends – rename them), the X removes one. A Lead motion step in 6 Animation can go to a
+  stop.
+
+**The rule.** A bar can run another lead motion – all of it, part of it, or backwards. Before its bar starts, that lead
+motion stands where its bar begins; after the bar, where it ends. When two bars move the same joint, the bar that
+started last has it: the joint stays where the last bar left it until the next bar starts, and then follows that bar.
+If the next bar starts somewhere else, the joint jumps there – the warning line says so. Lead motions can sit inside
+each other up to 4 deep.
+
+**The warning line** under the buttons is always there: "No warnings: no joint is moved by two bars at once, nothing
+jumps." – or, in red, the first warning ("“Boom up” and “Boom” both move Boom between 50 % and 70 %: from 50 % the later
+bar (“Boom”) has it.", "Boom jumps at 50 % (by −3°): …"). **+1 more** shows all of them in its tooltip; **Put it after**
+lets the later bar start where the other one ends.
 
 **A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
 slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)

@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.446", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.471", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -97,6 +97,8 @@ def build_crane(b: Build):
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
+    lead_bars_set_up(sc)                                       # task 0572c: "Set up" = Boom up, then Trolley out
+    _shot(b, "@lead_bars")
     from .. import build, states
     root = build.model_roots(sc)[0]
     states.explode(sc, root, 0.6)
@@ -208,19 +210,71 @@ def lead_set_up(scene, anim) -> None:
     lead_motions.show_every_function(scene, anim)
 
 
+BARS_LEAD = "Set up"                    # task 0572c: a lead motion made of lead motions (stop lead_bars)
+
+
+def lead_bars_set_up(scene) -> None:
+    """Task 0572c: 'Set up' runs 'Boom up', then 'Trolley out' – laid out One after another at each one's own pace
+    (3 s and 3 s: 0–50 % and 50–100 %), as the window's button does. Made after 'Every function' was built, so that
+    animation stays as it was."""
+    from ...core import lead_motions as core
+    from .. import lead_motions
+    s = scene.fresing
+    if s.lead_motions.get(BARS_LEAD) is not None:
+        return
+    keep = s.lead_index
+    lm = lead_motions.add(scene, BARS_LEAD, description="The boom goes up, then the trolley runs out")
+    for child in ("Boom up", "Trolley out"):
+        lead_motions.add_child_row(scene, lm, child)
+    c = lead_motions.to_core(lm)
+    core.set_windows(c, core.one_after_another(c, lead_motions.lib_of(scene), by_time=True))
+    lead_motions.set_rows(lm, c.rows)
+    lead_motions.set_stops(lm, core.stops_at_bar_ends(c))
+    lm.seconds = core.natural_seconds(c, lead_motions.lib_of(scene))
+    lead_motions.apply(scene, lm, 0.0)
+    s.lead_index = keep
+
+
+def _check_lead_bars(scene):
+    from ...core import lead_motions as core
+    from ...core import lead_strip as S
+    from .. import joints, lead_motions, lead_strip
+    lm = scene.fresing.lead_motions.get(BARS_LEAD)
+    _check(lm is not None and [r.child for r in lm.rows] == ["Boom up", "Trolley out"],
+           f"no lead motion '{BARS_LEAD}' running Boom up, then Trolley out")
+    wins = [(round(r.start, 1), round(r.end, 1)) for r in lm.rows]
+    _check(wins == [(0.0, 50.0), (50.0, 100.0)], f"the bars are {wins}, not one after another (0–50 %, 50–100 %)")
+    lay = S.layout(lead_strip.bars_of(scene, lm), 700, 230, 1.0, [st.at for st in lm.stops])
+    _check(len(lay.placed) == 2 and lay.hidden == 0, "the strip does not show both bars")
+    before = lm.position
+    lm.position = 50.0
+    want = core.values(lead_motions.to_core(lm), 50.0, lead_motions.lib_of(scene))
+    err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
+    boom, trolley = joints.get_value(joints.find(scene, "Boom")), joints.get_value(joints.find(scene, "Trolley"))
+    lm.position = before
+    _check(err < 1e-5, f"at 50 % the joints are {err:.6f} off what the bars give")
+    _check(abs(math.degrees(boom) - 35.0) < 0.01 and abs(trolley) < 1e-6,
+           f"at 50 % the boom should be up (35°) and the trolley still in: {math.degrees(boom):.2f}°, {trolley:.3f} m")
+    warn = lead_strip.warnings(scene, lm)
+    _check(not warn, "warnings: " + "; ".join(warn))
+    return (f"2 bars: Boom up 0–50 %, Trolley out 50–100 %; at 50 % the boom is at {math.degrees(boom):.0f}°, the "
+            f"trolley in; {len(lm.stops)} stops; no warnings")
+
+
 def _check_lead(scene):
     import bpy
 
     from ...core import lead_motions as core
     from .. import animation, joints, lead_motions, ui_topbar
     s = scene.fresing
-    _check(len(s.lead_motions) >= 3, f"only {len(s.lead_motions)} lead motions (Boom up and out, Boom up, Trolley out)")
+    own = [m for m in s.lead_motions if m.name != BARS_LEAD]     # (task 0572c's 'Set up' is not in the animation)
+    _check(len(own) >= 3, f"only {len(own)} lead motions (Boom up and out, Boom up, Trolley out)")
     bad = [f"{lm.name}: {r.joint}" for lm in s.lead_motions for r in lm.rows if lead_motions.row_problem(scene, r)]
     _check(not bad, "rows that cannot move: " + ", ".join(bad))
     _check(ui_topbar._draw_in_editor_menus in bpy.types.TOPBAR_MT_editor_menus._dyn_ui_initialize(),
            "the top bar has no Lead motions button")
     a = s.animations.get(LEAD_ANIM)
-    _check(a is not None and len(a.blocks) == 2 * len(s.lead_motions), "the animation 'Every function' is missing a step")
+    _check(a is not None and len(a.blocks) == 2 * len(own), "the animation 'Every function' is missing a step")
     b = a.blocks[0]
     lm = s.lead_motions[b.lead]
     f0, f1 = animation.frame_of(a, b.start), animation.frame_of(a, b.start + b.duration)
@@ -228,7 +282,7 @@ def _check_lead(scene):
     want = core.values(lead_motions.to_core(lm), core.step_position(0, 100, b.easing, ((f0 + f1) // 2 - f0) / (f1 - f0)))
     err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
     _check(err < 1e-4, f"half way through '{b.lead}' the joints are {err:.5f} off what its slider gives")
-    return f"{len(s.lead_motions)} lead motions; '{lm.name}' half way = its slider at 50 %"
+    return f"{len(own)} lead motions; '{lm.name}' half way = its slider at 50 %"
 
 
 def fade_and_trail(scene, a) -> None:
@@ -1129,6 +1183,13 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "Fresing menu): one slider per function. Drag 'Boom up and out' – the boom goes up first, the trolley follows; "
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
      "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
+
+stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
+     "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "
+     "one's own pace. Open Lead motions on the top bar > Edit lead motions… and pick 'Set up': its two bars are in the "
+     "strip at the bottom of the window, end to end. Drag a bar or its ends, drag the ruler – the crane follows; the "
+     "line under the buttons says 'No warnings'.", where="Top bar > Lead motions > Edit lead motions…",
+     since="0.2.471", check=_check_lead_bars, order=465)
 
 stop("explode", MOTION, HUB_SET, "Exploded view",
      "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "

@@ -11,6 +11,8 @@ Task 0480g: under them the project's exploded views, one slider each (``xview_cl
 
 from __future__ import annotations
 
+import textwrap
+
 import bpy
 
 from ..core import lead_motions as core
@@ -290,16 +292,26 @@ def draw_bars(col, context, scene, lm) -> None:
         ui.hint(box, context, "Recording: drag the sliders of the lead motions it should run (Lead motions on the top "
                               "bar, or Keep open), then Stop recording.")
     text, red, tip, after = warning_line(scene, lm)
-    line = box.row(align=True)                    # always there: the panel stays still
-    lab = line.row()
+    # always two lines and the buttons' row, whatever it says: the panel stays still
+    lines = textwrap.wrap(text, ui._chars_per_line(context, 40)) or [""]
+    if len(lines) > 2:
+        lines = [lines[0], textwrap.shorten(" ".join(lines[1:]), ui._chars_per_line(context, 40), placeholder=" …")]
+    lab = box.column(align=True)
     lab.alert = red
-    lab.label(text=text, icon="ERROR" if red else "CHECKMARK")
+    for k in range(2):
+        lab.label(text=lines[k] if k < len(lines) else "",
+                  icon=("ERROR" if red else "CHECKMARK") if k == 0 else "BLANK1")
+    line = box.row(align=True)
     more = len(lead_strip.warnings(scene, lm)) - 1 if not lead_strip.STATE.get("refused") else 0
-    if more > 0:                                  # all of them in its tooltip (a label has none)
-        line.operator("fresing.lead_warnings", text=f"+{more} more")
+    sub = line.row(align=True)
+    sub.active = more > 0 or len(lines) > 1
+    sub.operator("fresing.lead_warnings", text=f"+{more} more" if more > 0 else "All warnings")
+    sub = line.row(align=True)
+    sub.enabled = bool(after)
+    op = sub.operator("fresing.lead_bars", text="Put it after")
+    op.do = "AFTER"
     if after:
-        op = line.operator("fresing.lead_bars", text="Put it after")
-        op.do, op.i, op.j = "AFTER", after[0], after[1]
+        op.i, op.j = after[0], after[1]
 
 
 def _row_details(col, scene, s, lm, rr) -> None:

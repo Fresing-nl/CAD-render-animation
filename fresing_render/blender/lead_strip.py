@@ -375,6 +375,9 @@ def _step() -> bool:
     low = min(areas, key=lambda x: x.y)
     if low.type == "VIEW_3D":
         low.type = STRIP_TYPE
+        sp = low.spaces.active                            # its header never shows, not even for a step
+        if getattr(sp, "show_region_header", False):
+            sp.show_region_header = False
     return False
 
 
