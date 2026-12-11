@@ -6393,6 +6393,7 @@ class FRSceneSettings(bpy.types.PropertyGroup):
     bounds_max: FloatVectorProperty(size=3, default=(1.0, 1.0, 1.0))
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,

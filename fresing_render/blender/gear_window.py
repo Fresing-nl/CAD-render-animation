@@ -1210,6 +1210,7 @@ class FRGEAR_OT_window_pick(bpy.types.Operator):
         return {"FINISHED"} if done else {"PASS_THROUGH"}
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRGEAR_OT_window_hover, FRGEAR_OT_window_pick)
 _H: list = []
 _KEYS: list = []

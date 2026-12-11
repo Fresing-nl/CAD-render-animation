@@ -44,6 +44,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
     back to 0 %"""
 
     bl_idname = "fresing.lead_play"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Play"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -132,6 +133,7 @@ class FRESING_OT_lead_test(bpy.types.Operator):
     so a built animation comes off first (Build & play brings it back)"""
 
     bl_idname = "fresing.lead_test"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Test"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -150,6 +152,7 @@ class FRESING_OT_lead_back_to_start(bpy.types.Operator):
     """Puts every lead motion back to 0 %: the machine stands where all its functions start"""
 
     bl_idname = "fresing.lead_back_to_start"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Back to start"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -223,6 +226,8 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
     screen"""
 
     bl_idname = "fresing.lead_keep_open"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
+    fr_form = "window"
     bl_label = "Keep open"
 
     def invoke(self, context, event):
@@ -247,6 +252,7 @@ class FRESING_OT_lead_edit(bpy.types.Operator):
     picking joints; set each joint's part of the slider; order, rename and test them"""
 
     bl_idname = "fresing.lead_edit"
+    fr_form = "window"
     bl_label = "Edit lead motions…"
 
     def invoke(self, context, event):

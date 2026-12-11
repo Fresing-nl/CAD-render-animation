@@ -237,6 +237,7 @@ class FRESING_OT_save(bpy.types.Operator):
     not while someone else has it open ("In use by …"): then use Save As… to keep your changes"""
 
     bl_idname = "fresing.save"
+    fr_client_view = "saves the project (task 0291) – it opens in the Client view again"
     bl_label = "Save"
     bl_options = {"INTERNAL"}
 
@@ -290,6 +291,7 @@ class FRESING_OT_save_as(bpy.types.Operator):
     folder – selected, so you can type another name before saving. A project never saved: as Save"""
 
     bl_idname = "fresing.save_as"
+    fr_form = "popup"                 # one name, selected to type over, then Save (task 0291)
     bl_label = "Save As…"
     bl_options = {"INTERNAL"}
 
@@ -638,6 +640,7 @@ class FRESING_OT_model_rename(bpy.types.Operator):
     Its file and its parts' names stay as they are"""
 
     bl_idname = "fresing.model_rename"
+    fr_form = "popup"                 # one name, selected to type over, then Rename (task 0522)
     bl_label = "Rename…"
     bl_options = {"REGISTER", "UNDO", "INTERNAL"}
 
@@ -695,6 +698,7 @@ class FRESING_OT_open_read_only(bpy.types.Operator):
     the render queue and model updates are off). Save As… still makes your own copy to work on"""
 
     bl_idname = "fresing.open_read_only"
+    fr_client_view = "makes a colleague's project read-only – saves nothing (task 0522)"
     bl_label = "Open read-only"
     bl_options = {"INTERNAL"}
 
@@ -787,6 +791,7 @@ class FRESING_OT_close_ask(bpy.types.Operator):
     when the project has none) and then goes on; Don't save goes on; Cancel stays"""
 
     bl_idname = "fresing.close_ask"
+    fr_form = "popup"                 # one question: Save changes before closing? Save / Don't save / Cancel (task 0560)
     bl_label = "New project"
     bl_options = {"INTERNAL"}
 

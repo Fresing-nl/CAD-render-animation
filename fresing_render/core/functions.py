@@ -990,7 +990,7 @@ fn(id="web.film", short="Web 3D Film", title="Web 3D page: Film – the motion s
    pccheck=("web3d.film",), since="0.2.194")
 fn(id="web.lead_motions", short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
-   pccheck=("web3d.lead_motions",), since="0.2.238")
+   pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
 fn(id="web.exploded_views", short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
@@ -1546,8 +1546,8 @@ def read_repo(root: str) -> dict:
     """Everything ``problems`` checks against, read from a checkout: the keyword arguments of ``problems``."""
     pkg = os.path.join(root, "fresing_render")
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
-    tour = os.path.join(pkg, "blender", "tour.py")
-    out["stops"] = re.findall(r'^stop\(\s*"([^"]+)"', _src(tour), re.M) if os.path.isfile(tour) else []
+    from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
+    out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
     lines = []
     for name in ("checks.py", "heavy.py"):
         path = os.path.join(pkg, "pccheck", name)

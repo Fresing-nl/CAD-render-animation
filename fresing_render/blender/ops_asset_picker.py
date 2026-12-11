@@ -128,6 +128,7 @@ class FRESING_OT_asset_use_photo(_UseBase, bpy.types.Operator):
     """Makes this 360° photo the background and the light. It is kept inside the project, so it opens on any PC"""
 
     bl_idname = "fresing.asset_use_photo"
+    fr_client_view = "a 360° photo as background, as Pick HDRI (task 0508)"
     bl_label = "Use"
     bl_options = {"REGISTER", "UNDO"}
     KINDS = ("hdri",)

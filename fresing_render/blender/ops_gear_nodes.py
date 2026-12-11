@@ -131,6 +131,7 @@ class FRGEAR_OT_strip_hover(bpy.types.Operator):
         return {"PASS_THROUGH"}
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRGEAR_OT_home, FRGEAR_OT_strip_click, FRGEAR_OT_strip_hover, FRGEAR_OT_unfold, FRGEAR_OT_fold)
 _KEYS: list = []
 

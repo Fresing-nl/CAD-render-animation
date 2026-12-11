@@ -105,9 +105,9 @@ def read(job) -> dict | None:
     cores = [lead_motions.to_core(lm) for lm in lms]
     usable = [{j.name for j in lead_motions.usable(scene, lm)} for lm in lms]
     for c, ok in zip(cores, usable):
-        # task 0572b: the page gets joint rows only – a composite's rows that run other lead motions wait for 0572e
-        # (their children's joints are on the page through the children themselves)
-        c.rows = [r for r in c.rows if not lm_core.is_child(r) and r.joint in ok]
+        # joint rows of joints that cannot move are left out; a row that runs another lead motion stays (task 0572e)
+        c.rows = [r for r in c.rows if lm_core.is_child(r) or r.joint in ok]
+    lib = {c.name: c for c in cores}
     order = [j.name for j in scene.fresing.joints]
     ranges = core.joint_ranges(cores)
     names = sorted(ranges, key=lambda n: order.index(n) if n in order else len(order))
@@ -168,14 +168,16 @@ def read(job) -> dict | None:
         e = core.joint_entry(clip, lo, hi, len(joints_out), getattr(j, "kind", "ROTATE"), int(moved[k].sum()))
         job.gltf.doc["animations"][clip]["extras"] = {"fr_lead_joint": ids[name]}
         joints_out.append(e)
+    # task 0572e: every lead motion that moves a joint the page has goes in – also one that is not in the menu (it
+    # moves inside a composite): its index is its place in this list; a child row names it
+    put = [c for c in cores if any(n in ids for n in lm_core.joints_of(c, lib))]
+    kids = {c.name: i for i, c in enumerate(put)}
     motions = []
-    for lm, c in zip(lms, cores):
-        c.rows = [r for r in c.rows if r.joint in ids]
-        if not c.rows:
-            continue
-        at = lm_core.position_of(c, {n: current.get(n, 0.0) for n in ids})
+    for c in put:
+        c.rows = [r for r in c.rows if lm_core.is_child(r) or r.joint in ids]    # a joint that moves no part: out
+        at = lm_core.position_of(c, {n: current.get(n, 0.0) for n in ids}, lib=lib)
         ends = lm_core.end_labels(c, lambda jn, v: lead_motions.unit_text(scene, jn, v))
-        motions.append(core.motion_entry(c, ids, at, ends))
+        motions.append(core.motion_entry(c, ids, at, ends, kids))
     if not motions:
         return None
     job.result["lead_motions"] = len(motions)

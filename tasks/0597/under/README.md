@@ -18,6 +18,6 @@ shot's lens dome.
 | `img/under_shafts.jpg` | looking towards the sun: light shafts, Snell's window | 4 m under | North Sea · 12 m | water body, caustics, specks, shafts | 1280 x 720 · 16 | 540 s |
 | `img/clarity_4.jpg` / `_12` / `_30` | the hull view at three clarities (4 m: nothing left at 6–8 m) | 4.4 m under | North Sea · 4 / 12 / 30 m | water body, caustics, specks | 640 x 360 · 16 | 74 / 70 / 76 s |
 | `img/tropical.jpg` | the hull view on the Tropical type: turquoise water | 4.4 m under | Tropical · 30 m | water body, caustics, specks | 1280 x 720 · 16 | 278 s |
-| `img/under.mp4` + `under_poster.jpg` | from 3 m under, up through the surface into the split view | 3 m under → surface | North Sea · 12 m | water body, dome, caustics, specks | 480 x 270 · 12, 48 frames, 12 fps | see json |
+| `img/under.mp4` + `under_poster.jpg` | from 3 m under, up through the surface into the split view | 3 m under → surface | North Sea · 12 m | water body, dome, caustics, specks | 480 x 270 · 12, 48 frames, 12 fps (4 s), 69 kB | 1600 s (33 s a frame) |
 
 `img/trial_*.jpg`: the trials of phase 1 (NOTES.md says which shows what).
