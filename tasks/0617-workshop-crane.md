@@ -112,7 +112,22 @@ merged, no version yet.**
   `tests/test_workshop_crane_independent.py` (105 cases, by an agent that did not write the code), real-app test
   `tools/ui_test_workshop_crane.py` (29 checks). `tools/workshop_crane_pictures.py` renders the pictures below.
 
-**Pictures (round 1)** – `tasks/0617/`: 2560 px, the app's Final quality, on the web machine's processor.
+**Pictures (round 1)** – `tasks/0617/`, 2560 x 1440 px, made by `tools/workshop_crane_pictures.py` on the web
+machine's processor (4 cores, no graphics card). **The app's Final set-up, but 128 samples a pixel instead of Final's
+512** – a true Final picture did not finish in 35 minutes here; on the owner's graphics card Final is the normal
+choice. The hall shell (floor, two walls, plain columns) is only the picture script's.
+
+| File | Shows | Render time |
+| --- | --- | --- |
+| `1_whole.png` | the whole crane (15 m, 10 t, double girder) in the hall shell | 8 min |
+| `2_trolley.png` | the trolley from above: drum, gearbox, motor, rails, end stops | 17 min |
+| `3_hook.png` | the hook block: 4 falls, sheaves, hook with its latch | 11 min |
+| `4_carriage.png` | an end carriage on its rail: wheels, buffer, rail clips | 25 min |
+| `5_girders.png` | double girder (left) next to single girder (right), both 5 t, on their own columns | 13 min |
+| `6_capacity.png` | 32 t (left: 8 falls, walkway and handrail) next to 5 t (right) | 12 min |
+| `7_lift_and_move.mp4` | the lead motion "Lift and move", 8 s, 960 x 540 px, 24 samples (preview look) | 23 min |
+
+**Waiting for the owner's OK on these pictures** (the brief: before the version claim).
 
 **Tested and measured** (web machine, 4 cores, no graphics card; Blender 5.2.3):
 
@@ -149,8 +164,9 @@ return (50 t, short spans). Not tested by it: undo, and the app's own clash chec
 **Subagents:** two read-only Explore agents at the start (materials; app-made models and joints) and the independent
 tester above. Nothing of theirs was merged by hand except the tester's test file; its findings were fixed by the worker.
 
-**GitHub runs so far:** 2 lane runs (the first red: the tour stop stood after the Output group and the version stamps named a
-later version – both bookkeeping; the second green, 20 min). No full run yet – it comes after the owner's OK.
+**GitHub runs so far:** 2 lane runs (the first red: the tour stop stood after the Output group and the version
+stamps named a later version – both bookkeeping; the second green, 20 min). No full run yet – it comes after the
+owner's OK.
 
 **Open points / follow-up tasks:**
 
