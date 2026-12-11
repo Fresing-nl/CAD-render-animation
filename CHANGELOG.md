@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.455 – 11 Dec 2026 – Groundwork for your own lifting gear (task 0605)
+
+- **Nothing new to click yet.** This version lays the groundwork under "Make lifting gear" (your own spreader beam,
+  lifting frame, yoke or special tool as a piece of lifting equipment); its window comes with the next task.
+- **The app can find the lift points in a model of your own gear:** where it hangs (top points) and where loads hang
+  from it (hooks, padeyes, holes in plates) – by the shapes, not by the part names, so gear welded as one part and
+  named "Part1" is read too. What it is not sure of becomes a grey row to tick by hand, never a ticked point: bolt
+  patterns, blind holes, holes with a bolt in them, bushes, a carrying handle.
+- **A WLL per hole position and a top sling angle limit.** An adjustable beam can hold a WLL for each hole position
+  and the largest angle its top slings may stand at, as its plate states them. The app never guesses these numbers:
+  they stay empty until you type them from the plate.
+- **The hole's real size is kept per lift point**, so a plan can later say "The Ø70 mm shackle pin does not fit the
+  Ø64 mm hole".
+- Lifting equipment made by an older version reads exactly as before.
+
 ## 0.2.454 – 11 Dec 2026 – The app finds its own parts by name (task 0585e)
 
 - Nothing you can see changes: every button, panel and window is where it was. Inside, the app now finds each of its
