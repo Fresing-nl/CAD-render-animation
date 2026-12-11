@@ -166,7 +166,8 @@ a missing one goes back to 0620a's author or into 0620e).
 
 ## 0620d – Workshop tab P3: the Simple page, Place the machine
 
-**Model:** Sonnet · effort Medium · **Branch:** `task/0620d-workshop-simple` · **Needs:** 0620a on `main`
+**Status:** done (11 Dec) · **Branch:** `claude/tender-mendel-vf6ej6`
+**Model:** Sonnet · effort Medium · **Needs:** 0620a on `main`
 **Area:** new `blender/maker_simple.py` (the Simple page's maker: rectangle + doors + detail → `new_from`), new
 `blender/ops_maker_machine.py` (Place the machine modal), their tests. **Not:** `ui_maker.py` (0620c draws the Simple
 page from `maker_simple.draw(layout, context)`, which this piece writes in its own file).
@@ -181,7 +182,33 @@ page from `maker_simple.draw(layout, context)`, which this piece writes in its o
    mill: place, Build, play, the parts' motion unchanged relative to the root).
 
 ### Done when
-- [ ] a 3 × 4 m shed and a 120 × 40 m hall from the Simple page look right (pictures); place + Build test; merged
+- [x] a 3 × 4 m shed and a 120 × 40 m hall from the Simple page look right (pictures); place + Build test; merged
+
+### Report (0620d, 11 Dec 2026)
+**What changed**
+- `blender/maker_simple.py` (new): the Simple page's form on the window manager (`wm.fresing_maker_simple`: Start from
+  ▾ A rectangle / My plan / A preset, width, depth, eaves, roof, pitch, doors, Crane ☐ greyed) – a form, not saved
+  with the project, so no `props.py` / `fields.json` change; `make(scene, …)` = `core.workshop.rectangle(doors=False)`
+  + `door_row` (roller doors spread evenly along the long wall, one personnel door beside the first, a shed or a wall
+  too short for rollers gets personnel doors; what does not fit is counted and said) → `maker_workshop.new_from`;
+  refuses a workshop with a stopping problem in words; switches the one-click hall background (Factory / CNC /
+  Assembly / Warehouse) to the plain colour and says so in the same line (Q2 – only the background's own choice is
+  set, `world.py` / `surroundings.py` untouched); `fresing.ws_make` (one undo step); `draw(layout, context)` = what
+  0620c's `ui_maker.py` calls on the Simple page: the form, one line that is always there (the panel stays still),
+  Detail Shell / Full, Place the machine (greyed without a model). `__init__.py`: register / unregister the form.
+- `blender/ops_maker_machine.py` (new): `fresing.ws_machine` – a modal in the maker's view: the model roots follow the
+  mouse (`panel_cache.model_roots`, never a part), all together keeping their places to each other (Q4), R or
+  Ctrl+wheel turns 15°, a click puts down (one `undo_step`, no `UNDO` flag, Ctrl+Z swallowed while it runs), Esc / right
+  click puts everything back exactly, navigation passes.
+**Tests** – `tests/test_maker_simple.py` 9 (shed, 120 × 40 m hall, no doors / too-small walls, refusal in words, hall
+background off once, Shell / Full, the operator replaces the workshop, the page draws in every state < 50 ms, the
+test crane: place the root, Build, the boom's place relative to the root unchanged and the placed root kept).
+Found by the test: a door in a very short wall reached past its end – doors now keep 0.5 m clear of the wall ends.
+`tooltip_report.py --strict` OK, client-view / registration / form-window / places / compat-fields tests green.
+**Pictures** (Cycles, stand-in colours until 0621): the 120 × 40 m hall – three roller doors, one personnel door, roof
+lights; the 3 × 4 m shed – a flat-roofed box with its door on the long side.
+**Open** – the Simple page is drawn only when 0620c calls `maker_simple.draw` (and `ws_machine` is in no other
+button yet); the real-app click test of Place the machine is 0620e's; "My plan" on Simple only points to More step 2.
 
 ---
 
