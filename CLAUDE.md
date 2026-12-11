@@ -2082,6 +2082,13 @@ the release → Delete); the next run on `main` publishes it again.
 - An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
   rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
   `side_look.arrow`).
+- **Every selection change made the hover / click ray's boxes stale** (task 0553d): `hover._on_update` staled them at
+  any depsgraph update, so after each click the next ray went to Blender's whole-scene ray (13 ms on stress, ~117 ms on
+  the 100k ship) instead of the boxes (0.5 / 3 ms). A selection-only update cannot be told from an eye-hide (both: the
+  scene alone, one update, no flag), so the app's click says so first (`hover.own_selection`, one update, 2 s). To read
+  what a click may select use `context.selectable_objects` once (~2 ms at 11,500 objects, right straight after a hide)
+  – `visible_get()` + `hide_select` per object cost ~20 ms; set operations (`selectable.intersection(members)`, `wanted
+  - before`) run in C. `select_set` itself is ~0.9 µs an object: ~95 ms for 100,000, the floor of a whole-model click.
 - **Git merges two equal raises of a count silently into one** (task 0584a, found by study 0584): two tasks that both
   raise `MIN_LINES_FULL` 240 → 241 merge with no conflict to 241 – the floor stays one too low. The counts merge driver
   (`tools/merge_train.py`, `.gitattributes` `merge=frcounts` on `ci_check_pccheck.py`, `ci_real_app.py`, the package's

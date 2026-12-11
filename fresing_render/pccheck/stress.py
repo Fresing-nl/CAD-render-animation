@@ -681,6 +681,119 @@ EDGE_SHIFT_REL = 5e-7               # ... plus this share of how far the ray is 
 EDGE_TRIES = 8
 
 
+CLICK_CHILD = "click_child.py"
+CLICK_TIMEOUT = 300.0            # s: a child that has not answered by then is closed
+
+
+def click_command(exe: str, blend: str, answer: str, levels: str) -> list[str]:
+    """The command line of the windowed Blender that measures Blender's part of a click (``click_child.py``)."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), CLICK_CHILD)
+    w, h = ORBIT_WINDOW
+    return [exe, "-p", "0", "0", str(w), str(h), "--app-template", "fresing_render", blend,
+            "--python", script, "--", answer, levels]
+
+
+def click_levels(scene):
+    """(part, {"part" | "level 1" | "top": node}) for a click on the model's deepest part: what the click picks at each
+    level (``core/pick.depth_of``)."""
+    from ..blender import build, logic
+    from ..core import pick as core
+    tree = logic.cached_tree(scene)
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    part = max(parts, key=lambda o: len(logic.chain_of(o, tree)))
+    chain = logic.chain_of(part, tree)
+    return part, {name: chain[core.depth_of(lev, len(chain))]
+                  for name, lev in (("part", "part"), ("level 1", 1), ("top", "top"))}
+
+
+def click_metrics(work: dict, ans: dict | None) -> list[tuple]:
+    """The line's numbers: per level the app's own work and Blender's update (this run), and from the windowed Blender
+    the redraw of the selection and the undo step (``ans``; None = not measured)."""
+    out = []
+    for key in ("level 1", "top"):
+        w = work[key]
+        out += [(f"{key}: objects selected", w["selected"], ""),
+                (f"{key}: the app's work", w["work"], "ms"),
+                (f"{key}: Blender's update", w["update"], "ms")]
+        if ans is not None:
+            a = ans.get(key) or {}
+            out += [(f"{key}: Blender's redraw of the selection", a.get("redraw", 0.0), "ms"),
+                    (f"{key}: Blender's undo step", a.get("undo", 0.0), "ms"),
+                    (f"{key}: Blender's update with a window", a.get("update", 0.0), "ms")]
+    return out
+
+
+@stress_line("stress.click_level", "Stress model: a click on a big level, ms", 40, 150,
+             requires=("stress.import_normal",), since="0.2.469",
+             what="A click on the model's deepest part at level 1 and at the top (task 0553d), each from the part alone, "
+                  "3 times: the app's own work (the level's objects from the kept part tree, the selection changed by "
+                  "the difference), then Blender's update after the selection; in a second Fresing Render with a "
+                  "window (1920 x 1080, opens the saved project and closes again) Blender's redraw of the selected "
+                  "level and the undo step a click makes",
+             shows="How long a click on a whole deck or the whole model takes on this PC, split into the app's part "
+                   "and Blender's (update, redraw, undo) – the numbers to decide whether a big level should be shown "
+                   "without Blender's selection (the owner's question Q1 of task 0553)",
+             not_shown="The ray that finds the part under the pointer (see the hover line); the screen's own refresh")
+def stress_click_level(ctx):
+    import json
+    import statistics
+
+    import bpy
+
+    from ..blender import logic, pick
+    scene = ctx.scene_of("stress.import_normal")
+    _check(scene is not None, "the imported project is not open")
+    context = bpy.context
+    part, nodes = click_levels(scene)
+    tree = logic.cached_tree(scene)
+    pick.forget()
+    work = {}
+    for key in ("level 1", "top"):
+        ws, us, n = [], [], 0
+        for _k in range(3):
+            pick.select_level(context, nodes["part"], part, tree)
+            _update()
+            t0 = time.perf_counter()
+            n = pick.select_level(context, nodes[key], part, tree)
+            ws.append((time.perf_counter() - t0) * 1000.0)
+            t0 = time.perf_counter()
+            _update()
+            us.append((time.perf_counter() - t0) * 1000.0)
+        work[key] = {"selected": n, "work": round(statistics.median(ws), 1), "update": round(statistics.median(us), 1)}
+        _check(n == len([o for o in tree.members(nodes[key]) if o.visible_get() and not o.hide_select]),
+               f"the click at {key} selected {n} objects, not the level's")
+    pick.select_level(context, nodes["part"], part, tree)
+    _update()
+    ans = None
+    exe = orbit_program()
+    note = ""
+    if exe:
+        folder = os.path.join(ctx.work, "click")
+        os.makedirs(folder, exist_ok=True)
+        blend = os.path.join(folder, "Stress click.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)     # the run keeps its own project open
+        levels = os.path.join(folder, "levels.json")
+        with open(levels, "w", encoding="utf-8") as fh:
+            json.dump({key: [o.name for o in tree.members(node)] if key != "part" else [part.name]
+                       for key, node in nodes.items()}, fh)
+        answer = os.path.join(folder, "answer.json")
+        ans = run_orbit_child(click_command(exe, blend, answer, levels), answer, os.path.join(folder, "blender.log"),
+                              timeout=CLICK_TIMEOUT)
+        if ans.get("error"):
+            raise RuntimeError("the Blender with a window: " + str(ans["error"])[:200])
+    else:
+        note = "; redraw and undo not measured (Blender as a Python module has no window)"
+    for name, value, unit in click_metrics(work, ans):
+        ctx.metric(name, value, unit)
+    t, one = work["top"], work["level 1"]
+    text = (f"top {t['selected']} objects: the app {t['work']:.0f} ms + Blender's update {t['update']:.0f} ms; "
+            f"level 1 {one['selected']}: {one['work']:.0f} + {one['update']:.0f} ms")
+    if ans is not None:
+        a = ans.get("top") or {}
+        text += f"; top's redraw {a.get('redraw', 0):.0f} ms, undo step {a.get('undo', 0):.0f} ms"
+    return text + note
+
+
 @stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,
              requires=("stress.import_normal",),
              what="a part selected, then what every redraw of the side panel asks of the whole model (task 0482: the "
