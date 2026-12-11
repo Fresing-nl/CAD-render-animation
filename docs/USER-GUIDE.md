@@ -6158,7 +6158,7 @@ none): the wake follows the water flowing past the hull, not the bow. A ship lay
 0.6 m/s current from the side leaves a trail that drifts off about 75° from the stern line, downstream, and its waves
 belong to its speed through the water; the line under the buttons says so ("the wake drifts 76° to port, 1.2 kn
 through the water"). The thrusters' jets are bent downstream too. A vessel lying still shows a faint trail drifting
-downstream from its stern once the current is at least **Trail from current** (in **More**, standard 0.5 m/s): raise
+downstream from its stern once the current is at least **Trail from** (in **More**, standard 0.5 m/s): raise
 it to keep a still vessel's water clean, lower it to show the trail in a weaker current. Without a current all of this
 is as before.
 

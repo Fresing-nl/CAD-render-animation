@@ -213,7 +213,7 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
         gap(layout)
         body = fold(layout, "fr_vessel_work_more", "More", "PREFERENCES")
         if body:
-            split_props(body).prop(vw, "trail_from", text="Trail from current")
+            split_props(body).prop(vw, "trail_from", text="Trail from")
             cu, cv = vessel_work.current_uv(scene)
             if cu or cv:
                 wrap(body, context, f"The sea's current here: {math.hypot(cu, cv):.2f} m/s.", icon="INFO")
