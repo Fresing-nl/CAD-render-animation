@@ -10958,6 +10958,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRVesselWork.trail_from": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRViewRender.denoise": {
    "default": true,
    "file": "blender/props.py",
@@ -12142,7 +12148,8 @@
     "blender/queue.py",
     "blender/rebake.py",
     "blender/states.py",
-    "blender/tour.py",
+    "blender/tour_sets/basics.py",
+    "blender/tour_sets/crane.py",
     "blender/web3d.py",
     "blender/web3d_film.py"
    ],
@@ -12258,7 +12265,7 @@
   },
   "fr_assets_small_": {
    "files": [
-    "pccheck/checks.py"
+    "pccheck/lines/app.py"
    ],
    "kind": "derived"
   },
@@ -12331,11 +12338,12 @@
     "blender/paths.py",
     "blender/setup_crane.py",
     "blender/tools.py",
-    "blender/tour.py",
+    "blender/tour_sets/cylinder.py",
+    "blender/tour_sets/linkage.py",
     "blender/tracks.py",
     "blender/web3d.py",
     "blender/xviews.py",
-    "pccheck/checks.py"
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -12586,7 +12594,7 @@
   "fr_cables_sea": {
    "files": [
     "blender/ui_paths.py",
-    "core/functions.py"
+    "core/functions/offshore.py"
    ],
    "kind": "name"
   },
@@ -12601,7 +12609,7 @@
     "blender/build.py",
     "blender/import_settings.py",
     "blender/ops_import.py",
-    "blender/tour.py",
+    "blender/tour_sets/import.py",
     "pccheck/stress.py"
    ],
    "kind": "derived"
@@ -12652,7 +12660,8 @@
     "blender/lessons/crane.py",
     "blender/lessons/mill.py",
     "blender/sheet.py",
-    "blender/tour.py"
+    "blender/tour.py",
+    "blender/tour_sets/basics.py"
    ],
    "kind": "derived"
   },
@@ -12759,7 +12768,7 @@
   "fr_cnc_air": {
    "files": [
     "blender/ui_gcode.py",
-    "core/functions.py"
+    "core/functions/cnc.py"
    ],
    "kind": "name"
   },
@@ -12780,8 +12789,9 @@
     "blender/copy.py",
     "blender/doublearm.py",
     "blender/toolchange.py",
-    "blender/tour.py",
-    "pccheck/checks.py"
+    "blender/tour_sets/doublearm.py",
+    "blender/tour_sets/tools.py",
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -12800,14 +12810,14 @@
   "fr_cnc_machine": {
    "files": [
     "blender/ui_gcode.py",
-    "core/functions.py"
+    "core/functions/cnc.py"
    ],
    "kind": "name"
   },
   "fr_cnc_operator": {
    "files": [
     "blender/ui_gcode.py",
-    "core/functions.py"
+    "core/functions/cnc.py"
    ],
    "kind": "name"
   },
@@ -12815,8 +12825,8 @@
    "files": [
     "blender/doublearm.py",
     "blender/toolchange.py",
-    "blender/tour.py",
-    "pccheck/checks.py"
+    "blender/tour_sets/atc.py",
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -12830,8 +12840,8 @@
    "files": [
     "blender/gcode.py",
     "blender/tools.py",
-    "blender/tour.py",
-    "pccheck/checks.py"
+    "blender/tour_sets/gantry.py",
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -13027,7 +13037,7 @@
   "fr_cw_b": {
    "files": [
     "blender/finishes.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "derived"
   },
@@ -13159,7 +13169,7 @@
     "blender/sea_view_cut.py",
     "blender/surroundings.py",
     "blender/tagged.py",
-    "blender/tour.py",
+    "blender/tour_sets/vessel.py",
     "blender/vessel_work.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
@@ -13542,9 +13552,9 @@
   "fr_fx_k": {
    "files": [
     "blender/finishes.py",
-    "blender/tour.py",
+    "blender/tour_sets/finishes.py",
     "core/assets_pack.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "derived"
   },
@@ -13565,9 +13575,9 @@
   "fr_fx_r": {
    "files": [
     "blender/finishes.py",
-    "blender/tour.py",
+    "blender/tour_sets/finishes.py",
     "core/assets_pack.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "derived"
   },
@@ -13671,8 +13681,8 @@
     "blender/build.py",
     "blender/lessons/mill.py",
     "blender/props.py",
-    "blender/tour.py",
-    "pccheck/checks.py"
+    "blender/tour_sets/marks.py",
+    "pccheck/lines/milling.py"
    ],
    "kind": "derived"
   },
@@ -13692,18 +13702,19 @@
     "blender/props.py",
     "blender/reimport.py",
     "blender/rule_sets.py",
-    "blender/tour.py",
+    "blender/tour_sets/finishes.py",
+    "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
     "blender/workshop_crane.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "choice"
   },
   "fr_has_texture": {
    "files": [
     "blender/mesh_import.py",
-    "blender/tour.py",
-    "pccheck/checks.py"
+    "blender/tour_sets/mesh.py",
+    "pccheck/lines/importing.py"
    ],
    "kind": "derived"
   },
@@ -14021,7 +14032,7 @@
   "fr_import_cached": {
    "files": [
     "blender/ui.py",
-    "core/functions.py"
+    "core/functions/import_.py"
    ],
    "kind": "name"
   },
@@ -14120,9 +14131,11 @@
     "blender/coolant.py",
     "blender/sea_detail.py",
     "blender/surroundings.py",
+    "blender/tour_sets/vessel.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
-    "blender/world.py"
+    "blender/world.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -14136,14 +14149,17 @@
     "blender/place.py",
     "blender/sea_detail.py",
     "blender/surroundings.py",
-    "blender/tour.py",
+    "blender/tour_sets/productvideo.py",
+    "blender/tour_sets/welds.py",
     "blender/ui_flex.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
     "blender/weather_sky.py",
     "blender/web3d_env.py",
     "core/libraries.py",
-    "pccheck/checks.py"
+    "pccheck/lines/animation.py",
+    "pccheck/lines/motion.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -14204,9 +14220,9 @@
   },
   "fr_length": {
    "files": [
-    "blender/tour.py",
+    "blender/tour_sets/welds.py",
     "blender/welds.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "derived"
   },
@@ -14356,7 +14372,7 @@
   "fr_liquid_lab": {
    "files": [
     "blender/liquid_lab.py",
-    "blender/tour.py"
+    "blender/tour_sets/liquid_lab.py"
    ],
    "kind": "derived"
   },
@@ -14403,7 +14419,7 @@
    "files": [
     "blender/materials.py",
     "core/assets_keep.py",
-    "pccheck/checks.py"
+    "pccheck/lines/app.py"
    ],
    "kind": "choice"
   },
@@ -14444,8 +14460,8 @@
   },
   "fr_mark": {
    "files": [
-    "blender/tour.py",
-    "core/functions.py"
+    "blender/tour_sets/crane.py",
+    "core/functions/help.py"
    ],
    "kind": "derived"
   },
@@ -14461,13 +14477,17 @@
     "blender/mesh_import.py",
     "blender/ops_export_mesh.py",
     "blender/section.py",
-    "blender/tour.py",
+    "blender/tour_sets/finishes.py",
+    "blender/tour_sets/flex_drawn.py",
+    "blender/tour_sets/marine.py",
+    "blender/tour_sets/mill.py",
     "blender/weather_look.py",
     "blender/web3d_drawn.py",
     "blender/weld_looks.py",
     "blender/welds.py",
     "blender/workshop_crane.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py",
+    "pccheck/lines/milling.py"
    ],
    "kind": "derived"
   },
@@ -14688,10 +14708,15 @@
     "blender/lessons/basics.py",
     "blender/lessons/crane.py",
     "blender/models_listing.py",
-    "blender/tour.py",
+    "blender/tour_sets/crane.py",
+    "blender/tour_sets/cutaway.py",
+    "blender/tour_sets/productvideo.py",
     "blender/ui_gear.py",
     "blender/ui_lifting.py",
-    "pccheck/checks.py"
+    "pccheck/lines/animation.py",
+    "pccheck/lines/app.py",
+    "pccheck/lines/lifting.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -14845,13 +14870,13 @@
   },
   "fr_pc_": {
    "files": [
-    "pccheck/checks.py"
+    "pccheck/lines/workspaces.py"
    ],
    "kind": "derived"
   },
   "fr_pc_sheet_": {
    "files": [
-    "pccheck/checks.py"
+    "pccheck/lines/lifting.py"
    ],
    "kind": "derived"
   },
@@ -14943,7 +14968,7 @@
    "files": [
     "blender/product_video.py",
     "blender/ui_motion.py",
-    "core/functions.py"
+    "core/functions/animation.py"
    ],
    "kind": "derived"
   },
@@ -14997,7 +15022,7 @@
     "blender/import_settings.py",
     "blender/lifting.py",
     "blender/ops_import.py",
-    "pccheck/checks.py"
+    "pccheck/lines/importing.py"
    ],
    "kind": "choice"
   },
@@ -15012,7 +15037,7 @@
   "fr_queue_schemes": {
    "files": [
     "blender/ui_motion.py",
-    "core/functions.py"
+    "core/functions/queue.py"
    ],
    "kind": "name"
   },
@@ -15043,7 +15068,7 @@
   "fr_reeved": {
    "files": [
     "blender/lifting_rope.py",
-    "blender/tour.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },
@@ -15060,7 +15085,7 @@
    "files": [
     "blender/ops_main.py",
     "blender/ui.py",
-    "pccheck/checks.py"
+    "pccheck/lines/animation.py"
    ],
    "kind": "derived"
   },
@@ -15129,7 +15154,7 @@
    "files": [
     "blender/lifting_rig.py",
     "blender/lifting_zones.py",
-    "blender/tour.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },
@@ -15283,7 +15308,7 @@
   "fr_sea_more": {
    "files": [
     "blender/ui_sea.py",
-    "core/functions.py"
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -15378,7 +15403,7 @@
   },
   "fr_setup_of": {
    "files": [
-    "blender/tour.py",
+    "blender/tour_sets/gantry.py",
     "blender/ui_setup.py"
    ],
    "kind": "derived"
@@ -15398,7 +15423,7 @@
   "fr_sht": {
    "files": [
     "blender/finishes.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "derived"
   },
@@ -15461,7 +15486,7 @@
    "files": [
     "blender/surroundings.py",
     "blender/web3d_env.py",
-    "pccheck/checks.py"
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -15594,7 +15619,7 @@
   "fr_stock": {
    "files": [
     "blender/web3d_stock.py",
-    "pccheck/checks.py"
+    "pccheck/lines/web3d.py"
    ],
    "kind": "derived"
   },
@@ -15649,7 +15674,7 @@
   "fr_texture": {
    "files": [
     "blender/texture_material.py",
-    "pccheck/checks.py"
+    "pccheck/lines/app.py"
    ],
    "kind": "choice"
   },
@@ -15673,7 +15698,7 @@
     "blender/machining.py",
     "blender/toolchange.py",
     "blender/trails.py",
-    "pccheck/checks.py"
+    "pccheck/lines/motion.py"
    ],
    "kind": "derived"
   },
@@ -15712,7 +15737,7 @@
     "blender/coolant.py",
     "blender/gcode.py",
     "blender/liquid.py",
-    "blender/tour.py"
+    "blender/tour_sets/crane.py"
    ],
    "kind": "derived"
   },
@@ -15725,7 +15750,7 @@
   },
   "fr_tour_export_": {
    "files": [
-    "blender/tour.py"
+    "blender/tour_sets/measure.py"
    ],
    "kind": "derived"
   },
@@ -15737,13 +15762,13 @@
   },
   "fr_tour_plan_": {
    "files": [
-    "blender/tour.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },
   "fr_tour_sheet_": {
    "files": [
-    "blender/tour.py"
+    "blender/tour_sets/lifting.py"
    ],
    "kind": "derived"
   },
@@ -15755,19 +15780,19 @@
   },
   "fr_tour_web3d_": {
    "files": [
-    "blender/tour.py"
+    "blender/tour_sets/crane.py"
    ],
    "kind": "derived"
   },
   "fr_tour_web3d_env_": {
    "files": [
-    "blender/tour.py"
+    "blender/tour_sets/vessel.py"
    ],
    "kind": "derived"
   },
   "fr_tour_web3d_light_": {
    "files": [
-    "blender/tour.py"
+    "blender/tour_sets/crane.py"
    ],
    "kind": "derived"
   },
@@ -15820,7 +15845,7 @@
   "fr_tube": {
    "files": [
     "blender/web3d.py",
-    "pccheck/checks.py"
+    "pccheck/lines/web3d.py"
    ],
    "kind": "derived"
   },
@@ -15857,8 +15882,13 @@
     "blender/build.py",
     "blender/models_listing.py",
     "blender/tour.py",
-    "pccheck/checks.py",
-    "pccheck/heavy.py"
+    "blender/tour_sets/crane.py",
+    "blender/tour_sets/vessel_work.py",
+    "pccheck/heavy.py",
+    "pccheck/lines/animation.py",
+    "pccheck/lines/looks.py",
+    "pccheck/lines/motion.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -15942,7 +15972,13 @@
   "fr_vessel_thrusters": {
    "files": [
     "blender/ui_vessel_motion.py",
-    "core/functions.py"
+    "core/functions/offshore.py"
+   ],
+   "kind": "name"
+  },
+  "fr_vessel_work_more": {
+   "files": [
+    "blender/ui_vessel_motion.py"
    ],
    "kind": "name"
   },
@@ -16021,7 +16057,7 @@
   "fr_waves": {
    "files": [
     "blender/surroundings.py",
-    "pccheck/checks.py"
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -16049,12 +16085,12 @@
    "files": [
     "blender/house_bake.py",
     "blender/toolbox_inbox.py",
-    "blender/tour.py",
+    "blender/tour_sets/weather.py",
     "blender/weather.py",
     "blender/weather_fx.py",
     "blender/weather_look.py",
     "blender/weather_sky.py",
-    "pccheck/checks.py"
+    "pccheck/lines/looks.py"
    ],
    "kind": "derived"
   },
@@ -16128,7 +16164,7 @@
    "files": [
     "blender/lessons/weather.py",
     "blender/ui_weather.py",
-    "core/functions.py"
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -16194,7 +16230,7 @@
     "blender/weld_cad.py",
     "blender/weld_looks.py",
     "blender/welds.py",
-    "pccheck/checks.py"
+    "pccheck/lines/web3d.py"
    ],
    "kind": "derived"
   },
@@ -16330,7 +16366,7 @@
     "blender/chips.py",
     "blender/liquid.py",
     "blender/machining.py",
-    "pccheck/checks.py"
+    "pccheck/lines/milling.py"
    ],
    "kind": "derived"
   },
@@ -16416,7 +16452,7 @@
   "fr_xview": {
    "files": [
     "blender/web3d_xview.py",
-    "pccheck/checks.py"
+    "pccheck/lines/web3d.py"
    ],
    "kind": "derived"
   },

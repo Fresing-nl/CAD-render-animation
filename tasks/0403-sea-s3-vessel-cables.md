@@ -106,6 +106,22 @@ starts at a speed the user sets, standard 0.5 m/s – one new saved field).
 B, C, D share no file; at most 3 at a time. Each subagent's brief starts "`git merge task/0403-sea-s3` in your worktree
 first".
 
+### Worker's plan (11 Dec 2026, on the branch before spawning)
+
+- **A (done by the worker, commit "piece A"):** `core/sea.turned`, `core/sea.motion_key` (`MOTION_FIELDS`),
+  `core/vessel_motion` – the prototype + `natural_periods` (Q2: roll period x sqrt(beam / 28 m) below 28 m, pitch
+  period x sqrt(length / 60 m) below 60 m, hulls down to 5 x 2 m – `SPEC_MIN`), `Settings.sea`, `key` (+ `|sea<hash>|v3`
+  only on a type), `HEADING_DEG`, `heading_of_deg`; `blender/sea_settings.spec` turned by `bow_az - 180` (cache key +
+  bow); `surroundings._need_bow` true on a type (the bow is read from the hull).
+- **B (worker):** `blender/vessel_motion.py`, `ui_vessel_motion.py`, `web3d_env.py` (its vessel only).
+- **C (subagent, worktree):** `core/catenary.py`, `blender/paths_sea.py`, new `tests/test_catenary_current.py`.
+  `paths_sea.current(scene)` = `core.sea.current_vector(surroundings.sea_spec(scene.fresing))` (world x / y, the Spec is
+  already turned to the bow), None for Custom or 0.
+- **D (subagent, worktree):** `core/vessel_work.py`, `blender/vessel_work.py`, new `tests/test_vessel_work_current.py`;
+  also `vessel_work.current_uv(scene)` (the current in the vessel frame) and a node helper for the trail's drift that
+  the worker wires into `surroundings._wake_shader` (surroundings stays the worker's).
+- **Worker after B–D:** surroundings (sea key, the wake wiring), `paths.water_key`, PC check, tour, functions, guide.
+
 ## Done when
 
 - [ ] **Custom unchanged:** a project on Calm / Rough / From the wind gets the same rig key, the same terms and the same

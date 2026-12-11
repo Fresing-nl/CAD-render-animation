@@ -62,12 +62,23 @@ def spec(scene_or_settings):
     if sea is None or sea.type == T.CUSTOM:
         return None
     v = values(s.id_data)
-    return _spec(sea.type, tuple(sorted(v.items())))
+    return _spec(sea.type, tuple(sorted(v.items())), _bow(s.id_data))
+
+
+def _bow(scene) -> float:
+    """The bow's scene azimuth (``surroundings.bow_az``; 180 = -x, the types' own frame)."""
+    from . import surroundings
+    try:
+        return float(surroundings.bow_az(scene))
+    except Exception:              # (an older project being read)
+        return 180.0
 
 
 @functools.lru_cache(maxsize=32)
-def _spec(type_id: str, items: tuple):
-    return T.spec_of(dict(items), T.colours_of(type_id))
+def _spec(type_id: str, items: tuple, bow_az: float = 180.0):
+    """The type's Spec, turned so its "Waves from" is seen from the bow wherever the bow points (task 0403: the types'
+    directions are written for a bow at -x, azimuth 180)."""
+    return sea_core.turned(T.spec_of(dict(items), T.colours_of(type_id)), float(bow_az) - 180.0)
 
 
 def title(scene) -> str:

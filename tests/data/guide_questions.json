@@ -69,6 +69,8 @@
  ["web page 3d model", ["web3d"]],
  ["section view", ["slice"]],
  ["boat rolling", ["vessel-motion"]],
+ ["cable leaning in the current", ["sea-current"]],
+ ["small boat in the harbour", ["vessel-on-type", "vessel-motion"]],
  ["person for scale", ["props"]],
  ["toolpath", ["toolpath"]],
  ["tool change", ["tool-changes"]],

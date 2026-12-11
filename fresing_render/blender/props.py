@@ -4177,6 +4177,19 @@ def _vessel_work_changed(self, context):
             print("Fresing Render: seabed update failed:", exc)
 
 
+def _vessel_trail_changed(self, context):
+    """Vessel at work > More > Trail from current (task 0403): only the sea's wake is built again."""
+    if context is None or context.scene is None:
+        return
+    from . import surroundings
+    s = context.scene.fresing
+    try:
+        if s.live_update and surroundings.wanted(s):
+            surroundings.ensure(context.scene, s)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: wake update failed:", exc)
+
+
 def _vessel_work_layout_changed(self, context):
     """A thruster's kind or joints changed: the sea's jets are worked out again."""
     if context is None or context.scene is None:
@@ -4238,6 +4251,12 @@ class FRVesselWork(bpy.types.PropertyGroup):
                                       "size of the jets follow it")
     thrusters: CollectionProperty(type=FRVesselThruster)
     thrusters_index: IntProperty(name="Thruster row", default=0, **_row_shows("thrusters", "thrusters_index"), description="The vessel's propellers and thrusters")
+    trail_from: FloatProperty(
+        name="Trail from current", default=0.5, min=0.0, soft_max=3.0, step=10, precision=2, unit="VELOCITY",
+        update=_vessel_trail_changed,
+        description="On an ocean type with a current: from this current on, a vessel lying still shows a faint trail "
+                    "of foam drifting downstream from its stern. Raise it to keep a still vessel's water clean; "
+                    "lower it to show the trail in a weaker current")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):
