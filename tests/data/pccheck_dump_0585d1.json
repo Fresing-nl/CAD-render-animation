@@ -4178,6 +4178,22 @@
    "code": "0306ae7b511d3601"
   },
   {
+   "id": "lifting.own_gear_use",
+   "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
+   "since": "0.2.471",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept with Use once, picked as the Spreader of a 3 t box (8 Lifting plan > Rigging, 'In this project' first), Hang on the hook – the yoke drawn with its own model (not boxes), its lugs under the legs within 1 cm, its row 'Own gear' with the WLL and each lug's share; then the box's CoG moved 0.6 m and the lugs given 2 t each: Hang on the hook refused with the lug's own WLL",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_own_gear_use",
+   "code": "052c595b7e5981a5"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -5315,6 +5331,7 @@
   "lifting_make",
   "lifting_multi_slider",
   "lifting_own_gear",
+  "lifting_own_gear_use",
   "lifting_path",
   "lifting_place",
   "lifting_plan",
@@ -5742,7 +5759,8 @@
    "app.view_nav",
    "make.parts_list",
    "scene.overhead_crane",
-   "maker.plan"
+   "maker.plan",
+   "lifting.own_gear_use"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6149,7 +6167,8 @@
     "app.view_nav",
     "make.parts_list",
     "scene.overhead_crane",
-    "maker.plan"
+    "maker.plan",
+    "lifting.own_gear_use"
    ],
    "heavy": [
     "heavy.scene",
@@ -6620,7 +6639,8 @@
    "app.view_nav",
    "make.parts_list",
    "scene.overhead_crane",
-   "maker.plan"
+   "maker.plan",
+   "lifting.own_gear_use"
   ]
  }
 }

@@ -1088,6 +1088,7 @@
 "lifting-equipment",
 "make-a-library",
 "navigate",
+"own-gear-use",
 "panel-gone",
 "remove",
 "render-problems",
@@ -5685,11 +5686,12 @@
 "lifting_own_gear"
 ],
 "pccheck": [
-"lifting.own_gear"
+"lifting.own_gear",
+"lifting.own_gear_use"
 ],
 "lesson": "",
 "since": "0.2.466",
-"changed": "",
+"changed": "0.2.471",
 "workspaces": [
 "lifting"
 ],
