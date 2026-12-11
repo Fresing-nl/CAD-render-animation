@@ -792,3 +792,21 @@ def test_two_phases_of_one_name_keep_their_own_keys():
     lift = pair()
     pr = MM.propose(lift, [MM.Pose("Move", MM.shift(0, 0, 1.0), 50), MM.Pose("Move", MM.shift(0, 0, 2.0), 50)])
     assert pr.keys == {"Move": [0.0, 50.0], "Move (2)": [50.0, 100.0]}
+
+
+def test_set_plan_gives_a_reopened_lift_the_same_moments_as_the_proposal():
+    """Task 0610: a project reopened reads the lead motions back (``set_motions``) and its saved poses with the public
+    ``set_plan`` – no Propose; the played moments and the planned shares are those of the proposal."""
+    lift = column(plumb_limit=2.0, plumb_by="J. Smit")
+    poses = upend(lift)
+    pr = MM.propose(lift, poses, keys=8)
+    again = column(plumb_limit=2.0, plumb_by="J. Smit")
+    again.set_motions(pr.machines, pr.seq, pr.start_values)
+    again.set_plan(MM.plan_from_data(MM.plan_to_data(poses)), pr.lowered)
+    for p in (0.0, 30.0, 70.0, 100.0):
+        a, b = lift.moment(p), again.moment(p)
+        for k in a.share:
+            assert b.share[k] == pytest.approx(a.share[k], abs=1.0)
+            assert b.plan_share[k] == pytest.approx(a.plan_share[k], abs=1.0)
+    with pytest.raises(MM.LiftError):
+        again.set_plan([])

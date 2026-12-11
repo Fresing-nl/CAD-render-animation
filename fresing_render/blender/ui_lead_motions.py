@@ -15,7 +15,7 @@ import bpy
 
 from ..core import lead_motions as core
 from ..core.words import plural
-from . import lead_motions
+from . import lead_motions, ui_lifting_multi
 
 UNITS_X = 20                         # the drop-down's width (UI units)
 
@@ -67,6 +67,7 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
         if not locked:                          # task 0333: nothing greyed in the Client view
             op = row.operator("fresing.lead_add_step", text="", icon="ADD")
             op.index = i
+        ui_lifting_multi.draw_shares(box, scene, lm)    # task 0610: a multi-crane lift's share bars (read-only)
     if len(s.exploded_views):                  # task 0480g: the exploded views, beside the lead motions (not joints)
         col.separator()
         xview_client.draw(col, context)
