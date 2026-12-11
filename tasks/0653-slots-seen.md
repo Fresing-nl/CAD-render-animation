@@ -1,6 +1,6 @@
 # 0653 – Jobs at once: use the limit GitHub really gives, found anew at every run
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0653-slots-seen`
+**Who:** worker · **Status:** running · **Branch:** `claude/zealous-meitner-dwonm1`
 **Started by:** lead, 11 Dec 2026 (owner 20:43) · **Model:** Opus · effort Medium · **Place:** Claude Code on the web
 **Area (only these):** `tools/ci_precheck.py` (`busy_slots`, `share`, the run summary's width line), `tools/ci_usage.py`
 (a "jobs at once" section), `tests/test_ci_tools.py` (append at the end), CLAUDE.md section 5 "Width" and the
