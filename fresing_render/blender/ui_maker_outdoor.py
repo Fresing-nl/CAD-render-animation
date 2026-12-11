@@ -1,0 +1,221 @@
+"""The Surroundings maker's **Outdoor** tab (task 0627b, DESIGN §3.6): drawn by ``ui_maker.draw_window`` in the
+maker window's page.
+
+Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, Detail, the points it will have, Grow…,
+Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
+Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
+(the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
+ragged edge), **4 View** (3D · Map · Through the camera), then greyed lines for what comes later. Steps 2–4 only
+with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
+that is always drawn (CLAUDE.md 6).
+"""
+
+from __future__ import annotations
+
+from ..core import terrain as T
+from ..core import units
+from . import ops_maker_terrain as OPS
+
+LATER = (("Plants and rocks", "OUTLINER_OB_FORCE_FIELD"), ("Roads", "IPO_LINEAR"), ("Water", "MOD_OCEAN"),
+         ("Buildings", "HOME"))
+_ICONS = {"pc": None}
+
+
+def _box_title(col, number, title, state=""):
+    from .ui_maker import _box_title as bt
+    bt(col, number, title, state)
+
+
+def _hint(layout, context, text):
+    from .ui import hint
+    hint(layout, context, text)
+
+
+def _mt():
+    from . import maker_terrain
+    return maker_terrain
+
+
+def swatch(rgb) -> dict:
+    """The keyword for a button's icon in a ground kind's colour (``rgb`` 0 … 1 or 0 … 255); Blender's own colour icon
+    where pictures cannot be made (a background run)."""
+    import bpy
+    try:
+        c = tuple(float(v) for v in rgb)[:3]
+        if max(c) > 1.0:
+            c = tuple(v / 255.0 for v in c)
+        if bpy.app.background:
+            raise RuntimeError("no icons in a background run")
+        key = "%02x%02x%02x" % tuple(int(round(v * 255)) for v in c)
+        if _ICONS["pc"] is None:
+            from bpy.utils import previews
+            _ICONS["pc"] = previews.new()
+        pc = _ICONS["pc"]
+        if key not in pc:
+            import numpy as np
+            n = 32
+            img = np.zeros((n, n, 4), np.float32)
+            img[3:-3, 3:-3, :3] = c                       # a square with a thin clear border, alpha 1 (premultiplied)
+            img[3:-3, 3:-3, 3] = 1.0
+            p = pc.new(key)
+            for size, pixels in (("icon_size", "icon_pixels_float"), ("image_size", "image_pixels_float")):
+                setattr(p, size, (n, n))
+                getattr(p, pixels).foreach_set(img.ravel())
+        return {"icon_value": pc[key].icon_id}
+    except Exception:  # noqa: BLE001 - a panel never breaks over an icon
+        return {"icon": "COLOR"}
+
+
+def free_icons() -> None:
+    if _ICONS["pc"] is not None:
+        from bpy.utils import previews
+        try:
+            previews.remove(_ICONS["pc"])
+        except Exception:  # noqa: BLE001
+            pass
+        _ICONS["pc"] = None
+
+
+def draw_area(col, context, t, more: bool) -> None:
+    scene = context.scene
+    o = scene.fresing.maker.outdoor
+    _box_title(col, "1", "Ground area", (_mt().summary(scene) or "made") if t is not None else "none yet")
+    if t is None:
+        _hint(col, context, "A ground round the machine: shape it with hills and brushes, paint it with 8 kinds of "
+                            "ground. The machine stands level on its own pad.")
+    if more:
+        col.row(align=True).prop(o, "size", expand=True)
+        if o.size == "TYPED":
+            row = col.row(align=True)
+            row.prop(o, "width")
+            row.prop(o, "depth")
+        col.row(align=True).prop(o, "step", expand=True)
+    else:
+        row = col.row(align=True)
+        for key in ("SMALL", "MEDIUM", "LARGE"):
+            row.prop_enum(o, "size", key)
+    w, d = OPS.size_of(o)
+    n = OPS.planned_points(w, d, float(o.step))
+    warn = OPS.planned_warning(n)
+    line = col.row(align=True)                    # always drawn: the panel stays still when the warning comes
+    line.active = False
+    line.label(text=f"{units.show(w, 'distance')} × {units.show(d, 'distance')} · {n / 1e6:.2f} million points"
+                    + (" – slow" if warn else ""), icon="ERROR" if warn else "NONE")
+    row = col.row()
+    row.scale_y = 1.4
+    if t is None:
+        row.operator("fresing.terrain_make", text="Make terrain", icon="WORLD", depress=True)
+    else:
+        row.operator("fresing.terrain_make", text="Make it again (replaces it)", icon="FILE_REFRESH")
+    if more and t is not None:
+        row = col.row(align=True)
+        row.operator("fresing.terrain_grow", icon="FULLSCREEN_ENTER")
+        row.operator("fresing.terrain_remove", icon="TRASH")
+    if more and warn:
+        _hint(col, context, warn)                 # at the bottom of the box: nothing under it moves
+
+
+def _brush_button(row, o, key, running):
+    item = o.bl_rna.properties["brush"].enum_items[key]
+    op = row.operator("fresing.terrain_brush", text="", icon=item.icon, depress=running and o.brush == key)
+    op.brush = key
+
+
+def draw_shape(col, context, t, more: bool) -> None:
+    scene = context.scene
+    o = scene.fresing.maker.outdoor
+    running = OPS.running()
+    name = o.bl_rna.properties["brush"].enum_items[o.brush].name
+    _box_title(col, "2", "Shape", f"brush: {name}" if running else "")
+    col.operator("fresing.terrain_hills", icon="RNDCURVE")
+    row = col.row(align=True)
+    row.scale_y = 1.3
+    for key in OPS.SIMPLE_BRUSHES + (OPS.MORE_BRUSHES if more else ()):
+        _brush_button(row, o, key, running)
+    c = col.column(align=True)
+    c.prop(o, "radius")
+    c.prop(o, "strength", slider=True)
+    if more:
+        c = col.column(align=True)
+        c.prop(o, "hardness", slider=True)
+        c.prop(o, "spacing", slider=True)
+        c.prop(o, "pressure")
+        row = col.row(align=True)
+        row.prop(o, "flatten_typed")
+        sub = row.row(align=True)
+        sub.active = o.flatten_typed
+        sub.prop(o, "flatten_height", text="")
+        _hint(col, context, "While you drag: Ctrl does the opposite (Lower while Raise), Shift smooths, [ and ] change "
+                            "the size, the wheel zooms, Esc or a right click ends the brush.")
+    col.separator()
+    off = bool(_mt().pad_off(scene))
+    row = col.row(align=True)                     # always drawn: the pad's state
+    row.alert = off
+    row.label(text="The machine has moved off its pad" if off else "The machine stands on its level pad",
+              icon="ERROR" if off else "CHECKMARK")
+    if more:
+        c = col.column(align=True)
+        c.prop(o, "pad_margin")
+        c.prop(o, "pad_slope")
+    col.operator("fresing.terrain_fit_pad", icon="PIVOT_BOUNDBOX", depress=off)
+
+
+def draw_ground(col, context, t, more: bool) -> None:
+    scene = context.scene
+    o = scene.fresing.maker.outdoor
+    running = OPS.running()
+    names = [_slot_name(t, i) for i in range(T.SLOTS)]
+    _box_title(col, "3", "Ground", names[o.slot])
+    grid = col.grid_flow(row_major=True, columns=2, even_columns=True, align=True)
+    for i in range(T.SLOTS):
+        op = grid.operator("fresing.terrain_slot", text=names[i], depress=o.slot == i,
+                           **swatch(_mt().slot_colour(scene, i)))
+        op.index = i
+    row = col.row(align=True)
+    for key, text, icon in (("PAINT", "Paint", "BRUSH_DATA"), ("ERASE", "Erase", "TRASH")):
+        op = row.operator("fresing.terrain_brush", text=text, icon=icon, depress=running and o.brush == key)
+        op.brush = key
+    if more:
+        c = col.column(align=True)
+        c.prop(o, "slot_kind", text=f"{names[o.slot]} is")
+        c.prop(o, "edge_noise", slider=True)
+
+
+def _slot_name(t, i: int) -> str:
+    try:
+        return str(t.slots[i].name)
+    except (AttributeError, IndexError, TypeError):
+        return T.default_slots()[i].name
+
+
+def draw_view(col, context) -> None:
+    o = context.scene.fresing.maker.outdoor
+    _box_title(col, "4", "View")
+    col.row(align=True).prop(o, "view", expand=True)
+
+
+def draw_later(col, context) -> None:
+    c = col.column(align=True)
+    c.active = False
+    for n, (title, icon) in enumerate(LATER, start=5):
+        c.label(text=f"{n}  {title} – a later update", icon=icon)
+
+
+def draw(layout, context) -> None:
+    """The Outdoor tab's page."""
+    scene = context.scene
+    if scene is None:
+        return
+    more = scene.fresing.maker.mode == "MORE"
+    t = OPS.terrain(scene)
+    draw_area(layout.box().column(), context, t, more)
+    if t is None:
+        box = layout.box().column()
+        box.active = False
+        _box_title(box, "2", "Shape, ground and view")
+        _hint(box, context, "Make the terrain first: then shape it, paint it and see it as a map.")
+    else:
+        draw_shape(layout.box().column(), context, t, more)
+        draw_ground(layout.box().column(), context, t, more)
+        draw_view(layout.box().column(), context)
+    draw_later(layout.box().column(), context)
