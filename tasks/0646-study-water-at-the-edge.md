@@ -1,6 +1,6 @@
 # 0646 – Study: the water at the edge – where the sea meets a wall, a hull, a pile or a shore; shallow water and its light (findings + prototype + pick page)
 
-**Who:** worker · **Status:** running · **Branch:** `claude/friendly-meitner-szh49p`
+**Who:** worker · **Status:** done – findings (pick page `tasks/0646_page/`) · **Branch:** `claude/friendly-meitner-szh49p`
 **Started by:** lead, 10 Dec 2026 (owner 22:36 + "Go" 22:57) · **Model:** Opus · effort High
 **Area:** findings only: this file (report), `tasks/0646/` (scripts, measurements), a pick page `tasks/0646_page/`
 (index.html + img/, short clips). Every push `[skip ci]`, touching only these and this task's TASKS.md row. **No
@@ -83,21 +83,77 @@ public product pictures may be looked at to see what users expect. Everything he
 
 ## Done when
 
-- [ ] today's edges judged with pictures; the findings with their sources
-- [ ] the prototypes with before / after, clips and numbers; the three ways of shallow-water light compared
-- [ ] "one sea" answered per prototype; who gets what; the ranked build-task table
-- [ ] the pick page with radios + Copy bar; report "In short" + "Open points"
-- [ ] TASKS.md: this row "done – findings (pick page `tasks/0646_page/`)"; pushed to `main` (`tasks/`-only,
+- [x] today's edges judged with pictures; the findings with their sources
+- [x] the prototypes with before / after, clips and numbers; the three ways of shallow-water light compared
+- [x] "one sea" answered per prototype; who gets what; the ranked build-task table
+- [x] the pick page with radios + Copy bar; report "In short" + "Open points"
+- [x] TASKS.md: this row "done – findings (pick page `tasks/0646_page/`)"; pushed to `main` (`tasks/`-only,
       `[skip ci]`)
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 10–11 Dec 2026, branch `claude/friendly-meitner-szh49p`. Findings only: no
+file of `fresing_render/` changed; the prototypes patch the app's sea at run time (`tasks/0646/proto.py`). The
+commercial add-on was never installed, opened or read.
 
 **In short:**
+- **Today's edges** (section 1 of the page): a plain cut where the sea meets the quay wall, the hull and the pile;
+  today's hull-foam strip reads as a grey sheet, and it also puts a white patch round the crane on the water plane; on
+  a beach the sea stands as a 1–2 m blue wall on the sand; from under water a black ceiling over sand lit as in open
+  air; from above, the bottom of shallow water is not seen at all.
+- **The waterline (W1, recommended):** a wet band from the sea's own rows at each point of the part (a fresh film, drips,
+  a lighter band up to the reach of recent crests), plus a lace of edge foam only round parts that go down through the
+  water (Geometry Nodes, by distance). One sea: the band reads the same rows the sea draws. Light form (16 strongest
+  rows): **1.04–1.24 ×** today – inside 1.3 ×.
+- **Reflected waves at a wall (W2, recommended):** a mirrored copy of the Spec's rows near the wall, R 0.9, fading over
+  1.5 wavelengths – the cross-hatch of a real quay comes out by itself. Costs 1.21 × with all rows (included in the
+  light form above).
+- **Shore (E+ into 0597's E2 / E3):** depth per point by rays, waves taper (capped at 0.78 × depth), see-through
+  water, surf band, the run-up edge from Stockdon (North Sea type: R2 0.94 m), dark wet sand and a glossy sheet.
+- **Light in shallow water, three ways (+ MNEE):** today's "off" is pale with no net; Cycles' caustics give a darker,
+  smooth bottom with no net and are switched off in animation frames anyway; MNEE does nothing with the app's sun (the
+  sky's disc, not a lamp) and, with a lamp added, gives faint blotches at 2 × the cost; **the pattern worked out from
+  the Spec itself on the water's shadow rays** gives a clear net that survives animation frames, for 1.12–1.20 × on
+  top of see-through water. Recommended.
+- **The cost that breaks the rule:** see-through shallow water (the bottom rendered at all) costs **1.7–2.3 ×** where
+  the water is clear and shallow, nothing where the sea is deep. **That needs the owner's yes** (question "clear" on
+  the page); W3 waits for it.
+- **Build tasks, ranked:** W1 waterline (waits for 0578), W2 reflected waves (after W1, same files), W3 clear shallow
+  water + the light net (your yes; with or before 0597's F1), E+ the shore's look (in 0597's E2 / E3), S a study of
+  breaking waves (after E1, not starred). Who gets what: section 8 (Sea lane, 0597 E / F1, 0631, 0633, 0638, 0641).
+- **Pick page:** `tasks/0646_page/index.html` – 7 questions with ★ on the recommendation, 5 build-task ticks, Copy
+  bar (`0646 pick: …`), 6 before / after clips.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card, Cycles on the processor; invented models only – the
+test crane, an invented monopile, an invented 1:12 beach; the app as on `main` 10 Dec):
+- Timing: 960 × 540, 16 samples, denoiser on, every case rendered twice with today and the prototype alternating and
+  nothing else running; the mean counts (spread ≤ 0.5 s). Quay Bft 5: today 14.8 s; wet band 1.12 ×, edge foam 1.02 ×,
+  reflection 1.21 ×, all three 1.49 × (64 rows) / 1.35 × (16) / **1.19 ×** (light: band + reflection shading 16 rows);
+  animation frame 1.24 ×. Quay wall: 1.46 / 1.33 / **1.21 ×**. Hull close: 1.07 / 1.04 ×. Pile close: 1.22 / 1.07 ×.
+  Foam by occlusion (the alternative): 1.39 ×. Shore 1.72–1.94 ×, under water 2.26 ×, from above: off 1.84 ×,
+  Cycles 2.49 ×, MNEE 3.74 ×, the pattern 2.17 × (all against today's opaque water).
+- Set-up (Python, once per Build): 0.3–4 s for the light waterline; 17–21 s for the shore (a build keeps the light
+  pattern's means as a table per ocean type: 0 s). Peak memory + 0–60 MB at 960 px (~800–940 MB in all).
+- Playing, one frame change: quay 13.6 → 21.1 ms, pile 28.5 → 23.1 ms (today's hull-foam patch left out), shore
+  30.9 → 53.4 ms (depth rays; a build reads the depth once).
+- Pictures 1920 × 1080, 24 samples (2–7 min each); clips 480 × 270, 48 frames, 12 samples, animation settings.
+- The page checked in Chromium at 1280 and 390 px (`tasks/0646/check_page.js`): no sideways scroll, no broken
+  picture, no script error, the Copy line follows every radio and tick, the big view opens.
+- Two faults found and fixed during the work: the sea's place was read before Blender had worked it out (the
+  first after-pictures had the band in the wrong place; re-rendered), and the first timings ran beside other renders
+  (all numbers above come from the clean run).
 
 **Open points / follow-up tasks:**
+- **Owner's yes needed** on see-through shallow water (1.7–2.3 × where clear and shallow) – W3 waits for it.
+- Nothing measured on a graphics card: the owner's RTX 3090 may give other ratios (the page's section 9 says what to
+  compare).
+- Sources were read through web-search results (Wikipedia and coastalwiki.org are refused by this session's network);
+  each finding names its URL. Blender's manual was read directly.
+- MNEE's lamp was aimed like the sky's sun by hand; a closer aim would not change the verdict (no net, 2 × cost).
+- The North Sea type's shore water may look too clear; W3 / E+ should tie clarity to the ocean type.
+- The wet band's reach at a reflecting wall (× 1.9) is to be capped at the wall's height in W1 / W2.
+- Breaking waves were not prototyped (they need 0597's E1 crest lines): study S.
+- 0578 (its foam rule: no ring round fixed piles) is not on `main` yet – W1 waits for it; 0597's report is still on
+  its branch.
