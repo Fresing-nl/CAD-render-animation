@@ -55,6 +55,7 @@ def _stub_terrain():
         return scene.name
 
     m.take_the_floor = lambda scene: ""
+    m.problem = lambda scene: ""
 
     def current(scene):
         return m.live.get(key(scene))

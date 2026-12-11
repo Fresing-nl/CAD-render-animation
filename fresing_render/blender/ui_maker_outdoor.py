@@ -80,7 +80,12 @@ def draw_area(col, context, t, more: bool) -> None:
     scene = context.scene
     o = scene.fresing.maker.outdoor
     _box_title(col, "1", "Ground area", (_mt().summary(scene) or "made") if t is not None else "none yet")
-    if t is None:
+    bad = _mt().problem(scene) if t is None else ""
+    if bad:                                       # a terrain in the project that cannot be read: say so, in red
+        row = col.row()
+        row.alert = True
+        row.label(text=bad[:90] + ("…" if len(bad) > 90 else ""), icon="ERROR")
+    elif t is None:
         _hint(col, context, "A ground round the machine: shape it with hills and brushes, paint it with 8 kinds of "
                             "ground. The machine stands level on its own pad.")
     if more:
