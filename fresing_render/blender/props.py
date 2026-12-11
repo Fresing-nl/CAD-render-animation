@@ -5226,12 +5226,24 @@ def _lift_zones_changed(self, context):
     lifting_zones.changed(context.scene if context else None)
 
 
+class FROwnGear(bpy.types.PropertyGroup):
+    """Task 0606: an own piece of lifting gear kept in this project (Make lifting gear > Use once): the item's copy
+    (``core/lifting_own.project_copy``) and its model as one mesh in its own frame – never a link to the library, so
+    the project opens on any PC."""
+    data: StringProperty(default="", description="The item's copy (core/lifting_own.project_copy) as JSON")
+    mesh: PointerProperty(type=bpy.types.Mesh, description="The item's model as one mesh, in the item's own frame")
+    revision: IntProperty(default=1, min=1, description="The item's revision: raised each time Use once replaces it "
+                                                        "with other numbers")
+
+
 class FRLifting(bpy.types.PropertyGroup):
     """The project's lifting plan (8 Lifting plan)."""
     cranes: CollectionProperty(type=FRLiftCrane)
     crane_index: IntProperty(name="Crane row", default=0, **_row_shows("cranes", "crane_index"),
         description="Which row of the crane list is selected")
     loads: CollectionProperty(type=FRLiftLoad)
+    own_gear: CollectionProperty(type=FROwnGear, description="Own lifting gear kept in this project (Make lifting "
+                                                              "gear > Use once, task 0606)")
     load_index: IntProperty(name="Load row", default=0, **_row_shows("loads", "load_index"),
         description="Which row of the load list is selected")
     pick: StringProperty(default="", description="The library item Place… places")
@@ -6485,7 +6497,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
-           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FRLifting,
+           FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
            FRExplodedPart, FRExplodedView,

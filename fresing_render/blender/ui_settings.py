@@ -49,6 +49,15 @@ def draw_general(layout, context) -> None:
     layout.separator()
     from . import render_pace
     render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
+    layout.separator()
+    draw_own_gear(layout, context, p)               # task 0606: Make lifting gear's first button
+
+
+def draw_own_gear(layout, context, p) -> None:
+    """Task 0606: Settings > General > Own lifting gear – which Keep button of Make lifting gear is first and blue."""
+    col = layout.column()
+    col.label(text="Own lifting gear", icon="OUTLINER_OB_ARMATURE")
+    col.row().prop(p, "own_gear_keep", expand=True)
 
 
 def draw_text_size(layout, context) -> None:
