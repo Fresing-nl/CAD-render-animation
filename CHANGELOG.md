@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.462 – 11 Dec 2026 – Foam only round what floats (task 0578)
+
+- **Foam only round what floats.** On the open sea the white foam strip at the waterline went round everything near
+  the water at once: with a wind park loaded it became a white band kilometres long round the turbines' feet. Now each
+  floating model (a ship, a work boat, a barge) gets its own strip round its own hull, and fixed piles, monopiles,
+  jackets and models marked as scenery or Still get none. A ship on its own looks exactly as before.
+
 ## 0.2.461 – 11 Dec 2026 – Faster automatic tests (about 125 short jobs) (task 0583d)
 
 The automatic tests on GitHub are cut into about 125 short jobs that all run at once, so – when GitHub has the machines free – a full test run takes about
