@@ -95,7 +95,9 @@ def scale() -> float:
 def _key(scene, lm):
     rows = tuple((r.kind, r.child, r.joint, round(r.start, 4), round(r.end, 4), round(r.child_from, 4),
                   round(r.child_to, 4), round(r.v0, 6), round(r.v1, 6)) for r in lm.rows)
-    return lm.name, rows, lm.rows_index, len(scene.fresing.lead_motions), len(scene.fresing.joints)
+    # the other lead motions' names: a bar's lead motion renamed into place is no longer "not there"
+    return (lm.name, rows, lm.rows_index, tuple(m.name for m in scene.fresing.lead_motions),
+            len(scene.fresing.joints))
 
 
 def bars_of(scene, lm) -> list:
@@ -145,6 +147,17 @@ def warnings(scene, lm) -> list:
             STATE["refused"] = ""
         STATE["warn_key"] = key
     return STATE["warn"]
+
+
+def say(lm, text: str) -> None:
+    """A refusal said on ``lm``'s warning line (only that lead motion's line says it)."""
+    STATE["refused"], STATE["refused_lm"] = text, (lm.name if lm is not None and text else "")
+
+
+def refusal(lm) -> str:
+    """What is said on ``lm``'s warning line instead of its warnings ("" = nothing)."""
+    text = STATE.get("refused") or ""
+    return text if text and lm is not None and STATE.get("refused_lm") == lm.name else ""
 
 
 def put_after_pair(scene, lm) -> tuple:

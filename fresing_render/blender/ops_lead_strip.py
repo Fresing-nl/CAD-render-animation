@@ -3,7 +3,7 @@
 ``fresing.lead_bar_drag`` sits first in the "Text" keymap (left mouse press); outside the lead motions window's strip
 its poll is False and the press goes to Blender as before. A press on a bar selects its row (the page shows its
 details) and drags it; on a stop's tick it drags the stop; on the ruler it drags the slider (the model follows,
-children too). The rows change while the mouse moves – the model follows live through ``lead_motions.row_changed``,
+children too). The rows change while the mouse moves – the model follows live through ``lead_motions.apply``,
 once per move – and the drag is ONE undo step at the release. Esc / right mouse put it back.
 
 ``fresing.lead_bar_hover`` (mouse moves in "Text", passes every move on): the outline, the cursor and the hover line.
@@ -88,11 +88,11 @@ class Drag:
             if not 0 <= self.index < len(lm.stops):
                 return ""
             st = lm.stops[self.index]
-            at = S.stop_dragged(self.before, d, shift, self.points, self.ppp)
+            at = S.stop_dragged(self.before, d, shift, self.points, self.ppp, self.lay.scale)
             if abs(st.at - at) > 1e-6:
                 st.at = at
             return f"Stop “{st.name}” at {at:.0f} %"
-        s, e = S.dragged(*self.before, self.part, d, shift, self.points, self.ppp)
+        s, e = S.dragged(*self.before, self.part, d, shift, self.points, self.ppp, self.lay.scale)
         self.set(s, e)
         return f"{s:.0f}–{e:.0f} % of the slider"
 
@@ -219,6 +219,17 @@ class FRESING_OT_lead_bar_hover(bpy.types.Operator):
 # the window's buttons (core maths of 0572a; rows written with lead_motions.set_rows; one undo each)
 # ---------------------------------------------------------------------------
 
+def _usable(windows) -> list:
+    """Every bar at least ``MIN_W`` wide (a lead motion that moves nothing takes 0 s at its own pace), inside 0–100 %."""
+    out = []
+    for a, b in windows:
+        if b - a < S.MIN_W:
+            a = min(a, 100.0 - S.MIN_W)
+            b = a + S.MIN_W
+        out.append((round(a, 3), round(b, 3)))
+    return out
+
+
 def _windows_to_rows(scene, lm, windows) -> None:
     c = lead_motions.to_core(lm)
     core.set_windows(c, windows)
@@ -273,8 +284,8 @@ class FRESING_OT_lead_bars(bpy.types.Operator):
         if self.do == "ALL":
             w = core.all_at_once(c)
         elif self.do == "SEQ":
-            w = core.one_after_another(c, lead_motions.lib_of(sc), by_time=self.pace,
-                                       overlap=sc.fresing.lead_overlap)
+            w = _usable(core.one_after_another(c, lead_motions.lib_of(sc), by_time=self.pace,
+                                               overlap=sc.fresing.lead_overlap))
         elif self.do == "PAUSE":
             if not 0 <= lm.rows_index < len(lm.rows):
                 self.report({"WARNING"}, "Pick the bar the pause comes after (click it in the strip or the list)")
@@ -284,8 +295,19 @@ class FRESING_OT_lead_bars(bpy.types.Operator):
             if not (0 <= self.i < len(lm.rows) and 0 <= self.j < len(lm.rows)):
                 return {"CANCELLED"}
             w = core.put_after(c, self.i, self.j)
+            a, b = w[self.j]
+            if b - a < S.MIN_W:          # the earlier bar ends at 100 %: it gives up room for the later one
+                s0, e0 = w[self.i]
+                width = max(S.MIN_W, float(lm.rows[self.j].end) - float(lm.rows[self.j].start))
+                cut = round(max(s0 + S.MIN_W, 100.0 - width), 3)
+                w[self.i], w[self.j] = (s0, cut), (cut, round(min(100.0, cut + width), 3))
         else:
-            lead_motions.set_stops(lm, core.stops_at_bar_ends(c))
+            # the bar ends' stops, and every stop of the user's own that is not at a bar's end (a mark kept)
+            new = core.stops_at_bar_ends(c)
+            names = {st.name for st in new}
+            kept = [core.Stop(st.name, float(st.at)) for st in lm.stops
+                    if st.name not in names and all(abs(float(st.at) - n.at) > 0.05 for n in new)]
+            lead_motions.set_stops(lm, sorted(new + kept, key=lambda st: st.at))
             lead_strip.redraw()
             return {"FINISHED"}
         _windows_to_rows(sc, lm, w)
@@ -310,17 +332,17 @@ class FRESING_OT_lead_add_child(bpy.types.Operator):
     def execute(self, context):
         lead_strip.warnings(context.scene, _lm(context))   # (worked out now, so the refusal below stays said)
         if not self.child:
-            lead_strip.STATE["refused"] = "Pick the lead motion to add first (the field left of Add)."
+            lead_strip.say(_lm(context), "Pick the lead motion to add first (the field left of Add).")
             self.report({"WARNING"}, lead_strip.STATE["refused"])
             return {"CANCELLED"}
         try:
             lead_motions.add_child_row(context.scene, _lm(context), self.child)
         except RuntimeError as exc:
-            lead_strip.STATE["refused"] = str(exc)
+            lead_strip.say(_lm(context), str(exc))
             self.report({"WARNING"}, str(exc))
             _redraw_window(context)
             return {"CANCELLED"}
-        lead_strip.STATE["refused"] = ""
+        lead_strip.say(None, "")
         return {"FINISHED"}
 
 
@@ -383,7 +405,7 @@ class FRESING_OT_lead_record_bars(bpy.types.Operator):
         lm = _lm(context)
         if not self.stop:
             lead_strip.record_start(sc, lm)
-            lead_strip.STATE["refused"] = ""
+            lead_strip.say(None, "")
             _redraw_window(context)
             return {"FINISHED"}
         events, secs = lead_strip.record_stop()
@@ -395,15 +417,14 @@ class FRESING_OT_lead_record_bars(bpy.types.Operator):
             (rows if ok else left).append(r if ok else why)
         _redraw_window(context)
         if not rows:
-            lead_strip.STATE["refused"] = (left[0] if left else
-                                           "No slider was dragged while recording: nothing to make bars of.")
+            lead_strip.say(lm, left[0] if left else "No slider was dragged while recording: nothing to make bars of.")
             self.report({"WARNING"}, lead_strip.STATE["refused"])
             return {"CANCELLED"}
         lead_motions.set_rows(lm, rows)
         lm.seconds = max(0.1, round(secs, 1))
         lead_motions.set_position(lm, 100.0, move=False)
         lead_strip.warnings(sc, lm)               # (the new rows' warnings first: they would clear what is said)
-        lead_strip.STATE["refused"] = (f"Left out: {left[0]}" if left else "")
+        lead_strip.say(lm, f"Left out: {left[0]}" if left else "")
         lead_strip.redraw()
         return {"FINISHED"}
 

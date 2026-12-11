@@ -104,10 +104,11 @@ def layout(bars, width: float, height: float, scale: float = 1.0, stops=()) -> L
     lay = Layout(width, height, scale, lane, stops=[(k, float(a)) for k, a in enumerate(stops)])
     y = height - RULER_H * scale - LANE_GAP * scale
     for b in bars:
-        if y - lane < HINT_H * scale:
+        if y - lane < HINT_H * scale - 1e-6:            # (a lane squeezed to exactly the room left fits)
             lay.hidden += 1
             continue
-        x0, x1 = lay.x_of(b.start), lay.x_of(b.end)
+        a, e = sorted((float(b.start), float(b.end)))   # a row typed with Starts at after Ends at: its window
+        x0, x1 = lay.x_of(a), lay.x_of(e)
         if x1 - x0 < MIN_PX * scale:                    # a bar of (nearly) 0 %: still to be seen and grabbed
             m = (x0 + x1) / 2
             x0, x1 = m - MIN_PX * scale / 2, m + MIN_PX * scale / 2
@@ -157,48 +158,58 @@ def snap_points(bars, index: int, stops=()) -> list:
     return sorted(out)
 
 
-def _snap(v: float, points, px_per_pct: float) -> float:
+def _snap(v: float, points, px_per_pct: float, scale: float = 1.0) -> float | None:
+    """The point within ``SNAP_PX`` (screen px at UI scale 1) of ``v``, or None."""
     best = None
     for p in points:
         d = abs(p - v) * px_per_pct
-        if d <= SNAP_PX and (best is None or d < best[0]):
+        if d <= SNAP_PX * scale and (best is None or d < best[0]):
             best = (d, p)
-    return best[1] if best else v
+    return best[1] if best else None
+
+
+def _place(v: float, shift: bool, points, px_per_pct: float, scale: float) -> float:
+    """Shift: the nearest point in reach; else (and when none is in reach) whole per cent."""
+    p = _snap(v, points, px_per_pct, scale) if shift else None
+    return p if p is not None else round(v / STEP) * STEP
 
 
 def dragged(start: float, end: float, part: str, d_pct: float, shift: bool = False, points=(),
-            px_per_pct: float = 1.0) -> tuple[float, float]:
-    """The bar's new (start, end) after the mouse moved ``d_pct`` % since the press."""
-    s0, e0 = float(start), float(end)
+            px_per_pct: float = 1.0, scale: float = 1.0) -> tuple[float, float]:
+    """The bar's new (start, end) after the mouse moved ``d_pct`` % since the press: whole per cent (Shift: the nearest
+    other bar's end, stop or quarter in reach), always inside 0–100 % and at least ``MIN_W`` wide when an end moved."""
+    s0, e0 = sorted((float(start), float(end)))
     w = e0 - s0
     if part == BODY:
         s = s0 + d_pct
-        if shift:                               # its start, else its end, to the nearest point
-            a = _snap(s, points, px_per_pct)
-            b = _snap(s + w, points, px_per_pct)
-            s = a if a != s else (b - w if b != s + w else s)
+        a = _snap(s, points, px_per_pct, scale) if shift else None
+        b = _snap(s + w, points, px_per_pct, scale) if shift and a is None else None
+        if a is not None:
+            s = a
+        elif b is not None:
+            s = b - w
         else:
             s = round(s / STEP) * STEP
         s = min(max(s, 0.0), 100.0 - w)
         return round(s, 3), round(s + w, 3)
     if part == START:
-        s = s0 + d_pct
-        s = _snap(s, points, px_per_pct) if shift else round(s / STEP) * STEP
-        s = min(max(s, 0.0), e0 - MIN_W)
-        return round(s, 3), e0
+        s, e = min(_place(s0 + d_pct, shift, points, px_per_pct, scale), e0 - MIN_W), e0
+        if s < 0.0:                                     # a bar under 1 % at 0 %: its end goes along
+            s, e = 0.0, max(e0, MIN_W)
+        return round(s, 3), round(e, 3)
     if part == END:
-        e = e0 + d_pct
-        e = _snap(e, points, px_per_pct) if shift else round(e / STEP) * STEP
-        e = max(min(e, 100.0), s0 + MIN_W)
-        return s0, round(e, 3)
+        s, e = s0, max(_place(e0 + d_pct, shift, points, px_per_pct, scale), s0 + MIN_W)
+        if e > 100.0:                                   # a bar under 1 % at 100 %: its start goes along
+            s, e = min(s0, 100.0 - MIN_W), 100.0
+        return round(s, 3), round(e, 3)
     return s0, e0
 
 
-def stop_dragged(at: float, d_pct: float, shift: bool = False, points=(), px_per_pct: float = 1.0) -> float:
+def stop_dragged(at: float, d_pct: float, shift: bool = False, points=(), px_per_pct: float = 1.0,
+                 scale: float = 1.0) -> float:
     """A stop's new place after the mouse moved ``d_pct`` % since the press: whole per cent inside 0–100 %, Shift
-    snaps to the bars' ends and the quarters."""
-    v = float(at) + d_pct
-    v = _snap(v, points, px_per_pct) if shift else round(v / STEP) * STEP
+    snaps to the bars' ends and the quarters in reach."""
+    v = _place(float(at) + d_pct, shift, points, px_per_pct, scale)
     return round(min(max(v, 0.0), 100.0), 3)
 
 

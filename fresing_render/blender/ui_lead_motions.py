@@ -248,7 +248,7 @@ def warning_line(scene, lm) -> tuple[str, bool, str, tuple]:
     """(text, red, tooltip with all of them, (i, j) for Put it after or ()) of the warning line (task 0572c)."""
     from . import lead_strip
     warn = lead_strip.warnings(scene, lm)
-    refused = lead_strip.STATE.get("refused") or ""
+    refused = lead_strip.refusal(lm)
     if refused:
         return refused, True, refused, ()
     if not warn:
@@ -302,7 +302,7 @@ def draw_bars(col, context, scene, lm) -> None:
         lab.label(text=lines[k] if k < len(lines) else "",
                   icon=("ERROR" if red else "CHECKMARK") if k == 0 else "BLANK1")
     line = box.row(align=True)
-    more = len(lead_strip.warnings(scene, lm)) - 1 if not lead_strip.STATE.get("refused") else 0
+    more = len(lead_strip.warnings(scene, lm)) - 1 if not lead_strip.refusal(lm) else 0
     sub = line.row(align=True)
     sub.active = more > 0 or len(lines) > 1
     sub.operator("fresing.lead_warnings", text=f"+{more} more" if more > 0 else "All warnings")
