@@ -5,6 +5,34 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.471 – 12 Dec 2026 – Your own lifting gear in a plan (task 0607)
+
+- Lifting gear you made with **Make lifting gear** (a spreader, frame or yoke) now shows in 8 Lifting plan > Rigging
+  like the built-in gear: gear kept in this project with "Use once" comes first ("In this project"), then your library.
+- On the hook it is drawn with its own model, its lifting points under the sling legs.
+- The checks get a row "Own gear" with its WLL and each point's share; Hang on the hook refuses when one point would
+  carry more than its own WLL. The plan sheet names the gear, its WLL and the angle limit.
+- When your library has a newer version of gear the project keeps, the panel says so: **Use the new one** swaps it in
+  one step (Ctrl+Z puts the old one back).
+
+## 0.2.470 – 11 Dec 2026 – Slings round a part: the groundwork (task 0604a)
+
+Nothing to see yet: the app can now keep a sling that goes round a part of the load (a pipe, a beam) in the project,
+work out how it hangs, draw it with the sling's own look and keep it through a model update. It can also slide one
+such sling along its part until the load hangs level. The buttons, the picture in the Lifting gear window and the
+clicks on the load follow in the next tasks.
+
+## 0.2.469 – 11 Dec 2026 – The function list in one file per family (task 0585d2)
+
+Nothing changes for you: the list of the app's functions moved from one 1,600-line file into one file per family
+(Import, Looks, Motion, …), so the next tasks can add their functions without getting in each other's way. The list is
+the same, in the same order.
+
+## 0.2.468 – 11 Dec 2026 – The PC check's lines in one file per area (task 0585d1)
+
+Nothing changes for you: the PC check's lines moved from one 12,000-line file into ten files, one per area, so
+the next tasks can add their lines without getting in each other's way. The check runs the same lines in the same order.
+
 ## 0.2.467 – 11 Dec 2026 – Multi-crane lift: one slider for the whole lift (task 0610)
 
 - **New: a multi-crane lift in your project.** Propose works out each crane's lead motions for the lift and gives the

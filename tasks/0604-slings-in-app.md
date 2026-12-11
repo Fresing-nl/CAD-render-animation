@@ -51,7 +51,7 @@ models:** each piece's header below.
 
 ## 0604a – Slings round a part W3 P0: the app's API (the stored end, solve, draw, model update, balance)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0604a-wrap-api`
+**Who:** worker · **Status:** done (11 Dec, 0.2.470) · **Branch:** `task/0604a-wrap-api`
 **Model:** Opus · effort High · **Area:** new `blender/lifting_wrap.py`, `blender/props.py` (additions only),
 `tests/data/compat/fields.json`, `blender/lifting.py` (one line in `after_model_update`), `core/lifting_wrap.py`
 (additive: `balance`), new `tests/test_lifting_wrap_app.py`, new `tests/test_lifting_wrap_balance.py`.
@@ -93,11 +93,70 @@ core and drawn with 0603's shapes, riding with the part, kept through a model up
 Any button, the canvas, the window's click, Rigging (0604b–e); `core/lifting_shapes.py` (0603's – call it, don't change
 it; a fault there goes in the report).
 
+
+### Report (0604a – done 11 Dec 2026)
+
+**What changed**
+- **New `blender/lifting_wrap.py`** – the calls of DESIGN.md "Interfaces": `end_ids`, `point_of`, `mesh_local` /
+  `mesh_world`, `spot_of_hit`, `pick` / `pick_ray` (refusals "Not the load – …", "Nothing under the mouse – …"),
+  `forget_end`, `preview`, `filled`, `ends`, `solve`, `draw`, `put_on` (red = `blocked`, draws nothing), `take_off`
+  (only the wraps; lift-point rigging stays), `words`, `check_spots`, `after_model_update`, `balance`; also
+  `rest_world` / `rest_cog` (a load on the hook is worked out where it stood – also while the hang's constraints are
+  off during a model update), `outline_of`, `pieces`, `mesh_of`, `drawn`.
+- **Drawn with 0603's `sling_round_part(path, None, detail, outline=)`** – `outline` = the part's convex section in the
+  path's plane, worked out again from the part's mesh (`outline_of`). One object per sling: near + far in one mesh
+  (face attribute `fr_lod` 1 / 2, the props-for-scale modifier "FR prop detail" – task 0155), material slots
+  textile (0603's `sling_round` / `sling_web` look in the WLL colour) · chain steel · a chain choke's hook (red paint) ·
+  edge pads (black webbing); `custom_normal`, `fr_sling`, `fr_sling_w` per point. The mesh is in the part's own
+  coordinates, parented to the part with identity matrices: it rides with the load, nothing per frame.
+- **`core/lifting_wrap.balance`** (additive, + `pitch_of`, `_fresh`, `LEVEL`, `LEVEL_SAID`, `BALANCE_STEP`): a secant
+  search on the part's pitch; one end starts under the CoG. Says in words when that end cannot level the load (it would
+  leave the part / it carries nothing / > 0.1° left). The ends handed in are not changed.
+- **`props.py`:** `FRLiftWrap` (`node`, `obj`, `co`, `axis` + `name`) and `FRLiftLoad.wraps` – additions only (the
+  class on its own new line in `CLASSES`, before `FRLiftLoad`). `fields.json`: 5 choices + `name` name + key `fr_wrap`
+  derived; **only these 7 lines** – `--record` also rewrote ~30 unrelated key file lists (stale since the tour split
+  0585d3); left out to keep merges clean (`compat_fields.py` says OK).
+- **`lifting.py`:** `after_model_update` calls `lifting_wrap.after_model_update` (notes added) **before**
+  `lifting_rig.after_model_update` puts the hang back – the load is at rest then; `forget()` drops the part-mesh cache
+  (every `load_post`).
+- **After a model update** (answer 3): each wrap to its part's new object by uid; a gone part → `obj` None (red); a
+  changed spot → amber; a set that was drawn is drawn again with the hook it hung from (stored in `fr_wrap`), or taken
+  off with a note when a spot needs picking again.
+- `tools/make_test_wrap.py` from the prep (tests write the STEP to a temporary folder; 0604f commits it).
+
+**Tests** – `tests/test_lifting_wrap_app.py` (15, ~17 s): the prototype's 9 checks + its time line under new names
+(click / wraps not points, preview = pipe only, choke 120° put on, rides with the part, web sling + pads, balance,
+model update said, hung on a hook, save + reopen) and new: 0603's pieces + **nothing of the sling inside the pipe's
+section at either level** (hull distance > −0.5 mm), a red check stops Put on and draws nothing, no spot / no mass
+said, **a set written back after Put on (`GN.solve` + `GN.write`) holds no `part` / `spot`**, a model update through
+`lifting.after_model_update` draws the sling again (and takes it off with words when the part changed under the spot),
+the cache dropped at load. `tests/test_lifting_wrap_balance.py` (5, ~1.3 s): one end, two ends (either one), an end
+that cannot level says so, no ends. 0602's, 0603's and 0546's tests unchanged and green (with `test_lifting.py`,
+`test_lifting_set.py`, `test_gear_*`, `test_compat_fields.py`: 1,091 passed locally).
+
+**Measured** (web machine, 4 cores Intel Xeon 2.1 GHz, Blender 5.2.3 as a Python module, the invented test model at
+draft; 2 runs): preview first 4.5–5.5 ms, then **3.1–3.3 ms a mouse move**; **Put on, one choke round the pipe:
+84–93 ms** (solve ~24 ms, 0603's near + far meshes ~38 ms, writing the mesh ~8 ms); **the first Put on in a project
+420–470 ms** (0603's two sling looks' node trees are built once); two web slings round the beam 440–460 ms (first in
+the project); **Over the balance point 410–420 ms** (two chokes, 4.58° → 0.03°). The prototype's 28–54 ms for Put on
+drew a plain band – 0603's real shapes cost the difference.
+
+**Runs:** 2 on GitHub – the `[full run]` (red only in real-app piece r48, the libraries-by-address listing of task 0506, outside this task; that one job re-run green) and the catch-up after merging `main` (run in full mode, green). Version **0.2.470**; `main` moved by task files only before the fast-forward (merged once more, no run).
+
+**Open points**
+- 0603's `sling_round_part` gets `seats=None` (a bar by the top's kind): the drawn loop round the hook is near the
+  hook's point (< 6 cm in the test), not seated on the real hook's bowl – 0604e can hand the crane hook's seat
+  (`lifting_shapes.hook_seat`).
+- The props-for-scale switch: a change of the scene's Detail setting goes to the props (`props_scale.apply_detail`),
+  not to drawn wraps (they take it when drawn). One line in `props_scale.apply_detail` (not this task's file) – for
+  0604f or a follow-up.
+- No subagents ran; no independent review (no Windows code, the brief's own tests cover the contract).
+
 ---
 
 ## 0604b – Slings round a part W3 P1: the canvas (Round a part and Web sling as nodes, pictures)
 
-**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604b-wrap-canvas`
+**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604b-wrap-canvas`
 **Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_layout.py`, `blender/gear_nodes.py`,
 `core/lifting_pictures.py`, `blender/gear_pictures.py`, their tests.
 
@@ -136,7 +195,7 @@ The window's click and the end's settings (0604c, 0604d).
 
 ## 0604c – Slings round a part W3 P2: the click on the part, the plane preview, Put on the load
 
-**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604c-wrap-click`
+**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604c-wrap-click`
 **Model:** Opus · effort High · **Area:** `blender/gear_window.py`, `core/gear_points.py`, their tests.
 
 ### Goal
@@ -169,7 +228,7 @@ The end's settings page (0604d), Rigging (0604e).
 
 ## 0604d – Slings round a part W3 P3: the end's settings, Over the balance point, the cards
 
-**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604d-wrap-settings`
+**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604d-wrap-settings`
 **Model:** Sonnet · effort Medium · **Area:** `blender/ui_gear.py`, `blender/ops_gear.py`, their tests.
 
 ### Goal
@@ -201,7 +260,7 @@ The canvas (0604b), the click (0604c).
 
 ## 0604e – Slings round a part W3 P4: Hang on the hook, Rigging and the plan
 
-**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604e-wrap-rigging`
+**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604e-wrap-rigging`
 **Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `blender/ui_lifting.py` (Rigging's list block
 only), `core/lifting_sheet.py`, their tests.
 

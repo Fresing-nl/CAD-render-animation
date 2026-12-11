@@ -1,0 +1,556 @@
+"""The Workshop tab's steps 2–7 of the Surroundings maker's page (task 0620c; designed in prep P0620,
+``tasks/0620_prep/DESIGN.md`` §6). ``ui_maker.draw_window`` draws step 1 (the floor plan, 0619's) and then
+``draw(layout, context)`` here.
+
+**More**: 2 Walls · 3 Rooms · 4 Doors and windows · 5 Columns · 6 The machine · 7 Building – each step a fold, ONE open
+at a time (the page fits a 1080p screen at UI scale 1 and 1.25); picking a wall, a room, an opening or a column (in the
+view, or a row of a list here) opens its step. **Simple**: the Simple page of 0620d (``maker_simple.draw``) – until it
+is there, a greyed box that points to More.
+
+The picked item's settings are the get / set fields 0620a put on ``FRMaker`` (``room_*``, ``wall_*``, ``opening_*``,
+``column_*``, ``corner_*``): they read and write the workshop's one stored text, nothing is kept here. The view tools
+and the page's buttons are 0620b's / 0620d's operators, drawn by their ids (DESIGN §5); a button whose operator is not
+registered (yet) is drawn greyed (``fresing.ws_later``). The material rows are 0621's (``ui_maker_looks``) – until then
+a plain choice field, and only when ``maker_workshop.LOOK_CHOICES`` has choices for that kind.
+
+**The panel stays still** (CLAUDE.md 6): the problems line under the tabs is always drawn – "No workshop yet",
+"No problems." or the first problem with "(and 2 more)"; the whole list is in step 7.
+Lengths through ``core/units.py``. The page is drawn at every redraw: everything read here is kept per stored text by
+``maker_workshop`` (``get``, ``checked``, ``heights``), and nothing walks the scene's objects.
+"""
+
+from __future__ import annotations
+
+import bpy
+
+from ..core import units
+from ..core import workshop as W
+from . import maker_workshop as MW
+from . import ui
+
+STEPS = (("1", "plan", "Floor plan"), ("2", "walls", "Walls"), ("3", "rooms", "Rooms"), ("4", "openings", "Doors and windows"),
+         ("5", "columns", "Columns"), ("6", "machine", "The machine"), ("7", "building", "Building"))
+FOLD = "maker_ws_step_"                    # + the step's key: the fold's id in ui.FOLDS
+PICK_STEP = {"wall": "walls", "corner": "walls", "room": "rooms", "opening": "openings", "column": "columns"}
+LIST_ROWS = 10                           # rooms / openings listed at most (the picked one always shows)
+
+# The operators the page calls (0620b: the view tools and the buttons; 0620d: Place the machine, Make the workshop).
+OPS = {
+    "draw": ("fresing.ws_draw", "Draw walls", "GREASEPENCIL"),
+    "from_layer": ("fresing.ws_from_layer", "Walls from layer…", "MESH_GRID"),
+    "doors_from_layer": ("fresing.ws_doors_from_layer", "Doors from layer…", "MESH_GRID"),
+    "opening": ("fresing.ws_opening", "Add opening", "ADD"),
+    "column": ("fresing.ws_column", "Add column", "ADD"),
+    "machine": ("fresing.ws_machine", "Place the machine", "OBJECT_ORIGIN"),
+    "rebuild": ("fresing.ws_rebuild", "Rebuild all", "FILE_REFRESH"),
+    "remove": ("fresing.ws_remove", "Remove the workshop", "TRASH"),
+    "remove_item": ("fresing.ws_remove_item", "Remove", "X"),
+}
+LATER = {
+    "fresing.ws_draw": "Draw walls: click the corners over the plan in the view beside this page",
+    "fresing.ws_from_layer": "Walls from layer: the walls of the workshop from a layer of your DXF plan",
+    "fresing.ws_doors_from_layer": "Doors from layer: openings from the door lines of a layer of your DXF plan",
+    "fresing.ws_opening": "Add opening: click a wall in the view to put a door or window in it",
+    "fresing.ws_column": "Add column: click on the floor in the view to put a column there",
+    "fresing.ws_machine": "Place the machine: the machine follows the mouse in the view, a click puts it down",
+    "fresing.ws_rebuild": "Rebuild all: makes the whole building again from its settings",
+    "fresing.ws_remove": "Remove the workshop: takes the building and its settings out of the project",
+    "fresing.ws_remove_item": "Remove: takes the picked wall, corner, opening or column out",
+}
+
+_S: dict = {"open": None, "pick": None}  # the step open at the last draw; the pick seen at the last draw
+_HAVE: dict = {}                         # operator id -> registered (asked once per register; see ``forget``)
+
+
+# ------------------------------------------------------------------------------------------------------- helpers
+
+def forget() -> None:
+    """Forget which operators are registered and which step was open (a register, a test)."""
+    _HAVE.clear()
+    _S.update(open=None, pick=None)
+
+
+def have(idname: str) -> bool:
+    """Whether the operator is registered (kept: registering happens once, ``register`` clears it)."""
+    got = _HAVE.get(idname)
+    if got is None:
+        mod, _, op = idname.partition(".")
+        try:
+            getattr(getattr(bpy.ops, mod), op).get_rna_type()
+            got = True
+        except (AttributeError, KeyError):
+            got = False
+        if got:                          # a missing one is asked again: a later module may still register it
+            _HAVE[idname] = True
+    return got
+
+
+def button(layout, key: str, text: str = "", style: str = "plain", icon: str = ""):
+    """One of the page's buttons by its key in ``OPS``: ``style`` "primary" (blue), "big" (large, grey) or "plain".
+    An operator that is not registered yet is drawn greyed, with a tooltip that says what it will do."""
+    idname, words, ico = OPS[key]
+    text = text or words
+    icon = icon or ico
+    row = layout.row(align=True)
+    if style in ("primary", "big"):
+        row.scale_y = ui.BIG if style == "primary" else ui.MEDIUM
+    if not have(idname):
+        row.enabled = False
+        op = row.operator("fresing.ws_later", text=text, icon=icon)
+        op.what = idname
+        return None
+    return row.operator(idname, text=text, icon=icon, depress=style == "primary")
+
+
+def _len(v) -> str:
+    return units.show(float(v), "distance")
+
+
+def _title(col, text: str, state: str = "") -> None:
+    row = col.row(align=True)
+    row.label(text=text)
+    if state:
+        sub = row.row(align=True)
+        sub.alignment = "RIGHT"
+        sub.active = False
+        sub.label(text=state)
+
+
+def _sized(col, mk, prop: str, flags: str, flag: str, zero: str = "") -> None:
+    """A setting that may follow the size table: its field, greyed while it follows, and the toggle beside it.
+    ``zero``: the words shown instead of a 0 the table gives (a column "up to the roof")."""
+    row = col.row(align=True)
+    on = flag in getattr(mk, flags)
+    field = row.row(align=True)
+    field.active = not on
+    if on and zero and not getattr(mk, prop):
+        sp = field.split(factor=0.4, align=True)
+        left = sp.row(align=True)
+        left.alignment = "RIGHT"
+        left.label(text=mk.bl_rna.properties[prop].name)
+        sp.label(text=zero)
+    else:
+        field.prop(mk, prop)
+    row.prop_enum(mk, flags, flag, text="", icon="LINKED" if on else "UNLINKED")
+
+
+def room_words(r) -> str:
+    return r.name or f"Room {r.id}"
+
+
+def room_size(ws, r) -> str:
+    """"26.00 m × 22.00 m" – the room's outline from corner to corner (its corners' box)."""
+    pts = [ws.nodes[n] for n in r.nodes if n in ws.nodes]
+    if len(pts) < 3:
+        return ""
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    return f"{_len(max(xs) - min(xs))} × {_len(max(ys) - min(ys))}"
+
+
+def opening_words(o) -> str:
+    k = W.OPENINGS.get(o.kind)
+    return k.words if k else "Opening"
+
+
+def _choice(col, mk, prop: str, kind: str) -> None:
+    """A material choice field – only when 0621 offers choices for this surface kind (``LOOK_CHOICES``)."""
+    if MW.LOOK_CHOICES.get(kind):
+        col.prop(mk, prop)
+
+
+def _looks():
+    """0621's rows (``ui_maker_looks``), or None while it is not there."""
+    try:
+        from . import ui_maker_looks
+        return ui_maker_looks
+    except ImportError:
+        return None
+
+
+def _pick_row(col, what: str, text: str, state: str, picked: bool, icon: str) -> None:
+    row = col.row(align=True)
+    op = row.operator("fresing.ws_show", text=text, icon=icon, depress=picked)
+    op.what = what
+    sub = row.row(align=True)
+    sub.alignment = "RIGHT"
+    sub.active = False
+    sub.label(text=state)
+
+
+# ------------------------------------------------------------------------------------------- which step is open
+
+def default_open(scene, key: str) -> bool:
+    """The step open before the user opened or closed one: 1 Floor plan while there is no workshop, then 2 Walls."""
+    return key == ("walls" if MW.has_workshop(scene) else "plan")
+
+
+def open_steps(scene) -> dict:
+    """{step key: open} as the folds stand (1 Floor plan is drawn by ``ui_maker.draw_plan``)."""
+    return {key: ui.fold_is_open(FOLD + key, not default_open(scene, key)) for _n, key, _t in STEPS}
+
+
+def one_open(scene) -> None:
+    """ONE step open at a time: a step just opened closes the one that was open; a new pick opens its step."""
+    mk = scene.fresing.maker
+    kind = mk.pick.partition(" ")[0]
+    if mk.pick != _S["pick"]:
+        _S["pick"] = mk.pick
+        if kind in PICK_STEP:
+            ui.fold_set(FOLD + PICK_STEP[kind], True)
+            _S["open"] = None                       # the newly opened step wins below
+            for _n, key, _t in STEPS:
+                if key != PICK_STEP[kind]:
+                    ui.fold_set(FOLD + key, False)
+    now = [k for k, on in open_steps(scene).items() if on]
+    if len(now) > 1:
+        keep = next((k for k in now if k != _S["open"]), now[0])
+        for k in now:
+            if k != keep:
+                ui.fold_set(FOLD + k, False)
+        now = [keep]
+    _S["open"] = now[0] if now else None
+
+
+# ------------------------------------------------------------------------------------------------------ the page
+
+def problems_row(layout, scene) -> None:
+    """The line that is always there: no workshop / no problems / the first problem (and how many more)."""
+    row = layout.row(align=True)
+    if not MW.has_workshop(scene):
+        row.active = False
+        row.label(text="No workshop yet", icon="HOME")
+        return
+    line = MW.problem_line(scene)
+    bad = line != "No problems."
+    stops = bool(MW.error(scene)) or any(p.stops for p in MW.checked(scene))
+    row.alert = stops
+    row.label(text=line, icon="ERROR" if stops else ("INFO" if bad else "CHECKMARK"))
+
+
+def draw(layout, context) -> None:
+    """The Workshop tab below step 1: the problems line, then Simple's page or More's steps 2–7 (``one_open`` ran
+    before step 1 was drawn)."""
+    scene = context.scene
+    mk = scene.fresing.maker
+    problems_row(layout, scene)
+    if mk.mode != "MORE":
+        draw_simple(layout, context)
+        return
+    ws = MW.get(scene)
+    for number, key, title in STEPS[1:]:
+        box = layout.box()
+        body = ui.fold(box, FOLD + key, f"{number}  {title}", closed=not default_open(scene, key),
+                       state=state_of(scene, ws, key))
+        if body is not None:
+            DRAW[key](body, context, scene, ws)
+
+
+def draw_simple(layout, context) -> None:
+    try:
+        from . import maker_simple
+    except ImportError:
+        maker_simple = None
+    if maker_simple is not None and hasattr(maker_simple, "draw"):
+        maker_simple.draw(layout, context)
+        return
+    box = layout.box()
+    col = box.column()
+    col.active = False
+    col.label(text="2  Make the workshop", icon="HOME")
+    ui.hint(col, context, "A rectangle with its doors in one go comes with the next update. Today: More – draw the "
+                          "walls over the plan, then each room's roof, doors and lamps.")
+
+
+def state_of(scene, ws, key: str) -> str:
+    """The short grey state on a step's title row."""
+    from ..core.words import plural
+    if key == "machine":
+        n = len(MW.machine_roots(scene))
+        return plural(n, "model") if n else "no model"
+    if key == "building":
+        return "" if ws is None else dict(SHELL="Shell", FULL="Full")[scene.fresing.maker.detail]
+    if ws is None:
+        return ""
+    if key == "walls":
+        return plural(len(ws.walls), "wall")
+    if key == "rooms":
+        return plural(len(ws.rooms), "room")
+    if key == "openings":
+        return plural(len(ws.openings), "opening")
+    if key == "columns":
+        return plural(len(ws.columns), "column")
+    return ""
+
+
+def _picked(scene, *kinds):
+    kind, ident, item = MW.picked(scene)
+    return (kind, ident, item) if kind in kinds and item is not None else (kind, ident, None)
+
+
+def draw_walls(col, context, scene, ws) -> None:
+    from . import maker_plan
+    mk = scene.fresing.maker
+    if ws is None:
+        ui.hint(col, context, "Click the corners of the walls over the plan in the view. A click on the first corner "
+                              "closes the room; Enter ends a wall that stops.")
+    button(col, "draw", style="primary")
+    if maker_plan.has_plan(scene) and mk.plan.kind == "DXF":
+        button(col, "from_layer")
+    s = ui.split_props(col)
+    s.prop(mk, "thickness")
+    s.prop(mk, "side")
+    kind, ident, item = _picked(scene, "wall", "corner")
+    ui.gap(col)
+    if item is None:
+        if ws is not None:
+            ui.hint(col, context, "Click a wall or a corner in the view to change it.")
+        return
+    if kind == "corner":
+        _title(col, f"Corner {ident}", "picked")
+        s = ui.split_props(col)
+        s.prop(mk, "corner_x")
+        s.prop(mk, "corner_y")
+        button(col, "remove_item", text="Remove the corner and its walls")
+        return
+    _title(col, f"Wall from {item.a} to {item.b}", "picked")
+    s = ui.split_props(col)
+    s.prop(mk, "wall_thickness")
+    _sized(s, mk, "wall_height", "wall_by_size", "HEIGHT")
+    _sized(s, mk, "wall_plinth", "wall_by_size", "PLINTH")
+    s.prop(mk, "wall_bulge")
+    looks = _looks()
+    if looks is not None and hasattr(looks, "draw_wall"):
+        looks.draw_wall(col, ws, item)
+    else:
+        _choice(s, mk, "wall_material", "wall_out")
+        _choice(s, mk, "wall_lining", "wall_in")
+    button(col, "remove_item", text="Remove the wall")
+
+
+def draw_rooms(col, context, scene, ws) -> None:
+    mk = scene.fresing.maker
+    if ws is None or not ws.rooms:
+        ui.hint(col, context, "A room appears when walls close round it. Then its roof, floor, columns and lamps are "
+                              "set here.")
+        return
+    kind, ident, item = _picked(scene, "room")
+    rows = ws.rooms[:LIST_ROWS]
+    if item is not None and item not in rows:
+        rows = rows[:-1] + [item]
+    lst = col.column(align=True)
+    for r in rows:
+        _pick_row(lst, f"room {r.id}", room_words(r), room_size(ws, r), r is item, "HOME")
+    if len(ws.rooms) > len(rows):
+        ui.hint(col, context, f"and {len(ws.rooms) - len(rows)} more – click a room in the view to pick it")
+    ui.gap(col)
+    if item is None:
+        ui.hint(col, context, "Pick a room above, or click one in the view, to set its roof and lamps.")
+        return
+    s = ui.split_props(col)
+    s.prop(mk, "room_name")
+    s.prop(mk, "room_eaves")
+    ui.gap(col, size=0.5)
+    s = ui.split_props(col)
+    s.prop(mk, "room_roof")
+    sloped = item.roof in ("pitched", "mono")
+    sub = s.column(align=True)
+    sub.active = sloped
+    sub.prop(mk, "room_pitch")
+    sub.prop(mk, "room_ridge")
+    ang = sub.column(align=True)
+    ang.active = sloped and not isinstance(item.ridge, str)
+    ang.prop(mk, "room_ridge_angle")
+    roofed = item.roof != "open"
+    sub = s.column(align=True)
+    sub.active = roofed
+    sub.prop(mk, "room_roof_lights")
+    _sized(sub, mk, "room_light_width", "room_by_size", "LIGHT_WIDTH", zero="by the room's width")
+    flat = s.column(align=True)
+    flat.active = item.roof == "flat"
+    _sized(flat, mk, "room_parapet", "room_by_size", "PARAPET")
+    over = s.column(align=True)
+    over.active = sloped
+    _sized(over, mk, "room_overhang", "room_by_size", "OVERHANG")
+    looks = _looks()
+    if looks is not None and hasattr(looks, "draw_room"):
+        looks.draw_room(col, ws, item)
+    else:
+        _choice(s, mk, "room_roof_material", "roof_out")
+        _choice(s, mk, "room_floor", "floor")
+    ui.gap(col, size=0.5)
+    s = ui.split_props(col)
+    s.prop(mk, "room_columns")
+    sub = s.column(align=True)
+    sub.active = item.columns != "none"
+    _sized(sub, mk, "room_column_bay", "room_by_size", "COLUMN_BAY")
+    across = sub.column(align=True)
+    across.active = item.columns == "grid"
+    _sized(across, mk, "room_column_across", "room_by_size", "COLUMN_ACROSS")
+    sub.prop(mk, "room_column_section")
+    ui.gap(col, size=0.5)
+    s = ui.split_props(col)
+    s.prop(mk, "room_lamps")
+    sub = s.column(align=True)
+    sub.active = item.lamps != "none"
+    _sized(sub, mk, "room_lamp_spacing", "room_by_size", "LAMP_SPACING")
+    _sized(sub, mk, "room_lamp_drop", "room_by_size", "LAMP_DROP")
+
+
+def draw_openings(col, context, scene, ws) -> None:
+    from . import maker_plan
+    mk = scene.fresing.maker
+    s = ui.split_props(col)
+    s.prop(mk, "opening_kind")
+    button(col, "opening", text="Add a " + W.OPENINGS[mk.opening_kind.lower()].words.lower(), style="big")
+    if maker_plan.has_plan(scene) and mk.plan.kind == "DXF":
+        button(col, "doors_from_layer")
+    if ws is None:
+        return
+    kind, ident, item = _picked(scene, "opening")
+    if ws.openings:
+        ui.gap(col)
+        rows = ws.openings[:LIST_ROWS]
+        if item is not None and item not in rows:
+            rows = rows[:-1] + [item]
+        lst = col.column(align=True)
+        for o in rows:
+            _pick_row(lst, f"opening {o.id}", f"{opening_words(o)} {o.id}",
+                      f"{_len(o.width)} × {_len(o.height)}", o is item,
+                      "WINDOW" if o.kind == "window" else "HOME")
+        if len(ws.openings) > len(rows):
+            ui.hint(col, context, f"and {len(ws.openings) - len(rows)} more – click one in the view to pick it")
+    ui.gap(col)
+    if item is None:
+        ui.hint(col, context, "Pick a door or window above, or click one in the view, to change it.")
+        return
+    _title(col, f"{opening_words(item)} in the wall from {_wall_ends(ws, item.wall)}", "picked")
+    s = ui.split_props(col)
+    s.prop(mk, "opening_type")
+    s.prop(mk, "opening_at")
+    s.prop(mk, "opening_width")
+    s.prop(mk, "opening_height")
+    s.prop(mk, "opening_sill")
+    s.prop(mk, "opening_open", slider=True)
+    s.prop(mk, "opening_flip")
+    looks = _looks()
+    if looks is not None and hasattr(looks, "draw_opening"):
+        looks.draw_opening(col, ws, item)
+    else:
+        _choice(s, mk, "opening_material", "glass" if item.kind == "window" else "leaf")
+    button(col, "remove_item", text="Remove the " + opening_words(item).lower())
+
+
+def _wall_ends(ws, wid: str) -> str:
+    try:
+        w = ws.wall(wid)
+    except W.WorkshopError:
+        return wid
+    return f"{w.a} to {w.b}"
+
+
+def draw_columns(col, context, scene, ws) -> None:
+    mk = scene.fresing.maker
+    ui.hint(col, context, "A room's own rows of columns are set in 3 Rooms. Here: single columns anywhere.")
+    button(col, "column", style="big")
+    kind, ident, item = _picked(scene, "column")
+    ui.gap(col)
+    if item is None:
+        if ws is not None and ws.columns:
+            ui.hint(col, context, "Click a column in the view to change it.")
+        return
+    _title(col, f"Column {ident}", "picked")
+    s = ui.split_props(col)
+    s.prop(mk, "column_x")
+    s.prop(mk, "column_y")
+    s.prop(mk, "column_section")
+    _sized(s, mk, "column_height", "column_by_size", "HEIGHT", zero="up to the roof")
+    s.prop(mk, "column_turn")
+    button(col, "remove_item", text="Remove the column")
+
+
+def draw_machine(col, context, scene, ws) -> None:
+    n = len(MW.machine_roots(scene))
+    if not n:
+        ui.hint(col, context, "No model in the project yet: import one first (1 Import).")
+        return
+    ui.hint(col, context, "The machine follows the mouse in the view; a click puts it down, R turns it 15°. "
+                          + ("Every model moves together." if n > 1 else "Its parts keep their places on it."))
+    button(col, "machine", style="big")
+
+
+def draw_building(col, context, scene, ws) -> None:
+    mk = scene.fresing.maker
+    if not MW.has_workshop(scene):
+        ui.hint(col, context, "Nothing to build yet: draw the walls in 2 Walls first.")
+        return
+    row = col.row(align=True)
+    row.prop(mk, "detail", expand=True)
+    looks = _looks()
+    if looks is not None and hasattr(looks, "draw_workshop") and ws is not None:
+        looks.draw_workshop(col, ws)
+    row = col.row(align=True)
+    sub = row.row(align=True)
+    button(sub, "rebuild")
+    sub = row.row(align=True)
+    button(sub, "remove")
+    said = MW.problems(scene)
+    if said:
+        ui.gap(col)
+        _title(col, "Problems", str(len(said)))
+        for line in said:
+            ui.wrap(col, context, line, icon="DOT")
+
+
+DRAW = {"walls": draw_walls, "rooms": draw_rooms, "openings": draw_openings, "columns": draw_columns,
+        "machine": draw_machine, "building": draw_building}
+
+
+# ---------------------------------------------------------------------------------------------------- operators
+
+class FRESING_OT_ws_show(bpy.types.Operator):
+    """Shows this room's or opening's settings on the page, and marks it in the view"""
+
+    bl_idname = "fresing.ws_show"
+    bl_label = "Pick"
+    bl_options = {"INTERNAL"}
+
+    what: bpy.props.StringProperty(
+        options={"SKIP_SAVE"}, description="What to pick: \"room r1\", \"opening o2\", \"wall w3\" …")
+
+    def execute(self, context):
+        mk = context.scene.fresing.maker
+        kind = self.what.partition(" ")[0]
+        if kind not in MW.PICK_KINDS:
+            return {"CANCELLED"}
+        mk.pick = "" if mk.pick == self.what else self.what
+        try:
+            from . import maker_window
+            maker_window.redraw()
+        except Exception:  # noqa: BLE001 – a pick never fails over a redraw
+            pass
+        return {"FINISHED"}
+
+
+class FRESING_OT_ws_later(bpy.types.Operator):
+    """Comes with the next update of the Workshop tab"""
+
+    bl_idname = "fresing.ws_later"
+    bl_label = "Comes later"
+    bl_options = {"INTERNAL"}
+
+    what: bpy.props.StringProperty(options={"SKIP_SAVE"}, description="The button's own operator")
+
+    @classmethod
+    def description(cls, context, props):
+        return LATER.get(props.what, "This button") + ". It comes with the next update of the Workshop tab."
+
+    @classmethod
+    def poll(cls, context):
+        return False
+
+    def execute(self, context):
+        return {"CANCELLED"}
+
+
+CLASSES = (FRESING_OT_ws_show, FRESING_OT_ws_later)

@@ -1,0 +1,831 @@
+"""PC-check lines: lifting plans, the lifting gear window and the cranes' rigging.
+
+Task 0585d1: moved here from checks.py unchanged (a pure move); the lines run in the order of their ``order=``.
+New lines of this area go at the end of this file with the next free ``order=`` (CLAUDE.md section 6).
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import shutil
+import time
+
+from ..checks import (CRANE_A, DATA, line, _check)  # noqa: F401
+
+
+LOADS = os.path.join(DATA, "test_loads.step")          # task 0231: the invented loads (pump skid, container)
+
+
+@line("lifting.place", "Lifting plan: place a crane from the library", "0.2.156",
+      what="The built-in AT-40 sample crane placed beside the test crane (import, joints, cylinders, poses, the hoist "
+           "rope as a cable); every pose of its file puts the hook block where the crane's own kinematics say; a "
+           "second AT-40 gets its own names; Remove leaves nothing of it", order=180)
+def lifting_place(ctx):
+    import bpy
+
+    from ...blender import lifting
+    scene = ctx.fresh(CRANE_A)
+    n0 = len(bpy.data.objects), len(scene.fresing.joints)
+    t0 = time.time()
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (8.0, 0.0, 0.0), math.pi)
+    t_place = time.time() - t0
+    msg = lifting.check_rig(scene)
+    c2 = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (-8.0, 0.0, 0.0), 0.0)
+    _check(c2.name == lifting.EXAMPLE_CRANE + " 2", f"the second crane is called '{c2.name}'")
+    names = [j.name for j in scene.fresing.joints]
+    _check(len(names) == len(set(names)), "two joints share a name")
+    lifting.remove(scene, scene.fresing.lifting.cranes[1])
+    lifting.remove(scene, scene.fresing.lifting.cranes[0])
+    _check((len(bpy.data.objects), len(scene.fresing.joints)) == n0, "Remove left something of the cranes behind")
+    ctx.metric("place AT-40", round(t_place, 1), "s")
+    return msg
+
+
+@line("lifting.setup", "Lifting plan: set up an own crane from its STEP", "0.2.161",
+      what="The built-in KB-20's bare STEP rigged through Set up a crane's buttons by names (joints with roles, "
+           "cylinders, hook, stabilisers, masses, chart, poses), Check, Save into a library; the saved file equals the "
+           "built-in rig; placed again it hooks where the built-in crane hooks", order=190)
+def lifting_setup(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import crane_example, lifting, lifting_rig_out
+    from ...core import lifting_reach as LR
+    step = os.path.join(DATA, "lifting", "KB-20", "KB-20.step")
+    scene = ctx.fresh(step, quality="normal")
+    t0 = time.time()
+    made = crane_example.rig(scene, "KB-20", check=True, clash=False)
+    t_rig = time.time() - t0
+    from ...blender import setup_crane
+    red = [p.text for p in setup_crane.settings(scene).problems if p.severity == "red"]
+    _check(not red, "Check: " + "; ".join(red[:2]))
+    lib = os.path.join(ctx.work, "lifting_setup_library")      # the check's own folder, never the user's library
+    shutil.rmtree(lib, ignore_errors=True)
+    os.makedirs(lib, exist_ok=True)
+    path = lifting_rig_out.save(scene, lib)
+    import json
+    with open(path, encoding="utf-8") as fh:
+        saved = json.load(fh)
+    diffs = crane_example.compare("KB-20", saved, made)
+    _check(not diffs, "the saved crane differs from the built-in: " + "; ".join(diffs[:3]))
+    scene = ctx.fresh(CRANE_A)
+    c = lifting.place(bpy.context, path, (8.0, 0.0, 0.0), 0.0)
+    ref = LR.Rig(crane_example.builtin("KB-20"))
+    target = ref.hook({"Main boom": 30.0, "Knuckle": -20.0, "Extension": 500.0, "Hoist": 2000.0})
+    t1 = time.time()
+    a = lifting.hook_to(scene, c, lifting.to_world(c, target))
+    t_hook = time.time() - t1
+    _check(a.ok, f"Hook to here on the own crane: {a.reason}")
+    err = float(np.linalg.norm(lifting.rig_of(c).hook({**lifting.values(scene, c), **a.values}) - target))
+    _check(err < 5.0, f"the hook is {err:.1f} mm off")
+    ctx.metric("set up KB-20", round(t_rig, 1), "s")
+    ctx.metric("hook to here (own crane)", round(t_hook * 1000.0), "ms")
+    return f"{len(saved['rig']['joints'])} joints saved, the same as the built-in; hook {err:.1f} mm from the point"
+
+
+@line("lifting.hook", "Lifting plan: load, CoG and Hook to here", "0.2.156",
+      what="The test crane's boom made the load (1.2 t), its CoG marker worked out from the parts' volumes; the "
+           "AT-40 puts its hook above it with Hook to here; the crane use shown is the chart's at that radius", order=200)
+def lifting_hook(ctx):
+    import bpy
+
+    from ...blender import lifting
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.time()
+    c, ld, a = lifting.set_up_example(bpy.context)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    t_all = time.time() - t0
+    cog = lifting.check_cog(scene)
+    t1 = time.time()
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    t_hook = time.time() - t1
+    _check(a.ok, f"Hook to here again: {a.reason}")
+    msg = lifting.check_example(scene)
+    ctx.metric("hook to here", round(t_hook * 1000.0), "ms")
+    ctx.metric("crane + load + hook", round(t_all, 1), "s")
+    return f"{cog}; {msg}"
+
+
+@line("lifting.hang", "Lifting plan: rig the pump skid and hang it on the hook", "0.2.192",
+      what="The pump skid of test_loads.step (6 t) as the load, its four padeyes found by name, Above the load with "
+           "the AT-40, Hang on the hook: its CoG under the hook, the legs' forces within 1 % of the hand formulas "
+           "(C3 rule), the load follows the hook; Set down puts it on the floor under it (task 0490)", order=210)
+def lifting_hang(ctx):
+    import bpy
+
+    from ...blender import build, lifting, lifting_rig, logic
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    ld.clearance = 3.2
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    t0 = time.time()
+    lifting_rig.hang(scene, c, ld)
+    t_hang = time.time() - t0
+    msg = lifting_rig.check_hang(scene)
+    lifting_rig.set_down(scene, ld)
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and abs(g["gap"]) <= lifting_rig.GROUND_TOL,
+           f"Set down did not put the skid on the floor ({g})")
+    ctx.metric("hang on the hook", round(t_hang * 1000.0), "ms")
+    return msg
+
+
+@line("lifting.ground", "Lifting sample: the hung load is above the ground", "0.2.354",
+      what="The pump skid of test_loads.step on the AT-40 with 4 m legs (task 0490, 0483 B7 row 1): Above the load "
+           "puts the hook high enough for the slings, Hang on the hook leaves the skid the clearance above the floor "
+           "(it hung 0.3 m in the ground before); a hook too low is refused in words; lowered into the floor it is a "
+           "red row; Set down puts it on the floor", order=220)
+def lifting_ground(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, lifting, lifting_path as LP, lifting_rig, logic
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length = 4.0
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)        # the old point: no room for the slings
+    _check(a.ok, f"Hook to here: {a.reason}")
+    try:
+        lifting_rig.hang(scene, c, ld)
+        _check(False, "Hang on the hook hung the skid into the floor without a word")
+    except ValueError as exc:
+        _check("into" in str(exc), f"the refusal does not say why: {exc}")
+    t0 = time.time()
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld, rigging=True), ld)
+    _check(a.ok, f"Above the load: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    t_hang = time.time() - t0
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(g is not None and g["gap"] > 0.5 * ld.clearance,
+           f"the hung skid is {g['gap'] if g else '?'} m above the floor, not about the clearance {ld.clearance} m")
+    hung = g["gap"]
+    hook = lifting.hook_world(scene, c)
+    lifting.hook_to(scene, c, hook - np.array([0.0, 0.0, hung + 0.5]), ld)
+    lifting._update()
+    row = LP.ground_row(scene, ld, force=True)
+    _check(row is not None and row.status == "red", "the skid lowered into the floor gives no red row")
+    lifting_rig.set_down(scene, ld)
+    lifting._update()
+    g = lifting_rig.ground_gap(scene, ld)
+    _check(abs(g["gap"]) <= lifting_rig.GROUND_TOL, f"Set down left the skid {g['gap']:.3f} m off the floor")
+    ctx.metric("above the load + hang", round(t_hang * 1000.0), "ms")
+    return f"hung {hung:.2f} m above the floor (clearance {ld.clearance:.2f} m), set down on {g['what']}"
+
+
+@line("lifting.own_gear", "Make lifting gear: an H-frame read from its STEP file, Use once, saved and opened again",
+      "0.2.466",
+      what="Task 0606, the window's steps without the window: the invented H-frame (test_gear_hframe.step) read with "
+           "door 1 (nothing enters the project), 1 top and 4 bottom points proposed, a click on a hook unticks it and "
+           "the window's own Ctrl+Z ticks it again, the WLL typed, Use once keeps ONE row and a mesh (no object), Save "
+           "to my library writes the item, its model (.glb), its picture and the STEP into a test folder, Edit… opens "
+           "it again with its points and WLL; the window's size for 1920 x 1080 at 100 % and 125 %", order=230)
+def lifting_own_gear(ctx):
+    from ...blender import own_gear as OG
+    from ...blender import own_gear_view as OV
+    scene = ctx.fresh(LOADS)
+    before = len(scene.objects)
+    t0 = time.time()
+    name = OG.set_up_example(scene, DATA)
+    ctx.metric("read + points + Use once", time.time() - t0, "s")
+    ctx.metric("points found", (OG.S["find_s"] or 0.0) * 1000.0, "ms")
+    s = OG.example_summary(scene, name)
+    _check(s["top"] == 1 and s["bottom"] == 4, f"{s['top']} top and {s['bottom']} bottom points: 1 and 4 expected")
+    _check(s["rows"] == 1 and s["triangles"] > 0, f"Use once kept {s['rows']} rows")
+    _check(len(scene.objects) == before, "Use once added objects to the project (it keeps a mesh only)")
+    hooks = [r for r in OG.hole_rays() if r[2] > 100.0]
+    _check(bool(hooks), "no hook of the H-frame can be clicked")
+    o, d = hooks[0][0], hooks[0][1]
+    words = OG.click_ray(o + d, -d)
+    _check("not ticked" in words, f"a click on a hook: '{words}'")
+    _check(OG.undo() and len(OG.S["item"].ticked("bottom")) == 4, "the window's Ctrl+Z did not tick the hook again")
+    lib = os.path.join(ctx.work, "own gear é")
+    os.makedirs(lib, exist_ok=True)
+    OG.save_library(lib)
+    path = OG.library_target(lib)
+    stem = os.path.splitext(path)[0]
+    for ext in (".json", ".glb", ".png", ".step"):
+        _check(os.path.isfile(stem + ext), f"Save to my library wrote no {ext}")
+    err = OG.edit_library(path)
+    _check(not err, f"Edit…: {err}")
+    it = OG.S["item"]
+    _check(len(it.ticked("top")) == 1 and len(it.position_points()) == 4 and it.lowest_wll() == OG.EXAMPLE_WLL,
+           "Edit… did not bring back its points and WLL")
+    _check(len(OG.S["axes"] or []) > 0, "Edit…: the holes of the model are gone")
+    ctx.picture(stem + ".png", "own_gear", "Make lifting gear: the H-frame's picture", model_check=False)
+    for scale in (1.0, 1.25):
+        w, h = OV.fit_size(OV.SIZE, scale, (1920, 1040))
+        _check(w * scale <= 1920 and h * scale + 40 <= 1080, f"at {scale:.0%} the window is {w * scale:.0f} x "
+                                                            f"{h * scale:.0f} px: it does not fit 1920 x 1080")
+    return f"{name}: 1 top · 4 bottom, WLL {OG.EXAMPLE_WLL:g} t; saved and opened again"
+
+
+@line("lifting.gear_window", "Lifting gear window: a set made from a card, two eyes picked, Put on the load", "0.2.419",
+      what="The IBC of test_loads.step (1.1 t) as a load; the window's steps without the window (task 0546): the card "
+           "'Hoist + 2 legs', a swivel snapped in under the hoist, two opposite lifting eyes picked from their holes, "
+           "Put on the load – the gear drawn on the IBC, level, nothing red; then a drop on a set of 41 nodes timed "
+           "(the snap and the canvas made again)", order=240)
+def lifting_gear_window(ctx):
+    from ...blender import build, gear_nodes, gear_window, logic
+    from ...core import lifting_set as LS
+    scene = ctx.fresh(LOADS)
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "IBC ON PALLET.ASM")
+    t0 = time.time()
+    ld = gear_window.set_up_example(scene, part)
+    t_all = time.time() - t0
+    put = gear_window._put(ld)
+    bad = [w for w, st in gear_window.put_words(ld) if st == "bad"]
+    _check(not bad, f"Put on the load: {bad}")
+    drawn = [r.obj for r in ld.rig_objects if r.obj is not None]
+    _check(len(drawn) >= 5, f"{len(drawn)} pieces of gear drawn on the IBC (2 shackles, 2 legs, the master link)")
+    _check(abs(put.get("tilt", 99.0)) < 3.0, f"the IBC tilts {put.get('tilt')}° on the set")
+    # a drop on a set of 41 nodes: a hook, a quad set, three branches of a shackle + quad set + legs, one leg
+    G = LS.Graph()
+    hook = G.add("crane_hook", wll=50.0)
+    q0 = G.add("quad_set", ref="builtin:QS8-10")
+    G.link(hook, q0)
+
+    def leg(parent, port):
+        c = G.add("chain", grade=8, diameter=10, length=2.5, shorten_links=0)
+        G.link(parent, c, port)
+        sh = G.add("shackle", wll=4.75, style="bow", pin="safety", mass=1.0)
+        G.link(c, sh)
+        G.link(sh, G.add("lift_point"))
+
+    for port, legs in ((0, 4), (1, 4), (2, 2)):
+        sh = G.add("shackle", wll=8.5, style="bow", pin="safety", mass=3.0)
+        G.link(q0, sh, port)
+        q = G.add("quad_set", ref="builtin:QS8-10")
+        G.link(sh, q)
+        for o in range(legs):
+            leg(q, o)
+    leg(q0, 3)
+    gear_nodes.set_graph(ld, G, "test")
+    n = len(gear_nodes.graph(ld).nodes)
+    under = next(x["id"] for x in gear_nodes.graph(ld).nodes if x["kind"] == "crane_hook")
+    ms = []
+    for _k in range(3):
+        gear_nodes.select_node(under)
+        t1 = time.perf_counter()
+        got = gear_nodes.add("swivel", under=under)
+        ms.append((time.perf_counter() - t1) * 1000.0)
+        _check(got.ok, f"the drop on {n} nodes: {got.message}")
+        gear_nodes.set_graph(ld, G, "test")
+    ctx.metric("put on the load (card to drawn)", round(t_all, 2), "s")
+    ctx.metric(f"a drop at {n} nodes", round(min(ms), 1), "ms")
+    return f"IBC on 'Hoist + 2 legs' + swivel: {len(drawn)} pieces drawn, tilt {put.get('tilt', 0):.1f}°, rating " \
+           f"{(put.get('rating') or 0) / 1000.0:.2f} t; a drop at {n} nodes {min(ms):.0f} ms"
+
+
+@line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
+      what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
+           "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "
+           "the four, Fold alike folds them again; the set's text never holds the fold; the 190-node set folded "
+           "(columns and the canvas made again, timed)", order=250)
+def lifting_gear_fold(ctx):
+    import bpy
+    from ...blender import build, gear_nodes as GN, gear_window, lifting, logic
+    from ...core import gear_layout as GL
+    scene = ctx.fresh(LOADS)
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    gear_window.set_load(ld)
+    GN.STATE["fold_on"] = True
+    GN.STATE["open"].clear()
+    _check(bpy.ops.fresing.gear_card(card="4 legs") == {"FINISHED"}, "the card '4 legs' did not start the set")
+    ld = gear_window.the_load(scene)
+    t = GN.canvas_tree(make=False)
+    g = GN.graph(ld)
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = GL.kids(g, qs)
+    text = ld[GN.KEY]
+    _check(len(t.nodes) == 5 and GN.folding(g).badge == {legs[0]: 4},
+           f"{len(t.nodes)} nodes drawn for the 4-leg set: one leg with \"× 4\" (5 nodes) expected")
+    sh = GL.kids(g, legs[0])[0]
+    got = GN.add("swivel", under=sh)
+    g2 = GN.graph(ld)
+    n_sw = sum(1 for n in g2.nodes if n["kind"] == "swivel")
+    _check(got.ok and n_sw == 4, f"a swivel on the folded leg: {n_sw} swivels ({got.message}) – 4 expected")
+    _check(len(t.nodes) == 6, f"{len(t.nodes)} nodes drawn after the edit: still folded (6) expected")
+    GN.set_graph(ld, GL.LS.Graph.from_json(text), "test")
+    _check(GN.unfold(legs[0]) and len(t.nodes) == 14, f"{len(t.nodes)} nodes after unfold: 14 expected")
+    _check(GN.fold_all() and len(t.nodes) == 5, f"{len(t.nodes)} nodes after Fold alike: 5 expected")
+    _check(ld[GN.KEY] == text, "the fold changed the set's text")
+    # the 190-node set: folded columns and the time to make the canvas again
+    big = GL.LS.Graph()
+    hook = big.add("crane_hook", wll=50.0)
+    q0 = big.add("quad_set", ref="builtin:QS8-10")
+    big.link(hook, q0)
+
+    def branch(parent, port, depth):
+        s_ = big.add("shackle", wll=8.5, style="bow", pin="safety", mass=3.0)
+        big.link(parent, s_, port)
+        q = big.add("quad_set", ref="builtin:QS8-10")
+        big.link(s_, q)
+        for o in range(4):
+            if depth and o < 3:
+                branch(q, o, depth - 1)
+            else:
+                c = big.add("chain", grade=8, diameter=10, length=2.5, shorten_links=0)
+                big.link(q, c, o)
+                k = big.add("shackle", wll=4.75, style="bow", pin="safety", mass=1.0)
+                big.link(c, k)
+                big.link(k, big.add("lift_point", name=GL.next_letter(big)))
+
+    for o in range(4):
+        branch(q0, o, 1)
+    t0 = time.perf_counter()
+    GN.set_graph(ld, big, "test")
+    ms = (time.perf_counter() - t0) * 1000.0
+    gb = GN.graph(ld)
+    cols = int(GL.size(gb, GN.folding(gb).hide)[0])
+    full = int(GL.size(gb)[0])
+    _check(cols < full and len(t.nodes) < len(gb.nodes) / 5,
+           f"the {len(gb.nodes)}-node set folded to {cols} columns ({full} unfolded), {len(t.nodes)} nodes drawn")
+    ctx.metric(f"the {len(gb.nodes)}-node set folded and drawn", round(ms, 1), "ms")
+    return (f"4 legs: 5 nodes drawn with × 4, a swivel on all 4 legs, unfold 14 / fold 5; {len(gb.nodes)} nodes: "
+            f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
+
+
+@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",
+      what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
+           "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
+           "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
+           "share bar within 1 % of the hang's; Delete puts the beam back", order=255)
+def lifting_multi_slider(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import lead_motions, lifting, lifting_multi, lifting_rig, ui_lifting_multi, workspaces
+    from ...core import lifting_multi as MM
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    lifting.forget()
+    lib = os.path.join(DATA, "lifting", "AT-100")
+    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
+    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
+    for c in (c1, c2):
+        lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
+    lifting._update()
+    for x in (-4.0, 4.0):
+        lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
+    for p in ld.points:
+        p.length = 5.0
+    it = lifting_multi.add(scene, ld, [c1, c2], "Beam in tandem")
+    for r in it.cranes:
+        r.limit, r.limit_by = 75.0, "PC check"
+    it.plumb_limit, it.plumb_by = 2.0, "PC check"
+    lifting_multi.hold(it, ld.points[0].name, "West")
+    lifting_multi.hold(it, ld.points[1].name, "East")
+    lift = lifting_multi.core_lift(scene, it, with_motions=False)
+    t0 = time.time()
+    pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
+    t_propose = time.time() - t0
+    _check(not pr.problems, "Propose: " + "; ".join(pr.problems[:2]))
+    master = lead_motions.find(scene, it.master)
+    _check(master is not None and master.in_menu, "the lift has no slider in the Lead motions menu")
+    lift = lifting_multi.core_lift(scene, it)
+    t1 = time.time()
+    master.position = 50.0
+    t_step = time.time() - t1
+    lifting._update()
+    want = lift.joint_values(50.0)
+    for k, vals in want.items():
+        have = lifting.values(scene, next(c for c in lifting.plan(scene).cranes if c.name == k))
+        for j, v in vals.items():
+            _check(abs(have.get(j, v) - v) < 1e-2, f"{k}'s {j} is {have.get(j)} on the slider, the plan has {v:.3f}")
+    m = lift.moment(50.0)
+    off = float(np.linalg.norm(lifting_multi.load_matrix(scene, it)[:3, 3] - m.poses[0][:3, 3]))
+    _check(off < 0.001, f"the beam is {off * 1000:.1f} mm from where the cranes hang it")
+    moved = float(np.linalg.norm(lifting_multi.load_matrix(scene, it)[:3, 3]))
+    _check(moved > 0.5, "the beam did not move with the slider")
+    total = sum(m.share.values())
+    for k, t, share, _use, _deg, _st in ui_lifting_multi.rows(scene, it, 50.0):
+        _check(abs(share - m.share[k] / total) < 0.01,
+               f"{k}'s share bar shows {share * 100:.1f} %, the hang {m.share[k] / total * 100:.1f} %")
+    lifting_multi.remove(scene, it)
+    lifting._update()
+    back = float(np.linalg.norm(np.array(ld.box.matrix_world)[:3, 3]))
+    _check(back < 1e-4 and not [x for x in scene.fresing.lead_motions if x.made_by],
+           "Delete left the lift's motions behind or did not put the beam back")
+    ctx.metric("propose a 2-crane lift", round(t_propose, 1), "s")
+    ctx.metric("slider step", round(t_step * 1000.0, 1), "ms")
+    shares = ", ".join(f"{k} {v / 1000:.1f} t" for k, v in m.share.items())
+    return f"at 50 %: {shares}; the beam {off * 1000:.2f} mm from its hang, {moved:.2f} m from where it stood"
+
+
+@line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
+      what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
+           "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown", order=260)
+def lifting_reeve(ctx):
+    import bpy
+
+    from ...blender import lifting, lifting_rope
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-100"), (1.0, 12.0, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Working")
+    msg = lifting_rope.check(scene, c, 1.0)
+    rig = lifting.rig_of(c)
+    hoist = rig.role["hoist"]
+    v = lifting.values(scene, c)[hoist]
+    t0 = time.time()
+    for k in range(10):
+        lifting.set_values(scene, c, {hoist: v + 200.0 * (k + 1)})
+    t_move = (time.time() - t0) / 10
+    lifting.set_values(scene, c, {hoist: v})
+    ro = lifting.readout(scene, c)
+    lp = lifting.line_pull(scene, c, ro.gross if not isinstance(ro, str) else 0.0)
+    ctx.metric("hook move, AT-100 reeved", round(t_move * 1000.0, 1), "ms")
+    return msg + f"; {lp.message}"
+
+
+@line("lifting.path", "Lifting plan: lift path and the checks along it", "0.2.269",
+      what="The pump skid hung on the AT-40 (as lifting.hang), a set-down point 5 m away clicked: the proposed steps "
+           "(hoist clear, slew, luff / telescope, lower) land the skid on it; Check along the path finds every "
+           "check's worst moment – the same as frame by frame, with far fewer moments worked out; Go there; the "
+           "lift data box's numbers", order=270)
+def lifting_path(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import build, callouts, lifting, lifting_path as LP, lifting_rig, logic
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    L = lifting.plan(scene)
+    L.allowable_kpa, L.mat_size = 250.0, (1.2, 1.2)
+    hook = lifting.hook_world(scene, c)
+    pt = np.array((hook[0] + 3.0, hook[1] - 4.0, 0.0))
+    pr = LP.propose(scene, point=tuple(pt))
+    _check(pr.ok, f"Propose: {pr.reason}")
+    out = LP.check(scene, reference=True)
+    every = {r["id"]: r for r in out["every"]["rows"]}
+    for r in out["rows"]:
+        e = every[r["id"]]
+        if r["use"] is not None and e["use"] is not None:
+            _check(r["use"] >= e["use"] - 1e-6,
+                   f"{r['title']}: the search found {r['use']:.3f}, frame by frame {e['use']:.3f}")
+    scene.frame_set(int(out["frames"][1]))
+    _check(abs(LP.load_bottom(ld) - pt[2]) < 0.02, "the skid does not end on the set-down point")
+    c1 = next(r for r in out["rows"] if r["id"] == "C1")
+    _check(LP.go_to(scene, "C1") is not None and scene.frame_current == int(c1["t"]), "Go there did not go there")
+    L.data_box = True
+    rows = callouts.label_text(scene, LP.data_box_label(scene)).split("\n")
+    _check(len(rows) == 5 and rows[1].startswith("Load 6.") and "–" not in rows[3], f"the data box reads {rows}")
+    ctx.metric("checks along the path", round(out["seconds"] * 1000.0), "ms")
+    ctx.metric("frame by frame", round(out["every"]["seconds"] * 1000.0), "ms")
+    from ...core import lifting as core
+    worst = core.worst_status(r["status"] for r in out["rows"])
+    return (f"{len(pr.steps)} steps, {len(out['rows'])} checks, {out['evaluations']} moments against "
+            f"{out['every']['evaluations']} frames; worst {worst}")
+
+
+@line("lifting.zones", "Lifting plan: clearance, reach rings, exclusion zone, ground footprint, plan sheet", "0.2.275",
+      what="The pump skid hung on the AT-40 and lifted 5 m away (as lifting.path), a wall put up beside the hook "
+           "block: the clearance row names the wall and agrees with the true gap; along the path the row has its "
+           "worst moment; the exclusion zone holds the crane's tail swing, its mats and the whole path; the reach "
+           "ring is where the chart stops carrying the skid; the four mats carry the crane and the skid; the plan "
+           "sheet is written", order=280)
+def lifting_zones(ctx):
+    import tempfile
+
+    import bpy
+    import numpy as np
+
+    from ...blender import build, lifting, lifting_path as LP, lifting_rig, lifting_zones as LZ, logic
+    from ...core import lifting as core
+    from ...core import lifting_zones as Z
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    L = lifting.plan(scene)
+    L.allowable_kpa, L.mat_size = 250.0, (1.2, 1.2)
+    # a wall 0.8 m beside the hook block
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    me = bpy.data.meshes.new("PC CHECK WALL")
+    x0, x1 = hi[0] + 0.8, hi[0] + 1.1
+    me.from_pydata([(x, y, z) for x in (x0, x1) for y in (lo[1] - 2, hi[1] + 2) for z in (lo[2] - 1, hi[2] + 1)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    wall = bpy.data.objects.new("PC CHECK WALL", me)
+    scene.collection.objects.link(wall)
+    bpy.context.view_layer.update()
+    LZ.forget()
+    LP.forget()
+    t0 = time.perf_counter()
+    rows = {r.id: r for r in LP.live_rows(scene, force=True)}
+    ctx.metric("clearance at one moment", round((time.perf_counter() - t0) * 1000.0), "ms")
+    clr = rows.get("CLR")
+    _check(clr is not None and "PC CHECK WALL" in clr.words and clr.status == core.RED,
+           f"the clearance row does not name the wall: {clr.words if clr else 'no row'}")
+    _check(0.0 < float(clr.value.split()[0]) <= 0.8 + 1e-3, f"the clearance to the wall reads {clr.value}")
+    bpy.data.objects.remove(wall)
+    LZ.forget()
+    LP.forget()
+    hook = lifting.hook_world(scene, c)
+    pt = np.array((hook[0] + 3.0, hook[1] - 4.0, 0.0))
+    _check(LP.propose(scene, point=tuple(pt)).ok, "Propose did not work")
+    t0 = time.perf_counter()
+    out = LP.check(scene)
+    ctx.metric("checks along the path with the clearance", round((time.perf_counter() - t0) * 1000.0), "ms")
+    row = next((r for r in out["rows"] if r["id"] == "CLR"), None)
+    _check(row is not None and row["status"] != core.NOT_CHECKED and row["t"] is not None,
+           "no clearance row along the path")
+    v = out.get("view") or {}
+    zone = v.get("zone") or []
+    _check(len(zone) >= 3 and all(Z.inside(zone, p[:2]) for p in v["path_world"]) and Z.inside(zone, v["slew"]),
+           "the exclusion zone does not hold the path and the crane")
+    _check(all(Z.inside(zone, q) for d in v["patches"] for q in d["corners"]), "a mat lies outside the zone")
+    c5 = next(r for r in out["rows"] if r["id"] == "C5")
+    worst = max(v["patches"], key=lambda d: d["force"])
+    _check(abs(core.force_t(worst["force"]) - c5["measure"]) < 1e-3, "the heaviest mat is not C5's outrigger")
+    full = v["reach"]["full"]
+    _check(full is not None and v["rings"], "no reach ring")
+    path = LZ.plan_sheet(scene, os.path.join(tempfile.mkdtemp(prefix="fr_pc_sheet_"), "plan.html"))
+    _check(os.path.getsize(path) > 3000, "the plan sheet is empty")
+    return (f"clearance {row['value']} ({row['status']}); zone {Z.polygon_area(zone):.0f} m²; reach {full:g} m; "
+            f"heaviest mat {worst['name']} {core.force_t(worst['force']):.1f} t")
+
+
+@line("lifting.plan", "Lifting plan: the printed plan (PDF) and the 2D drawings (DXF)", "0.2.309",
+      what="The pump skid hung on the AT-40 and lifted 5 m away along the proposed, checked path: the plan sheet is a "
+           "PDF with page 1 and one page per step (the pick and the end of each step), the SAMPLE mark on every page "
+           "and a title block; the DXF drawings – a plan and a side view per step – read back with the radius of each "
+           "step as the crane's own readout gives it", order=290)
+def lifting_plan(ctx):
+    import bpy
+
+    from ...blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_rig, logic
+    from ...core import dxf
+    from ...core import lifting_drawing as LD
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    _check(lifting_rig.find_named(scene, ld) == 4, "the skid's four padeyes were not found by their names")
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    L = lifting.plan(scene)
+    L.allowable_kpa, L.mat_size = 250.0, (1.2, 1.2)
+    hook = lifting.hook_world(scene, c)
+    _check(LP.propose(scene, point=(hook[0] + 3.0, hook[1] - 4.0, 0.0)).ok, "Propose did not work")
+    LP.check(scene)
+    out = os.path.join(ctx.work, "lift plan")
+    os.makedirs(out, exist_ok=True)
+    got = PL.write_pdf(scene, os.path.join(out, "plan.pdf"))
+    ctx.metric("plan sheet (PDF)", round(got["seconds"] * 1000.0), "ms")
+    data = open(got["path"], "rb").read()
+    _check(data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF"), "the plan sheet is not a PDF")
+    _check(got["steps"] >= 4, f"only {got['steps']} steps drawn (the pick + hoist, slew, luff, lower expected)")
+    _check(got["pages"] == 1 + got["steps"], f"{got['pages']} pages for {got['steps']} steps")
+    import re
+    import zlib
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    from ...core import lifting as core
+    _check(text.count(core.SAMPLE_PAGE_MARK) == got["pages"], "the SAMPLE mark is not on every page")
+    _check(text.count("Prepared with") == got["pages"], "a page without its title block")
+    dx = PL.write_dxf(scene, os.path.join(out, "drawings"))
+    ctx.metric("drawings (DXF)", round(dx["seconds"] * 1000.0), "ms")
+    _check(len(dx["files"]) == 2 * dx["steps"], f"{len(dx['files'])} DXF files for {dx['steps']} steps")
+    at, _keys, _f = LP.reader(scene, c)
+    rig = lifting.rig_of(c)
+    st, _w = PL.steps(scene)
+    worst = 0.0
+    for i, s in enumerate(st):
+        r, _z = rig.radius_height(at(s.frame))
+        side = [f for f in dx["files"] if os.path.basename(f).startswith(f"{i + 1:02d} ") and "side view" in f][0]
+        ents = dxf.read(open(side, encoding="ascii").read())
+        words = [e[1] for e in ents if e["type"] == "TEXT" and e.get("layer") == "DIMENSIONS"]
+        want = dxf.ascii_text("radius " + LD.length_text(r, PL.units(scene)))
+        _check(want in words, f"step {i + 1}: the DXF says {words}, the crane's readout '{want}'")
+        worst = max(worst, abs(LD.measures(s)["radius"] - r))
+    _check(worst < 1e-3, f"a step's radius is {worst * 1000:.1f} mm off the readout")
+    return f"{got['pages']} pages, {got['bytes'] // 1024} KB; {len(dx['files'])} DXF files"
+
+
+@line("lifting.user_tests", "Lifting plan: boom kept, clearance by kind, sign-off, empty chart, crane form", "0.2.369",
+      what="Task 0533 (the owner's user tests): the AT-40 lifts the pump skid with its boom kept at a chart length "
+           "(Hook to here keeps it); a wall marked as a power line is judged against the power-line distance and a "
+           "machine distance changes nothing for it; the plan sheet prints the boom, the three distances and the "
+           "three sign-off boxes with their names; the empty chart (CSV) of the AT-40 reads back with its radii; "
+           "Make a crane's tail swing and pad size come from its numbers", order=300)
+def lifting_user_tests(ctx):
+    import re
+    import zlib
+
+    import bpy
+
+    from ...blender import build, lifting, lifting_path as LP, lifting_plan as PL, lifting_zones as LZ, logic
+    from ...core import lifting as core
+    from ...core import lifting_library as LL
+    from ...lifting_model import params as P
+    scene = ctx.fresh(LOADS)
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE), (1.0, 7.6, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    booms = lifting.boom_choices(c)
+    _check(len(booms) >= 2, f"the AT-40 offers {len(booms)} boom lengths")
+    part = next(o for o in logic.descendants(build.model_roots(scene)[0]) if o.get(build.PROP_NAME) == "PUMP SKID.ASM")
+    ld = lifting.new_load(scene, [part], "Pump skid")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", 6.0, "ESTIMATE"
+    ld.leg_length, ld.clearance = 4.0, 3.2
+    target = lifting.above_load(scene, ld)
+    free = lifting.hook_to(scene, c, target, ld)
+    _check(free.ok, f"Hook to here: {free.reason}")
+    longer = [b for b in booms if b > free.boom + 0.5]
+    _check(bool(longer), f"no chart boom longer than {free.boom:.2f} m")
+    c.boom_m = longer[0]
+    kept = lifting.hook_to(scene, c, target, ld)
+    _check(kept.ok and abs(kept.boom - longer[0]) < 0.02, f"the kept boom: {kept.reason or kept.boom}")
+    # clearance by kind: a wall beside the hook block marked as a power line
+    import numpy as np
+    hb = next(o for o in c.root.children_recursive if o.type == "MESH" and "HOOK BLOCK" in str(o.get("fr_name", "")))
+    pts = np.array([hb.matrix_world @ v.co for v in hb.data.vertices])
+    lo, hi = pts.min(axis=0), pts.max(axis=0)
+    me = bpy.data.meshes.new("PC CHECK LINE")
+    x0, x1 = hi[0] + 2.0, hi[0] + 2.3
+    me.from_pydata([(x, y, z) for x in (x0, x1) for y in (lo[1] - 2, hi[1] + 2) for z in (lo[2] - 1, hi[2] + 1)], [],
+                   [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    wall = bpy.data.objects.new("PC CHECK LINE", me)
+    scene.collection.objects.link(wall)
+    wall[LZ.KIND_TAG] = "power"
+    L = lifting.plan(scene)
+    L.clearance_m, L.clear_machine_m, L.clear_structure_m = 3.05, 1.0, 1.0
+    bpy.context.view_layer.update()
+    LZ.forget()
+    LP.forget()
+    clr = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr is not None and "PC CHECK LINE" in clr.words and "power line" in clr.words and clr.status == core.RED,
+           f"2 m from a power line with 3.05 m needed: {clr.words if clr else 'no row'}")
+    L.clearance_m = 1.0
+    LZ.forget()
+    LP.forget()
+    clr2 = {r.id: r for r in LP.live_rows(scene, force=True)}.get("CLR")
+    _check(clr2 is not None and clr2.status != core.RED,
+           f"2 m from a power line with 1 m needed: {clr2.words if clr2 else 'no row'}")
+    L.prepared_by, L.prepared_on = "PC check", "2026-12-04"
+    L.checked_by, L.approval_by = "Second person", "Third person"
+    got = PL.write_pdf(scene, os.path.join(ctx.work, "user tests plan.pdf"))
+    data = open(got["path"], "rb").read()
+    text = "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                   for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    for w in ("Sign-off", "Prepared by", "PC check", "Second person", "Third person",
+              LZ.needed_line(scene, PL.units(scene)), f"boom kept at {longer[0]:g} m"):
+        _check(w in text, f"the plan sheet lacks '{w}'")
+    item = LL.read_item(os.path.join(DATA, "lifting", lifting.EXAMPLE_CRANE))
+    path = LL.write_chart_template(os.path.join(ctx.work, "AT-40 chart.csv"), LL.charts_of(item), "AT-40", ";", ",")
+    raw = open(path, encoding="utf-8-sig", newline="").read()
+    _check(raw.count("\r\n") > 5 and "radius (m);capacity (t)" in raw, "the empty chart is not a CSV for Excel")
+    radii = sum(len(ch.radius) for ch in LL.charts_of(item))
+    empty_rows = sum(1 for ln in raw.splitlines() if re.match(r"^\d+(,\d+)?;$", ln))
+    _check(empty_rows == radii, f"{empty_rows} empty rows for {radii} radii of the chart")
+    v = P.of_class("AT-40")
+    tail = P.tail_swing("AT", v)
+    _check(tail is not None and 2.0 < tail < 8.0, f"tail swing {tail}")
+    v["pad"] = 1000.0
+    _check(P.validate("AT", v, charts=False) == [], "a 1 m pad is refused")
+    return (f"boom kept {kept.boom:.2f} m (shortest {free.boom:.2f} m); clearance {clr.value} from a power line; "
+            f"{got['pages']} pages with the sign-off; {empty_rows} empty chart rows; tail swing {tail:.2f} m")
+
+
+@line("lifting.make", "Lifting plan: make a crane from numbers", "0.2.159",
+      what="Make a crane…: the AT-100's numbers with 5 boom sections and a 50 m boom made in the background into a "
+           "library folder (model, equipment file with a SAMPLE chart, picture), placed beside the test crane, every "
+           "pose where its own kinematics say, Hook to here above the test crane's boom; a refused set of numbers "
+           "names its rule", order=310)
+def lifting_make(ctx):
+    import bpy
+
+    from ...blender import lifting, ops_lifting_make
+    from ...core import lifting_library as LL
+    from ...lifting_model import params
+    scene = ctx.fresh(CRANE_A)
+    bad = dict(ops_lifting_make.tour_spec()["values"], Lmax=60000.0)
+    _check([p.rule for p in params.validate("AT", bad)] == ["sections_overlap"],
+           "5 sections at 60 m were not refused for their overlap")
+    lib = os.path.join(ctx.work, "Lifting equipment")
+    t0 = time.time()
+    job = ops_lifting_make.make_now(ops_lifting_make.tour_spec(), lib, replace=True)
+    t_make = time.time() - t0
+    it = LL.read_item(job.item_path)
+    _check(it.ok and it.sample and it.model and it.picture, "the made crane is not a complete SAMPLE item")
+    c = lifting.place(bpy.context, job.item_path, (9.0, 0.0, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    msg = lifting.check_rig(scene)
+    from ...blender import build, logic
+    roots = [r for r in build.model_roots(scene) if lifting.crane_of_root(scene, r) is None]
+    part = next(o for o in logic.descendants(roots[0]) if o.get(build.PROP_NAME) == lifting.EXAMPLE_LOAD)
+    ld = lifting.new_load(scene, [part], "Test crane boom")
+    ld.mass_mode, ld.mass_t, ld.source = "ENTERED", lifting.EXAMPLE_MASS, "DRAWING"
+    a = lifting.hook_to(scene, c, lifting.above_load(scene, ld), ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    ctx.metric("make AT-100 5 sections", round(t_make, 1), "s")
+    return f"made in {t_make:.1f} s; {msg}; {lifting.check_example(scene)}"
+
+
+
+
+@line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
+      "model and checked with its own WLL", "0.2.471",
+      what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "
+           "with Use once, picked as the Spreader of a 3 t box (8 Lifting plan > Rigging, 'In this project' first), "
+           "Hang on the hook – the yoke drawn with its own model (not boxes), its lugs under the legs within 1 cm, its "
+           "row 'Own gear' with the WLL and each lug's share; then the box's CoG moved 0.6 m and the lugs given 2 t "
+           "each: Hang on the hook refused with the lug's own WLL", order=2580)
+def lifting_own_gear_use(ctx):
+    import json
+
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import lifting
+    from ...blender import lifting_rig as RG
+    from ...core import lifting_own as LO
+    scene = ctx.fresh(LOADS)
+    t0 = time.time()
+    ld, c, h = RG.own_gear_example(scene, DATA)
+    ctx.metric("Use once + hang", time.time() - t0, "s")
+    ctx.metric("own model drawn", RG.DRAW_TIME.get("seconds", 0.0) * 1000.0, "ms")
+    choices = RG.gear_choices("spreader", scene)
+    _check(bool(choices) and LO.is_project_ref(choices[0][0]), "the Spreader row does not list the yoke first")
+    ob, ref = RG.own_drawn(ld, scene)
+    _check(ob is not None, "the yoke is not drawn with its own model")
+    bpy.context.view_layer.update()
+    P, _T = RG.model_of(ref, scene)
+    W = np.empty(len(ob.data.vertices) * 3, np.float32)
+    ob.data.vertices.foreach_get("co", W)
+    Mw = np.asarray(ob.matrix_world)
+    W = W.reshape(-1, 3).astype(float) @ Mw[:3, :3].T + Mw[:3, 3]
+    k = np.linspace(0, len(P) - 1, min(len(P), 200)).astype(int)
+    A, B = P[k].astype(float), W[k]
+    ca, cb = A.mean(axis=0), B.mean(axis=0)
+    U, _s, Vt = np.linalg.svd((A - ca).T @ (B - cb))
+    R = Vt.T @ np.diag([1.0, 1.0, np.sign(np.linalg.det(Vt.T @ U.T))]) @ U.T
+    d = RG.project_data(ref, scene)
+    legs = [lg for lg in h.legs if not lg.at_hook]
+    worst = max(min(float(np.linalg.norm(np.asarray(lg.top, float) - (R @ (np.asarray(b, float) - ca) + cb)))
+                    for lg in legs) for b in d["rigging"]["bottom"])
+    _check(worst < 0.01, f"a lug of the drawn yoke is {worst * 1000:.0f} mm from its leg")
+    own = [x for x in RG.result(ld)["checks"] if x["check"] == "Own gear"]
+    _check(bool(own) and own[0]["status"] != "red", "no 'Own gear' row after the hang")
+    _check(f"WLL {RG.EXAMPLE_WLL:g} t" in own[0]["title"], f"the row does not say the WLL: {own[0]['title']}")
+    shares = own[0]["shares"]
+    # each lug its own 2 t, the box's CoG 0.6 m towards one lug: one lug carries more than 2 t – refused
+    row = scene.fresing.lifting.own_gear[0]
+    data = LO.read_copy(row.data)
+    data["rigging"]["bottom_wll"] = [2.0] * len(data["rigging"]["bottom"])
+    row.data = json.dumps(LO.project_copy(data), separators=(",", ":"))
+    RG.remove(scene, ld)
+    lifting._update()
+    mk = lifting.ensure_marker(scene, ld)
+    mk.location = Vector((0.6, 0.0, 0.5))
+    lifting._update()
+    try:
+        RG.hang(scene, c, ld)
+        refused = ""
+    except ValueError as exc:
+        refused = str(exc)
+    _check("own WLL" in refused, f"Hang on the hook was not refused for the overloaded lug ({refused or 'it hung'})")
+    return (f"yoke hung with its own model, lugs {worst * 1000:.1f} mm from the legs, shares "
+            + " / ".join(f"{x:.2f} t" for x in shares) + f"; off-centre refused: {refused[:60]}")
