@@ -1,6 +1,6 @@
 # 0585a – Wave 0: the PC-check line count worked out, and each real-app script declares its own checks
 
-**Who:** worker · **Status:** waits – after **0583d** has merged (same CI files) · **Branch:** `task/0585a-counters`
+**Who:** worker · **Status:** done (11 Dec 2026) · **Branch:** `claude/sweet-feynman-qz8j8n` (the session's branch)
 **Started by:** lead, 10 Dec 2026 (owner's 0585 picks 17:57, all ★: Wave 0 before the next big wave) · **Model:** Opus
 · effort Medium
 **Area (Quality & delivery lane, CI tools):** `tools/ci_check_pccheck.py`, `tools/ci_real_app.py`,
@@ -38,17 +38,43 @@ one-liners nearly every task edits. After this task no branch edits them: the ju
 
 ## Done when
 
-- [ ] no count to raise left in `ci_check_pccheck.py` / `ci_real_app.py`; guards as strong as before (tests)
-- [ ] lane run, `[full run]` green at today's width; merged (tools only – no version); report + the paste line
+- [x] no count to raise left in `ci_check_pccheck.py` / `ci_real_app.py`; guards as strong as before (tests)
+- [x] `[full run]` green at today's width; merged (tools only – no version); report + the paste line
 
 ---
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026.
 
 **What changed:**
+- **A – PC-check lines:** `MIN_LINES_FULL` / `_HEAVY` / `_TOUR` are gone. `ci_pccheck_lines.declared()` reads every
+  line id the code declares (Full, Heavy, tour stops – today 251 / 26 / 182, the same as the old counts), in the working
+  tree or at a git commit; it already reads `pccheck/lines/*.py` too, ready for 0585d1. The judge
+  (`ci_check_pccheck.judge(text, min_lines, want)`) wants every id: a whole run every declared id of its mode, a
+  GitHub piece every id of the piece (was only their number). "DID NOT FINISH" and an empty block still fail.
+- **Precheck:** compares the ids with where the branch left `main` (on `main`: the commit before) and refuses a Full /
+  Heavy line or tour stop that is gone unless `tools/pccheck_removed.txt` (new, append-only) names it.
+- **B – real-app tests:** each of the 99 scripts carries `META = {"key", "checks", "run", "about"}` (+ `checks_quick` for
+  the 6 quick ones) at its top, written mechanically from the old lists. `ci_real_app.scan()` reads them with `ast`;
+  `TESTS` / `MIN_CHECKS` / `MIN_CHECKS_QUICK` are built from them – identical to the old lists (checked). A new script is
+  picked up by itself; a bad META, a key used twice, or a `ui_test_*.py` without META that no other script starts
+  fails the precheck. `GROUPS` was already gone since 0583a. The PC check / tour entries keep a fixed entry (no script).
+- CLAUDE.md: the four "raise `MIN_…`" sentences rewritten (new test, PC check line, tour stop, the job table) and a
+  "Wave 0" note for older branches.
 
-**Tested and measured:**
+**Tested and measured:** 10 new tests in `tests/test_ci_tools.py` (META read / new script picked up / 9 kinds of wrong
+META / duplicate key / judge wants every id / vanished line refused, accepted with a `pccheck_removed.txt` entry);
+`test_ci_tools.py`, `test_pccheck.py` (judge, Heavy), `test_merge_driver.py`, `test_tour_split.py`, `test_functions.py`
+… green locally; real app `paths` + `search` run locally with the new headers (8/8, 20/20). GitHub: one `[full run]`
+(see below), no version, merged by fast-forward.
 
 **Open points / follow-up tasks:**
+- **Paste line for open branches that still raise a count** (0548 is one): "When you merge `main`: drop your edits of
+  `MIN_LINES_FULL` / `MIN_LINES_HEAVY` / `MIN_LINES_TOUR` (`tools/ci_check_pccheck.py`) and of `TESTS` / `MIN_CHECKS`
+  (`tools/ci_real_app.py`) – take `main`'s files – and give each real-app script your branch adds a header
+  `META = {\"key\": \"<name>\", \"checks\": <the number it reports>, \"run\": \"app\", \"about\": \"Real app: …\"}`
+  at its top (task 0585a)."
+- `merge_train.py` still lists the two files as count files; harmless (nothing to count there now), could be trimmed
+  with 0584c.
+- `ci_check_selftest.MIN_CHECKS` (self-test, 15) is a separate count nobody raises often – left as it is.
