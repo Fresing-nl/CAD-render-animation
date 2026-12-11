@@ -905,7 +905,9 @@ def _read(scene, item, part) -> dict:
     w = flex._cad_world(part, memo)
     verts, tris = flex._mesh_arrays(part.data)
     vw = _at(w, verts)
-    skip = {ob.name for ob in flex.flex_parts(scene)} | {ob.name for ob in cable_parts(scene)} | {part.name}
+    from . import tracks as _tracks                 # (task 0532c: a track's links and pads grip it – never a contact)
+    skip = {ob.name for ob in flex.flex_parts(scene)} | {ob.name for ob in cable_parts(scene)} | {part.name} | \
+        {ob.name for ob in _tracks.track_parts(scene)}
     tube = P.centreline(vw, tris)
     if not tube.ok:
         why = tube.problem.replace("a hose is", "a cable is").replace("A hose is", "A cable is")
@@ -1370,16 +1372,24 @@ def _turned(p, centre, axis, angle: float) -> np.ndarray:
 BACK = (0.0, math.radians(10.0), math.radians(25.0))   # task 0532b: a start on a drum turned back this far (F3)
 
 
-def _route(start, wheels: list, end, on_drum: bool) -> tuple:
+def _route(start, wheels: list, end, on_drum: bool, grips=None) -> tuple:
     """(the path, the wheels with their sides) of a drawn route; tries the side a click asks for, the drum's both
     ways (the shorter wrap first). A wheel the cable only just misses on the side clicked (its top in line with its
     neighbours': a roller highway, a tensioner's rollers) is lifted off, not refused (task 0532b, F2); a start on a
     drum clicked just where the cable leaves it (an underwound reel clicked on its underside) is turned back a little
-    so the cable wraps it (F3). Raises PathError with the solver's words."""
-    stops = [start] + [w["centre"] for w in wheels] + [end]
+    so the cable wraps it (F3). ``grips`` (task 0532c): [(k, entry, exit)] – a tensioner's grip clicked after k
+    wheels: the cable runs straight through it. Raises PathError with the solver's words."""
+    grips = list(grips or [])
+    stops, at = [start], []
+    for k, w in enumerate(wheels):              # (each wheel's neighbours: a grip's mouth counts as one)
+        stops += [0.5 * (np.asarray(a_, float) + np.asarray(b_, float)) for kk, a_, b_ in grips if kk == k]
+        at.append(len(stops))
+        stops.append(w["centre"])
+    stops += [0.5 * (np.asarray(a_, float) + np.asarray(b_, float)) for kk, a_, b_ in grips if kk == len(wheels)]
+    stops.append(end)
     sides = []
     for k, w in enumerate(wheels):
-        a, b = np.asarray(stops[k], dtype=float), np.asarray(stops[k + 2], dtype=float)
+        a, b = np.asarray(stops[at[k] - 1], dtype=float), np.asarray(stops[at[k] + 1], dtype=float)
         heading = _unit(b - a)
         side = P._side(w["hit"], w["centre"], w["axis"], heading) or 1
         if k == 0 and on_drum:
@@ -1393,7 +1403,7 @@ def _route(start, wheels: list, end, on_drum: bool) -> tuple:
         ws = [P.Wheel(w["centre"], w["axis"], w["radius"], int(x)) for w, x in zip(wheels, sd)]
         # held: every arc in its wheel's plane (a groove holds the cable), a straight that leaves it meets it with a
         # kink of the fleet angle – as a CAD cable is drawn, so the route reads back the same (a helix would not)
-        return P.solve(a, ws, end, start_on_wheel=on_drum, held=True, ease=EASE, lift_near=True)
+        return P.solve(a, ws, end, start_on_wheel=on_drum, held=True, ease=EASE, lift_near=True, grips=grips or None)
 
     tries = [(sides, start)]
     if on_drum:
@@ -1441,13 +1451,25 @@ def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
             on_drum = True
             w0["flip"] = bool(start.get("flip"))
             rows.append(w0)
+    grip_at = []                                # (k, part, hit): a click on a tensioner's track (task 0532c)
+    from . import grips as _grips
     for ob, hit, flip in wheels:
         if ob is None:
+            continue
+        if _grips.is_track_part(scene, ob):
+            if not any(g[1] == ob for g in grip_at):
+                grip_at.append((len(rows), ob, hit))
             continue
         if rows and rows[-1]["part"] == ob:     # the same part again: the other side
             rows[-1]["flip"] = not rows[-1]["flip"]
             continue
-        w = _wheel_at(scene, ob, hit, cable_r)
+        try:
+            w = _wheel_at(scene, ob, hit, cable_r)
+        except PathError:
+            if _grips.looks_like_track(ob):     # (a tensioner whose tracks are not made: say what to do)
+                raise PathError(f"'{_part_name(ob)}' is part of a tensioner's track, which is not made yet. "
+                                f"{_grips.ADD_TRACKS_FIRST}.") from None
+            raise
         w["flip"] = bool(flip)
         rows.append(w)
     if on_drum:
@@ -1469,7 +1491,28 @@ def _lay(scene, start: dict, wheels: list, end, cable_r: float) -> tuple:
         raise PathError("Click where the cable ends, or a wheel it runs over first.")
     if not rows and float(np.linalg.norm(b_point - a_point)) < 0.01:
         raise PathError("The cable's start and end are the same place: click two places apart.")
-    path, _sides, _a = _route(a_point, rows, b_point, on_drum)
+    grips, done = [], 0
+    for k0, ob, _hit in grip_at:
+        k = k0 + done                           # (rollers put in before it move it on)
+        before = rows[k - 1]["centre"] if k > 0 else a_point
+        try:
+            entry, exit_, inlet, outlet = _grips.route_station(scene, ob, before, cable_r)
+        except ValueError as exc:
+            raise PathError(str(exc)) from None
+        clicked = {w["part"] for w in rows}
+        ins = [_wheel_at(scene, o, hit, cable_r) for o, hit in inlet if o not in clicked]
+        outs = [_wheel_at(scene, o, hit, cable_r) for o, hit in outlet if o not in clicked]
+        for w in ins + outs:                    # (owner's answer 4: the tensioner's own rollers join the route)
+            w["flip"] = False
+        rows[k:k] = ins
+        k += len(ins)
+        grips.append((k, entry, exit_))
+        nxt = rows[k:]
+        rows[k:k] = [w for w in outs if not any(w["part"] == n["part"] for n in nxt)]
+        done += len(ins) + len(outs)
+    if grips and end is None:
+        b_point = _free_end(rows, a_point, on_drum)
+    path, _sides, _a = _route(a_point, rows, b_point, on_drum, grips)
     return path, rows, on_drum
 
 

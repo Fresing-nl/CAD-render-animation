@@ -254,6 +254,90 @@ def _pairs(scene, item, pts: np.ndarray, memo: dict) -> list:
     return out
 
 
+def _sides(scene, a, b, g, old=None) -> tuple:
+    """(the standing track, the one whose pads close, the closing track's key – '' = both –, the user's squeeze joints)
+    of tracks ``a`` and ``b`` facing each other in grip ``g`` (normal a → b): the choice there was (``old``), else the
+    user's slide joints, else the track whose pads face down (the upper one), else ``b``."""
+    T = _tracks()
+    ka, kb = T.key_of(a), T.key_of(b)
+    users = _user_squeezes(scene, a, b, g.normal)
+    if old is not None and old.get("closes") in (ka, kb) or (old is not None and old.get("closes") == ""
+                                                             and len(users) == 2):
+        moving_key = old["closes"]                      # (as it was: found then, or switched by the user)
+    elif len(users) == 1:
+        moving_key = next(iter(users))
+    elif len(users) == 2:
+        moving_key = ""
+    elif abs(float(g.normal[2])) > 0.3:
+        moving_key = kb if g.normal[2] > 0.0 else ka    # (the normal runs from a to b: b is the upper one when it is up)
+    else:
+        moving_key = kb
+    fixed, moving = (b, a) if moving_key == ka else (a, b)
+    if moving_key == "":
+        fixed, moving = a, b
+    return fixed, moving, moving_key, users
+
+
+GRIP_WORDS = ("TRACK", "PAD", "CATERPILLAR", "CRAWLER", "TENSIONER", "RUPS", "SPANNER", "KETTING", "SCHAKEL",
+              "KETTE", "GLIED", "RAUPE", "SPANNVORRICHTUNG", "CHAIN LINK")   # a part of a tensioner's track
+
+
+def is_track_part(scene, ob) -> bool:
+    """Is ``ob`` a link or pad of a track that is made (4 Motion > Tracks and belts)?"""
+    T = _tracks()
+    return ob is not None and ob.get(T.ROLE) in ("link", "rider") and _track(scene, ob.get(T.TAG, "")) is not None
+
+
+def looks_like_track(ob) -> bool:
+    """A part of a tensioner's track that is not made yet: it, or an assembly above it, is named like one."""
+    p = ob
+    while p is not None and p.get(build.PROP_KIND) in ("part", "assembly"):
+        name = str(p.get(build.PROP_NAME, p.name) or "").upper()
+        if any(w in name for w in GRIP_WORDS):
+            return True
+        p = p.parent
+    return False
+
+
+ADD_TRACKS_FIRST = ("Add its tracks first: 4 Motion > Tracks and belts > Add track (click its wheels, a link, a pad)")
+
+
+def route_station(scene, ob, before, cable_r: float) -> tuple:
+    """Draw cable route (the third way): a click on a track's link or pad is a grip station – (entry, exit, the
+    tensioner's inlet rollers, its outlet rollers) of the cable's middle through the grip as it stands now (world),
+    entry on the side of ``before`` (the stop before it); the rollers as [(part, point on it under the cable)], in
+    the order the cable meets them (owner's answer 4: they join the route, so the cable comes in without a kink).
+    Raises ValueError in plain words: the tracks are not made, or no second track faces this one."""
+    T = _tracks()
+    tr = _track(scene, ob.get(T.TAG, "")) if ob.get(T.ROLE) in ("link", "rider") else None
+    name = flex._part_name(ob) or "Nothing"
+    if tr is None:
+        raise ValueError(f"'{name}' is part of a tensioner's track, which is not made yet. {ADD_TRACKS_FIRST}.")
+    runs = T.gripping_runs(scene, tr)
+    best = None
+    for other in scene.fresing.tracks:
+        if other == tr or not other.enabled:
+            continue
+        g = G.best_grip(runs, T.gripping_runs(scene, other))
+        if g is not None and (best is None or g.gap < best[0].gap):
+            best = (g, other)
+    if best is None:
+        raise ValueError(f"Track '{tr.name}' has no second track facing it across the cable. {ADD_TRACKS_FIRST} – "
+                         "the other track of its tensioner.")
+    g, other = best
+    fixed, _moving, _key, _users = _sides(scene, tr, other, g)
+    if fixed is not tr:
+        g = G.best_grip(T.gripping_runs(scene, fixed), runs)
+    mid = g.face_a + g.normal * float(cable_r)
+    u = g.direction
+    if float((mid - np.asarray(before, float)) @ u) < 0.0:
+        u = -u                                          # (the way the cable runs: from the stop before it)
+    half = 0.5 * float(g.length)
+    rollers = _mouth_rollers(scene, [tr, other], mid, u, half, float(cable_r), lambda o: _np(o.matrix_world))
+    return mid - u * half, mid + u * half, [(ob, hit) for ob, hit, t in rollers if t < 0.0], \
+        [(ob, hit) for ob, hit, t in rollers if t > 0.0]
+
+
 def _new_label(scene, a, b, names: dict) -> str:
     """A new grip's name: its tensioner's ("Tensioner"); two tensioners of one name are numbered along the cable
     ("Tensioner 1", "Tensioner 2"). ``names``: {base name: [the names taken]} for this cable."""
@@ -277,22 +361,7 @@ def _row(scene, item, a, b, pts, s_line, k: int, old, memo: dict, names: dict, n
         return None
     ka, kb = T.key_of(a), T.key_of(b)
     keys = "\n".join(sorted((ka, kb)))
-    # which side closes: the user's slide joints first, else the track whose pads face down (the upper one)
-    users = _user_squeezes(scene, a, b, g.normal)
-    if old is not None and old.get("closes") in (ka, kb) or (old is not None and old.get("closes") == ""
-                                                             and len(users) == 2):
-        moving_key = old["closes"]                      # (as it was: found then, or switched by the user)
-    elif len(users) == 1:
-        moving_key = next(iter(users))
-    elif len(users) == 2:
-        moving_key = ""
-    elif abs(float(g.normal[2])) > 0.3:
-        moving_key = kb if g.normal[2] > 0.0 else ka    # (the normal runs from a to b: b is the upper one when it is up)
-    else:
-        moving_key = kb
-    fixed, moving = (b, a) if moving_key == ka else (a, b)
-    if moving_key == "":
-        fixed, moving = a, b
+    fixed, moving, moving_key, users = _sides(scene, a, b, g, old)
     if fixed is not a:
         g = G.best_grip(rb, ra)
         if g is None:
@@ -329,53 +398,83 @@ def _row(scene, item, a, b, pts, s_line, k: int, old, memo: dict, names: dict, n
             "grips": bool(old["grips"]) if old is not None else True}
 
 
-def _rollers(scene, item, rows: list, memo: dict) -> list:
-    """Owner's answer 4: the round parts of each grip's tensioner on its line beyond its ends (its in- and outlet
-    rollers) that are not in the route yet and were not taken off by the user: [(part, hit point (world))]."""
+def _mouth_rollers(scene, trs, centre, u, half: float, r_cable: float, world, skip=()) -> list:
+    """The round parts of the tensioner that holds tracks ``trs`` on the grip's line beyond its ends (its in- and
+    outlet rollers): [(part, the point on its surface under the cable's middle (world), t along ``u``)]. ``centre``:
+    the cable's middle mid-grip, ``u`` the way it runs, ``half`` the grip's half length; ``world(ob)``: a part's place
+    (4 x 4); ``skip``: parts left out."""
     paths = _paths()
     T = _tracks()
-    have = {c.part for c in item.contacts if c.part is not None}
-    gone = {r.get("uid") for r in paths.removed_of(item) if r.get("uid")}
+    home = _home(scene, *trs)
+    if home is None:
+        return []
+    wheels = {w.part for t in trs for w in t.wheels}
+    parts_ = {ob.name for t in trs for ob in T.parts_of(scene, t)}
     out = []
+    for ob in scene.objects:
+        if ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or ob in skip or ob in wheels \
+                or ob.name in parts_ or not flex._above(home, ob):
+            continue
+        found = paths._axis_of(ob, None)
+        if found is None:
+            continue
+        w = world(ob)
+        origin = w[:3, :3] @ found[0] + w[:3, 3]
+        ax = paths._unit(w[:3, :3] @ found[1])
+        if abs(float(ax @ u)) > 0.1:
+            continue                                    # (its axis must lie across the cable)
+        t = float((origin - centre) @ u)
+        if not half < abs(t) <= half + INLET:
+            continue
+        p = centre + u * t                              # the cable's middle over it
+        rel = p - origin
+        at = float(rel @ ax)
+        rho = float(np.linalg.norm(rel - ax * at))
+        verts, tris = flex._mesh_arrays(ob.data)
+        vw = verts @ w[:3, :3].T + w[:3, 3]
+        here = float(P.surface_radius(vw, tris, origin, ax, at, 0.5 * r_cable))
+        if here <= 0.0 or abs(rho - (here + r_cable)) > INLET_TOL:
+            continue
+        out.append((ob, origin + ax * at + paths._unit(rel - ax * at) * here, t))
+    out.sort(key=lambda x: x[2])
+    return out
+
+
+def _roller_rows(scene, item, rows: list, memo: dict) -> list:
+    """The rows (as ``paths._write_contact`` takes them, CAD pose) of the tensioners' own rollers that join the route
+    (``_rollers``): a sheave the cable bends over, at its place along the cable, with the joint that turns it."""
+    paths = _paths()
     r_cable = 0.5 * float(item.diameter)
+    out = []
     for d in rows:
-        keys = [k for k in d["tracks"].split("\n") if k]
-        trs = [_track(scene, k) for k in keys]
-        if any(t is None for t in trs):
+        if d.get("kind") != "GRIP":
             continue
-        home = _home(scene, *trs)
-        if home is None:
+        trs = [_track(scene, k) for k in d["tracks"].split("\n") if k]
+        if len(trs) != 2 or any(t is None for t in trs):
             continue
-        wheels = {w.part for t in trs for w in t.wheels}
-        parts_ = {ob.name for t in trs for ob in T.parts_of(scene, t)}
-        centre = np.asarray(d["centre"], float) + np.asarray(d["normal"], float) * r_cable
         u = np.asarray(d["axis"], float)
-        half = 0.5 * float(d["length"])
-        for ob in scene.objects:
-            if ob.type != "MESH" or ob.get(build.PROP_KIND) != "part" or ob in have or ob in wheels \
-                    or ob.name in parts_ or not flex._above(home, ob) or ob.get(build.PROP_UID, "") in gone:
+        centre = np.asarray(d["centre"], float) + np.asarray(d["normal"], float) * r_cable
+        have = {c.part for c in item.contacts if c.part is not None} | {e["part"] for e in out}
+        gone = {r.get("uid") for r in paths.removed_of(item) if r.get("uid")}
+        for ob, hit, t in _mouth_rollers(scene, trs, centre, u, 0.5 * float(d["length"]), r_cable,
+                                         lambda o: flex._cad_world(o, memo), have):
+            if ob.get(build.PROP_UID, "") in gone:
                 continue
             found = paths._axis_of(ob, None)
-            if found is None:
-                continue
             w = flex._cad_world(ob, memo)
             origin = w[:3, :3] @ found[0] + w[:3, 3]
             ax = paths._unit(w[:3, :3] @ found[1])
-            if abs(float(ax @ u)) > 0.1:
-                continue                                    # (its axis must lie across the cable)
-            t = float((origin - centre) @ u)
-            if not half < abs(t) <= half + INLET:
-                continue
-            p = centre + u * t                              # the cable's middle over it
-            rel = p - origin
-            at = float(rel @ ax)
-            rho = float(np.linalg.norm(rel - ax * at))
-            verts, tris = flex._mesh_arrays(ob.data)
-            vw = verts @ w[:3, :3].T + w[:3, 3]
-            here = float(P.surface_radius(vw, tris, origin, ax, at, 0.5 * r_cable))
-            if here <= 0.0 or abs(rho - (here + r_cable)) > INLET_TOL:
-                continue
-            out.append((ob, origin + ax * at + paths._unit(rel - ax * at) * here))
+            at = float((hit - origin) @ ax)
+            c0 = origin + ax * at
+            here = float(np.linalg.norm(hit - c0))
+            out.append({"kind": "SHEAVE", "name": paths._part_name(ob), "part": ob, "centre": c0, "axis": ax,
+                        "radius": here + r_cable, "surface": here, "side": P._side(hit, c0, ax, u) or 1,
+                        "s": float(d["s"]) + t, "wrap": 0.0, "gap": 0.0, "full": True, "turns": True,
+                        "user": False, "note": ""})   # (a read contact: Remove keeps it off)
+    if out:
+        paths._make_joints(scene, item, out, memo)
+        for e in out:
+            e.setdefault("carrier", e["part"])
     return out
 
 
@@ -464,19 +563,17 @@ def find_on(scene, item) -> list[str]:
         if d is not None and d.get("squeeze_made"):
             _drop_made(scene, d.get("squeeze", ""))
     item = paths.find(scene, iname)
-    changed = _write(scene, item, rows, memo)
+    extra = _roller_rows(scene, item, rows, memo)       # (owner's answer 4: the tensioner's own rollers join)
+    for d in extra:
+        notes.append(f"'{d['name']}' joins the route: the cable comes into its tensioner over it")
+    changed = _write(scene, item, rows + extra, memo)
     item = paths.find(scene, iname)
+    if extra:
+        paths._couple(scene, item)
+        item = paths.find(scene, iname)
     for c in grips_of_item(item):
         squeeze(scene, item, c)
         _speed(scene, item, c)
-    # the tensioner's own in- and outlet rollers (owner's answer 4)
-    for ob, hit in _rollers(scene, paths.find(scene, iname), rows, {}):
-        try:
-            paths.add_contact(scene, paths.find(scene, iname), ob, None)
-            changed = True
-            notes.append(f"'{paths._part_name(ob)}' joins the route: the cable comes into its tensioner over it")
-        except paths.PathError as exc:
-            notes.append(f"'{paths._part_name(ob)}' could not join the route: {exc}")
     item = paths.find(scene, iname)
     if changed:
         paths._STATE["rest"].clear()
@@ -506,15 +603,17 @@ def _write(scene, item, rows: list, memo: dict) -> bool:
     keep = [d for d in before if d["kind"] != "GRIP"]
     mouths = []
     for d in rows:
+        if d["kind"] != "GRIP":
+            continue
         r = 0.5 * float(item.diameter)
         c = np.asarray(d["centre"], float) + np.asarray(d["normal"], float) * r
-        u = np.asarray(d["axis"], float)
-        mouths.append((c, u, 0.5 * float(d["length"])))
+        u = np.asarray(d["axis"], float) * (0.5 * float(d["length"]))
+        mouths += [c - u, c + u]
     out = []
     for d in keep:
         if d["kind"] == "BEND" and not d["user"]:
-            p = np.asarray(d["centre"], float)
-            if any(abs(float((p - c) @ u)) <= h + MOUTH for c, u, h in mouths):
+            p = np.asarray(d["centre"], float)          # (a bend's centre lies its radius off the cable)
+            if any(float(np.linalg.norm(p - m)) <= float(d["radius"]) + MOUTH for m in mouths):
                 continue                                # (a bend read where the cable comes into a grip)
         out.append(d)
     for d in sorted(rows, key=lambda r: r["s"]):
