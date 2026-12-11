@@ -8624,6 +8624,36 @@ stop("whole_model", OUT, HUB_SET, "Show the whole model",
      changed="0.2.424", shot="Tour view", check=_check_whole_model, auto=lambda ctx, scene, st: "")
 
 
+def _check_blender_switch(scene):
+    """Task 0647: the pill at the top right (shown for this stop only), both ways, the filled half does nothing."""
+    import bpy
+
+    from . import blender_switch, workspaces
+    _check(blender_switch.shown_setting() and blender_switch.drawn_in_bar(), "the pill is not in the top bar")
+    was = workspaces.name_of(scene)
+    _check(bpy.ops.fresing.blender_switch(to="blender") == {"FINISHED"} and blender_switch.where(scene) == "blender",
+           "a click on Blender did not show all of Blender")
+    _check(bpy.ops.fresing.blender_switch(to="fresing") == {"FINISHED"} and workspaces.name_of(scene) == was,
+           f"the click on Fresing Render went to {workspaces.name_of(scene)}, not {was}")
+    _check(bpy.ops.fresing.blender_switch(to="fresing") == {"CANCELLED"}, "the filled half switched")
+    return 2
+
+
+def _setup_blender_switch(scene):
+    from . import blender_switch
+    blender_switch.show_for_a_while()      # your own choice comes back at the next stop and when the project closes
+
+
+stop("blender_switch", OUT, HUB_SET, "The Blender switch",
+     "At the right end of the top bar there is a pill: Fresing Render | Blender (this stop shows it; for yourself turn "
+     "it on in Fresing Settings > Colours > Show the Blender switch). The green half is where you are. Click Blender: "
+     "the green slides across, and Blender's own menus, workspace tabs and the Scene / View Layer fields appear. Click "
+     "Fresing Render: the green slides back and the Fresing window returns, in the workspace you were in. The model "
+     "is not changed.",
+     where="The top bar's right end", since="0.2.453", shot="Tour view", check=_check_blender_switch,
+     setup=_setup_blender_switch, auto=lambda ctx, scene, st: "")
+
+
 def _check_start_here(scene):
     import bpy
 
@@ -9653,10 +9683,11 @@ def apply(st: Stop, scene=None) -> list[str]:
     selected. Returns warnings. Works in the background too (the automatic run)."""
     import bpy
 
-    from . import animation, machining, states
+    from . import animation, blender_switch, machining, states
     scene = scene or bpy.context.scene
     s = scene.fresing
     warnings: list[str] = []
+    blender_switch.put_back()             # task 0647: the Blender switch stop's pill only on its own stop
     if st.animation:
         a = s.animations.get(st.animation)
         if a is None:

@@ -271,6 +271,16 @@ def draw_part_show(layout, context, p) -> None:
     row.operator("fresing.settings_part_show_reset", text="Reset to standard", icon="LOOP_BACK")
 
 
+def draw_blender_switch(layout, context) -> None:
+    """Task 0647 (owner 11 Dec 2026): the Fresing Render | Blender switch at the top bar's right end, off by default.
+    The value is the user's own file (``blender_switch``), never a preference."""
+    from . import blender_switch
+    col = layout.column()
+    col.label(text="Top bar", icon="TOPBAR")
+    col.prop(context.window_manager, blender_switch.SETTING)
+    ui.hint(col, context, "For users who know Blender. Fresing > Show all of Blender always works")
+
+
 def draw_colours(layout, context) -> None:
     """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
     highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
@@ -317,6 +327,9 @@ def draw_colours(layout, context) -> None:
     ui.gap(layout, line=True)
 
     draw_part_show(layout, context, p)                         # task 0476a
+    ui.gap(layout, line=True)
+
+    draw_blender_switch(layout, context)                       # task 0647
     ui.gap(layout, line=True)
 
     col = layout.column()

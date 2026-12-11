@@ -626,7 +626,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
-| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)) |
+| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
 | **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
@@ -1163,6 +1163,26 @@ top of the Fresing tab does the same; leaving it hides everything again.
 - In the **Client view** the entry is greyed (Workspace > Full access unlocks the project first).
 - If you are in Blender's **Edit Mode** (or another mode) when you go back, the header stays Blender's own until you
   are in Object Mode again, so you never lose the menu that gets you out.
+- Switching is no undo step (as Blender's own workspace tabs): <kbd>Ctrl</kbd>+<kbd>Z</kbd> after it undoes your
+  last change to the model and leaves the window as it is.
+
+<a id="blender-switch"></a>
+### The Blender switch at the top right
+
+<img class="wide" src="img/blender_switch.png" alt="The right end of the top bar: the pill Fresing Render | Blender, the Fresing Render half green; below it in all of Blender, the Blender half green after Scene and View Layer">
+
+If you know Blender and switch often, turn on **Fresing Settings > Colours > Show the Blender switch** (or tick **I
+already know Blender** in the [first-start set-up](#first-start)). A pill **Fresing Render | Blender** then sits at the
+right end of the top bar, in every workspace and in all of Blender. The green half is where you are:
+
+- Click **Blender**: the green slides across (150 ms) and all of Blender shows – exactly as **Fresing > Show all of
+  Blender**.
+- Click **Fresing Render**: the green slides back and the Fresing window returns, in the workspace you were in.
+- In a narrow window (1920 px with Windows' display scaling at 125 %) it reads **Fresing | Blender**.
+- It is not shown in the **Client view**, and it is off by default: then nothing is drawn there. **Fresing > Show all
+  of Blender** always works, with the switch or without it. Your choice is kept for you (not in a project).
+- The green follows the [app colour](#colours). The switch costs the same on a model of 11,000 parts as on a small
+  one: about 2 ms (measured on the 4-core test machine).
 
 <a id="keys-and-right-click"></a>
 ### Keys and the right-click menu
@@ -1345,7 +1365,9 @@ in **Fresing > Settings…**.
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
    chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
    chapter says which ones (Lifting plans: Motion, the Lifting stops). Your ticks stay on this PC. **Back** and **Next** stay at the same
-   place on every step, also when you tick a box.
+   place on every step, also when you tick a box. Under the ticks, **I already know Blender** turns on the
+   [Blender switch](#blender-switch) at the top right (off unless you tick it; Skip set-up leaves it off; change it any
+   time in Fresing Settings > Colours).
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
 

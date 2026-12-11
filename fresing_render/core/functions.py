@@ -82,6 +82,7 @@ _COMMON = (
     "help.updates", "help.update_window", "help.allow_online", "help.pc_check", "help.tour", "help.demo", "help.start_here", "help.welcome", "help.whats_new",
     "help.first_setup",
     "help.show_panel", "help.blender_editors", "help.quiet_window", "help.blender_all", "help.blender_keys", "help.quiet_menus",
+    "help.blender_switch",           # task 0647: the switch at the top bar's right end (only with its setting on)
     "help.right_click", "settings.keys", "usage.my_usage", "help.settings", "help.windows", "settings.locations", "settings.exports",
     "settings.assets", "settings.libraries", "settings.colours", "settings.joint_arrows", "settings.part_show",
     "panel.side_look", "settings.side_look", "help.fr_mark", "usage.profiles", "help.backups", "help.tools", "help.about",
@@ -224,6 +225,7 @@ MENUS = {
     "VIEW3D_HT_header": "3D view header",
     "TOPBAR_PT_fresing_lead": "Lead motions (top bar)",
     "TOPBAR_PT_fresing_measure": "Measure (top bar)",
+    "TOPBAR_HT_upper_bar": "Top bar (right end)",   # task 0647: the Blender switch
 }
 
 # Guide sections that are only reading (no function of their own): no entry needs to name them.
@@ -1237,6 +1239,12 @@ fn(id="help.quiet_window", headline=True, short="Quiet window", title="A quiet w
 fn(id="help.blender_all", short="All of Blender", title="Fresing > Show all of Blender / Back to the Fresing window", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",),
    since="0.2.184", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0647: the Blender switch (study 0297, owner's picks; only with Settings > Colours > Show the Blender switch on)
+fn(id="help.blender_switch", short="Blender switch", title="The Blender switch: a pill Fresing Render | Blender at the top "
+   "bar's right end – one click shows all of Blender, one click brings the Fresing window back (Settings > Colours > "
+   "Show the Blender switch, or the first start's I already know Blender)", family="help",
+   panel="TOPBAR_HT_upper_bar", button="fresing.blender_switch", guide="blender-switch", tour=("blender_switch",),
+   pccheck=("app.switch",), since="0.2.453", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0367: the top-bar menus File, Render, Window, Help and the side panel's Blender tabs (study 0222 package C)
 fn(id="help.quiet_menus", short="Shorter menus", title="Shorter top-bar menus (File, Render, Window, Help with a "
    "sub-menu Blender) and only the Fresing tab in the side panel outside Full access; the app's Render menu in Full "
