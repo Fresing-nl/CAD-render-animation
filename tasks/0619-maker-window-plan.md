@@ -85,10 +85,85 @@ Walls, rooms, roofs (0620 on 0618's core); saving a workshop (0625); anything ou
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, branch `claude/upbeat-tesla-q359a8`, 10–11 Dec 2026; released as 0.2.458.
 
 **What changed:**
+- **Fresing > Surroundings maker…** – one window (mark `fr_maker`, made like the asset picker / Settings): the page in
+  the 3D view's toolbar region (380 px at UI scale 1), the floor from above beside it (top-down ortho, framed on the
+  plan or the model); tabs **Outdoor · Workshop**, **Simple | More**; size and place kept (`ops_make` key "maker").
+  Outdoor shows one line "Outdoor comes with a later update"; Workshop shows **1 Floor plan** and a greyed
+  "2 Walls, rooms, doors – a later update" (0620).
+- **Floor plan** (`blender/maker_plan.py`, `ops_maker_plan.py`, `ui_maker.py`; pure maths in `core/plan.py`, own DXF
+  reader `core/dxf_read.py`): Load plan… (picture / PDF with page choice / DXF with its layers ticked – switched-off and
+  frozen layers start unticked, a layer with only texts / hatches is not listed and the step names what was left out),
+  Set the scale (two clicks that snap to line ends, middles and lines within 12 px, then the typed distance in a
+  function window via `form_window`, units through `core/units.py`, straighten within 10°; a DXF lands to scale from
+  `$INSUNITS`), Move / Turn by dragging (Ctrl = 15° steps; Esc / right-click puts it back; Ctrl+Z swallowed while
+  clicking), Fade, Show in the picture (a render twin mesh, emission + transparent), Remove, Make it smaller (4096 px)
+  for a photo over 5 MB. The plan is ONE image empty 2 mm up: drawn in every shading mode, never selectable, never
+  lit, not in renders unless asked; nothing walks the scene (the model's bounds are read once per load).
+- Packed in the project: a PDF page as a 150 dpi picture + its line art for snapping (ID property), a DXF as its own
+  text (`FR plan.dxf`) + a picture drawn from it, a photo as it came. DXF lines are drawn 1/800 of the picture's long
+  side wide (5 px on 4096) – 2 px vanished with the whole 40 m hall in view.
+- `props.py`: `FRPlanLayer`, `FRPlan`, `FRMaker` under `scene.fresing.maker` (add only); 37 new saved fields recorded
+  and marked in `tests/data/compat/fields.json`.
+- Travel check: kind **floor plan**, listed always, left out by choice (unlinked, picture and text blanked in the copy,
+  put back after). Locations: kind **Surroundings** (the kind and its folder only).
+- **pypdfium2 5.15.2** (BSD-3 / Apache-2.0; PDFium BSD-3, the pdfium-binaries build MIT – checked at the sources,
+  texts in `fresing_render/licenses/third-party/`): the Windows wheel in the manifest and `build_release.py`, the Linux
+  wheel in `web_setup.sh`, `requirements-dev.txt`, `tests.yml`, `stress.yml`, CLAUDE.md. Nothing reaches the network.
+  The app starts and the plan step works without it (a PDF then says so in one line; picture and DXF still load).
+- Self-test line "Floor plans (PDF and DXF)"; PC-check line `maker.plan` (PDF + DXF, picture); tour set **maker** +
+  stop `maker_plan`; function `scene.maker_plan`; guide section `#surroundings-maker` with two pictures (1920 x 1080
+  screen); search words + two guide questions; real-app test `maker` (`tools/ui_test_maker.py`, 23 checks).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- `tests/test_dxf_read.py` (24), `test_plan.py` (12), `test_maker_plan.py` (6, bpy), tour (`maker` set: build, Go +
+  check, 0 clashes), `test_compat_fields`, `test_functions`, `test_travel_check`, `test_locations*`, `test_places`,
+  `test_panels`, `test_user_guide`, `test_ci_tools`, `test_tour_versions`: all green.
+- Real app on a 1920 x 1080 virtual screen: window 1506 x 890 (fits), page 396 px, view 1106 px; open + lay-out 2.4 s;
+  DXF load 0.49 s; **photo of the 40.3 m hall scaled by two clicks: corners within 0.047 m** (limit 0.1 m); Move +
+  Ctrl+Z, Turn + Esc, save → DXF deleted → reopen: plan, layers, fade, Show in the picture all kept. 23/23.
+- PC check `maker.plan` (real app): PDF page 0.28 s, DXF 0.62 s, render 0.8 s; tour stop 1.0 s.
+
+**Awkward and public drawings** (own reader; numbers only – the files are not committed: their repositories are MIT
+but where each drawing came from is not stated):
+
+| Drawing | Size | Read | Left out (named in the step) | Read + draw |
+| --- | --- | --- | --- | --- |
+| Ceco.NET architecture plan (bjnortier/dxf test resources) | 524 kB | 8,992 lines on 10 layers, 1,741.0 m (ezdxf: 1,740.96 m) | MTEXT 12, HATCH 8, DIMENSION 6, POINT 4 | 36 + 347 ms |
+| floorplan.dxf (bjnortier/dxf) | 1,090 kB | 3,633 lines on 16 layers, 41.5 m (ezdxf 41.49) | TEXT 89, DIMENSION 63, HATCH 13, MTEXT 9, LEADER 6, paper space 3 | 36 + 3 ms |
+| blocks2.dxf (nested blocks, no unit) | 20 kB | 49 lines, 2 layers; "no unit given (taken as millimetres)" | MTEXT 3, ELLIPSE 1 | 1 ms |
+| circlesellipsesarcs.dxf | 16 kB | 87 lines | ELLIPSE 2 | 1 ms |
+| layers.dxf / lwpolylines.dxf / polylines.dxf / squareandcircle.dxf | 15–163 kB | 57 / 10 / 16 / 53 lines | – | ≤ 15 ms |
+| ellipticalarcs.dxf, splineA.dxf, issue28.dxf (SPLINE only), texts.dxf | 15–259 kB | 0 lines → **refused**: "… has no lines the app can draw (only ELLIPSE 9)" | ELLIPSE / SPLINE / MTEXT | ≤ 6 ms |
+| made-up awkward cases in `tests/test_dxf_read.py`: the study's R12 and R2018 plans, layers named anything, off / frozen layers, blocks in blocks (scaled, turned, layer 0), mirrored inserts, arcs seen from below, array inserts, $INSUNITS missing / metric / imperial / metres, bulges, circles, texts + hatches counted, a block inside itself, paper space, binary DXF / DWG / not a DXF, 160 damaged copies, 26,960 lines (~0.3 s) | – | read, or refused with one plain sentence each | named | – |
+
+No traceback anywhere. ELLIPSE and SPLINE are left out (named) – a follow-up could draw them as polylines.
+
+**Subagents / reviews:** one independent reviewer (general-purpose agent, did not write the code) read the Windows side
+(the wheel, pdfium's DLL loading, paths with accents, the PDF file being held open, the self-test's temp folder):
+found nothing blocking (the wheel's name and contents, its pdfium.dll loaded by full path so install folders with
+spaces and accents work, PDF names with accents) and four smaller points, all fixed: PDFium held a PDF opened by
+path (and pypdfium2 left a 0-page PDF open) – the app now reads the bytes itself; the self-test's temporary folder
+ignores a virus scan's hold; "is there a PDF reader" is asked once; a file that cannot be read keeps the plan that was
+there, and the Page setting stays within the PDF and says why in the window instead of a traceback. Its sixth note
+(the full path of the loaded file is kept in the project) is an open point below.
+
+**Runs:** 3 full runs. Run 1 was cancelled after a few minutes by the review's fixes. Run 2 was red on three points
+(a list index without a plain name, the new stamps ahead of the branch's version, the left-panel test counting the
+maker's page). Run 3 was green. After the claim and the merge of `main` (which had split the test tour into
+`tour_sets/` and moved class registration and the window list onto the classes) the run was full, not a catch-up, and
+red on two lists `main` keeps frozen (the window list of 0585c, the tour record of 0585d3) – both now name the
+scale window and the maker set. Run 5 (full) decided the merge. Waiting for the claim took most of a night: other
+tasks merged first.
 
 **Open points / follow-up tasks:**
+- ELLIPSE / SPLINE entities are left out (named in the step); a small follow-up could approximate them.
+- DWG: refused with "save it as DXF first" (no free DWG reader).
+- 0620 reads the plan's lines with `maker_plan.floor_lines(scene)` → `[(layer, x0, y0, x1, y1)]` in world metres (the
+  fixed format of `core/dxf_read`; a PDF page's lines have the layer "").
+- The project keeps the loaded file's full path (`source_path`, the picture's file path) – a copy for a client shows
+  the folder name; the travel check could blank it (Travel check lane).
+- On the owner's PC: load a real PDF and DXF of his hall, check the walls are clear at his screen size and that
+  Show in the picture looks right in a GPU render.
