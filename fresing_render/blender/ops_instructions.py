@@ -136,7 +136,7 @@ class FRESING_OT_instructions(bpy.types.Operator):
         layout.prop(self, "view")
         n, pieces, words = summary(context.scene, self.view)
         if not n:
-            hint(layout, words)
+            hint(layout, context, words)
         layout.prop(self, "camera")
         gap(layout)
         layout.prop(self, "quality")

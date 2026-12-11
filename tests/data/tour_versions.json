@@ -258,8 +258,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.449",
-   "fp": "9b3e305fce72f6c2"
+   "changed": "0.2.469",
+   "fp": "cfc566215599cd44"
   },
   "sequenceframe": {
    "added": "0.2.102",

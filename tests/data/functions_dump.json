@@ -185,6 +185,7 @@
 "looks.light_look",
 "looks.materials",
 "looks.picker",
+"make.instructions",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -277,6 +278,7 @@
 "looks.picker",
 "looks.scheme_from_ral",
 "looks.schemes",
+"make.instructions",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -797,6 +799,7 @@
 "machines.tracks",
 "machines.waycover",
 "machines.waycover_two",
+"make.instructions",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -1458,6 +1461,34 @@
 ],
 "headline": false,
 "short": "Parts list"
+},
+{
+"id": "make.instructions",
+"title": "Assembly instructions (PDF): a picture per step of a Realistic take-apart and each step's parts",
+"family": "panel",
+"panel": "FRESING_PT_make",
+"fold": "",
+"button": "fresing.instructions",
+"text": "",
+"prop": "",
+"guide": "assembly-instructions",
+"tour": [
+"assembly_instructions"
+],
+"pccheck": [
+"make.instructions"
+],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800.0,
+"step sheets drawn by hand: a picture, balloons and a part list per step"
+],
+"headline": false,
+"short": "Instructions"
 },
 {
 "id": "panel.setup_window",

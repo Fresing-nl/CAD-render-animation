@@ -1531,7 +1531,7 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
-@line("make.instructions", "Assembly instructions (PDF)", "0.2.470",
+@line("make.instructions", "Assembly instructions (PDF)", "0.2.469",
       what="Make > Assembly instructions (PDF)… on the spindle unit's Realistic take-apart: 7 steps (step 6 the cover "
            "with its four screws), a small picture per step on the processor, the PDF read back (pages, pictures, "
            "the steps' titles), the project as it was before; a picture of step 6", order=2555)

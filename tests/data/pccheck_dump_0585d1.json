@@ -4146,6 +4146,22 @@
    "code": "0cbbdc84039cc350"
   },
   {
+   "id": "make.instructions",
+   "title": "Assembly instructions (PDF)",
+   "since": "0.2.469",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make > Assembly instructions (PDF)… on the spindle unit's Realistic take-apart: 7 steps (step 6 the cover with its four screws), a small picture per step on the processor, the PDF read back (pages, pictures, the steps' titles), the project as it was before; a picture of step 6",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "make_instructions",
+   "code": "21142c398fa9c754"
+  },
+  {
    "id": "scene.overhead_crane",
    "title": "Overhead crane made by the app",
    "since": "0.2.465",
@@ -5339,6 +5355,7 @@
   "looks_welds",
   "machining_waycover",
   "machining_waycover_two",
+  "make_instructions",
   "make_parts_list",
   "maker_plan",
   "milling_air",
@@ -5741,6 +5758,7 @@
    "assets.poly_haven",
    "app.view_nav",
    "make.parts_list",
+   "make.instructions",
    "scene.overhead_crane",
    "maker.plan"
   ],
@@ -6148,6 +6166,7 @@
     "assets.poly_haven",
     "app.view_nav",
     "make.parts_list",
+    "make.instructions",
     "scene.overhead_crane",
     "maker.plan"
    ],
@@ -6275,6 +6294,7 @@
     "tour.exploded_realistic",
     "tour.bolts_unscrew",
     "tour.productvideo",
+    "tour.assembly_instructions",
     "tour.play_view",
     "tour.ready_made",
     "tour.sequenceframe",
@@ -6619,6 +6639,7 @@
    "assets.poly_haven",
    "app.view_nav",
    "make.parts_list",
+   "make.instructions",
    "scene.overhead_crane",
    "maker.plan"
   ]
