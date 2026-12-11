@@ -895,8 +895,9 @@ fn(id="lifting.reeve", short="Reeve the rope", title="The hoist rope in its fall
    tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
 fn(id="lifting.gear", short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
    "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
-   button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",), pccheck=("lifting.gear_window",),
-   since="0.2.419", workspaces=_LIFT)   # task 0546
+   button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
+   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.450",
+   workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"
 
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
    "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
@@ -989,7 +990,7 @@ fn(id="web.film", short="Web 3D Film", title="Web 3D page: Film – the motion s
    pccheck=("web3d.film",), since="0.2.194")
 fn(id="web.lead_motions", short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
-   pccheck=("web3d.lead_motions",), since="0.2.238")
+   pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
 fn(id="web.exploded_views", short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
@@ -1545,8 +1546,8 @@ def read_repo(root: str) -> dict:
     """Everything ``problems`` checks against, read from a checkout: the keyword arguments of ``problems``."""
     pkg = os.path.join(root, "fresing_render")
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
-    tour = os.path.join(pkg, "blender", "tour.py")
-    out["stops"] = re.findall(r'^stop\(\s*"([^"]+)"', _src(tour), re.M) if os.path.isfile(tour) else []
+    from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
+    out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
     lines = []
     for name in ("checks.py", "heavy.py"):
         path = os.path.join(pkg, "pccheck", name)

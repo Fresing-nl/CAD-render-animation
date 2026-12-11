@@ -4,12 +4,12 @@
  "blender": "5.2.3 LTS",
  "frame_change_ms": {
   "none": 0.001,
-  "sine": 0.651,
-  "keys": 0.606,
-  "keys thinned": 0.598,
-  "sine x3": 1.276,
-  "keys x3": 1.239,
-  "keys thinned x3": 1.305
+  "sine": 0.998,
+  "keys": 0.834,
+  "keys thinned": 0.606,
+  "sine x3": 1.391,
+  "keys x3": 1.298,
+  "keys thinned x3": 1.309
  },
  "setup": {
   "none": {
@@ -105,14 +105,51 @@
    "probe_moved_m_frame1_to_200": 40.956
   }
  },
+ "frame_change_ms_each_setup": {
+  "none": [
+   0.001,
+   0.001,
+   0.001
+  ],
+  "sine": [
+   0.998,
+   0.885,
+   1.028
+  ],
+  "keys": [
+   0.624,
+   0.834,
+   1.003
+  ],
+  "keys thinned": [
+   0.795,
+   0.606,
+   0.597
+  ],
+  "sine x3": [
+   1.82,
+   1.391,
+   1.292
+  ],
+  "keys x3": [
+   1.298,
+   1.345,
+   1.263
+  ],
+  "keys thinned x3": [
+   1.369,
+   1.309,
+   1.048
+  ]
+ },
  "build_one_vessel_motion_plus_keys": {
   "60 s every frame": {
    "keys": 9006,
-   "seconds_one_vessel": 0.033
+   "seconds_one_vessel": 0.026
   },
   "60 s thinned": {
    "keys": 680,
-   "seconds_one_vessel": 0.062
+   "seconds_one_vessel": 0.047
   },
   "600 s every frame": {
    "keys": 90006,
@@ -120,7 +157,7 @@
   },
   "600 s thinned": {
    "keys": 4563,
-   "seconds_one_vessel": 0.423
+   "seconds_one_vessel": 0.538
   }
  }
 }

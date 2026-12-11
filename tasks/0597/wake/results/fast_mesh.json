@@ -1,0 +1,30 @@
+{
+ "vertices": 59649,
+ "camera_m_from_transom": 21.4,
+ "edges_m": {
+  "0-4 m behind the transom": {
+   "median": 0.49,
+   "max": 0.56
+  },
+  "4-12 m behind the transom": {
+   "median": 0.38,
+   "max": 0.5
+  },
+  "12-30 m behind the transom": {
+   "median": 0.32,
+   "max": 0.48
+  },
+  "30-60 m behind the transom": {
+   "median": 0.59,
+   "max": 1.08
+  }
+ },
+ "trough": {
+  "length_m": 7.0,
+  "width_m": 1.83,
+  "depth_m": 0.27,
+  "rooster_height_m": 0.5,
+  "rooster_width_sigma_m": 0.41,
+  "froude": 1.42
+ }
+}

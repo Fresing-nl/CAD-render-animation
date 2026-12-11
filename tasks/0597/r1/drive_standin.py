@@ -31,7 +31,7 @@ from fresing_render.core import camera_path  # noqa: E402
 
 REC_HZ = 30
 SUB_DT = 0.02                    # the core's largest sub-step (the note: at most 20 ms)
-FLAG_REVERSE, FLAG_HOLD, FLAG_FINE = 1, 2, 4
+FLAG_REVERSE, FLAG_HOLD, FLAG_FINE, FLAG_CANNOT_HOLD = 1, 2, 4, 8
 COLUMNS = ("t", "x", "y", "heading", "u", "v", "r", "go", "steer", "side", "spin", "flags")
 
 KEYS = {"go": ("UP", "DOWN"), "steer": ("LEFT", "RIGHT"), "side": ("Q", "E"), "spin": ("A", "D")}
@@ -161,7 +161,7 @@ def _with_flow(state: State, surface: Surface | None, dt: float) -> State:
 
 def _row(s: State, c: Controls) -> list:
     flags = (FLAG_REVERSE if s.u < -0.05 else 0) | (FLAG_HOLD if s.own.get("hold") else 0) | \
-        (FLAG_FINE if c.fine else 0)
+        (FLAG_FINE if c.fine else 0) | (FLAG_CANNOT_HOLD if s.own.get("cannot_hold") else 0)
     return [s.t, s.x, s.y, s.heading, s.u, s.v, s.r, c.go, c.steer, c.side, c.spin, flags]
 
 
@@ -244,12 +244,35 @@ def _spline_eval(t, y, M, tq, der=0):
     return a * M[i] + b * M[i + 1]
 
 
+MIN_GAP = 1e-3                  # m: path points closer than this are one point (round-2 fault 6)
+
+
+def clean_points(points):
+    """The path points as the core must take them (round-2 fault 6, FOR-0598 point 16): a point that is not a number is
+    refused with a plain message, a point on top of the one before it is dropped, fewer than two different points is
+    refused. Without this a doubled point made the spline singular and a NaN point made a NaN path."""
+    pts = np.asarray(points, float)
+    if pts.ndim != 2 or pts.shape[0] < 1 or pts.shape[1] < 2:
+        raise ValueError("A path needs a list of points (x, y).")
+    pts = pts[:, :2]
+    bad = ~np.isfinite(pts).all(axis=1)
+    if bad.any():
+        raise ValueError(f"Path point {int(np.argmax(bad)) + 1} is not a number – move or delete it.")
+    keep = [0]
+    for i in range(1, len(pts)):
+        if math.hypot(*(pts[i] - pts[keep[-1]])) > MIN_GAP:
+            keep.append(i)
+    if len(keep) < 2:
+        raise ValueError("A path needs at least two different points.")
+    return pts[keep]
+
+
 class Curve:
     """points -> ``length``, ``point(s)``, ``heading(s)``, ``curvature(s)``, ``locate(xy)``; ``kind`` "catmull" | "spline".
     Everything is worked out on a dense polyline (``dense``, ``along``, ``kappa``), as the app's camera path does."""
 
     def __init__(self, points, kind: str = "spline", per_piece: int = 200):
-        pts = np.asarray(points, float)[:, :2]
+        pts = clean_points(points)
         self.points, self.kind = pts, kind
         if kind == "catmull":
             p = camera_path.Path(np.column_stack([pts, np.zeros(len(pts))]), samples=per_piece)
@@ -375,6 +398,19 @@ def plan(points, model, fps: float = 30.0, cruise: float | None = None, surface:
     curve = points if isinstance(points, Curve) else Curve(points, curve_kind)
     cruise = cruise if cruise is not None else model.limits(0.0).u_max * 0.85
     planned = speed_plan(curve, model, cruise)
+    notes = []
+    if surface is not None:                       # round-2 fault 5: a cross current the vessel cannot beat is refused
+        u_max = model.limits(0.0).u_max
+        worst = 0.0
+        for i in range(0, len(curve.dense), 25):
+            fx, fy = surface.flow(*curve.dense[i], 0.0)
+            hd = curve.head[min(i, len(curve.head) - 1)]
+            worst = max(worst, abs(-fx * math.sin(hd) + fy * math.cos(hd)))
+        if worst >= 0.95 * u_max:
+            raise ValueError(f"The current across the path ({worst / 0.514444:.1f} kn) is as strong as the vessel's "
+                             f"top speed ({u_max / 0.514444:.1f} kn): it cannot keep to this path.")
+        if worst >= 0.5 * u_max:
+            notes.append(f"cross current {worst / 0.514444:.1f} kn: the vessel crabs more than 30°")
     h0 = curve.head[0] if start_heading is None else start_heading
     p0 = curve.dense[0]
     s = model.start(float(p0[0]), float(p0[1]), float(h0), start_speed)
@@ -405,7 +441,7 @@ def plan(points, model, fps: float = 30.0, cruise: float | None = None, surface:
         if s.own.get("t_stop") is not None and s.t - s.own["t_stop"] >= hold_after:
             break
     a, e = np.array(rows), np.array(extra)
-    tr = Track(*[a[:, i] for i in range(11)], e[:, 0], e[:, 1], e[:, 2], e[:, 3], [], planned, curve)
+    tr = Track(*[a[:, i] for i in range(11)], e[:, 0], e[:, 1], e[:, 2], e[:, 3], notes, planned, curve)
     big = np.abs(tr.off).max()
     tr.notes.append(f"followed in {tr.t[-1]:.0f} s; off the path mean {np.abs(tr.off).mean():.1f} m, "
                     f"max {big:.1f} m")

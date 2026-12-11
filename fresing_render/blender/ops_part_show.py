@@ -47,6 +47,7 @@ class FRESING_OT_part_zoom(bpy.types.Operator):
     """Shows the parts of this row in the 3D view again and zooms the view to them. Press Esc to end the picture"""
 
     bl_idname = "fresing.part_zoom"
+    fr_client_view = "the zoom icon on a list row shows and frames, changes nothing (task 0476c)"
     bl_label = "Show these parts and zoom to them"
     bl_description = "Show these parts and zoom to them. Esc ends the picture"
     bl_options = {"INTERNAL"}

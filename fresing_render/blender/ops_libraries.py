@@ -120,6 +120,7 @@ class FRESING_OT_library_add(bpy.types.Operator):
     downloads when you use it"""
 
     bl_idname = "fresing.library_add"
+    fr_form = "window"
     bl_label = "Add a library"
     bl_options = {"REGISTER"}
 

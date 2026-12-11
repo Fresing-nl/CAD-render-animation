@@ -5,6 +5,46 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.454 – 11 Dec 2026 – The app finds its own parts by name (task 0585e)
+
+- Nothing you can see changes: every button, panel and window is where it was. Inside, the app now finds each of its
+  modules by name when it starts, instead of a long hand-kept list – so several improvements can be built at the same
+  time without getting in each other's way.
+
+## 0.2.453 – 11 Dec 2026 – Lead motions made of lead motions on the 3D page (task 0572e)
+
+- A lead motion made of other lead motions (for example "Set up for work" = "Boom up", then "Trolley out") now moves on the
+  web 3D page exactly as in the app: each child runs over the part of its range the bar says, and the children's sliders
+  follow it ("moved by …").
+- A lead motion whose "Show in the menu" is off has no row on the page, but still moves inside the composite that uses it.
+- Stops you named in the app are small buttons under the slider: a click plays there and stays.
+- Pages with plain lead motions are unchanged.
+- The link to a page (`lead=`) keeps the positions of a composite too.
+
+## 0.2.452 – 11 Dec 2026 – Inner change: the test tour in one file per test model (task 0585d3)
+
+- Inner change – no difference for the user. The Learning hub's test models and their stops now live in one file each
+  instead of one big file, so several improvements can be worked on at the same time. The stops, their order and what
+  each one shows are exactly as before.
+
+## 0.2.451 – 10 Dec 2026 – Inner change: each button says itself whether it works in the Client view (task 0585c)
+
+- Inner change – no difference for the user. Which buttons still work in the Client view, and which forms open in a
+  window of their own, is now written on each button's own code instead of in two shared lists. The Client view
+  allows exactly the same buttons as before (checked by a test that holds today's list).
+
+## 0.2.450 – 10 Dec 2026 – Alike legs folded on the lifting gear canvas (task 0548)
+
+- **Fold alike legs.** In the Lifting gear window, three or more legs under one piece that are the same (same parts,
+  numbers and links) are now drawn once, with a blue **× 4** badge. Two alike legs stay open, and a leg that differs in
+  any number is never folded. A big set of 190 pieces now fits in 2 columns instead of 52.
+- **One change for all legs.** A swivel, shackle, paste or delete on the folded leg goes onto every leg it stands for,
+  and one Ctrl+Z takes it back from all of them; the words say so ("On all 4 shackles.").
+- **Unfold to change one.** A click on the badge unfolds the legs; **Fold alike** at the top of the canvas folds them
+  again. A leg changed on its own after unfolding no longer folds with the others.
+- Pointing at or picking a folded leg lights the lifting points of all its legs on the load. Folding is a view only:
+  nothing in the project changes.
+
 ## 0.2.449 – 10 Dec 2026 – Screws and nuts unscrew as a view comes apart (task 0480j)
 
 - **Unscrew fasteners.** In a realistic take-apart (Fresing > Exploded views…, Kind Realistic take-apart) the screws,
