@@ -283,6 +283,8 @@ def test_a_dab_at_the_edge_and_outside_the_area():
     assert t.dab("raise", x1, 0.0, 4.0, 1.0)              # half outside: the inside half changes
     assert float(t.height(x1, 0.0)) == pytest.approx(1.0, abs=1e-5)
     assert t.take_dirty() == [(0, -1), (0, 0)] and t.version > v
+    t.channel("trees")                                     # made first: a new channel marks every tile
+    t.take_dirty()
     before = t.base.copy()
     v = t.version
     assert t.dab("raise", x1 + 10.0, 0.0, 4.0, 1.0) is False        # fully outside: nothing
@@ -321,7 +323,7 @@ def test_a_hard_brush_has_a_hard_edge_and_nothing_outside():
         t.dab("raise", 0.0, 0.0, 3.0, 1.0, hardness=1.0)
     X, Y = t.grid(t._all())
     d = np.sqrt(X * X + Y * Y)
-    assert np.all(t.base[d < 3.0] == 1.0) and np.all(t.base[d >= 3.0] == 0.0)
+    assert np.all(t.base[d <= 3.0] == 1.0) and np.all(t.base[d > 3.0] == 0.0)    # the edge is inside
     with pytest.raises(T.TerrainError, match="hardness"):
         t.dab("raise", 0.0, 0.0, 3.0, 1.0, hardness=1.5)
     with pytest.raises(T.TerrainError, match="size"):
@@ -458,7 +460,9 @@ def test_the_ray_takes_the_first_hill_it_grazes():
     p = t.ray(o, d)
     assert p is not None and p[0] < -14.0
     assert p[2] == pytest.approx(float(t.height(p[0], p[1])), abs=1e-4)
-    assert t.ray((-50.0, 0.0, 3.6), (1.0, 0.0, -0.02))[0] > 15.0        # over it: the high one
+    assert t.ray((-50.0, 0.0, 3.8), (1.0, 0.0, -0.02))[0] > 15.0        # 0.2 m over its top: the high one
+    p = t.ray((-50.0, 0.0, 3.6), (1.0, 0.0, -0.02))                    # exactly touching its 3 m top
+    assert p[0] == pytest.approx(-20.0, abs=1e-3)
     with pytest.raises(T.TerrainError, match="direction"):
         t.ray((0.0, 0.0, 9.0), (0.0, 0.0, 0.0))
 
@@ -564,3 +568,33 @@ def test_damaged_settings_are_refused_in_words():
         t.take_tile(0, 0, np.zeros(10), np.zeros(10), np.zeros(10))
     with pytest.raises(T.TerrainError, match="above 0"):
         T.Terrain.new(0, 10)
+
+
+def test_the_ray_agrees_with_a_fine_march_on_random_rays():
+    """The exact ray (grid-line crossings + a quadratic per cell) against a brute march of 1 mm steps: the same first
+    hit coming from above, or both none (a ray that enters the area under its edge never meets it from above)."""
+    t = T.Terrain.new(120, 120, step=1.0)
+    t.hills(amp=8.0, scale=15.0, keep_flat=0.0)
+    t.add_stamp(T.Pad(rect=(-5.0, -5.0, 5.0, 5.0), z=2.0))
+    rng = np.random.default_rng(3)
+    hits = 0
+    for _ in range(60):
+        o = np.array([*rng.uniform(-90, 90, 2), rng.uniform(5, 40)])
+        d = np.array([*rng.uniform(-1, 1, 2), -rng.uniform(0.02, 1)])
+        p = t.ray(o, d)
+        ts = np.linspace(0.0, 600.0, 600_001)
+        P = o + ts[:, None] * (d / np.linalg.norm(d))
+        inside = (P[:, 0] >= t.rect[0]) & (P[:, 0] <= t.rect[2]) & (P[:, 1] >= t.rect[1]) & (P[:, 1] <= t.rect[3])
+        f = np.where(inside, P[:, 2] - t.height(P[:, 0], P[:, 1]), np.nan)
+        q = None
+        above = np.nonzero(f > 0)[0]
+        if len(above):
+            below = np.nonzero(f[above[0]:] <= 0)[0]
+            if len(below):
+                q = P[above[0] + below[0]]
+        assert (p is None) == (q is None)
+        if q is not None:
+            hits += 1
+            assert np.linalg.norm(np.array(p) - q) < 0.002
+            assert p[2] == pytest.approx(float(t.height(p[0], p[1])), abs=1e-6)
+    assert hits > 20

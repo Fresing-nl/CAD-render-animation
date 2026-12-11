@@ -48,7 +48,8 @@ text and `T.from_store(text)` takes it back (§6). `FORMAT = 1`; a higher one is
 | `t.shares` | (8, rows, cols) | **paint as drawn** = `paint` with every stamp's paint | no – worked out |
 
 Write `base` / `paint` only through the brushes (§3). A channel: `t.channel(name)` makes it on first use (name: small
-letters, digits, `_`, ≤ 24 characters – it becomes part of a mesh attribute's name, `fr_tc_<name>`); write it with
+letters, digits, `_`, ≤ 24 characters – it becomes part of a mesh attribute's name, `fr_tc_<name>`; a NEW channel
+marks every tile dirty: each tile's mesh gains its attribute); write it with
 `t.channel_dab(name, x, y, radius, value, erase=False)` (soft round brush, raises towards `value`, never lowers;
 `erase` takes it to 0), or write the array yourself and call `t.touch(rect)` (marks the tiles dirty, counts a change).
 
@@ -70,14 +71,17 @@ Vehicles lane compares it to know the ground changed under a drive.
 | `t.paint_dab(slot, x, y, radius, amount=1, edge_noise=0.35, hardness=0.75)` | paints a slot, the others give way; `edge_noise` 0 … 1 breaks the round edge | share 0 … 1 |
 | `t.hills(amp=6, scale=70, seed=3, keep_flat=25, centre=(0, 0))` | ±amp metres of hills `scale` apart over the whole area, none within `keep_flat` of the centre | – |
 
-- `hardness` 0 … 1 = how much of the radius has full strength (1 = a hard edge). Every dab returns False when it
-  misses the area (nothing changes). Flatten, smooth and reset work on the user's own ground (`base`): next to a stamp
+- `hardness` 0 … 1 = how much of the radius has full strength (1 = a hard edge: the circle's edge counts as inside).
+  Every number must be a number (NaN / infinity refused in words). Every dab returns False when it misses the area
+  (nothing changes). Flatten, smooth and reset work on the user's own ground (`base`): next to a stamp
   the stamp still wins.
 - **A stroke:** `s = T.Stroke(dab, radius, spacing=None)`; `s.to(x, y, pressure)` for each mouse point. The first dab
   lands where the stroke starts, then one each time the path has gone `spacing` further (a quarter of the brush by
   default) – also when that is longer than one mouse step. `dab(x, y, pressure)` is your function (e.g.
   `lambda x, y, p: t.dab("raise", x, y, 8, 0.1 * p)`). The dabs depend on the path only, never on how many mouse events
   came.
+- **Stroke spacing:** dab k lies at k · spacing along the path (multiplied, never added up), a dab within a billionth
+  of the path length past the end counts as on it – a path cut into more mouse points gives the same dabs.
 - **Deterministic:** the same calls give the same arrays bit for bit on any processor – no `hypot` / `exp` / trig in
   what a brush writes (CLAUDE.md 8, task 0184), noise only from the seed. Keep it so in a stamp kind of your own.
 - **Slots:** `t.slots[i]` = `T.Slot(kind, look, name)`; `t.set_slot(i, kind=…, look=…, name=…)` changes one (the paint
@@ -123,7 +127,7 @@ vectorised over any shape and exact – never bake a stamp into the grid. Two ki
 
 | Kind | Settings | What |
 | --- | --- | --- |
-| `T.Pad` ("pad") | `rect`, `z`, `margin` 2, `slope` 6, `slot` 4 (concrete; −1 = no paint), `paint_margin` 1 | the machine's pad: flat at z over rect + margin, blending over `slope`, painted, no plants within 1.5 m. `T.pad_rect(boxes, margin)` gives its rect from the model roots' `fr_min` / `fr_max` |
+| `T.Pad` ("pad") | `rect`, `z`, `margin` 2, `slope` 6, `slot` 4 (concrete; −1 = no paint), `paint_margin` 1 | the machine's pad: flat at z over rect + margin, blending over `slope`, painted, no plants within 1.5 m; its `bounds()` reach as far as its paint. `T.pad_rect(boxes, margin)` gives its rect from the model roots' `fr_min` / `fr_max` |
 | `T.Bump` ("bump") | `a`, `b` (its middle line), `length` 0.9 (along the drive), `height` 0.07 (negative: a dip) | a speed bump / pothole for 0598 – exact on 5 cm rows, missed by the 0.5 m grid |
 
 Other calls: `t.add_stamp(st)` (its id must be new), `t.stamp(id)`, `t.move_stamp(id, **settings)`,
@@ -137,19 +141,20 @@ Costs on the web machine (4 cores, no graphics card), the 260 m site of `tasks/0
 | --- | --- | --- |
 | `t.height(x, y)` | height as drawn, bilinear between grid points; outside the area: the nearest edge's | 68 ms for 1 M points |
 | `t.height_fine(x, y)` | the base bilinear, then every stamp worked out AT the points – exact for a bump between grid points | 90 ms for 1 M |
-| `t.normal(x, y)` | unit up-normal (…, 3) of the bilinear surface | 0.38 s for 1 M |
+| `t.normal(x, y)` | unit up-normal (…, 3) of the bilinear surface (at the area's edge from the inside only) | 0.38 s for 1 M |
 | `t.shares_at(x, y)` | the 8 shares as drawn (…, 8) | 0.59 s for 1 M |
 | `t.kind_at(x, y)` | the kind id of the slot with the largest share (array of str); a tie: **the lower slot wins** | 0.84 s for 1 M |
 | `t.grip_at(x, y)` | the kinds' grip weighted by their shares (a muddy road lies between both) | 0.72 s for 1 M |
 | `t.keep(X, Y)` | 0 … 1 scatter allowed by the stamps | 1 ms for 1 M (no stamp with a `keep`) |
-| `t.ray(origin, direction)` | the first point where the ray meets the terrain as drawn, (x, y, z) or None – the terrain only, a brush under the machine still lands on the ground | 0.3–0.4 ms |
+| `t.ray(origin, direction)` | the first point where the ray meets the terrain as drawn **coming from above**, (x, y, z) or None – exact for the bilinear surface (cut at the grid lines, a quadratic per cell: a ridge it only grazes is found). A ray that starts under the ground counts from where it first comes above; one that enters the area under its edge never meets it from above: None. The terrain only – a brush under the machine still lands on the ground | 0.09–0.2 ms |
 | `t.circle(x, y, r)` | the brush's ring lying on the ground ((n + 1) × 3, closed) | – |
 | `t.tile_arrays(tx, ty)` | a tile's mesh: `co` (positions relative to the tile's corner, float32), `normal` (from the dense heights – no seams), `base`, `w0` / `w1` (shares as drawn, slots 0–3 / 4–7), `p0` / `p1` (painted shares), `c_<name>`, `corner` | 0.28 ms |
 | `T.Terrain.tile_faces()` | the quads, the same for every tile, counter-clockwise from above | – |
 | `T.map_window(t, win)` / `T.map_picture(t)` | the Map view, RGBA uint8, row 0 = south; a window's pixels equal that part of the whole map bit for bit (`win` = `t.tile_window(tx, ty)` of a dirty tile, or `t.whole()`) | 2.6 ms for an 8 m dab's 4 tiles; 82 ms the whole site |
 
-Other measured costs: a 260 m site with its pad, hills, 7 painted patches and a 200 m raise stroke 0.23 s; a dab
-(core alone) raise r 3 / 8 / 25 m 0.04 / 0.05 / 0.31 ms, smooth 0.05 / 0.06 / 0.39 ms, paint 0.21 / 0.37 / 4.0 ms.
+Other measured costs: a 260 m site with its pad, hills, 7 painted patches and a 200 m raise stroke 0.19–0.23 s; a dab
+(core alone) raise r 3 / 8 / 25 m 0.04 / 0.05 / 0.26–0.31 ms, smooth 0.05 / 0.06 / 0.32–0.39 ms, paint 0.20 / 0.37 /
+3.3–4.0 ms.
 
 **The ground kinds** (`T.KINDS`; a slot's kind, whatever its look):
 
@@ -174,7 +179,7 @@ before it uses them**. `bump_h` / `bump_l` = height and length of the ground's o
   (exact; bytes split in planes, which packs them well), the paint as bytes adding up to exactly 255 per point (each
   share within 1/255 and still adding up to 1) and each channel as bytes. Text, because Blender 5.2.3 cuts a bytes ID
   property at its first zero byte. The 260 m site: 1.49 MB of text, 0.15 s to pack, 0.15 s to unpack.
-- `T.from_store(text)`: a newer store ("FRT2:" …) or a damaged one is refused in words; an unknown stamp kind too
+- `T.from_store(text)`: every refusal is a `TerrainError` – a newer store ("FRT2:" …) or a damaged one is refused in words; an unknown stamp kind too
   (a later app's, or a stamp module that is not loaded – **import your stamp module before opening a project**).
 - The project (0627b) keeps the store on the terrain's collection and empties the tile meshes for the save; a preset
   (0634) keeps the same text in a file.
@@ -195,4 +200,9 @@ before it uses them**. `bump_h` / `bump_l` = height and length of the ground's o
 
 ## Changes after the first version
 
-(none yet)
+- 11 Dec 2026 (same day, after the independent tester – 20 faults fixed): `ray` exact per grid cell and "from above"
+  (it marched in half steps: it missed a grazed ridge and could return a point under the ground; now also 2–4 × faster);
+  a new channel marks every tile; a hard edge includes its edge (a pad with margin 0 and slope 0 is flat); a pad's
+  bounds include its paint; `Stroke` places dab k at k · spacing; `normal` at the area's edge from the inside;
+  NaN / infinity / wrong types refused in words everywhere; `from_data` refuses two stamps with one id and an area too
+  large for memory; a refused `take_tile` changes nothing; a negative seed is refused.

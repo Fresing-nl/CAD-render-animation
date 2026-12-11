@@ -81,8 +81,8 @@ Anything in Blender (0627b); scatter kinds and their "grows on" table (0628), ro
 ## Report (0627a)
 
 **What changed.** `fresing_render/core/terrain.py` taken from `prep/0627-terrain` and reviewed as someone else's code;
-`tests/test_terrain.py` 18 → 39 tests (`-W error::RuntimeWarning` clean); `tests/test_terrain_breakers.py` (the
-independent tester's, TESTER_COUNT); `tasks/0627/TERRAIN-API.md` (on `main` early, 11 Dec); `tasks/0627/measure_core.py`.
+`tests/test_terrain.py` 18 → 40 tests (`-W error::RuntimeWarning` clean); `tests/test_terrain_breakers.py` (the
+independent tester's, 490 with their parameters); `tasks/0627/TERRAIN-API.md` (on `main` early, 11 Dec); `tasks/0627/measure_core.py`.
 No version, no shared file, nothing imports the core yet.
 
 Faults found in the review and fixed (each with a test that fails on the prototype):
@@ -108,14 +108,28 @@ largest remainder – each share within 0.5/255 and still adding up to 1; channe
 planes, which zlib packs better: 1.49 MB of text for the 260 m site against the prep's 1.50 MB *before* base85), plus
 `whole()`, `refresh_all()`, `touch()`, `set_slot()`, `Stamp.check()` / `settings()`.
 
-**Measured** (web machine, 4 cores, `tasks/0627/measure_core.py`, best of 3–7; prep's numbers in brackets): a 260 m site
-(410,881 points) with pad, hills, 7 patches and a 200 m stroke **230 ms** (230); a dab, core alone, raise r 3 / 8 / 25 m
-**0.04 / 0.05 / 0.31 ms**, smooth 0.05 / 0.06 / 0.39, paint 0.21 / 0.37 / **4.0 ms** (0.05–3.6); `height` of 1 M
-points **68 ms** (63), `height_fine` 90 (94); the ray 0.31–0.37 ms (0.37); `map_window` of an 8 m dab's 4 tiles
-**2.6 ms**, the whole map 82 ms (80); `store_text` / `from_store` **0.15 / 0.15 s** (prep's zlib alone 0.07 / 0.30).
-Nothing on the owner's PC.
+**Measured** (web machine, 4 cores, `tasks/0627/measure_core.py`, best of 3–7, the final code; between runs the
+numbers moved up to ~20 %; prep's numbers in brackets): a 260 m site (410,881 points) with pad, hills, 7 patches and a
+200 m stroke **0.17–0.23 s** (0.23); a dab, core alone, raise r 3 / 8 / 25 m **0.04 / 0.05 / 0.20–0.31 ms**, smooth
+0.05 / 0.07 / 0.27–0.39, paint 0.21 / 0.36 / **2.8–4.0 ms** (0.05–3.6); `height` of 1 M points **60–68 ms** (63),
+`height_fine` 73–90 (94); the ray **0.09–0.21 ms** (0.37 – now exact, see below); `map_window` of an 8 m dab's 4 tiles
+**2.5 ms**, the whole map 65–82 ms (80); `store_text` / `from_store` **0.15 / 0.16 s** (prep's zlib alone 0.07 /
+0.30); one tile's arrays 0.26 ms. Nothing on the owner's PC.
 
-**Independent tester:** TESTER_REPORT
+**Independent tester** (a subagent that did not write the code; it had the module, DESIGN §3.2 / §3.4 and the attack
+list, not my tests): 459 passing attacks + **20 faults** (31 cases, all fixed by me – the author – and now passing):
+a new channel did not mark the tiles that gained it; a pad with a wide paint margin painted beyond its bounds (left
+paint behind when moved); a pad with margin 0 and slope 0 drew nothing (my hard edge excluded its own edge – now
+included); wrong-type stamp settings (None, 5) gave TypeError and `move_stamp` kept the bad value; `from_data` took two
+stamps with one id; **`Stroke` lost the last dab when a path came in more mouse points** (the carried "left" drifted by
+rounding – now dab k lies at k · spacing); `Stroke.to(inf)` looped for ever; `normal` at the area's edge was off
+(0.45 instead of 0.71 on a slope of 1); **the ray missed a ridge it grazed** (half-step march) **and could return a point
+under the ground** – now exact: cut at every grid line, a quadratic per cell solved directly (cross-checked against a
+1 mm brute march on 600 random rays over hills: 0 disagreements, ≤ 1 mm; a test keeps 60 of them); damaged
+`channels` in a store, a giant damaged area (MemoryError), a refused `take_tile` that had already written, NaN /
+infinity / negative seeds / bad `circle` / `touch` / `centre` inputs – all refused in words now. My own check of the
+ray against a brute march first showed 20 "disagreements": all were rays entering the area under its edge, where the
+reference was wrong (they never meet the terrain from above) – the reference was fixed, not the ray.
 
 **Runs:** RUNS
 

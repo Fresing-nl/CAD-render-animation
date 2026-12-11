@@ -119,9 +119,9 @@ def smoothstep(e0, e1, x):
 
 def _fall(outer, inner, d):
     """1 up to ``inner``, 0 from ``outer`` on, smooth between – a brush's or a pad's edge. ``inner == outer`` is a
-    hard edge (1 inside, 0 on the edge and beyond), never a division by nothing."""
+    hard edge (1 inside and on the edge, 0 beyond), never a division by nothing."""
     if outer <= inner:
-        return np.where(np.asarray(d, float) < outer, 1.0, 0.0)
+        return np.where(np.asarray(d, float) <= outer, 1.0, 0.0)
     return smoothstep(outer, inner, d)
 
 
@@ -223,9 +223,11 @@ class Stamp:
 def stamp_from_data(d: dict) -> Stamp:
     """A stamp back from ``Stamp.to_data`` (lists become tuples again). An unknown kind – a later app's, or a task's
     module that is not loaded – is refused in words."""
+    if not isinstance(d, dict):
+        raise TerrainError("This terrain's stamps are damaged")
     d = dict(d)
     kind = d.pop("kind", "")
-    cls = STAMPS.get(kind)
+    cls = STAMPS.get(kind) if isinstance(kind, str) else None
     if cls is None:
         raise TerrainError(f"This terrain has a '{kind}' that this version of the app does not know")
     for k, v in list(d.items()):
@@ -235,8 +237,18 @@ def stamp_from_data(d: dict) -> Stamp:
         st = cls(**d)
     except TypeError as e:
         raise TerrainError(f"This terrain's '{kind}' has settings this version of the app does not know") from e
-    st.check()
+    _checked(st)
     return st
+
+
+def _checked(st: Stamp) -> None:
+    """``st.check()``, with a setting of the wrong type (None, a word for a number …) refused in words too."""
+    try:
+        st.check()
+    except TerrainError:
+        raise
+    except (TypeError, ValueError, AttributeError, IndexError) as e:
+        raise TerrainError(f"A {st.KIND or 'stamp'} has a setting of the wrong kind") from e
 
 
 def _number(v, what: str) -> float:
@@ -272,7 +284,7 @@ class Pad(Stamp):
     order = 90
 
     def bounds(self):
-        r = self.margin + self.slope
+        r = max(self.margin + self.slope, (self.paint_margin + 0.6) if self.slot >= 0 else 0.0)
         x0, y0, x1, y1 = self.rect
         return (x0 - r, y0 - r, x1 + r, y1 + r)
 
@@ -393,21 +405,32 @@ class Terrain:
             raise TerrainError("The area needs at least one tile")
         if len(self.slots) != SLOTS:
             raise TerrainError(f"A terrain has {SLOTS} ground slots")
+        if not (isinstance(self.seed, (int, np.integer)) and 0 <= self.seed < 2 ** 31):
+            raise TerrainError("A terrain's seed is a whole number from 0")
         for name in self.channels:
             _check_channel(name)
+        ids = [st.id for st in self.stamps]
+        if len(set(ids)) != len(ids):
+            raise TerrainError("This terrain has two stamps with the same name")
         ny, nx = self.shape
-        if self.base is None:
-            self.base = np.zeros((ny, nx), np.float32)
-        if self.paint is None:
-            self.paint = np.zeros((SLOTS, ny, nx), np.float32)
-            self.paint[0] = 1.0
+        try:
+            if self.base is None:
+                self.base = np.zeros((ny, nx), np.float32)
+            if self.paint is None:
+                self.paint = np.zeros((SLOTS, ny, nx), np.float32)
+                self.paint[0] = 1.0
+        except (MemoryError, ValueError):
+            raise TerrainError(f"This terrain is too large for this computer's memory ({ny * nx:,} points)") from None
         if self.base.shape != (ny, nx) or self.paint.shape != (SLOTS, ny, nx):
             raise TerrainError("The terrain's arrays do not fit its area")
         for k, a in list(self.channels.items()):
             if a.shape != (ny, nx):
                 raise TerrainError(f"The terrain's '{k}' does not fit its area")
-        self.h = self.base.copy()
-        self.shares = self.paint.copy()
+        try:
+            self.h = self.base.copy()
+            self.shares = self.paint.copy()
+        except MemoryError:
+            raise TerrainError(f"This terrain is too large for this computer's memory ({ny * nx:,} points)") from None
         self.dirty: set = set()
         self.version = 0
         self._refresh(self._all())
@@ -422,7 +445,10 @@ class Terrain:
         if step not in STEPS:
             raise TerrainError(f"Detail must be one of {', '.join(f'{s:g} m' for s in STEPS)}")
         t = TILE * step
-        cx, cy = centre
+        try:
+            cx, cy = (_number(v, "The centre") for v in centre)
+        except TypeError:
+            raise TerrainError("The centre must be two numbers") from None
         tiles = (math.floor((cx - width / 2) / t), math.floor((cy - depth / 2) / t),
                  math.ceil((cx + width / 2) / t), math.ceil((cy + depth / 2) / t))
         return cls(step=step, tiles=tiles, **kw)
@@ -575,7 +601,7 @@ class Terrain:
         """Put a stamp on the terrain (its ``id`` must be new here); only its bounds are worked out again."""
         if any(s.id == st.id for s in self.stamps):
             raise TerrainError(f"There is already a '{st.id}' on this terrain")
-        st.check()
+        _checked(st)
         self.stamps.append(st)
         self.refresh_rect(st.bounds())
         return st
@@ -600,7 +626,7 @@ class Terrain:
         for k, v in settings.items():
             setattr(st, k, v)
         try:
-            st.check()
+            _checked(st)
         except TerrainError:
             for k, v in old.items():
                 setattr(st, k, v)
@@ -609,7 +635,8 @@ class Terrain:
         self.refresh_rect(st.bounds())
 
     def remove_stamp(self, sid: str) -> None:
-        """Take a stamp off (nothing happens when there is none with that id): the ground under it is the user's again."""
+        """Take a stamp off (nothing happens when there is none with that id): the ground under it is the user's
+        again."""
         st = self.stamp(sid)
         if st is not None:
             self.stamps.remove(st)
@@ -637,6 +664,10 @@ class Terrain:
         if brush not in BRUSHES:
             raise TerrainError(f"There is no brush '{brush}'")
         self._brush_args(radius, hardness)
+        x, y = _number(x, "A brush's place"), _number(y, "A brush's place")
+        amount = _number(amount, "A brush's strength")
+        if target is not None:
+            target = _number(target, "Flatten's height")
         win = self.window(x - radius, y - radius, x + radius, y + radius, pad=1 if brush == "smooth" else 0)
         if win is None:
             return False
@@ -672,6 +703,8 @@ class Terrain:
         self._brush_args(radius, hardness)
         if not 0.0 <= _number(edge_noise, "The paint's ragged edge") <= 1.0:
             raise TerrainError("The paint's ragged edge goes from 0 to 1")
+        x, y = _number(x, "A brush's place"), _number(y, "A brush's place")
+        amount = _number(amount, "A brush's strength")
         r = radius * (1 + edge_noise)
         win = self.window(x - r, y - r, x + r, y + r)
         if win is None:
@@ -693,6 +726,7 @@ class Terrain:
         _check_channel(name)
         if name not in self.channels:
             self.channels[name] = np.zeros(self.shape, np.float32)
+            self._dirty(self._all())                    # every tile's mesh gains the channel's attribute
         return self.channels[name]
 
     def channel_dab(self, name: str, x: float, y: float, radius: float, value: float = 1.0,
@@ -702,6 +736,7 @@ class Terrain:
         self._brush_args(radius, 0.0)
         if not 0.0 <= _number(value, "A channel's value") <= 1.0:
             raise TerrainError("A channel's value goes from 0 to 1")
+        x, y = _number(x, "A brush's place"), _number(y, "A brush's place")
         a_all = self.channel(name)
         win = self.window(x - radius, y - radius, x + radius, y + radius)
         if win is None:
@@ -719,7 +754,7 @@ class Terrain:
     def touch(self, rect=None) -> None:
         """Something wrote ``channels`` (or ``slots``) directly: mark ``rect``'s tiles (None = all) dirty and count a
         change in ``version``."""
-        win = self._all() if rect is None else self.window(*rect)
+        win = self._all() if rect is None else self.window(*(_number(v, "A rectangle's corners") for v in rect))
         if win is not None:
             self._dirty(win)
 
@@ -748,6 +783,9 @@ class Terrain:
             raise TerrainError("The hills need a spacing above 0")
         if _number(keep_flat, "The flat round the machine") < 0:
             raise TerrainError("The flat round the machine cannot be below 0")
+        if not (isinstance(seed, (int, np.integer)) and 0 <= seed < 2 ** 31):
+            raise TerrainError("The hills' seed is a whole number from 0")
+        centre = tuple(_number(v, "The hills' centre") for v in centre)
         win = self._all()
         X, Y = self.grid(win)
         r = _dist(X - centre[0], Y - centre[1])
@@ -766,6 +804,9 @@ class Terrain:
 
     # ---- reading (any points; vectorised) ----------------------------------------------------------------------------
     def _fidx(self, x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float)
+        if not (np.isfinite(x).all() and np.isfinite(y).all()):
+            raise TerrainError("The points to read must be numbers")
         ox, oy = self.origin
         ny, nx = self.shape
         fx = np.clip((np.asarray(x, float) - ox) / self.step, 0.0, nx - 1.000001)
@@ -794,12 +835,16 @@ class Terrain:
         return H
 
     def normal(self, x, y):
-        """Unit up-normal of the bilinear surface at (x, y), shape (…, 3)."""
+        """Unit up-normal of the bilinear surface at (x, y), shape (…, 3) – from half a step on each side; at the
+        area's edge from the inside only."""
         e = self.step * 0.5
         x = np.asarray(x, float)
         y = np.asarray(y, float)
-        dzdx = (self.height(x + e, y) - self.height(x - e, y)) / (2 * e)
-        dzdy = (self.height(x, y + e) - self.height(x, y - e)) / (2 * e)
+        x0, y0, x1, y1 = self.rect
+        xp, xm = np.minimum(x + e, x1), np.maximum(x - e, x0)     # at the area's edge: from the inside only
+        yp, ym = np.minimum(y + e, y1), np.maximum(y - e, y0)
+        dzdx = (self.height(xp, y) - self.height(xm, y)) / np.maximum(xp - xm, 1e-9)
+        dzdy = (self.height(x, yp) - self.height(x, ym)) / np.maximum(yp - ym, 1e-9)
         n = np.stack([-dzdx, -dzdy, np.ones_like(dzdx)], -1)
         return n / np.sqrt((n * n).sum(-1, keepdims=True))
 
@@ -819,9 +864,11 @@ class Terrain:
         return self.shares_at(x, y) @ g
 
     def ray(self, origin, direction, far: float = 5000.0):
-        """Where a ray (the mouse's, from the view) first meets the terrain as drawn: (x, y, z) or None. March in
-        half-steps over the area, then halve the last step 30 times. Only the terrain: a brush under the machine
-        still lands on the ground."""
+        """Where a ray (the mouse's, from the view) first meets the terrain as drawn, coming from above: (x, y, z) or
+        None. Exact for the bilinear surface: the ray is cut where it crosses the grid's lines; inside one cell the
+        height along it is a quadratic, so a ridge it only grazes is found too. A ray that starts under the ground
+        (or enters the area under it) counts from where it first comes above. Only the terrain: a brush under the
+        machine still lands on the ground. ``far``: metres along the ray at most."""
         o = np.asarray(origin, float)
         d = np.asarray(direction, float)
         if o.shape != (3,) or d.shape != (3,):
@@ -831,9 +878,8 @@ class Terrain:
             raise TerrainError("A ray needs a direction")
         d = d / math.sqrt(n2)
         x0, y0, x1, y1 = self.rect
-        # clip the ray to the area's box in x / y (and a generous z)
-        t0, t1 = 0.0, far
-        for k, (lo, hi) in enumerate(((x0, x1), (y0, y1))):
+        t0, t1 = 0.0, float(far)
+        for k, (lo, hi) in enumerate(((x0, x1), (y0, y1))):     # the part of the ray over the area
             if abs(d[k]) < 1e-12:
                 if not lo <= o[k] <= hi:
                     return None
@@ -842,29 +888,59 @@ class Terrain:
             t0, t1 = max(t0, min(a, b)), min(t1, max(a, b))
         if t1 <= t0:
             return None
-        n = int(min(200_000, max(2, (t1 - t0) * math.sqrt(d[0] ** 2 + d[1] ** 2) / (self.step * 0.5) + 2)))
-        ts = np.linspace(t0, t1, n)
-        P = o[None, :] + ts[:, None] * d[None, :]
-        above = P[:, 2] - self.height(P[:, 0], P[:, 1])
-        below = np.nonzero(above <= 0)[0]
-        if len(below) == 0:
+        ts = [np.array([t0, t1])]
+        for k, lo in ((0, x0), (1, y0)):                         # where it crosses the grid's lines
+            if abs(d[k]) < 1e-12:
+                continue
+            a, b = sorted(((o[k] + t0 * d[k] - lo) / self.step, (o[k] + t1 * d[k] - lo) / self.step))
+            i = np.arange(math.ceil(a), math.floor(b) + 1)
+            ts.append((lo + i * self.step - o[k]) / d[k])
+        ts = np.unique(np.clip(np.concatenate(ts), t0, t1))
+
+        def f(t):                                                # height of the ray over the ground
+            P = o[None, :] + np.asarray(t, float).reshape(-1)[:, None] * d[None, :]
+            return P[:, 2] - self.height(P[:, 0], P[:, 1])
+
+        fe = f(ts)
+        if fe[0] <= 0 and t0 > 0 and abs(fe[0]) <= 1e-9 * (1.0 + abs(o[2]) + t0) and f(0.0)[0] > 0:
+            p = o + t0 * d                                       # from above onto the area's very edge
+            return (float(p[0]), float(p[1]), float(p[2]))
+        up = np.nonzero(fe > 0)[0]
+        if len(up) == 0:
             return None
-        k = int(below[0])
-        if k == 0:
-            return tuple(P[0])
-        lo, hi = ts[k - 1], ts[k]
-        for _ in range(30):
-            m = 0.5 * (lo + hi)
-            p = o + m * d
-            if p[2] - float(self.height(p[0], p[1])) > 0:
-                lo = m
-            else:
-                hi = m
+        i0 = int(up[0])
+        if len(ts) - i0 < 2:
+            return None
+        ta, tb = ts[i0:-1], ts[i0 + 1:]
+        f0, f1, fm = fe[i0:-1], fe[i0 + 1:], f(0.5 * (ta + tb))
+        C = 2.0 * (f1 - 2.0 * fm + f0)                           # f(s) = f0 + B s + C s², s = 0 … 1 in the cell
+        B = f1 - f0 - C
+        with np.errstate(divide="ignore", invalid="ignore"):
+            sv = np.where(C > 0, -B / (2.0 * C), 2.0)
+        inner = (sv > 0) & (sv < 1)
+        fv = f0 + B * sv + C * sv * sv
+        hit = (f1 <= 0) | (inner & (fv <= 0))
+        hits = np.nonzero(hit)[0]
+        if len(hits) == 0:
+            return None
+        k = int(hits[0])
+        a0, b1, c2 = float(f0[k]), float(B[k]), float(C[k])
+        end = float(sv[k]) if inner[k] and fv[k] <= 0 else 1.0
+        if abs(c2) <= 1e-12 * (abs(b1) + abs(a0)) or c2 == 0.0:      # straight in this cell
+            s_hit = -a0 / b1 if b1 < 0 else end
+        else:                                                     # the first root of a0 + b1 s + c2 s² in [0, end]
+            q = math.sqrt(max(b1 * b1 - 4.0 * c2 * a0, 0.0))
+            roots = [r for r in ((-b1 - q) / (2.0 * c2), (-b1 + q) / (2.0 * c2)) if -1e-12 <= r <= end + 1e-12]
+            s_hit = min(roots) if roots else end
+        hi = float(ta[k] + min(max(s_hit, 0.0), 1.0) * (tb[k] - ta[k]))
         p = o + hi * d
         return (float(p[0]), float(p[1]), float(p[2]))
 
     def circle(self, x: float, y: float, r: float, n: int = 64, lift: float = 0.05):
         """The brush's circle lying on the terrain (n + 1 points, closed) – what the view draws under the mouse."""
+        if not (isinstance(n, (int, np.integer)) and n >= 3):
+            raise TerrainError("A circle needs at least 3 points")
+        x, y, r = _number(x, "The circle's middle"), _number(y, "The circle's middle"), _number(r, "The circle's size")
         a = np.linspace(0.0, 2 * math.pi, n + 1)
         px, py = x + r * np.cos(a), y + r * np.sin(a)
         return np.stack([px, py, self.height(px, py) + lift], 1)
@@ -917,6 +993,8 @@ class Terrain:
             P = np.concatenate([np.asarray(p0, np.float32).reshape(-1, 4),
                                 np.asarray(p1, np.float32).reshape(-1, 4)], 1).T.reshape(SLOTS, *n)
             chans = {k: np.asarray(a, np.float32).reshape(n) for k, a in (channels or {}).items()}
+            for k in chans:
+                _check_channel(k)
         except ValueError:
             raise TerrainError(f"The tile {tx}, {ty} does not have this terrain's number of points") from None
         self.base[win] = b
@@ -1014,29 +1092,33 @@ class Stroke:
             raise TerrainError("A stroke's spacing must be above 0")
         self.spacing = float(spacing)
         self.last = None
-        self.left = 0.0
-        self.count = 0
+        self.done = 0.0              # path length from the stroke's start to ``last``
+        self.count = 0               # dabs so far; dab k lies k · spacing along the path
 
     def to(self, x: float, y: float, pressure: float = 1.0) -> int:
-        """The mouse is at (x, y): place the dabs up to here; returns how many."""
-        n = 0
+        """The mouse is at (x, y): place the dabs up to here; returns how many. Dab k lies at k · spacing along the
+        path (worked out by multiplying, never by adding steps up), and one that lands within a billionth of the path
+        length past the end counts as on it – so a path cut into more mouse points gives the same dabs (to rounding)."""
+        x, y = _number(x, "A stroke's point"), _number(y, "A stroke's point")
+        pressure = _number(pressure, "The pen's pressure")
         if self.last is None:
             self.dab(x, y, pressure)
             self.last = (x, y)
-            self.count += 1
+            self.count = 1
             return 1
         ax, ay = self.last
         dx, dy = x - ax, y - ay
         L = math.sqrt(dx * dx + dy * dy)
-        pos = self.spacing - self.left
-        while pos <= L:
-            t = pos / L
+        s0, s1 = self.done, self.done + L
+        eps = 1e-9 * max(1.0, s1)
+        n = 0
+        while self.count * self.spacing <= s1 + eps:
+            t = 0.0 if L == 0 else min(1.0, max(0.0, (self.count * self.spacing - s0) / L))
             self.dab(ax + dx * t, ay + dy * t, pressure)
+            self.count += 1
             n += 1
-            pos += self.spacing
-        self.left = L - (pos - self.spacing)
+        self.done = s1
         self.last = (x, y)
-        self.count += n
         return n
 
 
@@ -1158,12 +1240,14 @@ def from_store(text: str) -> Terrain:
         hl = int.from_bytes(raw[:4], "little")
         meta = json.loads(raw[4:4 + hl].decode("utf-8"))
         ny, nx = _shape_of(meta)
+        chans = meta.get("channels", [])
+        if not (isinstance(chans, list) and all(isinstance(k, str) for k in chans)):
+            raise ValueError("channels")
     except TerrainError:
         raise
-    except (ValueError, KeyError, TypeError, zlib.error, UnicodeDecodeError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError, zlib.error, UnicodeDecodeError) as e:
         raise TerrainError("The saved terrain is damaged") from e
     n = ny * nx
-    chans = list(meta.get("channels", ()))
     if len(raw) != 4 + hl + 4 * n + SLOTS * n + len(chans) * n:
         raise TerrainError("The saved terrain is damaged")
     o = 4 + hl
