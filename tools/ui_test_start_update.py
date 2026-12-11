@@ -7,6 +7,17 @@ stays in "start".
         --enable-event-simulate --python tools/ui_test_start_update.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "startupdate",
+    "checks": 13,
+    "run": "app",
+    "about": ("Real app: Start here after an update – What's new once with the right functions and test models, Make "
+              'the tour makes only the new and changed sets, then nothing more shows (task 0583d: the second half of '
+              'the start test; ui_test_start_update.py)'),
+}
+
 import os
 import runpy
 

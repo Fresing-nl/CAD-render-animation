@@ -15,6 +15,16 @@ Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_setup): the
 (setup_cnc_1.png … setup_cnc_5.png, setup_mech_1.png … setup_mech_4.png) and all of them side by side
 (setup_steps.png) – the picture to look at after a change: nothing cut off with "…", every step readable."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "setup",
+    "checks": 48,
+    "run": "app",
+    "about": ('Real app: the Set-up window – opens with its tab, Next / Back, a click in the main window, save and '
+              'open, close (ui_test_setup.py)'),
+}
+
 import importlib
 import os
 import subprocess

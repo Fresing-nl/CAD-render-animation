@@ -9,6 +9,16 @@ Run:  xvfb-run -a -s "-screen 0 1800x2600x24" blender --app-template fresing_ren
       UITEST_QUICK=1 skips the slow renders. Screenshots and ui_test.log go to $UITEST_OUT (default ~/fresing_ui_test).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "ui1",
+    "checks": 32,
+    "checks_quick": 27,       # UITEST_QUICK=1 skips renders and the queue
+    "run": "app",
+    "about": ('Real app: import, looks, joints, animation, queue (ui_test_app.py)'),
+}
+
 import math
 import os
 import subprocess
