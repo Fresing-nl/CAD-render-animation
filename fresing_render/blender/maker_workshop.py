@@ -781,9 +781,12 @@ def doors_from_layer(scene, layer) -> str:
 
 # ------------------------------------------------------------------------------------------------ Place the machine
 
+NOT_MACHINE = ["fr_ws_doors", "fr_wcrane"]   # P0622: the workshop's own app-made models (doors, cranes) are no machine
+
+
 def machine_roots(scene) -> list:
     from . import panel_cache
-    return list(panel_cache.model_roots(scene))
+    return [r for r in panel_cache.model_roots(scene) if not any(t in r for t in NOT_MACHINE)]
 
 
 def place_machine(scene, x: float, y: float, turn_deg: float | None = None) -> int:

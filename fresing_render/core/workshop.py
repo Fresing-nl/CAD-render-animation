@@ -2448,24 +2448,25 @@ def _build_opening(T: _Topo, o: Opening):
         leaf.box(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (dx, dy), wd, 0.02, z0 + 0.08, ht + 0.05, "leaf", m)
         leaf.beam(at(-wd / 2, off, z0 + 0.04), at(wd / 2, off, z0 + 0.04), 0.07, 0.08, "hardware")
         return frame, leaf
-    # sectional: panels on tracks that run up and back under the roof
-    tz = ht + 0.30
+    # sectional: panels on tracks that run up, round a bend and back under the roof – the path the moving door of
+    # 0622 follows (core/workshop_doors.track; P0622 prototype)
+    from . import workshop_doors as _doors
+    rise, rad, run = _doors.track(sp)
+    pts = [(0.0, 0.0)] + [_doors.track_point(rise + rad * math.pi / 2 * k / 6, rise, rad) for k in range(7)]
+    pts.append(_doors.track_point(rise + rad * math.pi / 2 + run, rise, rad))
     for s in (-wd / 2 - 0.04, wd / 2 + 0.04):
-        frame.beam(at(s, off + 0.02, 0.0), at(s, off + 0.02, tz), 0.05, 0.07, "hardware", inward)
-        frame.beam(at(s, off + 0.02, tz), at(s, off + 0.02 + ht, tz), 0.05, 0.07, "hardware", along)
+        for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+            frame.beam(at(s, off + 0.02 + y0, z0), at(s, off + 0.02 + y1, z1), 0.05, 0.07, "hardware", along,
+                       ends=False)
     n = max(2, int(round(ht / 0.6)))
     ph = ht / n
     lift = opn * ht
-    for k in range(n):
-        lo = k * ph + lift
-        if lo + ph / 2 <= ht + 0.05:                # still upright in the opening
-            c = fl(0.0, off)
-            leaf.box(c, (dx, dy), wd, 0.045, lo + 0.004, lo + ph - 0.004, "leaf", m)
-        else:                                        # run back along the tracks
-            back = lo - ht
-            p0 = at(0.0, off + 0.02 + max(0.0, back) + 0.004, tz - 0.05)
-            p1 = at(0.0, off + 0.02 + max(0.0, back) + ph - 0.004, tz - 0.05)
-            leaf.beam(p0, p1, wd, 0.045, "leaf", m=m)
+    for k in range(n):                               # each panel with its two rollers on the track
+        (yb, zb), (ty, tz) = _doors.panel_place(k * ph, lift, ph, rise, rad)
+        a = (yb + ty * 0.004, zb + tz * 0.004)
+        b = (yb + ty * (ph - 0.004), zb + tz * (ph - 0.004))
+        leaf.beam(at(0.0, off + a[0], a[1]), at(0.0, off + b[0], b[1]), wd, 0.045, "leaf",
+                  up=(ix * tz + 0.0, iy * tz + 0.0, -ty), m=m)
     return frame, leaf
 
 

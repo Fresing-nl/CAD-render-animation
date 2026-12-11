@@ -1,0 +1,493 @@
+"""Doors that open in the workshop (PROTOTYPE of prep P0622, branch prep/0622-doors-that-open; the design:
+``tasks/0622_prep/DESIGN.md``; shapes and rig: ``core/workshop_doors.py``).
+
+The workshop's leaf hook (``maker_workshop.LEAF_HOOKS``): every opening of a kind that opens is *claimed* – 0620 then
+builds its frame but not its still leaf, and this module hangs a door in it:
+
+* ONE app-made model **"Workshop doors"** (a model root, in its own collection, left out of the clash check like the
+  workshop) – under it one sub-assembly per door ("Roller door o1"), placed on the opening's frame
+  (``core.workshop_doors.frame``);
+* under each door its empties (hinges, the roller's bar carrier, the sectional's track) at their places in the door's
+  frame, and its parts (meshes in the empty's coordinates, written with ``maker_workshop.write_mesh`` so the surface
+  kinds get 0621's looks);
+* its **joints** made by ``joints.create``: a hinged leaf turns about its hinge (a pair: leaf 2 follows leaf 1), a
+  roller door's bottom bar slides up, a sectional door's joint moves nothing – the panels follow its value through a
+  Geometry Nodes modifier whose input "Lift" a simple-expression driver reads from the joint (works with scripts off,
+  nothing in Python while playing). A roller curtain the same way ("FR door roll").
+
+A change of the workshop (``update``) moves a door's sub-assembly and empties and writes its meshes again – the
+objects, the joints, their names and values, keys and lead-motion rows stay. Only a change of what the door IS (its
+kind, a gate's style, one leaf ↔ two) makes it again. A size change moves an empty, never a joint's axis.
+"""
+
+from __future__ import annotations
+
+import math
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+from . import build, joints
+from . import maker_workshop as MW
+from ..core import workshop as W
+from ..core import workshop_doors as D
+
+COLLECTION = "FR workshop doors"
+ROOT_TAG = "fr_ws_doors"            # on the doors' model root
+DOOR_TAG = "fr_ws_door"             # on a door's sub-assembly: its opening id
+KEY_TAG = "fr_ws_door_key"          # on its empties and parts: "o1/hinge 1", "o1/leaf 1"
+SHAPE_TAG = "fr_ws_door_shape"      # on a door's sub-assembly: what the door is (kind/style/leaves) – a change remakes it
+MOD = "FR door"
+ROOT_NAME = "Workshop doors"
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# finding (never a walk over the scene: through the doors' own collection)
+# ----------------------------------------------------------------------------------------------------------------------
+
+def collection(scene, make: bool = True):
+    col = bpy.data.collections.get(COLLECTION)
+    if col is None and make:
+        col = bpy.data.collections.new(COLLECTION)
+        scene.collection.children.link(col)
+    return col
+
+
+def root(scene, make: bool = True):
+    col = collection(scene, make)
+    if col is None:
+        return None
+    for ob in col.objects:
+        if ob.get(ROOT_TAG):
+            return ob
+    if not make:
+        return None
+    from . import clash
+    r = bpy.data.objects.new(ROOT_NAME, None)
+    r.empty_display_type = "PLAIN_AXES"
+    r.empty_display_size = 0.3
+    col.objects.link(r)
+    _mark(r, "assembly", "fr-ws-doors", ROOT_NAME)
+    r[build.PROP_ROOT] = True
+    r[build.PROP_UID_SCOPE] = ""
+    r[ROOT_TAG] = True
+    clash.leave_out(r)                                           # scenery, like the workshop (0620 Q5)
+    return r
+
+
+def objects(scene, oid: str) -> dict:
+    """{"door": its sub-assembly, "hinge 1": …, "leaf 1": …} of the door in opening ``oid``."""
+    col = collection(scene, make=False)
+    out = {}
+    if col is None:
+        return out
+    for ob in col.objects:
+        if ob.get(DOOR_TAG) == oid:
+            out["door"] = ob
+        k = ob.get(KEY_TAG, "")
+        if k.startswith(oid + "/"):
+            out[k.split("/", 1)[1]] = ob
+    return out
+
+
+def doors(scene) -> list:
+    col = collection(scene, make=False)
+    return [] if col is None else [ob for ob in col.objects if DOOR_TAG in ob]
+
+
+def joint_names(scene, oid: str) -> dict:
+    """{joint key: the joint's name} of a door (the joints know their members / bases, not the door)."""
+    have = objects(scene, oid)
+    out = {}
+    for j in scene.fresing.joints:
+        for key, ob in have.items():
+            if ob is not None and (j.frame is not None and j.frame.parent is ob or ob in joints.members(j)):
+                out.setdefault(key, j.name)
+    return out
+
+
+def joint(scene, oid: str, key: str = ""):
+    """The door's (first) joint: the one the user moves (a pair's leaf 1)."""
+    names = joint_names(scene, oid)
+    for k in (key, "leaf 1", "bar", "track", "carrier", "hinge 1"):
+        if k and k in names:
+            return joints.find(scene, names[k])
+    return None
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# objects
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _mark(ob, kind: str, uid: str, name: str) -> None:
+    ob[build.PROP_KIND] = kind
+    ob[build.PROP_UID] = uid
+    ob[build.PROP_NAME] = name
+    ob[build.PROP_INSTANCE] = ""
+    ob[build.PROP_COLOR] = ""
+    ob[build.PROP_CAD_MATERIAL] = ""
+    ob.lock_location = ob.lock_rotation = ob.lock_scale = (True,) * 3
+
+
+def _set_place(ob, m: Matrix) -> None:
+    """An app-made empty's place under its parent – with its CAD and rest basis, so it is never "moved by hand"."""
+    ob.matrix_parent_inverse = Matrix.Identity(4)
+    ob.matrix_basis = m
+    for k in (build.PROP_CAD_BASIS, build.PROP_REST_BASIS):
+        build.set_mat(ob, k, m)
+
+
+def _empty(col, parent, name: str, uid: str, key: str):
+    ob = bpy.data.objects.new(name, None)
+    ob.empty_display_type = "PLAIN_AXES"
+    ob.empty_display_size = 0.05
+    col.objects.link(ob)
+    _mark(ob, "assembly", uid, name)
+    ob[build.PROP_LOCKED] = True
+    ob[KEY_TAG] = key
+    ob.parent = parent
+    return ob
+
+
+def _write(ob, piece: D.Piece) -> None:
+    MW.write_mesh(ob.data, piece.part)
+    for name, values in piece.attrs.items():
+        a = ob.data.attributes.get(name) or ob.data.attributes.new(name, "FLOAT", "POINT")
+        a.data.foreach_set("value", np.asarray(values, np.float32))
+    ob.data.update()
+
+
+def _shape(o: W.Opening) -> str:
+    d = D.door_of(o)
+    return f"{d.kind}/{d.style if d.kind == 'gate' else ''}"
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the nodes that move a curtain / a row of panels from the joint's value
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _math(nodes, links, op, a, b=None):
+    n = nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, v in enumerate((a, b)):
+        if v is None:
+            continue
+        if isinstance(v, (int, float)):
+            n.inputs[i].default_value = float(v)
+        else:
+            links.new(v, n.inputs[i])
+    return n.outputs[0]
+
+
+def _group(kind: str):
+    """The node group "FR door roll" / "FR door panels" (made once per file). Inputs: Lift (the joint's value, by a
+    driver) and the door's numbers."""
+    name = "FR door roll" if kind == "roll" else "FR door panels"
+    g = bpy.data.node_groups.get(name)
+    if g is not None:
+        return g
+    g = bpy.data.node_groups.new(name, "GeometryNodeTree")
+    g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    names = ("Lift", "Top") if kind == "roll" else ("Lift", "Rise", "Radius", "Pitch")
+    for n in names:
+        g.interface.new_socket(n, in_out="INPUT", socket_type="NodeSocketFloat")
+    N, L = g.nodes, g.links
+    gi, go = N.new("NodeGroupInput"), N.new("NodeGroupOutput")
+    pos = N.new("GeometryNodeInputPosition")
+    sep = N.new("ShaderNodeSeparateXYZ")
+    L.new(pos.outputs[0], sep.inputs[0])
+    x, y, z = sep.outputs
+    comb = N.new("ShaderNodeCombineXYZ")
+    setp = N.new("GeometryNodeSetPosition")
+    L.new(gi.outputs["Geometry"], setp.inputs["Geometry"])
+    L.new(setp.outputs[0], go.inputs["Geometry"])
+    L.new(comb.outputs[0], setp.inputs["Position"])
+    L.new(x, comb.inputs[0])
+    if kind == "roll":                                          # the rows go up with the bar and fold into the hood
+        L.new(y, comb.inputs[1])
+        L.new(_math(N, L, "MINIMUM", _math(N, L, "ADD", z, gi.outputs["Lift"]), gi.outputs["Top"]), comb.inputs[2])
+        return g
+    att = N.new("GeometryNodeInputNamedAttribute")
+    att.data_type = "FLOAT"
+    att.inputs["Name"].default_value = "fr_s0"
+    s0 = att.outputs["Attribute"]
+    rise, rad, pitch = gi.outputs["Rise"], gi.outputs["Radius"], gi.outputs["Pitch"]
+
+    def point(s):                                               # core.workshop_doors.track_point
+        u = _math(N, L, "MAXIMUM", _math(N, L, "MINIMUM", _math(N, L, "DIVIDE", _math(N, L, "SUBTRACT", s, rise), rad),
+                                         math.pi / 2), 0.0)
+        pz = _math(N, L, "ADD", _math(N, L, "MINIMUM", s, rise), _math(N, L, "MULTIPLY", rad, _math(N, L, "SINE", u)))
+        quarter = _math(N, L, "MULTIPLY", rad, math.pi / 2)
+        level = _math(N, L, "MAXIMUM", _math(N, L, "SUBTRACT", _math(N, L, "SUBTRACT", s, rise), quarter), 0.0)
+        py = _math(N, L, "ADD", _math(N, L, "MULTIPLY", rad, _math(N, L, "SUBTRACT", 1.0, _math(N, L, "COSINE", u))),
+                   level)
+        return py, pz
+
+    sb = _math(N, L, "ADD", s0, gi.outputs["Lift"])
+    yb, zb = point(sb)
+
+    def chord(x):
+        py, pz = point(x)
+        dy, dz = _math(N, L, "SUBTRACT", py, yb), _math(N, L, "SUBTRACT", pz, zb)
+        return _math(N, L, "SQRT", _math(N, L, "ADD", _math(N, L, "MULTIPLY", dy, dy), _math(N, L, "MULTIPLY", dz, dz)))
+
+    # the upper roller one panel (a chord) away: a fixed-point step + secant steps (core.workshop_doors.panel_place)
+    s1 = _math(N, L, "ADD", sb, pitch)
+    c1 = chord(s1)
+    s2 = _math(N, L, "ADD", s1, _math(N, L, "SUBTRACT", pitch, c1))
+    c2 = chord(s2)
+    for _ in range(D.CHORD_STEPS):
+        step = _math(N, L, "DIVIDE", _math(N, L, "MULTIPLY", _math(N, L, "SUBTRACT", pitch, c2),
+                                           _math(N, L, "SUBTRACT", s2, s1)), _math(N, L, "SUBTRACT", c2, c1))
+        s1, c1, s2 = s2, c2, _math(N, L, "ADD", s2, step)
+        c2 = chord(s2)
+    yt, zt = point(s2)
+    dy, dz = _math(N, L, "SUBTRACT", yt, yb), _math(N, L, "SUBTRACT", zt, zb)
+    ln = _math(N, L, "SQRT", _math(N, L, "ADD", _math(N, L, "MULTIPLY", dy, dy), _math(N, L, "MULTIPLY", dz, dz)))
+    dy, dz = _math(N, L, "DIVIDE", dy, ln), _math(N, L, "DIVIDE", dz, ln)
+    u = _math(N, L, "SUBTRACT", z, s0)                          # along the panel from its lower edge
+    w = y                                                       # across it (the panel's thickness)
+    ny = _math(N, L, "ADD", yb, _math(N, L, "ADD", _math(N, L, "MULTIPLY", u, dy), _math(N, L, "MULTIPLY", w, dz)))
+    nz = _math(N, L, "ADD", zb, _math(N, L, "SUBTRACT", _math(N, L, "MULTIPLY", u, dz), _math(N, L, "MULTIPLY", w, dy)))
+    L.new(ny, comb.inputs[1])
+    L.new(nz, comb.inputs[2])
+    return g
+
+
+def _inputs(g) -> dict:
+    return {it.name: it.identifier for it in g.interface.items_tree
+            if getattr(it, "in_out", "") == "INPUT" and it.socket_type == "NodeSocketFloat"}
+
+
+def _nodes(ob, piece: D.Piece, numbers: dict) -> None:
+    g = _group(piece.travel)
+    mod = ob.modifiers.get(MOD) or ob.modifiers.new(MOD, "NODES")
+    if mod.node_group is not g:
+        mod.node_group = g
+    ins = _inputs(g)
+    for name, value in numbers.items():
+        key = name.capitalize()
+        if key in ins:
+            getattr(mod.properties.inputs, ins[key]).value = float(value)
+
+
+def _drive(ob, j) -> None:
+    """The modifier's Lift = the joint's value (a simple expression: no Python, scripts may be off)."""
+    ins = _inputs(ob.modifiers[MOD].node_group)
+    path = f'modifiers["{MOD}"].properties.inputs.{ins["Lift"]}.value'
+    try:
+        ob.driver_remove(path)
+    except TypeError:
+        pass
+    joints._scripted(ob.driver_add(path), j.motion, joints.expression(1.0, 0.0))
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the hook
+# ----------------------------------------------------------------------------------------------------------------------
+
+class Hook:
+    """``maker_workshop.LEAF_HOOKS`` entry."""
+
+    @staticmethod
+    def claims(ws, o) -> bool:
+        return D.opens(o)
+
+    @staticmethod
+    def make(scene, ws, oid, coll=None):
+        have = objects(scene, oid)
+        if have.get("door") is not None:
+            if have["door"].get(SHAPE_TAG) == _shape(ws.opening(oid)):
+                return Hook.update(scene, ws, oid)
+            Hook.remove(scene, oid)
+        return make(scene, ws, oid, now=False)
+
+    @staticmethod
+    def update(scene, ws, oid):
+        return update(scene, ws, oid)
+
+    @staticmethod
+    def remove(scene, oid):
+        return remove(scene, oid)
+
+
+HOOK = Hook()
+
+
+PENDING: dict = {}                  # scene name -> [(door, model, have, opening's open)]: joints still to make
+
+
+def make(scene, ws: W.Workshop, oid: str, now: bool = True):
+    """Hang a new door in opening ``oid`` (its joints at the opening's ``open``). Returns its sub-assembly.
+    ``now=False`` (the hook): only the objects – the joints of every door made in one change are made together by
+    ``finish`` (0620's ``AFTER``), in one joint batch: one scene update for all of them."""
+    o = ws.opening(oid)
+    spec = W.opening_spec(ws, oid)
+    d = D.door_of(o)
+    m = D.model(spec, d)
+    r = root(scene)
+    col = collection(scene)
+    name = f"{D.words(o.kind)} {oid}"
+    door = _empty(col, r, name, f"fr-ws-doors/{oid}", oid + "/door")
+    del door[KEY_TAG]
+    door[DOOR_TAG] = oid
+    door[SHAPE_TAG] = _shape(o)
+    door.empty_display_size = 0.2
+    _set_place(door, Matrix(D.frame(spec)))
+    have = {"": door}
+    for e in m.empties:
+        ob = _empty(col, have.get(e.on, door), f"{name} {e.key}", f"fr-ws-doors/{oid}/{e.key}", f"{oid}/{e.key}")
+        _set_place(ob, Matrix.Translation(Vector(e.at)))
+        have[e.key] = ob
+    for p in m.pieces:
+        me = bpy.data.meshes.new(f"FR door {oid} {p.key}")
+        ob = bpy.data.objects.new(f"{name} {p.words.lower()}", me)
+        col.objects.link(ob)
+        _mark(ob, "part", f"fr-ws-doors/{oid}/{p.key}", f"{name} {p.words.lower()}")
+        ob[KEY_TAG] = f"{oid}/{p.key}"
+        ob.parent = have.get(p.on, door)
+        _set_place(ob, Matrix.Identity(4))
+        _write(ob, p)
+        if p.travel:
+            _nodes(ob, p, m.nodes)
+        have["piece " + p.key] = ob
+    PENDING.setdefault(scene.name, []).append((name, m, have, o.open))
+    if now:
+        finish(scene)
+    return door
+
+
+def finish(scene, ws=None, names=None) -> None:
+    """The joints of the doors made since the last call, in ONE joint batch (one scene update at its end, task
+    0093 / 0532a). Their new objects are told to the batch as made in it, so their places are worked out from their
+    parents (no update first: an update after new objects costs ~1.5 s at 25,000 objects – 0498)."""
+    todo = PENDING.pop(scene.name, [])
+    if not todo:
+        return
+    r = root(scene, make=False)
+    fresh = [r] + [ob for _n, _m, have, _o in todo for ob in have.values()]
+    made: dict = {}
+    with joints._batch(scene, objs=[]):
+        new = joints._BATCH.get(scene.name)
+        if new is not None:                                      # (prototype: the build adds joints.batch_made())
+            new.update(ob.name for ob in fresh if ob is not None)
+        for name, m, have, _o in todo:
+            door = have[""]
+            F = joints.world_of(scene, door)
+            for jd in m.joints:
+                base = have.get(jd.base, door)
+                moves = [have["piece " + jd.moves]] if jd.moves else []
+                jname = name if jd.key in ("leaf 1", "bar", "lift", "gate") else f"{name} {jd.key}"
+                j = joints.create(scene, jd.kind, moves, F @ Vector(jd.origin), F.to_3x3() @ Vector(jd.direction),
+                                  name=jname, base=base, ref=base, allow_empty=not moves, stack=False)
+                jname = j.name
+                j = joints.find(scene, jname)
+                j.use_limits = True
+                if jd.kind == "ROTATE":
+                    j.rot_min, j.rot_max = jd.limits
+                else:
+                    j.slide_min, j.slide_max = jd.limits
+                made[(name, jd.key)] = jname
+            for jd in m.joints:
+                if jd.follows:
+                    joints.set_follows(scene, joints.find(scene, made[(name, jd.key)]), made[(name, jd.follows)],
+                                       ratio=1.0)
+    for name, m, have, opened in todo:
+        top = next(jd for jd in m.joints if not jd.follows)
+        lead = joints.find(scene, made[(name, top.key)])
+        for p in m.pieces:
+            if p.travel:
+                _drive(have["piece " + p.key], lead)
+        joints.set_value(lead, min(max(opened, 0.0), 1.0) * top.travel)
+
+
+def update(scene, ws: W.Workshop, oid: str):
+    """The opening moved / got another size / its wall moved: the door follows – objects, joints and values kept."""
+    have = objects(scene, oid)
+    door = have.get("door")
+    o = ws.opening(oid)
+    if door is None or door.get(SHAPE_TAG) != _shape(o):
+        if door is not None:
+            remove(scene, oid)
+        return make(scene, ws, oid, now=False)
+    spec = W.opening_spec(ws, oid)
+    m = D.model(spec, D.door_of(o))
+    _set_place(door, Matrix(D.frame(spec)))
+    for e in m.empties:
+        ob = have.get(e.key)
+        if ob is not None:
+            _set_place(ob, Matrix.Translation(Vector(e.at)))
+    for p in m.pieces:
+        ob = have.get(p.key)
+        if ob is None:
+            continue
+        _write(ob, p)
+        if p.travel:
+            _nodes(ob, p, m.nodes)
+    names = joint_names(scene, oid)
+    for jd in m.joints:
+        j = joints.find(scene, names.get(jd.moves or jd.base, ""))
+        if j is None:
+            continue
+        v = joints.get_value(j)
+        if jd.kind == "ROTATE":
+            j.rot_min, j.rot_max = jd.limits
+        else:
+            j.slide_min, j.slide_max = jd.limits
+        if not jd.follows:
+            joints.set_value(joints.find(scene, j.name), min(max(v, jd.limits[0]), jd.limits[1]))
+    return door
+
+
+def remove(scene, oid: str) -> None:
+    """Take a door out: its joints (followers first), its objects."""
+    have = objects(scene, oid)
+    names = joint_names(scene, oid)
+    order = sorted(names.items(), key=lambda kv: 0 if kv[0].endswith("2") else 1)
+    for _key, name in order:
+        j = joints.find(scene, name)
+        if j is not None:
+            joints.remove(scene, j)
+    for key, ob in list(objects(scene, oid).items()):
+        me = ob.data if ob.type == "MESH" else None
+        bpy.data.objects.remove(ob, do_unlink=True)
+        if me is not None and me.users == 0:
+            bpy.data.meshes.remove(me)
+    col = collection(scene, make=False)
+    if col is not None and not any(DOOR_TAG in ob for ob in col.objects):
+        for ob in list(col.objects):
+            bpy.data.objects.remove(ob, do_unlink=True)
+        bpy.data.collections.remove(col)
+
+
+def open_all(scene, name: str = "Open the doors", seconds: float = 8.0):
+    """A lead motion that opens every door, one after the other."""
+    from . import lead_motions
+    from ..core import lead_motions as lm_core
+    ds = doors(scene)
+    rows = []
+    n = max(1, len(ds))
+    for i, door in enumerate(sorted(ds, key=lambda ob: ob[DOOR_TAG])):
+        j = joint(scene, door[DOOR_TAG])
+        if j is None:
+            continue
+        lo, hi = joints.limits(j)
+        a, b = 100.0 * i / (n + 1), 100.0 * (i + 2) / (n + 1)
+        rows.append(lm_core.Row(j.name, lo, hi if j.kind == "SLIDE" else math.radians(90.0), a, b, "SMOOTH", 1))
+    return lead_motions.add(scene, name, rows, seconds=seconds, description="The workshop's doors open.")
+
+
+def register() -> None:
+    if HOOK not in MW.LEAF_HOOKS:
+        MW.LEAF_HOOKS.append(HOOK)
+    if finish not in MW.AFTER:
+        MW.AFTER.insert(0, finish)                               # before 0623's cranes: they may read the doors
+
+
+def unregister() -> None:
+    if HOOK in MW.LEAF_HOOKS:
+        MW.LEAF_HOOKS.remove(HOOK)
+    if finish in MW.AFTER:
+        MW.AFTER.remove(finish)

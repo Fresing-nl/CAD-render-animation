@@ -1,0 +1,48 @@
+{
+ "_where": "web machine, 4 cores, Blender 5.2.3 as a Python module (bpy), no graphics card; 11 Dec 2026; prototype on prep/0622-doors-that-open; tests/test_maker_doors_proto.py with FR_DOORS_NUMBERS=<file>",
+ "_example": "core.workshop's example workshop with every kind that opens: 7 doors (o1 roller, o2 personnel, o3 sectional, o4 personnel, o10 sectional, o14 gate, o15 double), 8 joints",
+ "big_scene_25k": {
+  "add_a_door_with_update_s": [
+   1.6189,
+   1.6348,
+   1.6381
+  ],
+  "make_workshop_with_7_doors_s": 4.276,
+  "move_corner_with_update_s": [
+   0.3621,
+   0.3686,
+   0.3677
+  ],
+  "sectional_slider_step_s": [
+   0.0716,
+   0.0715,
+   0.0711
+  ]
+ },
+ "corner_move_with_doors_s": 0.0169,
+ "door_triangles": 334,
+ "example_build_with_doors_s": 0.2,
+ "objects_per_door": 6.0,
+ "sectional_nodes_vs_core_m": 5.399486700294446e-07,
+ "sectional_update_and_read_s": 0.0007,
+ "big_scene_25k_before_batching": {
+  "make_workshop_with_7_doors_s": 14.4,
+  "add_a_door_with_update_s": 3.0,
+  "_why": "two relation rebuilds per door (objects, then joints.create's batch); now one batch for all doors in maker_workshop.AFTER"
+ },
+ "big_scene_25k_without_doors": {
+  "make_workshop_s": 2.35,
+  "move_corner_with_update_s": [
+   0.24,
+   0.25
+  ],
+  "add_a_still_door_s": 1.5
+ },
+ "pictures_cycles_cpu_960x540_24_samples_s": {
+  "outside": 7.8,
+  "inside": 8.5
+ },
+ "tests": {
+  "tests/test_workshop.py + test_maker_workshop.py + the two proto files": "143 passed, 33.5 s"
+ }
+}

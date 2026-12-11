@@ -1,0 +1,337 @@
+"""Prep P0622 (prototype): doors that open in the workshop – blender/maker_doors.py as 0620's leaf hook. Blender as a
+Python module. Rename to test_maker_doors.py in the build task and keep every check.
+
+    FR_DOORS_NUMBERS=/tmp/doors.json ~/venv/bin/python -m pytest -q -s tests/test_maker_doors_proto.py
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import time
+
+import numpy as np
+import pytest
+
+bpy = pytest.importorskip("bpy")
+
+import fresing_render  # noqa: E402
+from fresing_render.core import workshop as W  # noqa: E402
+from fresing_render.core import workshop_doors as D  # noqa: E402
+
+NUMBERS: dict = {}
+DOORS = {"o1": "roller", "o2": "door", "o3": "sectional", "o4": "door", "o10": "door", "o14": "roller", "o15": "double"}
+
+
+@pytest.fixture(scope="module", autouse=True)
+def registered():
+    mine = not hasattr(bpy.types.Scene, "fresing")
+    if mine:
+        fresing_render.register()
+    from fresing_render.blender import maker_doors
+    maker_doors.register()
+    yield
+    maker_doors.unregister()
+    out = os.environ.get("FR_DOORS_NUMBERS")
+    if out:
+        with open(out, "w") as f:
+            json.dump(NUMBERS, f, indent=1, sort_keys=True)
+    if mine:
+        bpy.ops.wm.read_homefile(use_empty=True)
+        fresing_render.unregister()
+
+
+def _mods():
+    from fresing_render.blender import joints, maker_doors, maker_workshop
+    return maker_workshop, maker_doors, joints
+
+
+def _scene():
+    from fresing_render.blender import workspaces
+    MW, _, _ = _mods()
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    MW.forget()
+    return bpy.context.scene
+
+
+def _example(sc=None):
+    MW, _, _ = _mods()
+    sc = sc or _scene()
+    MW.new_from(sc, W.example())
+    bpy.context.view_layer.update()
+    return sc
+
+
+def _evaluated(ob) -> np.ndarray:
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = ob.evaluated_get(dg)
+    me = ev.to_mesh()
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", v)
+    ev.to_mesh_clear()
+    return v.reshape(-1, 3)
+
+
+def _values(sc) -> dict:
+    _, _, joints = _mods()
+    return {j.name: round(joints.get_value(j), 6) for j in sc.fresing.joints}
+
+
+def _same_place(door, spec) -> bool:
+    M = np.array(door.matrix_world)
+    return np.allclose(M, np.array(D.frame(spec)), atol=1e-5)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+
+def test_every_door_hangs_in_its_opening_with_its_joint():
+    MW, MD, joints = _mods()
+    t0 = time.perf_counter()
+    sc = _example()
+    NUMBERS["example_build_with_doors_s"] = round(time.perf_counter() - t0, 3)
+    ws = MW.get(sc)
+    assert {d[MD.DOOR_TAG] for d in MD.doors(sc)} == set(DOORS)
+    assert not any(n.endswith(" leaf") for n in MW.objects(sc))          # 0620 left every claimed still leaf out
+    assert {"opening o1 frame", "opening o3 frame"} <= set(MW.objects(sc))  # the frames stay 0620's
+    assert len(sc.fresing.joints) == 8                                   # one per door + the double door's leaf 2
+    for oid in DOORS:
+        assert _same_place(MD.objects(sc, oid)["door"], W.opening_spec(ws, oid))
+        assert MD.joint(sc, oid) is not None
+    r = MD.root(sc, make=False)
+    from fresing_render.blender import clash
+    assert r.get(clash.NO_CLASH) and r not in MW.machine_roots(sc)       # scenery; never moved as "the machine"
+    drv = [fc.driver for ob in MD.collection(sc).objects if ob.animation_data and MD.MOD in ob.modifiers
+           for fc in ob.animation_data.drivers]
+    assert len(drv) == 3 and all(d.is_simple_expression for d in drv)    # 2 rollers + 1 sectional: no Python
+    assert all(fc.driver.type == "AVERAGE" or fc.driver.is_simple_expression      # the joints' own drivers too
+               for ob in MD.collection(sc).objects if ob.animation_data for fc in ob.animation_data.drivers)
+    NUMBERS["objects_per_door"] = round(len(MD.collection(sc).objects) / len(DOORS), 2)
+    NUMBERS["door_triangles"] = sum(len(ob.data.polygons) for ob in MD.collection(sc).objects if ob.type == "MESH")
+
+
+def test_the_sectional_panels_follow_the_track_as_the_core_says():
+    MW, MD, joints = _mods()
+    sc = _example()
+    ws = MW.get(sc)
+    m = D.model(W.opening_spec(ws, "o3"))
+    pan = MD.objects(sc, "o3")["panels"]
+    rest = np.empty(len(pan.data.vertices) * 3, np.float32)
+    pan.data.vertices.foreach_get("co", rest)
+    rest = rest.reshape(-1, 3)
+    s0 = np.empty(len(pan.data.vertices), np.float32)
+    pan.data.attributes["fr_s0"].data.foreach_get("value", s0)
+    worst = 0.0
+    times = []
+    for lift in (0.0, 0.7, 2.1, 3.5, 4.25):
+        joints.set_value(MD.joint(sc, "o3"), lift)
+        t0 = time.perf_counter()
+        bpy.context.view_layer.update()
+        v = _evaluated(pan)
+        times.append(time.perf_counter() - t0)
+        for i in range(len(v)):
+            (yb, zb), (dy, dz) = D.panel_place(float(s0[i]), lift, m.nodes["pitch"], m.nodes["rise"],
+                                               m.nodes["radius"])
+            u, w = rest[i, 2] - s0[i], rest[i, 1]
+            worst = max(worst, math.hypot(v[i, 1] - (yb + u * dy + w * dz), v[i, 2] - (zb + u * dz - w * dy)))
+        assert v[:, 0] == pytest.approx(rest[:, 0])                     # across the door: unchanged
+    assert worst < 1e-4, worst
+    assert joints.limits(MD.joint(sc, "o3"))[1] == pytest.approx(4.25, abs=1e-6)
+    assert v[:, 2].min() >= 4.2 - 1e-3                                    # open: the opening is clear
+    NUMBERS["sectional_nodes_vs_core_m"] = float(worst)
+    NUMBERS["sectional_update_and_read_s"] = round(min(times), 4)
+
+
+def test_the_roller_curtain_rolls_up_with_its_bar():
+    MW, MD, joints = _mods()
+    sc = _example()
+    have = MD.objects(sc, "o1")
+    j = MD.joint(sc, "o1")
+    lo, hi = joints.limits(j)
+    assert (lo, round(hi, 4)) == (0.0, 4.85)
+    for lift in (0.0, 2.0, hi):
+        joints.set_value(j, lift)
+        bpy.context.view_layer.update()
+        v = _evaluated(have["curtain"])
+        bar_z = have["bar"].matrix_world.translation.z
+        assert bar_z == pytest.approx(lift, abs=1e-5)
+        assert v[:, 2].min() == pytest.approx(0.08 + lift, abs=1e-4)      # the curtain's foot rides on the bar
+        assert v[:, 2].max() == pytest.approx(5.05, abs=1e-4)             # and goes into the hood
+
+
+def test_a_double_door_opens_both_leaves_from_one_joint():
+    MW, MD, joints = _mods()
+    sc = _example()
+    have = MD.objects(sc, "o15")
+    j = MD.joint(sc, "o15")
+    before = {k: have[k].matrix_world.copy() for k in ("leaf 1", "leaf 2")}
+    joints.set_value(j, math.radians(70))
+    bpy.context.view_layer.update()
+    turn = {k: (before[k].inverted() @ have[k].matrix_world).to_euler().z for k in before}
+    assert turn["leaf 1"] == pytest.approx(-turn["leaf 2"], abs=1e-4)
+    assert abs(turn["leaf 1"]) == pytest.approx(math.radians(70), abs=1e-4)
+    # both leaves swing to the gear's side (+y of the door's frame)
+    F = np.linalg.inv(np.array(have["door"].matrix_world))
+    for k in before:
+        c = F @ np.array([*have[k].matrix_world.translation, 1.0])
+        tip = F @ np.array([*(have[k].matrix_world @ have[k].data.vertices[0].co), 1.0])
+        assert tip[1] > c[1] - 0.05
+
+
+def test_changes_of_the_workshop_move_the_doors_and_keep_their_joints():
+    MW, MD, joints = _mods()
+    sc = _example()
+    for oid, v in (("o3", 2.0), ("o2", 1.0), ("o15", 0.8), ("o1", 3.0)):
+        joints.set_value(MD.joint(sc, oid), v)
+    names_before, values = [j.name for j in sc.fresing.joints], _values(sc)
+    ids = {oid: MD.objects(sc, oid)["door"].as_pointer() for oid in DOORS}
+    t0 = time.perf_counter()
+    MW.move_corner(sc, "B", 27.5, 1.0)                                  # walls AB, BC, BE all move
+    NUMBERS["corner_move_with_doors_s"] = round(time.perf_counter() - t0, 4)
+    MW.set_opening(sc, "o2", at=22.0, width=1.2)                         # a door moved and wider
+    MW.set_opening(sc, "o3", height=3.8)                                 # the sectional door lower: limit 3.8
+    bpy.context.view_layer.update()
+    ws = MW.get(sc)
+    assert [j.name for j in sc.fresing.joints] == names_before
+    after = _values(sc)
+    assert after == values | {"Sectional door o3": 2.0}
+    assert joints.limits(MD.joint(sc, "o3"))[1] == pytest.approx(3.85, abs=1e-6)
+    for oid in DOORS:
+        door = MD.objects(sc, oid)["door"]
+        assert door.as_pointer() == ids[oid]                             # the same objects
+        bpy.context.view_layer.update()
+        assert _same_place(door, W.opening_spec(ws, oid)), oid
+    hinge = MD.objects(sc, "o2")["hinge 1"]
+    assert hinge.matrix_basis.translation.x == pytest.approx(D.model(W.opening_spec(ws, "o2")).empties[0].at[0])
+
+
+def test_a_kind_change_makes_the_door_again_and_removing_takes_it_away():
+    MW, MD, joints = _mods()
+    sc = _example()
+    MW.set_opening(sc, "o2", kind="double", width=2.0)
+    assert "Double door o2" in [j.name for j in sc.fresing.joints]
+    assert "Personnel door o2" not in [j.name for j in sc.fresing.joints]
+    MW.remove_opening(sc, "o2")
+    assert not any(j.name.endswith(" o2") or " o2 " in j.name for j in sc.fresing.joints)
+    assert MD.objects(sc, "o2") == {}
+    MW.set_opening(sc, "o5", kind="door", width=1.0, height=1.2)         # a window becomes a door (sill 1.0)
+    assert MD.joint(sc, "o5") is not None
+    MW.set_opening(sc, "o5", kind="window")
+    assert MD.objects(sc, "o5") == {}
+    for oid in [o for o in DOORS if o != "o2"]:
+        MW.remove_opening(sc, oid)
+    assert MD.collection(sc, make=False) is None and len(sc.fresing.joints) == 0
+
+
+def test_rebuild_all_and_detail_keep_the_doors():
+    MW, MD, joints = _mods()
+    sc = _example()
+    joints.set_value(MD.joint(sc, "o3"), 1.5)
+    names, values = [j.name for j in sc.fresing.joints], _values(sc)
+    MW.build(sc)                                                         # Rebuild all
+    MW.set_detail(sc, "SHELL")                                           # the frames go, the doors stay
+    assert not any(n.endswith(" frame") for n in MW.objects(sc))
+    MW.set_detail(sc, "FULL")
+    assert [j.name for j in sc.fresing.joints] == names and _values(sc) == values
+
+
+def test_a_lead_motion_opens_every_door():
+    MW, MD, joints = _mods()
+    sc = _example()
+    lm = MD.open_all(sc)
+    assert len(lm.rows) == len(DOORS)
+    lm.position = 100.0
+    bpy.context.view_layer.update()
+    for oid in DOORS:
+        j = MD.joint(sc, oid)
+        assert joints.get_value(j) == pytest.approx(joints.limits(j)[1] if j.kind == "SLIDE" else math.radians(90),
+                                                    abs=1e-4), oid
+
+
+def test_save_and_reopen_keep_doors_joints_and_drivers(tmp_path):
+    MW, MD, joints = _mods()
+    sc = _example()
+    joints.set_value(MD.joint(sc, "o3"), 2.5)
+    joints.set_value(MD.joint(sc, "o1"), 1.5)
+    bpy.context.view_layer.update()
+    before = _evaluated(MD.objects(sc, "o3")["panels"])
+    values = _values(sc)
+    path = str(tmp_path / "doors.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    sc = bpy.context.scene
+    bpy.context.view_layer.update()
+    assert _values(sc) == values
+    assert np.allclose(_evaluated(MD.objects(sc, "o3")["panels"]), before, atol=1e-5)
+    MW.move_corner(sc, "C", 41.0, 0.0)                                   # and it goes on from there
+    assert _values(sc) == values
+
+
+def test_place_the_machine_leaves_the_doors():
+    MW, MD, _ = _mods()
+    sc = _example()
+    r = MD.root(sc, make=False)
+    m = r.matrix_world.copy()
+    assert MW.place_machine(sc, 5.0, 5.0) == 0                          # no machine in the project: nothing moves
+    assert r.matrix_world == m
+
+
+def test_undo_of_a_change_with_doors():
+    MW, MD, joints = _mods()
+    sc = _example()
+    bpy.ops.ed.undo_push(message="made")
+    MW.set_opening(sc, "o2", at=21.0)
+    bpy.ops.ed.undo_push(message="moved")
+    MW.set_opening(sc, "o2", kind="double", width=2.0)
+    bpy.ops.ed.undo_push(message="double")
+    bpy.ops.ed.undo()
+    sc = bpy.context.scene
+    assert "Personnel door o2" in [j.name for j in sc.fresing.joints]
+    bpy.ops.ed.undo()
+    sc = bpy.context.scene
+    MW.forget()
+    assert MW.get(sc).opening("o2").at == 20.5
+    MW.set_opening(sc, "o2", at=19.0)                                    # and it goes on from there
+    bpy.context.view_layer.update()
+    assert _same_place(MD.objects(sc, "o2")["door"], W.opening_spec(MW.get(sc), "o2"))
+
+
+def test_doors_on_a_big_scene():
+    """What a door costs with 25,000 other objects in the scene (0498's floors)."""
+    MW, MD, joints = _mods()
+    sc = _scene()
+    me = bpy.data.meshes.new("tri")
+    me.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0)], [], [(0, 1, 2)])
+    coll = bpy.data.collections.new("many")
+    for i in range(25000):
+        coll.objects.link(bpy.data.objects.new(f"o{i}", me))
+    sc.collection.children.link(coll)
+    bpy.context.view_layer.update()
+    t0 = time.perf_counter()
+    MW.new_from(sc, W.example())
+    bpy.context.view_layer.update()
+    t_make = time.perf_counter() - t0
+    corner, add, drag = [], [], []
+    for k in range(3):
+        t0 = time.perf_counter()
+        MW.move_corner(sc, "B", 26.0 + 0.5 * (k + 1), 0.0)
+        bpy.context.view_layer.update()
+        corner.append(time.perf_counter() - t0)
+        t0 = time.perf_counter()
+        oid = MW.add_opening(sc, "wFA", 6.0 + 1.5 * k, "door")
+        bpy.context.view_layer.update()
+        add.append(time.perf_counter() - t0)
+        j = MD.joint(sc, "o3")
+        t0 = time.perf_counter()
+        for i in range(5):                                               # the slider dragged: 5 steps
+            joints.set_value(j, 0.5 * i)
+            bpy.context.view_layer.update()
+        drag.append((time.perf_counter() - t0) / 5)
+        assert oid
+    NUMBERS["big_scene_25k"] = dict(make_workshop_with_7_doors_s=round(t_make, 3),
+                                    move_corner_with_update_s=[round(t, 4) for t in corner],
+                                    add_a_door_with_update_s=[round(t, 4) for t in add],
+                                    sectional_slider_step_s=[round(t, 4) for t in drag])
+    print("\nbig scene (25,000 objects):", NUMBERS["big_scene_25k"])
+    assert min(corner) < 1.0
