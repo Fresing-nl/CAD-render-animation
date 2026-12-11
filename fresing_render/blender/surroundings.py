@@ -3111,7 +3111,10 @@ def _need_bow(s) -> bool:
     w = getattr(s, "weather", None)
     if getattr(w, "bow", "AUTO") != "AUTO":
         return False
-    return bool((_weather_on(s) and w.wind_ref == "BOW") or (s.vessel.enabled and s.background in ("SEA", "DECK")))
+    if (_weather_on(s) and w.wind_ref == "BOW") or (s.vessel.enabled and s.background in ("SEA", "DECK")):
+        return True
+    sea = getattr(s, "sea", None)     # task 0403: an ocean type's directions are seen from the bow
+    return bool(sea is not None and getattr(sea, "type", "CUSTOM") != "CUSTOM" and s.background in ("SEA", "DECK"))
 
 
 def stern_side(s, outline) -> int:
