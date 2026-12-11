@@ -134,7 +134,11 @@ Anything the user sees. The first visible build is 0620.
 - Every check's sentence has a test with its exact words. 4,500 random workshops (my own fuzz, not in the repository)
   build with no exception and no bad face.
 - **GitHub:** 2 lane runs while building (green), ONE `[full run]` (run 48678840737, green, 61 jobs, 32 min from start
-  to end – most of it waiting for runners), then the catch-up after the claim: CATCHUP.
+  to end – most of it waiting for runners), then after the claim (0.2.457; the merge slot was held by four other tasks in turn, 100 minutes of waiting)
+  the merge of `main` ran as a second **full** run, not a catch-up, because `main` had brought shared files (run
+  48697120996, 21 min): one job red on another lane's time box (`test_lifting_path_app.py::
+  test_drag_is_no_slower_with_the_plan`, 0.454 ms against a limit of 0.450 ms on a busy runner), green after
+  re-running only that job. Then `main` moved by documents only: merged once more and fast-forwarded.
 
 **Subagents:** one – the independent tester (general-purpose, the session's model), two rounds. It wrote
 `tests/test_workshop_independent.py` from the brief and the hand-over note and was told to break the code.
