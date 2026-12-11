@@ -138,8 +138,52 @@ tour stops) – left as they were to avoid merge conflicts; a later `--record` s
    Scale move the walls with it (R4).
 
 ### Done when
-- [ ] every tool works in the real app (`ui_test_maker_workshop.py` on GitHub: draw the test hall's walls by clicks,
+- [x] every tool works in the real app (`ui_test_maker_workshop.py` on GitHub: draw the test hall's walls by clicks,
       a T-wall, a door, drag a corner, undo / redo); tests green; merged
+
+### Report (0620b, 11 Dec 2026)
+Branch `claude/blissful-carson-wkseka` (the session's branch rule; the brief named `task/0620b-workshop-tools`).
+**What changed**
+- `blender/ops_maker_workshop.py` (new): `_WsTool(_ViewTool)` + the five view tools of DESIGN §5 – `fresing.ws_draw`
+  (a chain on a copy; Enter ends, Backspace back, Ctrl no catching, Esc drops the chain first, then stops; Ctrl+Z is
+  swallowed while clicks are pending and passed when idle), `ws_pick` (click picks, press + drag moves a corner, Delete /
+  X removes the picked item), `ws_corner`, `ws_opening` (the nearest straight wall, the middle on whole 0.1 m or the
+  wall's middle, kept clear of end walls, its height kept under the eaves; a refusal in words at the click), `ws_column`;
+  page buttons `ws_from_layer` (layer list from the plan's shown layers; replace or add – asked in a small menu when
+  walls exist), `ws_doors_from_layer`, `ws_rebuild`, `ws_remove`, `ws_remove_item`. Every finished change of a modal
+  pushes its own undo step (`ops_panels.undo_step`), no `UNDO` flag on the modals. Registered by `CLASSES` (no
+  `__init__.py` edit). None in the Client view's list.
+- **The drag** (`_Drag`): live rebuild under `LIVE_LIMIT` = 5,000 objects; above it only outlines are drawn and the walls
+  are made once at the release (Esc puts the corner back).
+- `blender/maker_workshop_draw.py` (new): ONE POST_VIEW handler, added while a tool runs (`hold` / `release`): the
+  pending chain, the thickness band, the drag's outlines, the opening's place, the plan preview, the picked item.
+- `core/workshop_draw.py` (0620a's, added to): `outlines`, `CornerDrag`, `OpeningPlace` / `opening_place` / `refusal`,
+  `move_with`, `NO_SNAP`; `Chain.hover` turns a point the plan catches (end, crossing, line …) on a workshop wall's face
+  or near a corner into that wall / corner – without it the test's T-wall caught on the plan's grid crossing at the
+  wall's inside face and never ended on the wall (found by the real-app test).
+- **R4 – the walls follow the plan:** `blender/maker_plan.py` (0619's, added to – `MOVED` / `PREVIEW` hook lists):
+  Move / Turn / Scale by the plan's own tools call `MOVED(scene, was, now)` and `maker_workshop.follow_plan` moves every
+  corner, column and opening by the same map (openings keep their share of a scaled wall); while the plan is dragged the
+  walls' outlines move with it (`PREVIEW`). Loading another plan moves nothing.
+**Tests** – `tests/test_workshop_tools.py` 18 (pure: outlines, corner drag snaps, openings placed / refused, move_with,
+the T-wall chain on a plan crossing); `tests/test_ops_maker_workshop.py` 13 (bpy: drag live / Esc / no change / big file,
+pick, walls follow the plan moved / turned / scaled, a new plan moves nothing, the preview, from layer replace / add +
+doors, rebuild / remove item / remove, tools need the maker window, ids and no UNDO flag); `test_maker_workshop.py`,
+`test_maker_plan.py`, `test_client_view_frozen.py`, `test_form_window.py`, `test_registration_0585e.py` green; tooltip
+check strict OK. **Real app** `tools/ui_test_maker_workshop.py` (META `maker_workshop`, 18 checks), 18/18 on the web
+machine: the test hall's 40 x 22 m by clicks (a corner caught 4 px off), a T-wall clicked wall to wall (2 rooms), Ctrl+Z
+×2 while Draw walls runs (one chain a step), Ctrl+Shift+Z ×2, Esc, a roller door, pick + drag a corner + Ctrl+Z, Walls /
+Doors from layer, the plan moved by the mouse (walls off by 0.000000 m), a column.
+**Measured (4-core web machine, bpy module)**
+- Stress model (made + imported at Draft: 11,542 objects; with the example workshop 11,582): a drag step with outlines
+  0.07 ms (max 0.27 ms) – the frames are Blender's own draw; the release (one rebuild + its undo step) 1.26 s. The live way
+  there would cost 0.15 s a step (6.8 frames a second): the outline way above 5,000 is right.
+- 25,000 small objects: outline step 0.05–0.44 ms, release with update 0.38 s, a live step with update 0.26 s.
+**Runs** – 3 test runs: the branch's `[full run]` (green, 26 min); the merge of `main` ran as a lane run – `main` had brought `props.py` / `__init__.py` (0620d, releases), so no catch-up could prove it – then that merge with `[full run]` (green, 21 min) under the claim; a last merge of task files only (no run) and the fast-forward. The claim was taken by others twice (0620d, 0585d1) before it came free (~45 min waiting).
+**Open** – the plan's typed x / y / turn fields on the More page and "Make smaller" do not move the walls (they set the
+place without the `MOVED` hook – 0619's fields; a small follow-up if wanted); cranes / mezzanines / markings (later
+tasks) are not moved by `follow_plan`; Q2 (the hall background off once a workshop is made) left to 0620d; the page's
+buttons are drawn by 0620c; R1 (Ctrl+Z of a picked item's field from the page) is 0620c's real-app check.
 
 ---
 
