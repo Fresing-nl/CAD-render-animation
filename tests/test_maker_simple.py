@@ -191,3 +191,8 @@ def test_the_machine_is_placed_by_its_roots_and_a_build_keeps_it(scene):
     for r, m in zip(roots, was):
         r.matrix_world = m
     assert all((r.matrix_world.translation - m.translation).length < 1e-6 for r, m in zip(roots, was))
+
+
+def test_place_the_machine_says_why_it_cannot_start(scene):
+    """No maker window open: the button answers in words and changes nothing (the real click test is 0620e's)."""
+    assert bpy.ops.fresing.ws_machine("INVOKE_DEFAULT") == {"CANCELLED"}
