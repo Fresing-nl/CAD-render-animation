@@ -305,6 +305,7 @@ def check_tour_versions(version: str, *, raised: bool, main_ref: str = "origin/m
 
 def check_tasks(text: str) -> list[str]:
     """TASKS.md: every table has rows with as many cells as its header; no task number twice in a table."""
+    import ci_status
     problems = []
     lines = text.splitlines()
     i = 0
@@ -319,7 +320,7 @@ def check_tasks(text: str) -> list[str]:
                     problems.append(f"TASKS.md line {j + 1}: {len(cells)} cells, the table has {ncol} – "
                                     "a '|' too many or too few")
                 num = cells[0].strip() if cells else ""
-                if re.fullmatch(r"\d{4}", num):
+                if re.fullmatch(ci_status.TASK_NO, num):     # task 0654: 0585d3 too
                     if num in seen:
                         problems.append(f"TASKS.md line {j + 1}: task {num} appears twice in the same table")
                     seen.add(num)

@@ -251,8 +251,9 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`) to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
-  4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim: do
-     not fast-forward), then fast-forward `main` (a reuse run publishes the release).
+  4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim, or
+     your line is not the only claim line – task 0654: do not fast-forward), then fast-forward `main` (a reuse run
+     publishes the release).
   5. **Unclaim:** `python3 tools/ci_status.py --unclaim` right after the fast-forward, then the report push.
 
   **A worker never ends its turn while it holds the version claim** (task 0400; owner 29 Nov: 0389 sat 63 min after its
@@ -2019,3 +2020,8 @@ the release → Delete); the next run on `main` publishes it again.
   adds them (242) in the two count files; `--recount` does the same after a merge made without the driver. Two
   insertions at one place keep both, version lines take the higher, anything else stays a real conflict. A clone
   without the driver merges as git always did.
+- **A task number with more than one letter or digit after its four digits broke the version claim** (11 Dec 2026, task
+  0654): the claim line read task numbers as `\d{4}[a-z]?`, so "0585d3"'s claim read as free and task 0600 claimed the
+  same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
+  like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
+  stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
