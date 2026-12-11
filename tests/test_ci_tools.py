@@ -2121,7 +2121,8 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
-    src = open(L.CHECKS, encoding="utf-8").read()
+    from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
+    src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
     assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
     stops = [i for i, _ in L.tour_stops()]
     n = 6

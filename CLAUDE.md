@@ -914,7 +914,9 @@ fresing_render/            the Blender extension (Python package)
   queue_runner.py          runs queued renders inside a background Blender
   selftest.py              installation self-test (report on the Desktop)
   pccheck/                 PC check (task 0032): every main function tested on the owner's PC after an update;
-                           checks.py = the lines (one per function), core.py (no Blender: history, speed and
+                           checks.py = the shared helpers + test-model paths + the `line` decorator, loads `lines/<area>.py` (task 0585d1: the
+                           lines, one file per area – app, importing, looks, lifting, scene, motion, milling, animation, web3d,
+                           workspaces –, sorted by `order=`), core.py (no Blender: history, speed and
                            picture flags, text block, HTML report), runner.py, launcher.py (Start-menu shortcuts,
                            Help > Fresing Render PC check…, Cancel), ops.py (Heavy shortcuts, Cancel);
                            heavy.py (task 0033: the Heavy lines, sizes, peak memory) + heavy_scene.py (writes the big
@@ -1345,8 +1347,9 @@ small render of every item shows no pink and no black. OK / one line per problem
   `tools/tooltip_report.py`; `docs/TOOLTIPS-TODO.md` lists what each lane still has to do, with
   suggested texts (delete your rows when done).
 - **PC check line** (owner's rule, task 0032): a task that adds something the owner can see adds its line to
-  `fresing_render/pccheck/checks.py` in the same task – `@line("area.name", "Title", since="<the version it
-  comes in>", modes=(F,))`, testing the feature on a test model in `fresing_render/data/` the way a user would,
+  `fresing_render/pccheck/lines/<area>.py` in the same task (task 0585d1: the area's own file – a new area, a new
+  file; a helper two areas use goes into `pccheck/checks.py`) – `@line("area.name", "Title", since="<the version it
+  comes in>", modes=(F,), order=<a free number between its neighbours: the lines are numbered 10, 20, 30 … in run order>)`, testing the feature on a test model in `fresing_render/data/` the way a user would,
   raising with a plain reason when it does not work; a render adds `ctx.picture(...)`, a speed `ctx.metric(...)`.
   No count to raise (task 0585a): the judge wants every line id the code declares. A feature whose speed depends on
   load (big models, long animations, 4K, memory) also gets a **Heavy** line in `pccheck/heavy.py` (`modes=(H,)`, with
