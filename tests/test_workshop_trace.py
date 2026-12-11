@@ -15,6 +15,7 @@ import os
 import random
 import time
 
+import numpy as np
 import pytest
 
 from fresing_render.core import workshop as W, workshop_trace as T
@@ -229,6 +230,26 @@ def test_a_recess_and_an_alley_are_not_openings():
              ("W", 8, 0, 14, 0), ("W", 8.2, 0.2, 14, 0.2), ("W", 8, 0, 8, -4), ("W", 8.2, 0.2, 8.2, -4)]   # a corner
     traced = T.walls_from_layer(lines)
     assert [(round(w, 3)) for _wi, _at, w in traced.openings] == [3.2]
+
+
+def test_a_face_drawn_as_several_lines_is_one_face():
+    # CAD plans often have a line broken in two (at a dimension point) or drawn twice
+    ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
+    ws.add_opening("wAB", 8.5, "door")                        # jambs at 8 and 9
+    whole = T.lines_of(ws)
+    want = T.walls_from_layer(whole)
+    rng = np.random.default_rng(5)
+    for _ in range(20):
+        cut = []
+        for layer, x0, y0, x1, y1 in whole:
+            L = math.hypot(x1 - x0, y1 - y0)
+            ts = [0.0] + sorted(rng.uniform(0.02, L - 0.02, int(rng.integers(0, 4))) / L) + [1.0] if L > 0.5 else [0, 1]
+            cut += [(layer, x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)
+                    for a, b in zip(ts, ts[1:])]
+        cut += cut[:3]                                        # some lines twice
+        got = T.walls_from_layer(cut)
+        assert got.walls == want.walls and got.unused <= want.unused + 3     # the jambs, and a jamb drawn twice
+        assert np.allclose(got.nodes, want.nodes, atol=1e-6) and np.allclose(got.openings, want.openings, atol=1e-6)
 
 
 def test_rows_that_are_no_lines_are_left_out():

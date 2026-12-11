@@ -9,7 +9,8 @@ chords. Nothing here reads a file or knows about a picture's scale.
   space between two walls that both turn a corner there (a recess, an alley: an opening has a jamb – both faces
   ending together – on at least one side); a piece of wall from 0.1 m long counts next to a longer piece of the same
   wall (a door near a corner); the walls' ends are brought together into corners (L, T and X joints, a wall running
-  through a corner or crossing another is split there). A wall's two faces drawn parallel (within 0.05 degrees) keep
+  through a corner or crossing another is split there). A face drawn as several lines that touch or overlap on one
+  line is one face. A wall's two faces drawn parallel (within 0.05 degrees) keep
   their own direction; looser pairs (up to ``angle``) are tried with what is left.
   ``Traced.to_workshop`` makes the workshop from it. A curved wall drawn as two arcs comes out as short straight
   walls when its chords are long enough to pair, else its lines are counted in ``Traced.unused``.
@@ -82,7 +83,7 @@ class Traced:
         return ws
 
 
-def _lines(segments, layer=None):
+def _lines(segments, layer=None, least: float = SHORT):
     try:
         rows = [s[1:5] for s in segments if layer is None or s[0] == layer]
         S = np.asarray(rows, float).reshape(-1, 4)
@@ -99,7 +100,7 @@ def _lines(segments, layer=None):
         S = S[np.isfinite(S).all(axis=1)]
     d = S[:, 2:4] - S[:, 0:2]
     L = np.hypot(d[:, 0], d[:, 1])
-    keep = L > SHORT
+    keep = L > least
     S, d, L = S[keep], d[keep], L[keep]
     return S, d / L[:, None], L, int(len(rows))
 
@@ -119,6 +120,7 @@ def _covered(spans, a: float, b: float) -> float:
 
 TIGHT = 0.05                 # degrees: the two faces of one wall are drawn this parallel (a looser pair: second pass)
 PIER = 0.1                   # a piece of wall this short still counts next to a longer piece of the same wall
+JOIN = 0.003                 # lines this close to one line, touching or overlapping along it, are one face line
 JAMB = 0.03                  # a wall's two faces that end this close together end square (a jamb), else in a corner
 
 
@@ -149,7 +151,7 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
     """The first half of ``walls_from_layer``: wall centre lines ``[(p0, p1, thickness)]`` (points as (x, y)) and the
     gaps on them ``[(line index, p0, p1)]`` that are openings – before the ends are brought into corners. Also
     returns how many lines were looked at and how many became part of no wall."""
-    S, D, L, total = _lines(segments, layer)
+    S, D, L, total = _lines(segments, layer, 1e-4)           # also the shortest: a piece of a face in pieces
     n = len(S)
     if n == 0:
         return [], [], total, total
@@ -168,6 +170,24 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
         s0, s1 = np.minimum(sa, sb), np.maximum(sa, sb)
         by = np.argsort(off, kind="stable")
         off, s0, s1, ids = off[by], s0[by], s1[by], idx[by]
+        # a face drawn as several lines that touch or overlap on one line (a line broken at a dimension point, a
+        # line drawn twice) is one face: join them before the faces are paired
+        band = np.concatenate([[0], np.cumsum(np.diff(off) > JOIN)])
+        by = np.lexsort((s0, band))
+        off, s0, s1, ids, band = off[by], s0[by], s1[by], ids[by], band[by]
+        far = (s1 - s0.min()) + band * (float(s1.max() - s0.min()) + 1.0)      # so a running maximum stays in its band
+        reach = np.maximum.accumulate(far) - band * (float(s1.max() - s0.min()) + 1.0) + s0.min()
+        first = np.ones(len(off), bool)
+        first[1:] = (band[1:] != band[:-1]) | (s0[1:] > reach[:-1] + JOIN)
+        at = np.nonzero(first)[0]
+        run = np.cumsum(first) - 1                           # which joined face each line is part of
+        length = np.maximum(s1 - s0, 1e-9)
+        off = np.add.reduceat(off * length, at) / np.add.reduceat(length, at)
+        s0, s1 = s0[at], np.maximum.reduceat(s1, at)
+        members = np.split(ids, at[1:])
+        by = np.argsort(off, kind="stable")
+        off, s0, s1 = off[by], s0[by], s1[by]
+        ids = np.arange(len(off))[by]                        # a joined face's number: its lines are members[number]
         lo = np.searchsorted(off, off + tmin - 1e-9, "left")
         hi = np.searchsorted(off, off + tmax + 1e-9, "right")
         # a piece: (centre offset, thickness, s0, s1, its ends square, long enough to be a wall by itself, its lines)
@@ -236,7 +256,7 @@ def centre_lines(segments, layer=None, tmin: float = TMIN, tmax: float = TMAX, g
             for (r0, r1, _sq, own, mine), hs in zip(runs, holes):
                 if not own:                                      # short pieces with no wall near them: jambs, notes
                     continue
-                used[list(mine)] = True
+                used[np.concatenate([members[m] for m in set(mine)])] = True
                 li = len(lines)
                 lines.append((tuple(u * r0 + nr * o), tuple(u * r1 + nr * o), t))
                 gaps.extend((li, tuple(u * h0 + nr * o), tuple(u * h1 + nr * o)) for h0, h1 in hs)

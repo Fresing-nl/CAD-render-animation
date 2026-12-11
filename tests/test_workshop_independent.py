@@ -2492,3 +2492,148 @@ def test_finding_not_a_number_set_from_code():
         except Exception as e:                                           # noqa: BLE001
             faults.append(f"eaves {value!r}: check raises {type(e).__name__}")
     assert not faults, faults
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Round 2 – faults found after the fixes of commit 4a7520e3. Each test fails for the fault its comment names.
+# ---------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("roofs", [("flat", "flat"), ("pitched", "flat")])
+def test_finding2_an_inner_room_higher_than_its_hall(roofs):
+    # An office that stands free in a hall and is HIGHER than the hall (hall eaves 4, office eaves 6). check() has
+    # no problem with it, and the build then (1) runs the hall's roof slab straight through the office – a ceiling
+    # at 4.0 m in the middle of the 6 m room –, (2) gives the office's walls above the hall's roof the inside lining
+    # (wall_in) on their outdoor side, and (3) gives its flat roof no parapet though it stands above everything.
+    # Either the build cuts the hall's roof round the office and treats the part above it as outdoors, or check()
+    # says in words that a room inside a room cannot be higher.
+    ws = island_ws(*roofs)
+    ws.room("hall").eaves, ws.room("office").eaves = 4.0, 6.0
+    problems = W.check(ws)
+    if any(p.stops for p in problems) or any("office" in str(p.where) or "Office" in p.sentence() for p in problems):
+        return                                                            # said in words: fine as well
+    faults = []
+    for detail in DETAILS:
+        parts = W.parts(ws, detail)
+        roofs_ = joined(parts, ("roof ",))
+        through = [(round(0.2 + 12 * t, 3), k) for t, k, _n in hits(roofs_, (7.5, 6.0, 0.2), (0, 0, 12.0))
+                   if 0.2 + 12 * t < 5.9]
+        if through:
+            faults.append(f"{detail}: a roof inside the office, below its own: {through}")
+        if roofs[0] == "flat":
+            shell = joined(parts, ("wall ", "node "))
+            first = hits(shell, (7.5, 1.0, 5.0), (0, 6.0, 0))               # outdoors, above the hall's roof
+            if first and first[0][1] not in ("wall_out", "trim", "plinth"):
+                faults.append(f"{detail}: the office wall above the hall's roof looks outdoors with {first[0][1]}")
+    assert not faults, faults
+
+
+def _backs(ws, node, detail, n=300, seed=1, r=0.6):
+    """Lines from far outdoors towards a corner whose FIRST face is met from behind: a hole one looks into."""
+    rng = random.Random(seed)
+    shell = joined(W.parts(ws, detail), ("wall ", "node ", "roof ", "floor "))
+    zmax = float(np.asarray(shell.V, float).reshape(-1, 3)[:, 2].max())
+    x, y = ws.nodes[node]
+    out = []
+    for _ in range(n):
+        a = rng.uniform(0, 2 * math.pi)
+        cx, cy, cz = x + rng.uniform(-r, r), y + rng.uniform(-r, r), rng.uniform(0.05, zmax + 0.1)
+        p = (cx + 80 * math.cos(a), cy + 80 * math.sin(a), rng.uniform(0.3, zmax + 6.0))
+        d = tuple(1.5 * (q - s) for q, s in zip((cx, cy, cz), p))
+        h = hits(shell, p, d)
+        if h and float(np.dot(h[0][2], d)) > 1e-9 and not (len(h) > 1 and abs(h[1][0] - h[0][0]) < 1e-7):
+            out.append((tuple(round(p[i] + d[i] * h[0][0], 3) for i in range(3)), h[0][1]))
+    return out
+
+
+def test_finding2_a_hole_at_a_sharp_corner_between_walls_of_different_heights():
+    # Older than round 2 (the code before the fixes does the same). Two walls leave corner A 13 degrees apart;
+    # check() only remarks "sharp … their ends are cut square". The low room (eaves 3) lies between them, the high
+    # room (eaves 5) beside it. The high wall E–A has NO end face at A: its end is hidden inside the low wall A–B
+    # only up to that wall's top. Above it (z about 3.4 … 4.6) one looks from outdoors into the open end of the wall
+    # and sees its faces from behind – a hole in the corner. The same workshop with both rooms 5 m high is closed.
+    def sliver(low, high):
+        y = 10 * math.tan(math.radians(13))
+        ws = mk({"A": (0, 0), "B": (10, 0), "C": (10, y), "D": (10, 8), "E": (0, 8)},
+                [("A", "B"), ("B", "C"), ("C", "D"), ("D", "E"), ("E", "A"), ("A", "C", 0.2)])
+        for r in ws.rooms:
+            r.eaves = low if "B" in r.nodes else high
+        return ws
+
+    assert not any(p.stops for p in W.check(sliver(3.0, 5.0)))
+    assert not _backs(sliver(5.0, 5.0), "A", "simple"), "my own check: the corner with equal heights is closed"
+    faults = {d: _backs(sliver(3.0, 5.0), "A", d) for d in DETAILS}
+    assert not any(faults.values()), {d: (len(f), f[:3]) for d, f in faults.items()}
+
+
+def test_finding2_ids_and_lists_set_from_code_never_raise():
+    # Decision 6: values set straight on the objects never raise – check() names them, parts() builds with a safe
+    # value. That holds for every setting of the settings table, but not for what lies outside it: an id that
+    # cannot be a dictionary key, a list that is no list, a thing in a list that is no Wall / Room. parts() and
+    # part_names() then raise TypeError / AttributeError / KeyError (low: only code can do this, never the tab's
+    # fields – but "broken" was meant as the last net).
+    def cases():
+        for bad_id in ([], {}):
+            ws = rect(); ws.walls[0].id = bad_id; yield f"wall.id = {bad_id!r}", ws
+            ws = rect(); ws.rooms[0].id = bad_id; yield f"room.id = {bad_id!r}", ws
+        for name in ("walls", "rooms", "openings", "columns"):
+            ws = rect(); setattr(ws, name, None); yield f"ws.{name} = None", ws
+            ws = rect(); getattr(ws, name).append(None); yield f"None in ws.{name}", ws
+            ws = rect(); getattr(ws, name).append(2.5); yield f"2.5 in ws.{name}", ws
+
+    faults = []
+    for label, ws in cases():
+        for what, call in (("check", lambda: W.check(ws)), ("parts", lambda: W.parts(ws, problems=[])),
+                           ("part_names", lambda: W.part_names(ws))):
+            try:
+                with time_box(5):
+                    call()
+            except Exception as e:                                       # noqa: BLE001
+                faults.append(f"{label}: {what} raises {type(e).__name__}")
+    assert not faults, faults
+
+
+def _cut_at(segs, points):
+    """The plan lines, each cut in two where it passes through one of the points."""
+    out = []
+    for layer, x0, y0, x1, y1 in segs:
+        L, ts = math.hypot(x1 - x0, y1 - y0), []
+        for px, py in points:
+            t = ((px - x0) * (x1 - x0) + (py - y0) * (y1 - y0)) / (L * L)
+            if 1e-6 < t < 1 - 1e-6 and math.hypot(x0 + (x1 - x0) * t - px, y0 + (y1 - y0) * t - py) < 1e-6:
+                ts.append(t)
+        ts = [0.0] + sorted(ts) + [1.0]
+        out += [(layer, x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)
+                for a, b in zip(ts, ts[1:])]
+    return out
+
+
+def test_finding2_trace_a_wall_whose_two_piers_have_a_face_in_two_pieces_is_lost():
+    # CAD plans often have a face drawn as several collinear lines (a line broken at a dimension point). An L-shaped
+    # building; wall E–F (6 m) has a 4.4 m door in its middle, so two piers of 0.8 m. With the OUTER face of each
+    # pier in two pieces (0.70 + 0.25 m and 0.49 + 0.46 m – all well above the 0.1 m a piece needs), the whole wall
+    # E–F is not found and its neighbours D–E and F–A stop 0.15 m short of their corners. One of the two cuts alone
+    # traces right, and so do the whole lines. Collinear touching pieces should be joined before pairing faces.
+    ws = fresh("L flat")
+    ws.openings = [o for o in ws.openings if o.sill < 1e-6]
+    segs = T.lines_of(ws)
+    assert not trace_faults(ws, T.walls_from_layer(segs))
+    for one in ((0.5543, 10.15), (5.6918, 10.15)):
+        assert not trace_faults(ws, T.walls_from_layer(_cut_at(segs, [one])))
+    cut = _cut_at(segs, [(0.5543, 10.15), (5.6918, 10.15)])
+    assert len(cut) == len(segs) + 2
+    assert not trace_faults(ws, T.walls_from_layer(cut)), trace_faults(ws, T.walls_from_layer(cut))
+
+
+def test_finding2_trace_a_short_piece_of_a_face_beside_a_door_makes_the_door_wider():
+    # A face line broken 6 cm before a door's jamb (pieces of 0.94 m and 0.06 m, touching, collinear): the short
+    # piece is thrown away instead of being joined to its neighbour, so the door gap is read 1.06 m wide and 3 cm
+    # off its place. The same with the cut 0.3 m from the jamb traces right. (Less serious: 0.1 m is the stated
+    # least piece – but these pieces touch a longer piece of the same line.)
+    ws = W.rectangle(10, 8)
+    ws.openings = []
+    ws.add_opening("wAB", 8.5, width=1.0, kind="door")                    # jambs at x = 8 and 9, a pier of 1 m to B
+    segs = T.lines_of(ws)
+    assert not trace_faults(ws, T.walls_from_layer(segs))
+    assert not trace_faults(ws, T.walls_from_layer(_cut_at(segs, [(9.3, -0.15)])))
+    tr = T.walls_from_layer(_cut_at(segs, [(9.06, -0.15)]))
+    assert not trace_faults(ws, tr), (trace_faults(ws, tr), tr.openings)

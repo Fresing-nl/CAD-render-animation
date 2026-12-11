@@ -536,6 +536,27 @@ def _clean(obj):
     return c
 
 
+def _sane(ws):
+    """The workshop itself when its lists hold what they should – else a copy without what is no wall, room,
+    opening or column, or has no text for its id (only code can put such things in; ``left_out`` is then set)."""
+    lists, ok = {}, isinstance(getattr(ws, "nodes", None), dict)
+    for name, cls in (("walls", Wall), ("rooms", Room), ("openings", Opening), ("columns", Column)):
+        lst = getattr(ws, name, None)
+        good = [o for o in lst if isinstance(o, cls) and isinstance(o.id, str)] if isinstance(lst, list) else []
+        if name == "rooms":
+            good = [r for r in good if isinstance(r.nodes, (list, tuple))]
+        lists[name] = good
+        ok = ok and isinstance(lst, list) and len(good) == len(lst)
+    if ok:
+        return ws
+    c = copy.copy(ws)
+    c.nodes = ws.nodes if isinstance(getattr(ws, "nodes", None), dict) else {}
+    for name, good in lists.items():
+        setattr(c, name, good)
+    c.left_out = True
+    return c
+
+
 def _place(p):
     """A corner's place as two numbers, or None."""
     try:
@@ -1199,7 +1220,7 @@ class _Topo:
     """Everything worked out from the walls, once per call."""
 
     def __init__(self, ws: Workshop):
-        self.ws = ws
+        self.ws = ws = _sane(ws)
         self.P = P = {}
         for k, p in ws.nodes.items():
             p = _place(p)
@@ -1460,13 +1481,16 @@ class _Topo:
                     c = a
                 cor.append((c, c, False) if c is not None else (a, b, True))
             poly = []
+            cut = any(c[2] for c in cor)
             for i in range(n):
                 left, right = cor[i][0], cor[i - 1][1]
                 square = cor[i][2] or cor[i - 1][2]
                 other = None
                 if not square and n == 2:
                     other = self.H[segs[lst[1 - i][1]].wall.id]
-                self._set(lst[i], left, right, 0.0 if square else other)
+                # at a corner with a square cut every wall keeps its whole end face: the cut ends lie in each
+                # other, and a lower wall must not leave a higher one's end open
+                self._set(lst[i], left, right, 0.0 if square or cut else other)
                 if cor[i][2]:
                     poly += [(cor[i][0], None), (cor[i][1], lst[(i + 1) % n])]
                 else:
@@ -2630,11 +2654,11 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
         w = T.walls[wid]
         out.update((f"wall {wid}", f"node {w.a}", f"node {w.b}"))
     if opening is not None:
-        o = next((o for o in ws.openings if o.id == opening), None)
+        o = next((o for o in T.ws.openings if o.id == opening), None)
         if o is not None:
             out.add(f"wall {o.wall}")
             ops.add(o.id)
-    for o in ws.openings:
+    for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:
             out.update((f"opening {o.id} frame", f"opening {o.id} leaf"))
     for sh in shapes:
@@ -2775,6 +2799,10 @@ def _check(ws: Workshop) -> list:
     out = []
     T = _Topo(ws)
     P = T.P
+    if T.ws is not ws:                               # only code can do this, never a field of the window
+        ws = T.ws
+        out.append(Problem("broken", "This workshop holds something that is not a wall, a room, an opening or a "
+                                     "column. It is left out.", ("workshop", "")))
     # settings that do not hold what they should
     for k, p in ws.nodes.items():
         if _place(p) is None:
@@ -2916,6 +2944,17 @@ def _check(ws: Workshop) -> list:
             out.append(Problem("eaves", f"{name}: the eaves are {{eaves}} high – use {{low}} to {{high}}.",
                                ("room", r.id), {"eaves": (r.eaves, "distance"), "low": (lo, "distance"),
                                                 "high": (hi, "distance")}))
+        hall = T._roofed(sh.inside) if sh.inside is not None else None
+        if hall is not None:                         # a room standing in a roofed room: it has to fit under that roof
+            fr = sh.frame
+            own = r.eaves if r.roof not in PITCH_RANGE else fr.under(fr.vm if r.roof == "pitched" else fr.vmax)
+            low = min(hall.frame.under_at(x, y) for x, y in sh.poly)
+            if own > low + 0.01:
+                around = f"\"{_q(hall.r.name)}\"" if hall.r.name else "another room"
+                out.append(Problem("inside_height", f"{name} stands inside {around} but is higher than the roof "
+                                                    f"over it ({{own}} against {{roof}}): that roof would run "
+                                                    f"through it. Make the room lower.", ("room", r.id),
+                                   {"own": (own, "distance"), "roof": (low, "distance")}))
         raw = sh.room
         if isinstance(raw.roof, str) and raw.roof not in ROOFS:
             out.append(Problem("roof", f"{name}: \"{_q(raw.roof)}\" is not a kind of roof.", ("room", r.id)))

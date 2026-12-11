@@ -934,6 +934,50 @@ def test_a_room_in_a_hall_is_indoors_and_in_a_yard_it_is_a_building():
     assert box(wall)[5] == pytest.approx(2.8 + W.sizes(2.8).parapet + 0.03) and faults(parts) == []
 
 
+def test_a_room_inside_a_room_has_to_fit_under_the_roof_over_it():
+    ws = island()                                             # hall: eaves 8 m, pitched 8 degrees; office 2.8 m
+    assert W.check(ws) == []
+    ws.room("office").eaves = 9.0
+    (q,) = [q for q in W.check(ws) if q.code == "inside_height"]
+    low = 8.0 - W.SINK + math.tan(math.radians(8.0)) * 5.0   # the hall's roof over the office's lowest corner
+    assert q.stops and q.where == ("room", "office") and q.values["roof"][0] == pytest.approx(low, abs=0.02)
+    assert q.sentence(lambda v, kind: "N") == ("\"Office\" stands inside \"Workshop\" but is higher than the roof over "
+                                               "it (N against N): that roof would run through it. Make the room lower.")
+    ws.room("office").eaves = 8.2                             # under the slope it still fits
+    assert W.check(ws) == []
+    ws.rooms[0].roof = "open"                                 # in a yard nothing is over it
+    ws.room("office").eaves = 20.0
+    assert [q.code for q in W.check(ws)] == []
+
+
+def test_a_very_sharp_corner_between_a_low_and_a_high_wall_is_closed():
+    y = 10 * math.tan(math.radians(13))
+    ws = W.Workshop()
+    ws.nodes.update({"A": (0, 0), "B": (10, 0), "C": (10, y), "D": (10, 8), "E": (0, 8)})
+    for a, b, t in (("A", "B", .3), ("B", "C", .3), ("C", "D", .3), ("D", "E", .3), ("E", "A", .3), ("A", "C", .2)):
+        ws.walls.append(W.Wall("w" + a + b, a, b, t))
+    for r in ws.sync_rooms():
+        r.eaves, r.roof = (3.0 if "B" in r.nodes else 5.0), "flat"
+    assert [(q.code, q.stops) for q in W.check(ws)] == [("sharp", False)]
+    parts = W.parts(ws, "simple")
+    assert faults(parts) == []
+    # the high wall E-A ends at A with a face of its own, from the floor to its top: no look into the wall
+    ends = [pts for pts, _uv, k, _m in parts["wall wEA"].faces()
+            if all(abs(x) < 0.16 and y < 0.2 for x, y, _z in pts) and abs(normal(pts)[2]) < 1e-6
+            and max(z for _x, _y, z in pts) > 5.0 and min(z for _x, _y, z in pts) < 0.01]
+    assert len(ends) == 1
+
+
+def test_what_is_no_wall_or_room_is_left_out_and_said():
+    for spoil in (lambda ws: ws.walls.append(None), lambda ws: ws.rooms.append(2.5),
+                  lambda ws: setattr(ws, "openings", None), lambda ws: setattr(ws.walls[0], "id", [])):
+        ws = W.rectangle(10, 8, 4.0, "flat")
+        spoil(ws)
+        assert "This workshop holds something that is not a wall, a room, an opening or a column. It is left out." \
+            in [q.sentence() for q in W.check(ws) if q.code == "broken"]
+        assert set(W.part_names(ws)) == set(W.parts(ws)) and faults(W.parts(ws)) == []
+
+
 def test_a_wall_that_ends_inside_a_room_is_a_wall_in_that_room():
     ws = W.rectangle(10, 8, 4.0, "flat", doors=False)
     m = ws.split_wall("wAB", 5.0)

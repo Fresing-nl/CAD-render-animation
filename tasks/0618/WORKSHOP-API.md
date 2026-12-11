@@ -184,7 +184,8 @@ A name the user typed can hold braces: in `text` they stand doubled (`{{`, `}}`)
 | `wall_height` | The wall from A to B is set to 5000.00 m high – use 0.05 m to 1000.00 m, or leave its height to the rooms beside it. |
 | `number` | "Hall": the eaves height is not a number. (any setting that holds what it should not: NaN, a text for a number, a number for a choice; the codes `eaves`, `roof_angle`, `roof`, `columns`, `lamps`, `thickness`, `opening_size` are used where the setting has one) / The corner A has no place: it needs two numbers. |
 | `columns`, `lamps` | "Hall": the lamps are set 0.01 m apart – use 0.50 m or more. |
-| `broken` | This workshop cannot be checked: one of its settings holds something that is not a number, a text or a choice. (the last net – should never show) |
+| `inside_height` | "Office" stands inside "Hall" but is higher than the roof over it (9.00 m against 8.67 m): that roof would run through it. Make the room lower. (a room in a yard may be any height) |
+| `broken` | This workshop holds something that is not a wall, a room, an opening or a column. It is left out. (a list or an id set from code; such things are left out of the build too) / This workshop cannot be checked: one of its settings holds something that is not a number, a text or a choice. (the last net – should never show) |
 | `thickness` | The wall from A to B is 1.50 m thick – use 0.05 m to 1.00 m. |
 | `double_wall` | Two walls lie on top of each other between A and B. Remove one of them. |
 | `crossing` | The wall from A to B and the wall from C to D cross without a corner. Put a corner where they cross. |
@@ -217,7 +218,9 @@ sentence, never a traceback.
   6 m (6.0 included) on one line → openings; a gap one face is drawn across, or no wider than a wall that joins or
   crosses there (T and X joints) → no opening; **the space between two walls that both turn a corner there (a recess
   in an outline, an alley between two buildings) is not an opening** – an opening has a jamb (both faces ending within
-  0.03 m of each other) on at least one side. Walls that cross are cut at the crossing. A piece of wall from 0.1 m
+  0.03 m of each other) on at least one side. Walls that cross are cut at the crossing. **A face drawn as several
+  lines** that touch or overlap on one line (a line broken at a dimension point, a line drawn twice) is joined into
+  one face first. A piece of wall from 0.1 m
   long counts when it lies on one line with a longer piece of the same wall (a door 0.45 m from a corner). A wall's two
   faces drawn parallel within 0.05° keep their own direction (a building a little out of square comes out as drawn);
   looser pairs, up to `angle`, are tried with the lines left over (a plan drawn by hand). Traced walls run left to
@@ -247,10 +250,12 @@ roof, walkways, markings: 0624 (the dict has `mezzanines` / `markings` waiting, 
 - 10 Dec, later: `topology(ws)` and `changes(..., was=)` (above). A room's columns stand a whole number of bays apart,
   the bay nearest to `column_bay`. Walls from a layer: a wall piece shorter than 0.5 m (or 1.5 × its thickness) between
   two openings is not seen – the two openings come out as one wide one.
-- 10 Dec, after the independent test (16 faults found, all fixed): the wall's top follows both rooms' roofs; linings go
+- 10–11 Dec, after the independent test (two rounds, 21 faults found, all fixed): the wall's top follows both rooms' roofs; linings go
   up through the roof's thickness; a flat roof's parapet also towards a yard or a lower room; a room in a yard is a
   building outdoors; a wall ending inside a room is built as a wall in that room; wrong values never raise (new check
   codes `number`, `wall_height`, `broken`; lamps / columns at least 0.5 m apart); the editing helpers refuse more;
   braces in names (`sentence()`); the plan-tracing rules in section 4 (X joints, out of square, a door near a corner,
   recess / alley, a 6.0 m gap). The 0.5 m rule for a piece of wall between two openings became 0.1 m when the piece
-  lies on one line with a longer piece of the same wall.
+  lies on one line with a longer piece of the same wall. Second round: face lines in several pieces are joined; a room
+  inside a roofed room that is higher than that roof is a problem (`inside_height`); at a very sharp corner every wall
+  keeps its whole end face; things in the lists that are no wall / room / opening / column are left out (`broken`).
