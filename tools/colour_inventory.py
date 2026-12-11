@@ -320,6 +320,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/weather_thumbs.py", "weather preset thumbnail pictures (rendered)"),
     ("fresing_render/importer/step_meta.py", "STEP colour reader"),
     ("fresing_render/demo_model/*.py", "demo model parts' colours (ship, park, deck)"),
+    ("fresing_render/blender/lifting_wrap.py", "the edge pads' material colour (a render look)"),
     ("fresing_render/blender/tour_sets/*.py", "test tour sets: paint colours of test projects, a check of the accent field"),
     ("fresing_render/pccheck/lines/*.py", "PC check lines: test content colours, picture checks, a check of the accent fields"),
     ("fresing_render/lifting_model/*.py", "built-in crane models' colours and the lifting picture's paper BACKGROUND (0.86,0.88,0.90)"),
