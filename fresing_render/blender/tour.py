@@ -8636,7 +8636,7 @@ def _check_blender_switch(scene):
     _check(bpy.ops.fresing.blender_switch(to="fresing") == {"FINISHED"} and workspaces.name_of(scene) == was,
            f"the click on Fresing Render went to {workspaces.name_of(scene)}, not {was}")
     _check(bpy.ops.fresing.blender_switch(to="fresing") == {"CANCELLED"}, "the filled half switched")
-    return 2
+    return "the pill is drawn; Blender and back to the Fresing window work, the filled half does nothing"
 
 
 def _setup_blender_switch(scene):
@@ -8650,7 +8650,7 @@ stop("blender_switch", OUT, HUB_SET, "The Blender switch",
      "the green slides across, and Blender's own menus, workspace tabs and the Scene / View Layer fields appear. Click "
      "Fresing Render: the green slides back and the Fresing window returns, in the workspace you were in. The model "
      "is not changed.",
-     where="The top bar's right end", since="0.2.453", shot="Tour view", check=_check_blender_switch,
+     where="The top bar's right end", since="0.2.451", shot="Tour view", check=_check_blender_switch,
      setup=_setup_blender_switch, auto=lambda ctx, scene, st: "")
 
 

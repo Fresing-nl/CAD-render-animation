@@ -263,10 +263,13 @@ _HANDLERS = (("undo_pre", _undo_pre), ("redo_pre", _undo_pre), ("undo_post", _un
 def keep_area(context) -> None:
     """The top bar's area of this window, from a draw in it (``ui_topbar``'s Fresing menu): ``lock._topbar_redraw``
     tags it. ``window.screen.areas`` does not list the top bar."""
-    area = context.area
-    win = context.window
+    area = getattr(context, "area", None)
+    win = getattr(context, "window", None)
     if area is not None and win is not None:
-        AREAS[win.as_pointer()] = area
+        try:
+            AREAS[win.as_pointer()] = area
+        except (AttributeError, ReferenceError):
+            pass
 
 
 def redraw_bar() -> int:

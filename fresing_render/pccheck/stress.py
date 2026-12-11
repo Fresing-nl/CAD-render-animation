@@ -737,7 +737,7 @@ def stress_panel(ctx):
 
 
 @stress_line("stress.switch", "Stress model: the Blender switch both ways, ms", 2, 10,
-             requires=("stress.import_normal",), since="0.2.453",
+             requires=("stress.import_normal",), since="0.2.451",
              what="The Blender switch's button (Show the Blender switch on for the check, your choice put back): all "
                   "of Blender and back to the Fresing window on the big model, each step timed (the workspace, the "
                   "lock, Blender's own drawing, the section tabs), and what an undo step at the switch would cost",

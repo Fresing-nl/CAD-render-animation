@@ -9132,7 +9132,7 @@ def app_quiet(ctx):
 
 
 @line("app.switch", "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | "
-      "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0.2.453",
+      "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0.2.451",
       what="Turns the setting on for the check (your own choice is put back after it), checks that the pill is in the "
            "top bar only while it is on, switches the test crane to all of Blender and back with the pill's button "
            "(ms each), and – with a window – counts the top bar's frames during one slide, the time from the click "
