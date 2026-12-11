@@ -272,3 +272,62 @@ the one line in `ui_maker.py`, `assets_registry.py` (kind `ground`), `weather_lo
 
 Plants and rocks (0628), roads (0629), buildings (0630), water (0631), photo grounds from the picker (0632), realistic
 looks (0633), saved areas (0634); the hole in the background's ground (Backgrounds lane – unless the lead adds it here).
+
+## Report (0627b)
+
+**What changed.** The Surroundings maker's **Outdoor** tab works: 1 Ground area (Small / Medium / Large, More: typed size
+and detail 0.25–2 m; the line says the size it really makes – whole 32 m tiles – and the points), Make terrain / Make it
+again; 2 Shape (Hills…, Grow…, brushes Raise · Lower · Smooth · Flatten · Roughen · Reset with Size / Strength, the
+machine's level pad, Fit the pad to the machine); 3 Ground (8 kinds as swatches, Paint · Erase, More: each slot's kind,
+edge noise); 4 View (3D · Map · Camera); greyed lines for 5–8. Files (all new): `blender/maker_terrain.py` (the terrain in
+the scene: one mesh object per 32 m tile in the collection "FR terrain", written in place; the compact store on the
+collection; save_pre empties the tiles, save_post / a 1 s safety timer fills them again, load_post rebuilds, undo/redo
+read the work back from the tiles), `blender/ops_maker_terrain.py` (Make, Remove, Hills…, Grow… as form windows, the
+brush tool as a modal with one undo step per stroke, Fit the pad, kinds), `blender/ui_maker_outdoor.py`,
+`blender/maker_map.py` (the map: kinds in colour, hill shading, height lines every 1 m / 5 m, drawn only in the window),
+`core/ground_looks.py` + `blender/ground_looks.py` (8 code looks under the ids `ground:<kind>`, one material with 8 slots
+mixed by painted weights). Additions: `props.FRMakerOutdoor`, registration, `weather_look` (snow and wet on the terrain),
+`assets_registry` reader `ground`, the tour set `outdoor` + stop `outdoor_terrain`, PC-check lines `maker.terrain` and
+`heavy.terrain`, 4 function entries, guide sections (outdoor-terrain, terrain-brushes, terrain-paint, terrain-map) with
+two pictures, 4 search lines + 4 questions, `fields.json`, real-app test `tools/ui_test_maker_terrain.py` (16 checks). The
+terrain takes the background's floor away (a studio background becomes Sky) – the hole in other grounds stays 0638's.
+
+**Measured** (web machine, 4 cores; bpy module unless said):
+- A brush dab with its tiles: Raise r3 / r8 / r25 m 1.0–1.3 / 1.0–1.5 / 3.7–4.5 ms, Paint r8 / r25 1.5–1.9 / 7.5–9.2 ms.
+  PC check (as the tool does it, one scene update per touch): `maker.terrain` raise 3.25 ms (slowest 5.2), paint 3.41 ms;
+  `heavy.terrain` (1 km at 1 m, 1 M points): make 0.62 s, raise 4.9 ms (slowest 20.8), paint 4.8 ms, save 0.49 s,
+  project 0.44 MB, reopen 0.58 s, peak 1.2 GB.
+- **On the stress model (25,000 other objects) a dab costs ≈ 200 ms** – Blender's own scene update per touch; the
+  terrain's share is ~2 ms. Not met there: ≤ 15 ms holds on a plain project only (open point below).
+- Saving small: a 260 m site at 0.5 m adds 2.4 MB (0.49 → 2.92 MB; with the tiles as meshes it would be 62.7 MB); the
+  independent tester's 260 m site with hills and 60 dabs: +1.37 MB. save_pre 0.15 s, save_post 0.11 s, load_post 0.22 s,
+  undo read-back 0.03 s. Reopen: heights bit for bit, paint ≤ 1/255.
+- Render: 8 slots unpainted vs 1 slot +8.3–9.3 % (≤ 10 %).
+- Real app (Linux, xvfb): 16/16 in 24–27 s – make, a Raise and a Paint stroke dragged with the mouse, Esc, Ctrl+Z bit for
+  bit, Map and back, save (project 0.3 MB) + reopen equal, Remove.
+
+**Subagents** (CLAUDE.md 2):
+- **P1** (Opus, worktree): `maker_terrain.py`, `core/ground_looks.py`, `blender/ground_looks.py` and their tests; later
+  fixed the 4 faults the tester found (below).
+- **P2** (Opus, worktree): `ops_maker_terrain.py`, `ui_maker_outdoor.py` and tests (against stand-ins of P1 / P3).
+- **P3** (Opus, worktree): `maker_map.py` and tests.
+- **Independent tester** (Opus, worktree): `tests/test_terrain_save_breakers.py` + `tests/terrain_undo_child.py`
+  (real Blender undo / redo in the background, 17 checks). Found 4 faults: a Linked copy of a scene lost a stroke made in
+  the copy, renaming a scene and back brought an old copy of the terrain back, one deleted tile flattened the whole
+  terrain at the next save, and a damaged store was decoded again at every redraw. All four fixed by P1; their tests now
+  must pass. What held: save / reopen after every kind of change, save twice, save a copy, a failed save, two scenes,
+  Remove, autosave-like files, newer and damaged stores, a newer project never written, undo / redo of strokes, Grow,
+  kinds and Make itself.
+- **Re-done by the worker after merging:** the weather wrap of the material (+ test), `check_text` and `take_the_floor`
+  (the first PC-check picture showed the studio's white floor and a black disc through the ground), `timed_stroke` (the
+  first timing updated the scene only at the end: 0.2 ms, not what a user gets), the two form windows in the Client
+  view's frozen list, the size line (said 120 m for a 128 m terrain), View's third choice "Camera" (was cut off).
+
+**Open points.**
+- A dab on a project with ~25,000 objects is ≈ 200 ms (Blender's own update per touch). The lead may want a later task:
+  fewer scene updates per stroke on big projects (e.g. tag only the tile objects, or update every 2nd touch).
+- The pad sits at z = 0; a model whose floor is not at z = 0 gets its pad at 0 (models are placed on the floor at
+  import, so seldom).
+- In the 3D view (Solid) the painted kinds show as the base colour only; the paint shows in Material preview, renders and
+  the Map.
+- The ground kind `ground` is read by the asset registry but not yet in `assets_pack.CONTRACTS` (0632 / 0633 add it).
