@@ -51,7 +51,7 @@ models:** each piece's header below.
 
 ## 0604a – Slings round a part W3 P0: the app's API (the stored end, solve, draw, model update, balance)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0604a-wrap-api`
+**Who:** worker · **Status:** running (11 Dec) · **Branch:** `task/0604a-wrap-api`
 **Model:** Opus · effort High · **Area:** new `blender/lifting_wrap.py`, `blender/props.py` (additions only),
 `tests/data/compat/fields.json`, `blender/lifting.py` (one line in `after_model_update`), `core/lifting_wrap.py`
 (additive: `balance`), new `tests/test_lifting_wrap_app.py`, new `tests/test_lifting_wrap_balance.py`.
