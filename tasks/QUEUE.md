@@ -8,5 +8,5 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0647 · claude/focused-tesla-alrx9z · queued 11 Dec 23:36 · seen 12 Dec 00:36
 task 0621a · claude/relaxed-carson-mzgzgs · queued 11 Dec 23:49 · seen 12 Dec 00:37
 task 0627b · claude/zen-pasteur-312gn0 · queued 11 Dec 23:57 · seen 12 Dec 00:33
-task 0579b0 · task/0579b0-screens-api · queued 12 Dec 00:25 · seen 12 Dec 00:25
+task 0579b0 · task/0579b0-screens-api · queued 12 Dec 00:25 · seen 12 Dec 00:37
 task 0637 · claude/loving-franklin-2lzll5 · queued 12 Dec 00:34 · seen 12 Dec 00:34
