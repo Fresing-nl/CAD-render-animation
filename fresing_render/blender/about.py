@@ -62,6 +62,7 @@ class FRESING_OT_about_open(bpy.types.Operator):
     """Opens a licence file that is inside this install (works offline)"""
 
     bl_idname = "fresing.about_open"
+    fr_client_view = "only opens a window or a file (task 0206)"
     bl_label = "Open a licence file"
     bl_options = {"INTERNAL"}
 
@@ -106,6 +107,8 @@ class FRESING_OT_about(bpy.types.Operator):
     third-party licences and the page for companies. Works offline"""
 
     bl_idname = "fresing.about"
+    fr_client_view = "only opens a window or a file (task 0206)"
+    fr_form = "window"
     bl_label = "About Fresing Render"
     bl_options = {"INTERNAL"}
 

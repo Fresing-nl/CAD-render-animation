@@ -2,7 +2,7 @@ name: Tests
 
 # Runs by itself at every push and pull request (task 0036 made it parallel; task 0583a: ~40-50 jobs of ~12 min, about
 # 16 minutes in all):
-#   - precheck (~1 min, first): version clash, CHANGELOG heading, MIN_CHECKS / MIN_LINES_*, the plan covers every
+#   - precheck (~1 min, first): version clash, CHANGELOG heading, real-app META / PC-check line ids, the plan covers every
 #     test, TASKS.md; it also picks the mode of the run (tools/ci_precheck.py):
 #       full   everything below
 #       docs   only documentation/version lines changed since a green commit: build + tooltip check + guide
@@ -68,6 +68,7 @@ env:
   FRESING_PCCHECK_NO_OPEN: "1"     # the PC check does not open its report in a browser here
   OCP_VERSION: "8.0.1.1.0"
   MANIFOLD_VERSION: "3.5.4"         # bundled for milling (task 0027): keep equal to tools/build_release.py
+  PDFIUM_VERSION: "5.15.2"          # pypdfium2, a PDF page as a floor plan (task 0619): as tools/build_release.py
 
 jobs:
   precheck:
@@ -122,7 +123,7 @@ jobs:
     needs: precheck
     if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.pytest != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.group.timeout }}     # task 0583a: 20, or 1.5 x a longer piece's plan (tools/ci_layout.py)
+    timeout-minutes: ${{ matrix.group.timeout }}     # task 0583d: 15, or 1.5 x a longer piece's plan (tools/ci_layout.py)
     strategy:
       fail-fast: false               # every piece reports, also when one fails
       max-parallel: ${{ fromJSON(needs.precheck.outputs.par).pytest }}   # task 0400
@@ -178,8 +179,8 @@ jobs:
         env:
           BLENDER_USER_RESOURCES: ${{ runner.temp }}/fr_user
         run: |
-          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
-            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 \
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 \
             -d "$RUNNER_TEMP/linux-wheels"
           t0=$(date +%s)
           python tools/test_install_linux.py "$RUNNER_TEMP/linux-wheels" test-results/selftest-linux.txt || true
@@ -273,7 +274,7 @@ jobs:
     needs: precheck
     if: ${{ contains(fromJSON('["full", "lane", "catchup"]'), needs.precheck.outputs.mode) && needs.precheck.outputs.realapp != '[]' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.group.timeout }}     # task 0583a: 20, or 1.5 x a longer piece's plan
+    timeout-minutes: ${{ matrix.group.timeout }}     # task 0583d: 15, or 1.5 x a longer piece's plan
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJSON(needs.precheck.outputs.par).realapp }}   # task 0400
@@ -342,11 +343,11 @@ jobs:
         run: |
           # task 0583a: whole tests (--only) and pieces of the PC check / Heavy / test tour (--pcc, tools/ci_layout.py)
           python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"   # the guide goes into the zip
-          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
-            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 \
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 \
             -d "$RUNNER_TEMP/linux-wheels"
           python tools/ci_real_app.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
-            --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --only "$TESTS" --pcc "$PCC" --timeout-min 15
+            --wheels "$RUNNER_TEMP/linux-wheels" --out real-app-results --only "$TESTS" --pcc "$PCC" --timeout-min 10
 
       - uses: actions/upload-artifact@v7
         if: always()                 # also after a timeout: the logs show where it stuck

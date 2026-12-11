@@ -136,7 +136,11 @@ def draw_page(layout, context) -> None:
         else:
             ui.hint(box, context, f"Moves along {way_text} (the yellow line)" if way is not None
                     else "Moves along the way Explode moved it; X / Y / Z pick another axis")
-        ui.big(box, "fresing.xv_drag", "Drag in the view", "VIEW_PAN")
+        from . import ops_xviews
+        if ops_xviews.dragging():                 # task 0600: while a drag runs, its keys on the button's row
+            ui.big_row(box, ui.MEDIUM).label(text=ops_xviews.LINE, icon="VIEW_PAN")
+        else:
+            ui.big(box, "fresing.xv_drag", "Drag in the view", "VIEW_PAN")
         row = box.row(align=True)
         row.prop(st, "x_mm", text="X mm")
         row.prop(st, "y_mm", text="Y mm")

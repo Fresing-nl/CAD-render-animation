@@ -1,8 +1,8 @@
 """Task 0584a: the counts merge driver – git settles the one-line counts and list ends every task raises.
 
-Files that every task appends to (``MIN_LINES_FULL``, ``MIN_CHECKS``, the GROUPS lists, tour / function stamps, the
-version lines) conflict at almost every merge of ``main``. ``.gitattributes`` names them ``merge=frcounts``; once the
-driver is installed in a clone, git calls this file for them:
+Files that every task appends to (``MIN_LINES_FULL``, ``MIN_CHECKS`` – both gone since task 0585a –, the GROUPS lists,
+tour / function stamps, the version lines) conflict at almost every merge of ``main``. ``.gitattributes`` names them
+``merge=frcounts``; once the driver is installed in a clone, git calls this file for them:
 two sides that each raised a count from the same base -> base + both raises; two sides that each added at the same
 place -> both kept (ours, then theirs); version lines -> the higher. Anything else stays a real conflict.
 A clone without the driver installed falls back to git's normal merge – nothing breaks.
@@ -27,7 +27,7 @@ VERSION_FILES = ("fresing_render/__init__.py", "fresing_render/blender_manifest.
 VERSION_LINE = re.compile(r'^(__version__ = "|version = ")(\d+\.\d+\.\d+)(")\s*$')
 #: the files .gitattributes gives ``merge=frcounts`` (tests/test_merge_driver.py compares the two lists)
 DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_render/__init__.py",
-                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions.py")
+                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py")
 #: the files ``recount`` looks at (counts, not version lines)
 COUNT_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py")
 

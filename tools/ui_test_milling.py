@@ -9,6 +9,15 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_milling.log go to $UITEST_OUT (default ~/fresing_ui_test_milling).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "milling",
+    "checks": 25,
+    "run": "app",
+    "about": ('Real app: milling – pick bit and block, cut follows the timeline (ui_test_milling.py)'),
+}
+
 import math
 import os
 import subprocess

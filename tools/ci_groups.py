@@ -98,7 +98,7 @@ FULL_FILES = {
     "fresing_render/core/__init__.py", "fresing_render/blender/props.py", "fresing_render/blender/ui.py",
     "fresing_render/blender/reimport.py", "fresing_render/blender/animation.py", "fresing_render/blender/handlers.py",
     "fresing_render/blender/tour.py", "fresing_render/blender/build.py", "fresing_render/blender/ops_tour.py",
-    "fresing_render/blender/ui_tour.py", "fresing_render/core/functions.py",
+    "fresing_render/blender/ui_tour.py", "fresing_render/core/functions/__init__.py",
     "tools/build_release.py", "tools/release_tools.py", "tools/requirements-dev.txt", "tools/web_setup.sh",
     "tests/conftest.py",
 }
@@ -128,13 +128,17 @@ LANE_WINDOWS = ("u", "i", "p")                     # task 0583a: the Windows par
 # check, the CI counts). When MAIN brings one in a catch-up, it ran every test on main already; what is new is only its
 # meeting with the branch, so it gets its own checks instead of a full run: (test files, real-app tests).
 CATCHUP_REGISTRY = {
-    "fresing_render/core/functions.py": ({"tests/test_functions.py"}, set()),
-    "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py"},
-                                       {"tour"}),
+    "fresing_render/core/functions/__init__.py": ({"tests/test_functions.py", "tests/test_functions_split.py"}, set()),
+    "fresing_render/blender/tour.py": ({"tests/test_tour.py", "tests/test_tour_clash.py", "tests/test_tour_versions.py",
+                                        "tests/test_tour_split.py"}, {"tour"}),
     "fresing_render/blender/ops_tour.py": ({"tests/test_tour.py"}, {"tour"}),
     "fresing_render/blender/ui_tour.py": ({"tests/test_tour.py"}, {"tour"}),
 }
+TOUR_SETS = "fresing_render/blender/tour_sets/"    # task 0585d3: one file per test tour set – checked like tour.py
+FUNCTION_FILES = "fresing_render/core/functions/"  # task 0585d2: one file per family of the function list – like __init__
 CATCHUP_REGISTRY_PREFIXES = {
+    TOUR_SETS: CATCHUP_REGISTRY["fresing_render/blender/tour.py"],
+    FUNCTION_FILES: CATCHUP_REGISTRY["fresing_render/core/functions/__init__.py"],
     "fresing_render/pccheck/heavy": ({"tests/test_pccheck.py"}, {"pccheckheavy"}),
     "fresing_render/pccheck/": ({"tests/test_pccheck.py"}, {"pccheck"}),
     "tools/ci_": ({"tests/test_ci_tools.py"}, set()),
@@ -310,7 +314,7 @@ def lane_plan(files: list[str], root: str = ROOT, times: dict | None = None, ext
                 why.append(f"{f}: only adds ({', '.join(sorted(mods)[:4]) or 'no module named'}): "
                            f"{len(hit)} test file{'s' if len(hit) != 1 else ''}")
                 continue
-        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES:
+        if f in FULL_FILES or f.startswith(FULL_PREFIXES) or f in LANE_REGISTRY_FILES or f.startswith((TOUR_SETS, FUNCTION_FILES)):
             reg = catchup_registry(f) if catchup else lane_registry(f)
             if reg is None:
                 if f in LANE_REGISTRY_FILES:           # not shared after all (places.py in a catch-up): as any file

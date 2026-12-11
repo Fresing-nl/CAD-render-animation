@@ -209,3 +209,62 @@ def test_the_session_is_remembered_and_a_sudden_stop_offers_the_projects_backup(
     B.note_session(p, ended=True)
     assert B.last_session_of(B.load_state(p))["ended"] is True
     assert B.load_state(p)["handled"] == []                                            # the old part still reads
+
+
+def test_labels_are_in_the_name_and_read_back(tmp_path):
+    """Task 0525: why a backup was made is in its file name; the cleaning and the listing treat it as the project's."""
+    t = datetime(2026, 12, 9, 10, 30)
+    assert B.backup_name("Mill", t) == "Mill backup 2026-12-09 10-30.blend"            # automatic: as before
+    assert B.backup_name("Mill", t, label=B.BEFORE_RESTORE) == "Mill backup 2026-12-09 10-30 [before Restore].blend"
+    assert B.backup_name("Mill", t, label="made up") == B.backup_name("Mill", t)       # only the known labels
+    for label in B.LABELS:
+        n = B.backup_name("Mill", t, seconds=True, label=label)
+        assert B.parse_full(n, "Mill") == (datetime(2026, 12, 9, 10, 30, 0), label) and B.label_of(n) == label
+        assert B.parse_any(n) == ("Mill", datetime(2026, 12, 9, 10, 30, 0))
+    assert B.label_of("Mill backup 2026-12-09 10-30.blend") == "" and B.label_text("") == "automatic"
+    assert B.parse("Mill backup 2026-12-09 10-30 [x].blend", "Mill") == t              # unknown label: still a backup
+    assert B.label_of("Mill backup 2026-12-09 10-30 [x].blend") == ""
+    assert B.parse("Mill backup 2026-12-09 10-30 [a/b].blend", "Mill") is None
+    # a taken name keeps its label
+    folder = str(tmp_path)
+    first = B.free_name(folder, "Mill", t, B.SAVED)
+    open(first, "wb").close()
+    second = B.free_name(folder, "Mill", t, B.SAVED)
+    assert second != first and B.label_of(os.path.basename(second)) == B.SAVED
+    # listing shows the label; the keep rule and the cleaning do not care about it
+    folder2 = tmp_path / "list"
+    folder2.mkdir()
+    for i, label in enumerate(("", B.SAVED, B.BEFORE_MODEL_UPDATE)):
+        p = folder2 / B.backup_name("Mill", datetime(2026, 12, 9, 10, i), label=label)
+        p.write_bytes(b"x")
+    got = B.listing(str(folder2), "Mill")
+    assert [b.label for b in got] == [B.BEFORE_MODEL_UPDATE, B.SAVED, ""]
+    assert len(B.clean(str(folder2), "Mill", 1, 0, date(2026, 12, 9))) == 2
+
+
+def test_the_picked_folder_comes_first_and_holds_one_folder_per_project(tmp_path):
+    """Task 0525: Settings > Backups > Backup folder (a share): a folder per project place, unsaved ones apart."""
+    share = str(tmp_path / "share")
+    a = os.path.join("C", "a", "Mill.blend")
+    b = os.path.join("C", "b", "Mill.blend")
+    assert B.custom_folder("", a) == ""
+    fa, fb = B.custom_folder(share, a), B.custom_folder(share, b)
+    assert fa != fb and os.path.dirname(fa) == share and os.path.basename(fa).startswith("Mill ")
+    assert B.custom_folder(share, "") == os.path.join(share, B.UNSAVED)
+    docs = str(tmp_path / "docs")
+    assert B.folders(a, docs, share)[0] == fa and B.folders(a, docs)[0] == B.folder_next_to(a)
+    assert B.folders("", docs, share) == [os.path.join(share, B.UNSAVED), B.unsaved_folder(docs)]
+    os.makedirs(fa)
+    t = datetime(2026, 12, 9, 9, 0)
+    _files(fa, "Mill", [t])
+    assert len(B.all_backups(a, docs, share)) == 1 and B.all_backups(a, docs) == []
+
+
+def test_interval_range_and_the_age_in_the_question():
+    assert B.RANGE_MINUTES == (1, 30) and B.clamp(45, B.RANGE_MINUTES) == 30 and B.clamp(0, B.RANGE_MINUTES) == 1
+    assert B.age_text(20) == "less than a minute" and B.age_text(150) == "3 min" and B.age_text(3 * 3600) == "3 h"
+    assert B.age_text(3 * 3600 + 600) == "3 h 10 min" and B.age_text(2 * 86400) == "2 days"
+    t = datetime.now().replace(hour=14, minute=35)
+    b = B.Backup("/x", t, 1, t.timestamp())
+    assert "(2 min old)" in B.offer_text(b, t.timestamp() - 600, now=t.timestamp() + 120)
+    assert "(1 h old)" in B.offer_text(b, None, now=t.timestamp() + 3600)

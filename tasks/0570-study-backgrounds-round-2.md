@@ -35,6 +35,10 @@ yard=yes, next=fabquay+showroom`
   ground behind it.
 - The building site waits for the Outdoor maker's terrain and plants (0627, 0628): its weak spots are the grass and
   the trees.
+- **Lead's correction (10 Dec 23:1x):** this study's 360° photo pictures were made with no photo picked. The app
+  already lays the photo's ground flat under the machine ("Stand on its ground" + "Photo taken at",
+  `surroundings._build_photo`), so table 1's line "the photo's ground is never under the shadow" does not hold with
+  a photo. Judging that background with real photos is study **0645**.
 
 | Pick | Means | Built in |
 | --- | --- | --- |

@@ -558,6 +558,8 @@ def remove(scene, crane) -> dict:
     gone["animations"] = _remove_lift_paths(scene, crane)        # 0380 row 25: the proposed lift goes with its crane
     from . import lifting_rig, lifting_rope           # task 0232: a load on its hook is set down, its rope goes
     lifting_rig.on_crane_removed(scene, crane)
+    from . import lifting_multi                       # task 0610: a lift on it stays, says so and plays nothing
+    lifting_multi.crane_removed(scene, crane)
     gone["objects"] += lifting_rope.unreeve(scene, crane, keep_cad=True)
     for i in reversed(range(len(s.cables))):
         if s.cables[i].name.startswith(p):
@@ -1176,6 +1178,8 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     way), the CoG marker rides on the new first part, a CoG set by hand stays at its place. Parts that are gone in the
     new revision are named in the update's report."""
     notes = []
+    from . import lifting_multi                  # task 0610: a multi-crane lift's load is measured at rest too
+    lifting_multi.before_model_update(scene)
     kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept (their
     for ld in plan(scene).loads:                                       # ID may be the new one already)
         if ld.kind != "PARTS":
@@ -1217,6 +1221,7 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
                          + ("; it has no parts left" if not ld.parts else ""))
     from . import lifting_rig
     lifting_rig.after_model_update(scene, by_uid)    # task 0232: lift points and the hang on the new parts
+    lifting_multi.after_model_update(scene)          # task 0610: the multi-crane lift's hang on the new parts
     _update()
     _READ.clear()
     return notes
@@ -1507,6 +1512,14 @@ def _load_post(_dummy=None):
                 upgrade(sc)
             except Exception:  # noqa: BLE001
                 pass
+    from . import lifting_multi                  # task 0610: the multi-crane lifts' share bars are made again
+    lifting_multi.T.forget()
+    for sc in bpy.data.scenes:
+        if hasattr(sc, "fresing"):
+            try:
+                lifting_multi.after_load(sc)
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: a multi-crane lift could not be worked out again:", exc)
 
 
 def _update():

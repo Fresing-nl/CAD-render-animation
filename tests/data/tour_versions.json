@@ -18,7 +18,7 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.450",
+   "changed": "0.2.469",
    "fp": "24577d2ad56bfc90"
   },
   "chains": {
@@ -78,8 +78,8 @@
   },
   "faces": {
    "added": "0.2.47",
-   "changed": "0.2.370",
-   "fp": "5a616d84fe89f89d"
+   "changed": "0.2.463",
+   "fp": "159862630851524f"
   },
   "fine_sea": {
    "added": "0.2.397",
@@ -88,8 +88,8 @@
   },
   "finishes": {
    "added": "0.2.229",
-   "changed": "0.2.237",
-   "fp": "59cbcbd4d1134578"
+   "changed": "0.2.464",
+   "fp": "c79625687265633f"
   },
   "flex_avoid": {
    "added": "0.2.225",
@@ -133,8 +133,8 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.419",
-   "fp": "f70c40ee0f7446a6"
+   "changed": "0.2.466",
+   "fp": "be7f7821b32b8761"
   },
   "lifting_make": {
    "added": "0.2.159",
@@ -170,6 +170,11 @@
    "added": "0.2.47",
    "changed": "0.2.425",
    "fp": "e825762029469eb3"
+  },
+  "maker": {
+   "added": "0.2.458",
+   "changed": "0.2.458",
+   "fp": "2cb95a84b7395269"
   },
   "marine": {
    "added": "0.2.94",
@@ -325,6 +330,11 @@
    "added": "0.2.231",
    "changed": "0.2.370",
    "fp": "89115026febafdcf"
+  },
+  "workshop_crane": {
+   "added": "0.2.465",
+   "changed": "0.2.465",
+   "fp": "03dd7731344bdac8"
   }
  }
 }

@@ -1,0 +1,215 @@
+"""The Surroundings maker's Simple page, Workshop tab (task 0620d): a rectangle, the doors, the detail → **Make the
+workshop**. ``draw(layout, context)`` is what ``ui_maker.py`` (0620c) draws on the Simple page.
+
+The numbers of the form are not saved with the project (they are a form, like Make a crane): ``wm.fresing_maker_simple``.
+Making the workshop is ``maker_workshop.new_from`` of ``core.workshop.rectangle`` plus the doors (roller doors spread
+evenly along the long wall, one personnel door beside the first; a shed gets personnel doors). The one-click hall
+background (5 Scene & Render > Background & surroundings) is switched to the plain colour and the page says so
+(owner's Q2, 11 Dec 2026) – only the background's own choice is set, ``world.py`` / ``surroundings.py`` are not touched.
+"""
+
+from __future__ import annotations
+
+import bpy
+from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
+
+from ..core import surroundings as S
+from ..core import workshop as W
+from . import maker_workshop as MW
+
+SAID: dict = {"line": ""}           # the line under the button (the panel stays still: its row is always there)
+
+START = [("RECT", "A rectangle", "A one-room workshop with the width, depth and eaves you give"),
+         ("PLAN", "My plan", "Draw the walls over your floor plan (More: step 2 Walls)"),
+         ("PRESET", "A preset", "Ready-made workshops – they come with a later update")]
+ROOFS = [("pitched", "Pitched", "Two slopes with a ridge"), ("flat", "Flat", "A flat roof with a parapet"),
+         ("mono", "One slope", "One sloping roof")]
+MAX_DOORS = 8
+
+
+class FRMakerSimple(bpy.types.PropertyGroup):
+    start: EnumProperty(name="Start from", default="RECT", items=START,
+                        description="Where the walls come from: a rectangle you size here, or drawn over your plan")
+    width: FloatProperty(name="Width", default=30.0, min=1.0, max=500.0, precision=2, subtype="DISTANCE",
+                         unit="LENGTH", description="The length along the front (x), between the wall centre lines")
+    depth: FloatProperty(name="Depth", default=20.0, min=1.0, max=500.0, precision=2, subtype="DISTANCE",
+                         unit="LENGTH", description="The length from front to back (y), between the wall centre lines")
+    eaves: FloatProperty(name="Eaves", default=6.0, min=2.2, max=40.0, precision=2, subtype="DISTANCE",
+                         unit="LENGTH", description="The height of the walls under the roof. A shed is 2.5 m, a "
+                                                    "workshop 6 m, a tall hall 9 m or more")
+    roof: EnumProperty(name="Roof", default="pitched", items=ROOFS, description="The shape of the roof")
+    pitch: FloatProperty(name="Pitch", default=10.0, min=1.0, max=45.0, precision=1,
+                         description="How steep a sloping roof is, in degrees")
+    doors: IntProperty(name="Doors", default=2, min=0, max=MAX_DOORS,
+                       description="How many doors in the long front wall, spread evenly. A hall gets roller doors "
+                                   "and one personnel door beside the first; a shed gets personnel doors")
+    crane: BoolProperty(name="Overhead crane", default=False,
+                        description="A runway crane in the hall – it comes with a later update")
+
+
+def register_props() -> None:
+    bpy.types.WindowManager.fresing_maker_simple = bpy.props.PointerProperty(type=FRMakerSimple)
+
+
+def unregister_props() -> None:
+    if hasattr(bpy.types.WindowManager, "fresing_maker_simple"):
+        del bpy.types.WindowManager.fresing_maker_simple
+
+
+def form(context=None) -> FRMakerSimple:
+    return (context or bpy.context).window_manager.fresing_maker_simple
+
+
+# ---------------------------------------------------------------------------------------------------------- the making
+
+def door_row(ws: W.Workshop, count: int) -> str:
+    """Puts ``count`` doors into the room's front wall (the long one of ``wAB`` / ``wBC``) of a rectangle made with
+    ``doors=False``: roller doors spread evenly + one personnel door beside the first, a shed gets personnel doors.
+    Returns a line for what could not be put there ('' = all)."""
+    if count <= 0:
+        return ""
+    r = ws.rooms[0]
+    ab = ws.wall("wAB")
+    bc = ws.wall("wBC")
+    la = _length(ws, ab)
+    lb = _length(ws, bc)
+    wall, along = (ab, la) if la >= lb else (bc, lb)
+    slot = along / count
+    hall = r.eaves > 3.0 + W.EPS and slot * 0.7 >= 2.5
+    lost = 0
+    spans = []
+    for i in range(count):
+        at = slot * (i + 0.5)
+        if hall:
+            width = min(W.OPENINGS["roller"].width + (1.0 if r.eaves > 8 else 0.0), slot * 0.7)
+            height = min(r.eaves - 1.0, width * 1.1)
+            kind = "roller"
+        else:
+            width = min(0.9, slot - 1.0)
+            height = min(2.0, r.eaves - 0.3)
+            kind = "door"
+        if width < 0.6 or height < 1.0:
+            lost += 1
+            continue
+        ws.add_opening(wall.id, at, kind, width=width, height=height)
+        spans.append((at - width / 2, at + width / 2))
+    if hall and spans:                                  # one personnel door beside the first roller door
+        at = spans[0][1] + 1.2
+        right = spans[1][0] if len(spans) > 1 else along - 0.5
+        if at + 0.5 < right - 0.3:
+            ws.add_opening(wall.id, at, "door")
+        else:
+            lost += 1
+    return f"{lost} door{'s' if lost != 1 else ''} did not fit." if lost else ""
+
+
+def _length(ws: W.Workshop, wall) -> float:
+    import math
+    ax, ay = ws.nodes[wall.a]
+    bx, by = ws.nodes[wall.b]
+    return math.hypot(bx - ax, by - ay)
+
+
+def hall_background_off(scene) -> bool:
+    """The one-click hall background (Factory, CNC, Assembly, Warehouse) is replaced by the plain colour – the
+    workshop is the surroundings now. True when it was on."""
+    s = scene.fresing
+    if s.background in S.HALL_KINDS:
+        s.background = "COLOR"
+        return True
+    return False
+
+
+def make(scene, width: float, depth: float, eaves: float, roof: str = "pitched", pitch: float = 10.0,
+         doors: int = 2) -> str:
+    """The workshop of the Simple page, built whole. Returns the line the page shows."""
+    ws = W.rectangle(width, depth, eaves=eaves, roof=roof, pitch=pitch, name="Workshop", doors=False)
+    lost = door_row(ws, doors)
+    stops = [p for p in W.check(ws) if p.stops]
+    if stops:
+        raise MW.WorkshopError(stops[0].sentence(MW._show))
+    MW.new_from(scene, ws)
+    off = hall_background_off(scene)
+    from ..core import units
+    line = (f"Made a workshop of {units.show(width, 'distance')} by {units.show(depth, 'distance')}, "
+            f"eaves {units.show(eaves, 'distance')}.")
+    if off:
+        line += " The one-click hall background is off now – the workshop is the surroundings."
+    if lost:
+        line += " " + lost
+    return line
+
+
+class FRESING_OT_ws_make(bpy.types.Operator):
+    """Makes the workshop from the numbers above: four walls, the roof, the floor, columns and lamps that go with its
+    size, and the doors. It replaces the workshop you have. Ctrl+Z takes it away again"""
+
+    bl_idname = "fresing.ws_make"
+    bl_label = "Make the workshop"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        f = form(context)
+        try:
+            line = make(context.scene, f.width, f.depth, f.eaves, f.roof, f.pitch, f.doors)
+        except W.WorkshopError as exc:
+            SAID["line"] = " ".join(str(exc).split())
+            self.report({"ERROR"}, SAID["line"])
+            return {"CANCELLED"}
+        SAID["line"] = line
+        self.report({"INFO"}, line)
+        from . import maker_window
+        if maker_window.window() is not None:
+            maker_window.frame()
+        maker_window.redraw()
+        return {"FINISHED"}
+
+
+# -------------------------------------------------------------------------------------------------------- the page
+
+def _hint(layout, context, text: str) -> None:
+    from .ui import hint
+    hint(layout, context, text)
+
+
+def draw(layout, context) -> None:
+    """The Simple page's body (``ui_maker`` draws the tabs and the Floor plan step above it)."""
+    scene = context.scene
+    f = form(context)
+    box = layout.box()
+    col = box.column()
+    col.label(text="Make a workshop")
+    col.prop(f, "start", text="Start from")
+    if f.start == "PLAN":
+        _hint(col, context, "Draw the walls over your floor plan: switch to More, step 2 Walls.")
+    elif f.start == "PRESET":
+        _hint(col, context, "Ready-made workshops come with a later update.")
+    else:
+        c = col.column(align=True)
+        c.prop(f, "width")
+        c.prop(f, "depth")
+        c.prop(f, "eaves")
+        col.prop(f, "roof")
+        if f.roof != "flat":
+            col.prop(f, "pitch")
+        col.prop(f, "doors")
+        sub = col.row()
+        sub.enabled = False
+        sub.prop(f, "crane")
+        row = col.row()
+        row.scale_y = 1.4
+        row.operator("fresing.ws_make", icon="HOME", depress=True)
+    # one line that is always there: the panel stays still
+    have = MW.has_workshop(scene)
+    col.label(text=SAID["line"] or ("A workshop stands in the scene." if have else "No workshop yet."),
+              icon="INFO" if SAID["line"] else "NONE")
+    col.separator()
+    row = col.row(align=True)
+    row.prop(scene.fresing.maker, "detail", expand=True)
+    row = col.row()
+    row.scale_y = 1.2
+    row.enabled = bool(have) and bool(MW.machine_roots(scene))
+    row.operator("fresing.ws_machine", icon="ORIENTATION_GLOBAL")
+
+
+CLASSES = (FRMakerSimple, FRESING_OT_ws_make)

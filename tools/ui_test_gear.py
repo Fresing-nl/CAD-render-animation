@@ -13,6 +13,19 @@ set, the Client view (look only), Close and open again at the same size. Picture
         -p 0 0 2560 1440 --app-template fresing_render --enable-event-simulate --python tools/ui_test_gear.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "gear",
+    "checks": 42,
+    "run": "app",
+    "about": ('Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a '
+              'refused click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its '
+              'node, a node lights its point, Remove, a card, a swivel from the gear strip, Put on the load (the gear '
+              'drawn, the words), Take off, Save / Load a saved set, the Client view, Close and open again '
+              '(ui_test_gear.py)'),
+}
+
 import importlib
 import json
 import os

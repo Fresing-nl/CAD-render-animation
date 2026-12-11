@@ -44,6 +44,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
     back to 0 %"""
 
     bl_idname = "fresing.lead_play"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Play"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -132,6 +133,7 @@ class FRESING_OT_lead_test(bpy.types.Operator):
     so a built animation comes off first (Build & play brings it back)"""
 
     bl_idname = "fresing.lead_test"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Test"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -150,6 +152,7 @@ class FRESING_OT_lead_back_to_start(bpy.types.Operator):
     """Puts every lead motion back to 0 %: the machine stands where all its functions start"""
 
     bl_idname = "fresing.lead_back_to_start"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Back to start"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -223,6 +226,8 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
     screen"""
 
     bl_idname = "fresing.lead_keep_open"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
+    fr_form = "window"
     bl_label = "Keep open"
 
     def invoke(self, context, event):
@@ -247,6 +252,7 @@ class FRESING_OT_lead_edit(bpy.types.Operator):
     picking joints; set each joint's part of the slider; order, rename and test them"""
 
     bl_idname = "fresing.lead_edit"
+    fr_form = "window"
     bl_label = "Edit lead motions…"
 
     def invoke(self, context, event):
@@ -294,7 +300,7 @@ class FRESING_OT_lead_new(bpy.types.Operator):
 class FRESING_OT_lead_remove(bpy.types.Operator):
     """Deletes the lead motion picked in the list. The joints stay where they are; animation steps that use it say
     so when you Build. When other lead motions run it, it asks first: their bars of it go too, and their places stay
-    as pauses"""
+    as pauses. A multi-crane lift's slider: it asks first, then deletes the lift with its cranes' lead motions"""
 
     bl_idname = "fresing.lead_remove"
     bl_label = "Delete lead motion"
@@ -306,6 +312,11 @@ class FRESING_OT_lead_remove(bpy.types.Operator):
 
     def invoke(self, context, event):
         lm = lead_motions.active(context.scene)
+        from . import lifting_multi                 # task 0610: a multi-crane lift's slider = the lift
+        ask = lifting_multi.master_question(context.scene, lm) if lm is not None else ""
+        if ask and not bpy.app.background:
+            return context.window_manager.invoke_confirm(self, event, title=f"Delete “{lm.name}”?", message=ask,
+                                                         confirm_text="Delete the lift", icon="WARNING")
         ask = lead_motions.delete_question(context.scene, lm.name) if lm is not None else ""
         if ask and not bpy.app.background:      # task 0572b: other lead motions run it – ask first
             return context.window_manager.invoke_confirm(self, event, title=f"Delete “{lm.name}”?", message=ask,
@@ -315,6 +326,10 @@ class FRESING_OT_lead_remove(bpy.types.Operator):
     def execute(self, context):
         s = context.scene.fresing
         name = s.lead_motions[s.lead_index].name
+        from . import lifting_multi                 # task 0610: the lift's slider takes the lift with it
+        if lifting_multi.remove_master(context.scene, s.lead_motions[s.lead_index]):
+            self.report({"INFO"}, f"Deleted the multi-crane lift '{name}'")
+            return {"FINISHED"}
         changed = lead_motions.remove(context.scene, s.lead_index)
         if changed:
             self.report({"INFO"}, f"Deleted '{name}' and its bars in {', '.join(changed)}")

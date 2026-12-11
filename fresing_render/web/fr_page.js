@@ -11,7 +11,8 @@
 // ?turn=1 (auto-turn) ?soft=0 (tests: never judge the browser as drawing without a graphics card) ?fov=<deg>.
 // Task 0175: ?places=1 (the animated nodes' places into data-fr-places).
 // Task 0142: ?tubes=1 (the drawn cables' centre lines after each frame into data-fr-tubes, Blender world, for tests).
-// Task 0310: ?lead=<k>:<%>,… (lead motion k's slider at that position, as a link to it; the list order of ST.lead).
+// Task 0310: ?lead=<k>:<%>,… (lead motion k's slider at that position, as a link to it; the list order of ST.lead,
+// also for a lead motion that is not in the menu – task 0572e).
 //
 // Drawing (task 0134): at most 60 pictures a second (30 without a graphics card); a picture only when something
 // changed – the view moves, the animation, sea, vessel or rain plays, a menu choice, the window's size – and none
@@ -2199,19 +2200,67 @@
     var a = Math.min(Math.max(+r.start, 0), 100), b = Math.min(Math.max(+r.end, 0), 100);
     return a <= b ? [a, b] : [b, a];
   }
-  function rowValue(r, pct) {              // core/lead_motions.value
-    var w = rowWindow(r), sh;
+  function rowShare(r, pct) {              // core/lead_motions.share
+    var w = rowWindow(r);
     pct = Math.min(Math.max(+pct, 0), 100);
-    if (w[1] - w[0] < 1e-9) sh = pct >= w[1] ? 1 : 0;
-    else sh = ease(r.easing, (pct - w[0]) / (w[1] - w[0]));
-    return r.v0 + (r.v1 - r.v0) * sh;
+    if (w[1] - w[0] < 1e-9) return pct >= w[1] ? 1 : 0;
+    return ease(r.easing, (pct - w[0]) / (w[1] - w[0]));
   }
-  function motionValues(m, pct, out) {     // core/lead_motions.values: of two rows on a joint, the one further along
-    var rows = m.rows.slice().sort(function (a, b) { return rowWindow(a)[0] - rowWindow(b)[0]; }), seen = {};
-    rows.forEach(function (r) {
-      if (seen[r.j] && rowWindow(r)[0] > pct + 1e-9) return;
-      seen[r.j] = true;
-      out[r.j] = rowValue(r, pct);
+  function rowValue(r, pct) {              // core/lead_motions.value
+    return r.v0 + (r.v1 - r.v0) * rowShare(r, pct);
+  }
+  // Task 0572e: a row with ``m`` runs another lead motion (index in ST.lead.motions) over part of its range, through
+  // the row's window and easing (rule 1); of two entries for one joint the one whose window started last at or before
+  // the position wins (rule 2); 4 levels at most, a loop is left out (core/web3d_lead.motion_values is the twin).
+  function kidOf(r, path) {
+    return path.indexOf(r.m) >= 0 || path.length >= 4 ? null : leadMotions[r.m] || null;
+  }
+  function motionValues(m, pct, out, path) {
+    path = path || [m.k];
+    var cs = [];
+    m.rows.forEach(function (r, i) {
+      var a = rowWindow(r)[0];
+      if (r.m === undefined) { cs.push([a, i, r.j, rowValue(r, pct)]); return; }
+      var c = kidOf(r, path);
+      if (!c) return;
+      var sub = motionValues(c, +r.from + (+r.to - +r.from) * rowShare(r, pct), {}, path.concat([c.k]));
+      Object.keys(sub).forEach(function (j) { cs.push([a, i, j, sub[j]]); });
+    });
+    cs.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+    var seen = {};
+    cs.forEach(function (c) {
+      if (seen[c[2]] && c[0] > pct + 1e-9) return;
+      seen[c[2]] = true;
+      out[c[2]] = c[3];
+    });
+    return out;
+  }
+  function childPositions(m, pct, out, path) {   // pick 8: the children's own slider % (core/web3d_lead.child_positions)
+    path = path || [m.k];
+    var es = [];
+    m.rows.forEach(function (r, i) {
+      if (r.m === undefined) return;
+      var c = kidOf(r, path);
+      if (!c) return;
+      var a = rowWindow(r)[0], cp = +r.from + (+r.to - +r.from) * rowShare(r, pct);
+      es.push([a, i, c.k, cp]);
+      var sub = childPositions(c, cp, {}, path.concat([c.k]));
+      Object.keys(sub).forEach(function (k) { es.push([a, i, +k, sub[k]]); });
+    });
+    es.sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; });
+    var seen = {};
+    es.forEach(function (e) {
+      if (seen[e[2]] && e[0] > pct + 1e-9) return;
+      seen[e[2]] = true;
+      out[e[2]] = e[3];
+    });
+    return out;
+  }
+  function leafJoints(m, path, out) {
+    m.rows.forEach(function (r) {
+      if (r.m === undefined) { if (out.indexOf(r.j) < 0) out.push(r.j); return; }
+      var c = kidOf(r, path);
+      if (c) leafJoints(c, path.concat([c.k]), out);
     });
     return out;
   }
@@ -2246,13 +2295,17 @@
     leadNodes.forEach(function (e) { e.by.sort(function (a, b) { return a.J.apply - b.J.apply; }); });
     LEAD.motions.forEach(function (m, k) {
       var mo = { k: k, name: m.name, about: m.about || '', seconds: Math.max(0.1, +m.seconds || 4),
-                 rows: (m.rows || []).filter(function (r) { return leadJoints[r.j]; }),
+                 rows: (m.rows || []).filter(function (r) {
+                   return r.m === undefined ? leadJoints[r.j] : r.m >= 0 && r.m < LEAD.motions.length && r.m !== k;
+                 }),
+                 menu: m.menu !== false, stops: (m.stops || []).map(function (st) { return { name: String(st.name), at: +st.at }; }),
+                 fby: '',
                  ends: m.ends || ['0 %', '100 %'], at0: m.at == null ? 0 : +m.at, used: 0,
                  xview: m.xview ? String(m.xview) : '' };   // task 0480g: an exploded view (its own clip, applied first)
-      mo.j = mo.rows.map(function (r) { return r.j; });
       mo.pos = mo.at0;
       leadMotions.push(mo);
     });
+    leadMotions.forEach(function (mo) { mo.j = leafJoints(mo, [mo.k], []); });   // its joints, its children's too
     gltf.animations.forEach(function (clip, ci) {      // the animation's parts: back to the file's place
       if (LEAD_CLIPS[ci]) return;
       clip.tracks.forEach(function (tr) { var n = nodeOf(tr); if (n.o) restOf(n.o, mainNodes, mseen); });
@@ -2295,7 +2348,7 @@
     leadOn = false;
     leadPlay = null;
     jointVal = {};
-    leadMotions.forEach(function (m) { m.pos = m.at0; m.used = 0; });
+    leadMotions.forEach(function (m) { m.pos = m.at0; m.used = 0; m.fby = ''; });
     toRest(leadNodes);                     // the mixer puts the animation's own parts where they belong
     wake();
     changed('motions');
@@ -2310,6 +2363,12 @@
       if (!o.used || o.used !== leadUsed) o.used = ++leadUsed;
     });
     mo.pos = Math.min(Math.max(+pct || 0, 0), 100);
+    mo.fby = '';
+    var cp = childPositions(mo, mo.pos, {});                       // pick 8: the children's sliders follow
+    Object.keys(cp).forEach(function (k) {
+      var c = leadMotions[k];
+      if (c && c !== mo) { c.pos = Math.min(Math.max(cp[k], 0), 100); c.fby = mo.name; }
+    });
     if (!mo.used || mo.used !== leadUsed) mo.used = ++leadUsed;    // moved last
     leadSetOn();
     if (page.animated && !paused) page.paused = true;
@@ -2317,17 +2376,25 @@
     changed('motions');
     return true;
   };
-  page.playMotion = function (k) {         // ▶: to 100 % over the lead motion's seconds; at 100 % back to 0 %
-    var mo = leadMotions[k];
-    if (!mo) return false;
-    if (leadPlay && leadPlay.k === k) { leadPlay = null; changed('motions'); return false; }   // ▶ again: stop
-    var to = mo.pos >= 99.95 ? 0 : 100, ms = Math.abs(to - mo.pos) / 100 * mo.seconds * 1000;
+  function playFromTo(k, to) {             // plays the slider to ``to`` % over the lead motion's own pace
+    var mo = leadMotions[k], ms = Math.abs(to - mo.pos) / 100 * mo.seconds * 1000;
     page.setMotion(k, mo.pos);
     if (ms <= 1) { page.setMotion(k, to); return false; }
     leadPlay = { k: k, from: mo.pos, to: to, t0: performance.now(), ms: ms };
     wake();
     changed('motions');
     return true;
+  }
+  page.playMotion = function (k) {         // ▶: to 100 % over the lead motion's seconds; at 100 % back to 0 %
+    var mo = leadMotions[k];
+    if (!mo) return false;
+    if (leadPlay && leadPlay.k === k) { leadPlay = null; changed('motions'); return false; }   // ▶ again: stop
+    return playFromTo(k, mo.pos >= 99.95 ? 0 : 100);
+  };
+  page.playToStop = function (k, name) {   // task 0572e: a stop's chip – to that place at the same pace, and stay there
+    var mo = leadMotions[k], st = mo && mo.stops.filter(function (x) { return x.name === name; })[0];
+    if (!st) return false;
+    return playFromTo(k, Math.min(Math.max(st.at, 0), 100));
   };
   function stepLead(now) {
     var lp = leadPlay, f = Math.min(1, (now - lp.t0) / lp.ms);
@@ -2337,15 +2404,22 @@
   page.motionsBack = function () {         // Back to start: every slider to 0 %, the first one's values win (the app)
     leadPlay = null;
     for (var k = leadMotions.length - 1; k >= 0; k--) page.setMotion(k, 0);
+    leadMotions.forEach(function (m) { m.fby = ''; });
   };
   page.movedBy = function (k) {            // the lead motion that set one of k's joints after it ('' = none)
     var mo = leadMotions[k], who = null;
-    if (!mo || !mo.used) return '';
-    leadMotions.forEach(function (o) {
+    if (!mo) return '';
+    if (mo.used) leadMotions.forEach(function (o) {
       if (o !== mo && o.used > mo.used && (!who || o.used > who.used) &&
           o.j.some(function (x) { return mo.j.indexOf(x) >= 0; })) who = o;
     });
-    return who ? who.name : '';
+    return who ? who.name : mo.fby;        // a child that follows a composite says so (pick 8)
+  };
+  page.motionValues = function (k, pct) {  // tests: what lead motion k gives each joint at pct (core/web3d_lead.motion_values)
+    return leadMotions[k] ? motionValues(leadMotions[k], +pct, {}) : null;
+  };
+  page.childPositions = function (k, pct) { // tests: the children's own % when k stands at pct
+    return leadMotions[k] ? childPositions(leadMotions[k], +pct, {}) : null;
   };
   page.leadState = function () {           // tests, the PC check: the sliders and the joints' values now
     if (!LEAD) return null;
@@ -2354,7 +2428,7 @@
              joints: leadJoints.map(function (J) { return jv[J.j] === undefined ? null : jv[J.j]; }),
              motions: leadMotions.map(function (m, k) {
                return { name: m.name, pos: Math.round(m.pos * 1000) / 1000, used: m.used, movedBy: page.movedBy(k),
-                        xview: m.xview };
+                        xview: m.xview, menu: m.menu, stops: m.stops };
              }) };
   };
 

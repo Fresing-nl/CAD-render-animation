@@ -1,0 +1,265 @@
+# 0604a–f – Slings round a part W3: in the app (six pieces)
+
+**Started by:** lead, 11 Dec 2026 (study 0504 picks; core 0602 = 0.2.460, looks 0603 = 0.2.464; prep P0604
+`tasks/0604_prep/` – DESIGN, BRIEF-DRAFT, `results/times.json`, prototype on `prep/0604-slings-in-app`) · **Pieces and
+models:** each piece's header below.
+
+## Lead's review (11 Dec) – read first
+
+**The owner's answers (11 Dec 21:1x, DESIGN.md "Questions for the owner" – all four as the prep recommended):**
+1. **Lift points and slings round a part in one set: refused in plain words for now** ("Use lift points or slings
+   round a part in one set, not both – for now"); a later task (row **0656**).
+2. **Slings round a part from a spreader's hooks: refused in words for now**; follow-up **W4** (row **0655**: 0602's
+   core hangs spreader + wraps as two bodies, then the window allows it).
+3. **After a model update the wrap is made again by itself** (the spot is kept by uid, the wrap derived, ~30 ms a sling).
+4. **The sling's plane: a typed angle with ‹ 15° › buttons**; a drag in the view is a later item.
+
+**The lead's answers (DESIGN.md "For the lead"):**
+5. **0603's mesh function is `core/lifting_shapes.sling_round_part(path, seats=None, detail="near", outline=None)`**
+   → `{"textile", "steel", "fittings", "pads"}` (each a Mesh or None; `detail` "near" / "far"; the textile and pads
+   carry `attrs["normal"]`, `fr_sling`, `fr_sling_w` for the look). **Pass `outline=`** – the part's section where the
+   sling goes round it, points in the path's frame (0603's open point: without it a snug choke on a hexagon is 2.6 mm
+   off, with it 0.9 mm). No new function in 0603's file; the draft's `wrap_sling` name is dropped.
+6. **0602's `part` / `spot` node keys live only in a solving copy:** 0604b (owner of `core/lifting_set.py`) says so in
+   `lifting_set`'s docstring; 0604a adds a test that a set written back after Put on holds neither key.
+7. **No Heavy line** (the wrap's cost grows with the part's mesh, not the model); 0604c measures the preview on the
+   Stress model's largest part and writes it in its report.
+
+**Order** (0585 rules – one owner per file):
+
+```
+0604a (API)  ∥  0607 (own gear O3)  ──►  0604b canvas ∥ 0604c click ∥ 0604d settings ∥ 0604e rigging  ──►  0604f visible
+```
+
+- **0604a can start now**, beside **0607** (no shared file: 0607 owns `lifting_rig.py`, `core/lifting_set.py`'s lookup,
+  `gear_window.py`'s card line; 0604a owns new `blender/lifting_wrap.py`, `props.py` additions, `lifting.py` one line,
+  `core/lifting_wrap.py` additive).
+- **0604b, c, d, e start when 0604a and 0607 are both merged** (b: `core/lifting_set.py`, c: `gear_window.py`, e:
+  `lifting_rig.py` – all three are 0607's files today). Four start sentences together.
+- **0604f** after 0604b–e.
+- Each piece takes from the prep branch what it names (`git show origin/prep/0604-slings-in-app:<file>`); **never merge
+  that branch** (it holds a merge of 0602's unfinished branch).
+- **Wave 0:** 0585c / e / d3 are merged – a tour stop goes in its own `tour_sets/<set>.py`, classes by a `CLASSES` tuple
+  (`blender/registry.py`), never `__init__.py`'s list. **0585d1 (PC-check lines one file per area) and 0585d2 (the
+  function list one file per family) are running:** if they have merged when 0604f starts, its PC-check line goes in
+  `pccheck/lines/<area>.py` and its function entry in `core/functions/lifting.py`; otherwise in the one file each.
+- **Running beside (11 Dec 21:4x):** 0637 and 0627b add to `props.py` / `fields.json` too (additions only – whoever
+  merges second merges `main`, re-records `fields.json`); 0620b–d (workshop), 0653 (CI), 0585d1 / d2, 0647 – no file
+  of this task. The claim: `python3 tools/ci_status.py --claim --when-free` (0584b's queue – never `--claim` alone).
+
+---
+
+## 0604a – Slings round a part W3 P0: the app's API (the stored end, solve, draw, model update, balance)
+
+**Who:** worker · **Status:** running (11 Dec) · **Branch:** `task/0604a-wrap-api`
+**Model:** Opus · effort High · **Area:** new `blender/lifting_wrap.py`, `blender/props.py` (additions only),
+`tests/data/compat/fields.json`, `blender/lifting.py` (one line in `after_model_update`), `core/lifting_wrap.py`
+(additive: `balance`), new `tests/test_lifting_wrap_app.py`, new `tests/test_lifting_wrap_balance.py`.
+
+### Goal
+The calls every other W3 piece uses: a sling's end stored on the load, the sling worked out round the part by 0602's
+core and drawn with 0603's shapes, riding with the part, kept through a model update – in code and tests, no buttons.
+
+### Background
+- DESIGN.md "Interfaces" is the contract: `FRLiftWrap` (4 choices + name, kinds for `fields.json`), the functions of
+  `blender/lifting_wrap.py`, `core/lifting_wrap.balance`, the end's choices as keys in the set text.
+- Take from the prep branch: `fresing_render/blender/lifting_wrap.py` (prototype – every function of the table; replace
+  `band_mesh` by **`lifting_shapes.sling_round_part(path, seats, detail, outline=)`** – answer 5 above),
+  `FRLiftWrap` + `wraps` in `props.py`, its `fields.json` lines, `tests/test_lifting_wrap_prep.py` (rename, keep every
+  check) and `tools/make_test_wrap.py` (the tests write the model to a temporary folder until 0604f commits the STEP).
+- Measured on the prep branch (`results/times.json`, web machine): preview 2.7–4.7 ms, Put on 28–54 ms, balance
+  0.36–0.55 s.
+- A saved field only adds (CLAUDE.md 6: new fields under new names; an enum with explicit numbers).
+
+### Do
+1. `FRLiftWrap` + `FRLiftLoad.wraps` (additions only); `tools/compat_fields.py --record`, kinds as DESIGN.md.
+2. `blender/lifting_wrap.py` from the prototype; `draw` with 0603's `sling_round_part` (both detail levels, the
+   props-for-scale switch), **its `outline=` from the part's section at the spot**, the pieces' looks from 0603's look
+   keys; the mesh cache dropped at `load_post`.
+3. `core/lifting_wrap.balance` – plain Python, its own tests (one end, two ends, an end that cannot level: says so).
+4. `lifting.after_model_update` calls `lifting_wrap.after_model_update` (spots by uid; amber "Pick the spot again" /
+   red "The part is gone"; a set that was put on is put on again by itself – answer 3).
+5. A test that a set written back after Put on holds no `part` / `spot` keys (answer 6).
+
+### Done when
+- [ ] The prototype's 10 checks green under their new names, + balance's core tests, + a drawn wrap uses 0603's pieces
+      with `outline=` (a test: nothing of the sling inside the part's section)
+- [ ] `fields.json` marked; `test_compat_fields.py` green
+- [ ] 0602's, 0603's and 0546's tests unchanged and green
+- [ ] Report: times measured again (same machine kind); merged with a version (CLAUDE.md 7) – nothing visible yet, no
+      PC-check line, no tour stop (0604f)
+
+### Not in this task
+Any button, the canvas, the window's click, Rigging (0604b–e); `core/lifting_shapes.py` (0603's – call it, don't change
+it; a fault there goes in the report).
+
+---
+
+## 0604b – Slings round a part W3 P1: the canvas (Round a part and Web sling as nodes, pictures)
+
+**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604b-wrap-canvas`
+**Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_layout.py`, `blender/gear_nodes.py`,
+`core/lifting_pictures.py`, `blender/gear_pictures.py`, their tests.
+
+### Goal
+"Round a part" and "Web sling" sit in the gear strip and on the canvas like every other node; the canvas never lets
+the user build a set the core refuses.
+
+### Background
+- Today the canvas **drops** both kinds silently (no node class: they are in 0602's `LS.LATER`); `gear_layout.decide`
+  says "The round a part is full" and lets a shackle between a sling and its round part (DESIGN.md "In short").
+- Owner's pick 1 (0504): "Round a part" is an end node, beside "Lift point".
+- 0607 changed `core/lifting_set.py`'s lookup (project → library → built-ins) – build on it, don't redo it.
+
+### Do
+1. `lifting_set`: both kinds from `LATER` into `LEGS` / `KINDS`; templates "round part" and "2 round part"; the
+   docstring line on `part` / `spot` (answer 6).
+2. `gear_layout.decide`: nothing below a round part ("Round a part is an end: nothing hangs below it"); a round part
+   only right below a sling (round, web or chain), never below a shackle or a ring; no connector put between them;
+   **a set mixing lift points and round parts refused** ("Use lift points or slings round a part in one set, not both
+   – for now"); **round parts below a spreader refused** ("Slings round a part from a spreader's hooks come later –
+   hang them from the hook for now"); `STRIP` (group "Ends": Lift point, Round a part; Web sling under slings),
+   `DEFAULTS`, `next_letter` counts round parts.
+3. `gear_nodes`: classes, Shift+A families, `short_name` ("A · choke · picked" / "A · pick the spot"), the dot from the
+   end's rating (`lifting_wrap.check_spots` + the last put-on result).
+4. Pictures of both from 0603's shapes; `SHAPES_VERSION` + 1.
+
+### Done when
+- [ ] A set with web slings and round parts survives `GN.build` → `GN.graph` unchanged (a test that failed before)
+- [ ] Every refusal above has a test; the words are the ones above
+- [ ] Gear pictures of both, looked at small (one crop each in the report); merged with a version
+
+### Not in this task
+The window's click and the end's settings (0604c, 0604d).
+
+---
+
+## 0604c – Slings round a part W3 P2: the click on the part, the plane preview, Put on the load
+
+**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604c-wrap-click`
+**Model:** Opus · effort High · **Area:** `blender/gear_window.py`, `core/gear_points.py`, their tests.
+
+### Goal
+With a round-part end selected, the load's view lights the section under the mouse and one click puts the sling's spot
+there (pick 2); Put on the load draws the slings, only red checks stop it (pick 4).
+
+### Background
+- 0546's hole picking is the pattern (`look`, `pick`, `pick_ray`, `click`, `hover_event`, `markers`, `draw_view`).
+- `lifting_wrap.preview` gives the outline + plane normal (2.7–4.7 ms a move on the test pipe); `pick` stores the end.
+- 0607 added a line to the gear window's card ("A newer … is in your library") – keep it.
+
+### Do
+1. `gear_points.target` with round-part ends (DESIGN.md); its words for a wraps-only set.
+2. `look` / `click`: a round-part target takes any face of a load part (refusals "Not the load – …", "The cut through
+   the part is not closed here – click on its body"), one undo step per click (`GN._push`).
+3. `draw_view`: the section outline + a faint plane disc in the hover look; a marker per wrap with its letter.
+4. `put_on` / `take_off` / `unbind_missing` / `clear_points` with wraps; the two refusals of answers 1–2 also here, in
+   the same words as 0604b's.
+5. Measure the preview on the Stress model's largest part (answer 7); throttle the hover if above ~20 ms.
+
+### Done when
+- [ ] Click → stored end → Put on → drawn sling, through the window's own functions (bpy-module test)
+- [ ] The refusals tested; Ctrl+Z of a click takes the spot back
+- [ ] Preview times in the report (test pipe, the Stress model's largest part); merged with a version
+
+### Not in this task
+The end's settings page (0604d), Rigging (0604e).
+
+---
+
+## 0604d – Slings round a part W3 P3: the end's settings, Over the balance point, the cards
+
+**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604d-wrap-settings`
+**Model:** Sonnet · effort Medium · **Area:** `blender/ui_gear.py`, `blender/ops_gear.py`, their tests.
+
+### Goal
+The selected round-part end shows its few choices – hitch, wraps, turn of the plane, choke point, pads – and the
+button **Over the balance point** (0504 picks 3 and 5).
+
+### Background
+- The choices are keys of the end node in the set's text (DESIGN.md); a WindowManager property is not saved, so each
+  value goes through an operator that writes the set and pushes one undo step.
+- `lifting_wrap.balance` moves the end along its part (0.36–0.55 s on the test pipe).
+- The turn of the plane is typed with ‹ 15° › buttons (answer 4); no drag.
+
+### Do
+1. `fresing.gear_end_set(node, key, value)`, `fresing.gear_end_balance`, `fresing.gear_end_repick` – one undo step
+   each, refused in the Client view (`GN.lock_on`), tooltips.
+2. The rows in the words page (DESIGN.md "The window"): Choke | Basket · Once | Twice · ‹ 15° [0°] 15° › · Towards the
+   hook | Where I put it · ☐ Pads on the edges · Over the balance point · Pick the spot again · the end's check lines.
+3. Cards "Sling round a part" and "2 slings round a part" (`ops_gear.CARDS`, templates from 0604b).
+
+### Done when
+- [ ] Each setting written to the set and undone by one Ctrl+Z (tests)
+- [ ] Balance: the test pipe's two chokes level within 0.1° through the button
+- [ ] `tools/tooltip_report.py` clean for the new buttons; a screenshot of the page checked; merged with a version
+
+### Not in this task
+The canvas (0604b), the click (0604c).
+
+---
+
+## 0604e – Slings round a part W3 P4: Hang on the hook, Rigging and the plan
+
+**Who:** worker · **Status:** waits – after 0604a and 0607 · **Branch:** `task/0604e-wrap-rigging`
+**Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `blender/ui_lifting.py` (Rigging's list block
+only), `core/lifting_sheet.py`, their tests.
+
+### Goal
+A load put on with slings round it hangs on the crane's hook like a load on lift points – the slings drawn to the hook,
+riding with the lift path – and the plan lists them with their hitch.
+
+### Background
+- `lifting_rig.solve` reads `ld.points` (lift points) today; `lifting_wrap.solve(scene, ld, hook=…)` gives the hang.
+- The prototype proved: the drawn leg ends on the hook within 2 cm and follows the hook (`RG._attach`).
+- 0607 changed `lifting_rig.py` (own gear drawn with its model, the lookup) and 0610 (multi-crane, 0.2.467) is merged –
+  build on both.
+
+### Do
+1. `solve`: a set with round-part ends → `lifting_wrap.solve` with the crane's hook; `_draw` draws the wraps (not
+   bars); `rigging_mass`, `results`, `check_hang` include the slings and their ratings.
+2. Rigging's list: a row per wrap ("Sling A round PIPE – choke 120°, 1.60 t").
+3. The plan sheet: web slings in the gear list, the hitch and its factor on each sling round a part.
+4. Multi-crane (0610): a load on two cranes with slings round it – the same refusal words as a spreader's (W4 later),
+   unless 0610's sets already hand each crane its own ends (say which in the report).
+
+### Done when
+- [ ] Hang on the hook with two chokes: tilts, sling forces and ratings as `LW.solve` gives them (test)
+- [ ] The lift path plays with the slings on (nothing per frame – test the frames)
+- [ ] The plan's gear list shows the slings (test on the sheet's text); merged with a version
+
+### Not in this task
+The window (0604c, 0604d).
+
+---
+
+## 0604f – Slings round a part W3 P5: test model, tour, PC check, guide, real-app test
+
+**Who:** worker · **Status:** waits – after 0604b, c, d, e · **Branch:** `task/0604f-wrap-visible`
+**Model:** Opus · effort Medium · **Area:** `tools/make_test_wrap.py`, `tests/data/test_wrap.step`,
+`fresing_render/data/test_wrap.step`, the tour (`tour_sets/lifting_wrap.py`, stop "lifting_wrap"), the PC-check line
+`lifting.wrap` (`pccheck/lines/<area>.py` if 0585d1 merged, else `pccheck/checks.py`), the function entry "Slings round
+a part" (`core/functions/lifting.py` if 0585d2 merged, else `core/functions.py`), `docs/USER-GUIDE.md` + `docs/img/`,
+`docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`, `tools/ci_check_pccheck.py`, `tools/ci_real_app.py`, new
+`tools/ui_test_wrap.py`, `docs/TOOLTIPS-TODO.md`, `CHANGELOG.md`.
+
+### Goal
+The owner can find, learn and check the feature: a tour stop, a PC-check line, a guide section, a real-app test.
+
+### Do
+1. The test model from the prep's maker (copy to both folders, byte check).
+2. Tour set "lifting_wrap" (the pipe, two chokes put on and hung): stop "Slings round a part" with a number check; 0
+   clashes (`test_tour_clash.py`); raise `MIN_LINES_TOUR`, `MIN_CHECKS["tour"]`; version fields.
+3. PC check `lifting.wrap` (click by ray, Put on, the angle and rating, a picture); `MIN_LINES_FULL` + 1.
+4. Function entry (`lifting-wrap` anchor, the window, tour stop, PC line), guide section with pictures (2560 px wide
+   window shots + 100 % crops of a sling), SEARCH-WORDS ("choke", "basket", "round a pipe"), a guide question in the
+   top 3.
+5. `tools/ui_test_wrap.py`: open the window, drag "Sling round a part" in, click the pipe, Put on, Ctrl+Z.
+6. An **Owner's check** in the report: numbered, click by click, on his PC.
+
+### Done when
+- [ ] Tour, PC check, functions, guide, real-app test green on GitHub; the precheck's lists satisfied
+- [ ] Screens of the window with a sling put on, looked at small; merged with a version
+
+### Not in this task
+Anything in 0604a–e's files: a fault there goes back as a follow-up row.

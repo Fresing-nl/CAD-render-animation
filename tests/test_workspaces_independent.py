@@ -50,9 +50,20 @@ BUILT_IN = ("Essentials", "All functions", "CNC & machining", "Offshore & cable 
 _BEFORE: dict = {}           # Blender as it was before the extension was registered (handlers, the patched draws)
 
 
+def _ours(h) -> bool:
+    return str(getattr(h, "__module__", "") or "").startswith("fresing_render")
+
+
 def _handler_counts() -> dict:
-    return {n: len(getattr(bpy.app.handlers, n)) for n in dir(bpy.app.handlers)
+    """Blender's handlers that are not the app's, per list. (Task 0583d: counted with the app's, a handler that an
+    earlier test file in the same process left behind was taken for Blender's own, and switching off removed it.)"""
+    return {n: sum(1 for h in getattr(bpy.app.handlers, n) if not _ours(h)) for n in dir(bpy.app.handlers)
             if isinstance(getattr(bpy.app.handlers, n), list)}
+
+
+def _our_handlers() -> list:
+    return [f"{n}: {getattr(h, '__name__', h)}" for n in dir(bpy.app.handlers)
+            if isinstance(getattr(bpy.app.handlers, n), list) for h in getattr(bpy.app.handlers, n) if _ours(h)]
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -1633,6 +1644,7 @@ def test_zz_switching_the_extension_off_leaves_blender_as_it_was():
     fresing_render.unregister()
     try:
         assert _handler_counts() == _BEFORE["handlers"]
+        assert _our_handlers() == []                         # none of the app's handlers is left behind
         assert bpy.types.TOPBAR_HT_upper_bar.__dict__.get("draw_left") is _BEFORE["draw_left"]
         # Blender's own: the first append to a menu turns its draw into a wrapper for good (``_dyn_ui_initialize``);
         # then only Blender's draw may be left in it. (Task 0583a: run first in a process, the menu had no wrapper at
@@ -1649,7 +1661,7 @@ def test_zz_switching_the_extension_off_leaves_blender_as_it_was():
         fresing_render.register()
     assert not any(panels.is_open(s) for s in places.SECTIONS)                     # at register: sections folded
     assert panels.tab() == "ALL" and len(_operators()) > 300
-    assert _handler_counts() != _BEFORE["handlers"]
+    assert _our_handlers() != []                                                  # registered again
 
 
 @FINDING(reason="FINDING 9: switching the extension off while the Client view is on leaves "

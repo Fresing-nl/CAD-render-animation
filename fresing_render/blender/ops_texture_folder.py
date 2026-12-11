@@ -97,6 +97,7 @@ class FRESING_OT_library_add_texture_size(bpy.types.Operator):
     folder's name; 1 m when it says nothing. Then Add makes the material"""
 
     bl_idname = "fresing.library_add_texture_size"
+    fr_form = "popup"                 # one number: the real size of a texture folder's picture, then Add (task 0509)
     bl_label = "Real size of the texture"
     bl_options = {"REGISTER", "INTERNAL"}
 
