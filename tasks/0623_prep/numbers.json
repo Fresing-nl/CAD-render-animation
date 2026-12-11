@@ -1,0 +1,88 @@
+{
+ "add_s": 1.095,
+ "clear_grid_12m_32t": {
+  "hook_high": 9.65,
+  "hook_low": 0.8,
+  "lamp": 0.104,
+  "rail_z": 9.03,
+  "side": 0.1,
+  "span": 7.73,
+  "top": 0.55
+ },
+ "clear_none_6m_5t": {
+  "hook_high": 3.0,
+  "hook_low": 0.8,
+  "lamp": 0.105,
+  "rail_z": 3.66,
+  "side": 0.1,
+  "span": 17.02,
+  "top": 0.55
+ },
+ "clear_walls_7m_50t": {
+  "hook_high": 4.19,
+  "hook_low": 0.8,
+  "lamp": 0.103,
+  "rail_z": 3.42,
+  "side": 0.33,
+  "span": 16.49,
+  "top": 0.55
+ },
+ "clear_walls_8m_10t": {
+  "hook_high": 6.4,
+  "hook_low": 0.8,
+  "lamp": 0.103,
+  "rail_z": 5.77,
+  "side": 0.33,
+  "span": 16.56,
+  "top": 0.55
+ },
+ "crane_is_a_machine_root": true,
+ "crowd_add_s": 4.201,
+ "crowd_eaves_s": 0.149,
+ "crowd_eaves_sync": {
+  "made": 0,
+  "models": 0.1398,
+  "moved": 0,
+  "plan": 0.0006,
+  "remade": 1,
+  "removed": 0
+ },
+ "crowd_two_changes_one_held_s": 0.017,
+ "crowd_untouched_s": 0.01,
+ "crowd_untouched_sync": {
+  "made": 0,
+  "models": 0.0013,
+  "moved": 0,
+  "plan": 0.0006,
+  "remade": 0,
+  "removed": 0
+ },
+ "eaves_change_s": 0.538,
+ "eaves_change_sync": {
+  "made": 0,
+  "models": 0.0965,
+  "moved": 0,
+  "plan": 0.4337,
+  "remade": 1,
+  "removed": 0
+ },
+ "first": {
+  "brackets": 6,
+  "length": 29.6,
+  "rail_z": 5.771,
+  "span": 16.56,
+  "triangles": 34740
+ },
+ "narrow_bay_problem": [
+  "The crane does not fit between the columns: 5.59 m, and a crane needs at least 5.68 m.",
+  "The lamps of \"Workshop\" hang in the crane's way: a lamp drop of 0.41 m or less keeps them above it."
+ ],
+ "plan_two_cranes_s": 0.066,
+ "two_corner_moves_s": 0.215,
+ "two_cranes": {
+  "a_reach_end": 35.18,
+  "a_travel": 31.41,
+  "b_parked_from": 35.98,
+  "b_travel": 31.41
+ }
+}
