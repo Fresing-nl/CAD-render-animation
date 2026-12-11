@@ -325,6 +325,24 @@ def test_set_kind_and_set_look_change_the_material():
     assert MT().slot_kind(sc2, 4) == "concrete" and not MT().set_kind(sc2, 4, "mud")
 
 
+def test_the_weather_wraps_the_terrain_and_stays_after_a_new_kind():
+    """Task 0627b (the worker): rain and snow show on the terrain – its material joins "FR weather", porous like soil,
+    and keeps it when a new ground kind makes the tree again."""
+    from fresing_render.blender import weather_look as WL
+    sc = _scene()
+    MT().make(sc, 40.0, 40.0, 1.0)
+    mat = MT().tiles(sc)[0].data.materials[0]
+    assert mat.get(WL.TERRAIN_MAT) and WL.porous(mat) > 0.5
+    assert not WL.is_wrapped(mat)                           # the weather is off: the tree as made
+    sc[WL.WET] = 0.6
+    WL.apply(sc, True)
+    assert mat in WL.target_materials(sc) and WL.is_wrapped(mat)
+    assert MT().set_kind(sc, 3, "snow")
+    assert WL.is_wrapped(mat)                               # made again in place, wrapped again
+    WL.apply(sc, False)
+    assert not WL.is_wrapped(mat)
+
+
 def test_hills_keep_the_machine_flat():
     sc = _scene()
     _model(sc, at=(5.0, 5.0, 0.0))

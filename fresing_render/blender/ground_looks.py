@@ -155,7 +155,19 @@ def material(t: T.Terrain, mat=None, slots: int = T.SLOTS) -> bpy.types.Material
     links.new(shader, out.inputs["Surface"])
     mat[MAT_KEY] = key
     mat.diffuse_color = (*G.swatch(looks[0]), 1.0)     # the solid view's colour
+    _weather(mat)
     return mat
+
+
+def _weather(mat) -> None:
+    """The "FR weather" group (snow, wet – ``weather_look.py``) goes after the mix again whenever the tree was made
+    again, while the weather is on (otherwise its next ``apply`` wraps it): soil darkens a lot when wet."""
+    from . import weather_look as WL
+    mat[WL.TERRAIN_MAT] = True
+    scene = getattr(bpy.context, "scene", None)
+    if scene is not None and WL._active(scene) and WL.wanted(mat) and not WL.is_wrapped(mat):
+        WL.node_group(*WL.needed(scene))
+        WL.wrap(mat)
 
 
 def slot_groups(mat) -> list:

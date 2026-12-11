@@ -227,6 +227,9 @@ def register():
     own_gear_view.register()                 # task 0606: Make lifting gear (its fields, drawing, keys)
     from .blender import maker_workshop
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
+    from .blender import maker_terrain, maker_map
+    maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
+    maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -336,6 +339,9 @@ def unregister():
     own_gear_view.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_terrain, maker_map
+    maker_map.unregister()
+    maker_terrain.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane
