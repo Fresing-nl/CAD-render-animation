@@ -6077,7 +6077,7 @@ class FRMakerOutdoor(bpy.types.PropertyGroup):
         items=[("3D", "3D", "The ground in 3D, as you turned the view", "VIEW3D", 0),
                ("MAP", "Map", "A map from above: the ground kinds in colour, hill shading and height lines every 1 m",
                 "IMAGE_DATA", 1),
-               ("CAMERA", "Through the camera", "Through the scene's camera, as the picture will show it",
+               ("CAMERA", "Camera", "Through the scene's camera, as the picture will show it",
                 "CAMERA_DATA", 2)])
     pad_margin: FloatProperty(
         name="Pad margin", min=0.0, max=50.0, subtype="DISTANCE", unit="LENGTH",

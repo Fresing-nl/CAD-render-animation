@@ -5,7 +5,7 @@ Steps top to bottom: **1 Ground area** (Size, Make terrain; More: typed size, De
 Remove), **2 Shape** (Hills…, the brushes as a row of icons, Size, Strength; More: Hardness, Spacing, Pen pressure,
 Flatten's typed height, the pad's margin and slope; always Fit the pad to the machine with its state), **3 Ground**
 (the 8 ground kinds as swatches – a click picks one and starts Paint –, Paint / Erase; More: the picked kind and the
-ragged edge), **4 View** (3D · Map · Through the camera), then greyed lines for what comes later. Steps 2–4 only
+ragged edge), **4 View** (3D · Map · Camera), then greyed lines for what comes later. Steps 2–4 only
 with a terrain. Lengths through ``core/units.py``. The panel stays still: a state that comes and goes sits on a row
 that is always drawn (CLAUDE.md 6).
 """
@@ -191,9 +191,7 @@ def _slot_name(t, i: int) -> str:
 def draw_view(col, context) -> None:
     o = context.scene.fresing.maker.outdoor
     _box_title(col, "4", "View")
-    row = col.row(align=True)                     # short words: the full names are cut at the window's width
-    for key, text in (("3D", "3D"), ("MAP", "Map"), ("CAMERA", "Camera")):
-        row.prop_enum(o, "view", key, text=text)
+    col.row(align=True).prop(o, "view", expand=True)
 
 
 def draw_later(col, context) -> None:

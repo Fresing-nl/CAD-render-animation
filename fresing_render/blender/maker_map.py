@@ -1,5 +1,5 @@
 """Task 0627b (P3): the terrain's Map view in the Surroundings maker's window – contour lines, hill shading and the slots'
-colours drawn from above as a texture over the terrain, plus the view switch 3D | Map | Through the camera.
+colours drawn from above as a texture over the terrain, plus the view switch 3D | Map | Camera.
 
 * ``view(scene)`` / ``set_view(scene, mode)`` – "3D", "MAP" or "CAMERA"; kept per scene name in memory, never saved.
 * ``show(scene, on)`` / ``is_on(scene)`` – the map on or off (MAP turns it on, the other two off).
