@@ -95,7 +95,7 @@ Anything the user sees. The first visible build is 0620.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 10–11 Dec 2026, branch `claude/admiring-mendel-ni364e`. Version **VERSION**.
+**Chat / date:** Claude Code on the web, 10–11 Dec 2026, branch `claude/admiring-mendel-ni364e`. Version **0.2.457**.
 
 **What changed:**
 

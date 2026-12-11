@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.457 – 11 Dec 2026 – Workshop maker: the groundwork for walls, rooms and roofs (task 0618)
+
+Nothing new to see in the app yet. This version brings the part of the coming **Surroundings maker > Workshop** that
+works a workshop out from its settings: walls with clean corners, rooms, flat / pitched / mono-pitch roofs with roof
+lights, doors and windows, columns and lamps – and the step that finds the walls and door gaps on the wall layer of a
+floor plan. The window, the drawing tools and the looks follow in the next versions.
+
 ## 0.2.456 – 11 Dec 2026 – Groundwork for lifts with two or three cranes (task 0609)
 
 - **Nothing new to see yet.** This version holds the calculation behind lifts with more than one crane; the window,
