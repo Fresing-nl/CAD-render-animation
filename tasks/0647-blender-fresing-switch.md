@@ -1,6 +1,6 @@
 # 0647 – The Blender / Fresing switch at the top bar's right end (0297 picks: look B, slide 150 ms, words)
 
-**Who:** worker · **Status:** open – can start (0585c merged 0.2.451; read the Lead's addition first) · **Branch:** `task/0647-blender-fresing-switch`
+**Who:** worker · **Status:** running (web, 11 Dec) · **Branch:** `claude/focused-tesla-alrx9z`
 **Started by:** lead, 10 Dec 2026 23:1x (owner's pick `0297 pick: look B · slide 150 ms · logo words`, note: "The
 performance should be very good also in heavy models") · **Model:** Opus · effort Medium
 **Area:** `blender/ui_topbar.py` (the button, right region only), `blender/quiet.py` (full Blender's right part keeps
