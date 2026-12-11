@@ -78,6 +78,8 @@ def register():
     from .blender import import_settings
     import_settings.register()               # task 0340: the import settings window's rows
     decals.register()
+    from .blender import screens
+    screens.register()                       # task 0579b0: the screens' settings and their own handlers
     from .blender import welds
     welds.register()                         # task 0319: the welds' settings (before the panels that draw them)
     from .blender import measure
@@ -457,6 +459,8 @@ def unregister():
     welds.unregister()
     from .blender import measure
     measure.unregister()
+    from .blender import screens
+    screens.unregister()                     # task 0579b0
     decals.unregister()
     from .blender import import_settings
     import_settings.unregister()
