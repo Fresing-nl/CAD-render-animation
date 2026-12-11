@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.470 – 11 Dec 2026 – Slings round a part: the groundwork (task 0604a)
+
+Nothing to see yet: the app can now keep a sling that goes round a part of the load (a pipe, a beam) in the project,
+work out how it hangs, draw it with the sling's own look and keep it through a model update. It can also slide one
+such sling along its part until the load hangs level. The buttons, the picture in the Lifting gear window and the
+clicks on the load follow in the next tasks.
+
 ## 0.2.469 – 11 Dec 2026 – The function list in one file per family (task 0585d2)
 
 Nothing changes for you: the list of the app's functions moved from one 1,600-line file into one file per family

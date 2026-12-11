@@ -1248,3 +1248,75 @@ def wrap_ends(graph, groups=None) -> list:
         top = g.parent(leg) if leg else None
         out.append((n, g.node(leg) if leg else None, g.node(top) if top else None))
     return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 10. Over the balance point (task 0604a, the owner's pick 3 of study 0504)
+
+LEVEL = 0.05                   # degrees: the search stops when the part's axis is this close to level
+LEVEL_SAID = 0.1               # degrees: more than this left after the search is said in words
+BALANCE_STEP = 0.02            # m: the search's first step along the part
+
+
+def _fresh(e: End, spot=None) -> End:
+    """A copy of an end with nothing worked out yet (a choke's ``held`` place too), at ``spot`` when given."""
+    import dataclasses
+    return dataclasses.replace(e, spot=np.asarray(e.spot if spot is None else spot, float), held=None, sec=None,
+                               curve=None, wrap=None, points=[], lengths=[], leg_names=[], edges=[], overhang=0.0,
+                               timings={})
+
+
+def pitch_of(pose, axis) -> float:
+    """The part's axis (rest frame) against the level once hung (degrees, + = the axis's end up). Its roll about the
+    axis is no tilt a sling moved along the part can fix."""
+    R = np.asarray(pose, float)[:3, :3]
+    return math.degrees(math.asin(max(-1.0, min(1.0, float((R @ _unit(axis))[2])))))
+
+
+def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14) -> tuple:
+    """Over the balance point: how far the end ``ends[index]`` must move along its part (along its plane's normal, m)
+    for the load to hang level, and the pitch left (degrees). One end: under the CoG first, then the same search;
+    two or more: a secant search on the pitch – a few solves. Raises ``WrapError`` in words when moving that end
+    cannot level the load (it would leave the part, or the pitch does not follow it)."""
+    ends = list(ends)
+    if not ends:
+        raise WrapError("No sling round a part to move.")
+    index = index % len(ends)
+    e0 = _fresh(ends[index])
+    prepare(e0)
+    a = np.asarray(e0.sec.n, float)                      # the plane's normal = the part's direction at the spot
+    spot0 = np.asarray(e0.spot, float)
+    cog = np.asarray(cog, float)
+    who = e0.name or "the sling"
+
+    def pitch(s):
+        es = [_fresh(e) for e in ends]
+        es[index] = _fresh(ends[index], spot0 + a * s)
+        try:
+            res = solve(es, mass, cog, hook)
+        except WrapError as err:
+            raise WrapError(f"Sling {who} would leave the part {s:+.2f} m along it: it cannot level the load by "
+                            f"itself – move another sling. ({err})") from err
+        if res.problems or res.hang is None:
+            why = res.problems[0] if res.problems else "the load could not be hung"
+            raise WrapError(f"Sling {who} cannot level the load {s:+.2f} m along the part: {why}")
+        return pitch_of(res.hang.poses[0], a)
+
+    s0 = float((cog - spot0) @ a) if len(ends) == 1 else 0.0
+    f0 = pitch(s0)
+    if abs(f0) < LEVEL:
+        return s0, abs(f0)
+    s1 = s0 + BALANCE_STEP
+    f1 = pitch(s1)
+    for _ in range(tries):
+        if abs(f1) < LEVEL:
+            break
+        if abs(f1 - f0) < 1e-9:
+            raise WrapError(f"Sling {who}: moving it along the part does not change how the load hangs (it carries "
+                            "little or nothing) – move another sling.")
+        s0, s1, f0 = s1, s1 - f1 * (s1 - s0) / (f1 - f0), f1
+        f1 = pitch(s1)
+    if abs(f1) > LEVEL_SAID:
+        raise WrapError(f"Sling {who} cannot level the load by moving along the part: it still hangs {abs(f1):.1f}° "
+                        "off level – move another sling, or check the load's centre of gravity.")
+    return s1, abs(f1)
