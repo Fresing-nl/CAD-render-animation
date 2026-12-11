@@ -119,3 +119,10 @@ Measured: today_hull 343 s vs under_hull 638 s at 1920 x 1080 – **x 1.86** for
 +7 %, specks ~0, so the water body alone ~x 1.7 at this view; x 1.4 in the 640 trial). split_day 422 s, under_bed 631 s,
 under_shafts 540 s at 1280 x 720 (tropical, same size without shafts: 278 s – about x 1.9, a different view). Clarity
 strip 70–76 s each at 640 x 360. Shaft strength 2.0 in the finals (3.0 washed the view out).
+Clip `under.mp4`: 48 frames 480 x 270, 12 samples, 1600 s (33 s a frame, one core), 4 s, 69 kB, H.264 yuv420p faststart;
+poster = its last frame. The whole phase 2 took 81 min on core 0 (20:40–22:01).
+
+**Watch on the page:** a pale flat patch seen from below in the clip and the split (the app's hull-foam / spray sheet,
+opaque from below – an app version must give those the back-face treatment too); the far sea above water in the split
+views is pale and flat; clarity 4 m shows next to nothing (the app's clarity at 6–8 m); the shafts picture is soft and
+milky by nature; all are 16 samples + denoise on the processor (some blotches in the haze at 100 %).

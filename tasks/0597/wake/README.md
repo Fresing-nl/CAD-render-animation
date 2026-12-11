@@ -23,4 +23,5 @@ Nothing here changes the app: the scripts patch the app's water material at run 
 `NOTES.md`: the final pictures one by one, the constants and where each comes from, what did not work, what a build
 task must decide, what the 3D web page needs. `img/`: the final pictures (`today_*` / `round2_*`, `crop_*`), the clip
 and the diagrams. `trials/`: the small pictures looked at while developing. `results/`: the measured numbers
-(`renders_final.json` = the finals; `renders_trial.json` = phase 1's small runs).
+(`renders_final.json` = the finals and the clip; `moire.json` = the test of the fine lines; `renders_trial.json` =
+phase 1's small runs).

@@ -174,22 +174,12 @@ def requires() -> dict[str, list[str]]:
 
 
 def tour_stops(path: str = TOUR) -> list[tuple[str, str]]:
-    """[(line id 'tour.<stop>', its set)] of every ``stop(...)`` in blender/tour.py, in order."""
-    try:
-        tree = ast.parse(open(path, encoding="utf-8").read())
-    except OSError:
-        return []
-    consts = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign) and isinstance(n.value, ast.Constant)
-              for t in n.targets if isinstance(t, ast.Name)}
-    out = []
-    for n in tree.body:
-        if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call) and getattr(n.value.func, "id", "") == "stop" \
-                and n.value.args and isinstance(n.value.args[0], ast.Constant):
-            a = n.value.args[2] if len(n.value.args) > 2 else next((k.value for k in n.value.keywords if k.arg == "set"),
-                                                                    None)
-            s = a.value if isinstance(a, ast.Constant) else consts.get(getattr(a, "id", ""), "?")
-            out.append((f"tour.{n.value.args[0].value}", s))
-    return out
+    """[(line id 'tour.<stop>', its set)] of every ``stop(...)`` of the test tour (blender/tour.py and the set files in
+    blender/tour_sets/, task 0585d3), in tour order."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from fresing_render.core import tour_files
+    return [(f"tour.{i}", s or "?") for i, s in tour_files.stops(path)]
 
 
 def with_requires(ids: list[str], order: list[str], req: dict) -> list[str]:

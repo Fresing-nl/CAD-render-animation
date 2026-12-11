@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.452 – 11 Dec 2026 – Inner change: the test tour in one file per test model (task 0585d3)
+
+- Inner change – no difference for the user. The Learning hub's test models and their stops now live in one file each
+  instead of one big file, so several improvements can be worked on at the same time. The stops, their order and what
+  each one shows are exactly as before.
+
+## 0.2.451 – 10 Dec 2026 – Inner change: each button says itself whether it works in the Client view (task 0585c)
+
+- Inner change – no difference for the user. Which buttons still work in the Client view, and which forms open in a
+  window of their own, is now written on each button's own code instead of in two shared lists. The Client view
+  allows exactly the same buttons as before (checked by a test that holds today's list).
+
 ## 0.2.450 – 10 Dec 2026 – Alike legs folded on the lifting gear canvas (task 0548)
 
 - **Fold alike legs.** In the Lifting gear window, three or more legs under one piece that are the same (same parts,
