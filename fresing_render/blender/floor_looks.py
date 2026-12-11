@@ -375,7 +375,9 @@ def _joints(f, chipped: float = 1.0) -> tuple:
     # cracks: the level line of a wide noise, made ragged by the fine one, shown where n_fade lets it (a cell
     # pattern's edges looked better from above and cost as much as six octaves of noise)
     line = b.m("ABSOLUTE", b.m("MULTIPLY_ADD", f["n_fine"], 0.02, b.sub(f["n_side"], 0.51)))
-    crack = b.mul(b.m("LESS_THAN", line, 0.0035), b.step(f["n_fade"], 0.56, 0.62))
+    # … and only on one side of a second noise: a level line alone closes into rings, like a map's contour lines
+    shown = b.mul(b.step(f["n_fade"], 0.56, 0.62), b.m("GREATER_THAN", f["n_mid"], 0.53))
+    crack = b.mul(b.m("LESS_THAN", line, 0.0035), shown)
     return joint, crack, jd
 
 

@@ -167,7 +167,15 @@ All numbers: **web machine, 4 cores, no graphics card**, test crane `test_crane_
   the whole look. Measured piece by piece at 640 px: the patterns themselves cost it (a plain colour in their place =
   the clean time), not the gloss. Now 12 octaves, two cell patterns, Bump only from grit and joints; light that only
   bounces gets a plain colour (a Mix Shader on the Light Path – Cycles skips the unused side). **A pattern added later
-  needs a timing.** The first build of a hall in a project takes 0.7–1.0 s instead of 0.13–0.3 s (the two new
+  needs a timing.**
+
+  **Two more timings, said plainly:** at 1920 × 1080 Final (512 samples) the Assembly hall takes 834 s before and
+  1,077 s with the used floor = **1.29 ×** – inside the limit, no margin. And a close shot where the floor fills the
+  picture (the camera at the crane's feet, factory hall): 80 s before, 110 s after = **1.38 ×**. Looked for more
+  (640 px, feet view, clean 20.0 s, used 27.6 s): cheap stand-ins for all noise and cell patterns 25.8 s, no grit and
+  no bump 26.4 s, the gloss held dull 26.8 s, the whole look for camera rays only 27.7 s – none is worth losing a part
+  of the look for; what is left is the ~250 small maths nodes Cycles runs per sample where the floor is seen. If the
+  owner wants the close shot inside 1.3 × too, the next cut is the grit and the gloss patches (≈ 1.24 ×). The first build of a hall in a project takes 0.7–1.0 s instead of 0.13–0.3 s (the two new
   materials' ~300 nodes, once per project); again 0.1–0.3 s.
 
 ### 3 Racks as copies of a few bays
@@ -220,12 +228,22 @@ dimmed to 0.55 and the same lamps at 1,500 W (`--light LAMPS:12:1500:0.55`): Ass
 
 ### 5 Pictures for the owner
 
-`tasks/img/0637-*.jpg` – see the list in the chat message. Assembly hall at 1920 × 1080 Final (512 samples): before
-834 s (13.9 min), after: see below.
+In `tasks/img/` (before = `main` at 0.2.449, after = this branch with Floor: Used; same camera, same model):
+
+- `0637-assembly-before-final.jpg`, `0637-assembly-after-final.jpg` – the fastest hall, 1920 × 1080 Final:
+  13.9 min → 17.9 min on the 4-core test machine (no graphics card).
+- `0637-factory-before-after.jpg`, `0637-cnc-before-after.jpg`, `0637-warehouse-before-after.jpg` – 1280 px Preview,
+  before left, after right, each with its time.
+- `0637-feet-factory-before-after.jpg` – the floor at the crane's feet at 100 % (1280 px Preview, not scaled);
+  `0637-feet-cnc-assembly-after.jpg` – the same spot on the green epoxy and on the bare concrete.
+- `0637-racks-before-after.jpg` – the warehouse's racks close up at 100 %.
+- `0637-light-try.jpg` – the light try that was left out (section 4).
+
+**The owner's OK:** not given yet.
 
 ### Tests, PC check, tour, guide
 
-- `tests/test_hall_floor.py` (17 tests, ~20 s): ids kept / used ids / the same hall otherwise; the wear follows the
+- `tests/test_hall_floor.py` (17 tests, ~35 s): ids kept / used ids / the same hall otherwise; the wear follows the
   hall; racks = copies of their masters, never two alike side by side, frames on both sides, bays left out, the same
   every time; in Blender: the setting builds every hall with its floor both ways, the floor knows its hall, clean
   materials and `MAT_VERSION` unchanged, a used floor shows its wear in a render and nothing is pink, the nodes equal

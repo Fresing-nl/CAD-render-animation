@@ -7133,6 +7133,13 @@ stop("usebox", LOOK, HUB_SET, "What Use sets",
      "5 Scene & Render > Saved scenes, the scene 'What Use sets' selected: the box under the list starts 'Use sets:' "
      "and lists the picture (size, quality), the background and weather, and 'Colours / Pose / Visibility: as saved'.",
      where=places.where("shots"), check=_check_use_box, since="0.2.443")
+stop("hall_floor", LOOK, "cables", "A used hall floor, racks differ",
+     "The warehouse round the cable test model, rendered (Live preview): a concrete floor that is worked on – darker, "
+     "smoother lanes, black tyre marks, oil stains, lighter repaired patches, the slab's saw-cut joints, dust along the "
+     "walls – and scuffed yellow lines. Behind it the racks: no two bays next to each other hold the same goods (boxes, "
+     "wrapped loads, crates, bins, drums, empty pallets). Set Floor to Clean to see the spotless floor of before.",
+     where="5 Scene & Render > Background & surroundings > Floor", shot="Tour: cable", check=_check_hall_floor,
+     since="0.2.450")
 stop("joint", MOTION, HUB_SET, "Joint: the boom turns",
      "The boom turns up 35° about its pin and stops smoothly; everything on the boom goes with it. The luffing "
      "cylinder under it follows: its rod slides out and its eye stays on the pin under the boom. Click Boom in 4 "
@@ -7238,13 +7245,6 @@ stop("cables", MOTION, "cables", "Cable over sheaves and rollers",
      "leans forward and back and the rope stays in its grooves.",
      where="4 Motion > Cables and paths", animation=CABLE_ANIM, play=True, since="0.2.80", check=_check_cables,
      auto="clip", changed="0.2.230")
-stop("hall_floor", LOOK, "cables", "A hall's floor that is worked on, racks that differ",
-     "The warehouse round the cable test model, rendered (Live preview): a concrete floor that is worked on – darker, "
-     "smoother lanes, black tyre marks, oil stains, lighter repaired patches, the slab's saw-cut joints, dust along the "
-     "walls – and scuffed yellow lines. Behind it the racks: no two bays next to each other hold the same goods (boxes, "
-     "wrapped loads, crates, bins, drums, empty pallets). Set Floor to Clean to see the spotless floor of before.",
-     where="5 Scene & Render > Background & surroundings > Floor", shot="Tour: cable", check=_check_hall_floor,
-     live=True, since="0.2.450")
 stop("flex_avoid", MOTION, "flex_avoid", "A hose lies on a block",
      "Front: the lift goes down 400 mm and up again. The hose has 'Avoid other parts' on: where it would sag through "
      "the grey block it lies on its top and slides along it; its ends stay on their fittings and it keeps its length.",
@@ -9461,7 +9461,7 @@ stop("backups", OUT, "faces", "Automatic backups",
 #: to solid at the next stop that does not need it, when Go turned it on)
 LIVE_STOPS = ("materials", "decals", "cut_look", "marine", "finishes", "served", "vessel", "weather", "weather_step",
               "start_scene", "night", "wx_thunder", "wx_sunrise", "wx_sunset", "wx_mist", "wx_hail", "wx_heat",
-              "props", "sea_cable", "vessel_work", "mesh_import")
+              "props", "sea_cable", "vessel_work", "mesh_import", "hall_floor")
 #: task 0521 (T2, B8 F1 row 5): the stops whose text says "Go saves …" – Go makes the file (5–40 s)
 MAKES_STOPS = ("web3d", "web3d_env", "web3d_light")
 for _id in LIVE_STOPS:
