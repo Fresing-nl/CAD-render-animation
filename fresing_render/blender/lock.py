@@ -58,54 +58,12 @@ UNLOCK = "Fresing > Unlock…"  # task 0449 (owner's pick P1): the one way out o
 MESSAGE = f"Client view: the project is locked against changes. {UNLOCK} leaves the customer view"
 SAVED = "Saved – it opens in the Client view, with this pose"   # task 0449 (owner's pick P2)
 
-# fresing operators that still work in the Client view: looking, importing, rendering – nothing that edits the model
-ALLOWED = {
-    "fresing.import_step", "fresing.import_mesh", "fresing.report_clear",
-    "fresing.import_settings", "fresing.import_row_look", "fresing.import_row_look_clear",   # task 0340
-    "fresing.import_row_pick",
-    "fresing.open_app_layout",                          # task 0563: back to the app's layout
-    "fresing.render", "fresing.render_view", "fresing.preview", "fresing.turntable", "fresing.output_time_test", "fresing.email_clip", "fresing.light_look", "fresing.pick_hdri",
-    "fresing.asset_use_photo",                          # task 0508: a 360° photo from a strip, as fresing.pick_hdri
-    "fresing.camera_activate", "fresing.shot_apply",
-    "fresing.save",                                     # task 0291: Save (a new project's name proposed)
-    "fresing.camera_add", "fresing.shot_save",          # task 0213: camera views and saved scenes are the Client
-    "fresing.queue_schemes", "fresing.queue_schemes_tick",   # view's own (the new camera is locked like the rest)
-    "fresing.queue_add", "fresing.queue_log", "fresing.queue_open", "fresing.queue_remove", "fresing.queue_move", "fresing.queue_start",
-    "fresing.queue_start_cancel", "fresing.queue_start_later", "fresing.queue_start_now", "fresing.queue_stop", "fresing.time_test_esc",
-    "fresing.queue_pace", "fresing.queue_end_cancel", "fresing.render_pace_reset",   # task 0567: the graphics card
-    "fresing.render_when_cool", "fresing.render_wait_cancel",                        # (the PC's, never the model)
-    "fresing.queue_later",                       # task 0551a: the memory question's Later (the queue buttons above act
-    #                                              on the Client view's own project only: queue.may_change, own_only)
-    "fresing.open_file", "fresing.open_folder", "fresing.show_in_folder", "fresing.user_guide",
-    "fresing.show_panel", "fresing.pc_check", "fresing.pc_check_cancel",
-    # task 0449 (B2 row 3): no demo, test tour or Learning hub – each opens another project and the customer's session
-    # was lost after one question; the Client view stays in the customer's project
-    "fresing.welcome", "fresing.welcome_answer", "fresing.whats_new", "fresing.whats_new_guide",   # task 0199: they only
-    "fresing.release_notes", "fresing.about", "fresing.about_open",   # task 0206: only opens a window / a file
-    "fresing.gpu_notice", "fresing.gpu_how", "fresing.gpu_windows_page", "fresing.gpu_use_card",   # task 0296
-    "fresing.self_test", "fresing.open_app_folder",              # task 0212: a check in its own window, a folder
-    "fresing.client_locked", "fresing.client_unlock",   # task 0449: Fresing > Unlock… asks, then leaves the lock
-    "fresing.blender_editors",                   # task 0221: its own poll greys it in the Client view, with the reason
-    "fresing.rebake", "fresing.rebake_cancel",          # cables follow a sea change the Client view may make
-    "fresing.toolbox_report", "fresing.toolbox_not_now",     # task 0217: a status-bar line; turning a job down
-    "fresing.lesson_stop", "fresing.lesson_more", "fresing.lesson_mode",   # task 0230: a lesson can always be stopped
-    "fresing.left_fold",                         # task 0260: the left panel folds (0449: the Learning hub not here)
-    "fresing.blender_key", "fresing.key_render",  # task 0253: a swallowed key; F12 / Ctrl+F12 = render (allowed above)
-    "fresing.lead_play", "fresing.lead_test", "fresing.lead_back_to_start",   # task 0309: the lead motions' sliders
-    "fresing.lead_keep_open",                    # move the model in the Client view (nothing else is changed)
-    "fresing.part_zoom",                          # task 0476c: the zoom icon on a list row (shows + frames, changes nothing)
-    "fresing.part_show_clear",                   # task 0476a: Esc ends a list row's picture (a click shows it there too)
-    "fresing.click_pick",                               # task 0553a: a click tells Measure the part (no selection)
-    "fresing.view_menu", "fresing.ctx_zoom", "fresing.ctx_tree",   # task 0253: the right-click menu's viewing entries
-    "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",   # (in the Client view they hide in the view only)
-    "fresing.cv_hide_key", "fresing.space_key", "fresing.key_last_render",   # task 0421: H keys, Space, F11
-    "fresing.weld_list", "fresing.weld_list_csv",  # task 0320: reading the weld list changes nothing
-    "fresing.open_read_only",                      # task 0522: makes a colleague's project read-only (saves nothing)
-    "fresing.view_whole", "fresing.text_size", "fresing.text_size_pick",   # task 0519: the view and the text size
-    "fresing.parts_list",                          # task 0568: the parts list only reads the model
-    "fresing.xv_slide",                            # task 0480g: an exploded view's slider shows it (stores nothing)
-    "fresing.gear_window", "fresing.gear_window_close",   # task 0546: the Lifting gear window opens look-only
-}
+# fresing operators that still work in the Client view: looking, importing, rendering – nothing that edits the model.
+# Task 0585c: each one says so on its own class, ``fr_client_view = "<why it is safe>"`` (the class's own body, never
+# inherited); ``collect`` builds the set from the classes at register. An operator without it is refused, as before.
+ALLOWED: set = set()
+REASONS: dict = {}           # idname -> why it is safe in the Client view
+PROBLEMS: list = []          # one line per class whose fr_client_view is not a plain text (it is refused)
 ALLOWED_PREFIXES = ("fresing.update_", "fresing.workspace_", "fresing.family_", "fresing.panel_", "fresing.next_",
                     "fresing.fold_",                            # task 0481a: the app's own fold rows
                     "fresing.make_", "fresing.usage_",
@@ -131,9 +89,55 @@ def scene_locked(context) -> bool:
         return True
 
 
+def _fresing_operators():
+    """Every Python class of a fresing operator defined so far (the add-on's, the PC check's, the app template's)."""
+    seen, todo = set(), list(bpy.types.Operator.__subclasses__())
+    while todo:
+        cls = todo.pop()
+        if cls in seen:
+            continue
+        seen.add(cls)
+        todo.extend(cls.__subclasses__())
+        if str(getattr(cls, "bl_idname", "") or "").startswith("fresing."):
+            yield cls
+
+
+def collect() -> set:
+    """Task 0585c: build ``ALLOWED`` from the operator classes that declare ``fr_client_view`` themselves."""
+    allowed_now, why, problems = set(), {}, []
+    for cls in sorted(_fresing_operators(), key=lambda c: (c.bl_idname, c.__module__, c.__qualname__)):
+        if "fr_client_view" not in vars(cls):
+            continue
+        text = vars(cls)["fr_client_view"]
+        if not isinstance(text, str) or not text.strip():
+            problems.append(f"{cls.bl_idname} ({cls.__module__}): fr_client_view must say why it is safe in the "
+                            f"Client view, not {text!r} – it is refused")
+            continue
+        allowed_now.add(cls.bl_idname)
+        why[cls.bl_idname] = text
+    ALLOWED.clear()
+    ALLOWED.update(allowed_now)
+    REASONS.clear()
+    REASONS.update(why)
+    PROBLEMS[:] = problems
+    for line in problems:
+        print("Fresing Render:", line)
+    return ALLOWED
+
+
 def allowed(idname: str) -> bool:
     """Does this fresing operator still work while the lock is on?"""
-    return idname in ALLOWED or idname.startswith(ALLOWED_PREFIXES)
+    if idname in ALLOWED or idname.startswith(ALLOWED_PREFIXES):
+        return True
+    # a class registered after the last ``collect`` (the PC check's, the app template's): ask the class itself
+    cat, _, name = idname.partition(".")
+    cls = getattr(bpy.types, f"{cat.upper()}_OT_{name}", None)
+    text = vars(cls).get("fr_client_view") if isinstance(cls, type) else None
+    if isinstance(text, str) and text.strip() and getattr(cls, "bl_idname", "") == idname:
+        ALLOWED.add(idname)
+        REASONS[idname] = text
+        return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -663,6 +667,7 @@ class FRESING_OT_client_locked(bpy.types.Operator):
     leaves the customer view (it asks first)"""
 
     bl_idname = "fresing.client_locked"
+    fr_client_view = "Fresing > Unlock… asks, then leaves the lock (task 0449)"
     bl_label = "Locked in the Client view"
 
     @classmethod
@@ -683,6 +688,7 @@ class FRESING_OT_client_unlock(bpy.types.Operator):
     default one when there is none) – the model can be changed again. Workspace > Client view locks it again"""
 
     bl_idname = "fresing.client_unlock"
+    fr_client_view = "Fresing > Unlock… asks, then leaves the lock (task 0449)"
     bl_label = "Unlock…"
 
     @classmethod
@@ -716,6 +722,7 @@ class FRESING_OT_blender_key(bpy.types.Operator):
     Blender's keys"""
 
     bl_idname = "fresing.blender_key"
+    fr_client_view = "a swallowed Blender key (task 0253)"
     bl_label = "Blender key"
     bl_options = {"INTERNAL"}
 
@@ -756,6 +763,7 @@ class FRESING_OT_key_render(bpy.types.Operator):
     Blender's own render is under Render > Blender there"""
 
     bl_idname = "fresing.key_render"
+    fr_client_view = "F12 / Ctrl+F12 = the app's render (task 0253)"
     bl_label = "Render (F12)"
     bl_options = {"INTERNAL"}
 
@@ -814,6 +822,7 @@ class FRESING_OT_space_key(bpy.types.Operator):
     be changed)"""
 
     bl_idname = "fresing.space_key"
+    fr_client_view = "Space plays the animation (task 0421)"
     bl_label = "Back to start and play"
     bl_options = {"INTERNAL"}
 
@@ -850,6 +859,7 @@ class FRESING_OT_key_last_render(bpy.types.Operator):
     picture window. After a render F11 shows the last picture, as Render > View Last Render"""
 
     bl_idname = "fresing.key_last_render"
+    fr_client_view = "F11 shows the last render (task 0421)"
     bl_label = "View Last Render"
     bl_options = {"INTERNAL"}
 
@@ -1217,6 +1227,7 @@ CLASSES = (FRESING_OT_client_locked, FRESING_OT_client_unlock, FRESING_OT_blende
 
 
 def register() -> None:
+    collect()                        # task 0585c: again, now that every class of the add-on is registered
     if _after_change not in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.append(_after_change)
     if _on_render_done not in bpy.app.handlers.render_complete:

@@ -221,7 +221,8 @@ def check_counts() -> list[str]:
                             f"{'Full' if mode == 'F' else 'Heavy'} lines: raise it to {n}")
     tour = os.path.join(ROOT, "fresing_render", "blender", "tour.py")
     if os.path.isfile(tour):                     # the test tour (task 0059): Make test tour project + one per stop
-        n = 1 + len(re.findall(r"^stop\(", read("fresing_render/blender/tour.py"), re.M))
+        from fresing_render.core import tour_files       # task 0585d3: tour.py + one file per set
+        n = 1 + len(tour_files.stops(tour))
         have = getattr(ci_check_pccheck, "MIN_LINES_TOUR", None)
         if have is not None and have < n:
             problems.append(f"MIN_LINES_TOUR in tools/ci_check_pccheck.py is {have}, but the test tour has {n} "
@@ -305,6 +306,7 @@ def check_tour_versions(version: str, *, raised: bool, main_ref: str = "origin/m
 
 def check_tasks(text: str) -> list[str]:
     """TASKS.md: every table has rows with as many cells as its header; no task number twice in a table."""
+    import ci_status
     problems = []
     lines = text.splitlines()
     i = 0
@@ -319,7 +321,7 @@ def check_tasks(text: str) -> list[str]:
                     problems.append(f"TASKS.md line {j + 1}: {len(cells)} cells, the table has {ncol} – "
                                     "a '|' too many or too few")
                 num = cells[0].strip() if cells else ""
-                if re.fullmatch(r"\d{4}", num):
+                if re.fullmatch(ci_status.TASK_NO, num):     # task 0654: 0585d3 too
                     if num in seen:
                         problems.append(f"TASKS.md line {j + 1}: task {num} appears twice in the same table")
                     seen.add(num)

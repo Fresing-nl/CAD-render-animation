@@ -22,7 +22,7 @@ import scene2 as S2  # noqa: E402
 import shader2  # noqa: E402
 import wake2 as W  # noqa: E402
 
-KNOTS = 25.0
+KNOTS = float(os.environ.get("W_FAST_KNOTS", "20"))     # both sides at the app's limit; W_FAST_KNOTS=25 tries round 2 faster
 SEA_TYPE = "FJORD"          # sheltered water (Beaufort 2): where a RIB runs 25 kn; the wake reads clearly
 TODAY_KNOTS = 20.0          # the app's limit (Weather & time > Vessel speed, max 20)
 PROPS = {"rib": ((0.0, 0.42, 0.42), (0.0, -0.42, 0.42)),            # two outboards (ahead of the transom, port, Ø)

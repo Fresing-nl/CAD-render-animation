@@ -552,6 +552,7 @@ class FRESING_OT_gcode_report(_CncOp, bpy.types.Operator):
     numbers), the notes, the tools"""
 
     bl_idname = "fresing.gcode_report"
+    fr_form = "window"
     bl_label = "Program details"
     bl_options = {"REGISTER"}
 
@@ -645,6 +646,7 @@ class FRESING_OT_gcode_go_line(_CncOp, bpy.types.Operator):
     """Puts the timeline at the moment the program reaches a line (Build & play first)"""
 
     bl_idname = "fresing.gcode_go_line"
+    fr_form = "window"
     bl_label = "Go to line"
 
     line: IntProperty(name="Line", default=1, min=1)

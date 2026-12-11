@@ -251,7 +251,7 @@ def curve_part():
 
 if __name__ == "__main__":
     model = model_part()
-    model["machine"] = "web machine, 4 cores, core 0 only (taskset -c 0); median of 5 for the timed lines"
+    model["machine"] = "web machine, 4 cores, core 1 only, one thread (round 2: taskset -c 1, OMP_NUM_THREADS=1); median of 5 for the timed lines"
     json.dump(model, open(os.path.join(RES, "model.json"), "w"), indent=1, default=float)
     json.dump(reference_part(), open(os.path.join(RES, "reference.json"), "w"), indent=1, default=float)
     json.dump(curve_part(), open(os.path.join(RES, "curve.json"), "w"), indent=1, default=float)

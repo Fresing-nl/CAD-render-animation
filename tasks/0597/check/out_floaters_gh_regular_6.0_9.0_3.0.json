@@ -1,0 +1,425 @@
+{
+ "T 3.0 s, amplitude 0.07 m (steepness ak 0.031)": {
+  "stokes_surface_drift_m_s": 0.0046,
+  "limit_total_reflection_N (rho g a^2 L / 2, L = 6.06 m)": 149.3,
+  "limit_point_absorber_heave_N (rho g a^2 / 4k)": 27.5,
+  "all terms": {
+   "heave_amp_per_min_m": [
+    0.158,
+    0.136,
+    0.135,
+    0.135,
+    0.135,
+    0.135,
+    0.135,
+    0.135,
+    0.135,
+    0.135
+   ],
+   "roll_amp_per_min_deg": [
+    3.667,
+    3.107,
+    3.108,
+    3.108,
+    3.108,
+    3.108,
+    3.108,
+    3.108,
+    3.108,
+    3.108
+   ],
+   "drift_m_s": [
+    0.1798,
+    -0.0
+   ],
+   "drift_last_4_min_m_s": 0.1798,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 81.5
+  },
+  "FIX TRIED: + displaced water x the water's up-down acceleration (pressure falls off with depth)": {
+   "heave_amp_per_min_m": [
+    0.102,
+    0.092,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091,
+    0.091
+   ],
+   "roll_amp_per_min_deg": [
+    3.558,
+    2.792,
+    2.797,
+    2.798,
+    2.798,
+    2.798,
+    2.798,
+    2.798,
+    2.798,
+    2.798
+   ],
+   "drift_m_s": [
+    0.1298,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.1296,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 42.4
+  }
+ },
+ "T 6.0 s, amplitude 0.5 m (steepness ak 0.056)": {
+  "stokes_surface_drift_m_s": 0.0293,
+  "limit_total_reflection_N (rho g a^2 L / 2, L = 6.06 m)": 7616.9,
+  "limit_point_absorber_heave_N (rho g a^2 / 4k)": 5621.9,
+  "all terms": {
+   "heave_amp_per_min_m": [
+    0.559,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554
+   ],
+   "roll_amp_per_min_deg": [
+    8.273,
+    5.531,
+    5.501,
+    5.499,
+    5.499,
+    5.499,
+    5.499,
+    5.499,
+    5.499,
+    5.499
+   ],
+   "drift_m_s": [
+    0.1252,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.125,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 39.5
+  },
+  "no heave damping": {
+   "heave_amp_per_min_m": [
+    0.588,
+    0.573,
+    0.562,
+    0.559,
+    0.557,
+    0.556,
+    0.556,
+    0.556,
+    0.555,
+    0.555
+   ],
+   "roll_amp_per_min_deg": [
+    8.156,
+    5.614,
+    5.58,
+    5.57,
+    5.561,
+    5.557,
+    5.556,
+    5.555,
+    5.555,
+    5.554
+   ],
+   "drift_m_s": [
+    0.0217,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.0217,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 1.2
+  },
+  "no roll/pitch damping": {
+   "heave_amp_per_min_m": [
+    0.559,
+    0.555,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554,
+    0.554
+   ],
+   "roll_amp_per_min_deg": [
+    10.38,
+    8.297,
+    6.928,
+    6.298,
+    5.979,
+    5.789,
+    5.646,
+    5.596,
+    5.557,
+    5.54
+   ],
+   "drift_m_s": [
+    0.1242,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.1244,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 38.9
+  },
+  "no heave + no roll/pitch damping": {
+   "heave_amp_per_min_m": [
+    0.588,
+    0.572,
+    0.561,
+    0.558,
+    0.557,
+    0.556,
+    0.556,
+    0.556,
+    0.555,
+    0.555
+   ],
+   "roll_amp_per_min_deg": [
+    10.084,
+    7.97,
+    6.831,
+    6.271,
+    5.97,
+    5.787,
+    5.71,
+    5.647,
+    5.615,
+    5.599
+   ],
+   "drift_m_s": [
+    0.0191,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.0191,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 0.9
+  },
+  "no patch drag": {
+   "heave_amp_per_min_m": [
+    0.56,
+    0.553,
+    0.551,
+    0.548,
+    0.546,
+    0.544,
+    0.543,
+    0.541,
+    0.54,
+    0.539
+   ],
+   "roll_amp_per_min_deg": [
+    8.398,
+    5.486,
+    5.372,
+    5.305,
+    5.249,
+    5.199,
+    5.157,
+    5.121,
+    5.092,
+    5.066
+   ],
+   "drift_m_s": [
+    0.5522,
+    -0.0
+   ],
+   "drift_last_4_min_m_s": 0.6745,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 0.0
+  },
+  "no added-mass push by the water's acceleration": {
+   "heave_amp_per_min_m": [
+    0.61,
+    0.605,
+    0.605,
+    0.605,
+    0.605,
+    0.605,
+    0.605,
+    0.605,
+    0.605,
+    0.605
+   ],
+   "roll_amp_per_min_deg": [
+    8.194,
+    5.427,
+    5.417,
+    5.416,
+    5.416,
+    5.416,
+    5.416,
+    5.416,
+    5.416,
+    5.416
+   ],
+   "drift_m_s": [
+    0.0923,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.0943,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 21.5
+  },
+  "nothing that takes energy (no damping, no drag)": {
+   "heave_amp_per_min_m": [
+    0.6,
+    0.603,
+    0.603,
+    0.599,
+    0.602,
+    0.602,
+    0.599,
+    0.602,
+    0.602,
+    0.598
+   ],
+   "roll_amp_per_min_deg": [
+    11.056,
+    10.891,
+    11.043,
+    10.923,
+    10.773,
+    10.999,
+    10.808,
+    10.556,
+    10.678,
+    10.529
+   ],
+   "drift_m_s": [
+    0.0163,
+    -0.0
+   ],
+   "drift_last_4_min_m_s": 0.016,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 0.0
+  },
+  "FIX TRIED: + displaced water x the water's up-down acceleration (pressure falls off with depth)": {
+   "heave_amp_per_min_m": [
+    0.509,
+    0.505,
+    0.505,
+    0.505,
+    0.505,
+    0.505,
+    0.505,
+    0.505,
+    0.505,
+    0.505
+   ],
+   "roll_amp_per_min_deg": [
+    8.288,
+    5.602,
+    5.582,
+    5.579,
+    5.578,
+    5.578,
+    5.578,
+    5.578,
+    5.578,
+    5.578
+   ],
+   "drift_m_s": [
+    0.0741,
+    0.0
+   ],
+   "drift_last_4_min_m_s": 0.0775,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 13.9
+  }
+ },
+ "T 9.0 s, amplitude 1.0 m (steepness ak 0.050)": {
+  "stokes_surface_drift_m_s": 0.0347,
+  "limit_total_reflection_N (rho g a^2 L / 2, L = 6.06 m)": 30467.4,
+  "limit_point_absorber_heave_N (rho g a^2 / 4k)": 50597.3,
+  "all terms": {
+   "heave_amp_per_min_m": [
+    1.05,
+    1.045,
+    1.045,
+    1.045,
+    1.045,
+    1.045,
+    1.045,
+    1.045,
+    1.045,
+    1.045
+   ],
+   "roll_amp_per_min_deg": [
+    5.304,
+    3.63,
+    3.602,
+    3.601,
+    3.6,
+    3.6,
+    3.6,
+    3.6,
+    3.6,
+    3.6
+   ],
+   "drift_m_s": [
+    0.0892,
+    -0.0
+   ],
+   "drift_last_4_min_m_s": 0.0908,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 20.1
+  },
+  "FIX TRIED: + displaced water x the water's up-down acceleration (pressure falls off with depth)": {
+   "heave_amp_per_min_m": [
+    1.004,
+    1.002,
+    1.002,
+    1.002,
+    1.002,
+    1.002,
+    1.002,
+    1.002,
+    1.002,
+    1.002
+   ],
+   "roll_amp_per_min_deg": [
+    5.276,
+    3.608,
+    3.579,
+    3.578,
+    3.578,
+    3.578,
+    3.578,
+    3.578,
+    3.578,
+    3.578
+   ],
+   "drift_m_s": [
+    0.0545,
+    -0.0
+   ],
+   "drift_last_4_min_m_s": 0.0524,
+   "yaw_end_deg": 90.0,
+   "finite": true,
+   "force_for_that_drift_N": 7.5
+  }
+ }
+}
