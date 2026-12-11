@@ -223,6 +223,8 @@ def register():
     gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
     from .blender import maker_window
     maker_window.register()                  # task 0619: the Surroundings maker (its help line in the view)
+    from .blender import maker_workshop
+    maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -328,6 +330,8 @@ def unregister():
     gear_window.unregister()
     from .blender import maker_window
     maker_window.unregister()
+    from .blender import maker_workshop
+    maker_workshop.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

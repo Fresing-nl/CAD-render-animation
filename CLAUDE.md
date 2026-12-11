@@ -475,6 +475,9 @@ fresing_render/            the Blender extension (Python package)
                            lines 0.08–0.6 m apart, gaps = openings, T-joints no opening, ends into corners;
                            ``Snapper`` = where a click lands (corner, end, crossing, middle, right angle, on a wall /
                            line); ``centre_points`` = the clicked line is the wall's inside / centre / outside)
+                           workshop_draw.py (task 0620a: the Workshop tab's rules without Blender – ``Chain`` = Draw
+                           walls' clicks → walls (snaps, close, T-joints, side), ``pick`` = what a click picks,
+                           ``doors_from_layer`` = door lines along / across a wall on a door layer → openings)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -539,6 +542,13 @@ fresing_render/            the Blender extension (Python package)
                            = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
                            its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
                            = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
+    maker_workshop.py      task 0620a: the workshop in the scene – its settings ONE JSON text (`maker.workshop`, 0618's
+                           dict) + `maker.detail`; one object per part in the collection "FR workshop" (tag `fr_ws_part`),
+                           rebuilt in place (`changes`), slots for every surface kind from the start (a slot rewrite costs
+                           ~1.5 s at 25k objects), the lamps one point cloud instancing a light; the change calls
+                           (`move_corner`, `set_room` …, `apply_chain`, `from_layer`, `doors_from_layer`, `place_machine`),
+                           `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623);
+                           the picked item's page fields are get / set on `FRMaker` (never `update=`)
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;

@@ -1,0 +1,884 @@
+"""The workshop in the scene (task 0620a, Surroundings W1c P0; designed in prep P0620, ``tasks/0620_prep/DESIGN.md``).
+
+**Saved:** the workshop's settings are ONE plain dict (``core/workshop.to_data``) kept as JSON text in the project
+(``scene.fresing.maker.workshop``) – the only saved workshop data, with the level of detail (``maker.detail``).
+Everything else is made again from them: one object per part of ``core/workshop.parts`` in the collection
+"FR workshop", the lamps as one point cloud that instances a light. The meshes are saved with the project, so nothing
+is rebuilt when a project opens. A text property is part of the undo memory: Ctrl+Z brings the settings and the meshes
+back together; the cache here is keyed by the text, so it follows an undo.
+
+**Rebuild in place:** a change makes a changed copy of the settings, stores it and remakes only the parts
+``core/workshop.changes`` names (plus the parts that are new by the change; parts that are gone are taken away).
+A rebuild in place gives the same meshes as a fresh build (``tests/test_maker_workshop.py`` checks every change kind).
+
+**Big-model rules** (0468 / 0498, CLAUDE.md 8): nothing here walks ``scene.objects`` – the workshop's objects are
+found through its own collection, the machine's roots through ``panel_cache.model_roots``; material slots are never
+rewritten on a change of geometry (every mesh holds a slot for every surface kind's default material from the start:
+rewriting slots costs ~1.5 s at 25,000 objects, a geometry change ~0.25 s); new objects only when parts appear or go.
+
+**Hooks** for the tasks that follow (DESIGN §7):
+
+- ``LOOKS`` (0621): functions ``(kind, choice) -> Material | None``, the first that answers gives the look; until then
+  ``_look_for`` makes one plain material per surface kind. ``LOOK_CHOICES[kind] = [(id, words), …]`` = the material
+  choices the page offers for a kind (none until 0621: the page hides the choice fields).
+- ``LEAF_HOOKS`` (0622, doors that open): objects with ``claims(ws, opening) -> bool``, ``make(scene, ws, oid, coll)``,
+  ``update(scene, ws, oid)`` and ``remove(scene, oid)``. A claimed opening's still leaf part is never built here; the
+  hook's model is made when the opening is first claimed (``make`` – also at Rebuild all, where its model may already
+  stand: keep it), updated when a change touched the opening or its wall, removed when the opening or the claim goes.
+  A rebuild never remakes such a model (its joint, keys and lead-motion rows would go).
+- ``AFTER`` (0623, cranes on a runway): functions ``(scene, ws, names)`` called after every build / rebuild with the
+  part names that were made.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import time
+
+import bpy
+import numpy as np
+from bpy.app.handlers import persistent
+
+from ..core import workshop as W
+
+COLLECTION = "FR workshop"
+LAMP_LIGHT = "FR ws lamp light"     # the collection holding the one light the lamps instance (not in the scene)
+LAMP_TREE = "FR ws lamps"
+TAG = "fr_ws_part"                  # on each workshop object: its part name ("wall w1", "roof r1" …)
+LAMP_TAG = "fr_ws_lamp"             # on the lamps' object
+KIND_TAG = "fr_ws_kind"             # on a stand-in material: its surface kind
+PREFIX = "FR ws "                   # object names: "FR ws wall w1"
+DETAIL = {"SHELL": "simple", "FULL": "full"}
+
+LOOKS: list = []                    # 0621: [fn(kind, choice) -> Material | None]
+LOOK_CHOICES: dict = {}             # 0621: {kind: [(choice id, words), …]} – the page's material choices
+LEAF_HOOKS: list = []               # 0622: [obj with claims / make / update / remove]
+AFTER: list = []                    # 0623: [fn(scene, ws, names)]
+
+_CACHE: dict = {"text": None, "ws": None, "error": "", "checked": None}
+TIMES: dict = {}                    # the last build's / rebuild's times (s) and counts – tests and the PC check read them
+SLOTS_CHANGED = [0]                 # meshes whose material slots had to change (each costs a relations rebuild)
+
+
+class WorkshopError(W.WorkshopError):
+    """A change that cannot be made, in a plain sentence."""
+
+
+# ---------------------------------------------------------------------------------------------- the saved settings
+
+def state(scene):
+    return scene.fresing.maker
+
+
+def has_workshop(scene) -> bool:
+    return bool(state(scene).workshop)
+
+
+def detail(scene) -> str:
+    """The core's level of detail: "simple" (Shell) or "full"."""
+    return DETAIL.get(state(scene).detail, "full")
+
+
+def _read(text: str):
+    """(workshop, "") or (None, the sentence why it cannot be read)."""
+    try:
+        data = json.loads(text)
+    except (ValueError, RecursionError):
+        return None, "The workshop's settings in this project cannot be read: they are not a workshop."
+    try:
+        return W.from_data(data), ""
+    except W.WorkshopError as e:
+        return None, str(e)
+    except Exception:  # noqa: BLE001 – whatever the text holds, a plain sentence
+        return None, "The workshop's settings in this project cannot be read: they are not a workshop."
+
+
+def get(scene) -> W.Workshop | None:
+    """The workshop of the project (read once per change of its text), or None (none, or its text cannot be read –
+    ``error(scene)`` says why). Do not change it: ``copy`` gives one to change."""
+    text = state(scene).workshop
+    if not text:
+        return None
+    if _CACHE["text"] != text:
+        ws, why = _read(text)
+        _CACHE.update(text=text, ws=ws, error=why, checked=None)
+    return _CACHE["ws"]
+
+
+def error(scene) -> str:
+    """Why the stored settings cannot be read ("" when they can, or when there are none)."""
+    get(scene)
+    return _CACHE["error"] if has_workshop(scene) else ""
+
+
+def put(scene, ws: W.Workshop) -> None:
+    """Store the settings (one JSON text: the project's only saved workshop data)."""
+    text = json.dumps(W.to_data(ws), separators=(",", ":"), sort_keys=True)
+    st = state(scene)
+    if st.workshop != text:
+        st.workshop = text
+    _CACHE.update(text=text, ws=ws, error="", checked=None)
+
+
+def copy(scene) -> W.Workshop:
+    """A copy to change (the stored one stays as it is until ``put``). Raises ``WorkshopError`` in words when there
+    is no workshop or its settings cannot be read."""
+    ws = get(scene)
+    if ws is None:
+        raise WorkshopError(error(scene) or "There is no workshop in this project yet: draw its walls or make one "
+                                            "on the Simple page first.")
+    return W.from_data(W.to_data(ws))
+
+
+def forget() -> None:
+    """Drop what is kept between calls (a project was opened)."""
+    _CACHE.update(text=None, ws=None, error="", checked=None)
+
+
+@persistent
+def _on_load(_dummy=None) -> None:
+    forget()                         # nothing is rebuilt: the meshes are saved with the project
+
+
+def register():
+    if _on_load not in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.append(_on_load)
+
+
+def unregister():
+    if _on_load in bpy.app.handlers.load_post:
+        bpy.app.handlers.load_post.remove(_on_load)
+
+
+# ------------------------------------------------------------------------------------------------------ problems
+
+def _show(value: float, kind: str) -> str:
+    from ..core import units
+    try:
+        return units.show(value, kind)
+    except Exception:  # noqa: BLE001 – an odd unit choice never hides a problem
+        return W._plain(value, kind)
+
+
+def checked(scene) -> list:
+    """``core/workshop.check`` of the stored settings, kept per text (the page asks at every redraw)."""
+    ws = get(scene)
+    if ws is None:
+        return []
+    if _CACHE["checked"] is None:
+        _CACHE["checked"] = W.check(ws)
+    return _CACHE["checked"]
+
+
+def problems(scene) -> list:
+    """The workshop's problems as plain sentences, numbers in the user's units: the ones that stop it first, then the
+    remarks. The settings that cannot be read are one sentence."""
+    why = error(scene)
+    if why:
+        return [why]
+    found = checked(scene)
+    return [p.sentence(_show) for p in sorted(found, key=lambda p: not p.stops)]
+
+
+def problem_line(scene) -> str:
+    """One line that is always there (the panel stays still): "No problems." / the first + "(and 2 more)"."""
+    if not has_workshop(scene):
+        return ""
+    said = problems(scene)
+    if not said:
+        return "No problems."
+    more = len(said) - 1
+    return said[0] + (f" (and {more} more)" if more else "")
+
+
+# ---------------------------------------------------------------------------------------------- objects and meshes
+
+def collection(scene, make: bool = True):
+    """The workshop's own collection (linked to the scene), made when asked."""
+    st = state(scene)
+    coll = st.collection
+    if coll is not None:
+        try:
+            coll.name  # noqa: B018 – a removed collection raises
+            return coll
+        except ReferenceError:
+            coll = None
+    if not make:
+        return None
+    coll = bpy.data.collections.new(COLLECTION)
+    scene.collection.children.link(coll)
+    st.collection = coll
+    return coll
+
+
+def objects(scene) -> dict:
+    """{part name: object} of the workshop – from its own collection, never the scene."""
+    coll = collection(scene, make=False)
+    if coll is None:
+        return {}
+    return {ob[TAG]: ob for ob in coll.objects if TAG in ob}
+
+
+def lamp_object(scene):
+    coll = collection(scene, make=False)
+    if coll is None:
+        return None
+    return next((o for o in coll.objects if LAMP_TAG in o), None)
+
+
+def _look_for(kind: str, choice: str):
+    """The material for a surface kind and the user's choice: a look of 0621 (``LOOKS``) when one answers, else a
+    plain stand-in per kind ("FR ws <kind>" – its plain colour from ``core/workshop.KIND_COLOUR``)."""
+    for fn in LOOKS:
+        m = fn(kind, choice)
+        if m is not None:
+            return m
+    name = f"FR ws {kind}" + (f" · {choice}" if choice else "")
+    m = bpy.data.materials.get(name)
+    if m is not None and not m.library:
+        return m
+    m = bpy.data.materials.new(name)
+    r, g, b = W.KIND_COLOUR[kind]
+    m.diffuse_color = (r, g, b, 1.0)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    if bsdf is not None:
+        bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
+        bsdf.inputs["Roughness"].default_value = 0.6
+        if kind in ("glass", "roof_light"):
+            bsdf.inputs["Alpha"].default_value = 0.3
+            m.diffuse_color = (r, g, b, 0.3)
+        if kind == "lamp_glow":
+            bsdf.inputs["Emission Color"].default_value = (1.0, 0.97, 0.9, 1.0)
+            bsdf.inputs["Emission Strength"].default_value = 30.0
+    m[KIND_TAG] = kind
+    return m
+
+
+material = _look_for                 # the prototype's name
+
+
+def write_mesh(me, part: W.Part) -> None:
+    """A part into a mesh with foreach_set (CLAUDE.md 8: fast enough while the mouse moves). The slots are kept: only
+    a material the mesh has no slot for yet (a new choice) rewrites them."""
+    a = part.arrays()
+    n = len(a["co"])
+    me.clear_geometry()
+    me.vertices.add(n)
+    me.vertices.foreach_set("co", a["co"].ravel())
+    me.loops.add(n)
+    me.loops.foreach_set("vertex_index", np.arange(n, dtype=np.int32))
+    me.polygons.add(len(a["loop_total"]))
+    me.polygons.foreach_set("loop_start", a["loop_start"])
+    uv = me.uv_layers.new(name="metres")
+    uv.data.foreach_set("uv", a["uv"].ravel())
+    want = [_look_for(kind, choice) for kind, choice in a["slots"]]
+    have = list(me.materials)
+    if set(want) - set(have):                    # a new material: Blender rebuilds relations (~1.5 s at 25k objects)
+        if have:                                 # so every mesh holds a slot for every kind's default from the start
+            SLOTS_CHANGED[0] += 1                # (a new mesh's first slots are no rewrite)
+        base = [_look_for(k, "") for k in W.KIND_IDS]
+        extra = [m for m in dict.fromkeys(have + want) if m not in base]
+        me.materials.clear()
+        for m in base + extra:
+            me.materials.append(m)
+        have = base + extra
+    where = {m: i for i, m in enumerate(have)}   # the same materials in another order: renumber the faces only
+    remap = np.asarray([where[m] for m in want], np.int32)
+    me.polygons.foreach_set("material_index", remap[a["slot"]] if len(a["slot"]) else a["slot"])
+    me.update(calc_edges=True)
+    me.validate(clean_customdata=False)
+
+
+def _new_object(coll, name: str, part: W.Part):
+    me = bpy.data.meshes.new(PREFIX + name)
+    write_mesh(me, part)
+    ob = bpy.data.objects.new(PREFIX + name, me)
+    ob[TAG] = name
+    coll.objects.link(ob)
+    return ob
+
+
+def _claims(ws: W.Workshop | None) -> dict:
+    """{opening id: the hook that claims it} (0622 makes those leaves itself)."""
+    out = {}
+    if ws is None or not LEAF_HOOKS:
+        return out
+    for o in ws.openings:
+        for h in LEAF_HOOKS:
+            try:
+                if h.claims(ws, o):
+                    out[o.id] = h
+                    break
+            except Exception:  # noqa: BLE001 – a hook's fault never stops the building
+                continue
+    return out
+
+
+def _leaf_names(claims: dict) -> set:
+    return {f"opening {oid} leaf" for oid in claims}
+
+
+def _put_parts(scene, built: dict, have: dict) -> tuple:
+    coll = collection(scene)
+    made = changed = 0
+    for name, part in built.items():
+        ob = have.get(name)
+        if ob is None:
+            _new_object(coll, name, part)
+            made += 1
+        else:
+            write_mesh(ob.data, part)
+            changed += 1
+    return made, changed
+
+
+def _hooks_after(scene, ws, was_claims: dict, now_claims: dict, touched: set | None) -> None:
+    """The leaf hooks once the parts stand: ``remove`` for an opening no longer claimed by its hook, ``make`` for one
+    newly claimed (and for every claimed one when ``touched`` is None: a whole build – its model may stand already),
+    ``update`` for a claimed one the change touched (``touched`` = those openings)."""
+    coll = collection(scene)
+    for oid, h in was_claims.items():
+        if now_claims.get(oid) is not h:
+            try:
+                h.remove(scene, oid)
+            except Exception:  # noqa: BLE001 – a hook's fault never stops the building
+                pass
+    for oid, h in now_claims.items():
+        try:
+            if touched is None or was_claims.get(oid) is not h:
+                h.make(scene, ws, oid, coll)
+            elif oid in touched:
+                h.update(scene, ws, oid)
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def _touched_openings(names) -> set:
+    return {n.split()[1] for n in names if n.startswith("opening ")}
+
+
+def _walls_openings(ws, names) -> set:
+    walls = {n.split()[1] for n in names if n.startswith("wall ")}
+    return {o.id for o in ws.openings if o.wall in walls}
+
+
+def build(scene, problems: list | None = None, was_claims: dict | None = None) -> dict:
+    """Every part made again from the stored settings (Make / Rebuild all / Detail). Objects of parts that are gone
+    are taken away, objects of parts that stay keep their names and slots. Raises ``WorkshopError`` when the stored
+    settings cannot be read (what stands is left as it is). ``was_claims``: the leaf hooks' openings before new
+    settings were stored (``new_from``), so a door that went is removed."""
+    t0 = time.perf_counter()
+    ws = get(scene)
+    if ws is None:
+        if has_workshop(scene):
+            raise WorkshopError(error(scene))
+        remove_objects(scene)
+        return {}
+    det = detail(scene)
+    probs = [] if problems is None else problems
+    built = W.parts(ws, detail=det, problems=probs)
+    claims = _claims(ws)
+    for name in _leaf_names(claims):
+        built.pop(name, None)
+    t1 = time.perf_counter()
+    have = objects(scene)
+    for name in set(have) - set(built):
+        _drop(have.pop(name))
+    made, changed = _put_parts(scene, built, have)
+    t2 = time.perf_counter()
+    n_lamps = lamps(scene, ws)
+    t3 = time.perf_counter()
+    _hooks_after(scene, ws, was_claims or {}, claims, None)
+    for fn in AFTER:
+        fn(scene, ws, set(built))
+    TIMES.clear()
+    TIMES.update(build_geometry=t1 - t0, build_meshes=t2 - t1, build_lamps=t3 - t2, parts=len(built), made=made,
+                 changed=changed, lamps=n_lamps, problems=list(probs))
+    return built
+
+
+def rebuild(scene, ws: W.Workshop, names: set, was_names: set | None = None) -> dict:
+    """Store ``ws`` and remake only ``names`` (from ``core/workshop.changes``); parts that are new by the change are
+    made, parts that are gone are taken away (``was_names`` = ``part_names`` before the change; without it the
+    objects there are compared)."""
+    t0 = time.perf_counter()
+    before = get(scene)
+    was_claims = _claims(before)
+    put(scene, ws)
+    det = detail(scene)
+    claims = _claims(ws)
+    now = set(W.part_names(ws, detail=det)) - _leaf_names(claims)
+    have = objects(scene)
+    names = set(names) & now
+    names |= now - (set(was_names) if was_names is not None else set(have))
+    names |= now - set(have)                          # a part whose object went (by hand): made again
+    probs: list = []
+    built = W.parts(ws, detail=det, only=names, problems=probs)
+    t1 = time.perf_counter()
+    for name in set(have) - now:
+        _drop(have.pop(name))
+    made, changed = _put_parts(scene, built, have)
+    t2 = time.perf_counter()
+    if was_names is not None and set(was_names) != now or any(n.startswith(("lamps ", "roof ", "wall "))
+                                                               for n in names):
+        lamps(scene, ws)
+    _hooks_after(scene, ws, was_claims, claims, _touched_openings(names) | _walls_openings(ws, names))
+    for fn in AFTER:
+        fn(scene, ws, set(built))
+    TIMES.clear()
+    TIMES.update(rebuild_geometry=t1 - t0, rebuild_meshes=t2 - t1, rebuilt=len(built), made=made, changed=changed,
+                 problems=probs)
+    return built
+
+
+def _drop(ob) -> None:
+    data = ob.data
+    bpy.data.objects.remove(ob)
+    if data is not None and data.users == 0:
+        (bpy.data.meshes if isinstance(data, bpy.types.Mesh) else bpy.data.lights).remove(data)
+
+
+def remove_objects(scene) -> None:
+    """Take the workshop's objects and its collection away (its settings stay)."""
+    coll = collection(scene, make=False)
+    for oid, h in _claims(get(scene)).items():
+        try:
+            h.remove(scene, oid)
+        except Exception:  # noqa: BLE001
+            pass
+    if coll is None:
+        return
+    for ob in list(coll.objects):
+        _drop(ob)
+    bpy.data.collections.remove(coll)
+    state(scene).collection = None
+
+
+def remove(scene) -> None:
+    """Remove the workshop: its objects and its settings (one undo step for the caller)."""
+    remove_objects(scene)
+    st = state(scene)
+    st.workshop = ""
+    st.pick = ""
+    forget()
+
+
+# ------------------------------------------------------------------------------------------------------------- lamps
+
+LAMP_POWER = 400.0                  # W per light (Cycles) – a first guess; its look is 0621's ("lamps")
+
+
+def _lamp_tree():
+    g = bpy.data.node_groups.get(LAMP_TREE)
+    if g is not None and not g.library:
+        return g
+    g = bpy.data.node_groups.new(LAMP_TREE, "GeometryNodeTree")
+    g.interface.new_socket("Geometry", in_out="INPUT", socket_type="NodeSocketGeometry")
+    g.interface.new_socket("Geometry", in_out="OUTPUT", socket_type="NodeSocketGeometry")
+    n = g.nodes
+    gi, go = n.new("NodeGroupInput"), n.new("NodeGroupOutput")
+    info = n.new("GeometryNodeCollectionInfo")    # lights come along only inside an instanced collection
+    info.name = "light"
+    inst = n.new("GeometryNodeInstanceOnPoints")
+    g.links.new(gi.outputs[0], inst.inputs["Points"])
+    g.links.new(info.outputs[0], inst.inputs["Instance"])
+    g.links.new(inst.outputs[0], go.inputs[0])
+    return g
+
+
+def _lamp_light():
+    lc = bpy.data.collections.get(LAMP_LIGHT)
+    if lc is not None and not lc.library:
+        return lc
+    lc = bpy.data.collections.new(LAMP_LIGHT)          # a collection of its own, not in the scene
+    data = bpy.data.lights.new("FR ws lamp", "POINT")
+    data.energy = LAMP_POWER
+    data.shadow_soft_size = 0.25
+    lc.objects.link(bpy.data.objects.new(LAMP_LIGHT, data))
+    return lc
+
+
+def lamp_positions(scene, ws: W.Workshop) -> list:
+    """Where the lights hang: just under each lamp of every room (Full detail only)."""
+    pts = []
+    if detail(scene) != "full":
+        return pts
+    for info in W.layout(ws):
+        if info.room.lamps != "none":
+            pts += [(p[0], p[1], p[2] - 0.05) for p in W.lamp_points(ws, info.room.id)]
+    return pts
+
+
+def lamps(scene, ws: W.Workshop) -> int:
+    """ONE object for all lamps: a mesh of points (one per lamp, from ``lamp_points``) whose Geometry Nodes put the
+    light of "FR ws lamp light" on every point. A change of their number is a change of geometry, never new objects
+    (new / removed objects rebuild Blender's relations: ~1.5 s at 25,000 objects). Returns how many lights."""
+    coll = collection(scene)
+    pts = lamp_positions(scene, ws)
+    ob = lamp_object(scene)
+    if ob is None:
+        me = bpy.data.meshes.new("FR ws lamps")
+        ob = bpy.data.objects.new("FR ws lamps", me)
+        ob[LAMP_TAG] = "all"
+        coll.objects.link(ob)
+        mod = ob.modifiers.new("FR lamps", "NODES")
+        mod.node_group = _lamp_tree()
+        mod.node_group.nodes["light"].inputs[0].default_value = _lamp_light()
+    me = ob.data
+    me.clear_geometry()
+    if pts:
+        me.vertices.add(len(pts))
+        me.vertices.foreach_set("co", np.asarray(pts, np.float32).ravel())
+    me.update()
+    return len(pts)
+
+
+# -------------------------------------------------------------------------------------------- changes the tab makes
+
+def _change(scene, edit, extra=(), **which):
+    """One change: ``edit(ws)`` on a copy of the stored settings (it returns ``(result, changes' keywords)`` or just a
+    result), then the parts ``changes`` names (+ ``extra``) remade in place. ``WorkshopError`` from the edit (a
+    sentence) leaves everything as it was."""
+    ws = copy(scene)
+    det = detail(scene)
+    was = W.topology(ws)
+    was_names = set(W.part_names(ws, detail=det))
+    out = edit(ws)
+    kw = dict(which)
+    if isinstance(out, tuple) and len(out) == 2 and isinstance(out[1], dict):
+        out, more = out
+        kw.update(more)
+    names = W.changes(ws, detail=det, was=was, **kw) | set(extra)
+    rebuild(scene, ws, names, was_names)
+    return out
+
+
+def _settings(obj, what: str, settings: dict) -> None:
+    """Set fields of a wall / room / opening / column; an unknown setting is refused in words."""
+    for k, v in settings.items():
+        if k in ("id", "more") or not hasattr(obj, k):
+            raise WorkshopError(f"A {what} has no setting \"{k}\".")
+        setattr(obj, k, v)
+
+
+def move_corner(scene, nid: str, x: float, y: float) -> dict:
+    """A corner to (x, y) on the floor: its walls, the rooms beside them and every wall round those."""
+    def edit(ws):
+        ws.move_node(nid, x, y)
+    return _change(scene, edit, node=nid)
+
+
+def set_room(scene, rid: str, **settings) -> None:
+    """Room settings (eaves, roof, pitch, lamps …)."""
+    def edit(ws):
+        _settings(ws.room(rid), "room", settings)
+    _change(scene, edit, room=rid)
+
+
+def set_wall(scene, wid: str, **settings) -> None:
+    """Wall settings (thickness, height, plinth, bulge, material, lining)."""
+    def edit(ws):
+        w = ws.wall(wid)
+        for k in ("a", "b"):
+            if k in settings:
+                raise WorkshopError("A wall's corners are changed by moving them, not by a setting.")
+        _settings(w, "wall", settings)
+    _change(scene, edit, wall=wid)
+
+
+def set_opening(scene, oid: str, **settings) -> None:
+    """Opening settings (at, width, height, sill, kind, open, flip, material). Its wall is not one of them."""
+    def edit(ws):
+        o = ws.opening(oid)
+        if "wall" in settings:
+            raise WorkshopError("An opening stays in its wall: remove it and add it to the other wall.")
+        _settings(o, "opening", settings)
+    _change(scene, edit, opening=oid)
+
+
+def add_opening(scene, wid: str, at: float, kind: str = "door", **settings) -> str:
+    """A door / window … in a wall, its middle ``at`` metres from the wall's corner a. Returns its id."""
+    def edit(ws):
+        o = ws.add_opening(wid, at, kind, **settings)
+        return o.id, {"opening": o.id}
+    return _change(scene, edit)
+
+
+def remove_opening(scene, oid: str) -> None:
+    def edit(ws):
+        o = ws.opening(oid)
+        ws.openings.remove(o)
+        return None, {"wall": o.wall}
+    _change(scene, edit)
+
+
+def _column(ws, cid: str):
+    for c in ws.columns:
+        if c.id == cid:
+            return c
+    raise WorkshopError(f"There is no column \"{cid}\".")
+
+
+def add_column(scene, x: float, y: float, **settings) -> str:
+    """A single column standing at (x, y). Returns its id."""
+    def edit(ws):
+        if not (W._is_num(x) and W._is_num(y)):
+            raise WorkshopError("A column needs a place: two numbers.")
+        c = W.Column(ws.new_id("c"), float(x), float(y))
+        _settings(c, "column", settings)
+        ws.columns.append(c)
+        return c.id
+    return _change(scene, edit, extra=("columns",))
+
+
+def set_column(scene, cid: str, **settings) -> None:
+    def edit(ws):
+        _settings(_column(ws, cid), "column", settings)
+    _change(scene, edit, extra=("columns",))
+
+
+def remove_column(scene, cid: str) -> None:
+    def edit(ws):
+        ws.columns.remove(_column(ws, cid))
+    _change(scene, edit, extra=("columns",))
+
+
+def remove_wall(scene, wid: str) -> None:
+    """A wall and its openings (rooms it closed are gone; corners left without a wall too)."""
+    def edit(ws):
+        w = ws.wall(wid)
+        a, b = w.a, w.b
+        ws.remove_wall(wid)
+        left = [k for k in (a, b) if k in ws.nodes]
+        return None, {"node": left[0]} if left else {}
+    _change(scene, edit)
+
+
+def remove_corner(scene, nid: str) -> None:
+    """A corner and every wall at it."""
+    def edit(ws):
+        ends = {k for w in ws.walls if nid in (w.a, w.b) for k in (w.a, w.b)} - {nid}
+        ws.remove_node(nid)
+        left = sorted(k for k in ends if k in ws.nodes)
+        return None, {"node": left[0]} if left else {}
+    _change(scene, edit)
+
+
+def apply_chain(scene, chain) -> list:
+    """A finished Draw walls chain (``core/workshop_draw.Chain`` made on ``copy(scene)``) stored and built. Returns
+    the new wall ids. The chain's workshop must be a copy: the stored one is never changed in place."""
+    ws = chain.ws
+    if ws is get(scene):
+        raise WorkshopError("The chain was drawn on the stored workshop itself, not on a copy.")
+    before = get(scene)
+    det = detail(scene)
+    was_names = set(W.part_names(before, detail=det)) if before is not None else set()
+    was = W.topology(before) if before is not None else None
+    made, touched = chain.finish()
+    if before is None:
+        put(scene, ws)
+        build(scene)
+        return made
+    names = set()
+    for nid in touched:
+        if nid in ws.nodes:
+            names |= W.changes(ws, node=nid, detail=det, was=was)
+    rebuild(scene, ws, names, was_names)
+    return made
+
+
+def new_from(scene, ws: W.Workshop) -> dict:
+    """A whole new workshop (Simple page, walls from a layer, a preset, a saved one): stored, then built whole."""
+    was = _claims(get(scene))
+    put(scene, ws)
+    return build(scene, was_claims=was)
+
+
+def set_detail(scene, value: str) -> None:
+    """Shell or Full: stored, and the workshop built again (parts appear / go)."""
+    if value not in DETAIL:
+        raise WorkshopError(f"The detail is \"SHELL\" or \"FULL\", not \"{value}\".")
+    st = state(scene)
+    if st.get("detail") == list(DETAIL).index(value) and value == st.detail:
+        return
+    st["detail"] = list(DETAIL).index(value)
+    if has_workshop(scene):
+        build(scene)
+
+
+def from_layer(scene, layer, replace: bool = True, eaves: float = 6.0, roof: str = "pitched") -> str:
+    """Walls (with the gaps in them as openings) from a layer of the floor plan (``maker_plan.floor_lines``):
+    ``replace`` = they become the workshop, else they are added to it (corners within 5 cm are joined). Returns the
+    line the page shows."""
+    from ..core import workshop_trace as T
+    from . import maker_plan
+    traced = T.walls_from_layer(maker_plan.floor_lines(scene), layer=layer)
+    if not traced.walls:
+        return traced.words()
+    tw = traced.to_workshop(eaves=eaves, roof=roof, name="Workshop")
+    if replace or not has_workshop(scene):
+        new_from(scene, tw)
+        return traced.words()
+
+    def edit(ws):
+        _merge(ws, tw)
+    _change(scene, edit, extra=W.part_names(get(scene), detail=detail(scene)))
+    return traced.words()
+
+
+def _merge(ws: W.Workshop, tw: W.Workshop) -> None:
+    """Add ``tw``'s walls and openings to ``ws`` (a wall that is already there is left as it is; a room they close
+    takes the settings of the room nearest to it, as ``sync_rooms`` gives every new room)."""
+    to = {k: ws.node_at(x, y, reach=0.05) for k, (x, y) in tw.nodes.items()}
+    walls = {}
+    for w in tw.walls:
+        a, b = to[w.a], to[w.b]
+        if a == b:
+            continue
+        have = ws.wall_between(a, b)
+        if have is not None:
+            continue
+        walls[w.id] = ws.add_wall(a, b, w.thickness, sync=False).id
+    ws.sync_rooms()
+    for o in tw.openings:
+        if o.wall in walls:
+            ws.add_opening(walls[o.wall], o.at, o.kind, width=o.width, height=o.height, sill=o.sill)
+
+
+def doors_from_layer(scene, layer) -> str:
+    """Openings from a door layer of the plan (owner's Q6): a door line along a wall or across it (an open leaf) →
+    an opening of its length. Returns the line the page shows."""
+    from ..core import workshop_draw as D
+    from . import maker_plan
+    if get(scene) is None:
+        copy(scene)                                    # raises: no workshop yet
+    found = D.doors_from_layer(get(scene), maker_plan.floor_lines(scene), layer=layer)
+    if found.found:
+        ws = copy(scene)
+        det = detail(scene)
+        was_names = set(W.part_names(ws, detail=det))
+        made = found.apply(ws)
+        names = set()
+        for oid in made:
+            names |= W.changes(ws, opening=oid, detail=det)
+        if made:
+            rebuild(scene, ws, names, was_names)
+    return found.words()
+
+
+# ------------------------------------------------------------------------------------------------ Place the machine
+
+def machine_roots(scene) -> list:
+    from . import panel_cache
+    return list(panel_cache.model_roots(scene))
+
+
+def place_machine(scene, x: float, y: float, turn_deg: float | None = None) -> int:
+    """Moves the models' roots only (0468: their parts are never touched); several models move together, keeping
+    their places to each other (owner's Q4), their middle to (x, y), turned ``turn_deg`` more about it. A root is
+    never a free move, so a Build keeps the place. Returns how many roots moved."""
+    from mathutils import Matrix, Vector
+    roots = machine_roots(scene)
+    if not roots:
+        return 0
+    c = Vector((0.0, 0.0, 0.0))
+    for r in roots:
+        c += r.matrix_world.translation
+    c /= len(roots)
+    turn = Matrix.Identity(4)
+    if turn_deg:
+        turn = Matrix.Rotation(math.radians(turn_deg), 4, "Z")
+    to = Matrix.Translation(Vector((x, y, c.z))) @ turn @ Matrix.Translation(-c)
+    for r in roots:
+        r.matrix_world = to @ r.matrix_world
+    return len(roots)
+
+
+# ------------------------------------------------------------------------------- the picked item (the page's fields)
+
+PICK_KINDS = ("corner", "wall", "room", "opening", "column")
+
+
+def picked(scene) -> tuple:
+    """(kind, id, the item or None) of ``maker.pick`` ("room r1", "wall w2" …) in the stored workshop."""
+    kind, _, ident = state(scene).pick.partition(" ")
+    ws = get(scene)
+    if ws is None or kind not in PICK_KINDS:
+        return kind, ident, None
+    try:
+        if kind == "corner":
+            return kind, ident, ws.nodes.get(ident)
+        if kind == "column":
+            return kind, ident, _column(ws, ident)
+        return kind, ident, getattr(ws, kind)(ident)
+    except W.WorkshopError:
+        return kind, ident, None
+
+
+def by_size(scene, kind: str, item, key: str) -> float:
+    """What an optional setting left to the size table (None) is shown as: the size table's value where it has one,
+    else 0 (the page shows such a field greyed)."""
+    ws = get(scene)
+    try:
+        if kind == "room":
+            sz = W.sizes(float(item.eaves))
+            return float({"parapet": sz.parapet, "overhang": sz.overhang, "column_bay": sz.bay,
+                          "column_across": sz.bay, "lamp_spacing": sz.lamp_spacing, "lamp_drop": sz.lamp_drop,
+                          "light_width": 0.0}.get(key, 0.0))
+        if kind == "wall":
+            h = float(heights(scene).get(item.id, W.FREE_WALL))
+            return h if key == "height" else float(W.sizes(h).plinth)
+        if kind == "column" and key == "height" and ws is not None:
+            return 0.0
+    except (TypeError, ValueError, AttributeError):
+        pass
+    return 0.0
+
+
+def heights(scene) -> dict:
+    """``core/workshop.wall_heights`` of the stored settings, kept per text."""
+    ws = get(scene)
+    if ws is None:
+        return {}
+    kept = _CACHE.get("heights")
+    if kept is None or kept[0] != _CACHE["text"]:
+        try:
+            kept = (_CACHE["text"], W.wall_heights(ws))
+        except Exception:  # noqa: BLE001
+            kept = (_CACHE["text"], {})
+        _CACHE["heights"] = kept
+    return kept[1]
+
+
+def set_picked(scene, **settings) -> None:
+    """Change the picked item's settings (the page's get / set fields call this)."""
+    kind, ident, item = picked(scene)
+    if item is None:
+        return
+    if kind == "room":
+        set_room(scene, ident, **settings)
+    elif kind == "wall":
+        set_wall(scene, ident, **settings)
+    elif kind == "opening":
+        set_opening(scene, ident, **settings)
+    elif kind == "column":
+        set_column(scene, ident, **settings)
+    elif kind == "corner":
+        x, y = item
+        move_corner(scene, ident, settings.get("x", x), settings.get("y", y))
+
+
+def remove_picked(scene) -> str:
+    """Remove the picked wall / corner / opening / column. Returns what was removed in words ("" = nothing)."""
+    kind, ident, item = picked(scene)
+    if item is None:
+        return ""
+    if kind == "room":
+        return ""
+    {"wall": remove_wall, "corner": remove_corner, "opening": remove_opening, "column": remove_column}[kind](
+        scene, ident)
+    state(scene).pick = ""
+    return {"wall": "The wall", "corner": "The corner and its walls", "opening": "The opening",
+            "column": "The column"}[kind] + " removed."
