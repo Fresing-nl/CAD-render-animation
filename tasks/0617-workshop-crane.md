@@ -93,8 +93,8 @@ Runways drawn in the maker, several cranes on one runway (0623); jib / gantry (0
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** worker (web, `claude/cool-knuth-6t3dw7`), 10 Dec 2026 – **round 1: pictures for the owner's OK; not
-merged, no version yet.**
+**Chat / date:** worker (web, `claude/cool-knuth-6t3dw7`), 10–11 Dec 2026 – **done: merged, version 0.2.465**
+(`main` at `ec907bb9`; release `v0.2.465`).
 
 **What changed:**
 
@@ -190,9 +190,23 @@ return (50 t, short spans). Not tested by it: undo, and the app's own clash chec
 **Subagents:** two read-only Explore agents at the start (materials; app-made models and joints) and the independent
 tester above. Nothing of theirs was merged by hand except the tester's test file; its findings were fixed by the worker.
 
-**GitHub runs so far:** 2 lane runs (the first red: the tour stop stood after the Output group and the version
-stamps named a later version – both bookkeeping; the second green, 20 min). No full run yet – it comes after the
-owner's OK.
+**GitHub runs:** 2 lane runs (the first red: the tour stop stood after the Output group and the version stamps
+named a later version – both bookkeeping; the second green, 20 min); 1 `[full run]` (green, 33 min, 61 jobs); after
+the claim a second full run instead of a catch-up, because the merge of `main` needed hand work (below) – 133 jobs,
+12 min, one job red for a reason outside this task (`test_drum_side_0409_independent`'s time box: 1.54 s against
+1.5 s on a busy runner), that one job re-run: green; `main`'s own run was a docs run (the last merge brought only
+task-list files) and published the release.
+
+**The claim:** the `[full run]` was green at 18:12 (Amsterdam); the claim was held by 0627a, then taken by 0620a and
+by 0603 seconds after it came free (a poll every ~10 s was too slow – a direct `--claim --task 0617` every 2 s got
+it at 19:46); held 19:46–20:39 (53 min: merge by hand, local tests, the run, a re-run of one job, a second merge of
+task-list files).
+
+**The merge of `main` (by hand, so a full run):** `main` had split the test tour into one file per set (0585d3) and
+made every real-app test declare itself (0585a). The crane's set and stop moved to
+`blender/tour_sets/workshop_crane.py` (`order=645` / `1045`), its real-app test got a `META`, the lists in
+`ci_check_pccheck.py` / `ci_real_app.py` are `main`'s, `tests/data/tour_dump_0585d3.json` written again (only the
+crane's set and stop added, the later stops' numbers moved by one).
 
 **Open points / follow-up tasks:**
 
@@ -208,6 +222,8 @@ owner's OK.
 - The drum, wheels and sheaves do not turn with the motion; no festoon cable to the trolley (a conductor line is
   drawn); the hook does not swivel.
 - With supports "HALL" the runway beams need the hall's columns (0618) – the pictures' shell has plain ones.
+- The session's machine was restarted twice during long renders (nothing was lost that was pushed); pictures are
+  pushed one by one since.
 - For 0623: `fitted()` raises a rail that is too low for the crane without a word (up to +1.2 m: 35 m / 50 t single
   at 2.5 m); `problems()` says it – the maker window should show that line.
 - After `remove()` the crane's material groups stay (they may be in use) and a lead motion made for it still names
