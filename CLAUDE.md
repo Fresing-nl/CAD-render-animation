@@ -401,7 +401,10 @@ fresing_render/            the Blender extension (Python package)
                            hinge points – one cycle, one pitch –, the loop round the wheels from the pins (tangents with
                            signed radii + arcs), the chain parameter c that counts p per tooth on a wheel, a link's
                            second hinge one pitch ahead on the loop (chord), wheels one tooth per link)
-                           functions.py (the function list, task 0124: one entry per function the owner can see –
+                           functions/ (the function list, task 0124; task 0585d2: ``__init__.py`` = the framework (``Function``, ``fn``,
+                           ``problems``, ``read_repo``, the workspace tables) and ``<family>.py`` = the entries of one family, ``import_.py``
+                           for "import"; ``order=`` puts an entry in the side panel's order, ``common=True`` / ``task_ws=(…)`` replace the id
+                           lists of the task workspaces; one entry per function the owner can see –
                            family/panel/fold for 0062, button or setting, guide anchor, tour stops, PC-check lines,
                            lesson step; `problems()` + `read_repo()` = the precheck's check that every stop, Full line and
                            guide section is named and every entry is linked; media.json `functions` → the site's links;
@@ -1337,7 +1340,9 @@ small render of every item shows no pink and no black. OK / one line per problem
   changed needs `changed="<the branch's new version>"` and `python3 tools/tour_versions.py --record` (the precheck says
   so); a function entry needs `since=` (and `changed=` when it got visibly better).
 - **Function list and guide anchor** (task 0124): a task that adds a function the owner can see adds its entry in
-  `fresing_render/core/functions.py` (id, title, family, panel, fold, button or setting, guide anchor, tour stops,
+  `fresing_render/core/functions/<family>.py` (task 0585d2: the file of its `family=`, `import_.py` for "import"; `order=` a free
+  number between its neighbours – the entries are numbered 10, 20, 30 …; `common=True` / `task_ws=("sales", …)` put it in the
+  task workspaces' lists, never a line in `__init__.py`; a new family is a new file + a key in `FAMILIES`) (id, title, family, panel, fold, button or setting, guide anchor, tour stops,
   PC-check lines, since) and `<a id="…"></a>` above its guide section, in the same task. The precheck refuses a tour
   stop, Full PC-check line or guide section no entry names, and an entry whose anchor, panel, fold, button, setting, stop
   or line does not exist (its message says what to fix). A picture, video or 3D model on the site names its functions

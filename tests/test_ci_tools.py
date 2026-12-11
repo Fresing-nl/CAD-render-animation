@@ -1499,7 +1499,7 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     """Feature tasks append to the function list, the test tour, the PC check and the CI counts: brought by main in a
     catch-up they get their own checks; props / reimport / the importer still make it full. In a lane run all stay full."""
     G = _groups()
-    plan = G.catchup_plan(["fresing_render/blender/tour.py", "fresing_render/core/functions.py",
+    plan = G.catchup_plan(["fresing_render/blender/tour.py", "fresing_render/core/functions/__init__.py",
                            "fresing_render/pccheck/checks.py", "tools/ci_check_pccheck.py"], [])
     assert not plan["full"], plan["why"]
     files = _plan_files(plan)
@@ -1757,7 +1757,8 @@ def test_lane_plan_additive_shared_files_run_the_named_modules_tests():
 
 def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
     G = _groups()
-    for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
+    for path, test in (("fresing_render/core/functions/__init__.py", "tests/test_functions.py"),
+                       ("fresing_render/core/functions/scene.py", "tests/test_functions_split.py"),   # task 0585d2
                        ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
                        ("fresing_render/blender/tour.py", "tests/test_tour.py"),
                        ("fresing_render/blender/tour_sets/crane.py", "tests/test_tour_split.py"),   # task 0585d3

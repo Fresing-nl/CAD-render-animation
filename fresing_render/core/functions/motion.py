@@ -1,0 +1,79 @@
+"""The functions of the family "motion" (task 0585d2: the function list in one file per family).
+
+A new function adds its entry here, at its place: ``order=`` is a free number between its neighbours (the
+entries are numbered 10, 20, 30 … in the order the side panel shows them; ``python3 -c "from fresing_render.core
+import functions as F; print([(f.id, f.order) for f in F.FUNCTIONS.values()])"`` lists them). The id lists
+of the task workspaces are fields of the entry: ``common=True`` (shown in every one) and ``task_ws=("sales",
+…)``. See ``core/functions/__init__.py`` for what every field means.
+"""
+
+from __future__ import annotations
+
+from . import _WORK, fn
+
+# ----- 4 Motion: joints, poses -----
+fn(id="joints.rotate", order=740, task_ws=('essentials', 'animator', 'builder'), title="Rotate joint", family="motion", panel="FRESING_PT_joints",
+   button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", tour=("joint",),
+   pccheck=("joints.rotate",), lesson="crane:3", since="0.2.0", changed="0.2.224")
+fn(id="joints.slide", order=750, task_ws=('essentials', 'animator', 'builder'), title="Slide joint", family="motion", panel="FRESING_PT_joints",
+   button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", lesson="mill:3", since="0.2.0",
+   changed="0.2.224")
+fn(id="joints.stack", order=760, task_ws=('animator', 'builder'), title="Joint on a joint (stacked)", family="motion", panel="FRESING_PT_joints",
+   button="fresing.joint_pick_axis", text="Add slide joint", guide="motion", tour=("stack",),
+   pccheck=("joints.stack", "joints.show"), lesson="crane:4", since="0.2.10", changed="0.2.224")
+fn(id="joints.hover", order=770, task_ws=('essentials', 'animator', 'builder'), title="Hover highlight when picking an axis", family="motion", panel="FRESING_PT_joints",
+   button="fresing.joint_pick_axis", text="Add rotate joint", guide="motion", pccheck=("motion.hover",),
+   since="0.2.63", changed="0.2.339")
+fn(id="joints.cad_position", order=780, task_ws=('sales', 'builder'), short="Back to CAD", title="Everything back to CAD position", family="motion", panel="FRESING_PT_motion",
+   button="fresing.pose_reset", guide="motion", since="0.2.5")
+fn(id="joints.couplings", order=790, task_ws=('animator', 'builder'), short="Couplings", title="Couplings and motors", family="motion", panel="FRESING_PT_joints",
+   button="fresing.joint_follow", guide="couplings", tour=("cables",), pccheck=("couplings.motor",), since="0.2.18",
+   changed="0.2.224")
+fn(id="joints.move", order=800, task_ws=('essentials', 'sales', 'animator', 'builder', 'video'), title="Move a joint: its slider, CAD (0) / Min / Max – also where adding joints is hidden (Sales)",
+   family="motion", panel="FRESING_PT_joints", button="fresing.joint_value", text="CAD (0)", guide="move-joints",
+   pccheck=("workspace.round3",), since="0.2.242")
+fn(id="joints.hand_keys", order=810, short="Key (I)", title="Your own keys with I – kept by Build", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_key", guide="hand-keys", tour=("hand_key",),
+   pccheck=("animation.hand_keys",), since="0.2.385")     # task 0527 (user tests M1)
+fn(id="joints.show_keys", order=820, short="Show its keys", title="Show a joint's keys in the Graph Editor", family="motion",
+   panel="FRESING_PT_joints", button="fresing.joint_keys", guide="hand-keys", tour=("hand_key",),
+   pccheck=("animation.hand_keys",), since="0.2.385")     # task 0527 (user tests M4)
+fn(id="poses.pose", order=830, task_ws=('essentials', 'sales', 'animator', 'reviewer', 'builder', 'video'), title="Poses", family="motion", panel="FRESING_PT_poses", button="fresing.pose_save",
+   guide="poses", tour=("update",), pccheck=("states.poses",), since="0.2.12")
+fn(id="poses.explode", order=840, task_ws=('animator', 'reviewer'), short="View from a pose",
+   title="Exploded view from a pose: Make an exploded view from this pose", family="motion",
+   panel="FRESING_PT_poses", button="fresing.xv_from_pose", guide="exploded-views", tour=("explode",),
+   pccheck=("states.poses",), since="0.2.18", changed="0.2.380",   # task 0480c (O1): the Poses box opens the window
+   workspaces=("offshore", "product", "education"),
+   manual_estimate=("part", 20, "move each part out along its own direction and key it"))
+fn(id="poses.exploded_views", order=850, task_ws=('animator', 'reviewer'), headline=True, title="Exploded views: Explode in one click, then click a part and move it",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
+   tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
+   changed="0.2.459",
+   workspaces=("offshore", "product", "education"), short="Exploded views",
+   manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
+fn(id="poses.realistic", order=860, title="Realistic take-apart: each piece its own way out, in an order that works",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="realistic-take-apart",
+   tour=("exploded_realistic", "realistic_mill"), pccheck=("motion.realistic",), lesson="mill:14", since="0.2.402",
+   workspaces=("offshore", "product", "education"), short="Take apart",
+   manual_estimate=("part", 60, "find each part's way out and the order, then key each one"))   # task 0480i
+fn(id="poses.unscrew", order=870, short="Unscrew", title="Screws and nuts unscrew along their thread as an exploded view plays",
+   family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="unscrew-fasteners",
+   tour=("bolts_unscrew",), pccheck=("motion.realistic",), since="0.2.449",
+   workspaces=("offshore", "product", "education"))   # task 0480j
+# task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
+fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Lead motions", title="Lead motions: one slider per function of the machine",
+   family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
+   tour=("lead_motions",), pccheck=("motion.lead_motion",), lesson="crane:12", since="0.2.236", changed="0.2.328",
+   headline=True,
+   workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
+   manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
+# task 0480g (P2): the exploded views on the top bar's Lead motions – one slider each, in the Client view too
+fn(id="motion.xview_sliders", order=2320, short="View sliders",
+   title="Lead motions: a slider per exploded view, together to apart (the Client view too)", family="motion",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.xv_slide", guide="client-exploded-views", since="0.2.420",
+   workspaces=_WORK + ("client",))
+fn(id="view.part_show", order=2940, short="Row's parts", title="A clicked list row shows its parts in the view – a picture, never "
+   "a selection: tinted with their edges (fainter behind other parts), a label at the top, a short pulse; very big rows "
+   "as boxes; Esc ends it", family="motion", panel="FRESING_PT_joints", button="fresing.part_show_clear",
+   guide="part-show", tour=("joint",), pccheck=("view.part_show",), since="0.2.404")        # task 0476a
