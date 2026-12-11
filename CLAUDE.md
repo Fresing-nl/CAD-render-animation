@@ -193,7 +193,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   that name the files your branch changed (mode **lane**: e.g. a change in `blender/web3d.py` starts 2 pytest jobs,
   no real app, no Windows). The precheck lists what it picked and why. Task 0400 made them real (before it, 2 of 126
   runs were lane runs): a test counts only when it uses the module (an import, `module.x`, `mod("blender.module")`);
-  the files every task appends to (`functions.py`, `tour.py`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
+  the files every task appends to (`functions.py`, `tour.py` + `tour_sets/`, `pccheck/`, `places.py`, `tools/ci_*`, `.github/`) run
   their own checks; `__init__.py`, `props.py` and `ui.py` stay lane when your change there only **adds**; a file no test
   names is followed to the files that import it; picked real-app tests run alone, packed into a job or two; Windows
   only when the changed lines touch Windows code. Still a full run: an edit (not an addition) of `props.py` / `ui.py` /
@@ -462,6 +462,18 @@ fresing_render/            the Blender extension (Python package)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
+                           workshop.py (task 0618: the workshop maker's geometry – a workshop is ONE settings dict
+                           (corners, walls, rooms' settings, openings, columns; ``to_data`` / ``from_data``, ``FORMAT``);
+                           rooms = the closed faces of the wall graph (``sync_rooms``), mitred corners, walls cut round
+                           openings, a shared wall as high as the higher room, gables, flat / pitched / mono roofs with
+                           roof lights, floors, columns, lamps, still door leaves; ``parts(ws, detail="simple" | "full",
+                           only=)`` → ``Part`` (per face: points, UVs in metres, a surface kind ``KINDS``, a material
+                           choice; ``arrays()`` for foreach_set), ``changes`` = the parts a change touches, ``check`` =
+                           problems in plain words; hand-over note tasks/0618/WORKSHOP-API.md)
+                           workshop_trace.py (task 0618: plan lines ``(layer, x0, y0, x1, y1)`` → walls: pairs of parallel
+                           lines 0.08–0.6 m apart, gaps = openings, T-joints no opening, ends into corners;
+                           ``Snapper`` = where a click lands (corner, end, crossing, middle, right angle, on a wall /
+                           line); ``centre_points`` = the clicked line is the wall's inside / centre / outside)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -526,6 +538,10 @@ fresing_render/            the Blender extension (Python package)
                            = the IBC on "Hoist + 2 legs" (tour stop lifting_gear, PC check lifting.gear_window); ops_gear.py =
                            its buttons (cards, Load a saved set, Save, Use once, Put on / Take off, Remove); core/gear_points.py
                            = a round hole's centre / Ø / plate from its face, the points' numbers, which node a click goes to
+    registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
+                           `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
+                           opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
+                           `tests/test_registration_0585e.py` holds 0.2.451's order
     tree_maps.py           task 0431: one parent -> children and one object -> collections map per operation (`Maps()`,
                            or `with tree_maps.operation():` + `tree_maps.children(ob)`); never `ob.children`,
                            `children_recursive` or `users_collection` per part (`tests/test_tree_maps.py` counts them)
@@ -820,9 +836,11 @@ fresing_render/            the Blender extension (Python package)
                            ``run`` = View's recipe (the crane hub's and the mill set's builds run it first); one module
                            per lesson in lessons/ (crane.py, mill.py); ui_lesson.py = the Lesson panel; the Learn window
                            (Fresing > Learn…, View / Show me / Build it yourself per set) in ops_learning.py
-    tour.py                test tour (task 0059): the stops (one `stop(...)` each) and the sets (one small project per
-                           test model, `@tour_set`), the build, Go (`apply`), OK / Problem results (JSON next to the
-                           tour); ops_tour.py (Help > Make / Open test tour project, Go, marks, Copy results);
+    tour.py                test tour (task 0059): the framework – `Stop`, `stop(...)`, `@tour_set`, the build, Go
+    tour_sets/             (`apply`), OK / Problem results (JSON next to the tour), helpers several sets share; task
+                           0585d3: each set (one small project per test model) in `tour_sets/<set>.py` with its build,
+                           its stops and the helpers only it uses, `order=` = the place in the tour (read without
+                           Blender by `core/tour_files.py`); ops_tour.py (Help > Make / Open test tour project, Go, marks, Copy results);
                            ui_tour.py (the Test tour panel, only in a tour project, on top of the Fresing tab)
     web3d.py               web 3D model (task 0099): the visible parts -> one .glb; each Principled input that is fed
                            by nodes is baked once per node signature as a 0.2 m tile (one bake object, one atlas; a
@@ -947,7 +965,7 @@ stored for later sessions (about 7 days, only if the script ends within 5 minute
 | --- | --- |
 | Python venv with the pinned packages (`tools/requirements-dev.txt`, incl. `bpy`) | `~/venv` (`~/venv/bin/python`) |
 | Real Blender 5.2.3, Linux, sha256 checked | `~/blender-5.2.3/blender-5.2.3-linux-x64/blender` |
-| Linux OpenCascade + manifold wheels for the packaged test | `~/linux-wheels` |
+| Linux OpenCascade + manifold + pypdfium2 wheels for the packaged test | `~/linux-wheels` |
 | xvfb, ImageMagick (`import`, `convert`) and Blender's system libraries | system |
 
 **Limits (task 0471):** a download that stalls (below 100 kB/s for 20 s) or does not connect (15 s) fails and is retried 3×,
@@ -988,7 +1006,7 @@ then `~/venv/bin/python -m pytest tests/ -q` (about 6 minutes, all must pass).
 | Help menu opens the guide (real app, guide inside the installed extension) | `xvfb-run -a -s "-screen 0 1920x1200x24" blender -p 0 0 1920 1200 --app-template fresing_render --enable-event-simulate --python tools/guide_test_app.py` | app template, packaging |
 
 Linux wheels for the packaged test: `pip download cadquery-ocp-novtk==8.0.1.1.0
-cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64
+cadquery-ocp-proxy==8.0.1.1.0 manifold3d==3.5.4 pypdfium2==5.15.2 --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64
 --python-version 3.13 -d <dir>`.
 
 ### Automatic tests on GitHub
@@ -1270,6 +1288,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   `family` – and `workspaces=` when it belongs to some kinds of work only. A text that names a place in
   the side panel asks `places.where()` / `ui.where()`. Real-app tests and pictures open panels with `panels.open_to()` /
   `panels.show_only()`, never by registering a class again.
+- **A new module's classes** (task 0585e): give the module a `CLASSES` tuple (panels of the Fresing tab may go in
+  `CLASSES` or `PANELS`) – `blender/registry.py` finds it; never edit `fresing_render/__init__.py`'s class list (there
+  is none). Where a panel shows is `core/places.py`'s (Fresing tab) or the left panel's order, not the module's. A module
+  whose own `register()` registers its classes says `REGISTERS_ITSELF = True`. Its `register()` hooks (handlers, keys)
+  are still called from `__init__.register()` by hand.
 - **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
   must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
   refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says
@@ -1292,9 +1315,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   is raised. The owner runs the check after each update and sends
   back its text block; GitHub runs it at every push.
 - **Test tour stop** (owner's rule, task 0059): a task that adds a function the owner can see adds its stop to the
-  test tour in the same task – one `stop(...)` entry in `fresing_render/blender/tour.py` (title, "what you should
-  see", where in the side panel, the set it lives in, `shot` or `animation`, a number `check`), set up in that set's
-  build function (another test model: a new `@tour_set`). Raise `MIN_LINES_TOUR` in `tools/ci_check_pccheck.py` and
+  test tour in the same task – one `stop(...)` entry in its set's file `fresing_render/blender/tour_sets/<set>.py`
+  (title, "what you should see", where in the side panel, the set it lives in, `shot` or `animation`, a number `check`,
+  `order=` a free number between the stops it goes between – task 0585d3), set up in that set's build function
+  (another test model: a new `@tour_set(..., order=)` in a new file `tour_sets/<set>.py`; a helper two sets use goes
+  into the framework `fresing_render/blender/tour.py`). Raise `MIN_LINES_TOUR` in `tools/ci_check_pccheck.py` and
   `MIN_CHECKS["tour"]` in `tools/ci_real_app.py` (the precheck says so); `tests/test_tour.py` runs its Go and check.
   **Every tour animation gives 0 clashes** (task 0067): `tests/test_tour_clash.py` (one test per set, task 0127)
   builds and checks every animation of every set by itself (only the clash model keeps its 6.0 mm). A new set that

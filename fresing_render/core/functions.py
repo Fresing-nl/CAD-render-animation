@@ -587,7 +587,7 @@ fn(id="poses.explode", short="View from a pose",
 fn(id="poses.exploded_views", headline=True, title="Exploded views: Explode in one click, then click a part and move it",
    family="motion", panel="TOPBAR_MT_fresing", button="fresing.xv_window", guide="exploded-views",
    tour=("exploded_views", "exploded_stack"), pccheck=("motion.exploded_views",), lesson="crane:10", since="0.2.380",
-   changed="0.2.452",
+   changed="0.2.459",
    workspaces=("offshore", "product", "education"), short="Exploded views",
    manual_estimate=("part", 20, "move each part out along its own direction"))   # task 0480c
 fn(id="poses.realistic", title="Realistic take-apart: each piece its own way out, in an order that works",
@@ -787,6 +787,11 @@ fn(id="animation.people", title="People walk, carry and meet", family="animation
 fn(id="scene.props_detail", title="Props: detail by distance", family="scene", panel="FRESING_PT_props",
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
+fn(id="scene.maker_plan", title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
+   family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
+   tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 600, "draw the hall's walls to scale from a paper plan"))   # task 0619
 fn(id="scene.ocean_types", headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
@@ -991,7 +996,7 @@ fn(id="web.film", short="Web 3D Film", title="Web 3D page: Film – the motion s
    pccheck=("web3d.film",), since="0.2.194")
 fn(id="web.lead_motions", short="Web 3D Motions", title="Web 3D page: the lead motions as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-motions", tour=("web3d",),
-   pccheck=("web3d.lead_motions",), since="0.2.238")
+   pccheck=("web3d.lead_motions",), since="0.2.238", changed="0.2.453")
 fn(id="web.exploded_views", short="Web 3D views", title="Web 3D page: the exploded views as sliders (Motions)",
    family="web", panel="FRESING_PT_web3d", prop="lead_sliders", guide="web3d-exploded-views",
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
@@ -1547,8 +1552,8 @@ def read_repo(root: str) -> dict:
     """Everything ``problems`` checks against, read from a checkout: the keyword arguments of ``problems``."""
     pkg = os.path.join(root, "fresing_render")
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
-    tour = os.path.join(pkg, "blender", "tour.py")
-    out["stops"] = re.findall(r'^stop\(\s*"([^"]+)"', _src(tour), re.M) if os.path.isfile(tour) else []
+    from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
+    out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
     lines = []
     for name in ("checks.py", "heavy.py"):
         path = os.path.join(pkg, "pccheck", name)

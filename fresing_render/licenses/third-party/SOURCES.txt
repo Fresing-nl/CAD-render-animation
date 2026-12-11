@@ -33,6 +33,11 @@ libraw-COPYRIGHT.txt                      raw (LibRaw)                          
 libraw-LGPL-2.1.txt                       LibRaw (LGPL-2.1 option)                      same, LICENSE.LGPL
 libraw-CDDL-1.0.txt                       LibRaw (CDDL-1.0 option)                      same, LICENSE.CDDL
 meshoptimizer-MIT.txt                     meshoptimizer decoder inside three-viewer     github.com/zeux/meshoptimizer, LICENSE.md
+pypdfium2-Apache-2.0.txt                  pypdfium2 (Apache-2.0 option; task 0619)      github.com/pypdfium2-team/pypdfium2, LICENSES/Apache-2.0.txt (10 Dec 2026)
+pypdfium2-BSD-3-Clause.txt                pypdfium2 (BSD-3-Clause option, the one used) same, LICENSES/BSD-3-Clause.txt
+pdfium-BSD-3-Clause.txt                   PDFium (pdfium.dll)                           same, BUILD_LICENSES/pdfium.txt (PDFium's LICENSE)
+pdfium-binaries-MIT.txt                   the PDFium build (pdfium-binaries)            github.com/bblanchon/pdfium-binaries, LICENSE
+                                          PDFium's own libraries: their texts stay in the wheel, pypdfium2-5.15.2.dist-info/licenses/
 
 Not here, and why:
  - msvcp140 and vcomp140 (Microsoft Visual C++ runtime, inside the wheels): Microsoft's redistribution terms,

@@ -68,13 +68,14 @@ import test_install_linux  # noqa: E402
 
 SCREEN = "-screen 0 1800x2600x24"
 SCREENS = {"layline": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),   # task 0532b: the report's pictures
-           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"])}  # task 0481a: 2560, then 1920
+           "sidelook": ("-screen 0 2560x1440x24", ["-p", "0", "0", "2560", "1440"]),  # task 0481a: 2560, then 1920
+           "maker": ("-screen 0 1920x1080x24", ["-p", "0", "0", "1920", "1080"])}      # task 0619: fits 1080p
 RESULT_RE = re.compile(r"RESULT (\d+)/(\d+)")
 # Fewest checks each test must report: a check that silently disappears turns the run red.
 # Raise these when a test gets new checks (never lower them without saying why in the commit).
 MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, "surroundings": 23, "rulesets": 19, "studio": 21,
               "milling": 25, "video": 14, "callouts": 15, "cylinder": 22, "linkage": 25, "waycover": 16, "gcode": 36,
-              "paths": 8, "pccheck": 244, "pccheckheavy": 17, "update": 66, "tour": 181, "tourui": 36, "layout": 66,
+              "paths": 8, "pccheck": 245, "pccheckheavy": 17, "update": 66, "tour": 182, "tourui": 36, "layout": 66,
               "panel": 39, "start": 56, "setup": 48, "highlight": 74, "usage": 33, "lesson": 43, "lessoni": 38, "lessonb": 30,
               "doublearm": 19, "clash": 21, "vessel": 15, "flex": 31, "cables": 36,
               "spool": 43, "undorebake": 4, "lifting": 29, "liftingmake": 25, "setupcrane": 32, "lock": 20, "quiet": 140, "menus": 34, "left": 59, "settings": 73, "locations": 17, "toolbox": 21,
@@ -84,7 +85,7 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 44, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 53,
               "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
-              "sidelook": 49}
+              "sidelook": 49, "maker": 23}
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~12 minutes (task 0583a, --pcc), each with the box of --timeout-min.
 LONG_MIN = {"pccheck": 60, "pccheckheavy": 25, "tour": 40}
@@ -183,6 +184,12 @@ TESTS = {
                 "two clicks measure (top face to front face 90°), a click on a label copies it, Edge length from the "
                 "drop-down, the Client view measures, in Full access M is Blender's and Alt+M measures "
                 "(ui_test_measure.py)", "ui_test_measure.py", True),
+    "maker": ("Real app: the Surroundings maker (task 0619) on a 1920 x 1080 screen – the window fits, its page and the "
+              "floor from above; a made-up DXF hall to scale, Set the scale's two clicks caught on the wall's ends and the "
+              "typed distance; a photo of the hall scaled by two clicks (its corners within 0.1 m); Move + Ctrl+Z, Turn + "
+              "Esc, Fade, Show in the picture; save, delete the DXF, reopen: the plan packed with its choices; Remove; "
+              "the window opens again at its size (ui_test_maker.py)",
+              "ui_test_maker.py", True),
     "gear": ("Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a refused "
              "click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its node, a node "
              "lights its point, Remove, a card, a swivel from the gear strip, Put on the load (the gear drawn, the words), "

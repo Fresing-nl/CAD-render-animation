@@ -6,144 +6,16 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.452"
+__version__ = "0.2.459"
 
 _modules = []
 
 
 def _classes():
-    from .blender import joint_show
-    from .blender import part_show                  # task 0476a: a list row shows its parts
-    from .blender import ops_part_show              # task 0476c: the zoom icon on a list's clicked row
-    from .blender import (ops_callouts, ops_clash, ops_coolant, ops_cylinders, ops_decals, ops_doublearm, ops_fade, ops_gcode,
-                          ops_import, ops_linkages, ops_machining, ops_main, ops_motion, ops_panels, ops_waycover,
-                          ops_demo, ops_rule_sets, ops_scene, ops_surroundings, ops_toolpath, ops_tour, ops_video, prefs, ui, ui_callouts,
-                          ui_clash, ui_coolant, ui_decals, ui_fade, ui_gcode, ui_header, ui_topbar, welcome, gpu_choice, editors, quiet, context_menu, pick, ui_machining, ui_motion, ui_tour, ui_video,
-                          ui_section, ui_waycover, updates)
-    from .blender import ops_section                # task 0086: 3 Looks > Slice
-    from .blender import app_layout, ui_app_layout  # task 0563: started without the app's layout
-    from .blender import import_settings            # task 0340: the import settings window
-    from .blender import ops_queue_schemes          # task 0074: 7 Render queue > Every paint scheme
-    from .blender import ops_queue_pc               # task 0515: the PC's one queue – move a job, keep the start at Quit
-    from .blender import ops_vessel_motion, ui_vessel_motion   # task 0085: 5 Scene & Render > Vessel motion
-    from .blender import ops_vessel_work                # task 0154: 5 Scene & Render > Vessel at work
-    from .blender import ops_flex, ui_flex          # task 0058: 4 Motion > Hoses and drag chains
-    from .blender import ops_paths, ui_paths        # task 0078: 4 Motion > Cables and paths (after Hoses and drag chains)
-    from .blender import ops_paths_sea              # task 0081: … > Into the sea, things on the cable
-    from .blender import ops_drawn                  # task 0240: Draw hose / cable route / drag chain by clicking
-    from .blender import ops_route                  # task 0298: Shape the route of a hose (via points)
-    from .blender import ops_camera_path            # task 0528: a Fly a path step's curve, edited in the view
-    from .blender import ops_anim_presets           # task 0480e: ready-made steps in 6 Animation's +
-    from .blender import ops_product_video       # task 0101: 6 Animation > Make a product video
-    from .blender import ops_spool, ui_spool        # task 0080: 4 Motion > Drums and carousels (after Cables and paths)
-    from .blender import ops_tracks, ui_tracks      # task 0079: 4 Motion > Tracks and belts (after Drums and carousels)
-    from .blender import ops_web3d, ui_web3d     # task 0099: 5 Scene & Render > Web 3D model (after Turntable video)
-    from .blender import ops_weather, ui_weather  # task 0109: 5 Scene & Render > Weather & time (after Vessel motion)
-    from .blender import ops_house, ui_house      # task 0114: 5 Scene & Render > House from House Planner
-    from .blender import ops_toolbox              # task 0217: Bake now / Not now of a job from the Toolbox folder
-    from .blender import ops_people, ui_people    # task 0157: 6 Animation > People (before the Clash check)
-    from .blender import ops_tc_person            # task 0156: the operator at a manual tool change
-    from .blender import ops_lifting, ui_lifting  # task 0201: 8 Lifting plan
-    from .blender import ops_lifting_rig  # task 0232: 8 Lifting plan > Rigging, Reeve the rope
-    from .blender import ops_lifting_make, ui_lifting_make  # task 0204: 8 Lifting plan > Equipment > Make a crane…
-    from .blender import ui_lesson                # task 0230: the Lesson panel (on top, under the test tour's)
-    from .blender import ops_usage, ui_usage      # task 0181: the usage tracker, favourites bar, My usage
-    from .blender import about                    # task 0206: About Fresing Render, the licence files
-    from .blender import apptools                 # task 0212: Fresing > Tools and checks
-    from .blender import project_name             # task 0291: Save / Save as propose the project's name
-    from .blender import ops_backups              # task 0246: Fresing > Restore a backup…, the start question
-    from .blender import ui_left, ops_make        # task 0260: the left panel, the output windows of Make
-    from .blender import ops_render_view          # task 0308: Render this view
-    from .blender import ops_settings, ui_settings  # task 0271: the Fresing Settings window
-    from .blender import ops_assets                 # task 0357: Settings > Assets (Check the pack)
-    from .blender import assets_install             # task 0358: the pack's own update, a company's pack folder
-    from .blender import ops_libraries              # task 0506: Settings > Assets > Libraries by address
-    from .blender import ops_library_keep           # task 0507: Keep…, + Add my own…
-    from .blender import online                     # task 0520: Allow online access (Updates, Assets)
-    from .blender import lib_blendkit               # task 0511: Blendkit's own add-on (Get… / Open, its downloads)
-    from .blender import travel_check               # task 0512: the travel check, File > Save Copy…
-    from .blender import ops_locations              # task 0272: Locations, Exports, Save to, set-up files
-    from .blender import form_window                # task 0282: function windows (forms that stay open)
-    from .blender import first_setup                # task 0276: the first-start set-up window
-    from .blender import view_start                 # task 0519: text size on a big screen, zoom to the mouse
-    from .blender import view_nav                   # task 0564: zoom / turn where the pointer is, Home
-    from .blender import render_pace                # task 0567: the graphics card while rendering
-    from .blender import place                      # task 0307: G / R / S say why something cannot move
-    from .blender import ops_place, ui_place        # task 0292: 2 Structure > Place, Remove…
-    from .blender import ops_welds, ui_welds        # task 0319: 3 Looks > Welds
-    from .blender import ops_copy                   # task 0293: Copy / Paste with joints and mechanisms
-    from .blender import ops_from_project           # task 0523: 1 Import > Add model from project…
-    from .blender import ops_lead_motions, ui_lead_motions   # task 0309: lead motions (top bar, editor, step)
-    from .blender import ops_measure, ui_measure    # task 0322: Measure in the 3D view (top bar, keys M / Alt+M)
-    from .blender import parts_list as parts_list_ops   # task 0568: Make > Parts list (CSV)…
-    from .blender import ops_export_mesh            # task 0395: File > Export mesh… (STL / OBJ / glTF)
-    from .blender import ops_liquid                 # task 0346: the coolant liquid's bake (Cancel)
-    from .blender import ops_sea, ui_sea            # task 0402: the sea's presets and reset
-    from .blender import keys                       # task 0295: Settings > Keys
-    from .blender import app_colour                 # task 0477a: Settings > Colours
-    from .blender import side_look                  # task 0481a: the side panel's look
-    from .blender import ops_xviews, ui_xviews      # task 0480c: the Exploded views window
-    from .blender import xview_client               # task 0480g: an exploded view's slider in the Client view
-    from .blender import freeways                   # task 0480i: the realistic take-apart's job, Leaves together with
-    from .blender import ops_anim_bars              # task 0480d: the steps as bars on the time line
-    from .blender import ops_material_picker, ui_material_picker   # task 0273: the Materials window, the short list
-    from .blender import ops_asset_picker           # task 0508: the asset picker's Use, Download, Make it 1:1
-    from .blender import lib_polyhaven, ops_texture_folder   # task 0509: Poly Haven; + Add my own > A texture folder…
-    from .blender import ops_gear                   # task 0546: the Lifting gear window's buttons
-    from .blender import search_window              # task 0537c: one search inside the app
-    from .blender import ops_sales                  # task 0517: brochure, RAL scheme, each weather, job cards
-    # 3 Looks > Logos & stickers (task 0024) right after Paint faces: sub-panels show in registration order
-    looks = list(ui.CLASSES)
-    at = looks.index(ui.FRESING_PT_structure) + 1
-    looks[at:at] = ui_place.PANELS               # 2 Structure > Place (task 0292), before Clean-up
-    at = looks.index(ui.FRESING_PT_faces) + 1
-    looks[at:at] = ui_decals.PANELS
-    at = looks.index(ui_decals.PANELS[-1]) + 1
-    looks[at:at] = ui_welds.PANELS               # 3 Looks > Welds (task 0319)
-    at = looks.index(ui_welds.PANELS[-1]) + 1
-    looks[at:at] = ui_fade.PANELS                # 3 Looks > X-ray look (task 0073)
-    at = looks.index(ui_fade.PANELS[-1]) + 1
-    looks[at:at] = ui_section.PANELS             # 3 Looks > Slice (task 0086)
-    at = looks.index(ui.FRESING_PT_props) + 1
-    looks[at:at] = ui_vessel_motion.CLASSES      # 5 Scene & Render > Vessel motion (task 0085), after Props
-    at = looks.index(ui_vessel_motion.CLASSES[-1]) + 1
-    looks[at:at] = ui_weather.CLASSES            # 5 Scene & Render > Weather & time (task 0109)
-    at = looks.index(ui_weather.CLASSES[-1]) + 1
-    looks[at:at] = ui_house.CLASSES              # 5 Scene & Render > House from House Planner (task 0114)
-    # the update notice first: a panel registered first sits on top of the Fresing tab; then the test tour (task
-    # 0059, only in a tour project)
-    return (updates.CLASSES + ui_header.CLASSES + ui_topbar.CLASSES + editors.CLASSES + quiet.CLASSES + context_menu.CLASSES + pick.CLASSES + place.CLASSES + ops_place.CLASSES + ops_copy.CLASSES + ui_place.CLASSES + welcome.CLASSES + gpu_choice.CLASSES + ui_tour.CLASSES + ui_lesson.CLASSES + ops_tour.CLASSES + prefs.CLASSES + ops_import.CLASSES + ops_main.CLASSES + ops_motion.CLASSES
-            + ops_cylinders.CLASSES + joint_show.CLASSES + part_show.CLASSES + ops_part_show.CLASSES + ops_linkages.CLASSES + ops_panels.CLASSES + ops_rule_sets.CLASSES
-            + ops_surroundings.CLASSES + ops_scene.CLASSES + ops_machining.CLASSES + ops_gcode.CLASSES
-            + ops_doublearm.CLASSES + ops_coolant.CLASSES + ops_waycover.CLASSES + ops_flex.CLASSES + ops_drawn.CLASSES + ops_route.CLASSES + ops_paths.CLASSES + ops_paths_sea.CLASSES + ops_spool.CLASSES + ops_tracks.CLASSES + ops_decals.CLASSES + ops_video.CLASSES
-            + ops_callouts.CLASSES + ops_clash.CLASSES + ops_fade.CLASSES + ops_section.CLASSES + ui_section.CLASSES + ops_toolpath.CLASSES + ops_web3d.CLASSES + ops_product_video.CLASSES + tuple(looks) + ui_web3d.CLASSES + ui_motion.CLASSES + ui_machining.CLASSES
-            + ui_gcode.CLASSES + ui_coolant.CLASSES + ui_waycover.CLASSES + ui_flex.CLASSES + ui_paths.CLASSES + ui_spool.CLASSES + ui_tracks.CLASSES + ui_video.CLASSES + ui_callouts.CLASSES
-            + ops_people.CLASSES + ui_people.CLASSES + ui_clash.CLASSES + ui_fade.CLASSES + ops_queue_schemes.CLASSES + ops_queue_pc.CLASSES + ops_vessel_motion.CLASSES + ops_vessel_work.CLASSES + ops_weather.CLASSES + ops_demo.CLASSES
-            + ops_house.CLASSES + ops_toolbox.CLASSES + ops_tc_person.CLASSES + ops_lifting.CLASSES + ops_lifting_rig.CLASSES + ui_lifting.CLASSES
-            + ui_lifting_make.CLASSES + ops_lifting_make.CLASSES
-            + ops_usage.CLASSES + ui_usage.CLASSES + about.CLASSES + apptools.CLASSES + ops_backups.CLASSES
-            + project_name.CLASSES
-            + ui_left.CLASSES + app_layout.CLASSES + ui_app_layout.CLASSES + ui_left.TOP + ui_left.HUB + ops_make.CLASSES + ops_render_view.CLASSES + ops_settings.CLASSES + ui_settings.CLASSES + ops_assets.CLASSES + assets_install.CLASSES
-            + ops_libraries.CLASSES + ops_library_keep.CLASSES + online.CLASSES
-            + travel_check.CLASSES + lib_blendkit.CLASSES
-            + ops_locations.CLASSES + form_window.CLASSES + first_setup.CLASSES + view_start.CLASSES + ops_welds.CLASSES + ui_welds.CLASSES
-            + import_settings.CLASSES
-            + ops_lead_motions.CLASSES + ui_lead_motions.CLASSES
-            + ops_material_picker.CLASSES + ui_material_picker.CLASSES + ops_asset_picker.CLASSES
-            + lib_polyhaven.CLASSES + ops_texture_folder.CLASSES
-            + ops_measure.CLASSES + ui_measure.CLASSES + ops_export_mesh.CLASSES + keys.CLASSES + ops_liquid.CLASSES
-            + ops_sea.CLASSES + ui_sea.CLASSES + app_colour.CLASSES + side_look.CLASSES
-            + ops_xviews.CLASSES + ui_xviews.CLASSES + freeways.CLASSES + xview_client.CLASSES
-            + render_pace.CLASSES
-            + parts_list_ops.CLASSES
-            + ops_anim_bars.CLASSES
-            + ops_from_project.CLASSES
-            + ops_camera_path.CLASSES
-            + ops_anim_presets.CLASSES
-            + ops_gear.CLASSES
-            + view_nav.CLASSES
-            + search_window.CLASSES
-            + ops_sales.CLASSES)
+    """Every class the app registers, before ``_all_classes`` puts the panels in their places (task 0585e: found by
+    name in ``blender/`` – a module with ``CLASSES`` needs no line here; ``blender/registry.py`` says how)."""
+    from .blender import registry
+    return tuple(registry.classes())
 
 
 def _all_classes():
@@ -157,8 +29,10 @@ def _all_classes():
     from .blender import lock, ops_part_show, ops_workspace, panels, ui_left, ui_top
     from .core import places
     classes = list(_classes())
-    for extra in (ops_setup_classes(), ui_top.LEFT + ui_top.LEFT_END):
+    head = list(panels.CLASSES) + list(lock.CLASSES) + list(ops_workspace.CLASSES)
+    for extra in (ui_left.TOP + ui_left.HUB, ui_top.LEFT + ui_top.LEFT_END):
         classes += [c for c in extra if c not in classes]
+    classes = [c for c in classes if c not in head and c not in ui_top.POPOVERS]
     tab = [c for c in classes if isinstance(c, type) and issubclass(c, bpy.types.Panel)
            and getattr(c, "bl_region_type", "") == "UI" and getattr(c, "bl_category", "") == "Fresing"]
     left_order = ["FRESING_PT_left_quick", "FRESING_PT_app_layout", "FRESING_PT_update", "FRESING_PT_workspace", "FRESING_PT_hub",
@@ -185,20 +59,11 @@ def _all_classes():
     late = [c for c in rest if c.__name__ in ("FRESING_PT_settings_window",   # task 0271: in the toolbar region too,
                                               "FRESING_PT_form_window")]      # (task 0282: a function window's page)
     rest = [c for c in rest if c not in late]                                 # after the left panel's parts
-    out = (list(panels.CLASSES) + list(lock.CLASSES) + list(ops_workspace.CLASSES) + rest + left + ordered
+    out = (head + rest + left + ordered
            + list(ui_top.POPOVERS) + late)
     ops_part_show.install(out)                      # task 0476c: before the panels' wrapping
     panels.install(out)
     return tuple(out)
-
-
-def ops_setup_classes():
-    """The Set-up window (ui_setup.py / ops_setup.py)."""
-    try:
-        from .blender import ops_setup, ops_setup_crane, ui_setup
-    except ImportError:
-        return ()
-    return tuple(ops_setup.CLASSES) + tuple(ops_setup_crane.CLASSES) + tuple(ui_setup.CLASSES)
 
 
 def register():
@@ -356,6 +221,8 @@ def register():
     gear_nodes.register()                    # task 0545: the lifting-gear canvas (node tree, its layer, the strip)
     from .blender import gear_window
     gear_window.register()                   # task 0546: the Lifting gear window (pages, picking, the canvas's hooks)
+    from .blender import maker_window
+    maker_window.register()                  # task 0619: the Surroundings maker (its help line in the view)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -459,6 +326,8 @@ def unregister():
     lifting.unregister()
     from .blender import gear_window
     gear_window.unregister()
+    from .blender import maker_window
+    maker_window.unregister()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

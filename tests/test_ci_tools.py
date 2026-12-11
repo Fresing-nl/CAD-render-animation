@@ -1720,6 +1720,7 @@ def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
     for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
                        ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
                        ("fresing_render/blender/tour.py", "tests/test_tour.py"),
+                       ("fresing_render/blender/tour_sets/crane.py", "tests/test_tour_split.py"),   # task 0585d3
                        ("tools/ci_precheck.py", "tests/test_ci_tools.py"),
                        (".github/workflows/tests.yml", "tests/test_ci_tools.py")):
         plan = G.lane_plan([path])

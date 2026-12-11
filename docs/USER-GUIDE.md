@@ -5785,6 +5785,46 @@ file in your Sea presets folder ([Locations](#locations)), or in a company or de
 **Use a sea preset** lists yours and your company's and department's, and puts one into this project. A set-up file
 (`.frsetup`) can bring a company's sea presets.
 
+
+<a id="surroundings-maker"></a>
+### Surroundings maker: your floor plan under the floor
+
+<img src="img/maker_plan.png" alt="The Surroundings maker window: the Workshop tab's Plan step on the left, a made-up hall's DXF on the floor under the test mill, seen from above">
+
+The **Surroundings maker** builds the place round your machine. Open it from the **Fresing** menu > **Surroundings
+maker…**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
+its top: **Outdoor** (comes with a later update – today use [Background & surroundings](#surroundings)) and
+**Workshop**; **Simple** shows the main settings, **More** all of them.
+
+The Workshop's first step is **1 Floor plan**: a drawing of your hall lies on the floor under the machine, so you can
+see where the machine stands and, in a later update, draw the walls over it.
+
+1. **Load plan…** – pick a **picture** (a photo or scan of a paper plan: PNG, JPG, TIF …), a **PDF** (pick the
+   **Page** of a PDF with several) or a **DXF** (from AutoCAD, Inventor, Fusion …; save a DWG as DXF first). A DXF
+   lists its **layers** with how many lines each has: untick a layer (texts, dimensions, furniture) and its lines go.
+   Layers that were switched off in the drawing start unticked. Texts and hatches are left out – the plan shows lines
+   only – and the step says which layers had nothing else.
+2. **Set the scale** – a DXF lands to scale by itself (its unit shows: "the drawing's unit: millimetres"); a picture
+   or a PDF lies 40 m long until you scale it. Click the two ends of a distance you know – a wall, a dimension line:
+   the click snaps to the end or middle of a line nearby (a ring shows it, and "end of a line"). Then type the
+   distance (**40.3 m**, **40300 mm**, **132 ft**) and press **Set the scale**. A line within 10° of straight across
+   or up the screen is turned straight too (untick **Straighten it** in the form to leave it as it is). Esc stops clicking.
+3. **Move** and **Turn** – drag in the view: the plan follows the mouse; Ctrl turns in steps of 15°. A click keeps
+   it, Esc or a right-click puts it back. Or type **X**, **Y** and **Turn** (More).
+4. **Fade** makes the plan lighter so the machine stands out; **Show in the picture** puts it in renders too (off by
+   default – the plan is for laying out, not for the picture).
+5. **Remove the plan** takes it away; Ctrl+Z brings it back.
+
+<img src="img/maker_scale.png" alt="Set the scale: the first click snapped to the end of the hall's wall, the help line at the bottom of the view">
+
+The plan is kept inside the project: a PDF page as a picture (150 dots per inch), a DXF as its own text and a picture
+drawn from it, a photo as it came. Send the project to someone and the plan goes with it. A photo over 5 MB offers
+**Make it smaller (4096 px)**. The plan lies 2 mm above the floor, is never lit and never in the way of a click on the
+machine; the **Travel check** lists it as "floor plan" and leaves it out of a copy for a client unless you keep it.
+
+A PDF needs the app's PDF reader (it comes with the installer); if it is missing, the step says so in one line – a
+picture or a DXF still works.
+
 <a id="light"></a>
 ### Light
 
@@ -6529,6 +6569,15 @@ then "Boom up" to 50 %: the boom goes down to 17.5°, the trolley stays out.)
 **With the animation:** moving a slider **pauses** the animation; the parts it moved stand as in the file and the
 sliders move them. **Play** (Space), the time line or the Film give the parts back to the animation and the sliders
 go back to where they started. **Copy link** (L) keeps the sliders' positions (`lead=`).
+
+**A lead motion made of lead motions** (a composite: "Set up for work" = "Boom up", then "Trolley out") moves on the
+page exactly as in the app: its slider runs each child over the part of its range the bar says (whole, part of it or
+backwards, with the bar's window and easing), and the children's own sliders **follow** it and say **moved by Set up
+for work**. A lead motion whose **Show in the menu** is off has no row on the page, but still moves inside the
+composite that uses it. **Stops** you named in the app (Stowed, Transport, Working …) are small buttons under the
+slider: a click plays the slider there at the motion's own pace and stays. A link keeps the positions (`lead=`) of a
+composite as well. The joints' clips in the file are the same as before – a composite adds no clip, only a few numbers
+to the page.
 
 What the file holds: each joint the lead motions use once – the parts it moves, from its lowest to its highest value
 (within 0.1 mm), named Joint 1, Joint 2 … when **Hide part names** is on. Not on the sliders: **hoses, cables, wire

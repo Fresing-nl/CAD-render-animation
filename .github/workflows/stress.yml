@@ -29,6 +29,7 @@ concurrency:
 env:
   OCP_VERSION: "8.0.1.1.0"
   MANIFOLD_VERSION: "3.5.4"         # as tests.yml and tools/build_release.py
+  PDFIUM_VERSION: "5.15.2"          # pypdfium2, a PDF page as a floor plan (task 0619): as tools/build_release.py
 
 jobs:
   stress:
@@ -84,8 +85,8 @@ jobs:
           BLENDER_VERSION: ${{ steps.pin.outputs.version }}
         run: |
           python -m pip install "$(grep -E '^markdown==' tools/requirements-dev.txt)"   # the guide goes into the zip
-          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" \
-            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --python-version 3.13 \
+          python -m pip download "cadquery-ocp-novtk==$OCP_VERSION" "cadquery-ocp-proxy==$OCP_VERSION" "manifold3d==$MANIFOLD_VERSION" "pypdfium2==$PDFIUM_VERSION" \
+            --no-deps --only-binary=:all: --platform manylinux_2_28_x86_64 --platform manylinux_2_17_x86_64 --python-version 3.13 \
             -d "$RUNNER_TEMP/linux-wheels"
           python tools/ci_stress.py --blender ~/blender/blender-$BLENDER_VERSION-linux-x64/blender \
             --wheels "$RUNNER_TEMP/linux-wheels" --out stress-results ${{ inputs.size == 'small' && '--small' || '' }}
