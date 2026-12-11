@@ -69,6 +69,7 @@ FROZEN_WINDOWS = [
     "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
     "fresing.scheme_save", "fresing.sea_preset_save", "fresing.search", "fresing.shot_save", "fresing.text_size",
+    "fresing.terrain_grow", "fresing.terrain_hills",                     # task 0627b
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy", "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.xv_window",
 ]
