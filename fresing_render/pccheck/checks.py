@@ -1025,6 +1025,77 @@ def lifting_gear_fold(ctx):
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
 
 
+@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.464",
+      what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
+           "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
+           "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
+           "share bar within 1 % of the hang's; Delete puts the beam back")
+def lifting_multi_slider(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ..blender import lead_motions, lifting, lifting_multi, lifting_rig, ui_lifting_multi, workspaces
+    from ..core import lifting_multi as MM
+    bpy.ops.wm.read_homefile(use_empty=True)
+    workspaces.use_all(bpy.context.scene)
+    scene = bpy.context.scene
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    lifting.forget()
+    lib = os.path.join(DATA, "lifting", "AT-100")
+    c1 = lifting.place(bpy.context, lib, (-6.0, -10.0, 0.0), 0.0, "West")
+    c2 = lifting.place(bpy.context, lib, (6.0, -10.0, 0.0), 0.0, "East")
+    for c in (c1, c2):
+        lifting.apply_pose(scene, c, "Set up")
+    ld = lifting.new_box(scene, (9.0, 0.6, 1.0), 12.0, location=(0.0, 0.0, 0.0), name="Beam")
+    lifting._update()
+    for x in (-4.0, 4.0):
+        lifting_rig.add_point(scene, ld, ld.box, np.array(ld.box.matrix_world @ Vector((x, 0.0, 1.0))))
+    for p in ld.points:
+        p.length = 5.0
+    it = lifting_multi.add(scene, ld, [c1, c2], "Beam in tandem")
+    for r in it.cranes:
+        r.limit, r.limit_by = 75.0, "PC check"
+    it.plumb_limit, it.plumb_by = 2.0, "PC check"
+    lifting_multi.hold(it, ld.points[0].name, "West")
+    lifting_multi.hold(it, ld.points[1].name, "East")
+    lift = lifting_multi.core_lift(scene, it, with_motions=False)
+    t0 = time.time()
+    pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
+    t_propose = time.time() - t0
+    _check(not pr.problems, "Propose: " + "; ".join(pr.problems[:2]))
+    master = lead_motions.find(scene, it.master)
+    _check(master is not None and master.in_menu, "the lift has no slider in the Lead motions menu")
+    lift = lifting_multi.core_lift(scene, it)
+    t1 = time.time()
+    master.position = 50.0
+    t_step = time.time() - t1
+    lifting._update()
+    want = lift.joint_values(50.0)
+    for k, vals in want.items():
+        have = lifting.values(scene, next(c for c in lifting.plan(scene).cranes if c.name == k))
+        for j, v in vals.items():
+            _check(abs(have.get(j, v) - v) < 1e-2, f"{k}'s {j} is {have.get(j)} on the slider, the plan has {v:.3f}")
+    m = lift.moment(50.0)
+    off = float(np.linalg.norm(lifting_multi.load_matrix(scene, it)[:3, 3] - m.poses[0][:3, 3]))
+    _check(off < 0.001, f"the beam is {off * 1000:.1f} mm from where the cranes hang it")
+    moved = float(np.linalg.norm(lifting_multi.load_matrix(scene, it)[:3, 3]))
+    _check(moved > 0.5, "the beam did not move with the slider")
+    total = sum(m.share.values())
+    for k, t, share, _use, _deg, _st in ui_lifting_multi.rows(scene, it, 50.0):
+        _check(abs(share - m.share[k] / total) < 0.01,
+               f"{k}'s share bar shows {share * 100:.1f} %, the hang {m.share[k] / total * 100:.1f} %")
+    lifting_multi.remove(scene, it)
+    lifting._update()
+    back = float(np.linalg.norm(np.array(ld.box.matrix_world)[:3, 3]))
+    _check(back < 1e-4 and not [x for x in scene.fresing.lead_motions if x.made_by],
+           "Delete left the lift's motions behind or did not put the beam back")
+    ctx.metric("propose a 2-crane lift", round(t_propose, 1), "s")
+    ctx.metric("slider step", round(t_step * 1000.0, 1), "ms")
+    shares = ", ".join(f"{k} {v / 1000:.1f} t" for k, v in m.share.items())
+    return f"at 50 %: {shares}; the beam {off * 1000:.2f} mm from its hang, {moved:.2f} m from where it stood"
+
+
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",
       what="The AT-100 placed: its hoist rope runs from the drum over 4 head and 4 block sheaves in 8 falls; the hook "
            "1 m up winds 8 m of rope (the drawn rope's length and the drum's turn); the line pull (C10) is shown")

@@ -85,7 +85,7 @@ MIN_CHECKS = {"applayout": 19, "ui1": 32, "ui2": 50, "faces": 10, "decals": 13, 
               "firstsetup": 59,
               "leadmotions": 27, "materials": 28, "projectlock": 23, "renderstop": 27, "renderview": 17, "partslist": 18, "colours": 14, "xviews": 44, "quicklook": 15, "sales": 20, "trackdrive": 23, "steps": 14, "anim_bars": 24, "libraries": 48, "queuepc": 21, "customer": 18, "assetpicker": 52, "blendkit": 20,
               "jointarrows": 24, "cameracurve": 16, "gearnodes": 45, "layline": 23, "partshow": 53,
-              "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17,
+              "paintundo": 24, "gear": 42, "clickpick": 42, "viewnav": 21, "leadcomposite": 17, "liftingmulti": 19,
               "sidelook": 49, "maker": 23}
 # The whole PC check / tour run by hand (--only pccheck) gets a longer box than --timeout-min; on GitHub they run in
 # pieces of ~5 minutes (tasks 0583a / 0583d, --pcc), each with the box of --timeout-min (10 there: under the job's 15).
@@ -97,6 +97,11 @@ MIN_CHECKS_QUICK = {"ui1": 27, "surroundings": 17, "surroundingshall": 2, "studi
 # lines (--pcc). A new test goes into TESTS and MIN_CHECKS; the precheck fails when a test is in no job or in two.
 
 TESTS = {
+    "liftingmulti": ("Real app: a multi-crane lift (task 0610) – two AT-100s and a beam, Propose by its button gives ONE "
+                     "slider in the Lead motions menu, Ctrl+Z takes the Propose back and Ctrl+Shift+Z brings it, the "
+                     "slider dragged moves both cranes and the beam with them, the drop-down's share bars (< 1 ms a "
+                     "draw), in the Client view read-only, Delete on the renamed slider deletes the lift "
+                     "(ui_test_lifting_multi.py)", "ui_test_lifting_multi.py", True),
     "search": ("Real app: one search inside the app (task 0537c) – Fresing > Search… opens its window, \"turntabel\" typed "
                "gives the Turntable first (a slip), Return twice = Go there opens its panel and points at the button, Guide "
                "opens its section, \"where are my renders\" gives the guide's section first, arrows pick a row, the "

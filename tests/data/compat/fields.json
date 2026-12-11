@@ -5167,6 +5167,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLeadMotion.made_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
   "FRLeadMotion.name": {
    "default": "Lead motion",
    "file": "blender/props.py",
@@ -5807,6 +5813,18 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "STRING"
+  },
+  "FRLifting.multi_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRLifting.multi_lifts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLift",
+   "type": "COLLECTION"
   },
   "FRLifting.name": {
    "default": "",
@@ -6532,6 +6550,174 @@
    "type": "POINTER"
   },
   "FRMilling.workpiece_uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.apart_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.apart_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLift.cranes": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLiftCrane",
+   "type": "COLLECTION"
+  },
+  "FRMultiLift.events": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLiftEvent",
+   "type": "COLLECTION"
+  },
+  "FRMultiLift.found": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMultiLift.give": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLift.holds": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLiftHold",
+   "type": "COLLECTION"
+  },
+  "FRMultiLift.load": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.lowered": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMultiLift.made": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMultiLift.master": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMultiLift.name": {
+   "default": "Multi-crane lift",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.plumb_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.plumb_limit": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLift.poses": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.slider_joint": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMultiLift.stands_on": {
+   "default": "ground",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.crane": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.limit": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLiftCrane.limit_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.start": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftEvent.event": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftEvent.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftHold.crane": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftHold.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftHold.point": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
@@ -14069,6 +14255,18 @@
     "blender/welds.py"
    ],
    "kind": "derived"
+  },
+  "fr_multi_body": {
+   "files": [
+    "blender/lifting_multi_table.py"
+   ],
+   "kind": "name"
+  },
+  "fr_multi_lift": {
+   "files": [
+    "blender/lifting_multi_table.py"
+   ],
+   "kind": "name"
   },
   "fr_n_own": {
    "files": [

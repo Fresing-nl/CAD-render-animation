@@ -595,7 +595,9 @@ def after_model_update(scene) -> None:
 
 def after_load(scene) -> None:
     """After a reopen: the drivers came with the file (the load plays at once); the share bars' table is made again by
-    a job."""
+    a job. Not in a background Blender (the render queue, the PC check): nothing draws the bars there."""
+    if bpy.app.background:
+        return
     for it in lifts(scene):
         if it.made and master_of(scene, it) is not None:
             T.schedule(scene, it)
