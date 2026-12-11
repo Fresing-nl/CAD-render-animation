@@ -173,6 +173,17 @@ light theme. Nothing changes in Dark.
 
 ---
 
+## Design (worker, 11 Dec 2026)
+
+P0 is committed first on `claude/quirky-johnson-bh4h99` (the session's branch; tools take `--task 0549a`). Then three
+worktree subagents write P1, P2, P3 side by side – one owner per file, interfaces as DESIGN.md "Interfaces (P0)":
+- **P1** `hub_progress.py`, `place_popups.py`, `ui_setup.py`, `highlight.py` (dim sheet only) + their tests.
+- **P2** `lifting.py` (CoG label only), `lifting_path.py`, `people.py`, `ops_route.py`, `ops_camera_path.py`,
+  `xview_client.py`, `xviews.py` **+ three files that came after the prep**: `maker_window.py`, `maker_workshop_draw.py`,
+  `own_gear_view.py` (white texts / lines on the 3D view without a backing – the same `palette().under`) + tests.
+- **P3** `anim_bars.py`, `blender/part_show.py`, `core/part_show.py`, `gear_nodes.py` + tests.
+- The worker keeps `tools/colour_inventory.py`, `tests/test_colour_inventory.py`, CLAUDE.md, TASKS.md and the merges.
+
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:**
