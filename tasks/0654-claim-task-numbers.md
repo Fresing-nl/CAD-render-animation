@@ -1,6 +1,6 @@
 # 0654 – Version claim: read every task number (0585d3 too) and never let a second claim in
 
-**Who:** worker · **Status:** running (11 Dec, branch `claude/magical-goldberg-k75qoe`) · **Branch:** `task/0654-claim-task-numbers`
+**Who:** worker · **Status:** done (11 Dec, branch `claude/magical-goldberg-k75qoe`) · **Branch:** `task/0654-claim-task-numbers`
 **Started by:** lead, 11 Dec 2026 01:3x (owner 01:1x: "show me first"; the double claim of 0.2.452 at 00:14) ·
 **Model:** Opus · effort Medium
 **Area:** `tools/ci_status.py` (the version-claim part only: `CLAIM_LINE`, `read_claim`, `write_claim`, the
@@ -94,10 +94,10 @@ The version claim works for every task number we use, and two tasks can never ho
 branches / claim lines / notes / commit messages / ci_usage / precheck; the three MERGING.md states 7eb32f10 / 655e55d4 /
 795d6b8b → "0585d3" / two claims / two claims; unreadable lines held; two claimers from the same main against a local
 git "GitHub" – the second is refused, one line stays; a claim that takes itself back when an old tool writes a second
-line; --check / --wait / --unclaim / --force with two lines; a merged unreadable line freed). Runs: see below.
+line; --check / --wait / --unclaim / --force with two lines; a merged unreadable line freed). Runs: 2 – one `[full run]` (48682799197, green, 37 min, 61 jobs) and, after the claim, one lane run on the merge with main (green, 5 min). The claim waited ~3 h behind 0572e, 0585e, 0605, 0609 and 0619 (slow CI night).
 
 **Today's leftover:** when this task merged, main's `MERGING.md` still had 0585d3's line (0.2.452 – 0585d3 had merged,
-0.2.452 is on main) above 0652's. RESULT_LEFTOVER
+0.2.452 is on main) above 0652's. The other tasks still ran the old tool, which could not read that line and kept writing theirs under it (0609, 0619 – two claim lines each time). This task's first `--claim` (11 Dec 05:00) freed it ("task 0585d3 had merged … claim freed"); from now on the claim file holds at most one line.
 
 **Open points / follow-up tasks:**
 - `ci_precheck.on_merge_path` still looks only at the first claim line (run widths, task 0653's area); with at most one
