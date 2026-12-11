@@ -244,19 +244,30 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   run). The order:
   1. **Build** with lane runs; when the task is done, push once with **`[full run]`** (version not raised) and wait for
      green.
-  2. **Claim:** `python3 tools/ci_status.py --claim --trailer "<attribution line>" …` (a task that raises no version:
-     `--claim --no-version`). It takes the next number after `main` and every release. **Held by another task:** it
-     says who and since when; do not merge `main`, do not raise the version, do not push code; finish the report and
-     the guide and try again about every 15 min (`--claimed` only shows it).
+  2. **Queue and claim (task 0584b) – the one way:** once the `[full run]` is green, run
+     `python3 tools/ci_status.py --claim --when-free --wait-min 110 --task NNNN --trailer "<attribution line>" …` (a task
+     that raises no version adds `--no-version`) **as a background command with a 2-hour timeout** (Bash
+     `run_in_background`, `timeout` 7200000), then end the turn with one line "QUEUED for the version claim". It adds the
+     task to **`tasks/QUEUE.md`** on `main` (only with a green newest run), renews its line every ~12 min, and takes the
+     claim – the next number after `main` and every release – when the claim is free and every older queued task has
+     stopped waiting (its branch red or merged, or its line not renewed for 30 min); the queue line leaves in the same
+     commit as the claim line. It reads `main` by git every minute and asks GitHub's API at most every 10 minutes.
+     The session is woken when it ends: **exit 0** = claimed, go on at step 3 at once; **2** = still waiting, start it
+     again the same way; **1** = out of the queue (the branch went red, or no green run yet) – fix, wait for green, then
+     queue again (at the back). Measured in task 0584b: a background command outlives the end of the turn and wakes the
+     session when it exits. A plain `--claim` refuses while a queued task is still waiting ahead (`--claimed` shows the
+     claim and the queue); never edit `tasks/QUEUE.md` by hand.
   3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`) to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
-     merge changed, else full). Red a second time: `--unclaim` (you give up your place) and claim again when fixed.
+     merge changed, else full). Red a second time: `--unclaim --why "<what went red>"` (you give up your place; the reason goes in the
+     queue's log) and queue again (step 2) when fixed.
   4. **Green:** `python3 tools/ci_status.py --check` right before the fast-forward (exit 3 = you lost the claim, or
      your line is not the only claim line – task 0654: do not fast-forward), then fast-forward `main` (a reuse run
      publishes the release).
   5. **Unclaim:** `python3 tools/ci_status.py --unclaim` right after the fast-forward, then the report push.
 
-  **A worker never ends its turn while it holds the version claim** (task 0400; owner 29 Nov: 0389 sat 63 min after its
+  **A worker never ends its turn while it holds the version claim**, nor while queued without its background
+  `--claim --when-free` running (task 0400; owner 29 Nov: 0389 sat 63 min after its
   green run, 0386 15 h, 0377 hours – every other task waited behind them) – unless its last line starts **"WAITING FOR
   YOU:"** and says what it needs. Wait with `python3 tools/ci_status.py --wait`: one call waits at most 9 minutes (a
   tool call ends at 10) and exits 0 = green, 1 = red, 2 = still running → **call it again**, in the foreground, until
@@ -267,7 +278,7 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   queued or going, and `main` without its branch's head – the next `--claim` takes it over (the next free number; a
   line "took over from task NNNN …" under the claim). A claim whose task merged but never unclaimed (0382, 30 Nov) is
   freed by the next `--claim`. The old holder's `--wait` and `--check` then say "You lost the version claim …" and exit
-  3: do not fast-forward; claim again once your branch is green (a new number). `--unclaim --force` is for the lead
+  3: do not fast-forward; queue again (step 2) once your branch is green (a new number). `--unclaim --force` is for the lead
   only. A lead sentence for a new task never fixes a version number in advance.
 - **A red run:** read the failing step with `ci_status.py` (do not re-run blindly). Run **the failing groups
   locally**, fix everything you find and push **once**. Never push one fix at a time: each push cancels the running
@@ -900,7 +911,9 @@ fresing_render/            the Blender extension (Python package)
   queue_runner.py          runs queued renders inside a background Blender
   selftest.py              installation self-test (report on the Desktop)
   pccheck/                 PC check (task 0032): every main function tested on the owner's PC after an update;
-                           checks.py = the lines (one per function), core.py (no Blender: history, speed and
+                           checks.py = the shared helpers + test-model paths + the `line` decorator, loads `lines/<area>.py` (task 0585d1: the
+                           lines, one file per area – app, importing, looks, lifting, scene, motion, milling, animation, web3d,
+                           workspaces –, sorted by `order=`), core.py (no Blender: history, speed and
                            picture flags, text block, HTML report), runner.py, launcher.py (Start-menu shortcuts,
                            Help > Fresing Render PC check…, Cancel), ops.py (Heavy shortcuts, Cancel);
                            heavy.py (task 0033: the Heavy lines, sizes, peak memory) + heavy_scene.py (writes the big
@@ -1147,6 +1160,7 @@ python3 tools/ci_status.py --run <id> --record   # a green run's times -> tools/
 python3 tools/ci_precheck.py                   # the precheck's checks, on a chat machine (before pushing)
 python3 tools/ci_status.py --claimed            # the version claim on main and its age (task 0383)
 python3 tools/ci_status.py --claim / --unclaim  # take / give back the claim (section 2, "One merge at a time")
+python3 tools/ci_status.py --claim --when-free --wait-min 110   # task 0584b: queue + take the claim in turn (background)
 python3 tools/ci_status.py --check              # do I still hold the claim? exit 3 = lost (task 0438) – before the fast-forward
 python3 tools/ci_usage.py --since 2026-11-29T16:00   # task 0400: where the job slots went (modes, waits, per task, claims)
 ```
@@ -1330,8 +1344,9 @@ small render of every item shows no pink and no black. OK / one line per problem
   `tools/tooltip_report.py`; `docs/TOOLTIPS-TODO.md` lists what each lane still has to do, with
   suggested texts (delete your rows when done).
 - **PC check line** (owner's rule, task 0032): a task that adds something the owner can see adds its line to
-  `fresing_render/pccheck/checks.py` in the same task – `@line("area.name", "Title", since="<the version it
-  comes in>", modes=(F,))`, testing the feature on a test model in `fresing_render/data/` the way a user would,
+  `fresing_render/pccheck/lines/<area>.py` in the same task (task 0585d1: the area's own file – a new area, a new
+  file; a helper two areas use goes into `pccheck/checks.py`) – `@line("area.name", "Title", since="<the version it
+  comes in>", modes=(F,), order=<a free number between its neighbours: the lines are numbered 10, 20, 30 … in run order>)`, testing the feature on a test model in `fresing_render/data/` the way a user would,
   raising with a plain reason when it does not work; a render adds `ctx.picture(...)`, a speed `ctx.metric(...)`.
   No count to raise (task 0585a): the judge wants every line id the code declares. A feature whose speed depends on
   load (big models, long animations, 4K, memory) also gets a **Heavy** line in `pccheck/heavy.py` (`modes=(H,)`, with

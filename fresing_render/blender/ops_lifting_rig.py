@@ -203,6 +203,12 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         ld = _load(context)
+        if ld is not None:                       # task 0610: a load in a multi-crane lift is lifted there
+            from . import lifting_multi
+            no = lifting_multi.refusal(context.scene, ld)
+            if no:
+                cls.poll_message_set(no)
+                return False
         return _ok(context) and ld is not None and len(ld.points) > 0 and \
             lifting.active_crane(context.scene) is not None
 

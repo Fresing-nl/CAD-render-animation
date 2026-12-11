@@ -1061,7 +1061,8 @@ fn(id="animation.vessel_step", title="Vessel at work step", family="animation", 
 # task 0309: lead motions – one slider per function, on the top bar in every workspace and in the Client view
 fn(id="motion.lead_motions", short="Lead motions", title="Lead motions: one slider per function of the machine",
    family="motion", panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="lead-motions",
-   tour=("lead_motions",), pccheck=("motion.lead_motion",), lesson="crane:12", since="0.2.236", changed="0.2.328",
+   tour=("lead_motions",), pccheck=("motion.lead_motion", "lifting.multi_slider"), lesson="crane:12", since="0.2.236",
+   changed="0.2.328",
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
@@ -1565,24 +1566,9 @@ def read_repo(root: str) -> dict:
     out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
     from . import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
     out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
-    lines = []
-    for name in ("checks.py", "heavy.py"):
-        path = os.path.join(pkg, "pccheck", name)
-        if not os.path.isfile(path):
-            continue
-        for node in ast.walk(ast.parse(_src(path))):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            for d in node.decorator_list:
-                if not (isinstance(d, ast.Call) and getattr(d.func, "id", "") == "line" and d.args):
-                    continue
-                modes = d.args[3] if len(d.args) >= 4 else None
-                for k in d.keywords:
-                    if k.arg == "modes":
-                        modes = k.value
-                names = {n.id for n in ast.walk(modes) if isinstance(n, ast.Name)} if modes is not None else {"F"}
-                if "F" in names and _strings(d.args[0]):
-                    lines.append(_strings(d.args[0]))
+    from . import pccheck_files                       # task 0585d1: checks.py + one file per area in pccheck/lines/
+    lines = [r["id"] for r in pccheck_files.declared(pccheck_files.sources(os.path.join(pkg, "pccheck")))
+             if "F" in r["modes"]]
     out["lines"] = lines
     panels, folds, operators, props, texts = set(), set(), set(), set(), []
     for path in sorted(glob.glob(os.path.join(pkg, "**", "*.py"), recursive=True)):

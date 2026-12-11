@@ -909,6 +909,13 @@ class Lift:
             self.start_values = {k: dict(v) for k, v in start_values.items()}
         self.events = list(getattr(seq, "events", None) or [])
 
+    def set_plan(self, poses, lowered: dict | None = None) -> None:
+        """The load's planned way from its ``poses`` without proposing (task 0610: a project reopened reads its lead
+        motions back with ``set_motions`` and its saved poses here). ``lowered``: {crane: m} a released hook is lowered
+        by, as the proposal found it (None: found again, ``_Plan._lower_for``)."""
+        self.plan = _Plan(self, poses, lowered)
+        self._sup = None
+
     def joint_values(self, p: float) -> dict:
         """{crane: {joint: value}} at slider position ``p`` (%): the Sequence's values on top of where each crane
         starts (a joint no lead motion moves stays there)."""

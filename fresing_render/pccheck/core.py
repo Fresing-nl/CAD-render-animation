@@ -80,6 +80,7 @@ class Line:
     shows: str = ""         # Heavy: one sentence "what this shows"
     not_shown: str = ""     # Heavy: one sentence "what this does not show"
     limit: float = 0.0      # Stress: seconds above which the line is marked "slow" (0: no limit)
+    order: int = 0          # task 0585d1: its place in the run (checks.LINES is sorted by it; 0 = last)
 
 
 @dataclass
