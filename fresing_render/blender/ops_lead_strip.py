@@ -103,8 +103,9 @@ class Drag:
         r = lm.rows[self.index]
         if abs(r.start - s) < 1e-6 and abs(r.end - e) < 1e-6:
             return
-        with lead_motions.quiet():
-            r.start, r.end = s, e
+        # the raw values: Starts at / Ends at have an update callback, and each such set makes Blender evaluate the
+        # whole scene (CLAUDE.md 8: ~50 ms each on the 11,500-part stress model, a drag move 129 ms -> 20 ms)
+        r["start"], r["end"] = float(s), float(e)
         lead_motions.row_changed(r)                  # the model follows once per move
 
     def cancel(self) -> None:
