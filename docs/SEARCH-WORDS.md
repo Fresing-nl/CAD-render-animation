@@ -22,6 +22,10 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
+| landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
+| raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
+| gravel, grass, sand, asphalt, mud, ground texture, paint the ground | #terrain-paint |
+| contour lines, height lines, top view map | #terrain-map |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
