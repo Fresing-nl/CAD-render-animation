@@ -111,8 +111,8 @@ PLACES = {
         "Lines have a DARK under-line; the label boxes carry their own dark ground (_box bg/fg, l.743-759), so they read on a light view. "
         "Only the thin blue line without under-line on a very light view is weaker."),
     B + "ops_route.py": row("Hose route: white line (1,1,1,0.55), grey dots (0.6), white via dots, orange hot dot (l.92-110)",
-        "on the 3D view", "yes", LIGHT,
-        "White 55 % line and white via dots vanish on a light 3D background; grey 0.6 dots too. Needs a ground-aware pair "
+        "on the 3D view", "yes", ASKS,
+        "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: White 55 % line and white via dots vanish on a light 3D background; grey 0.6 dots too. Needs a ground-aware pair "
         "(dark on light view) or a dark under-line."),
     B + "ops_welds.py": row("Weld picking: COL_A blue, COL_B orange, COL_SEAM green, COL_OFF grey (l.23-26), 45 % fills + 2 px outline",
         "on the 3D view", "no", FINE, "Saturated colours with alpha on the parts; fine on a light view (COL_OFF grey 0.55 a little weak)."),
@@ -121,16 +121,16 @@ PLACES = {
         "Own coloured box carries the white ink, so it reads on any view as long as the brand card colour is dark. A user brand colour that is "
         "light would make white-on-light (same as the videos): not a theme issue."),
     B + "lifting.py": row("CoG symbol: black/white quarters + ring, label 'CoG' in WHITE text with no backing (l.1462-1471)",
-        "on the 3D view", "yes", LIGHT,
-        "The label text is pure white on whatever the view shows: vanishes on a light 3D view (the symbol itself is black+white: fine)."),
+        "on the 3D view", "yes", ASKS,
+        "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The label text is pure white on whatever the view shows: vanishes on a light 3D view (the symbol itself is black+white: fine)."),
     B + "lifting_path.py": row("Crane-use bar: dark box (0.05/0.2) with coloured fill, white 'limit' tick; text beside it WHITE no backing (l.712, 763); set-down marker orange MARK_RGB",
-        "on the 3D view", "partly", LIGHT,
-        "The bar sits on its own dark box (fine); the text '78 % · words' to its right (blf.color 1,1,1, l.763) and the orange marker label "
+        "on the 3D view", "partly", ASKS,
+        "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The bar sits on its own dark box (fine); the text '78 % · words' to its right (blf.color 1,1,1, l.763) and the orange marker label "
         "(l.712) have no backing: white text on a light view vanishes. OK/AMBER/RED bar colours are meaning colours."),
     B + "lifting_zones.py": row("Reach / zone / footprint fills RGBA ok-green / amber / red with alpha 0.55-0.7 (l.593) + loop lines (l.629-637)",
         "on the 3D view", "no", FINE, "Meaning colours with alpha on the ground plane; fine on light. Check amber on a light ground."),
     B + "people.py": row("Person path: yellow line (1,0.75,0.1,0.9) + yellow numbers (1,0.85,0.2) with no backing (l.901, 910)",
-        "on the 3D view", "yes", LIGHT, "Yellow on a light 3D background has very low contrast (about 1.5:1); add a dark under-line / box."),
+        "on the 3D view", "yes", ASKS, "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: Yellow on a light 3D background has very low contrast (about 1.5:1); add a dark under-line / box."),
     B + "tint_draw.py": row("Tints parts in a colour with a depth-tested shader (lesson 'Glow', hover); colour passed in", "on the 3D view",
         "no", FINE, "Draws in the colour the caller gives (app / highlight colour); no grey of its own."),
     B + "lesson.py": row("Lesson card: DARK box (0.07,0.08,0.09,0.9), accent bar, texts 0.95 / 0.82,0.86,0.92 / 0.62 grey / red (l.1060-1104)",
@@ -242,7 +242,7 @@ PLACES = {
         "white digits, the mouse-words box DARK (l.1080-1145)", "on the 3D view", "no", FINE,
         "Every colour has its own dark ring or box."),
     B + "ops_camera_path.py": row("Camera path: line white (1,1,1,0.55) l.83, dots white l.88, hot dot orange l.94", "on the 3D view",
-        "yes", LIGHT, "No dark edge (white 55 % on #646464 ~2.6 : 1): palette().under, as hover.DARK."),
+        "yes", ASKS, "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (white 55 % on #646464 ~2.6 : 1): palette().under, as hover.DARK."),
     B + "ops_from_project.py": row("Project-file thumbnails (previews, l.65-78)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "panels.py": row("Panel title rows; blf only measures text (l.400)", "on the side panel", "no", FINE, "Theme-driven."),
     B + "part_show.py": row("A row's parts: edges with a dark halo, label box #1A2027, 'Rest faded' SHEET (0.23,0.24,0.25,0.68) l.718",
@@ -260,12 +260,12 @@ PLACES = {
         "Content of the sent file."),
     B + "ui_asset_picker.py": row("Picture strips + alert", "icon/picture", "no", FINE),
     B + "ui_gear.py": row("alert only (l.107-134)", "theme accent only", "no", FINE),
-    B + "xview_client.py": row("Stand boxes, 1.5 px lines in the highlight colour 0.9 (l.325)", "on the 3D view", "partly", LIGHT,
-        "No dark edge (green on #646464 ~1.9 : 1): palette().under / joint_show.EDGE."),
+    B + "xview_client.py": row("Stand boxes, 1.5 px lines in the highlight colour 0.9 (l.325)", "on the 3D view", "partly", ASKS,
+        "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (green on #646464 ~1.9 : 1): palette().under / joint_show.EDGE."),
     B + "xview_trails.py": row("Trail lines in the user's own trail colour (l.301)", "on the 3D view", "no", FINE,
         "The user's pick; the render copy is content."),
     B + "xviews.py": row("Stand boxes in the highlight colour (l.1041), tint, joint axis in joint_show.ARROW (l.1058)", "on the 3D view",
-        "partly", LIGHT, "As xview_client: a dark edge under the boxes and the axis."),
+        "partly", ASKS, "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: As xview_client: a dark edge under the boxes and the axis."),
     K + "asset_pictures.py": row("Flat colour table of the prop pictures (l.26-76)", "icon/picture", "no", OUT_, "Content colours."),
     K + "finish_layout.py": row("CAPTION_BOX (0,0,0,0.45), brand label colours", "draws its own dark box", "no", OUT_, "The video's look."),
     K + "joint_arrows.py": row("Arrow geometry only; colours in joint_show.py (ARROW, EDGE under every line, LABEL_BOX)",
@@ -275,13 +275,13 @@ PLACES = {
         "partly", FINE, "Task 0549a P3: SHEET stays the dark value; blender/part_show.py asks U.sheet. Was: SHEET: see blender/part_show.py."),
     # --- task 0549a, 11 Dec 2026: files that came after the prep ------------------------------------------------------
     B + "maker_window.py": row("Workshop maker's click help on the 3D view: orange line / rings, cyan snap ring, white label words "
-        "without a backing (l.~249-270); the help text in a dark box", "on the 3D view", "partly", LIGHT,
-        "White words without a backing: palette().under, as P2's other 3D texts."),
+        "without a backing (l.~249-270); the help text in a dark box", "on the 3D view", "partly", ASKS,
+        "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: White words without a backing: palette().under, as P2's other 3D texts."),
     B + "maker_workshop_draw.py": row("Workshop maker's lines on the 3D view: plan WHITE 0.9, outline / clicks ORANGE, picks CYAN / "
-        "RED (l.21-24)", "on the 3D view", "partly", LIGHT, "No dark edge: palette().under under every line."),
+        "RED (l.21-24)", "on the 3D view", "partly", ASKS, "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge: palette().under under every line."),
     B + "own_gear_view.py": row("Own lifting item's view: point discs with a dark ring, white labels and the grey / red message "
-        "without a backing (l.~370-390)", "on the 3D view", "partly", LIGHT,
-        "The discs have their dark ring; the texts need palette().under."),
+        "without a backing (l.~370-390)", "on the 3D view", "partly", ASKS,
+        "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: The discs have their dark ring; the texts need palette().under."),
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "workshop_crane.py": row("Workshop crane picture (image pixels)", "icon/picture", "no", OUT_, "Content."),

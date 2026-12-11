@@ -18,26 +18,7 @@ def test_a_row_that_says_it_asks_ui_colours_does():
     assert not inv.asks_problems()
 
 
-def test_still_to_fix_is_only_what_0549a_plans():
-    # P1 … P3 of 0549a take their files out of this list (row -> ASKS); the last part makes it empty (--strict)
-    planned = {
-        "fresing_render/blender/anim_bars.py",
-        "fresing_render/blender/gear_nodes.py",
-        "fresing_render/blender/highlight.py",
-        "fresing_render/blender/hub_progress.py",
-        "fresing_render/blender/lifting.py",
-        "fresing_render/blender/lifting_path.py",
-        "fresing_render/blender/maker_window.py",
-        "fresing_render/blender/maker_workshop_draw.py",
-        "fresing_render/blender/ops_camera_path.py",
-        "fresing_render/blender/ops_route.py",
-        "fresing_render/blender/own_gear_view.py",
-        "fresing_render/blender/part_show.py",
-        "fresing_render/blender/people.py",
-        "fresing_render/blender/place_popups.py",
-        "fresing_render/blender/ui_setup.py",
-        "fresing_render/blender/xview_client.py",
-        "fresing_render/blender/xviews.py",
-        "fresing_render/core/part_show.py",
-    }
-    assert set(inv.to_do()) <= planned, "a new place to fix – give it a piece: " + ", ".join(set(inv.to_do()) - planned)
+def test_nothing_is_left_to_fix():
+    # a new place with its own colour that needs a light variant fails here: make it ask ui_colours (CLAUDE.md 6)
+    planned: set = set()          # task 0549a: every place asks ui_colours – the checklist is strict from here on
+    assert set(inv.to_do()) <= planned, "a new place to fix – make it ask ui_colours: " + ", ".join(set(inv.to_do()) - planned)
