@@ -99,7 +99,9 @@ def sample(lift: MM.Lift, x: float):
     """One sample: (the bodies' poses 4 x 4, {crane: (share kg, use, rope °, status)})."""
     m = lift.moment(x)                       # live: planar ~4 ms, else the 3-D hang 25–160 ms
     poses = [np.asarray(P, float) for P in m.poses]
-    bars = {c.key: (float(m.share[c.key]), _use(m, c.key), float(m.angle[c.key]), _status(m, c.key))
+    plan = getattr(m, "plan_share", None) or {}
+    bars = {c.key: (float(m.share[c.key]), _use(m, c.key), float(m.angle[c.key]), _status(m, c.key),
+                    float(plan.get(c.key, float("nan"))))       # prep 0611: the plan's share (the dashed curve)
             for c in lift.cranes}
     return poses, bars
 
@@ -298,16 +300,31 @@ def readout(scene, it, pct: float) -> list:
         return []
     xs, bars = got[0], got[1]
     if len(xs) < 2:
-        return [(k, *v) for k, v in bars[0].items()] if bars else []
+        return [(k, *v[:4]) for k, v in bars[0].items()] if bars else []
     i = int(np.clip(np.searchsorted(xs, pct), 1, len(xs) - 1))
     a, b = xs[i - 1], xs[i]
     u = 0.0 if b - a < 1e-12 else min(max((pct - a) / (b - a), 0.0), 1.0)
     out = []
     for k in bars[0]:
-        sa, ua, ga, st_a = bars[i - 1][k]
-        sb, ub, gb, st_b = bars[i][k]
+        sa, ua, ga, st_a = bars[i - 1][k][:4]
+        sb, ub, gb, st_b = bars[i][k][:4]
         out.append((k, sa + (sb - sa) * u, ua + (ub - ua) * u, ga + (gb - ga) * u, st_a if u < 0.5 else st_b))
     return out
+
+
+def curves(it):
+    """Prep 0611: the whole lift for the window's strip – (xs %, {crane: n x 5 [share kg, use, rope °, status 0/1/2,
+    plan share kg]}) from the table's cache; None before the table is there. Read only (no hang worked out)."""
+    got = _BARS.get(it.uid)
+    if got is None or not got[1]:
+        return None
+    xs, bars = got[0], got[1]
+    code = {"ok": 0, "not_checked": 0, "amber": 1, "red": 2}
+    out = {}
+    for k in bars[0]:
+        out[k] = np.array([[b[k][0], b[k][1], b[k][2], code.get(b[k][3], 0),
+                            b[k][4] if len(b[k]) > 4 else float("nan")] for b in bars], float)
+    return xs, out
 
 
 def ready(it) -> bool:

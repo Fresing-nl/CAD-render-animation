@@ -54,7 +54,8 @@ SIDE_MARKS = ("fr_setup", "fr_output", "fr_settings", "fr_form",    # Set-up, ou
               "fr_materials",                                   # + the Materials window (task 0273)
               "fr_gear",                                        # + the Lifting gear window (task 0546)
               "fr_maker",                                       # + the Surroundings maker (task 0619)
-              "fr_own_gear")                                    # + Make lifting gear (task 0606)
+              "fr_own_gear",                                    # + Make lifting gear (task 0606)
+              "fr_multi")                                       # + prep 0611: the Multi-crane lift window
 #                                                    Settings (task 0271), function windows (task 0282)
 
 

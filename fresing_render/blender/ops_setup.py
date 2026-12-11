@@ -228,7 +228,8 @@ FIRST_SETUP_MARK = "fr_first_setup"   # task 0276: the first-start set-up window
 FIRST_SETUP_TAB = "Set up"
 MATERIALS_MARK = "fr_materials"       # task 0273: the Materials window (ops_material_picker.py)
 MATERIALS_TAB = "Materials"
-PAGE_MARKS = (SETTINGS_MARK, FORM_MARK, FIRST_SETUP_MARK, MATERIALS_MARK, "fr_gear", "fr_maker", "fr_own_gear")   # windows whose page is in the toolbar
+PAGE_MARKS = (SETTINGS_MARK, FORM_MARK, FIRST_SETUP_MARK, MATERIALS_MARK, "fr_gear", "fr_maker", "fr_own_gear",
+              "fr_multi")   # windows whose page is in the toolbar
 #                                                                             region (no tab strip); task 0546: the Lifting gear window
 #                                                                             task 0619: the Surroundings maker
 STRIP_SETTLE = "fr_strip_settle"           # task 0308: an output window whose strip is being made narrow
