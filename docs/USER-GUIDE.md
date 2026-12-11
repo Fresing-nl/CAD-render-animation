@@ -502,6 +502,43 @@ materials or a check.
   reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
 - It only reads the model: it also works in the Client view, and nothing is stored in the project.
 
+<a id="assembly-instructions"></a>
+#### Assembly instructions (PDF)
+
+**Make > Assembly instructions (PDF)…** turns a **Realistic take-apart** (Fresing > Exploded views…, Kind: Realistic
+take-apart) into step sheets for your customer's fitter: the take-apart played backwards. Page 1 shows the whole
+assembly with its parts list (item numbers, count, and in which step each part comes); then one page per step –
+"Step 6 of 7 · Fit COVER and fasten" – with a picture and the step's parts.
+
+<img src="img/instructions_step.png" alt="A step page of the assembly instructions: the spindle's cover and its screws just above their places, item balloons, the step's parts">
+
+1. Make a Realistic take-apart of the sub-assembly (Fresing > Exploded views…). Its order is the steps' order: change
+   it there (Leaves together with, Keep in place, a row's From – To).
+2. Press **Assembly instructions (PDF)…** under Make. A window opens:
+   - **Exploded view** – only Realistic take-aparts are offered. A view of another kind gives no order: change its
+     kind to Realistic take-apart in the Exploded views window.
+   - **Camera** – the direction every picture looks from (the scene's camera, or a saved one). Each picture is framed
+     on what it shows, so the step fills it and the model never seems to turn.
+   - **Quality** (Draft is quick), **Paper** (A4 or A3, landscape), **Steps per page** (1 or 2), **Item numbers on
+     the pictures**.
+   - The line at the bottom says "7 steps · 8 pictures · about 2 min on this PC".
+3. Press **Make**. It renders in 7 Render queue (Stop works as for every job); when it is done the row says where the
+   PDF is – Show in folder.
+
+What a step shows:
+
+- **Step 1** is the base and everything that does not come off (and the screws that hold only the base).
+- Each further step fits one piece, or several of the same part that leave together ("Fit 4 x WHEEL"). The screws,
+  nuts and washers that hold a piece come in that piece's step ("… and fasten").
+- In the picture, what earlier steps fitted stands in its place, the step's new parts stand just off their place along
+  their own way with the view's trail lines to where they go, and later parts are not there yet. Item balloons (the
+  numbers of page 1's list) point at the new parts.
+- The pictures have the project's own look and light.
+- The pictures are also saved as PNG files in a folder beside the PDF (*project* – *view* – assembly
+  instructions), for your own documents.
+- At most 300 pieces: for a whole machine make a Realistic take-apart per sub-assembly, one PDF each.
+- It only reads the project (it also works in the Client view); the project keeps only the window's choices.
+
 This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
 app's Tools folder (**Fresing > Tools and checks > Open the app folder**).
 

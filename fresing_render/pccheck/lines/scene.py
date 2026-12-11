@@ -1531,6 +1531,48 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
+@line("make.instructions", "Assembly instructions (PDF)", "0.2.470",
+      what="Make > Assembly instructions (PDF)… on the spindle unit's Realistic take-apart: 7 steps (step 6 the cover "
+           "with its four screws), a small picture per step on the processor, the PDF read back (pages, pictures, "
+           "the steps' titles), the project as it was before; a picture of step 6", order=2555)
+def make_instructions(ctx):
+    import bpy
+
+    from ...blender import instructions
+    from ..checks import SEQUENCE
+    scene = ctx.fresh(SEQUENCE)
+    _check(hasattr(bpy.ops.fresing, "instructions"), "the button Assembly instructions (PDF)… is missing")
+    unit = _ob(scene, "SPINDLE.UNIT")
+    _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new exploded view could not be made")
+    v = scene.fresing.exploded_views[scene.fresing.exploded_views_index]
+    v.target, v.kind = unit.get("fr_uid"), "REALISTIC"
+    if scene.camera is None:
+        from ...blender import cameras
+        cameras.add_camera(scene, "ISO")
+    before = {o.name: (o.matrix_basis.copy(), o.hide_render) for o in scene.objects}
+    cam = scene.camera
+    t0 = time.time()
+    path = instructions.make(scene, {"view": v.name, "quality": "draft", "scale": 0.4, "samples": 16},
+                             os.path.join(ctx.work, "instructions"))
+    seconds = time.time() - t0
+    last = instructions.LAST
+    _check(last["steps"] == 7, f"{last['steps']} steps, not 7: {last['titles']}")
+    _check(last["titles"][5] == "Fit COVER and fasten", f"step 6 is '{last['titles'][5]}'")
+    data = open(path, "rb").read()
+    pages = data.count(b"/Type /Page ")
+    _check(pages == 8, f"the PDF has {pages} pages, not 8")
+    _check(data.count(b"/Subtype /Image") == 8, "the PDF does not hold 8 pictures")
+    _check(len(last["balloons"].get(6, [])) == 2, f"step 6 has balloons {last['balloons'].get(6)}")
+    moved = [n for n, (m, h) in before.items() if n in scene.objects
+             and (scene.objects[n].hide_render != h or any(abs(x - y) > 1e-6 for r1, r2 in zip(scene.objects[n].matrix_basis, m) for x, y in zip(r1, r2)))]
+    _check(not moved and scene.camera == cam, f"not put back: {moved[:5]}, camera {scene.camera and scene.camera.name}")
+    ctx.picture(os.path.join(last["folder"], "step 06.png"), "instructions_step6",
+                "Assembly instructions: step 6 (the cover and its screws just off their places)")
+    ctx.metric("instructions.pictures", last["pictures"])
+    ctx.metric("instructions.seconds", seconds, "s")
+    return f"7 steps, 8 pages, {last['pictures']} pictures in {seconds:.1f} s; everything put back"
+
+
 @line("scene.overhead_crane", "Overhead crane made by the app", "0.2.465",
       what="A 10 t double-girder overhead crane is made over the test mill: three slide joints with limits, the "
            "lead motion Lift and move brings the hook from one side of the machine to the other, the rope reaches "

@@ -386,6 +386,7 @@ class FRESING_PT_make(_Panel, bpy.types.Panel):
             draw_make(box, context)
         draw_render_view(box)
         draw_parts_list(box)
+        draw_instructions(box)
 
 
 def draw_render_view(layout) -> None:
@@ -404,6 +405,17 @@ def draw_parts_list(layout) -> None:
     row = layout.row(align=True)
     row.scale_y = 1.15
     row.operator("fresing.parts_list", text=PARTS_TEXT, icon=PARTS_ICON)
+
+
+INSTRUCTIONS_TEXT = "Assembly instructions (PDF)…"     # task 0534: a picture per step + the parts lists
+INSTRUCTIONS_ICON = "DOCUMENTS"
+
+
+def draw_instructions(layout) -> None:
+    """Task 0534: Make > Assembly instructions (PDF)… – the steps of a Realistic take-apart, backwards."""
+    row = layout.row(align=True)
+    row.scale_y = 1.15
+    row.operator("fresing.instructions", text=INSTRUCTIONS_TEXT, icon=INSTRUCTIONS_ICON)
 
 
 class _Popover:
@@ -524,6 +536,7 @@ class FRESING_PT_make_header(bpy.types.Panel):
         layout.separator()
         draw_render_view(layout)
         draw_parts_list(layout)
+        draw_instructions(layout)
 
 
 def _draw_view_header(self, context):

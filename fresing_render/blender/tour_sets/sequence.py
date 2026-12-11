@@ -142,7 +142,24 @@ def check_sequence(scene, a=None) -> str:
     return f"12 parts out (least {least * 1000:.0f} mm), 5 fasteners first, back within {worst * 1000:.4f} mm"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.449", order=300)
+def _check_instructions(scene):
+    """Task 0534: the spindle's Realistic take-apart backwards gives 7 steps – the housing, the bearings and the spacer,
+    the shaft, the cover with its four screws, the pulley with its lock nut – and the form says so."""
+    from .. import instructions, ops_instructions
+    v = scene.fresing.exploded_views.get(XV_SPINDLE_REAL)
+    steps, rd = instructions.steps_of(scene, v)
+    titles = [s.title for s in steps]
+    want = ["Start with", "Fit BEARING 6205", "Fit SPACER", "Fit BEARING 6205", "Fit SHAFT", "Fit COVER and fasten",
+            "Fit PULLEY and fasten"]
+    _check(titles == want, f"the steps are {titles}")
+    six = {ln.name: ln.count for ln in steps[5].lines}
+    _check(six.get("ISO 4762 M8x30") == 4 and six.get("COVER") == 1, f"step 6 lists {six}")
+    n, pieces, words = ops_instructions.summary(scene, v.name)
+    _check(n == 7 and "8 pictures" in words, f"the form says '{words}'")
+    return f"{len(steps)} steps of {len(rd.by)} pieces; step 6: 1 x COVER, 4 x ISO 4762 M8x30"
+
+
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.470", order=300)
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -164,6 +181,7 @@ def build_sequence(b: Build):
     real.kind = "REALISTIC"
     _shot(b, "@exploded_realistic")
     _shot(b, "@bolts_unscrew")                                       # task 0480j: the screws turn out
+    _shot(b, "@assembly_instructions")                               # task 0534: the steps of the take-apart
 
 
 def _tall_view_points(scene):
@@ -202,3 +220,12 @@ stop("bolts_unscrew", MOTION, "sequence", "Bolts unscrew",
      "the window, Unscrew fasteners is on by itself and says how many turn out.",
      where="Fresing > Exploded views… (Kind: Realistic take-apart, Unscrew fasteners)", setup=_xv_unscrew_setup,
      check=_check_unscrew, since="0.2.449", order=910)
+
+stop("assembly_instructions", MOTION, "sequence", "Assembly instructions (PDF)",
+     "The spindle unit taken apart. Open Make > Assembly instructions (PDF)…: Exploded view says 'Spindle taken apart' "
+     "and the line under the settings says '7 steps · 8 pictures'. Press Make: the queue renders a picture of the "
+     "whole unit and one per step, then the PDF opens from Show in folder – page 1 the unit with its parts list "
+     "(8 items), then Step 1 'Start with HOUSING' … Step 6 'Fit COVER and fasten' (the cover and its four screws just "
+     "above their places, green lines down to where they go, balloons 5 and 6) and Step 7 'Fit PULLEY and fasten'.",
+     where="Make > Assembly instructions (PDF)…", setup=_xv_show_at(XV_SPINDLE_REAL, 1.0),
+     check=_check_instructions, since="0.2.470", order=920)

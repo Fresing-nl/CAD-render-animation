@@ -2221,7 +2221,9 @@ class FRAnimation(bpy.types.PropertyGroup):
 class FRQueueJob(bpy.types.PropertyGroup):
     job_id: StringProperty()
     label: StringProperty(name="Job")
-    kind: EnumProperty(items=[("STILL", "Image", ""), ("ANIMATION", "Animation", ""), ("TEST", "Time test", "")],
+    kind: EnumProperty(items=[("STILL", "Image", "", 0), ("ANIMATION", "Animation", "", 1),
+                              ("TEST", "Time test", "", 2),
+                              ("INSTRUCTIONS", "Assembly instructions", "", 3)],      # task 0534
                        default="STILL")
     shot: StringProperty()
     camera: StringProperty()
@@ -5789,6 +5791,27 @@ class FRExplodedView(bpy.types.PropertyGroup):
                                       "3D web page")
 
 
+class FRInstructions(bpy.types.PropertyGroup):
+    """Make > Assembly instructions (PDF)… (task 0534): the form's choices – the only thing a project keeps of them."""
+    view: StringProperty(name="Exploded view", default="",
+                         description="The Realistic take-apart whose order the steps follow (played backwards)")
+    camera: StringProperty(name="Camera", default="",
+                           description="The camera whose direction every picture has ('' = the scene's camera)")
+    quality: EnumProperty(name="Quality", default="draft",
+                          items=[("draft", "Draft", "Quick pictures, half size", 0),
+                                 ("preview", "Preview", "Better pictures, full size", 1),
+                                 ("final", "Final", "The best pictures; takes longest", 2)],
+                          description="How good the pictures are: Draft is quick, Final takes longest")
+    paper: EnumProperty(name="Paper", default="A4",
+                        items=[("A4", "A4", "A4 landscape", 0), ("A3", "A3", "A3 landscape", 1)],
+                        description="The paper size of the PDF (landscape)")
+    per_page: IntProperty(name="Steps per page", default=1, min=1, max=2,
+                          description="One step a page (big pictures) or two steps a page (a shorter PDF)")
+    balloons: BoolProperty(name="Item numbers on the pictures", default=True,
+                           description="Draws the parts list's item numbers in circles beside the new parts of each "
+                                       "step, with a line to the part")
+
+
 def _anim_bars_toggled(self, context):
     """Task 0480d: "Steps on the time line" switched: the time lines draw again."""
     from . import anim_bars
@@ -6864,6 +6887,8 @@ class FRSceneSettings(bpy.types.PropertyGroup):
                                                          "(8 Lifting plan)")
     maker: PointerProperty(type=FRMaker, description="The Surroundings maker: its tab, Simple / More and the floor "
                                                      "plan under the floor (task 0619)")
+    instructions: PointerProperty(type=FRInstructions, description="Make > Assembly instructions (PDF): the form's "
+                                                                   "choices (task 0534)")
 
     # ---- the side panel: workspace, what shows, the set-up window (task 0062) ----
     ws_name: StringProperty(
@@ -6931,7 +6956,7 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
-           FRExplodedPart, FRExplodedView,
+           FRExplodedPart, FRExplodedView, FRInstructions,
            FRPlanLayer, FRPlan, FRMaker,
            FRPlaceSettings, FRSceneSettings)
 
