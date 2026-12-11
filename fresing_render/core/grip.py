@@ -58,7 +58,8 @@ class Grip:
 def straight_runs(A: np.ndarray, X: np.ndarray, least: int = 3) -> list:
     """The straight runs of a closed loop table (``A`` (m, 3) points, ``X`` (m, 3) unit tangents in the order of
     growing travel): a list of index arrays (in order, wrapping round the table's end), each at least ``least``
-    points long."""
+    points long. A table's tangent is its link's chord (towards the hinge one pitch ahead): a run is where whole links
+    lie on the straight, from their first hinges (``runs_of``'s ``reach`` adds the links' length)."""
     A = np.asarray(A, dtype=np.float64)
     X = np.asarray(X, dtype=np.float64)
     m = len(A)
@@ -82,15 +83,26 @@ def straight_runs(A: np.ndarray, X: np.ndarray, least: int = 3) -> list:
     return runs
 
 
-def runs_of(key, A, X, Z, height: float, least: int = 3) -> list:
+def runs_of(key, A, X, Z, height: float, least: int = 3, reach: tuple | None = None) -> list:
     """Every straight run of a loop table as a ``Run`` whose points lie ``height`` out from the pin line along the
-    table's outward normals ``Z`` (the pad faces)."""
+    table's outward normals ``Z`` (the pad faces). A table point is a link's first hinge and its frame; ``reach`` =
+    (from, to) is how far along its link (m, from the first hinge, along the travel) a pad's face reaches: the run's
+    points then go from its first level frame's ``from`` to its last level frame's ``to`` (task 0532c: without it a
+    grip was about a link shorter than the pads that stand level)."""
     A, X, Z = (np.asarray(v, dtype=np.float64) for v in (A, X, Z))
     out = []
+    P = A + Z * float(height)
     for idx in straight_runs(A, X, least):
         n = _unit(Z[idx].mean(axis=0))
-        u = _unit(X[idx].mean(axis=0))
-        out.append(Run(key, A[idx] + Z[idx] * float(height), n, u))
+        u = _unit(P[idx[-1]] - P[idx[0]]) if len(idx) > 1 else _unit(X[idx].mean(axis=0))
+        pts = P[idx]
+        if reach is not None:
+            a = P[idx[0]] + u * float(reach[0])
+            b = P[idx[-1]] + u * float(reach[1])
+            span = float(np.dot(b - a, u))
+            if span > 0.0:
+                pts = a + np.outer(np.linspace(0.0, span, max(len(idx), int(math.ceil(span / 0.002)) + 1)), u)
+        out.append(Run(key, pts, n, u))
     return out
 
 

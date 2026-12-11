@@ -1218,6 +1218,27 @@ def pad_height(scene, item) -> float:
     return 0.0
 
 
+def pad_reach(scene, item):
+    """Task 0532c: (from, to) – how far along its link (m, from the link's first hinge, along the travel) the face of
+    a pad (else a link) reaches, read from the first one's mesh as ``pad_height``; None when there is none."""
+    rows = _rows_of_data(item)
+    for kind in ("rider", "link"):
+        for r in rows:
+            if r.get("kind") != kind:
+                continue
+            ob = bpy.data.objects.get(r["name"])
+            if ob is None or ob.type != "MESH":
+                continue
+            verts, _tris = flex._mesh_arrays(ob.data)
+            if not len(verts):
+                continue
+            L = np.array(r["local"], dtype=float).reshape(4, 4)
+            v = verts @ L[:3, :3].T + L[:3, 3]
+            face = v[v[:, 2] > v[:, 2].max() - 1e-4]          # (the face that touches the cable)
+            return float(face[:, 0].min()), float(face[:, 0].max())
+    return None
+
+
 def gripping_runs(scene, item, carrier=None) -> list:
     """Task 0532c: the track's straight runs as its pads face out (``core.grip.Run``: the pad faces' points, the
     outward normal, the way the chain runs as its travel grows), in world coordinates with the carrier where it is
@@ -1228,7 +1249,8 @@ def gripping_runs(scene, item, carrier=None) -> list:
     A, X, Z = table_of(scene, item)
     C = _np(flex._world(item.carrier)) if carrier is None else np.asarray(carrier, dtype=float)
     R = C[:3, :3] / np.linalg.norm(C[:3, :3], axis=0, keepdims=True)
-    return G.runs_of(key_of(item), A @ C[:3, :3].T + C[:3, 3], X @ R.T, Z @ R.T, pad_height(scene, item))
+    return G.runs_of(key_of(item), A @ C[:3, :3].T + C[:3, 3], X @ R.T, Z @ R.T, pad_height(scene, item),
+                     reach=pad_reach(scene, item))
 
 
 def frame_at(scene, item, c: float) -> np.ndarray:

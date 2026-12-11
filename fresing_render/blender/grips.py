@@ -844,3 +844,31 @@ def kinked(item, res: dict, shown=None) -> list:
 def kinks(scene, item, res: dict) -> list[str]:
     """The kink notes of ``kinked`` as plain sentences ("the cable bends 17° into …")."""
     return [f"the cable {w}" for _c, w, _k in kinked(item, res)]
+
+
+def measure(scene, item) -> list:
+    """[(contact name, pad gap (m), the cable's widest distance off the grip line between the pads (m), points)] for
+    each grip that grips the cable, at the frame shown: the pads as the tracks stand now, the cable as drawn now
+    (``paths.shape_now``). For the PC check, the tests and the panel's numbers."""
+    from . import tracks
+    pts = np.asarray(_paths().shape_now(scene, item), dtype=float)
+    if len(pts) > 1:                                    # (each piece cut in 16: a piece may be longer than the pads)
+        u = np.linspace(0.0, 1.0, 17)[:-1, None]
+        pts = np.concatenate([a + (b - a) * u for a, b in zip(pts[:-1], pts[1:])] + [pts[-1:]])
+    out = []
+    for c in grips_of_item(item):
+        if not c.grips:
+            continue
+        trs = [_track(scene, k) for k in track_keys(c)]
+        if len(trs) != 2 or None in trs:
+            continue
+        g = G.best_grip(tracks.gripping_runs(scene, trs[0]), tracks.gripping_runs(scene, trs[1]))
+        if g is None:
+            continue
+        mid = g.face_a + g.normal * 0.5 * g.gap
+        t = (pts - mid) @ g.direction
+        inside = np.abs(t) < 0.5 * g.length - 0.01
+        off = pts[inside] - mid - np.outer(t[inside], g.direction)
+        worst = float(np.linalg.norm(off, axis=1).max()) if inside.any() else float("inf")
+        out.append((c.name, float(g.gap), worst, int(inside.sum())))
+    return out
