@@ -1497,7 +1497,7 @@ def test_catchup_plan_registry_files_from_main_get_their_own_checks_core_files_s
     """Feature tasks append to the function list, the test tour, the PC check and the CI counts: brought by main in a
     catch-up they get their own checks; props / reimport / the importer still make it full. In a lane run all stay full."""
     G = _groups()
-    plan = G.catchup_plan(["fresing_render/blender/tour.py", "fresing_render/core/functions.py",
+    plan = G.catchup_plan(["fresing_render/blender/tour.py", "fresing_render/core/functions/__init__.py",
                            "fresing_render/pccheck/checks.py", "tools/ci_check_pccheck.py"], [])
     assert not plan["full"], plan["why"]
     files = _plan_files(plan)
@@ -1755,7 +1755,8 @@ def test_lane_plan_additive_shared_files_run_the_named_modules_tests():
 
 def test_lane_plan_registry_files_run_their_own_checks_without_the_real_app():
     G = _groups()
-    for path, test in (("fresing_render/core/functions.py", "tests/test_functions.py"),
+    for path, test in (("fresing_render/core/functions/__init__.py", "tests/test_functions.py"),
+                       ("fresing_render/core/functions/scene.py", "tests/test_functions_split.py"),   # task 0585d2
                        ("fresing_render/pccheck/checks.py", "tests/test_pccheck.py"),
                        ("fresing_render/blender/tour.py", "tests/test_tour.py"),
                        ("fresing_render/blender/tour_sets/crane.py", "tests/test_tour_split.py"),   # task 0585d3
@@ -2120,7 +2121,8 @@ def test_learning_hub_pc_check_line_is_six_lines_over_every_stop():
     ids = [f"tour.make_{k}" for k in range(1, 7)]
     assert all(i in L.lines("F") for i in ids) and "tour.make" not in L.lines("F")
     assert all(i in ci_pccheck_lines.WINDOWS_SKIPS for i in ids) and "tour.make" not in ci_pccheck_lines.WINDOWS_SKIPS
-    src = open(L.CHECKS, encoding="utf-8").read()
+    from fresing_render.core import pccheck_files        # task 0585d1: the line lives in pccheck/lines/<area>.py
+    src = "\n".join(t for _n, t in pccheck_files.sources(L.CHECKS))
     assert "TOUR_MAKE_PARTS = 6" in src and 'stops[(k - 1) * len(stops) // n: k * len(stops) // n]' in src
     stops = [i for i, _ in L.tour_stops()]
     n = 6
@@ -2245,14 +2247,14 @@ def test_two_claimers_from_the_same_main_never_leave_two_claim_lines(tmp_path, m
     now = datetime(2026, 12, 10, 23, 14, tzinfo=timezone.utc)
     real_push, done = S.push_claim, []
 
-    def push_b(new, msg):                       # A's whole --claim runs between B's read and B's push
+    def push_b(new, msg, extra=None):                       # A's whole --claim runs between B's read and B's push
         if not done:
             done.append(1)
             here = os.getcwd()
             os.chdir(work_a)
             assert S.claim(_claim_args(claim=True), now=now) == 0
             os.chdir(here)
-        return real_push(new, msg)
+        return real_push(new, msg, extra)
     monkeypatch.setattr(S, "push_claim", push_b)
     os.chdir(work_b)
     assert S.claim(_claim_args(claim=True), now=now) == 1
@@ -2273,8 +2275,8 @@ def test_a_claim_takes_itself_back_when_a_second_line_shows_up(tmp_path, monkeyp
     real_push = S.push_claim
     other = "0.2.452 · task 0585d3 · claude/fervent-curie-5yp3bh · claimed 11 Dec 00:14"
 
-    def push_then_old_tool(new, msg):
-        ok, err = real_push(new, msg)
+    def push_then_old_tool(new, msg, extra=None):
+        ok, err = real_push(new, msg, extra)
         if ok and "taken back" not in msg:          # an old tool that kept lines it could not read writes its line
             run("git", "fetch", "-q", "origin", "main:refs/remotes/origin/main")
             text = run("git", "show", "origin/main:tasks/MERGING.md")

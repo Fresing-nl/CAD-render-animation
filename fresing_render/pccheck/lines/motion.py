@@ -1,0 +1,1817 @@
+"""PC-check lines: motion - joints, couplings, cables and hoses, tracks, spools, states.
+
+Task 0585d1: moved here from checks.py unchanged (a pure move); the lines run in the order of their ``order=``.
+New lines of this area go at the end of this file with the next free ``order=`` (CLAUDE.md section 6).
+"""
+
+from __future__ import annotations
+
+import math
+import os
+import time
+
+from ..checks import (CRANE_A, DATA, F, GANTRY, line, MILL, PATHS, Q, SEA_CABLE, SEQUENCE, SPOOL, _boom_joint, _check,
+                      _cpu_still, _ob, _small_output, _tip, _update)  # noqa: F401
+
+
+LUFFER = os.path.join(DATA, "test_cylinder_a.step")
+LINKAGES = os.path.join(DATA, "test_linkage_a.step")
+ATC = os.path.join(DATA, "test_atc.step")
+FLEX_HOSES = os.path.join(DATA, "test_flex_hoses_a.step")
+FLEX_CHAINS = os.path.join(DATA, "test_flex_chains_a.step")
+FLEX_AVOID = os.path.join(DATA, "test_flex_avoid_a.step")
+TRACKS = os.path.join(DATA, "test_tracks.step")
+LAY_LINE = os.path.join(DATA, "test_lay.step")
+MOVING_CABLE = os.path.join(DATA, "test_moving.step")
+SWIVEL = os.path.join(DATA, "test_swivel.step")
+
+
+@line("joints.rotate", "Joint: rotate", "0.2.0", (Q, F), requires=("import.crane",),
+      what="The crane's boom turns about its pin and comes back", order=520)
+def joints_rotate(ctx):
+    from ...blender import joints
+    scene = ctx.scene_of("import.crane")
+    j = _boom_joint(scene)
+    before = _tip(scene).copy()
+    joints.set_value(j, math.radians(30))
+    _update()
+    moved = (_tip(scene) - before).length
+    joints.set_value(j, 0.0)
+    _update()
+    back = (_tip(scene) - before).length
+    _check(moved > 2.5 and back < 1e-4, f"the boom did not turn as expected (tip moved {moved * 1000:.0f} mm, "
+                                        f"back {back * 1000:.2f} mm)")
+    joints.remove(scene, j)
+    return f"tip moved {moved * 1000:.0f} mm at 30°"
+
+
+@line("joints.stack", "Joints: slide riding on a rotate (stack)", "0.2.10",
+      what="The trolley slides along the boom while the boom turns: the moves add up", order=530)
+def joints_stack(ctx):
+    from mathutils import Matrix, Vector
+
+    from ...blender import joints
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    trolley = _ob(scene, "TROLLEY.ASM")
+    cad = trolley.matrix_world.translation.copy()
+    jt = joints.create(scene, "SLIDE", [trolley], cad, Vector((1, 0, 0)), base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    sign = 1 if joints.axis_world(jb)[1].y > 0 else -1
+    joints.set_value(jb, math.radians(30))
+    joints.set_value(jt, 1.0)
+    _update()
+    from ...blender import tour
+    pivot = Vector(tour.CRANE_PIVOT)
+    want = pivot + Matrix.Rotation(sign * math.radians(30), 3, "Y") @ (cad - pivot + Vector((1.0, 0, 0)))
+    err = (trolley.matrix_world.translation - want).length
+    _check(err < 1e-3, f"the trolley is {err * 1000:.1f} mm off where boom + slide put it")
+    return "boom 30° + trolley 1000 mm"
+
+
+@line("joints.show", "Joints: a clicked joint shows what it moves", "0.2.224",
+      what="Clicking the boom's joint in 4 Motion > Joints lights up the boom, the trolley riding on it lighter", order=540)
+def joints_show(ctx):
+    from mathutils import Vector
+
+    from ...blender import joint_show, joints
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    boom = jb.name
+    trolley_ob = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [trolley_ob], trolley_ob.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    s = scene.fresing
+    names = [j.name for j in s.joints]
+    s.joints_index = names.index(boom)                  # as a click on the list row
+    shown = joint_show.active()
+    joint_show.clear()
+    trolley = {o.name for o in _ob(scene, "TROLLEY.ASM").children_recursive if o.type == "MESH"}
+    _check(shown["name"] == boom and shown["main"], f"nothing shown for '{boom}': {shown}")
+    _check(trolley and trolley <= set(shown["riders"]) and not trolley & set(shown["main"]),
+           "the trolley riding on the boom is not shown in the lighter shade")
+    _check(not [o for o in scene.objects if o.select_get()], "showing a joint selected parts")
+    return f"{len(shown['main'])} parts lit, {len(shown['riders'])} riding on it"
+
+
+@line("motion.joint_arrows", "Joints: the arrow styles of a clicked joint", "0.2.379",
+      what="The boom's and a trolley's joint shown in each arrow style of Settings > Colours > Joint arrows (curved + "
+           "limits, curved, axis + ring, solid curved; both ways + limits, line, solid, travel bar): each has its "
+           "shapes, the range and the mark at the value now where it has limits, and the label reads the joint's "
+           "name and value", order=550)
+def joint_arrows(ctx):
+    import math
+
+    from mathutils import Vector
+
+    from ...blender import joint_show, joints, prefs
+    scene = ctx.fresh(CRANE_A)
+    jb = _boom_joint(scene)
+    boom = jb.name
+    trolley_ob = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [trolley_ob], trolley_ob.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    s = scene.fresing
+    jb, jt = s.joints[boom], s.joints["Trolley"]
+    jb.use_limits, jt.use_limits = True, True
+    jb.rot_min, jb.rot_max = math.radians(-10), math.radians(60)
+    jt.slide_min, jt.slide_max = 0.0, 1.5
+    joints.set_value(jb, math.radians(30))
+    joints.set_value(jt, 0.6)
+    p = prefs.get()
+    keys = ("joint_arrow_slide", "joint_arrow_rotate", "joint_arrow_label")
+    was = {k: getattr(p, k) for k in keys} if p is not None else {}
+    styles = {}
+
+    def use(kind, st):
+        if p is not None:
+            setattr(p, "joint_arrow_" + kind, st)
+            p.joint_arrow_label = "NAME_VALUE"
+            return joint_show._arrow()
+        from ...core import joint_arrows as A               # no preferences (Blender as a module): the shapes alone
+        j = joint_show.shown_joint()
+        m = j.frame.matrix_world
+        return A.shapes(m.translation, tuple(tuple(m.col[k][:3]) for k in range(3)), joint_show._arrow_size(),
+                        j.kind, joints.get_value(j), joint_show._limits(j),
+                        A.Style(**{("rotate" if kind == "rotate" else "slide"): st}))
+    try:
+        names = [j.name for j in s.joints]
+        for name, kind, sts, label in ((boom, "rotate", ("LIMITS", "CURVED", "RING", "SOLID"), f"{boom} · 30.0°"),
+                                       ("Trolley", "slide", ("LIMITS", "LINE", "SOLID", "BAR"),
+                                        "Trolley · 600.0 mm")):
+            s.joints_index = names.index(name)               # as a click on the list row
+            _check(joint_show.active()["name"] == name, f"'{name}' is not shown")
+            for st in sts:
+                sh = use(kind, st)
+                _check(sh is not None and (sh.lines or sh.light), f"{name}: the style {st} draws nothing")
+                if st == "LIMITS":
+                    _check(sh.dots and (sh.fill if kind == "rotate" else True),
+                           f"{name}: the range or the mark at now is missing")
+                styles[f"{kind} {st}"] = sh.points()
+            if p is not None:
+                _check(joint_show.label() == label, f"the label reads {joint_show.label()!r}, not {label!r}")
+    finally:
+        joint_show.clear()
+        for k, v in was.items():
+            setattr(p, k, v)
+    return f"{len(styles)} styles drawn, {max(styles.values())} points at most; label '{boom} · 30.0°'"
+
+
+@line("joints.cylinder", "Cylinder: follows the arm, the stroke drives it", "0.2.25",
+      what="The luffer's arm turns: the cylinder's rod eye stays on its pin; a set stroke turns the arm to the "
+           "angle of the triangle pivot – barrel pin – rod pin", order=580)
+def joints_cylinder(ctx):
+    from mathutils import Matrix, Vector
+
+    from ...blender import build, cylinders, joints
+    scene = ctx.fresh(LUFFER)
+
+    def at_y(name, y):              # the cylinder at y = 240 mm (there are two side by side)
+        hits = [o for o in scene.objects if o.get(build.PROP_NAME) == name]
+        _check(bool(hits), f"the test model has no part '{name}'")
+        return min(hits, key=lambda o: abs(o.matrix_world.translation.y - y))
+
+    along_y = Vector((0, 1, 0))
+    pivot, barrel_pin, rod_pin = Vector((0.3, 0.24, 1.8)), Vector((1.5, 0.24, 0.45)), Vector((2.4, 0.24, 1.35))
+    arm = joints.create(scene, "ROTATE", [_ob(scene, "ARM.ASM")], Vector((0.3, 0.6, 1.8)), along_y, name="Luff")
+    c, _notes = cylinders.create(scene, [at_y("CYL.BARREL", 0.24)], [at_y("CYL.ROD", 0.24)],
+                                 (barrel_pin, along_y, _ob(scene, "BASE.PIN")),
+                                 (rod_pin, along_y, _ob(scene, "ARM.ROD.PIN")))
+    _update()
+    eye = at_y("ROD.EYE", 0.24)
+    eye_centre = eye.matrix_world.inverted() @ rod_pin
+    joints.set_value(arm, math.radians(20))
+    _update()
+    want = pivot + Matrix.Rotation(math.radians(20), 3, "Y") @ (rod_pin - pivot)
+    err = (eye.matrix_world @ eye_centre - want).length
+    _check(err < 1e-4, f"the rod's eye is {err * 1000:.2f} mm off its pin with the arm at 20°")
+    cylinders.set_mode(scene, c, "DRIVE")
+    cylinders.set_stroke(scene, c, 0.3)
+    a, b = (barrel_pin - pivot).length, (rod_pin - pivot).length
+    length0, length = (rod_pin - barrel_pin).length, c.closed_length + 0.3
+    expected = (math.acos((a * a + b * b - length0 * length0) / (2 * a * b))
+                - math.acos((a * a + b * b - length * length) / (2 * a * b)))
+    got = joints.get_value(arm)
+    _check(abs(got - expected) < 1e-4, f"stroke 300 mm turned the arm to {math.degrees(got):.2f}°, "
+                                       f"not {math.degrees(expected):.2f}°")
+    return f"eye on its pin to {err * 1000:.3f} mm; stroke 300 mm → arm {math.degrees(got):.2f}°"
+
+
+@line("joints.mechanism", "Mechanisms: scissor lift height, slider-crank", "0.2.26",
+      what="A 3-stage scissor lift is made from its arms (pins found by themselves): the platform goes to 1.5 m "
+           "and every arm follows; a slider-crank's piston sits where the formula says", order=590)
+def joints_mechanism(ctx):
+    import time
+
+    from ...blender import linkages
+    scene = ctx.fresh(LINKAGES)
+
+    def axis_xz(name):
+        part = _ob(scene, name)
+        p = part.matrix_world @ __import__("mathutils").Vector(part.data["fr_axes"][0:3])
+        return p.x, p.z
+
+    arms = [_ob(scene, f"LIFT.ARM.{s}.{i}") for i in (1, 2, 3) for s in ("IN", "OUT")]
+    t0 = time.time()
+    m = linkages.create(scene, "SCISSOR", [[a] for a in arms] + [[_ob(scene, "LIFT.PLATFORM.ASM")]],
+                        base=_ob(scene, "LIFT.BASE.ASM"))
+    ctx.metric("mechanism set-up", time.time() - t0, "s")
+    t0 = time.time()
+    m.height = 1.5
+    ctx.metric("scissor 0.78 → 1.5 m", (time.time() - t0) * 1000.0, "ms")
+    _update()
+    _update()
+    x, z = axis_xz("LIFT.PLATFORM.PIN")
+    _check(abs(z - 1.6) < 1e-4, f"the platform's pin is at {z * 1000:.1f} mm, not 1600 mm")
+    from ...blender import build
+    rollers = [o for o in scene.objects if o.get(build.PROP_NAME) == "LIFT.ROLLER"]
+    low = min(rollers, key=lambda o: o.matrix_world.translation.z)          # the bottom one, on the base
+    p = low.matrix_world @ __import__("mathutils").Vector(low.data["fr_axes"][0:3])
+    rx, rz = p.x, p.z
+    want = math.cos(math.asin(0.5))                                  # 3 stages of 1 m at 30°: the roller at cos 30°
+    _check(abs(rx - want) < 1e-4 and abs(rz - 0.1) < 1e-4,
+           f"the bottom roller is at ({rx * 1000:.1f}, {rz * 1000:.1f}) mm, not ({want * 1000:.1f}, 100.0)")
+    s = linkages.create(scene, "SLIDER", [[_ob(scene, n)] for n in ("CRANK.CRANK.ASM", "CRANK.ROD.ASM",
+                                                                         "CRANK.PISTON.ASM")],
+                        base=_ob(scene, "CRANK.BASE.ASM"))
+    j = linkages.input_joint(scene, s)
+    from ...blender import joints
+    joints.set_value(j, math.radians(100))
+    _update()
+    _update()
+    bx, bz = axis_xz("CRANK.CRANK.PIN")
+    t = math.atan2(bz - 0.3, bx - 3.2)
+    want = 3.2 + 0.1 * math.cos(t) + math.sqrt(0.09 - (0.1 * math.sin(t) - 0.02) ** 2)
+    px, _pz = axis_xz("CRANK.ROD.PIN")
+    _check(abs(px - want) < 1e-4, f"the piston's pin is at x {px * 1000:.2f} mm, not {want * 1000:.2f} mm")
+    return f"platform 1500 mm, roller on its line; piston to {abs(px - want) * 1000:.3f} mm"
+
+
+GCODE_TEST = """(T1 D=6. CR=0. - flat end mill)
+(T2 D=4. CR=2. - ball end mill)
+G21 G90 G94 G17
+T1 M6
+S8000 M3
+G0 X-40 Y-30 Z5
+G1 Z-2 F600
+G1 X40 F1500
+G2 X40 Y30 I0 J30
+G18 G3 X20 Z-2 I-10 K0
+G17 G0 Z10
+T2 M6
+G98 G81 X-60 Y60 Z-5 R2 F300
+X-40
+G80
+G53 G0 Z0
+M30
+"""
+
+
+@line("motion.flex", "Hoses, a cable and drag chains follow the motion", "0.2.78",
+      what="A luffing arm with three hydraulic hoses and a hanging cable, a gantry with a drag chain on each axis: "
+           "posed and in a built animation the hose ends stay on their fittings, the hoses keep their length, the "
+           "chains' links keep their length and the moving ends stay on their parts; the same frame always gives "
+           "the same shape", order=600)
+def motion_flex(ctx):
+    import numpy as np
+
+    from ...blender import animation, cameras, flex, joints, render, tour
+    scene = ctx.fresh(FLEX_HOSES)
+    s = scene.fresing
+    t0 = time.time()
+    made = flex.set_up_test_hoses(scene)
+    ctx.metric("add 4 hoses", time.time() - t0, "s")
+    _check(len(made["items"]) == 4, f"only {len(made['items'])} of the 4 hoses were made")
+    # posed by hand (no animation): the hoses follow at once
+    joints.set_value(joints.find(scene, "Luff"), math.radians(15.0))
+    joints.set_value(joints.find(scene, "Slide"), 0.3)
+    _update()
+    flex.refresh(scene)
+    end, stretch, _chord = tour.flex_errors(scene)
+    _check(end < 1e-4, f"posed by hand, a hose end is {end * 1000:.2f} mm off its fitting")
+    _check(stretch < 0.005, f"posed by hand, a hose changed its length by {stretch * 100:.2f} %")
+    joints.set_value(joints.find(scene, "Luff"), 0.0)
+    joints.set_value(joints.find(scene, "Slide"), 0.0)
+    _update()
+    # a built animation: every frame's shape is worked out at Build
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Hoses view")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.HOSES_ANIM, 0.0, "25"
+    tour.hoses_motion(a)
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with hoses", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_hoses(scene)
+    item = flex.find(scene, made["items"][0])
+    shapes = []
+    for before in (10, 90):                       # the same frame after another frame: the same shape
+        scene.frame_set(before)
+        scene.frame_set(50)
+        _update()
+        shapes.append(np.array(flex.shape_now(scene, item)))
+    _check(float(np.abs(shapes[0] - shapes[1]).max()) == 0.0, "frame 50 looks different after frame 10 than after "
+                                                              "frame 90")
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(50)
+    path = os.path.join(ctx.work, "flex_hoses.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "flex_hoses", "Arm up: three hoses and the cable bent along (processor, draft)")
+
+    scene = ctx.fresh(FLEX_CHAINS)
+    s = scene.fresing                             # (the first project is closed: its settings are gone)
+    made = flex.set_up_test_chains(scene)
+    _check(len(made["items"]) == 3, f"only {len(made['items'])} of the 3 drag chains were made")
+    worst_end = worst_link = 0.0
+    for x, y, z in ((0.14, 0.0, 0.0), (-0.14, 0.09, 0.05), (0.0, -0.09, -0.04)):
+        for name, v in (("X", x), ("Y", y), ("Z", z)):
+            joints.set_value(joints.find(scene, name), v)
+        _update()
+        flex.refresh(scene)
+        end, _stretch, chord = tour.flex_errors(scene)
+        worst_end, worst_link = max(worst_end, end), max(worst_link, chord)
+        for it in s.flex:
+            _check(not it.problem, f"'{it.name}': {it.problem}")
+    _check(worst_end < 1e-5, f"a chain's moving end is {worst_end * 1000:.3f} mm off its part")
+    _check(worst_link < 1e-5, f"a chain link is {worst_link * 1000:.3f} mm off its link length")
+    return f"{note}; 3 chains: moving ends to {worst_end * 1000:.3f} mm"
+
+
+@line("motion.drawn", "Hoses, a drag chain and a cable route drawn by clicking", "0.2.180",
+      what="Task 0240: on the hoses model a hose is drawn by four clicks (two fittings, two clips) in place of a CAD "
+           "hose, which is hidden; posed at three luff angles its ends and clips stay on their parts and it keeps its "
+           "length. On the gantry a drag chain is drawn between the X chain's two brackets: its links stay one pitch "
+           "apart and its moving end on its bracket as X travels. On the cable model a route is drawn by clicking the "
+           "drum, two sheaves and the chute: it reads the same six contacts as the CAD rope and its sheaves turn with it", order=610)
+def motion_drawn(ctx):
+    import numpy as np
+
+    from ...blender import build, drawn, flex, joints, paths, tour
+    scene = ctx.fresh(FLEX_HOSES)
+    flex.set_up_test_hoses(scene)
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    name = tour.drawn_hose_setup(scene, root)
+    ctx.metric("draw a hose through two clips", time.time() - t0, "s")
+    it = flex.find(scene, name)
+    _check(it is not None and len(it.clips) == 2, "the drawn hose or its clips are missing")
+    cad = next(o for o in scene.objects if o.get(build.PROP_NAME) == "HYDRAULIC HOSE ARM")
+    _check(cad.get(build.PROP_EXCLUDED) and cad.hide_render, "the CAD hose it replaces still shows")
+    worst = 0.0
+    for deg in (0.0, 15.0, -12.0):
+        joints.set_value(joints.find(scene, "Luff"), math.radians(deg))
+        _update()
+        flex.refresh(scene)
+        it = flex.find(scene, name)
+        line = flex.shape_now(scene, it)
+        stops = [drawn.world_spot(it.a_part, it.a_point, it.a_dir)[0]]
+        stops += [drawn.world_spot(c.part, c.point, c.dir)[0] for c in it.clips]
+        stops.append(drawn.world_spot(it.b_part, it.b_point, it.b_dir)[0])
+        worst = max([worst] + [float(np.linalg.norm(line - p, axis=1).min()) for p in stops])
+        _check(not it.problem, f"at {deg:.0f}°: {it.problem}")
+    _check(worst < 1e-4, f"the drawn hose is {worst * 1000:.3f} mm off an end or a clip")
+
+    scene = ctx.fresh(FLEX_CHAINS)
+    flex.set_up_test_chains(scene)
+    name = tour.drawn_chain_setup(scene, build.model_roots(scene)[0])
+    chord = end = 0.0
+    for x in (0.14, -0.14, 0.0):
+        joints.set_value(joints.find(scene, "X"), x)
+        _update()
+        flex.refresh(scene)
+        it = flex.find(scene, name)
+        pins = flex.pins_now(scene, it)
+        chord = max(chord, float(np.abs(np.linalg.norm(np.diff(pins, axis=0), axis=1) - it.pitch).max()))
+        end = max(end, float(np.linalg.norm(pins[-1] - drawn.world_spot(it.b_part, it.b_point, (1, 0, 0))[0])))
+        _check(not it.problem, f"X at {x * 1000:.0f} mm: {it.problem}")
+    _check(chord < 1e-5 and end < 1e-4, f"the drawn chain: links {chord * 1000:.4f} mm off, end {end * 1000:.3f} mm off")
+
+    scene = ctx.fresh(PATHS)
+    name = tour.drawn_cable_setup(scene, build.model_roots(scene)[0])
+    it = paths.find(scene, name)
+    kinds = [c.kind for c in it.contacts]
+    _check(kinds == ["SHEAVE", "SHEAVE", "SHEAVE", "ROLLER", "ROLLER", "CHUTE"], f"the drawn route reads {kinds}")
+    lead = joints.find(scene, it.joint)
+    turning = [joints.find(scene, c.joint) for c in it.contacts if c.kind in paths.TURNING and c.joint]
+    _check(len(turning) == 5 and all(j is not None and j.follows == lead.name for j in turning),
+           "not every sheave and roller turns with the drawn cable")
+    return (f"hose through 2 clips on its parts to {worst * 1000:.3f} mm; chain links to {chord * 1000:.4f} mm; "
+            "cable route: 6 contacts, 5 turning")
+
+
+@line("motion.flex_avoid", "A hose avoids other parts; a route shaped by a via point", "0.2.225",
+      what="Task 0298: on the avoid model (a block in a Ø20 hose's way, a lift that goes 400 mm down) the hose with "
+           "'Avoid other parts' on stays out of the block at five lift heights (without it, it sags 85 mm into it), "
+           "and in a built animation at every frame. Then a via point is set beside the block: the hose runs through "
+           "it and it rides with the lift; the clash check with 'Check hoses' lists nothing for it", order=620)
+def motion_flex_avoid(ctx):
+    import numpy as np
+
+    from ...blender import animation, build, clash, flex, flex_avoid, flex_route, joints, tour
+    from ...core import flex as fcore
+    scene = ctx.fresh(FLEX_AVOID)
+    made = flex.set_up_test_avoid(scene, avoid=False)
+    it = flex.find(scene, made["items"][0])
+    block = next(o for o in scene.objects if o.get(build.PROP_NAME) == "BLOCK")
+    body = flex_avoid.body_of(block)
+
+    def gap():
+        inv = np.linalg.inv(flex_avoid._rigid(np.array(block.matrix_world)))
+        pts = fcore.resample(flex.shape_now(scene, it), 400)
+        return float(body.distance(pts @ inv[:3, :3].T + inv[:3, 3])[0].min()) - 0.5 * it.diameter
+
+    def lift(v):
+        joints.set_value(joints.find(scene, "Lift"), v)
+        _update()
+        flex.refresh(scene)
+    lift(-0.4)
+    off = gap()
+    _check(off < -0.05, f"without 'Avoid other parts' the hose should sag into the block (it is {off * 1000:.0f} mm off)")
+    it.avoid = True
+    t0 = time.time()
+    worst = 1.0
+    for v in (-0.4, -0.3, -0.15, 0.0, 0.1):
+        lift(v)
+        worst = min(worst, gap())
+    ctx.metric("a hose that avoids a block, five lift heights", time.time() - t0, "s")
+    _check(worst > -0.0025, f"with 'Avoid other parts' the hose still goes {-worst * 1000:.1f} mm into the block")
+    lift(0.0)
+    a = scene.fresing.animations.add()
+    a.name, a.tail, a.fps = "Lift", 0.0, "25"
+    tour.avoid_motion(a)
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("build the avoid animation", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"]))
+    built = 1.0
+    for f in range(scene.frame_start, scene.frame_end + 1, 5):
+        scene.frame_set(f)
+        built = min(built, gap())
+    _check(built > -0.0025, f"in the built animation the hose goes {-built * 1000:.1f} mm into the block")
+    scene.fresing.clash.check_hoses = True
+    run = clash.check(scene, store=False)
+    _check(not [x for x in run.rows if it.part.name in x.names], "the clash check lists the hose that avoids parts")
+    tour._route_on(scene)
+    it = flex.find(scene, made["items"][0])
+    _check(flex_route.count(it) == 1, "the via point was not set")
+    miss = 0.0
+    for f in range(scene.frame_start, scene.frame_end + 1, 10):
+        scene.frame_set(f)
+        via = flex_route.stops_now(it)[1][0]
+        miss = max(miss, float(np.linalg.norm(flex.shape_now(scene, it) - via, axis=1).min()))
+    _check(miss < 1e-4, f"the hose misses its via point by {miss * 1000:.2f} mm")
+    return (f"off: {-off * 1000:.0f} mm in the block; on: at most {max(-worst, -built, 0.0) * 1000:.2f} mm (live and "
+            f"built); through its via point to {miss * 1000:.3f} mm")
+
+
+@line("motion.flex_kinds", "Hose and cable kinds, chain types and standard sizes", "0.2.182",
+      what="Task 0243: on the hoses model six hoses are drawn and each gets a kind – hydraulic, steel-braided, "
+           "pneumatic, protective sleeve, machine cable, power cable: a size pick sets its diameter and smallest bend, "
+           "the tube is drawn that thick, each kind has its own look (one shared material per kind and colour), a "
+           "number typed by hand makes the size Custom. On the gantry a drawn drag chain is open, closed, half-open and "
+           "steel in turn: links one pitch apart, its moving end on its bracket as X travels. A small processor render "
+           "of the six hoses. Task 0376: the hydraulic hose gets a red ID band near each end (its look draws it, the "
+           "tube knows its length); open, half-open and steel chains have cables inside, a closed one none", order=630)
+def motion_flex_kinds(ctx):
+    import numpy as np
+
+    from ...blender import build, cameras, drawn, flex, joints, render, tour
+    from ...core import flex_kinds
+    scene = ctx.fresh(FLEX_HOSES)
+    flex.set_up_test_hoses(scene)
+    root = build.model_roots(scene)[0]
+    t0 = time.time()
+    names = tour.kind_row_setup(scene, root)
+    ctx.metric("six hoses drawn and given a kind", time.time() - t0, "s")
+    looks = set()
+    worst = 0.0
+    for name, kid in zip(names, tour.KIND_ROW):
+        it = flex.find(scene, name)
+        sz = flex_kinds.size(kid, it.size_id)
+        _check(sz is not None and abs(it.diameter - sz.od) < 1e-6 and abs(it.min_radius - sz.bend) < 1e-6,
+               f"'{name}' does not have its standard size's numbers")
+        worst = max(worst, abs(2.0 * tour._tube_radius(scene, it) - sz.od))
+        looks.add(it.part.material_slots[0].material.name)
+        _check(not it.problem, f"'{name}': {it.problem}")
+    _check(worst < 1e-4, f"a hose is drawn {worst * 1000:.2f} mm off its size's diameter")
+    _check(len(looks) == len(names), "two kinds share one look")
+    band = tour._band_check(scene, _banded(scene, names))          # task 0376: the ID band
+    it = flex.find(scene, names[2])
+    it.diameter = it.diameter + 0.001
+    _check(it.size == "CUSTOM", "a diameter typed by hand did not make the size Custom")
+    it.size = "OD8"
+    _check(abs(it.diameter - 0.008) < 1e-6, "the size 8 mm did not set the diameter")
+    m = root.matrix_world
+    from mathutils import Vector
+    cam = cameras.add_camera(scene, "ISO", 32.0, name="PC check kinds")
+    at, target = m @ Vector((2.15, 2.23, 1.05)), m @ Vector((2.15, 1.17, 0.3))
+    from mathutils import Matrix
+    cam.matrix_world = Matrix.Translation(at) @ (target - at).normalized().to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    scene.camera = cam
+    s = scene.fresing
+    _small_output(s)
+    s.use_gpu = False
+    path = os.path.join(ctx.work, "flex_kinds.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "flex_kinds", "Hose and cable kinds (processor, draft)", model_check=False)
+
+    scene = ctx.fresh(FLEX_CHAINS)
+    flex.set_up_test_chains(scene)
+    name = tour.drawn_chain_setup(scene, build.model_roots(scene)[0])
+    chord = end = 0.0
+    for kid in ("OPEN", "CLOSED", "HALF", "STEEL"):
+        it = flex.find(scene, name)
+        it.chain_kind = kid
+        _check(flex_kinds.size(kid, it.size_id) is not None, f"the {kid.lower()} chain got no standard size")
+        for x in (0.14, -0.14):
+            joints.set_value(joints.find(scene, "X"), x)
+            _update()
+            flex.refresh(scene)
+            it = flex.find(scene, name)
+            pins = flex.pins_now(scene, it)
+            chord = max(chord, float(np.abs(np.linalg.norm(np.diff(pins, axis=0), axis=1) - it.pitch).max()))
+            end = max(end, float(np.linalg.norm(pins[-1] - drawn.world_spot(it.b_part, it.b_point, (1, 0, 0))[0])))
+            _check(not it.problem, f"{kid.lower()} chain, X at {x * 1000:.0f} mm: {it.problem}")
+            faces = tour._fill_faces(scene, it)        # task 0376: cables inside an open chain
+            _check((faces > 0) == (kid != "CLOSED"), f"the {kid.lower()} chain has {faces} cable faces inside")
+    _check(chord < 1e-5 and end < 1e-4, f"chain types: links {chord * 1000:.4f} mm off, end {end * 1000:.3f} mm off")
+    return (f"6 kinds, Ø to {worst * 1000:.3f} mm, {len(looks)} looks; {band}; 4 chain types: links to "
+            f"{chord * 1000:.4f} mm, cables inside the open ones; render {info['seconds']} s")
+
+
+def _banded(scene, names):
+    """Task 0376: the kind row's hydraulic hose with the tour's red ID band."""
+    from ...blender import flex, tour
+    it = flex.find(scene, tour.KIND_BAND[0])
+    _check(it is not None and it.name in names, "the hydraulic hose of the kind row is missing")
+    it.id_band = tour.KIND_BAND[1]
+    return it
+
+
+@line("motion.paths", "A cable runs over sheaves, rollers and a chute", "0.2.80",
+      what="A winch drum full of wire rope, an A-frame with two grooved sheaves, a V-roller cradle and a chute (task "
+           "0263: real size): the wire rope is read from its CAD solid and comes off the drum, a winch drum of Drums "
+           "and carousels, layer by layer; it lies in the grooves; a Run motor step moves it at 10 m/min, the "
+           "sheaves and the rollers turn exactly with it and the drum as far as that on its layer; the rope follows "
+           "the luffing A-frame, and its strands have moved by the length that ran", order=640)
+def motion_paths(ctx):
+    from ...blender import animation, cable_looks, cameras, joints, paths, render, tour
+    scene = ctx.fresh(PATHS)
+    s = scene.fresing
+    t0 = time.time()
+    made = paths.set_up_test_model(scene, winch=True)
+    ctx.metric("read the cable", time.time() - t0, "s")
+    item = paths.find(scene, made["cable"])
+    kinds = [c.kind for c in item.contacts]
+    _check(kinds == ["SHEAVE", "SHEAVE", "ROLLER", "ROLLER", "CHUTE"] and item.a_kind == "SPOOL",
+           f"the rope should come off the winch drum and touch 2 sheaves, 2 rollers and a chute; found: "
+           f"{', '.join(kinds) or 'nothing'}")
+    _check(abs(item.diameter - 0.024) < 0.0005, f"the rope's diameter was read as {item.diameter * 1000:.1f} mm (24)")
+    # posed by hand (no animation): the rope follows the A-frame at once
+    before = paths.shape_now(scene, item).copy()
+    joints.set_value(joints.find(scene, "Luff"), math.radians(10.0))
+    _update()
+    paths.refresh(scene)
+    item = paths.find(scene, made["cable"])
+    _check(paths.status(scene, item)[1] == "OK", f"posed by hand, the cable says: {paths.status(scene, item)[0]}")
+    after = paths.shape_now(scene, item)
+    _check(after.shape != before.shape or float(abs(after - before).max()) > 0.02,
+           "posed by hand, the rope did not follow the A-frame")
+    joints.set_value(joints.find(scene, "Luff"), 0.0)
+    _update()
+    paths.refresh(scene)
+    # a built animation: 6 s at 10 m/min while the A-frame luffs
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "Cable view")
+    a = s.animations[made["animation"]]
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with the cable", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_cables(scene)
+    scene.frame_set(scene.frame_end)
+    _update()
+    item = paths.find(scene, made["cable"])
+    ran = joints.get_value(joints.find(scene, item.joint))
+    shown = float(item.part[cable_looks.PAY]) - cable_looks.PAY_BIAS
+    _check(abs(ran - 1.0) < 0.01, f"{ran:.3f} m of rope ran in 6 s at 10 m/min (1.000 m expected)")
+    _check(abs(shown - ran) < 1e-3, f"the rope's strands are {abs(shown - ran) * 1000:.1f} mm off the rope itself")
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(60)
+    path = os.path.join(ctx.work, "cable_paths.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "cable_paths", "The rope over drum, sheaves, V rollers and chute, the A-frame leaning forward "
+                                     "(processor, draft)")
+    return note
+
+
+@line("motion.spool", "A drum and a carousel spool their cable layer by layer", "0.2.85",
+      what="A winch drum with a level wind and a carousel with a slewing arm: each cable comes off its spool layer by "
+           "layer; the drum and the carousel turn by table with the cable speed, the level wind and the arm follow "
+           "the layer, and the cable leaves its spool on the circle of its layer. Every layer is cable (task 0174): "
+           "the drum is wound fully in and out again, the carousel emptied and filled, one cable from the anchor to "
+           "where it leaves", order=650)
+def motion_spool(ctx):
+    from ...blender import animation, cameras, render, spool, tour
+    scene = ctx.fresh(SPOOL)
+    s = scene.fresing
+    t0 = time.time()
+    made = spool.set_up_test_model(scene)
+    spool.add_full_range_steps(scene, made["animation"])      # task 0174: a full spool emptied and filled
+    ctx.metric("set up the drum and the carousel", time.time() - t0, "s")
+    for name in made["spools"]:
+        sp = spool.find(scene, name)
+        _check(sp is not None and not sp.problem, f"'{name}': {sp.problem if sp is not None else 'missing'}")
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Spool view")
+    a = s.animations[made["animation"]]
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with two spools", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_spool(scene)
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(scene.frame_end)
+    path = os.path.join(ctx.work, "spool.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "spool", "The drum with its layers and level wind, the carousel with its arm (processor, draft)")
+    return note
+
+
+@line("motion.sea_cable", "A cable hangs into the sea and a CPS set rides down on it", "0.2.91",
+      what="A cable over rollers and a stern horn hangs into 15 m of water in a catenary to the seabed and lies on it; "
+           "a Run motor step pays it out at 60 m/min: the touch-down stays 20 m behind the horn, the seabed and the "
+           "cable's end on it move aft, the CPS set goes over the horn and down the catenary; seen through the "
+           "cut-away behind the stern; a label shows its top tension, layback and speed (task 0173)", order=660)
+def motion_sea_cable(ctx):
+    from ...blender import animation, paths, paths_sea, render, tour
+    scene = ctx.fresh(SEA_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    t0 = time.time()
+    made = paths_sea.set_up_test_model(scene)
+    ctx.metric("set up the cable into the sea", time.time() - t0, "s")
+    item = paths.find(scene, made["cable"])
+    _check(item.b_kind == "SEA" and not item.problem, f"the cable into the sea: {item.problem or 'no sea end'}")
+    n = paths_sea.numbers(scene, item)
+    _check(abs(n.get("layback", 0.0) - 20.0) < 0.01, f"the layback is {n.get('layback', 0.0):.2f} m (20 m set)")
+    s.sea_cutaway = True
+    tour.add_lay_label(scene, item)                 # task 0173: the cable's live numbers in a label
+    from ...blender import cameras
+    scene.camera = cameras.add_camera(scene, "ISO", 30.0, "Sea view")
+    scene.camera.matrix_world = paths_sea.view_matrix(scene, item)
+    a = s.animations[made["animation"]]
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with the cable into the sea", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_sea_cable(scene)
+    times = []
+    for f in range(scene.frame_start, scene.frame_end + 1, 4):
+        t0 = time.perf_counter()
+        scene.frame_set(f)
+        times.append(time.perf_counter() - t0)
+    times.sort()
+    ctx.metric("frame change with the sea cable", 1000.0 * times[len(times) // 2], "ms")
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(scene.frame_end)
+    path = os.path.join(ctx.work, "sea_cable.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "sea_cable", "The cable from the horn down to the seabed through the cut-away, the CPS set on "
+                                   "it (processor, draft)")
+    return note
+
+
+@line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.381",
+      what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
+           "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
+           "at the touch-down, and warns at once that the 0.5 m sheave is under the cable's MBR (10 × Ø = 1.2 m, said "
+           "as such); a typed MBR of 0.4 m takes the warning away (task 0531)", order=670)
+def motion_sea_bends(ctx):
+    from ...blender import paths, paths_sea, sea_settings, ui_paths
+    scene = ctx.fresh(MOVING_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    t0 = time.time()
+    paths.set_up_moving_model(scene)
+    ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check(abs(item.sea_depth_m - 15.0) < 1e-4 and abs(item.sea_layback_m - 20.0) < 1e-4
+           and abs(item.sea_laid_m - item.sea_laid) < 1e-6,
+           f"water depth {item.sea_depth_m} m, layback {item.sea_layback_m} m (15 and 20 set)")
+    _check(abs(s.sea_depth_m - 15.0) < 1e-4, f"the sea's water depth shows {s.sea_depth_m} m")
+    line = sea_settings.state_line(scene)
+    _check(line.startswith("Calm – Hs ") and ", Tp " in line, f"the sea's line is '{line}'")
+    b = paths_sea.bends(scene, item)
+    _check(b["default"] and abs(b["mbr"] - 1.2) < 0.01, f"the MBR is {b['mbr']:.2f} m (10 × Ø = 1.2 m)")
+    _check(b["wheel"] == "SHEAVE" and b["wheel_low"], f"the bend at '{b['wheel']}' is {b['wheel_r']} m, not flagged")
+    _check(b["tdp_r"] is not None and b["tdp_r"] > b["mbr"], f"the bend at the touch-down is {b['tdp_r']}")
+    _check(paths_sea.default_mbr_note(item.problem) and "'SHEAVE'" in item.problem,
+           f"the cable does not warn at the sheave: '{item.problem}'")
+    lines = [t for t, _low in ui_paths.bend_lines(b)]
+    item.mbr_m = 0.4
+    item = paths.find(scene, paths.MOVING_CABLE)
+    _check("SHEAVE" not in item.problem, f"with an MBR of 0.4 m typed it still says: '{item.problem}'")
+    return "; ".join(lines) + f"; {line}"
+
+
+@line("cables.lay_line", "A lay line drawn with plain clicks: carousel, arm, tensioners, chute, into the sea", "0.2.403",
+      what="The lay-line test model: the loading arm's slew joint, then Draw cable route clicked on the carousel's coil, "
+           "the arm's guide sheave, the four tensioner rollers, two deck rollers and the stern chute, and Enter: one "
+           "cable from the carousel's top layer (the carousel turns as a whole, the arm follows) over every station "
+           "to a free end over the chute; Into the sea hangs it to the seabed 30 m aft; a 10 s lay at 12 m/min is "
+           "built and the cable keeps every station (task 0532b)", order=680)
+def cables_lay_line(ctx):
+    import numpy as np
+
+    from ...blender import animation, joints, paths, paths_sea, spool
+    scene = ctx.fresh(LAY_LINE)
+    t0 = time.time()
+    made = paths.set_up_lay_line(scene)
+    ctx.metric("draw the lay line and hang it into the sea", time.time() - t0, "s")
+    item = paths.find(scene, made["cable"])
+    names = [c.name for c in item.contacts]
+    _check(names == ["GUIDE SHEAVE"] + ["CABLE ROLLER"] * 4 + ["DECK ROLLER"] * 2 + ["STERN CHUTE"],
+           f"the cable runs over {names}")
+    _check(item.a_kind == "SPOOL" and item.b_kind == "SEA", f"it starts on '{item.a_kind}', ends at '{item.b_kind}'")
+    left = paths_sea.without_default_mbr([item.problem] if item.problem else [])
+    _check(not left, f"the cable says: {left[0] if left else ''}")
+    sp = spool.find(scene, made["spools"][0])
+    _check(sp is not None and sp.kind == "CAROUSEL" and not sp.problem
+           and [f.joint for f in sp.followers] == [made["arm"]],
+           "the carousel has no layers, or the loading arm does not follow it")
+    n = paths_sea.numbers(scene, item)
+    _check(abs(n.get("layback", 0.0) - 30.0) < 0.05 and n.get("hang_off") == "STERN CHUTE",
+           f"layback {n.get('layback', 0.0):.2f} m from '{n.get('hang_off')}' (30 m from the chute set)")
+    t0 = time.time()
+    info = animation.bake(scene, scene.fresing.animations[made["animation"]])
+    ctx.metric("build the 10 s lay", time.time() - t0, "s")
+    warn = paths_sea.without_default_mbr(info.get("warnings", []))
+    _check(not warn, "; ".join(warn[:2]))
+    worst = 0.0
+    arm = []
+    for f in (scene.frame_start, scene.frame_end):
+        scene.frame_set(f)
+        pts = paths.shape_now(scene, item)
+        a, b = pts[:-1], pts[1:]
+        ab = b - a
+        for x in (14.2, 11.4, 10.4, 7.6, 2.0):          # over each tensioner roller and the chute's top (m)
+            p = np.array([x, 0.0, 4.5])
+            t = np.clip(np.einsum("ij,ij->i", p - a, ab) / np.maximum(np.einsum("ij,ij->i", ab, ab), 1e-18), 0, 1)
+            worst = max(worst, float(np.linalg.norm(a + ab * t[:, None] - p, axis=1).min()))
+        arm.append(joints.get_value(joints.find(scene, made["arm"])))
+    _check(worst < 0.002, f"the cable is {worst * 1000:.1f} mm off a station (2 mm allowed)")
+    paid = joints.get_value(joints.find(scene, made["joint"]))
+    _check(abs(paid - 2.0) < 1e-3, f"{paid:.3f} m paid out (12 m/min for 10 s = 2 m)")
+    _check(abs(arm[1] - arm[0]) > 1e-5, "the loading arm did not swing while the cable was paid out")
+    return (f"{len(names)} stations, layback {n['layback']:.2f} m, top tension {n.get('top') or 0.0:.2f} kN, "
+            f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
+
+
+@line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
+      what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
+           "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
+           "block leaves the stern horn and hangs from the block's sheave, and is let go near the seabed – its start "
+           "and its turn round the sheave stay behind while the block is lifted away and settle onto the seabed in "
+           "2 s (task 0125)", order=690)
+def motion_moving_cable(ctx):
+    from ...blender import animation, cameras, paths, paths_sea, render, tour
+    scene = ctx.fresh(MOVING_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    t0 = time.time()
+    made = paths.set_up_moving_model(scene)
+    ctx.metric("set up the cable on a moving part", time.time() - t0, "s")
+    for name in (made["cable"], made["wire"]):
+        item = paths.find(scene, name)
+        _check(item is not None and (not item.problem or paths_sea.default_mbr_note(item.problem)),
+               f"'{name}': {item.problem if item is not None else 'missing'}")   # (task 0531: its 0.5 m sheave)
+    s.sea_cutaway = True
+    scene.camera = cameras.add_camera(scene, "ISO", 30.0, "Moving view", points=paths.moving_view_points(scene))
+    a = s.animations[made["animation"]]
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with a cable on a moving part", time.time() - t0, "s")
+    warnings = paths_sea.without_default_mbr(info["warnings"])
+    _check(not warnings, "; ".join(warnings[:2]))
+    note = tour._check_moving_cable(scene)
+    times = []
+    for f in range(scene.frame_start, scene.frame_end + 1, 6):
+        t0 = time.perf_counter()
+        scene.frame_set(f)
+        times.append(time.perf_counter() - t0)
+    times.sort()
+    ctx.metric("frame change with the moving cable", 1000.0 * times[len(times) // 2], "ms")
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(scene.frame_end)
+    path = os.path.join(ctx.work, "moving_cable.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "moving_cable", "The block lifted away from the cable end it let go on the seabed, the lift wire "
+                                      "tight over the head sheave (processor, draft)")
+    return note
+
+
+@line("motion.swivel", "A sheave on a swivel turns to follow its wire", "0.2.138",
+      what="A deck davit slews ±45° while its wire runs from a fixed fairlead over a sheave on a swivel head at the "
+           "arm's tip and down into the hook block: Build turns the swivel at every frame so the wire comes into the "
+           "sheave in its plane (task 0172)", order=700)
+def motion_swivel(ctx):
+    from ...blender import animation, cameras, paths_swivel, render, tour
+    scene = ctx.fresh(SWIVEL)
+    s = scene.fresing
+    t0 = time.time()
+    made = paths_swivel.set_up_test_model(scene)
+    ctx.metric("set up the swivel", time.time() - t0, "s")
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Swivel view")
+    a = s.animations[made["animation"]]
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with a swivel", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_swivel(scene)
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(scene.frame_start + int(0.3 * (scene.frame_end - scene.frame_start)))
+    path = os.path.join(ctx.work, "swivel.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "swivel", "The davit slewed, its swivel head turned so the wire runs straight into the sheave "
+                                "(processor, draft)")
+    return note
+
+
+@line("motion.tracks", "Tensioner tracks and a belt run with the cable", "0.2.87",
+      what="The tensioner test model: the cable runs, the pads of both tracks run round their sprockets with it (the "
+           "pads holding the cable as fast as the cable), the top track lifts and squeezes, the tensioner tilts 6° on "
+           "its hinge and back, a belt of separate links "
+           "runs round three pulleys; every link's two hinges on its loop, one pitch apart", order=710)
+def motion_tracks(ctx):
+    from ...blender import animation, cameras, render, tour, tracks
+    scene = ctx.fresh(TRACKS)
+    s = scene.fresing
+    t0 = time.time()
+    made = tracks.set_up_test_model(scene)
+    ctx.metric("set up three tracks", time.time() - t0, "s")
+    for it in tracks.items(scene):
+        text, level = tracks.status(scene, it)
+        _check(level == "OK", f"'{it.name}': {text}")
+    scene.camera = cameras.add_camera(scene, "ISO", 35.0, "Tracks view")
+    a = s.animations[made["animation"]]
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with three tracks", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    t0 = time.time()
+    frames = list(range(scene.frame_start, scene.frame_end + 1, 4))
+    for f in frames:
+        scene.frame_set(f)
+    ctx.metric("frame change with 146 track parts running", (time.time() - t0) / len(frames) * 1000.0, "ms")
+    note = tour._check_tracks(scene)
+    _small_output(s)
+    s.use_gpu = False
+    scene.frame_set(100)
+    path = os.path.join(ctx.work, "tracks.png")
+    render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "tracks", "The tensioner with its pads running and the top track lifted, the belt behind "
+                                "(processor, draft)")
+    return note
+
+
+@line("motion.track_drive", "A belt that follows a motor", "0.2.374",
+      what="Task 0529: on the tensioner test model the belt follows a motor on a shaft of its own (Follows, its radius "
+           "taken from pulley A with From wheel); a Run motor step on the motor (added by the panel's button, 10 m/min "
+           "of chain) is built: the belt runs radius x the motor's turn at every frame, pulley A turns as the motor, "
+           "every link's hinges on its loop; cleared, the belt runs on its own speed joint again", order=720)
+def motion_track_drive(ctx):
+    import bpy
+
+    from ...blender import animation, joints, ops_tracks, tour, tracks
+    scene = ctx.fresh(TRACKS)
+    s = scene.fresing
+    tracks.set_up_test_model(scene)
+    tracks.add_test_motor(scene)
+    it = tracks.find(scene, "Belt")
+    own = it.joint
+    it.drive = tracks.TEST_MOTOR
+    it = tracks.find(scene, "Belt")
+    s.tracks_index = list(s.tracks).index(it)
+    it.wheels_index = next(k for k, w in enumerate(it.wheels) if w.name == "BELT PULLEY A")
+    with bpy.context.temp_override(scene=scene):
+        _check(bpy.ops.fresing.track_drive_radius() == {"FINISHED"}, "From wheel did not take pulley A's radius")
+    it = tracks.find(scene, "Belt")
+    text, level = tracks.status(scene, it)
+    _check(level == "OK", f"the belt: {text}")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.TRACK_DRIVE_ANIM, 0.0, "25"
+    s.animations_index = len(s.animations) - 1
+    _a, b = ops_tracks.add_motor_step(scene, it)
+    _check(b.joint == tracks.TEST_MOTOR, f"the Run motor step is on '{b.joint}', not on the motor")
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build a belt that follows a motor", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_track_drive(scene)
+    animation.clear_keys(scene)
+    joints.set_value(joints.find(scene, tracks.TEST_MOTOR), 0.0)
+    tracks.find(scene, "Belt").drive = ""
+    it = tracks.find(scene, "Belt")
+    _check(tracks.lead_name(it) == own and tracks.status(scene, it)[1] == "OK",
+           "cleared, the belt does not run on its own speed joint again")
+    return note
+
+
+@line("motion.hose_clash", "Every hose in the clash check", "0.2.374",
+      what="Task 0529: on the avoid model the hose with 'Avoid other parts' off sags through the block while the lift "
+           "is down; the built animation's clash check (Check hoses ticked) lists one row, hose × BLOCK, with the "
+           "frames, not its fittings. With Avoid on and built again, nothing is listed for the hose", order=730)
+def motion_hose_clash(ctx):
+    from ...blender import animation, clash, flex, tour
+    scene = ctx.fresh(FLEX_AVOID)
+    made = flex.set_up_test_avoid(scene, avoid=False)
+    it = flex.find(scene, made["items"][0])
+    a = scene.fresing.animations.add()
+    a.name, a.tail, a.fps = tour.AVOID_ANIM, 0.0, "25"
+    tour.avoid_motion(a)
+    info = animation.bake(scene, a)
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    _check(clash.settings(scene).check_hoses, "'Check hoses' is not on by default")
+    t0 = time.time()
+    run = clash.check(scene)
+    ctx.metric("clash check with the hose", time.time() - t0, "s")
+    ctx.metric("the hose's part of it", float(run.stats.get("hoses", {}).get("seconds", 0.0)), "s")
+    note = tour.check_hose_clash(scene)
+    it = flex.find(scene, made["items"][0])
+    it.avoid = True
+    animation.bake(scene, a)
+    run = clash.check(scene, store=False)
+    _check(not [r for r in run.rows if it.part.name in r.names], "with 'Avoid other parts' the hose is still listed")
+    return note
+
+
+@line("motion.gcode", "G-code program drives X, Y, Z and the tool change", "0.2.30",
+      what="The test gantry runs a short LinuxCNC program (lines, arcs in two planes, a tool change, drilling): "
+           "the tool's tip follows the program, the new tool shows in the spindle, the toolpath is drawn", order=740)
+def motion_gcode(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import animation, gcode, joints
+    from ...core import gcode as core
+    scene = ctx.fresh(GANTRY)
+    for name, asm, d in (("Y", "Y.ASM", (0, 1, 0)), ("X", "X.ASM", (1, 0, 0)), ("Z", "Z.ASM", (0, 0, 1))):
+        o = _ob(scene, asm)
+        joints.create(scene, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=name)
+    gcode.find_axes(scene)
+    tool = _ob(scene, "TOOL T1 FLAT D6")
+    gcode.use_tool(scene, tool)
+    gcode.use_workpiece(scene, _ob(scene, "STOCK 300x200x30"))
+    _check(gcode.problem(scene) == "", f"the CNC set-up is not ready: {gcode.problem(scene)}")
+    path = os.path.join(ctx.work, "pccheck_gcode.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(GCODE_TEST)
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "G-code", 0.0
+    b = a.blocks.add()
+    b.kind = "GCODE"
+    b.gcode_file = path
+    from ...blender import tools
+    gcode.tools_from_program(scene, b)                 # as the owner does: Tools from the program (task 0040)
+    t1 = tools.row_of(scene, 1)
+    _check(t1 is not None and tools.row_of(scene, 2) is not None, "Tools from the program did not add T1 and T2")
+    tools.use_part(scene, t1, tool)                    # T1 is the tool in the spindle
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("bake", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"][:2]))
+    mach = gcode.Machine(scene)
+    prog = gcode.read_program(scene, b, mach, start=gcode.start_point(mach))[0]
+    sch = core.Schedule(prog, gcode.timing(scene, a, b))
+    tip = gcode._rest_tip(tool)[0]
+    zero = scene.fresing.cnc.zero_empty
+    worst = 0.0
+    for f in range(1, r["frames"] + 1, 5):
+        scene.frame_set(f)
+        got = zero.matrix_world.inverted() @ (tool.matrix_world @ tip) / 0.001
+        want = Vector(sch.point_at((f - 1) / 25.0)) - Vector(mach.g54)
+        if not tool.hide_render:
+            worst = max(worst, (got - want).length)
+    _check(worst < 0.01, f"the tool's tip is {worst:.3f} mm away from the program's path")
+    copy = next((o for o in bpy.data.objects if o.get(gcode.TAG) == "tool" and o.get("fr_cnc_t") == 2), None)
+    scene.frame_set(r["frames"])
+    _check(copy is not None and not copy.hide_render and tool.hide_render, "T2 does not show in the spindle "
+           "after the tool change")
+    _check(gcode.path_object() is not None, "no toolpath drawn")
+    fusion = _gcode_fusion_g43(ctx, scene, a, b, t1)
+    return f"tip on the path to {worst:.4f} mm, {r['frames']} frames, T1 → T2; {fusion}"
+
+
+# task 0461: Fusion's layout - the G43 for the new tool two lines after its M6
+GCODE_FUSION = """(T1 D=6. CR=0. - flat end mill)
+(T2 D=4. CR=2. - ball end mill)
+G21 G90 G94 G17
+T1 M6 G43 H1
+S8000 M3
+G0 X-40 Y-30 Z5
+G1 Z-2 F600
+G1 X40 F1500
+G0 Z10
+T2 M6
+S12000 M3
+G0 X-60 Y60
+G43 Z5 H2
+G1 Z-1 F300
+G1 X-40
+G0 Z10
+M30
+"""
+
+
+def _gcode_fusion_g43(ctx, scene, a, b, t1) -> str:
+    """Task 0461 (motion.gcode): Fusion's ``T2 M6`` / ``G0 X Y`` / ``G43 Z H2`` with T2 12 mm longer than T1 - no "has
+    no G43" warning, no clash row, T2 cuts at its own length."""
+    from mathutils import Vector
+
+    from ...blender import animation, clash, gcode, tools
+    from ...core import gcode as core
+    animation.clear_keys(scene)
+    scene.fresing.cnc.tool_lengths = True
+    t2 = tools.row_of(scene, 2)
+    t1.length, t2.length = 0.030, 0.042
+    path = os.path.join(ctx.work, "pccheck_gcode_fusion.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(GCODE_FUSION)
+    b.gcode_file = path
+    gcode.step_changed(scene, b)
+    r = animation.bake(scene, a)
+    said = [w for w in r["warnings"] if "G43" in w]
+    _check(not said, "Fusion's G43 after the M6: " + "; ".join(said[:1]))
+    rows = [x for x in clash.check(scene, store=False).rows if "G43" in x.a]
+    _check(not rows, f"Fusion's G43 after the M6: a clash row '{rows[0].a}'" if rows else "")
+    mach = gcode.Machine(scene)
+    sch = core.Schedule(gcode.read_program(scene, b, mach, start=gcode.start_point(mach))[0],
+                        gcode.timing(scene, a, b, mach))
+    copy = gcode.copies(scene).get(2)
+    _check(copy is not None, "no copy of T2 in the spindle")
+    tip = Vector(copy["fr_tip"])
+    zero = scene.fresing.cnc.zero_empty
+    fps = animation.fps_of(a)
+    worst = 0.0
+    for p in sch.pieces:
+        if p.move.kind != "FEED" or p.move.tool != 2 or p.vd <= 0:
+            continue
+        t = p.v0 + p.vd / 2
+        f = animation.frame_of(a, b.start) + t * fps
+        scene.frame_set(int(f), subframe=f - int(f))
+        got = zero.matrix_world.inverted() @ (copy.matrix_world @ tip) / 0.001
+        want = Vector(sch.point_at(t)) - Vector(mach.g54)
+        worst = max(worst, abs(got.z - want.z))
+    _check(worst < 0.01, f"Fusion's G43 after the M6: T2's tip is {worst:.2f} mm off the program (T1's length "
+                         "kept?)")
+    return f"Fusion's G43 after the M6: T2 at its own length to {worst:.4f} mm"
+
+
+TOOLCHANGE_TEST = """(T1 D=6. CR=0. - flat end mill)
+(T2 D=4. CR=2. - ball end mill)
+(T3 D=5. CR=0. TAPER=118deg - drill)
+(T4 D=8. CR=1. - bullnose end mill)
+G21 G90
+G0 X10 Y0 Z5
+T2 M6
+G1 X20 F600
+T3 M6
+G0 X30 Y10 Z5
+T4 M6
+G0 X40 Y20 Z5
+T1 M6
+G0 X0 Y0 Z5
+M30
+"""
+
+
+@line("motion.toolchange", "Tool changes: by hand, and a tool changer with 8 pockets", "0.2.45",
+      what="The test gantry changes tools by hand (short pause, the gloved hand, rendered as it takes the tool) and "
+           "with a carousel of 8 pockets and 4 tools: every tool in its pocket from the first frame, the right "
+           "pocket at the spindle at every change, the old tool back in its own pocket", order=770)
+def motion_toolchange(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import animation, cameras, gcode, joints, toolchange, tools
+    from ...core import gcode as core
+    scene = ctx.fresh(GANTRY)
+    for name, asm, d in (("Y", "Y.ASM", (0, 1, 0)), ("X", "X.ASM", (1, 0, 0)), ("Z", "Z.ASM", (0, 0, 1))):
+        o = _ob(scene, asm)
+        joints.create(scene, "SLIDE", [o], o.matrix_world.translation, Vector(d), name=name)
+    gcode.find_axes(scene)
+    tool = _ob(scene, "TOOL T1 FLAT D6")
+    gcode.use_tool(scene, tool)
+    gcode.use_workpiece(scene, _ob(scene, "STOCK 300x200x30"))
+    _check(gcode.problem(scene) == "", f"the CNC set-up is not ready: {gcode.problem(scene)}")
+    path = os.path.join(ctx.work, "pccheck_toolchange.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(TOOLCHANGE_TEST)
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "Tool changes", 0.0
+    b = a.blocks.add()
+    b.kind = "GCODE"
+    b.gcode_file = path
+    gcode.tools_from_program(scene, b)
+    rows = {n: tools.row_of(scene, n) for n in (1, 2, 3, 4)}
+    _check(all(rows.values()), "Tools from the program did not add T1 … T4")
+    tools.use_part(scene, rows[1], tool)
+    tools.use_part(scene, rows[2], _ob(scene, "TOOL T2 BALL D4"))
+    tools.use_part(scene, rows[3], _ob(scene, "TOOL T3 DRILL D5"))
+    for n, length in ((1, 30), (2, 30), (3, 40), (4, 30)):
+        rows[n].length = length * 0.001
+
+    # by hand, with the hand
+    _check(abs(b.gcode_tc_time - 1.0) < 1e-6 and not b.gcode_hand, "the pause is not 1 s / the hand is not off "
+           "by default")
+    b.gcode_hand = True
+    r = animation.bake(scene, a)
+    _check(not r["warnings"], "; ".join(r["warnings"][:2]))
+    mach = gcode.Machine(scene)
+    sch = core.Schedule(gcode.read_program(scene, b, mach, start=gcode.start_point(mach))[0],
+                        gcode.timing(scene, a, b, mach))
+    c = sch.changes[0]
+    hand = bpy.data.objects.get(toolchange.HAND_NAME)
+    _check(hand is not None and c.hand is not None, "no hand at the manual tool change")
+    out_t, _in_t = toolchange.TC.hand_events(*c.hand)
+    f = 1 + (out_t + 0.15) * 25
+    scene.frame_set(int(f))
+    carried = next((o for o in bpy.data.objects if o.get("fr_cnc_carry") == 1), None)
+    _check(not hand.hide_render and carried is not None and not carried.hide_render and tool.hide_render,
+           "the hand does not hold the old tool after taking it out of the spindle")
+    tip = tool.matrix_world @ gcode._rest_tip(tool)[0]
+    pts = __import__("numpy").array([tuple(tip + Vector(d)) for d in ((-0.12, -0.3, -0.1), (0.12, 0.08, 0.12))])
+    cam = cameras.add_camera(scene, "ISO", 50.0, "PC check hand", points=pts)
+    scene.camera = cam
+    _small_output(scene.fresing, 480, 360)
+    _cpu_still(ctx, scene, "toolchange_hand", "Manual tool change: the hand takes T1 out (processor, draft)")
+    hand_s = c.length
+
+    # the tool changer: 8 pockets round the carousel, T1 in pocket 7, T2 and T3 in their CAD places
+    animation.clear_keys(scene)
+    car = _ob(scene, "CAROUSEL.ASM")
+    joints.create(scene, "ROTATE", [car], Vector((1.25, 0, 0)), Vector((0, 0, 1)), name="Carousel")
+    cnc = scene.fresing.cnc
+    cnc.changer = "ATC"
+    cnc.carousel_joint = "Carousel"
+    rows[1].pocket = 7
+    station = Vector((1.40, 0, 0.35))
+    toolchange.add_pocket(scene, _ob(scene, "CAROUSEL DISC"), station)
+    cnc.pocket_count = 8
+    why = toolchange.fill_carousel(scene)
+    _check(not why, why)
+    _check(not toolchange.problems(scene), "; ".join(toolchange.problems(scene)))
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("bake", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"][:2]))
+    mach = gcode.Machine(scene)
+    sch = core.Schedule(gcode.read_program(scene, b, mach, start=gcode.start_point(mach))[0],
+                        gcode.timing(scene, a, b, mach))
+    changes = [x for x in sch.changes if x.length > 0]
+    _check([(x.old_pocket, x.new_pocket) for x in changes] == [(7, 1), (1, 3), (3, 4), (4, 7)],
+           "the tools go to the wrong pockets: " + ", ".join(f"{x.old_pocket}->{x.new_pocket}" for x in changes))
+    scene.frame_set(1)
+    in_pocket = {o["fr_cnc_pocket"]: o for o in bpy.data.objects if "fr_cnc_pocket" in o}
+    _check(sorted(in_pocket) == [1, 4] and in_pocket[1].hide_render and not in_pocket[4].hide_render,
+           "the tools are not shown in their pockets on the first frame")
+    pockets = {p.number: p for p in cnc.pockets}
+    worst = 0.0
+    for x in changes:
+        for when, pk in ((x.drop, x.old_pocket), (x.swap, x.new_pocket)):
+            fr = 1 + when * 25
+            scene.frame_set(int(fr), subframe=fr - int(fr))
+            got = toolchange.pocket_world(pockets[pk])[0]
+            worst = max(worst, (got - station).length / 0.001)
+    _check(worst < 0.01, f"a pocket is {worst:.3f} mm away from the spindle when the tool is swapped")
+    t3 = _ob(scene, "TOOL T3 DRILL D5")
+    fr = 1 + (changes[2].drop + 0.1) * 25
+    scene.frame_set(int(fr))
+    _check(not t3.hide_render, "T3 is not back in its pocket after the change")
+    return f"hand {hand_s:.1f} s per change; ATC: 4 changes, pockets at the spindle to {worst:.4f} mm"
+
+
+@line("motion.doublearm", "Double-arm tool changer: grip, pull, half turn, push", "0.2.51",
+      what="The test mill with a double-arm changer and a 24-pot side magazine changes three BT40 tools: the pot tips "
+           "down, the arm grips both tools, pulls, turns 180° and pushes; every hand-over within 0.01 mm, the old "
+           "tool in the pot the new one came from; rendered at the half turn", order=780)
+def motion_doublearm(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import animation, cameras, doublearm, gcode
+    from ...core import gcode as core
+    scene = ctx.fresh(ATC)
+    path = os.path.join(ctx.work, "pccheck_doublearm.ngc")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(doublearm.TEST_PROGRAM)
+    a = scene.fresing.animations.add()
+    a.name, a.tail = "Double-arm", 0.0
+    b = a.blocks.add()
+    b.kind = "GCODE"
+    b.gcode_file = path
+    doublearm.set_up_test_model(scene, b)
+    bad = [t for ok, t in doublearm.check(scene) if not ok]
+    _check(not bad, "; ".join(bad[:2]))
+    t0 = time.time()
+    r = animation.bake(scene, a)
+    ctx.metric("bake", time.time() - t0, "s")
+    _check(not r["warnings"], "; ".join(r["warnings"][:2]))
+    mach = gcode.Machine(scene)
+    sch = core.Schedule(gcode.read_program(scene, b, mach, start=gcode.start_point(mach))[0],
+                        gcode.timing(scene, a, b, mach))
+    arm = [x for x in sch.changes if x.kind == "arm"]
+    _check([(x.tool, x.new_pocket) for x in arm] == [(2, 2), (3, 5), (1, 2)],
+           "the tools go to the wrong pots: " + ", ".join(f"T{x.tool} from {x.new_pocket}" for x in arm))
+    rows = {p.number: p for p in scene.fresing.cnc.pockets}
+
+    def world(o):
+        return o.parent.matrix_world @ o.matrix_parent_inverse @ o.matrix_basis
+
+    def gap(p, q):
+        me = p.data
+        idx = range(0, len(me.vertices), max(1, len(me.vertices) // 6))
+        mp, mq = world(p), world(q)
+        return max((mp @ me.vertices[i].co - mq @ me.vertices[i].co).length for i in idx) / 0.001
+
+    def held(n, tag, parent=None):
+        return next(o for o in bpy.data.objects if o.get(tag) == n and (parent is None or o.parent is parent)
+                    and not o.hide_render)
+
+    def spindle_of(n):
+        return mach.tool if n == 1 else gcode.copies()[n]
+
+    worst = 0.0
+    fps = 25
+    for x in arm:
+        times = x.arm_times()
+        pot = rows[x.new_pocket].obj
+        for when, pairs in ((times["grip"][1] + 1e-4, ((x.old, "spindle"), (x.tool, "pot"))),
+                            (times["push"][1] - 1e-4, ((x.tool, "spindle"), (x.old, "pot")))):
+            fr = 1 + when * fps
+            scene.frame_set(int(fr), subframe=fr - int(fr))
+            for n, other in pairs:
+                on_arm = held(n, "fr_cnc_carry")
+                there = spindle_of(n) if other == "spindle" else next(
+                    o for o in bpy.data.objects if o.get("fr_cnc_pocket") == n and o.parent is pot)
+                worst = max(worst, gap(on_arm, there))
+    _check(worst < 0.01, f"a tool jumps {worst:.3f} mm when it goes from one holder to the next")
+    ctx.metric("handover", worst * 1000.0, "µm")
+    first = arm[0]
+    t = first.arm_times()
+    ctx.metric("change", t["back"][1] - t["grip"][0], "s")
+    mid = (t["swap"][0] + t["swap"][1]) / 2
+    fr = 1 + mid * fps
+    scene.frame_set(int(fr), subframe=fr - int(fr))
+    centre = Vector((-0.23, 0.0, 0.5))                      # the arm's hub, the tools pulled down (task 0250)
+    pts = np.array([tuple(centre + Vector(d)) for d in ((-0.3, -0.26, -0.16), (0.3, 0.26, 0.14))])
+    cam = cameras.add_camera(scene, "ISO", 50.0, "PC check arm", points=pts)
+    scene.camera = cam
+    _small_output(scene.fresing, 480, 360)
+    _cpu_still(ctx, scene, "doublearm", "Double-arm changer at its half turn (processor, draft)")
+    return (f"3 changes, T1 back from pot 2; hand-overs within {worst:.4f} mm; arm {t['back'][1] - t['grip'][0]:.2f} "
+            "s per change")
+
+
+@line("couplings.motor", "Coupling + motor + Run motor step", "0.2.18",
+      what="A motor drives the trolley and the trolley turns its wheel; the Run motor step bakes", order=890)
+def couplings_motor(ctx):
+    from mathutils import Vector
+
+    from ...blender import animation, joints
+    scene = ctx.fresh(CRANE_A)
+    X, Y = Vector((1, 0, 0)), Vector((0, 1, 0))
+    tr = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [tr], tr.matrix_world.translation.copy(), X, name="Trolley")
+    w = _ob(scene, "WHEEL", 0)
+    joints.create(scene, "ROTATE", [w], w.matrix_world.translation.copy(), Y, name="Wheel")
+    cover = _ob(scene, "COVER")
+    joints.create(scene, "ROTATE", [cover], cover.matrix_world.translation.copy(), X, name="Motor")
+    joints.set_motor(scene, joints.find(scene, "Motor"), True)
+    joints.set_follows(scene, joints.find(scene, "Trolley"), "Motor", ratio=50.0)      # 50 mm per turn
+    joints.set_follows(scene, joints.find(scene, "Wheel"), "Trolley", ratio=360.0 / (math.pi * 50))
+    joints.set_value(joints.find(scene, "Motor"), 2 * 2 * math.pi)
+    _update()
+    trolley = joints.get_value(joints.find(scene, "Trolley"))
+    wheel = joints.get_value(joints.find(scene, "Wheel"))
+    _check(abs(trolley - 0.1) < 1e-4, f"2 motor turns moved the trolley {trolley * 1000:.1f} mm, not 100 mm")
+    _check(abs(wheel - 4.0) < 1e-3, f"the wheel turned {math.degrees(wheel):.0f}°, not {math.degrees(4.0):.0f}°")
+    joints.set_value(joints.find(scene, "Motor"), 0.0)
+    a = scene.fresing.animations.add()
+    a.name, a.fps, a.tail = "Run", "25", 0.0
+    b = a.blocks.add()
+    b.kind, b.joint, b.start, b.duration, b.speed_rpm, b.easing = "MOTOR", "Motor", 0.0, 5.0, 12.0, "LINEAR"
+    info = animation.bake(scene, a)
+    scene.frame_set(info["frames"])
+    turns = joints.get_value(joints.find(scene, "Motor")) / (2 * math.pi)
+    animation.clear_keys(scene)
+    _check(abs(turns - 1.0) < 0.01, f"12 rpm for 5 s gave {turns:.2f} turns, not 1")
+    return "motor → trolley → wheel; 12 rpm × 5 s = 1 turn"
+
+
+@line("motion.lead_motion", "Lead motions: one slider per function", "0.2.236",
+      what="A lead motion of two joints in two stages: its slider at 50 % gives the joints the values the plan says, "
+           "the slider is quick, a Lead motion step gives the same values half way through, and a step From where it "
+           "is after a Move joint step starts where the boom is (no jump; task 0460)", order=920)
+def lead_motion(ctx):
+    import time
+
+    import bpy
+
+    from ...blender import animation, joints, lead_motions
+    from ...blender.lessons import crane
+    from ...core import lead_motions as core
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _boom_joint(scene)
+    crane._trolley(scene)
+    lm = lead_motions.add(scene, "Boom up and out", [core.Row("Boom", 0.0, math.radians(30), 0, 60),
+                                                     core.Row("Trolley", 0.0, 1.5, 40, 100, "LINEAR")])
+    times = []
+    for pct in (10.0, 25.0, 50.0):
+        t0 = time.perf_counter()
+        lm.position = pct
+        _update()
+        times.append((time.perf_counter() - t0) * 1000.0)
+    want = core.values(lead_motions.to_core(lm), 50.0)
+    for name, v in want.items():
+        got = joints.get_value(joints.find(scene, name))
+        _check(abs(got - v) < 1e-6, f"at 50 % '{name}' is at {got:.5f}, the lead motion says {v:.5f}")
+    _check(abs(joints.get_value(joints.find(scene, "Trolley")) - 0.25) < 1e-6,
+           "the trolley did not wait for its part of the slider (40 … 100 %)")
+    ctx.metric("slider", max(times), "ms")
+    lm.position = 0.0
+    _check(bpy.ops.fresing.anim_add() == {"FINISHED"}, "New animation failed")
+    a = s.animations[s.animations_index]
+    a.fps = "25"
+    b = lead_motions.add_step(scene, a, lm, 0.0, 100.0)
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play failed")
+    f0, f1 = animation.frame_of(a, b.start), animation.frame_of(a, b.start + b.duration)
+    scene.frame_set((f0 + f1) // 2)
+    p = core.step_position(0.0, 100.0, b.easing, ((f0 + f1) // 2 - f0) / (f1 - f0))
+    want = core.values(lead_motions.to_core(lm), p)
+    err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
+    _check(err < 1e-5, f"half way through the step the joints are {err:.6f} off the slider's values")
+    # task 0460 (B4 row 3): after a Move joint step that takes the boom past the lead motion (33°, it goes to 30°), a
+    # step From where it is starts where the joints are – no jump – and the line under it names that step
+    j = a.blocks.add()
+    j.kind, j.joint, j.start, j.duration, j.to_angle = "JOINT", "Boom", 0.0, 2.0, math.radians(33)
+    b.start = 2.0
+    b.lead_use_from = True
+    note, warn = lead_motions.start_note(scene, a, b)
+    _check(warn and animation.block_label(j) in note, f"the step's line does not name the earlier step: {note!r}")
+    _check(bpy.ops.fresing.anim_build() == {"FINISHED"}, "Build & play failed (with the Move joint step)")
+    f0 = animation.frame_of(a, b.start)
+    boom = joints.find(scene, "Boom")
+    scene.frame_set(f0)
+    at0 = joints.get_value(boom)
+    scene.frame_set(f0 + 1)
+    step = abs(joints.get_value(boom) - at0)
+    _check(abs(at0 - math.radians(33)) < 1e-5 and step < math.radians(1),
+           f"the boom jumped when the step started: {math.degrees(at0):.1f}° then a step of "
+           f"{math.degrees(step):.1f}°")
+    return f"slider {max(times):.1f} ms; the step half way = the slider at {p:.0f} %; from where it is: no jump"
+
+
+@line("states.poses", "Poses, explode, visibility, saved scenes", "0.2.0",
+      what="Save a pose, explode, hide a part, save a scene; each comes back exactly", order=970)
+def states_all(ctx):
+    from ...blender import build, cameras, joints, logic, states
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    j = _boom_joint(scene)
+    joints.set_value(j, math.radians(20))
+    _update()
+    want = _tip(scene).copy()
+    states.save_pose(scene, "Up")
+    states.reset_pose(scene)
+    _update()
+    _check((_tip(scene) - want).length > 0.05, "Reset pose did not move the boom back")
+    _check(states.apply_pose(scene, "Up"), "the pose could not be applied")
+    _update()
+    _check((_tip(scene) - want).length < 1e-4, "the pose did not bring the boom back")
+    states.reset_pose(scene)
+    root = build.model_roots(scene)[0]
+    n = states.explode(scene, root, 0.5)
+    _check(n >= 3, f"explode moved only {n} subassemblies")
+    states.reset_pose(scene)
+    cover = _ob(scene, "COVER")
+    logic.set_hidden(cover, True)
+    states.save_visibility(scene, "No cover")
+    states.show_all(scene)
+    _check(states.apply_visibility(scene, "No cover") and cover.hide_render, "the visibility set did not hide the cover")
+    joints.set_value(j, math.radians(25))
+    s.background = "TRANSPARENT"
+    cam_a = scene.camera
+    states.save_shot(scene, "Hero")
+    cameras.add_camera(scene, "FRONT")
+    joints.set_value(j, 0.0)
+    states.show_all(scene)
+    s.background = "COLOR"
+    warnings = states.apply_shot(scene, "Hero")
+    _check(not warnings, "; ".join(warnings))
+    _check(scene.camera is cam_a and abs(math.degrees(joints.get_value(j)) - 25) < 1e-6 and cover.hide_render
+           and s.background == "TRANSPARENT", "the saved scene did not bring camera, pose, visibility and background back")
+    return f"explode moved {n}"
+
+
+@line("motion.exploded_views", "Exploded views: Explode, move a piece, Save + reopen", "0.2.380",
+      what="Fresing > Exploded views…'s work on the test crane: Explode in one click (a view by assembly level), the "
+           "same places when pressed again, a click on a wheel picks the trolley, the trolley moved 0.3 m stays there "
+           "through Explode and grows with a bigger Spread (task 0551b), Shown 0 % = every part where the CAD file "
+           "has it; the boom joint moved, then saved and opened again: the view shows again at load with the same "
+           "places, and put away every part is where the CAD file has it; Trail lines make a line for each moved "
+           "piece and none stay after the render (task 0480h); Drag in the view holds no mouse, a press in another "
+           "window ends a drag (kept) and Reset this part works after it (task 0600); rendered small (processor, draft): judge "
+           "the crane taken apart, the trolley lifted off its boom", order=980)
+def motion_exploded_views(ctx):
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from ...blender import cameras, render, xviews
+    scene = ctx.fresh(CRANE_A)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in a)
+
+    cad = places()
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("explode_ms", ms, "ms")
+    views = scene.fresing.exploded_views
+    n = xviews.STATS.get("show_pieces", 0)
+    _check(len(views) == 1 and views[0].kind == "LEVELS" and n >= 10,
+           f"Explode made {len(views)} views ({views[0].kind if views else '-'}), {n} pieces moved")
+    first = places()
+    _check(off(first, cad) > 0.05, "Explode moved nothing")
+    bpy.ops.fresing.xv_explode()
+    _check(off(places(), first) < 1e-6, "Explode pressed again moved the parts further (it must start from CAD)")
+    wheel, trolley = _ob(scene, "WHEEL"), _ob(scene, "TROLLEY.ASM")
+    xviews.clicked(scene, wheel)
+    st = xviews.state()
+    _check(st.current == trolley.get("fr_uid"), f"a click on a wheel picked {st.current!r}, not the trolley")
+    at = xviews.current_offset(scene) + Vector((0.0, 0.0, 0.3))
+    xviews.move_piece(scene, st.current, at)
+    _update()
+    moved = trolley.matrix_world.translation.copy()
+    bpy.ops.fresing.xv_explode()
+    _update()
+    _check((trolley.matrix_world.translation - moved).length < 1e-5,
+           "the trolley moved by hand did not stay where it was put after Explode")
+    uid = trolley.get("fr_uid")
+    views[0].spread = 2.0                    # task 0551b (0550 row 23): a hand move grows with Spread like the others
+    bpy.ops.fresing.xv_explode()
+    _check((xviews.plan(scene)[uid][0] - at * 2.0).length < 1e-5,
+           "the trolley moved by hand did not move twice as far at Spread 2")
+    views[0].spread = 1.0
+    bpy.ops.fresing.xv_explode()
+    st.shown = 0.0
+    _check(off(places(), cad) < 1e-5, "Shown 0 % did not put every part back where the CAD file has it")
+    jb = _boom_joint(scene)                  # task 0551b (review 0551 #1): a joint moved while the view is away
+    from ...blender import joints
+    joints.set_value(jb, math.radians(20.0))
+    _update()
+    at_joint = places()
+    st.shown = 100.0
+    shown = places()
+    path = os.path.join(ctx.work, "PC check exploded views.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    _check(off(places(), shown) < 1e-5, "after a save the exploded view no longer showed")
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check(len(scene.fresing.exploded_views) == 1, "the exploded view is gone after opening the project again")
+    _check(xviews.shown_now(scene), "a view shown at save did not show again when the project was opened")
+    _check(off(places(), shown) < 1e-5, "opened again, the view does not show the same places (after the boom moved)")
+    xviews.reset(scene)
+    _check(off(places(), at_joint) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    xviews.show(scene, 1.0)
+    _check(off(places(), shown) < 1e-5, "shown again, the view does not show the same places")
+    from ...blender import xview_trails              # task 0480h: trail lines – real geometry only while a render runs
+    scene.fresing.exploded_views[0].trail = True
+    n_dash = xview_trails.begin(scene)
+    _check(n_dash >= 3 and xview_trails.active(), "Trail lines made no lines for the moved pieces")
+    xview_trails.end()
+    _check(not xview_trails.leftovers(), "the trail lines were not taken away after the render")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check exploded")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "exploded_views.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "exploded_views", "Exploded view of the crane, the trolley lifted (processor, draft)",
+                model_check=False)
+    drag = _xv_drag_from_window(scene)
+    return (f"{n} pieces in {ms:.0f} ms, the trolley's move kept, reopened the same; render {info['seconds']} s; "
+            f"{drag}")
+
+
+def _xv_drag_from_window(scene) -> str:
+    """Task 0600: Drag in the view never holds the mouse – no BLOCKING / GRAB_CURSOR; and the rule of a press in another
+    window while a drag runs, on the real trolley: the drag's own keys go to it, any other press ends it, kept, and the
+    window's Reset this part works after it. (The PC check runs in the background, without windows: a drag stands in
+    for the modal; the real-app test ui_test_xviews.py presses the button in the window.)"""
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import ops_xviews, xviews
+    opts = set(bpy.types.FRESING_OT_xv_drag.bl_options)
+    _check(not opts & {"BLOCKING", "GRAB_CURSOR", "GRAB_CURSOR_X", "GRAB_CURSOR_Y"},
+           f"Drag in the view holds the mouse in its window ({sorted(opts)})")
+    xviews.clicked(scene, _ob(scene, "WHEEL"))
+    uid = _ob(scene, "TROLLEY.ASM").get("fr_uid")
+    view = xviews.active_view(scene)
+
+    class _Stand:                                # the drag's own end, without its modal: what is drawn is stored
+        def keep(self, context):
+            xviews.move_piece(scene, uid, Vector(xviews.current_offset(scene)) + Vector((0.0, 0.0, 0.1)))
+            ops_xviews._DRAG["end"] = "keep"
+            xviews._S["drag"] = None
+
+        def back(self, context):
+            ops_xviews._DRAG["end"] = "back"
+            xviews._S["drag"] = None
+
+    saved = dict(ops_xviews._DRAG)
+    ops_xviews._DRAG.update(op=_Stand(), end=None, keys=[], out=False)
+    try:
+        _check(ops_xviews.press_elsewhere("X", "x") == "key" and ops_xviews.dragging(),
+               "X pressed in the window did not go to the drag")
+        _check(ops_xviews.press_elsewhere("LEFTMOUSE") == "keep" and not ops_xviews.dragging()
+               and xviews._S["drag"] is None, "a press in the window did not end the drag")
+        _check(xviews.row_of(view, uid) is not None, "the drag ended by a press in the window was not kept")
+        ok = bpy.ops.fresing.xv_reset_part.poll() and bpy.ops.fresing.xv_reset_part() == {"FINISHED"}
+        _check(ok and xviews.row_of(view, uid) is None, "after the drag, the window's Reset this part did not work")
+    finally:
+        ops_xviews._DRAG.clear()
+        ops_xviews._DRAG.update(saved)
+    return "the drag holds no mouse, a press in the window ends it (kept), Reset this part works"
+
+
+@line("motion.realistic", "Exploded views: realistic take-apart (each piece its own way out, in order)", "0.2.402",
+      what="Fresing > Exploded views…'s kind Realistic take-apart on the spindle unit: Explode works out each piece's "
+           "own free way and the order (the bolts and the nut first, head first along their axes, turning out along "
+           "their thread – task 0480j –, the housing stays), "
+           "each piece leaves in its own part of the Shown slider, Keep in place on the cover leaves what it holds in "
+           "with no way out (said in words), Leaves together with makes the nut leave with the pulley, saved and opened "
+           "again the same places; the test mill's take-apart worked out by 2 helper programs gives the same answer as "
+           "without them; rendered small (processor, draft): judge the spindle taken apart along its axis", order=1010)
+def motion_realistic(ctx):
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, freeways, render, xviews
+    from ...core import freeways_pool
+    scene = ctx.fresh(SEQUENCE)
+
+    def places():
+        _update()
+        return {o.get("fr_uid"): np.array(o.matrix_world) for o in bpy.context.scene.objects
+                if o.get("fr_kind") in ("part", "assembly") and o.get("fr_uid")}
+
+    def off(a, b, keys=None):
+        return max(float(np.abs(a[k] - b[k]).max()) for k in (keys or a))
+
+    def realistic(sc, target):
+        _check(bpy.ops.fresing.xv_new() == {"FINISHED"}, "a new exploded view could not be made")
+        v = sc.fresing.exploded_views[sc.fresing.exploded_views_index]
+        v.target, v.kind = target, "REALISTIC"
+        return v
+
+    cad = places()
+    unit = _ob(scene, "SPINDLE.UNIT")
+    v = realistic(scene, unit.get("fr_uid"))
+    t = time.perf_counter()
+    _check(bpy.ops.fresing.xv_explode() == {"FINISHED"}, "Explode did not run")
+    ms = (time.perf_counter() - t) * 1000.0
+    ctx.metric("work out + explode", ms, "ms")
+    st = dict(freeways.STATS)
+    _check(st.get("pieces") == 12 and st.get("out") == 11 and st.get("stays") == 0,
+           f"the spindle unit: {st.get('pieces')} pieces, {st.get('out')} with a way out, {st.get('stays')} stay "
+           "(expected 12, 11 and 0)")
+    res = freeways.result(scene, v)
+    meta = freeways._C["meta"]
+    by = {}
+    for a in res.answers:
+        by.setdefault(meta.names[a.uid], []).append(a)
+    bolts = [a for k, al in by.items() if k.startswith("ISO 4762") for a in al]
+    _check(len(bolts) == 4 and all(a.round == 0 and "head first" in a.text for a in bolts),
+           "the 4 cap screws do not leave first, head first along their axes")
+    _check(by["HOUSING"][0].status == "base", "the housing does not stay")
+    pul = _ob(scene, "PULLEY")
+    _check(0 < by["PULLEY"][0].round < by["SHAFT"][0].round, "the pulley does not leave before the shaft")
+    full = places()
+    xv = xviews.state()
+    xv.shown = bolts[0].window[1] * 100.0
+    now = places()
+    bolt = meta.members[bolts[0].uid][0]
+    _check(off(now, full, [bolt]) < 1e-5 and off(now, cad, [pul.get("fr_uid")]) < 1e-6,
+           "at the end of the screws' part of the slider the screws are not out, or the pulley has moved already")
+    # task 0480j: the screws turn out along their thread – 53 % into their part of the slider a bolt has made 53 % of
+    # its 8 turns (M8: pitch 1.25 mm, 30 mm threaded = 24 turns, capped at 8), about its own axis, head first
+    from ...core import unscrew
+    w0, w1 = bolts[0].window
+    xv.shown = (w0 + 0.53 * (w1 - w0)) * 100.0
+    now = places()
+    sp = xviews._S["spins"].get(bolt)
+    _check(sp is not None and sp[2].turns == unscrew.CAP and abs(sp[2].pitch - 0.00125) < 1e-9,
+           "a cap screw M8x30 does not unscrew (8 turns of 1.25 mm)")
+    r = now[bolt][:3, :3] @ cad[bolt][:3, :3].T
+    got = math.degrees(math.acos(max(-1.0, min(1.0, (float(np.trace(r)) - 1.0) / 2.0))))
+    want = math.degrees(unscrew.angle(sp[2], 0.53)) % 360.0
+    want = min(want, 360.0 - want)
+    _check(abs(got - want) < 0.5, f"halfway out a cap screw has turned {got:.1f}°, expected {want:.1f}°")
+    turned = len(xviews._S["spins"])
+    _check(turned == 5, f"{turned} screws and nuts turn out (expected the 4 cap screws and the lock nut)")
+    xv.shown = 100.0
+    xv.shown = 100.0
+    # Keep in place on the cover: what it holds in stays, and says why
+    cov = _ob(scene, "COVER")
+    xv.current = cov.get("fr_uid")
+    _check(bpy.ops.fresing.xv_keep() == {"FINISHED"}, "Keep in place did not run")
+    xviews.explode(scene, v)
+    stays = [a for a in freeways.result(scene, v).answers if a.status == "stays"]
+    _check(off(places(), cad, [cov.get("fr_uid")]) < 1e-6, "the cover kept in place moved")
+    _check(stays and all(a.blocked_by for a in stays), "with the cover kept in place nothing stays behind it")
+    a, name, blockers = freeways.answer_of(scene, v, meta.members[stays[0].uid][0])
+    said = freeways.words(a, name, blockers)
+    _check("no way out" in said, f"a piece that cannot leave says {said!r}")
+    bpy.ops.fresing.xv_keep()
+    # Leaves together with: the nut with the pulley
+    nut = _ob(scene, "SKF KM 5 Locknut M25x1.5")
+    freeways.set_together(scene, v, nut.get("fr_uid"), pul.get("fr_uid"))
+    xviews.explode(scene, v)
+    _check(xviews.window_of(scene, nut.get("fr_uid")) == xviews.window_of(scene, pul.get("fr_uid"))
+           and freeways.STATS.get("pieces") == 11, "the nut does not leave together with the pulley")
+    shown = places()
+    path = os.path.join(ctx.work, "PC check realistic take-apart.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=path)
+    bpy.ops.wm.open_mainfile(filepath=path)
+    scene = bpy.context.scene
+    _check([x.kind for x in scene.fresing.exploded_views] == ["REALISTIC"], "the view's kind is not kept")
+    _check(xviews.shown_now(scene) and off(places(), shown) < 1e-5,   # task 0551b: shown at save = shown at load
+           "opened again, the take-apart shown at save does not show the same places")
+    xviews.reset(scene)
+    _check(off(places(), cad) < 1e-5, "the saved file holds exploded places (they must be worked out again)")
+    xviews.explode(scene, scene.fresing.exploded_views[0])
+    _check(off(places(), shown) < 1e-5, "opened again, the take-apart does not give the same places")
+    scene.camera = cameras.add_camera(scene, "ISO", 50.0, "PC check realistic")
+    _small_output(scene.fresing, 640, 360)
+    scene.fresing.use_gpu = False
+    pic = os.path.join(ctx.work, "realistic_take_apart.png")
+    info = render.render_still(scene, scene.fresing, "draft", filepath=pic)
+    ctx.picture(pic, "realistic_take_apart", "The spindle unit taken apart along its axis (processor, draft)",
+                model_check=False)
+    # the helpers: the test mill worked out by 2 helper programs = without them
+    scene = ctx.fresh(MILL)
+    v = realistic(scene, "")
+    alone = freeways.result(scene, v)
+    want = {a.uid: (a.status, a.round, a.text, round(a.distance, 7)) for a in alone.answers}
+    keep = (freeways_pool.MIN_PIECES, freeways_pool.WAIT)
+    freeways_pool.MIN_PIECES, freeways_pool.WAIT = 1, True
+    try:
+        freeways.forget()
+        t = time.perf_counter()
+        gen = freeways.steps(scene, v, helpers=2)
+        while True:
+            try:
+                next(gen)
+            except StopIteration as e:
+                res = e.value
+                break
+        ctx.metric("mill with 2 helpers", time.perf_counter() - t, "s")
+    finally:
+        freeways_pool.MIN_PIECES, freeways_pool.WAIT = keep
+    errs = res.stats.get("pool_errors") or []
+    _check(res.stats.get("by_helpers", 0) >= 1, "the helper programs did no work" + (f": {errs[0]}" if errs else ""))
+    got = {a.uid: (a.status, a.round, a.text, round(a.distance, 7)) for a in res.answers}
+    _check(got == want, f"with helpers {sum(got[k] != want.get(k) for k in got)} pieces got another answer")
+    c = res.counts()
+    return (f"spindle 12 pieces in {ms:.0f} ms, reopened the same; mill {c['out']} out, {c['stays']} stay, "
+            f"{res.stats.get('helpers', 0)} helpers; render {info['seconds']} s")
+
+
+@line("motion.fade", "Fade to X-ray and a trail line", "0.2.59",
+      what="The crane's cover fades to X-ray while the boom turns up and the trolley runs out; a line draws the "
+           "trolley's path. A frame half way is rendered small (processor, draft), and its time compared with the "
+           "same frame without the fade", order=1100)
+def motion_fade(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import animation, joints, render, tour
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    tour._boom_joint(scene)
+    trolley = _ob(scene, "TROLLEY.ASM")
+    joints.create(scene, "SLIDE", [trolley], trolley.matrix_world.translation.copy(), Vector((1, 0, 0)),
+                  base=_ob(scene, "BOOM.ASM"), name="Trolley")
+    a = s.animations.add()
+    a.name, a.tail, a.fps = tour.FADE_ANIM, 0.0, "25"
+    tour.fade_and_trail(scene, a)
+    t0 = time.time()
+    info = animation.bake(scene, a)
+    ctx.metric("build with trail line", time.time() - t0, "s")
+    _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+    note = tour._check_fade(scene)
+    _small_output(s)
+    s.use_gpu = False
+    mid = 1 + round(1.25 * 25)                     # half way through the fade
+    times = {}
+    for key, fading in (("plain", False), ("fade", True)):
+        if not fading:
+            a.blocks[2].enabled = False
+            animation.bake(scene, a)
+        else:
+            a.blocks[2].enabled = True
+            animation.bake(scene, a)
+        scene.frame_set(mid)
+        path = os.path.join(ctx.work, f"fade_{key}.png")
+        t1 = time.time()
+        render.render_still(scene, s, "draft", filepath=path)
+        times[key] = time.time() - t1
+    ctx.picture(path, "fade", "Cover half way to X-ray, the trolley's trail (processor, draft)")
+    epath = os.path.join(ctx.work, "fade_eevee.png")
+    render.render_still(scene, s, "eevee", filepath=epath)            # the same frame in EEVEE
+    ctx.picture(epath, "fade_eevee", "Cover half way to X-ray (EEVEE)")
+    ctx.metric("render fading frame", times["fade"], "s")
+    ratio = times["fade"] / max(times["plain"], 1e-3)
+    bpy.context.view_layer.update()
+    return f"{note}; fading frame {times['fade']:.1f} s vs {times['plain']:.1f} s without ({ratio:.2f}x)"
+
+
+@line("motion.hover", "Hover highlight when picking", "0.2.63",
+      what="20 spots on the test crane (holes, shafts, flat faces) worked out as the mouse would: the face that lights "
+           "up is the CAD face the click then uses, with the same axis; the time per mouse move", order=1110)
+def motion_hover(ctx):
+    import statistics
+
+    import bpy
+    from mathutils import Vector
+
+    from ...blender import build, faces, hover, joints
+    scene = ctx.fresh(CRANE_A)
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get()
+    parts = sorted((o for o in scene.objects if o.get(build.PROP_KIND) == "part"), key=lambda o: o.name)
+    spots, times, kinds = 0, [], set()
+    for ob in parts * 3:
+        if spots >= 20:
+            break
+        me = ob.data
+        starts = faces.face_starts(me)
+        face = (spots * 7 + len(ob.name)) % (len(starts) - 1)
+        poly = me.polygons[int(starts[face])]
+        mw = ob.matrix_world
+        at = mw @ poly.center
+        n = (mw.to_3x3().inverted().transposed() @ poly.normal).normalized()
+        origin, direction = at + n * 0.0005, -n
+        part, index, loc, normal = hover.cast(scene, dg, origin, direction)
+        if part is not ob or index != poly.index:
+            continue                               # another part lies in front of this spot
+        t0 = time.perf_counter()
+        h = hover.look(scene, dg, origin, direction)
+        times.append((time.perf_counter() - t0) * 1000.0)
+        o, d, _desc = joints.axis_from_hit(part, index, loc, normal)
+        _check(h.part == ob.name and h.face == face,
+               f"{ob.name}: the highlight shows face {h.face} of '{h.part}', the click uses face {face}")
+        _check((h.origin - o).length < 1e-9 and (h.direction - d).length < 1e-9,
+               f"{ob.name}: the highlighted axis is not the axis the click gives")
+        kinds.add(h.kind)
+        spots += 1
+    _check(spots >= 20, f"only {spots} spots on the crane could be reached")
+    _check("flat" in kinds and kinds & {"hole", "shaft"}, f"not every kind of face was tried: {sorted(kinds)}")
+    h = hover.look(scene, dg, Vector((0, 0, 50)), Vector((0, 0, 1)))
+    _check(not h.part, "empty space lit up as a part")
+    # the point pickers (task 0089): same part and face as the click, a dot where it lands
+    pts = 0
+    for ob in parts[:12]:
+        starts = faces.face_starts(ob.data)
+        poly = ob.data.polygons[int(starts[0])]
+        n = (ob.matrix_world.to_3x3().inverted().transposed() @ poly.normal).normalized()
+        origin, direction = ob.matrix_world @ poly.center + n * 0.0005, -n
+        part, index, loc, _nrm = hover.cast(scene, dg, origin, direction)
+        if part is not ob or index != poly.index:
+            continue
+        hp = hover.look_point(scene, dg, origin, direction, lambda o, name, *_a: f"Spot on {name}")
+        _check(hp.part == ob.name and hp.face == faces.face_of_polygon(ob.data, index) and hp.point is not None
+               and (hp.point - loc).length < 1e-9 and hp.text.startswith("Spot on "),
+               f"{ob.name}: the point highlight is not where the click lands")
+        pts += 1
+    _check(pts >= 3, f"only {pts} point spots could be reached")
+    ctx.metric("time per mouse move (median)", round(statistics.median(times), 2), "ms")
+    ctx.metric("time per mouse move (slowest)", round(max(times), 2), "ms")
+    return f"{spots} spots right ({', '.join(sorted(kinds))}); {statistics.median(times):.2f} ms per mouse move"

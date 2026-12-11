@@ -1,0 +1,112 @@
+"""The functions of the family "lifting" (task 0585d2: the function list in one file per family).
+
+A new function adds its entry here, at its place: ``order=`` is a free number between its neighbours (the
+entries are numbered 10, 20, 30 … in the order the side panel shows them; ``python3 -c "from fresing_render.core
+import functions as F; print([(f.id, f.order) for f in F.FUNCTIONS.values()])"`` lists them). The id lists
+of the task workspaces are fields of the entry: ``common=True`` (shown in every one) and ``task_ws=("sales",
+…)``. See ``core/functions/__init__.py`` for what every field means.
+"""
+
+from __future__ import annotations
+
+from . import fn
+
+# ----- 8 Lifting plan (task 0201, Lifting lane L4) -----
+_LIFT = ("lifting",)
+
+fn(id="lifting.first_use", order=1720, title="Lifting plan: the planning-aid line, I understand", family="lifting",
+   panel="FRESING_PT_lifting", button="fresing.lifting_understand", guide="lifting-first-use", since="0.2.156",
+   workspaces=_LIFT)
+fn(id="lifting.place", order=1730, short="Place a crane", title="Place a crane from the lifting library", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.lifting_place", guide="lifting-place", tour=("lifting_place",),
+   pccheck=("lifting.place",), lesson="ws_lifting:2", since="0.2.156", workspaces=_LIFT)
+fn(id="lifting.setup", order=1740, short="Crane pose", title="Crane pose and chart set-up (counterweight, outrigger spread)", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.lifting_setup_value", guide="lifting-setup",
+   tour=("lifting_place",), pccheck=("lifting.place",), since="0.2.156", workspaces=_LIFT)
+fn(id="lifting.crane_setup", order=1750, short="Own crane", title="Set up your own crane: joints, hook, masses, load chart, Save", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.crane_setup", guide="lifting-own-crane",
+   tour=("crane_setup",), pccheck=("lifting.setup",), since="0.2.161", workspaces=_LIFT)
+fn(id="lifting.load", order=1760, title="The load: parts or a box, its mass and contingency", family="lifting",
+   panel="FRESING_PT_lifting_load", button="fresing.lifting_load_selected", guide="lifting-load",
+   tour=("lifting_cog",), pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
+fn(id="lifting.cog", order=1770, short="CoG marker", title="Centre of gravity marker (computed or set by hand)", family="lifting",
+   panel="FRESING_PT_lifting_load", button="fresing.lifting_cog_move", guide="lifting-cog", tour=("lifting_cog",),
+   pccheck=("lifting.hook",), since="0.2.156", workspaces=_LIFT)
+fn(id="lifting.hook", order=1780, short="Hook to here", title="Hook to here and the crane use at the hook", family="lifting",
+   panel="FRESING_PT_lifting_hook", button="fresing.lifting_hook_here", guide="lifting-hook",
+   tour=("lifting_hook",), pccheck=("lifting.hook", "lifting.ground"), since="0.2.156", changed="0.2.354",
+   workspaces=_LIFT)
+
+fn(id="lifting.rig", order=1790, short="Lift points", title="Rigging: lift points, sling set, shackles, spreader", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.lifting_points_find", guide="lifting-rigging",
+   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang",), since="0.2.192", workspaces=_LIFT)
+fn(id="lifting.hang", order=1800, short="Hang on the hook", title="Hang the load on the hook: tilt, leg angles and forces, C2–C4",
+   family="lifting", panel="FRESING_PT_lifting_rigging", button="fresing.lifting_hang", guide="lifting-hang",
+   tour=("lifting_rig", "lifting_spreader"), pccheck=("lifting.hang", "lifting.ground"), since="0.2.192",
+   changed="0.2.354", workspaces=_LIFT)
+fn(id="lifting.reeve", order=1810, short="Reeve the rope", title="The hoist rope in its falls over head and block sheaves, line pull",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_reeve", guide="lifting-reeve",
+   tour=("lifting_rig",), pccheck=("lifting.reeve",), since="0.2.192", workspaces=_LIFT)
+fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear window: cards, the set as nodes, the "
+   "lifting points clicked on the load, Put on the load", family="lifting", panel="FRESING_PT_lifting_rigging",
+   button="fresing.gear_window", guide="lifting-gear-window", tour=("lifting_gear",),
+   pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.450",
+   workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"
+
+fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
+   "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",
+   tour=("lifting_own_gear",), pccheck=("lifting.own_gear",), since="0.2.466", workspaces=_LIFT)   # task 0606
+
+fn(id="lifting.path", order=1830, short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
+   "the path with its worst moment", family="lifting", panel="FRESING_PT_lifting_path",
+   button="fresing.lifting_set_down_point", guide="lifting-path", tour=("lifting_path",), pccheck=("lifting.path",),
+   since="0.2.269", changed="0.2.354", workspaces=_LIFT)
+fn(id="lifting.data_box", order=1840, short="Lift data box", title="Lift data box in renders and videos: load, radius, crane use, "
+   "worst so far", family="lifting", panel="FRESING_PT_lifting_path", prop="data_box", guide="lifting-data-box",
+   tour=("lifting_path",), pccheck=("lifting.path",), since="0.2.269", workspaces=_LIFT)
+
+fn(id="lifting.clearance", order=1850, short="Clearance", title="Clearance along the lift: the boom, the load and the rigging kept "
+   "clear of everything else", family="lifting", panel="FRESING_PT_lifting_zones", prop="clearance_m",
+   guide="lifting-zones", tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.325",
+   workspaces=_LIFT)
+fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
+   family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
+   tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
+fn(id="lifting.sheet", order=1870, short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
+   "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
+   button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
+   pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.429", workspaces=_LIFT)
+fn(id="lifting.drawings", order=1880, short="Lift drawings", title="Lift drawings (DXF): plan and side view of every step in mm "
+   "for Inventor, AutoCAD, LibreCAD", family="lifting", panel="FRESING_PT_lifting_plan",
+   button="fresing.lifting_plan_dxf", guide="lifting-plan", tour=("lifting_plan",), pccheck=("lifting.plan",),
+   since="0.2.309", workspaces=_LIFT)
+fn(id="lifting.outlines", order=1890, short="Lift outlines", title="The crane's and the obstacles' outlines from above on the "
+   "ground", family="lifting", panel="FRESING_PT_lifting_zones", prop="show_outlines", guide="lifting-zones",
+   tour=("lifting_plan",), pccheck=("lifting.plan",), since="0.2.309", workspaces=_LIFT)
+
+fn(id="lifting.make", order=1900, short="Make a crane", title="Make a crane from numbers (type, start from a class, Make)", family="lifting",
+   panel="FRESING_PT_lifting_equipment", button="fresing.lifting_make", guide="lifting-make", tour=("lifting_make",),
+   pccheck=("lifting.make",), since="0.2.159", workspaces=_LIFT)
+fn(id="lifting.chart_entry", order=1910, short="Crane chart", title="Enter the chart of your real crane (CSV) – the SAMPLE mark comes off",
+   family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_chart_csv", guide="lifting-make-chart",
+   since="0.2.159", workspaces=_LIFT)
+# task 0533 (user tests L1–L5, T3)
+fn(id="lifting.chart_template", order=1920, short="Empty chart", title="Save an empty chart (CSV for Excel) to fill in your crane's "
+   "capacities", family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.lifting_chart_template",
+   guide="lifting-chart-template", pccheck=("lifting.user_tests",), since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.boom_length", order=1930, short="Boom length", title="Boom length per plan: shortest that reaches, or a chart length "
+   "kept", family="lifting", panel="FRESING_PT_lifting_hook", prop="boom_pick", guide="lifting-boom-length",
+   tour=("lifting_hook",), pccheck=("lifting.user_tests",), since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.crane_form", order=1940, short="Crane form", title="Make a crane: pad size, tail swing radius, masses without the "
+   "counterweight, the outrigger words drawn", family="lifting", panel="FRESING_PT_lifting_equipment",
+   button="fresing.lifting_make", guide="lifting-make-form", tour=("lifting_make",), pccheck=("lifting.user_tests",),
+   since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.clearance_kinds", order=1950, short="Clearance kinds", title="Clearance by kind: power lines (OSHA table), machine "
+   "to machine, load to structure; Mark as", family="lifting", panel="FRESING_PT_lifting_zones",
+   button="fresing.lifting_clear_kind", guide="lifting-clearance-kinds", tour=("lifting_zones",),
+   pccheck=("lifting.user_tests",), since="0.2.369", workspaces=_LIFT)
+fn(id="lifting.signoff", order=1960, short="Sign-off", title="Sign-off on the plan sheet: Prepared by, Checked by, Approved by, "
+   "each with a date", family="lifting", panel="FRESING_PT_lifting_plan", button="fresing.lifting_signoff_today",
+   guide="lifting-signoff", tour=("lifting_plan",), pccheck=("lifting.user_tests",), since="0.2.369",
+   workspaces=_LIFT)

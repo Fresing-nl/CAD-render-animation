@@ -1,4 +1,5 @@
 """Task 0584a: tools/merge_train.py – the counts merge driver, alone and through a real `git merge`."""
+import glob
 import os
 import subprocess
 import sys
@@ -88,7 +89,7 @@ def test_the_driver_adds_equal_raises_only_in_the_count_files(tmp_path):
     p["A"].write_text('since = "0.2.5"\n')           # a stamp both sides changed the same way is one change
     p["O"].write_text('since = "0.2.4"\n')
     p["B"].write_text('since = "0.2.5"\n')
-    assert mt.merge_driver(str(p["O"]), str(p["A"]), str(p["B"]), "fresing_render/core/functions.py") == 0
+    assert mt.merge_driver(str(p["O"]), str(p["A"]), str(p["B"]), "fresing_render/core/functions/scene.py") == 0
     assert p["A"].read_text() == 'since = "0.2.5"\n'
 
 
@@ -96,7 +97,7 @@ def test_the_driver_files_are_the_gitattributes_files():
     lines = open(os.path.join(ROOT, ".gitattributes"), encoding="utf-8").read().splitlines()
     named = {ln.split()[0] for ln in lines if ln.endswith("merge=frcounts")}
     assert named == set(mt.DRIVER_FILES)
-    assert all(os.path.exists(os.path.join(ROOT, f)) for f in mt.DRIVER_FILES)
+    assert all(glob.glob(os.path.join(ROOT, f)) for f in mt.DRIVER_FILES)
 
 
 COUNTS = "tools/ci_real_app.py"
