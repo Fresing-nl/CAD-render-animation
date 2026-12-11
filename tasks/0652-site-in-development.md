@@ -1,6 +1,6 @@
 # 0652 – Website and README: "in development", no download button, no "free"
 
-**Who:** worker · **Status:** open – can start (site + README only) · **Branch:** `task/0652-site-in-development`
+**Who:** worker · **Status:** done (11 Dec 2026) · **Branch:** `task/0652-site-in-development`
 **Started by:** lead, 11 Dec 2026 00:4x (owner 00:34: a stranger starred the repository; 00:36: "update the github page
 that it is work in progress, and remove the part saying it's free – we are planning to licence certain parts"; picks
 00:4x: **remove the download button**, **facts only** for the licence) · **Model:** Sonnet · effort Medium
@@ -102,3 +102,9 @@ for Windows", no "Free for / free software / Free ·", licence link); site build
 "free software under the GPL" – the lead should brief a docs task. (2) The full-screen 3D viewer pages (`model/<id>/`)
 have no banner (they are players, not site pages). (3) The in-app About / `docs/COMPANY-USE.md` also say "free
 software" (not in this task).
+
+**Merge path note:** my `--claim --no-version` took over 0600's lapsed claim, but task 0585d3 also held one (0.2.452) that
+`ci_status.py` could not read ("0585d3" is not a number; fixed by task 0654). On the owner's word I waited until `main`
+had 0.2.452, merged `main` once (docs-mode run 48682201476 green), `--check` OK, fast-forwarded `main` to f31e894,
+`--unclaim`. The Pages workflow for f31e894 succeeded; **I could not look at the live page** (this session's proxy refuses
+fresing-nl.github.io) – the lead or owner should open it once and confirm the banner and no download button.
