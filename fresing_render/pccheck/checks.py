@@ -945,7 +945,7 @@ def lifting_own_gear(ctx):
 
 
 @line("lifting.own_gear_use", "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own "
-      "model and checked with its own WLL", "0.2.468",
+      "model and checked with its own WLL", "0.2.467",
       what="Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept "
            "with Use once, picked as the Spreader of a 3 t box (8 Lifting plan > Rigging, 'In this project' first), "
            "Hang on the hook – the yoke drawn with its own model (not boxes), its lugs under the legs within 1 cm, its "

@@ -908,7 +908,7 @@ fn(id="lifting.gear", short="Lifting gear", title="The Lifting gear window: card
 fn(id="lifting.own_gear", short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",
-   tour=("lifting_own_gear",), pccheck=("lifting.own_gear", "lifting.own_gear_use"), since="0.2.466", changed="0.2.468",
+   tour=("lifting_own_gear",), pccheck=("lifting.own_gear", "lifting.own_gear_use"), since="0.2.466", changed="0.2.467",
    workspaces=_LIFT)   # task 0606; task 0607: used in a plan – its own model on the hook, its own checks
 
 fn(id="lifting.path", short="Lift path", title="Lift path: a set-down point, the proposed steps and every check along "
