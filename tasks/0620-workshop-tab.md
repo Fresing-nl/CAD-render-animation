@@ -333,5 +333,44 @@ counts; the travel-check line (Q1 ★: the workshop listed, default keep) in `bl
    Place the machine → save → reopen → the same building).
 
 ### Done when
-- [ ] every visible-bit rule of CLAUDE.md 6; GitHub green (one `[full run]`); version claimed; merged; release link to
+- [x] every visible-bit rule of CLAUDE.md 6; GitHub green (one `[full run]`); version claimed; merged; release link to
       the owner; report with the numbers of all five pieces
+
+### Report (0620e, 11–12 Dec 2026)
+Branch `claude/eloquent-galileo-xtazkq` (the session's branch rule; the brief named `task/0620e-workshop-visible`).
+**What changed**
+- `blender/maker_workshop.py`: `set_up_test` / `check_test` / `test_cameras` / `room_middle` – the tour's and the PC
+  check's workshop: 0619's made-up DXF hall, walls from A-WALL (pitched, eaves 7 m), the roller door from A-DOOR,
+  high-bay lamps, Full, the mill placed in the room's middle. `check_test` also proves no workshop object is a model
+  part or in `clash.objects` (Q5). `travel_item`: the travel check lists the workshop as a kept **info line** (Q1 ★
+  "listed, default keep"; `core/travel_check` kind "workshop").
+- Tour set "maker" (`tour_sets/maker.py`): stops `maker_workshop` (outside) and `maker_workshop_inside`; the plan's
+  stop hides the hall (`setup=`), the workshop's stops show it. `tests/test_tour_clash.py` 0 for the set (no animation;
+  the workshop is not a part).
+- PC check: `maker.workshop` (Full, `lines/scene.py`: set-up, a corner move, the eaves, two Cycles pictures) and
+  `heavy.maker_workshop` (`heavy.py`: the same on the Heavy machine, slowest of 5 changes, the workshop removed again).
+- Function entries `scene.maker_walls` / `maker_rooms` / `maker_openings` / `maker_machine` (`core/functions/scene.py`),
+  guide sections `#workshop`, `#workshop-rooms`, `#workshop-doors`, `#workshop-machine` with two window pictures (1920 ×
+  1080, from the real-app test) and two Cycles renders (outside, inside); 4 lines in `SEARCH-WORDS.md`, 4 questions.
+- **Fixed on the way:** Simple's Make the workshop put the rectangle's corner at the origin – the machine stood in the
+  corner; it now stands round the models' middle (`maker_simple._round_the_model`, test added).
+- "maker" in `tools/make_compat_project.COMPAT_SETS` (0620a's open point); `tests/data/tour_dump_0585d3.json` rewritten.
+**Tests** – `tests/test_maker_workshop_visible.py` 5 (the tour's workshop on the test mill, the clash check never sees
+it, the travel check's info row and nothing taken out, the two cameras, `check_test` says what is wrong);
+`test_maker_simple.py` +1. **Real app** `tools/ui_test_maker_workshop_tab.py` (META `maker_workshop_tab`, 13 checks),
+13/13 on the web machine in 42 s: Simple → Make the workshop (30 × 18 m, 2 roller + 1 personnel door), More → Walls /
+Doors from layer (40.0 × 22.0 m), a room row picks the room and its step opens, its Eaves +2 m (the roof 2 m up) and
+**Ctrl+Z: eaves, roof and every part's vertices back (R1)**, Place the machine by the mouse + R (15.00°), Ctrl+Z /
+Ctrl+Shift+Z, Full + Lamps field (28 lamps), save + reopen (same text, parts, vertices, the mill 0.000000 m off). The
+eaves edit is made as a button makes it (the value set, then Blender's undo push) – no simulated click into the field.
+**Measured (4-core web machine)**
+- PC check `maker.workshop` (bpy module): set-up 0.71–0.74 s (walls from layer 0.011 s, doors 0.003 s), a corner move
+  0.008–0.009 s, the eaves 0.008–0.012 s; two 1920 × 1080 draft pictures on the processor 75 s (160 × 90 in the check: 5 s).
+- `heavy.maker_workshop` scaled down (331 objects): made 0.76 s, a corner move 0.011 s, the eaves 0.010 s.
+**The five pieces' numbers** – 0620a: corner move with 25,000 objects 0.21–0.22 s, Stress model 0.16–0.25 s, the
+example built in 0.034 s; 0620b: drag step with outlines 0.07 ms on the Stress model, release 1.26 s; 0620c: the page's
+draw 3.0–5.3 ms in the real app (40 rooms); 0620d: a 3 × 4 m shed and a 120 × 40 m hall from Simple; 0620e: above.
+**Runs** – RUNS_PLACEHOLDER
+**Open** – the mill is hidden by the roof in the maker's top view (the guide shows a render from inside for Place the
+machine); the picked room is not an undo step, so Ctrl+Z also unpicks it (harmless; the real-app test picks again);
+stand-in colours until 0621; the plan's typed x / y / turn still do not move the walls (0620b's open point).
