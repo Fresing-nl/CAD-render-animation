@@ -5318,13 +5318,40 @@ def lay_clicks(scene, root=None) -> tuple:
     return start, [(ob, np.array(loc), False) for ob, _, loc, _ in got[1:]]
 
 
+LAY_TRACKS = (("1", "bottom"), ("1", "top"), ("2", "bottom"), ("2", "top"))   # task 0532c: the tracks, as clicked
+
+
+def lay_tracks(scene, root=None) -> list:
+    """Task 0532c: the lay line's four tracks added the way a user clicks them (4 Motion > Tracks and belts > Add
+    track: its wheels – drive sprocket, two support rollers, idler –, a link, a pad), tensioner 1's bottom and top track,
+    then tensioner 2's. Each pair grips the cable through it (``grips.track_added``). Returns the tracks' names."""
+    from . import tracks
+    uids = {o.get(build.PROP_UID): o for o in scene.objects if o.get(build.PROP_UID)
+            and (root is None or build.model_root_of(o) is root or o is root)}
+    top = str(root.get(build.PROP_UID, "TEST.LAY#1")) if root is not None else "TEST.LAY#1"
+    names = []
+    for k, which in LAY_TRACKS:
+        p = f"{top}/TENSIONER.ASM#{k}/" + ("BOTTOM TRACK.ASM#1/" if which == "bottom" else
+                                            "TOP CARRIAGE.ASM#1/TOP TRACK.ASM#1/")
+        try:
+            wheels = [uids[p + n] for n in ("DRIVE SPROCKET#1", "SUPPORT ROLLER#1", "SUPPORT ROLLER#2",
+                                            "IDLER SPROCKET#1")]
+            link, pad = uids[p + "TRACK CHAIN LINK#2"], uids[p + "TRACK PAD#2"]
+        except KeyError as exc:
+            raise PathError(f"The model has no part '{exc.args[0]}': import test_lay.step first.") from None
+        tr = tracks.add(scene, wheels, link, [pad], name=f"Tensioner {k} {which} track")
+        names.append(tr.name)
+    return names
+
+
 def set_up_lay_line(scene, seconds: float = 10.0, speed: float = 12.0, depth: float = 20.0,
-                    layback: float = 30.0, sea: bool = True) -> dict:
+                    layback: float = 30.0, sea: bool = True, tracks: bool = False) -> dict:
     """Task 0532b: the lay line test model (test_lay.step), already imported, set up the way a user does it: the
     rotate joint "Arm slew" on the loading arm (Add joint), the cable drawn with plain clicks (``lay_clicks``: the
     carousel's coil, the guide sheave, the four tensioner rollers, the deck rollers, the chute, Enter = a free end)
     and wound on the carousel, into the sea (``sea``: ``depth`` m of water, layback ``layback`` m) and the animation
-    "Lay": the cable pays out at ``speed`` m/min for ``seconds`` s. Not built. Returns the names and the notes."""
+    "Lay": the cable pays out at ``speed`` m/min for ``seconds`` s. ``tracks`` (task 0532c): the four tensioner tracks
+    added as well (``lay_tracks``) – both tensioners then grip the cable. Not built. Returns the names and the notes."""
     root = next((o for o in scene.objects if o.get(build.PROP_NAME) == "TEST.LAY"), None)
     arm = next((o for o in scene.objects if o.get(build.PROP_NAME) == "ARM.ASM"
                 and (root is None or build.model_root_of(o) is root)), None)
@@ -5344,6 +5371,7 @@ def set_up_lay_line(scene, seconds: float = 10.0, speed: float = 12.0, depth: fl
         with _quiet(item):
             item.sea_depth, item.sea_layback = float(depth), float(layback)
         notes += paths_sea.add_sea_end(scene, find(scene, name))
+    track_names = lay_tracks(scene, root) if tracks else []
     item = find(scene, name)
     a = scene.fresing.animations.add()
     a.name, a.tail, a.fps = LAY_ANIMATION, 0.0, "25"
@@ -5352,7 +5380,8 @@ def set_up_lay_line(scene, seconds: float = 10.0, speed: float = 12.0, depth: fl
     b.speed_mmin = float(speed)
     scene.fresing.animations_index = len(scene.fresing.animations) - 1
     return {"cable": name, "joint": item.joint, "arm": arm_name, "animation": a.name, "notes": notes,
-            "spools": [s.name for s in scene.fresing.spools if s.cable == name]}
+            "spools": [s.name for s in scene.fresing.spools if s.cable == name], "tracks": track_names,
+            "grips": [c.name for c in item.contacts if c.kind == "GRIP"]}
 MOVING_ANIMATION = "Over the stern"
 MOVING_CABLE, MOVING_WIRE = "Cable end", "Lift wire"
 MOVING_LET_GO = 9.2                     # s: the cable end and the sheave are let go (the block lies near the seabed)
