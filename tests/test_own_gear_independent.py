@@ -600,9 +600,8 @@ def test_keep_operator_once_adds_one_row(fresh):
     assert len(bpy.context.scene.fresing.lifting.own_gear) == 1
 
 
-def test_keep_operator_once_is_one_undo_step(fresh):
-    pytest.skip("Blender as a Python module has no undo stack (CLAUDE.md section 8: the undo argument crashes); "
-                "the real-app test tools/ui_test_own_gear.py must cover Ctrl+Z after Use once")
+# Use once as ONE undo step: Blender as a Python module has no undo stack (CLAUDE.md section 8), so the real-app test
+# tools/ui_test_own_gear.py covers it (Ctrl+Z / Ctrl+Shift+Z in the main window after Use once).
 
 
 def test_keep_operator_red_and_no_model_cancel_in_words(fresh):
