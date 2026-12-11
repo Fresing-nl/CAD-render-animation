@@ -12,6 +12,20 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_asset_picker.log go to $UITEST_OUT (default ~/fresing_ui_test_asset_picker).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "assetpicker",
+    "checks": 52,
+    "run": "app",
+    "about": ('Real app: the asset picker (task 0508) – the Assets window opens on Environments, 360° photos, Props and'
+              ' Materials as one window and draws on each tab; a Mine prop used at its real size with fr_lib, Ctrl+Z / '
+              'redo; a prop in mm named "1000 × too big" and made 1:1 only on the click; a 360° photo used twice is '
+              'packed once; offline, a library item not on this PC is refused with a plain line, no dialog, no extra '
+              'window, no Asset Browser; the strips start with the last used; Close; preferences put back '
+              '(ui_test_asset_picker.py)'),
+}
+
 import json
 import os
 import shutil

@@ -13,6 +13,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_steps.log go to $UITEST_OUT (default ~/fresing_ui_test_steps).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "steps",
+    "checks": 14,
+    "run": "app",
+    "about": ('Real app: animation steps that start together and last the whole animation – + Move joint takes the '
+              'first free joint and starts after the one above; a Ride along camera With the one above + The whole '
+              "animation; the lift made longer: the camera follows, Build rides to the new end and keeps the user's own"
+              ' camera key; Start scene lists the newest first (ui_test_steps.py)'),
+}
+
 import os
 import subprocess
 import time

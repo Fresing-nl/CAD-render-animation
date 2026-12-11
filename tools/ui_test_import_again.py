@@ -10,6 +10,16 @@ The drop is the call Blender's FileHandler makes (``fresing.import_step`` invoke
         --python tools/ui_test_import_again.py
 Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_import_again)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "importagain",
+    "checks": 23,
+    "run": "app",
+    "about": ("Real app: a dropped STEP file comes in as with Import STEP…, Import again from the cache, a model's Up "
+              'axis + Undo, Remove from cache (ui_test_import_again.py)'),
+}
+
 import importlib
 import os
 import shutil

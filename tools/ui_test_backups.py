@@ -11,6 +11,17 @@ the start question work although events are simulated):
 ui_test_backups.log goes to $UITEST_OUT (default ~/fresing_ui_test_backups).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "backups",
+    "checks": 33,
+    "run": "app",
+    "about": ('Real app: automatic backups – the timer makes one after a change, the project keeps its path, unsaved '
+              'mark and undo, the save handlers keep out, none when idle, in the Client view or during a clash check, '
+              'Restore, the start question for a saved and an unsaved project (ui_test_backups.py)'),
+}
+
 import os
 import shutil
 import subprocess

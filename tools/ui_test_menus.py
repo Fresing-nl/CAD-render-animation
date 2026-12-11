@@ -13,6 +13,17 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_menus.log go to $UITEST_OUT (default ~/fresing_ui_test_menus).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "menus",
+    "checks": 34,
+    "run": "app",
+    "about": ("Real app: shorter top-bar menus and Blender's side-panel tabs hidden – File / Render / Window / Help "
+              "drawn quiet, Help's sub-menu Blender, the Item tab gone with a part selected, another add-on's tab kept,"
+              " Full access and back, the Client view's File menu and greyed key settings (ui_test_menus.py)"),
+}
+
 import os
 import subprocess
 import traceback

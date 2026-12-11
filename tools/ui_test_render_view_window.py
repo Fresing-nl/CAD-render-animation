@@ -13,6 +13,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_render_view_window.log go to $UITEST_OUT (default ~/fresing_ui_test_render_view_window).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "renderview",
+    "checks": 17,
+    "run": "app",
+    "about": ("Real app: Render this view opens its settings window with the Picture's settings; Quality changed to "
+              "Draft and a folder picked, Return renders: Draft at the view's shape in that folder, the Picture's "
+              'settings, light and cameras unchanged; opened again it shows Draft; Esc renders nothing '
+              '(ui_test_render_view_window.py)'),
+}
+
 import os
 import subprocess
 import sys

@@ -28,6 +28,15 @@ What it does:
 
 from __future__ import annotations
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "update",
+    "checks": 66,
+    "run": "driver",
+    "about": ('In-app update: old version + 0.2.10 template -> Update now -> new version (ci_update_test.py)'),
+}
+
 import argparse
 import http.server
 import json
