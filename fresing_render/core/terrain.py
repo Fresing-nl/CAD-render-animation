@@ -196,8 +196,9 @@ class Stamp:
         """The slot shares as drawn (W: SLOTS x shape, adds up to 1), or None when this stamp paints nothing."""
         return None
 
-    def keep(self, X, Y):
-        """0 … 1 per point: how much scatter (plants, rocks – 0628) may stand here. None = everywhere."""
+    def keep(self, X, Y, reach: float = 0.0):
+        """0 … 1 per point: how much scatter (plants, rocks – 0628) may stand here. None = everywhere. ``reach``: how
+        far the thing spreads from its point (a tree's crown, prep 0628) – keep it that much further off."""
         return None
 
     def base_changed(self, rect) -> tuple | None:
@@ -300,8 +301,8 @@ class Pad(Stamp):
         w = smoothstep(self.paint_margin + 0.6, self.paint_margin, d)
         return _give(W, self.slot, w)
 
-    def keep(self, X, Y):
-        return smoothstep(0.5, 1.5, _rect_dist(X, Y, self.rect))
+    def keep(self, X, Y, reach: float = 0.0):
+        return smoothstep(0.5 + reach, 1.5 + reach, _rect_dist(X, Y, self.rect))
 
     def check(self):
         if len(tuple(self.rect)) != 4:
@@ -748,7 +749,16 @@ class Terrain:
             a *= (1.0 - w).astype(np.float32)
         else:
             np.maximum(a, (w * value).astype(np.float32), out=a)
+        a[...] = snap_channel(a)              # prep 0628: kept on the store's 1/255 grid – a reopen gives the same bits
         self._dirty(win)
+        return True
+
+    def drop_channel(self, name: str) -> bool:
+        """Take a channel off the terrain (prep 0628: a layer of plants removed); every tile is written again."""
+        if name not in self.channels:
+            return False
+        del self.channels[name]
+        self._dirty(self._all())
         return True
 
     def touch(self, rect=None) -> None:
@@ -793,11 +803,13 @@ class Terrain:
         self.base += (amp * fbm(X, Y, scale, 5, int(seed)) * fade).astype(np.float32)
         self._changed(win)
 
-    def keep(self, X, Y):
-        """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it)."""
+    def keep(self, X, Y, reach: float = 0.0):
+        """0 … 1 per point: how much scatter the stamps allow (0628 multiplies its densities by it). ``reach``
+        (prep 0628): how far the thing spreads from its point – a tree's crown – so a stamp keeps it that much further
+        off (a stamp may ignore it)."""
         k = np.ones(np.shape(X))
         for st in self.stamps:
-            a = st.keep(X, Y)
+            a = st.keep(X, Y, reach)
             if a is not None:
                 k = k * a
         return k
@@ -1183,6 +1195,11 @@ def _plain(v):
     raise TypeError(f"{type(v).__name__} cannot be saved")
 
 
+def snap_channel(a) -> np.ndarray:
+    """A channel's values on the store's grid (k / 255) as float32 – exactly what ``from_store`` gives back."""
+    return (np.floor(np.clip(np.asarray(a, np.float64), 0.0, 1.0) * 255.0 + 0.5) / 255.0).astype(np.float32)
+
+
 def _shares_to_bytes(P: np.ndarray) -> np.ndarray:
     """Shares (k, n) adding up to 1 → uint8 adding up to exactly 255 per point (largest remainder): each share comes
     back within 1/255 and the shares still add up to 1."""
@@ -1217,7 +1234,7 @@ def store_text(t: Terrain) -> str:
     head = json.dumps(meta, sort_keys=True, separators=(",", ":"), default=_plain).encode("utf-8")
     n = t.points
     parts = [len(head).to_bytes(4, "little"), head, _shuffle(arrays["base"]),
-             _shares_to_bytes(arrays["paint"].reshape(SLOTS, n)).tobytes()]
+             b"".join(_shuffle(arrays["paint"][k]) for k in range(SLOTS))]      # prep 0628: paint exact (float32)
     for k in meta["channels"]:
         c = np.clip(arrays["c_" + k].reshape(-1).astype(np.float64), 0.0, 1.0)
         parts.append(np.floor(c * 255.0 + 0.5).astype(np.uint8).tobytes())
@@ -1247,14 +1264,17 @@ def from_store(text: str) -> Terrain:
         raise
     except (ValueError, KeyError, TypeError, AttributeError, zlib.error, UnicodeDecodeError) as e:
         raise TerrainError("The saved terrain is damaged") from e
+    if isinstance(meta, dict) and isinstance(meta.get("format"), int) and meta["format"] > FORMAT:
+        raise TerrainError("This terrain was saved by a newer version of the app: update the app to open it")
     n = ny * nx
-    if len(raw) != 4 + hl + 4 * n + SLOTS * n + len(chans) * n:
+    if len(raw) != 4 + hl + 4 * n + 4 * SLOTS * n + len(chans) * n:
         raise TerrainError("The saved terrain is damaged")
     o = 4 + hl
     arrays = {"base": _unshuffle(raw[o:o + 4 * n], n).reshape(ny, nx)}
     o += 4 * n
-    arrays["paint"] = (np.frombuffer(raw[o:o + SLOTS * n], np.uint8).reshape(SLOTS, ny, nx) / 255.0).astype(np.float32)
-    o += SLOTS * n
+    arrays["paint"] = np.stack([_unshuffle(raw[o + 4 * n * k:o + 4 * n * (k + 1)], n).reshape(ny, nx)
+                                for k in range(SLOTS)])
+    o += 4 * SLOTS * n
     for k in chans:
         arrays["c_" + k] = (np.frombuffer(raw[o:o + n], np.uint8).reshape(ny, nx) / 255.0).astype(np.float32)
         o += n

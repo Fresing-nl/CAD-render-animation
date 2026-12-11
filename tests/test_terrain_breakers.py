@@ -328,7 +328,7 @@ class Follow(T.Stamp):
         inside = (X >= x0) & (X <= x1) & (Y >= y0) & (Y <= y1)
         return np.where(inside, H + self._ref(), H)
 
-    def keep(self, X, Y):
+    def keep(self, X, Y, reach=0.0):
         return np.full(np.shape(X), 0.5)
 
     def base_changed(self, rect):
