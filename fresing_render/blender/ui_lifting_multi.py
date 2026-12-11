@@ -54,7 +54,16 @@ def draw_shares(layout, scene, lm) -> bool:
         r.label(text=gone[0], icon="ERROR")
         _done(t0)
         return True
-    work = T.working(scene, it) if hasattr(T, "working") else None
+    work = T.working(scene, it)
+    if work is None and T.refresh_if_stale(scene, it):    # a touch-up by hand: the table again (a job, ~0.15 ms here)
+        work = T.working(scene, it)
+    err = T.error(it) if work is None else ""
+    if err:
+        r = col.row()
+        r.alert = True
+        r.label(text=err, icon="ERROR")
+        _done(t0)
+        return True
     got = rows(scene, it, float(lm.position))
     if work is not None or not got:
         col.label(text="Working out the lift…" + (f" {work * 100:.0f} %" if work else ""), icon="TIME")
