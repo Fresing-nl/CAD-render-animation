@@ -12,6 +12,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 ui_test_paint_undo.log goes to $UITEST_OUT (default ~/fresing_ui_test_paint_undo).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "paintundo",
+    "checks": 24,
+    "run": "app",
+    "about": ('Real app: Ctrl+Z and Ctrl+Shift+Z while Paint faces runs – a face of a part with two copies, New group, '
+              'a face, New group, a face (the sequence that stopped Blender in 0.2.403), then Ctrl+Z x5 and '
+              "Ctrl+Shift+Z x5 as keys: every step's looks come back; Only this copy, Enter, Ctrl+Z "
+              '(ui_test_paint_undo.py)'),
+}
+
 import os
 import time
 import traceback

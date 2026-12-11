@@ -5672,6 +5672,32 @@
 "short": "Lifting gear"
 },
 {
+"id": "lifting.own_gear",
+"title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_equipment",
+"fold": "",
+"button": "fresing.own_gear_open",
+"text": "",
+"prop": "",
+"guide": "lifting-own-gear",
+"tour": [
+"lifting_own_gear"
+],
+"pccheck": [
+"lifting.own_gear"
+],
+"lesson": "",
+"since": "0.2.466",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "My lifting gear"
+},
+{
 "id": "lifting.path",
 "title": "Lift path: a set-down point, the proposed steps and every check along the path with its worst moment",
 "family": "lifting",
@@ -6868,7 +6894,8 @@
 "lead_motions"
 ],
 "pccheck": [
-"motion.lead_motion"
+"motion.lead_motion",
+"lifting.multi_slider"
 ],
 "lesson": "crane:12",
 "since": "0.2.236",
@@ -8726,6 +8753,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Assets window"
+},
+{
+"id": "scene.overhead_crane",
+"title": "Overhead crane made by the app: a bridge crane from its span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio remote – shown in the Learning hub; its maker window follows",
+"family": "scene",
+"panel": "TOPBAR_PT_fresing_lead",
+"fold": "",
+"button": "fresing.lead_play",
+"text": "",
+"prop": "",
+"guide": "overhead-crane",
+"tour": [
+"overhead_crane"
+],
+"pccheck": [
+"scene.overhead_crane"
+],
+"lesson": "",
+"since": "0.2.465",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Overhead crane"
 },
 {
 "id": "scene.poly_haven",

@@ -14,6 +14,19 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 ui_test_sales.log goes to $UITEST_OUT (default ~/fresing_ui_test_sales).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "sales",
+    "checks": 20,
+    "run": "app",
+    "about": ('Real app: sales in one click (task 0517) – Morning mist sets the mist weather and a fitted brochure '
+              'camera, Overcast studio the Product look from its own side; New scheme from RAL numbers… refuses a wrong'
+              ' number in its window and saves RAL 5015 as a scheme (colours unchanged); Queue a picture in each '
+              "weather… queues one picture per ticked weather; the job cards' windows (a picture queued, Make a part "
+              'move with nothing selected says so); the Saved scenes box lists what Use sets (ui_test_sales.py)'),
+}
+
 import os
 import sys
 import tempfile

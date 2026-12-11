@@ -14,6 +14,19 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_search.log go to $UITEST_OUT (default ~/fresing_ui_test_search).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "search",
+    "checks": 20,
+    "run": "app",
+    "about": ('Real app: one search inside the app (task 0537c) – Fresing > Search… opens its window, "turntabel" typed'
+              ' gives the Turntable first (a slip), Return twice = Go there opens its panel and points at the button, '
+              'Guide opens its section, "where are my renders" gives the guide\'s section first, arrows pick a row, the '
+              "Learning hub's field fills the window, Show me opens the crane lesson at its step, Esc closes "
+              '(ui_test_search.py)'),
+}
+
 import os
 import subprocess
 import sys

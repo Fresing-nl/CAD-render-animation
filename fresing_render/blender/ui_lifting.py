@@ -194,6 +194,21 @@ class FRESING_PT_lifting_equipment(_Panel, bpy.types.Panel):
             _draw_library(body, context, L)
         from . import ui_lifting_make
         ui_lifting_make.draw_in_equipment(layout, context)     # task 0204: Make a crane…
+        _draw_own_gear(layout, context, L)                     # task 0606: Make lifting gear…, kept gear, Edit…
+
+
+def _draw_own_gear(layout, context, L):
+    """Task 0606: Make lifting gear… and the gear kept in this project (Use once), each with Edit… and Remove."""
+    layout.operator("fresing.own_gear_open", icon="ADD")
+    if not len(L.own_gear):
+        return
+    layout.label(text="Own lifting gear in this project")
+    col = layout.column(align=True)
+    for g in L.own_gear:
+        row = col.row(align=True)
+        row.label(text=g.name, icon="OUTLINER_OB_ARMATURE")
+        row.operator("fresing.own_gear_edit", text="Edit…").name = g.name
+        row.operator("fresing.own_gear_remove", text="", icon="X").name = g.name
 
 
 def _draw_crane(layout, context, scene, c):
@@ -281,6 +296,10 @@ def _draw_library(layout, context, L):
             col.operator("fresing.lifting_chart_template", text="Save an empty chart (CSV for Excel)…",
                          icon="EXPORT").item = picked.path or ""
             col.operator("fresing.lifting_chart_csv", text="Enter your chart…", icon="SPREADSHEET").item = \
+                picked.path or ""
+        from . import own_gear
+        if not picked.builtin and own_gear.is_own(picked.data):     # task 0606: made with Make lifting gear
+            layout.operator("fresing.own_gear_edit", text=f"Edit {picked.name}…", icon="GREASEPENCIL").path = \
                 picked.path or ""
         big(layout, "fresing.lifting_place", f"Place {picked.name}…", icon="IMPORT")
         hint(layout, context, "Click where it stands (ground, deck or any surface); the mouse wheel turns it; Esc "

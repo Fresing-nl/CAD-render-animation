@@ -4685,6 +4685,19 @@ Good to know:
   costs (measured on a 4-core test machine, without drawing the view: 0.2 ms on the test crane and the test mill,
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
 
+**A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
+slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)
+and moves the load where the cranes hang it. Moved a crane by hand afterwards (a slew, a pose)? The slider puts every
+joint of the lift's cranes back where the lift has it. Under the slider each crane has a
+bar: its share of the load (tonnes and %), how much of its tandem limit it uses (of its chart when no limit was
+entered), its rope off plumb in degrees; a red row is a check over its limit. The moments the app found (Off the
+ground, each hand-over, set down) are the slider's stops, under the names you gave them. In the Client view the bars
+are shown, read-only. The load follows the slider in an animation, in the render queue and with scripts off too.
+After reopening a project the bars say **Working out the lift…** for a moment. Changed a crane's lead motion by hand?
+The lift says so: Propose again to have them worked out. Deleting the lift's slider in **Edit lead motions…** asks
+first and deletes the whole lift; its load is put back where it stood. A load in a multi-crane lift cannot be hung on
+one crane with Rigging's **Hang on the hook**.
+
 <a id="measure"></a>
 ### Measure in the 3D view
 
@@ -6137,6 +6150,40 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+
+<a id="overhead-crane"></a>
+### Overhead crane
+
+The app can make an **overhead crane** (a bridge crane) for a workshop scene: runway beams with rails and red end
+stops, end carriages with wheels, one or two girders, a trolley with its rope drum, motor and gearbox, the rope down to
+a hook block, a pendant or radio box, and a plate with the capacity you entered. It is made from a few numbers – span,
+runway length, rail height, capacity (1–50 t), single or double girder – at real sizes, in the app's own materials.
+
+The window in which you draw the runway and pick these numbers comes with the workshop maker. Until then you can see
+the crane in the [Learning hub](#tour): Fresing menu > **Open the Learning hub**, stop **Overhead crane** – a 10 t
+crane over the test mill.
+
+What you can do with it today:
+
+- **It moves like an imported machine.** It has three joints in 4 Motion > Joints – *bridge* (along the runway),
+  *trolley* (across the span) and *hoist* (hook down) – each with its end positions, so nothing runs past its stops.
+  The rope gets longer and shorter with the hook.
+- **One slider for a lift.** On the top bar, **Lead motions > Lift and move** takes the hook up, across the hall and
+  down again. Add it to an animation with a *Lead motion* step in 6 Animation.
+- **Colours by section.** The crane has four painted sections, each with its own colour: the **bridge** (girders,
+  end carriages, handrail – signal yellow at the start), the **trolley**, the **hook block** (both as the bridge
+  unless you give them their own) and the **runway** (beams and columns – grey). In 3 Looks they are the groups
+  "Crane paint", "Crane trolley", "Crane hook block" and "Crane runway": pick another colour or material there as
+  for any group. The other parts ("Crane rails", "Crane drives", "Crane cabinets" …) are groups too.
+- **Pendant or radio remote.** The crane is controlled by a pendant hanging from the bridge, or by radio: then a
+  receiver with its aerial sits on the bridge and a hand-held **radio remote** (two joysticks, an emergency stop)
+  lies on a small stand beside the start of the runway. The remote is a part of its own that you may move – for
+  example into a person's hands; it stays there when the crane is changed. It can also be left out of the scene.
+- **Clash check.** The crane is checked like any model (6 Animation > Clash check); its rope is left out, because a
+  rope touches its sheaves by design.
+
+The capacity only sets the crane's sizes and the text on its plate. Working load limits, load charts and lift checks
+are in [8 Lifting plan](#lifting).
 
 <a id="house"></a>
 ### House from House Planner
@@ -8164,6 +8211,47 @@ it, at its size.
 A set with a spreader and legs beside it (two paths to the hook) cannot be put on the load yet: the words say so.
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
+
+<a id="lifting-own-gear"></a>
+### Make your own lifting gear
+
+<img src="img/own_gear_window.png" alt="The Make lifting gear window: the steps on the left with 4 WLL and mass open, the H-frame on the right with its green top point and blue load points">
+
+**Make lifting gear…** (8 Lifting plan > Equipment) makes a piece of **your own lifting gear** – a spreader beam, a
+lifting frame, a yoke or a special tool – from its model, in a window of its own that fits a 1080p screen. Left the
+steps, right the gear's **own 3D view**: only the gear, never your project.
+
+1. **The model.** **Pick a STEP file…** reads the gear's STEP file in the background (a few seconds, **Cancel** stops
+   it): nothing enters your project. Or switch to *Parts in this project*, select the gear's parts (or its
+   sub-assembly) in the main 3D view and press **Use the selected parts**.
+2. **What it is** – spreader, frame, yoke or tool – is proposed from its points; pick another when it guessed wrong.
+3. **Where it hangs, where loads hang.** The app **proposes** the points: the top point where it hangs in **green**, the
+   load points in **blue**, the centre of gravity in orange; points it found but did not use are grey rows (a blind hole,
+   a hole a bolt sits in) – one click adds one. **Hover** a round hole on the right to light it; **click** a marker to
+   tick or untick it, or a hole to add it (*A click in a hole adds*: by height, a top point or a bottom point). A click
+   that is not on a hole says why at the bottom of the view. **Ctrl+Z over this window** undoes its last click (50
+   steps); Ctrl+Z over the main window is the project's own undo. An **adjustable spreader** gets its **positions**
+   (the load points used together), named by their width – *4 m*, *3 m*, *2 m*; the blue markers are the position
+   shown, the other positions' points are dim.
+4. **WLL and mass.** Type the **WLL** from the gear's plate or certificate – red until it is typed: the app never
+   guesses it. An adjustable spreader has **one WLL per position** (type a position's name over when the plate names it
+   otherwise). Its own mass comes from the model; type the **mass on the plate** when there is one (it wins – a hollow
+   section drawn solid weighs too much). The **top sling angle limit**: type it as the plate words it and pick beside it
+   *from the plumb* (the vertical) or *from the level* (60° from the level = 30° from the plumb).
+5. **Name and picture.** The name its card shows; the picture is made from the model.
+6. **Keep it** – always at the bottom, with at most two red and two amber lines of what is still wrong:
+   **Use once** keeps the gear in this project only (it opens on any PC, also without your library);
+   **Save to my library** saves it in your *Lifting equipment* folder for every project – the item, its model (a
+   `.glb` the app writes, plus the STEP when it came from one) and its picture. A name that is already there asks
+   before it replaces. Which of the two comes first and blue: **Fresing Settings > General > Own lifting gear**
+   (Use once unless you change it).
+
+Only one step is open at a time; the page opens the next one not done by itself (after the file is read it opens
+4 WLL – the only thing the app cannot propose). The window opens again at its size and place.
+
+**Edit…** opens a gear again with its points and WLLs: 8 Lifting plan > Equipment lists the gear kept in this project
+under *Own lifting gear in this project*, each with **Edit…** (and **X** to remove it); a gear in your library you
+made this way has **Edit <name>…** when you pick it in the library list.
 
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls

@@ -5167,6 +5167,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLeadMotion.made_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
   "FRLeadMotion.name": {
    "default": "Lead motion",
    "file": "blender/props.py",
@@ -5808,11 +5814,29 @@
    "kind": "derived",
    "type": "STRING"
   },
+  "FRLifting.multi_index": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRLifting.multi_lifts": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLift",
+   "type": "COLLECTION"
+  },
   "FRLifting.name": {
    "default": "",
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRLifting.own_gear": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FROwnGear",
+   "type": "COLLECTION"
   },
   "FRLifting.path_anim": {
    "default": "",
@@ -5900,6 +5924,74 @@
    "kind": "choice",
    "type": "FLOAT"
   },
+  "FRMaker.collection": {
+   "file": "blender/props.py",
+   "kind": "derived",
+   "of": "Collection",
+   "type": "POINTER"
+  },
+  "FRMaker.column_by_size": {
+   "default": [],
+   "file": "blender/props.py",
+   "flag": true,
+   "items": {
+    "HEIGHT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.column_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.column_section": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.column_turn": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.column_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.column_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.corner_x": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.corner_y": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.detail": {
+   "default": "FULL",
+   "file": "blender/props.py",
+   "items": {
+    "FULL": 1,
+    "SHELL": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRMaker.mode": {
    "default": "SIMPLE",
    "file": "blender/props.py",
@@ -5916,11 +6008,249 @@
    "kind": "name",
    "type": "STRING"
   },
+  "FRMaker.opening_at": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.opening_flip": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRMaker.opening_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.opening_kind": {
+   "default": "DOOR",
+   "file": "blender/props.py",
+   "items": {
+    "DOOR": 0,
+    "DOUBLE": 1,
+    "GATE": 4,
+    "ROLLER": 2,
+    "SECTIONAL": 3,
+    "WINDOW": 5
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMaker.opening_material": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.opening_open": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.opening_sill": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.opening_type": {
+   "default": "DOOR",
+   "file": "blender/props.py",
+   "items": {
+    "DOOR": 0,
+    "DOUBLE": 1,
+    "GATE": 4,
+    "ROLLER": 2,
+    "SECTIONAL": 3,
+    "WINDOW": 5
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.opening_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.pick": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRMaker.plan": {
    "file": "blender/props.py",
    "kind": "choice",
    "of": "FRPlan",
    "type": "POINTER"
+  },
+  "FRMaker.room_by_size": {
+   "default": [],
+   "file": "blender/props.py",
+   "flag": true,
+   "items": {
+    "COLUMN_ACROSS": 16,
+    "COLUMN_BAY": 8,
+    "LAMP_DROP": 64,
+    "LAMP_SPACING": 32,
+    "LIGHT_WIDTH": 1,
+    "OVERHANG": 4,
+    "PARAPET": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.room_column_across": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_column_bay": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_column_section": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.room_columns": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "GRID": 2,
+    "NONE": 0,
+    "WALLS": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.room_eaves": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_floor": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.room_lamp_drop": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_lamp_spacing": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_lamps": {
+   "default": "NONE",
+   "file": "blender/props.py",
+   "items": {
+    "HIGHBAY": 1,
+    "LINE": 2,
+    "NONE": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.room_light_width": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.room_overhang": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_parapet": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_pitch": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_ridge": {
+   "default": "LONG",
+   "file": "blender/props.py",
+   "items": {
+    "ANGLE": 2,
+    "LONG": 0,
+    "SHORT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.room_ridge_angle": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.room_roof": {
+   "default": "FLAT",
+   "file": "blender/props.py",
+   "items": {
+    "FLAT": 0,
+    "MONO": 2,
+    "OPEN": 3,
+    "PITCHED": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.room_roof_lights": {
+   "default": 0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRMaker.room_roof_material": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.side": {
+   "default": "CENTRE",
+   "file": "blender/props.py",
+   "items": {
+    "CENTRE": 1,
+    "INSIDE": 0,
+    "OUTSIDE": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
   },
   "FRMaker.tab": {
    "default": "WORKSHOP",
@@ -5931,6 +6261,65 @@
    },
    "kind": "choice",
    "type": "ENUM"
+  },
+  "FRMaker.thickness": {
+   "default": 0.3,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMaker.wall_bulge": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.wall_by_size": {
+   "default": [],
+   "file": "blender/props.py",
+   "flag": true,
+   "items": {
+    "HEIGHT": 1,
+    "PLINTH": 2
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.wall_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.wall_lining": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.wall_material": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMaker.wall_plinth": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.wall_thickness": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMaker.workshop": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
   },
   "FRMaterialGroup.adj_coat": {
    "default": 0.0,
@@ -6537,6 +6926,174 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRMultiLift.apart_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.apart_m": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLift.cranes": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLiftCrane",
+   "type": "COLLECTION"
+  },
+  "FRMultiLift.events": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLiftEvent",
+   "type": "COLLECTION"
+  },
+  "FRMultiLift.found": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMultiLift.give": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLift.holds": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMultiLiftHold",
+   "type": "COLLECTION"
+  },
+  "FRMultiLift.load": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.lowered": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMultiLift.made": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRMultiLift.master": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMultiLift.name": {
+   "default": "Multi-crane lift",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.plumb_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.plumb_limit": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLift.poses": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.slider_joint": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMultiLift.stands_on": {
+   "default": "ground",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLift.uid": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.crane": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.limit": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMultiLiftCrane.limit_by": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftCrane.start": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftEvent.event": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftEvent.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftHold.crane": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftHold.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMultiLiftHold.point": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRObjectRef.name": {
    "default": "",
    "file": "blender/props.py",
@@ -6548,6 +7105,30 @@
    "kind": "choice",
    "of": "Object",
    "type": "POINTER"
+  },
+  "FROwnGear.data": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FROwnGear.mesh": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Mesh",
+   "type": "POINTER"
+  },
+  "FROwnGear.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FROwnGear.revision": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "stamp",
+   "type": "INT"
   },
   "FRPersonAction.duration": {
    "default": 0.0,
@@ -11746,6 +12327,7 @@
     "blender/material_pictures.py",
     "blender/measure.py",
     "blender/ops_paths.py",
+    "blender/own_gear.py",
     "blender/paths.py",
     "blender/setup_crane.py",
     "blender/tools.py",
@@ -11776,6 +12358,7 @@
     "blender/machining.py",
     "blender/material_pictures.py",
     "blender/measure.py",
+    "blender/own_gear.py",
     "blender/tools.py",
     "blender/web3d.py"
    ],
@@ -13111,6 +13694,7 @@
     "blender/rule_sets.py",
     "blender/tour.py",
     "blender/ui.py",
+    "blender/workshop_crane.py",
     "pccheck/checks.py"
    ],
    "kind": "choice"
@@ -13882,6 +14466,7 @@
     "blender/web3d_drawn.py",
     "blender/weld_looks.py",
     "blender/welds.py",
+    "blender/workshop_crane.py",
     "pccheck/checks.py"
    ],
    "kind": "derived"
@@ -14070,6 +14655,24 @@
    ],
    "kind": "derived"
   },
+  "fr_multi_body": {
+   "files": [
+    "blender/lifting_multi_table.py"
+   ],
+   "kind": "name"
+  },
+  "fr_multi_lift": {
+   "files": [
+    "blender/lifting_multi_table.py"
+   ],
+   "kind": "name"
+  },
+  "fr_multi_spreader": {
+   "files": [
+    "blender/lifting_multi_sets.py"
+   ],
+   "kind": "name"
+  },
   "fr_n_own": {
    "files": [
     "blender/surroundings.py"
@@ -14176,6 +14779,15 @@
   "fr_own": {
    "files": [
     "blender/materials.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_own_gear": {
+   "files": [
+    "blender/ops_make.py",
+    "blender/ops_setup.py",
+    "blender/own_gear_view.py",
+    "blender/panels.py"
    ],
    "kind": "derived"
   },
@@ -14819,6 +15431,20 @@
    ],
    "kind": "derived"
   },
+  "fr_sling": {
+   "files": [
+    "blender/finishes.py",
+    "core/lifting_shapes.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_sling_w": {
+   "files": [
+    "blender/finishes.py",
+    "core/lifting_shapes.py"
+   ],
+   "kind": "derived"
+  },
   "fr_slot": {
    "files": [
     "blender/chips.py"
@@ -15399,6 +16025,18 @@
    ],
    "kind": "derived"
   },
+  "fr_wcrane": {
+   "files": [
+    "blender/workshop_crane.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_wcrane_part": {
+   "files": [
+    "blender/workshop_crane.py"
+   ],
+   "kind": "name"
+  },
   "fr_wear": {
    "files": [
     "blender/materials.py",
@@ -15699,6 +16337,24 @@
   "fr_ws_before_all": {
    "files": [
     "blender/quiet.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_kind": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_lamp": {
+   "files": [
+    "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_part": {
+   "files": [
+    "blender/maker_workshop.py"
    ],
    "kind": "derived"
   },

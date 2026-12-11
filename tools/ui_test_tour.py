@@ -9,6 +9,16 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_tour.log go to $UITEST_OUT (default ~/fresing_ui_test_tour).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "tourui",
+    "checks": 36,
+    "run": "app",
+    "about": ('Real app: test tour – make, open, Go here and in another project, OK / Problem, Copy results '
+              '(ui_test_tour.py)'),
+}
+
 import os
 import subprocess
 import time

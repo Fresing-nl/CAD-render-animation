@@ -659,7 +659,11 @@ def hang(scene, crane, load) -> object:
     """Hang the load on the crane's hook (again): solve, put the empty on the hook, the constraints on the parts, the
     slings, shackles and spreader in the scene. Returns the Hang (its problems refuse: ValueError). Task 0490: refused
     in words when the hook is not over the load (a load not on the hook yet) or the load would hang in the ground or
-    in a surface."""
+    in a surface. Task 0610: refused for a load in a multi-crane lift (it is lifted there)."""
+    from . import lifting_multi
+    no = lifting_multi.refusal(scene, load)
+    if no:
+        raise ValueError(no)
     h, used = solve(scene, crane, load)
     if not h.ok:
         raise ValueError(h.problems[0])

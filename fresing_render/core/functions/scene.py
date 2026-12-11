@@ -127,6 +127,12 @@ fn(id="scene.assets", order=3030, task_ws=('sales',), short="Assets window", tit
    "surroundings and Props for scale with the last used", family="scene", panel="FRESING_PT_scene",
    button="fresing.materials", guide="assets-window", tour=("asset_picker",), pccheck=("assets.picker",),
    since="0.2.425", workspaces=_WORK + ("lifting",))          # task 0508 (Sales: its own list)
+fn(id="scene.overhead_crane", order=3035, short="Overhead crane", title="Overhead crane made by the app: a bridge crane from its "
+   "span, runway, rail height and capacity (single or double girder), with joints for bridge, trolley and hoist and "
+   "a rope that follows the hook, a colour per section (bridge, trolley, hook block, runway), a pendant or a radio "
+   "remote – shown in the Learning hub; its maker window follows", family="scene",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.lead_play", guide="overhead-crane", tour=("overhead_crane",),
+   pccheck=("scene.overhead_crane",), since="0.2.465")       # task 0617 (the maker: 0619 / 0623)
 fn(id="scene.poly_haven", order=3040, task_ws=('sales',), short="Poly Haven", title="Poly Haven in the Assets window: its 360° photos (1k · 2k · 4k), "
    "textures as materials at their real size and models as props – labelled \"from Poly Haven\", CC0; its list read "
    "at most once a day, searched on this PC, a file downloaded only on Use or Keep…; nothing asked with online access "
