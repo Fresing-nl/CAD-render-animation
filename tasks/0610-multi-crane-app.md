@@ -29,6 +29,45 @@ paragraph).
 5. **`set_plan`:** 0609 merged without it – 0610 adds the public `Lift.set_plan(poses, lowered=None)` in
    `core/lifting_multi.py` (about 5 lines + a test), nothing else in that file.
 
+## Design (worker, 11 Dec – the subagents' brief)
+
+Base: the prototype (`prep/0610-multi-crane-app`) taken over; `Lift.set_plan` added to 0609's core (lead's answer 5).
+
+**Files and owners** (one owner per file; subagents never push, merge, bump the version or touch `TASKS.md`):
+
+| Piece | Files | Owner |
+| --- | --- | --- |
+| A | `blender/lifting_multi.py` (item, core lift, Propose / Check / Delete, `master_of` / `slider_of` by tag, `problems`, hooks, operators `fresing.multi_propose` / `multi_check` / `multi_remove`), `props.py`, `core/lifting_multi.py` (`set_plan` only), `fields.json`, `tests/test_lifting_multi_app.py`, the hooks in `lifting.py`, `lifting_rig.py`, `ops_lifting_rig.py`, `ops_lead_motions.py` | worker |
+| B | `blender/lifting_multi_table.py`, `tests/test_lifting_multi_table.py` | subagent B (Opus) |
+| C | `blender/lifting_multi_sets.py`, `tests/test_lifting_multi_sets.py` | subagent C (Opus) |
+| D | `blender/ui_lifting_multi.py`, the one line in `ui_lead_motions.draw_menu`, `tools/ui_test_lifting_multi.py` | worker |
+| E | `tests/test_lifting_multi_break.py` | subagent E (did not write A–D) |
+
+**Interfaces between them** (units: slider %, kg, degrees for rope angles, metres in the world):
+
+- `lifting_multi` (A) → B / C / D: `lifts(scene)`, `find`, `by_uid`, `of_load`, `core_lift(scene, it, with_motions=True)`
+  (`lift.plan` None = not playable), `master_of(scene, it)`, `slider_of(scene, it)` (the joint; its `motion` is the
+  driver source), `body_objects(scene, it)` → `[[body 0 objects], [body 1 objects] …]`, `problems(scene, it)` → words,
+  `touched(scene, it)`.
+- `lifting_multi_table` (B) → A / D: `drive(scene, it, lift, pr=None)` (inline: table + 7 drivers per body + attach +
+  bars), `remake(scene, it)` → bool, `schedule(scene, it)` (a job in the UI – modal timer, ~10 samples a step, progress;
+  inline in a background Blender), `working(scene, it)` → bool / progress, `readout(scene, it, pct)` →
+  `[(crane, share kg, use 0–1, rope °, status)]` from the cache (`[]` before the table is there), `ready(it)`,
+  `attach` / `detach(scene, it)`, `hang_empty(scene, it, body)`, `hang_empties`, `tagged(it)`, `remove_objects`,
+  `forget(uid=None)`, `load_matrix(scene, it, body=0)`. Constants `TAG`, `HANG`, `CON`.
+- `lifting_multi_sets` (C) → A / B: `core_parts(scene, it, load)` → `(holds, spreaders, links)` for `MM.Lift` when the
+  load hangs from a gear-window set whose starts are given to cranes (`FRMultiLiftCrane.start` = the start node's id),
+  else None (Rigging's sling: the hold rows); `holds_from_set(scene, it)` → `[(point name, crane)]` walked read-only
+  from each start down to the lift points (`FRLiftPoint.node`); `spreader_objects(scene, it)` → the objects each
+  spreader body's hang empty carries. Never edits `core/lifting_set.py` / `gear_window.py` (lead's answer 2).
+- `ui_lifting_multi` (D): `draw_shares(layout, scene, lm)` – nothing unless `lm` is a lift's master; per crane share t +
+  %, use %, rope °, status colour; "Working out the lift…" while `working`; the lift's first problem in words.
+
+**Decisions taken:** the slider joint sits on its own tagged empty "FR multi slider <lift>" (not a crane's root: taking
+a crane out leaves the slider); a crane taken out → the load comes off its hang (plays nothing) and `problems` says so;
+a model update → loads detached before (`before_model_update`), re-attached and the table re-made after; a reopen →
+the drivers came with the file, the bars' table is re-made by `schedule`.
+
 ## Read first
 
 - `tasks/0610_prep/DESIGN.md` (**the design: the slider joint + table drivers, the saved fields, the interfaces 0611
