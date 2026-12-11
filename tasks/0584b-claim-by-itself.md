@@ -38,8 +38,8 @@ session itself, green → on `main` goes from ~189 to ~74 min (simulated on the 
 ## Done when
 
 - [ ] a green session queues, waits without the owner, claims in order and merges; tested with two real sessions
-- [ ] CLAUDE.md section 2 rewritten for it; tests green; lane run, then `[full run]` green
-- [ ] merged (tools only – no version); report with the wait mechanism found and the numbers to watch
+- [x] CLAUDE.md section 2 rewritten for it; tests green; lane run, then `[full run]` green
+- [x] merged (tools only – no version); report with the wait mechanism found and the numbers to watch
 
 ---
 
@@ -76,7 +76,9 @@ merged passed over with log lines, red → out, only green queues, a plain `--cl
 clones queueing at the same moment both get a line in push order, the API asked ≤ 4 times in a 9-minute call). Two
 older claim tests got the new `push_claim` argument. Locally `test_ci_tools.py` + `test_claim_queue.py` +
 `test_merge_driver.py`: 170 passed. GitHub: lane run red once (the CLAUDE.md test before its text was written), then
-`[full run]` – result below. "Two real sessions": tested with two separate clones against a local origin, and with
+`[full run]` (run 48825974131): green after re-running its one red piece (real app r14, welds "Cancel stops the
+picker" – not touched here; 131 jobs, 19.1 min). Then the merge of `main` (lane run 48865217773, green) and the
+fast-forward to `main` (94ad91d4). **4 runs in all.** "Two real sessions": tested with two separate clones against a local origin, and with
 this real session through the real queue on `main` for its own merge; no second real web session was started (it would
 have cost a whole session for a fake task).
 
@@ -87,7 +89,11 @@ claims taken by plain `--claim` while the queue held lines (should be 0); `--whe
 (should be 0). `git log origin/main -- tasks/QUEUE.md tasks/MERGING.md` holds every event with its time.
 
 **Open points / follow-up tasks:**
-- A background wait longer than minutes is not measured; the first real queued waits will show it (a line "passed over:
+- **Measured in this task's own merge:** queued 11 Dec ~19:00 (Amsterdam), first in the queue; the first background
+  `--when-free` (110 min) ran its whole time and ended with exit 2, and the session woke up as promised; the second one
+  took the claim at 21:03 – **a background wait of ~2 h survived**. Meanwhile 0603, 0617 and 0610 took the claim with
+  the old `--claim` (main did not have the queue gate yet): from now on that is refused while a queued task waits.
+- A background wait longer than 2 h (several restarts) is not measured; the first real queued waits will show it (a line "passed over:
   its session stopped waiting" while its session was still meant to wait = the container was reclaimed).
 - If a session's claim line is taken back (task 0654: two lines at once), its queue line already left: it queues again
   at the back. Rare; 0584d's train replaces this path.
