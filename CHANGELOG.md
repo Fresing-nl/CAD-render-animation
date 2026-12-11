@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.469 – 11 Dec 2026 – The function list in one file per family (task 0585d2)
+
+Nothing changes for you: the list of the app's functions moved from one 1,600-line file into one file per family
+(Import, Looks, Motion, …), so the next tasks can add their functions without getting in each other's way. The list is
+the same, in the same order.
+
+## 0.2.468 – 11 Dec 2026 – The PC check's lines in one file per area (task 0585d1)
+
+Nothing changes for you: the PC check's lines moved from one 12,000-line file into ten files, one per area, so
+the next tasks can add their lines without getting in each other's way. The check runs the same lines in the same order.
+
 ## 0.2.467 – 11 Dec 2026 – Multi-crane lift: one slider for the whole lift (task 0610)
 
 - **New: a multi-crane lift in your project.** Propose works out each crane's lead motions for the lift and gives the
