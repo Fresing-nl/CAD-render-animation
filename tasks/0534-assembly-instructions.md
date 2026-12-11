@@ -152,10 +152,43 @@ User tests B3 (E4: "I still need my step sheets"), the owner's pick M7.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026, branch `claude/affectionate-cannon-x15oqq`.
 
 **What changed:**
+- `core/instructions.py` + `core/instructions_sheet.py` taken from the prep branch and finished: steps (base first,
+  pieces in reverse leaving order, fasteners in the step of the last piece they hold, "Fit 4 x …", > 60 steps joined
+  by round), the parts list by 0568's rows, balloons placed outward and kept inside the picture, a long parts list
+  continued, 1 or 2 steps a page, A4 / A3.
+- `blender/instructions.py` (new): reads the Realistic take-apart (pieces, plan offsets, ways), a `Picture` context
+  that places each step (placed / new at length x 1.3 along its way, at most the plan's distance / hidden), trail
+  lines on, a temporary camera with the scene's (or the picked) camera's direction framed with an 8 % margin, the
+  project's own look and light; renders, writes the PNGs and the PDF. Everything is put back after the end, Stop or
+  an error – including the views' own record, so a view shown before stands exactly as it was (found by the PC-check
+  line: re-showing it put a stale view at the new kind's places).
+- `ops_instructions.py`: **Make > Assembly instructions (PDF)…** as a function window (Exploded view ▾ Realistic only,
+  Camera ▾, Quality, Paper, Steps per page, Item numbers; the line "7 steps · 8 pictures · about N min"); Make adds
+  a render-queue job `INSTRUCTIONS` with the steps as plain data and starts it. Allowed in the Client view.
+- Saved: `FRInstructions` (scene) only; `fields.json` kinds recorded; `FRQueueJob.kind` + INSTRUCTIONS at the end.
+- Function entry `make.instructions`, tour stop `assembly_instructions` (set sequence), PC-check line
+  `make.instructions`, guide section + picture, search words, two guide questions.
 
-**Tested and measured:**
+**Tested and measured** (4-core web machine, Cycles on the processor):
+- Spindle unit (test_sequence.step, 12 pieces): 7 steps, 8 pictures; Draft 700 x 600 at 48 samples 166 s
+  (~20 s a picture); the PC-check line (scale 0.4, 16 samples) 13 s. Steps read in < 0.1 s.
+- Test mill, whole model (44 pieces): 36 steps, 37 pictures, PDF 38 pages (parts list continued) in 88 s at
+  560 x 480, 16 samples; steps read in 0.5 s. (The PC check Heavy's MODULE 01 was not measured.)
+- Tests: `test_instructions_core.py` (5, prep), `test_instructions_steps_0534.py` (22, independent), new
+  `test_instructions_blender.py` (7: steps, form line, each picture's placed / new / hidden read from the objects,
+  PDF + PNGs + balloons, everything put back, a view shown before stands the same, the queue job end to end at
+  ~140 x 120 px). Tour tests 294 passed locally.
+- GitHub: RUNS_PLACEHOLDER
+
+**Subagents:** one (Sonnet) wrote `test_instructions_steps_0534.py` from the brief without seeing the code (D): no
+fault found; it noted that a step-1 picture shows base-only fasteners as "new" and that joins stay within one round
+(both as designed). A, B, C done by the worker.
 
 **Open points / follow-up tasks:**
+- On the test mill every way-cover section is a step of its own (36 steps < 60): a "same kind in a row" join could
+  make such pages shorter – owner's call.
+- Step texts (Q7) later, as picked.
+- The dumps `functions_dump.json`, `tour_dump_0585d3.json`, `pccheck_dump_0585d1.json` were re-written (`--write`).
