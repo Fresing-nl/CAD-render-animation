@@ -172,6 +172,28 @@ def painter(scene, t, brush: str | None = None, radius: float | None = None, str
                    hardness=o.hardness, spacing=o.spacing, slot=o.slot, edge_noise=o.edge_noise, target=target)
 
 
+def timed_stroke(scene, points, brush=None, radius=None, strength=None) -> tuple:
+    """A stroke as the brush tool makes it, one mouse point at a time: its dabs, the changed tiles written and the
+    scene updated after each point (what one mouse move costs). For the PC check: (dabs, the ms each dab cost with
+    its tiles – the mean, the largest). No undo step."""
+    import time as _time
+    t = terrain(scene)
+    if t is None:
+        raise T.TerrainError("There is no terrain yet: Make terrain first")
+    pts = [(float(p[0]), float(p[1])) for p in points]
+    pa = painter(scene, t, brush, radius, strength, press=pts[0] if pts else None)
+    per = []
+    for x, y in pts:
+        t0 = _time.perf_counter()
+        before = pa.dabs
+        pa.stroke.to(x, y, 1.0)
+        _mt().update(scene)
+        bpy.context.view_layer.update()
+        if pa.dabs > before:
+            per.append((_time.perf_counter() - t0) * 1000.0 / (pa.dabs - before))
+    return pa.dabs, (sum(per) / len(per) if per else 0.0), (max(per) if per else 0.0)
+
+
 def brush_stroke(scene, points, brush=None, radius=None, strength=None, pressures=None, target=None) -> int:
     """One stroke along ``points`` [(x, y), …] in metres, as the brush tool does it with a mouse; the page's settings
     unless given (``brush`` one of ``BRUSHES``; ``pressures`` one per point, 0 … 1). The dabs lie every Spacing × radius
@@ -217,8 +239,8 @@ def frame_on_terrain(scene) -> None:
 
 class FRESING_OT_terrain_make(bpy.types.Operator):
     """Makes the ground round the machine at the Size and Detail picked above, flat at the machine's floor with a level
-    pad under the machine. Then shape it with Hills… and the brushes, and paint it. Making it again replaces it
-    (Ctrl+Z brings the old one back)"""
+    pad under the machine; the background's own floor goes (a studio background becomes the sky). Then shape it with
+    Hills… and the brushes, and paint it. Making it again replaces it (Ctrl+Z brings the old one back)"""
 
     bl_idname = "fresing.terrain_make"
     bl_label = "Make terrain"
@@ -232,9 +254,11 @@ class FRESING_OT_terrain_make(bpy.types.Operator):
             t = _mt().make(scene, w, d, float(o.step))
         except T.TerrainError as exc:
             return _report_error(self, exc)
+        floor = _mt().take_the_floor(scene)
         text = _mt().summary(scene) or f"{units.show(w, 'distance')} × {units.show(d, 'distance')}"
         warn = t.warning() if t is not None else ""
-        self.report({"WARNING"} if warn else {"INFO"}, f"Terrain made: {text}" + (f". {warn}" if warn else ""))
+        self.report({"WARNING"} if warn else {"INFO"}, f"Terrain made: {text}" + (f"; {floor}" if floor else "")
+                    + (f". {warn}" if warn else ""))
         if maker_window.window() is not None:
             frame_on_terrain(scene)
         maker_window.redraw()

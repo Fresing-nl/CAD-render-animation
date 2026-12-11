@@ -616,10 +616,27 @@ def summary(scene) -> str:
 
 # ------------------------------------------------------------------------------------------ tour / PC check
 
+def take_the_floor(scene) -> str:
+    """The terrain is the floor now: the background's own floor (an invisible shadow floor or a solid one at the
+    machine's floor level) would cut through every hill and hollow, so it is switched off, and a studio background
+    (a plain colour, see-through) becomes the open sky. Other backgrounds (360° photo, sea, halls) are the user's
+    choice and stay. Returns what was changed, in words ('' when nothing)."""
+    s = scene.fresing
+    said = []
+    if s.floor != "NONE":
+        s.floor = "NONE"
+        said.append("the background's floor is off (the terrain is the floor now)")
+    if s.background in ("COLOR", "TRANSPARENT"):
+        s.background = "SKY"
+        said.append("the background is the open sky")
+    return "; ".join(said)
+
+
 def set_up_test(scene) -> T.Terrain:
     """The tour's / PC check's terrain: 120 m at 0.5 m round the model, hills kept flat round the machine, the pad,
     painted gravel, grass and sand patches and one raise stroke."""
     t = make(scene, 120.0, 120.0, 0.5)
+    take_the_floor(scene)
     cx, cy = _middle(t)
     st = t.stamp(PAD)
     reach = 0.0
@@ -647,6 +664,16 @@ def check_test(scene) -> tuple:
     hs = t.height(np.array([cx, cx - 40.0, cx]), np.array([cy, cy - 40.0, cy + 36.0]))
     sums = tuple(round(float(t.paint[k].sum(dtype=np.float64)), 2) for k in range(T.SLOTS))
     return (t.points,) + tuple(int(round(float(h) * 1000)) for h in hs) + sums
+
+
+def check_text(scene) -> str:
+    """``check_test`` in words, for the tour stop and the PC check; raises when there is no terrain."""
+    got = check_test(scene)
+    if not got:
+        raise RuntimeError("there is no terrain round the model")
+    t = current(scene)
+    painted = ", ".join(f"{t.slots[k].kind} {v:g}" for k, v in enumerate(got[4:]) if v)
+    return (f"{got[0]:,} points; heights {got[1]} / {got[2]} / {got[3]} mm; painted (points' shares): {painted}")
 
 
 # ---------------------------------------------------------------------------------------------------- saving

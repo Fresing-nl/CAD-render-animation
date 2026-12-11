@@ -12467,21 +12467,20 @@ def maker_terrain(ctx):
     t0 = _time.perf_counter()
     t = M.set_up_test(scene)
     ctx.metric("terrain.make", _time.perf_counter() - t0, "s")
-    note = M.check_test(scene)
+    note = M.check_text(scene)
     _check(not M.pad_off(scene), "the crane stands off its pad right after the terrain was made")
     x0, y0, x1, y1 = t.rect
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     path = [(cx + 20.0 + 0.5 * i, cy - 20.0 + 0.25 * i) for i in range(40)]
     v0 = t.version
-    t1 = _time.perf_counter()
-    dabs = O.brush_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
-    per = (_time.perf_counter() - t1) / max(1, dabs)
+    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
     _check(dabs > 3 and M.current(scene).version > v0, f"the raise stroke made {dabs} touches and changed nothing")
-    ctx.metric("terrain.raise_touch", per * 1000.0, "ms")
-    t1 = _time.perf_counter()
-    dabs = O.brush_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT", radius=5.0,
-                          strength=1.0)
-    ctx.metric("terrain.paint_touch", (_time.perf_counter() - t1) / max(1, dabs) * 1000.0, "ms")
+    ctx.metric("terrain.raise_touch", per, "ms")
+    ctx.metric("terrain.raise_touch_max", worst, "ms")
+    pd, pper, _w = O.timed_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT",
+                                  radius=5.0, strength=1.0)
+    _check(pd > 3, f"the paint stroke made {pd} touches")
+    ctx.metric("terrain.paint_touch", pper, "ms")
     maker_map.refresh(scene)
     pic = maker_map.picture(scene)
     _check(pic is not None and pic.shape[:2] == M.current(scene).shape, "the Map view made no picture of the ground")
@@ -12508,7 +12507,7 @@ def maker_terrain(ctx):
     pic_path = os.path.join(ctx.work, "maker_terrain.png")
     info = render.render_still(scene, s, "draft", filepath=pic_path)
     ctx.picture(pic_path, "maker_terrain", "The ground round the test crane (processor, draft)", model_check=False)
-    return (f"{note}; a raise touch {per * 1000:.1f} ms with its tiles; project {size:.1f} MB; "
+    return (f"{note}; a raise touch {per:.1f} ms with its tiles (paint {pper:.1f} ms); project {size:.1f} MB; "
             f"render {info['seconds']} s")
 
 

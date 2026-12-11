@@ -1446,13 +1446,12 @@ def heavy_terrain(ctx):
     x0, y0, x1, y1 = t.rect
     cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
     path = [(cx + 40.0 + 2.0 * i, cy + 30.0) for i in range(20)]
-    t0 = time.perf_counter()
-    dabs = O.brush_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6)
-    per = (time.perf_counter() - t0) / max(1, dabs) * 1000.0
+    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6)
+    _check(dabs >= 10, f"the raise stroke made only {dabs} touches")
     ctx.metric("raise touch", per, "ms")
-    t0 = time.perf_counter()
-    pd = O.brush_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0)
-    ctx.metric("paint touch", (time.perf_counter() - t0) / max(1, pd) * 1000.0, "ms")
+    ctx.metric("raise touch, slowest", worst, "ms")
+    _pd, pper, _w = O.timed_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0)
+    ctx.metric("paint touch", pper, "ms")
     path_blend = os.path.join(ctx.work, "heavy_terrain.blend")
     t0 = time.time()
     bpy.ops.wm.save_as_mainfile(filepath=path_blend)
@@ -1465,7 +1464,8 @@ def heavy_terrain(ctx):
     ctx.metric("reopen", time.time() - t0, "s")
     _check(back is not None and back.points == t.points, "the ground did not come back whole when the project opened")
     _memory(ctx)
-    return (f"{side:.0f} m at 1 m ({t.points:,} points): a raise touch {per:.1f} ms with its tiles, "
+    return (f"{side:.0f} m at 1 m ({t.points:,} points): a raise touch {per:.1f} ms with its tiles (paint "
+            f"{pper:.1f} ms), "
             f"project {size:.1f} MB")
 
 
