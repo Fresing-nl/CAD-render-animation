@@ -6036,6 +6036,32 @@ line and the button **Use the Open sea**, which sets it up.
 The line under them says what the vessel does over 2 minutes ("roll ±1.5° (every 11 s) …"); the panel's header
 shows "Calm · roll ±1.5°" or "Off".
 
+<a id="vessel-on-type"></a>
+**On an ocean type** (Background & surroundings > Sea: North Sea, Atlantic swell, Storm …) the vessel moves with
+**that** sea – its own waves, its own swells, its current – not with Calm or Rough:
+
+- **Sea** shows the ocean type, and **Waves from** is the sea's own "Waves from": the waves come from the bow, the
+  bow quarter, the side, the stern quarter or astern, seen from the vessel. It is **one setting** in two places –
+  turning it here turns the sea's waves, and the other way round. An angle that is none of the five shows as "Own
+  angle 30°".
+- The motion grows with the sea by itself. On the 124 m reference hull (peaks over 10 minutes, worked out by the
+  app, not measured on a real vessel): **Harbour, Fjord, Lake** practically still (under 0.05°, a few mm),
+  **North Sea** at the bow quarter about ±2° roll and ±0.4 m heave, **Atlantic swell** in a beam sea about ±5°,
+  **Storm** about ±11°, **Severe North Sea storm** in a beam sea about ±17° roll and ±5.7 m heave (the roll is damped
+  more the further the vessel rolls, as bilge keels do).
+- **The vessel's size counts.** A long hull ignores short waves, and a small hull rocks quicker (its roll and pitch
+  periods get shorter with its width and length). In a harbour a 124 m ship lies still while a 10 m boat rolls
+  about ±1° and rises and falls about ±5 cm in the waves that come into the basin. Set the size in the fold
+  **Vessel** (Length, Beam; down to 5 m × 2 m on an ocean type). The **Roll period** you set is for a vessel 28 m
+  wide or wider; a narrower one rolls quicker by itself.
+- No swell is added: the type's own swells move the vessel. With **Height for the picture** above 100 % the vessel
+  rides the taller waves as drawn.
+- Changing the type, Hs, Tp, Waves from, a swell or the current moves the vessel at once; a built animation's hoses,
+  sea cables and riding cameras are worked out again for it. Foam, colours, ripples and the like change nothing of
+  the motion.
+
+An older project on Calm / Rough / From the wind moves exactly as before.
+
 The vessel rises when a wave crest passes under it: it moves on the same waves the sea shows. With vessel motion on
 the sea gets a long, low swell (with Detail **Detailed** you see it near the machine); switched off, the sea is
 exactly as before.

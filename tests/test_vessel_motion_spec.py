@@ -1,8 +1,8 @@
-"""Prep 0403 (prototype, branch prep/0403-sea-s3 only): the vessel on a Spec's sea – ``core.vessel_motion.spec_motion``.
+"""Task 0403: the vessel on an ocean type's sea – ``core.vessel_motion.spec_motion`` (from prep 0403's prototype).
 
-Written from the prep's design (tasks/0403_prep/DESIGN.md): one set of hull gains gives today's tables back, the motion
-grows with Hs, a harbour barely moves the vessel, a storm's roll stays in reason, a current's Doppler reaches the
-vessel, and today's Calm / Rough are untouched."""
+One set of hull gains gives today's tables back, the motion grows with Hs, a harbour leaves a big ship still and rocks
+a small boat (owner, 11 Dec 2026), a storm's roll stays in reason, a current's Doppler reaches the vessel, the heave
+follows the drawn water, and today's Calm / Rough are untouched."""
 import math
 import os
 import sys
@@ -35,9 +35,13 @@ def _peaks(spec, length=REF[0], beam=REF[1]):
 
 
 def test_the_gains_are_the_ones_the_reference_sea_gives():
+    """Roll and pitch: the reference sea's calibration; heave 1.0 on purpose (the hull rides the drawn water), where
+    the table alone would give 0.892."""
     g = V.spec_gains()
-    for ch in ("roll", "pitch", "heave"):
+    for ch in ("roll", "pitch"):
         assert g[ch] == pytest.approx(V.SPEC_GAINS[ch], abs=0.002)
+    assert g["heave"] == pytest.approx(0.892, abs=0.002)
+    assert V.SPEC_GAINS["heave"] == 1.0
 
 
 @pytest.mark.parametrize("state", ["CALM", "ROUGH"])
@@ -96,3 +100,127 @@ def test_five_number_rows_are_deep_water():
     a = V.raw_rows(rows5, *REF)
     b = V.raw_rows(rows6, *REF)
     assert [t[1] for t in a.heave.terms] == pytest.approx([t[1] for t in b.heave.terms])
+
+
+# ---- task 0403 (the build) -----------------------------------------------------------------------------------------
+
+HULLS = ((10.0, 3.5), (25.0, 7.0), (60.0, 15.0), (124.0, 28.0))
+
+
+def _peaks_hull(spec, length, beam):
+    m, _z = V.spec_motion(S.sines(spec), length, beam)
+    return V.measure(m, V.WINDOW, 0.05)
+
+
+def test_natural_periods_follow_the_size():
+    assert V.natural_periods(124.0, 28.0, 11.0) == (pytest.approx(11.0), pytest.approx(V.PITCH_PERIOD))
+    assert V.natural_periods(200.0, 40.0, 11.0) == (pytest.approx(11.0), pytest.approx(V.PITCH_PERIOD))
+    roll, pitch = V.natural_periods(10.0, 3.5, 11.0)
+    assert roll == pytest.approx(11.0 * math.sqrt(3.5 / 28.0))          # ~3.9 s: a small boat rolls quickly
+    assert pitch == pytest.approx(V.PITCH_PERIOD * math.sqrt(10.0 / 60.0))
+
+
+def test_in_a_harbour_a_big_ship_lies_still_and_a_small_boat_moves():
+    """Owner, 11 Dec 2026 (Q2): 'depending on vessel size'. 124 m: <= ~0.05° roll, a few cm heave; 10 m: a visible,
+    calm movement – about a degree of roll in the waves that come into the basin, its heave as high as they are."""
+    for frm in (0.0, 45.0, 90.0):
+        spec = _type("HARBOUR", from_deg=frm)
+        big = _peaks_hull(spec, 124.0, 28.0)
+        small = _peaks_hull(spec, 10.0, 3.5)
+        assert big["roll"] <= 0.05 and big["heave"] <= 0.03, (frm, big)
+        assert 0.5 <= small["roll"] <= 3.0 and 0.03 <= small["heave"] <= 0.12, (frm, small)
+        assert small["roll"] > 20 * max(big["roll"], 1e-3)
+
+
+def test_the_motion_shrinks_with_the_hull_in_sheltered_water():
+    for tid in ("HARBOUR", "LAKE", "FJORD"):
+        rolls = [_peaks_hull(_type(tid, from_deg=90.0), L, B)["roll"] for L, B in HULLS]
+        assert rolls[0] >= rolls[-1], (tid, rolls)
+        assert rolls[-1] < 0.05, (tid, rolls)
+
+
+@pytest.mark.parametrize("tid,frm,lo,hi", [
+    ("NORTH_SEA", 45.0, 2.1, 2.1), ("ATLANTIC", 90.0, 5.5, 5.5), ("STORM", 45.0, 10.9, 10.9),
+    ("SEVERE_STORM", 90.0, 12.0, 25.0)])
+def test_the_types_roll_as_the_prep_measured(tid, frm, lo, hi):
+    """Test ranges from the prep's table (124 x 28 m, peaks over 10 minutes) +-15 %; the severe storm's beam sea under
+    25° (the brief)."""
+    p = _peaks(_type(tid, from_deg=frm))
+    assert lo * 0.85 <= p["roll"] <= hi * 1.15, (tid, p["roll"])
+
+
+def test_the_heave_rides_the_drawn_water():
+    """The rig's heave against the drawn sea (its crest push in) averaged over the waterline rectangle: within 10 %
+    rms over 2 minutes, North Sea and Storm (the brief's check; with the table's heave gain 0.892 it was 12–13 %)."""
+    import numpy as np
+    L, B = REF
+    xs, ys = np.meshgrid(np.linspace(-L / 2, L / 2, 97), np.linspace(-B / 2, B / 2, 23))
+    t = np.arange(0.0, 120.0, 0.5)
+    for tid in ("NORTH_SEA", "STORM"):
+        d = S.drawn(_type(tid))
+        m, _z = V.spec_motion(list(d.rows), L, B, lam=d.lam)
+        avg = np.array([float(np.mean(d.height(xs, ys, ti))) for ti in t])
+        rig = m.heave.value(t)
+        err = float(np.sqrt(np.mean((rig - avg) ** 2)) / np.sqrt(np.mean((avg - avg.mean()) ** 2)))
+        print(tid, round(err, 3))
+        assert err < 0.10, (tid, err)
+
+
+def test_set_down_is_the_drawn_seas_mean():
+    import numpy as np
+    d = S.drawn(_type("STORM"))
+    rng = np.random.default_rng(1)
+    x, y = rng.uniform(-2000, 2000, 8000), rng.uniform(-2000, 2000, 8000)
+    m = np.mean([np.mean(d.height(x, y, t)) for t in (0.0, 40.0)])
+    assert V.set_down(d.rows, d.lam) == pytest.approx(m, abs=0.02)
+    assert V.set_down(d.rows, 0.0) == 0.0
+
+
+def test_the_rig_key_of_custom_is_unchanged():
+    st = V.Settings(state="ROUGH", heading="BEAM", bow_az=0.0)
+    assert V.key(st) == ("v2|ROUGH|BEAM|1.0000|124.000|28.000|11.000|0.000|0.000|bow0")
+    st2 = V.Settings(state="ROUGH", heading="BEAM", bow_az=0.0, sea="abcd1234")
+    assert V.key(st2) == V.key(st) + "|seaabcd1234|v3"
+
+
+def test_heading_and_waves_from():
+    assert V.heading_of_deg(45.0) == "BOW" and V.heading_of_deg(-45.0) == "BOW"
+    assert V.heading_of_deg(180.0) == "FOLLOWING" and V.heading_of_deg(-180.0) == "FOLLOWING"
+    assert V.heading_of_deg(30.0) is None
+    for h, deg in V.HEADING_DEG.items():
+        assert V.heading_of_deg(deg) == h
+
+
+def test_turned_turns_every_direction():
+    spec = _type("NORTH_SEA")
+    assert S.turned(spec, 0.0) is spec and S.turned(spec, 360.0) is spec
+    t = S.turned(spec, 180.0)
+    assert t.toward == pytest.approx(S._wrap_deg(spec.toward + 180.0))
+    assert t.current[1] == pytest.approx(S._wrap_deg(spec.current[1] + 180.0)) and t.current[0] == spec.current[0]
+    for a, b in zip(spec.swells, t.swells):
+        assert b.toward == pytest.approx(S._wrap_deg(a.toward + 180.0)) and b.hs == a.hs
+    # turned there and back: the same sea
+    back = S.turned(t, -180.0)
+    assert S.motion_key(back) == S.motion_key(spec)
+
+
+def test_bow_either_way_gives_the_same_motion_seen_from_the_vessel():
+    """Bow at -x (types' own frame) and at +x (the Spec turned by 180°): the same motion, the hull turned too."""
+    spec = _type("NORTH_SEA", from_deg=60.0)
+    a = V.measure(V.spec_motion(S.sines(spec), *REF)[0], 300.0, 0.05)
+    b = V.measure(V.spec_motion(S.sines(S.turned(spec, 180.0)), *REF)[0], 300.0, 0.05)
+    for ch in ("roll", "pitch", "heave"):
+        assert b[ch] == pytest.approx(a[ch], rel=1e-6, abs=1e-9)
+
+
+def test_motion_key_ignores_the_looks():
+    spec = _type("NORTH_SEA")
+    from dataclasses import replace
+    k = S.motion_key(spec)
+    assert S.motion_key(None) == ""
+    for look in (dict(chop=0.1), dict(ripples=0.3), dict(foam=0.2), dict(wind_bft=8.0),
+                 dict(colours=((0.1, 0.1, 0.1), (0.2, 0.2, 0.2)))):
+        assert S.motion_key(replace(spec, **look)) == k, look
+    for moves in (dict(hs=3.0), dict(tp=8.0), dict(toward=10.0), dict(current=(1.0, 20.0)), dict(height_scale=2.0),
+                  dict(depth=20.0), dict(seed=5)):
+        assert S.motion_key(replace(spec, **moves)) != k, moves

@@ -4479,7 +4479,25 @@ def water_key(scene) -> str:
     s = scene.fresing
     own = sorted([str(it.name), round(float(paths_sea.depth(scene, it)), 6)]
                  for it in s.cables if it.enabled and it.b_kind == "SEA")
-    return json.dumps([round(float(s.water_level), 6), round(float(s.sea_depth), 6), own])
+    key = [round(float(s.water_level), 6), round(float(s.sea_depth), 6), own]
+    cur = _current_key(s)                 # task 0403: the ocean type's current leans the span (none: the key as before)
+    if cur:
+        key.append(cur)
+    return json.dumps(key)
+
+
+def _current_key(s) -> list:
+    """[ux, uy] (m/s, 2 decimals, world) of the sea's current, or [] for none (Custom, or a type without a current)."""
+    from ..core import sea as sea_core
+    from . import surroundings
+    try:
+        spec = surroundings.sea_spec(s)
+    except Exception:          # (an older project being read)
+        return []
+    if spec is None or abs(float(spec.current[0])) < 1e-6:
+        return []
+    ux, uy = sea_core.current_vector(spec)
+    return [round(float(ux), 2), round(float(uy), 2)]
 
 
 def sea_moved(scene) -> bool:

@@ -299,7 +299,10 @@ def motion(st: Settings, sea_waves: list[Wave]) -> Motion:
 # that come into the basin. Custom (Calm / Rough / From the wind) keeps ``motion`` and its tables.
 
 ROLL_GROWTH = 1.0
-SPEC_GAINS = dict(roll=0.727, pitch=0.473, heave=0.892)    # (prep 0403: Rough + its swell, 124 m, Bow quarter)
+# roll and pitch: prep 0403's calibration (Rough + its swell, 124 m, Bow quarter, to its table: ``spec_gains``); heave
+# 1.0: the hull rides the drawn water (the brief: within 10 % rms of the drawn sea averaged over the waterline – with
+# the table's 0.892 it was 12–13 % off; the tables still hold: Rough 1.34 m, Calm 0.31 m)
+SPEC_GAINS = dict(roll=0.727, pitch=0.473, heave=1.0)
 SPEC_MIN = (5.0, 2.0)            # m: the smallest hull on a Spec (the panel's own limits)
 PITCH_FROM = 60.0                # m: hulls this long and longer pitch with PITCH_PERIOD
 
@@ -342,10 +345,19 @@ def two_sigma(ch: Channel) -> float:
     return 2.0 * math.sqrt(sum(a * a for a, _w, _p in ch.terms) / 2.0)
 
 
+def set_down(rows, lam: float) -> float:
+    """The drawn sea's mean level (m) where the crest push ``lam`` sharpens the crests: -lam x sum(k a^2) / 2 (a pushed
+    surface stands that much lower on average; the North Sea type 4 cm, Storm 22 cm, measured the same)."""
+    if not lam:
+        return 0.0
+    return -float(lam) * sum(float(r[3]) * float(r[0]) ** 2 for r in rows) / 2.0
+
+
 def spec_motion(rows, length: float, beam: float, centre=(0.0, 0.0), roll_period: float = 11.0,
-                strength: float = 1.0, gains: dict | None = None) -> tuple[Motion, float]:
+                strength: float = 1.0, gains: dict | None = None, lam: float = 0.0) -> tuple[Motion, float]:
     """The vessel on a Spec's sea: (motion, the roll damping used). The roll damping is found by fixed-point steps;
-    the natural periods follow the hull's size (``natural_periods``)."""
+    the natural periods follow the hull's size (``natural_periods``); ``lam`` = the sea's crest push: the heave's
+    middle is the drawn water's mean level (``set_down``)."""
     g = SPEC_GAINS if gains is None else gains
     length, beam = max(float(length), SPEC_MIN[0]), max(float(beam), SPEC_MIN[1])
     t_roll, t_pitch = natural_periods(length, beam, roll_period)
@@ -358,8 +370,8 @@ def spec_motion(rows, length: float, beam: float, centre=(0.0, 0.0), roll_period
         z = 0.5 * (z + z_new)
         m = raw_rows(rows, length, beam, centre, t_roll, z, t_pitch)
     k = max(0.0, float(strength))
-    return Motion(m.heave.scaled(g["heave"] * k).trimmed(), m.roll.scaled(g["roll"] * k).trimmed(),
-                  m.pitch.scaled(g["pitch"] * k).trimmed()), z
+    return Motion(m.heave.scaled(g["heave"] * k, base=set_down(rows, lam) * k).trimmed(),
+                  m.roll.scaled(g["roll"] * k).trimmed(), m.pitch.scaled(g["pitch"] * k).trimmed()), z
 
 
 def spec_gains(length: float = REFERENCE_SIZE[0], beam: float = REFERENCE_SIZE[1]) -> dict:

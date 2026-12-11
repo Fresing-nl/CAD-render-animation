@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import bpy
 
-from . import sea_settings
 from . import vessel_motion, vessel_work
 from .ui import (_has_model, _Panel, fold, gap, header_status, hint, list_rows, missing, split_props, steps, where,
                  wrap)
@@ -61,20 +60,23 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
         # -- the sea and how much it moves the vessel
         gap(layout)
         col = split_props(layout)
-        if s.sea.type != "CUSTOM":                          # task 0402: an ocean type is drawn; the motion still
-            col.prop(s.sea, "type", text="Sea")              # follows Calm / Rough / From the wind (S3, task 0403)
-            col.prop(s, "sea_state", text="Moves as")
+        if s.sea.type != "CUSTOM":                          # task 0403: the vessel moves by the ocean type's sea
+            col.prop(s.sea, "type", text="Sea")
+            heading, deg = vessel_motion.waves_from(scene)
+            label = (vessel_motion.core.HEADINGS[heading][0] if heading is not None
+                     else f"Own angle {deg:.0f}°")
+            sp = col.split(factor=0.4, align=True)           # (as a split property row: the label on the left)
+            lab = sp.row()
+            lab.alignment = "RIGHT"
+            lab.label(text="Waves from")
+            sp.operator_menu_enum("fresing.vessel_waves_from", "heading", text=label)
         else:
             col.prop(s, "sea_state", text="Sea")            # a drop-down: side by side "From the wind" is cut off
-        from .ops_scene import draw_start_scene             # Build puts the start scene's sea back (task 0160)
-        draw_start_scene(col, context, ["sea_state"])
-        col.prop(v, "heading", text="Waves from")
+            from .ops_scene import draw_start_scene         # Build puts the start scene's sea back (task 0160)
+            draw_start_scene(col, context, ["sea_state"])
+            col.prop(v, "heading", text="Waves from")
         col.prop(v, "strength", text="Strength")
         text = vessel_motion.words(scene)
-        if s.sea.type != "CUSTOM":
-            text = (f"The sea is drawn as '{sea_settings.title(scene)}'; the vessel still moves as "
-                    f"'{s.sea_state.title() if s.sea_state != 'WIND' else 'From the wind'}' until a later version. "
-                    + (text or ""))
         if text:
             wrap(layout, context, text, icon="INFO")
         if s.env_detail != "DETAILED":
