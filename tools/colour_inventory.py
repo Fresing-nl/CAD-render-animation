@@ -93,7 +93,7 @@ PLACES = {
         "argument (panel + row colours read from the theme) and 'darker until it reads'. notes() says 'Dark on the dark panel'."),
     B + "app_colour.py": row("Writes the app colour into 21 theme fields (accent #4772B3 fields); theme_colour() reads one",
         "theme accent only", "partly", ASKS,
-        "Prep 0549a prototype: shades() and apply() ask ui_colours (the ground is in apply's key). Was: " "set_theme() only touches the accent fields, so a light preset keeps its greys. Needs the light preset's accent "
+        "Task 0549a P0: shades() and apply() ask ui_colours (the ground is in apply's key). Was: " "set_theme() only touches the accent fields, so a light preset keeps its greys. Needs the light preset's accent "
         "fields checked (inner_sel / wcol_* text on the accent = white: `fill` already guarantees 4.5:1 with white). "
         "Quit writes the theme into the install's plain Blender prefs (l.12): a light user theme must not be overwritten."),
     # --- 3D-view overlays (gpu) ------------------------------------------------------------------------------------
@@ -139,37 +139,37 @@ PLACES = {
     B + "highlight.py": row("Lesson highlight: reads the side panel's PIXELS (fb.read_color l.882) for marker colours "
         "(255,0,255 / 255,255,0 / 0,255,255 / 0,0,255 / 0,255,0, l.64), covers them with the pixel 3 px to their left (_cover l.743), "
         "draws GREEN/app glow + arrow, dims with CHARCOAL #1A2027 (l.50, 783); marker icons made as PNGs (l.516-545)",
-        "on the side panel", "partly", LIGHT,
-        "Marker finding is independent of the panel grey (full/empty channels, NEAR bits), and _cover copies the ground left of it, so it works on any grey. "
+        "on the side panel", "partly", ASKS,
+        "Task 0549a P1: the dim sheet asks palette().dim; the finder is tested on a light ground (#B3B3B3). Was: Marker finding is independent of the panel grey (full/empty channels, NEAR bits), and _cover copies the ground left of it, so it works on any grey. "
         "Risks on Light: (1) greyed-button test ('two channels within 6, 40 above the third') matches blends of a marker with a LIGHT grey and "
         "light blue/cyan/yellow parts of a light theme; colours.greyed_like() was tuned on the dark grey; (2) the CHARCOAL dim sheet over a light panel "
         "reads as a dark curtain (alpha) - acceptable but should be checked; (3) a light theme's own pure-ish yellow/cyan icons could match 'field'/'header' markers. "
         "tests/test_highlight.py hard-codes GROUND (48,48,48)."),
     B + "hub_progress.py": row("Learning-hub progress card: own dark box BG (0.12) / EDGE / TEXT 0.92 / GREY / BAR_BG / BTN / BTN_MAIN blue / RED (l.31-40)",
-        "draws its own dark box", "yes", TAKE,
-        "Window-sized card drawn with gpu+blf over the app: a dark box on a light UI looks foreign and its blue buttons are fixed "
+        "draws its own dark box", "yes", ASKS,
+        "Task 0549a P1: palette().box(...) – the theme's menu greys on a light ground. Was: Window-sized card drawn with gpu+blf over the app: a dark box on a light UI looks foreign and its blue buttons are fixed "
         "(BAR (0.20,0.52,0.92), BTN_MAIN) instead of the app colour. Take BG/EDGE/TEXT from the theme (or a light variant)."),
     B + "place_popups.py": row("Unlock / Lock-again popups: own dark box BG (0.12) / EDGE / TEXT 0.93 / GREY / BTN / BTN_MAIN (l.42-49)",
-        "draws its own dark box", "yes", TAKE,
-        "Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
+        "draws its own dark box", "yes", ASKS,
+        "Task 0549a P1: palette().box(...). Was: Same family as hub_progress.py; BTN_MAIN follows the app colour (main_colours), BG/EDGE/TEXT/BTN/GREY fixed dark."),
     B + "callouts.py": row("Label boxes for renders/videos: measures text with blf (l.263-270); colours come from the brand kit", "n/a", "no", OUT_,
         "Burned into renders and videos (brand look). The 3D-view preview of labels is not drawn with gpu here."),
     B + "make_icons.py": row("Registers Make's large icons (bpy.app.icons.new_triangles) from core/make_icons.py; accent = app colour's `icon` shade",
         "icon/picture", "yes", ASKS,
-        "Prep 0549a prototype: accent + ink from ui_colours.palette(). Was: " "See core/make_icons.py: the non-coloured parts are INK 225 grey."),
+        "Task 0549a P0: accent + ink from ui_colours.palette(). Was: " "See core/make_icons.py: the non-coloured parts are INK 225 grey."),
     K + "make_icons.py": row("Make's icons drawn as triangles: INK (225,225,225) for every non-coloured part (l.20) + one ACCENT detail (l.21)",
         "icon/picture", "yes", ASKS,
-        "Prep 0549a prototype: icon(key, accent, ink). Was: " "INK is Blender's dark-theme icon grey: light grey/white shapes vanish on a ~#C8C8C8-#E0E0E0 panel. Needs a dark INK (e.g. ~#202020) "
+        "Task 0549a P0: icon(key, accent, ink). Was: " "INK is Blender's dark-theme icon grey: light grey/white shapes vanish on a ~#C8C8C8-#E0E0E0 panel. Needs a dark INK (e.g. ~#202020) "
         "and the accent `icon` shade darkened for a light ground; icons are made once at register: remake them when the theme changes "
         "(make_icons.remake exists for the accent)."),
     B + "ui_settings.py": row("Colour swatches (16 px previews: colour + 0.08 near-black edge, l.182) and the Colours page (presets, own colour pickers)",
         "icon/picture", "partly", FINE,
         "Swatches carry their own dark edge: read on both. The page's text comes from the theme; MEANING_LINE text only. The Settings tab list is theme."),
     B + "ui_setup.py": row("Set-up window's tick icon: GREEN (0.36,0.74,0.22) 'a little lighter: it has to read on the dark panel' (l.42), made as a preview (l.62-78)",
-        "icon/picture", "yes", LIGHT, "Light green tick on a light panel is weak; darken for Light (~0.2,0.55,0.12) or use the app colour's `line`."),
+        "icon/picture", "yes", ASKS, "Task 0549a P1: palette().tick, the preview made again when it changes. Was: Light green tick on a light panel is weak; darken for Light (~0.2,0.55,0.12) or use the app colour's `line`."),
     B + "ui_topbar.py": row("Top bar's Fr mark = brand/fresing-render-mark_reversed_128px.png ('reversed mark that reads on the dark top bar', l.100-120)",
         "icon/picture", "yes", ASKS,
-        "Prep 0549a prototype: palette().mark picks the reversed or the colour mark. Was: " "The reversed mark is a near-white picture (mean ~0.95 on white flatten): invisible on a light top bar. Needs the normal (dark) mark file for Light."),
+        "Task 0549a P0: palette().mark picks the reversed or the colour mark. Was: " "The reversed mark is a near-white picture (mean ~0.95 on white flatten): invisible on a light top bar. Needs the normal (dark) mark file for Light."),
     B + "about.py": row("About window logo = fresing-logo_full_colour_2400px.png (l.51) + a red box for problems", "icon/picture", "partly", FINE,
         "The full-colour logo is dark (charcoal + green, mean ~0.05) and has transparency: it is the one that fits a LIGHT ground and is weak on the dark panel today."),
     B + "ui_weather.py": row("Weather preset thumbnails (rendered pictures, previews)", "icon/picture", "no", FINE, "Photo-like pictures with their own colours."),
@@ -225,8 +225,8 @@ PLACES = {
     B + "ui_colours.py": row("Reads the ground from the theme (9 fields), keeps the palette", "all", "no", ASKS, "Task 0549a."),
     B + "anim_bars.py": row("Step bars on the time line: GREY (0.52,0.52,0.52,0.50) l.33, selected = app base 0.70 (l.217-220), "
         "hover outline white 0.9 (l.265), handles white 0.55 / 0.30 (l.262), names white 0.95 (l.292), hint 0.85 grey (l.307)",
-        "on the time line", "yes", LIGHT,
-        "Half see-through grey bars come out light on a light time line and the white names on them fail; the hint has no "
+        "on the time line", "yes", ASKS,
+        "Task 0549a P3: asks ui_colours (Dark unchanged). Was: Half see-through grey bars come out light on a light time line and the white names on them fail; the hint has no "
         "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
@@ -234,8 +234,8 @@ PLACES = {
         "draws its own dark box", "no", OUT_, "Shows what the video will hold: never follows the theme."),
     B + "gear_nodes.py": row("Gear canvas: node body / text / line read from the theme (_theme l.806-815); DOT, AMBER, RED as text "
         "(l.~820, 1231); tip boxes (0.10,0.10,0.11,0.94) l.1266 and tooltip (0.08,0.08,0.09,0.95) l.1432 with white text",
-        "node canvas + own dark boxes", "partly", LIGHT,
-        "AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
+        "node canvas + own dark boxes", "partly", ASKS,
+        "Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
     B + "gear_window.py": row("Load window overlay: hover magenta / red with hover.DARK under-line, blue point discs with a DARK ring + "
@@ -246,8 +246,8 @@ PLACES = {
     B + "ops_from_project.py": row("Project-file thumbnails (previews, l.65-78)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "panels.py": row("Panel title rows; blf only measures text (l.400)", "on the side panel", "no", FINE, "Theme-driven."),
     B + "part_show.py": row("A row's parts: edges with a dark halo, label box #1A2027, 'Rest faded' SHEET (0.23,0.24,0.25,0.68) l.718",
-        "on the 3D view", "partly", TAKE,
-        "Edges and label read on any view; SHEET is the dark view's grey: on a light view it darkens instead of fading – take "
+        "on the 3D view", "partly", ASKS,
+        "Task 0549a P3: asks ui_colours (Dark unchanged). Was: Edges and label read on any view; SHEET is the dark view's grey: on a light view it darkens instead of fading – take "
         "the 3D view's ground (palette().ground.view3d)."),
     B + "render_pace.py": row("alert only (l.574)", "theme accent only", "no", FINE),
     B + "sea_detail.py": row("EXR bake tiles (pixels.foreach_set l.194)", "n/a", "no", OUT_, "Data."),
@@ -272,7 +272,7 @@ PLACES = {
         "on the 3D view", "no", FINE, "Dark edge and label box."),
     K + "lifting_pictures.py": row("Gear picture drawing, RIM (0.08,0.08,0.09) l.50", "icon/picture", "no", OUT_, "Content."),
     K + "part_show.py": row("EDGE_HALO / LABEL_BOX #1A2027, LABEL_TEXT 0.95, SHEET (0.23,0.24,0.25,0.68) l.269", "on the 3D view",
-        "partly", TAKE, "SHEET: see blender/part_show.py."),
+        "partly", FINE, "Task 0549a P3: SHEET stays the dark value; blender/part_show.py asks U.sheet. Was: SHEET: see blender/part_show.py."),
     # --- task 0549a, 11 Dec 2026: files that came after the prep ------------------------------------------------------
     B + "maker_window.py": row("Workshop maker's click help on the 3D view: orange line / rings, cyan snap ring, white label words "
         "without a backing (l.~249-270); the help text in a dark box", "on the 3D view", "partly", LIGHT,

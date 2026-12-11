@@ -26,7 +26,6 @@ from ..core import ui_colours as U
 # being dragged or scrubbed, and the frame the scrub shows.
 STATE = {"hover": None, "busy": None, "part": None, "mouse": None, "area": 0, "frame": None, "said": ""}
 
-# a sign per kind, drawn in the bar before its name (a draw handler cannot draw Blender's own icons)
 INK_NAME = (1.0, 1.0, 1.0, 0.95)       # names, today's
 INK_HANDLE = (1.0, 1.0, 1.0, 0.55)
 INK_END = (1.0, 1.0, 1.0, 0.30)
@@ -48,6 +47,7 @@ def ink(g=None) -> dict:
              ("hint", INK_HINT))}
 
 
+# a sign per kind, drawn in the bar before its name (a draw handler cannot draw Blender's own icons)
 KIND_SIGN = {"JOINT": "↻", "MOTOR": "⟳", "CYLINDER": "⇔", "MECHANISM": "⇕", "POSE": "◆", "CAMERA": "◉",
              "SHOW": "●", "HIDE": "○", "FADE_OUT": "◐", "FADE_IN": "◑", "GCODE": "≡", "SEQUENCE": "✣",
              "WEATHER": "☁", "CAD": "↺", "VESSEL": "≈", "LEAD": "▸"}
