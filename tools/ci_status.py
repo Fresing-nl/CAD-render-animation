@@ -1063,8 +1063,8 @@ def claim_when_free(args, now_fn=None, sleep=None, clock=None, api=None) -> int:
                 if status in (0, 1):
                     return status
         if clock() + QUEUE_POLL_S > end:
-            print(f"Still waiting ({status}). Call `--claim --when-free` again now (exit 2) – never end the turn while "
-                  "queued.")
+            print(f"Still waiting ({status}). Start `--claim --when-free` again now, the same way (exit 2; CLAUDE.md "
+                  "section 2: a background command, then end the turn).")
             return 2
         sleep(QUEUE_POLL_S)
 
@@ -1162,8 +1162,8 @@ def claim(args, now: datetime | None = None, queue_known: dict | None = None) ->
                     live.append(c)
             if live:
                 print("\n".join(describe_claims(live, now)))
-                print("Held by another task: do not merge main, do not raise the version, do not push code. Finish the "
-                      "report and the guide; check again with this command in about 15 minutes.")
+                print("Held by another task: do not merge main, do not raise the version, do not push code. Queue for "
+                      "it: `--claim --when-free` (CLAUDE.md section 2) takes it when it is your turn.")
                 return 1
             if mine and not others:
                 print("\n".join(describe_claims(claims, now)))

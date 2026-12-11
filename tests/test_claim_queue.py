@@ -178,7 +178,7 @@ def test_two_queued_sessions_take_the_claim_in_order(gh_repo, capsys):
     assert "Queued: task 0600" in capsys.readouterr().out
     assert _wait("0601", tm) == 2                                                 # B queues behind A
     out = capsys.readouterr().out
-    assert "Still waiting" in out and "never end the turn" in out
+    assert "Still waiting" in out and "start `--claim --when-free` again" in out.lower()
     assert [e["task"] for e in S.read_queue(gh_repo.main_file(S.QUEUE))] == ["0600", "0601"]
     assert S.claim(_args("0599", claim=False, unclaim=True), now=tm.now()) == 0   # C merged and gave it back
     assert _wait("0601", tm) == 2                                                 # free – but not B's turn
