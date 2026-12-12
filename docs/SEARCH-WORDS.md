@@ -23,7 +23,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
 | hall, shed, building, factory hall, walls, wall, draw walls | #workshop |
-| garage door, shutter, roller shutter, overhead door, up and over door, rolling door, gate opens, door opens | #maker-doors |
 | landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
 | raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground | #terrain-paint |
