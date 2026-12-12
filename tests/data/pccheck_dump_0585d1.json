@@ -3715,13 +3715,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (12 steps: joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "0c760b16a2adb2b5"
+   "code": "505eed6909fa2bc0"
   },
   {
    "id": "assets.small",

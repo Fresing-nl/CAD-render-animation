@@ -19,7 +19,7 @@ Show me from the learning list's hook, Back, saving half-way and going on, the c
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "lesson",
-    "checks": 43,
+    "checks": 44,
     "run": "app",
     "about": ('Real app: lessons – Fresing > Learn…, Build it yourself on the crane by clicking where the highlight '
               'points and Do it for me, a step done another way, Show me from the learning list at its step, Back, '
@@ -334,6 +334,7 @@ def s_stop_playing():
 _do_step(10)
 _click_step(11, "Queue this")
 _do_step(12)                       # task 0309: a lead motion (its editor is a window of its own: Do it for me)
+_do_step(13)                       # task 0572d: the stop chip (the slider put on the stop)
 
 
 @step
