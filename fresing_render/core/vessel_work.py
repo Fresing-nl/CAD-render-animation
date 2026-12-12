@@ -53,6 +53,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import sea as sea_core
+from . import units, units_text as ut
 
 G = sea_core.G
 KNOT = sea_core.KNOT
@@ -263,7 +264,7 @@ def words(st: Setting) -> str:
     mode = effective_mode(st)
     side = "port" if st.side == "PORT" else "starboard"
     if mode == "AHEAD":
-        return f"Ahead {st.speed:g} kn"
+        return f"Ahead {units.show(st.speed, 'sea_speed', stored='kn', trim=True)}"
     if mode == "DP":
         return f"Sideways to {side} {st.thrust * 100:.0f}%"
     if mode == "TURN":
@@ -455,12 +456,13 @@ def drift_words(knots: float, cur_u: float, cur_v: float, trail_from: float = TR
     if max(float(knots), 0.0) <= 0.0:
         if speed < float(trail_from):
             return ""
-        return f"a faint trail drifts downstream in the {speed:.1f} m/s current"
+        return f"a faint trail drifts downstream in the {units.show(speed, 'sea_speed')} current"
     deg = math.degrees(d)
     if abs(deg) < 1.0:
-        return f"{kw:.1f} kn through the water"
+        return f"{units.show(kw, 'sea_speed', stored='kn', decimals=1)} through the water"
     side = "port" if deg > 0 else "starboard"
-    return f"the wake drifts {abs(deg):.0f}° to {side} ({kw:.1f} kn through the water)"
+    return (f"the wake drifts {ut.deg(abs(deg), 0)} to {side} "
+            f"({units.show(kw, 'sea_speed', stored='kn', decimals=1)} through the water)")
 
 
 # ---------------------------------------------------------------------------

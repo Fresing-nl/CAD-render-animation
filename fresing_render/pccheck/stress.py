@@ -13,6 +13,11 @@ run on the same PC (15 % slower = flagged: ``core.SLOWER_BY_MODE``) and written 
 (``core.stress_csv``).
 
 ``FRESING_PCCHECK_STRESS_SMALL=1`` makes the small model (a few hundred parts, seconds): tests and a quick look.
+``FRESING_PCCHECK_STRESS_MODEL=ship-100k`` (or ``ship-25k``; task 0659c) runs the same lines on study 0465's invented
+work vessel (``stress_ship.py``: ~99,000 / ~24,000 placed parts) instead: the ship is made once and kept by the makers'
+hash (``kept_ship``), the run's key says which model (never compared with the stress model's runs), each line gets the
+ship's expected time and limit (``ship_numbers``), and a PC with too little free memory stops at the first line with
+one plain sentence. With ``FRESING_PCCHECK_STRESS_SMALL=1`` too it is the "tiny" ship (tests).
 Without a graphics card (GitHub) the Solid view is skipped when it cannot start and the render is small, on the
 processor.
 """
@@ -39,6 +44,180 @@ SINCE = "0.2.234"
 
 def small() -> bool:
     return os.environ.get(SMALL_ENV, "") == "1"
+
+
+# ---------------------------------------------------------------------------
+# which model (task 0659c): the stress model, or study 0465's invented work vessel at 25k / 100k parts
+# ---------------------------------------------------------------------------
+
+MODEL_ENV = "FRESING_PCCHECK_STRESS_MODEL"
+MODELS = ("stress", "ship-25k", "ship-100k")
+SHIP_SIZES = {"ship-25k": "25k", "ship-100k": "100k"}
+SHIP_SMALL = "tiny"                  # the ship with FRESING_PCCHECK_STRESS_SMALL=1: ~2,900 parts, seconds (tests)
+SHIP_CACHE = "pccheck_models"        # folder in the app's import cache folder: the made ships, kept between runs
+
+# Memory a ship run needs free before it starts (MB). Study 0465 (web machine, 16 GB): the 100k ship's run stopped at
+# the model update – Blender 11.9 GB + the reader's helpers did not fit in 16 GB; the update alone peaked at 11.1 GB,
+# the EEVEE still 13.6 GB; the 25k ship peaked at 7.3 GB (update + helpers). Need = that peak + about a quarter.
+SHIP_MEMORY_MB = {"100k": 20000, "25k": 9000}
+
+# Each line on the ship: (expected s, limit s) per size. "Measured" = study 0465's run on the 4-core web machine (no
+# graphics card, app 0.2.300): limit 1.5 x that, expected 0.8 x (a 6-core / 32 GB PC – not measured there yet).
+# Lines 0465 did not run (newer than it) are the stress model's numbers scaled by the part count (SHIP_SCALE) – an
+# estimate. The graphics-card lines (solid, live, orbit, render) scale less: 0465 expected a 4K render of the 100k ship
+# at ~1.5–2 x the stress model's on a card. A ship line is never held to a tighter limit than the stress model's.
+SHIP_MEASURED = {                    # line: (25k s, 100k s) – 0465's whole line on the web machine
+    "stress.model": (31.0, 81.1), "stress.import_draft": (57.8, 264.1), "stress.import_normal": (89.3, 388.9),
+    "stress.lists": (32.3, 180.2), "stress.select": (2.1, 9.2), "stress.build": (27.3, 103.6),
+    "stress.drag": (5.5, 19.3), "stress.clash": (234.5, 516.4), "stress.save": (5.3, 17.1),
+    "stress.backup": (0.4, 1.4), "stress.undo": (2.2, 9.6), "stress.web3d": (33.0, 71.1),
+    "stress.update": (218.3, 2086.8),
+}
+SHIP_SCALE = {"25k": 2.5, "100k": 9.0}          # parts: 23,840 / 98,933 against the stress model's 11,228
+SHIP_SCALE_GPU = {"25k": 1.3, "100k": 2.0}
+GPU_LINES = ("stress.solid", "stress.live", "stress.orbit", "stress.render")
+EXPECTED_ON = "expected on a 6-core / 32 GB PC from study 0465's numbers, not measured there yet"
+
+
+def model_name() -> str:
+    """The model chosen with FRESING_PCCHECK_STRESS_MODEL ("stress" when it is not set); not checked here."""
+    return os.environ.get(MODEL_ENV, "").strip().lower() or "stress"
+
+
+def ship_size() -> str:
+    """The ship's size for the generator ("25k", "100k"; "tiny" in the small form), "" for the stress model."""
+    size = SHIP_SIZES.get(model_name(), "")
+    return SHIP_SMALL if size and small() else size
+
+
+def model_key() -> str:
+    """The term of the run's key (``core.Run.key``): "" for the stress model, else the model's name – a ship run is
+    never compared with the stress model's runs (in the small form "ship-100k-small")."""
+    name = model_name()
+    if name == "stress":
+        return ""
+    return name + ("-small" if small() else "")
+
+
+def check_model_name() -> None:
+    if model_name() not in MODELS:
+        raise RuntimeError(f"{MODEL_ENV}={os.environ.get(MODEL_ENV, '')!r} is not a Stress model – use one of: "
+                           + ", ".join(MODELS))
+
+
+def ship_numbers(line_id: str, size: str, expected: float, limit: float) -> tuple:
+    """(expected s, limit s) of a Stress line on the ship of ``size`` ("25k" / "100k"); the stress model's own numbers
+    for any other size (the small form keeps them)."""
+    if size not in SHIP_SCALE:
+        return expected, limit
+    k = 0 if size == "25k" else 1
+    if line_id in SHIP_MEASURED:
+        secs = SHIP_MEASURED[line_id][k]
+        return max(expected, round(secs * 0.8)), max(limit, round(secs * 1.5))
+    f = (SHIP_SCALE_GPU if line_id in GPU_LINES else SHIP_SCALE)[size]
+    return round(expected * f), round(limit * f)
+
+
+def bound(value: float) -> float:
+    """A line's own pass mark for the model in use (a time that must stay under ``value`` on the stress model):
+    scaled by the part count on a ship (SHIP_SCALE), unchanged on the stress model and in the small form."""
+    return value * SHIP_SCALE.get(ship_size(), 1.0)
+
+
+def available_memory_mb() -> float | None:
+    """The memory free for a new program now, in MB (Windows: the physical memory available; Linux: MemAvailable);
+    None when it cannot be read."""
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class STATUS(ctypes.Structure):
+            _fields_ = [("dwLength", wintypes.DWORD), ("dwMemoryLoad", wintypes.DWORD),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+        try:
+            kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel32.GlobalMemoryStatusEx.argtypes = [ctypes.POINTER(STATUS)]
+            kernel32.GlobalMemoryStatusEx.restype = wintypes.BOOL
+            st = STATUS()
+            st.dwLength = ctypes.sizeof(STATUS)
+            if kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+                return st.ullAvailPhys / 2 ** 20
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    try:
+        with open("/proc/meminfo", encoding="utf-8") as fh:
+            for ln in fh:
+                if ln.startswith("MemAvailable:"):
+                    return int(ln.split()[1]) / 1024
+    except (OSError, ValueError, IndexError):
+        pass
+    return None
+
+
+def memory_problem(size: str, free_mb) -> str:
+    """One plain line when ``free_mb`` is below what the ship of ``size`` needs, else ""."""
+    need = SHIP_MEMORY_MB.get(size, 0)
+    if not need or free_mb is None or free_mb >= need:
+        return ""
+    return (f"not enough free memory for the {size} ship: {free_mb / 1024:.1f} GB free, it needs about "
+            f"{need / 1024:.0f} GB (close other programs, or run it on a PC with more memory) – the run stops here "
+            "instead of running out")
+
+
+def _sources_hash() -> str:
+    """A short hash of the ship's makers (stress_ship.py, stress_scene.py, demo_model/geom.py): a changed maker makes
+    the kept ship again."""
+    import hashlib
+    here = os.path.dirname(os.path.abspath(__file__))
+    h = hashlib.sha1()
+    for path in (os.path.join(here, "stress_ship.py"), os.path.join(here, "stress_scene.py"),
+                 os.path.join(os.path.dirname(here), "demo_model", "geom.py")):
+        with open(path, "rb") as fh:
+            h.update(fh.read().replace(b"\r\n", b"\n"))
+    return h.hexdigest()[:12]
+
+
+def ship_cache_root() -> str:
+    from ..blender import ops_import
+    return os.path.join(ops_import.cache_root(), SHIP_CACHE)
+
+
+def ship_folder(root: str, size: str, revision: str) -> str:
+    return os.path.join(root, f"ship-{size}-{revision}-{_sources_hash()}")
+
+
+def kept_ship(root: str, size: str, revision: str = "A", make=None) -> tuple:
+    """(STEP path, the maker's numbers, made now?) of the ship of ``size`` and ``revision``, kept in ``root`` by the
+    makers' hash: made once (``make(out, size, revision)``, by default ``make_model``), then read from the folder.
+    A folder of an older maker for the same size and revision is deleted when a new one is made."""
+    folder = ship_folder(root, size, revision)
+    step = os.path.join(folder, "ship.step")
+    info_path = os.path.join(folder, "ship.info.json")
+    if os.path.isfile(step) and os.path.isfile(info_path) and os.path.isfile(os.path.join(folder, "ship.joints.json")):
+        try:
+            with open(info_path, encoding="utf-8") as fh:
+                return step, json.load(fh), False
+        except (OSError, ValueError):
+            pass
+    import shutil
+    os.makedirs(root, exist_ok=True)
+    prefix = f"ship-{size}-{revision}-"
+    for name in os.listdir(root):                     # an older maker's ship, or a half-made one: away
+        if name.startswith(prefix) and os.path.join(root, name) != folder:
+            shutil.rmtree(os.path.join(root, name), ignore_errors=True)
+    tmp = folder + f".partial-{os.getpid()}"
+    shutil.rmtree(tmp, ignore_errors=True)
+    shutil.rmtree(folder, ignore_errors=True)
+    os.makedirs(tmp)
+    (make or make_model)(os.path.join(tmp, "ship.step"), revision=revision, size=size)
+    os.replace(tmp, folder)                           # whole or not at all: a cancel leaves only a .partial folder
+    with open(info_path, encoding="utf-8") as fh:
+        return step, json.load(fh), True
 
 
 def current_memory_mb() -> float:
@@ -299,6 +478,10 @@ def stress_line(id: str, title: str, expected: int, limit: float, what: str, sho
     def deco(fn):
         @functools.wraps(fn)
         def run(ctx):
+            ctx.run.stress_model = model_key()          # task 0659c: the run's key names the model
+            size = ship_size()
+            if ctx.result is not None and size in SHIP_SCALE:
+                ctx.result.expected, ctx.result.limit = ship_numbers(id, size, expected, limit)
             with MemoryWatch() as w:
                 try:
                     return fn(ctx)
@@ -315,7 +498,8 @@ def stress_line(id: str, title: str, expected: int, limit: float, what: str, sho
 def minutes_expected() -> int:
     """About how long the whole Stress run takes on the owner's PC (the lines' ``expected``), for the start text."""
     from . import checks
-    secs = sum(ln.expected for ln in checks.LINES if S in ln.modes)
+    size = ship_size()
+    secs = sum(ship_numbers(ln.id, size, ln.expected, ln.limit)[0] for ln in checks.LINES if S in ln.modes)
     return max(1, round(secs / 60.0))
 
 
@@ -323,9 +507,10 @@ def minutes_expected() -> int:
 # the model
 # ---------------------------------------------------------------------------
 
-def make_model(out: str, revision: str = "A", timeout: float = 3600) -> dict:
-    """``stress_scene.py`` as its own program (Blender's Python with the bundled OpenCascade, like the Heavy machine);
-    returns its numbers (placed, unique, fasteners, faces, seconds …)."""
+def make_model(out: str, revision: str = "A", timeout: float = 3600, size: str = "") -> dict:
+    """``stress_scene.py`` as its own program (Blender's Python with the bundled OpenCascade, like the Heavy machine) –
+    or, with ``size``, the ship's ``stress_ship.py --size <size>`` (task 0659c); returns its numbers (placed, unique,
+    fasteners, faces, seconds …)."""
     from ..importer import runner as import_runner
     env = dict(os.environ)
     for var in ("PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE"):
@@ -333,10 +518,12 @@ def make_model(out: str, revision: str = "A", timeout: float = 3600) -> dict:
     env["PYTHONPATH"] = os.pathsep.join(p for p in sys.path if p and os.path.isdir(p))
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONIOENCODING"] = "utf-8"
-    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stress_scene.py")
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stress_ship.py" if size else "stress_scene.py")
     info = os.path.splitext(out)[0] + ".info.json"
     cmd = [import_runner.python_executable(), script, out, "--revision", revision, "--json", info]
-    if small():
+    if size:
+        cmd += ["--size", size]
+    elif small():
         cmd.append("--small")
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env, text=True,
                             encoding="utf-8", errors="replace",
@@ -349,14 +536,15 @@ def make_model(out: str, revision: str = "A", timeout: float = 3600) -> dict:
                 proc.kill()
                 proc.wait()
                 runner.check_cancel()
-                raise RuntimeError(f"making the stress model took longer than {timeout / 60:.0f} minutes")
+                raise RuntimeError(f"making the {'ship' if size else 'stress model'} took longer than "
+                                   f"{timeout / 60:.0f} minutes")
             time.sleep(0.5)
         text = proc.stdout.read() if proc.stdout else ""
     finally:
         if proc.stdout:
             proc.stdout.close()
     if proc.returncode != 0 or not os.path.isfile(out) or not os.path.isfile(info):
-        raise RuntimeError("the stress model could not be written: " + text.strip()[-300:])
+        raise RuntimeError(f"the {'ship' if size else 'stress model'} could not be written: " + text.strip()[-300:])
     with open(info, encoding="utf-8") as fh:
         return json.load(fh)
 
@@ -403,9 +591,18 @@ def _root(scene):
              shows="That OpenCascade can write a very big assembly here, and how big such a file gets",
              not_shown="Anything about your own models: it is made up and deleted afterwards")
 def stress_model(ctx):
-    out = os.path.join(ctx.work, "stress_topside.step")
+    check_model_name()
+    size = ship_size()
     t0 = time.time()
-    info = make_model(out)
+    if size:                                          # task 0659c: the ship, made once and kept
+        problem = memory_problem(size, available_memory_mb())
+        if problem:
+            raise RuntimeError(problem)
+        out, info, made = kept_ship(ship_cache_root(), size)
+        ctx.metric("made now (else kept from an earlier run)", 1 if made else 0, "")
+    else:
+        out = os.path.join(ctx.work, "stress_topside.step")
+        info = make_model(out)
     ctx.stress_step = out
     ctx.stress_info = info
     ctx.metric("make", time.time() - t0, "s")
@@ -414,7 +611,9 @@ def stress_model(ctx):
     ctx.metric("unique parts", info["unique"], "")
     ctx.metric("fasteners", round(100 * info["fastener_share"]), "%")
     ctx.metric("faces (unique)", info["faces_unique"], "")
-    return f"{info['placed']} parts, {info['unique']} unique, {os.path.getsize(out) / 1e6:.0f} MB"
+    head = f"{model_name()}: " if size else ""
+    tail = f"; times {EXPECTED_ON}" if size in SHIP_SCALE else ""
+    return f"{head}{info['placed']} parts, {info['unique']} unique, {os.path.getsize(out) / 1e6:.0f} MB{tail}"
 
 
 def _import(ctx, quality: str):
@@ -915,7 +1114,7 @@ def stress_switch(ctx):
     for key in ("switch", "library", "apply", "blender_ui", "tab_check"):
         ctx.metric("  of it: " + key, statistics.median(r.get(key, 0.0) for r in rows["blender"]), "ms")
     ctx.metric("an undo step (not made by the switch)", statistics.median(undo), "ms")
-    _check(to_b < 1000 and back < 1000, f"the switch took {to_b:.0f} / {back:.0f} ms on the big model")
+    _check(to_b < bound(1000) and back < bound(1000), f"the switch took {to_b:.0f} / {back:.0f} ms on the big model")
     return f"{to_b:.0f} ms to Blender, {back:.0f} ms back; an undo step would cost {statistics.median(undo):.0f} ms"
 
 
@@ -1297,6 +1496,12 @@ def _animation(scene, seconds: float):
              (_joint(scene, ": Davit slew"), 0.0, t * 0.5, {"to_angle": math.radians(90)})]
     steps += [(j, t * 0.1, t * 0.4, {"to_angle": math.radians(90)}) for j in scene.fresing.joints
               if j.name.endswith(": Swing")]
+    ship = [(": Turntable turn", 0.0, 1.0, {"to_angle": math.radians(90)}),     # the ship's deck machinery (0659c)
+            (": Gantry tilt", 0.3, 0.5, {"to_angle": math.radians(-40)}),
+            (": Wheel turn", 0.0, 1.0, {"to_angle": math.radians(60)}),
+            (": Clamp", 0.1, 0.3, {"to_dist": -0.05})]
+    for end, start, dur, extra in ship:
+        steps += [(j, t * start, t * dur, extra) for j in scene.fresing.joints if j.name.endswith(end)]
     for j, start, dur, extra in steps:
         b = a.blocks.add()
         b.kind, b.joint, b.start, b.duration, b.easing, b.use_from = "JOINT", j.name, start, dur, "LINEAR", False
@@ -1450,7 +1655,7 @@ def stress_sea(ctx):
         world.apply(scene, s)
         _update()
         scene.frame_set(1)
-    _check(out["SIMPLE"] < plain + 15.0, f"the Simple moving sea adds {out['SIMPLE'] - plain:.1f} ms a frame")
+    _check(out["SIMPLE"] < plain + bound(15.0), f"the Simple moving sea adds {out['SIMPLE'] - plain:.1f} ms a frame")
     return (f"{plain:.1f} ms a frame without a sea; with a moving sea {out['SIMPLE']:.1f} (Simple), "
             f"{out['DETAILED']:.1f} (Detailed)")
 
@@ -1664,7 +1869,7 @@ def stress_find_in(ctx):
             _check(any(p.key == "joints" and p.how == F.MOVES for p in got),
                    f"Find in of {ob.name} does not name the joint that moves it")
     _check(PR.GROUP_SCANS[0] == scans, "a right-click passed over every part (the group index was rebuilt)")
-    _check(worst < 1000.0, f"Find in took {worst:.0f} ms to work out its lines")
+    _check(worst < bound(1000.0), f"Find in took {worst:.0f} ms to work out its lines")
     ctx.metric("parts", sum(1 for o in scene.objects if o.type == "MESH"), "")
     return f"{', '.join(notes)}; the slowest {worst:.1f} ms"
 
@@ -1864,9 +2069,16 @@ def stress_update(ctx):
     from ..blender import build, joints
     scene = bpy.context.scene
     n_joints = len(scene.fresing.joints)
-    out = os.path.join(ctx.work, "stress_topside_rev_b.step")
     t0 = time.time()
-    info = make_model(out, revision="B")
+    if ship_size():                                   # the ship's revision B is kept like revision A (task 0659c)
+        from ..blender import ops_import
+        from ..importer import runner as import_runner
+        out, info, _made = kept_ship(ship_cache_root(), ship_size(), "B")
+        import shutil                                 # an earlier run's import of it: read the file itself again
+        shutil.rmtree(import_runner.ImportJob(out, "normal", ops_import.cache_root()).cache_dir, ignore_errors=True)
+    else:
+        out = os.path.join(ctx.work, "stress_topside_rev_b.step")
+        info = make_model(out, revision="B")
     ctx.metric("make revision B", time.time() - t0, "s")
     ctx.metric("parts changed", info["changed_placed"], "")
     ctx.metric("share changed", round(100.0 * info["changed_placed"] / max(1, info["placed"]), 1), "%")

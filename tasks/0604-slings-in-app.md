@@ -470,7 +470,7 @@ passed alone).
 
 ## 0604f – Slings round a part W3 P5: test model, tour, PC check, guide, real-app test
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0604f-wrap-visible`
+**Who:** worker · **Status:** done (12 Dec) · **Branch:** `task/0604f-wrap-visible`
 **Model:** Opus · effort Medium · **Area:** `tools/make_test_wrap.py`, `tests/data/test_wrap.step`,
 `fresing_render/data/test_wrap.step`, the tour (`tour_sets/lifting_wrap.py`, stop "lifting_wrap"), the PC-check line
 `lifting.wrap` (`pccheck/lines/<area>.py` if 0585d1 merged, else `pccheck/checks.py`), the function entry "Slings round
@@ -498,3 +498,80 @@ The owner can find, learn and check the feature: a tour stop, a PC-check line, a
 
 ### Not in this task
 Anything in 0604a–e's files: a fault there goes back as a follow-up row.
+
+### Report (0604f – done 12 Dec 2026)
+
+**What changed**
+- **Test model** `test_wrap.step` (0604a's `tools/make_test_wrap.py`, unchanged) committed in `tests/data/` and
+  `fresing_render/data/` (byte check in the new test file).
+- **Tour set "lifting_wrap"** (`blender/tour_sets/lifting_wrap.py`, set order 605, stop order 812 – after "Lifting gear
+  window"): the pipe on the yard, the card '2 slings round a part', **its slings made 5 m long in code** (as the IBC
+  example sets its shackles: the card's 3 m slings are 443 mm too short for spots 3 m apart and lean 23–43° along the
+  pipe – amber, limit 20° – at any spacing from 0.8 to 1.4 m; 4 m at 1.6 m apart: 23°), the two spots clicked from
+  above at x = ±0.8 m (a ray each, `gear_window.pick_ray`), Put on the load, then hung on the AT-40's hook.
+  `set_up_example` / `summary` / `_check_lifting_wrap` are shared with the PC check. Stop "Lifting: slings round a part"
+  checks: hung, 2 rows in Rigging, 2 slings drawn, both chokes 100–180°, tilt < 3°, C4 not red. 0 clashes
+  (`test_tour_clash.py -k lifting_wrap`).
+- **PC check `lifting.wrap`** (`pccheck/lines/lifting.py`, order 245): the same steps on a fresh project, then Hook to
+  here + Hang, the check above, a small processor picture (`_cpu_still`), metrics "card to Put on" and "hook + hang".
+- **Function entry** `lifting.wrap` (`core/functions/lifting.py`, short "Round a part" – 16 characters at most), guide
+  anchor `lifting-wrap`, tour stop, PC line, the window's button.
+- **Guide:** a section "Slings round a part (choke, basket)" under the Lifting gear window, with the window picture
+  (`docs/img/gear_wrap.png`, from the real-app test's 100 % window shot, 1300 px as `gear_window.png`) and a 100 % crop
+  of the two slings (`gear_wrap_crop.jpg`); guide question "choke a sling round a pipe" (top 3 without a SEARCH-WORDS
+  line – that list is full at 80 rows).
+- **Real-app test `tools/ui_test_wrap.py`** (META key `wrap`, 15 checks): opens the window, the card, the section lit
+  under the mouse over the pipe, a click on a saddle refused ("Not the load …"), two real clicks → spots A and B, one
+  Ctrl+Z takes B back, Ctrl+Shift+Z puts it back, Put on the load draws both slings (children of the pipe, nothing
+  red), **one Ctrl+Z takes Put on back** (no sling drawn, spots kept), Ctrl+Shift+Z draws them again, Take off. The
+  set starts from the card (a click), not by dragging "Round a part" from the strip – the drag is 0604b's canvas test.
+- **0604a's open point done:** the scene's Detail setting (props for scale) now reaches the slings drawn round a part
+  (`props_scale.apply_detail`, one loop; the test failed before the change).
+
+**Tests:** new `tests/test_lifting_wrap_visible.py` (3, ~4 s): the copy check; the example's numbers (2 chokes ~121°,
+rating 1.60 t, no words at Put on, tilt < 0.5°, C4 ok, Rigging's two rows); the Detail switch reaching the drawn slings.
+`test_functions.py`, `test_user_guide.py`, `test_places.py` green (52); the PC line alone OK; `ui_test_wrap.py` 15/15
+locally; the precheck passes.
+
+**Measured** (web machine, 4 cores Intel Xeon 2.3 GHz, Blender 5.2.3 as a Python module, draft): the card to Put on
+with two clicks **0.51–0.54 s**, Hook to here + Hang with 2 slings **0.22–0.23 s**, the whole PC line 3.4–5.5 s; in the
+real app the section preview under the mouse a few ms (in the test's json).
+
+**Open points (follow-up rows for the lead – files of 0604b / 0604c)**
+- **The window cannot change a sling's length** (nor a node's WLL): the card's 2 t × 3 m round slings choked twice
+  round the Ø610 pipe always lean > 20° along it (amber). A length / WLL field for the selected leg node in the words
+  page (0604d's `ui_gear.py` / `ops_gear.py`) would let a user do what the tour's example does in code.
+- The canvas's summary line says "Rating 2.24 t … limited by round sling A" while Put on says "rating 1.60 t" for the
+  same set (2 t × 0.8 in a choke): the canvas does not yet take the hitch's factor (0604b's `gear_nodes`).
+- 0604b's open point stands: `gear_window.put_on_wraps` does not call `gear_nodes.rated(ld, result)`, so an end's dot
+  shows its spot but not the sling's amber checks.
+- The window's top line still says "click the holes on the load" for a set of slings round a part (0546 / 0604c's
+  window text).
+- The drawn loop round the hook is not seated on the hook's bowl (0604a / 0604e open point, `lifting_shapes.hook_seat`).
+- No subagents ran; no independent review (no Windows code).
+
+**Runs:** 4 on GitHub – the `[full run]` (red: the SEARCH-WORDS list over its 80 rows and the tour snapshot not written
+again), a second `[full run]` (red: the PC-check and function-list snapshots; cancelled by the fix), a third `[full run]`
+(green after re-running `test_lifting_path_app::test_drag_is_no_slower_with_the_plan`, a timing test outside this task),
+then the run after the claim and merge of `main` (full mode, green). `main` moved by queue lines before the
+fast-forward (merged once more, no run needed). Released as **0.2.500**.
+
+**Owner's check (on your PC, after Update now)**
+1. Help > Make test tour project… (or open the test tour project), go to the stop **"Lifting: slings round a part"**
+   and press **Go**. You should see a blue pipe hanging level under the AT-40's hook on two green round slings, each
+   wrapped once round the pipe with its eye pulled tight on top.
+2. In **8 Lifting plan > Rigging** you should see two rows "Sling A round PIPE – choke 121°, 1.60 t" and "Sling B …",
+   and in the checks a green row "Slings round a part".
+3. Press **Remove** under Rigging, then **Lifting gear…**. In the window, click the card **2 slings round a part**.
+4. Click on a saddle under the pipe (right): the words beside the mouse say "Not the load …" and nothing is picked.
+   Move the mouse over the pipe: a ring lights where the sling would go. Click once a little left of the
+   middle, once a little right of it – markers **A** and **B** appear. Press **Ctrl+Z**: B goes; **Ctrl+Shift+Z**
+   brings it back.
+5. Press **Put on the load**: both slings are drawn round the pipe. The card's slings are 3 m long, so the words under
+   the canvas show an amber line "The sling leans …° along the part" – nothing red. (The tour's set uses 5 m slings;
+   the window cannot change a sling's length yet – open point.)
+6. Select node **A** and press **Basket**, then **Put on the load** again: sling A now goes under the pipe and up on
+   both sides. Ctrl+Z puts it back to a choke.
+7. Run the PC check (Help > Fresing Render PC check…): the line **"Slings round a part: two chokes clicked on a pipe,
+   Put on the load, hung on the hook"** should be OK with a small picture of the pipe on its slings.
+

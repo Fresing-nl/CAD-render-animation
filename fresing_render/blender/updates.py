@@ -356,7 +356,7 @@ def window_wanted() -> bool:
     return flag == "1" or not bpy.app.background
 
 
-def start_window(version: str, total: int = 0) -> str:
+def start_window(version: str, total: int = 0, save: str = "") -> str:
     """Show the update's own small window (its own program, so it stays while the app is closed): the progress
     file starts at "download"; a window still open from an earlier try (a failure it still shows) takes the new
     update over instead of a second window. Returns how it went, in words ('' = no window wanted)."""
@@ -365,7 +365,8 @@ def start_window(version: str, total: int = 0) -> str:
     path = progress_path()
     old = update_window.read(path) or {}
     update_window.write(path, stage="download", since=time.time(), to=version, **{"from": INSTALLED},
-                        done=0, total=total, window_pid=old.get("window_pid", 0))
+                        done=0, total=total, window_pid=old.get("window_pid", 0), save=save or "",
+                        app_pid=os.getpid())
     try:
         pid = int(old.get("window_pid") or 0)
         if pid and update_helper.pid_alive(pid) and "python" in os.path.basename(
@@ -390,6 +391,11 @@ def launch_window(progress: str, log: str):
     os.makedirs(work, exist_ok=True)
     script = os.path.join(work, "update_window.py")
     shutil.copy2(update_window.__file__, script)
+    try:                                         # task 0662: the window's icon (the app's own), beside it
+        from .. import appicon
+        shutil.copy2(appicon.SHIPPED_ICON, os.path.join(work, update_window.ICON_NAME))
+    except Exception:  # noqa: BLE001 - a window without its icon is still the window
+        pass
     cmd = [python_executable(), "-I", "-X", "utf8", script, progress, log]
     kwargs = dict(cwd=work, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                   close_fds=True)
@@ -495,7 +501,7 @@ def start_download(info: dict, blocking: bool = False, save: str = "SAVE") -> No
     _dl.clear()
     _dl.update(active=True, version=info["version"], done=0, total=info.get("size", 0), error="", path="",
                stop=False, save=save)
-    _dl["window"] = start_window(info["version"], info.get("size", 0))
+    _dl["window"] = start_window(info["version"], info.get("size", 0), save=save or "")
     if blocking:
         _download_worker(info, dest)
         return
@@ -765,6 +771,32 @@ def _poll_download():
     return None
 
 
+def tell_window() -> str:
+    """Task 0520 / 0662: the update's window closes (or keeps a failure with "it is open again"): this app is up.
+    Called at the start (``read_status``) and once more a few seconds later (``_tell_window_again``), so a note lost
+    at the start (Windows refused the file, an update step still writing) never keeps the window open."""
+    try:
+        up = update_window.mark_up(progress_path(), INSTALLED)
+        if up:
+            print(f"Fresing Render: told the update window: {up}")
+        return up
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: could not tell the update window:", exc)
+        return ""
+
+
+TELL_AGAIN_SECONDS = 5.0
+
+
+def _tell_window_again():
+    try:                                   # an update being installed right now is not this app's start
+        if update_helper.busy_helper(os.path.join(update_dir(), update_helper.BUSY_FILE)) is None:
+            tell_window()
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: could not tell the update window:", exc)
+    return None
+
+
 def read_status() -> None:
     """The message update_helper.py left for this start; shown once, then the file is removed.
 
@@ -780,12 +812,7 @@ def read_status() -> None:
                               "window without saving; the app opens again by itself in a moment."}
         print("Fresing Render: an update is being installed")
         return
-    try:                                   # task 0520: the update's window closes (or keeps a failure)
-        up = update_window.mark_up(progress_path(), INSTALLED)
-        if up:
-            print(f"Fresing Render: told the update window: {up}")
-    except Exception as exc:  # noqa: BLE001
-        print("Fresing Render: could not tell the update window:", exc)
+    tell_window()
     path = status_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -1131,12 +1158,9 @@ class FRESING_PT_update(bpy.types.Panel):
                 total = _dl.get("total") or 0
                 done = _dl.get("done") or 0
                 frac = done / total if total else 0.0
-                layout.progress(factor=frac, text=f"Downloading… {done / 1e6:.0f} of {total / 1e6:.0f} MB")
-                if _dl.get("save") == "DONT_SAVE":
-                    after = "Then Fresing Render closes without saving and opens again with the new version."
-                else:
-                    after = "Then Fresing Render saves your project, closes and opens again with the new version."
-                wrap(layout, context, after, icon="INFO")
+                # task 0662: the same number and the same sentence as the update's own window
+                layout.progress(factor=frac, text=f"Downloading… {update_window.download_amount(done, total)}")
+                wrap(layout, context, update_window.after_download(_dl.get("save") or ""), icon="INFO")
                 layout.operator("fresing.update_cancel", icon="CANCEL")
             else:
                 wrap(layout, context, _dl.get("error", ""), icon="ERROR", alert=True)
@@ -1215,6 +1239,8 @@ def register():
     except Exception as exc:  # noqa: BLE001
         print("Fresing Render: could not update the app template:", exc)
     _add_help_entry()
+    if not bpy.app.background and not bpy.app.timers.is_registered(_tell_window_again):
+        bpy.app.timers.register(_tell_window_again, first_interval=TELL_AGAIN_SECONDS, persistent=True)
     if not bpy.app.background and not bpy.app.timers.is_registered(_startup_check):
         bpy.app.timers.register(_startup_check, first_interval=CHECK_DELAY, persistent=True)
 
@@ -1223,4 +1249,6 @@ def unregister():
     bpy.types.TOPBAR_MT_help.remove(_draw_help)
     if bpy.app.timers.is_registered(_startup_check):
         bpy.app.timers.unregister(_startup_check)
+    if bpy.app.timers.is_registered(_tell_window_again):
+        bpy.app.timers.unregister(_tell_window_again)
     _dl["stop"] = True

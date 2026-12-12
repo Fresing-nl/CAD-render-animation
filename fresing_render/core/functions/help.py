@@ -158,7 +158,7 @@ fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'qu
 fn(id="help.units_org", order=2877, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Company units", title="Company units: a company's or "
    "department's unit presets from its set-up file, read-only with their badge, Copy to mine; its standard for whoever "
    "has not chosen and for a new project's Units for outputs", family="help", panel="TOPBAR_MT_fresing",
-   button="fresing.units_copy", guide="units-organisation", since="0.2.493")          # task 0536c
+   button="fresing.units_copy", guide="units-organisation", since="0.2.506")          # task 0536c
 
 fn(id="usage.my_usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),

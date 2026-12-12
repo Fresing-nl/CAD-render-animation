@@ -398,10 +398,27 @@ def _same(old, new, *args):
     assert got == want, (args, want, got)
 
 
+@pytest.mark.parametrize("module,attr,old", [
+    ("fresing_render.blender.flex", "_mmu", _old_flex), ("fresing_render.blender.spool", "_mmu", _old_flex),
+    ("fresing_render.blender.tracks", "_mmu", _old_tracks_blender), ("fresing_render.core.tracks", "_mmu", _old_tracks_core),
+    ("fresing_render.blender.ui_flex", "_mm", _old_ui_flex),
+])
+def test_cable_mm_texts_read_as_before_in_metric(module, attr, old):
+    """Task 0536f: these formatters now say the user's Sizes unit; on Metric with the point choice they read as the
+    old number + " mm" (below 10 000 mm and not negative – there the grouping space and the minus sign come in)."""
+    import importlib
+    new = getattr(importlib.import_module(module), attr)
+    U.set_current(U.METRIC_CHOICE)
+    try:
+        for v in (0.0, 0.0004, 0.0045, 0.00995, 0.0123, 0.25, 1.5, 9.9):
+            want = old(v)
+            assert new(v) == (want if want.endswith(" mm") else want + " mm"), (module, v)
+    finally:
+        U._CURRENT[:] = []
+
+
 @pytest.mark.parametrize("module,old", [
-    ("fresing_render.blender.flex", _old_flex), ("fresing_render.blender.spool", _old_flex),
-    ("fresing_render.blender.tracks", _old_tracks_blender), ("fresing_render.blender.ui_flex", _old_ui_flex),
-    ("fresing_render.core.tools", _old_tools), ("fresing_render.core.tracks", _old_tracks_core),
+    ("fresing_render.core.tools", _old_tools),
     ("fresing_render.core.weld_cad", _old_weld_cad), ("fresing_render.core.weld_symbols", _old_weld_symbols),
 ])
 def test_mm_formatters_are_byte_identical(module, old):
