@@ -39,6 +39,7 @@ OPS = {
     "draw": ("fresing.ws_draw", "Draw walls", "GREASEPENCIL"),
     "from_layer": ("fresing.ws_from_layer", "Walls from layer…", "MESH_GRID"),
     "doors_from_layer": ("fresing.ws_doors_from_layer", "Doors from layer…", "MESH_GRID"),
+    "open_doors": ("fresing.maker_open_doors", "Open the doors", "PLAY"),                 # task 0622d
     "opening": ("fresing.ws_opening", "Add opening", "ADD"),
     "column": ("fresing.ws_column", "Add column", "ADD"),
     "machine": ("fresing.ws_machine", "Place the machine", "OBJECT_ORIGIN"),
@@ -421,6 +422,7 @@ def draw_openings(col, context, scene, ws) -> None:
         if len(ws.openings) > len(rows):
             ui.hint(col, context, f"and {len(ws.openings) - len(rows)} more – click one in the view to pick it")
     ui.gap(col)
+    button(col, "open_doors")                    # task 0622d: always drawn (greyed with no doors that open)
     if item is None:
         ui.hint(col, context, "Pick a door or window above, or click one in the view, to change it.")
         return

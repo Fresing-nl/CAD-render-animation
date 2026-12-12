@@ -213,7 +213,7 @@ def plan(scene, objs) -> dict:
     out["_trails"] = by_uid(s.trails, "part_uid")
     labels = [i for i, c in enumerate(s.callouts) if c.part is not None and c.part.name in names]
     out["_labels"], out["labels"] = labels, len(labels)
-    decals = [o.name for o in scene.objects if o.get(build.PROP_KIND) == "decal" and o.parent is not None
+    decals = [o.name for o in scene.objects if o.get(build.PROP_KIND) in ("decal", "screen") and o.parent is not None
               and o.parent.name in names]
     out["_decals"], out["decals"] = decals, len(decals)
 
@@ -379,7 +379,7 @@ def remove(scene, objs) -> dict:
             meshes = {o.data for o in goners if o.type == "MESH" and o.data is not None}
             gone_set = set(goners)              # task 0431: once, not once per object of the file
             others = [o for o in bpy.data.objects if o.parent is not None and o.parent in gone_set
-                      and o not in gone_set and o.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
+                      and o not in gone_set and o.get(build.PROP_KIND) in ("decal", "weld", "weld_heat", "screen")]
             bpy.data.batch_remove(goners + others)
             orphans = [me for me in meshes if me.users == 0]
             if orphans:

@@ -15,6 +15,8 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty, StringProperty
 
 from ..core import lifting as core
+from ..core import units
+from ..core import units_text as ut
 from ..lifting_model import classes as C
 from ..lifting_model import params as P
 from .ui import gap
@@ -36,6 +38,78 @@ def lines(layout, text: str, icon: str = "NONE", alert: bool = False, grey: bool
 _CACHE: dict = {"key": None, "problems": []}
 _ITEMS: dict = {}            # kind -> enum items (kept: Blender needs the strings to live)
 UNIT_WORDS = {"m": "m", "mm": "mm", "t": "t", "deg": "°", "m/s": "m/s", "t·m": "t·m", "": ""}
+# task 0536e: a field's unit -> (kind, the Metric standard's unit key). While the user's unit for that kind is that key
+# and his decimal sign a point, the field is drawn as the number it stores (as before); else as text in his units.
+UNIT_KEYS = {"m": ("distance", "m"), "mm": ("size", "mm"), "t": ("mass", "t"), "deg": ("angle", "deg"),
+             "m/s": ("speed", "m_s"), "t·m": ("moment", "t_m")}
+DECIMALS = {"m": 2, "mm": 0, "t": 2, "deg": 1, "m/s": 1, "t·m": 1}
+TYPED: dict = {}             # text property -> the plain-word reason a typed text was not taken (drawn under its fold)
+TEXT = "_u"                  # the text twin of a field's property: ``prop_name(kind, key) + TEXT``
+
+
+def in_my_units(f, choice=None) -> bool:
+    """Whether the dialog shows this field as text in the user's units (task 0536e): his unit for its kind is not the
+    field's own, or his decimal sign is a comma. A count, or a field in its own unit with a point: the number."""
+    if f.unit not in UNIT_KEYS:
+        return False
+    ch = choice if choice is not None else units.current()
+    kind, key = UNIT_KEYS[f.unit]
+    return ch.unit(kind).key != key or ch.sign != "."
+
+
+def field_text(f, x, choice=None) -> str:
+    """The number of a field (its own unit) as the dialog's text in the user's units: "34.00 m", "111.5 ft"."""
+    if f.is_list:
+        xs = P.parse_list(x) if isinstance(x, str) else tuple(x)
+        ch = choice if choice is not None else units.current()
+        sep = "; " if ch.sign == "," else ", "
+        word = P.unit_text(f.unit, 1.0, choice=ch).split(" ", 1)[-1] if f.unit else ""
+        return sep.join(P.unit_text(f.unit, v, word=False, choice=ch) for v in xs) + (f" {word}" if xs and word else "")
+    return P.unit_text(f.unit, x, DECIMALS.get(f.unit, 2), choice=choice)
+
+
+def field_read(f, text: str, choice=None):
+    """Typed text in the user's units -> the field's number in its own unit (a list: its metric text "24, 30.5").
+    ``units.ReadError`` with a plain reason."""
+    kind, _key = UNIT_KEYS[f.unit]
+    si = P.UNIT_KINDS[f.unit][1]
+    if f.is_list:
+        s = str(text).strip()
+        ch = choice if choice is not None else units.current()
+        pieces = s.split(";") if (";" in s or ch.sign == ",") else s.split(",")
+        words = [p.strip() for p in pieces if p.strip()]
+        unit = words[-1].split()[-1] if words and not words[-1].split()[-1][-1:].isdigit() else ""
+        vals = []
+        for w in words:
+            if unit and w[-1:].isdigit():
+                w = f"{w} {unit}"              # "24, 30, 36 ft": the last word names the unit of all
+            vals.append(units.read(w, kind, choice=ch) / si)
+        return ", ".join(f"{round(v, 3):g}" for v in vals)
+    return units.read(text, kind, choice=choice) / si
+
+
+def _text_prop(kind: str, f):
+    num = prop_name(kind, f.key)
+    name = num + TEXT
+
+    def get(self):
+        return field_text(f, getattr(self, num))
+
+    def set_(self, value):
+        try:
+            x = field_read(f, value)
+        except units.ReadError as exc:
+            TYPED[name] = f"{f.label}: {exc}"
+            return
+        TYPED.pop(name, None)
+        if not f.is_list:
+            x = min(max(x, f.lo), f.hi)        # as the number field: Make's line names the limits
+        setattr(self, num, x)
+
+    what = (f.tip + ". ") if f.tip else ""
+    return StringProperty(name=f.label, get=get, set=set_,
+                          description=f"{what}In your units (Fresing menu > Units): type a number, or a number and its "
+                                      "unit (12.5 m, 41 ft 6 in). Make refuses what does not fit")
 
 
 def prop_name(kind: str, key: str) -> str:
@@ -143,6 +217,8 @@ def _annotations() -> dict:
                 ann[prop_name(kind, f.key)] = FloatProperty(
                     name=label, min=f.lo, max=f.hi, precision=prec, step=10 if f.unit in ("m", "t") else 100,
                     description=f"{what}Between {rng.replace(' …', ' and')}. Make refuses what does not fit")
+            if f.unit in UNIT_KEYS and not f.integer:
+                ann[prop_name(kind, f.key) + TEXT] = _text_prop(kind, f)
     return ann
 
 
@@ -165,8 +241,9 @@ def settings(context=None):
 def draw_dialog(layout, context, m) -> None:
     layout.prop(m, "kind")
     layout.prop(m, "start")
-    lines(layout, "Change only the numbers you care about; the rest stay the class's. Lengths in m, masses in t.",
-          grey=True)
+    mine = any(in_my_units(f) for f in P.FIELDS[m.kind])
+    lines(layout, "Change only the numbers you care about; the rest stay the class's. "
+          + ("Numbers in your units (Fresing menu > Units)." if mine else "Lengths in m, masses in t."), grey=True)
     for fold_name in P.FOLDS[m.kind]:
         header, body = layout.panel(f"fr_crane_make_{m.kind}_{fold_name}", default_closed=fold_name != "Boom")
         header.label(text=fold_name)
@@ -175,13 +252,19 @@ def draw_dialog(layout, context, m) -> None:
         col = body.column(align=True)
         col.use_property_split = True
         col.use_property_decorate = False
+        typed = []
         for f in P.fields_in(m.kind, fold_name):
+            name = prop_name(m.kind, f.key) + (TEXT if in_my_units(f) else "")
             if len(f.label) > LONG_LABEL:          # task 0490 (0483 B7 row 11): its label whole, in the field
                 row = col.row(align=True)
                 row.use_property_split = False
-                row.prop(m, prop_name(m.kind, f.key))
+                row.prop(m, name)
             else:
-                col.prop(m, prop_name(m.kind, f.key))
+                col.prop(m, name)
+            if TYPED.get(prop_name(m.kind, f.key) + TEXT):
+                typed.append(TYPED[prop_name(m.kind, f.key) + TEXT])
+        for why in typed:
+            lines(body, why, icon="ERROR", alert=True)
         draw_fold_extra(body, m, fold_name)
     gap(layout)
     probs = problems_of(m)
@@ -214,7 +297,7 @@ def draw_fold_extra(body, m, fold_name: str) -> None:
     elif fold_name == "Counterweight":
         tail = P.tail_swing(m.kind, values_of(m))
         if tail is not None:
-            lines(body, f"Tail swing radius: {tail:.2f} m – the counterweight's rear corner from the slew axis "
+            lines(body, f"Tail swing radius: {ut.m(tail, 2)} – the counterweight's rear corner from the slew axis "
                         f"(worked out from these numbers; keep this much room behind the crane).", icon="INFO",
                   grey=True)
     elif fold_name in ("Outriggers", "Stabilisers"):

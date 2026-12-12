@@ -36,7 +36,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import lifting
+from . import lifting, units_text as ut
 
 G = lifting.G
 STIFF = 1.0e4        # a leg's stiffness per unit of the whole weight, 1/m (stretch under the whole weight: 0.1 mm)
@@ -415,7 +415,7 @@ def _result(sys: _System, iterations: int, o, several_hooks: bool = False) -> Ha
         angle = math.degrees(math.atan2(math.hypot(d[0], d[1]), d[2])) if L > 0 else 0.0
         legs.append(LegResult(lg.name, P + o, Q + o, float(lg.length), force, angle, bool(taut), s, lg.top is None))
         if s > TOO_SHORT:
-            problems.append(f"Leg {lg.name} is too short to reach its point ({s * 1000:.0f} mm short): choose longer "
+            problems.append(f"Leg {lg.name} is too short to reach its point ({ut.mm(s, 0)} short): choose longer "
                             "slings.")
     tilts = []
     for b in range(len(sys.bodies)):
@@ -443,7 +443,7 @@ def _result(sys: _System, iterations: int, o, several_hooks: bool = False) -> Ha
                      "Legs " + ", ".join(slack) + " are slack: they carry nothing.")
     if tilts[0] > ROLL_TILT:
         h.rolled = True
-        problems.append(f"The load would roll over ({tilts[0]:.0f}°): its CoG lies above its lift points. Lift it at "
+        problems.append(f"The load would roll over ({ut.deg(tilts[0], 0)}): its CoG lies above its lift points. Lift it at "
                         "points above its CoG, or with a spreader frame.")
     elif neg:
         h.stable = False
@@ -454,7 +454,7 @@ def _result(sys: _System, iterations: int, o, several_hooks: bool = False) -> Ha
         notes.append("The load turns freely about the line between its lift points (its CoG lies on that line): "
                      "steady it with tag lines.")
     if not h.rolled and tilts[0] > TILT_NOTE:
-        notes.append(f"The load hangs tilted by {tilts[0]:.1f}°: its CoG is not under the middle of its lift points.")
+        notes.append(f"The load hangs tilted by {ut.deg(tilts[0], 1)}: its CoG is not under the middle of its lift points.")
     h.problems, h.notes = problems, notes
     return h
 

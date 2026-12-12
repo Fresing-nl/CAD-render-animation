@@ -55,6 +55,13 @@ CAMS = {   # name: (location, target, lens, exposure)
     "in_shop": ((38.0, 20.0, 1.7), (28.0, 2.0, 2.0), 22.0, 1.6),
     "roof": ((-30.0, -34.0, 26.0), (18.0, 10.0, 4.0), 35.0, 0.0),
 }
+# task 0621e: the floor – the hall at eye height, a machine's feet from 1 m, the roller door's threshold from inside
+CAMS.update({
+    "floor_eye": ((21.0, 19.0, 1.65), (8.0, 3.0, 0.0), 24.0, 1.6),
+    "floor_feet": ((2.0, 12.5, 1.0), (5.0, 15.3, 0.0), 26.0, 1.6),
+    "floor_door": ((10.5, 5.5, 1.3), (9.0, 0.6, 0.0), 22.0, 1.6),
+})
+MACHINE = ((6.5, 16.8), (4.0, 2.6, 2.2))       # task 0621e: a grey block for a machine (middle, size) in the hall
 PEOPLE = ((2.2, -1.4, 200.0), (9.0, 7.0, 30.0))      # x, y, turn (degrees): one by the corner, one in the hall
 
 
@@ -95,6 +102,30 @@ def mesh_object(name: str, part: W.Part, mats: list, col):
     ob = bpy.data.objects.new(name, me)
     col.objects.link(ob)
     return ob
+
+
+def machine(col):
+    """Task 0621e: a grey block on four feet where a machine would stand (the floor shots' "machine's feet")."""
+    (x, y), (sx, sy, sz) = MACHINE
+    me = bpy.data.meshes.new("machine")
+    bm_v, bm_f = [], []
+
+    def box(cx, cy, z0, hx, hy, hz):
+        i = len(bm_v)
+        bm_v.extend((cx + a * hx, cy + b * hy, z0 + c * hz) for c in (0, 1) for b in (-1, 1) for a in (-1, 1))
+        bm_f.extend(tuple(i + k for k in f) for f in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3),
+                                                      (0, 4, 6, 2), (1, 3, 7, 5)))
+    box(x, y, 0.12, sx / 2, sy / 2, sz - 0.12)
+    for a in (-1, 1):
+        for b in (-1, 1):
+            box(x + a * (sx / 2 - 0.2), y + b * (sy / 2 - 0.2), 0.0, 0.12, 0.12, 0.12)
+    me.from_pydata(bm_v, [], bm_f)
+    ob = bpy.data.objects.new("machine", me)
+    col.objects.link(ob)
+    mat = bpy.data.materials.new("machine")
+    t = ML.T(mat)
+    t.out(t.bsdf(ML.lin((0.55, 0.58, 0.56)), 0.45))
+    me.materials.append(mat)
 
 
 def ground(col, plain: bool):
@@ -203,6 +234,10 @@ def build(which: dict, plain: bool, gate: bool, weather: str) -> dict:
         mesh_object(name, part, [dressed[km] for km in zip(part.K, part.M)], col)
         tris += sum(n - 2 for n in part.N)
     build_s = time.perf_counter() - t0
+    if not plain:                                       # task 0621e: the floors' wear map (maker_looks_floors.after)
+        from fresing_render.blender import maker_looks_floors as MF
+        MF.make_map(ws, [o for o in col.objects if o.name.startswith("floor ")])
+    machine(col)
     ground(col, plain)
     world()
     lamps(ws, col)

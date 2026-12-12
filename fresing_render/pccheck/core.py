@@ -49,7 +49,7 @@ KEEP_RUNS_PER_KEY = 5
 KEEP_RUNS = 40
 PICTURE_DIFF = 0.06      # mean difference (0..1) above which a picture is flagged "look at this"
 THUMB_WIDTH = 240
-HISTORY_FORMAT = 1
+HISTORY_FORMAT = 2     # 2 (task 0659b): each line also keeps ``units`` {metric name: unit}; format 1 files still load
 
 
 class Skipped(Exception):
@@ -193,9 +193,11 @@ def run_record(run: Run) -> dict:
     for r in run.results:
         if r.status == RUNNING:
             continue
+        kept = {k: v for k, v in r.metrics.items() if isinstance(v[0], (int, float))}
         lines[r.id] = {"status": r.status, "seconds": round(r.seconds, 2),
-                       "metrics": {k: round(float(v[0]), 4) for k, v in r.metrics.items()
-                                   if isinstance(v[0], (int, float))}}
+                       "metrics": {k: round(float(v[0]), 4) for k, v in kept.items()},
+                       # task 0659b: the unit beside the value (readers of format 1 ignore the key)
+                       "units": {k: str(v[1]).strip() for k, v in kept.items()}}
     return {"app": run.app_version, "mode": run.mode, "key": run.key, "date": run.date,
             "finished": run.finished, "lines": lines}
 
