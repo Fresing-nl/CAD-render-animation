@@ -284,15 +284,12 @@ def _open_windows() -> frozenset:
 
 def redraw_bar() -> int:
     """Tag every kept top-bar area (both regions) for a redraw; how many were tagged. Only areas of windows that are
-    open now: a closed window's top bar is freed memory (a tag on it crashed Blender), and a load clears them all."""
+    open now: a closed window's top bar is freed memory (a tag on it crashed Blender); a load clears them all."""
     open_now = _open_windows()
-    closed = WINDOWS[0] - open_now
     WINDOWS[0] = open_now
-    if closed:
-        # a window closed since the bars were kept: Blender may reuse its memory for a new window, so forget them all
-        # – each is kept again at its next draw. A window that only opened freed nothing.
-        AREAS.clear()
-        return 0
+    # A closed window's top bar is freed with it: forget it (below). A window's top bar lives as long as its window,
+    # so the bars of the windows still open stay valid – forgetting them all left the main window's bar untagged
+    # (nothing drew it again, so nothing kept it again) until the mouse moved over it (seen on GitHub, task 0647).
     n = 0
     for key, area in list(AREAS.items()):
         if key not in open_now:

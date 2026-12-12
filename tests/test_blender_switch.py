@@ -205,12 +205,12 @@ def test_the_top_bar_area_is_kept_and_tagged(monkeypatch):
     wm.windows = [win] + others
     B.keep_area(types.SimpleNamespace(area=area, window=win))
 
-    # a window that closed: its top bar is freed memory – never tagged, all forgotten
-    B.AREAS[5] = types.SimpleNamespace(tag_redraw=lambda: tagged.append(5))
+    # a window that closed: its top bar is freed memory – never tagged, forgotten; the main window's bar is still
+    # tagged (forgetting it too left the bar unchanged until the mouse moved over it, seen on GitHub)
+    B.AREAS[9] = types.SimpleNamespace(tag_redraw=lambda: tagged.append(9))
     wm.windows = [win, others[0]]
-    assert B.redraw_bar() == 0 and B.AREAS == {} and 5 not in tagged
-    B.keep_area(types.SimpleNamespace(area=area, window=win))
-    assert B.redraw_bar() == 1
+    tagged.clear()
+    assert B.redraw_bar() == 1 and tagged == [1] and 9 not in B.AREAS and 7 in B.AREAS
 
     # a file load forgets them all (the new windows' top bars are kept again at their first draw)
     B._forget_view()
