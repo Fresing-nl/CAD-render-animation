@@ -4827,6 +4827,124 @@
 "short": "Floor plan"
 },
 {
+"id": "scene.maker_walls",
+"title": "Workshop: walls drawn over your plan, from a layer, or a simple rectangle",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop",
+"tour": [
+"maker_workshop"
+],
+"pccheck": [
+"maker.workshop"
+],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model the machine hall's walls, roof and floor round the machine"
+],
+"headline": false,
+"short": "Workshop walls"
+},
+{
+"id": "scene.maker_rooms",
+"title": "Workshop: rooms, roofs, lamps and columns; Shell or Full",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-rooms",
+"tour": [
+"maker_workshop_inside"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Workshop rooms"
+},
+{
+"id": "scene.maker_openings",
+"title": "Workshop: doors and windows, also from the plan's door layer",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-doors",
+"tour": [
+"maker_workshop"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Workshop doors"
+},
+{
+"id": "scene.maker_machine",
+"title": "Workshop: place the machine in the hall",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.maker",
+"text": "",
+"prop": "",
+"guide": "workshop-machine",
+"tour": [
+"maker_workshop"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.469",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Place machine"
+},
+{
 "id": "scene.ocean_types",
 "title": "Ocean types: North Sea … Severe North Sea storm, with every wave control",
 "family": "scene",

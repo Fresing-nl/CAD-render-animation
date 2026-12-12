@@ -72,7 +72,7 @@ stop("maker_plan", LOOK, "maker", "Your floor plan under the floor",
      "wall's ends, type 40.3 m – keeps it to scale.", where="Fresing > Surroundings maker… (Workshop, Plan)",
      since="0.2.458", check=_check_maker, setup=_plan_only, order=295)
 
-stop("maker_workshop", LOOK, "maker", "A workshop round the mill, from the plan",
+stop("maker_workshop", LOOK, "maker", "A workshop from the plan",
      "The made-up hall stands round the test mill: four walls 300 mm thick drawn from the plan's layer A-WALL, a "
      "pitched roof with its eaves at 7 m, a roller door 5 m wide in the front wall where the plan's door layer A-DOOR "
      "has it, the mill placed in the room's middle. Open Fresing > Surroundings maker…, tab Workshop, More: step 2 "

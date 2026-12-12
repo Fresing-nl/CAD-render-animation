@@ -4178,6 +4178,22 @@
    "code": "0306ae7b511d3601"
   },
   {
+   "id": "maker.workshop",
+   "title": "Surroundings maker: a workshop round the mill, from the plan's layers",
+   "since": "0.2.469",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More: the made-up hall's DXF under the test mill, its walls from the layer A-WALL (pitched roof, eaves 7 m), the roller door from A-DOOR, high-bay lamps, Detail Full, the mill placed in the room's middle; a corner moved and back, the room's eaves changed; rendered small from outside and inside (processor, draft): judge four walls with a roof, the door's opening in the front wall, the mill inside under lamps",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_workshop",
+   "code": "fd9568adaea1f10e"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -4662,6 +4678,24 @@
    "limit": 0.0,
    "fn": "heavy_welds",
    "code": "b42dfa4aaf6f927c"
+  },
+  {
+   "id": "heavy.maker_workshop",
+   "title": "Big machine: a workshop round it, a corner moved and a room changed",
+   "since": "0.2.469",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, each five times, every change rebuilding only the workshop's parts it touches",
+   "expected": 60,
+   "shows": "How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the 4-core test machine): the aim is well under half a second, so dragging a corner feels live",
+   "not_shown": "The drag in the window itself (above 5,000 objects only outlines are drawn while the mouse moves and the walls are made once at the release), your own floor plans",
+   "limit": 0.0,
+   "fn": "heavy_maker_workshop",
+   "code": "242c5838d021d5f8"
   },
   {
    "id": "stress.model",
@@ -5341,6 +5375,7 @@
   "machining_waycover_two",
   "make_parts_list",
   "maker_plan",
+  "maker_workshop",
   "milling_air",
   "milling_chips",
   "milling_coolant",
@@ -5742,7 +5777,8 @@
    "app.view_nav",
    "make.parts_list",
    "scene.overhead_crane",
-   "maker.plan"
+   "maker.plan",
+   "maker.workshop"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -5770,7 +5806,8 @@
    "heavy.demo",
    "heavy.mesh",
    "heavy.spool",
-   "heavy.welds"
+   "heavy.welds",
+   "heavy.maker_workshop"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -5892,6 +5929,9 @@
    ],
    "own.heavy_video": [
     "own.import"
+   ],
+   "heavy.maker_workshop": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -6149,7 +6189,8 @@
     "app.view_nav",
     "make.parts_list",
     "scene.overhead_crane",
-    "maker.plan"
+    "maker.plan",
+    "maker.workshop"
    ],
    "heavy": [
     "heavy.scene",
@@ -6177,7 +6218,8 @@
     "heavy.demo",
     "heavy.mesh",
     "heavy.spool",
-    "heavy.welds"
+    "heavy.welds",
+    "heavy.maker_workshop"
    ],
    "tour": [
     "tour.build",
@@ -6211,6 +6253,8 @@
     "tour.wx_heat",
     "tour.props",
     "tour.maker_plan",
+    "tour.maker_workshop",
+    "tour.maker_workshop_inside",
     "tour.looks",
     "tour.own_material",
     "tour.import_again",
@@ -6620,7 +6664,8 @@
    "app.view_nav",
    "make.parts_list",
    "scene.overhead_crane",
-   "maker.plan"
+   "maker.plan",
+   "maker.workshop"
   ]
  }
 }
