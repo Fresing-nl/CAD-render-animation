@@ -771,6 +771,8 @@ def _list_rows(scene, P: _Part):
         words = str(getattr(item, "text", "") or "").replace("\\n", " ").strip()
         if key == "callouts" and words:              # a label's own words ("Row 3" says nothing in a menu)
             lab = words
+        if key == "rules" and "{" in str(getattr(item, "target", "")) and P.group:
+            lab = f"Rule {i + 1} → {P.group}"         # the group the rule made for this part, not its "{part_type}"
         found.append((path, lab))
 
     def each(coll):
