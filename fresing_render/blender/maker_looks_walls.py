@@ -174,7 +174,7 @@ def _sheet_valleys(t, u, pitch, crest, valley):
 
 def r_trapezoid(t, lk, c, p, age):
     """Trapezoid sheet with upright ribs (35/207): the real profile in the bump, a shade per sheet and now and then one
-    of another batch, a screw in the valleys on every rail, oil canning, a dent, dirt in the valleys and streaks."""
+    of another batch, a screw head in the valleys on every rail (in colour: the bump is costly), oil canning, a dent, dirt in the valleys and streaks."""
     u, v, _ = t.uv()
     inside = p.get("_inside", False)
     pitch = p["pitch"]
@@ -185,7 +185,6 @@ def r_trapezoid(t, lk, c, p, age):
     dv = t.m("PINGPONG", t.m("ADD", v, RAILS / 2), RAILS / 2)               # 0 on a rail
     screw = _dot(t, d, dv, 0.0075)
     h = t.m("ADD", t.m("MULTIPLY", prof, p["depth"]), _sheet_relief(t, age, 0.4, 0.002, dents=not inside))
-    h = t.m("ADD", h, t.m("MULTIPLY", screw, 0.0015))
     col = t.mix(t.m("MULTIPLY", screw, 0.45), col, t.scale_col(col, 0.55))
     col, dirt = weather(t, col, age, top_streaks=False, inside=inside)
     if dirt is not None and not inside:
