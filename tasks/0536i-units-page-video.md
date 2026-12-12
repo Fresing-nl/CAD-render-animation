@@ -55,10 +55,10 @@ Note "decimal sign": the organisation's choice is the default for project output
 
 ## Done when
 
-- [ ] the 3D page and video labels in the output units; the page's measure tool with a unit button; data unchanged
-- [ ] JS twin equal to `units.show` (tested); the page still one offline file
-- [ ] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"**
-- [ ] TASKS.md: this row done
+- [x] the 3D page and video labels in the output units; the page's measure tool with a unit button; data unchanged
+- [x] JS twin equal to `units.show` (tested); the page still one offline file
+- [x] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"**
+- [x] TASKS.md: this row done
 
 **Running beside it (lead 12 Dec 17:2x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first, a task
 that has merged frees its files):**
@@ -125,7 +125,22 @@ that has merged frees its files):**
   test_units_inventory, test_lead_motions*, test_web_tools, test_measure, test_paths_sea, test_web3d_env, test_site,
   test_pccheck_split, test_pccheck_web_pages, test_functions_split, test_tour_versions: all green.
 
+**Version:** 0.2.509 (released 13 Dec 2026, https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.509).
+
+**GitHub runs:** 4 pushes with code. `[full run]` 1 red: my PC-check line had `since="0.2.495"`, newer than the
+branch's 0.2.494 (`test_every_line_is_complete`), plus `test_drum_side_0409_independent` speed 1.501 s vs 1.5 s (not
+touched). `[full run]` 2 green (86 min; GitHub short of runners). After the claim, the merge of `main` ran **full**
+(not catch-up: `main` had brought shared files) – green after three "re-run failed jobs" of
+`test_lifting_path_app::test_drag_is_no_slower_with_the_plan` (0.445–0.470 ms vs a 0.45 ms limit; on the web machine
+0.34 ms on this branch, 0.37 ms on `main` – the known flaky piece, worth its own fix task). Then a task-list-only
+merge of `main` and the fast-forward (docs run + release; "Offer the release" re-run once: GitHub's latest address
+still said 0.2.508 for a moment).
+
 **Open points / follow-up tasks:**
+- `test_lifting_path_app::test_drag_is_no_slower_with_the_plan` is red on GitHub in most runs today (5 % limit at the
+  edge of a slow runner): a small fix task for the Lifting lane (lead).
+- `tests/test_pccheck.py::test_peak_memory_is_read` fails when run alone on `main` too (circular import
+  `pccheck.stress` ↔ `pccheck.heavy`); passes inside the full file order on GitHub.
 - Not changed on purpose: the export window's own screen texts ("about N mm per pixel" – 0536h's), the render
   pacing's °C (temperature is not one of the 13 kinds), plan sheets / drawings / DXF (0536k).
 - Label fields with no kind ({use} %, {worst}, the cable's {weight} kg/m) stay as typed.
