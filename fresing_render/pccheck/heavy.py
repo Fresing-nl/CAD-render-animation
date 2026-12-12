@@ -315,14 +315,14 @@ def heavy_import(ctx):
     return f"{len(parts)} parts, {len(seen)} unique"
 
 
-@line("heavy.import_into_project", "Big machine: imported into a crane project, then made the load", "0.2.493", (H,),
+@line("heavy.import_into_project", "Big machine: imported into a crane project, then made the load", "0.2.507", (H,),
       requires=("heavy.scene",), expected=180,
       what="A new project with the AT-500 sample crane; the big STEP file imported into it (from the cache); the "
            "outlines the 3D view draws on the ground worked out once (every part of the machine an obstacle) and once "
            "more after a change; then every part of the machine made the load with Use selected parts and the outlines "
            "worked out with it",
       shows="Whether the app stays quick after an import into a project with a crane (it froze for minutes in "
-            "0.2.492): the times in ms of the outlines and of Use selected parts on this PC",
+            "0.2.506): the times in ms of the outlines and of Use selected parts on this PC",
       not_shown="The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP "
                 "file that is not in the cache yet")
 def heavy_import_into_project(ctx):

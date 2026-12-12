@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.507 – 12 Dec 2026 – No more white screen after an import into a crane project (task 0661)
+
+- **Importing a model into a project with a crane no longer freezes the app.** The crane's outlines on the ground
+  were worked out again for every part of the new model; on a test model of 1,643 parts the window stood still for
+  16.5 s after "Import finished" (2.4 s now – an empty project takes 1.9 s), on the 11,228-part stress model 51 s (10 s now).
+- **Use selected parts on a big model takes seconds.** Making a 1,643-part model the load took about 5 minutes
+  (the app was "Not Responding"); now about 4 s. The load is drawn as one outline.
+- PC check Heavy: a new line times both (**Big machine: imported into a crane project, then made the load**).
+
 ## 0.2.506 – 12 Dec 2026 – Your company's unit presets (task 0536c)
 
 - **A company or department can bring its own units.** Its set-up file (`.frsetup`) may now hold unit presets – e.g.

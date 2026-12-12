@@ -4488,7 +4488,7 @@
   {
    "id": "heavy.import_into_project",
    "title": "Big machine: imported into a crane project, then made the load",
-   "since": "0.2.493",
+   "since": "0.2.507",
    "modes": [
     "heavy"
    ],
@@ -4497,7 +4497,7 @@
    ],
    "what": "A new project with the AT-500 sample crane; the big STEP file imported into it (from the cache); the outlines the 3D view draws on the ground worked out once (every part of the machine an obstacle) and once more after a change; then every part of the machine made the load with Use selected parts and the outlines worked out with it",
    "expected": 180,
-   "shows": "Whether the app stays quick after an import into a project with a crane (it froze for minutes in 0.2.492): the times in ms of the outlines and of Use selected parts on this PC",
+   "shows": "Whether the app stays quick after an import into a project with a crane (it froze for minutes in 0.2.506): the times in ms of the outlines and of Use selected parts on this PC",
    "not_shown": "The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP file that is not in the cache yet",
    "limit": 0.0,
    "fn": "heavy_import_into_project",
