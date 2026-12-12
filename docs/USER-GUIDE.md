@@ -9511,6 +9511,10 @@ time per frame for **Preview** and **Fast preview (EEVEE)** at HD.
 - **Pictures**: small pictures of the test renders, to see at a glance that they look right.
 - The times are compared with the last runs **on this PC** (they are kept with the app's settings), so
   the first run has nothing to compare with yet.
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): Cycles cannot
+  render on built-in graphics, so the graphics-card steps say **"skipped: built-in graphics only"** and the top of the
+  report says that renders use the processor here. That is not an error – renders are only slower. A PC that **has** a
+  graphics card the app cannot find still shows FAILED, with the driver to update for that card's maker.
 
 **What to send back.** At the bottom, under **For the lead chat**, click **Copy** and paste the text
 into the lead chat. It holds numbers only: version, processor, graphics card and driver, every line with
