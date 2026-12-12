@@ -518,8 +518,8 @@ Anything in 0604a–e's files: a fault there goes back as a follow-up row.
   anchor `lifting-wrap`, tour stop, PC line, the window's button.
 - **Guide:** a section "Slings round a part (choke, basket)" under the Lifting gear window, with the window picture
   (`docs/img/gear_wrap.png`, from the real-app test's 100 % window shot, 1300 px as `gear_window.png`) and a 100 % crop
-  of the two slings (`gear_wrap_crop.jpg`); SEARCH-WORDS line (choke, basket, round a pipe …); guide question "choke a
-  sling round a pipe".
+  of the two slings (`gear_wrap_crop.jpg`); guide question "choke a sling round a pipe" (top 3 without a SEARCH-WORDS
+  line – that list is full at 80 rows).
 - **Real-app test `tools/ui_test_wrap.py`** (META key `wrap`, 15 checks): opens the window, the card, the section lit
   under the mouse over the pipe, a click on a saddle refused ("Not the load …"), two real clicks → spots A and B, one
   Ctrl+Z takes B back, Ctrl+Shift+Z puts it back, Put on the load draws both slings (children of the pipe, nothing
@@ -549,6 +549,12 @@ real app the section preview under the mouse a few ms (in the test's json).
   window text).
 - The drawn loop round the hook is not seated on the hook's bowl (0604a / 0604e open point, `lifting_shapes.hook_seat`).
 - No subagents ran; no independent review (no Windows code).
+
+**Runs:** 4 on GitHub – the `[full run]` (red: the SEARCH-WORDS list over its 80 rows and the tour snapshot not written
+again), a second `[full run]` (red: the PC-check and function-list snapshots; cancelled by the fix), a third `[full run]`
+(green after re-running `test_lifting_path_app::test_drag_is_no_slower_with_the_plan`, a timing test outside this task),
+then the run after the claim and merge of `main` (full mode, green). `main` moved by queue lines before the
+fast-forward (merged once more, no run needed). Released as **0.2.500**.
 
 **Owner's check (on your PC, after Update now)**
 1. Help > Make test tour project… (or open the test tour project), go to the stop **"Lifting: slings round a part"**
