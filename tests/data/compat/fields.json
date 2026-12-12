@@ -12956,6 +12956,13 @@
    ],
    "kind": "derived"
   },
+  "fr_axis_radii": {
+   "files": [
+    "blender/machining.py",
+    "core/axis_radii.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bake": {
    "files": [
     "blender/paths.py",
