@@ -1,6 +1,6 @@
 # 0536e – Units 4a: lifting texts in your units
 
-**Who:** worker · **Status:** running · **Branch:** `claude/modest-volta-3v29w1`
+**Who:** worker · **Status:** done (0.2.501) · **Branch:** `claude/modest-volta-3v29w1`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Opus · effort Medium
 **Area:** one-line text changes (a number + its unit → `core.units.show(...)` / 0536h's `core/units_text.py`) in the
 inventory's area **"lifting"**: `core/lifting*.py`, `blender/lifting*.py`, `blender/ui_lifting*.py`,
@@ -56,10 +56,10 @@ text by what it is (a shackle pin Ø = Sizes; a boom length, a radius, a clearan
 
 ## Done when
 
-- [ ] area "lifting" at 0 places left (or each listed with why); crane dialog in the user's units
-- [ ] tests: metric unchanged with the point choice; Imperial and comma cases per file
-- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
-- [ ] TASKS.md: this row done; 0536k's row: "can start when 0612 is merged" (if 0612 merged first: "can start")
+- [x] area "lifting" at 0 places left (or each listed with why); crane dialog in the user's units
+- [x] tests: metric unchanged with the point choice; Imperial and comma cases per file
+- [x] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
+- [x] TASKS.md: this row done; 0536k's row: "can start when 0612 is merged" (if 0612 merged first: "can start")
 
 **Running beside it (lead 12 Dec 17:2x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first, a task
 that has merged frees its files):**
@@ -123,7 +123,7 @@ position **names** ("at +0.5 m", user-renamable keys); wind area per tonne (m²/
 
 **Tested and measured** (4-core web machine, bpy module): the 4 new files (33 tests) and the lifting suites of every
 changed module run by the three subagents: ~2,130 + 574 passed, 11 xfailed; one existing test changed
-(`test_lifting_multi.py`: "−180°"). GitHub: see runs below.
+(`test_lifting_multi.py`: "−180°"). GitHub: 2 full runs – the `[full run]` (1 piece red: `ui_test_lesson_independent`'s simulated Ctrl+Z did not reach the app, no changed file involved; re-run of that job green) and after the claim a full run on the merge (green; `main` brought shared files, so no catch-up).
 
 **Subagents:** three writers (one owner per file: A core checks, B core rigging / multi / own / path / reach, C blender
 files); the worker wrote the helpers, the crane dialog and `params.py`, reviewed the leftovers and made A's point
