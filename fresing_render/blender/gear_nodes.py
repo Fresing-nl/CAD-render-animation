@@ -70,6 +70,7 @@ ON_CHANGE: list = []             # f(load, graph, what): the set's text changed 
 # f(load) -> (load mass kg or None, leg angles: one number or {leg id: degrees}) – the window gives the real ones
 LOAD_INPUT: list = []
 POINT_LABEL: list = []           # task 0546: f(node dict) -> a lift point's line ("Point 2 · picked") or None
+WRAP_PICKED = "pick the spot"    # task 0604b: a round-part end whose spot is not picked yet ("A · pick the spot")
 
 STATE = {"building": 0, "res": {}, "msg": "", "msg_bad": False, "hot": None, "hot_msg": "", "hot_ok": True,
          "hot_pt": (0.0, 0.0), "active": None, "dirty": False, "pending": False, "last": None, "undos": 0,
@@ -393,6 +394,7 @@ def solve(g, load=None) -> None:
     from . import lifting_rig as RG
     look = RG.lookup()                                  # task 0607: project copies → library → built-ins
     probs = LS.problems(g, solving=True, lookup=look) if g.nodes else []
+    probs = [p for p in probs if not p.endswith(LS_PICK_SPOT)]   # task 0604b: an unpicked spot is its end's own dot
     STATE["problems"] = probs
     STATE["summary_state"] = ""
     kg, angles = _load_input(load)
@@ -427,6 +429,7 @@ def solve(g, load=None) -> None:
                 STATE["summary_state"] = "warn"
             for e in g.ends():
                 res[e["id"]] = ("ok", None)
+            res.update({nid: (st, None) for nid, (st, _w) in wrap_states(load, g).items()})
     else:
         STATE["summary"] = probs[0] if probs else "Start from a card, or add a crane hook."
         STATE["summary_state"] = "bad" if probs else ""
@@ -437,6 +440,96 @@ def solve(g, load=None) -> None:
 
 def _state(u):
     return "bad" if u >= 1.0 - 1e-9 else "warn" if u >= 0.8 - 1e-9 else "ok"
+
+
+# task 0604b: the dot of a "Round a part" end – its spot (``FRLiftWrap``) and the last Put on the load of its sling
+
+LS_PICK_SPOT = ": pick the spot on the part."      # ``lifting_set._round_part_problems``' words for an unpicked end
+_RANK = {"ok": 0, "warn": 1, "bad": 2}
+RATED: dict = {}                 # {(load ref, end id): (state, words, set text, spot)} – the last Put on the load
+
+
+def _ld_of(load):
+    return load if type(load).__name__ == "FRLiftLoad" else None
+
+
+def _wrap_of(load, nid: str):
+    ld = _ld_of(load if load is not None else load_of())
+    if ld is None or not hasattr(ld, "wraps"):
+        return None
+    return next((w for w in ld.wraps if w.node == nid), None)
+
+
+def wrap_picked(load, nid: str) -> bool:
+    """Has the end ``nid`` a spot (the window's click, task 0604c)? Its part may since have left the model – the dot
+    says so."""
+    return _wrap_of(load, nid) is not None
+
+
+def rated(load, result) -> None:
+    """The window calls this after ``lifting_wrap.put_on`` (task 0604c): each end's sling's checks become its node's
+    dot until the set or the spot changes. ``result``: ``core/lifting_wrap.Result``."""
+    from ..core import lifting_wrap as LW
+    ref = _ref(load)
+    text = load.get(KEY, "") if load is not None else ""
+    for key in [k for k in RATED if k[0] == ref]:
+        del RATED[key]
+    probs = list(getattr(result, "problems", []) or [])
+    for path in getattr(result, "paths", []) or []:
+        st, words = "ok", ""
+        for c, w in (path.rating.checks if path.rating else []):
+            s = "bad" if c == LW.RED else "warn" if c == LW.AMBER else "ok"
+            if _RANK[s] > _RANK[st]:
+                st, words = s, w
+        w = _wrap_of(load, path.end)
+        RATED[(ref, path.end)] = (st, words, text, tuple(w.co) if w is not None else None)
+    if probs:                                        # nothing worked out: every end says the first problem
+        g = graph(load) if load is not None else LS.Graph()
+        for n in g.nodes:
+            if n.get("kind") == LS.ROUND_PART:
+                w = _wrap_of(load, n["id"])
+                RATED[(ref, n["id"])] = ("bad", probs[0], text, tuple(w.co) if w is not None else None)
+    solve(graph(load), load)
+
+
+def wrap_states(load, g) -> dict:
+    """{end id: (state, words)} of the set's round-part ends: "warn" + "pick the spot" while it has none; the part
+    gone (red) or changed under the spot (amber, ``core/lifting_wrap.spot_words``); else the last Put on the load's
+    worst check of its sling (``rated``) while the set and the spot are as they were then; else green."""
+    out = {}
+    ends = [n for n in g.nodes if n.get("kind") == LS.ROUND_PART]
+    if not ends:
+        return out
+    from ..core import lifting_wrap as LW
+    ref = _ref(load)
+    text = load.get(KEY, "") if load is not None else ""
+    for n in ends:
+        nid = n["id"]
+        w = _wrap_of(load, nid)
+        if w is None:
+            out[nid] = ("warn", f"Round a part {n.get('name', '')}{LS_PICK_SPOT}")
+            continue
+        ob = w.obj                                   # None: its part left the model (``lifting_wrap.after_model_update``)
+        if ob is None or ob.name not in bpy.data.objects or ob.type != "MESH":
+            out[nid] = ("bad", LW.spot_words(n.get("name", ""), gone=True)[1])
+            continue
+        try:
+            import numpy as np
+
+            from . import lifting_wrap as BW
+            V, T = BW.mesh_local(ob)
+            moved = LW.spot_distance(V, T, np.asarray(w.co, float)) > LW.CHANGED
+        except Exception:  # noqa: BLE001 – a mesh that cannot be read: the dot stays as rated
+            moved = False
+        if moved:
+            out[nid] = ("warn", LW.spot_words(n.get("name", ""))[1])
+            continue
+        r = RATED.get((ref, nid))
+        if r is not None and r[2] == text and r[3] == tuple(w.co):
+            out[nid] = (r[0], r[1])
+        else:
+            out[nid] = ("ok", "")
+    return out
 
 
 def summary_look() -> tuple:
@@ -470,6 +563,16 @@ def short_name(kind: str, d: dict) -> str:
         return f"Wire {d.get('diameter', '')} mm" if d.get("diameter") else "Wire rope"
     if kind == "round_sling":
         return ("Sling " + t(d.get("wll"))).strip()
+    if kind == "web_sling":
+        return ("Web " + t(d.get("wll"))).strip()
+    if kind == LS.ROUND_PART:                          # task 0604b: "A · choke · picked" / "A · pick the spot"
+        name = str(d.get("name", "")).strip()
+        if not wrap_picked(None, d.get("id", "")):
+            return f"{name} · {WRAP_PICKED}" if name else WRAP_PICKED.capitalize()
+        hitch = "basket" if d.get("hitch") == "basket" else "choke"
+        if d.get("wraps") == 2:
+            hitch += " twice"
+        return f"{name} · {hitch} · picked" if name else f"{hitch.capitalize()} · picked"
     if kind == "hoist":
         return "Lever hoist" if cls.startswith("LH") else "Chain hoist"
     if kind == "spreader":
@@ -892,6 +995,7 @@ def _on_load(_d=None):
     """A project opened: the canvas (derived) is made again from its load's text, or taken away without one."""
     STATE.update({"blender_step": False, "taking_back": 0, "auto": 0, "skipping": False, "g_text": None, "g": None, "msg": "", "msg_bad": False, "hot": None, "active": None})
     _NTEX.clear()
+    RATED.clear()                                    # task 0604b: the last Put on the load was another project's
     t = canvas_tree(make=False)
     if t is None:
         return
@@ -1866,7 +1970,7 @@ def _categories():
     fams = (("FRGEAR_START", "Hooks and fixed points", LS.STARTS),
             ("FRGEAR_CONN", "Links and shackles", ("master_link", "quad_set", "shackle", "hook")),
             ("FRGEAR_LEGS", "Legs and slings", LS.LEGS), ("FRGEAR_HOIST", "Hoists and swivels", ("hoist", "swivel")),
-            ("FRGEAR_OTHER", "Spreaders and lift points", ("spreader", "lift_point")))
+            ("FRGEAR_OTHER", "Spreaders and ends", ("spreader", "lift_point", LS.ROUND_PART)))
     return nodeitems_utils, [Cat(i, lab, items=[NodeItem(IDNAME[k]) for k in ks]) for i, lab, ks in fams]
 
 

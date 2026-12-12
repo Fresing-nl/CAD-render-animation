@@ -1,0 +1,99 @@
+# 0536e – Units 4a: lifting texts in your units
+
+**Who:** worker · **Status:** running · **Branch:** `claude/modest-volta-3v29w1`
+**Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Opus · effort Medium
+**Area:** one-line text changes (a number + its unit → `core.units.show(...)` / 0536h's `core/units_text.py`) in the
+inventory's area **"lifting"**: `core/lifting*.py`, `blender/lifting*.py`, `blender/ui_lifting*.py`,
+`blender/ops_lifting*.py`, `setup_crane.py`, `ops_setup_crane.py`, `crane_example.py`, `lifting_zones.py`,
+`lifting_rope.py`, `gear_window.py` / `own_gear.py` texts; **the crane dialog's `UNIT_WORDS`** (`ui_lifting_make.py`);
+a new `tests/test_units_texts_lifting.py`.
+**Not:** `props.py` and every setting's label (0536d, running beside you in the same `ui_*` files – your lines are the
+texts); **the plan sheet family** `blender/lifting_plan.py`, `core/lifting_sheet.py`, `core/lifting_drawing.py`,
+`core/lifting_gear_list.py`, the DXF / PDF (outputs → **0536k**, after you and 0612); `tour_sets/*`, the PC check, the
+self-test (stay metric – pick 9); `core/lifting.py`'s `LENGTH_UNITS` / `MASS_UNITS` (the units **a load-chart file is
+written in**, not what is shown); files programs read (`units.machine`).
+
+## Goal
+
+Every lifting number a user reads in the app – check rows, warnings, the gear window, hover texts, rigging, zones,
+reach, the crane dialog, multi-crane share bars, wraps, own gear – follows his units (Metric / Imperial / per kind,
+decimal sign, his decimals). Stored values stay SI.
+
+## The owner's picks (5 Dec 2026 – the table at the top of `tasks/0536-study-units.md`)
+
+As 0536g / 0536h: every value a user reads follows his units; stored values stay SI; digits grouped by a space; decimal
+sign his own → the organisation's → the PC's → point; files programs read keep the point. Pick 6 ★ mass / force
+imperial = **lb, kip, kip·ft** (a moment in t·m → kip·ft). Pick 4 Sizes (mm / in) and Distances (m / ft) – choose per
+text by what it is (a shackle pin Ø = Sizes; a boom length, a radius, a clearance = Distances); say the rule.
+
+## Background
+
+- **0536h's report is your pattern** (`core/units_text.py`: `mm()`, `m()`, `deg()` keep the old decimals on the
+  Metric standard so a metric text reads exactly as before; tests with `choice=units.METRIC_CHOICE`; an Imperial and a
+  comma case per file; "value or name" per place – names stay).
+- Inventory on 12 Dec (`python3 -I tools/units_inventory.py --csv /tmp/inv.csv`, area "lifting"): **439 texts** –
+  most in `core/lifting.py` 44, `core/lifting_zones.py` 32, `core/lifting_own.py` 29, `core/lifting_wrap.py` 28,
+  `core/lifting_gear.py` 26, `ui_lifting.py` 23, `core/lifting_multi.py` 22, `core/lifting_path.py` 20,
+  `core/lifting_reach.py` 20, `core/lifting_library.py` 19, `core/lifting_shapes.py` 19, `lifting_rig.py` 16,
+  `core/lifting_hoist.py` 15 … (the tour sets' 24 and the plan sheet family's ~20 are not yours).
+- Kinds you need beyond 0536h's helpers: mass (t → lb / kip by size: say the rule), force (kN → kip / lbf), moment
+  (t·m → kip·ft), pressure (kPa → psi; ground pressure), speed (m/s, m/min). Add them to `core/units_text.py` (your
+  lines at its end) or call `core/units.py` directly – one way, say which.
+- 0612 (multi-crane plan sheets) runs beside you in the sheet files – not yours; `core/lifting_multi.py`'s texts are.
+
+## Do
+
+1. Per place: **value or name** (names stay: "WLL 2 t" in a gear name, a chart file's column header); values →
+   `units.show` / `units_text`.
+2. The crane dialog: `UNIT_WORDS` (31 m, 6 mm, 26 t, 12 °, 4 m/s, 2 t·m fields) shows the user's units; a typed value
+   is read in them (`units.read`) and stored as before.
+3. Tests with `choice=units.METRIC_CHOICE` (texts unchanged); an Imperial and a comma case per file; a check row's
+   limit and value in the same unit; the crane dialog round trip.
+4. Re-run the inventory: area "lifting" at 0 places left except the listed ones (tour sets, plan sheet family, names –
+   each kind with why).
+5. No guide picture changes (they are metric). Function entries' `changed=` only where a visible text changed in a
+   function's own panel.
+
+## Done when
+
+- [ ] area "lifting" at 0 places left (or each listed with why); crane dialog in the user's units
+- [ ] tests: metric unchanged with the point choice; Imperial and comma cases per file
+- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
+- [ ] TASKS.md: this row done; 0536k's row: "can start when 0612 is merged" (if 0612 merged first: "can start")
+
+**Running beside it (lead 12 Dec 17:2x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first, a task
+that has merged frees its files):**
+- **0621b–e** workshop looks (`maker_looks*.py`, `floor_looks.py`, `core/workshop_looks.py`, `core/workshop_doors.py`,
+  `core/floor_wear.py`, `tools/colour_inventory.py`, `fields.json`) – 0621f after them.
+- **0579b1–b3** Screens (`ops_screens.py`, `ui_screens.py`, `logic.py`, `fade.py`, `reimport.py`, `remove.py`,
+  `section.py`, `core/places.py`, `item_window.py`, `ops_screens_window.py`, `ui_screens_window.py`, **`ui_topbar.py`
+  one menu line**, `__init__.py`, `ops_screen_video.py`, `travel_check.py`, **`web3d.py`**, `core/travel_check.py`,
+  `tests/test_client_view_frozen.py`, `fields.json`, `core/functions/scene.py`) – 0579b4 after them.
+- **0604f** slings made visible (`pccheck/lines/lifting.py`, `core/functions/lifting.py`, `props_scale.py`,
+  `tour_sets/lifting_wrap.py`, guide).
+- **0622d** doors that open (`maker_doors.py`, `ui_maker_workshop.py`, `pccheck/heavy.py`, `pccheck/lines/scene.py`,
+  `core/functions/scene.py`, guide).
+- **0659a / 0659b / 0659c** the test box (`pccheck/runner.py`, `selftest.py`, `pccheck/core.py`, new `nights.py`,
+  `pccheck/stress.py`, new `stress_ship.py`).
+- **The same wave (briefed together, 12 Dec 17:2x):** 0549b (Look: Light · Dark · Follow Windows), 0572d (Lead motions
+  drop-down), 0612 (multi-crane plan sheets), 0608 (round faces keep their own radius), 0536c (company / department unit
+  presets), 0536d (shown fields), 0536e (lifting texts), 0536f (cables / sea / weather texts), 0536i (3D page + video
+  in output units); 0536k (plan sheet / drawings / DXF in output units) waits for 0536e and 0612.
+- **Shared one-line entries** (the guide, `docs/SEARCH-WORDS.md`, `tests/data/functions_dump.json`,
+  `tests/data/guide_questions.json`, `tests/data/tour_versions.json`, `tests/data/compat/fields.json`, the Client view's
+  frozen lists, a PC-check `lines/*.py` file, a `core/functions/*.py` entry, a menu line): add yours; **whoever merges
+  second merges `main` and keeps both.**
+
+---
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:**
+
+**What changed:**
+
+**Tested and measured** (name the machine and the model):
+
+**Open points / follow-up tasks:**
+
+**Owner's check:**

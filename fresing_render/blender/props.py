@@ -6058,6 +6058,132 @@ def _ws(name, *args, **kw):
     return _WS[name]
 
 
+# ---- task 0622b: a door that opens (blender/maker_doors.py, DESIGN tasks/0622_prep §6) ----
+# The picked door's hand / gate style / swing / roll are keys of its opening's ``more`` (one workshop change each, the
+# door follows). Its Open slider moves the door's joint only – no workshop rebuild (0.36 s a step at 25k objects): the
+# joint is the truth and is saved as joints are. ``Opening.open`` is written only when the page changes what the door
+# is (kind, hand, style – the door may be made again and then starts there: DESIGN Q2 ★).
+
+def _door(self):
+    """(opening id, opening, its joint or None) of the picked opening when it is a door that opens, else None."""
+    from ..core import workshop_doors as D
+    item, ident = _ws_item(self, "opening")
+    if item is None or not D.opens(item):
+        return None
+    from . import maker_doors
+    try:
+        j = maker_doors.joint(self.id_data, ident)
+    except Exception:  # noqa: BLE001 – a redraw never stops
+        j = None
+    return ident, item, j
+
+
+def _door_share(scene, j) -> float:
+    """How far the door's joint stands open: 0 closed … 1 as far as its limit goes."""
+    from . import joints
+    lo, hi = joints.limits(j)
+    if hi - lo <= 1e-9:
+        return 0.0
+    return min(max((joints.get_value(j) - lo) / (hi - lo), 0.0), 1.0)
+
+
+def _door_open_now(scene, j):
+    """The joint's value as the opening's ``open`` (a share of the model's travel, which ``maker_doors.make``
+    multiplies back: a hinged leaf's travel is 90°, a slide's its upper limit)."""
+    from . import joints
+    if j is None:
+        return None
+    lo, hi = joints.limits(j)
+    travel = math.radians(90.0) if j.kind == "ROTATE" else hi
+    if travel <= 1e-9:
+        return 0.0
+    return round(min(max(joints.get_value(j) / travel, 0.0), 1.0), 4)
+
+
+_ws("oo", _ws_num, "opening", "open")              # a still opening's drawn open (0620)
+
+
+def _op_open_get(self):
+    d = _door(self)
+    if d is not None and d[2] is not None:
+        return _door_share(self.id_data, d[2])
+    return _WS["oo"][0](self)
+
+
+def _op_open_set(self, value):
+    d = _door(self)
+    if d is not None and d[2] is not None:
+        from . import joints
+        j = d[2]
+        lo, hi = joints.limits(j)
+        joints.set_value(j, lo + min(max(float(value), 0.0), 1.0) * (hi - lo))
+        return
+    _WS["oo"][1](self, value)
+
+
+def _op_kind_set(self, value):
+    """A new kind: a door that opens and stays one starts where the old one stood."""
+    from . import maker_workshop as MW
+    item, _ident = _ws_item(self, "opening")
+    if item is None or not 0 <= value < len(_OPENING_KINDS) or item.kind == _OPENING_KINDS[value]:
+        return
+    change = {"kind": _OPENING_KINDS[value]}
+    d = _door(self)
+    if d is not None and _OPENING_KINDS[value] != "window":
+        now = _door_open_now(self.id_data, d[2])
+        if now is not None:
+            change["open"] = now
+    MW.set_picked(self.id_data, **change)
+
+
+def _door_choice(key, values, default):
+    """get / set of one door choice in the picked opening's ``more`` (``values`` in the enum's order; None for the
+    swing angle, kept in radians on the page and in degrees in the text)."""
+    def get(self):
+        from ..core import workshop_doors as D
+        d = _door(self)
+        if d is None:
+            return default
+        v = getattr(D.door_of(d[1]), key)
+        if values is None:
+            return math.radians(v)
+        return values.index(v) if v in values else 0
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        from ..core import workshop as W
+        d = _door(self)
+        if d is None:
+            return
+        oid, item, j = d
+        v = round(math.degrees(value), 4) if values is None else values[value]
+        if values is None:
+            v = min(max(v, 30.0), 180.0)
+        if (item.more or {}).get(key) == v:
+            return
+        now = _door_open_now(self.id_data, j)
+
+        def edit(ws):
+            o = ws.opening(oid)
+            more = dict(o.more or {})
+            more[key] = v
+            o.more = more
+            if now is not None:
+                o.open = now
+        try:
+            MW._change(self.id_data, edit, opening=oid)
+        except W.WorkshopError as e:
+            from . import maker_plan
+            maker_plan.tell(str(e))
+    return get, put
+
+
+_DOOR = {"hand": _door_choice("hand", ("left", "right"), 0),
+         "style": _door_choice("style", ("swing", "sliding"), 0),
+         "swing": _door_choice("swing", None, math.radians(90.0)),
+         "hood": _door_choice("hood", ("open", "box"), 0)}
+
+
 class FRPlanLayer(bpy.types.PropertyGroup):
     name: StringProperty(name="Layer", description="A layer of the DXF plan")
     use: BoolProperty(
@@ -6401,8 +6527,9 @@ class FRMaker(bpy.types.PropertyGroup):
                ("PLINTH", "Plinth", "The plinth follows the size table", 2)])
     # the picked opening
     opening_type: EnumProperty(
-        name="Kind", get=_ws("ok", _ws_enum, "opening", "kind", _OPENING_KINDS)[0], set=_WS["ok"][1],
-        items=_OPENING_ITEMS, description="What the picked opening is")
+        name="Kind", get=_ws("ok", _ws_enum, "opening", "kind", _OPENING_KINDS)[0], set=_op_kind_set,
+        items=_OPENING_ITEMS, description="What the picked opening is. A door that opens is made again as the new "
+                                          "kind, standing open as far as the old one did")
     opening_at: FloatProperty(
         name="Place", subtype="DISTANCE", unit="LENGTH", min=0.0, max=1.0e5,
         get=_ws("oa", _ws_num, "opening", "at")[0], set=_WS["oa"][1],
@@ -6422,14 +6549,37 @@ class FRMaker(bpy.types.PropertyGroup):
         description="How high above the floor the picked opening starts (a window's sill; 0 for a door)")
     opening_open: FloatProperty(
         name="Open", subtype="FACTOR", min=0.0, max=1.0,
-        get=_ws("oo", _ws_num, "opening", "open")[0], set=_WS["oo"][1],
-        description="How far the door stands open in the picture (it does not move)")
+        get=_op_open_get, set=_op_open_set,
+        description="How far the picked door stands open. A door that opens moves at once (its joint, saved with "
+                    "the project); a window's frame is only drawn open")
     opening_flip: BoolProperty(
         name="Other side", get=_ws("of", _ws_bool, "opening", "flip")[0], set=_WS["of"][1],
         description="Puts the door's leaf and its gear on the other side of the wall")
     opening_material: StringProperty(
         name="Material", get=_ws("om", _ws_text, "opening", "material")[0], set=_WS["om"][1],
         description="The material choice of the door's leaf or the window's glass (empty: the usual one)")
+    # the picked door that opens (task 0622b: keys of the opening's "more"; get / set, nothing stored twice)
+    door_hand: EnumProperty(
+        name="Hinges", get=_DOOR["hand"][0], set=_DOOR["hand"][1],
+        description="Which side of the opening the door hangs on, seen from inside the room (a sliding gate: the "
+                    "side it runs to). The door is made again on the other side",
+        items=[("LEFT", "Left", "Hinges on the left, seen from inside the room", 0),
+               ("RIGHT", "Right", "Hinges on the right, seen from inside the room", 1)])
+    door_style: EnumProperty(
+        name="Gate", get=_DOOR["style"][0], set=_DOOR["style"][1],
+        description="How the gate opens: two leaves that swing, or one that slides along the wall. The gate is made "
+                    "again",
+        items=[("SWING", "Swing", "Two leaves on hinges that swing into the room", 0),
+               ("SLIDING", "Sliding", "One leaf that runs on a rail along the wall, beside the opening", 1)])
+    door_swing: FloatProperty(
+        name="Opens to", subtype="ANGLE", min=math.radians(30.0), max=math.radians(180.0),
+        get=_DOOR["swing"][0], set=_DOOR["swing"][1],
+        description="How far the door's leaves can swing open, from 30° to 180°. Open on this page goes up to it")
+    door_hood: EnumProperty(
+        name="Roll", get=_DOOR["hood"][0], set=_DOOR["hood"][1],
+        description="Whether the roller door's roll shows at the top on two end plates, or sits in a closed box",
+        items=[("OPEN", "Shows", "The curtain winds onto a roll you can see, on two end plates", 0),
+               ("BOX", "In a box", "The roll sits in a closed hood over the opening", 1)])
     # the picked single column
     column_x: FloatProperty(
         name="X", subtype="DISTANCE", unit="LENGTH", get=_ws("cx", _ws_num, "column", "x")[0], set=_WS["cx"][1],
