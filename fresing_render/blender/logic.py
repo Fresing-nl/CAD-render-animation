@@ -104,11 +104,18 @@ def ensure_group(s, name: str):
     return g
 
 
+# task 0622a: the objects of the workshop's own app-made models carry one of these – the doors that open
+# (``maker_doors.KEY_TAG``) and the cranes on a runway (``workshop_crane.PART``); their looks are the workshop's
+APP_MADE_TAGS = ("fr_ws_door_key", "fr_wcrane_part")
+
+
 def sortable_parts(scene):
     """The parts the sorting gives a look: every part but a House Planner house's (task 0459 – its surfaces keep the
-    materials House Planner gave them through any later import, model update or sorting)."""
+    materials House Planner gave them through any later import, model update or sorting) and but the workshop's own
+    doors and cranes (task 0622a – their looks are the workshop maker's, as its walls' are)."""
     from .house_import import TAG
-    return [ob for ob in build.iter_parts(scene) if ob.get(TAG) != "part"]
+    return [ob for ob in build.iter_parts(scene)
+            if ob.get(TAG) != "part" and not any(t in ob for t in APP_MADE_TAGS)]
 
 
 def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:

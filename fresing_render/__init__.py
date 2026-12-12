@@ -227,6 +227,8 @@ def register():
     own_gear_view.register()                 # task 0606: Make lifting gear (its fields, drawing, keys)
     from .blender import maker_workshop
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
+    from .blender import maker_doors
+    maker_doors.register()                   # task 0622a: the doors that open (a leaf hook, AFTER, PROBLEMS)
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import ops_setup_crane
@@ -336,6 +338,8 @@ def unregister():
     maker_window.unregister()
     from .blender import own_gear_view
     own_gear_view.unregister()
+    from .blender import maker_doors
+    maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
     from .blender import maker_simple

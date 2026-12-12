@@ -503,6 +503,11 @@ fresing_render/            the Blender extension (Python package)
                            workshop_draw.py (task 0620a: the Workshop tab's rules without Blender – ``Chain`` = Draw
                            walls' clicks → walls (snaps, close, T-joints, side), ``pick`` = what a click picks,
                            ``doors_from_layer`` = door lines along / across a wall on a door layer → openings)
+                           workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
+                           choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
+                           ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
+                           the roller's roll (``coil``, ``curtain_point``: the curtain winds onto it), the sectional's track
+                           (``track``, ``panel_place``) – the same curves 0618's still frame draws; ``problems``)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -572,8 +577,15 @@ fresing_render/            the Blender extension (Python package)
                            rebuilt in place (`changes`), slots for every surface kind from the start (a slot rewrite costs
                            ~1.5 s at 25k objects), the lamps one point cloud instancing a light; the change calls
                            (`move_corner`, `set_room` …, `apply_chain`, `from_layer`, `doors_from_layer`, `place_machine`),
-                           `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623);
-                           the picked item's page fields are get / set on `FRMaker` (never `update=`)
+                           `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
+                           `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`)
+    maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
+                           `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
+                           door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;
+                           `joints.batch_made`); a change of the workshop moves / resizes a door in place (joints, names,
+                           values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
+                           and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
+                           simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -2098,6 +2110,12 @@ the release → Delete); the next run on `main` publishes it again.
   adds them (242) in the two count files; `--recount` does the same after a merge made without the driver. Two
   insertions at one place keep both, version lines take the higher, anything else stays a real conflict. A clone
   without the driver merges as git always did.
+- **A new object handed to `joints.create` inside a joint batch has no place in Blender yet** (task 0622a): the
+  prototype's doors were made, parented and placed in Python, their joints made in one batch, and every moving leaf and
+  bar landed at the world's origin – `_attach` read the member's `matrix_world` (still the identity) while the joint
+  frames were right; the prototype's tests checked only the door empties. Tell the batch with `joints.batch_made(scene,
+  objs)` – `create` then works a told member's place out from its parents (`world_of`) – and test the moving parts'
+  world places, not only their parents'.
 - **A task number with more than one letter or digit after its four digits broke the version claim** (11 Dec 2026, task
   0654): the claim line read task numbers as `\d{4}[a-z]?`, so "0585d3"'s claim read as free and task 0600 claimed the
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks

@@ -71,6 +71,44 @@ app-made model and its joints.
 - [ ] At 25,000 objects: 7 doors made ≤ ~5 s, a corner move ≤ ~0.4 s (web machine numbers)
 - [ ] Tests added; lane runs green, one `[full run]` green; report
 
+### Report 0622a
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026, branch `claude/cad-render-task-0622a-iv3an0`.
+
+**What changed:**
+- From the prototype (`prep/0622-doors-that-open`): `core/workshop_doors.py`, `blender/maker_doors.py`, the roller and
+  sectional branches of `core/workshop._build_opening`, `maker_workshop.NOT_MACHINE`; the two test files kept whole
+  (`tests/test_workshop_doors.py`, `tests/test_maker_doors.py`).
+- `joints.batch_made(scene, objs)` (addition) instead of the prototype's write into `joints._BATCH`.
+- **A fault the prototype's tests missed:** every moving leaf and roller bar hung at the world's origin – `joints.create`
+  read a member made in the batch from Blender (`matrix_world`, still the identity). `create` now works a told member's
+  place out from its parents (`world_of`); a new test checks every closed door part against the core model (< 1 mm).
+  Also in CLAUDE.md section 8.
+- `maker_workshop.PROBLEMS` (functions `ws -> [Problem]`, added in `checked`) with `workshop_doors.problems`; the doors'
+  problems are remarks (`stops` False: the door is built, it does not fit), a swing angle outside 30–180° named too.
+- `maker_doors.set_choices(scene, oid, hand=, style=, swing=, hood=)` – the API 0622b's page fields call (validated,
+  one workshop change). A door's shape now includes its hand where the joint turns / runs the other way (single leaf,
+  sliding gate): a hand change makes it again with the same joint name.
+- `maker_doors.register()` / `unregister()` from the package's `register()` (LEAF_HOOKS, `finish` first in AFTER,
+  PROBLEMS). `open_all` stays a plain helper (0622c makes it the button).
+- **R2 checked:** Sort parts into groups took all 10 door parts of the example and repainted them. `logic.sortable_parts`
+  now leaves out objects tagged `fr_ws_door_key` (doors) and `fr_wcrane_part` (0617's cranes, same fault) – so group
+  looks (3 Looks) never reach them either. Test `test_sorting_and_looks_leave_the_doors_alone`.
+- `tests/test_maker_workshop.py`: three tests assumed no leaf hook was registered (expected the claimed leaves, and one
+  cleared `AFTER` for good) – now they expect the doors / keep and restore the hooks.
+- `fields.json`: `fr_ws_doors`, `fr_ws_door`, `fr_ws_door_key`, `fr_ws_door_shape`, `fr_s0` = derived (only these
+  five added; `--record` also rewrote ~70 stale `files` lists of other keys – left out to keep merges small).
+
+**Tested and measured** (web machine, 4 cores, Blender 5.2.3 as a Python module): the example workshop 7 doors /
+8 joints, each door part within 1 mm of the core model; sectional nodes vs core 5.4e-7 m, roller curtain 1.5e-6 m;
+at 25,000 objects: 7 doors made 4.5 s, a corner move 0.35–0.42 s, a door added 1.7 s, a sectional slider step 0.08 s
+(prep: 4.3 / 0.37 / 1.6 / 0.07) – time boxes in the test at twice the prep's numbers. Locally: the doors' 31 tests,
+the workshop / maker / crane files (621 tests), joints-batch, lead motions, part rows, model update, couplings, compat
+fields.
+
+**Open points:** 0622b – the fields call `maker_doors.set_choices`; `opening_open` for a door sets the joint (DESIGN
+§6). 0622c – R1 (rows of a remade door's old joint), R8. EEVEE look of the curtain / panels only on the owner's PC (R6).
+
 ---
 
 ## 0622b – Doors that open P1: the page

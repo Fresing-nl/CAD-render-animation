@@ -15273,6 +15273,13 @@
    ],
    "kind": "derived"
   },
+  "fr_s0": {
+   "files": [
+    "blender/maker_doors.py",
+    "core/workshop_doors.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sa": {
    "files": [
     "blender/paths_riders.py"
@@ -16387,6 +16394,32 @@
   "fr_ws_before_all": {
    "files": [
     "blender/quiet.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_door": {
+   "files": [
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_door_key": {
+   "files": [
+    "blender/logic.py",
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_door_shape": {
+   "files": [
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_doors": {
+   "files": [
+    "blender/maker_doors.py",
+    "blender/maker_workshop.py"
    ],
    "kind": "derived"
   },
