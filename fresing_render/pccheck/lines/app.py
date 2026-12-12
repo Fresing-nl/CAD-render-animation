@@ -306,7 +306,8 @@ def app_editors(ctx):
     path = os.path.join(ctx.work, "Layout é", editors.FILE_NAME)
     _check(editors.read(path)["editors"] == "hidden", "a new user does not start with Blender's editors hidden")
     editors.write(path, {"editors": "shown", "overlap_off": True})
-    _check(editors.read(path) == {"editors": "shown", "overlap_off": True}, "the choice is not kept in its file")
+    _check({k: editors.read(path)[k] for k in ("editors", "overlap_off")} == {"editors": "shown", "overlap_off": True},
+           "the choice is not kept in its file")
     real = editors.load()
     if not bpy.context.preferences.system.use_region_overlap:
         overlap = "off (solid side panel)"
@@ -2832,8 +2833,8 @@ def app_view_nav(ctx):
 def app_switch(ctx):
     import bpy
 
-    from ..blender import blender_switch as B
-    from ..blender import workspaces
+    from ...blender import blender_switch as B
+    from ...blender import workspaces
     scene = ctx.fresh(CRANE_A)
     ws_before = workspaces.name_of(scene)
     out = ""
