@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.487 – 12 Dec 2026 – Slings round a part hang on the crane's hook (task 0604e)
+
+- A load whose **Lifting gear set** has slings round a part (choke or basket, once or twice round) now hangs on the
+  crane's hook with **Hang on the hook**: the slings are worked out round the part with the crane's own hook, drawn
+  round the part up to the hook, and they ride with the load when the hook moves – along a lift path too.
+- **8 Lifting plan > Rigging** lists each sling, e.g. "Sling A round PIPE – choke 120°, 1.60 t", and checks each one
+  against its rating in that hitch (the plan's C4 row).
+- The printed plan's gear list names web slings and gives each sling round a part its hitch and factor
+  ("Web sling – choke × 0.80").
+- Not yet, said in plain words: lift points and slings round a part in one set, slings round a part under a spreader,
+  and a load with slings round a part on two cranes.
+- The window's buttons for slings round a part come with the next updates; until then this is groundwork.
+
 ## 0.2.486 – 12 Dec 2026 – The workshop in the test tour, the PC check and the guide (task 0620e)
 
 - The **Workshop** tab of the Surroundings maker is now in the user guide (Simple, More, walls drawn or read from your

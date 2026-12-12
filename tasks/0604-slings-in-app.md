@@ -260,7 +260,7 @@ The canvas (0604b), the click (0604c).
 
 ## 0604e – Slings round a part W3 P4: Hang on the hook, Rigging and the plan
 
-**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604e-wrap-rigging`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0604e-slings-n1dpij`
 **Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `blender/ui_lifting.py` (Rigging's list block
 only), `core/lifting_sheet.py`, their tests.
 
@@ -289,6 +289,54 @@ riding with the lift path – and the plan lists them with their hitch.
 
 ### Not in this task
 The window (0604c, 0604d).
+
+### Report (0604e – 12 Dec 2026)
+
+**What changed**
+- **`blender/lifting_rig.py`** – a set with "Round a part" ends hangs by **`_solve_wraps`**: 0602's
+  `core/lifting_wrap.solve` with the crane's hook block as the top and the load's mass × contingency, worked out where
+  the load stands at rest (a hung load is detached for it, as the lift-point path does). `_draw` draws the slings with
+  0604a's `lifting_wrap.draw` (0603's shapes, a child of each part, both detail levels) – no straight bars, shackles or
+  master link; `hang` now sets `rig_state` before drawing (a wrap is drawn in its part's rest frame). The hang's empty
+  moves the part and the sling with it: a lift path or a lead motion moves the hook only, nothing per frame.
+  `rigging_mass` counts the set's slings without lift points; `_key` adds the wraps' spots (only when there are some);
+  **`results`** for wraps: legs (with their sling and their bottom at rest), `wraps` = a row per sling (end, part, kind,
+  hitch, wraps, choke angle, WLL in the hitch, factor, what it carries, use, its checks, `words`), and ONE **C4** row
+  with a part per sling – status = the worst of its rating's checks and its use (amber from 90 %) – which the lift
+  path's checks read as they read the lift points' rows. `check_hang`: the two-leg statics on the choke / tangent
+  points (the C3 rule is not used for slings round a part). New: `wrap_ends`, `has_wraps`, `wrap_refusal`, `wrap_words`,
+  `wrap_rows`, `WRAPS_AND_POINTS` / `WRAPS_SPREADER` / `WRAPS_MULTI` (0604b's words for the first two).
+- **`blender/ui_lifting.py`** (Rigging's list block only): a row per sling ("Sling A round PIPE – choke 120°, 1.60 t"
+  once hung; "Sling A round PIPE – choke" / "Sling A – pick the spot on the part in the Lifting gear window" before);
+  the header "2 slings" (the header allows 14 letters); the set's row "· 2 slings round a part"; the gross load counts
+  the slings; the leg's zoom button finds a drawn wrap (`ops_lifting_rig.py`, one line).
+- **The plan's gear list** – it lives in `core/lifting_gear_list.py` (task 0547), not `core/lifting_sheet.py`, so that is
+  where it changed: an end round a part is no item of its own; each sling round a part is listed as "Web sling – choke
+  × 0.80" (twice for a double wrap; the hang's own factor once hung, the hitch's before); `GL.gear(hitch=)` hands the
+  factors to `lifting_set.rate`. `blender/lifting_plan.gear_of` fills the ends' parts and spots (`lifting_wrap.filled`)
+  so the list is rated instead of saying "pick the spot", and uses the hung legs' angles.
+- **Multi-crane (0610): its sets do NOT hand each crane wrap ends** – `lifting_multi_sets.parts` walks to `lift_point`
+  ends only and the lift's own hold rows name lift points. So a load whose set has slings round a part is **refused in
+  words** ("Slings round a part on two or more cranes come later – hang the load on one crane's hook for now (or use
+  lift points)") in `lifting_multi_sets._problems` and `lifting_multi.core_holds` (one check each; W4 / row 0655).
+
+**Tests** – new `tests/test_lifting_wrap_rigging.py` (7, ~20 s, the invented pipe of `make_test_wrap.py` + an AT-40):
+two chokes on the hook – tilt, leg forces (0.5 %), angles, each sling's WLL in its hitch / factor / choke angle exactly
+0602's solve with the same hook and mass; the drawn slings children of the pipe and reaching the hook (leg top < 2 cm,
+mesh < 6 cm); no lift-point drawing; `check_hang` statics; Remove; a web sling in a double-wrapped basket (two legs
+A1 / A2), a proposed lift path built and checked (C4 among the rows), the sling following the hook at three frames
+(the hook moved > 1 m) with no frame handler added; the refusals (lift point + round part, a spreader, two cranes);
+the plan's gear list before and after the hang; Rigging's panel drawn on a stand-in layout (rows, header, C4 rows).
+The tests of every file touched passed locally (172 + 7; one drag-timing test failed under 4 parallel workers and
+passed alone).
+
+**Runs:** (filled in at the merge)
+
+**Open points**
+- The drawn loop round the hook is near the hook's point, not seated on the hook's own bowl (0604a's open point:
+  `lifting_shapes.hook_seat` – the crane's hook model has no seat data handed over yet; the leg ends within 2 cm).
+- No independent tester (no Windows code; the result is checked against 0602's own solve).
+- 0604f: guide section, tour stop, PC check (`lifting.wrap` can hang the pipe with `lifting_rig.hang`).
 
 ---
 

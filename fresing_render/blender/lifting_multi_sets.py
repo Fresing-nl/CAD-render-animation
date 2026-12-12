@@ -203,6 +203,9 @@ def _problems(scene, it, load, g, edges, walk_words) -> list:
     if g is None:
         return ["The load has no Lifting gear set: make one in the Lifting gear window, or pick which crane holds "
                 "which lift point."]
+    from . import lifting_rig as RG
+    if RG.has_wraps(load):                     # task 0604e: the sets hand the cranes lift points only (W4 later)
+        return [RG.WRAPS_MULTI]
     ids = {s["id"] for s in g.starts()}
     title = {s: t for s, t in starts(scene, it)}
     seen = {}
