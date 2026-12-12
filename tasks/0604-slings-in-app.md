@@ -191,6 +191,47 @@ the user build a set the core refuses.
 ### Not in this task
 The window's click and the end's settings (0604c, 0604d).
 
+### Report (0604b)
+
+**What changed**
+- **`core/lifting_set.py`:** `web_sling` and `round_part` are kinds like every other (`LEGS` = chain, wire, round sling,
+  web sling; `round_part` in `KINDS`; `LATER` = `()`, kept as a name). The refusal words in one place – `MIXED_ENDS`
+  ("Use lift points or slings round a part in one set, not both – for now."), `WRAP_UNDER_SPREADER` ("Slings round a
+  part from a spreader's hooks come later – hang them from the hook for now."), `ROUND_PART_IS_END` – and
+  `wrap_refusals(g)`, which `problems(solving=True)` now says too (0604c / e use the same words). Templates
+  `"round part"` / `"2 round part"` (`ROUND_TEMPLATES`; `template(..., sling=)` = round / web sling or chain) for
+  0604d's cards. The docstring says `part` / `spot` live only in a solving copy (answer 6).
+- **`core/gear_layout.py`:** `decide` – nothing below a round part ("Round a part is an end: nothing hangs below it."),
+  a round part only right below a round sling, web sling or chain ("Put a sling above it: a sling goes round the part,
+  a shackle does not." – a wire rope says it is not offered yet), nothing in between a sling and its round part; the
+  two owner refusals by trying the drop on a copy of the set (a move, an "in between" and a paste with ends in it
+  too; a set that already broke a rule is not blocked from other edits). Strip: group "Ends" (Lift point, Round a
+  part), Web sling under Legs and slings; `DEFAULTS` (web sling 2 t × 3 m; round part choke, once, 0°, no pads);
+  `next_letter` and paste name round parts too; a library sling of material "web" becomes a web sling.
+- **`blender/gear_nodes.py`:** node classes and Shift+A for both (family "Spreaders and ends"); node lines "Web 2 t",
+  "A · choke · picked" / "A · basket twice · picked" / "A · pick the spot"; an unpicked spot is no longer the set's red
+  problem but its end's amber dot; the dot (`wrap_states`): red when the part left the model, amber when it changed
+  under the spot or the spot is not picked, else the worst check of the last Put on the load – **`gear_nodes.rated(load,
+  result)` is for 0604c to call after `lifting_wrap.put_on`** (kept while the set's text and the spot are unchanged;
+  cleared at load).
+- **Pictures (`core/lifting_pictures.py`):** a web sling (8 EN 1492 colours by WLL) and "Round a part" (choke /
+  basket) drawn from the app's own sling – 0602's wrap on a pipe mesh, 0603's `sling_round_part` (far detail);
+  `SHAPES_VERSION` 2 → 3. `blender/gear_pictures.py` needed no change (it is kind-free).
+
+**Tests:** `test_gear_layout.py` +10 (every refusal in its words, strip, templates, paste, an old mixed set still
+editable), `test_gear_nodes.py` +3 and two new sets "w" / "r" in `tests/gear_sets.py` (so every set test runs on them:
+**`GN.build` → `GN.graph` unchanged – failed before, the canvas dropped both kinds**), `test_gear_pictures.py` (48 keys,
+colours, the two pictures are 0603's meshes round the pipe), `test_lifting_set.py` (the kinds).
+
+**Pictures looked at** (256 px, NumPy drawer): web sling (green, a basket – flat band, sewn eyes), Round a part choke
+and basket (green round sling round a grey pipe). Made in 0.1–0.3 s each, once per key.
+
+**Open points**
+- `core/gear_points.as_gear` (0604c's file) maps a web sling to chain gear – a set with round parts goes through
+  `lifting_wrap` there anyway; 0604c may want `"web_sling": "web"`.
+- The web sling's strip picture is a basket (its band twists in the free run, 0603's look) – reads as a web sling at
+  node size; a flat straight sling would need a new 0603 shape.
+
 ---
 
 ## 0604c – Slings round a part W3 P2: the click on the part, the plane preview, Put on the load
