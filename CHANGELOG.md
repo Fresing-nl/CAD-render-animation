@@ -5,6 +5,35 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.490 – 12 Dec 2026 – Round a part and Web sling on the gear canvas (task 0604b)
+
+- The Lifting gear window's canvas and gear strip now have **Round a part** (under "Ends", beside Lift point) and
+  **Web sling** (under "Legs and slings"), each with its own picture. Before, a set with them lost both pieces on
+  the canvas.
+- A round-part node reads "A · choke · picked" or "A · pick the spot"; its dot turns amber until the spot is picked,
+  red when its part left the model.
+- The canvas only lets you build sets the app can work out: a round part hangs right below a sling (round, web or
+  chain) and nothing hangs below it or between them. For now a set uses lift points or slings round a part, not
+  both, and slings round a part do not hang from a spreader – the canvas says so in words.
+
+## 0.2.489 – 12 Dec 2026 – Pick where a sling goes round a part (task 0604c)
+
+- In the **Lifting gear window**, select a "Round a part" end on the canvas and move the mouse over the load on the
+  right: the cut through the part under the mouse lights up – the line where the sling will lie. **One click** puts the
+  sling's spot there (a lettered marker); click again to move it, **Ctrl+Z** takes it back.
+- **Put on the load** then draws the slings round their parts and hangs the load from them; only a red check stops it,
+  and the words say which.
+- Plain refusals beside the mouse: a part that is not the load, a spot where the cut is not closed, lift points and
+  slings round a part in one set ("for now"), slings from a spreader's hooks ("come later").
+
+## 0.2.488 – 12 Dec 2026 – The settings of a sling round a part (task 0604d)
+
+- In the **Lifting gear window**, a selected "Round a part" end now shows its few choices under the canvas: **Choke or
+  Basket**, **Once or Twice** round, the **turn of the plane** (‹ 15° ›), the **choke point** (towards the hook, or
+  where you put it), **Pads on the edges**, **Over the balance point** (moves the sling along the part until the load
+  hangs level) and **Pick the spot again**. Each button is one Ctrl+Z.
+- Two new cards in the window's strip: **Sling round a part** and **2 slings round a part**.
+
 ## 0.2.487 – 12 Dec 2026 – Slings round a part hang on the crane's hook (task 0604e)
 
 - A load whose **Lifting gear set** has slings round a part (choke or basket, once or twice round) now hangs on the

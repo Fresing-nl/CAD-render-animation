@@ -12,7 +12,13 @@ worked out from the face itself – one set of numbers per point, never per obje
 
 The set's lift-point nodes are numbered 1, 2, 3 … from left to right as the canvas lays them out; a marker on the load
 shows the same number. ``target`` says which node a click gives its point to (the selected lift point, else the next
-one without a point) or why none (in words). ``as_gear`` reads a set as the gear today's Rigging works with (task 0232:
+one without a point) or why none (in words).
+
+**Slings round a part** (task 0604c, Lifting W3 P2; study 0504 picks 2 and 4): a "Round a part" end takes a click on
+ANY face of a load part – the spot the sling goes round. ``target`` gives it the click when its node is selected, or
+when no lift point is left free; the end is known by its letter ("A"), not by a number. A set that mixes lift points
+and round parts (``MIXED``) and round parts under a spreader (``UNDER_SPREADER``) are refused in words for now (the
+owner's answers 1–2 of 11 Dec 2026; the same words as the canvas's, task 0604b). ``as_gear`` reads a set as the gear today's Rigging works with (task 0232:
 a sling set, a shackle, a spreader), so Hang on the hook reads the set.
 """
 
@@ -29,6 +35,10 @@ NO_SET = "No set yet – start from a card above"
 EYE_BOLT = "an eye bolt: load it in the plane of its eye only (its angle shares are not known to Fresing Render)"
 EYE_WORDS = ("EYE BOLT", "EYEBOLT", "RING BOLT", "RINGBOLT", "LIFTING EYE NUT", "OOGBOUT", "RINGSCHRAUBE")
 PLATE_MIN = 0.002            # m: a "plate" thinner than this is a sheet's edge, not a padeye – the round face is a rim
+NOT_PART = "Not the load – click a part of the load (the parts of 8 Lifting plan > Load)"
+NO_SECTION = "The cut through the part is not closed here – click on its body"
+MIXED = "Use lift points or slings round a part in one set, not both – for now"
+UNDER_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now"
 
 
 def already(n: int) -> str:
@@ -63,6 +73,46 @@ def round_hole(points, origin, direction, diameter_mm: float):
     return centre, d, float(diameter_mm) / 1000.0, max(0.0, hi - lo)
 
 
+def full_wraps(n: int) -> str:
+    return f"The set has {n} sling{'s' if n != 1 else ''} round a part – each has its spot; select one to move it"
+
+
+def picked_words(letter: str, part: str, hitch: str) -> str:
+    """What the window says after a click put a sling's spot on a part."""
+    return f"Sling {letter}: round {part}, {hitch} – Put on the load to see it"
+
+
+def round_parts(g) -> list:
+    """The set's "Round a part" ends, in the set's order: [node id, …] (each is known by its letter)."""
+    return [n["id"] for n in LS.as_graph(g).nodes if n.get("kind") == LS.ROUND_PART]
+
+
+def letter_of(g, nid: str) -> str:
+    """The round-part end's letter ("A") – its node's name, else its place in the set."""
+    g = LS.as_graph(g)
+    n = g.node(nid) or {}
+    name = str(n.get("name") or "").strip()
+    if name:
+        return name
+    ids = round_parts(g)
+    return chr(ord("A") + ids.index(nid)) if nid in ids else ""
+
+
+def refusal(g) -> str:
+    """Why a set with round-part ends cannot be picked or put on in this version ('' when it can): lift points and
+    round parts in one set, or round parts below a spreader."""
+    g = LS.as_graph(g)
+    if not round_parts(g):
+        return ""
+    flat = LS.flatten(g)
+    kinds = {n.get("kind") for n in flat.nodes}
+    if "lift_point" in kinds:
+        return MIXED
+    if "spreader" in kinds:
+        return UNDER_SPREADER
+    return ""
+
+
 def numbered(g) -> list:
     """The set's lift-point ends in the canvas's order, left to right: [node id, …] – point k is ``[k - 1]``."""
     g = LS.as_graph(g)
@@ -82,21 +132,32 @@ def number_of(g, nid: str) -> int:
     return ids.index(nid) + 1 if nid in ids else 0
 
 
-def target(g, selected: str | None, taken: dict) -> tuple:
-    """(node id, '') – the lift point a click gives its point to: the selected lift-point node, else the first one
-    without a point; (None, why) when there is none. ``taken`` = {node id: anything} of the nodes that have a point."""
+def target(g, selected: str | None, taken: dict, wraps: dict | None = None) -> tuple:
+    """(node id, '') – the end a click gives its point to: the selected end (a lift point or a round part), else the
+    first lift point without a point, else the first round part without a spot; (None, why) when there is none.
+    ``taken`` / ``wraps`` = {node id: anything} of the lift points that have a point / the round parts that have a
+    spot (task 0604c)."""
     g = LS.as_graph(g)
+    wraps = wraps or {}
     ids = numbered(g)
+    rounds = round_parts(g)
     if not g.nodes:
         return None, NO_SET
-    if not ids:
+    if rounds:
+        why = refusal(g)
+        if why:
+            return None, why
+    if not ids and not rounds:
         return None, full(0)
-    if selected in ids:
+    if selected in ids or selected in rounds:
         return selected, ""
     free = [i for i in ids if i not in taken]
-    if not free:
-        return None, full(len(ids))
-    return free[0], ""
+    if free:
+        return free[0], ""
+    free = [i for i in rounds if i not in wraps]
+    if free:
+        return free[0], ""
+    return None, full(len(ids)) if ids else full_wraps(len(rounds))
 
 
 def same_hole(a, b, tol: float = 0.002) -> bool:

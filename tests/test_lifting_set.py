@@ -440,11 +440,11 @@ def test_the_set_keeps_its_lookups_right_through_changes():
 # ---------------------------------------------------------------------------------------------------------------------
 # Task 0602: a web sling and the end "Round a part"
 
-def test_web_sling_and_round_part_are_known_but_kept_out_of_the_gear_windows_kinds():
-    assert LS.WEB_SLING not in LS.KINDS and LS.ROUND_PART not in LS.KINDS        # 0604 folds them in
-    assert LS.LEGS == ("chain", "wire", "round_sling")
-    assert set(LS.LATER) <= set(LS.KNOWN) and set(LS.KINDS) <= set(LS.KNOWN)
-    assert LS.SLINGS == LS.LEGS + ("web_sling",) and LS.END_KINDS == ("lift_point", "round_part")
+def test_web_sling_and_round_part_are_kinds_of_the_gear_window_since_0604b():
+    assert LS.WEB_SLING in LS.KINDS and LS.ROUND_PART in LS.KINDS        # 0604b folded them in
+    assert LS.LEGS == ("chain", "wire", "round_sling", "web_sling") and LS.LATER == ()
+    assert set(LS.KINDS) == set(LS.KNOWN)
+    assert LS.SLINGS == LS.LEGS and LS.END_KINDS == ("lift_point", "round_part")
     assert LS.TITLES["web_sling"] == "Web sling" and LS.TITLES["round_part"] == "Round a part"
 
 

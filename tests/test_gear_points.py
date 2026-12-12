@@ -77,3 +77,71 @@ def test_every_card_reads_as_rigging_gear(card):
     assert (spreader is not None) == any(n.get("kind") == "spreader" for n in LS.flatten(g).nodes)
     if shackle is not None:
         assert shackle.pin > 0 and shackle.inside_length > shackle.pin
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0604c: slings round a part – which end a click goes to, the refusals, the letters
+
+def _mixed():
+    """A crane hook, a master link, a sling round a part and a chain leg to a lift point (lift points and round parts
+    in one set)."""
+    g = LS.round_part_set(2, "round_sling")
+    leg = [n["id"] for n in g.nodes if n["kind"] == "round_sling"][1]       # B's sling now ends at a lift point
+    b = GP.round_parts(g)[1]
+    g.remove(b)
+    lp = g.add("lift_point", name="1")
+    g.link(leg, lp)
+    assert {n["kind"] for n in g.ends()} == {"lift_point", "round_part"}
+    return g
+
+
+def test_a_click_goes_to_the_first_round_part_without_a_spot_then_the_next():
+    g = LS.round_part_set(2, "round_sling")
+    a, b = GP.round_parts(g)
+    assert GP.letter_of(g, a) == "A" and GP.letter_of(g, b) == "B" and GP.letter_of(g, "nope") == ""
+    assert GP.target(g, None, {}, {}) == (a, "")
+    assert GP.target(g, None, {}, {a: 0}) == (b, "")
+    nid, why = GP.target(g, None, {}, {a: 0, b: 1})
+    assert nid is None and why == GP.full_wraps(2) and "2 slings round a part" in why
+
+
+def test_a_selected_round_part_takes_the_click_even_when_it_has_its_spot():
+    g = LS.round_part_set(2, "round_sling")
+    a, b = GP.round_parts(g)
+    assert GP.target(g, a, {}, {a: 0, b: 1}) == (a, "")          # a click moves A's spot
+    assert GP.target(g, b, {}, {}) == (b, "")
+
+
+def test_a_set_of_lift_points_is_as_before():
+    g = LS.template("2 legs")
+    ids = GP.numbered(g)
+    assert GP.round_parts(g) == [] and GP.refusal(g) == ""
+    assert GP.target(g, None, {}, None) == (ids[0], "")
+    assert GP.target(g, None, {ids[0]: 0, ids[1]: 1}, {}) == (None, GP.full(2))
+
+
+def test_lift_points_and_round_parts_in_one_set_are_refused_in_words():
+    g = _mixed()
+    assert GP.refusal(g) == GP.MIXED == "Use lift points or slings round a part in one set, not both – for now"
+    assert GP.target(g, None, {}, {}) == (None, GP.MIXED)
+    assert GP.target(g, GP.round_parts(g)[0], {}, {}) == (None, GP.MIXED)
+
+
+def test_round_parts_under_a_spreader_are_refused_in_words():
+    g = LS.round_part_set(1, "round_sling")
+    hook = next(n["id"] for n in g.nodes if n["kind"] == "crane_hook")
+    leg = next(n["id"] for n in g.nodes if n["kind"] == "round_sling")
+    sp = g.add("spreader", wll=5.0, mass=200.0, bottom=[[-1.0, 0.0, 0.0], [1.0, 0.0, 0.0]])
+    g.links = [k for k in g.links if not (k["from"] == hook and k["to"] == leg)]
+    g._ver += 1
+    g.link(hook, sp)
+    g.link(sp, leg, 0)
+    assert GP.refusal(g) == GP.UNDER_SPREADER
+    assert GP.UNDER_SPREADER == "Slings round a part from a spreader's hooks come later – hang them from the hook for now"
+    assert GP.target(g, None, {}, {}) == (None, GP.UNDER_SPREADER)
+
+
+def test_the_words_of_a_picked_spot():
+    assert GP.picked_words("A", "PIPE", "choke") == "Sling A: round PIPE, choke – Put on the load to see it"
+    assert GP.NO_SECTION == "The cut through the part is not closed here – click on its body"
+    assert GP.NOT_PART.startswith("Not the load – ")
