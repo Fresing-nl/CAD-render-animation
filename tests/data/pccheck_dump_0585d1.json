@@ -1105,13 +1105,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
+   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 1.2 kn …' (knots, task 0536f) – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_sea_cable_current",
-   "code": "90b0d8bb6983748e"
+   "code": "eb6cb30bbaa2ca04"
   },
   {
    "id": "motion.sea_bends",

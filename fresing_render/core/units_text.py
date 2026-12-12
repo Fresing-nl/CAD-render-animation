@@ -34,3 +34,13 @@ def m(metres, decimals: int = 1, **kw) -> str:
 def deg(degrees, decimals: int = 0, **kw) -> str:
     """An angle that was written "…°"."""
     return like(math.radians(degrees), "angle", decimals, **kw)
+
+
+def old(value, kind: str, unit: str, decimals: int | None = None, *, choice=None, **kw) -> str:
+    """A value whose text was written in ``unit`` (a key of ``kind`` that is not its Metric standard – a cable's line
+    speed in m/min; task 0536f): in that unit with the old decimals while the user is on the Metric
+    standard for the kind and has set no decimals of his own, in his own unit otherwise. ``value`` SI."""
+    ch = choice if choice is not None else units.current()
+    if kind not in ch.preset.decimals and ch.unit(kind).key == units.METRIC_UNITS[kind]:
+        return units.show(value, kind, unit=unit, decimals=decimals, choice=ch, **kw)
+    return units.show(value, kind, choice=ch, **kw)

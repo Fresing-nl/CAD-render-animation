@@ -44,6 +44,7 @@ import numpy as np
 
 from ..core import catenary as C
 from ..core import paths as P
+from ..core import units, units_text as ut
 from . import flex, joints
 
 BED = "FR seabed motion"                # the empty that carries the seabed (one per scene)
@@ -921,7 +922,7 @@ def current_words(scene, item, got=None, k: int = 0) -> str:
     ahead = -_flat(item.sea_dir)
     c = (cur[0] * ahead[0] + cur[1] * ahead[1]) / speed
     how = "with the lay" if c >= math.sqrt(0.5) else ("against the lay" if c <= -math.sqrt(0.5) else "across the lay")
-    head = f"Current {speed:.1f} m/s {how}"
+    head = f"Current {units.show(speed, 'sea_speed')} {how}"      # task 0536f: knots (pick 7)
     if got is None or "cur" not in got or not len(got["cur"]):
         return head
     k = min(max(int(k), 0), len(got["cur"]) - 1)
@@ -936,11 +937,11 @@ def current_words(scene, item, got=None, k: int = 0) -> str:
             return f"{head}: the span hardly leans"
         left = np.cross([0.0, 0.0, 1.0], ahead)
         side = "port" if float(np.dot(got["lean_side"][k], left)) >= 0.0 else "starboard"
-        return f"{head}: the span leans {lean:.1f} m to {side}"
+        return f"{head}: the span leans {ut.m(lean, 1)} to {side}"
     moved = float(got["td_moved"][k])
     if abs(moved) < 0.05:
         return f"{head}: the touch-down hardly moves"
-    return f"{head}: the touch-down lies {abs(moved):.1f} m {'nearer' if moved > 0.0 else 'further from'} the vessel"
+    return f"{head}: the touch-down lies {ut.m(abs(moved), 1)} {'nearer' if moved > 0.0 else 'further from'} the vessel"
 
 
 def straight_laid(hr: dict) -> np.ndarray:
@@ -1043,12 +1044,12 @@ def _notes(item, sea, ok, laid_down=None) -> list:
 
     k = first(kind == C.STRETCHED)
     if k >= 0:
-        out.append((k, f"is {abs(float(sea['excess'][k])):.2f} m too short to reach its end on the seabed: drawn "
+        out.append((k, f"is {ut.m(abs(float(sea['excess'][k])), 2)} too short to reach its end on the seabed: drawn "
                        "straight – set the touch-down again or pay out more"))
     calm = np.zeros(len(ok), dtype=bool) if laid_down is None else np.asarray(laid_down, dtype=bool)
     k = first((kind == C.PILED) & (np.asarray(sea["excess"]) >= 0.005) & ~calm)      # (not "0.00 m", task 0125)
     if k >= 0:
-        out.append((k, f"has {float(sea['excess'][k]):.2f} m more cable than the water is deep: it piles up on "
+        out.append((k, f"has {ut.m(float(sea['excess'][k]), 2)} more cable than the water is deep: it piles up on "
                        f"the seabed under '{name(k)}'"))
     k = first((kind == C.LIFTED) & ~calm)
     if k >= 0:
@@ -1071,11 +1072,11 @@ def _notes(item, sea, ok, laid_down=None) -> list:
     k = first((fleet > FLEET_NOTE) & np.asarray(sea.get("cur", np.zeros(len(ok), dtype=bool)), dtype=bool) & ~calm)
     if k >= 0:                                  # (task 0403: drawn as a free bend off the wheel – a real chute has
         deg = math.degrees(float(fleet[k]))     # side rollers that take it)
-        out.append((k, f"is pulled off the side of '{name(k)}' by the current: {deg:.0f}°"))
+        out.append((k, f"is pulled off the side of '{name(k)}' by the current: {ut.deg(deg, 0)}"))
     k = first(_tdp_tight(item, sea) & ~calm)    # task 0531: the touch-down bends tighter than the cable may
     if k >= 0:
-        out.append((k, f"bends tighter than its smallest bend at the touch-down: {float(sea['a'][k]):.2f} m, MBR "
-                       f"{min_bend(item):.2f} m {mbr_source(item)}".rstrip() + " – more bottom tension or a longer "
+        out.append((k, f"bends tighter than its smallest bend at the touch-down: {ut.m(float(sea['a'][k]), 2)}, MBR "
+                       f"{ut.m(min_bend(item), 2)} {mbr_source(item)}".rstrip() + " – more bottom tension or a longer "
                        "layback"))
     return out
 

@@ -33,6 +33,7 @@ import math
 import bpy
 import numpy as np
 
+from ..core import units_text as ut
 from ..core import vessel_work as core
 
 STEP_TAG = "fr_vw_step"                 # on the scene: a Vessel at work step was built
@@ -574,7 +575,7 @@ def words(scene) -> str:
     drift = core.drift_words(speed_now(scene), cu, cv, trail_from(scene))     # task 0403: '' with no current
     if mode == "AHEAD":
         lam = core.wavelength(st.speed)
-        return (f"A wake behind the stern, waves 19.5° each side, {lam:.1f} m apart; a bow wave"
+        return (f"A wake behind the stern, waves {ut.deg(19.5, 1)} each side, {ut.m(lam, 1)} apart; a bow wave"
                 + (f"; {n} propeller{'s' if n != 1 else ''} turn" if n else "") + (f"; {drift}" if drift else ""))
     if mode in ("DP", "TURN"):
         if not n:

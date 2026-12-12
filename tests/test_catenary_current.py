@@ -401,7 +401,7 @@ def test_the_sea_cable_hangs_in_a_north_sea_current(bl, tmp_path):
     it, line, got = built()
     assert got["cur"].all() and it.problem == ""
     n = paths_sea.numbers(sc, it)
-    assert n["current"].startswith("Current 0.6 m/s")
+    assert n["current"].startswith("Current 1.2 kn")             # (task 0536f: a sea speed, in knots)
     length = lambda p: float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())     # noqa: E731
     assert length(line) == pytest.approx(length(line0), abs=0.01)                    # the cable keeps its length
     assert (got["lean"] > 0.05).all() and np.degrees(got["fleet"]).max() < 10.0
