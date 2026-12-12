@@ -331,3 +331,17 @@ terrain takes the background's floor away (a studio background becomes Sky) – 
 - In the 3D view (Solid) the painted kinds show as the base colour only; the paint shows in Material preview, renders and
   the Map.
 - The ground kind `ground` is read by the asset registry but not yet in `assets_pack.CONTRACTS` (0632 / 0633 add it).
+- `tests/test_pccheck.py::test_peak_memory_is_read` fails when run on its own (`-k`, or first in an xdist worker):
+  `pccheck/heavy.py` → `checks.py` → `stress.py` imports `heavy` while it is half loaded. Same on `main`; passes in a
+  plain run of the file. Not touched here (PC-check lane).
+- 0628's DESIGN.md names 3 points for 0627b (closures warning 96 > 64, `AFTER_UPDATE` from `_sync_tiles`, exact paint
+  store): not done here – they belong to 0628a, which changes the paint store anyway.
+
+**Version and runs.** 0.2.474. Runs: lane runs while building; `[full run]` 1 red (7 faults: the newer-project aside
+copy, a write to the collection during a draw, the idprops check, three dumps / stamps) → fixed in one push; `[full
+run]` 2 green after re-running one job (the lifting path drag timing on a slow runner). Catch-up after the claim ran as a
+full run (the PC-check line moved from `checks.py` to `pccheck/lines/scene.py`, task 0585d1's layout): red twice in
+other tasks' real-app tests (welds' Esc, and the Blender switch's "pill drawn with no mouse move" – the same failure is
+on 0647's own branch run 48908521438; both pass locally, 23/23), green on the third try of that one job. My first merge
+of `main` had used a stale `origin/main`, so `main` was merged once more (full run 48920787046, green) and once more for
+queue lines only, then fast-forwarded (39f7ff56).
