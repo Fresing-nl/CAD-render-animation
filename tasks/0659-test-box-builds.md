@@ -95,6 +95,37 @@ a GPU (0296's `gpu_choice` logic).
 
 ### Report
 
+**Findings (web machine, 4 cores, no graphics card, `FRESING_SELFTEST_NO_GPU` unset, the code of this task):**
+PC check Quick: 5 OK, 2 FAILED – `gpu.device` and `render.gpu`, both only because Cycles has no device; `pc.gpu` OK,
+`queue.eevee` OK (EEVEE runs without a card). Self-test: "Render HD on graphics card" FAILED (no device); "Graphics
+card" OK with "CPU"; "Floor plans" FAILED only because the venv has no pypdfium2 (not a GPU matter). Other lines
+calling `need_gpu`: `own.gpu` (own model), five Heavy lines; `gpu_optional`: EEVEE lines in app / animation / heavy /
+stress. `gpu_choice.adapters()` there: `[]` (Linux has no list) → "nothing known" → the old text, as the brief asks.
+
+**How it is recognised:** `pccheck/runner.decide_gpu(has_device, adapters, none_expected)` → `GpuState` (`device`,
+`none_expected`, `built_in_only`, `card_not_found`, `unknown`); `gpu_state(device_text)` reads Windows' adapter list.
+Built-in only = no Cycles device, no adapter of kind CARD, and every real (non-software) adapter of kind BUILT_IN. A
+built-in chip that Blender 5.2's Cycles **can** use (Intel Core Ultra "Arc Graphics", AMD Radeon 660M–890M;
+`runner.cycles_built_in`) without a device counts as "card not found" (a driver to update – found by the reviewer).
+Card not found → FAILED "… Cycles finds no device on <card>. Update the NVIDIA driver (535 or newer) / AMD driver
+(Adrenalin 24.9.1 or newer) / Intel Arc graphics driver, then run … again". "CPU (Cycles add-on not loaded)" is never
+"built-in only" nor a driver hint. `need_gpu`, `gpu_optional` (EEVEE: skipped only when it could not start on a no-card
+PC) and the self-test's two lines (`selftest.gpu_line`, `need_render_gpu`) use it; the report's top says "renders on
+the processor (built-in graphics only: …)". `FRESING_SELFTEST_NO_GPU=1` unchanged. `blender/gpu_choice.py` and
+`core/gpu_choice.py` not changed. Tests: `tests/test_pccheck_gpu_state.py` (9). Guide: PC check, "What the report shows".
+
+**Review:** an independent subagent (Sonnet, did not write it) read the change against Windows adapter lists. Fixed
+from it: the add-on-not-loaded text was skipped on built-in PCs / gave a driver hint in the self-test; supported
+built-in chips were skipped silently; `gpu_state` worked out twice per run. Left open, on purpose:
+- A PC whose list holds only software / unknown adapters (a VM, Hyper-V video, DXGI failing) keeps the old NVIDIA text
+  ("nothing known" per the brief).
+- **For 0659d:** `tools/ci_check_pccheck.py` (`ALLOWED_SKIP = "no graphics card"`) and `tools/ci_check_selftest.py`
+  accept only the old skip text; on the box (no env variable, UHD 750) the new "built-in graphics only" text would be
+  refused by them – 0659d must allow it (or judge the box's report itself).
+- `picture_pixels` still forgives a GPU-optional picture's problems only with the env variable (EEVEE on built-in
+  graphics must draw right – what the box should measure).
+
+
 ---
 
 ## 0659b – The nights archive: compare tonight's PC check with earlier nights, shipped in the app
