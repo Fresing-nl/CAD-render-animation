@@ -267,4 +267,4 @@ GitHub: lane run 48892080109 green; `[full run]` see below.
 - `reimport.py` does not call `screens.carry_over` yet (P1, one call after decals'); the tests call it by hand.
 - No buttons, no panel, no tour stop, no PC-check line, no function entry (P1–P4).
 
-**Runs:** 
+**Runs:** 3 + one on `main` – lane run 48892080109 (green, 15.4 min), `[full run]` 48894521365 (green, 19.9 min, 136 jobs), after the claim the merge of `main` 969799e: lane run 48922215488 (green, 7.3 min, 19 jobs; a task with no version gets a lane run there, not a catch-up). No failures. The merge of `main` had a conflict only in `tests/data/compat/fields.json`'s file lists: recorded again, every mark kept from both sides. The fast-forward's last commit carried `[skip ci]` (a merge of task-list files), so `main` got no run from the push: started by hand, run 48923025015. 
