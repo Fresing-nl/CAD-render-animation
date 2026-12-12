@@ -31,6 +31,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR, units
+from ..core import units_text as ut
 from . import build, joints, logic
 
 SEP = " · "                    # crane name + SEP + the sheet's joint name
@@ -801,7 +802,7 @@ def boom_kept(crane) -> float | None:
 
 def boom_words(crane) -> str:
     b = boom_kept(crane)
-    return f"boom kept at {b:g} m (your choice)" if b else "the shortest boom that reaches"
+    return f"boom kept at {ut.dist(b)} (your choice)" if b else "the shortest boom that reaches"
 
 
 def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
@@ -817,8 +818,8 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
         where = "above" if a.height >= 0 else "below"
-        msg = (f"Hook to here: radius {a.radius:.2f} m, hook {abs(a.height):.2f} m {where} the crane's base, boom "
-               f"{a.boom:.2f} m" + (" (kept)" if boom_kept(crane) else ""))
+        msg = (f"Hook to here: radius {ut.m(a.radius, 2)}, hook {ut.m(abs(a.height), 2)} {where} the crane's base, boom "
+               f"{ut.m(a.boom, 2)}" + (" (kept)" if boom_kept(crane) else ""))
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
             use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use

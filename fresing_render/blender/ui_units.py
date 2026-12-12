@@ -1,6 +1,7 @@
 """Fresing > Units ▸ and Settings > Units (task 0536b; prototype of prep P0536b).
 
-The menu (pick 3): Metric · Imperial · Company / Department (0536c fills it) · Mine · Save · Save as… · Per kind…
+The menu (pick 3): Metric · Imperial · Company / Department (task 0536c: the set-up files' presets, read-only, a lock)
+· Mine · Save · Save as… · Per kind…
 The page: the units in use (label + Save / Save as…), one row per kind (13: unit + decimals), the decimal sign, the
 knot symbol, feet + inches' fraction, your presets, this project's "Units for outputs", the Blender-fields hint.
 """
@@ -37,7 +38,7 @@ class TOPBAR_MT_fresing_units(bpy.types.Menu):
             op = layout.operator("fresing.units_use", text=p.name,
                                  icon="RADIOBUT_ON" if now == p.name else "RADIOBUT_OFF")
             op.name = p.name
-        # 0536c: company / department presets here, under their own heading, read-only
+        _org_menu(layout, st)                       # task 0536c: the organisation's presets, read-only
         if st.mine:
             layout.separator()
             layout.label(text="Mine")
@@ -55,6 +56,28 @@ class TOPBAR_MT_fresing_units(bpy.types.Menu):
         op.tab = "units"
 
 
+def org_groups(st) -> list:
+    """[(badge, [OrgPreset])] – company presets first, then department ones; one group per set-up badge (a badge in
+    two set-ups shows twice, 0507's rule)."""
+    out: list = []
+    for o in st.org:
+        if out and out[-1][0] == (o.badge, o.setup):
+            out[-1][1].append(o)
+        else:
+            out.append(((o.badge, o.setup), [o]))
+    return [(b[0], items) for b, items in out]
+
+
+def _org_menu(layout, st) -> None:
+    for badge, items in org_groups(st):
+        layout.separator()
+        layout.label(text=f"{badge} (read-only)", icon="LOCKED")
+        for o in items:
+            on = st.from_name == o.key and not st.changed()
+            layout.operator("fresing.units_use", text=o.preset.name,
+                            icon="RADIOBUT_ON" if on else "RADIOBUT_OFF").name = o.key
+
+
 def draw_menu_line(layout) -> None:
     """The one line ``ui_topbar.TOPBAR_MT_fresing.draw`` calls."""
     layout.menu(MENU, text=menu_text(), icon="DRIVER_DISTANCE")
@@ -70,13 +93,23 @@ def draw_page(layout, context) -> None:
     w = UC.ui(context)
     now = st.label()
     col = layout.column()
-    col.label(text=f"In use: {now}", icon="DRIVER_DISTANCE")       # on its own row: never cut off (DESIGN 3.8)
+    badge = st.badge()
+    col.label(text=f"In use: {now}" + (f"  ·  {badge}" if badge else ""),       # on its own row: never cut off
+              icon="LOCKED" if badge else "DRIVER_DISTANCE")
     row = col.row(align=True)
-    row.operator("fresing.units_save", text="Save", icon="FILE_TICK")
+    if badge:                                     # task 0536c: an organisation preset is read-only – copy it first
+        row.operator("fresing.units_copy", text="Copy to mine", icon="DUPLICATE").name = st.from_name
+    else:
+        row.operator("fresing.units_save", text="Save", icon="FILE_TICK")
     row.operator("fresing.units_save_as", text="Save as…", icon="ADD")
     grid = col.grid_flow(row_major=True, columns=3, even_columns=True, align=True)
     for p in U.BUILTIN:
         grid.operator("fresing.units_use", text=p.name, depress=now == p.name).name = p.name
+    for o in st.org:
+        r = grid.row(align=True)
+        r.operator("fresing.units_use", text=o.preset.name, icon="LOCKED",
+                   depress=st.from_name == o.key and not st.changed()).name = o.key
+        r.operator("fresing.units_copy", text="", icon="DUPLICATE").name = o.key
     for p in st.mine:
         r = grid.row(align=True)
         r.operator("fresing.units_use", text=p.name, depress=now == p.name).name = p.name
@@ -85,6 +118,11 @@ def draw_page(layout, context) -> None:
     if UC._S["metric_here"]:
         ui.hint(col, context, "This is a Learning hub project: it shows Metric while it is open (its numbers "
                               "are metric). Your choice holds everywhere else")
+    if st.org:
+        groups = " and ".join(dict.fromkeys(o.badge for o in st.org))
+        ui.hint(col, context, f"With a lock: {groups} presets from your set-up file – use them as they are, or Copy "
+                              "to mine to change one" + ("" if st.chosen or not st.org_standard else
+                                                         ". You use your organisation's standard until you choose"))
     ui.hint(col, context, "Your units are kept for you, never in a project: a project sent to a client opens in "
                           "the client's own units")
     ui.gap(layout, line=True)

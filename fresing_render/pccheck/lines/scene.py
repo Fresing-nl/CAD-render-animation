@@ -1821,6 +1821,53 @@ def maker_workshop(ctx):
             f"{secs:.0f} s")
 
 
+
+@line("maker.doors", "Surroundings maker: doors that open – roller, sectional, double and personnel doors", "0.2.499",
+      what="Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop "
+           "made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each "
+           "an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the "
+           "roller curtains wound on their rolls, the sectional's panels on their tracks, the leaves turned on their "
+           "hinges, each within 1 mm of where the joint puts it; Open the doors makes its lead motion; rendered small "
+           "from outside the front wall (processor, draft): judge the roller curtain rolled up at the top, the "
+           "personnel door open, the sectional's panels up under the roof", order=2577)
+def maker_doors(ctx):
+    import bpy
+
+    from ...blender import joints, maker_doors as MD, render
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "maker_open_doors"), "the Workshop tab's Open the doors is missing")
+    r = MD.set_up_test(scene)
+    shut = MD.check_places(scene)
+    _check(shut["doors"] == len(MD.TEST_DOORS), f"{shut['doors']} doors that open, the example has "
+                                                f"{len(MD.TEST_DOORS)}")
+    _check(shut["joints"] == 8, f"{shut['joints']} joints, the example's doors have 8")
+    lm = r["lead_motion"]
+    _check(len(lm.rows) == len(MD.TEST_DOORS), f"Open the doors has {len(lm.rows)} rows, not one per door")
+    t0 = time.perf_counter()
+    for oid in MD.TEST_DOORS:
+        j = MD.joint(scene, oid)
+        lo, hi = joints.limits(j)
+        joints.set_value(j, lo + 0.6 * (hi - lo))
+    _update()
+    opened = time.perf_counter() - t0
+    got = MD.check_places(scene)
+    worst = max(shut["worst"], got["worst"])
+    _check(worst < 1e-3, "a door part stands {:.1f} mm from where its joint puts it ({})".format(
+        worst * 1000.0, max(got["per"], key=got["per"].get)))
+    ctx.metric("maker_doors.made", r["made"], "s")
+    ctx.metric("maker_doors.opened", opened, "s")
+    _small_output(s)
+    s.use_gpu = False
+    scene.camera = MD.test_camera(scene)
+    path = os.path.join(ctx.work, "maker_doors.png")
+    info = render.render_still(scene, s, "draft", filepath=path)
+    ctx.picture(path, "maker_doors", "The workshop's doors 60 % open, from outside the front wall (processor, draft)",
+                model_check=False)
+    return (f"{got['doors']} doors, {got['joints']} joints; every part within {worst * 1000:.3f} mm of where its joint "
+            f"puts it, shut and 60 % open; made in {r['made']:.2f} s, opened in {opened:.2f} s; render "
+            f"{info['seconds']} s")
+
 @line("view.find_in", "Right-click Find in: every place a part is, one click to its row", "0.2.484",
       what="On the test crane the boom (on a joint, in a paint group and in a visibility set) right-clicked: "
            "its Find in lists Structure, its paint group, the joint that moves it and Visibility sets; a click "

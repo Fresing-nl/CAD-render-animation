@@ -129,10 +129,17 @@ def ensure_modifier(ob, scene=None) -> None:
         _set(mod, ng, "Distance", float(s.props_far))
 
 
+WRAP_KEY = "fr_wrap"                     # = lifting_wrap.KEY (a drawn sling round a part)
+
+
 def apply_detail(scene) -> None:
-    """The scene's detail setting went to every prop's modifier."""
+    """The scene's detail setting went to every prop's modifier – and to the slings drawn round a part (task 0604f:
+    they carry both detail levels in one mesh, as a prop does)."""
     for ob in sur.props(scene):
         ensure_modifier(ob, scene)
+    for ob in scene.objects:
+        if ob.type == "MESH" and WRAP_KEY in ob.keys() and ob.modifiers.get(MODIFIER) is not None:
+            ensure_modifier(ob, scene)
 
 
 def is_person(ob) -> bool:

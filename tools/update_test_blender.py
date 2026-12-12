@@ -368,6 +368,13 @@ def window_checks(upd):
         check("the update window showed and followed the install",
               any("window: shown" in ln for ln in lines) and any(f"Installing {EXPECT}" in ln for ln in lines),
               " | ".join(lines[-6:]))
+        # task 0662: the window's program has ended by itself once this app is up (≤ 3 s after "up"; 20 s allowed)
+        pid = int((prog or {}).get("window_pid") or 0)
+        end = time.time() + 20.0
+        while pid and upd.update_window.pid_alive(pid) and time.time() < end:
+            time.sleep(0.25)
+        check("the update window's program ended after the restart (task 0662)",
+              bool(pid) and not upd.update_window.pid_alive(pid), f"process {pid}; " + " | ".join(lines[-4:]))
     else:
         check("the update window program ran (no window on Linux)", bool(lines), " | ".join(lines[-3:]))
 

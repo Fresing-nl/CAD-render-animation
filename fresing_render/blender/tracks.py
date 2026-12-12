@@ -41,7 +41,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
-from ..core import tracks as T, units
+from ..core import tracks as T, units_text as ut
 from ..core.words import plural
 from . import build, flex, joints
 
@@ -162,8 +162,9 @@ def loop_object(scene, item):
     return ob if _alive(scene, ob) else None
 
 
-def _mm(m: float) -> str:
-    return units.show(m, "size", unit="mm", decimals=0 if abs(m) >= 0.01 else 1, word=False, choice=units.PLAIN)
+def _mmu(m: float) -> str:
+    """A length in the user's Sizes unit; "12 mm" / "4.5 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(m, 0 if abs(m) >= 0.01 else 1)
 
 
 # ---------------------------------------------------------------------------
@@ -1328,8 +1329,8 @@ def status(scene, item) -> tuple[str, str]:
 
 
 def summary(scene, item) -> str:
-    return (f"{label(item)}: {plural(item.links, 'link')} of {_mm(item.pitch)} mm, {plural(item.parts, 'part')} "
-            f"moving, {plural(len(item.wheels), 'wheel')}, loop {item.length:.3f} m, speed '{lead_name(item)}'")
+    return (f"{label(item)}: {plural(item.links, 'link')} of {_mmu(item.pitch)}, {plural(item.parts, 'part')} "
+            f"moving, {plural(len(item.wheels), 'wheel')}, loop {ut.m(item.length, 3)}, speed '{lead_name(item)}'")
 
 
 # ---------------------------------------------------------------------------

@@ -115,7 +115,7 @@ def _decals_of(ob) -> list:
     """Decals and welds (task 0319) on a part: they are cut with it, never capped (thin sheets / open shells). Inside
     ``tree_maps.operation()`` (``sync``) from its one map (task 0431)."""
     from . import tree_maps
-    return [c for c in tree_maps.children(ob) if c.get(build.PROP_KIND) in ("decal", "weld", "weld_heat")]
+    return [c for c in tree_maps.children(ob) if c.get(build.PROP_KIND) in ("decal", "weld", "weld_heat", "screen")]
 
 
 def target_parts(scene, cut, tree=None) -> list:
@@ -601,7 +601,7 @@ def sync(scene) -> int:
         ob = by_name.get(name)
         if ob is None:
             continue
-        if ob.get(build.PROP_KIND) in ("decal", "weld", "weld_heat") and not ob.get(NOCAP):
+        if ob.get(build.PROP_KIND) in ("decal", "weld", "weld_heat", "screen") and not ob.get(NOCAP):
             ob[NOCAP] = 1.0
         _wrap_object(ob, ng)
     if any(c.enabled for c in s.cuts):

@@ -1,6 +1,6 @@
 # 0660 – Moving a crane is laggy; a header button for the ground drawing (off by default)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0660-crane-drag-lag`
+**Who:** worker · **Status:** running · **Branch:** `task/0660-crane-drag-lag`
 **Started by:** lead, 12 Dec 2026 17:3x (owner's report on 0.2.492, his PC) · **Model:** Opus · effort High
 **Area:** `blender/lifting_zones.py` (the live drawing + clearance), `blender/lifting_path.py` (the live rows,
 `LIVE_EVERY`, the hook bar – only its cost, not its look), `blender/lifting_plan.py` (`live_outlines` / `outlines` only –
