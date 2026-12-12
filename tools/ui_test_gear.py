@@ -6,7 +6,8 @@ keys: 0478 (b)'s set on the skid, a hole lit by hovering, a refused click with i
 picked by clicks (numbered markers), one Ctrl+Z per point, a click on a node lights its point and a click on a marker
 selects its node, Remove, a card from the strip ("Spreader + 4") and a piece snapped in from the gear strip, Put on the
 load (the gear drawn, the words), Rigging reads the set (Hang on the hook), Take off, Save to my library and Load a saved
-set, the Client view (look only), Close and open again at the same size. Pictures for the owner go to $UITEST_OUT/img
+set, a sling round a part (task 0604c: the section lit under the mouse, a click stores the spot, one Ctrl+Z takes it
+back, Ctrl+Shift+Z, Put on the load, Take off), the Client view (look only), Close and open again at the same size. Pictures for the owner go to $UITEST_OUT/img
 (0546_*: the whole screen, 2560 px, and the window at 100 %).
 
     BLENDER_USER_RESOURCES=~/fr_user UITEST_OUT=/tmp/gw xvfb-run -a -s "-screen 0 2560x1440x24" blender \\
@@ -17,13 +18,14 @@ set, the Client view (look only), Close and open again at the same size. Picture
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "gear",
-    "checks": 42,
+    "checks": 50,
     "run": "app",
     "about": ('Real app: the Lifting gear window (task 0546) – opened and laid out (timed), a hole lit by hovering, a '
               'refused click with its words, four holes picked by clicks, one Ctrl+Z per point, a marker selects its '
               'node, a node lights its point, Remove, a card, a swivel from the gear strip, Put on the load (the gear '
-              'drawn, the words), Take off, Save / Load a saved set, the Client view, Close and open again '
-              '(ui_test_gear.py)'),
+              'drawn, the words), Take off, Save / Load a saved set, task 0604c: a sling round a part – the section lit '
+              'under the mouse, a click stores its spot, Ctrl+Z / Ctrl+Shift+Z, Put on, Take off –, the Client view, '
+              'Close and open again (ui_test_gear.py)'),
 }
 
 import importlib
@@ -732,6 +734,120 @@ def s_load_set():
         os.remove(S["saved"])
     except OSError:
         pass
+    return 0.4
+
+
+# ----- task 0604c: a sling round a part ------------------------------------------------------------------------------
+
+def wrap_spot():
+    """A window point in the load's view where a click would put sling A's spot (the section under it closed)."""
+    from bpy_extras import view3d_utils
+    v = part("view")
+    r = region(v)
+    for fy in (0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72):
+        for fx in (0.5, 0.42, 0.58, 0.35, 0.65, 0.28, 0.72, 0.2, 0.8):
+            lx, ly = int(r.width * fx), int(r.height * fy)
+            o = view3d_utils.region_2d_to_origin_3d(r, r.data, (lx, ly))
+            d = view3d_utils.region_2d_to_vector_3d(r, r.data, (lx, ly))
+            h, why, nid = GW().look(bpy.context, o, d, the_load())
+            if getattr(h, "kind", "") == "wrap" and not why and nid:
+                return r.x + lx, r.y + ly, h.part
+    return None
+
+
+@step
+def s_wrap_set():
+    ld = the_load()
+    S["wrap_was"] = ld.get(GN().KEY, "")
+    GN().set_graph(ld, LS().round_part_set(1, "round_sling", wll=10.0, length=4.0), "card")
+    GW().clear_points(ld)
+    GN()._push("Sling round a part (test)")
+    redraw()
+    return 0.6
+
+
+@step
+def s_wrap_hover():
+    got = wrap_spot()
+    S["wrap_xy"] = got
+    if got is None:
+        check("a sling round a part: the section under the mouse is lit", False, "no part of the skid to click")
+        return 0.1
+    x, y, name = got
+    v = part("view")
+    move(x, y, frm=(v.x + 30, v.y + 30), steps=4)
+    return 0.5
+
+
+@step
+def s_wrap_hover2():
+    if S.get("wrap_xy") is None:
+        return 0.1
+    hv = GW().W["hover"]
+    lit = hv is not None and hv[0] != "marker" and getattr(hv[0], "kind", "") == "wrap" and not hv[1] \
+        and hv[0].outline is not None
+    check("a sling round a part: the section under the mouse is lit", lit,
+          (hv[0].part if hv and hv[0] != "marker" else hv, hv[1] if hv else None, round(GW().W["preview_ms"], 1)))
+    R["times"]["wrap_preview_ms"] = round(GW().W["preview_ms"], 2)
+    shot("0604c_1_section_lit", "area", part("view"))
+    x, y, _name = S["wrap_xy"]
+    click(x, y)
+    return 0.6
+
+
+@step
+def s_wrap_pick():
+    if S.get("wrap_xy") is None:
+        return 0.1
+    ld = the_load()
+    check("… a click stores sling A's spot (the load's wraps, not its points)",
+          len(GW().wraps_taken(ld)) == 1 and len(ld.points) == 0 and GW().W["msg"].startswith("Sling A: round "),
+          (len(GW().wraps_taken(ld)), GW().W["msg"]))
+    shot("0604c_2_spot_marker", "area", part("view"))
+    v = part("view")
+    key("Z", v.x + 30, v.y + 30, ctrl=True)
+    return 0.8
+
+
+@step
+def s_wrap_undo():
+    if S.get("wrap_xy") is None:
+        return 0.1
+    check("… one Ctrl+Z takes the spot back", len(GW().wraps_taken(the_load())) == 0, len(the_load().wraps))
+    v = part("view")
+    key("Z", v.x + 30, v.y + 30, ctrl=True, shift=True)
+    return 0.8
+
+
+@step
+def s_wrap_redo():
+    if S.get("wrap_xy") is None:
+        return 0.1
+    ld = the_load()
+    check("… Ctrl+Shift+Z puts it back", len(GW().wraps_taken(ld)) == 1, len(ld.wraps))
+    t = time.perf_counter()
+    r = op("gear_put_on")
+    R["times"]["wrap_put_on_s"] = round(time.perf_counter() - t, 2)
+    drawn = mod("blender.lifting_wrap").drawn(ld)
+    st = GW().state_of(ld)
+    check("Put on the load: the sling is drawn round the part (or a red line says why not)",
+          r == {"FINISHED"} and (len(drawn) == 1 or st == "bad"), (str(r), len(drawn), st, GW().put_words(ld)[:2]))
+    log("wrap put words", GW().put_words(ld))
+    return 0.6
+
+
+@step
+def s_wrap_end():
+    if S.get("wrap_xy") is not None:
+        shot("0604c_3_put_on", "area", part("view"))
+        r = op("gear_take_off")
+        ld = the_load()
+        check("Take off: the sling round the part goes", r == {"FINISHED"}
+              and not mod("blender.lifting_wrap").drawn(ld), str(r))
+    ld = the_load()
+    GN().set_graph(ld, LS().Graph.from_json(S["wrap_was"]), "card")     # the spreader set again, for the steps below
+    ld.wraps.clear()
+    GN()._push("Spreader set again (test)")
     return 0.4
 
 

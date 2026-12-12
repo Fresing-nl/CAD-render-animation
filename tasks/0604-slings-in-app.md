@@ -156,7 +156,7 @@ drew a plain band – 0603's real shapes cost the difference.
 
 ## 0604b – Slings round a part W3 P1: the canvas (Round a part and Web sling as nodes, pictures)
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `ccr-d23c3b6f-0vceab`
+**Who:** worker · **Status:** done (12 Dec, 0.2.490) · **Branch:** `ccr-d23c3b6f-0vceab`
 **Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_layout.py`, `blender/gear_nodes.py`,
 `core/lifting_pictures.py`, `blender/gear_pictures.py`, their tests.
 
@@ -191,11 +191,62 @@ the user build a set the core refuses.
 ### Not in this task
 The window's click and the end's settings (0604c, 0604d).
 
+### Report (0604b – done 12 Dec 2026, 0.2.490)
+
+**What changed**
+- **`core/lifting_set.py`:** `web_sling` and `round_part` are kinds like every other (`LEGS` = chain, wire, round sling,
+  web sling; `round_part` in `KINDS`; `LATER` = `()`, kept as a name). The refusal words in one place – `MIXED_ENDS`
+  ("Use lift points or slings round a part in one set, not both – for now."), `WRAP_UNDER_SPREADER` ("Slings round a
+  part from a spreader's hooks come later – hang them from the hook for now."), `ROUND_PART_IS_END` – and
+  `wrap_refusals(g)`, which `problems(solving=True)` now says too (0604c / e use the same words). Templates
+  `"round part"` / `"2 round part"` (`ROUND_TEMPLATES`; `template(..., sling=)` = round / web sling or chain) for
+  0604d's cards. The docstring says `part` / `spot` live only in a solving copy (answer 6).
+- **`core/gear_layout.py`:** `decide` – nothing below a round part ("Round a part is an end: nothing hangs below it."),
+  a round part only right below a round sling, web sling or chain ("Put a sling above it: a sling goes round the part,
+  a shackle does not." – a wire rope says it is not offered yet), nothing in between a sling and its round part; the
+  two owner refusals by trying the drop on a copy of the set (a move, an "in between" and a paste with ends in it
+  too; a set that already broke a rule is not blocked from other edits). Strip: group "Ends" (Lift point, Round a
+  part), Web sling under Legs and slings; `DEFAULTS` (web sling 2 t × 3 m; round part choke, once, 0°, no pads);
+  `next_letter` and paste name round parts too; a library sling of material "web" becomes a web sling.
+- **`blender/gear_nodes.py`:** node classes and Shift+A for both (family "Spreaders and ends"); node lines "Web 2 t",
+  "A · choke · picked" / "A · basket twice · picked" / "A · pick the spot"; an unpicked spot is no longer the set's red
+  problem but its end's amber dot; the dot (`wrap_states`): red when the part left the model, amber when it changed
+  under the spot or the spot is not picked, else the worst check of the last Put on the load – **`gear_nodes.rated(load,
+  result)` is for 0604c to call after `lifting_wrap.put_on`** (kept while the set's text and the spot are unchanged;
+  cleared at load).
+- **Pictures (`core/lifting_pictures.py`):** a web sling (8 EN 1492 colours by WLL) and "Round a part" (choke /
+  basket) drawn from the app's own sling – 0602's wrap on a pipe mesh, 0603's `sling_round_part` (far detail);
+  `SHAPES_VERSION` 2 → 3. `blender/gear_pictures.py` needed no change (it is kind-free).
+
+**Tests:** `test_gear_layout.py` +10 (every refusal in its words, strip, templates, paste, an old mixed set still
+editable), `test_gear_nodes.py` +3 and two new sets "w" / "r" in `tests/gear_sets.py` (so every set test runs on them:
+**`GN.build` → `GN.graph` unchanged – failed before, the canvas dropped both kinds**), `test_gear_pictures.py` (48 keys,
+colours, the two pictures are 0603's meshes round the pipe), `test_lifting_set.py` (the kinds).
+
+**Pictures looked at** (256 px, NumPy drawer): web sling (green, a basket – flat band, sewn eyes), Round a part choke
+and basket (green round sling round a grey pipe). Made in 0.1–0.3 s each, once per key.
+
+**Runs:** 4 on GitHub – a lane run (green, incl. real-app `gear` + `gearnodes`); the `[full run]` (red only in
+`test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan`, a timing check of the lift path on a slow runner –
+no file of this task; that one job re-run green); the catch-up after merging `main` (0604c / d / e had merged, merge
+clean, 443 gear / wrap tests green locally) green; the fast-forward after merging `main`'s task-file commits. No
+subagents; no independent review (no Windows code). Local: the wide lifting run (~90 files) was stopped at its 25 min
+time box – GitHub's full run covered it.
+
+**Open points**
+- **0604c merged without calling `gear_nodes.rated(ld, result)`** after `lifting_wrap.put_on`: the end's dot shows its
+  spot (amber unpicked / amber changed / red gone) but not yet the sling's amber checks (edge protection) – one line in
+  `gear_window.put_on` (0604f or a follow-up).
+- `core/gear_points.as_gear` (0604c's file) maps a web sling to chain gear – a set with round parts goes through
+  `lifting_wrap` there anyway; 0604c may want `"web_sling": "web"`.
+- The web sling's strip picture is a basket (its band twists in the free run, 0603's look) – reads as a web sling at
+  node size; a flat straight sling would need a new 0603 shape.
+
 ---
 
 ## 0604c – Slings round a part W3 P2: the click on the part, the plane preview, Put on the load
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0604c-slings-88qiug`
+**Who:** worker · **Status:** done (12 Dec, 0.2.489) · **Branch:** `claude/task-0604c-slings-88qiug`
 **Model:** Opus · effort High · **Area:** `blender/gear_window.py`, `core/gear_points.py`, their tests.
 
 ### Goal
@@ -217,12 +268,72 @@ there (pick 2); Put on the load draws the slings, only red checks stop it (pick 
 5. Measure the preview on the Stress model's largest part (answer 7); throttle the hover if above ~20 ms.
 
 ### Done when
-- [ ] Click → stored end → Put on → drawn sling, through the window's own functions (bpy-module test)
-- [ ] The refusals tested; Ctrl+Z of a click takes the spot back
-- [ ] Preview times in the report (test pipe, the Stress model's largest part); merged with a version
+- [x] Click → stored end → Put on → drawn sling, through the window's own functions (bpy-module test)
+- [x] The refusals tested; Ctrl+Z of a click takes the spot back
+- [x] Preview times in the report (test pipe, the Stress model's largest part); merged with a version
 
 ### Not in this task
 The end's settings page (0604d), Rigging (0604e).
+
+### Report (0604c – done 12 Dec 2026, 0.2.489)
+
+**What changed**
+- **`core/gear_points.py`:** `target(g, selected, taken, wraps=None)` – the selected end (lift point or round part),
+  else the first free lift point, else the first round part without its spot; all spots taken: "The set has 2 slings
+  round a part – each has its spot; select one to move it". `refusal(g)` = **`MIXED`** ("Use lift points or slings
+  round a part in one set, not both – for now") / **`UNDER_SPREADER`** ("Slings round a part from a spreader's hooks
+  come later – hang them from the hook for now") – the brief's words, for 0604b to use the same. `NOT_PART`,
+  `NO_SECTION` ("The cut through the part is not closed here – click on its body"), `round_parts`, `letter_of`,
+  `picked_words`, `full_wraps`. A set of lift points only is picked exactly as before.
+- **`blender/gear_window.py`:** with a round-part end to place, `look` → `look_wrap`: the part under the mouse
+  (`hover.cast`), refused when it is not the load / nothing is there / the cut is not closed, else the **section
+  round the spot** (`lifting_wrap.preview`, the turn from the end's `turn` key). `draw_view` draws it as a thick line
+  in the hover look over a faint disc of its plane (`plane_disc`); words beside the mouse "PIPE – click: sling A goes
+  round it here". The click (`pick_wrap`, also through `pick_ray` and the window's own click) stores the spot with
+  `lifting_wrap.pick`, drops a put-on, says "Sling A: round PIPE, choke – Put on the load to see it" and pushes **one
+  undo step** ("Sling A: its spot"). Markers carry the end's letter (a click selects its node); a click on a
+  round-part node says what to do. **Put on the load** (`put_on` → `put_on_wraps`): the two refusals, "Pick the spot of
+  sling B on the load first …", then `lifting_wrap.put_on` – only red stops it (nothing drawn, first line "Not put on:
+  a red check below …"), amber is said; the button's own sentence works unchanged (`WrapPut` answers `tilt` and
+  `rating.rating`). **Take off** also removes the drawn wraps. `unbind_missing` drops the spot of a removed end,
+  `clear_points` (a new set) all spots. The canvas hook `_label` answers "A · choke · picked" / "A · pick the spot"
+  for round parts too (0604b's `short_name` may call it).
+- **Faster direction on big parts:** where no CAD round face gives the part's direction, `axis_near` works it out
+  from the triangles whose box lies within each of the core's reaches of the spot – the same triangles `axis_at` takes
+  at that reach, so the same answer (a test compares on the beam and the pipe) – instead of from all of them.
+- **Throttle:** a preview slower than 20 ms (`SLOW_MS`) makes the hover wait 50 ms or twice the preview's own time
+  before the next one (`LIVE_EVERY`), so the window stays free on a huge part.
+
+**Tests** – `tests/test_gear_points.py` +6 (target, refusals, words); new `tests/test_gear_window_wrap.py` (13, ~17 s):
+the hover's section closed, square to the pipe and through the spot, the disc in its plane; the refusals (the saddle,
+nothing, an open cut); click → stored end (`ld.wraps`, never `ld.points`) with one undo push each, the next click to B,
+a third refused, a selected end moved; markers' places; mixed set refused at the click and at Put on; Put on needs
+every spot, then draws both slings parented to the pipe, Take off removes them; the Put on button's sentence; a red
+check draws nothing; removed end / new set; the node click words; a lift-point set still picks holes; `axis_near` =
+`axis_at`. 0546's `test_gear_window.py`, 0604a's `test_lifting_wrap_app.py`, `test_gear_nodes.py` unchanged and green
+(89 passed together). **Real app** (`tools/ui_test_gear.py`, 42 → 50 checks, 50/50 locally; the section lit on the skid's coupling guard in 3.8 ms; Put on drew 1 sling, amber: edge protection, tilt 18.6°): the skid gets a one-sling set, the mouse
+over a skid part lights its section, a real click stores sling A's spot, **one Ctrl+Z takes it back**, Ctrl+Shift+Z
+puts it back, Put on, Take off, then the spreader set again for the steps after.
+
+**Measured** (web machine, 4 cores Intel Xeon 2.1 GHz, Blender 5.2.3 as a Python module):
+- the test pipe (draft): preview **4.4–6.6 ms** a mouse move; Put on (two chokes, first in the project, 0603's looks
+  built) **~640 ms**.
+- **the Stress model's largest part** (Normal, "BUSHING HV 72.5 kV": 64,194 triangles, 0.43 × 0.43 × 1.2 m; 54 spots
+  hit from above and the side): **before 69–71 ms**, **after 42–50 ms** a mouse move (direction ~10 ms, the core's
+  section ~29 ms median, slowest 85 ms) – above 20 ms, so the throttle holds: a new section at most every ~0.1 s there.
+  What is left is 0602's `hull2d` and `chain_loops` (plain Python loops over ~3,500 outline points) – not this task's
+  file (open point).
+
+**Runs:** 2 – the `[full run]` (red only in two pieces outside this task: the timing test `test_lifting_path_app::test_drag_is_no_slower_with_the_plan`, 0.488 s against 0.481 s, and a segfault in `test_project_files.py`'s clean-up `read_homefile` while a helper thread ran; those two jobs re-run green), then the catch-up after the claim (green). `main` moved by a queue line before the fast-forward (merged once more, no run needed). Released as **0.2.489**.
+
+**Open points**
+- `core/lifting_wrap.hull2d` / `chain_loops` (0602's) cost ~29 ms on a 64k-triangle part; done in NumPy they would
+  bring the preview under 20 ms there – a small follow-up for the core's owner.
+- The window draws the section at the turn stored on the end (`turn`, degrees – the key 0604d's ‹ 15° › buttons write);
+  the hover follows at the next mouse move. Checked after merging 0604d / 0604e: 72 gear and sling tests green together.
+- Over empty space the window says nothing while a round-part end is selected (the red "Nothing under the mouse" was
+  noise there); over another object it still refuses in words.
+- No subagents ran; no independent review (no Windows code).
 
 ---
 
@@ -359,7 +470,7 @@ passed alone).
 
 ## 0604f – Slings round a part W3 P5: test model, tour, PC check, guide, real-app test
 
-**Who:** worker · **Status:** waits – after 0604b, c, d, e · **Branch:** `task/0604f-wrap-visible`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0604f-wrap-visible`
 **Model:** Opus · effort Medium · **Area:** `tools/make_test_wrap.py`, `tests/data/test_wrap.step`,
 `fresing_render/data/test_wrap.step`, the tour (`tour_sets/lifting_wrap.py`, stop "lifting_wrap"), the PC-check line
 `lifting.wrap` (`pccheck/lines/<area>.py` if 0585d1 merged, else `pccheck/checks.py`), the function entry "Slings round

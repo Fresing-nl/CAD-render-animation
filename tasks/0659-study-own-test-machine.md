@@ -122,8 +122,9 @@ GitHub / Blender quote with its file and date).
 3. **Windows 11** ★ (the users' system; GitHub already tests Linux in full).
 4. **The 11600K's built-in graphics (UHD 750) cannot render Cycles** (Blender 5.2: Cycles needs NVIDIA, AMD RDNA1+ or
    Intel **Arc**). It still tests EEVEE, the window and the Stress view on a real Intel driver – the "office PC without
-   a card". **A card later adds Cycles on a second maker:** ★ AMD Radeon RX 7600 class (8 GB), cheaper RX 6600 or
-   Intel Arc A380 / B570.
+   a card". **Update 12 Dec (owner's answers):** the server's **RTX 2070 Super** (8 GB, Turing) can move into the box ★ –
+   Cycles on the GPU from the first weeks for €0, and an older NVIDIA generation than the owner's RTX 3090. An AMD or
+   Intel Arc card (RX 7600 class, Arc A380 / B570) stays an option later for a second maker.
 5. **Still to buy:** power supply 550–650 W Gold, 1 TB NVMe SSD, a CPU cooler (K chips come without), and your case.
 6. **Cost to run** (estimate): ~0.4 kWh a night, ~€3–5 a month, sleeping in between (a wake timer at 01:15).
 7. Six build tasks (B1 = you, B2–B6 workers), all in the Quality & delivery lane.
@@ -248,6 +249,7 @@ the office-PC-with-a-card case the app's `gpu_choice` handles.
 | AMD Radeon RX 6600 (~€180–230) | 8 GB | ~130 W | the same but denoising on the processor (Windows) |
 | Intel Arc A380 (~€110–150) | 6 GB | ~75 W | Intel Arc in Cycles (oneAPI) – the cheapest Cycles card; needs Resizable BAR on (11th gen supports it) |
 | Intel Arc B570 (~€200–240) | 10 GB | ~150 W | the same, newer generation |
+| **NVIDIA RTX 2070 Super, from the server** ★ (owner's answer 12 Dec; €0) | 8 GB | ~215 W, 8-pin + 6-pin → **650 W** supply | Cycles OptiX / CUDA with RT cores at once (compute capability 7.5, in the manual's range); an NVIDIA generation older than the owner's RTX 3090 – no second maker, but the "older NVIDIA" check without a second box |
 | none (phase 1) | – | – | the "office PC without a card": EEVEE, window, Stress view, install on Intel's built-in graphics |
 
 8 GB matters for the big tests: 0465 measured the 100k ship's EEVEE at +5 GB of drawing data. A 4 GB card (RX 6400,
@@ -277,12 +279,11 @@ Both boards are ATX. The design is yours; these are the limits it has to meet (s
 
 ### 6. The other spare machines
 
-- **The old server with its older NVIDIA card – later, a second box only after the first has run a month without
-  trouble.** It would answer "does the app still work on an older NVIDIA card" (offices keep GTX 10xx / Quadro P cards
-  for years). Blender 5.2 needs compute capability 5.0+ (GTX 900 and newer) and, for OptiX, driver 575+ (manual).
-  NVIDIA has said its 580 driver family is the last for GTX 900/1000-era cards (from memory, **not checked today**).
-  Please tell the lead which card it is. Weekly or by hand, not nightly; same pinned job, label `gpu-nvidia-old`. If the
-  server holds your own files, it must not be on the box's network corner.
+- **The server (owner's answer 12 Dec: a 9th-gen 6-core on a Z390 board, an NVIDIA RTX 2070 Super, a NAS system;
+  offline now) – never a runner** ★. A NAS holds files; test code never runs beside them, and it stays off the box's
+  network corner (in the shared case: its own power supply, its own network cable). **Its card is the useful part:**
+  moved into the box it gives Cycles on the GPU at once (section 5) – unless the NAS needs it for its own apps. A second
+  test box is then not needed.
 - **The laptop (entry NVIDIA laptop GPU) – by hand, not a runner.** It is the "built-in graphics + NVIDIA" laptop
   (Optimus) that `gpu_choice` was made for. Now and then (after a graphics task, or every ~10 updates), plugged in:
   1. PC check **Quick** (7 lines: `app.start`, `gpu.device`, `pc.gpu`, `import.crane`, `joints.rotate`, `render.gpu`,
@@ -327,8 +328,8 @@ Both boards are ATX. The design is yours; these are the limits it has to meet (s
 ### Choices for the owner
 
 1. **Operating system:** ★ Windows 11 (Home is enough; Pro gives more say over updates) · Linux.
-2. **Card:** ★ start without one (phase 1: built-in graphics, €0), then **★ AMD Radeon RX 7600 class 8 GB** · RX 6600
-   (cheaper, CPU denoise) · Intel Arc A380 / B570 (Intel in Cycles) · no card ever.
+2. **Card:** ★ a week on the built-in graphics, then **★ the server's RTX 2070 Super** (€0) · a new AMD RX 7600 class 8 GB
+   (a second maker; RX 6600 cheaper) · Intel Arc A380 / B570 · no card ever.
 3. **When it runs:** ★ every night Mon–Fri (Full + Stress) + Saturday Heavy + Sunday 100k ship and tour · nights only ·
    by hand only.
 4. **The lock on what runs:** ★ reusable job pinned to a commit (you move the pin a few times a year) · pinned to `main`
@@ -338,7 +339,7 @@ Both boards are ATX. The design is yours; these are the limits it has to meet (s
 6. **Merge gate:** ★ no – a morning report · yes (not recommended: one box, 2 h nights, 11–19 merges a day).
 7. **Which tests move:** ★ the table in section 1 (all additions; nothing leaves GitHub).
 8. **Network:** ★ its own corner (guest network / isolated port) if your router can · firewall basics only.
-9. **The old server as a second box:** ★ later, after a month of the first · never.
+9. **The server:** ★ never a runner (it is a NAS); its card moves to the box · keeps its card.
 10. **Sleep:** ★ sleep + wake at 01:15 · always on.
 
 ### Proposed build tasks (Quality & delivery lane, one owner per file)
@@ -357,7 +358,10 @@ Order: B1 ‖ B3, B4, B5 (no shared file) → B2 (needs B4's `nights.py` in a re
 
 ### Open points
 
-- **Owner:** K or KF? The board's chipset (Resizable BAR for an Arc card)? The old server's NVIDIA card?
+- **Owner's answers 12 Dec:** the box's chip is an **i5-11600K** (built-in graphics: yes) on an **MSI MAG** board,
+  exact model to check (it must be LGA1200: a Z490 / Z590 / B560 …; update its BIOS once – Resizable BAR, needed only
+  for an Arc card). The Z390 belongs to the server: a 9th-gen 6-core, an **RTX 2070 Super**, a NAS system, offline now.
+  Open: may the 2070 Super move into the box (does the NAS need it)?
 - How GitHub matches a reusable workflow called from a caller against "Selected workflows" is not written in the docs
   read – B2's first job is to prove the refusal (else fall back to choice 4's second option and say so).
 - The exact label of the "Allow public repositories" box on the **organization's** group page (the docs name it on the
