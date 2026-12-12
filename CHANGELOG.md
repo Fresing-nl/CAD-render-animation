@@ -5,6 +5,90 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.495 – 12 Dec 2026 – Workshop floors worn where people and trucks go (task 0621e)
+
+- In a workshop made with the **Workshop** tab, the **floors** (concrete, grey and green epoxy) are now used floors:
+  worn and darker in lanes from every door a truck or a person comes through (none from a window), in an aisle along
+  each room a truck drives into, most of all just inside the doors, with dirt carried in at the doors, tyre marks along
+  the truck lanes, dust along every wall, oil stains near the walls and columns, saw-cut joints and cracks. The epoxy is
+  worn through to the concrete in the lanes. It is the same floor as the halls' **Floor: Used**, but it follows your
+  workshop's own doors and rooms – move a door and its lane moves with it. New / Used / Old make it less or more worn.
+- The one-click halls' floors look exactly as before.
+
+## 0.2.494 – 12 Dec 2026 – Workshop roofs that look real (task 0621c)
+
+- In a workshop made with the **Workshop** tab, **sheet roofs** (the standard anthracite trapezoid, roof sandwich
+  panels, corrugated sheet) now show their real ribs, sheets that differ a little in tone, a row of fixings on every
+  purlin, paint that the sun has bleached, dirt running down the valleys and a dirty band at the eaves – with moss on
+  an old roof. Galvanised corrugated sheet shines when New and turns a matt grey with white and red rust when Old.
+- **Flat roofs** (bitumen) show their 1 m rolls with welded laps, the light rings of dried puddles and, on an old
+  roof, darker repair patches. **Fibre-cement** roofs get their big waves, the sheets' laps, lichen spots, black
+  streaks and moss at the eaves.
+- **Inside**, the roof's liner is less white (it no longer glows), with dust on the lower ribs; the **roof lights**
+  have their joining bars and get dirtier with age, so less daylight comes in on an old roof. **Gutters** and
+  downpipes get dirt runs.
+- The workshop's weather (New · Used · Old) changes all of these. A render costs at most about 1.2 × the plain colours
+  (measured on the test workshops).
+
+## 0.2.493 – 12 Dec 2026 – Workshop doors, windows, columns and lamps that look real (task 0621d)
+
+- In a workshop made with the **Workshop** tab, **roller doors** now show their 100 mm steel slats (a dark groove at
+  every joint, each slat a touch another tone), **sectional doors** their ribbed, embossed panels, **steel doors** a
+  powder-coated sheet with scuffs low down and a grimy band at handle height.
+- **Columns** get knocks and dirt at the foot, **door guides, tracks and base plates** look galvanised, **window glass**
+  gets a thin film of dirt when the workshop is Used or Old, and **lamp housings** some dust on top.
+- Roller and sectional doors that open now wear their own look – before, every one of them showed a plain steel door.
+  A door's own colour choice now reaches its leaves too.
+- The patterns ride with a door as it opens, and fine lines fade away in the distance, so nothing flickers. Renders take
+  no longer than before (measured).
+
+## 0.2.492 – 12 Dec 2026 – A door's own settings on the Workshop page (task 0622b)
+
+- **Pick a door** in 4 Doors and windows: it now has its own rows – **Hinges** (left or right, for a single door and a
+  sliding gate), **Gate** (two leaves that swing, or one that slides along the wall), **Opens to** (how far the leaves
+  can swing, 30° to 180°) and **Roll** (a roller door's roll on show, or in a closed box). A change shows at once.
+- **Open** moves the picked door straight away (it no longer only draws it open), quickly also in a big project.
+  When you change a door's kind or hinge side, the new door stands open as far as the old one did.
+- Rows that do not apply to the picked door are greyed, so the page does not jump when you change the kind.
+
+## 0.2.491 – 12 Dec 2026 – Open the doors: one lead motion for the workshop's doors (task 0622c)
+
+- **Open the doors** makes one lead motion that opens every door of the workshop one after the other (roller and
+  sectional doors all the way up, hinged doors to 90°). Pressed again it brings the same lead motion up to date. The
+  button comes on the Workshop page with the next doors task.
+- When a door is made again (a roller door becomes a sectional door, another gate style or hinge side), every lead
+  motion keeps moving it: its rows go to the door's new joint, fully open stays fully open.
+- A lead motion whose door got smaller says so beside its name ("past the limits of …").
+
+## 0.2.490 – 12 Dec 2026 – Round a part and Web sling on the gear canvas (task 0604b)
+
+- The Lifting gear window's canvas and gear strip now have **Round a part** (under "Ends", beside Lift point) and
+  **Web sling** (under "Legs and slings"), each with its own picture. Before, a set with them lost both pieces on
+  the canvas.
+- A round-part node reads "A · choke · picked" or "A · pick the spot"; its dot turns amber until the spot is picked,
+  red when its part left the model.
+- The canvas only lets you build sets the app can work out: a round part hangs right below a sling (round, web or
+  chain) and nothing hangs below it or between them. For now a set uses lift points or slings round a part, not
+  both, and slings round a part do not hang from a spreader – the canvas says so in words.
+
+## 0.2.489 – 12 Dec 2026 – Pick where a sling goes round a part (task 0604c)
+
+- In the **Lifting gear window**, select a "Round a part" end on the canvas and move the mouse over the load on the
+  right: the cut through the part under the mouse lights up – the line where the sling will lie. **One click** puts the
+  sling's spot there (a lettered marker); click again to move it, **Ctrl+Z** takes it back.
+- **Put on the load** then draws the slings round their parts and hangs the load from them; only a red check stops it,
+  and the words say which.
+- Plain refusals beside the mouse: a part that is not the load, a spot where the cut is not closed, lift points and
+  slings round a part in one set ("for now"), slings from a spreader's hooks ("come later").
+
+## 0.2.488 – 12 Dec 2026 – The settings of a sling round a part (task 0604d)
+
+- In the **Lifting gear window**, a selected "Round a part" end now shows its few choices under the canvas: **Choke or
+  Basket**, **Once or Twice** round, the **turn of the plane** (‹ 15° ›), the **choke point** (towards the hook, or
+  where you put it), **Pads on the edges**, **Over the balance point** (moves the sling along the part until the load
+  hangs level) and **Pick the spot again**. Each button is one Ctrl+Z.
+- Two new cards in the window's strip: **Sling round a part** and **2 slings round a part**.
+
 ## 0.2.487 – 12 Dec 2026 – Slings round a part hang on the crane's hook (task 0604e)
 
 - A load whose **Lifting gear set** has slings round a part (choke or basket, once or twice round) now hangs on the

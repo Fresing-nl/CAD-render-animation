@@ -410,9 +410,13 @@ def test_the_picked_wall_opening_column_and_corner_fields():
     assert mk.opening_type == "ROLLER" and abs(mk.opening_at - 9.0) < 1e-6
     mk.opening_type = "SECTIONAL"
     mk.opening_flip = True
-    mk.opening_open = 0.5
+    mk.opening_open = 0.5                       # task 0622b: a door that opens moves its joint, not the text
     o = MW.get(sc).opening("o1")
-    assert (o.kind, o.flip, o.open) == ("sectional", True, 0.5)
+    assert (o.kind, o.flip) == ("sectional", True)
+    if any(j.name == "Sectional door o1" for j in sc.fresing.joints):
+        assert abs(mk.opening_open - 0.5) < 1e-5 and o.open == 0.0
+    else:
+        assert o.open == 0.5
     cid = MW.add_column(sc, 5.0, 5.0)
     mk.pick = "column " + cid
     assert (mk.column_x, mk.column_y, mk.column_by_size) == (5.0, 5.0, {"HEIGHT"})

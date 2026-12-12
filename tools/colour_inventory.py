@@ -187,6 +187,8 @@ PLACES = {
         "Theme-driven. Its width / region tricks are not colour."),
     B + "first_setup.py": row("First-start steps; ui.wrap(alert=True) for problems (l.642-806)", "on the side panel", "no", FINE,
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
+    B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
+                              "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
     B + "flex.py": row("Hose/cable looks (one hex string)", "n/a", "no", OUT_, "Render content (model colour)."),
     B + "demo.py": row("Demo project maker (a hex string / colour constant)", "n/a", "no", OUT_, "Model/render content."),
@@ -247,6 +249,11 @@ PLACES = {
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
+    B + "item_window.py": row("Item windows' picture made in memory (icon_pixels_float, task 0579b2): BACK grey round the "
+        "item in the square picture", "icon/picture", "no", OUT_, "A picture of content (what a screen shows) with a dark rim."),
+    B + "ui_screens_window.py": row("Screens window: the picture of a screen (OFF_GLASS = a dark screen, icon_pixels_float "
+        "via item_window); a lost screen's line uses the theme's alert", "icon/picture", "no", OUT_,
+        "A picture of content: what the screen shows, never the theme."),
     B + "gear_window.py": row("Load window overlay: hover magenta / red with hover.DARK under-line, blue point discs with a DARK ring + "
         "white digits, the mouse-words box DARK (l.1080-1145)", "on the 3D view", "no", FINE,
         "Every colour has its own dark ring or box."),
