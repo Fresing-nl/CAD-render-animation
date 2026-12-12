@@ -156,7 +156,7 @@ drew a plain band – 0603's real shapes cost the difference.
 
 ## 0604b – Slings round a part W3 P1: the canvas (Round a part and Web sling as nodes, pictures)
 
-**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604b-wrap-canvas`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `ccr-d23c3b6f-0vceab`
 **Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_layout.py`, `blender/gear_nodes.py`,
 `core/lifting_pictures.py`, `blender/gear_pictures.py`, their tests.
 
