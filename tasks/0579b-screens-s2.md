@@ -307,7 +307,7 @@ GitHub: lane run 48892080109 green; `[full run]` see below.
 - **Return closes the window** (`confirm=None`, as Exploded views and About) – kept: the window has no Make to run.
 - No `MIN_CHECKS` / `TESTS` edit: the real-app test declares itself (`META`, Wave 0).
 
-**Tested and measured** (4-core web machine): `tests/test_screens_window.py` 11 tests – rows grouped and kept per file
+**Tested and measured** (4-core web machine): `tests/test_screens_window.py` 12 tests – rows grouped and kept per file
 state, the window opens, a pick selects nothing / leaves the camera / no undo step, the picture's frame code read back
 = `screens.shows` at frames 1, 26, 113 (start at 2 s), off / standby / still, black bars of a 16:9 video on a square
 screen and none with Fill, View's eye on the screen's normal within 0.1 mm on a tilted part (centre on the quad, 80 %
@@ -319,6 +319,8 @@ a camera view, the Client view (settings greyed, window / pick / View work), Esc
 `test_screens.py`, `test_form_window.py`, `test_client_view_frozen.py`, `test_registration_0585e.py`,
 `test_colour_inventory.py`; tooltip report: 0 missing. No helper agent (no Windows code, nothing risky in the project
 data: the window only reads).
+
+**Runs:** 4 + one on `main`. Lane run 48983084380 (green, 5.7 min, 15 jobs). `[full run]` f20cacc 48983744964: red in two pieces – my own fault, `test_workspaces_independent.py` caps the Client view's allow list (< 181) and the window adds 3 operators (cap raised to < 184 with the reason), and a speed box outside this task (`test_drum_side_0409_independent.py`, 1.5007 s against 1.5 s); pushed the fix as `[full run]` bda44e7 before the rest finished. Run 48988635894: one real-app piece red (lessoni: Ctrl+Z after the lesson's Build – 38 / 38 on the web machine with this branch), green on a re-run of that job. After the claim (no version) the merge of `main` 4ce8de4: lane run 48999397558 green (6.4 min, 15 jobs); `main` fast-forwarded to 8ea60bb (that merge + two task-list commits). GitHub was short of runners: each full run took 50–85 min.
 
 **Open points / follow-up:**
 - 0579b4: the guide picture of the window, the function entry (`scene.screens_window`, panel `TOPBAR_MT_fresing`), the
