@@ -104,7 +104,8 @@ def test_import_uses_facets_and_old_caches_are_not_reused(tmp_path):
     assert step_reader.CACHE_VERSION == 11                   # 10: assembly paint (0340); 11: own radii (0608)
     assert runner.cache_is_valid(str(tmp_path / "new"))
     head = tmp_path / "new" / "tree.json"                              # a cache meshed before task 0074
-    head.write_text(head.read_text(encoding="utf-8").replace('"version": 10', '"version": 5', 1), encoding="utf-8")
+    now = f'"version": {step_reader.CACHE_VERSION}'
+    head.write_text(head.read_text(encoding="utf-8").replace(now, '"version": 5', 1), encoding="utf-8")
     assert not runner.cache_is_valid(str(tmp_path / "new"))            # is meshed again, never reused
 
 
