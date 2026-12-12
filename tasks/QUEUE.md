@@ -13,7 +13,7 @@ task 0660 · task/0660-crane-drag-lag · queued 12 Dec 20:50 · seen 12 Dec 21:3
 task 0536i · task/0536i-units-page-video · queued 12 Dec 20:55 · seen 12 Dec 21:45
 task 0608 · task/0608-round-face-radius · queued 12 Dec 21:14 · seen 12 Dec 21:50
 task 0536d · claude/wizardly-franklin-5bd9e9 · queued 12 Dec 21:16 · seen 12 Dec 21:40
-task 0572d · claude/elegant-dijkstra-t16jos · queued 12 Dec 21:25 · seen 12 Dec 21:38
+task 0572d · claude/elegant-dijkstra-t16jos · queued 12 Dec 21:25 · seen 12 Dec 21:50
 
 ## Left the queue
 
