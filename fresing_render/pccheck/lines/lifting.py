@@ -291,7 +291,7 @@ def lifting_gear_window(ctx):
            f"{(put.get('rating') or 0) / 1000.0:.2f} t; a drop at {n} nodes {min(ms):.0f} ms"
 
 
-@line("lifting.wrap", "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook", "0.2.492",
+@line("lifting.wrap", "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook", "0.2.500",
       what="Task 0604f: the invented pipe of test_wrap.step (Ø610 × 6 m, 1.15 t) as a load; the Lifting gear window's "
            "steps without the window – the card '2 slings round a part' with 5 m slings, each sling's spot clicked on "
            "the pipe from above (a ray, as the window's click), Put on the load – then hung on the AT-40's hook: two "

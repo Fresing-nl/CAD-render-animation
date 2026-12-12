@@ -393,7 +393,7 @@
   {
    "id": "lifting.wrap",
    "title": "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook",
-   "since": "0.2.492",
+   "since": "0.2.500",
    "modes": [
     "full"
    ],
@@ -4354,6 +4354,22 @@
    "code": "fd9568adaea1f10e"
   },
   {
+   "id": "maker.doors",
+   "title": "Surroundings maker: doors that open – roller, sectional, double and personnel doors",
+   "since": "0.2.499",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the roller curtains wound on their rolls, the sectional's panels on their tracks, the leaves turned on their hinges, each within 1 mm of where the joint puts it; Open the doors makes its lead motion; rendered small from outside the front wall (processor, draft): judge the roller curtain rolled up at the top, the personnel door open, the sectional's panels up under the roof",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_doors",
+   "code": "b39318cccf98d92e"
+  },
+  {
    "id": "lifting.own_gear_use",
    "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
    "since": "0.2.471",
@@ -4913,13 +4929,13 @@
    "requires": [
     "heavy.import"
    ],
-   "what": "The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, each five times, every change rebuilding only the workshop's parts it touches",
+   "what": "The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with lamps) built round the 3,000-part machine; a sectional door and a personnel door added (task 0622d: every door opens, each a small model with a joint); then a corner of the hall moved and a room's eaves changed, each five times, every change rebuilding only the workshop's parts and doors it touches, and the sectional door's Open dragged five steps",
    "expected": 60,
-   "shows": "How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the 4-core test machine): the aim is well under half a second, so dragging a corner feels live",
+   "shows": "How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the 4-core test machine; with three doors that open about 0.4 s, a door added about 1.6 s, a step of a door's Open about 0.08 s): the aim is well under half a second, so dragging a corner or a door feels live",
    "not_shown": "The drag in the window itself (above 5,000 objects only outlines are drawn while the mouse moves and the walls are made once at the release), your own floor plans",
    "limit": 0.0,
    "fn": "heavy_maker_workshop",
-   "code": "242c5838d021d5f8"
+   "code": "e7717a1f0159c339"
   },
   {
    "id": "stress.model",
@@ -5661,6 +5677,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_doors",
   "maker_plan",
   "maker_terrain",
   "maker_workshop",
@@ -6080,6 +6097,7 @@
    "scene.overhead_crane",
    "maker.plan",
    "maker.workshop",
+   "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch"
@@ -6506,6 +6524,7 @@
     "scene.overhead_crane",
     "maker.plan",
     "maker.workshop",
+    "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
     "app.switch"
@@ -6657,6 +6676,7 @@
     "tour.basics_place",
     "tour.basics_flight",
     "tour.overhead_crane",
+    "tour.maker_doors",
     "tour.operator",
     "tour.gcode",
     "tour.accel",
@@ -7005,6 +7025,7 @@
    "scene.overhead_crane",
    "maker.plan",
    "maker.workshop",
+   "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch"

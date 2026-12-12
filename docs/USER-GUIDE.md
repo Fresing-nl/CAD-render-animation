@@ -6153,7 +6153,34 @@ press **Add a …**, then click the wall in the view: it goes where you click, i
 walls and under the eaves (if it does not fit, it says why at the click). **Doors from layer…** reads the doors of a
 door layer of your DXF: a door line along a wall, or a door leaf drawn across it (with its swing arc), becomes an
 opening of its width. The openings are listed; a click on one shows its place along the wall, width, height, sill and
-side. The doors stand still for now (doors that open come with a later update).
+side. Every door opens (below); a window stands still.
+
+<a id="maker-doors"></a>
+<img src="img/maker_doors.jpg" alt="The example workshop from outside its front wall: the roller door's curtain rolled up at the top, the personnel door open, the sectional door's panels up under the roof">
+
+**Doors that open.** Every door of the workshop opens: a **roller door** winds its curtain onto a roll at the top, a **sectional door** runs
+its panels up its tracks and lies them level under the roof, a **personnel door**, a **double door** and a swinging
+**gate** turn on their hinges, a sliding gate runs along its rail. Each is a small model of its own ("Workshop doors"
+in 2 Structure) with one joint, so it moves like any joint of your machine – in 4 Motion > Joints, in a lead motion
+and in an animation. It is scenery: the clash check, Sort parts into groups, Looks and Place the machine leave it alone.
+A door moves and changes size with its opening; a change of the wall or the opening keeps its joint, its name and how
+far it is open.
+
+In **4 Doors and windows**, pick a door; its rows:
+
+- **Open** – drag it and the door opens (0 = shut, 1 = fully open); only the door moves, nothing is built again.
+- **Hinges** – a single door or a sliding gate: on the left or the right.
+- **Gate** – a gate swings on hinges or slides along a rail.
+- **Opens to** – how far a hinged door or gate can open, 30–180°.
+- **Roll** – a roller door's roll shows at the top, or sits in a box.
+
+A row that is not used by the picked door is greyed. Changing the **Kind** (a roller door into a sectional door), the
+hinges or the gate makes the door again; its joint keeps its name, and a lead motion that opened it still does.
+
+**Open the doors** (under the list of openings) makes one lead motion, "Open the doors", that opens every door one
+after the other: drag its slider under **Lead motions** in the top bar, or add it to an animation as a Lead motion step
+and press Build & play. Press it again after adding or changing doors: the same lead motion is made up to date.
+A file with "Auto Run Python Scripts" off plays the doors as well.
 
 <a id="workshop-machine"></a>
 ### Workshop: place the machine
@@ -6576,6 +6603,24 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+
+<a id="screens"></a>
+#### Screens
+
+A video playing on a display of your machine – an HMI panel, a control desk, a monitor – in the view and in renders.
+In **5 Scene & Render > Screens** press **Add screen…** and click a flat face of a part: the screen is made as large as
+fits on that face (16:9, upright, clear of holes) and plays its video from the start of the animation. A round face is
+refused ("Screens go on flat faces"). On a part used several times the screen goes on every copy; tick **Only this
+copy** first for one copy only.
+
+The list shows every screen of the project; click one to open its settings below it: its video, **Shape** (16:9,
+16:10, 4:3, 21:9 or your own) with the turn button for a portrait screen, **Fit** (black bars, fill or stretch),
+**Glass** (matt, glossy, film, rugged cover glass, dark tint or bare), **Brightness**, what it shows **At the start**
+(the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
+video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
+
+After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
+update's report: press **Place again** and click a flat face of its part.
 
 <a id="overhead-crane"></a>
 ### Overhead crane
@@ -9544,6 +9589,10 @@ time per frame for **Preview** and **Fast preview (EEVEE)** at HD.
 - **Pictures**: small pictures of the test renders, to see at a glance that they look right.
 - The times are compared with the last runs **on this PC** (they are kept with the app's settings), so
   the first run has nothing to compare with yet.
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): Cycles cannot
+  render on built-in graphics, so the graphics-card steps say **"skipped: built-in graphics only"** and the top of the
+  report says that renders use the processor here. That is not an error – renders are only slower. A PC that **has** a
+  graphics card the app cannot find still shows FAILED, with the driver to update for that card's maker.
 
 **What to send back.** At the bottom, under **For the lead chat**, click **Copy** and paste the text
 into the lead chat. It holds numbers only: version, processor, graphics card and driver, every line with
