@@ -313,18 +313,10 @@ def test_a_hole_is_kept_clear_and_a_round_face_is_refused():
     assert [i.name for i in screens.items_of(drum)] == []
 
 
-def test_a_model_update_carries_the_screens_over(monkeypatch):
+def test_a_model_update_carries_the_screens_over():
     """test_decals_a → _b: the PANEL's and the BOX top's screens move to the new parts, the BOX's +X face moved – its
-    screen is kept, off, with a note. (0579b1 puts the call in reimport.py; here it rides on decals' call.)"""
+    screen is kept, off, with a note. (Task 0579b1: ``reimport.py`` calls ``screens.carry_over`` itself.)"""
     sc = fresh()
-    notes: list = []
-    orig = decals.carry_over
-
-    def both(pairs, old):
-        out = orig(pairs, old)
-        notes.extend(screens.carry_over(pairs, old))
-        return out
-    monkeypatch.setattr(decals, "carry_over", both)
     p_scr = panel_screen(sc)
     box = part(sc, "BOX")
     top = screens.add(box, TOP, (0.05, 0.05, 0.1), (0, 0, 1))
@@ -340,6 +332,7 @@ def test_a_model_update_carries_the_screens_over(monkeypatch):
     shown_on = sorted((o.parent[build.PROP_NAME], o[screens.PROP_KEY]) for o in screen_objects())
     assert shown_on == sorted([("PANEL", k_panel), ("BOX", k_top)])
     assert all(o.parent.name in sc.objects for o in screen_objects())
+    notes = [n.text for n in sc.fresing.report_notes if "screen" in n.text.lower()]
     assert len(notes) == 1 and notes[0].startswith("BOX:") and "screen 'Screen 2'" in notes[0]
 
 
