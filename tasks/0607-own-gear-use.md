@@ -132,3 +132,30 @@ back; no model → boxes; an old load's hang key unchanged. Neighbouring files: 
 window, lifting set / snap / library / plan / rigging / multi sets, own gear). PC check `lifting.own_gear_use` OK: Use
 once + hang 0.75–1.46 s, the model drawn in 2.4–2.9 ms (yoke, 792 triangles).
 
+
+**Runs: 4 full + 1 merge.** 1st full red (the new PC-check line's `since=` above the version; 0606's independent test
+still said "an own tool is not rigging" – changed: it is now, that is this task). 2nd full green after re-running one
+job (`test_drag_is_no_slower_with_the_plan`, 0.453 vs 0.447 ms limit; profiled: none of this task's code runs in that
+drag – noise on the runner). Catch-up after the claim ran **full** (main had split the function list and the PC-check
+lines into files per family / area: the entry and the line moved there by hand) and was red on the two frozen dumps
+(`tests/data/functions_dump.json`, `pccheck_dump_0585d1.json` – written again with `--write`, only this task's entry
+and line changed) and the same drag test again (0.50 vs 0.49 ms). 4th full green. Then main brought only task files:
+merged and fast-forwarded (docs run on main).
+
+**Version 0.2.471.** No subagents. Files beyond the brief's list: `gear_nodes.py`, `ui_gear.py`, `ops_lifting_rig.py`,
+`lifting_plan.py`, `core/gear_layout.py`, `tests/test_lifting_own_independent.py` (0606's), the two dumps. Not touched:
+`lifting_wrap.py`, `props.py`, `blender/lifting.py`; no new saved field.
+
+**Open:** the drag-speed test sits close to its 5 % limit on busy runners (failed twice here, ~1 % over) – worth a
+wider margin or a median over more steps (Lifting lane).
+
+**Owner's check (your PC, after Update now to 0.2.471):**
+1. Fresing > Help > Fresing Render PC check… → Full. The line "Own lifting gear in a plan …" says **OK**.
+2. Open a project with a load and a crane (or Help > Make test tour project, set "Lifting").
+3. 8 Lifting plan > Lifting equipment > **Make lifting gear…**: pick a spreader / yoke STEP, confirm the points, type the
+   WLL, click **Use once**.
+4. 8 Lifting plan > Rigging > **Spreader**: the list starts with "In this project" and your gear. Pick it, click
+   **Hang on the hook**. You should see your gear's own shape on the hook (not grey boxes), the sling legs on its points.
+5. Under the checks there is a row **Own gear** with its WLL; it is green for a centred load.
+6. Make the load heavier than one point can carry (or move its balance point far to one side) and click Hang on the
+   hook again: it is refused with "… over its own WLL".
