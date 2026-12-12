@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.484"
+   "changed": "0.2.494"
   },
   {
    "id": "looks",
@@ -4490,6 +4490,27 @@
   },
   {
    "number": 181,
+   "id": "look",
+   "group": "Output",
+   "set": "crane",
+   "title": "Look: Dark and Fresing Light",
+   "see": "Fresing > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on top of Fresing Settings > Look.",
+   "where": "Fresing menu > Look; Fresing menu > Settings… > Look",
+   "since": "0.2.494",
+   "changed": "",
+   "shot": "Tour view",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_look",
+   "auto": "<lambda>",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 182,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -4510,7 +4531,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 183,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -4531,7 +4552,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 184,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -4552,7 +4573,7 @@
    "makes": false
   },
   {
-   "number": 184,
+   "number": 185,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -4573,7 +4594,7 @@
    "makes": false
   },
   {
-   "number": 185,
+   "number": 186,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -4594,7 +4615,7 @@
    "makes": false
   },
   {
-   "number": 186,
+   "number": 187,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -4615,7 +4636,7 @@
    "makes": false
   },
   {
-   "number": 187,
+   "number": 188,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -4636,7 +4657,7 @@
    "makes": false
   },
   {
-   "number": 188,
+   "number": 189,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -4657,7 +4678,7 @@
    "makes": false
   },
   {
-   "number": 189,
+   "number": 190,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -4678,7 +4699,7 @@
    "makes": false
   },
   {
-   "number": 190,
+   "number": 191,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -4699,7 +4720,7 @@
    "makes": false
   },
   {
-   "number": 191,
+   "number": 192,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -4720,7 +4741,7 @@
    "makes": false
   },
   {
-   "number": 192,
+   "number": 193,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -4741,7 +4762,7 @@
    "makes": false
   },
   {
-   "number": 193,
+   "number": 194,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -4762,7 +4783,7 @@
    "makes": false
   },
   {
-   "number": 194,
+   "number": 195,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -4785,9 +4806,9 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "631fcc323993ad4e",
+   "fp": "6f6081a4f2642001",
    "added": "0.2.47",
-   "changed": "0.2.484",
+   "changed": "0.2.494",
    "models": [
     "test_crane_a.step"
    ],
@@ -4825,6 +4846,7 @@
     "_check_lessons",
     "_check_libraries_tab",
     "_check_locations",
+    "_check_look",
     "_check_looks",
     "_check_make",
     "_check_own_material",
@@ -5148,6 +5170,11 @@
     "colours": {
      "fp": "b2850cb7e4a9b05c",
      "since": "0.2.367",
+     "changed": ""
+    },
+    "look": {
+     "fp": "f6636fd86acdfb26",
+     "since": "0.2.494",
      "changed": ""
     },
     "side_look": {
@@ -7592,6 +7619,10 @@
     "crane"
    ],
    [
+    "tour.look",
+    "crane"
+   ],
+   [
     "tour.side_look",
     "crane"
    ],
@@ -7830,6 +7861,7 @@
    "tour.units_tab",
    "tour.search",
    "tour.colours",
+   "tour.look",
    "tour.side_look",
    "tour.assets_update",
    "tour.update_window",
@@ -8026,6 +8058,7 @@
    "units_tab",
    "search",
    "colours",
+   "look",
    "side_look",
    "assets_update",
    "update_window",
