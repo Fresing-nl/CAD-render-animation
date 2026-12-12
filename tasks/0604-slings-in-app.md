@@ -228,7 +228,7 @@ The end's settings page (0604d), Rigging (0604e).
 
 ## 0604d – Slings round a part W3 P3: the end's settings, Over the balance point, the cards
 
-**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604d-wrap-settings`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `ccr-4f13d796-ha4k8r`
 **Model:** Sonnet · effort Medium · **Area:** `blender/ui_gear.py`, `blender/ops_gear.py`, their tests.
 
 ### Goal
