@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.478 – 12 Dec 2026 – Workshop doors that open (task 0622a)
+
+- **The workshop's doors open.** Every door and gate the workshop maker draws is now a moving part with its own joint
+  in the project: a single door or a double door swings on its hinges (both leaves of a pair together), a sliding gate
+  slides, a roller door winds its curtain onto the roll above it, and a sectional door runs its panels up along the
+  track. Drag the joint (4 Motion > Joints) and the door opens and closes – in the view, in poses and in animations.
+- **They stay right when you change the workshop.** Move a corner, make a wall longer or a door wider: the door moves
+  and grows with its opening and keeps its joint, its name and how far it is open. Change a door's kind, a gate's style
+  or which side it hinges on, and it is made again; take the door away (or make it a window) and its moving parts go
+  with it.
+- **Out of the way of the machine.** The doors sit under their own model "Workshop doors": they are left out of the
+  clash check, of Place the machine and of Sort parts into groups and the looks, so your machine's work stays as it was.
+- **The workshop's problem line also names door problems** – for example a sectional door that has no room above its
+  opening to run its panels up.
+
 ## 0.2.477 – 12 Dec 2026 – Tensioners grip the cable (task 0532c)
 
 - **A tensioner now grips the cable.** Once both tracks of a tensioner are made (4 Motion > Tracks and belts), it
