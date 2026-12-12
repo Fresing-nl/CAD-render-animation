@@ -616,6 +616,8 @@ def test_the_round_part_templates():
         assert LS.problems(g, solving=False) == []
     assert {x["kind"] for x in LS.template("2 round part", sling="web_sling").nodes} >= {"web_sling", "round_part"}
     assert "round part" in LS.ROUND_TEMPLATES and "2 round part" in LS.ROUND_TEMPLATES
+    # solving, a fresh card only asks for its spots – never one of the 0604b refusals
+    assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(LS.template("2 round part")))
 
 
 def test_an_old_set_that_already_mixes_ends_can_still_be_edited():
