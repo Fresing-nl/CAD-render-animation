@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.492 – 12 Dec 2026 – A door's own settings on the Workshop page (task 0622b)
+
+- **Pick a door** in 4 Doors and windows: it now has its own rows – **Hinges** (left or right, for a single door and a
+  sliding gate), **Gate** (two leaves that swing, or one that slides along the wall), **Opens to** (how far the leaves
+  can swing, 30° to 180°) and **Roll** (a roller door's roll on show, or in a closed box). A change shows at once.
+- **Open** moves the picked door straight away (it no longer only draws it open), quickly also in a big project.
+  When you change a door's kind or hinge side, the new door stands open as far as the old one did.
+- Rows that do not apply to the picked door are greyed, so the page does not jump when you change the kind.
+
 ## 0.2.491 – 12 Dec 2026 – Open the doors: one lead motion for the workshop's doors (task 0622c)
 
 - **Open the doors** makes one lead motion that opens every door of the workshop one after the other (roller and

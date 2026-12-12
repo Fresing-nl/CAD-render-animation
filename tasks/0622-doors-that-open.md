@@ -177,7 +177,7 @@ sliding gate and a sectional picked – rows laid out, greyed rows readable (pic
 
 **Open points:** 0622d – the "Open the doors" button row and the guide's door rows. 0622c – unchanged.
 
-**Runs:** RUNS_LINE
+**Runs** (0.2.492): one `[full run]` green after re-running one piece (`test_drum_side_0409_independent` speed box, 1.61 s vs 1.5 s – a slow runner, not doors; GitHub queued the run ~40 min for runners); claimed 0.2.492 at once from the queue; catch-up after merging `main` (0622c in).
 
 ---
 
