@@ -218,7 +218,7 @@ As 0621b, cameras `roof`, `in`, `out`.
 
 ## 0621d – Workshop looks P3: doors, windows, columns, lamps
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621d-xoehpy` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done · **Branch:** `claude/workshop-looks-0621d-xoehpy` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_openings.py` only (+ `tests/test_maker_looks_openings.py`).
 
 ### Goal
@@ -234,6 +234,72 @@ reflects and lets light in, galvanised guides, painted columns with base plates,
 
 ### Do / Done when
 As 0621b, cameras `corner`, `in`, `in_shop` (+ a close shot of a roller door from inside).
+
+### Report (0621d – done)
+
+**What changed**
+- `blender/maker_looks_openings.py` – the real recipes (all gated except glass and glow, ≤ 2 noises and one bump each):
+  - **roller slats**: 100 mm slats (the look table's `slat`), each with a slight bulge, a dark hinge groove at every
+    joint and a fine bead in the middle, each slat a touch another tone; far away the grooves turn into their mean
+    shade and lose their relief (`far_fade`) – no moiré at the `in` / `corner` cameras; dirty foot, boot scuffs.
+  - **sectional panels**: stucco-embossed face, ribs every 125 mm (`rib`) counted from **each panel's own lower edge**
+    (the moving door's point attribute `fr_s0`), a darker line along each panel's lower edge, dirty foot.
+  - **steel door / gate**: powder coat with orange peel, the waviness of thin sheet in the reflections, scuffs low,
+    a faint grimy band at handle height.
+  - **powder coat**: frames a touch uneven; **columns** chipped to the dark primer and dirty below ~1 m (more with
+    New → Used → Old); **lamp housings** dust on what faces up.
+  - **galvanised** (guides, tracks, roll, hood, handles, base plates): a 3–4 cm spangle that fades to a grey mottle far
+    away (DESIGN §4.2 item 5), dull patches growing with age.
+  - **glass**: the prep's (reflects, shadow rays pass) + a thin dirt film that blurs reflections a little (Used / Old).
+  - Leaves draw on their **UVs** (they ride with the curtain and panels that 0622a's nodes bend); only the shared
+    weathering's building-wide tone (12 m features) reads the object's coordinates – a test holds that.
+  - No rain streaks on leaves (one material for both faces: streaks showed on the inside of the sectional door).
+- **A fault found and fixed outside my file – `core/workshop_doors.py` (0622a's, small):** the doors that open made
+  every leaf with the choice `""`, and 0620's look hook (kind + choice, no opening) answers that with the **steel
+  door** – so in the app every roller and sectional door showed a grey steel sheet, and an opening's own leaf choice was
+  ignored. Now `Door.material` (the opening's choice) and `leaf_choice(d)` = that choice or its kind's standard
+  (`workshop_looks.default_choice("leaf", opening=kind)`); `door_of` fills it. `Door("door", …)` without a choice is as
+  before (0622's tests unchanged and green).
+- `tasks/0621/openings_sheet.py` – `look_sheet.py` with this piece's close cameras (`roller_in`, `roller_out`,
+  `sectional_out`, `sectional_in`, `door_out`, `window_out`, `column`) and the sectional door **as the app hangs it**
+  (0622a's panels with `fr_s0`) instead of 0618's still leaf.
+- `tests/test_maker_looks_openings.py` (25, bpy): every leaf look × colour × weather builds and is gated; frames,
+  hardware, columns, lamps, glass build (glass / glow ungated); the slat pitch and rib pitch read back from the trees; the
+  ribs read `fr_s0` and the moving door writes it; leaf patterns ride with the leaf; the weathers differ; far fade on
+  slats, ribs and spangle; glow / glass; every door kind that opens wears its kind's leaf look (also through the hook);
+  an opening's own leaf choice reaches its leaves.
+
+**Measured** (web machine, 4 cores Intel Xeon, Cycles CPU, 480 px, 32 samples, no denoising, middle of 3;
+`openings_sheet.py --time`; walls / roofs / floors still 0621a's stubs on this branch, so the numbers are this family's):
+
+| set | corner | in | in_shop |
+| --- | --- | --- | --- |
+| hall | 0.88 | 1.07 | 1.12 |
+| brick | 1.01 | 1.11 | 1.13 |
+| metal | 1.12 | 1.16 | 1.20 |
+| concrete | 1.19 | 0.93 | 0.91 |
+| shed | 1.33 | 1.36 | 1.38 |
+
+The shed's row is noise, not the looks (its openings are the hall's): an A/B on the same machine – main's stub openings
+against these, 2 runs x 3 renders each, gated – gave **real / stub = 0.85 – 0.97** on all six shots (shed and hall).
+Between runs of the *same* scene the ratio moved ±0.15 (stubs alone: 0.96 – 1.35). So: the opening looks cost nothing
+measurable; the ≤ 1.3 x rule holds within the noise.
+
+**Pictures** (`tasks/0621/img/0621d/`, 2560 px, 64 samples, denoised; 100 % crops `*_crop.jpg`): PICTURES
+
+**What still does not look real**
+- The sectional door shows a bright line where two panels meet seen from inside – daylight through the 8 mm gap of
+  0622a's panels (no seal drawn): a geometry point for 0622 (or 0622d's visible bits).
+- Inside, everything is still bright and even (DESIGN §4.2 item 2 – walls / floor / exposure, 0621b / e / f).
+- Steel doors read right but plain; a kick plate or a door closer would help (geometry, not a look).
+- Column feet: chips show, the dirt only faintly at eye height; the lamps are too small in every shot to judge.
+- 0618's **still** sectional leaf (only seen when nothing claims the opening, e.g. `look_sheet.py`) has its UVs the
+  other way round (beam: u up the panel) and no `fr_s0`: its ribs would run vertically. In the app every sectional door
+  is 0622a's moving one.
+
+**Runs:** RUNS
+
+**Subagents:** none.
 
 ---
 
