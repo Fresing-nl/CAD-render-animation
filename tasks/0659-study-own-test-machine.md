@@ -357,7 +357,12 @@ Order: B1 ‖ B3, B4, B5 (no shared file) → B2 (needs B4's `nights.py` in a re
 
 ### Open points
 
-- **Owner:** K or KF? The board's chipset (Resizable BAR for an Arc card)? The old server's NVIDIA card?
+- **Owner's answers 12 Dec:** the chip is an **i5-11600K** (built-in graphics: yes). The board was named as an
+  **MSI Z390** – but a Z390 board takes only 8th / 9th-gen chips (socket LGA1151) and the 11600K needs socket LGA1200
+  (a 400- or 500-series board: Z490, Z590, B560 …), so **the board's exact name, printed on it, is to be checked** before
+  anything is bought. "The old server" = the brief's "older server with an older NVIDIA card"; the owner asked what is
+  meant – open: is that the same machine as the server he wants in the shared case, which card it has, and whether it
+  holds his own files (then it is never a runner, and stays off the box's network corner).
 - How GitHub matches a reusable workflow called from a caller against "Selected workflows" is not written in the docs
   read – B2's first job is to prove the refusal (else fall back to choice 4's second option and say so).
 - The exact label of the "Allow public repositories" box on the **organization's** group page (the docs name it on the
