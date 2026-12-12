@@ -24,6 +24,8 @@ import functools
 import math
 from dataclasses import asdict, dataclass, fields, replace
 
+from . import units_text as ut
+
 # ---------------------------------------------------------------------------
 # wind: the Beaufort scale (WMO mean wind speed at 10 m, m/s, the middle of each force's band)
 # ---------------------------------------------------------------------------
@@ -601,11 +603,11 @@ def part_of_day(sun_el: float, hour: float) -> str:
 
 def visibility_words(m: float) -> str:
     if m < 1000.0:
-        return f"fog, {m:.0f} m"
+        return f"fog, {ut.m(m, 0)}"
     if m < 4000.0:
-        return f"mist, {m / 1000:.1f} km"
+        return f"mist, {ut.old(m, 'distance', 'km', 1)}"
     if m < 15000.0:
-        return f"haze, {m / 1000:.0f} km"
+        return f"haze, {ut.old(m, 'distance', 'km', 0)}"
     return "clear air"
 
 

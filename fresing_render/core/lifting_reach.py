@@ -34,6 +34,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import lifting
+from . import units_text as ut
 
 ROLE_KEYS = ("slew", "luff", "telescope", "jib", "knuckle", "extension", "hoist", "swing", "outrigger", "jack",
              "track", "travel")
@@ -690,8 +691,8 @@ class Rig(Kinematics):
             return ""
         if abs(boom_angle - float(self.jib_boom_angle)) <= JIB_ANGLE_TOL:
             return ""
-        return (f"No chart: the jib charts are for the main boom at {float(self.jib_boom_angle):g}°; it stands at "
-                f"{boom_angle:.1f}°.")
+        return (f"No chart: the jib charts are for the main boom at {ut.angle(float(self.jib_boom_angle))}; it stands at "
+                f"{ut.deg(boom_angle, 1)}.")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -713,7 +714,7 @@ def setup_values(charts) -> dict:
 
 
 def _shown(key: str, v: float) -> str:
-    return f"{lifting.tonnes(v):g} t" if key == "counterweight" else f"{v:g} m"
+    return ut.t(lifting.tonnes(v)) if key == "counterweight" else ut.dist(v)
 
 
 def _close(a, b) -> bool:
@@ -763,10 +764,10 @@ def chart_for(charts, boom: float | None, setup: dict | None = None, jib: float 
         jibs = sorted({c.config["jib"] for c in charts if isinstance(c.config.get("jib"), (int, float))})
         longer = [x for x in jibs if x >= jib - 1e-6]
         if not longer:
-            return None, f"No chart for a jib of {jib:g} m or longer."
+            return None, f"No chart for a jib of {ut.dist(jib)} or longer."
         jib_cfg = {"jib": longer[0]}
         if not _close(longer[0], jib):
-            notes.append(f"the next longer jib {longer[0]:g} m")
+            notes.append(f"the next longer jib {ut.dist(longer[0])}")
     tries = [dict(config)]
     # a combination the file does not have: step the counterweight down, then the spread
     for k in ("counterweight", "outriggers"):
@@ -1034,15 +1035,15 @@ def _words_fail(fails, R: float, X: float, y: float) -> str:
         return abs(R - math.hypot(x, y))
 
     if "far" in by and not any(k in by for k in ("high", "low")):
-        return f"Out of reach: {radial('far') / 1000:.2f} m further out than the hook reaches."
+        return f"Out of reach: {ut.m(radial('far') / 1000, 2)} further out than the hook reaches."
     if "close" in by and not any(k in by for k in ("high", "low", "far")):
-        return f"Out of reach: {radial('close') / 1000:.2f} m closer to the slew axis than the hook reaches."
+        return f"Out of reach: {ut.m(radial('close') / 1000, 2)} closer to the slew axis than the hook reaches."
     if "high" in by:
-        return f"Out of reach: {by['high'] / 1000:.2f} m higher than the hook reaches at this radius."
+        return f"Out of reach: {ut.m(by['high'] / 1000, 2)} higher than the hook reaches at this radius."
     if "low" in by:
-        return f"Out of reach: {by['low'] / 1000:.2f} m lower than the hoist rope reaches."
+        return f"Out of reach: {ut.m(by['low'] / 1000, 2)} lower than the hoist rope reaches."
     if "far" in by:
-        return f"Out of reach: {radial('far') / 1000:.2f} m further out than the hook reaches."
+        return f"Out of reach: {ut.m(radial('far') / 1000, 2)} further out than the hook reaches."
     return "Out of reach within the joints' limits."
 
 
@@ -1065,18 +1066,18 @@ def _diagnose(rig: Rig, pl: Plane, R: float, X: float, Z: float) -> str:
     y = pl.y
     if X > r.max():
         far = (R - math.hypot(r.max(), y)) if y else X - r.max()
-        return f"Out of reach: about {far / 1000:.2f} m further out than the hook reaches."
+        return f"Out of reach: about {ut.m(far / 1000, 2)} further out than the hook reaches."
     if X < r.min():
         close = (math.hypot(r.min(), y) - R) if y else r.min() - X
-        return f"Out of reach: about {close / 1000:.2f} m closer to the slew axis than the hook reaches."
+        return f"Out of reach: about {ut.m(close / 1000, 2)} closer to the slew axis than the hook reaches."
     band = np.abs(r - X) < max(100.0, 0.01 * (r.max() - r.min()))
     lo, hi = rig.solve_range(rig.role["hoist"])
     if band.any():
         zmax, zmin = z[band].max() - lo * pl.dz, z[band].min() - hi * pl.dz
         if Z > zmax:
-            return f"Out of reach: about {(Z - zmax) / 1000:.2f} m higher than the hook reaches at this radius."
+            return f"Out of reach: about {ut.m((Z - zmax) / 1000, 2)} higher than the hook reaches at this radius."
         if Z < zmin:
-            return f"Out of reach: about {(zmin - Z) / 1000:.2f} m lower than the hoist rope reaches."
+            return f"Out of reach: about {ut.m((zmin - Z) / 1000, 2)} lower than the hoist rope reaches."
     return "Out of reach within the joints' limits."
 
 
@@ -1219,10 +1220,10 @@ def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dic
         e = e_for_boom(rig, boom_m, current)
         if e is None:
             lo_b, hi_b = boom_range(rig, current)
-            return Answer(False, reason=f"The boom cannot be {float(boom_m):g} m: it telescopes from {lo_b:.2f} m "
-                          f"to {hi_b:.2f} m.", radius=R / 1000.0, height=height)
+            return Answer(False, reason=f"The boom cannot be {ut.dist(float(boom_m))}: it telescopes from {ut.m(lo_b, 2)} "
+                          f"to {ut.m(hi_b, 2)}.", radius=R / 1000.0, height=height)
         es = [e]
-        kept = f"With the boom kept at {float(boom_m):g} m: "
+        kept = f"With the boom kept at {ut.dist(float(boom_m))}: "
     if rig.mode == "jib":                                        # a luffing jib: the boom at its charts' angle
         lim1 = rig.solve_range(role["luff"])
         pref = (rig.jib_boom_angle - rig.th0) if rig.jib_boom_angle is not None else 0.5 * (lim1[0] + lim1[1])
@@ -1239,7 +1240,7 @@ def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dic
         for g in search.at(E=es):
             sols += g
     if R * R < y * y - 1e-9 and not sols:
-        return Answer(False, reason=f"{kept}Out of reach: {(abs(y) - R) / 1000:.2f} m closer to the slew axis than the hook "
+        return Answer(False, reason=f"{kept}Out of reach: {ut.m((abs(y) - R) / 1000, 2)} closer to the slew axis than the hook "
                       "reaches.", radius=R / 1000.0, height=height)
     if not sols:
         why = _diagnose(rig, pl, R, X, Z) if "second" in role else _words_fail(search.fails, R, X, y)
@@ -1309,7 +1310,7 @@ def hook_to(rig: Rig, target, current: dict | None = None, charts=(), setup: dic
            and not (rig.limits(n)[0] - 1e-3 <= rig.value_of(n, full) <= rig.limits(n)[1] + 1e-3)]
     if err > CHECK_MM or bad:
         return Answer(False, reason="Hook to here found no answer inside the joints' limits"
-                      + (f" ({', '.join(bad)})" if bad else f" (the hook would be {err:.1f} mm off)") + ".",
+                      + (f" ({', '.join(bad)})" if bad else f" (the hook would be {ut.mm(err / 1000.0, 1)} off)") + ".",
                       radius=R / 1000.0, height=height)
     return Answer(True, values=vals, reason="", radius=R / 1000.0, height=height, boom=boom, chart=chart,
                   chart_note=note, use=use, error_mm=err, candidates=len(sols))

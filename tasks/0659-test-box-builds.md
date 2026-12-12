@@ -30,7 +30,7 @@ has them on its first night. They help users and the owner's own PC checks too.
 
 ## 0659a – PC check: "built-in graphics only" instead of "update the NVIDIA driver"
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0659a-built-in-only`
+**Who:** worker · **Status:** done (12 Dec, 0.2.497) · **Branch:** `task/0659a-built-in-only`
 **Model:** Opus · effort Medium · **Area:** `fresing_render/pccheck/runner.py` (`need_gpu`, `gpu_optional`),
 `fresing_render/selftest.py` (its GPU lines), `fresing_render/pccheck/lines/app.py` (`gpu.device`, `pc.gpu` only if
 needed), read-only use of `fresing_render/blender/gpu_choice.py` / `core/gpu*` (its `cards()` / `kind()` – change it
@@ -82,11 +82,11 @@ a card Cycles should find but does not still FAILS, with the hint naming that ca
 
 ### Done when
 
-- [ ] Findings in the report (which lines, how it is recognised); the decision in one function, tested
-- [ ] No-card PCs: skipped with the plain text; card-but-no-device PCs: FAILED with the right maker's hint
-- [ ] `FRESING_SELFTEST_NO_GPU` unchanged; guide sentences; CHANGELOG
-- [ ] (Windows-only detection) reviewed by a helper that did not write it
-- [ ] `[full run]` green, version claimed, merged, release checked; report with runs
+- [x] Findings in the report (which lines, how it is recognised); the decision in one function, tested
+- [x] No-card PCs: skipped with the plain text; card-but-no-device PCs: FAILED with the right maker's hint
+- [x] `FRESING_SELFTEST_NO_GPU` unchanged; guide sentences; CHANGELOG
+- [x] (Windows-only detection) reviewed by a helper that did not write it
+- [x] `[full run]` green, version claimed, merged, release checked; report with runs
 
 ### Not in this task
 
@@ -95,11 +95,52 @@ a GPU (0296's `gpu_choice` logic).
 
 ### Report
 
+**Findings (web machine, 4 cores, no graphics card, `FRESING_SELFTEST_NO_GPU` unset, the code of this task):**
+PC check Quick: 5 OK, 2 FAILED – `gpu.device` and `render.gpu`, both only because Cycles has no device; `pc.gpu` OK,
+`queue.eevee` OK (EEVEE runs without a card). Self-test: "Render HD on graphics card" FAILED (no device); "Graphics
+card" OK with "CPU"; "Floor plans" FAILED only because the venv has no pypdfium2 (not a GPU matter). Other lines
+calling `need_gpu`: `own.gpu` (own model), five Heavy lines; `gpu_optional`: EEVEE lines in app / animation / heavy /
+stress. `gpu_choice.adapters()` there: `[]` (Linux has no list) → "nothing known" → the old text, as the brief asks.
+
+**How it is recognised:** `pccheck/runner.decide_gpu(has_device, adapters, none_expected)` → `GpuState` (`device`,
+`none_expected`, `built_in_only`, `card_not_found`, `unknown`); `gpu_state(device_text)` reads Windows' adapter list.
+Built-in only = no Cycles device, no adapter of kind CARD, and every real (non-software) adapter of kind BUILT_IN. A
+built-in chip that Blender 5.2's Cycles **can** use (Intel Core Ultra "Arc Graphics", AMD Radeon 660M–890M;
+`runner.cycles_built_in`) without a device counts as "card not found" (a driver to update – found by the reviewer).
+Card not found → FAILED "… Cycles finds no device on <card>. Update the NVIDIA driver (535 or newer) / AMD driver
+(Adrenalin 24.9.1 or newer) / Intel Arc graphics driver, then run … again". "CPU (Cycles add-on not loaded)" is never
+"built-in only" nor a driver hint. `need_gpu`, `gpu_optional` (EEVEE: skipped only when it could not start on a no-card
+PC) and the self-test's two lines (`selftest.gpu_line`, `need_render_gpu`) use it; the report's top says "renders on
+the processor (built-in graphics only: …)". `FRESING_SELFTEST_NO_GPU=1` unchanged. `blender/gpu_choice.py` and
+`core/gpu_choice.py` not changed. Tests: `tests/test_pccheck_gpu_state.py` (9). Guide: PC check, "What the report shows".
+
+**Review:** an independent subagent (Sonnet, did not write it) read the change against Windows adapter lists. Fixed
+from it: the add-on-not-loaded text was skipped on built-in PCs / gave a driver hint in the self-test; supported
+built-in chips were skipped silently; `gpu_state` worked out twice per run. Left open, on purpose:
+- A PC whose list holds only software / unknown adapters (a VM, Hyper-V video, DXGI failing) keeps the old NVIDIA text
+  ("nothing known" per the brief).
+- **For 0659d:** `tools/ci_check_pccheck.py` (`ALLOWED_SKIP = "no graphics card"`) and `tools/ci_check_selftest.py`
+  accept only the old skip text; on the box (no env variable, UHD 750) the new "built-in graphics only" text would be
+  refused by them – 0659d must allow it (or judge the box's report itself).
+- `picture_pixels` still forgives a GPU-optional picture's problems only with the env variable (EEVEE on built-in
+  graphics must draw right – what the box should measure).
+
+
 ---
+
+**Runs (3):** `[full run]` 48996286940 green (141 jobs, 88 min – GitHub was short of runners). Catch-up after the claim
+(0.2.497, merge of main incl. 0659b) 49008821917 ran **full** (main brought core files): two pieces red for reasons
+outside this change – `test_lead_bars.py::test_add_and_its_refusals_word_for_word` (passes locally, 16/16) and the
+known flaky timing assert `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` (0.480 s vs 0.472 s) – both
+green on "Re-run failed jobs". `main` fast-forwarded to 6023125 (after a merge of tasks-only queue commits): docs run
+49010851591, release v0.2.497 published, the old-version update check green, offered to the apps.
+https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.497
+**Not measured:** a real Windows PC with only built-in graphics, or with a card Cycles cannot find (no such machine here;
+the owner's box with its UHD 750 will be the first). Leftover branch: `task/0659a-built-in-only` (owner may delete).
 
 ## 0659b – The nights archive: compare tonight's PC check with earlier nights, shipped in the app
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0659b-nights-archive`
+**Who:** worker · **Status:** done 12 Dec (0.2.496) · **Branch:** `task/0659b-nights-archive`
 **Model:** Sonnet · effort Medium · **Area:** new `fresing_render/pccheck/nights.py`, `fresing_render/pccheck/core.py`
 (`run_record`, `HISTORY_FORMAT`, the history reader), `tests/test_pccheck_nights.py` (new), CHANGELOG.
 
@@ -148,11 +189,16 @@ The box's workflow and its archive folder on the box (0659d), `tools/ci_status.p
 
 ### Report
 
+**Done 12 Dec 2026 – 0.2.496.** Runs: 1 `[full run]` (green, 86 min – jobs waited for runners), 1 version push (green full run, 20 min), a tasks-only merge of `main` before the fast-forward.
+- **What changed:** `pccheck/nights.py` (stand-alone file, standard library only; the draft's rules and options; units decide how a metric is judged – s, ms, rate, not a time – and format-1 records fall back to the draft's name rule). `core.run_record` keeps `units` beside `metrics`; `HISTORY_FORMAT = 2`. Readers in `core.py` (`reference_metric`, `compare`, `load_history`) use only `metrics`, so format 1, 2 and newer files all load. `tests/test_pccheck_nights.py`: 18 tests (rules equal to core's, format 1 + 2 mixed, ms vs s, rate, one slow vs two nights, newly failing / fixed / new / gone, empty archive, exit codes, `--take`, run with `python -I`).
+- **Command for 0659d (installed app):** `<Blender folder>\5.2\python\bin\python.exe -I <install folder>\...\fresing_render\pccheck\nights.py --archive <dir> --take <config>\fresing_pccheck\history.json --date <YYYY-MM-DD> --github` (also `--key`, `--nights`, `--confirm`, `--json`); Blender itself works too: `blender.exe -b --python .../nights.py -- <same options>`. Exit 0 / 1 / 2. Not tried on Windows (only `python -I` on Linux); 0659d's first run should confirm the paths.
+- **Open:** the draft's `tasks/0659/box_compare.py` is left as it was. A record taken from `history.json` at the end of a night is matched to `--date` by the run's start date (a run that starts before midnight and is archived after it needs `--date` of its start).
+
 ---
 
 ## 0659c – The 100k ship in PC check Stress (for the box's Sundays)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0659c-stress-ship`
+**Who:** worker · **Status:** done · **Branch:** `task/0659c-stress-ship`
 **Model:** Opus · effort Medium · **Area:** new `fresing_render/pccheck/stress_ship.py`, `fresing_render/pccheck/stress.py`
 (a size choice read from an environment variable; the model maker), tests, guide (PC check section, two lines),
 CHANGELOG; **one term in `core.Run.key`** (`pccheck/core.py` ~line 143 – 0659b's file: only that property, whoever
@@ -212,6 +258,41 @@ The box's workflow (0659d), `pccheck/runner.py` (0659a), `pccheck/core.py` / `ni
 lines' behaviour on the normal stress model, a PC-check UI choice for the ship (later, if the owner wants it).
 
 ### Report
+
+**Done (12 Dec 2026), version 0.2.504.** Runs: 4 runs of the branch: the first `[full run]` red on two frozen lists (the colour inventory and the PC check dump – both fixed); the second green after re-running only two timing pieces outside this task (`test_lifting_path_app` drag 4 times, `test_drum_side_0409_independent` once); the merge run (full: main brought a shared file) green after re-running one piece that timed out in files this task did not touch; then a merge of the task list only (no run) and main's docs run.
+
+- **What changed.** `pccheck/stress_ship.py` = 0465's generator (loads `stress_scene.py`'s makers by path, sizes
+  tiny / 11k / 25k / 50k / 100k / 100k-simple, `--count`, `--revision B`, `--json`, the joint sheet). **Names made
+  neutral** (the study's ship carried a cable-lay spread – the reason 0552 left it uncommitted): "WORK VESSEL WV-130",
+  deck turntable + ballast ring, track drives with clamps, roller line, stern wheel, stern gantry, a transfer hose; no
+  cable-lay word anywhere – `tests/test_stress_ship.py` refuses the private equipment words in the maker's source, its
+  part names, the STEP's products and the joint sheet (lead: please glance at it once). New size `tiny` (2,863 placed /
+  511 unique) for tests. `pccheck/stress.py`: `FRESING_PCCHECK_STRESS_MODEL` = stress · ship-25k · ship-100k (a wrong
+  name stops the run with one line); `core.Run.key` got one term (`stress+ship-100k`, `+-small` in the small form) –
+  read from a `stress_model` attribute the Stress wrapper sets on the run, nothing else in `core.py`.
+- **The 29 lines on the ship:** all run (no line needs a part the ship lacks; `_animation` adds the ship's turntable,
+  gantry, wheel and clamp joints from its joint sheet when they are there). Limits: lines 0465 ran take its 25k / 100k
+  web-machine times (expected = 0.8 x, limit 1.5 x – `stress.SHIP_MEASURED`); the newer ones the stress model's numbers
+  x the part count (2.5 / 9; graphics-card lines 1.3 / 2). Every expected time says "expected on a 6-core / 32 GB PC –
+  the box will measure them". Whole run: ~71 min expected for 100k, ~18 for 25k.
+- **Memory guard:** before the model is made, free memory (Windows `GlobalMemoryStatusEx`, Linux `MemAvailable`) below
+  20 GB (100k) / 9 GB (25k) stops the run with one plain line. Windows code reviewed by an independent subagent: no
+  faults.
+- **Kept model:** `<import cache>/pccheck_models/ship-<size>-<rev>-<hash>/` (hash of the maker, `stress_scene.py` and
+  `geom.py`); an older folder of the same size is deleted, a half-made one never used.
+- **Measured on the web machine** (4 cores, 16 GB, no graphics card): making the 100k ship **96 s** (98,933 placed /
+  7,628 unique, 379 MB STEP, 12 joints). **25k Stress: 15.4 min**, 28 OK + 1 skipped (orbit: no window) – make 35.5 s,
+  import Draft 60.9 s / Normal 91.3 s, Build 29.4 s (89.5 ms a frame), drag 96 ms a step, clash check 123 s (37
+  clashes), model update 129 s (3,216 of 3,239 reused); only Solid view went over its limit (software drawing). The
+  tiny ship: 29 lines, 28 OK + 1 skipped, 194 s. The 100k Stress run was not tried (the 16 GB machine is known to run
+  out at the update).
+- **Tests:** `tests/test_stress_ship.py` (17: counts per size, the word check, a tiny A/B build, the choice, keys and
+  history, limits, memory guard, the kept model); real-app `tools/ui_test_stress_ship.py` (9 checks: a ship Stress run
+  starts, reads the joint sheet, runs model / import / build, and a second run uses the kept model). GitHub makes only
+  the tiny ship. Guide: one paragraph under PC check Stress. CLAUDE.md section 3 names the three Stress files.
+- **Open:** the limits are first guesses until the box measures them (0659d). Two timing tests outside this task
+  (`test_lifting_path_app` drag, `test_drum_side_0409_independent` wind speed) missed their limits by 1–4 % on busy
+  runners on this branch.
 
 ---
 

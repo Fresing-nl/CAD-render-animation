@@ -7,6 +7,7 @@ writes an HTML report on the Desktop and opens it at the end.
 
     core.py      no Blender: lines, results, history on this PC, speed and picture comparison,
                  the text block for the lead chat, the HTML report
+    nights.py    task 0659b: the nights archive – compares tonight's run with earlier nights (stand-alone file, no Blender)
     checks.py    the lines themselves (one function per main function of the app)
     runner.py    runs the lines in a background Blender, takes the pictures, writes the report
     launcher.py  the script the Tools-folder shortcuts and Help > PC check start Blender with

@@ -34,6 +34,7 @@ import numpy as np
 from ..core import lifting_hang as LH
 from ..core import lifting_multi as MM
 from ..core import lifting_set as LS
+from ..core import units_text as ut
 
 BODY = "fr_multi_spreader"          # on a drawn spreader: its body number (1, 2 …)
 SPREADER = "FR multi spreader "     # a drawn spreader's name: + the lift's name (+ its body number past the first)
@@ -444,7 +445,7 @@ def parts(scene, it, load) -> Parts:
             dxy = float(np.linalg.norm(q[:2] + t - p[:2]))
             if dxy > length - 1e-6:
                 raise MM.LiftError(f"The legs under the {g.title(sp)} are too short to reach the load's lift points "
-                                   f"from its bottom padeyes ({length:.2f} m for {dxy:.2f} m across): use longer legs "
+                                   f"from its bottom padeyes ({ut.m(length, 2)} for {ut.m(dxy, 2)} across): use longer legs "
                                    "or a spreader with its padeyes over the lift points.")
             zz = float(p[2]) + math.sqrt(length * length - dxy * dxy) - float(q[2])
             z = zz if z is None else min(z, zz)

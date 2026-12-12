@@ -12,6 +12,7 @@ import bpy
 from ..core import lifting as core
 from ..core import lifting_gear as GEAR
 from ..core import lifting_zones as Z
+from ..core import units_text as ut
 from ..core.words import plural
 from . import lifting
 from .ui import _Panel, big, fold, gap, header_status, hint, missing, primary, split_props, steps, wrap
@@ -23,7 +24,27 @@ _PREVIEWS = {"coll": None}
 
 def _t(kg: float) -> str:
     t = core.tonnes(kg)
-    return f"{t:.2f} t" if t < 100 else f"{t:.1f} t"
+    return ut.t(t, 2 if t < 100 else 1)
+
+
+def _m3(cubic_metres: float) -> str:
+    """A volume written "… m³" (a load's volume): m³ on the Metric standard, else the user's Volume unit."""
+    return ut._like(cubic_metres, "volume", 3, metric="m3")
+
+
+def cog_line(cog) -> str:
+    """The CoG's place, written "x … y … z … m" (Distances, 3 decimals on the Metric standard)."""
+    return f"x {ut.number(cog[0], 'distance', 3)}  y {ut.number(cog[1], 'distance', 3)}  z {ut.m(cog[2], 3)}"
+
+
+def readout_lines(ro, kept: bool = False) -> list:
+    """The readout box's two lines: radius + hook height, then the boom (+ jib or knuckle)."""
+    line = f"Boom {ut.m(ro.boom, 2)}{' (kept)' if kept else ''} at {ut.deg(ro.boom_angle, 1)}"
+    if ro.jib:
+        line += f" · jib {ut.dist(ro.jib)} at {ut.deg(ro.second_angle, 1)} to the boom"
+    elif ro.second_angle is not None:
+        line += f" · knuckle {ut.deg(ro.second_angle, 1)}"
+    return [f"Radius {ut.m(ro.radius, 2)} · hook height {ut.m(ro.height, 2)}", line]
 
 
 def picture_key(path: str) -> str:
@@ -238,7 +259,7 @@ def _draw_crane(layout, context, scene, c):
             row = layout.row(align=True)
             for v in vals["counterweight"]:
                 t = core.tonnes(v)
-                op = row.operator("fresing.lifting_setup_value", text=f"{t:g} t",
+                op = row.operator("fresing.lifting_setup_value", text=ut.t(t),
                                   depress=abs(t - c.counterweight) < 1e-6)
                 op.key, op.value = "counterweight", t
         if "outriggers" in vals:
@@ -248,13 +269,13 @@ def _draw_crane(layout, context, scene, c):
                 col.prop(c, "outriggers", text="Spread (m)")
             row = layout.row(align=True)
             for v in vals["outriggers"]:
-                op = row.operator("fresing.lifting_setup_value", text=f"{v:g} m",
+                op = row.operator("fresing.lifting_setup_value", text=ut.dist(v),
                                   depress=not c.spread_from_pose and abs(v - c.outriggers) < 1e-6)
                 op.key, op.value = "outriggers", v
             if c.spread_from_pose:
                 sp = lifting.setup(scene, c).get("outriggers")
                 if sp is not None:
-                    hint(layout, context, f"The pose gives {sp:.2f} m.")
+                    hint(layout, context, f"The pose gives {ut.m(sp, 2)}.")
     gap(layout)
     from . import lifting_rope
     if lifting_rope.is_reeved(c):
@@ -365,7 +386,7 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         else:
             col.label(text=f"{_t(ld.volume_mass)}  (estimate)")
         if ld.kind == "PARTS":
-            body = fold(layout, "fr_lifting_volume", f"Volume {ld.volume:.3f} m³ x density = {_t(ld.volume_mass)}",
+            body = fold(layout, "fr_lifting_volume", f"Volume {_m3(ld.volume)} x density = {_t(ld.volume_mass)}",
                         icon="MOD_PHYSICS", closed=True)
             if body is not None:
                 c2 = split_props(body)
@@ -382,7 +403,7 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         if cog is not None:
             col = layout.column(align=True)
             col.label(text="CoG " + ("set by hand" if by_hand else "computed"), icon="PIVOT_MEDIAN")
-            col.label(text=f"x {cog[0]:.3f}  y {cog[1]:.3f}  z {cog[2]:.3f} m", icon="BLANK1")
+            col.label(text=cog_line(cog), icon="BLANK1")
         row = layout.row(align=True)
         row.operator("fresing.lifting_cog_move", text="Move", icon="ORIENTATION_GLOBAL")
         row.operator("fresing.lifting_cog_back", text="Back to computed", icon="LOOP_BACK")
@@ -539,11 +560,11 @@ def _draw_hang(layout, context, scene, ld):
     gnd = LP.ground_row(scene, ld)                 # task 0490: on the row that is always there
     row = col.row(align=True)
     row.alert = gnd is not None
-    row.label(text=("On the hook" if ld.rig_state == "HUNG" else "Set down") + f" · tilt {r['tilt']:.1f}°"
+    row.label(text=("On the hook" if ld.rig_state == "HUNG" else "Set down") + f" · tilt {ut.deg(r['tilt'], 1)}"
               + (f" · {gnd.value}" if gnd is not None else ""), icon="ERROR" if gnd is not None else "NONE")
     for lg in r["legs"]:
         row = col.row(align=True)
-        word = f"{lg['name']}: {_t(lg['force'] / core.G)} at {lg['angle']:.0f}°" if lg["taut"] else \
+        word = f"{lg['name']}: {_t(lg['force'] / core.G)} at {ut.deg(lg['angle'], 0)}" if lg["taut"] else \
             f"{lg['name']}: slack"
         if lg["at_hook"] and abs(lg["planned"] - lg["force"]) > 1.0:
             word += f" (plan {_t(lg['planned'] / core.G)})"
@@ -621,19 +642,14 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         box = layout.box()
         col = box.column(align=True)
         col.label(text=f"{c.name}")
-        col.label(text=f"Radius {ro.radius:.2f} m · hook height {ro.height:.2f} m")
-        line = f"Boom {ro.boom:.2f} m{' (kept)' if lifting.boom_kept(c) else ''} at {ro.boom_angle:.1f}°"
-        if ro.jib:
-            line += f" · jib {ro.jib:g} m at {ro.second_angle:.1f}° to the boom"
-        elif ro.second_angle is not None:
-            line += f" · knuckle {ro.second_angle:.1f}°"
-        col.label(text=line)
+        for line in readout_lines(ro, bool(lifting.boom_kept(c))):
+            col.label(text=line)
         gap(layout)
         if ro.chart is not None:
             wrap(layout, context, ro.chart_note, icon="INFO")
         if ro.capacity is not None:
             col = layout.column(align=True)
-            col.label(text=f"Chart row {ro.row:g} m (next longer radius)")
+            col.label(text=f"Chart row {ut.dist(ro.row)} (next longer radius)")
             col.label(text=f"Capacity {_t(ro.capacity)} · gross load {_t(ro.gross)}")
             row = layout.row()
             row.scale_y = 1.4
@@ -832,7 +848,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
             pads = d.get("patches") or []
             if pads:
                 worst = max(pads, key=lambda p: (P_RANK[p["status"]], p["pressure"] or 0.0))
-                words = (f"Ground now: {worst['name']} {core.kPa(worst['pressure']):.0f} kPa"
+                words = (f"Ground now: {worst['name']} {ut.kpa(core.kPa(worst['pressure']), 0)}"
                          if worst["pressure"] is not None else "Ground now: outside the base")
                 wrap(layout, context, words + (f" ({worst['use'] * 100:.0f} % of the allowable)"
                                                if worst.get("use") is not None else " – enter the allowable pressure "
@@ -884,7 +900,12 @@ class FRESING_PT_lifting_plan(_Panel, bpy.types.Panel):
         gap(layout)
         r = LP.result(scene)
         a = LP.path_anim(scene)
-        if r is not None and not LP.stale(scene) and a is not None and scene.fresing.anim_baked == a.name:
+        from . import lifting_multi_plan as MPL
+        multi = MPL.lift_of(scene)
+        if multi is not None:                         # task 0612: the load is in a multi-crane lift
+            wrap(layout, context, f"Multi-crane lift “{multi.name}”: one sheet per crane + the combined sheet, and "
+                                  "the drawings at each event.", icon="INFO")
+        elif r is not None and not LP.stale(scene) and a is not None and scene.fresing.anim_baked == a.name:
             wrap(layout, context, f"Steps: the pick and each step of '{a.name}', one page each.", icon="INFO")
         else:
             wrap(layout, context, "Steps: the pose shown only – Check along the path for one page per step.",

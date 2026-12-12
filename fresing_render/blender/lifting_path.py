@@ -27,6 +27,7 @@ from mathutils import Vector
 
 from ..core import lifting as core
 from ..core import lifting_path as P
+from ..core import units_text as ut
 from . import joints, lifting, logic
 
 PREFIX = "Lift · "                   # the steps Propose writes (their names)
@@ -168,14 +169,14 @@ def ground_row(scene, load, force: bool = False):
     if g is not None:
         where = RG.where_words(g)
         if g["gap"] < -RG.GROUND_TOL:
-            row = P.Row(GROUND, "Load above the ground", core.RED, value=f"{-g['gap']:.2f} m in {where}",
+            row = P.Row(GROUND, "Load above the ground", core.RED, value=f"{ut.m(-g['gap'], 2)} in {where}",
                         limit="on or above it",
-                        words=f"{load.name} hangs {-g['gap']:.2f} m into {where}: hoist the hook up (the plan is not "
+                        words=f"{load.name} hangs {ut.m(-g['gap'], 2)} into {where}: hoist the hook up (the plan is not "
                               "right while it does).")
         elif load.rig_state == "DOWN" and g["gap"] > RG.GROUND_TOL:
-            row = P.Row(GROUND, "Load set down", core.RED, value=f"{g['gap']:.2f} m above {where}",
+            row = P.Row(GROUND, "Load set down", core.RED, value=f"{ut.m(g['gap'], 2)} above {where}",
                         limit="on it",
-                        words=f"{load.name} is set down {g['gap']:.2f} m above {where}: it stands on nothing – hang it "
+                        words=f"{load.name} is set down {ut.m(g['gap'], 2)} above {where}: it stands on nothing – hang it "
                               "and Set down again.")
     _GROUND.update(key=key, row=row)
     return row

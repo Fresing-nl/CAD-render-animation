@@ -1,6 +1,6 @@
 # 0536f – Units 4b: cables, sea and weather texts in your units
 
-**Who:** worker · **Status:** open – can start (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
+**Who:** worker (`claude/amazing-meitner-ucoy5q`) · **Status:** done (0.2.505) (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
 **Branch:** `task/0536f-units-cables-sea`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Sonnet · effort Medium
 **Area:** one-line text changes (a number + its unit → `core.units.show(...)` / 0536h's `core/units_text.py`) in the
@@ -47,10 +47,10 @@ m/s in Metric, the Imperial unit the study's kinds give (check `core/units.py`'s
 
 ## Done when
 
-- [ ] the two areas at 0 places left (or each listed with why); knots with the user's symbol
-- [ ] tests: metric unchanged; Imperial and comma cases per file
-- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
-- [ ] TASKS.md: this row done
+- [x] the two areas at 0 places left (or each listed with why); knots with the user's symbol
+- [x] tests: metric unchanged; Imperial and comma cases per file
+- [x] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
+- [x] TASKS.md: this row done
 
 **Running beside it (lead 12 Dec 17:2x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first, a task
 that has merged frees its files):**
@@ -79,12 +79,59 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 12 Dec 2026 (branch `claude/amazing-meitner-ucoy5q`)
 
 **What changed:**
+- **~95 texts through the units helper** in the two areas (cables, hoses, tracks; sea, weather, surroundings): messages,
+  panel lines, list rows and status lines of cables / paths (`paths.py`, `paths_sea.py`, `paths_riders.py`,
+  `ops_paths*.py`, `ui_paths.py`, `kinds.mbr_words`), drums and carousels (`spool.py`, `ui_spool.py`,
+  `core/spool.py`), tracks (`tracks.py`, `ops_tracks.py`, `ui_tracks.py`, `core/tracks.py`), hoses and chains
+  (`flex.py`, `ui_flex.py`, `core/flex_kinds.sheave_words`), the sea (`core/sea.py`, `core/sea_types.py`,
+  `sea_settings.py`), vessel motion and work (`vessel_motion.py`, `ops_vessel_motion.py`, `ui_vessel_motion.py`,
+  `vessel_work.py`, `core/vessel_motion.py`, `core/vessel_work.py`) and weather (`core/weather.py`, `ui_weather.py`).
+- **The rule (pick 4):** Sizes = a cable / rope / hose Ø, a groove pitch, a link pitch, a gap, pads closed, a bend
+  radius in mm, a drive radius; Distances = a cable length, paid out, layback, touch-down, span lean, Hs, wavelength,
+  vessel length / beam, heave, visibility, the pivot's x / y / z. Force = tensions (kN on Metric). Angles through the
+  Angle kind. Wind = Speed (m/s Metric, mph Imperial).
+- **Sea speeds in knots with the user's knot symbol (pick 7):** "Ahead 8 kn", "4.8 kn through the water", and **the sea
+  current** ("Current 1.2 kn …" in the cable row, the drift line, "The sea's current here: 1.2 kn") – the current was
+  m/s before: the one text that reads differently on Metric (the owner's pick: speeds at sea in knots in both systems).
+  The PC check line `motion.sea_cable_current` and `test_catenary_current.py` now look for "Current 1.2 kn"
+  (`tests/data/pccheck_dump_0585d1.json` written again).
+- **`core/units_text.old()` (new, 0536h's file):** a text that was in another unit than its kind's Metric standard keeps
+  that unit on Metric and takes the user's own unit otherwise – a cable's Run-motor line speed "10 m/min" (mph in
+  Imperial), visibility "2.5 km".
+- The private `_mm()` helpers of `flex.py`, `spool.py`, `tracks.py`, `paths.py`, `core/tracks.py` became `_mmu()` (with
+  the unit); `ui_flex._mm` now says the user's unit. 0536a's byte-for-byte test of those formatters became "reads as
+  before on Metric" (`tests/test_units.py`).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, bpy module): new `tests/test_units_texts_cables_sea.py` (10 tests: Metric
+unchanged, Imperial and decimal-comma per file, "kt" chosen shows "kt", `old()`); the area's tests (vessel work /
+motion, spool, tracks, sea types, weather, paths core, flex kinds / panel, grips UI, units, PC-check split) 538 passed
+locally after the fixes. Inventory: lane "cables, sea, weather (0536f)" 299 → 187 texts (of which ~116 tour sets).
+GitHub: 3 runs. Full run 1 red on one test I had missed (`test_the_words_of_the_cable_row` still wanted the current in m/s) – fixed; full run 2 green (85 min: GitHub short of runners); the merge of `main` brought shared files, so the version push ran full again – green in 11 min. Released as 0.2.505.
 
-**Open points / follow-up tasks:**
+**Left on purpose (the two areas, outside the tour sets):**
+- **Setting labels with a unit (17)** – "Height Hs (m)", "Fetch (km)", "Tension (kN)", "Speed (kn)", "Visibility (m)",
+  "Drop size (mm)", "On it at start (m)", "Full speed (rpm)" …: the setting stores that unit and the user types it –
+  0536d's shown fields.
+- **Coupling ratios "° per mm"** (`paths.py` note, `ui_paths.ratio_text`, `ui_tracks`): a joint's stored and typed rate
+  per mm of cable, not a measured length – with the shown fields (0536d) if wanted.
+- **Catalogue names (14, `core/flex_kinds.py`)**: "DN 12 (1/2 in)", "12 mm", "Sleeve 16 mm", chain series – names of
+  standard sizes (EN 853, makers' series), like "M12".
+- **Fixed texts and docstrings (~25)**: ocean-type and weather-preset descriptions ("Hs 11 m, Beaufort 11", "about 200 m
+  visibility"), setting tooltips, props' descriptions ("20 ft container, 6.06 × 2.44 × 2.59 m"), the Lebus "0° … 180°"
+  rule, docstrings – evaluated once at start or a name of the thing (as 0536h).
+- `blender/surroundings.py` 2030 ("t{i}") and `core/vessel_motion.py` 113 are not quantities (the inventory's false hits).
+- `offshore_units` texts (`U.show` – the sea cable box, WMO lines, the sea MBR warning) follow when 0536d moves it onto
+  `core/units.py`.
 
-**Owner's check:**
+**Open points / follow-up tasks:** the sea current field is still typed in m/s while its texts now say knots – 0536d's
+shown field should take Sea speed too. A tooltip "kn = knots · kN = kilonewton" belongs to the Settings > Units page
+(0536b) – nothing of it here.
+
+**Owner's check:** after the update, Fresing > Units > Imperial: open the test tour's sea-cable set (4 Motion > Cables
+and paths, the cable into the sea) – the layback and the touch-down lines say feet, the tension kips; the drum's line
+says "… ft on it, layer 1 of 3; holds … ft". Back on Metric they read as before, in metres and mm. Background &
+surroundings > Sea, ocean type North Sea: the cable row says "Current 1.2 kn …" (knots in both systems). Settings > Units,
+knot symbol "kt": Vessel work's line says "Ahead 8 kt".

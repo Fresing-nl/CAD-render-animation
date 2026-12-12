@@ -164,7 +164,7 @@ def decals_of(ob, maps=None) -> list:
     (task 0431: asked per part, ``ob.children`` grows with the square of the part count)."""
     from . import decals, tree_maps
     kids = maps.children(ob) if maps is not None else tree_maps.children(ob)
-    return [c for c in kids if c.get("fr_kind") in (decals.KIND, "weld", "weld_heat")]
+    return [c for c in kids if c.get("fr_kind") in (decals.KIND, "weld", "weld_heat", "screen")]
 
 
 def prepare(ob, maps=None) -> list:

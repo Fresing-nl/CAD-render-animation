@@ -5,6 +5,164 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.508 – 12 Dec 2026 – A crane moves smoothly; its drawing on the ground has a button (task 0660)
+
+- **Moving a crane is smooth again.** With the lifting plan's drawing on the ground on, every slew or boom step waited
+  for the outlines of every part (up to 0.4–0.7 s a step, with a jerk every fifth of a second); the outlines are now
+  worked out from a few points of each part (the same outline) and kept, and the model beside the crane is looked at
+  once the crane stands still. An AT-500 beside a 1,170-part model, a slew step: 666 ms before, 7 ms now (measured
+  on the 4-core test machine).
+- **A new button in the 3D view's header** (the grid, beside Show the whole model; only with a crane) turns the drawing
+  on the ground on and off – exclusion zone, outlines, reach rings, footprint. **It is off in every project**, also in
+  one made before; while it is off nothing of the drawing is worked out. The four ticks in 8 Lifting plan > Clearance &
+  zones still say what it draws (greyed while it is off). It works in the Client view too.
+
+## 0.2.507 – 12 Dec 2026 – No more white screen after an import into a crane project (task 0661)
+
+- **Importing a model into a project with a crane no longer freezes the app.** The crane's outlines on the ground
+  were worked out again for every part of the new model; on a test model of 1,643 parts the window stood still for
+  16.5 s after "Import finished" (2.4 s now – an empty project takes 1.9 s), on the 11,228-part stress model 51 s (10 s now).
+- **Use selected parts on a big model takes seconds.** Making a 1,643-part model the load took about 5 minutes
+  (the app was "Not Responding"); now about 4 s. The load is drawn as one outline.
+- PC check Heavy: a new line times both (**Big machine: imported into a crane project, then made the load**).
+
+## 0.2.506 – 12 Dec 2026 – Your company's unit presets (task 0536c)
+
+- **A company or department can bring its own units.** Its set-up file (`.frsetup`) may now hold unit presets – e.g.
+  "US site": imperial, kips – a standard and a decimal sign. They show in **Fresing > Units ▸** and on the tab
+  **Units** under the set-up's badge (**Company** / **Department**) with a lock: use one as it is, or press **Copy to
+  mine** to get your own "… (copy)" that you can change and save.
+- **The standard for whoever has not chosen.** As long as you have not picked your own units, you use the department's
+  standard, else the company's, else Metric. The decimal sign goes the same way, then your PC's Windows setting. Your own
+  choice always wins on your screen.
+- **A new project's Units for outputs start on the standard** (plan sheet, drawings, 3D page, video labels).
+- **Removing the set-up file never changes your numbers:** a preset of it in use stays as your own "… (kept)", and the
+  app says so once.
+- **Save as a set-up file… / Edit this set-up file…** have a **Units** row: which of your presets go in, the standard
+  and the decimal sign.
+
+## 0.2.505 – 12 Dec 2026 – Cable, sea and weather texts in your units (task 0536f)
+
+- **Cables, hoses, tracks, drums, the sea, vessel motion and weather now speak your units.** Their messages and panel
+  lines – a cable's length and diameter, groove pitches, pads closed, layback, touch-down, tensions, wave heights,
+  wavelengths, heave, visibility, fleet and wrap angles – follow Fresing > Units: metres and millimetres in Metric
+  (read as before), feet, inches and kips in Imperial, with your decimal sign.
+- **Speeds at sea in knots, with your knot symbol.** The vessel's speed through the water and **the sea's current** are
+  shown in knots in both systems ("Current 1.2 kn …"; the current used to say m/s). Choose "kt" in Settings > Units and
+  they say "kt".
+
+## 0.2.504 – 12 Dec 2026 – PC check Stress can run on a whole invented ship (task 0659c)
+
+- **Stress on a big ship, by hand.** The PC check's Stress test can now run on an invented work vessel of about
+  100,000 parts (or 25,000 for a quicker look) instead of the usual 11,000-part model. Set the Windows variable
+  `FRESING_PCCHECK_STRESS_MODEL` to `ship-100k` (or `ship-25k`), then start the PC check Stress shortcut. It takes
+  about 1 to 1.5 hours and needs a PC with 32 GB; the user guide's PC check section has the steps.
+- The ship is made once (about 1.5 minutes) and kept in the import cache folder, so the next run starts at once.
+- When the PC has too little free memory for the ship, the run stops with one plain line instead of running out.
+- Ship runs are kept apart from normal Stress runs in the history, so they are only compared with each other.
+
+## 0.2.503 – 12 Dec 2026 – The update window looks like Fresing and closes once the app is open (task 0662)
+
+- The small **Fresing Render update** window now has Fresing's look: a dark window with the Fr mark, "Fresing Render
+  update" in the title band, a Fresing-green bar and a green-edged **Close** button. It is sharp at 125–200 % display
+  scaling too, and Esc or Enter closes it.
+- It now closes by itself once the new version is open, in more ways than one: the app tells it when it starts and once
+  more five seconds later, and if that word never reaches it, the window sees the restarted app running and closes
+  anyway. It also closes when you start Fresing Render yourself after an update stopped half-way. A failure still stays
+  until you close it.
+- The side panel and the window now say the same: the same "79 of 83 MB" and the same sentence – "Then Fresing Render
+  saves your project, closes and opens again with the new version."
+
+## 0.2.502 – 12 Dec 2026 – Plan sheets for a multi-crane lift (task 0612)
+
+- **Plan sheet (PDF)…** on a load lifted by two or three cranes together now writes **one sheet per crane** and **one
+  combined sheet**. A crane's sheet shows its share of the load along the lift's slider, its use of the chart with the
+  tandem limit as a red line (red above it) and who entered it, its rope off plumb, and each check's worst moment.
+  When no tandem limit is entered for a crane, its sheet says "not entered" and that it cannot be signed.
+- The **combined sheet** shows every crane's share on one chart with the hand-over band, the distance between the
+  cranes, the events under the names you gave them, "Lift directed by: ____" and the sign-off boxes – then a plan
+  and a side view at every event.
+- **Drawings (DXF)…** writes the plan and side view of every event as DXF files. Nothing is saved in the project.
+
+## 0.2.501 – 12 Dec 2026 – Lifting texts in your units (task 0536e)
+
+- **Every lifting number you read follows your units** (Fresing menu > Units): check rows, warnings, the readout, the
+  gear window, rigging, slings round a part, own gear, zones and clearances, reach, multi-crane share bars. In Imperial
+  masses read in lb, forces in kip, load moments in kip·ft, ground pressure in psi, sizes in inches and distances in
+  feet – a check's value and its limit always in the same unit. Your decimal sign is used too. On Metric everything
+  reads as before (large numbers are grouped by a space from five digits, "12 500 kg", no longer by a comma).
+- **Make a crane…** shows its numbers in your units when you are not on Metric (or use a decimal comma): type "100 ft"
+  or "88 000 lb" – any unit you type is read, and the crane is made as before.
+- Not changed: gear and shape names ("Bow shackle 4.75 t"), the words of the load-chart file, the plan sheet (comes with
+  its own task), the test tour and the PC check (they stay metric).
+
+## 0.2.500 – 12 Dec 2026 – Slings round a part: test tour, PC check and guide (task 0604f)
+
+- **Slings round a part** can now be found and checked: the test tour has a stop "Lifting: slings round a part" (a
+  pipe on two round slings choked round it, hung on the AT-40's hook), the PC check a line `lifting.wrap` with a
+  small picture, and the user guide a section "Slings round a part (choke, basket)" under the Lifting gear window –
+  search for "choke", "basket" or "round a pipe".
+- The scene's Detail setting for props (Detailed / Light / Auto) now also switches the slings drawn round a part.
+
+## 0.2.499 – 12 Dec 2026 – Workshop: doors that open in the test tour, the PC check and the guide (task 0622d)
+
+- **Open the doors** is now on the Surroundings maker's Workshop page, under the list of doors and windows (step 4): one
+  click makes the lead motion "Open the doors", which opens every door of the workshop one after the other.
+- The user guide explains the doors that open (roller, sectional, personnel and double doors, gates) and their rows
+  Open, Hinges, Gate, Opens to and Roll, with a picture.
+- New test tour stop **Doors that open**: a two-room workshop round the test mill, its seven doors opening in turn.
+- New PC-check line **maker.doors**: every door opened by its joint and checked where it should stand, with a small
+  picture; the big-machine check now times a door added and a door's Open slider too.
+
+## 0.2.498 – 12 Dec 2026 – Screens: a video on a display of your machine (task 0579b1)
+
+- New in **5 Scene & Render > Screens**: press **Add screen…** and click a flat face of a part – an HMI panel, a
+  monitor, a control desk. The screen is made as large as fits on that face and plays its video from the start of the
+  animation, in the view and in renders. A round face is refused with the reason. On a part used several times it goes
+  on every copy; tick **Only this copy** first for one copy.
+- The list shows every screen of the project; click one for its settings: the video, shape (16:9 … or your own, turn it
+  for a portrait screen), fit, glass, brightness, what it shows at the start, Off, Remove.
+- After a model update a screen moves with its part; when its face changed it waits, off, with a line in the report –
+  **Place again** puts it on a face of its part.
+
+## 0.2.497 – 12 Dec 2026 – PC check: "built-in graphics only" is no longer an error (task 0659a)
+
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): the PC check's
+  and the self-test's graphics-card steps now say **"skipped: built-in graphics only – Cycles renders on the processor
+  here"** instead of failing with "Update the NVIDIA driver". The top of the PC check's report says that renders use the
+  processor on this PC.
+- **A PC that has a graphics card the app cannot find** still shows FAILED – now with the driver to update for that
+  card's maker (NVIDIA, AMD or Intel Arc), not always the NVIDIA text.
+
+## 0.2.496 – 12 Dec 2026 – PC check: the nights archive (task 0659b)
+
+- Nothing changes on screen. The PC check's history now keeps the unit of every measured number, and a small program inside the app (`pccheck/nights.py`) compares tonight's PC check with earlier nights: what fails newly, what got slower two nights in a row. It is for the test machine; older history files still work.
+
+## 0.2.495 – 12 Dec 2026 – Workshop floors worn where people and trucks go (task 0621e)
+
+- In a workshop made with the **Workshop** tab, the **floors** (concrete, grey and green epoxy) are now used floors:
+  worn and darker in lanes from every door a truck or a person comes through (none from a window), in an aisle along
+  each room a truck drives into, most of all just inside the doors, with dirt carried in at the doors, tyre marks along
+  the truck lanes, dust along every wall, oil stains near the walls and columns, saw-cut joints and cracks. The epoxy is
+  worn through to the concrete in the lanes. It is the same floor as the halls' **Floor: Used**, but it follows your
+  workshop's own doors and rooms – move a door and its lane moves with it. New / Used / Old make it less or more worn.
+- The one-click halls' floors look exactly as before.
+
+## 0.2.494 – 12 Dec 2026 – Workshop roofs that look real (task 0621c)
+
+- In a workshop made with the **Workshop** tab, **sheet roofs** (the standard anthracite trapezoid, roof sandwich
+  panels, corrugated sheet) now show their real ribs, sheets that differ a little in tone, a row of fixings on every
+  purlin, paint that the sun has bleached, dirt running down the valleys and a dirty band at the eaves – with moss on
+  an old roof. Galvanised corrugated sheet shines when New and turns a matt grey with white and red rust when Old.
+- **Flat roofs** (bitumen) show their 1 m rolls with welded laps, the light rings of dried puddles and, on an old
+  roof, darker repair patches. **Fibre-cement** roofs get their big waves, the sheets' laps, lichen spots, black
+  streaks and moss at the eaves.
+- **Inside**, the roof's liner is less white (it no longer glows), with dust on the lower ribs; the **roof lights**
+  have their joining bars and get dirtier with age, so less daylight comes in on an old roof. **Gutters** and
+  downpipes get dirt runs.
+- The workshop's weather (New · Used · Old) changes all of these. A render costs at most about 1.2 × the plain colours
+  (measured on the test workshops).
+
 ## 0.2.493 – 12 Dec 2026 – Workshop doors, windows, columns and lamps that look real (task 0621d)
 
 - In a workshop made with the **Workshop** tab, **roller doors** now show their 100 mm steel slats (a dark groove at

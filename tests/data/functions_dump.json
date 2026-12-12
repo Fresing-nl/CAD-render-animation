@@ -161,6 +161,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -263,6 +264,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -365,6 +367,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -478,6 +481,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -591,6 +595,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -667,6 +672,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -777,6 +783,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -913,6 +920,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -1007,6 +1015,7 @@
 "help.tools",
 "help.tour",
 "help.units",
+"help.units_org",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -1128,6 +1137,7 @@
 "sea-horizon",
 "self-test",
 "setup-assets",
+"setup-units",
 "start",
 "tips",
 "troubleshooting",
@@ -4931,6 +4941,36 @@
 "short": ""
 },
 {
+"id": "scene.screens",
+"title": "Screens: a video playing on a flat face of the model",
+"family": "scene",
+"panel": "FRESING_PT_screens",
+"fold": "",
+"button": "fresing.screen_add",
+"text": "",
+"prop": "",
+"guide": "screens",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.498",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+900,
+"put a video on a display face as a movie texture, fitted and keyed to the animation"
+],
+"headline": false,
+"short": "Screens"
+},
+{
 "id": "scene.maker_plan",
 "title": "Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
 "family": "scene",
@@ -5193,6 +5233,40 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Map view"
+},
+{
+"id": "scene.maker_workshop_doors",
+"title": "Workshop: doors that open – roller, sectional, double, gates; Open the doors",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.maker_open_doors",
+"text": "",
+"prop": "",
+"guide": "maker-doors",
+"tour": [
+"maker_doors"
+],
+"pccheck": [
+"maker.doors"
+],
+"lesson": "",
+"since": "0.2.499",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model and rig the hall's doors so they open in the animation"
+],
+"headline": false,
+"short": "Doors that open"
 },
 {
 "id": "scene.ocean_types",
@@ -6040,6 +6114,32 @@
 "short": "Lifting gear"
 },
 {
+"id": "lifting.wrap",
+"title": "Slings round a part: a choke or basket round a pipe or beam, the spot clicked on the part, Put on the load, hung on the hook",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_rigging",
+"fold": "",
+"button": "fresing.gear_window",
+"text": "",
+"prop": "",
+"guide": "lifting-wrap",
+"tour": [
+"lifting_wrap"
+],
+"pccheck": [
+"lifting.wrap"
+],
+"lesson": "",
+"since": "0.2.500",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Round a part"
+},
+{
 "id": "lifting.own_gear",
 "title": "Make lifting gear: your own spreader, frame or yoke from its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
 "family": "lifting",
@@ -6162,7 +6262,7 @@
 ],
 "lesson": "",
 "since": "0.2.275",
-"changed": "",
+"changed": "0.2.508",
 "workspaces": [
 "lifting"
 ],
@@ -6196,6 +6296,30 @@
 "manual_estimate": [],
 "headline": false,
 "short": "Plan sheet"
+},
+{
+"id": "lifting.multi_sheet",
+"title": "Multi-crane lift: one plan sheet per crane, the combined sheet and the drawings at each event (PDF, DXF)",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_plan",
+"fold": "",
+"button": "fresing.lifting_plan_sheet",
+"text": "",
+"prop": "",
+"guide": "lifting-multi-sheets",
+"tour": [],
+"pccheck": [
+"lifting.multi_sheet"
+],
+"lesson": "",
+"since": "0.2.502",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Tandem sheets"
 },
 {
 "id": "lifting.drawings",
@@ -6241,7 +6365,7 @@
 ],
 "lesson": "",
 "since": "0.2.309",
-"changed": "",
+"changed": "0.2.508",
 "workspaces": [
 "lifting"
 ],
@@ -6264,7 +6388,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.493",
+"since": "0.2.508",
 "changed": "",
 "workspaces": [
 "lifting"
@@ -8888,6 +9012,26 @@
 "manual_estimate": [],
 "headline": true,
 "short": "Units"
+},
+{
+"id": "help.units_org",
+"title": "Company units: a company's or department's unit presets from its set-up file, read-only with their badge, Copy to mine; its standard for whoever has not chosen and for a new project's Units for outputs",
+"family": "help",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.units_copy",
+"text": "",
+"prop": "",
+"guide": "units-organisation",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.506",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Company units"
 },
 {
 "id": "usage.my_usage",
