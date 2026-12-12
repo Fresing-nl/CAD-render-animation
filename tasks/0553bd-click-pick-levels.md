@@ -284,6 +284,11 @@ open Fresing > PC check, run Full and read the line **app.pick_row** (should be 
 - Runs: 2 full runs. Run 1 (48894890837) red on one test: `tests/test_pccheck_split.py`'s frozen dump of every PC-check
   line must be written again by a task that adds a line (`python tests/test_pccheck_split.py --write`). Run 2
   (48898971877) green – it waited ~1 h for runners (GitHub ran ~7 jobs at a time that night).
+- **Merged 12 Dec 2026 as 0.2.483.** Catch-up 1 (48927820157, 0.2.476) green, but the claim was given back before the
+  fast-forward (main had moved by queue commits) and 0549a took 0.2.476 – queued again. Catch-up 2 (48959758415, 0.2.483)
+  red on one piece: `tests/test_lead_bars.py::test_add_and_its_refusals_word_for_word` (`boom.rows` read 0 – the test
+  holds a lead-motion item across `lead_motions.add`, a stale collection reference, CLAUDE.md §8; passes here in the same
+  file order; not this change) – that job re-run green. 3 runs with tests in all, no version clash.
 
 **Owner's check** (on your PC, after the update):
 1. Fresing > Help > Fresing Render PC check… > **Stress** (10–20 minutes), Start.
