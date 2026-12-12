@@ -35,6 +35,7 @@ MENU = "VIEW3D_MT_object_context_menu"
 HIT = {"part": "", "target": "", "point": (0.0, 0.0, 0.0), "hidden": False, "client": False,
        "face": -1}            # task 0658: the polygon under the click (a merged object's member for Find in)
 DRAWN = [0]                  # the Fresing menu drawn (tests, the PC check)
+REFS: list = [None, None]    # the part and target of the last right-click (task 0658; read through ``ref``)
 OPENED = [0]                 # fresing.view_menu ran (tests)
 CV_HIDE = "fr_cv_hide"       # per object: hidden in the view by the Client view's menu (not in the project)
 ON = [False]                 # Blender's menu drawing is swapped for ours
@@ -110,6 +111,19 @@ def select(context, target, active) -> None:
     tree_mod.follow_view(scene, target)
 
 
+def ref(i: int, name: str):
+    """The object of the last right-click (0: the part, 1: the target) when it still is the one named ``name``; else
+    the lookup by name. Never kept past the next right-click."""
+    ob = REFS[i] if 0 <= i < len(REFS) else None
+    if ob is not None:
+        try:
+            if ob.name == name:
+                return ob
+        except ReferenceError:
+            REFS[i] = None
+    return bpy.data.objects.get(name) if name else None
+
+
 def pick(context, hit) -> None:
     """Remember what a right-click landed on (``hit`` = (object, polygon, location, normal) or None) and select it
     outside the Client view."""
@@ -117,8 +131,10 @@ def pick(context, hit) -> None:
     ob = _model(hit[0]) if hit else None
     is_client = client(scene)
     HIT.update(part="", target="", point=(0.0, 0.0, 0.0), client=is_client, face=-1)
+    REFS[:] = [None, None]
     if ob is not None:
         target = target_of(scene, ob)
+        REFS[:] = [ob, target]           # task 0658: Find in takes them as they are (a name lookup costs ~8 ms at 100k)
         HIT.update(part=ob.name, target=target.name, point=tuple(hit[2]),
                    face=int(hit[1]) if ob is hit[0] and hit[1] is not None else -1)
         if not is_client:
@@ -150,7 +166,7 @@ def _draw(self, context):
     DRAWN[0] += 1
     layout = self.layout
     layout.operator_context = "EXEC_DEFAULT"
-    ob = bpy.data.objects.get(HIT["target"]) if HIT["target"] else None
+    ob = ref(1, HIT["target"]) if HIT["target"] else None       # (task 0658: no name lookup per draw)
     if ob is None:
         layout.operator("fresing.ctx_zoom", text="Zoom to all", icon="VIEWZOOM").part = ""
         layout.operator("fresing.ctx_show_all", text="Show all", icon="HIDE_OFF")

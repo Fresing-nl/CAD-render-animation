@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.446", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.470", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1661,7 +1661,7 @@ stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      "Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > "
      "Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing "
      "window takes them away again.",
-     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", changed="0.2.472",
+     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", changed="0.2.470",
      shot="Tour view", check=_check_keys, auto=lambda ctx, scene, st: "", order=1600)
 
 
@@ -1700,7 +1700,7 @@ stop("find_in", OUT, HUB_SET, "Right-click > Find in",
      "moves it\"), the animation steps, labels and lead motions it is in. Click \"Boom – moves it\": the side panel "
      "opens 4 Motion > Joints with Boom picked and the boom tinted in the view. Click its paint group: 3 Looks opens "
      "with that group picked. Right-click on empty space: no Find in.",
-     where="The 3D view: right-click on a part > Find in", since="0.2.472", shot="Tour view",
+     where="The 3D view: right-click on a part > Find in", since="0.2.470", shot="Tour view",
      check=_check_find_in, auto=lambda ctx, scene, st: "", order=1605)
 
 

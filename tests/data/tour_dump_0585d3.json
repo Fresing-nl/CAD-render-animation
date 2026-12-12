@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.446"
+   "changed": "0.2.470"
   },
   {
    "id": "looks",
@@ -4106,10 +4106,10 @@
    "group": "Output",
    "set": "crane",
    "title": "Keys and the right-click menu",
-   "see": "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the bottom says \"That is a Blender key – Fresing > Show all of Blender gives you Blender's keys\". H still hides the boom, Alt+H shows it again. Right-click on the boom: a short menu – Zoom to it, Show in 2 Structure, Hide, Show only this, Add a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing window takes them away again.",
+   "see": "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the bottom says \"That is a Blender key – Fresing > Show all of Blender gives you Blender's keys\". H still hides the boom, Alt+H shows it again. Right-click on the boom: a short menu – Find in, Zoom to it, Hide, Show only this, Add a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing window takes them away again.",
    "where": "The 3D view (keys and right-click); Fresing > Show all of Blender",
    "since": "0.2.202",
-   "changed": "",
+   "changed": "0.2.470",
    "shot": "Tour view",
    "animation": "",
    "at": 0.0,
@@ -4123,6 +4123,27 @@
   },
   {
    "number": 164,
+   "id": "find_in",
+   "group": "Output",
+   "set": "crane",
+   "title": "Right-click > Find in",
+   "see": "Right-click on the boom: the first line under its name is Find in ›. Point at it: a short list shows every place the app knows the boom – Structure (its sub-assembly and the boom itself), its paint group, Joints (\"Boom – moves it\"), the animation steps, labels and lead motions it is in. Click \"Boom – moves it\": the side panel opens 4 Motion > Joints with Boom picked and the boom tinted in the view. Click its paint group: 3 Looks opens with that group picked. Right-click on empty space: no Find in.",
+   "where": "The 3D view: right-click on a part > Find in",
+   "since": "0.2.470",
+   "changed": "",
+   "shot": "Tour view",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_find_in",
+   "auto": "<lambda>",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 165,
    "id": "click_pick",
    "group": "Output",
    "set": "crane",
@@ -4143,7 +4164,7 @@
    "makes": false
   },
   {
-   "number": 165,
+   "number": 166,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -4164,7 +4185,7 @@
    "makes": false
   },
   {
-   "number": 166,
+   "number": 167,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -4185,7 +4206,7 @@
    "makes": false
   },
   {
-   "number": 167,
+   "number": 168,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -4206,7 +4227,7 @@
    "makes": false
   },
   {
-   "number": 168,
+   "number": 169,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -4227,7 +4248,7 @@
    "makes": false
   },
   {
-   "number": 169,
+   "number": 170,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -4248,7 +4269,7 @@
    "makes": false
   },
   {
-   "number": 170,
+   "number": 171,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -4269,7 +4290,7 @@
    "makes": false
   },
   {
-   "number": 171,
+   "number": 172,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -4290,7 +4311,7 @@
    "makes": false
   },
   {
-   "number": 172,
+   "number": 173,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -4311,7 +4332,7 @@
    "makes": false
   },
   {
-   "number": 173,
+   "number": 174,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -4332,7 +4353,7 @@
    "makes": false
   },
   {
-   "number": 174,
+   "number": 175,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -4353,7 +4374,7 @@
    "makes": false
   },
   {
-   "number": 175,
+   "number": 176,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -4374,7 +4395,7 @@
    "makes": false
   },
   {
-   "number": 176,
+   "number": 177,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -4395,7 +4416,7 @@
    "makes": false
   },
   {
-   "number": 177,
+   "number": 178,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -4416,7 +4437,7 @@
    "makes": false
   },
   {
-   "number": 178,
+   "number": 179,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -4437,7 +4458,7 @@
    "makes": false
   },
   {
-   "number": 179,
+   "number": 180,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -4458,7 +4479,7 @@
    "makes": false
   },
   {
-   "number": 180,
+   "number": 181,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -4479,7 +4500,7 @@
    "makes": false
   },
   {
-   "number": 181,
+   "number": 182,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -4500,7 +4521,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 183,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -4521,7 +4542,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 184,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -4544,9 +4565,9 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "c7d40e0273a3c224",
+   "fp": "e307b6edd0a22e86",
    "added": "0.2.47",
-   "changed": "0.2.446",
+   "changed": "0.2.470",
    "models": [
     "test_crane_a.step"
    ],
@@ -4568,6 +4589,7 @@
     "_check_email_clip",
     "_check_explode",
     "_check_fade",
+    "_check_find_in",
     "_check_finish_view",
     "_check_finishing",
     "_check_fr_mark",
@@ -4842,8 +4864,13 @@
      "changed": ""
     },
     "keys": {
-     "fp": "b54eaa952e01c185",
+     "fp": "216deb471c16a42b",
      "since": "0.2.202",
+     "changed": "0.2.470"
+    },
+    "find_in": {
+     "fp": "6356e1876fa37731",
+     "since": "0.2.470",
      "changed": ""
     },
     "click_pick": {
@@ -7198,6 +7225,10 @@
     "crane"
    ],
    [
+    "tour.find_in",
+    "crane"
+   ],
+   [
     "tour.click_pick",
     "crane"
    ],
@@ -7443,6 +7474,7 @@
    "tour.whole_model",
    "tour.start_here",
    "tour.keys",
+   "tour.find_in",
    "tour.click_pick",
    "tour.usage",
    "tour.settings",
@@ -7628,6 +7660,7 @@
    "whole_model",
    "start_here",
    "keys",
+   "find_in",
    "click_pick",
    "usage",
    "settings",

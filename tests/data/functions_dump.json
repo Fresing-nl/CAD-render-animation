@@ -223,6 +223,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -324,6 +325,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -415,6 +417,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -547,6 +550,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -625,6 +629,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -718,6 +723,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -837,6 +843,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -953,6 +960,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -1035,6 +1043,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -8307,7 +8316,7 @@
 },
 {
 "id": "help.right_click",
-"title": "Right-click on a part: a short Fresing menu (zoom to it, show in the tree, hide, show only, label here, add joint here)",
+"title": "Right-click on a part: a short Fresing menu (find it in the lists, zoom to it, hide, show only, label here, add joint here)",
 "family": "help",
 "panel": "VIEW3D_HT_header",
 "fold": "",
@@ -8323,11 +8332,35 @@
 ],
 "lesson": "",
 "since": "0.2.202",
-"changed": "0.2.286",
+"changed": "0.2.470",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
 "short": "Right-click menu"
+},
+{
+"id": "view.find_in",
+"title": "Right-click a part > Find in: every place the app knows it – Structure, its paint group, painted faces, the joints that move or carry it, and every list (welds, hoses, cables, labels, steps …); one click picks its row and shows its parts",
+"family": "help",
+"panel": "VIEW3D_HT_header",
+"fold": "",
+"button": "fresing.find_in_go",
+"text": "",
+"prop": "",
+"guide": "find-in",
+"tour": [
+"find_in"
+],
+"pccheck": [
+"view.find_in"
+],
+"lesson": "",
+"since": "0.2.470",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find in"
 },
 {
 "id": "settings.keys",

@@ -1436,7 +1436,7 @@ def stress_part_show(ctx):
 
 
 @stress_line("stress.find_in", "Stress model: right-click Find in opens at once", 5, 15,
-             requires=("stress.build",), since="0.2.472",
+             requires=("stress.build",), since="0.2.470",
              what="Right-click Find in on three parts of the big model – a part the slew joint moves, a bolt of the "
                   "biggest group and a part deep in a sub-assembly: the time from the right-click until its lines are "
                   "worked out (paint group, sorting rule, joints, every list), first and again",

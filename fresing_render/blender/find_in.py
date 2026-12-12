@@ -110,8 +110,8 @@ def current(context) -> list:
     key = (cm.OPENED[0], cm.HIT["part"], cm.HIT["target"], cm.HIT.get("face", -1), cm.HIT["client"],
            getattr(scene, "name", ""))
     if _C["key"] != key:
-        part = bpy.data.objects.get(cm.HIT["part"] or cm.HIT["target"] or "")
-        target = bpy.data.objects.get(cm.HIT["target"]) if cm.HIT["target"] else None
+        part = cm.ref(0, cm.HIT["part"]) if cm.HIT["part"] else cm.ref(1, cm.HIT["target"])
+        target = cm.ref(1, cm.HIT["target"]) if cm.HIT["target"] else None
         got = places(scene, part, target, cm.HIT.get("face", -1), cm.HIT["client"]) if part is not None else []
         _C.update(key=key, places=got, part=part.name if part is not None else "")
     return _C["places"]

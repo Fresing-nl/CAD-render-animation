@@ -1634,7 +1634,7 @@ def maker_plan(ctx):
     return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
 
 
-@line("view.find_in", "Right-click Find in: every place a part is, one click to its row", "0.2.472",
+@line("view.find_in", "Right-click Find in: every place a part is, one click to its row", "0.2.470",
       what="On the test crane the boom (on a joint, in a paint group and in a visibility set) right-clicked: "
            "its Find in lists Structure, its paint group, the joint that moves it and Visibility sets; a click "
            "on the joint's line picks it in 4 Motion > Joints and shows its parts; the places are worked out once per "

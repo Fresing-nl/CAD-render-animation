@@ -10,7 +10,7 @@ On the test crane in the workspace All functions (not Full access), with the boo
 * F12 / Ctrl+F12 run the app's render (``fresing.key_render``; its work is replaced by a counter here: a real render
   under xvfb takes minutes);
 * a right-click on the boom: the boom becomes the selected one, the Fresing menu opens (drawn, other add-ons' items
-  kept); Esc closes it; Return in the open menu runs the entry under the mouse, its first (Zoom to it: the view moves); then each
+  kept); Esc closes it; Return in the open menu runs the entry under the mouse, its first (Find in, a sub-menu: the view stays); then each
   entry on the part under the mouse – Zoom to it, Show in 2 Structure, Hide, Show all, Show only this, Show all, Add a
   label here, Add joint here… (the axis pick starts, Esc ends it); a right-click on empty space: Zoom to all, Show all;
 * the Client view: a right-click selects nothing, Hide hides in the view only, Shift+D is swallowed by the lock;
@@ -303,10 +303,19 @@ def s_menu_open():
 
 @step
 def s_menu_first():
+    # task 0658: the first entry is Find in – Return opens its sub-menu (the view stays where it is)
     cm = mod("blender.context_menu")
-    check("Return in the open menu runs the entry under the mouse, the first: Zoom to it (the view moved)", view_place() != S["view"],
+    check("Return in the open menu acts on the entry under the mouse, the first: Find in (a sub-menu – the view stays; "
+          "Zoom to it is no longer first)", cm.ON_PART[0] == "Find in" and view_place() == S["view"],
           f"{S['view']} -> {view_place()}")
-    return 0.2
+    press("ESC")
+    return 0.3
+
+
+@step
+def s_menu_first_closed():
+    press("ESC")
+    return 0.3
 
 
 def _entry(idname, **kw):
