@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.476 – 12 Dec 2026 – A click on a big level is fast (task 0553d)
+
+- **A click that selects a big level is quicker.** The app keeps each level's list of parts and changes only the parts
+  whose selection really changes. On the 11,500-part stress model the app's own work for a click on the top level fell
+  from 28 to 15 ms, and for level 1 from 8.5 to 5.3 ms (4-core test machine; Blender's own update after a selection,
+  about 75 ms there, is unchanged).
+- **The mouse stays quick after a click.** Before, every selection made the next hover or click search the whole
+  scene (13 ms on the stress model, ~117 ms on a 100,000-part ship); now it stays on the app's own index (0.5 / 3 ms).
+- **Right after opening a project** the index is built in small pieces while the app is idle, so the first hover is
+  quick too.
+- New PC-check line "Stress model: a click on a big level, ms" (`stress.click_level`): the app's work, Blender's
+  update, the undo step and the redraw of a click on a part, on level 1 and on the top.
+
 ## 0.2.475 – 12 Dec 2026 – Halls: a floor that is worked on, warehouse racks that differ (task 0637)
 
 - **A hall's floor looks used.** New setting **Floor: Used / Clean** in 5 Scene & Render > Background & surroundings

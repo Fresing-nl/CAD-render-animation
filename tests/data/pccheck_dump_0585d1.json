@@ -4852,7 +4852,7 @@
   {
    "id": "stress.click_level",
    "title": "Stress model: a click on a big level, ms",
-   "since": "0.2.469",
+   "since": "0.2.476",
    "modes": [
     "stress"
    ],

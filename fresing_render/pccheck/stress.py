@@ -724,7 +724,7 @@ def click_metrics(work: dict, ans: dict | None) -> list[tuple]:
 
 
 @stress_line("stress.click_level", "Stress model: a click on a big level, ms", 40, 150,
-             requires=("stress.import_normal",), since="0.2.469",
+             requires=("stress.import_normal",), since="0.2.476",
              what="A click on the model's deepest part at level 1 and at the top (task 0553d), each from the part alone, "
                   "3 times: the app's own work (the level's objects from the kept part tree, the selection changed by "
                   "the difference), then Blender's update after the selection; in a second Fresing Render with a "
