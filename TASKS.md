@@ -560,7 +560,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0659d | **Test box B2: the box workflow** (study 0659's `box.yml` / `box-job.yml` drafts; proves the commit pin refuses a mismatched caller first; watchdog; first run with the owner) | worker | Opus · Medium | brief later (lead) – after 0659b is in a release and the owner's box runs (B1 = owner's build, `tasks/0659/SETUP.md`); the card is still the owner's pick (12 Dec 16:5x: he checks whether the NAS needs the RTX 2070 Super) | tasks/0659-test-box-builds.md |
 | 0659e | **Test box B6: the lead's view of the nights** (`tools/ci_status.py --box`, the last 7 nights) | worker | Sonnet · Low | brief later (lead) – after 0659d | tasks/0659-test-box-builds.md |
 | 0660 | **Moving a crane is laggy; a header button for the ground drawing (off by default)** (owner 12 Dec 17:24) – findings first: clearance / outlines / zone against every part every 0.2 s? | worker | Opus · High | running (web session, 12 Dec) | `task/0660-crane-drag-lag` |
-| 0661 | **White screen for minutes after an import into a crane project, and when the 1,168-part model becomes the load** (owner 12 Dec 17:24 / 17:31) – findings first | worker | Opus · High | running (web session 12 Dec) | `task/0661-import-freeze` |
+| 0661 | **White screen for minutes after an import into a crane project, and when the 1,168-part model becomes the load** (owner 12 Dec 17:24 / 17:31) – findings first | worker | Opus · High | done (0.2.507): after an import 16.5 → 2.4 s (1,643 parts), Use selected parts ~4.8 min → ~4.5 s; 11,228 parts 51 → 10 s – the rest (`clearance_for` BVH 6 s, `fingerprint` ~0.2 s per live look) is 0660's; report `tasks/0661-import-freeze-with-crane.md` | 0.2.507 |
 
 ## Done
 
