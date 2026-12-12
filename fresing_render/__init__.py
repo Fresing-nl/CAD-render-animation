@@ -237,6 +237,8 @@ def register():
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import maker_doors
     maker_doors.register()                   # task 0622a: the doors that open (a leaf hook, AFTER, PROBLEMS)
+    from .blender import maker_doors_motion
+    maker_doors_motion.register()            # task 0622c: rows of a door made again follow it, past-limit notes
     from .blender import maker_terrain, maker_map
     maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
@@ -355,6 +357,8 @@ def unregister():
     maker_window.unregister()
     from .blender import own_gear_view
     own_gear_view.unregister()
+    from .blender import maker_doors_motion
+    maker_doors_motion.unregister()
     from .blender import maker_doors
     maker_doors.unregister()
     from .blender import maker_workshop
