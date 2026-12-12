@@ -54,7 +54,7 @@ models:** each piece's header below.
 
 ## 0621a – Workshop looks P0: the API (look table, materials, the gate, flashings, the weather setting)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0621a-looks-api`
+**Who:** worker · **Status:** done (0.2.473) · **Branch:** `claude/relaxed-carson-mzgzgs`
 **Model:** Opus · effort High · **Area:** new `core/workshop_looks.py`, new `blender/maker_looks.py` and the four
 family modules `blender/maker_looks_walls.py`, `_roofs.py`, `_openings.py`, `_floors.py` (stubs); `core/workshop.py`
 (**additive**: the `weather` setting, corner flashings, the plinth drip); new `tasks/0621/look_sheet.py`; new tests
@@ -92,10 +92,73 @@ stand-in looks that the next pieces replace one file each.
 5. `look_sheet.py --time` once: the numbers in the report.
 
 ### Done when
-- [ ] every surface kind of 0618 resolves; a choice that does not read gives the standard + a note; tests
-- [ ] the flashings + drip; the weather setting saved and read back
-- [ ] `look_sheet.py` runs; numbers in the report; merged with a version (nothing the owner sees changes much yet – no
+- [x] every surface kind of 0618 resolves; a choice that does not read gives the standard + a note; tests
+- [x] the flashings + drip; the weather setting saved and read back
+- [x] `look_sheet.py` runs; numbers in the report; merged with a version (nothing the owner sees changes much yet – no
       PC-check line, no tour stop: 0621f adds them)
+
+### Report (0621a – done, 0.2.473)
+
+**What changed**
+- `core/workshop_looks.py` (from the prep): the look table (owner's standard: sandwich RAL 9002 on a concrete plinth,
+  trapezoid roof RAL 7016, concrete floor, silver roller doors RAL 9006; any RAL colour), `resolve` for every surface
+  kind (a choice that does not read → the standard + a note), new: `Context(ws)` = the look of a face *at its place*
+  (a plinth / the corner flashings / the drip follow their wall, gutter / ridge trim their roof, a leaf its opening's
+  kind, a room with eaves ≤ 3 m the shed's standards, a flat roof bitumen – also on a shed), a sheet on a roof has its
+  own recipe id (`roof_trapezoid`, `roof_corrugated`, key `…/roof`) so walls (0621b) and roofs (0621c) each own a file.
+- `core/workshop.py` (additive): `Workshop.weather` new / used / old (default used; an older dict reads used; any
+  other word is refused in plain words); `SHEET_LOOKS` (a plain list, no import of the looks); full detail: part
+  **`flashings <wall>`** (group trim) = L-shaped corner flashings 0.15 m each way on every outer corner of a sheet
+  wall (never on an inner corner, brick / concrete / blocks, or an inside wall) + the 30 mm plinth drip, broken by
+  openings that reach the floor; `changes()` names it with its wall and with an opening in that wall.
+- `blender/maker_looks.py` + `maker_looks_walls/_roofs/_openings/_floors.py` (stubs: `powder` in the look's colour; the
+  roof light, glass, opal glass and the lamps' glow are already the prep's real ones): `material(res, age, plain=)` –
+  one material per key and weather, made once and then kept as it is (`fr_ws_key`, `fr_ws_age`, `fr_ws_version` as a
+  record only); the camera-ray gate (`GATE`, off for glass, roof light, glow, markings); `look` in
+  `maker_workshop.LOOKS` and **`after` in `maker_workshop.AFTER`** at register (0620's files not touched): the hook
+  `(kind, choice)` has no place, so `look` answers the hall standard and `after` gives each face of the parts just
+  made the look of its place (re-points `material_index`; a slot is added only for a material the mesh lacks –
+  `SLOTS_CHANGED`); a face another hook dressed (an own material – the owner: later) keeps it; a choice that names no look of
+  ours keeps 0620's stand-in. `set_weather(scene, w)` stores it and restyles every part (no mesh made again).
+- `tasks/0621/look_sheet.py`: the five sets, cameras out / corner / in / in_shop / roof, two 1.75 m people of the app's
+  props, `--time` (plain · looks without the gate · looks with it, `--repeat` = middle of N), `sheet.png` by
+  ImageMagick.
+- Tests: `tests/test_workshop_looks.py` (30, no Blender), `tests/test_maker_looks.py` (10, bpy: every look × every
+  place it fits × every weather builds, one material per key + reuse, a material once made kept, the gate's two
+  branches, the plain baseline, a workshop through 0620a's path wears the looks on every face – `validate` changes
+  no index –, a change adds no slot and no material, a new choice / a choice not ours, the weather restyles).
+  0618's / 0620a's tests: the part lists now include `flashings <wall>` (43 parts in the example instead of 37), the
+  "unknown key from a newer version" example renamed from `weather` to `snow_load`, 0620a's hook test puts its own
+  look first (`insert(0, …)`).
+- `tests/data/compat/fields.json`: `fr_ws_key`, `fr_ws_age` derived, `fr_ws_version` stamp (only these three lines
+  added).
+
+**Measured** (`look_sheet.py --time --sets hall,brick,metal,concrete,shed --cams out,corner,in --res 480 --samples 32
+--repeat 3`, web machine, 4 cores Intel Xeon 2.3 GHz, Cycles CPU, no denoising; the middle of 3 renders; × plain):
+
+| set | cam | plain s | no gate | gate |
+| --- | --- | --- | --- | --- |
+| hall | out / corner / in | 2.57 / 3.69 / 6.70 | 0.88 / 1.09 / 1.26 | 1.26 / 1.17 / 1.29 |
+| brick | out / corner / in | 1.97 / 2.84 / 5.86 | 1.15 / 1.12 / 1.20 | 1.21 / 1.17 / 1.21 |
+| metal | out / corner / in | 1.99 / 2.87 / 5.53 | 1.09 / 1.07 / 1.13 | 1.19 / 1.11 / 1.18 |
+| concrete | out / corner / in | 2.29 / 3.04 / 6.07 | 1.07 / 1.10 / 0.95 | 1.21 / 1.08 / 0.83 |
+| shed | out / corner / in | 1.97 / 2.80 / 6.06 | 1.09 / 1.09 / 1.04 | 1.17 / 1.07 / 1.11 |
+
+All ≤ 1.3 ×, but **with the stub looks** (one Principled BSDF each): the gate itself costs ~0.05–0.1 × here, because
+the stubs are as cheap as the plain baseline. Its gain shows only with the real recipes (prep: inside 1.5–1.8 ×
+without it) – each of 0621b–e runs this again for its family. Noise between the 3 repeats: up to ±15 % inside (hall
+in plain 5.6–7.6 s). Building the 43 parts' looks: 0.05 s.
+
+**Runs:** 4 on GitHub. 1 lane run while building. 1 `[full run]` (73fe67a): two pieces red outside the change – `test_lifting_path_app`'s timing assert on a slow runner and an artifact upload error (r17) – "Re-run failed jobs" → green; it took 98 min, mostly waiting for runners. 1 catch-up after the merge of main (a6a6506, mode full because main brought shared files): one piece red – 0647's new Blender-switch real-app test ("the pill is drawn", 0 draws); the same test passed 23/23 locally on the merged code, the re-run of that job → green. Then a merge of main's task-file commits only, fast-forward.
+
+**Subagents:** none.
+
+**Open**
+- The roof-light / glass / glow recipes are the prep's; every other recipe is a stub until 0621b–e.
+- The flashings' place (`flashings <wall>`, group trim) is the core's – 0621b may want to draw them with the wall's
+  ribbed look; their material follows the wall (sheet colour, else RAL 7016).
+- `look()` can only answer the hall standard (no place in 0620's hook): for a moment between `write_mesh` and `after`
+  a shed's faces wear the hall's materials; `after` runs in the same call, nothing is drawn in between.
 
 ---
 

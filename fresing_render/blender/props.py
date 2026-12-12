@@ -5150,6 +5150,18 @@ class FRLiftPoint(bpy.types.PropertyGroup):
                          description="The plate's thickness at the hole (the round face's length along its axis), m")
 
 
+class FRLiftWrap(bpy.types.PropertyGroup):
+    """Task 0604a: where a "Round a part" end of the Lifting gear set goes round the load – its part and the clicked
+    spot (``blender/lifting_wrap.py``). The end's choices (hitch, wraps, turn, choke place, pads) stay in the set's
+    text; the sling round the part is worked out again from them, never stored."""
+    node: StringProperty(default="", description="The \"Round a part\" end of the Lifting gear set this spot belongs to")
+    obj: PointerProperty(type=bpy.types.Object, description="The part the sling goes round")
+    co: FloatVectorProperty(size=3, description="The clicked spot in the part's own coordinates (m)")
+    axis: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0),
+                              description="The part's direction at the spot (a CAD round face's axis) in its own "
+                                          "coordinates; 0 = read from the mesh")
+
+
 class FRLiftDensity(bpy.types.PropertyGroup):
     """A material group's density in a load (a first guess from its look, editable)."""
     density: FloatProperty(
@@ -5196,6 +5208,7 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                          "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
+    wraps: CollectionProperty(type=FRLiftWrap)       # task 0604a: the set's ends round a part
     points_index: IntProperty(name="Point row", default=0, **_row_shows("points", "points_index"),
         description="Which row of the point list is selected")
     sling: StringProperty(default="", update=_lift_rig_changed,
@@ -6050,16 +6063,152 @@ class FRPlan(bpy.types.PropertyGroup):
     left_out: StringProperty(default="", description="What the DXF reader left out, by kind (texts, hatches …)")
 
 
+# ---- task 0627b: the Outdoor tab's terrain (blender/maker_terrain.py, ops_maker_terrain.py, maker_map.py) ----
+# Settings that change while the user works are plain or get / set – never update= (task 0498: an update= property
+# makes Blender evaluate the whole scene at every set). The get / set ones read and write the terrain itself (its
+# slots and its pad live in the terrain's one store), so nothing is kept twice.
+
+_TERRAIN_KINDS = [("grass", "Grass", "Grass: a soft green ground", 0),
+                  ("gravel", "Gravel", "Loose stones: a yard, a path, a road's shoulder", 1),
+                  ("sand", "Sand", "Sand: a beach, a building site", 2),
+                  ("asphalt", "Asphalt", "A road's dark surface", 3),
+                  ("concrete", "Concrete", "A concrete slab: the machine's pad, a quay, a yard", 4),
+                  ("rock", "Rock", "Bare rock", 5),
+                  ("mud", "Mud", "Wet soft ground", 6),
+                  ("snow", "Snow", "Snow lying on the ground", 7)]
+
+
+def _tr_view_get(self):
+    from . import maker_map
+    return ("3D", "MAP", "CAMERA").index(maker_map.view(self.id_data))
+
+
+def _tr_view_set(self, value):
+    from . import maker_map
+    maker_map.set_view(self.id_data, ("3D", "MAP", "CAMERA")[value])
+
+
+def _tr_pad_get(key, fallback):
+    def get(self):
+        from . import maker_terrain
+        return float(maker_terrain.pad_settings(self.id_data).get(key, fallback))
+    return get
+
+
+def _tr_pad_set(key):
+    def put(self, value):
+        from . import maker_terrain
+        maker_terrain.set_pad(self.id_data, **{key: float(value)})
+    return put
+
+
+def _tr_kind_get(self):
+    from . import maker_terrain
+    kinds = [k[0] for k in _TERRAIN_KINDS]
+    kind = maker_terrain.slot_kind(self.id_data, self.slot)
+    return kinds.index(kind) if kind in kinds else 0
+
+
+def _tr_kind_set(self, value):
+    from . import maker_terrain
+    maker_terrain.set_kind(self.id_data, self.slot, _TERRAIN_KINDS[value][0])
+
+
+class FRMakerOutdoor(bpy.types.PropertyGroup):
+    """The Outdoor tab's choices (task 0627b). The terrain itself (its heights, paint, slots and pad) is one store on
+    the terrain's collection (``maker_terrain.STORE``), not here."""
+    size: EnumProperty(
+        name="Size", default="MEDIUM",
+        description="How large the ground round the machine is made. Make terrain makes it; you can grow it later",
+        items=[("SMALL", "Small", "120 x 120 m round the machine", 0),
+               ("MEDIUM", "Medium", "250 x 250 m round the machine", 1),
+               ("LARGE", "Large", "500 x 500 m round the machine", 2),
+               ("TYPED", "Typed", "The width and depth typed below", 3)])
+    width: FloatProperty(
+        name="Width", default=250.0, min=10.0, max=20000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How wide (along X) the ground is made when Size is Typed. A very large one is only warned about")
+    depth: FloatProperty(
+        name="Depth", default=250.0, min=10.0, max=20000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How deep (along Y) the ground is made when Size is Typed. A very large one is only warned about")
+    step: EnumProperty(
+        name="Detail", default="0.5",
+        description="How far apart the ground's points are. Finer shows smaller shapes but uses more memory. It is "
+                    "fixed once the terrain is made",
+        items=[("0.25", "0.25 m", "Very fine: small shapes, 4 x the memory of 0.5 m", 0),
+               ("0.5", "0.5 m", "Fine: the usual choice", 1),
+               ("1", "1 m", "Coarse: for large areas", 2),
+               ("2", "2 m", "Very coarse: for very large areas", 3)])
+    brush: EnumProperty(
+        name="Brush", default="RAISE",
+        description="What the brush does where you drag it over the ground",
+        items=[("RAISE", "Raise", "Lifts the ground under the brush", "TRIA_UP", 0),
+               ("LOWER", "Lower", "Lowers the ground under the brush", "TRIA_DOWN", 1),
+               ("SMOOTH", "Smooth", "Evens out bumps and sharp edges", "MOD_SMOOTH", 2),
+               ("FLATTEN", "Flatten", "Makes the ground level at the height where you first press", "MESH_PLANE", 3),
+               ("ROUGHEN", "Roughen", "Adds small random bumps", "MOD_NOISE", 4),
+               ("RESET", "Reset", "Brings the ground back to the machine's floor level", "LOOP_BACK", 5),
+               ("PAINT", "Paint", "Paints the picked ground kind", "BRUSH_DATA", 6),
+               ("ERASE", "Erase", "Takes paint off: back to the first ground kind", "TRASH", 7)])
+    radius: FloatProperty(
+        name="Size", default=8.0, min=0.25, max=200.0, subtype="DISTANCE", unit="LENGTH",
+        description="The brush's radius. [ and ] change it while you paint")
+    strength: FloatProperty(
+        name="Strength", default=0.5, min=0.01, max=1.0, subtype="FACTOR",
+        description="How much each touch of the brush changes the ground")
+    hardness: FloatProperty(
+        name="Hardness", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
+        description="0: a soft brush that fades to its edge. 1: full strength right up to its edge")
+    spacing: FloatProperty(
+        name="Spacing", default=0.25, min=0.05, max=2.0, subtype="FACTOR",
+        description="How far the brush moves between two touches, as a share of its radius: smaller gives a smoother "
+                    "stroke")
+    pressure: BoolProperty(
+        name="Pen pressure", default=True,
+        description="With a drawing pen, pressing harder makes the brush stronger")
+    flatten_typed: BoolProperty(
+        name="Typed height", default=False,
+        description="Flatten to the height typed beside it, instead of the height where you first press")
+    flatten_height: FloatProperty(
+        name="Height", default=0.0, min=-500.0, max=500.0, subtype="DISTANCE", unit="LENGTH",
+        description="The height Flatten makes the ground when Typed height is on (0 = the machine's floor)")
+    slot: IntProperty(
+        name="Ground kind", default=1, min=0, max=7,
+        description="The ground kind Paint puts down (the first one is what Erase gives back)")
+    edge_noise: FloatProperty(
+        name="Ragged edge", default=0.35, min=0.0, max=1.0, subtype="FACTOR",
+        description="How ragged the edge of painted ground is: 0 = a clean round edge")
+    view: EnumProperty(
+        name="View", get=_tr_view_get, set=_tr_view_set,
+        description="How the window's view shows the ground",
+        items=[("3D", "3D", "The ground in 3D, as you turned the view", "VIEW3D", 0),
+               ("MAP", "Map", "A map from above: the ground kinds in colour, hill shading and height lines every 1 m",
+                "IMAGE_DATA", 1),
+               ("CAMERA", "Camera", "Through the scene's camera, as the picture will show it",
+                "CAMERA_DATA", 2)])
+    pad_margin: FloatProperty(
+        name="Pad margin", min=0.0, max=50.0, subtype="DISTANCE", unit="LENGTH",
+        get=_tr_pad_get("margin", 2.0), set=_tr_pad_set("margin"),
+        description="How far the flat pad under the machine reaches beyond the machine on every side")
+    pad_slope: FloatProperty(
+        name="Pad slope", min=0.0, max=100.0, subtype="DISTANCE", unit="LENGTH",
+        get=_tr_pad_get("slope", 6.0), set=_tr_pad_set("slope"),
+        description="Over how many metres the ground blends from the pad back to your own ground")
+    slot_kind: EnumProperty(
+        name="Kind", get=_tr_kind_get, set=_tr_kind_set, items=_TERRAIN_KINDS,
+        description="What the picked ground kind is: its look, its grip for vehicles and what grows on it follow it")
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
-        items=[("OUTDOOR", "Outdoor", "Ground, roads, plants and buildings round the machine (a later update)"),
+        items=[("OUTDOOR", "Outdoor", "The ground round the machine: its shape, its ground kinds and a map (plants, roads and water follow)"),
                ("WORKSHOP", "Workshop", "A workshop or hall round the machine, drawn over your own floor plan")])
     mode: EnumProperty(
         name="Detail", default="SIMPLE", description="How much the window shows",
         items=[("SIMPLE", "Simple", "The steps and their main buttons"),
                ("MORE", "More", "Every setting: numbers for place and turn, the DXF's layers, what was left out")])
     plan: PointerProperty(type=FRPlan)
+    outdoor: PointerProperty(type=FRMakerOutdoor, description="The Outdoor tab's choices (task 0627b)")
     # ---- task 0620a: the workshop (blender/maker_workshop.py) ----
     workshop: StringProperty(
         name="Workshop", default="",
@@ -6478,6 +6627,13 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         items=[("SIMPLE", "Simple", "Fewer things around the machine: renders fastest"),
                ("DETAILED", "Detailed", "More things around the machine and real waves on the sea: more "
                                         "believable, renders a little slower")])
+    env_floor: EnumProperty(
+        name="Floor", default="USED", update=_world_changed,
+        description="The floor of a hall: as in a workshop that is worked in, or as new. Pick Clean for a spotless "
+                    "floor, as in a showroom",
+        items=[("USED", "Used", "Paint worn where people and trucks go, tyre marks, stains near the machines, dust "
+                                "along the walls. Renders about a fifth slower than Clean"),
+               ("CLEAN", "Clean", "A spotless floor, as on the day the hall opened")])
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -6952,12 +7108,13 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
+           FRLiftWrap,                      # task 0604a (before FRLiftLoad, which holds them)
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
-           FRExplodedPart, FRExplodedView, FRInstructions,
-           FRPlanLayer, FRPlan, FRMaker,
+            FRExplodedPart, FRExplodedView, FRInstructions,
+            FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
            FRPlaceSettings, FRSceneSettings)
 
 

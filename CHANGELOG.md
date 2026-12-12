@@ -5,6 +5,85 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.476 – 12 Dec 2026 – Assembly instructions as a PDF (task 0534)
+
+- **Make > Assembly instructions (PDF)…** opens a window of its own: pick a Realistic take-apart view, the camera, the
+  quality and paper size (A4 / A3), one or two steps a page, and whether parts get item numbers. A line shows what
+  you will get ("7 steps · 8 pictures · about N min"); **Make** puts it in the render queue.
+- **The PDF:** page 1 shows the whole assembly with the parts list; each step shows the parts fitted before in their
+  place, the new parts a short way off with trail lines, later parts not shown, and the step's own parts list. Item
+  numbers on the pictures match the lists. Every picture is also saved as a PNG next to the PDF.
+- The project is left exactly as it was: camera, hidden parts, part places and the take-apart view you were showing.
+
+## 0.2.475 – 12 Dec 2026 – Halls: a floor that is worked on, warehouse racks that differ (task 0637)
+
+- **A hall's floor looks used.** New setting **Floor: Used / Clean** in 5 Scene & Render > Background & surroundings
+  (Factory hall, CNC hall, Assembly hall, Warehouse). **Used** is the standard: darker, smoother lanes where people and
+  trucks go, faint forklift tyre tracks along the lanes with a wide turn towards the sides here and there, oil stains,
+  lighter repaired patches, the slab's saw-cut joints with a hairline crack now and then, dust along the walls, and
+  scuffed floor lines. **Clean** gives the floor of before.
+- **The warehouse's racks differ.** The racks are copies of 10 different bays (boxes, wrapped loads, crates, bins, drums,
+  empty pallets); no bay is like the one beside or behind it. Building the hall again takes 0.10 s instead of 0.15 s
+  (4-core test machine).
+- **Render time** (4-core test machine, no graphics card, test crane, 1280 x 720 Preview): 1.15–1.24 x the clean floor;
+  the Assembly hall at 1920 px Final 1.29 x. A close shot in which the floor fills the picture took 1.38 x.
+- **To know:** a project made before this version gets the used floor in its halls at the next build – one click on
+  Clean puts the old floor back. A saved scene or a template does not keep the Floor choice yet.
+- New test tour stop "A used hall floor, racks differ" and PC-check line "Halls: a floor that is worked on, the
+  warehouse from bay copies".
+
+## 0.2.474 – 12 Dec 2026 – The ground round the machine: the Outdoor tab (task 0627b)
+
+- The Surroundings maker has a new tab, **Outdoor**: make a piece of ground round your machine – Small 128 m, Site
+  256 m or Big 512 m, or your own size – with gentle hills that are kept flat where the machine stands.
+- Shape it with brushes: raise, lower, smooth, flatten to a height and noise, dragged on the ground with the mouse.
+  One undo step per stroke.
+- Paint it with up to 8 ground kinds (grass, gravel, sand, asphalt, concrete, mud, rock, soil); snow and wet ground
+  are a weather setting on top.
+- A concrete pad under the machine at one click, and a **Map** view from above, next to 3D and Camera.
+- The ground is saved small: a 256 m site adds about 2–3 MB to the project, and opens again exactly as it was.
+- The ground is left out of the clash check, the Structure list and model updates.
+
+## 0.2.473 – 12 Dec 2026 – Workshop looks: the groundwork (task 0621a)
+
+- A workshop made with the Workshop tab now wears real looks on every face: sandwich panels in RAL 9002 on a concrete
+  plinth, a trapezoid roof in RAL 7016, a concrete floor and silver roller doors in RAL 9006 – the standard look. A
+  low lean-to or shop beside the hall gets its own fitting standard (a flat roof is bitumen).
+- Every wall, roof and floor kind takes any RAL colour; a choice the app cannot read falls back to the standard and
+  says so in one line.
+- New: corner flashings and a drip over the plinth along every wall, and a weather setting – New, Used (standard) or
+  Old – saved with the workshop.
+- This is the groundwork: the detailed materials of each kind follow in the next tasks; today's looks are simple
+  stand-ins in the right colours.
+
+## 0.2.472 – 12 Dec 2026 – The Blender switch (task 0647)
+
+- A two-part switch **Fresing Render | Blender** at the right end of the top bar: the green half shows where you are, a
+  click on the other half shows all of Blender or brings the Fresing window back (the green slides across).
+- It is off at first. Turn it on in **Fresing Settings > Colours > Show the Blender switch**, or tick **I already know
+  Blender** on step 2 of the first start. It never shows in the Client view; on a narrow screen it reads
+  "Fresing | Blender".
+- Switching is quicker on big models (1.8 ms instead of 11.6 ms on an 11,228-part model) and is no longer an undo step
+  of its own: Ctrl+Z after a switch keeps the window you are in.
+- The top bar now shows a change at once, without moving the mouse over it.
+
+## 0.2.471 – 12 Dec 2026 – Your own lifting gear in a plan (task 0607)
+
+- Lifting gear you made with **Make lifting gear** (a spreader, frame or yoke) now shows in 8 Lifting plan > Rigging
+  like the built-in gear: gear kept in this project with "Use once" comes first ("In this project"), then your library.
+- On the hook it is drawn with its own model, its lifting points under the sling legs.
+- The checks get a row "Own gear" with its WLL and each point's share; Hang on the hook refuses when one point would
+  carry more than its own WLL. The plan sheet names the gear, its WLL and the angle limit.
+- When your library has a newer version of gear the project keeps, the panel says so: **Use the new one** swaps it in
+  one step (Ctrl+Z puts the old one back).
+
+## 0.2.470 – 11 Dec 2026 – Slings round a part: the groundwork (task 0604a)
+
+Nothing to see yet: the app can now keep a sling that goes round a part of the load (a pipe, a beam) in the project,
+work out how it hangs, draw it with the sling's own look and keep it through a model update. It can also slide one
+such sling along its part until the load hangs level. The buttons, the picture in the Lifting gear window and the
+clicks on the load follow in the next tasks.
+
 ## 0.2.469 – 11 Dec 2026 – The function list in one file per family (task 0585d2)
 
 Nothing changes for you: the list of the app's functions moved from one 1,600-line file into one file per family

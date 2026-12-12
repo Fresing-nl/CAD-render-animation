@@ -310,6 +310,18 @@ pictures, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`, `tools/ci_r
 counts; the travel-check line (Q1 ★: the workshop listed, default keep) in `blender/travel_check.py` /
 `core/travel_check.py`; CHANGELOG + version (CLAUDE.md 7).
 
+**Lead's review (11 Dec 23:5x) – read first; it overrides the Area line above where they differ:**
+- **Wave 0 (0585a), 0585d1, 0585d2 are on `main`:** no counts any more in `tools/ci_real_app.py` /
+  `ci_check_pccheck.py` – the real-app test declares itself with a `META` header (`"checks"` = the number it
+  reports); the PC-check lines go in `fresing_render/pccheck/lines/scene.py` (next to `maker.plan`), the function
+  entries in `fresing_render/core/functions/<family>.py` (the file of their `family=`); the tour stop in
+  `blender/tour_sets/maker.py` (0619's set). CLAUDE.md section 6 has the rules.
+- **Running beside it:** 0621a (workshop looks API, queued for the claim) – if it merges before your tour stop's
+  pictures, take its looks; if not, the stand-in materials are fine and 0621's later pieces retake. 0627b (Outdoor
+  tab) and 0637 (hall floors) also append to the tour / guide – plain appends, the merge driver settles them.
+- **CI:** GitHub gives ~95 jobs at once tonight (ticket #5132294); one `[full run]`, then
+  `git fetch && git merge origin/main` and `--claim --when-free` in the background (CLAUDE.md 2, step 2).
+
 ### Do
 0. (From 0620a's report) add "maker" to `core/compat.COMPAT_SETS` once the stop builds a workshop.
 1. Tour stop (DESIGN §8): walls from A-WALL + the door from A-DOOR (Q6), pitched roof, lamps, the mill placed; check

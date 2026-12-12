@@ -797,6 +797,44 @@ def scene_hall(ctx):
     return f"rendered in {info['seconds']} s"
 
 
+@line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.475",
+      what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
+           "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "
+           "Floor: Clean gives the floor of before", order=1455)
+def scene_hall_floor(ctx):
+    from ...blender import surroundings
+    from ...core import floor_wear
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+
+    def names():
+        return {m.name for ob in surroundings._objects(scene) if ob[surroundings.TAG] == "floor"
+                for m in ob.data.materials if m is not None}
+
+    _check(s.env_floor == "USED", "a new project's Floor is not on Used")
+    s.env_detail = "DETAILED"
+    t0 = time.time()
+    s.background = "WAREHOUSE"
+    _check(surroundings.root_object() is not None, "the hall was not built")
+    ctx.metric("build the warehouse (Detailed, the first time)", time.time() - t0, "s")
+    worn = surroundings.MAT_PREFIX + floor_wear.USED["floor_concrete"]
+    _check(worn in names(), f"the used floor's material is not on the floor: {sorted(names())}")
+    racks = [ob for ob in surroundings._objects(scene) if ": rack " in ob.name]
+    meshes = {ob.data.name for ob in racks}
+    _check(len(racks) > 20, f"only {len(racks)} rack pieces stand in the warehouse")
+    _check(len(meshes) <= 11, f"the racks have {len(meshes)} meshes: they are not copies of a few bays")
+    _small_output(s)
+    info = _cpu_still(ctx, scene, "hall_floor", "Warehouse, Floor: Used (processor, draft)", model_check=False)
+    s.env_floor = "CLEAN"
+    t0 = time.time()
+    _check(surroundings.MAT_PREFIX + "floor_concrete" in names() and worn not in names(),
+           f"Floor: Clean does not give the clean floor: {sorted(names())}")
+    s.env_floor = "USED"
+    ctx.metric("build the warehouse again (Floor: Used)", time.time() - t0, "s")
+    _check(worn in names(), "back on Used the floor stays clean")
+    return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
+
+
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
       what="Every prop beside the crane and three people in other poses and clothes (task 0155): all on the floor, "
            "detailed near the camera and light far away, rendered small (processor, draft)", order=1460)
@@ -1531,7 +1569,7 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
-@line("make.instructions", "Assembly instructions (PDF)", "0.2.469",
+@line("make.instructions", "Assembly instructions (PDF)", "0.2.476",
       what="Make > Assembly instructions (PDF)… on the spindle unit's Realistic take-apart: 7 steps (step 6 the cover "
            "with its four screws), a small picture per step on the processor, the PDF read back (pages, pictures, "
            "the steps' titles), the project as it was before; a picture of step 6", order=2555)
@@ -1674,3 +1712,67 @@ def maker_plan(ctx):
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "maker_plan", "Floor plan under the test mill (processor, draft)", model_check=False)
     return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
+
+
+@line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
+      "0.2.474",
+      what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
+           "flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke "
+           "dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and "
+           "opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green "
+           "hills with the painted patches", order=2580)
+def maker_terrain(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_map, maker_terrain as M, ops_maker_terrain as O, render
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "terrain_make"), "the Outdoor tab's Make terrain button is missing")
+    t0 = _time.perf_counter()
+    t = M.set_up_test(scene)
+    ctx.metric("terrain.make", _time.perf_counter() - t0, "s")
+    note = M.check_text(scene)
+    _check(not M.pad_off(scene), "the crane stands off its pad right after the terrain was made")
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    path = [(cx + 20.0 + 0.5 * i, cy - 20.0 + 0.25 * i) for i in range(40)]
+    v0 = t.version
+    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
+    _check(dabs > 3 and M.current(scene).version > v0, f"the raise stroke made {dabs} touches and changed nothing")
+    ctx.metric("terrain.raise_touch", per, "ms")
+    ctx.metric("terrain.raise_touch_max", worst, "ms")
+    pd, pper, _w = O.timed_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT",
+                                  radius=5.0, strength=1.0)
+    _check(pd > 3, f"the paint stroke made {pd} touches")
+    ctx.metric("terrain.paint_touch", pper, "ms")
+    maker_map.refresh(scene)
+    pic = maker_map.picture(scene)
+    _check(pic is not None and pic.shape[:2] == M.current(scene).shape, "the Map view made no picture of the ground")
+    base = M.current(scene).base.copy()
+    paint = M.current(scene).paint.copy()
+    blend = os.path.join(ctx.work, "maker_terrain.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("terrain.project", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    back = M.current(scene)
+    _check(back is not None, "the terrain did not come back when the project was opened again")
+    _check(np.array_equal(back.base, base), "the ground's heights differ after saving and opening the project")
+    _check(float(np.abs(back.paint - paint).max()) <= 1.0 / 255.0 + 1e-6,
+           "the painted ground kinds differ after saving and opening the project")
+    _check(all(len(ob.data.vertices) for ob in M.tiles(scene)), "a tile of the ground is empty after opening")
+    s = scene.fresing
+    pts = np.array([(cx - 30.0, cy - 30.0, 0.0), (cx + 30.0, cy + 30.0, 0.0), (cx - 30.0, cy + 30.0, 6.0),
+                    (cx + 30.0, cy - 30.0, 6.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check terrain", points=pts)
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "maker_terrain.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "maker_terrain", "The ground round the test crane (processor, draft)", model_check=False)
+    return (f"{note}; a raise touch {per:.1f} ms with its tiles (paint {pper:.1f} ms); project {size:.1f} MB; "
+            f"render {info['seconds']} s")

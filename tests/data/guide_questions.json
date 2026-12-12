@@ -90,9 +90,15 @@
  ["job cards", ["job-cards"]],
  ["screws turn out", ["unscrew-fasteners"]],
  ["floor plan", ["surroundings-maker"]],
+ ["landscape round the machine", ["outdoor-terrain"]],
+ ["make hills", ["outdoor-terrain", "terrain-brushes"]],
+ ["paint gravel on the ground", ["terrain-paint"]],
+ ["height lines map", ["terrain-map"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],
  ["crane in the hall", ["overhead-crane"]],
  ["step sheets for the fitter", ["assembly-instructions"]],
- ["assembly instructions", ["assembly-instructions"]]
+ ["assembly instructions", ["assembly-instructions"]],
+ ["blender button top right", ["blender-switch"]],
+ ["dirty floor in the hall", ["hall-floor"]]
 ]
