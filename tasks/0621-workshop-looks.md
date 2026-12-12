@@ -285,7 +285,12 @@ against these, 2 runs x 3 renders each, gated – gave **real / stub = 0.85 – 
 Between runs of the *same* scene the ratio moved ±0.15 (stubs alone: 0.96 – 1.35). So: the opening looks cost nothing
 measurable; the ≤ 1.3 x rule holds within the noise.
 
-**Pictures** (`tasks/0621/img/0621d/`, 2560 px, 64 samples, denoised; 100 % crops `*_crop.jpg`): PICTURES
+**Pictures** (`tasks/0621/img/0621d/`, hall set, weather Used, 2560 x 1440, 64 samples, denoised;
+4.3–8.4 min each on the 4-core web machine, Cycles CPU; 100 % crops `*_crop.jpg`): `corner` (roller door far and the
+shop's sectional door), `roller_in` (the close shot of a roller door from inside), `sectional_out`, `door_out`,
+`window_out`, `column` (a column's foot and its plate beside a roller door), `in_shop`. Made with
+`tasks/0621/openings_sheet.py --sets hall --cams corner,roller_in,sectional_out,door_out,window_out,column,in_shop
+--res 2560 --samples 64`.
 
 **What still does not look real**
 - The sectional door shows a bright line where two panels meet seen from inside – daylight through the 8 mm gap of
