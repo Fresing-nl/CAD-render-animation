@@ -1,6 +1,6 @@
 # 0661 – White screen for minutes: importing a model into a crane project, and making it the load
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0661-import-freeze`
+**Who:** worker · **Status:** running · **Branch:** `task/0661-import-freeze`
 **Started by:** lead, 12 Dec 2026 17:3x (owner's report on 0.2.492, his PC) · **Model:** Opus · effort High
 **Area:** findings first – then the file(s) the cause is in. Likely candidates: `blender/handlers.py` (load / depsgraph
 handlers after an import), `blender/lifting_zones.py` / `lifting_path.py` / `lifting_plan.live_outlines` (clearance and
