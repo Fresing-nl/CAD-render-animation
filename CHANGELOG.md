@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.495 – 12 Dec 2026 – Workshop floors worn where people and trucks go (task 0621e)
+
+- In a workshop made with the **Workshop** tab, the **floors** (concrete, grey and green epoxy) are now used floors:
+  worn and darker in lanes from every door a truck or a person comes through (none from a window), in an aisle along
+  each room a truck drives into, most of all just inside the doors, with dirt carried in at the doors, tyre marks along
+  the truck lanes, dust along every wall, oil stains near the walls and columns, saw-cut joints and cracks. The epoxy is
+  worn through to the concrete in the lanes. It is the same floor as the halls' **Floor: Used**, but it follows your
+  workshop's own doors and rooms – move a door and its lane moves with it. New / Used / Old make it less or more worn.
+- The one-click halls' floors look exactly as before.
+
 ## 0.2.494 – 12 Dec 2026 – Workshop roofs that look real (task 0621c)
 
 - In a workshop made with the **Workshop** tab, **sheet roofs** (the standard anthracite trapezoid, roof sandwich
