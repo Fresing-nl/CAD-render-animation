@@ -103,12 +103,65 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 12 Dec 2026 (one session, no subagents – the work was one shared helper and
+many one-line label changes; the independent check of typing is the real-app test).
 
 **What changed:**
+- **One helper** `blender/units_fields.py`: `twin(cls, key, kind, stored)` adds two unsaved FloatProperty twins with
+  get / set over the stored setting before the class is registered (`<key>_u` with the stored precision, `<key>_u_i`
+  with imperial decimals – no fewer than the stored precision shows); `prop(layout, owner, key, text=)` draws the right
+  one with the unit in the label ("Water depth (ft)"); `label`, `unit_word`, `typed_number` / `show_number` for the
+  modals. The factor comes from the new `core/units.field_unit(kind, stored, choice)`: **while the user's unit for a
+  kind is Metric's standard, a field keeps its stored unit** (Metric users see exactly what they saw before: m, mm,
+  m/min, t …); ft+in shows as decimal ft (distances) or inches (sizes).
+- **What became what:** `tasks/0536d/fields.md` – 66 settings in 25 classes (distances, sizes, mass, force, speed, feed,
+  turning, acceleration, angle, sea speed) and the list of what stays. 0531's hand-made twins (`_shown_get` /
+  `_shown_set`) are gone; their 5 names (`sea_depth_m`, `sea_layback_m`, `sea_laid_m`, `mbr_m`) are kept as twin names.
+- `core/offshore_units.py` is a thin caller of `core/units.py` (no own factors any more).
+- **Modals:** Place (Move: the size unit, Turn: °) and Exploded views read typed numbers in the user's unit and take a
+  comma or a point alike; the hint names the unit.
+- **Stored data unchanged:** no stored setting changed; twins are skipped by `compat.saved_fields()`; `fields.json`
+  lost only the 5 derived lines of 0531's old twins (they were never choices).
+- The highlight (lessons, Show me, the function list) takes a twin for its stored setting (`units_fields.KEY_OF`): the
+  function list keeps naming `hs`, `mbr`, `clearance_m`.
+- Guide: Units – "Which fields follow your units" (short); `SEARCH-WORDS.md` #units row: "unit in brackets, in my units".
+  Units' tip text: number fields want a point ("2,5" in a number field reads 2 + 5).
+- `core/functions` scanner and `tools/tooltip_report.py` read `UF.prop(layout, owner, "key")`; `functions_dump.json`
+  follows (sea_bends: `mbr`, "Min. bend").
+- No PC-check line, tour stop or function entry: no new function – existing rows show other units.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, Blender 5.2.3):
+- **Typing (step 1, real Blender under xvfb, `tasks/0536d/real_typing.py`, results `real_typing_result.txt`):** Blender's
+  length field (Metric/mm): "2,5" → 0.007 m (read as 2 + 5 mm), "2 ft 6 in" → 0.762 m, "100 mm" → 0.1 m, "5/2" works;
+  Imperial/in: "2.5" → 0.0635 m, "2,5" → 0.1778 m. A shown field (no unit): "2,5" → 7 (Metric) / 7 ft (Imperial),
+  "2.5" in Imperial → 0.762 m, "5/2" works, "2 ft 6 in" / "100 mm" / "1 500" are refused and the value is kept. So: the
+  shown field takes plain numbers in the unit its label names; Blender's own fields stay for part-scale sizes.
+- **Speed:** 20 shown fields read as a panel draws them (twin + label): +0.03 ms a draw, Metric and Imperial
+  (`tasks/0536d/speed.py`, bpy module). A units switch on 11,228 objects (0536b's `measure_switch.py`): 74 / 65 / 63 ms
+  (first with warm-up; 0536b measured 57–68) – the twins add nothing to a switch (nothing stored changes).
+- Tests: `tests/test_units_fields.py` (83: per kind a round trip Metric / Imperial / comma / comma-imperial, metric
+  factors exactly 1, twins read / write the stored setting, Imperial water depth 100 ft = 30.48 m, labels, every twin
+  has a tooltip, twins not saved / not in `fields.json`, a panel draws the twin, modal typing, the highlight);
+  `test_offshore_units.py` rewritten for the real factors. Real app: **`tools/ui_test_units_fields.py` 12/12** (Imperial
+  → Water depth (ft) clicked, typed 100 + Return → 30.48 m stored, Ctrl+Z → 20 m, Metric back); `ui_test_sea.py`
+  passes again with the highlight fix.
+- Runs: RUNS_LINE
 
 **Open points / follow-up tasks:**
+- The "speed" kind's Imperial unit is mph (wind / vehicles): a cable speed of 10 m/min shows as 0.373 mph. A sea / cable
+  user may want ft/min – a preset question for the owner (Settings > Units can pick ft/min per kind today).
+- A twin's decimals are fixed per unit system (stored precision in Metric, imperial decimals otherwise); the comma
+  choice's decimals and own presets' decimals do not change a field's decimals (texts do).
+- Number fields (Blender's and shown) want a point: "2,5" reads as 2 + 5. Said in the Units tip and the guide; Place
+  and Exploded views take both.
+- Not done (named in `fields.md`): the lifting and terrain operators' dialog fields (form windows need their own twin
+  path), the workshop maker's fields (lanes 0621 / 0622), angular CNC rates (no kind).
 
 **Owner's check:**
+1. Fresing > Units ▸ **Imperial**.
+2. 5 Scene & Render > Background & surroundings: Background **Sea**. The rows read "Water depth (ft)", "Water level
+   (ft)", "Height Hs (ft)" … with feet values.
+3. Click the Water depth number, type **100**, press Enter: it shows 100. Fresing > Units ▸ **Metric**: it shows 30.5 m.
+4. Ctrl+Z: the old depth comes back.
+5. 2 Structure > Place: click a part, **Move with mouse**, type **2,5**: the line at the bottom reads 2.5 with the unit
+   (mm in Metric, in in Imperial); Esc puts it back.
