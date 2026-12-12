@@ -260,7 +260,7 @@ The canvas (0604b), the click (0604c).
 
 ## 0604e – Slings round a part W3 P4: Hang on the hook, Rigging and the plan
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0604e-slings-n1dpij`
+**Who:** worker · **Status:** done (12 Dec, 0.2.487) · **Branch:** `claude/task-0604e-slings-n1dpij`
 **Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `blender/ui_lifting.py` (Rigging's list block
 only), `core/lifting_sheet.py`, their tests.
 
@@ -290,7 +290,7 @@ riding with the lift path – and the plan lists them with their hitch.
 ### Not in this task
 The window (0604c, 0604d).
 
-### Report (0604e – 12 Dec 2026)
+### Report (0604e – done 12 Dec 2026, 0.2.487)
 
 **What changed**
 - **`blender/lifting_rig.py`** – a set with "Round a part" ends hangs by **`_solve_wraps`**: 0602's
@@ -330,7 +330,7 @@ the plan's gear list before and after the hang; Rigging's panel drawn on a stand
 The tests of every file touched passed locally (172 + 7; one drag-timing test failed under 4 parallel workers and
 passed alone).
 
-**Runs:** (filled in at the merge)
+**Runs:** 2 on GitHub – the `[full run]` (red only in `test_lead_bars.py`, the lead motions, outside this task: that one job re-run green) and the catch-up after merging `main` (green). Version **0.2.487**; `main` moved by the queue file before the fast-forward (merged once more, no run); the release published and offered.
 
 **Open points**
 - The drawn loop round the hook is near the hook's point, not seated on the hook's own bowl (0604a's open point:
