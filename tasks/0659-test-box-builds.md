@@ -198,7 +198,7 @@ The box's workflow and its archive folder on the box (0659d), `tools/ci_status.p
 
 ## 0659c – The 100k ship in PC check Stress (for the box's Sundays)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0659c-stress-ship`
+**Who:** worker · **Status:** done · **Branch:** `task/0659c-stress-ship`
 **Model:** Opus · effort Medium · **Area:** new `fresing_render/pccheck/stress_ship.py`, `fresing_render/pccheck/stress.py`
 (a size choice read from an environment variable; the model maker), tests, guide (PC check section, two lines),
 CHANGELOG; **one term in `core.Run.key`** (`pccheck/core.py` ~line 143 – 0659b's file: only that property, whoever
@@ -258,6 +258,41 @@ The box's workflow (0659d), `pccheck/runner.py` (0659a), `pccheck/core.py` / `ni
 lines' behaviour on the normal stress model, a PC-check UI choice for the ship (later, if the owner wants it).
 
 ### Report
+
+**Done (12 Dec 2026), version 0.2.504.** Runs: 4 runs of the branch: the first `[full run]` red on two frozen lists (the colour inventory and the PC check dump – both fixed); the second green after re-running only two timing pieces outside this task (`test_lifting_path_app` drag 4 times, `test_drum_side_0409_independent` once); the merge run (full: main brought a shared file) green after re-running one piece that timed out in files this task did not touch; then a merge of the task list only (no run) and main's docs run.
+
+- **What changed.** `pccheck/stress_ship.py` = 0465's generator (loads `stress_scene.py`'s makers by path, sizes
+  tiny / 11k / 25k / 50k / 100k / 100k-simple, `--count`, `--revision B`, `--json`, the joint sheet). **Names made
+  neutral** (the study's ship carried a cable-lay spread – the reason 0552 left it uncommitted): "WORK VESSEL WV-130",
+  deck turntable + ballast ring, track drives with clamps, roller line, stern wheel, stern gantry, a transfer hose; no
+  cable-lay word anywhere – `tests/test_stress_ship.py` refuses the private equipment words in the maker's source, its
+  part names, the STEP's products and the joint sheet (lead: please glance at it once). New size `tiny` (2,863 placed /
+  511 unique) for tests. `pccheck/stress.py`: `FRESING_PCCHECK_STRESS_MODEL` = stress · ship-25k · ship-100k (a wrong
+  name stops the run with one line); `core.Run.key` got one term (`stress+ship-100k`, `+-small` in the small form) –
+  read from a `stress_model` attribute the Stress wrapper sets on the run, nothing else in `core.py`.
+- **The 29 lines on the ship:** all run (no line needs a part the ship lacks; `_animation` adds the ship's turntable,
+  gantry, wheel and clamp joints from its joint sheet when they are there). Limits: lines 0465 ran take its 25k / 100k
+  web-machine times (expected = 0.8 x, limit 1.5 x – `stress.SHIP_MEASURED`); the newer ones the stress model's numbers
+  x the part count (2.5 / 9; graphics-card lines 1.3 / 2). Every expected time says "expected on a 6-core / 32 GB PC –
+  the box will measure them". Whole run: ~71 min expected for 100k, ~18 for 25k.
+- **Memory guard:** before the model is made, free memory (Windows `GlobalMemoryStatusEx`, Linux `MemAvailable`) below
+  20 GB (100k) / 9 GB (25k) stops the run with one plain line. Windows code reviewed by an independent subagent: no
+  faults.
+- **Kept model:** `<import cache>/pccheck_models/ship-<size>-<rev>-<hash>/` (hash of the maker, `stress_scene.py` and
+  `geom.py`); an older folder of the same size is deleted, a half-made one never used.
+- **Measured on the web machine** (4 cores, 16 GB, no graphics card): making the 100k ship **96 s** (98,933 placed /
+  7,628 unique, 379 MB STEP, 12 joints). **25k Stress: 15.4 min**, 28 OK + 1 skipped (orbit: no window) – make 35.5 s,
+  import Draft 60.9 s / Normal 91.3 s, Build 29.4 s (89.5 ms a frame), drag 96 ms a step, clash check 123 s (37
+  clashes), model update 129 s (3,216 of 3,239 reused); only Solid view went over its limit (software drawing). The
+  tiny ship: 29 lines, 28 OK + 1 skipped, 194 s. The 100k Stress run was not tried (the 16 GB machine is known to run
+  out at the update).
+- **Tests:** `tests/test_stress_ship.py` (17: counts per size, the word check, a tiny A/B build, the choice, keys and
+  history, limits, memory guard, the kept model); real-app `tools/ui_test_stress_ship.py` (9 checks: a ship Stress run
+  starts, reads the joint sheet, runs model / import / build, and a second run uses the kept model). GitHub makes only
+  the tiny ship. Guide: one paragraph under PC check Stress. CLAUDE.md section 3 names the three Stress files.
+- **Open:** the limits are first guesses until the box measures them (0659d). Two timing tests outside this task
+  (`test_lifting_path_app` drag, `test_drum_side_0409_independent` wind speed) missed their limits by 1–4 % on busy
+  runners on this branch.
 
 ---
 
