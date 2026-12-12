@@ -202,6 +202,9 @@ CLASSES = (FRScreen, FRScreenSettings)
 
 
 def register():
+    import os
+    if os.environ.get("CI"):                 # DIAGNOSTIC (task 0579b0, not for main): is the Blender switch's red from here?
+        return
     for c in CLASSES:
         bpy.utils.register_class(c)
     bpy.types.Mesh.fresing_screens = CollectionProperty(type=FRScreen)
@@ -211,6 +214,9 @@ def register():
 
 
 def unregister():
+    import os
+    if os.environ.get("CI"):
+        return
     uninstall()
     for owner, attr in ((bpy.types.Scene, "fresing_screen"), (bpy.types.Object, "fresing_screens"),
                         (bpy.types.Mesh, "fresing_screens")):
