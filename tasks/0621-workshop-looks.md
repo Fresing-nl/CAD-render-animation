@@ -198,7 +198,7 @@ panel liner, flashings and the concrete plinth that pass "must look real" in a c
 
 ## 0621c – Workshop looks P2: roofs, roof lights, gutters
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621c-d4t9ty` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done (0.2.494) · **Branch:** `claude/workshop-looks-0621c-d4t9ty` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_roofs.py` only (+ `tests/test_maker_looks_roofs.py`).
 
 ### Goal
@@ -214,7 +214,7 @@ let the day in, gutters and ridge caps – real from the yard, from a drone view
 ### Do / Done when
 As 0621b, cameras `roof`, `in`, `out`.
 
-### Report (0621c)
+### Report (0621c – done, 0.2.494)
 
 **What changed** – `blender/maker_looks_roofs.py` only (the stubs replaced), + `tests/test_maker_looks_roofs.py` (8
 tests, bpy) and `tasks/0621c/roof_shots.py` (three roof cameras on top of 0621a's `look_sheet.py`, which is unchanged:
@@ -274,7 +274,9 @@ roof light lets shadow rays through; the liner's white ≤ 0.74; ≤ 4 noises an
 reaches the roof. 0621a's `test_maker_looks.py` / `test_workshop_looks.py` still pass (40).
 
 **Runs:** two `[full run]`s – the first was replaced 10 min after its push by the zinc / fibre-cement fix (my mistake:
-I pushed before looking at the big pictures).
+I pushed before looking at the big pictures); the second green in 86 min (GitHub ran ~7 jobs at a time). Queue: claimed
+at once (empty queue). Catch-up after merging `main` (0621d's 0.2.493 among it): mode full, green in 11 min. Then a
+merge of `main`'s task-file commits and the fast-forward.
 
 **Subagents:** none.
 
