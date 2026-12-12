@@ -441,7 +441,7 @@
   {
    "id": "lifting.multi_sheet",
    "title": "Multi-crane lift: one plan sheet per crane, the combined sheet, the drawings per event",
-   "since": "0.2.492",
+   "since": "0.2.502",
    "modes": [
     "full"
    ],

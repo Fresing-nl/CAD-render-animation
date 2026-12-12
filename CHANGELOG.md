@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.502 – 12 Dec 2026 – Plan sheets for a multi-crane lift (task 0612)
+
+- **Plan sheet (PDF)…** on a load lifted by two or three cranes together now writes **one sheet per crane** and **one
+  combined sheet**. A crane's sheet shows its share of the load along the lift's slider, its use of the chart with the
+  tandem limit as a red line (red above it) and who entered it, its rope off plumb, and each check's worst moment.
+  When no tandem limit is entered for a crane, its sheet says "not entered" and that it cannot be signed.
+- The **combined sheet** shows every crane's share on one chart with the hand-over band, the distance between the
+  cranes, the events under the names you gave them, "Lift directed by: ____" and the sign-off boxes – then a plan
+  and a side view at every event.
+- **Drawings (DXF)…** writes the plan and side view of every event as DXF files. Nothing is saved in the project.
+
 ## 0.2.501 – 12 Dec 2026 – Lifting texts in your units (task 0536e)
 
 - **Every lifting number you read follows your units** (Fresing menu > Units): check rows, warnings, the readout, the

@@ -484,7 +484,7 @@ def lifting_multi_slider(ctx):
 
 
 @line("lifting.multi_sheet", "Multi-crane lift: one plan sheet per crane, the combined sheet, the drawings per event",
-      "0.2.492", what="0610's lift (two AT-100s, a 12 t beam) proposed: Plan sheet (PDF) on its load writes one PDF per "
+      "0.2.502", what="0610's lift (two AT-100s, a 12 t beam) proposed: Plan sheet (PDF) on its load writes one PDF per "
            "crane ('Crane k of n', the tandem limit 'entered by', the worst-moments table) and the combined PDF (every "
            "share on one chart, the events, 'Lift directed by', then one drawing page per event); Drawings (DXF) one "
            "plan and one side view per event that read back with both cranes and the load; nothing in the project "
