@@ -336,6 +336,18 @@ app (test_decals_a, a screen with the test video, default side-panel width): not
 - A part whose screen is "Only this copy" and whose object is removed by Remove leaves the screen's mesh / material /
   movie as orphan data until the next save (Blender drops them) – the same as decals.
 
+**Merged with 0579b2 / b3:** both merged before this branch; the box now shows their buttons (Screens…, Add video… /
+Use another…, Make a lighter copy). The first catch-up showed that the Screens… button's icon `WINDOW_NEW` is no
+Blender icon (a Python error in two real-app tests, only once 0579b2's window was registered) – now `WINDOW`; every icon
+of the two files checked against Blender's list.
+
+**Runs:** 5 – `[full run]` 48982405837 red (fields.json fold ids, the colour list, a panel without a function entry),
+`[full run]` 48990581538 red (the Client view's list named Screens), `[full run]` e63fe7b green (87 min, GitHub busy);
+after the claim (0.2.498): merge + version e2f1023 red (the icon), 49012491462 red in one piece – the
+lessons' Ctrl+Z after Build (`ui_test_lesson_independent.py`, 32/38) – which passed 38/38 on the web machine on the same
+commit and green on a re-run of that job (a timing flake, not this change). Fast-forward of `main` to 8ea03ba (a merge
+of task-list commits on top of the green commit), claim given back after `main` had it.
+
 ### 0579b2 – the Screens window
 
 **Chat / date:** Claude Code on the web, 12 Dec 2026. No version raised (nothing reaches the owner before 0579b4:
