@@ -9496,6 +9496,14 @@ with yet. A *slow* or *failed* step is where the app needs work; the lead turns 
 (**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
 renders (**F12 pictures/s**), which are much slower than turning the view – do not read it as the view's speed.
 
+**Stress on a whole ship (by hand, about 1 to 1.5 hours, needs 32 GB).** Stress can run on a made-up 130 m work vessel
+of about 100,000 parts instead of the topside: in Windows search type **environment variables**, open **Edit
+environment variables for your account**, click **New…**, name **FRESING_PCCHECK_STRESS_MODEL**, value **ship-100k**
+(or **ship-25k** for a quicker look, about 25,000 parts), **OK**, **OK** – then double-click **PC check (stress)** in the
+app's Tools folder. The ship is made once (a few minutes) and kept for the next run; its runs are compared only with
+earlier ship runs, and a PC with too little free memory gets one line saying so instead of running out. Delete the
+variable again afterwards (same window, **Delete**) to get the normal Stress check back.
+
 **With your own model (optional).** Drag a STEP file onto **PC check (quick)** in the app's Tools folder,
 or in **Fresing > Tools and checks > PC check…** tick **Also test my own STEP file** and pick it (the
 model of the open project is filled in already). The check then also measures your model: import time,

@@ -141,8 +141,10 @@ class Run:
 
     @property
     def key(self) -> str:
-        """Runs of the same key are compared: same mode, and with an own model the same file."""
-        return self.mode + (f"+own-{self.model_tag}" if self.own_model else "")
+        """Runs of the same key are compared: same mode, and with an own model the same file; a Stress run on another
+        model than the stress model (task 0659c: ``stress_model`` = "ship-100k", set by ``stress.py``) its own key."""
+        return (self.mode + (f"+{self.stress_model}" if getattr(self, "stress_model", "") else "")
+                + (f"+own-{self.model_tag}" if self.own_model else ""))
 
     def counts(self) -> dict:
         c = {OK: 0, FAILED: 0, SKIPPED: 0}
