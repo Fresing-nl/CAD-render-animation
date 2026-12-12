@@ -221,6 +221,7 @@ PLACES = {
     "fresing_render/pccheck/orbit_child.py": row("Stress orbit: reads ONE framebuffer pixel (fb.read_color, l.87) only to make the card finish drawing; plain bpy/gpu",
         "n/a", "no", FINE, "The pixel's value is never judged: not theme dependent."),
     "fresing_render/pccheck/stress_scene.py": row("Stress scene part colours (STEEL, GREY ... RED)", "n/a", "no", OUT_, "Model colours."),
+    "fresing_render/pccheck/stress_ship.py": row("Stress ship part colours (HULL, WHITE, WOOD, RUBBER)", "n/a", "no", OUT_, "Model colours."),
     "fresing_render/pccheck/heavy_welds.py": row("Heavy welds scene colours", "n/a", "no", OUT_, "Model colours."),
     "fresing_render/pccheck/assets_test_pack.py": row("Test pack pixels", "n/a", "no", OUT_, "Test content."),
     # --- prep 0549a, 10 Dec 2026: files that came after the study ------------------------------------------------------

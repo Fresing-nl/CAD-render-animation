@@ -4919,7 +4919,7 @@
    "not_shown": "Anything about your own models: it is made up and deleted afterwards",
    "limit": 120,
    "fn": "stress_model",
-   "code": "87806d60aaa12bfe"
+   "code": "13ed46b279b24d4d"
   },
   {
    "id": "stress.import_draft",
@@ -5063,7 +5063,7 @@
    "not_shown": "The fill's slide on your screen (the Full line app.switch counts its frames)",
    "limit": 10,
    "fn": "stress_switch",
-   "code": "3dc6ac30390e6244"
+   "code": "6a143393b7a0fe98"
   },
   {
    "id": "stress.solid",
@@ -5189,7 +5189,7 @@
    "not_shown": "Drawing the view and rendering (the sea's look is the same)",
    "limit": 45,
    "fn": "stress_sea",
-   "code": "fed23d4850421594"
+   "code": "27a6e295ef7b5c3e"
   },
   {
    "id": "stress.drag",
@@ -5279,7 +5279,7 @@
    "not_shown": "Blender's own drawing of the menu",
    "limit": 15,
    "fn": "stress_find_in",
-   "code": "5f8c1f460ff64372"
+   "code": "8a6ef08294dfedbe"
   },
   {
    "id": "stress.clash",
@@ -5423,7 +5423,7 @@
    "not_shown": "An update where most parts changed (about a fresh import)",
    "limit": 150,
    "fn": "stress_update",
-   "code": "2cca272db85d793e"
+   "code": "c2bad05e0e34b573"
   }
  ],
  "names": [
