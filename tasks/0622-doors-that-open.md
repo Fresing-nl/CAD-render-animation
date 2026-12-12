@@ -177,7 +177,7 @@ sliding gate and a sectional picked – rows laid out, greyed rows readable (pic
 
 **Open points:** 0622d – the "Open the doors" button row and the guide's door rows. 0622c – unchanged.
 
-**Runs** (0.2.492): one `[full run]` green after re-running one piece (`test_drum_side_0409_independent` speed box, 1.61 s vs 1.5 s – a slow runner, not doors; GitHub queued the run ~40 min for runners); claimed 0.2.492 at once from the queue; catch-up after merging `main` (0622c in).
+**Runs** (0.2.492, released 12 Dec): one `[full run]` green after re-running one piece; the catch-up after merging `main` (0622c in) ran full, red once on the same piece, green on re-running it. That piece is `test_drum_side_0409_independent::test_wind_speed_ten_layers_twenty_turns[LEBUS]` – a 1.5 s time box, 1.55–1.61 s on two slow runners, nothing to do with doors. **Lead:** that box is flaky on GitHub; worth a small follow-up in its lane. Claim taken at once from the queue, fast-forward checked, then unclaimed.
 
 ---
 
