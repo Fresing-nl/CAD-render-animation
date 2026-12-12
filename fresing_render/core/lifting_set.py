@@ -446,14 +446,31 @@ def _group_data(node: dict, groups=None) -> dict | None:
     return None
 
 
+def position_row(node: dict, d) -> dict | None:
+    """Task 0607: the row of the position a spreader node names (``position``: 0 = the first) in its item's data
+    (``rigging.positions``, format 1.1), or None – no key, an item without positions, or a position it does not have
+    (the item's own ``rigging.position`` then counts, as an older app reads it)."""
+    at = node.get("position")
+    if not isinstance(at, int) or isinstance(at, bool) or not isinstance(d, dict):
+        return None
+    rows = (d.get("rigging") or {}).get("positions")
+    if isinstance(rows, list) and 0 <= at < len(rows) and isinstance(rows[at], dict):
+        return rows[at]
+    return None
+
+
 def spreader_bottom(node: dict, lookup=None) -> list:
-    """A spreader node's bottom padeyes [x, y, z] (m, its own frame): its own, else its library item's."""
+    """A spreader node's bottom padeyes [x, y, z] (m, its own frame): its own, else its library item's (task 0607: the
+    position the node names, else the item's position in use)."""
     b = node.get("bottom")
     if isinstance(b, list) and b:
         return b
     if node.get("ref"):
         d = (lookup or default_lookup)(node["ref"])
         if isinstance(d, dict):
+            row = position_row(node, d)
+            if row is not None and isinstance(row.get("bottom"), list) and row["bottom"]:
+                return list(row["bottom"])
             return list((d.get("rigging") or {}).get("bottom") or [])
     return []
 
@@ -652,6 +669,28 @@ def _gear():
     return LG
 
 
+def _own_wll(x) -> bool:
+    from . import lifting_library as LL
+    return LL._own_num(x) and float(x) > 0
+
+
+def chain_lookup(*lookups):
+    """Task 0607: one lookup from several – the first that knows a ref answers (the app: the project's own copies →
+    the user's library → the built-ins and the catalogue). A lookup that fails is passed over."""
+    found = [f for f in lookups if f is not None]
+
+    def look(ref):
+        for f in found:
+            try:
+                d = f(ref)
+            except Exception:  # noqa: BLE001 – a library that cannot be read: the next one
+                d = None
+            if d is not None:
+                return d
+        return None
+    return look
+
+
 def default_lookup(ref: str):
     """A library item's data by its path ("builtin:<class>"): the built-ins and the catalogue of task 0479."""
     LG = _gear()
@@ -686,6 +725,11 @@ def numbers(node: dict, lookup=None) -> Numbers:
         if d is None:
             return Numbers(problems=[f"'{node['ref']}' is not in the library: pick the item again."])
         base = _item_numbers(d)
+        row = position_row(node, d) if k == "spreader" else None
+        if row is not None and _own_wll(row.get("wll")):        # task 0607: the WLL of the position in use
+            from . import lifting
+            from . import lifting_library as LL
+            base["wll"] = float(row["wll"]) * lifting.MASS_UNITS[LL.units_of(d)[0]] / 1000.0
     d = {**base, **{x: node[x] for x in node if x not in ("id", "kind", "ref", "pos", "name", "group")}}
     out = Numbers()
     try:

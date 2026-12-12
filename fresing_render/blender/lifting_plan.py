@@ -365,7 +365,8 @@ def gear_of(load):
             return None
         got = GW._load_input(load)
         kg, angles = got if got is not None else (None, 30.0)
-        return GL.gear(g, angles=angles, load_kg=kg)
+        from . import lifting_rig as RG
+        return GL.gear(g, angles=angles, load_kg=kg, lookup=RG.lookup())   # task 0607
     except Exception:  # noqa: BLE001 – the sheet still prints, with the old words
         return None
 

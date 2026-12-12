@@ -887,6 +887,8 @@ def forget() -> None:
         lifting_path.forget()
         from . import lifting_zones             # task 0349: the clearance and the drawing with them
         lifting_zones.forget()
+        from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
+        lifting_wrap.forget()
     except ImportError:
         pass
     _READ.clear()
@@ -1219,7 +1221,8 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
             notes.append(f"Lifting load '{ld.name}': {len(gone)} of its parts are gone in the new revision ("
                          + ", ".join(gone[:5]) + (" …" if len(gone) > 5 else "") + ")"
                          + ("; it has no parts left" if not ld.parts else ""))
-    from . import lifting_rig
+    from . import lifting_rig, lifting_wrap
+    notes += lifting_wrap.after_model_update(scene, by_uid)   # task 0604a: slings round a part (at rest, re-drawn)
     lifting_rig.after_model_update(scene, by_uid)    # task 0232: lift points and the hang on the new parts
     lifting_multi.after_model_update(scene)          # task 0610: the multi-crane lift's hang on the new parts
     _update()
