@@ -729,6 +729,63 @@ def scene_vessel_motion(ctx):
     return (f"roll ±{r:.1f}° every {rs:.0f} s, pitch ±{q:.2f}°, heave ±{h:.2f} m; rendered in {info['seconds']} s")
 
 
+@line("scene.vessel_on_type", "Vessel motion: ocean types – roll / heave grow with the sea", "0.2.479",
+      what="Task 0403: the crane on the open sea with vessel motion on, the ocean types Harbour, North Sea and Severe "
+           "North Sea storm (beam sea) picked in turn: the vessel moves by the type's own waves – the harbour leaves "
+           "it still, the North Sea rolls it about 2°, the storm 12–22° – measured from the rig over 2 minutes; the "
+           "time the rig takes to build; no swell added to a type's sea", order=1435)
+def scene_vessel_on_type(ctx):
+    import json as _json
+
+    from ...blender import sea_settings, surroundings, vessel_motion, world
+    from ...core import sea as sea_core
+    from ...core import vessel_motion as vcore
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.env_detail, s.background, s.sea_state = "SIMPLE", "SEA", "CALM"
+    s.vessel.enabled = True
+    s.vessel.auto_size = False
+    s.vessel.length, s.vessel.beam = 124.0, 28.0          # (the reference hull: the crane alone is small)
+    world.apply(scene, s)
+    _update()
+    got = {}
+    for tid, frm, lo, hi in (("HARBOUR", 45.0, 0.0, 0.1), ("NORTH_SEA", 45.0, 1.2, 3.2),
+                             ("SEVERE_STORM", 90.0, 12.0, 22.0)):
+        sea_settings.apply_type(scene, tid)
+        s.sea.from_deg = frm
+        v = vessel_motion.rig("vessel")
+        if v is not None:
+            v["fr_key"] = ""                       # (the rig built again here, timed)
+        t0 = time.perf_counter()
+        vessel_motion.sync(scene)
+        _update()
+        piv = vessel_motion.rig("pivot")
+        _check(piv is not None, f"{tid}: vessel motion did not set itself up")
+        _check("|sea" in str(vessel_motion.rig("vessel").get("fr_key", "")), f"{tid}: the rig does not follow the type")
+        mo = vessel_motion.motion(scene)
+        ctx.metric(f"rig build ({tid.lower()})", (time.perf_counter() - t0) * 1000, "ms")
+        m = vcore.measure(mo, 120.0, 0.05)
+        got[tid] = m
+        _check(lo <= m["roll"] <= hi, f"{tid}: roll ±{m['roll']:.2f}° over 2 minutes, expected {lo}–{hi}°")
+        sea = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        rows = _json.loads(sea.data.materials[0].get("fr_waves", "[]")) if sea is not None else []
+        _check(len(rows) == sea_core.N_SPEC, f"{tid}: {len(rows)} waves drawn – a swell was added to the type's sea")
+    _check(got["HARBOUR"]["heave"] < 0.05, f"Harbour: heave ±{got['HARBOUR']['heave']:.2f} m – not lying still")
+    _check(got["SEVERE_STORM"]["heave"] > got["NORTH_SEA"]["heave"] > got["HARBOUR"]["heave"],
+           "the heave does not grow with the sea")
+    for tid in got:
+        ctx.metric(f"roll {tid.lower()}", got[tid]["roll"], "deg")
+    # a 10 m boat in the harbour moves where the 124 m ship lies still (owner, 11 Dec 2026)
+    sea_settings.apply_type(scene, "HARBOUR")
+    s.vessel.length, s.vessel.beam = 10.0, 3.5
+    small = vcore.measure(vessel_motion.motion(scene), 120.0, 0.05)
+    _check(small["roll"] > 0.3, f"a 10 m boat in the harbour rolls only ±{small['roll']:.2f}°")
+    sea_settings.apply_type(scene, "CUSTOM")
+    return (f"Harbour ±{got['HARBOUR']['roll']:.2f}° (a 10 m boat ±{small['roll']:.1f}°), North Sea "
+            f"±{got['NORTH_SEA']['roll']:.1f}°, severe storm beam sea ±{got['SEVERE_STORM']['roll']:.0f}° / heave "
+            f"±{got['SEVERE_STORM']['heave']:.1f} m")
+
+
 @line("scene.vessel_work", "Vessel at work: wake, waves, thruster jets", "0.2.127",
       what="A workboat with two azimuths and a bow thruster (test model) on the open sea: sailing ahead at 8 knots "
            "(a wake, the waves 19.5° each side, a bow wave), then pushed sideways (the azimuths steer round, white "
@@ -795,6 +852,44 @@ def scene_hall(ctx):
     _small_output(s)
     info = _cpu_still(ctx, scene, "hall", "CNC hall (processor, draft)", model_check=False)
     return f"rendered in {info['seconds']} s"
+
+
+@line("scene.hall_floor", "Halls: a floor that is worked on, the warehouse from bay copies", "0.2.475",
+      what="The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the "
+           "floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then "
+           "Floor: Clean gives the floor of before", order=1455)
+def scene_hall_floor(ctx):
+    from ...blender import surroundings
+    from ...core import floor_wear
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+
+    def names():
+        return {m.name for ob in surroundings._objects(scene) if ob[surroundings.TAG] == "floor"
+                for m in ob.data.materials if m is not None}
+
+    _check(s.env_floor == "USED", "a new project's Floor is not on Used")
+    s.env_detail = "DETAILED"
+    t0 = time.time()
+    s.background = "WAREHOUSE"
+    _check(surroundings.root_object() is not None, "the hall was not built")
+    ctx.metric("build the warehouse (Detailed, the first time)", time.time() - t0, "s")
+    worn = surroundings.MAT_PREFIX + floor_wear.USED["floor_concrete"]
+    _check(worn in names(), f"the used floor's material is not on the floor: {sorted(names())}")
+    racks = [ob for ob in surroundings._objects(scene) if ": rack " in ob.name]
+    meshes = {ob.data.name for ob in racks}
+    _check(len(racks) > 20, f"only {len(racks)} rack pieces stand in the warehouse")
+    _check(len(meshes) <= 11, f"the racks have {len(meshes)} meshes: they are not copies of a few bays")
+    _small_output(s)
+    info = _cpu_still(ctx, scene, "hall_floor", "Warehouse, Floor: Used (processor, draft)", model_check=False)
+    s.env_floor = "CLEAN"
+    t0 = time.time()
+    _check(surroundings.MAT_PREFIX + "floor_concrete" in names() and worn not in names(),
+           f"Floor: Clean does not give the clean floor: {sorted(names())}")
+    s.env_floor = "USED"
+    ctx.metric("build the warehouse again (Floor: Used)", time.time() - t0, "s")
+    _check(worn in names(), "back on Used the floor stays clean")
+    return f"{len(racks)} rack pieces from {len(meshes)} meshes; render {info['seconds']} s"
 
 
 @line("scene.props", "Props for scale and people in detail", "0.2.124",
@@ -1632,3 +1727,67 @@ def maker_plan(ctx):
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "maker_plan", "Floor plan under the test mill (processor, draft)", model_check=False)
     return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
+
+
+@line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
+      "0.2.474",
+      what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
+           "flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke "
+           "dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and "
+           "opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green "
+           "hills with the painted patches", order=2580)
+def maker_terrain(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, maker_map, maker_terrain as M, ops_maker_terrain as O, render
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "terrain_make"), "the Outdoor tab's Make terrain button is missing")
+    t0 = _time.perf_counter()
+    t = M.set_up_test(scene)
+    ctx.metric("terrain.make", _time.perf_counter() - t0, "s")
+    note = M.check_text(scene)
+    _check(not M.pad_off(scene), "the crane stands off its pad right after the terrain was made")
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    path = [(cx + 20.0 + 0.5 * i, cy - 20.0 + 0.25 * i) for i in range(40)]
+    v0 = t.version
+    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
+    _check(dabs > 3 and M.current(scene).version > v0, f"the raise stroke made {dabs} touches and changed nothing")
+    ctx.metric("terrain.raise_touch", per, "ms")
+    ctx.metric("terrain.raise_touch_max", worst, "ms")
+    pd, pper, _w = O.timed_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT",
+                                  radius=5.0, strength=1.0)
+    _check(pd > 3, f"the paint stroke made {pd} touches")
+    ctx.metric("terrain.paint_touch", pper, "ms")
+    maker_map.refresh(scene)
+    pic = maker_map.picture(scene)
+    _check(pic is not None and pic.shape[:2] == M.current(scene).shape, "the Map view made no picture of the ground")
+    base = M.current(scene).base.copy()
+    paint = M.current(scene).paint.copy()
+    blend = os.path.join(ctx.work, "maker_terrain.blend")
+    bpy.ops.wm.save_as_mainfile(filepath=blend)
+    size = os.path.getsize(blend) / 1e6
+    ctx.metric("terrain.project", size, "MB")
+    bpy.ops.wm.open_mainfile(filepath=blend)
+    scene = bpy.context.scene
+    back = M.current(scene)
+    _check(back is not None, "the terrain did not come back when the project was opened again")
+    _check(np.array_equal(back.base, base), "the ground's heights differ after saving and opening the project")
+    _check(float(np.abs(back.paint - paint).max()) <= 1.0 / 255.0 + 1e-6,
+           "the painted ground kinds differ after saving and opening the project")
+    _check(all(len(ob.data.vertices) for ob in M.tiles(scene)), "a tile of the ground is empty after opening")
+    s = scene.fresing
+    pts = np.array([(cx - 30.0, cy - 30.0, 0.0), (cx + 30.0, cy + 30.0, 0.0), (cx - 30.0, cy + 30.0, 6.0),
+                    (cx + 30.0, cy - 30.0, 6.0)])
+    cameras.add_camera(scene, "HIGH", 35.0, "PC check terrain", points=pts)
+    _small_output(s)
+    s.use_gpu = False
+    pic_path = os.path.join(ctx.work, "maker_terrain.png")
+    info = render.render_still(scene, s, "draft", filepath=pic_path)
+    ctx.picture(pic_path, "maker_terrain", "The ground round the test crane (processor, draft)", model_check=False)
+    return (f"{note}; a raise touch {per:.1f} ms with its tiles (paint {pper:.1f} ms); project {size:.1f} MB; "
+            f"render {info['seconds']} s")

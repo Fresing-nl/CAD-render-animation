@@ -18,10 +18,14 @@ import os
 
 import bpy
 
+from . import blender_switch
+
 MENU = "TOPBAR_MT_fresing"
 MARK_MENU = "TOPBAR_MT_fresing_mark"
 MARK_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand",
                          "fresing-render-mark_reversed_128px.png")
+MARK_FILES = {"reversed": MARK_FILE,                     # task 0549a: the mark that reads on the top bar in use
+              "colour": MARK_FILE.replace("_reversed_", "_colour_")}
 _PREVIEWS: dict = {}
 _SWAP: list = []            # [(Blender's own draw, ours)] while swapped
 DRAWN = {"mark": 0, "icon": 0, "menu": 0}   # how often the Fr mark was drawn, and with which icon (tests)
@@ -103,23 +107,34 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
 
 def _draw_in_editor_menus(self, context):
     self.layout.menu(MENU)
+    blender_switch.keep_area(context)              # task 0647: the top bar's area, for lock._topbar_redraw
     from . import ui_lead_motions                  # task 0309: the Lead motions drop-down, right of the Fresing menu
     ui_lead_motions.draw_button(self.layout, context)
     from . import ui_measure                       # task 0322: the Measure drop-down, right of Lead motions
     ui_measure.draw_button(self.layout, context)
 
 
-def mark_icon() -> int:
-    """The icon number of the Fr mark (a preview of the reversed mark that reads on the dark top bar); 0 if missing."""
+def _mark_kind() -> str:
     try:
+        from . import ui_colours
+        return ui_colours.palette().mark
+    except Exception:  # noqa: BLE001
+        return "reversed"
+
+
+def mark_icon() -> int:
+    """The icon number of the Fr mark – the reversed (white) mark on a dark top bar, the colour mark on a light one
+    (task 0549a); 0 if missing."""
+    try:
+        kind = _mark_kind()
         coll = _PREVIEWS.get("mark")
         if coll is None:
             from bpy.utils import previews
             coll = previews.new()
-            if os.path.isfile(MARK_FILE):
-                coll.load("mark", MARK_FILE, "IMAGE")
             _PREVIEWS["mark"] = coll
-        return coll["mark"].icon_id if "mark" in coll else 0
+        if kind not in coll and os.path.isfile(MARK_FILES[kind]):
+            coll.load(kind, MARK_FILES[kind], "IMAGE")
+        return coll[kind].icon_id if kind in coll else 0
     except Exception:  # noqa: BLE001
         return 0
 
@@ -224,7 +239,7 @@ def _redraw() -> None:
         pass
 
 
-CLASSES = (TOPBAR_MT_fresing, TOPBAR_MT_fresing_mark)
+CLASSES = (TOPBAR_MT_fresing, TOPBAR_MT_fresing_mark) + blender_switch.CLASSES   # task 0647: the switch's button
 
 
 def _draw_export(self, context):
@@ -243,9 +258,11 @@ def register_handlers() -> None:
         export.remove(_draw_export)
         export.prepend(_draw_export)
     _swap_mark()                                  # task 0279: the Fr mark in place of Blender's logo
+    blender_switch.register_handlers()            # task 0647: the Blender switch (only while its setting is on)
 
 
 def unregister_handlers() -> None:
+    blender_switch.unregister_handlers()
     bpy.types.TOPBAR_MT_editor_menus.remove(_draw_in_editor_menus)
     export = getattr(bpy.types, "TOPBAR_MT_file_export", None)
     if export is not None:

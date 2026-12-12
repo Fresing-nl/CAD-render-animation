@@ -33,9 +33,11 @@ import numpy as np
 
 from ..core import props_detail
 from ..core import ral
+from ..core import floor_wear
 from ..core import sea as sea_core
 from ..core import surroundings as S
 from ..core import weather as weather_core
+from . import floor_looks
 from . import sea_view_cut as view_cut
 
 COLLECTION = "FR Surroundings"
@@ -57,7 +59,7 @@ ONE_SIDED = ("wall_panel", "wall_dado", "roof", "door", "window", "skylight")
 # or the near wall is see-through from outside), so they get no cut-away nodes (they cost render time)
 NEVER_IN_THE_WAY = ("floor_epoxy", "floor_epoxy_green", "floor_concrete", "concrete", "deck", "line_yellow",
                     "line_white", "rail_steel", "water", "wall_panel", "wall_panel_out", "wall_dado", "roof",
-                    "door", "window", "skylight")
+                    "door", "window", "skylight") + floor_looks.KEYS
 WAVES_GROUP = "FR_env waves"
 PHOTO_DEFAULT_HEIGHT = 1.7
 
@@ -98,6 +100,8 @@ def _settings_key(s, kind: str) -> dict:
     key = {"kind": kind, "v": MAT_VERSION}
     if kind in S.BUILT:
         key["detail"] = s.env_detail
+    if kind in S.HALL_KINDS:
+        key["floor"] = s.env_floor               # task 0637: Floor: Used / Clean
     if kind in S.SEA_KINDS:
         key.update(sea=s.sea_state, foam=bool(s.sea_foam), moving=bool(s.sea_moving))
         if sea_spec(s) is not None:              # task 0401: a Spec's sea (only while one is drawn)
@@ -121,8 +125,11 @@ def _settings_key(s, kind: str) -> dict:
         if _max_speed(s) > 0:                     # task 0154: the hull foam's reach (the speed itself: a channel)
             key["speed"] = round(_max_speed(s), 2)
         work = _work().sea_key(s.id_data)        # task 0154: the vessel sails / its thrusters run somewhere
-        if work:
+        cur = {k: work.pop(k) for k in ("cur", "trail") if k in work}     # task 0403: the current turns the wake –
+        if work:                                                          # only the water's material (in place)
             key["work"] = work
+        if cur:
+            key["wcur"] = cur
         swell = _vessel().swell_key(s)        # vessel motion (task 0085): its swell; nothing when it is off
         if swell:
             key["swell"] = swell
@@ -209,7 +216,7 @@ def ensure(scene, s, replace: bool = False) -> None:
 
 
 SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
-                 "fine", "fade")
+                 "fine", "fade", "wcur")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut")
 
 
@@ -251,7 +258,7 @@ def _rebuild_sea(scene, s, kind: str, root) -> None:
 # task 0554: what the sea's objects keep when only these change – their material, node groups, meshes' points and
 # numbers are set in place. A new object, a removed one or another material / node group on an object makes Blender
 # rebuild its relations: 1.5–1.9 s at 25k objects, ~5 s at 100k (measured: tasks/0554), every time Hs was typed.
-VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth")
+VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth", "wcur")      # (wcur: task 0403's current)
 _IN_PLACE: dict = {}                       # while the sea's numbers are set in place: env -> the ID the sea uses now
 
 
@@ -465,7 +472,7 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         root["fr_max"] = [float(v) for v in mx]
         root.location = (float(mn[0] + mx[0]) / 2, float(mn[1] + mx[1]) / 2, float(mn[2]) - s.floor_offset)
         if kind != "PHOTO":
-            lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level)
+            lay = S.build(kind, tuple(float(v) for v in size), s.env_detail, s.water_level, floor=s.env_floor)
             if lay.water_level is not None and _wants_outline(s):
                 # (task 0202: in the same still moment as the model's box – each such moment updates the scene twice)
                 outline = _waterline(scene, s, kind, root, lay.water_level)
@@ -477,6 +484,8 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         radius = float(np.linalg.norm(size)) / 2
         pack, used, skip = _pack_modules(scene, kind, lay)      # task 0362: the assets pack's modules, if any
         made = []
+        for c in lay.copies:                    # task 0637: drawn as copies of their master, not shape by shape
+            skip.setdefault(c.role, set()).update(range(c.first, c.first + c.count))
         for role, shapes in lay.parts.items():
             gone = skip.get(role)
             if gone:
@@ -488,10 +497,15 @@ def _build(scene, s, kind: str, key: str, models: str) -> None:
         for m, src in used:
             count[m.key] = count.get(m.key, 0) + 1
             made.append(_module_object(f"FR {S.KIND[kind].label}: {m.key} {count[m.key]}", m, src, col, root))
-        for ob in made:
+        copies = _copy_objects(f"FR {S.KIND[kind].label}", lay, col, root)
+        hall = floor_wear.hall_of(lay)
+        for ob in made + copies:
             role = ob[TAG]
+            if hall is not None and role == "floor":        # task 0637: a used floor wears where this hall is used
+                floor_looks.set_hall(ob, hall, floor_looks.HALL_SEEDS.get(kind, 0.0))
             if lay.hall is not None and role in CUT_ROLES:
-                ob["fr_cut_c"] = centre
+                # (the cut-away works in the object's own coordinates: a copy stands moved, never turned)
+                ob["fr_cut_c"] = tuple(c - v for c, v in zip(centre, ob.location))
                 ob["fr_cut_r"] = radius
                 if role in ("high", "lights") and lay.roof_z:
                     ob["fr_roof"] = lay.roof_z
@@ -809,6 +823,32 @@ def _shapes_object(name, role, shapes, col, parent, of: str = "") -> bpy.types.O
     for k in keys:
         me.materials.append(material(k, of=of))
     return _new_object(name, me, role, col, parent)
+
+
+def _copy_objects(prefix: str, lay, col, parent) -> list:
+    """Task 0637: the layout's copies (a warehouse's rack bays) – ONE mesh per master, and per copy an object on that
+    mesh, moved to its spot and never turned (so the cut-away and the materials' coordinates stay right). Linked mesh
+    data rather than Geometry Nodes instances: each copy stays an object with its own cut-away numbers, Cycles keeps
+    one mesh per master in memory, and the view draws them as instances."""
+    meshes: dict = {}
+    out, count = [], {}
+    for c in lay.copies:
+        me = meshes.get(c.key)
+        if me is None:
+            shapes = lay.masters[c.key]
+            keys = sorted({sh.mat for sh in shapes})
+            index = {k: i for i, k in enumerate(keys)}
+            m = _Mesh()
+            for sh in shapes:
+                m.shape(sh, index[sh.mat])
+            me = meshes[c.key] = m.to_mesh(f"{prefix}: {c.key}")
+            for k in keys:
+                me.materials.append(material(k))
+        count[c.key] = count.get(c.key, 0) + 1
+        ob = _new_object(f"{prefix}: {c.key} · {count[c.key]}", me, c.role, col, parent)
+        ob.location = (c.x, c.y, c.z)
+        out.append(ob)
+    return out
 
 
 def _pack_modules(scene, kind: str, lay) -> tuple:
@@ -1269,7 +1309,9 @@ def _make(key: str, mat, nt=None) -> None:
     one_sided = False
     emission = False
     cutaway = True
-    if key in ("floor_epoxy", "floor_epoxy_green"):
+    if key in floor_looks.KEYS:                   # task 0637: the used hall floors and their scuffed lines
+        shader = floor_looks.make(t, key)
+    elif key in ("floor_epoxy", "floor_epoxy_green"):
         base = _srgb(0.70, 0.71, 0.70) if key == "floor_epoxy" else _srgb(0.42, 0.52, 0.47)
         n = _noise(t, 0.6, 4.0, 0.6, _coords(t))
         col = _mix_color(t, _ramp(t, n, 0, 1), tuple(c * 0.93 for c in base), base)
@@ -1384,9 +1426,10 @@ def material(key: str, of: str = "") -> bpy.types.Material:
     material keyed ``key`` (``fr_env``), when it has one – never for a one-sided key (``ONE_SIDED``)."""
     if of and key not in ONE_SIDED:
         from . import assets_scene
-        pack = assets_scene.keyed_material(None, key, ("environment",), of=of)
-        if pack is not None:
-            return pack
+        for k in (key, floor_wear.CLEAN.get(key)):       # task 0637: a used floor's id, then its clean twin's
+            pack = assets_scene.keyed_material(None, k, ("environment",), of=of) if k else None
+            if pack is not None:
+                return pack
     name = MAT_PREFIX + key
     mat = bpy.data.materials.get(name)
     if mat is not None and mat.get("fr_env_version") == MAT_VERSION:
@@ -2072,19 +2115,20 @@ def _foam_threshold_socket(b: _NB, bft: float, weather: bool, own_th=None):
     return b.math("MULTIPLY_ADD", missing, const, v)
 
 
-def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE):
+def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE, lay: dict | None = None):
     """Foam of the wake behind the stern (``core/sea.wake``): its place and the speed from the sea object. ``fade``
     (task 0404): the sea's Foam fade (s) – the wake's foam lives as much longer as the white caps' (its length x
-    fade / ``WAKE_FADE``: at 4 s as before)."""
+    fade / ``WAKE_FADE``: at 4 s as before). ``lay`` (task 0403): Vessel at work's layout – with an ocean type's
+    current (``cur``) the trail runs along the flow past the hull at the speed through the water
+    (``vessel_work.drift_nodes``); without one the nodes are the ones before."""
     w = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake").outputs["Vector"]
     v = _work().speed_socket(b)          # task 0154: the speed is a channel (a Vessel at work step keys it)
     ws = b.sep(w)
     stern, mid, hb = ws["X"], ws["Y"], ws["Z"]
     flip = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake_flip").outputs["Fac"]
-    x = b.math("MULTIPLY", x, b.math("MULTIPLY_ADD", flip, -2.0, 1.0))      # task 0082: bow at +x (stern at min x)
-    xb = b.math("SUBTRACT", x, stern)
+    xb, lat, v, flow = _work().drift_nodes(b, x, y, t, stern, mid, flip, v, lay)
     xp = b.math("MAXIMUM", xb, 0.0)
-    ay = b.math("ABSOLUTE", b.math("SUBTRACT", y, mid))
+    ay = b.math("ABSOLUTE", lat)
     f = float(fade) / WAKE_FADE
     length = b.math("MULTIPLY_ADD", v, 12.0 * f, 20.0 * f)
     width = b.math("MULTIPLY", hb, b.math("MULTIPLY_ADD", b.math("SQRT", xp), 0.09, 0.85))
@@ -2097,8 +2141,7 @@ def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE):
                   sea_core.ARMS)
     on = b.math("MULTIPLY", b.math("GREATER_THAN", xb, 0.0), b.ramp(v, 0.0, 2.0, 0.0, 1.0, smooth=True))
     wake = b.math("MULTIPLY", b.math("MAXIMUM", band, arms), on)
-    # the foam flows away from the stern with the water (the vessel's speed)
-    flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", v, sea_core.KNOT), b.math("MULTIPLY", t, -1.0), x), y, 0.0)
+    # the foam flows away from the stern with the water (the vessel's speed; ``flow`` from ``drift_nodes``)
     n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
     n.inputs["Scale"].default_value = 0.22
     n.inputs["Detail"].default_value = 6.0
@@ -2231,10 +2274,10 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
-    if wake and foam_on:
-        w = _wake_shader(b, x, y, time, float(mat.get("fr_foam_fade", WAKE_FADE)))
-        foam = w if foam is None else b.math("MAXIMUM", foam, w)
     work = json.loads(mat.get("fr_vw", "") or "{}")
+    if wake and foam_on:
+        w = _wake_shader(b, x, y, time, float(mat.get("fr_foam_fade", WAKE_FADE)), work)
+        foam = w if foam is None else b.math("MAXIMUM", foam, w)
     if work and foam_on:                 # task 0154: the Kelvin waves, the thrusters' jets
         wf, wh = _work().water_nodes(b, x, y, time, dist, work)
         if wf is not None:
@@ -3111,7 +3154,10 @@ def _need_bow(s) -> bool:
     w = getattr(s, "weather", None)
     if getattr(w, "bow", "AUTO") != "AUTO":
         return False
-    return bool((_weather_on(s) and w.wind_ref == "BOW") or (s.vessel.enabled and s.background in ("SEA", "DECK")))
+    if (_weather_on(s) and w.wind_ref == "BOW") or (s.vessel.enabled and s.background in ("SEA", "DECK")):
+        return True
+    sea = getattr(s, "sea", None)     # task 0403: an ocean type's directions are seen from the bow
+    return bool(sea is not None and getattr(sea, "type", "CUSTOM") != "CUSTOM" and s.background in ("SEA", "DECK"))
 
 
 def stern_side(s, outline) -> int:
@@ -3200,7 +3246,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
     fine = _fine(s)                                    # task 0404: the FFT detail tiles, when made for this sea
     fade = float(s.sea.foam_fade) if spec_key and hasattr(s, "sea") else WAKE_FADE
     mat = _water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
-                          wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
+                          wake=foam and bool(sail.get("ahead") or sail.get("trail")) and outline is not None,
+                          cut=cut,
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
                           fine=fine, foam_fade=fade)
     if into:

@@ -112,6 +112,12 @@ fn(id="help.quiet_window", order=2820, common=True, task_ws=('essentials', 'sale
 fn(id="help.blender_all", order=2830, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="All of Blender", title="Fresing > Show all of Blender / Back to the Fresing window", family="help",
    panel="TOPBAR_MT_fresing", button="fresing.blender_all", guide="quiet-window", pccheck=("app.quiet",),
    since="0.2.184", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+# task 0647: the Blender switch (study 0297, owner's picks; only with Settings > Colours > Show the Blender switch on)
+fn(id="help.blender_switch", order=2835, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Blender switch", title="The Blender switch: a pill Fresing Render | Blender at the top "
+   "bar's right end – one click shows all of Blender, one click brings the Fresing window back (Settings > Colours > "
+   "Show the Blender switch, or the first start's I already know Blender)", family="help",
+   panel="TOPBAR_HT_upper_bar", button="fresing.blender_switch", guide="blender-switch", tour=("blender_switch",),
+   pccheck=("app.switch",), since="0.2.472", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0367: the top-bar menus File, Render, Window, Help and the side panel's Blender tabs (study 0222 package C)
 fn(id="help.quiet_menus", order=2840, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Shorter menus", title="Shorter top-bar menus (File, Render, Window, Help with a "
    "sub-menu Blender) and only the Fresing tab in the side panel outside Full access; the app's Render menu in Full "

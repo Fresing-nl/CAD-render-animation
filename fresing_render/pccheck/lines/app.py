@@ -306,7 +306,8 @@ def app_editors(ctx):
     path = os.path.join(ctx.work, "Layout é", editors.FILE_NAME)
     _check(editors.read(path)["editors"] == "hidden", "a new user does not start with Blender's editors hidden")
     editors.write(path, {"editors": "shown", "overlap_off": True})
-    _check(editors.read(path) == {"editors": "shown", "overlap_off": True}, "the choice is not kept in its file")
+    _check({k: editors.read(path)[k] for k in ("editors", "overlap_off")} == {"editors": "shown", "overlap_off": True},
+           "the choice is not kept in its file")
     real = editors.load()
     if not bpy.context.preferences.system.use_region_overlap:
         overlap = "off (solid side panel)"
@@ -2832,3 +2833,93 @@ def app_view_nav(ctx):
                "the app's mouse keys are not in the 3D view's keys")
     return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
             f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
+
+
+@line("app.switch", "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | "
+      "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0.2.472",
+      what="Turns the setting on for the check (your own choice is put back after it), checks that the pill is in the "
+           "top bar only while it is on, switches the test crane to all of Blender and back with the pill's button "
+           "(ms each), and – with a window – counts the top bar's frames during one slide, the time from the click "
+           "until the fill rests, and a playing animation's frames per second with and without the pill sliding", order=2590)
+def app_switch(ctx):
+    import bpy
+
+    from ...blender import blender_switch as B
+    from ...blender import workspaces
+    scene = ctx.fresh(CRANE_A)
+    ws_before = workspaces.name_of(scene)
+    out = ""
+    try:
+        B.show_for_a_while()
+        B.set_setting(False, save=False)
+        _check(not B.drawn_in_bar(), "the pill is in the top bar with its setting off")
+        B.set_setting(True, save=False)
+        _check(B.drawn_in_bar(), "the pill is not in the top bar with its setting on")
+        _check(B.SLIDE_MS == 150 or B.SLIDE_MS == 0, f"the slide takes {B.SLIDE_MS} ms")
+        workspaces.switch(scene, "Essentials")
+        ms = {}
+        for to in ("blender", "fresing"):
+            t0 = time.perf_counter()
+            res = bpy.ops.fresing.blender_switch(to=to)
+            ms[to] = (time.perf_counter() - t0) * 1000.0
+            _check(res == {"FINISHED"} and B.where(scene) == to, f"the switch to {to} did not happen ({res})")
+        _check(workspaces.name_of(scene) == "Essentials", f"back in {workspaces.name_of(scene)}, not Essentials")
+        _check(bpy.ops.fresing.blender_switch(to="fresing") == {"CANCELLED"}, "the filled half switched")
+        ctx.metric("switch to Blender", ms["blender"], "ms")
+        ctx.metric("switch back", ms["fresing"], "ms")
+        out = f"switch {ms['blender']:.0f} ms, back {ms['fresing']:.0f} ms"
+        wins = bpy.context.window_manager.windows
+        if bpy.app.background or not wins:
+            return out + "; no window in this run (the slide is checked by the real-app test)"
+        win = wins[0]
+        area = max((a for a in win.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height)
+        region = next(r for r in area.regions if r.type == "WINDOW")
+
+        def draw_once():
+            area.tag_redraw()
+            B.redraw_bar()
+            B._tag_right()
+            bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
+
+        with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+            draw_once()
+            _check(bool(B.REGIONS), "the pill was not drawn in the top bar")
+            n0 = B.DRAWN["slide"]
+            B.S["clicked"] = time.perf_counter()
+            bpy.ops.fresing.blender_switch(to="blender")
+            t0 = time.perf_counter()
+            while time.perf_counter() - t0 < 1.0:
+                draw_once()                     # the window as a screen draws it: one frame each, at the screen's rate
+                if not B.S["busy"] and B.DRAWN["slide"] > n0:
+                    draw_once()
+                    break
+            frames = B.DRAWN["slide"] - n0
+            rest = B.S["rest_ms"]
+            bpy.ops.fresing.blender_switch(to="fresing")
+            fps = {}
+            for key, sliding in (("still", False), ("sliding", True)):
+                t0, n = time.perf_counter(), 0
+                while time.perf_counter() - t0 < 1.5:
+                    if sliding and not B.S["busy"]:
+                        B._start("fresing", "blender")        # the fill slides again and again (no switch)
+                    scene.frame_set(scene.frame_start + n % 50)
+                    draw_once()
+                    n += 1
+                fps[key] = n / (time.perf_counter() - t0)
+            B.stop()
+        ctx.metric("top-bar frames in one slide", frames, "")
+        ctx.metric("click to rest", rest, "ms")
+        ctx.metric("animation, pill still", fps["still"], "frames/s")
+        ctx.metric("animation, pill sliding", fps["sliding"], "frames/s")
+        _check(frames >= 1, "the fill did not slide")
+        return out + (f"; {frames} top-bar frames in one slide, at rest after {rest:.0f} ms; an animation "
+                      f"{fps['still']:.0f} frames/s, {fps['sliding']:.0f} while the pill slides")
+    finally:
+        B.stop()
+        if B.where(scene) != "fresing":
+            bpy.ops.fresing.blender_switch(to="fresing")
+        B.put_back()
+        try:
+            workspaces.switch(scene, ws_before)
+        except KeyError:
+            pass

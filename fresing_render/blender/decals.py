@@ -506,24 +506,37 @@ def _add_hide_driver(ob, part, prop: str) -> None:
         var.targets[0].data_path = path
 
 
-def _new_object(item, part):
-    ob = bpy.data.objects.new(_object_name(item, part), item.mesh)
+def hide_with_part(ob, part) -> None:
+    """The object hides with its part (shared with screens, task 0579b0): plain MAX drivers on ``hide_render`` and
+    ``hide_viewport`` take the larger of the part's ``hide_render`` and the object's own ``fr_off``."""
+    _add_hide_driver(ob, part, "hide_render")
+    _add_hide_driver(ob, part, "hide_viewport")
+
+
+def new_child(part, mesh, name: str, kind: str, key_prop: str, key: str, off: bool):
+    """An object stuck on a part (a decal, a screen – task 0579b0): a child of the part in the part's own
+    coordinates, tagged ``fr_kind`` = ``kind`` and ``key_prop`` = ``key``, not selectable (a click selects the part),
+    casting no shadow on the part under it, hidden with its part."""
+    ob = bpy.data.objects.new(name, mesh)
     cols = list(part.users_collection) or [bpy.context.scene.collection]
     cols[0].objects.link(ob)
     ob.parent = part
     ob.matrix_parent_inverse = Matrix.Identity(4)
     ob.matrix_basis = Matrix.Identity(4)
-    ob[build.PROP_KIND] = KIND
-    ob[PROP_KEY] = item.key
-    ob[PROP_OFF] = 1 if item.hidden else 0
+    ob[build.PROP_KIND] = kind
+    ob[key_prop] = key
+    ob[PROP_OFF] = 1 if off else 0
     ob.hide_select = True
     ob.lock_location = ob.lock_rotation = ob.lock_scale = (True,) * 3
     for attr in ("visible_shadow",):                 # a sticker casts no shadow on the part under it
         if hasattr(ob, attr):
             setattr(ob, attr, False)
-    _add_hide_driver(ob, part, "hide_render")
-    _add_hide_driver(ob, part, "hide_viewport")
+    hide_with_part(ob, part)
     return ob
+
+
+def _new_object(item, part):
+    return new_child(part, item.mesh, _object_name(item, part), KIND, PROP_KEY, item.key, item.hidden)
 
 
 def sync(parts) -> None:
@@ -877,6 +890,13 @@ def up_hints(part, view_up=None) -> list:
     return hints
 
 
+def upright_up(part, normal_local, view_up=None) -> tuple:
+    """The up direction (part coordinates) of something laid upright on a face with this normal (shared with
+    screens, task 0579b0): world up laid on the face; on a face that looks (nearly) straight up or down, the top of the
+    view instead."""
+    return _upright(normal_local, up_hints(part, view_up))
+
+
 def _upright(normal_local, hints) -> tuple:
     n = np.asarray(normal_local, dtype=np.float64)
     z = np.asarray(hints[0])
@@ -896,9 +916,29 @@ def unique_name(part, base: str) -> str:
     return f"{base} {k}"
 
 
+ON_FACE = "fr_on_face"          # on a screen object (task 0579b0): the CAD face of its part it lies on
+
+
+def _on_part_face(ob) -> bool:
+    """A screen (task 0579b0): an object stuck on a known face of its part, which says the face itself."""
+    return (ob is not None and ob.get(build.PROP_KIND) == "screen" and ob.parent is not None and ON_FACE in ob
+            and ob.type == "MESH" and ob.data is not None)
+
+
 def surface_hit(ob, polygon: int, location, normal):
-    """(part, CAD face, part-local point, part-local normal) of a ray hit on a part or on a decal
-    (a decal lies on a known face of its part), or None."""
+    """(part, CAD face, part-local point, part-local normal) of a ray hit on a part, on a decal (a decal lies on a
+    known face of its part) or on a screen (task 0579b0: it says its face; the point goes back onto the face), or
+    None."""
+    if _on_part_face(ob):
+        part = ob.parent
+        n_local = _local_normal(part, normal)
+        p_local = part.matrix_world.inverted_safe() @ Vector(location)
+        me = ob.data
+        if len(me.polygons):                           # the screen's own plane (the rugged pane lies further out)
+            poly = me.polygons[0]
+            v0, nn = me.vertices[poly.vertices[0]].co, poly.normal
+            p_local = p_local - nn * ((p_local - v0).dot(nn) + G.OFFSET)
+        return part, int(ob[ON_FACE]), tuple(p_local), tuple(n_local)
     if is_decal(ob):
         part = ob.parent
         item = find(ob.get(PROP_KEY), part)
@@ -918,7 +958,7 @@ def through(ob, polygon: int, location, normal):
     """A click that hit a decal counts as a click on the part under it: (object, polygon, location,
     normal) with the part, a triangle of the decal's face and the spot on the part's surface. Hits on
     anything else come back unchanged. For the clicks that pick faces, joint axes or the sharp spot."""
-    if not is_decal(ob):
+    if not (is_decal(ob) or _on_part_face(ob)):
         return ob, polygon, location, normal
     spot = surface_hit(ob, polygon, location, normal)
     if spot is None:
@@ -1004,7 +1044,7 @@ def make_upright(item, view_up=None) -> None:
     part = users(item)[0] if users(item) else None
     if part is None:
         return
-    _set_quiet(item, "up", _upright(tuple(item.normal), up_hints(part, view_up)))
+    _set_quiet(item, "up", upright_up(part, tuple(item.normal), view_up))
     _set_quiet(item, "angle", 0.0)
     rebuild(item)
 
@@ -1084,13 +1124,21 @@ def set_scope(item, part, only_copy: bool):
 # =============================================================================
 
 
+def locate_face(me, anchor, normal) -> int:
+    """The CAD face of a (new) part mesh that the spot ``anchor`` (facing ``normal``, part coordinates) lies on, or -1
+    when it is no longer on the part (shared with screens, task 0579b0)."""
+    pos, _nrm = _mesh_arrays(me)
+    tri = G.locate(pos, tuple(anchor), tuple(normal))
+    if tri < 0:
+        return -1
+    return faces.face_of_polygon(me, tri)
+
+
 def relocate(item, me) -> bool:
     """Find the decal's face again on a (new) part mesh. False when its spot is no longer on the part."""
-    pos, _nrm = _mesh_arrays(me)
-    tri = G.locate(pos, tuple(item.anchor), tuple(item.normal))
-    if tri < 0:
+    face = locate_face(me, item.anchor, item.normal)
+    if face < 0:
         return False
-    face = faces.face_of_polygon(me, tri)
     _set_quiet(item, "face", face)
     return True
 
@@ -1099,9 +1147,30 @@ def carry_over(pairs, old_objects) -> list[str]:
     """After a model update: decals of matched parts move to the new parts when their spot is still on
     the part (also when the part changed elsewhere); otherwise they are kept but switched off until
     placed again. Returns report lines."""
+    def copy(src, dst):
+        dst.key = src.key
+        copy_settings(src, dst)
+    return carry_over_items(
+        pairs, old_objects, attr="fresing_decals", kind=KIND, copy=copy, relocate=relocate, rebuild=rebuild,
+        sync=sync, set_lost=lambda it, lost: _set_quiet(it, "lost", lost),
+        lost_note=lambda new, n: (f"{new.get(build.PROP_NAME, new.name)}: its face changed, decal '{n.name}' is off "
+                                  "until you place it again (3 Looks > Logos & stickers > Move with the mouse)"),
+        gone_note=lambda ob, it: (f"Decal '{it.name}' was on {ob.get(build.PROP_NAME, ob.name)}, which is not in the "
+                                  "new model: it is gone"))
+
+
+def carry_over_items(pairs, old_objects, *, attr: str, kind: str, copy, relocate, rebuild, sync, set_lost,
+                     lost_note, gone_note) -> list[str]:
+    """After a model update: things stuck on a face of a part (decals; screens, task 0579b0) – items of the
+    collection ``attr`` on the part's mesh (every copy) or on the part (one copy), shown by objects tagged
+    ``fr_kind`` = ``kind`` – move to the new parts when their spot is still on the part; otherwise they are kept but
+    ``set_lost`` until placed again. ``copy(src, dst)`` copies an item (its key too), ``relocate(item, mesh)`` finds
+    its face again (False: gone), ``rebuild(item)`` makes what shows it, ``sync(parts)`` its objects;
+    ``lost_note(new part, item)`` / ``gone_note(old part, item)`` the report lines. Returns report lines."""
     notes = []
     old_names = {o.name for o in old_objects}
-    stale = [ob for ob in bpy.data.objects if is_decal(ob) and ob.parent is not None and ob.parent.name in old_names]
+    stale = [ob for ob in bpy.data.objects
+             if ob.get(build.PROP_KIND) == kind and ob.parent is not None and ob.parent.name in old_names]
     if stale:
         bpy.data.batch_remove(stale)
     done_meshes = set()
@@ -1113,33 +1182,30 @@ def carry_over(pairs, old_objects) -> list[str]:
         if old.data.name not in done_meshes:
             done_meshes.add(old.data.name)
             if old.data == new.data:            # task 0324: an unchanged part kept its mesh, decals and all
-                sources += [(it, None) for it in new.data.fresing_decals]
+                sources += [(it, None) for it in getattr(new.data, attr)]
             else:
-                sources += [(it, new.data.fresing_decals) for it in old.data.fresing_decals]
+                sources += [(it, getattr(new.data, attr)) for it in getattr(old.data, attr)]
         # task 0345: a part the update kept is both: its own decals stay where they are (looked for again)
-        sources += [(it, None if old == new else new.fresing_decals) for it in old.fresing_decals]
+        sources += [(it, None if old == new else getattr(new, attr)) for it in getattr(old, attr)]
         for it, target in sources:
             if target is None:
                 n = it
             else:
                 n = target.add()
-                n.key = it.key
-                copy_settings(it, n)
+                copy(it, n)
             found = relocate(n, new.data)
-            _set_quiet(n, "lost", not found)
+            set_lost(n, not found)
             if not found:
-                notes.append(f"{new.get(build.PROP_NAME, new.name)}: its face changed, decal '{n.name}' is off "
-                             "until you place it again (3 Looks > Logos & stickers > Move with the mouse)")
+                notes.append(lost_note(new, n))
             rebuild(n)
             touched.append(new)
     gone = {o.name for o, _n in pairs}
     for ob in old_objects:
         if ob.name in gone or ob.type != "MESH":
             continue
-        lost = list(ob.fresing_decals) + (list(ob.data.fresing_decals) if ob.data is not None else [])
+        lost = list(getattr(ob, attr)) + (list(getattr(ob.data, attr)) if ob.data is not None else [])
         for it in lost:
-            notes.append(f"Decal '{it.name}' was on {ob.get(build.PROP_NAME, ob.name)}, which is not in the new "
-                         "model: it is gone")
+            notes.append(gone_note(ob, it))
     # every copy of a new part (also copies whose old copy did not match)
     meshes = {p.data.name for p in touched}
     gone_names = old_names - {o.name for o, n in pairs if o == n}        # task 0345: kept parts get theirs again

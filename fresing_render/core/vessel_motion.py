@@ -269,6 +269,7 @@ class Settings:
     centre: tuple = (0.0, 0.0)   # the hull's middle in the sea's coordinates
     bft: float | None = None     # the wind's Beaufort force (sea state WIND only)
     bow_az: float = 180.0        # scene azimuth of the bow (task 0125: 180 = -x as the table, 0 = +x)
+    sea: str = ""                # task 0403: ``core.sea.motion_key`` of an ocean type's Spec; '' = Custom (the tables)
 
 
 def motion(st: Settings, sea_waves: list[Wave]) -> Motion:
@@ -279,6 +280,120 @@ def motion(st: Settings, sea_waves: list[Wave]) -> Motion:
     k = max(0.0, float(st.strength))
     return Motion(m.heave.scaled(f["heave"] * k).trimmed(), m.roll.scaled(f["roll"] * k).trimmed(),
                   m.pitch.scaled(f["pitch"] * k).trimmed())
+
+
+# ---- task 0403: the vessel on an ocean type's sea (a Spec, task 0401) ------------------------------------------------
+#
+# A Spec's sea is its own rows (amp, dx, dy, k, phase, omega): omega per row (depth, the current's Doppler), the type's
+# swells among them. Nothing is added and nothing is scaled to a table: ``raw`` is already a linear response (heave =
+# the sea averaged over the hull, pitch / roll = the best-fit plane's slopes through damped oscillators), and one set
+# of hull gains (``SPEC_GAINS``) gives today's two tables back on the 124 m reference hull (prep 0403). Roll damping
+# grows with the roll (``ROLL_GROWTH``: zeta = ROLL_DAMPING + ROLL_GROWTH x the roll's 2-sigma in rad, the equivalent
+# linear damping of bilge keels and eddies), so a storm's beam sea rolls ~17°, not 34°.
+#
+# **The hull's size** (owner, 11 Dec 2026: "depending on vessel size, if it's a large ship or a small boat"): besides
+# the averaging over the hull (a long hull ignores short waves), a small hull rocks quicker – its natural roll period
+# goes with the square root of its beam (the Roll period setting is for a work vessel of the reference beam, 28 m; a
+# 3.5 m wide boat rolls in ~3.9 s), its pitch period with the square root of its length below 60 m
+# (``natural_periods``). So in a harbour a 124 m ship lies still (~0.01°) while a 10 m boat rolls ~1° in the waves
+# that come into the basin. Custom (Calm / Rough / From the wind) keeps ``motion`` and its tables.
+
+ROLL_GROWTH = 1.0
+# roll and pitch: prep 0403's calibration (Rough + its swell, 124 m, Bow quarter, to its table: ``spec_gains``); heave
+# 1.0: the hull rides the drawn water (the brief: within 10 % rms of the drawn sea averaged over the waterline – with
+# the table's 0.892 it was 12–13 % off; the tables still hold: Rough 1.34 m, Calm 0.31 m)
+SPEC_GAINS = dict(roll=0.727, pitch=0.473, heave=1.0)
+SPEC_MIN = (5.0, 2.0)            # m: the smallest hull on a Spec (the panel's own limits)
+PITCH_FROM = 60.0                # m: hulls this long and longer pitch with PITCH_PERIOD
+
+
+def natural_periods(length: float, beam: float, roll_period: float = 11.0) -> tuple[float, float]:
+    """(roll, pitch) natural periods (s) of a hull on a Spec: the roll period as set for a hull of the reference beam
+    or wider, quicker by sqrt(beam / 28 m) for a narrower one; the pitch period quicker by sqrt(length / 60 m) below
+    60 m."""
+    roll = float(roll_period) * min(1.0, math.sqrt(max(beam, 0.1) / REFERENCE_SIZE[1]))
+    pitch = PITCH_PERIOD * min(1.0, math.sqrt(max(length, 0.1) / PITCH_FROM))
+    return roll, pitch
+
+
+def raw_rows(rows, length: float, beam: float, centre=(0.0, 0.0), roll_period: float = 11.0,
+             roll_damping: float = ROLL_DAMPING, pitch_period: float = PITCH_PERIOD) -> Motion:
+    """``raw`` for a Spec's rows: each row's own omega (the frequency seen at the hull; 5-number rows: deep water)."""
+    L, B = max(length, 1.0) / 2, max(beam, 0.5) / 2
+    heave, roll, pitch = Channel(), Channel(), Channel()
+    cx, cy = centre
+    for r in rows:
+        amp, dx, dy, k, ph = (float(v) for v in r[:5])
+        w = float(r[5]) if len(r) > 5 else math.sqrt(G * k)
+        if w <= 1e-9 or amp == 0.0:
+            continue
+        kx, ky = k * dx, k * dy
+        phi = kx * cx + ky * cy + ph
+        sx, sy = float(_sinc(kx * L)), float(_sinc(ky * B))
+        heave.terms.append((amp * sx * sy, w, phi))
+        slope_x = amp * kx * float(_slope_fit(kx * L)) * sy
+        slope_y = amp * ky * float(_slope_fit(ky * B)) * sx
+        gain_p, lag_p = oscillator(w, pitch_period, PITCH_DAMPING)
+        pitch.terms.append((-slope_x * gain_p, w, phi + math.pi / 2 + lag_p))
+        gain, lag = oscillator(w, roll_period, roll_damping)
+        roll.terms.append((slope_y * gain, w, phi + math.pi / 2 + lag))
+    return Motion(heave, roll, pitch)
+
+
+def two_sigma(ch: Channel) -> float:
+    """2 x the standard deviation of a channel (its terms' phases are independent)."""
+    return 2.0 * math.sqrt(sum(a * a for a, _w, _p in ch.terms) / 2.0)
+
+
+def set_down(rows, lam: float) -> float:
+    """The drawn sea's mean level (m) where the crest push ``lam`` sharpens the crests: -lam x sum(k a^2) / 2 (a pushed
+    surface stands that much lower on average; the North Sea type 4 cm, Storm 22 cm, measured the same)."""
+    if not lam:
+        return 0.0
+    return -float(lam) * sum(float(r[3]) * float(r[0]) ** 2 for r in rows) / 2.0
+
+
+def spec_motion(rows, length: float, beam: float, centre=(0.0, 0.0), roll_period: float = 11.0,
+                strength: float = 1.0, gains: dict | None = None, lam: float = 0.0) -> tuple[Motion, float]:
+    """The vessel on a Spec's sea: (motion, the roll damping used). The roll damping is found by fixed-point steps;
+    the natural periods follow the hull's size (``natural_periods``); ``lam`` = the sea's crest push: the heave's
+    middle is the drawn water's mean level (``set_down``)."""
+    g = SPEC_GAINS if gains is None else gains
+    length, beam = max(float(length), SPEC_MIN[0]), max(float(beam), SPEC_MIN[1])
+    t_roll, t_pitch = natural_periods(length, beam, roll_period)
+    z = ROLL_DAMPING
+    m = raw_rows(rows, length, beam, centre, t_roll, z, t_pitch)
+    for _ in range(30):
+        z_new = ROLL_DAMPING + ROLL_GROWTH * two_sigma(m.roll) * g["roll"]
+        if abs(z_new - z) < 1e-5:
+            break
+        z = 0.5 * (z + z_new)
+        m = raw_rows(rows, length, beam, centre, t_roll, z, t_pitch)
+    k = max(0.0, float(strength))
+    return Motion(m.heave.scaled(g["heave"] * k, base=set_down(rows, lam) * k).trimmed(),
+                  m.roll.scaled(g["roll"] * k).trimmed(), m.pitch.scaled(g["pitch"] * k).trimmed()), z
+
+
+def spec_gains(length: float = REFERENCE_SIZE[0], beam: float = REFERENCE_SIZE[1]) -> dict:
+    """How ``SPEC_GAINS`` were found: today's Rough (its sea + its swell) on the reference hull at the reference heading
+    scaled to its table, with the growing roll damping (tests compare)."""
+    rows = [w.as_tuple() for w in waves_from_tuples(_sea_of("ROUGH")) + swell("ROUGH", REFERENCE_HEADING)]
+    g = dict(scales("ROUGH", waves_from_tuples(_sea_of("ROUGH")), length, beam))
+    for _ in range(8):
+        m, _z = spec_motion(rows, length, beam, gains=dict(g, roll=g["roll"]))
+        got = measure(m, WINDOW, 0.05)["roll"]
+        g["roll"] *= TARGETS["ROUGH"]["roll"] / got
+    return g
+
+
+def _sea_of(state: str):
+    from . import sea
+    return sea.of_state(state)
+
+
+def spec_summary(title: str, strength: float, roll_deg: float) -> str:
+    """Panel header on an ocean type: 'North Sea · roll ±2.1°'."""
+    return summary(title, strength, roll_deg)
 
 
 def summary(state: str, strength: float, roll_deg: float) -> str:
@@ -297,4 +412,22 @@ def key(st: Settings) -> str:
     k = (f"v{KEY_VERSION}|{st.state}|{st.heading}|{st.strength:.4f}|{st.length:.3f}|{st.beam:.3f}|{st.roll_period:.3f}|"
          f"{st.centre[0]:.3f}|{st.centre[1]:.3f}")
     k += f"|{st.bft:.3f}" if st.state == "WIND" and st.bft is not None else ""
-    return k + (f"|bow{st.bow_az:.0f}" if st.bow_az != 180.0 else "")       # (an older rig's key stays the same)
+    k += f"|bow{st.bow_az:.0f}" if st.bow_az != 180.0 else ""       # (an older rig's key stays the same)
+    if st.sea:                   # task 0403: an ocean type's sea (Custom's keys stay byte for byte as they were)
+        k += f"|sea{st.sea}|v{SPEC_KEY_VERSION}"
+    return k
+
+
+SPEC_KEY_VERSION = 3         # of the motion on a Spec (task 0403)
+
+# task 0403: on an ocean type the Heading row shows / sets the sea's "Waves from" (degrees seen from the vessel)
+HEADING_DEG = {"HEAD": 0.0, "BOW": 45.0, "BEAM": 90.0, "STERN": 135.0, "FOLLOWING": 180.0}
+
+
+def heading_of_deg(deg: float, tol: float = 0.5) -> str | None:
+    """The Heading whose "Waves from" is ``deg`` (either side: -45 = Bow quarter from port), or None ("own angle")."""
+    a = abs((float(deg) + 180.0) % 360.0 - 180.0)
+    for h, d in HEADING_DEG.items():
+        if abs(a - d) <= tol:
+            return h
+    return None

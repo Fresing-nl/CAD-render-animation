@@ -106,6 +106,7 @@ MENUS = {
     "VIEW3D_HT_header": "3D view header",
     "TOPBAR_PT_fresing_lead": "Lead motions (top bar)",
     "TOPBAR_PT_fresing_measure": "Measure (top bar)",
+    "TOPBAR_HT_upper_bar": "Top bar (right end)",   # task 0647: the Blender switch
 }
 
 # Guide sections that are only reading (no function of their own): no entry needs to name them.
@@ -115,6 +116,7 @@ READING = {
     "render-problems", "lifting-equipment", "lifting", "usage", "remove",
     "cutaway",            # task 0220: the old anchor of the Slice section (old links still land)
     "web3d-colours",      # task 0369: why the page's colours are the renders' (reading, no function of its own)
+    "vessel-on-type", "vessel-work-current",   # task 0403: how the vessel / its wake follow an ocean type (reading)
     "learn-basics", "learn-workspaces", "learn-samples",   # task 0304: the Learn window's chapters (each lesson's
                           # functions have their own sections)
     "chain-cad-links",    # task 0376: what the panel says of a chain of CAD links (reading, part of flex.chain_types)

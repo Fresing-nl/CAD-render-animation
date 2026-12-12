@@ -106,6 +106,22 @@ starts at a speed the user sets, standard 0.5 m/s – one new saved field).
 B, C, D share no file; at most 3 at a time. Each subagent's brief starts "`git merge task/0403-sea-s3` in your worktree
 first".
 
+### Worker's plan (11 Dec 2026, on the branch before spawning)
+
+- **A (done by the worker, commit "piece A"):** `core/sea.turned`, `core/sea.motion_key` (`MOTION_FIELDS`),
+  `core/vessel_motion` – the prototype + `natural_periods` (Q2: roll period x sqrt(beam / 28 m) below 28 m, pitch
+  period x sqrt(length / 60 m) below 60 m, hulls down to 5 x 2 m – `SPEC_MIN`), `Settings.sea`, `key` (+ `|sea<hash>|v3`
+  only on a type), `HEADING_DEG`, `heading_of_deg`; `blender/sea_settings.spec` turned by `bow_az - 180` (cache key +
+  bow); `surroundings._need_bow` true on a type (the bow is read from the hull).
+- **B (worker):** `blender/vessel_motion.py`, `ui_vessel_motion.py`, `web3d_env.py` (its vessel only).
+- **C (subagent, worktree):** `core/catenary.py`, `blender/paths_sea.py`, new `tests/test_catenary_current.py`.
+  `paths_sea.current(scene)` = `core.sea.current_vector(surroundings.sea_spec(scene.fresing))` (world x / y, the Spec is
+  already turned to the bow), None for Custom or 0.
+- **D (subagent, worktree):** `core/vessel_work.py`, `blender/vessel_work.py`, new `tests/test_vessel_work_current.py`;
+  also `vessel_work.current_uv(scene)` (the current in the vessel frame) and a node helper for the trail's drift that
+  the worker wires into `surroundings._wake_shader` (surroundings stays the worker's).
+- **Worker after B–D:** surroundings (sea key, the wake wiring), `paths.water_key`, PC check, tour, functions, guide.
+
 ## Done when
 
 - [ ] **Custom unchanged:** a project on Calm / Rough / From the wind gets the same rig key, the same terms and the same
@@ -158,3 +174,94 @@ first".
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**What changed** (branch `task/0403-sea-s3`)
+- **The vessel on an ocean type** (`core/vessel_motion.spec_motion`, `blender/vessel_motion.py`): the rig moves by the
+  type's own 64 rows (no legacy swell added), scaled waves with "Height for the picture" (Q5), roll damping growing with
+  the roll (Q3, ζ = 0.03 + 1.0 · 2σ), no encounter frequency (Q4). Gains roll 0.727 / pitch 0.473 from the prep's
+  reference sea, heave 1.0 (the rig rides the drawn water; the mean set-down of the crest push is taken off, `set_down`).
+  **Q2 – hull size:** natural periods follow the hull (roll × √(beam/28), pitch × √(length/60), each ≤ 1) and the size
+  is clamped at 5 × 2 m on a type (was 20 × 8). The rig key gets `|sea<motion_key>|v3` only on a type – Custom keys,
+  terms and cables are the same strings as on `main` (Q6). `core/sea.motion_key` = a hash of what moves things (Hs, Tp,
+  γ, direction, spread, swells, depth, current, seed, height scale, chop).
+- **One direction (Q1):** on a type the panel's Heading row is the sea's **Waves from** (`fresing.vessel_waves_from`,
+  Head … Following or "Own angle N°"); the sea is turned to the bow (`core/sea.turned`, `sea_settings._spec`), so bow
+  +x and −x give the same sea and motion seen from the vessel. Projects whose bow points to +x see their type's sea
+  turned by 180° once (it was drawn for a bow at −x).
+- **Cables in a current** (piece C, `core/catenary.hang_current`, `paths_sea.current`): Morison drag on the part of the
+  current across the cable (Cd 1.2 fixed, Q7), RK4 span from the touch-down in 20 steps, Newton from the closed form; a
+  current too strong to touch down is drawn at the share the cable can hang in. The cable's box says it ("Current 0.6
+  m/s across the lay: the span leans 1.7 m to port"); more than 10° off the hang-off wheel's plane warns. Current 0 or
+  Custom: today's code path, bit for bit. `paths.water_key` carries the current (only on a type with one).
+- **Wake in a current** (piece D, `core/vessel_work.water_frame` …, `vessel_work.drift_nodes` wired into
+  `surroundings._wake_shader`): trail, Kelvin waves and jets along W = U − V at the speed through the water; a still
+  vessel shows a faint trail from **Trail from** on (Vessel at work > More, standard 0.5 m/s – Q8, the one new saved
+  field `FRVesselWork.trail_from`, kind choice in `fields.json`). No current: the nodes of before.
+- PC check: `scene.vessel_on_type`, `motion.sea_cable_current`. Tour: stop `vessel_type` (set "vessel", changed).
+  Functions: `offshore.vessel_motion` changed, new `offshore.sea_current` (anchor `sea-current`); guide sections
+  `vessel-on-type`, `sea-current`, `vessel-work-current` (the last two reading anchors in `READING`), SEARCH-WORDS, two
+  guide questions; pictures `panel_5_vessel_motion.png`, `panel_5_vessel_work.png`.
+
+**Measured** (4-core web machine)
+- Q2 table, roll° / pitch° / heave m, waves from the bow quarter (45°):
+
+  | Type | 10 × 3.5 m | 25 × 7 m | 60 × 15 m | 124 × 28 m |
+  | --- | --- | --- | --- | --- |
+  | Harbour | 0.97 / 0.32 / 0.051 | 0.45 / 0.26 / 0.035 | 0.09 / 0.04 / 0.015 | 0.01 / 0.01 / 0.006 |
+  | Harbour, beam | 0.67 / 0.34 / 0.052 | 1.05 / 0.21 / 0.042 | 0.16 / 0.07 / 0.015 | 0.02 / 0.01 / 0.006 |
+  | Fjord / Lake | ≤ 0.06° / 4 mm · ≤ 0.17° / 1 cm | ≈ 0 | ≈ 0 | ≈ 0 |
+  | North Sea (124 m) | | | | 2.07 / 0.67 / 0.38 |
+  | Severe storm (124 m) | | | | 10.6 / 6.0 / 4.35 (beam: ±13.7° roll, ±5.8 m heave) |
+
+  A small boat in the harbour rolls ~1°, heaves ~5 cm – its own roll at ~3.9 s; the harbour's waves (Hs 0.12 m, Tp
+  1.1 s chop + 0.08 m of 6 s swell) average out over 10 m, and heave cannot exceed the water's. "A few degrees" would
+  need larger waves entering the harbour – the types were not changed (owner's choice).
+- Rig heave vs `Drawn.height` over the waterline (97 × 23 points, 2 min): North Sea 7.0 % rms, Storm 9.3 %.
+- Typing Hs with the vessel on (bpy, the demo project, 1,028 objects, machine busy rendering): 1.77 s vessel off; the
+  rig adds 0.16 s; on a built animation the cables' re-bake follows as a job (10 s on the demo's 1,490 frames; in the
+  app with progress + Cancel, as for a Custom sea change since 0160). **Not measured on the 11k stress model** (0552's
+  driver needs the prepared big projects): the rig adds a few Child Of constraints on the model roots, not per part.
+- Cables: 0.6 m/s across 1.68 m sideways (closed form 1.688), 1.0 m/s 4.29 m; with the lay −1.18 m; landing within
+  1e-6 m; RK4 20 vs 400 steps < 1 mm. Build 1,500 moments +0.4–0.56 s; one moment 18–26 ms in a current (4–15 still) –
+  under 30 ms, so the honest hang is used while dragging too (no closed form). PC check on `test_sea.step` (201
+  frames): Build 0.25 s still, 0.48 s in the North Sea current; leans 0.93 m with the current across the lay.
+- Wake: laying at 0.3 kn in 0.6 m/s across → the trail 76° off the stern line, 1.2 kn through the water.
+
+**Tests:** new `test_vessel_motion_spec.py` (prep + 15), `test_vessel_motion_types.py` (6, bpy), `test_catenary_current.py`
+(25), `test_vessel_work_current.py` (28), `test_sea_s3_independent.py` (77, the independent tester). Locally green:
+those, `test_vessel_motion`, `test_sea*`, `test_web3d_sea_vessel_blender`, `test_catenary*`, `test_paths_sea*`,
+`test_sea_after_build`, `test_vessel_work*`, `test_functions`, `test_user_guide`, `test_compat_fields`,
+`test_tour_versions`, `test_tour -k vessel`, `test_tour_clash -k vessel` (0 clashes). PC check lines run with the bpy
+module: both OK.
+
+**Fixed after the first full run (red, run 48897486955):** the sea numbers of a cable went into its ID property as
+NumPy arrays (`test_idprops` refuses that) – plain values now; the three split dumps (tour / functions / PC check)
+written again; and a real fault the hull-foam tests found: a still vessel in a current ≥ 0.5 m/s gave the wake its own
+part of the sea's key, so a type change rebuilt the whole surroundings (the piles re-counted as floating) instead of the
+sea's in-place update – the wake's current is now its own key (`wcur`) that the in-place update follows.
+
+**Pictures** (`tasks/img/`, Draft): `0403-01-north-sea-bow.jpg`, `-02-atlantic-beam.jpg`, `-03-severe-storm-beam.jpg`
+(frame 1) and their 4 s clips `0403-04*.mp4` (96 frames, the public demo ship); harbour `0403-05-harbour-124m-clip.mp4`
+and `0403-06-harbour-size-10m-clip.mp4` (the same ship with the panel's size set to 10 × 3.5 m – its motion is a small
+boat's, its picture still the ship); wake `0403-07` (current from the bow) / `0403-08` (across: the trail drifts off the
+stern line); `0403-09-cable-current-chart.png` = the app's solver for the brief's cable at 0 / 0.6 / 1.0 m/s across
+(side view and seen along the lay), `0403-10-cable-current-06.jpg` = the test_sea vessel in 0.6 m/s (the cable hangs
+under the water, not visible from above – hence the chart). Clips are 4 s, not 12 s (each costs ~10 min to render
+here).
+
+**Subagents:** piece C (cables in a current, Opus, worktree: `core/catenary.py`, `blender/paths_sea.py`, its test
+file); piece D (wake in a current, Opus, worktree: `core/vessel_work.py`, `blender/vessel_work.py`, its test file);
+the independent tester (Sonnet, wrote `tests/test_sea_s3_independent.py` from the brief / DESIGN): 77 tests, one real
+fault – Chop changed the crest push and so the mean water level the hull rides on (up to 22 cm on Storm), but not the
+motion key; fixed by the author (chop in `MOTION_FIELDS`). The worker wired D into `surroundings`, C's line into
+`ui_paths`, and wrote pieces A / B, the PC check, tour, functions, guide.
+
+**Private demo kit:** nothing in `kit.json` `uses` was renamed; every new argument is an optional keyword defaulting
+to today's behaviour, and the kit's sea is Custom (no current, motion as before).
+
+**Open points**
+- `tools/guide_screens.py` refuses every side-panel picture as "nearly empty" on the web machine (also pictures not
+  touched here); the two pictures were looked at and kept with `GUIDE_KEEP_WRONG=1`.
+- The trail turns about the stern only: a still vessel in a current from astern draws its faint trail forward along
+  the hull. The bow wave / hull foam still use the speed over the ground.
+- The Kelvin wedge is drawn only while the vessel sails ahead (a still hull in a current gets none – a few mm high).
