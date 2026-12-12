@@ -938,6 +938,22 @@
    "code": "43dcc58519578193"
   },
   {
+   "id": "view.find_in",
+   "title": "Right-click Find in: every place a part is, one click to its row",
+   "since": "0.2.470",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane the boom (on a joint, in a paint group and in a visibility set) right-clicked: its Find in lists Structure, its paint group, the joint that moves it and Visibility sets; a click on the joint's line picks it in 4 Motion > Joints and shows its parts; the places are worked out once per right-click, never with a pass over every part",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "find_in",
+   "code": "6f794b6f73f81f9e"
+  },
+  {
    "id": "joints.cylinder",
    "title": "Cylinder: follows the arm, the stroke drives it",
    "since": "0.2.25",
@@ -4986,6 +5002,24 @@
    "code": "6c311f4651fd5b32"
   },
   {
+   "id": "stress.find_in",
+   "title": "Stress model: right-click Find in opens at once",
+   "since": "0.2.470",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "Right-click Find in on three parts of the big model – a part the slew joint moves, a bolt of the biggest group and a part deep in a sub-assembly: the time from the right-click until its lines are worked out (paint group, sorting rule, joints, every list), first and again",
+   "expected": 5,
+   "shows": "That the Find in sub-menu opens at once on a model of thousands of parts, and that a right-click never passes over every part",
+   "not_shown": "Blender's own drawing of the menu",
+   "limit": 15,
+   "fn": "stress_find_in",
+   "code": "5f8c1f460ff64372"
+  },
+  {
    "id": "stress.clash",
    "title": "Stress model: clash check of the animation",
    "since": "0.2.234",
@@ -5278,6 +5312,7 @@
   "faces_undo",
   "files_model_name",
   "files_name",
+  "find_in",
   "gcode_acceleration",
   "gcode_round",
   "gpu_device",
@@ -5547,6 +5582,7 @@
    "motion.joint_arrows",
    "view.part_show",
    "view.part_rows",
+   "view.find_in",
    "joints.cylinder",
    "joints.mechanism",
    "motion.flex",
@@ -5954,6 +5990,7 @@
     "motion.joint_arrows",
     "view.part_show",
     "view.part_rows",
+    "view.find_in",
     "joints.cylinder",
     "joints.mechanism",
     "motion.flex",
@@ -6344,6 +6381,7 @@
     "tour.whole_model",
     "tour.start_here",
     "tour.keys",
+    "tour.find_in",
     "tour.click_pick",
     "tour.usage",
     "tour.settings",
@@ -6425,6 +6463,7 @@
    "motion.joint_arrows",
    "view.part_show",
    "view.part_rows",
+   "view.find_in",
    "joints.cylinder",
    "joints.mechanism",
    "motion.flex",
