@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.491 – 12 Dec 2026 – Open the doors: one lead motion for the workshop's doors (task 0622c)
+
+- **Open the doors** makes one lead motion that opens every door of the workshop one after the other (roller and
+  sectional doors all the way up, hinged doors to 90°). Pressed again it brings the same lead motion up to date. The
+  button comes on the Workshop page with the next doors task.
+- When a door is made again (a roller door becomes a sectional door, another gate style or hinge side), every lead
+  motion keeps moving it: its rows go to the door's new joint, fully open stays fully open.
+- A lead motion whose door got smaller says so beside its name ("past the limits of …").
+
 ## 0.2.490 – 12 Dec 2026 – Round a part and Web sling on the gear canvas (task 0604b)
 
 - The Lifting gear window's canvas and gear strip now have **Round a part** (under "Ends", beside Lift point) and
