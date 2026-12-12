@@ -559,10 +559,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         from . import tree as tree_mod
         layout = self.layout
         s = context.scene.fresing
-        layout.label(text="A click selects (again = deeper):", icon="RESTRICT_SELECT_OFF")
-        row = layout.row(align=True)
-        row.prop(s, "pick_mode", expand=True)
-
+        hint(layout, context, "What a click picks: the row in the 3D view's header (Page Up / Page Down).")
         gap(layout)
         row = layout.row(align=True)
         row.prop(s, "tree_search", text="", icon="VIEWZOOM", placeholder="Find in the tree")
@@ -1231,6 +1228,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)
+        if hall:                                          # task 0637: a floor that is worked on, or as new
+            row = col.row(align=True)
+            row.prop(s, "env_floor", text="Floor", expand=True)
 
         # -- light
         gap(layout)

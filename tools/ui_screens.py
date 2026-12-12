@@ -150,7 +150,7 @@ def s_state():
         last = [it for it in rows if it.depth == deepest][-1].obj    # far down a closed tree
         for o in bpy.context.selected_objects:
             o.select_set(False)
-        sc.fresing.pick_mode = "PART"
+        mod("blender.pick").set_row("PART", create=True)
         last.select_set(True)
         bpy.context.view_layer.objects.active = last
         log("clicked", last.get("fr_name"))

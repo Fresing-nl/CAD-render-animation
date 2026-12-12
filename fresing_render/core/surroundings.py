@@ -14,6 +14,8 @@ import math
 import random
 from dataclasses import dataclass, field, replace
 
+from . import floor_wear
+
 # ---------------------------------------------------------------------------
 # the choices (also the items of the Background setting; numbers are stored in project files)
 # ---------------------------------------------------------------------------
@@ -373,6 +375,20 @@ class Module:
 
 
 @dataclass
+class Copy:
+    """Task 0637: one copy of a master (a rack bay, a rack's end frame) – ``Layout.masters[key]`` moved by (x, y, z),
+    never turned. Its shapes are also in ``parts[role][first:first + count]`` (the layout written out, for readers
+    that draw every shape); the app draws the master's mesh once and one object per copy on it."""
+    key: str
+    role: str
+    x: float
+    y: float
+    z: float
+    first: int = 0
+    count: int = 0
+
+
+@dataclass
 class Layout:
     kind: str
     # role -> shapes. floor; shell (walls and roof, seen from inside only); structure; high (roof
@@ -384,7 +400,16 @@ class Layout:
     hall: tuple | None = None                    # (half x, half y, height) of a hall
     view_radius: float = 0.0                     # the default camera's side stays open this far
     roof_z: float = 0.0                          # halls: lowest point of the light lines (0 = no hall)
+    floor: str = "CLEAN"                         # halls (task 0637): "USED" or "CLEAN"
     modules: list = field(default_factory=list)  # task 0362: Module rows (what a pack may replace)
+    masters: dict = field(default_factory=dict)  # task 0637: key -> shapes at the origin (rack bays)
+    copies: list = field(default_factory=list)   # task 0637: Copy rows (where the masters stand)
+
+    def copy(self, key: str, role: str, x: float, y: float, z: float = 0.0) -> None:
+        """Stand a copy of the master ``key`` at (x, y, z)."""
+        shapes = place(self.masters[key], x, y, z)
+        self.copies.append(Copy(key, role, float(x), float(y), float(z), len(self.parts.get(role, [])), len(shapes)))
+        self.add(role, shapes)
 
     def add(self, role: str, shapes) -> None:
         self.parts.setdefault(role, []).extend(shapes)
@@ -470,12 +495,15 @@ def _rect_lines(mat, hx, hy, width=0.1) -> list:
             _line(mat, hx, -hy + width / 2, hx, hy - width / 2, width)]
 
 
-def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0) -> Layout:
-    """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres."""
+def build(kind: str, size: tuple[float, float, float], detail: str = "SIMPLE", water_level: float = 0.0,
+          floor: str = "CLEAN") -> Layout:
+    """Layout of a built-in surrounding for a machine of ``size`` = (x, y, z) metres. ``floor`` (halls, task 0637):
+    "USED" = the floor and its lines as in a workshop that is worked in, "CLEAN" = as new (the ids of before)."""
     w, d, h = (max(0.2, float(v)) for v in size)
     detailed = detail == "DETAILED"
     rng = random.Random(1234)
     lay = Layout(kind, keepout=keepout_for(w, d, h))
+    lay.floor = floor if floor in floor_wear.FLOOR_CHOICES else "CLEAN"
     lay.view_radius = max(8.0, 2.6 * max(w, d, h))
     if kind == "SEA":
         lay.water_level = water_level
@@ -612,6 +640,12 @@ HALL_FLOORS = {"FACTORY": "floor_epoxy", "CNC": "floor_epoxy_green", "ASSEMBLY":
                "WAREHOUSE": "floor_concrete"}
 
 
+def hall_floor(kind: str, floor: str = "CLEAN") -> str:
+    """The floor material of a hall: today's clean one, or (task 0637) its used twin under a new id."""
+    clean = HALL_FLOORS[kind]
+    return floor_wear.USED[clean] if floor == "USED" else clean
+
+
 def hall_size(kind: str, w: float, d: float, h: float) -> tuple[float, float, float]:
     kx, ky, kh = keepout_for(w, d, h)
     extra_x = {"FACTORY": 10.0, "CNC": 14.0, "ASSEMBLY": 14.0, "WAREHOUSE": 14.0}[kind]
@@ -627,8 +661,9 @@ def _hall(lay: Layout, kind: str, w, d, h, detailed, rng) -> None:
     hx, hy, hh = hall_size(kind, w, d, h)
     lay.hall = (hx, hy, hh)
     lay.extent = max(hx, hy, hh) * 1.5
-    lay.module("floor", "floor", [Box(HALL_FLOORS[kind], 0.0, 0.0, -0.2, 2 * hx, 2 * hy, 0.2)], 0.0, 0.0, 0.0, 0.0,
-               (2 * hx, 2 * hy, 0.2), tile=True)
+    lay.module("floor", "floor", [Box(hall_floor(kind, lay.floor), 0.0, 0.0, -0.2, 2 * hx, 2 * hy, 0.2)],
+               0.0, 0.0, 0.0, 0.0, (2 * hx, 2 * hy, 0.2), tile=True)
+    line = floor_wear.USED["line_yellow"] if lay.floor == "USED" else "line_yellow"
 
     # walls and roof: panels facing inwards (seen from outside they are see-through)
     def wall(x0, y0, x1, y1, z0, z1, mat, inset=0.0):
@@ -694,10 +729,10 @@ def _hall(lay: Layout, kind: str, w, d, h, detailed, rng) -> None:
     lay.roof_z = z_light
 
     # floor markings: the machine's area, and walkways along it
-    marks = _rect_lines("line_yellow", kx, ky, 0.1)
+    marks = _rect_lines(line, kx, ky, 0.1)
     for y in (ky + 2.6, -(ky + 2.6)):
         if abs(y) < hy - 1.5:
-            marks.append(_line("line_yellow", -hx + 1.0, y, hx - 1.0, y, 0.1))
+            marks.append(_line(line, -hx + 1.0, y, hx - 1.0, y, 0.1))
     lay.add("floor", marks)
 
     {"FACTORY": _factory, "CNC": _cnc, "ASSEMBLY": _assembly, "WAREHOUSE": _warehouse}[kind](
@@ -852,35 +887,119 @@ def _crane(lay, hx, hy, hh, detailed) -> None:
     lay.add("high", s)
 
 
-def _rack_row(lay, x0, x1, y, depth, levels, hh, fill, rng) -> None:
-    """A row of pallet racks along x; bays that would stand in the machine's space or in the
-    camera's view are left out (with their uprights)."""
-    bay = 2.7
-    n = max(1, int((x1 - x0) // bay))
-    x0 = (x0 + x1) / 2 - n * bay / 2
+RACK_BAY = 2.7                                    # m from upright to upright
+RACK_VARIANTS = {True: 10, False: 5}              # bay variants a hall is made of (detailed, simple)
+RACK_END = "rack end"
+
+
+def _rack_load(rng: random.Random, max_h: float) -> list:
+    """What stands on one pallet place of a rack: boxes, a wrapped load, a crate, bins, drums or empty pallets."""
+    kind = rng.choice(("boxes", "boxes", "wrap", "wrap", "crate", "bins", "drums", "pallets"))
+    h = rng.uniform(0.45, max_h)
+    if kind == "pallets":
+        s = []
+        for k in range(rng.randint(2, max(2, min(4, int(max_h / PALLET_H))))):
+            s += place(pallet(), rng.uniform(-0.02, 0.02), rng.uniform(-0.02, 0.02), k * PALLET_H)
+        return s
+    s = pallet()
+    if kind == "wrap":
+        s.append(Box("wrap", 0.0, 0.0, PALLET_H, rng.uniform(1.0, 1.16), rng.uniform(0.7, 0.78), h))
+    elif kind == "crate":
+        w, d = rng.uniform(0.95, 1.15), rng.uniform(0.65, 0.78)
+        s.append(Box("wood", 0.0, 0.0, PALLET_H, w, d, h))
+        for x in (-w / 2 + 0.05, 0.0, w / 2 - 0.05):                      # battens on both long sides
+            for y in (-d / 2 - 0.01, d / 2 + 0.01):
+                s.append(Box("wood", x, y, PALLET_H, 0.09, 0.02, h))
+    elif kind == "bins":
+        rows = max(1, min(3, int(h / 0.3)))
+        mat = rng.choice(("bin_blue", "bin_blue", "cabinet_red", "machine_dark"))
+        for k in range(rows):
+            for x in (-0.3, 0.3):
+                for y in (-0.2, 0.2):
+                    if k < rows - 1 or rng.random() < 0.85:
+                        s.append(Box(mat, x, y, PALLET_H + k * 0.3, 0.56, 0.38, 0.29))
+    elif kind == "drums":
+        mat = rng.choice(("machine_blue", "container_blue", "machine_dark", "galvanized"))
+        hd = min(0.88, max_h)
+        for x in (-0.3, 0.3):
+            s.append(Tube(mat, (x, 0.0, PALLET_H), (x, 0.0, PALLET_H + hd), 0.285, 14))
+    else:
+        rows = rng.choice((1, 2))
+        bh = h / rows
+        for k in range(rows):
+            for x in (-0.3, 0.3):
+                for y in (-0.2, 0.2):
+                    if k == 0 or rng.random() < 0.8:                       # a top layer that was picked from
+                        s.append(Box("cardboard", x, y, PALLET_H + k * bh, 0.57, 0.38, bh - 0.004))
+    return place(s, rng.uniform(-0.03, 0.03), rng.uniform(-0.02, 0.02), 0.0, rng.uniform(-0.03, 0.03))
+
+
+def _rack_frame(depth: float, height: float) -> list:
+    """A rack's upright frame at x = 0: two posts on foot plates, tied by struts."""
+    y = depth / 2 - 0.05
+    s = []
+    for yy in (-y, y):
+        s.append(Box("rack_blue", 0.0, yy, 0.0, 0.09, 0.07, height + 0.3))
+        s.append(Box("galvanized", 0.0, yy, 0.0, 0.14, 0.16, 0.008))
+    n = max(2, int(round(height / 1.2)))
+    for k in range(n + 1):
+        z = 0.15 + k * (height - 0.05) / n
+        s.append(Beam("rack_blue", (0.0, -y, z), (0.0, y, z), 0.03, 0.03))
+        if k < n:
+            z1 = 0.15 + (k + 1) * (height - 0.05) / n
+            a, b = (-y, y) if k % 2 == 0 else (y, -y)
+            s.append(Beam("rack_blue", (0.0, a, z), (0.0, b, z1), 0.03, 0.03))
+    return s
+
+
+def _rack_masters(lay, depth, levels, hh, fill, rng, count: int) -> list:
+    """Task 0637: the bay variants a hall's racks are made of – each a bay round x = 0, y = 0 with its left upright
+    frame, its beams and its own goods – and the frame that closes a row. Returns the bays' keys."""
     level_h = min(1.8, (hh - 1.5) / levels)
     height = level_h * levels
-    fronts = (y - depth / 2 + 0.05, y + depth / 2 - 0.05)
-    used = [False] * n
-    for i in range(n):
-        xm = x0 + (i + 0.5) * bay
-        bay_shapes = []
+    fronts = (-depth / 2 + 0.05, depth / 2 - 0.05)
+    lay.masters[RACK_END] = _rack_frame(depth, height)
+    keys = []
+    for v in range(count):
+        bay = place(_rack_frame(depth, height), -RACK_BAY / 2, 0.0)
         for k in range(1, levels + 1):
             for yy in fronts:
-                bay_shapes.append(Box("rack_orange", xm, yy, k * level_h - 0.12, bay - 0.1, 0.05, 0.12))
+                bay.append(Box("rack_orange", 0.0, yy, k * level_h - 0.12, RACK_BAY - 0.1, 0.05, 0.12))
+        full = min(1.0, max(0.15, fill + rng.uniform(-0.3, 0.2)))          # a busy bay, a nearly empty one
+        for k in range(levels):
+            for px in (-0.65, 0.65):
+                if rng.random() < full:
+                    bay += place(_rack_load(rng, max(0.4, level_h - 0.35)), px, 0.0, k * level_h, math.pi / 2)
+        key = f"rack bay {v + 1}"
+        lay.masters[key] = bay
+        keys.append(key)
+    return keys
+
+
+def _rack_row(lay, x0, x1, y, depth, levels, hh, keys, rng, beside=None) -> list:
+    """A row of pallet racks along x, each bay a copy of one of the masters ``keys``; bays that would stand in the
+    machine's space or in the camera's view are left out (with their uprights). No bay is the same as the one before
+    it, the one before that, or the bay behind it in the row ``beside``. Returns the row's keys (None = left out)."""
+    bay = RACK_BAY
+    n = max(1, int((x1 - x0) // bay))
+    x0 = (x0 + x1) / 2 - n * bay / 2
+    height = min(1.8, (hh - 1.5) / levels) * levels
+    row: list = [None] * n
+    for i in range(n):
+        xm = x0 + (i + 0.5) * bay
         probe = Box("rack_blue", xm, y, 0.0, bay + 0.1, depth, height + 0.3)
         if overlaps_keepout(probe, lay.keepout) or blocks_view(probe, lay):
             continue
-        used[i] = True
-        for k in range(levels):
-            for px in (xm - 0.65, xm + 0.65):
-                if rng.random() < fill:
-                    bay_shapes += place(pallet_load(rng, max(0.4, level_h - 0.35)), px, y, k * level_h, math.pi / 2)
-        lay.add("contents", bay_shapes)
-    for i in range(n + 1):
-        if (i > 0 and used[i - 1]) or (i < n and used[i]):
-            x = x0 + i * bay
-            lay.add("contents", [Box("rack_blue", x, yy, 0.0, 0.09, 0.07, height + 0.3) for yy in fronts])
+        near = {row[j] for j in (i - 1, i - 2) if j >= 0}
+        if beside is not None and i < len(beside):
+            near.add(beside[i])
+        free = [k for k in keys if k not in near] or keys
+        row[i] = rng.choice(free)
+        lay.copy(row[i], "contents", xm, y)
+    for i in range(1, n + 1):                         # a bay brings its left frame: close the row's right ends
+        if row[i - 1] and (i == n or not row[i]):
+            lay.copy(RACK_END, "contents", x0 + i * bay, y)
+    return row
 
 
 def _warehouse(lay, hx, hy, hh, detailed, rng) -> None:
@@ -889,13 +1008,14 @@ def _warehouse(lay, hx, hy, hh, detailed, rng) -> None:
     aisle = 3.4
     levels = 4 if detailed else 3
     fill = 0.8 if detailed else 0.55
+    keys = _rack_masters(lay, depth, levels, hh, fill, rng, RACK_VARIANTS[detailed])
     y = ky + 2.6 + 0.4 + depth / 2
     rows = 0
     while y + depth / 2 < hy - 0.8 and rows < (3 if detailed else 1):
         for sign in (1, -1):
-            _rack_row(lay, -hx + 2.0, hx - 2.0, sign * y, depth, levels, hh, fill, rng)
+            row = _rack_row(lay, -hx + 2.0, hx - 2.0, sign * y, depth, levels, hh, keys, rng)
             if detailed and y + depth * 1.5 + 0.1 < hy - 0.8:
-                _rack_row(lay, -hx + 2.0, hx - 2.0, sign * (y + depth + 0.1), depth, levels, hh, fill, rng)
+                _rack_row(lay, -hx + 2.0, hx - 2.0, sign * (y + depth + 0.1), depth, levels, hh, keys, rng, row)
         y += (2 * depth + 0.1 if detailed else depth) + aisle
         rows += 1
     # pallets waiting on the floor near the machine

@@ -319,6 +319,25 @@ class FRESING_OT_own_gear_remove(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_own_gear_use_newer(bpy.types.Operator):
+    """Replaces this project's copy of the gear with the newer one in your library (its numbers and its model). The
+    loads that use it are then out of date: hang them on the hook again. Ctrl+Z puts the old copy back"""
+    bl_idname = "fresing.own_gear_use_newer"
+    bl_label = "Use the new one"
+    bl_options = {"REGISTER", "UNDO"}
+    name: StringProperty(options={"SKIP_SAVE"})
+
+    def execute(self, context):
+        from . import lifting_rig as RG
+        try:
+            msg = RG.use_newer(context.scene, self.name)
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        self.report({"INFO"}, msg)
+        return {"FINISHED"}
+
+
 class FROWNGEAR_OT_hover(bpy.types.Operator):
     bl_idname = "frowngear.hover"
     bl_label = "Make lifting gear: hover"
@@ -373,4 +392,4 @@ class FROWNGEAR_OT_undo(bpy.types.Operator):
 CLASSES = (FROwnGearPosition, FROwnGearFields, FRESING_OT_own_gear_open, FRESING_OT_own_gear_close,
            FRESING_OT_own_gear_file, FRESING_OT_own_gear_cancel, FRESING_OT_own_gear_selected, FRESING_OT_own_gear_step,
            FRESING_OT_own_gear_tick, FRESING_OT_own_gear_position, FRESING_OT_own_gear_keep, FRESING_OT_own_gear_edit,
-           FRESING_OT_own_gear_remove, FROWNGEAR_OT_hover, FROWNGEAR_OT_pick, FROWNGEAR_OT_undo)
+           FRESING_OT_own_gear_remove, FRESING_OT_own_gear_use_newer, FROWNGEAR_OT_hover, FROWNGEAR_OT_pick, FROWNGEAR_OT_undo)

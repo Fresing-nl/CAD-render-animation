@@ -1439,6 +1439,15 @@ def cog_shown(scene) -> bool:
         return True
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_cog():
     ctx = bpy.context
     scene = getattr(ctx, "scene", None)
@@ -1455,6 +1464,7 @@ def _draw_cog():
     from gpu_extras.batch import batch_for_shader
     shader = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     for ld in scene.fresing.lifting.loads:
         w = cog_world(ld) if load_parts(ld) else None          # a load whose parts are gone has no CoG to show
         if w is None:
@@ -1476,10 +1486,15 @@ def _draw_cog():
         batch = batch_for_shader(shader, "LINE_STRIP", {"pos": ring})
         shader.uniform_float("color", (0.05, 0.05, 0.05, 1.0))
         batch.draw(shader)
-        blf.position(0, p.x + r + 5, p.y - 4, 0)
         blf.size(0, 12)
+        words = "CoG" + (" (by hand)" if cog_by_hand(ld) else "")
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, p.x + r + 6, p.y - 5, 0)
+            blf.draw(0, words)
+        blf.position(0, p.x + r + 5, p.y - 4, 0)
         blf.color(0, 1.0, 1.0, 1.0, 1.0)
-        blf.draw(0, "CoG" + (" (by hand)" if cog_by_hand(ld) else ""))
+        blf.draw(0, words)
     gpu.state.blend_set("NONE")
 
 

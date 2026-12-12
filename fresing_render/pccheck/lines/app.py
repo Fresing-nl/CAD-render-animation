@@ -306,7 +306,8 @@ def app_editors(ctx):
     path = os.path.join(ctx.work, "Layout é", editors.FILE_NAME)
     _check(editors.read(path)["editors"] == "hidden", "a new user does not start with Blender's editors hidden")
     editors.write(path, {"editors": "shown", "overlap_off": True})
-    _check(editors.read(path) == {"editors": "shown", "overlap_off": True}, "the choice is not kept in its file")
+    _check({k: editors.read(path)[k] for k in ("editors", "overlap_off")} == {"editors": "shown", "overlap_off": True},
+           "the choice is not kept in its file")
     real = editors.load()
     if not bpy.context.preferences.system.use_region_overlap:
         overlap = "off (solid side panel)"
@@ -638,7 +639,7 @@ def app_keys(ctx):
     return f"{len(lock.BLENDER_KEYS)} Blender keys swallowed outside Full access, back in Full access; F12 = the app's render"
 
 
-@line("app.click_pick", "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same "
+@line("app.click_pick", "A click on a part picks the front part under the pointer, at the level the header row says; the same "
       "spot again goes one level deeper, then back", "0.2.423",
       what="On the test crane: the app's left click is in the 3D view's key map (plain and Shift, before Blender's own "
            "select); a ray aimed at the trolley's wheel finds the front part (the one Blender's own ray finds first); "
@@ -675,9 +676,9 @@ def app_click_pick(ctx):
     _check(hit and getattr(first, "original", first) == wheel,
            f"the app's ray and Blender's own ray find different parts ({getattr(first, 'name', None)})")
     vl = bpy.context.view_layer
-    old = scene.fresing.pick_mode
+    old = pick.row_id()
     try:
-        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.set_row("L1", create=True)
         pick.forget()
         got, ms = [], []
         for _k in range(3):
@@ -692,13 +693,56 @@ def app_click_pick(ctx):
         _check(logic.pick_target(scene, wheel) == sub, "after the third click the right-click target is not the "
                "sub-assembly")
     finally:
-        scene.fresing.pick_mode = old
+        pick.set_row(old, create=True)
         pick.forget()
     ctx.metric("ray", ray_ms, "ms")
     ctx.metric("click level 1", ms[0], "ms")
     ctx.metric("click again", ms[1], "ms")
     _check(ms[0] < 500 and ms[1] < 500, f"a click took {max(ms):.0f} ms on the test crane")
     return f"picked {got[0]}, again {got[1]}, again {got[2]}"
+
+
+@line("app.pick_row", "The level row in the 3D view's header: Top, Page Down, Page Up, a crumb; the row is kept per user",
+      "0.2.481", (F,),
+      what="On the test crane: the row's preference is one of the settings kept in the settings file; with the row on "
+           "Top a click picks the whole model; Page Down / Page Up (the operator the keys run) go one level down / up "
+           "and the row follows, they stop at the ends; a breadcrumb button picks that level; the keys are in the "
+           "app's own key list (Settings > Keys can change them) and the folded-crumbs menu is there", order=1945)
+def app_pick_row(ctx):
+    import bpy
+
+    from ...blender import build, lock, logic, pick, pick_header, settings_store
+    scene = ctx.fresh(CRANE_A, quality="draft")
+    _check("pick_level" in settings_store.spec(), "the level row is not one of the settings the app keeps")
+    _check(hasattr(bpy.ops.fresing, "pick_step") and hasattr(bpy.types, "FRESING_MT_pick_folded"),
+           "the key operator or the folded-crumbs menu is missing")
+    bound = {(k, op, tuple(sorted(p.items()))) for _n, _sp, k, _m, op, p in lock.app_keys({})}
+    _check(("PAGE_UP", "fresing.pick_step", (("up", True),)) in bound
+           and ("PAGE_DOWN", "fresing.pick_step", (("up", False),)) in bound, "Page Up / Page Down are not app keys")
+    wheel = next((o for o in scene.objects if o.get(build.PROP_NAME) == "WHEEL"), None)
+    _check(wheel is not None, "the test crane has no WHEEL")
+    ctx_ = bpy.context
+    chain = logic.chain_of(wheel, logic.cached_tree(scene))
+    old = pick.row_id()
+    try:
+        pick.set_row("TOP", create=True)
+        pick.forget()
+        top = pick.click(ctx_, wheel, 300, 200)
+        _check(top == chain[0], f"with the row on Top a click picked {top.get(build.PROP_NAME)}")
+        _check(bpy.ops.fresing.pick_step(up=True) == {"CANCELLED"}, "Page Up went past the whole model")
+        _check(bpy.ops.fresing.pick_step(up=False) == {"FINISHED"} and pick.picked_depth(ctx_)[2] == 1,
+               "Page Down did not pick the first level")
+        _check(pick.row_id() == pick_header.core.id_of_depth(1, len(chain)), f"the row says {pick.row_id()}")
+        _check(bpy.ops.fresing.pick_step(up=True) == {"FINISHED"} and pick.row_id() == "TOP", "Page Up did not go back")
+        _check(bpy.ops.fresing.pick_crumb(depth=len(chain) - 1) == {"FINISHED"} and pick.row_id() == "PART"
+               and [o.name for o in ctx_.selected_objects] == [wheel.name], "a crumb on the part did not pick the part")
+        _check(bpy.ops.fresing.pick_step(up=False) == {"CANCELLED"}, "Page Down went past the part")
+    finally:
+        pick.set_row(old, create=True)
+        pick.forget()
+        for o in ctx_.selected_objects:
+            o.select_set(False)
+    return f"Top: {top.get(build.PROP_NAME)}, a level down, up, the part by its crumb"
 
 
 @line("app.menus", "Shorter top-bar menus: File, Render, Window and Help hold what the app uses (Blender's help in a "
@@ -1143,6 +1187,17 @@ def settings_keys(ctx):
         p.key_changes = was
         lock.refresh_keys()
     return f"{len(rows)} keys in {len(groups)} groups; {len(own)} Fresing keys; a change, a clash and Reset work"
+
+
+@line("app.units", "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+      "0.2.480",
+      what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
+           "writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
+           "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own "
+           "units file and screen are never touched", order=2125)
+def app_units(ctx):
+    from ...blender import units_choice
+    return units_choice.check()
 
 
 @line("assets.pack", "Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the "
@@ -2821,3 +2876,93 @@ def app_view_nav(ctx):
                "the app's mouse keys are not in the 3D view's keys")
     return (f"wheel tick {got['tick_ms']:.2f} ms, turn {got['turn_ms']:.2f} ms; the wheel reached "
             f"{got['closest'] * 1000:.0f} mm from a part (step {got['step'] * 1000:.0f} mm); {got['parts']} parts")
+
+
+@line("app.switch", "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | "
+      "Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth", "0.2.472",
+      what="Turns the setting on for the check (your own choice is put back after it), checks that the pill is in the "
+           "top bar only while it is on, switches the test crane to all of Blender and back with the pill's button "
+           "(ms each), and – with a window – counts the top bar's frames during one slide, the time from the click "
+           "until the fill rests, and a playing animation's frames per second with and without the pill sliding", order=2590)
+def app_switch(ctx):
+    import bpy
+
+    from ...blender import blender_switch as B
+    from ...blender import workspaces
+    scene = ctx.fresh(CRANE_A)
+    ws_before = workspaces.name_of(scene)
+    out = ""
+    try:
+        B.show_for_a_while()
+        B.set_setting(False, save=False)
+        _check(not B.drawn_in_bar(), "the pill is in the top bar with its setting off")
+        B.set_setting(True, save=False)
+        _check(B.drawn_in_bar(), "the pill is not in the top bar with its setting on")
+        _check(B.SLIDE_MS == 150 or B.SLIDE_MS == 0, f"the slide takes {B.SLIDE_MS} ms")
+        workspaces.switch(scene, "Essentials")
+        ms = {}
+        for to in ("blender", "fresing"):
+            t0 = time.perf_counter()
+            res = bpy.ops.fresing.blender_switch(to=to)
+            ms[to] = (time.perf_counter() - t0) * 1000.0
+            _check(res == {"FINISHED"} and B.where(scene) == to, f"the switch to {to} did not happen ({res})")
+        _check(workspaces.name_of(scene) == "Essentials", f"back in {workspaces.name_of(scene)}, not Essentials")
+        _check(bpy.ops.fresing.blender_switch(to="fresing") == {"CANCELLED"}, "the filled half switched")
+        ctx.metric("switch to Blender", ms["blender"], "ms")
+        ctx.metric("switch back", ms["fresing"], "ms")
+        out = f"switch {ms['blender']:.0f} ms, back {ms['fresing']:.0f} ms"
+        wins = bpy.context.window_manager.windows
+        if bpy.app.background or not wins:
+            return out + "; no window in this run (the slide is checked by the real-app test)"
+        win = wins[0]
+        area = max((a for a in win.screen.areas if a.type == "VIEW_3D"), key=lambda a: a.width * a.height)
+        region = next(r for r in area.regions if r.type == "WINDOW")
+
+        def draw_once():
+            area.tag_redraw()
+            B.redraw_bar()
+            B._tag_right()
+            bpy.ops.wm.redraw_timer(type="DRAW_WIN_SWAP", iterations=1)
+
+        with bpy.context.temp_override(window=win, screen=win.screen, area=area, region=region):
+            draw_once()
+            _check(bool(B.REGIONS), "the pill was not drawn in the top bar")
+            n0 = B.DRAWN["slide"]
+            B.S["clicked"] = time.perf_counter()
+            bpy.ops.fresing.blender_switch(to="blender")
+            t0 = time.perf_counter()
+            while time.perf_counter() - t0 < 1.0:
+                draw_once()                     # the window as a screen draws it: one frame each, at the screen's rate
+                if not B.S["busy"] and B.DRAWN["slide"] > n0:
+                    draw_once()
+                    break
+            frames = B.DRAWN["slide"] - n0
+            rest = B.S["rest_ms"]
+            bpy.ops.fresing.blender_switch(to="fresing")
+            fps = {}
+            for key, sliding in (("still", False), ("sliding", True)):
+                t0, n = time.perf_counter(), 0
+                while time.perf_counter() - t0 < 1.5:
+                    if sliding and not B.S["busy"]:
+                        B._start("fresing", "blender")        # the fill slides again and again (no switch)
+                    scene.frame_set(scene.frame_start + n % 50)
+                    draw_once()
+                    n += 1
+                fps[key] = n / (time.perf_counter() - t0)
+            B.stop()
+        ctx.metric("top-bar frames in one slide", frames, "")
+        ctx.metric("click to rest", rest, "ms")
+        ctx.metric("animation, pill still", fps["still"], "frames/s")
+        ctx.metric("animation, pill sliding", fps["sliding"], "frames/s")
+        _check(frames >= 1, "the fill did not slide")
+        return out + (f"; {frames} top-bar frames in one slide, at rest after {rest:.0f} ms; an animation "
+                      f"{fps['still']:.0f} frames/s, {fps['sliding']:.0f} while the pill slides")
+    finally:
+        B.stop()
+        if B.where(scene) != "fresing":
+            bpy.ops.fresing.blender_switch(to="fresing")
+        B.put_back()
+        try:
+            workspaces.switch(scene, ws_before)
+        except KeyError:
+            pass

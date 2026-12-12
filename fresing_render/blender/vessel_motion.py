@@ -21,6 +21,12 @@ How it works (the maths is in ``core/vessel_motion.py``):
 
 Nothing is made while vessel motion is off or the surroundings are not the Open sea or the Vessel deck: such a
 project is exactly as before (no rig, no constraints, no swell in the sea).
+
+**On an ocean type** (task 0403): the vessel moves by the type's own sea – the rows it draws (``surroundings
+.own_waves``: its swells, the current's Doppler, "Height for the picture" in them) through ``core.spec_motion`` (one
+set of hull gains, roll damping that grows with the roll, natural periods by the hull's size). No swell is added to
+such a sea, no table scales it; the heading is the sea's own "Waves from" (one direction). Custom (Calm / Rough /
+From the wind) moves exactly as before: the tables, the added swell, the rig key byte for byte.
 """
 
 from __future__ import annotations
@@ -85,9 +91,15 @@ def _bft(s) -> float | None:
     return _surroundings().sea_wind(s)[0] if s.sea_state == "WIND" else None
 
 
+def spec(s):
+    """The ocean type's ``core.sea.Spec`` of the scene's sea (``s`` = scene.fresing), or None: Custom (task 0403)."""
+    return _surroundings().sea_spec(s)
+
+
 def swell_rows(s) -> list:
-    """The long swell the sea gets while vessel motion is on (``s`` = scene.fresing); [] otherwise."""
-    if not (s.vessel.enabled and s.background in KINDS):
+    """The long swell the sea gets while vessel motion is on (``s`` = scene.fresing); [] otherwise – and always on an
+    ocean type (task 0403: the type's own swells move the vessel)."""
+    if not (s.vessel.enabled and s.background in KINDS) or spec(s) is not None:
         return []
     return [w.as_tuple() for w in core.swell(s.sea_state, s.vessel.heading, _bft(s), _bow(s))]
 
@@ -105,6 +117,16 @@ def swell_key(s) -> str:
 def _bow(s) -> float:
     """Scene azimuth of the bow (task 0125: the swell's heading turns with it)."""
     return _surroundings().bow_az(s.id_data)
+
+
+def _sea_rows(scene) -> tuple[list, float | None]:
+    """(rows, crest push): an ocean type's rows as the sea draws them (amp, dx, dy, k, phase, omega) and its push, or
+    today's waves of Calm / Rough / From the wind (5 numbers, deep water) and None."""
+    s = scene.fresing
+    if spec(s) is not None:
+        rows, lam = _surroundings().own_waves(s)
+        return [tuple(float(v) for v in r) for r in rows], float(lam)
+    return [w.as_tuple() for w in _sea_waves(scene)], None
 
 
 def _sea_waves(scene) -> list:
@@ -137,7 +159,8 @@ def hull(scene) -> dict | None:
     else:
         middle = ((mn.x + mx.x) / 2, (mn.y + mx.y) / 2)
         length, beam = float(mx.x - mn.x), float(mx.y - mn.y)
-    return {"middle": middle, "length": max(length, core.MIN_LENGTH), "beam": max(beam, core.MIN_BEAM),
+    low = core.SPEC_MIN if spec(s) is not None else (core.MIN_LENGTH, core.MIN_BEAM)     # task 0403: a small boat
+    return {"middle": middle, "length": max(length, low[0]), "beam": max(beam, low[1]),
             "water": water, "sea_xy": (float(at.x), float(at.y)),
             "model_middle": ((mn.x + mx.x) / 2, (mn.y + mx.y) / 2)}
 
@@ -146,7 +169,8 @@ def size(scene) -> tuple[float, float]:
     """Length and beam the motion uses (read from the deck or the model, or the user's own)."""
     v = settings(scene)
     if not v.auto_size:
-        return max(v.length, core.MIN_LENGTH), max(v.beam, core.MIN_BEAM)
+        low = core.SPEC_MIN if spec(scene.fresing) is not None else (core.MIN_LENGTH, core.MIN_BEAM)
+        return max(v.length, low[0]), max(v.beam, low[1])
     h = hull(scene)
     return (h["length"], h["beam"]) if h else core.REFERENCE_SIZE
 
@@ -171,14 +195,27 @@ def core_settings(scene) -> core.Settings | None:
     v = s.vessel
     length, beam = size(scene)
     centre = (h["middle"][0] - h["sea_xy"][0], h["middle"][1] - h["sea_xy"][1])
+    from ..core import sea as sea_core
     return core.Settings(state=s.sea_state, heading=v.heading, strength=v.strength / 100.0, length=length, beam=beam,
-                         roll_period=v.roll_period, centre=centre, bft=_bft(s), bow_az=_bow(s))
+                         roll_period=v.roll_period, centre=centre, bft=_bft(s), bow_az=_bow(s),
+                         sea=sea_core.motion_key(spec(s)))
 
 
 def motion(scene) -> core.Motion | None:
+    """The vessel's motion now: on an ocean type ``core.spec_motion`` of the type's own rows, else today's
+    ``core.motion`` (tables + swell). The one function the rig and the 3D page ask (task 0403)."""
     st = core_settings(scene)
     if st is None:
         return None
+    return _motion(scene, st)
+
+
+def _motion(scene, st: core.Settings) -> core.Motion:
+    if st.sea:
+        rows, lam = _sea_rows(scene)
+        mo, _zeta = core.spec_motion(rows, st.length, st.beam, st.centre, st.roll_period, st.strength,
+                                     lam=lam or 0.0)
+        return mo
     return core.motion(st, _sea_waves(scene))
 
 
@@ -494,7 +531,7 @@ def _sync(scene) -> bool:
     changed = False
     v = rig("vessel")
     if v is None or rig("pivot") is None or v.get("fr_key") != k:
-        mo = core.motion(st, _sea_waves(scene))
+        mo = _motion(scene, st)
         _build_rig(scene, mo, p, "STILL" in owners.values(), "LEVEL" in owners.values())
         v = rig("vessel")
         v["fr_key"] = k
@@ -709,11 +746,31 @@ def peaks(scene) -> dict:
 
 
 def header(scene) -> str:
-    """'Off' / 'Calm · roll ±1.2°'."""
+    """'Off' / 'Calm · roll ±1.2°' / on an ocean type 'North Sea · roll ±2.1°'."""
     if not effective(scene):
         return "Off"
     pk = peaks(scene)
+    if spec(scene.fresing) is not None:
+        from . import sea_settings
+        name = sea_settings.title(scene).replace(" (changed)", "*")
+        return core.summary(name, settings(scene).strength / 100.0, pk.get("roll", 0.0))
     return core.summary(scene.fresing.sea_state, settings(scene).strength / 100.0, pk.get("roll", 0.0))
+
+
+def waves_from(scene) -> tuple[str | None, float]:
+    """On an ocean type (task 0403): (the Heading the sea's "Waves from" is – 'BEAM' … –, or None for an own angle;
+    the angle in degrees). The heading of the vessel IS the sea's "Waves from" (owner, 11 Dec 2026, Q1)."""
+    deg = float(scene.fresing.sea.from_deg)
+    return core.heading_of_deg(deg), deg
+
+
+def set_waves_from(scene, heading: str) -> None:
+    """Sets the sea's "Waves from" to a Heading's angle, on the side it is on now (-45 stays from port)."""
+    deg = core.HEADING_DEG[heading]
+    now = float(scene.fresing.sea.from_deg)
+    if now < 0.0 and 0.0 < deg < 180.0:
+        deg = -deg
+    scene.fresing.sea.from_deg = deg
 
 
 def words(scene) -> str:

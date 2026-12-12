@@ -474,11 +474,18 @@ def _unpatch(cls, attr: str) -> None:
 
 
 def _topbar_redraw() -> None:
-    """The top bar is no area of the screen: a window redraw is asked from a timer (never while drawing)."""
+    """The top bar is no area of the screen: a redraw is asked from a timer (never while drawing). Task 0647: the
+    top bar's own area, kept by its last draw (``blender_switch.keep_area``), is tagged – the whole-window trick alone
+    left the bar unchanged until the mouse moved over it."""
     if bpy.app.background:
         return
 
     def later():
+        try:
+            from . import blender_switch
+            blender_switch.redraw_bar()
+        except Exception:  # noqa: BLE001
+            pass
         wm = bpy.context.window_manager
         for win in (wm.windows if wm else ()):
             for area in win.screen.areas:
@@ -634,7 +641,11 @@ APP_KEYS = (("Screen", "EMPTY", "F12", {}, "fresing.key_render", {"animation": F
             # task 0322: M = Measure (outside Full access, where Blender's M "move to collection" was off already);
             # Alt+M = Measure everywhere (Blender has nothing on Alt+M in Object Mode)
             ("Object Mode", "EMPTY", "M", {}, "fresing.measure_key", {}),
-            ("Object Mode", "EMPTY", "M", {"alt": True}, "fresing.measure", {}))
+            ("Object Mode", "EMPTY", "M", {"alt": True}, "fresing.measure", {}),
+            # task 0553b: Page Up / Page Down = one level up / down from what is picked (Fn + Up / Down on a compact
+            # keyboard); Blender has nothing on them in Object Mode (Ctrl+Page Up / Down = workspaces stays)
+            ("Object Mode", "EMPTY", "PAGE_UP", {}, "fresing.pick_step", {"up": True}),
+            ("Object Mode", "EMPTY", "PAGE_DOWN", {}, "fresing.pick_step", {"up": False}))
 
 
 # task 0421: keys that are the app's in the Client view only; elsewhere their poll is False and Blender's key runs.
@@ -1117,6 +1128,17 @@ def _xview_hook(scene, on: bool) -> None:
         print("Fresing Render: exploded views under the lock:", exc)
 
 
+_CLEAN = [None]   # task 0647: the object count at which no object carried a lock mark or a Client-view hide (None:
+#                   not known). Leaving a lock that is off already then walks no object – the Blender switch calls
+#                   apply at every switch (10 ms of 11.6 on the 11,228-part Stress model). Forgotten when the lock goes
+#                   on, at a load and an undo; a new or removed object (an append from a locked file) changes the count.
+
+
+@persistent
+def _forget_clean(*_args):
+    _CLEAN[0] = None
+
+
 def apply(scene, on: bool) -> None:
     """Put the lock on or off for the open project. Safe to call again: only what is not locked yet is locked, and
     only what the lock changed is put back."""
@@ -1125,6 +1147,7 @@ def apply(scene, on: bool) -> None:
     try:
         if on:
             ON[0] = True
+            _CLEAN[0] = None                 # task 0647: marks and Client-view hides from now on
             keep_own_look(scene)             # task 0518: looks tried here are never saved
             _lock_all()
             _hold()                          # task 0227: an object that kept the mark but lost hide_select
@@ -1140,14 +1163,19 @@ def apply(scene, on: bool) -> None:
                         restore_own_look(sc)
                     except Exception as exc:  # noqa: BLE001
                         print("Fresing Render: the project's own look not put back:", exc)
-            if marked():
+            count = len(bpy.data.objects)     # Blender counts its list in C: ~0.2 ms at 11,000 objects
+            clean = _CLEAN[0] is not None and _CLEAN[0] == count
+            if not clean and marked():        # task 0647: a walk over every object only when marks may be there
                 _unlock_all()
             _xview_hook(scene, False)        # task 0480g: the model stands as before the Client view's sliders
             try:                             # task 0253: what the Client view's right-click menu hid in the view
-                from . import context_menu
-                context_menu.unhide_client()
+                if not clean:
+                    from . import context_menu
+                    context_menu.unhide_client()
             except Exception as exc:  # noqa: BLE001 - never stop the lock over the view
                 print("Fresing Render: parts hidden in the Client view not shown again:", exc)
+            else:
+                _CLEAN[0] = count
         _swap_outliners(on)
         _editors(on)
         _file_menu(on)
@@ -1233,7 +1261,8 @@ def register() -> None:
     if _on_render_done not in bpy.app.handlers.render_complete:
         bpy.app.handlers.render_complete.append(_on_render_done)
     for lst, fn in ((bpy.app.handlers.save_pre, _before_save), (bpy.app.handlers.save_post, _after_save),
-                    (bpy.app.handlers.load_pre, _forget_looks)):
+                    (bpy.app.handlers.load_pre, _forget_looks), (bpy.app.handlers.load_pre, _forget_clean),
+                    (bpy.app.handlers.undo_post, _forget_clean), (bpy.app.handlers.redo_post, _forget_clean)):
         if fn not in lst:
             lst.append(fn)
     if not bpy.app.background:
@@ -1242,7 +1271,8 @@ def register() -> None:
 
 def unregister() -> None:
     for lst, fn in ((bpy.app.handlers.save_pre, _before_save), (bpy.app.handlers.save_post, _after_save),
-                    (bpy.app.handlers.load_pre, _forget_looks)):
+                    (bpy.app.handlers.load_pre, _forget_looks), (bpy.app.handlers.load_pre, _forget_clean),
+                    (bpy.app.handlers.undo_post, _forget_clean), (bpy.app.handlers.redo_post, _forget_clean)):
         while fn in lst:
             lst.remove(fn)
     while _after_change in bpy.app.handlers.depsgraph_update_post:

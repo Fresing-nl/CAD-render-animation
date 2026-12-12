@@ -434,6 +434,10 @@ fresing_render/            the Blender extension (Python package)
                            workspaces.py (task 0062: the built-in workspaces worked out from the function list, what
                            shows – families, ticks, hidden panels –, own workspaces as one .json each in the library
                            folder "Workspaces", the text of the "hide what is in use?" question)
+                           ui_colours.py (task 0549a: ONE place for the app's own colours – ``Ground`` = the theme's greys,
+                           ``DARK`` / ``LIGHT``; a drawing with its own colour asks ``pick(ground, today, light)`` / the
+                           ``Palette`` (shades, Make's ink, the Fr mark, own boxes, tick, dim sheet, ``under``); in Dark every
+                           value is today's; ``blender/ui_colours.py`` reads the ground and keeps the palette)
                            side_look.py (task 0481a: the side panel's look without Blender – the marker colours,
                            the one-pass search ``find_all``, ``plan`` = the bars / rows / frame line / dashes to draw, the
                            shades as amounts on the theme's ground ``look``, ``one_open``)
@@ -1327,6 +1331,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   `missing()` when the thing a panel needs is not there; one word per action (Remove / Clear / Delete,
   Show in folder, Add / Use as, Back to …, Find, Set-up). Check with `tools/ui_screens.py`
   (`UISHOT_TAB=4` shows one section).
+- **A colour of the app's own** (task 0549a): a drawing that picks its own colour (gpu / blf, an icon made in memory, a
+  box, a sheet) keeps today's value as the dark one and asks `ui_colours` – `pick(ground, today, light)` or
+  `ui_colours.palette()` (once per draw, never stored across draws). `tools/colour_inventory.py` /
+  `tests/test_colour_inventory.py` fail on a file with its own colour that has no row: classify it (asks ui_colours / fine /
+  out of scope).
 - **The panel stays still** (owner, 23 Nov 2026): a warning or state that comes and goes does not push the rows under it
   down. Put it on a row that is always there (next to the value it is about, e.g. "Distance: −17.2 mm  ⚠ Beyond
   limits", the longer text as its tooltip), or keep its line drawn when there is nothing to say. Only when neither is
@@ -2091,6 +2100,13 @@ the release → Delete); the next run on `main` publishes it again.
 - An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
   rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
   `side_look.arrow`).
+- **Every selection change made the hover / click ray's boxes stale** (task 0553d): `hover._on_update` staled them at
+  any depsgraph update, so after each click the next ray went to Blender's whole-scene ray (13 ms on stress, ~117 ms on
+  the 100k ship) instead of the boxes (0.5 / 3 ms). A selection-only update cannot be told from an eye-hide (both: the
+  scene alone, one update, no flag), so the app's click says so first (`hover.own_selection`, one update, 2 s). To read
+  what a click may select use `context.selectable_objects` once (~2 ms at 11,500 objects, right straight after a hide)
+  – `visible_get()` + `hide_select` per object cost ~20 ms; set operations (`selectable.intersection(members)`, `wanted
+  - before`) run in C. `select_set` itself is ~0.9 µs an object: ~95 ms for 100,000, the floor of a whole-model click.
 - **Git merges two equal raises of a count silently into one** (task 0584a, found by study 0584): two tasks that both
   raise `MIN_LINES_FULL` 240 → 241 merge with no conflict to 241 – the floor stays one too low. The counts merge driver
   (`tools/merge_train.py`, `.gitattributes` `merge=frcounts` on `ci_check_pccheck.py`, `ci_real_app.py`, the package's
@@ -2103,3 +2119,10 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- Two real-app tests that import the same model in one piece share the import cache: the second import comes from
+  the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
+  (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
+  pushes its own `ed.undo_push(message="Ready")` after its set-up.
+- Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
+  release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
+  on top (a docs run, then the release jobs).

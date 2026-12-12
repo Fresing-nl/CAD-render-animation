@@ -26,7 +26,7 @@ On the test crane (draft), simulated clicks in the real app:
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "clickpick",
-    "checks": 42,
+    "checks": 54,
     "run": "app",
     "about": ("Real app: what one click in the 3D view picks – the front part under the pointer at a part's edge and in"
               ' 12 clicks at one spot, Subassembly then a click again one level deeper and back, Shift+click, '
@@ -173,7 +173,7 @@ def members(name):
 
 
 def mode(m):
-    scene().fresing.pick_mode = m
+    mod("blender.pick").set_row({"SUBASSEMBLY": "L1"}.get(m, m), create=True)
 
 
 def redraw():
@@ -705,6 +705,111 @@ def s_right_done():
           f"{dict(hit)} opened {mod('blender.context_menu').OPENED[0] - S['opened']}")
     esc()
     return 0.5
+
+
+@step
+def s_row_click():
+    mode("L1")
+    with override():
+        bpy.ops.object.select_all(action="DESELECT")
+    mod("blender.pick").forget()
+    click(*S["wheel"])
+    return 0.6
+
+
+@step
+def s_row_keys():
+    """Task 0553b: Page Up / Page Down go one level up / down from what is picked, the header's row follows."""
+    pick = mod("blender.pick")
+    got = pick.picked_depth(bpy.context)
+    check("the click picked level 1: TROLLEY.ASM, the row says 1", got is not None and got[1][got[2]].name
+          == "TROLLEY.ASM" and pick.row_id() == "L1", f"{got and got[2]} {pick.row_id()}")
+    S["depth0"] = got[2]
+    S["chain_n"] = len(got[1])
+    key("PAGE_UP")
+    return 0.5
+
+
+@step
+def s_row_up():
+    pick = mod("blender.pick")
+    got = pick.picked_depth(bpy.context)
+    check("Page Up picks one level up (the whole model) and the row says Top",
+          got is not None and got[2] == S["depth0"] - 1 and pick.row_id() == "TOP",
+          f"{got and got[2]} {pick.row_id()}")
+    check("... the whole model is selected", len(selected()) > len(members("TROLLEY.ASM")), str(len(selected())))
+    key("PAGE_UP")                                # at the top: stays
+    return 0.4
+
+
+@step
+def s_row_down():
+    pick = mod("blender.pick")
+    got = pick.picked_depth(bpy.context)
+    check("Page Up at the top stays at the top", got is not None and got[2] == 0 and pick.row_id() == "TOP")
+    key("PAGE_DOWN")
+    key("PAGE_DOWN")
+    return 0.6
+
+
+@step
+def s_row_down_done():
+    pick = mod("blender.pick")
+    got = pick.picked_depth(bpy.context)
+    check("Page Down twice picks the part (the wheel), the row says Part",
+          got is not None and got[2] == S["chain_n"] - 1 and pick.row_id() == "PART" and selected() == ["WHEEL"],
+          f"{got and got[2]} {pick.row_id()} {selected()}")
+    key("PAGE_DOWN")                              # at the part: stays
+    return 0.4
+
+
+@step
+def s_crumb():
+    pick = mod("blender.pick")
+    got = pick.picked_depth(bpy.context)
+    check("Page Down at the part stays at the part", got is not None and got[2] == S["chain_n"] - 1)
+    with override():
+        r = bpy.ops.fresing.pick_crumb("EXEC_DEFAULT", True, depth=1)
+    got = pick.picked_depth(bpy.context)
+    check("a breadcrumb button picks that level of the chain and the row follows",
+          r == {"FINISHED"} and got is not None and got[2] == 1 and pick.row_id() == "L1"
+          and active() == "WHEEL", f"{r} {got and got[2]} {pick.row_id()}")
+    ph = mod("blender.pick_header")
+    names = ["MODEL", "DECK", "ROOM", "LINEUP", "CABINET", "BODY"]          # the crane's chain is short: an invented one
+    shown, folded = ph.core.plan(names, 1, 45)
+    check("a narrow header folds crumbs into the '...' menu (the top, the picked one and the end stay)",
+          bool(folded) and shown[0][0] == 0 and shown[-1][0] == len(names) - 1, f"{shown} {folded}")
+    check("the folded-crumbs menu is registered", hasattr(bpy.types, "FRESING_MT_pick_folded"))
+    redraw()
+    return 0.4
+
+
+@step
+def s_row_kept():
+    """The level is kept per user: written to the settings file and read back by the next start."""
+    pick = mod("blender.pick")
+    pick.set_row("L2")
+    prefs = mod("blender.prefs").get()
+    check("the row is a preference kept in the settings file (settings_store)",
+          "pick_level" in {k for k in dir(prefs)} and prefs.pick_level == "L2")
+    mode("L1")
+    return 0.2
+
+
+@step
+def s_changed_key():
+    """A key changed in Settings > Keys still runs the operator (the keys come from ``lock.app_keys``)."""
+    lock = mod("blender.lock")
+    bound = {(k, op, tuple(sorted(p.items()))) for _n, _sp, k, _m, op, p in lock.app_keys({})}
+    check("Page Up / Page Down are Fresing's own keys",
+          ("PAGE_UP", "fresing.pick_step", (("up", True),)) in bound
+          and ("PAGE_DOWN", "fresing.pick_step", (("up", False),)) in bound)
+    changed = {(k, op, tuple(sorted(p.items()))) for _n, _sp, k, _m, op, p in
+               lock.app_keys({"pick_up": ("U", {"ctrl": True})})}
+    check("a key changed in Settings > Keys moves the operator to the new key",
+          ("U", "fresing.pick_step", (("up", True),)) in changed and ("PAGE_UP", "fresing.pick_step",
+                                                                       (("up", True),)) not in changed)
+    return 0.2
 
 
 @step

@@ -27,6 +27,22 @@ angle the shortest way round.
 * ``bow_wave`` – how white the foam round the hull is: a bow wave at the stem and wash along the sides, by speed.
 * ``jet`` – a running thruster's jet of white, boiling water where it leaves the hull: as long as its load and the
   vessel's speed make it, widening and fading away from the hull.
+
+**In a current** (task 0403; the sea's current, an ocean type's, ``blender/vessel_work.current_uv``): the vessel moves
+over the ground at V (``knots`` along the bow) and the water at U (``cur_u`` to the bow, ``cur_v`` to port, m/s, the
+vessel frame). The water flows past the hull at **W = U − V** (the vessel goes through the water at −W):
+
+* ``water_frame`` – |W| in knots (the **speed through the water**) and the **drift** δ: the angle of W from the stern
+  line, positive towards port (the course through the water −W makes the same angle with the bow line). Behind the
+  stern a point is (xb aft, y to port); the water flows along (cos δ, sin δ) there.
+* ``turned_stern`` – (xb, y) turned by δ about their own origin (the stern for the trail, the bow for the Kelvin
+  waves): the trail and the wedge lie along W.
+* The **trail** (``trail_at``) runs along W at the speed through the water; the **Kelvin waves** (``kelvin_at``) belong
+  to the speed through the water and their axis lies along W (below ~1 kn through the water they are too low to see,
+  as today). A **jet**'s boil is carried downstream: its (s, q) sheared by U x distance / ``JET_SPEED`` (``jet_at``).
+* A **still vessel in a current** shows a faint trail downstream once the current is at least ``trail_from`` m/s (the
+  setting "Trail from current", standard ``TRAIL_FROM`` 0.5); below it the current adds no trail (``trail_knots``).
+* No current: every function gives exactly what it gave before.
 """
 
 from __future__ import annotations
@@ -69,6 +85,11 @@ JET_WIDTH = (1.5, 0.3)                      # m: half width a + b * distance fro
 JET_BACK = 3.0                              # m: the boil reaches this far back over the exit point
 BOW_REACH = 0.6                             # the bow wave reaches this much further out than the hull foam
 JET_BOIL = 0.25                             # m: how high the boiling water heaves (bump) at full load
+
+# in a current (task 0403)
+JET_SPEED = 6.0                             # m/s: a thruster's jet leaving the hull (its boil drifts U x s / JET_SPEED)
+JET_STRETCH_MIN = 0.5                       # (a current against the jet: the shear never folds it back)
+TRAIL_FROM = 0.5                            # m/s: "Trail from current" – a still vessel shows a trail from this current
 
 
 def _clamp(x, lo=0.0, hi=1.0):
@@ -340,13 +361,106 @@ def jet(s, q, load: float, knots: float = 0.0):
 
 
 def jet_at(pu, pv, t: Thruster, load: float, jet_angle: float, half_length: float, half_beam: float,
-           knots: float = 0.0):
-    """Foam of one thruster's jet at vessel-frame points (pu, pv)."""
+           knots: float = 0.0, current=(0.0, 0.0)):
+    """Foam of one thruster's jet at vessel-frame points (pu, pv). ``current`` (u, v) m/s in the vessel frame (task
+    0403): the boil is carried downstream – a point of the jet ``s`` metres out lies U x s / ``JET_SPEED`` further
+    along the current (``jet_coords``)."""
     r = exit_distance(t.u, t.v, jet_angle, half_length, half_beam)
     du, dv = math.cos(jet_angle), math.sin(jet_angle)
     eu, ev = t.u + du * r, t.v + dv * r
     pu, pv = np.asarray(pu, float) - eu, np.asarray(pv, float) - ev
-    return jet(pu * du + pv * dv, -pu * dv + pv * du, load, knots)
+    s, q = jet_coords(pu, pv, du, dv, current)
+    return jet(s, q, load, knots)
+
+
+def jet_coords(pu, pv, du: float, dv: float, current=(0.0, 0.0)):
+    """(s along the jet, q across it) of points (pu, pv) from the jet's exit, the jet going (du, dv). In a current U
+    the jet's points lie on p = s (d + U / JET_SPEED) + q n (n = d turned to port): solved for s and q exactly.
+    No current: s = p . d, q = p . n (as before)."""
+    cu, cv = float(current[0]), float(current[1])
+    s = pu * du + pv * dv
+    q = -pu * dv + pv * du
+    if cu == 0.0 and cv == 0.0:
+        return s, q
+    ud = (cu * du + cv * dv) / JET_SPEED
+    un = (-cu * dv + cv * du) / JET_SPEED
+    s = s / max(1.0 + ud, JET_STRETCH_MIN)
+    return s, q - s * un
+
+
+# ---------------------------------------------------------------------------
+# in a current (task 0403)
+# ---------------------------------------------------------------------------
+
+def water_frame(knots: float, cur_u: float = 0.0, cur_v: float = 0.0) -> tuple[float, float]:
+    """(speed through the water in knots, drift rad) of a vessel sailing ``knots`` over the ground along its bow in a
+    current (``cur_u`` to the bow, ``cur_v`` to port, m/s): W = U − V flows past the hull; the drift is W's angle from
+    the stern line, positive towards port. No current: (knots, 0) exactly; no flow at all: (0, 0)."""
+    k = max(float(knots), 0.0)
+    cu, cv = float(cur_u), float(cur_v)
+    if cu == 0.0 and cv == 0.0:
+        return k, 0.0
+    fa, fp = k * KNOT - cu, cv                 # W in (aft, port)
+    w = math.hypot(fa, fp)
+    if w < 1e-9:
+        return 0.0, 0.0
+    return w / KNOT, math.atan2(fp, fa)
+
+
+def turned_stern(xb, y, drift: float):
+    """(xb, y) – metres aft of the stern (or of the bow, for the Kelvin waves) and to port – in the frame turned by
+    ``drift`` (``water_frame``) about that point: xb' along W, y' across it. Drift 0: the same numbers."""
+    xb, y = np.asarray(xb, float), np.asarray(y, float)
+    if drift == 0.0:
+        return xb, y
+    c, s = math.cos(drift), math.sin(drift)
+    return xb * c + y * s, -xb * s + y * c
+
+
+def trail_knots(knots: float, cur_u: float = 0.0, cur_v: float = 0.0, trail_from: float = TRAIL_FROM) -> float:
+    """The speed (knots) the trail is drawn at: the speed through the water when the current is at least
+    ``trail_from`` m/s (a still vessel shows a faint trail downstream); below it the current adds no trail (the
+    smaller of the speed through the water and over the ground: a still vessel none, as without a current)."""
+    kw, _d = water_frame(knots, cur_u, cur_v)
+    if float(cur_u) == 0.0 and float(cur_v) == 0.0:
+        return kw
+    if math.hypot(cur_u, cur_v) >= float(trail_from):
+        return kw
+    return min(kw, max(float(knots), 0.0))
+
+
+def trail_at(xb, y, half_beam: float, knots: float, cur_u: float = 0.0, cur_v: float = 0.0,
+             trail_from: float = TRAIL_FROM):
+    """The trail (``trail``) in a current: along W from the stern, at ``trail_knots``. ``xb`` aft of the stern, ``y``
+    to port of its middle."""
+    _kw, d = water_frame(knots, cur_u, cur_v)
+    xt, yt = turned_stern(xb, y, d)
+    return trail(xt, yt, half_beam, trail_knots(knots, cur_u, cur_v, trail_from))
+
+
+def kelvin_at(xb, y, knots: float, cur_u: float = 0.0, cur_v: float = 0.0):
+    """The Kelvin waves (``kelvin``) in a current: at the speed through the water, the wedge along W from the bow.
+    ``xb`` aft of the bow, ``y`` to port of the middle line."""
+    kw, d = water_frame(knots, cur_u, cur_v)
+    xt, yt = turned_stern(xb, y, d)
+    return kelvin(xt, yt, kw)
+
+
+def drift_words(knots: float, cur_u: float, cur_v: float, trail_from: float = TRAIL_FROM) -> str:
+    """A few words on what the current does to the wake ('' with no current)."""
+    if float(cur_u) == 0.0 and float(cur_v) == 0.0:
+        return ""
+    kw, d = water_frame(knots, cur_u, cur_v)
+    speed = math.hypot(cur_u, cur_v)
+    if max(float(knots), 0.0) <= 0.0:
+        if speed < float(trail_from):
+            return ""
+        return f"a faint trail drifts downstream in the {speed:.1f} m/s current"
+    deg = math.degrees(d)
+    if abs(deg) < 1.0:
+        return f"{kw:.1f} kn through the water"
+    side = "port" if deg > 0 else "starboard"
+    return f"the wake drifts {abs(deg):.0f}° to {side} ({kw:.1f} kn through the water)"
 
 
 # ---------------------------------------------------------------------------

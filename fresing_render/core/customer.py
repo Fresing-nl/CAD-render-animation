@@ -21,7 +21,7 @@ DASH = " – "
 ZIP_ABOVE = 100 * 1000 * 1000            # bytes: a page above this also goes out as a .zip ("send this one")
 
 WORKING_QUALITIES = ("draft",)           # a Draft picture or video is a working look, never the customer's
-FINISHED_KINDS = ("STILL", "ANIMATION", "VIEW", "PAGE")
+FINISHED_KINDS = ("STILL", "ANIMATION", "VIEW", "PAGE", "INSTRUCTIONS")
 
 
 def customer_folder(project_file: str) -> str:

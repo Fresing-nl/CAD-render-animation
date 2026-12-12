@@ -974,12 +974,13 @@ def not_in_menu(lms) -> list:
     return [_name(m) for m in lms if not getattr(m, "in_menu", True)]
 
 
-def from_recording(events, seconds: float | None = None, gap: float = 0.25) -> list:
+def from_recording(events, seconds: float | None = None, gap: float = 0.25, min_width: float = 1.0) -> list:
     """Record (pick 10): a composite's bars from the order the user dragged the children's sliders. ``events`` = [(s,
     child name, its %)], as the edit window notes them while Record runs; ``seconds`` = how long Record ran (the events'
     times count from its start), else the first to the last event. Each stroke of a slider (until it turns round)
     becomes one bar, its own range from its first to its last %, in the order and at the times they were dragged; time
-    where nothing moved becomes a pause, unless shorter than ``gap`` seconds (then the next bar starts at once)."""
+    where nothing moved becomes a pause, unless shorter than ``gap`` seconds (then the next bar starts at once). A stroke
+    that took no time (a click on a slider: it jumps) still gets a bar ``min_width`` % wide (task 0572c)."""
     if not events:
         return []
     ev = sorted(events, key=lambda e: e[0])
@@ -1019,7 +1020,11 @@ def from_recording(events, seconds: float | None = None, gap: float = 0.25) -> l
         if ends is not None and ta > ends and ta - ends < gap:
             ta = ends                         # a short wait is no pause
         ends = tb if ends is None else max(ends, tb)
-        rows.append(ChildRow(name, round(100.0 * (ta - t0) / span, 3), round(100.0 * (tb - t0) / span, 3), pa, pb))
+        a, b = round(100.0 * (ta - t0) / span, 3), round(100.0 * (tb - t0) / span, 3)
+        if b - a < min_width:                 # a jump: a bar of its own, at least min_width wide (task 0572c)
+            b = min(100.0, a + min_width)
+            a = max(0.0, min(a, b - min_width))
+        rows.append(ChildRow(name, a, b, pa, pb))
     return rows
 
 

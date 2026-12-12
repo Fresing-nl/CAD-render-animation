@@ -714,6 +714,17 @@ def _lines(batch, region, width, rgba, matrix, halo: bool, faint: bool) -> None:
         batch.draw(sh)
 
 
+def _sheet() -> tuple:
+    """The fade sheet on the 3D view in use (asked at every draw): today's grey on a dark view, the view's own grey
+    with today's alpha on a lighter one."""
+    try:
+        from ..core import ui_colours as U
+        from . import ui_colours
+        return U.sheet(ui_colours.ground(), core.SHEET)
+    except Exception:  # noqa: BLE001 - no theme: today's value
+        return core.SHEET
+
+
 def _faded(b, matrix) -> None:
     """Rest faded: a grey sheet over the whole view, then the row's parts on top in their own colour (their own depth
     only: the depth buffer is cleared under them). Never a pass over the other parts."""
@@ -726,7 +737,7 @@ def _faded(b, matrix) -> None:
         gpu.matrix.load_projection_matrix(Matrix.Identity(4))
         gpu.state.depth_test_set("NONE")
         flat.bind()
-        flat.uniform_float("color", core.SHEET)
+        flat.uniform_float("color", _sheet())
         batch_for_shader(flat, "TRI_FAN", {"pos": [(-1, -1, 0), (1, -1, 0), (1, 1, 0), (-1, 1, 0)]}).draw(flat)
     gpu.state.active_framebuffer_get().clear(depth=1.0)
     gpu.state.depth_test_set("LESS_EQUAL")

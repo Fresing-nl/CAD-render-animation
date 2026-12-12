@@ -22,12 +22,18 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | texture, pattern | #finishes |
 | stl, obj, fbx, gltf, 3mf | #export-mesh |
 | floor plan, hall plan, layout drawing, dxf, dwg, workshop drawing, building plan | #surroundings-maker |
+| landscape, terrain, hills, hill, land, soil, ground round the machine, sculpt | #outdoor-terrain |
+| raise ground, lower ground, dig, mound, level the ground | #terrain-brushes |
+| gravel, grass, sand, asphalt, mud, ground texture, paint the ground | #terrain-paint |
+| contour lines, height lines, top view map | #terrain-map |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
 | unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
 | overnight, batch, later, background | #queue |
+| timeline, sequence, gantt, one after another, order of motions, combine motions | #lead-bars |
+| blender button, full blender, blender switch, switch to blender, back to fresing, pill | #blender-switch |
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
@@ -36,6 +42,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
 | winch, reel, spool, hoist drum | #drums |
 | conveyor, crawler, caterpillar, sprocket | #tracks |
+| tensioner, tensioners, caterpillar, squeeze, pads, grip, grips | #grip |
 | gcode, nc, nc program, cnc program | #cnc, #run-gcode |
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
@@ -58,6 +65,8 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | tutorial, tutorials, lesson, course, training | #learn, #learn-basics |
 | collision, collide, interference, overlap, crash into | #clash |
 | ship, boat, vessel, rolling, pitching | #vessel-motion, #vessel-work |
+| current, sea current, tide, tidal stream, drift, drifting, lean, leaning cable | #sea-current, #vessel-work-current |
+| small boat, workboat, big ship, harbour, ocean type motion, waves from | #vessel-on-type |
 | person, human, worker, mannequin, scale figure | #props |
 | floor, factory, hall, workshop, ground | #surroundings |
 | zoom, pan, orbit, look around | #navigate |
@@ -81,3 +90,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | spreader beam, lifting beam, lifting frame, yoke, own spreader, my own spreader, padeye, lifting tool | #lifting-own-gear |
 | bridge crane, gantry in the hall, EOT crane, travelling crane, hall crane, hoist on a beam, wireless controller, radio remote, pendant, crane colour | #overhead-crane |
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
+| step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
+| level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |
+| imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt | #units |
+| worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |

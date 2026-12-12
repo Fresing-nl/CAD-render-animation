@@ -5,6 +5,169 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.484 – 12 Dec 2026 – Right-click a part: Find in (task 0658)
+
+Right-click a part in the 3D view: right under its name is **Find in ›**. It lists every place the part is used – its
+place in 2 Structure, its paint group, its painted faces, the joints that move it or carry it, and every other list it
+is in (welds, labels, visibility sets, lead motions, persons …). A click on a line opens that panel, picks the row and
+shows its parts in the view. More than 12 places: the last line opens a window with all of them and a filter box. Lists
+your workspace hides are greyed ("not in this workspace"). It replaces "Show in 2 Structure", which is now its first
+line. It opens at once, also on a model of 100,000 parts, and the right-click menu itself got faster on big models.
+
+## 0.2.483 – 12 Dec 2026 – A click on a big level is fast (task 0553d)
+
+- **A click that selects a big level is quicker.** The app keeps each level's list of parts and changes only the parts
+  whose selection really changes. On the 11,500-part stress model the app's own work for a click on the top level fell
+  from 28 to 15 ms, and for level 1 from 8.5 to 5.3 ms (4-core test machine; Blender's own update after a selection,
+  about 75 ms there, is unchanged).
+- **The mouse stays quick after a click.** Before, every selection made the next hover or click search the whole
+  scene (13 ms on the stress model, ~117 ms on a 100,000-part ship); now it stays on the app's own index (0.5 / 3 ms).
+- **Right after opening a project** the index is built in small pieces while the app is idle, so the first hover is
+  quick too.
+- New PC-check line "Stress model: a click on a big level, ms" (`stress.click_level`): the app's work, Blender's
+  update, the undo step and the redraw of a click on a part, on level 1 and on the top.
+
+## 0.2.482 – 12 Dec 2026 – Assembly instructions as a PDF (task 0534)
+
+- **Make > Assembly instructions (PDF)…** opens a window of its own: pick a Realistic take-apart view, the camera, the
+  quality and paper size (A4 / A3), one or two steps a page, and whether parts get item numbers. A line shows what
+  you will get ("7 steps · 8 pictures · about N min"); **Make** puts it in the render queue.
+- **The PDF:** page 1 shows the whole assembly with the parts list; each step shows the parts fitted before in their
+  place, the new parts a short way off with trail lines, later parts not shown, and the step's own parts list. Item
+  numbers on the pictures match the lists. Every picture is also saved as a PNG next to the PDF.
+- The project is left exactly as it was: camera, hidden parts, part places and the take-apart view you were showing.
+## 0.2.481 – 12 Dec 2026 – The level row in the 3D view's header (task 0553b)
+
+- **Pick: Part · Sub · 1 · 2 · 3 · Top** – a row in the 3D view's header. It says what a click on a part picks: the part itself, its sub-assembly, an assembly level, or the whole model. The level you set stays after a restart.
+- **Breadcrumb** next to the row: the chain of the picked part, one name per level; click a name to pick that level.
+- **Page Up / Page Down** go one level up or down from what is picked. You can give them other keys in Fresing Settings > Keys.
+- 2 Structure no longer has the "Click selects" row; the row in the header replaces it.
+
+## 0.2.480 – 12 Dec 2026 – Units: metric or imperial on your screen (task 0536b)
+
+- **Fresing > Units ▸** switches what the screen shows between Metric, Imperial and your own named sets. Save keeps a
+  change to the set in use; Save as… makes a new set with your own name.
+- **Fresing Settings > Units** (a new tab): the unit and decimals of each of the 13 kinds of measurement (sizes, weights,
+  forces, speeds …), comma or point as decimal sign, kn or kt for knots, feet and inches as a fraction. Your own sets
+  can be renamed or deleted there.
+- Your choice is kept over a restart, and Blender's own fields (sizes, distances) follow your unit of sizes.
+- **Units for outputs** per project: a project can keep its own units for what it makes, apart from your screen.
+- The first-start set-up has a Units row, a one-time tip tells where to switch to a decimal comma, and the PC check's
+  report says its numbers are metric.
+- More panels show their numbers in your units in the next updates (task 0536c onward).
+
+## 0.2.479 – 12 Dec 2026 – The vessel, its wake and sea cables follow the ocean type (task 0403)
+
+- With an **ocean type** picked (North Sea, Atlantic, Severe storm …), **Vessel motion** now rides that sea: the
+  ship rolls, pitches and heaves with the same waves you see, and more as the sea gets rougher. A small boat
+  moves more than a big ship in the same sea: set the vessel's size in the panel.
+- The **Heading** row becomes **Waves from** (Head, Bow quarter, Beam, Stern quarter, Following, or your own
+  angle): the sea turns round the ship, so the waves always come from where you said.
+- **Sea cables lean in the type's current**: the part under water drifts with the current, and the cable's box
+  says how far ("Current 0.6 m/s across the lay: the span leans 1.7 m to port").
+- **The wake drifts with the current**. A ship standing still in a current now shows a faint trail; **Trail from**
+  (Vessel at work > More, standard 0.5 m/s) says from which current on.
+- A **Custom** sea is unchanged.
+- Projects whose ship points its bow along +x see their ocean type's sea turned round by 180° once, the first
+  time they open (it was drawn for the other way).
+
+## 0.2.478 – 12 Dec 2026 – Bars on the lead slider (task 0572c)
+
+- **Edit lead motions…** now shows each motion as a bar along the slider, at the bottom of the window. Drag a bar
+  to move it, drag its ends to make it start earlier or end later, drag a stop's tick to move the stop. Shift
+  snaps to the other bars' ends; Esc puts the bar back; one Undo takes back one drag.
+- **All at once** and **One after another** (at each motion's own pace, or overlapping) set the bars in one
+  click; **Add pause after** leaves a gap; **Backwards** turns a lead motion round and **Make the way back** adds
+  its return.
+- **Record bars**: move the sliders by hand and the bars follow what you did.
+- A line under the bars always says whether two motions fight over the same joint; **Put it after** moves the
+  later one behind the first.
+- A **Stops** list names the places the slider stops at.
+
+## 0.2.477 – 12 Dec 2026 – Tensioners grip the cable (task 0532c)
+
+- **A tensioner now grips the cable.** Once both tracks of a tensioner are made (4 Motion > Tracks and belts), it
+  grips the lay line's cable by itself: the cable's list shows it as "Grips the cable", its pads close on the cable's
+  Ø (also after you change the Ø), and the cable runs straight between them in every frame of the animation.
+- **Its own rollers join the route.** The tensioner's inlet and outlet rollers are added to the cable's route.
+- **Tension steps.** Each tensioner holds part of the pull: from a "Back tension" (2 kN by default) the tension rises
+  evenly at each tensioner, shown in the cable's list.
+- **A plain note when something is missing:** a cable that bends into a tensioner says by how much and which roller is
+  not in its route. Untick "Grips the cable" to let the cable run free through a tensioner.
+
+## 0.2.476 – 12 Dec 2026 – One place for the app's own colours (task 0549a)
+
+- **Nothing changes in the dark look you use today.** The app now keeps every colour it draws itself (the boxes of the
+  Learning hub and of Place, the lesson's dim sheet, the tick in the Set-up window, the animation bars' words, the
+  gear window's messages, the lines and words drawn over the 3D view, Make's icons and the Fr mark in the top bar) in
+  one place, which asks the Blender theme how light the panels are.
+- **Groundwork for a light look.** With a light Blender theme, Make's icons are drawn in dark ink, the top bar shows the
+  colour Fr mark, the app's own boxes are light grey like Blender's menus, the lesson's dim sheet becomes a light veil,
+  and words and lines over a light 3D view get a thin dark edge so they stay readable. The light look itself, with its
+  switch, comes in a later update.
+
+## 0.2.475 – 12 Dec 2026 – Halls: a floor that is worked on, warehouse racks that differ (task 0637)
+
+- **A hall's floor looks used.** New setting **Floor: Used / Clean** in 5 Scene & Render > Background & surroundings
+  (Factory hall, CNC hall, Assembly hall, Warehouse). **Used** is the standard: darker, smoother lanes where people and
+  trucks go, faint forklift tyre tracks along the lanes with a wide turn towards the sides here and there, oil stains,
+  lighter repaired patches, the slab's saw-cut joints with a hairline crack now and then, dust along the walls, and
+  scuffed floor lines. **Clean** gives the floor of before.
+- **The warehouse's racks differ.** The racks are copies of 10 different bays (boxes, wrapped loads, crates, bins, drums,
+  empty pallets); no bay is like the one beside or behind it. Building the hall again takes 0.10 s instead of 0.15 s
+  (4-core test machine).
+- **Render time** (4-core test machine, no graphics card, test crane, 1280 x 720 Preview): 1.15–1.24 x the clean floor;
+  the Assembly hall at 1920 px Final 1.29 x. A close shot in which the floor fills the picture took 1.38 x.
+- **To know:** a project made before this version gets the used floor in its halls at the next build – one click on
+  Clean puts the old floor back. A saved scene or a template does not keep the Floor choice yet.
+- New test tour stop "A used hall floor, racks differ" and PC-check line "Halls: a floor that is worked on, the
+  warehouse from bay copies".
+
+## 0.2.474 – 12 Dec 2026 – The ground round the machine: the Outdoor tab (task 0627b)
+
+- The Surroundings maker has a new tab, **Outdoor**: make a piece of ground round your machine – Small 128 m, Site
+  256 m or Big 512 m, or your own size – with gentle hills that are kept flat where the machine stands.
+- Shape it with brushes: raise, lower, smooth, flatten to a height and noise, dragged on the ground with the mouse.
+  One undo step per stroke.
+- Paint it with up to 8 ground kinds (grass, gravel, sand, asphalt, concrete, mud, rock, soil); snow and wet ground
+  are a weather setting on top.
+- A concrete pad under the machine at one click, and a **Map** view from above, next to 3D and Camera.
+- The ground is saved small: a 256 m site adds about 2–3 MB to the project, and opens again exactly as it was.
+- The ground is left out of the clash check, the Structure list and model updates.
+
+## 0.2.473 – 12 Dec 2026 – Workshop looks: the groundwork (task 0621a)
+
+- A workshop made with the Workshop tab now wears real looks on every face: sandwich panels in RAL 9002 on a concrete
+  plinth, a trapezoid roof in RAL 7016, a concrete floor and silver roller doors in RAL 9006 – the standard look. A
+  low lean-to or shop beside the hall gets its own fitting standard (a flat roof is bitumen).
+- Every wall, roof and floor kind takes any RAL colour; a choice the app cannot read falls back to the standard and
+  says so in one line.
+- New: corner flashings and a drip over the plinth along every wall, and a weather setting – New, Used (standard) or
+  Old – saved with the workshop.
+- This is the groundwork: the detailed materials of each kind follow in the next tasks; today's looks are simple
+  stand-ins in the right colours.
+
+## 0.2.472 – 12 Dec 2026 – The Blender switch (task 0647)
+
+- A two-part switch **Fresing Render | Blender** at the right end of the top bar: the green half shows where you are, a
+  click on the other half shows all of Blender or brings the Fresing window back (the green slides across).
+- It is off at first. Turn it on in **Fresing Settings > Colours > Show the Blender switch**, or tick **I already know
+  Blender** on step 2 of the first start. It never shows in the Client view; on a narrow screen it reads
+  "Fresing | Blender".
+- Switching is quicker on big models (1.8 ms instead of 11.6 ms on an 11,228-part model) and is no longer an undo step
+  of its own: Ctrl+Z after a switch keeps the window you are in.
+- The top bar now shows a change at once, without moving the mouse over it.
+
+## 0.2.471 – 12 Dec 2026 – Your own lifting gear in a plan (task 0607)
+
+- Lifting gear you made with **Make lifting gear** (a spreader, frame or yoke) now shows in 8 Lifting plan > Rigging
+  like the built-in gear: gear kept in this project with "Use once" comes first ("In this project"), then your library.
+- On the hook it is drawn with its own model, its lifting points under the sling legs.
+- The checks get a row "Own gear" with its WLL and each point's share; Hang on the hook refuses when one point would
+  carry more than its own WLL. The plan sheet names the gear, its WLL and the angle limit.
+- When your library has a newer version of gear the project keeps, the panel says so: **Use the new one** swaps it in
+  one step (Ctrl+Z puts the old one back).
+
 ## 0.2.470 – 11 Dec 2026 – Slings round a part: the groundwork (task 0604a)
 
 Nothing to see yet: the app can now keep a sling that goes round a part of the load (a pipe, a beam) in the project,

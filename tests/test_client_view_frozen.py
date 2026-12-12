@@ -42,12 +42,12 @@ FROZEN_ALLOWED = [
     "fresing.find_in_go", "fresing.gear_window",
     "fresing.gear_window_close", "fresing.gpu_how", "fresing.gpu_notice", "fresing.gpu_use_card",
     "fresing.gpu_windows_page", "fresing.import_mesh", "fresing.import_row_look", "fresing.import_row_look_clear",
-    "fresing.import_row_pick", "fresing.import_settings", "fresing.import_step", "fresing.key_last_render",
+    "fresing.import_row_pick", "fresing.import_settings", "fresing.import_step", "fresing.instructions", "fresing.key_last_render",
     "fresing.key_render", "fresing.lead_back_to_start", "fresing.lead_keep_open", "fresing.lead_play",
     "fresing.lead_test", "fresing.left_fold", "fresing.lesson_mode", "fresing.lesson_more", "fresing.lesson_stop",
     "fresing.light_look", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
     "fresing.open_folder", "fresing.open_read_only", "fresing.output_time_test", "fresing.part_show_clear",
-    "fresing.part_zoom", "fresing.parts_list", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_hdri",
+    "fresing.part_zoom", "fresing.parts_list", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb", "fresing.pick_hdri", "fresing.pick_step",
     "fresing.preview", "fresing.queue_add", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
     "fresing.queue_move", "fresing.queue_open", "fresing.queue_pace", "fresing.queue_remove", "fresing.queue_schemes",
     "fresing.queue_schemes_tick", "fresing.queue_start", "fresing.queue_start_cancel", "fresing.queue_start_later",
@@ -56,7 +56,8 @@ FROZEN_ALLOWED = [
     "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear", "fresing.save",
     "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
     "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
-    "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.user_guide",
+    "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.units_delete", "fresing.units_rename",
+    "fresing.units_save", "fresing.units_save_as", "fresing.units_tip", "fresing.units_use", "fresing.user_guide",
     "fresing.view_home", "fresing.view_menu", "fresing.view_pivot", "fresing.view_turn", "fresing.view_whole",
     "fresing.welcome", "fresing.welcome_answer", "fresing.weld_list", "fresing.weld_list_csv", "fresing.whats_new",
     "fresing.whats_new_guide", "fresing.xv_slide",
@@ -64,12 +65,13 @@ FROZEN_ALLOWED = [
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
     "fresing.demo_make", "fresing.find_in_all", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
-    "fresing.import_settings", "fresing.job_card", "fresing.lead_edit", "fresing.lead_keep_open",
+    "fresing.import_settings", "fresing.instructions", "fresing.job_card", "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.pc_check",
     "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
-    "fresing.scheme_save", "fresing.sea_preset_save", "fresing.search", "fresing.shot_save", "fresing.text_size",
+    "fresing.scheme_save", "fresing.sea_preset_save", "fresing.search", "fresing.shot_save",
+    "fresing.terrain_grow", "fresing.terrain_hills", "fresing.text_size",    # terrain: task 0627b
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy", "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.xv_window",
 ]
@@ -78,7 +80,7 @@ FROZEN_POPUPS = [
     "fresing.gpu_how", "fresing.gpu_notice", "fresing.library_add_own_kind", "fresing.library_add_texture_size",
     "fresing.library_keep", "fresing.lifting_understand", "fresing.loc_setup_changes", "fresing.loc_setup_update",
     "fresing.model_rename", "fresing.open_app_layout", "fresing.rule_set_switch", "fresing.save_as",
-    "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.update_install", "fresing.usage_clear",
+    "fresing.toolbox_arrived", "fresing.travel_ask", "fresing.units_rename", "fresing.units_save_as", "fresing.update_install", "fresing.usage_clear",
     "fresing.web3d_export", "fresing.welcome", "fresing.whats_new",
 ]
 # fmt: on
@@ -133,7 +135,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (105, 46, 23)          # task 0658: + find_in_go, find_in_all (a window)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (114, 49, 25)          # task 0658: + find_in_go, find_in_all (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

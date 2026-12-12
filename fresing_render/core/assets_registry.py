@@ -93,6 +93,11 @@ def _weather():
     return weather.PRESETS
 
 
+def _ground():
+    from . import ground_looks                  # task 0627b: the Outdoor tab's 8 ground looks, ids ``ground:<kind>``
+    return [i.split(":", 1)[1] for i in ground_looks.IDS]
+
+
 def tour_sets(path: str = "") -> list[str]:
     """The test tour's set ids, read from ``blender/tour.py`` and its set files (``blender/tour_sets/``, task 0585d3)
     without running them (they need Blender): every ``@tour_set(<id>, …)`` whose id is a text or a module-level name
@@ -113,7 +118,8 @@ def _projects():
 READERS = {"material": _materials, "finish": _finishes, "light": _lights, "hdri": lambda: (),
            "environment": _environments, "prop": _props, "person": _people, "decal": _decals,
            "cable_look": _cable_looks, "crane": _cranes, "project": _projects, "effect": _effects,
-           "weather": _weather}
+           "weather": _weather,
+           "ground": _ground}       # task 0627b; the kind joins assets_pack.CONTRACTS with the pack's ground looks (0632 / 0633)
 
 _CODE: dict = {}
 _LOCK = threading.Lock()

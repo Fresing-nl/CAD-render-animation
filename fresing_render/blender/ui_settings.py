@@ -137,6 +137,12 @@ def draw_assets(layout, context) -> None:
     ui_assets.draw_assets(layout, context)
 
 
+def draw_units(layout, context) -> None:
+    """Task 0536b: Settings > Units (``ui_units.draw_page``)."""
+    from . import ui_units
+    ui_units.draw_page(layout, context)
+
+
 def draw_side_panel(layout, context) -> None:
     from . import ops_usage, prefs
     p = _prefs()
@@ -295,6 +301,16 @@ def draw_part_show(layout, context, p) -> None:
     row.operator("fresing.settings_part_show_reset", text="Reset to standard", icon="LOOP_BACK")
 
 
+def draw_blender_switch(layout, context) -> None:
+    """Task 0647 (owner 11 Dec 2026): the Fresing Render | Blender switch at the top bar's right end, off by default.
+    The value is the user's own file (``blender_switch``), never a preference."""
+    from . import blender_switch
+    col = layout.column()
+    col.label(text="Top bar", icon="TOPBAR")
+    col.prop(context.window_manager, blender_switch.SETTING)
+    ui.hint(col, context, "For users who know Blender. Fresing > Show all of Blender always works")
+
+
 def draw_colours(layout, context) -> None:
     """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
     highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
@@ -343,6 +359,9 @@ def draw_colours(layout, context) -> None:
     draw_part_show(layout, context, p)                         # task 0476a
     ui.gap(layout, line=True)
 
+    draw_blender_switch(layout, context)                       # task 0647
+    ui.gap(layout, line=True)
+
     col = layout.column()
     row = col.row()
     row.enabled = not app_colour.is_back(p)
@@ -360,6 +379,7 @@ TABS = (
     ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
     ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
     ("colours", "Colours", "COLOR", draw_colours),                    # task 0477a
+    ("units", "Units", "DRIVER_DISTANCE", draw_units),                  # task 0536b
     ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
     ("lessons", "Lessons", "LIGHT", draw_lessons),
     ("backups", "Backups", "FILE_BACKUP", draw_backups),
