@@ -7,7 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0553d · claude/friendly-wozniak-9ozmsr · queued 12 Dec 05:07 · seen 12 Dec 10:43
 task 0658 · claude/cad-render-task-0658-0ul49k · queued 12 Dec 06:12 · seen 12 Dec 10:36
-task 0622a · claude/cad-render-task-0622a-iv3an0 · queued 12 Dec 06:57 · seen 12 Dec 10:33
+task 0622a · claude/cad-render-task-0622a-iv3an0 · queued 12 Dec 06:57 · seen 12 Dec 10:45
 task 0620e · claude/eloquent-galileo-xtazkq · queued 12 Dec 07:49 · seen 12 Dec 10:38
 
 ## Left the queue
