@@ -912,7 +912,7 @@ def _current_part(item, hr: dict, a) -> dict:
 
 
 def current_words(scene, item, got=None, k: int = 0) -> str:
-    """One line on the current (task 0403), e.g. "Current 0.6 m/s across the lay: the span leans 1.7 m to port"; ""
+    """One line on the current (task 0403), e.g. "Current 1.2 kn across the lay: the span leans 1.7 m to port"; ""
     without a current. ``got``: the sea numbers (``numbers``' source) and ``k`` the moment shown – none: the words of the
     current alone. Port = to the left looking along the lay line towards the vessel (the way it lays)."""
     cur = current(scene)
