@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.476 – 12 Dec 2026 – One place for the app's own colours (task 0549a)
+
+- **Nothing changes in the dark look you use today.** The app now keeps every colour it draws itself (the boxes of the
+  Learning hub and of Place, the lesson's dim sheet, the tick in the Set-up window, the animation bars' words, the
+  gear window's messages, the lines and words drawn over the 3D view, Make's icons and the Fr mark in the top bar) in
+  one place, which asks the Blender theme how light the panels are.
+- **Groundwork for a light look.** With a light Blender theme, Make's icons are drawn in dark ink, the top bar shows the
+  colour Fr mark, the app's own boxes are light grey like Blender's menus, the lesson's dim sheet becomes a light veil,
+  and words and lines over a light 3D view get a thin dark edge so they stay readable. The light look itself, with its
+  switch, comes in a later update.
+
 ## 0.2.475 – 12 Dec 2026 – Halls: a floor that is worked on, warehouse racks that differ (task 0637)
 
 - **A hall's floor looks used.** New setting **Floor: Used / Clean** in 5 Scene & Render > Background & surroundings

@@ -285,6 +285,16 @@ PLACES = {
     B + "maker_plan.py": row("The workshop's plan picture (image pixels)", "icon/picture", "no", OUT_, "Content: a picture of the plan."),
     B + "own_gear.py": row("Previews of an own lifting item (icon_pixels_float)", "icon/picture", "no", OUT_, "Pictures of content."),
     B + "workshop_crane.py": row("Workshop crane picture (image pixels)", "icon/picture", "no", OUT_, "Content."),
+    # --- task 0549a, 12 Dec 2026: files main brought at the merge for the claim ---------------------------------------
+    B + "ops_maker_terrain.py": row("The terrain brush's ring on the 3D view: a black 0.6 line 4 px wide under the ground kind's "
+        "colour 2 px (l.~470-475)", "on the 3D view", "no", FINE,
+        "Already carries its own dark under-line, as palette().under gives P2's lines: readable on a light 3D view too."),
+    B + "maker_map.py": row("The terrain's Map view: hill shading, contour lines and the slots' colours as a texture over "
+        "the terrain (RGBA picture)", "icon/picture", "no", OUT_, "Content: a picture of the ground."),
+    B + "screens.py": row("Screens: a video's frames as picture pixels, the screen materials' Solid-view colours",
+        "icon/picture", "no", OUT_, "Content and render looks."),
+    B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
+        "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
 }
 
 # Files that only use Blender's theme (red alert / grey inactive text): one row for all of them.
@@ -306,6 +316,8 @@ GROUPS = {
 OUT_OF_SCOPE = [
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
+    ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
+    ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
     ("fresing_render/core/cad_materials.py", "CAD material colours"),
     ("fresing_render/core/colour_words.py", "colour words -> hex for sorting rules"),
     ("fresing_render/core/import_options.py", "CAD metal colours (Inventor / Fusion) for the importer"),
@@ -359,6 +371,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
                               "header strip's pixels (l.136-146). The mark is the reversed (near-white) picture with green: still green, but the check "
                               "threshold (g > r + 0.12) must be re-tried with the dark mark on a light bar.",
     "tools/ui_test_callouts.py": "REAL APP: crops the side panel to a picture (convert, l.80) and makes test pictures for label cards (pixels foreach_set, l.96-116): theme neutral except the crop.",
+    "tools/ui_test_switch.py": "REAL APP: reads the top bar's pixels to find the Blender / Fresing switch and its filled half (task 0647): compares pictures of the same theme; a light top bar needs its thresholds re-tried.",
     "tools/guide_screens.py": "Makes the user guide's side-panel pictures (dark theme) with `import -window`: a light theme means new pictures (or a picture set per theme).",
 }
 
