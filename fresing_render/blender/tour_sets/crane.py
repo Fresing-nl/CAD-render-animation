@@ -1820,8 +1820,8 @@ def _check_units_tab(scene):
 
 
 stop("units_tab", OUT, HUB_SET, "Units: Metric or Imperial",
-     "The Fresing menu says \"Units: Metric (test tour)\" – a Learning hub project always shows Metric. Close the test "
-     "tour project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read "
+     "The Fresing menu says \"Units: Metric (Learning hub)\" – a Learning hub project always shows Metric. Close the "
+     "Learning hub project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read "
      "in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: "
      "In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to "
      "m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × "

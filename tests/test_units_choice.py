@@ -125,7 +125,7 @@ def test_a_learning_hub_project_stays_metric(uc, monkeypatch):
     monkeypatch.setattr(tour, "is_tour", lambda scene: True)
     uc.refresh()
     assert U.show(0.0135, "size") == "13.5 mm" and bpy.context.scene.unit_settings.length_unit == "MILLIMETERS"
-    assert ui_units.menu_text() == "Units: Metric (test tour)"
+    assert ui_units.menu_text() == "Units: Metric (Learning hub)"
     assert uc.store().label() == "Imperial"                         # the file keeps the user's choice
 
 

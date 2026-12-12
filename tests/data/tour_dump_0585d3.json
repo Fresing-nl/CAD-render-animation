@@ -4211,7 +4211,7 @@
    "group": "Output",
    "set": "crane",
    "title": "Units: Metric or Imperial",
-   "see": "The Fresing menu says \"Units: Metric (test tour)\" – a Learning hub project always shows Metric. Close the test tour project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × (delete). Fresing > Units > Metric puts everything back.",
+   "see": "The Fresing menu says \"Units: Metric (Learning hub)\" – a Learning hub project always shows Metric. Close the Learning hub project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × (delete). Fresing > Units > Metric puts everything back.",
    "where": "Fresing menu > Units ▸; Fresing Settings > Units",
    "since": "0.2.471",
    "changed": "",
@@ -4565,7 +4565,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "ef8c75eebfe68072",
+   "fp": "c8c92edb863fb80e",
    "added": "0.2.47",
    "changed": "0.2.446",
    "models": [
@@ -4889,7 +4889,7 @@
      "changed": ""
     },
     "units_tab": {
-     "fp": "c32a94dae0943b5c",
+     "fp": "7c6d38c25826b528",
      "since": "0.2.471",
      "changed": ""
     },

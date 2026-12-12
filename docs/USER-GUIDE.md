@@ -1274,7 +1274,7 @@ sizes, places, the camera) follow your unit of sizes (millimetres, or inches wit
   the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
 
 Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
-projects and the PC check always stay **metric** (the menu says "Units: Metric (test tour)"), so their numbers can be
+projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
 compared; the PC check's report says "numbers in metric".
 
 <a id="saving"></a>

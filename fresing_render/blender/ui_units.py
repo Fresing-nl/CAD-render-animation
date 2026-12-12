@@ -19,9 +19,9 @@ MENU = "TOPBAR_MT_fresing_units"
 
 def menu_text() -> str:
     """The Fresing menu's line: "Units: Metric", "Units: Offshore (changed)" – in a Learning hub project
-    "Units: Metric (test tour)"."""
+    "Units: Metric (Learning hub)"."""
     if UC._S["metric_here"]:
-        return "Units: Metric (test tour)"
+        return "Units: Metric (Learning hub)"
     return "Units: " + UC.store().label()
 
 
@@ -83,7 +83,7 @@ def draw_page(layout, context) -> None:
         r.operator("fresing.units_rename", text="", icon="GREASEPENCIL").name = p.name
         r.operator("fresing.units_delete", text="", icon="X").name = p.name
     if UC._S["metric_here"]:
-        ui.hint(col, context, "This is a Learning hub project: it shows Metric while it is open (the test tour's numbers "
+        ui.hint(col, context, "This is a Learning hub project: it shows Metric while it is open (its numbers "
                               "are metric). Your choice holds everywhere else")
     ui.hint(col, context, "Your units are kept for you, never in a project: a project sent to a client opens in "
                           "the client's own units")
