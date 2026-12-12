@@ -433,6 +433,8 @@ def hook() -> None:
         MW.LOOKS.append(look)
     if after not in MW.AFTER:
         MW.AFTER.append(after)
+    from . import maker_looks_floors                     # task 0621e: the floors' wear map at every build
+    maker_looks_floors.hook()
 
 
 def register():
@@ -444,3 +446,5 @@ def unregister():
     for lst, fn in ((MW.LOOKS, look), (MW.AFTER, after)):
         while fn in lst:
             lst.remove(fn)
+    from . import maker_looks_floors
+    maker_looks_floors.unhook()
