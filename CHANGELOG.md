@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.494 – 12 Dec 2026 – Workshop roofs that look real (task 0621c)
+
+- In a workshop made with the **Workshop** tab, **sheet roofs** (the standard anthracite trapezoid, roof sandwich
+  panels, corrugated sheet) now show their real ribs, sheets that differ a little in tone, a row of fixings on every
+  purlin, paint that the sun has bleached, dirt running down the valleys and a dirty band at the eaves – with moss on
+  an old roof. Galvanised corrugated sheet shines when New and turns a matt grey with white and red rust when Old.
+- **Flat roofs** (bitumen) show their 1 m rolls with welded laps, the light rings of dried puddles and, on an old
+  roof, darker repair patches. **Fibre-cement** roofs get their big waves, the sheets' laps, lichen spots, black
+  streaks and moss at the eaves.
+- **Inside**, the roof's liner is less white (it no longer glows), with dust on the lower ribs; the **roof lights**
+  have their joining bars and get dirtier with age, so less daylight comes in on an old roof. **Gutters** and
+  downpipes get dirt runs.
+- The workshop's weather (New · Used · Old) changes all of these. A render costs at most about 1.2 × the plain colours
+  (measured on the test workshops).
+
 ## 0.2.493 – 12 Dec 2026 – Workshop doors, windows, columns and lamps that look real (task 0621d)
 
 - In a workshop made with the **Workshop** tab, **roller doors** now show their 100 mm steel slats (a dark groove at
