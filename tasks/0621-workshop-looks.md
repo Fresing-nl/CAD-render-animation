@@ -239,7 +239,7 @@ As 0621b, cameras `corner`, `in`, `in_shop` (+ a close shot of a roller door fro
 
 ## 0621e – Workshop looks P4: used floors and markings (0637's function + the wear map)
 
-**Who:** worker · **Status:** waits – after 0621a and 0637 · **Branch:** `task/0621e-floor-looks`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0621e-workshop-looks-bd14a0`
 **Model:** Opus · effort Medium · **Area:** `blender/maker_looks_floors.py`; **additive** to 0637's
 `core/floor_wear.py` (the wear map) and `blender/floor_looks.py` (an optional wear-map input); `tests/test_floor_wear_map.py`,
 `tests/test_maker_looks_floors.py`.
