@@ -37,7 +37,7 @@ fn(id="offshore.sea_cable", order=1100, short="Cable to sea", title="Cable into 
 fn(id="offshore.sea_bends", order=1110, title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr_m", text="Min. bend (m)",
    guide="sea-bends", tour=("sea_bends",), pccheck=("motion.sea_bends",), since="0.2.381")
-fn(id="offshore.sea_current", order=1115, title="A sea cable leans in the ocean type's current", family="offshore",
+fn(id="offshore.sea_current", order=1115, short="Cable current", title="A sea cable leans in the ocean type's current", family="offshore",
    panel="FRESING_PT_cables", fold="fr_cables_sea", button="fresing.cable_sea_add", guide="sea-current",
    tour=("sea_cable",), pccheck=("motion.sea_cable_current",), since="0.2.470")
 fn(id="offshore.moving_cable", order=1120, short="Moving cable", title="A cable on a moving part", family="offshore", panel="FRESING_PT_cables",

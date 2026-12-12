@@ -1084,7 +1084,7 @@
   {
    "id": "motion.sea_cable_current",
    "title": "A sea cable leans in the ocean type's current",
-   "since": "0.2.470",
+   "since": "0.2.469",
    "modes": [
     "full"
    ],
@@ -2332,7 +2332,7 @@
   {
    "id": "scene.vessel_on_type",
    "title": "Vessel motion: ocean types – roll / heave grow with the sea",
-   "since": "0.2.470",
+   "since": "0.2.469",
    "modes": [
     "full"
    ],
