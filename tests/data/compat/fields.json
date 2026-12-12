@@ -14595,6 +14595,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_screens": {
+   "files": [
+    "blender/ui_screens.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_spools": {
    "files": [
     "blender/ui_spool.py"
@@ -16024,6 +16030,12 @@
    ],
    "kind": "derived"
   },
+  "fr_screens_more": {
+   "files": [
+    "blender/ui_screens.py"
+   ],
+   "kind": "name"
+  },
   "fr_sea": {
    "files": [
     "blender/paths_sea.py"
@@ -17168,6 +17180,18 @@
   "fr_wm_": {
    "files": [
     "blender/video.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wm_a": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wm_b": {
+   "files": [
+    "blender/floor_looks.py"
    ],
    "kind": "derived"
   },

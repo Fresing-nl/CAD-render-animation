@@ -10,7 +10,7 @@ Where things go:
   work files  a temporary folder, removed at the end
 
 Environment: FRESING_SELFTEST_NO_GPU=1 (test servers without a graphics card: graphics-card lines are
-"skipped: no graphics card"), FRESING_PCCHECK_NO_OPEN=1 (do not open the report), FRESING_PCCHECK_DIR
+"skipped: no graphics card"; a PC with only built-in graphics skips them by itself, task 0659a), FRESING_PCCHECK_NO_OPEN=1 (do not open the report), FRESING_PCCHECK_DIR
 (another history folder), FRESING_PCCHECK_ONLY (comma-separated line ids: run only those; tests).
 """
 
@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -39,10 +40,102 @@ DIR_ENV = "FRESING_PCCHECK_DIR"
 ONLY_ENV = "FRESING_PCCHECK_ONLY"
 NO_GPU_TEXT = "no graphics card"
 CANCEL_FILE = "cancel.flag"
+BUILT_IN_TEXT = ("built-in graphics only – Cycles renders on the processor here (a supported graphics card: NVIDIA, "
+                 "AMD Radeon RX 5000 or newer, Intel Arc)")
+BUILT_IN_PC = "the processor (built-in graphics only: no graphics card Cycles can use on this PC – renders are slower)"
+NO_DEVICE_TEXT = "no supported graphics card found: renders use the processor (slow)"
+DRIVER_HINTS = {                       # task 0659a: the hint for the maker of the card Cycles did not find
+    "NVIDIA": "Update the NVIDIA driver (535 or newer)",
+    "AMD": "Update the AMD driver (AMD Software: Adrenalin Edition 24.9.1 or newer)",
+    "Intel": "Update the Intel Arc graphics driver",
+}
+UNKNOWN_HINT = DRIVER_HINTS["NVIDIA"]   # nothing known about the PC's graphics (Linux, no adapter list): as before 0659a
+
+DEVICE, BUILT_IN_ONLY, CARD_NOT_FOUND, NONE_EXPECTED, UNKNOWN = (
+    "device", "built_in_only", "card_not_found", "none_expected", "unknown")
 
 
 def no_gpu_expected() -> bool:
     return os.environ.get(NO_GPU_ENV, "") == "1"
+
+
+class GpuState:
+    """What the PC check and the self-test make of this PC's graphics (task 0659a): ``state`` is DEVICE (Cycles has a
+    graphics device: the GPU lines run), NONE_EXPECTED (``FRESING_SELFTEST_NO_GPU=1``, GitHub's machines: "skipped: no
+    graphics card"), BUILT_IN_ONLY (only the processor's built-in graphics, which Cycles cannot use: skipped, not an
+    error), CARD_NOT_FOUND (a graphics card is there but Cycles finds no device: FAILED with that maker's driver hint)
+    or UNKNOWN (no adapter list – Linux, DXGI failed – and no device: FAILED as before 0659a)."""
+
+    def __init__(self, state: str, card: str = "", maker: str = ""):
+        self.state, self.card, self.maker = state, card, maker
+
+    def __repr__(self) -> str:
+        return f"GpuState({self.state!r}, {self.card!r}, {self.maker!r})"
+
+    @property
+    def skipped(self) -> str:
+        """The skip reason ("skipped: …"), or "" when the GPU lines run or fail."""
+        if self.state == NONE_EXPECTED:
+            return f"skipped: {NO_GPU_TEXT}"
+        if self.state == BUILT_IN_ONLY:
+            return f"skipped: {BUILT_IN_TEXT}"
+        return ""
+
+    @property
+    def hint(self) -> str:
+        return DRIVER_HINTS.get(self.maker, UNKNOWN_HINT) if self.state == CARD_NOT_FOUND else UNKNOWN_HINT
+
+    def problem(self, again: str = "the PC check") -> str:
+        """The FAILED text (CARD_NOT_FOUND / UNKNOWN)."""
+        if self.state == CARD_NOT_FOUND:
+            return (f"{NO_DEVICE_TEXT}: Cycles finds no device on {self.card}. {self.hint}, then run {again} again")
+        return f"{NO_DEVICE_TEXT}. {self.hint}, then run {again} again"
+
+
+def decide_gpu(has_device: bool, adapters=(), none_expected: bool = False) -> GpuState:
+    """The one decision (task 0659a), plain Python: ``has_device`` = Cycles found a graphics device, ``adapters`` =
+    Windows' adapter list (``core.gpu_choice.Adapter``; [] elsewhere). Built-in graphics only = no adapter of kind CARD,
+    no Cycles device, and every real adapter known as built-in (an unknown one keeps the old FAILED text)."""
+    from ..core import gpu_choice as gc
+    if has_device:
+        return GpuState(DEVICE)
+    if none_expected:
+        return GpuState(NONE_EXPECTED)
+    cards = gc.cards(adapters) + [a for a in gc.built_in(adapters) if cycles_built_in(a.name)]
+    if cards:
+        return GpuState(CARD_NOT_FOUND, gc.short(cards[0].name), gc.vendor(cards[0].name, cards[0].vendor_id))
+    real = gc.hardware(adapters)
+    if real and all(a.kind == gc.BUILT_IN for a in real):
+        return GpuState(BUILT_IN_ONLY, gc.short(real[0].name), gc.vendor(real[0].name, real[0].vendor_id))
+    return GpuState(UNKNOWN)
+
+
+_CYCLES_BUILT_IN = re.compile(r"\bintel\b.*\barc\b.*graphics|\bradeon (6[0-9]0|7[0-9]0|8[0-9]0)m\b")
+
+
+def cycles_built_in(name: str) -> bool:
+    """A built-in chip Blender 5.2's Cycles can render on (Intel Core Ultra's "Arc Graphics" by oneAPI; AMD Radeon
+    660M–890M, RDNA2 and newer, by HIP): when Cycles does not find it, that is a driver to update, not "built-in
+    graphics only". The plain "AMD Radeon Graphics" name stays built-in only (older Vega chips carry it too)."""
+    from ..core import gpu_choice as gc
+    return bool(_CYCLES_BUILT_IN.search(gc.norm(name)))
+
+
+def gpu_state(device: str, strict: bool = False) -> GpuState:
+    """``decide_gpu`` for this PC: ``device`` is ``render.setup_gpu()``'s text ("GPU (…): …" or "CPU"). Any other text
+    ("CPU (Cycles add-on not loaded)") is a fault of its own: never "built-in graphics only", never a driver hint
+    (UNKNOWN); with ``FRESING_SELFTEST_NO_GPU=1`` the PC check skips it as before, the self-test (``strict``) does not."""
+    if not device.startswith("GPU") and device != "CPU" and (strict or not no_gpu_expected()):
+        return GpuState(UNKNOWN)
+    has = device.startswith("GPU")
+    found = []
+    if not has:
+        try:
+            from ..blender import gpu_choice
+            found = gpu_choice.adapters()
+        except Exception:  # noqa: BLE001 - no list: today's behaviour
+            found = []
+    return decide_gpu(has, found, no_gpu_expected())
 
 
 def history_dir() -> str:
@@ -255,6 +348,7 @@ class Context:
         self.model = model
         self.gpu = gpu
         self.has_gpu = gpu.startswith("GPU")
+        self.gpu_state = gpu_state(gpu)
         self.result: core.Result | None = None
         self.secrets: set = set()
         self.loaded = ("", "")                  # (line id, model path) of the project open now
@@ -355,17 +449,21 @@ class Context:
 
     # --- graphics card
     def need_gpu(self) -> None:
-        if self.has_gpu:
+        """A line that needs Cycles on a graphics device: runs, is skipped (no card expected, or built-in graphics
+        only) or fails with the driver hint for the card that is there (task 0659a)."""
+        st = self.gpu_state
+        if st.state == DEVICE:
             return
-        if no_gpu_expected():
-            raise Skipped(f"skipped: {NO_GPU_TEXT}")
-        raise RuntimeError("no supported graphics card found: renders use the processor (slow). Update the "
-                           "NVIDIA driver (535 or newer), then run the PC check again")
+        if st.skipped:
+            raise Skipped(st.skipped)
+        raise RuntimeError(st.problem())
 
     def gpu_optional(self, exc: BaseException) -> None:
-        """EEVEE needs a graphics card; on a test server without one a failure is "skipped"."""
-        if not self.has_gpu and no_gpu_expected():
-            raise Skipped(f"skipped: {NO_GPU_TEXT} (EEVEE could not start here)") from exc
+        """EEVEE runs on built-in graphics too; only when it could not start on a PC without a card (a test server, or
+        built-in graphics only) the failure is "skipped"."""
+        st = self.gpu_state
+        if st.state in (NONE_EXPECTED, BUILT_IN_ONLY):
+            raise Skipped(f"{st.skipped} (EEVEE could not start here)") from exc
 
 
 def is_own(ln) -> bool:
@@ -420,6 +518,8 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
     run.screen_units = screen_units()                  # task 0536b: the check itself is always metric
     work = tempfile.mkdtemp(prefix="fresing_pccheck_")
     ctx = Context(work, hist, run, model=model, gpu=gpu)
+    if ctx.gpu_state.state == BUILT_IN_ONLY:          # task 0659a: the report's top says why renders are slow
+        run.pc["gpu"] = BUILT_IN_PC
     if model:
         stem = os.path.splitext(os.path.basename(model))[0]
         ctx.secrets.update({os.path.basename(model), stem, os.path.dirname(model)})
