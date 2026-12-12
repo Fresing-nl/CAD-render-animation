@@ -100,8 +100,8 @@ Outdoor backgrounds (0638). A hall sized and lit for a very big machine (the AT-
 
 **Chat / date:** worker, Claude Code on the web, 10 Dec 2026 · branch `claude/loving-franklin-2lzll5`
 
-**State: WAITING FOR THE OWNER'S OK on the pictures** (brief, Do 5). Everything below is built and tested on the
-branch; no version, no claim, nothing on `main` but the "running" line. Pictures: `tasks/img/0637-*.jpg`.
+**State: DONE – released as 0.2.475 (12 Dec 2026).** The owner's OK: pictures 11 Dec (with the cracks to change),
+cracks "fine now" and tyre marks **"Marks OK"** 11 Dec late evening. Pictures: `tasks/img/0637-*.jpg`.
 
 All numbers: **web machine, 4 cores, no graphics card**, test crane `test_crane_a.step`, Detailed, study 0570's camera
 (front right, 35 mm), 1280 × 720 px, Preview (128 samples), unless said otherwise. Script: `tasks/0637/measure.py`.
@@ -296,18 +296,56 @@ faint, mostly along the aisles, wide gentle turns into the racks, darkness chang
   the formula, rack copies share their meshes with the cut-away's numbers in their own coordinates.
 - `tests/test_surroundings.py` + `tests/test_assets_scene.py` (99 tests, the pack hall among them): green locally.
 - PC check: new Full line `scene.hall_floor` (warehouse, Used: materials, copies, build time, a small render, Clean
-  and back); `scene.hall` unchanged. `MIN_LINES_FULL` 244 → 245.
+  and back); `scene.hall` unchanged. It lives in `pccheck/lines/scene.py` (`order=1455`) since the merge of `main`.
 - Test tour: new stop `hall_floor` in the set "cables" (its warehouse; Live preview), the set `changed=`;
-  `MIN_LINES_TOUR` / `MIN_CHECKS["tour"]` 181 → 182; `tour_versions.json` recorded.
+  `tour_versions.json` recorded. It lives in `tour_sets/cables.py` (`order=375`) since the merge of `main`.
 - Function list `scene.hall_floor`, guide section `#hall-floor` (+ the Floor line under Background & surroundings),
   a search-words line and a guide question. No guide picture changed: the guide's surroundings picture shows the
   vessel deck, where the Floor row does not show.
-- GitHub runs so far: 1 lane run (red: the new PC-check line's `since` was a version ahead of the app's – it stays at
-  the current version until the claim), then this push's lane run.
+- **GitHub runs:** 4 lane runs while building (1 red: the new PC-check line's `since` was a version ahead of the
+  app's; 3 green, one per round of the owner's remarks), **1 `[full run]`** (48895018424, green, 136 jobs, 26.9 min –
+  jobs waited for runners), 1 run after the claim (48923338515: **full, not a catch-up** – two conflicts outside
+  documents had to be settled by hand, see "Merge and release"; red in one piece, green after a re-run of that one
+  job), 1 docs run on `main` with the release jobs (48925417174, green).
 - Subagents: none (independent review skipped: no Windows-only code, nothing risky beyond the render time, which is
   measured).
 
+### Merge and release (11–12 Dec)
+
+- **`main` had moved from 0.2.449 to 0.2.469** with the tour, the PC check and the function list split into one file
+  per set / area / family and the counts taken out (tasks 0585a–e). Merged once before the `[full run]`: the stop
+  went to `tour_sets/cables.py`, the line to `pccheck/lines/scene.py`, the entry to `core/functions/scene.py`
+  (`order=1455`); the count edits were dropped (`main`'s `ci_check_pccheck.py` / `ci_real_app.py`). The branch's old
+  merge driver hung for 10 minutes on `pccheck/checks.py` (the file had been split on `main`): that merge was made
+  with the driver off, conflicts settled by hand.
+- **The three frozen lists were written again** (`tests/test_tour_split.py`, `test_functions_split.py`,
+  `test_pccheck_split.py`, each `--write`): they now hold the stop, the entry and the line.
+- `tests/data/compat/fields.json`: only this task's four entries (`env_floor` choice; `fr_fl_a/b/c` derived). A
+  `--record` there would also rewrite ~70 other entries' file lists, which still name the files of before the split
+  (`blender/tour.py`, `pccheck/checks.py`, `core/functions.py`) – **left as `main` has them; for the lead**: someone
+  should record that file once on `main`.
+- **Queue and claim:** queued 12 Dec 00:34 (place 5), claimed 0.2.475 at 04:05 – 3.5 h in the queue. The session's
+  machine was restarted twice while it waited; the background queue command was started again each time and the
+  place was kept (the line was renewed in time).
+- **After the claim:** the merge of `main` (0.2.474) conflicted in `tests/data/guide_questions.json` (both tasks add
+  the last line) and `tests/data/tour_dump_0585d3.json` (written again) – so the run was a full one. It was red in
+  one piece, `Linux - real app r38`, "Real app: lessons" 32/38 (Ctrl+Z after the app's Build in the crane lesson's
+  Show me – nothing of this task's; the same test was green in this branch's `[full run]` and is green on `main`).
+  **Re-run of that one job: green.** For the lead: that test looks flaky (one sample).
+- `main`'s own newest run before the merge was red too (run 48923025015, started by hand at `b366dda8`: "Real app:
+  the Blender switch (task 0647)" 21/23, "the pill is drawn (with no mouse move)") – not this task's; for the lead.
+- `main` got one more task-files-only merge on top (the queue's lines moved), fast-forwarded to `9587f6c9`; the
+  release jobs ran green: published, an installed old version updated itself, offered to the apps.
+- Leftover branch for the owner to delete: `claude/loving-franklin-2lzll5`.
+- Subagents: none.
+
+**For task 0621 (workshop floors):** the floor is `floor_looks.used_floor(...)` / `floor_looks.make(...)` with the
+hall's numbers on the floor object (`fr_fl_a/b/c`) and the traffic formula in `core/floor_wear.py` (section 2).
+
 **Open points / follow-up tasks:**
+
+- The other halls' pictures in `tasks/img/` (factory, CNC, the Assembly Final pair, the feet close-ups) still show
+  the tyre marks of before round 3; only the warehouse pair and the marks crop are retaken (the owner did not ask).
 
 - **Projects made before this version get the used floor** in their halls at the next build (the setting is new, its
   standard is Used – the brief's choice; before the baseline). One click on Clean puts the old floor back.
