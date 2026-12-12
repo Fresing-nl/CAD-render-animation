@@ -5195,6 +5195,40 @@
 "short": "Map view"
 },
 {
+"id": "scene.maker_workshop_doors",
+"title": "Workshop: doors that open – roller, sectional, double, gates; Open the doors",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.maker_open_doors",
+"text": "",
+"prop": "",
+"guide": "maker-doors",
+"tour": [
+"maker_doors"
+],
+"pccheck": [
+"maker.doors"
+],
+"lesson": "",
+"since": "0.2.492",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model and rig the hall's doors so they open in the animation"
+],
+"headline": false,
+"short": "Doors that open"
+},
+{
 "id": "scene.ocean_types",
 "title": "Ocean types: North Sea … Severe North Sea storm, with every wave control",
 "family": "scene",

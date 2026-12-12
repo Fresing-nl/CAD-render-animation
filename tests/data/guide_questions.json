@@ -105,6 +105,7 @@
  ["draw the walls of my hall", ["workshop"]],
  ["roof and lamps of the workshop", ["workshop-rooms"]],
  ["a roller door in the wall", ["workshop-doors"]],
+ ["open the garage door in the animation", ["maker-doors"]],
  ["place the machine in the workshop", ["workshop-machine"]],
  ["where is this part used", ["find-in"]],
  ["step sheets for the fitter", ["assembly-instructions"]],
