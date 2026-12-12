@@ -125,7 +125,7 @@ def _rough(t, base, dirt, gain=0.35):
 
 def r_sandwich(t, lk, c, p, age):
     """Horizontal sandwich panels (and, inside, the panel liner): 1 m modules with a groove at each joint, a fine rib,
-    butt joints every 12 m, two screws per panel on every column line, a dent or two, oil canning."""
+    butt joints every 12 m, two screw heads per panel on every column line (in colour: the bump is costly), a dent or two, oil canning."""
     u, v, _ = t.uv()
     inside = p.get("_inside", False)
     mod, rib, depth, joint = p["module"], p["rib"], p["rib_depth"], p["joint"]
@@ -143,11 +143,10 @@ def r_sandwich(t, lk, c, p, age):
     dv = t.m("ABSOLUTE", t.m("SUBTRACT", dj, 0.05))
     screw = _dot(t, du, dv, 0.008)
     h = t.m("ADD", t.m("MULTIPLY", face, 0.008), t.m("MULTIPLY", ribs, face))
-    h = t.m("ADD", h, t.m("MULTIPLY", screw, 0.0015))
-    h = t.m("ADD", h, _sheet_relief(t, age, 0.5, 0.002, dents=not inside))
+    h = t.m("ADD", h, _sheet_relief(t, age, 0.5, 0.002, dents=not inside))   # the screws in colour only (cost)
     col = t.mix(t.m("SUBTRACT", 1.0, face), col, t.scale_col(col, 0.4))
     col = t.mix(t.m("MULTIPLY", screw, 0.5), col, t.scale_col(col, 0.7))
-    col, dirt = weather(t, col, age, inside=inside)
+    col, dirt = weather(t, col, age, top_streaks=False, inside=inside)    # the streaks are _grime's
     if dirt is not None and not inside:                                       # dirt lodges on the ledge of each joint
         ledge = t.m("MULTIPLY", t.rng(dj, 0.03, 0.006), age * 0.35)
         col = t.mix(ledge, col, lin(DIRT))
@@ -182,7 +181,7 @@ def r_trapezoid(t, lk, c, p, age):
     h = t.m("ADD", t.m("MULTIPLY", prof, p["depth"]), _sheet_relief(t, age, 0.4, 0.002, dents=not inside))
     h = t.m("ADD", h, t.m("MULTIPLY", screw, 0.0015))
     col = t.mix(t.m("MULTIPLY", screw, 0.45), col, t.scale_col(col, 0.55))
-    col, dirt = weather(t, col, age, inside=inside)
+    col, dirt = weather(t, col, age, top_streaks=False, inside=inside)
     if dirt is not None and not inside:
         col, g = _grime(t, col, age)
         dirt = t.m("MAXIMUM", dirt, g)
@@ -223,7 +222,7 @@ def r_corrugated(t, lk, c, p, age):
         metal = 1.0
     else:
         rough, metal = 0.4, metallic(c)
-    col, dirt = weather(t, col, age, inside=inside)
+    col, dirt = weather(t, col, age, top_streaks=False, inside=inside)
     if dirt is not None and not inside:
         col, g = _grime(t, col, age)
         dirt = t.m("MAXIMUM", dirt, g)
@@ -261,7 +260,7 @@ def r_brick(t, lk, c, p, age):
     col = t.mix(mfac, brick, mort)
     # beyond the joints' fade: the wall's mean with a share of mortar (it reads as brickwork, not paint)
     col = t.mix(t.m("MULTIPLY", far_joint, 0.24), col, mortar_c)
-    col, dirt = weather(t, col, age, foot=1.2, inside=inside)
+    col, dirt = weather(t, col, age, top_streaks=False, foot=1.2, inside=inside)
     if age > 0 and not inside:
         col, _g = _grime(t, col, age, streaks=0.6, band=0.8)                                                  # white salt low on the wall
         ef = t.m("MULTIPLY", t.rng(t.noise(o, 0.7, 4.0, 0.65), 0.6, 0.8), t.rng(v, 1.4, 0.2))
@@ -309,7 +308,7 @@ def r_concrete_panel(t, lk, c, p, age, plinth=False):
     col = tint.outputs[2]
     mott = t.noise(o, 0.9, 2.0, 0.62)
     col = t.scale_col(col, t.rng(mott, 0.3, 0.7, 0.86, 1.06))
-    bug = t.rng(t.noise(o, 45.0, 1.0, 0.5), 0.72, 0.78)                       # small air holes
+    bug = t.rng(t.noise(o, 45.0, 0.0, 0.5), 0.72, 0.78)                       # small air holes
     col = t.mix(t.m("MULTIPLY", bug, 0.6), col, t.scale_col(base, 0.45))
     hgt = 0.0                                    # the air holes in colour only (a noise in the bump costs 3 x)
     if not plinth:
@@ -325,7 +324,7 @@ def r_concrete_panel(t, lk, c, p, age, plinth=False):
         rough = t.m("SUBTRACT", t.rng(mott, 0.0, 1.0, 0.8, 0.95), t.m("MULTIPLY", joint, 0.35))
     else:
         rough = t.rng(mott, 0.0, 1.0, 0.8, 0.95)
-    col, dirt = weather(t, col, age, foot=0.9 if not plinth else 0.6, strength=1.2, inside=inside)
+    col, dirt = weather(t, col, age, top_streaks=False, foot=0.9 if not plinth else 0.6, strength=1.2, inside=inside)
     if dirt is not None and not inside and not plinth:
         col, g = _grime(t, col, age, streaks=1.2)
         dirt = t.m("MAXIMUM", dirt, g)
