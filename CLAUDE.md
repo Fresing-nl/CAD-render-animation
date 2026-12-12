@@ -2112,3 +2112,10 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- Two real-app tests that import the same model in one piece share the import cache: the second import comes from
+  the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
+  (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
+  pushes its own `ed.undo_push(message="Ready")` after its set-up.
+- Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
+  release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
+  on top (a docs run, then the release jobs).

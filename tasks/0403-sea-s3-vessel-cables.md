@@ -256,6 +256,19 @@ fault – Chop changed the crest push and so the mean water level the hull rides
 motion key; fixed by the author (chop in `MOTION_FIELDS`). The worker wired D into `surroundings`, C's line into
 `ui_paths`, and wrote pieces A / B, the PC check, tour, functions, guide.
 
+**Runs:** four full runs, one catch-up (re-run once) and one docs run. Full 1 red (the faults above), full 2 red (the favourites bar's short
+name was 45 characters, max 18 – now "Cable current"; two PC-check lines had `since` above the branch's version), full 3
+green (48915416367). Version claim 0.2.479 (queued ~6 h behind seven tasks). The catch-up after merging main
+(48943942946) went red twice in `ui_test_faces.py`, the same way after a re-run: run after `ui_test_paint_undo.py` in
+the same piece, the import of the same model came from the cache and left no undo step, so its third Ctrl+Z went back
+to before the import. Main's own code fails the same pair the same way (checked locally); this run was the first to
+pack them together. Fixed in the test (an undo step "Ready" after its set-up, as paint-undo has) → full run 4.
+`ui_test_lifting_multi.py` failed once locally (beam 17 mm off) while the machine was busy, then passed 3 x here
+and 2 x on GitHub: a possible flaky check, not touched.
+Full run 4 (48946806655) green → `main` fast-forwarded; `main` had moved by queue-file commits only, and my merge of
+them carried `[skip ci]`, so GitHub started no run on `main` for the fast-forward: the release came from this report
+push (CLAUDE.md, TASKS.md, task file: a docs run, then the release jobs). Lesson in CLAUDE.md section 8.
+
 **Private demo kit:** nothing in `kit.json` `uses` was renamed; every new argument is an optional keyword defaulting
 to today's behaviour, and the kit's sea is Custom (no current, motion as before).
 
