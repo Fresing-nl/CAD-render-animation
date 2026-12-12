@@ -147,6 +147,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -245,6 +246,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -343,6 +345,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -453,6 +456,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -563,6 +567,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -636,6 +641,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -743,6 +749,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -875,6 +882,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -966,6 +974,7 @@
 "help.blender_all",
 "help.blender_editors",
 "help.blender_keys",
+"help.blender_switch",
 "help.demo",
 "help.first_setup",
 "help.fr_mark",
@@ -1069,7 +1078,8 @@
 "TOPBAR_MT_file_import": "File > Import",
 "VIEW3D_HT_header": "3D view header",
 "TOPBAR_PT_fresing_lead": "Lead motions (top bar)",
-"TOPBAR_PT_fresing_measure": "Measure (top bar)"
+"TOPBAR_PT_fresing_measure": "Measure (top bar)",
+"TOPBAR_HT_upper_bar": "Top bar (right end)"
 },
 "reading": [
 "cable-cad-rope",
@@ -1088,6 +1098,7 @@
 "lifting-equipment",
 "make-a-library",
 "navigate",
+"own-gear-use",
 "panel-gone",
 "remove",
 "render-problems",
@@ -4827,6 +4838,118 @@
 "short": "Floor plan"
 },
 {
+"id": "scene.terrain",
+"title": "Surroundings maker, Outdoor: the ground round the machine (a terrain made to size)",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.terrain_make",
+"text": "",
+"prop": "",
+"guide": "outdoor-terrain",
+"tour": [
+"outdoor_terrain"
+],
+"pccheck": [
+"maker.terrain"
+],
+"lesson": "",
+"since": "0.2.474",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a landscape round the machine and texture it by hand"
+],
+"headline": false,
+"short": "Terrain"
+},
+{
+"id": "scene.terrain_brushes",
+"title": "Terrain brushes: raise, lower, smooth, flatten (More: roughen, reset), hills",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.terrain_brush",
+"text": "",
+"prop": "",
+"guide": "terrain-brushes",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.474",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Shape the ground"
+},
+{
+"id": "scene.terrain_paint",
+"title": "Ground kinds: paint grass, gravel, sand, asphalt, concrete, rock, mud, snow",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "fresing.terrain_slot",
+"text": "",
+"prop": "",
+"guide": "terrain-paint",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.474",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Paint the ground"
+},
+{
+"id": "scene.terrain_map",
+"title": "The ground as a map: ground kinds in colour, hill shading, height lines",
+"family": "scene",
+"panel": "FRESING_PT_maker_window",
+"fold": "",
+"button": "",
+"text": "",
+"prop": "view",
+"guide": "terrain-map",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.474",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Map view"
+},
+{
 "id": "scene.ocean_types",
 "title": "Ocean types: North Sea … Severe North Sea storm, with every wave control",
 "family": "scene",
@@ -5685,11 +5808,12 @@
 "lifting_own_gear"
 ],
 "pccheck": [
-"lifting.own_gear"
+"lifting.own_gear",
+"lifting.own_gear_use"
 ],
 "lesson": "",
 "since": "0.2.466",
-"changed": "",
+"changed": "0.2.471",
 "workspaces": [
 "lifting"
 ],
@@ -8246,6 +8370,36 @@
 "manual_estimate": [],
 "headline": false,
 "short": "All of Blender"
+},
+{
+"id": "help.blender_switch",
+"title": "The Blender switch: a pill Fresing Render | Blender at the top bar's right end – one click shows all of Blender, one click brings the Fresing window back (Settings > Colours > Show the Blender switch, or the first start's I already know Blender)",
+"family": "help",
+"panel": "TOPBAR_HT_upper_bar",
+"fold": "",
+"button": "fresing.blender_switch",
+"text": "",
+"prop": "",
+"guide": "blender-switch",
+"tour": [
+"blender_switch"
+],
+"pccheck": [
+"app.switch"
+],
+"lesson": "",
+"since": "0.2.472",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Blender switch"
 },
 {
 "id": "help.quiet_menus",

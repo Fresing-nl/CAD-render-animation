@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.446",
-   "fp": "c7d40e0273a3c224"
+   "changed": "0.2.472",
+   "fp": "bca22913cd44b7a9"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -210,6 +210,11 @@
    "added": "0.2.132",
    "changed": "0.2.303",
    "fp": "4a852a1354ade0c0"
+  },
+  "outdoor": {
+   "added": "0.2.474",
+   "changed": "0.2.474",
+   "fp": "e3eef9af42be4061"
   },
   "painted": {
    "added": "0.2.305",

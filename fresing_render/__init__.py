@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.469"
+__version__ = "0.2.474"
 
 _modules = []
 
@@ -229,6 +229,13 @@ def register():
     own_gear_view.register()                 # task 0606: Make lifting gear (its fields, drawing, keys)
     from .blender import maker_workshop
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
+    from .blender import maker_terrain, maker_map
+    maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
+    maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
+    from .blender import maker_looks
+    maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
+    from .blender import maker_looks
+    maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import ops_setup_crane
@@ -340,6 +347,13 @@ def unregister():
     own_gear_view.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_terrain, maker_map
+    maker_map.unregister()
+    maker_terrain.unregister()
+    from .blender import maker_looks
+    maker_looks.unregister()
+    from .blender import maker_looks
+    maker_looks.unregister()
     from .blender import maker_simple
     maker_simple.unregister_props()
     from .blender import gear_nodes

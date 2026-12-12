@@ -90,3 +90,72 @@ there to what this brief names). **Running beside it:** 0604a (new `blender/lift
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**What changed**
+- **One lookup, three sources:** `core/lifting_set.chain_lookup(*lookups)`; `lifting_rig.lookup(scene)` = the project's
+  copies (`project:<name>`, `LO.read_copy`, read once per text) → the user's library → built-ins + catalogue. Passed by
+  every place that works out a set's numbers in a plan: Rigging (`_set_gear` → `GP.as_gear`, `solve`, `rigging_mass`,
+  `top_length`), the Lifting gear window (Put on the load: `problems`, `place` / `place_spreader`, the gear drawn at
+  rest), its canvas rating (`gear_nodes.solve`), its words page, the strip's tooltips, the plan sheet's gear list
+  (`lifting_plan.gear_of`). Not passed (outside a single-load plan, unchanged): the multi-crane sets (`lifting_multi_sets`).
+- **A set node's `position`** (0 = first): `LS.position_row`; `spreader_bottom` takes that position's points and
+  `numbers` its WLL; a position the item does not have → the item's own (as an older app reads it).
+- **Offered as rigging:** `LG.is_rigging` takes a `lifting_tool` with `rigging.tool`; `LG.SPREADER_KINDS`;
+  `gear_layout.item_node` makes it a spreader piece. The Spreader row lists **In this project** first (enum headings),
+  then *Library and built-ins*; the gear strip gets a first group **In this project** (`GL.strip_items(…, project=)`,
+  `gear_nodes.project_items`).
+- **Its own model on the hook:** `lifting_rig._draw_own_model` – the project copy's mesh or the library item's `.glb`
+  (read once per file + mtime + revision, `model_of`) at `h.poses[1] @ spreader_rest`, the rigging's spreader look,
+  smooth by angle; no model → today's boxes. `own_drawn(load)` finds it (no new key on the object).
+- **Its own checks:** `own_rows` = `LO.use_checks` with the position in use, the taut top legs' angles and the real
+  share per bottom point (each bottom leg's force, matched to the item's points in its own frame). One row **Own gear**
+  in `rig_result['checks']` – title = name, position, WLL, sling-angle limit – so Rigging and the plan sheet show it
+  (the sheet's rigging rows are made from `rig_checks`); its red checks **refuse Hang on the hook** with their words.
+- **A newer one:** `newer_words(row)` (`LO.newer_in_library` against the library item of the same name, highest
+  revision) on the Equipment card and on the selected node's line in the gear window's words page; **Use the new
+  one** = `fresing.own_gear_use_newer` → `lifting_rig.use_newer` (copy + mesh from the `.glb`, `revision` + 1, one undo
+  step, refused in the Client view as every operator without `fr_client_view`). Nothing at load.
+- An old project without own gear: the hang's key is unchanged (the project copies' stamp is added only when there are
+  any) – no "changed since it was hung".
+- Visible: guide *Make your own lifting gear > Use it in a plan* (pictures: the yoke on an AT-40's hook, 2560 px, + a
+  100 % crop); function `lifting.own_gear` `changed=`; PC-check line `lifting.own_gear_use` (shared set-up
+  `lifting_rig.own_gear_example`); tooltips for the new operator and the Spreader row.
+
+**Tested** (web machine, 4 cores, bpy module): `tests/test_own_gear_use.py` 16 tests – chain lookup; a `project:` ref
+and a library path give their numbers (both failed before: "not in the library"); position on a node; a lifting tool
+as rigging + strip; hframe / yoke / beam hang with their own model, every padeye of the drawn model **0.0 mm** from its
+leg (measured from the drawn points by a rigid fit, limit 10 mm) and it moves with the hook; the yoke's and beam's
+bottom points lie on a round face's axis of the model; off-centre beam 5 t, CoG 1.2 m out, lugs 3 t each →
+`over_point_wll` only (shares ~3.5 / 1.5 t, 50 % of its 10 t WLL), hang refused; the same load in the middle → row ok
+and on the plan sheet; a set node with a `project:` ref hangs the copy; Use the new one + one undo puts the old copy
+back; no model → boxes; an old load's hang key unchanged. Neighbouring files: 585 passed (gear layout / nodes / points /
+window, lifting set / snap / library / plan / rigging / multi sets, own gear). PC check `lifting.own_gear_use` OK: Use
+once + hang 0.75–1.46 s, the model drawn in 2.4–2.9 ms (yoke, 792 triangles).
+
+
+**Runs: 4 full + 1 merge.** 1st full red (the new PC-check line's `since=` above the version; 0606's independent test
+still said "an own tool is not rigging" – changed: it is now, that is this task). 2nd full green after re-running one
+job (`test_drag_is_no_slower_with_the_plan`, 0.453 vs 0.447 ms limit; profiled: none of this task's code runs in that
+drag – noise on the runner). Catch-up after the claim ran **full** (main had split the function list and the PC-check
+lines into files per family / area: the entry and the line moved there by hand) and was red on the two frozen dumps
+(`tests/data/functions_dump.json`, `pccheck_dump_0585d1.json` – written again with `--write`, only this task's entry
+and line changed) and the same drag test again (0.50 vs 0.49 ms). 4th full green. Then main brought only task files:
+merged and fast-forwarded (docs run on main).
+
+**Version 0.2.471.** No subagents. Files beyond the brief's list: `gear_nodes.py`, `ui_gear.py`, `ops_lifting_rig.py`,
+`lifting_plan.py`, `core/gear_layout.py`, `tests/test_lifting_own_independent.py` (0606's), the two dumps. Not touched:
+`lifting_wrap.py`, `props.py`, `blender/lifting.py`; no new saved field.
+
+**Open:** the drag-speed test sits close to its 5 % limit on busy runners (failed twice here, ~1 % over) – worth a
+wider margin or a median over more steps (Lifting lane).
+
+**Owner's check (your PC, after Update now to 0.2.471):**
+1. Fresing > Help > Fresing Render PC check… → Full. The line "Own lifting gear in a plan …" says **OK**.
+2. Open a project with a load and a crane (or Help > Make test tour project, set "Lifting").
+3. 8 Lifting plan > Lifting equipment > **Make lifting gear…**: pick a spreader / yoke STEP, confirm the points, type the
+   WLL, click **Use once**.
+4. 8 Lifting plan > Rigging > **Spreader**: the list starts with "In this project" and your gear. Pick it, click
+   **Hang on the hook**. You should see your gear's own shape on the hook (not grey boxes), the sling legs on its points.
+5. Under the checks there is a row **Own gear** with its WLL; it is green for a centred load.
+6. Make the load heavier than one point can carry (or move its balance point far to one side) and click Hang on the
+   hook again: it is refused with "… over its own WLL".

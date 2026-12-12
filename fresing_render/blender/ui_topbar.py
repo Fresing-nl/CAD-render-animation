@@ -18,6 +18,8 @@ import os
 
 import bpy
 
+from . import blender_switch
+
 MENU = "TOPBAR_MT_fresing"
 MARK_MENU = "TOPBAR_MT_fresing_mark"
 MARK_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand",
@@ -101,6 +103,7 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
 
 def _draw_in_editor_menus(self, context):
     self.layout.menu(MENU)
+    blender_switch.keep_area(context)              # task 0647: the top bar's area, for lock._topbar_redraw
     from . import ui_lead_motions                  # task 0309: the Lead motions drop-down, right of the Fresing menu
     ui_lead_motions.draw_button(self.layout, context)
     from . import ui_measure                       # task 0322: the Measure drop-down, right of Lead motions
@@ -222,7 +225,7 @@ def _redraw() -> None:
         pass
 
 
-CLASSES = (TOPBAR_MT_fresing, TOPBAR_MT_fresing_mark)
+CLASSES = (TOPBAR_MT_fresing, TOPBAR_MT_fresing_mark) + blender_switch.CLASSES   # task 0647: the switch's button
 
 
 def _draw_export(self, context):
@@ -241,9 +244,11 @@ def register_handlers() -> None:
         export.remove(_draw_export)
         export.prepend(_draw_export)
     _swap_mark()                                  # task 0279: the Fr mark in place of Blender's logo
+    blender_switch.register_handlers()            # task 0647: the Blender switch (only while its setting is on)
 
 
 def unregister_handlers() -> None:
+    blender_switch.unregister_handlers()
     bpy.types.TOPBAR_MT_editor_menus.remove(_draw_in_editor_menus)
     export = getattr(bpy.types, "TOPBAR_MT_file_export", None)
     if export is not None:
