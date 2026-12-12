@@ -98,18 +98,22 @@ def _inside_colour(c, inside: bool):
     return tuple(x * INSIDE_WHITE / top for x in col) if top > INSIDE_WHITE else col
 
 
-def _grime(t, col, age, streaks=1.0, band=1.0):
+def _grime(t, col, age, streaks=1.0, band=1.0, start=None, shift=None):
     """The dirt the shared weathering does not give a wall outside (DESIGN §4.2 item 1): long thin **streaks** of rain
     run down it (thin, uneven, a few stronger ones), and a **splash band** that reaches 2 m up – so the cladding just
     above the plinth is darker whatever the plinth's height (the material is shared by every wall; it does not know
-    it). Returns (colour, a 0 … 1 amount for the roughness)."""
+    it). ``start`` = 0 … 1, where a streak is strong (under a ledge it starts and fades down). Returns (colour, a
+    0 … 1 amount for the roughness)."""
     u, v, _ = t.uv()
     a = age
-    st = t.noise(t.vec(t.m("MULTIPLY", u, 4.0), t.m("MULTIPLY", v, 0.07)), 1.0, 1.0, 0.6)
+    su = u if shift is None else t.m("ADD", u, shift)                           # a shift: each panel streaks elsewhere
+    st = t.noise(t.vec(t.m("MULTIPLY", su, 4.0), t.m("MULTIPLY", v, 0.07)), 1.0, 1.0, 0.6)
     along = t.noise(t.vec(t.m("MULTIPLY", u, 0.7), 0.0), 1.0, 0.0, 0.55)        # slow along the wall: where it is dirty
     # only some places streak (a slow mask along the wall), so the streaks never read as a regular grid
     streak = t.m("MULTIPLY", t.rng(st, 0.48, 0.68, 0.0, 1.0, smooth=True), t.rng(along, 0.38, 0.62, 0.0, 1.0))
     streak = t.m("MULTIPLY", streak, 0.85 * a * streaks)
+    if start is not None:
+        streak = t.m("MULTIPLY", streak, start)
     foot = t.m("MULTIPLY", t.rng(v, 0.3, 2.2, 1.0, 0.0, smooth=True), t.rng(along, 0.3, 0.7, 0.35, 1.0))
     g = t.m("MINIMUM", t.m("ADD", streak, t.m("MULTIPLY", foot, 0.5 * a * band)), 0.85)
     return t.mix(g, col, t.scale_col(lin(DIRT), 0.8)), g
@@ -150,7 +154,9 @@ def r_sandwich(t, lk, c, p, age):
     if dirt is not None and not inside:                                       # dirt lodges on the ledge of each joint
         ledge = t.m("MULTIPLY", t.rng(dj, 0.03, 0.006), age * 0.35)
         col = t.mix(ledge, col, lin(DIRT))
-        col, g = _grime(t, col, age)
+        up = t.m("FRACT", t.m("DIVIDE", v, mod))                           # 0 at a panel's foot … 1 under its top joint
+        col, g = _grime(t, col, age, streaks=1.3, start=t.rng(up, 0.15, 0.95, 0.0, 1.0, smooth=True),
+                        shift=t.m("MULTIPLY", pv, 0.61))
         dirt = t.m("MAXIMUM", dirt, g)
     return t.bsdf(col, _rough(t, 0.4 if not inside else 0.5, dirt), 0.0, t.bump(h))
 
