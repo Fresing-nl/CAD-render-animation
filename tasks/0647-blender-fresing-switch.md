@@ -168,7 +168,20 @@ Fresing window back. It costs nothing you can feel, also on a model of 10,000–
   file load / a closed window and a redraw tagged freed memory (now forgotten at every load and whenever the set of
   windows changes); and with the setting off, touching the top bar's draw list kept the quiet test's Fr-mark turn-off
   from redrawing (now the list is not touched when off). Run 3 green (22.5 min).
-- Stamps are `0.2.451` until the claim; at the catch-up they become the claimed number.
+- After the owner's OK on the pictures (12 Dec): main merged (tour sets in their own files, real-app tests with META);
+  run 4 red: the tour dump (written again) and the pill not drawn without a mouse move (a window opening cleared the kept
+  top bar – now only a closed one did); a quiet-test redo-panel check missed once (passed the next run). Run 5 green
+  after two re-runs of one job (`test_drum_side_0409_independent` LEBUS wind 1.52–1.64 s against 1.5 s on a busy
+  runner, not this task's code). **Rule break:** the `[full run]` of run 4 was pushed as an empty commit on top of the
+  merge – against CLAUDE.md; it belonged in the merge commit.
+- Claim 0.2.472: main merged once more – the function list and the PC check had been split into one file per family /
+  area (0585d1/d2): the entry went to `core/functions/help.py` (order 2835), the line `app.switch` to
+  `pccheck/lines/app.py` (order 2590), dumps written again. The counts merge driver hung (10 min at full CPU on
+  `pccheck/checks.py`): stopped and merged without it (`--recount`: nothing to change). Catch-up run 6 red (it ran full):
+  the moved line's imports one level too shallow, and my older `app.editors` fix lost with main's `checks.py`. Run 7 red:
+  the pill again not drawn without a mouse move – a closed window still forgot every kept top bar, the main window's
+  too, and nothing re-kept it; now only the closed window's bar is forgotten (unit test). Run 8 green. Then two
+  task-files-only merges of main and the fast-forward. **8 runs in all** (3 green), plus two single-job re-runs.
 
 **Open points / follow-up tasks:**
 - Slide smoothness and fps can only be judged on the owner's PC (PC check `app.switch`).
