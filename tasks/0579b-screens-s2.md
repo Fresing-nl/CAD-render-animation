@@ -268,3 +268,70 @@ GitHub: lane run 48892080109 green; `[full run]` see below.
 - No buttons, no panel, no tour stop, no PC-check line, no function entry (P1–P4).
 
 **Runs:** 3 + one on `main` – lane run 48892080109 (green, 15.4 min), `[full run]` 48894521365 (green, 19.9 min, 136 jobs), after the claim the merge of `main` 969799e: lane run 48922215488 (green, 7.3 min, 19 jobs; a task with no version gets a lane run there, not a catch-up). No failures. The merge of `main` had a conflict only in `tests/data/compat/fields.json`'s file lists: recorded again, every mark kept from both sides. The fast-forward's last commit carried `[skip ci]` (a merge of task-list files), so `main` got no run from the push: started by hand, run 48923025015. **It went red** in one piece: the Blender switch's real-app test (task 0647) – the pill not drawn after the setting went on (21/23), twice, and on the branch alone too, while it passed on the 4-core web machine. Split on GitHub after one lane run that showed it on the branch (48925027771), in three lane runs (48925423726, 48925894680, 48926268873): screens not registered → green; settings without handlers → green; every handler but `depsgraph_update_post` → green. The screens' depsgraph handler, even doing nothing, made the difference (why is not found – something in the top bar's redraw depends on that list; an open point for the Blender switch's owner). **Fix** (run 48926771908 green, the switch test 23/23): the handler is in Blender's list only while the file has screens (`screens._set_active`: the first screen, a load of a file with screens, a render; the last screen removed or a file without takes it out); a test says so. `tools/ui_test_switch.py`'s failing check now prints the kept top bars and regions. Merged as a follow-up through the queue (no version). Open point for 0579b1: with a screen in the file the handler is there again – check the switch's pill in a file with screens. **Correction (12 Dec, after the follow-up merged):** the handler was not the cause. The fix's own merge of `main` went red on the same check once (lane run 48950579758, green on a re-run of that job), and so did `main`'s run of the fast-forward a57e4f4 (full run 48952136328, only that piece; green on a re-run). Over 25 recent jobs that ran the switch test, 9 failed the same way – among them a branch without any screens code (48917225055, 02:09, before 0579b0 was on `main`) and branches with the fix. The split above was one run per variant, too few for a test that fails about one run in three. So the Blender switch's "pill drawn with no mouse move" check is flaky on GitHub's runners by itself (open point for the Blender switch's owner, task 0647); the fix stays (it costs nothing and keeps the handler out of files without screens). **Runs of the follow-up:** lane run 1f0b585 green; after the claim the merge of `main` 855c8b3 red on that check, green on a re-run; the fast-forward a57e4f4's full run on `main` red on it, green on a re-run. 
+
+### 0579b1 – a screen on a clicked face, the Screens box, model update
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026, branch `claude/task-0579b1-screens-s2-lv0vg7`. **A version is
+raised** (the box is visible in the side panel, so the next release carries it either way; and a panel of the Fresing
+tab must be named by a function entry with a guide anchor – `test_workspaces_independent` – so the entry and a short
+guide section came into this task, not P4).
+
+**What changed:**
+- `blender/ops_screens.py` (new): `fresing.screen_add` – a modal on `hover.start(point=True, note=flat_note)` ("Screen on
+  PANEL – lies flat" / "PANEL: round – screens go on flat faces"), the click through `hover.pick` + `decals.surface_hit`
+  (welds, decals and screens looked through), `screens.add`, one undo step (`{"REGISTER","UNDO"}`, the project changes
+  only at the click). A refused click (round face, no room, not a part) says why and waits for another click; Esc /
+  right-click = nothing added. With `key=` it is **Place again** (a screen whose face changed in a model update – only
+  on a part it is on). `fresing.screen_turn` (Turn 90°), `fresing.screen_remove`, `fresing.screen_row` (the list's
+  pick). `click(context, spot, key)` is the click's work, called by the modal and the tests.
+- `blender/ui_screens.py` (new): `FRESING_PT_screens` in 5 Scene & Render after Props for scale (`core/places.py`):
+  header "N screens" / "click a face…", `missing()` without a model, How it works, Only this copy, Add screen…, the list
+  (radio, name, its part, lost mark, eye = Off, remove), the picked screen's box: video name, shape + Turn 90°, own
+  width / height, fit, glass, brightness, at the start + start at / speed / loop, Off; a lost screen shows only "Place
+  again". **0579b2's "Screens…" and 0579b3's "Add video… / Use another… / Make a lighter copy" are drawn by their ids
+  only once their operators are registered** (`_has_op`), so the box works before and after they merge.
+- `reimport.py`: `screens.carry_over` right after `decals.carry_over` (its notes go into the report with the decals'),
+  `_State.screens_moved` + `screens.sync` of the old parts on a rollback, as decals.
+- `"screen"` in the kind lines: `logic.Tree` (not in the structure tree), `section._decals_of` + the no-cap mark (cut
+  with its part, never capped), `fade.decals_of` (fades / X-rays with its part), `remove.py` l. 216 + 382 (removed with
+  its part). **`weather_look.py` unchanged:** its line lists what gets the weather; a screen is not in it, which is what
+  the brief wants ("no weather on it") – the test proves it.
+- `tests/test_screens.py`: the model-update test no longer rides on decals' call (reimport calls screens itself; it
+  would have run twice) and reads the notes from the update's report.
+
+- Function entry `scene.screens` (`core/functions/scene.py`, family row's workspaces, button `fresing.screen_add`,
+  guide `screens`), `tests/data/functions_dump.json` rewritten (`test_functions_split.py --write`; it also took up
+  `help.about`, which `main` had added without rewriting it), the guide section **"Screens"** (text only – P4 adds the
+  pictures), a search question ("video on a screen" → `screens`). The section is a `####` under Props for scale: as a
+  `###` the 5 Scene & Render chapter's contents were 1048 px, over the 1032 px the guide test allows (the workshop
+  maker's long titles fill it); a line in `docs/SEARCH-WORDS.md` was refused too (the list holds at most 80 rows) and is
+  not needed – the question finds the section by its function's title. P4 / the lead may want to tidy the chapter.
+- `tests/data/compat/fields.json`: the two fold ids `fr_how_screens`, `fr_screens_more` (kind name);
+  `tools/colour_inventory.py`: `ui_screens` among the alert-only files.
+
+**Differences from the brief, and why:**
+- **No UIList.** A UIList needs ONE collection; screens live on meshes (every copy) and objects (one copy). The list is
+  drawn as rows (decals' pattern, ≤ 60 rows + "… and N more"), and `ui_screens.rows` keeps where each row's screen is
+  (owner, index, key) while the screen count and the file's object / mesh counts stay the same: a redraw looks each
+  row up directly, no pass over the file (test: 5 redraws and a rename read nothing; a remove reads once).
+- **The picked screen is window state** (`ops_screens.picked()`, a module value – never saved, never undone, no new
+  field in `fields.json`), like 0580's rule for the window. It is not shared with 0579b2's `fresing_screens_win.picked`
+  yet: one line in P4 can make the box follow the window's pick if the owner wants that.
+- **Place again** (not named in the brief) – the carry-over's note says "off until you place it again (5 Scene &
+  Render > Screens)", so the box needed the button.
+
+**Tested:** `tests/test_screens_panel.py` 6 tests (bpy): a click on a flat face adds a screen (and a second one
+clicked through the first), a round face refused with the reason and nothing added, the hover notes; Only this copy;
+Turn 90° (16:9 → 9:16, fitted again), Remove, the list's pick; the list's rows read once; **the real model update**
+`test_decals_a → _b`: the screens move, the moved face's screen is lost with one line in the update's report, Place
+again refused on another part and taken on its own part; the screen object not in the tree, in the cut's and the fade's
+lists, no weather material, gone with its removed part. The model-update and kind-line tests failed with the shared-file
+edits taken out (checked). 166 tests of the neighbouring files green locally (screens, decals, fade, section, remove,
+tree maps, weather look, places, panels, functions, registration, Client view frozen). Screenshot of the box in the real
+app (test_decals_a, a screen with the test video, default side-panel width): nothing cut off.
+
+**Open points:**
+- The Blender switch's pill check (0647) is flaky on GitHub by itself (b0's correction) – not looked at again here.
+- P4: guide, tour stop, PC-check line, function entries (`scene.screens` → `FRESING_PT_screens`, button `Add screen…`).
+- A part whose screen is "Only this copy" and whose object is removed by Remove leaves the screen's mesh / material /
+  movie as orphan data until the next save (Blender drops them) – the same as decals.
