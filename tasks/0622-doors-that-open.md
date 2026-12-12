@@ -109,6 +109,16 @@ fields.
 **Open points:** 0622b – the fields call `maker_doors.set_choices`; `opening_open` for a door sets the joint (DESIGN
 §6). 0622c – R1 (rows of a remade door's old joint), R8. EEVEE look of the curtain / panels only on the owner's PC (R6).
 
+**Runs** (0.2.485, released 12 Dec): one `[full run]` green (80 min wall time – GitHub's runners were
+slow that night); the first catch-up as 0.2.478 went red once on the quiet-window test (`ui_test_quiet`, Full access:
+the redo panel back – passes locally 148/148, green on re-running the one job). The fast-forward to `main` was then
+refused (a queue-file commit seconds before) and my chained `--unclaim` gave the claim back anyway: queued again
+(my fault: never chain `--unclaim` after the push). Claimed again as 0.2.485: its full run
+(a hand-settled merge of `fields.json` makes it full) went red three times on 0647's Blender switch test (`ui_test_switch`,
+"the pill is drawn with no mouse move", pill 0 – the top bar not repainted within 1 s; also red once on 0534's run,
+passes locally 23/23) and green on the fourth attempt of that one job. **Lead:** 0647's switch check is flaky on
+GitHub's runners – worth a small follow-up in its lane.
+
 ---
 
 ## 0622b – Doors that open P1: the page
