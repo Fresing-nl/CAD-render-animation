@@ -937,6 +937,7 @@ class _State:
         self.old_objs: list = []
         self.mapping: dict = {}
         self.decals_moved = False
+        self.screens_moved = False                # task 0579b1: screens follow decals
         self.welds_undo = None                    # task 0319: puts the welds back on the old parts
         self.rebuilding = False
         self.pairs: list = []                  # (old object, new object)
@@ -1255,6 +1256,9 @@ def _roll_back(scene, st) -> None:
     if st.decals_moved:
         from . import decals
         decals.sync([ob for ob in old if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part"])
+    if st.screens_moved:
+        from . import screens
+        screens.sync([ob for ob in old if ob.type == "MESH" and ob.get(build.PROP_KIND) == "part"])
     if st.welds_undo is not None:
         st.welds_undo()
     logic.rebuild_tree(scene)
@@ -1581,6 +1585,10 @@ def _carry_over(context, st) -> dict:
     from . import decals
     st.decals_moved = True
     decal_notes = decals.carry_over([(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"], old_objs)
+    from . import screens                        # task 0579b1: screens find their faces again, as decals do
+    st.screens_moved = True
+    decal_notes = decal_notes + screens.carry_over([(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"],
+                                                   old_objs)
     from . import welds                          # task 0319: welds find their faces again on the new parts
     weld_notes, st.welds_undo = welds.carry_over(scene, [(o["ob"], n["ob"]) for o, n in pairs if o["kind"] == "part"])
     from . import weld_cad                       # task 0323: welds from the CAD file follow the new model's beads

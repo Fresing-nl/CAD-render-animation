@@ -260,3 +260,60 @@ DESIGN §8: function entry `maker_workshop_doors`, tour stop `maker_doors` (+ `c
 - [ ] Precheck clean (entry, stop, line, anchor); `tests/test_tour.py` and the PC-check line pass locally
 - [ ] Real-app test green on GitHub; pictures looked at
 - [ ] `[full run]` green, version claimed, merged, release checked; report
+
+### Report 0622d
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026, branch `claude/fervent-johnson-3axunv` (the session's branch, not
+`task/0622d-doors-visible`).
+
+**What changed:**
+- `maker_doors.set_up_test(scene)` (study 0571's example workshop round the model, the model in the hall's middle,
+  "Open the doors" made), `check_places(scene)` (every door part against the core model at its joints' values NOW: a
+  leaf turned on its hinge, a slide moved, the roller curtain's points by `curtain_point`, the sectional's by
+  `panel_place`; the sectional's top panel's low / high edge) and `test_camera(scene)` – shared by the tour stop, the
+  PC-check line, the Heavy line and the real-app test.
+- **Tour stop `maker_doors` in a set of its own** (`tour_sets/maker_doors.py`, set "maker_doors", test mill), not in
+  set "maker" as the brief said: "maker" holds the made-up DXF hall with ONE roller door (its stops and the PC check's
+  maker.workshop check exactly one opening) and a project holds one workshop. Group Motion (order 1046, after the
+  overhead crane): animation "Open the doors" at its middle; check = 7 doors, 8 joints, every part within 1 mm (measured
+  0.001 mm), the lead motion's 7 rows, the sectional's top panel level. Tour clash check: 0 clashes.
+- **PC-check line `maker.doors`** (scene.py, order 2577): the example, shut and every door 60 % open by its joint, every
+  part within 1 mm, Open the doors' rows, a small picture from outside the front wall (roller, personnel and sectional
+  door in view).
+- **Heavy `heavy.maker_workshop`** gains a sectional and a personnel door in the hall's door wall (3 doors that open),
+  times a door added and five steps of the sectional's Open, checks the doors' places, takes the two doors out again
+  (so maker.workshop's one-opening check still holds).
+- Function entry `scene.maker_workshop_doors` (order 1509 – 1503/1504 have no free number between them; panel = the
+  maker window's page, button `fresing.maker_open_doors`, anchor `maker-doors`); `tests/data/functions_dump.json`
+  rewritten (`test_functions_split.py --write`).
+- `ui_maker_workshop.draw_openings`: **Open the doors** under the list of openings, always drawn (greyed by its poll).
+- Guide: "Doors that open" as a paragraph with its anchor inside "Workshop: doors and windows" (a heading of its own
+  made the guide's contents for chapter 5 taller than one screen – `test_the_box_and_the_contents_in_a_browser`), one
+  picture `docs/img/maker_doors.jpg` (Cycles, processor); the old line "The doors stand still for now" replaced.
+  `SEARCH-WORDS.md` (garage door, shutter, overhead door …), a question in `guide_questions.json`.
+- `tools/ui_test_maker_doors.py` (META `maker_doors`, 9 checks): Simple's workshop (2 rollers + 1 personnel door), the
+  roller's Open 0.6 (bar up 2.55 m, curtain within 0.001 mm, no part rebuilt, text unchanged), Ctrl+Z shuts it, the
+  second roller's Kind → Sectional (a new door with its own joint – a kind change renames the joint "Sectional door o2";
+  the roller's joint is gone, 0622c's R1 moves its rows), Open the doors (3 rows), Build, the last frame: every door
+  where the lead motion puts it, the top panel level. Fields set as a button does (value + undo push), as 0620e's test.
+- `tests/test_maker_doors_visible.py` (4 tests: the set-up, the check follows every joint and catches a leaf 10 mm off
+  and a curtain whose nodes are off, the camera sees the front doors, the button ready); a test in
+  `test_ui_maker_workshop.py` that step 4 draws the button.
+
+**Tested and measured** (web machine, 4 cores): the tour stop's Go + check and its clash test; the PC-check line (bpy
+module, 4 s, render 1.1 s at 320 x 180); the Heavy line scaled down (300 parts, 3 doors: corner 0.03 s, Open step
+0.002 s, a door added 0.24 s); the real-app test 9/9 in the real Blender under xvfb (28 s); the doors', workshop page,
+guide, function list and PC-check test files. Pictures looked at: the PC check's, the guide's, the two real-app ones.
+
+**Runs** (0.2.499): two `[full run]`s – the first red on three pieces of mine (the guide's word list holds at most 80
+rows: the doors' search row dropped, the question still finds the section; the tour and PC-check split dumps needed
+`--write` for a new set / stop / line), the second green after re-running one piece (`test_lead_bars::
+test_add_and_its_refusals_word_for_word`, rows 0 instead of 1 on GitHub, 16/16 locally, nothing of this task – green on
+re-run). The catch-up after the claim ran full (the rewritten dumps are test data), red once on the known drum time box
+(`test_drum_side_0409_independent` LEBUS, 1.505 s against 1.5 s), green on re-running that job. Subagents: none.
+
+**Lead:** the stop is in a tour set of its own (`maker_doors`), not in set "maker" (reason above). `test_lead_bars`
+may be flaky on GitHub's runners – worth a look in its lane, like the drum box 0622b named.
+
+**Open points:** the EEVEE / GPU look of the curtain and panels (R6) only on the owner's PC. The real-app test sets
+Open and Kind as a button does (value + undo push), not by dragging the slider.

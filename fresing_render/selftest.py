@@ -29,6 +29,32 @@ def _no_gpu_expected() -> bool:
     return os.environ.get(NO_GPU_ENV, "") == "1"
 
 
+def _gpu_state(info: str):
+    """Task 0659a: the PC check's one decision (device / no card expected / built-in graphics only / a card Cycles
+    cannot find / nothing known). "CPU (Cycles add-on not loaded)" is never skipped."""
+    from .pccheck import runner as pc_runner
+    return pc_runner, pc_runner.gpu_state(info, strict=True)
+
+
+def gpu_line(info: str) -> str:
+    """The line "Graphics card": the device text, skipped (no card expected / built-in graphics only), or FAILED when
+    a card is there that Cycles cannot find. Nothing known: OK with "CPU", as before task 0659a."""
+    pc_runner, st = _gpu_state(info)
+    if st.skipped:
+        raise Skipped(st.skipped)
+    if st.state == pc_runner.CARD_NOT_FOUND:
+        raise RuntimeError(st.problem("the self-test"))
+    return info
+
+
+def need_render_gpu(device: str) -> None:
+    """The line "Render HD on graphics card" when Cycles has no device: skipped or FAILED with the maker's hint."""
+    _, st = _gpu_state(device)
+    if st.skipped:
+        raise Skipped(st.skipped)
+    raise RuntimeError(st.problem("the self-test"))
+
+
 def _desktop() -> str:
     # The installer passes the real Desktop (OneDrive may redirect it) after "--".
     if "--" in sys.argv:
@@ -336,10 +362,7 @@ def main(report_path: str | None = None) -> bool:
     check("Windows: Uninstall shortcut in the install folder", _uninstall_shortcut)
 
     def _gpu():
-        info = render.setup_gpu()
-        if info == "CPU" and _no_gpu_expected():       # not for "CPU (Cycles add-on not loaded)"
-            raise Skipped("skipped: no graphics card")
-        return info
+        return gpu_line(render.setup_gpu())
 
     check("Graphics card", _gpu)
 
@@ -491,10 +514,7 @@ def main(report_path: str | None = None) -> bool:
             s = scene.fresing
             device = render.setup_gpu() if gpu else ""
             if gpu and not device.startswith("GPU"):
-                if device == "CPU" and _no_gpu_expected():
-                    raise Skipped("skipped: no graphics card")
-                raise RuntimeError("no supported graphics card found; renders will use the processor (slow). "
-                                   "Update the NVIDIA driver (535 or newer) and run the self-test again")
+                need_render_gpu(device)
             s.use_gpu = gpu
             s.out_format = "presentation"
             s.out_resolution = resolution
@@ -512,7 +532,8 @@ def main(report_path: str | None = None) -> bool:
         check("Render queue (second Blender in the background)", _queue)
         check("Animation time test (queue)", _time_test)
 
-    note = f" ({skipped} skipped because {NO_GPU_ENV}=1)" if skipped else ""
+    note = (f" ({skipped} skipped because {NO_GPU_ENV}=1)" if _no_gpu_expected() else " (some skipped, see above)") \
+        if skipped else ""
     log("RESULT: " + ("ALL OK" + note if ok else "PROBLEMS FOUND (see above)"))
     if report is not None:
         report.close()

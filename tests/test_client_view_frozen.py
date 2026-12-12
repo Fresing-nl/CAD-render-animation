@@ -54,6 +54,7 @@ FROZEN_ALLOWED = [
     "fresing.queue_start_now", "fresing.queue_stop", "fresing.rebake", "fresing.rebake_cancel",
     "fresing.release_notes", "fresing.render", "fresing.render_pace_reset", "fresing.render_view",
     "fresing.render_wait_cancel", "fresing.render_when_cool", "fresing.report_clear", "fresing.save",
+    "fresing.screen_pick", "fresing.screen_view", "fresing.screens_window",    # task 0579b2: the Screens window (View only)
     "fresing.self_test", "fresing.shot_apply", "fresing.shot_save", "fresing.show_in_folder", "fresing.show_panel",
     "fresing.space_key", "fresing.text_size", "fresing.text_size_pick", "fresing.time_test_esc",
     "fresing.toolbox_not_now", "fresing.toolbox_report", "fresing.turntable", "fresing.units_delete", "fresing.units_rename",
@@ -70,7 +71,8 @@ FROZEN_WINDOWS = [
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.pc_check",
     "fresing.place_window", "fresing.plan_scale", "fresing.pose_save", "fresing.queue_weathers", "fresing.remove", "fresing.render_view",
     "fresing.rule_set_new_empty", "fresing.rule_set_rename", "fresing.rule_set_save_as", "fresing.scheme_from_ral",
-    "fresing.scheme_save", "fresing.sea_preset_save", "fresing.search", "fresing.shot_save",
+    "fresing.scheme_save", "fresing.screens_window", "fresing.sea_preset_save", "fresing.search",
+    "fresing.shot_save",    # screens_window: task 0579b2
     "fresing.terrain_grow", "fresing.terrain_hills", "fresing.text_size",    # terrain: task 0627b
     "fresing.tour_make", "fresing.tour_note", "fresing.usage_export", "fresing.usage_tidy", "fresing.vis_save",
     "fresing.weld_list", "fresing.workspace_rename", "fresing.workspace_save", "fresing.xv_window",
@@ -135,7 +137,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (114, 49, 25)          # task 0658: + find_in_go, find_in_all (a window)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (117, 50, 25)          # task 0658: + find_in_go, find_in_all (a window); 0579b2: + screen_pick, screen_view, screens_window (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 
