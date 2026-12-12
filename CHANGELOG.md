@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.488 – 12 Dec 2026 – The settings of a sling round a part (task 0604d)
+
+- In the **Lifting gear window**, a selected "Round a part" end now shows its few choices under the canvas: **Choke or
+  Basket**, **Once or Twice** round, the **turn of the plane** (‹ 15° ›), the **choke point** (towards the hook, or
+  where you put it), **Pads on the edges**, **Over the balance point** (moves the sling along the part until the load
+  hangs level) and **Pick the spot again**. Each button is one Ctrl+Z.
+- Two new cards in the window's strip: **Sling round a part** and **2 slings round a part**.
+
 ## 0.2.487 – 12 Dec 2026 – Slings round a part hang on the crane's hook (task 0604e)
 
 - A load whose **Lifting gear set** has slings round a part (choke or basket, once or twice round) now hangs on the
