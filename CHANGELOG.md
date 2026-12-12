@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.503 – 12 Dec 2026 – The update window looks like Fresing and closes once the app is open (task 0662)
+
+- The small **Fresing Render update** window now has Fresing's look: a dark window with the Fr mark, "Fresing Render
+  update" in the title band, a Fresing-green bar and a green-edged **Close** button. It is sharp at 125–200 % display
+  scaling too, and Esc or Enter closes it.
+- It now closes by itself once the new version is open, in more ways than one: the app tells it when it starts and once
+  more five seconds later, and if that word never reaches it, the window sees the restarted app running and closes
+  anyway. It also closes when you start Fresing Render yourself after an update stopped half-way. A failure still stays
+  until you close it.
+- The side panel and the window now say the same: the same "79 of 83 MB" and the same sentence – "Then Fresing Render
+  saves your project, closes and opens again with the new version."
+
 ## 0.2.502 – 12 Dec 2026 – Plan sheets for a multi-crane lift (task 0612)
 
 - **Plan sheet (PDF)…** on a load lifted by two or three cranes together now writes **one sheet per crane** and **one
