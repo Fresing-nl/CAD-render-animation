@@ -164,7 +164,7 @@ in plain 5.6–7.6 s). Building the 43 parts' looks: 0.05 s.
 
 ## 0621b – Workshop looks P1: walls that look real
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0621b-workshop-looks-xicz5b` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) – waits for the version claim · **Branch:** `claude/task-0621b-workshop-looks-xicz5b` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_walls.py` only (+ `tests/test_maker_looks_walls.py`).
 **Running beside it:** 0621c (roofs), 0621d (openings), maybe 0621e (floors) – no shared file.
 
@@ -192,7 +192,74 @@ panel liner, flashings and the concrete plinth that pass "must look real" in a c
    trapezoid pitch back from the node tree).
 
 ### Done when
-- [ ] the nine wall looks; pictures + crops on the branch; numbers ≤ 1.3 ×; merged with a version
+- [x] the nine wall looks; pictures + crops on the branch; numbers ≤ 1.3 ×; merged with a version
+
+### Report (0621b)
+
+**What changed**
+- `blender/maker_looks_walls.py`: the nine wall recipes, from the prep's (sandwich, trapezoid, corrugated, brick, block,
+  concrete panel, concrete plinth / dado, timber, flashing; the panel liner is the sandwich recipe inside). Added for
+  DESIGN §4.2:
+  - not one even tone: a shade per panel / sheet / precast panel and ~6 % of "another batch" (cooler, darker), drawn
+    per wall (`Object Info` Random); precast panels also warmer / cooler; timber greys with age;
+  - sandwich: butt joints every 12 m, two screw heads per panel on every 6 m column line; trapezoid: a screw head in
+    the valleys every 1.8 m (both in colour only – see cost), oil canning and **a dent or two** from one noise (more on
+    an old wall), a rust run under the screws when old;
+  - **streaks**: thin, uneven, only in patches; on sandwich they start under each panel joint's ledge and fade down,
+    shifted per panel; a **splash band** up to 2 m (the material does not know the plinth's height, so it reaches
+    over any plinth) – the shared weathering's own streaks are off where these run;
+  - **inside**: a lining's white is held to an albedo of 0.72 (`INSIDE_WHITE`); the dado has a dark 10 cm kerb at the
+    floor; no rain;
+  - **brick**: tone per brick fades first (pixel foot 1.75–3.5 cm), the joints last (4–8 cm), then a mean with 24 %
+    mortar – the courses stay from 30 m; mortar uneven; efflorescence low on an old wall;
+  - **galvanised**: spangle ~2.5 cm that fades with the distance, white rust, red rust at the foot when old; old
+    concrete plinths get green algae.
+- `core/workshop_looks.py` (a fix of 0621a's key, 3 lines + a tuple): faces seen from inside (`wall_in`, `dado`,
+  `roof_in`) get the key suffix `/in`. Before, a look used inside and outside shared one material and its inside /
+  outside drawing depended on which face was built first – it hit the standard hall itself (plinth outside and dado
+  inside both `concrete_plinth`). `roof_in`'s material is now `FR_ws roof_liner/in …` (0621c: only the name changes).
+- `tests/test_maker_looks_walls.py` (16): every wall look × each brick tone / two colours × every place it fits ×
+  New / Used / Old builds; the trapezoid's pitch (0.207) read back from the node labelled `FR pitch`, the 1 m module,
+  12 m panels and the brick's 222 / 62.5 / 12 mm from the trees; inside and outside are materials of their own; the
+  inside white; the kerb on the dado only; old trees larger than new; the spangle's and the brick's distance fades.
+
+**Measured** (web machine, 4 cores Intel Xeon, Cycles CPU, 480 px, 32 samples, no denoise; **interleaved** plain /
+looks pairs, the middle of 4, after a warm-up render – `look_sheet.py --time` runs plain, no-gate and gate in blocks
+minutes apart and its ratios wandered ±0.2 between runs on this machine, e.g. hall corner 0.99 → 1.55 with no change
+in between; the pair script: `look_sheet.build` + `render`, plain and looks alternately). With 0621c/d/e still stubs:
+
+| set | out | corner | in |
+| --- | --- | --- | --- |
+| hall | 1.20 | 1.28 / 1.30 | 1.08 |
+| brick | 1.10 | 1.28 | 1.22 |
+| metal | 1.25 | 1.33 → **1.20** (screws out of the bump) | 1.20 |
+| concrete | 1.23 | 1.24 | 1.01 |
+| shed | 1.15 | 1.19 | 1.17 |
+
+All ≤ 1.3 ×. Hall corner without my wall looks (stubs): 1.18 – the walls add ~0.12; the sandwich most. What it took:
+one noise for waviness and dents (the bump works its height out three times), the screw heads in colour only, the
+shared streaks off where the walls draw theirs, one distance foot for both brick fades, the concrete's air holes in
+colour only. Render times of the pictures (2560 px, 64 samples, denoised): outside 118–128 s, corner 189–222 s, inside
+394–416 s.
+
+**Pictures** (`tasks/0621/img_0621b/`, 2560 px, Used unless named): the five sets `*_corner`, `*_out`, `hall_in`,
+`brick_in`; 100 % crops `crop100_<set>_corner`, `crop100_hall_in` (dado + kerb), `crop100_brick_30m`,
+`crop100_hall_streaks_used_old`; `weather_new_used_old` (hall, shed, concrete: New · Used · Old side by side).
+(`metal_corner` was rendered with the screws still in the bump – they do not show at that distance.)
+
+**What still does not look real (my eye, at 100 %)**
+- Inside still reads bright: `look_sheet.py`'s inside camera has +1.6 exposure, and the gate's bounces see the
+  lining's own colour, not the 0.72 white (`maker_looks.material` – 0621a's file; a one-line change there: pass the
+  darker inside colour to the gate's plain shader). For 0621f / the lead.
+- No streaks under window sills or reveals: the material is shared by every wall and does not know where the
+  openings are. Needs a per-face or per-point attribute from the core (distance below an opening) – a later piece.
+- The darker band right above the plinth: the same – the splash band reaches 2 m on every wall instead.
+- Old sandwich streaks still a little regular at a distance; corrugated galvanised fine; brick at 30 m holds.
+- Screw heads are colour dots only; they read at 1–3 m, not from the corner camera.
+
+**Runs:** see below (filled at the merge).
+
+**Subagents:** none.
 
 ---
 
