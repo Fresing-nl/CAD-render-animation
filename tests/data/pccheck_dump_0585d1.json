@@ -3452,6 +3452,22 @@
    "code": "31f013f717ab824d"
   },
   {
+   "id": "app.units",
+   "title": "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+   "since": "0.2.471",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own units file and screen are never touched",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_units",
+   "code": "814bff69cc08dd52"
+  },
+  {
    "id": "assets.pack",
    "title": "Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the switch for new projects",
    "since": "0.2.294",
@@ -5270,6 +5286,7 @@
   "app_start",
   "app_start_here",
   "app_tools",
+  "app_units",
   "app_usage",
   "app_view_nav",
   "app_window_place",
@@ -5719,6 +5736,7 @@
    "app.fr_mark",
    "app.settings",
    "settings.keys",
+   "app.units",
    "assets.pack",
    "assets.update",
    "app.windows",
@@ -6127,6 +6145,7 @@
     "app.fr_mark",
     "app.settings",
     "settings.keys",
+    "app.units",
     "assets.pack",
     "assets.update",
     "app.windows",
@@ -6367,6 +6386,7 @@
     "tour.usage",
     "tour.settings",
     "tour.keys_tab",
+    "tour.units_tab",
     "tour.search",
     "tour.colours",
     "tour.side_look",
@@ -6599,6 +6619,7 @@
    "app.fr_mark",
    "app.settings",
    "settings.keys",
+   "app.units",
    "assets.pack",
    "assets.update",
    "app.windows",

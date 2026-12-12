@@ -14820,6 +14820,12 @@
    ],
    "kind": "name"
   },
+  "fr_output_units": {
+   "files": [
+    "blender/units_choice.py"
+   ],
+   "kind": "choice"
+  },
   "fr_own": {
    "files": [
     "blender/materials.py"
@@ -14970,6 +14976,13 @@
     "blender/maker_plan.py"
    ],
    "kind": "derived"
+  },
+  "fr_plan_length": {
+   "files": [
+    "blender/lifting_plan.py",
+    "blender/units_choice.py"
+   ],
+   "kind": "choice"
   },
   "fr_plan_lines": {
    "files": [
@@ -15911,6 +15924,12 @@
     "blender/build.py"
    ],
    "kind": "derived"
+  },
+  "fr_units_kinds": {
+   "files": [
+    "blender/ui_units.py"
+   ],
+   "kind": "name"
   },
   "fr_up_axis": {
    "files": [

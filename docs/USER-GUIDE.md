@@ -1250,6 +1250,33 @@ browser: print it there or save it as a PDF.
 (used in Full access), not Fresing's. It works only in **Full access**: in every other workspace the button is greyed,
 as Edit > Preferences is hidden there (Fresing > Show all of Blender, or in the Client view Workspace > Full access).
 
+<a id="units"></a>
+### Units – metric or imperial on your screen
+
+**Fresing > Units ▸** shows the units in use ("Units: Metric") and switches them in one click: **Metric**, **Imperial**
+or one of your own named sets. The choice is yours, on this PC: every project you open shows your units, and nothing in
+a project changes – a project sent to a colleague opens in the colleague's own units. Blender's own number fields (part
+sizes, places, the camera) follow your unit of sizes (millimetres, or inches with Imperial).
+
+**Per kind…** opens Fresing Settings on its tab **Units**:
+
+- **In use** – the set and where it came from. Change one kind and it reads *Metric (changed)*: **Save** keeps the
+  change in your own set of that name, **Save as…** under a new name. Metric and Imperial themselves never change. Your
+  own sets show beside them, with a pencil to rename and × to delete.
+- **Decimal sign** – *Follow* (your organisation's standard, else your PC's Windows setting), **Comma** (12,5 mm) or
+  **Point** (12.5 mm). With a comma, remember: Blender's own number fields always want a point – type 2.5, not 2,5
+  (that reads as 2 + 5 = 7). The app says so once on the What's next card.
+- **Knot symbol** – kn (ships, offshore) or kt (aviation, weather). kn is knots, kN is kilonewton.
+- **Feet + inches to** – 1/16″, 1/32″ or 1/64″, when Sizes or Distances are in feet + inches.
+- **Per kind of measurement** – 13 kinds, each with its unit and decimals: Sizes, Distances, Mass, Force, Moment,
+  Ground pressure, Speed, Sea speed, Feed, Turning speed, Angle, Volume and Acceleration.
+- **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
+  the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
+
+Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
+projects and the PC check always stay **metric** (the menu says "Units: Metric (test tour)"), so their numbers can be
+compared; the PC check's report says "numbers in metric".
+
 <a id="saving"></a>
 ### Saving a project – its name
 

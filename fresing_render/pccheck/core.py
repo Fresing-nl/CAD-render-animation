@@ -137,6 +137,7 @@ class Run:
     model_tag: str = ""                              # a short code of the own model's file (never its name)
     cancelled: bool = False                          # the owner stopped the check
     scaled: bool = False                             # Heavy in its scaled-down form (GitHub, small machines)
+    screen_units: str = "Metric"                     # task 0536b: the user's own screen units (the check is metric)
 
     @property
     def key(self) -> str:
@@ -441,7 +442,8 @@ def text_block(run: Run, secrets=()) -> str:
     out = [f"Fresing Render PC check {run.app_version} - {MODE_TITLES.get(run.mode, run.mode)}"
            f"{' + own model' if run.own_model else ''} - {run.date}"
            f"{'' if run.finished else ' - DID NOT FINISH'}{' - CANCELLED' if run.cancelled else ''}"
-           f"{' - SCALED DOWN' if run.scaled else ''}",
+           f"{' - SCALED DOWN' if run.scaled else ''} - numbers in metric"
+           f"{'' if run.screen_units in ('', 'Metric') else f' (your screen: {run.screen_units})'}",
            f"PC: {pc.get('cpu', '?')}, {pc.get('cores', '?')} cores, {pc.get('ram_gb', '?')} GB; "
            f"renders on {pc.get('gpu', '?')}; driver {pc.get('driver', '?')}"
            + (f"; window drawn by {pc['draws']}" if pc.get("draws") else "")

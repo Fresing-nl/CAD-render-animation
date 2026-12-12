@@ -161,6 +161,19 @@ def _learn_line(context) -> str:
         return ""
 
 
+def _draw_units_tip(box, context) -> None:
+    """Task 0536b (pick 8, Q3): the one-time decimal-comma tip as a quiet line, until "Got it"."""
+    try:
+        from . import units_choice
+        if not units_choice.tip_due():
+            return
+    except Exception:  # noqa: BLE001 - the card never breaks over it
+        return
+    ui.gap(box)
+    wrap(box, context, units_choice.TIP + ".", icon="INFO")
+    box.operator("fresing.units_tip", text="Got it")
+
+
 def _draw_learn(box, context) -> None:
     from ..core import functions as F
     from ..core import learning as L
@@ -241,6 +254,7 @@ class FRESING_PT_next(LeftPanel, bpy.types.Panel):        # task 0260: on the le
                 box.operator("fresing.next_go", text=button, icon="TRIA_DOWN").panel = panel
             if context.scene.fresing.model_count > 0:
                 draw_jobs(box, context)
+        _draw_units_tip(box, context)
         _draw_learn(box, context)
 
 

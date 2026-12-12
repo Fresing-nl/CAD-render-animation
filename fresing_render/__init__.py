@@ -94,6 +94,8 @@ def register():
     make_icons.register()                    # task 0308: the large icons of Make
     from .blender import settings_store
     settings_store.register()                # task 0283: every setting read from the app's own file, kept on change
+    from .blender import units_choice
+    units_choice.register()                  # task 0536b: the user's units (fresing_units.json), scenes follow Sizes
     try:
         from .blender import workspaces as _ws
         _ws.keep_for_existing_user()         # task 0294: an existing user keeps All functions; a new one gets Essentials
@@ -278,6 +280,8 @@ def unregister():
 
     from . import pccheck
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
+    from .blender import units_choice
+    units_choice.unregister()                # task 0536b (before the classes go)
     # task 0399 (0394): first, so a step below that fails can never leave the project's ".inuse" file behind
     project_lock.unregister()
     from .blender import compat

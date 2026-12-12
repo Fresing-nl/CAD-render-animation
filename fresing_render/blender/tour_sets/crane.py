@@ -1812,6 +1812,24 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "", order=1640)
 
 
+def _check_units_tab(scene):
+    """Task 0536b: Fresing > Units and Settings > Units – on a units file and a scene of their own (a Learning hub
+    project draws Metric; the user's own file is never left changed)."""
+    from .. import units_choice
+    return units_choice.check()
+
+
+stop("units_tab", OUT, HUB_SET, "Units: Metric or Imperial",
+     "The Fresing menu says \"Units: Metric (test tour)\" – a Learning hub project always shows Metric. Close the test "
+     "tour project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read "
+     "in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: "
+     "In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to "
+     "m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × "
+     "(delete). Fresing > Units > Metric puts everything back.",
+     where="Fresing menu > Units ▸; Fresing Settings > Units", since="0.2.471",
+     shot="Tour view", check=_check_units_tab, auto=lambda ctx, scene, st: "", order=1645)
+
+
 def _check_search(scene):
     """Task 0537c: Fresing > Search… – the menu line, the index (functions, the guide's sections, the lessons' steps),
     a typing slip finding the Turntable's row with Go there / Guide, a reading section first, the window's draw (no

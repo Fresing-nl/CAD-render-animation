@@ -92,5 +92,6 @@
  ["floor plan", ["surroundings-maker"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],
- ["crane in the hall", ["overhead-crane"]]
+ ["crane in the hall", ["overhead-crane"]],
+ ["how do I show inches", ["units"]]
 ]

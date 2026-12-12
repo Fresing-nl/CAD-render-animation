@@ -71,6 +71,8 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         _op(layout, "fresing.whats_new", text=f"What's new in {welcome.version()}" + ("  •" if pending else ""),
             icon="INFO")
         _op(layout, "fresing.settings", text="Settings…", icon="PREFERENCES")     # task 0271: Fresing Settings
+        from . import ui_units
+        ui_units.draw_menu_line(layout)                                          # task 0536b: Units ▸
         _op(layout, "fresing.keys", text="Keys…", icon="KEYINGSET")              # task 0295: Settings > Keys
         _op(layout, "fresing.first_setup", text="Set up again…", icon="TOOL_SETTINGS")  # task 0276
         _op(layout, "fresing.show_panel", text="Show the Fresing panel", icon="MENU_PANEL")
