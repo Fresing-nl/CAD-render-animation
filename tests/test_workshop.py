@@ -185,13 +185,13 @@ def test_the_settings_are_one_plain_dict_both_ways(case):
 
 def test_what_a_newer_version_stored_comes_back_out():
     data = W.to_data(W.example())
-    data["weather"] = {"rain": True}
+    data["snow_load"] = {"kN/m2": 0.7}                                # task 0621a: "weather" is a setting now
     data["walls"][0]["fire_rating"] = 60
     data["rooms"][1]["heating"] = "floor"
     data["mezzanines"] = [{"id": "m1", "room": "shop", "deck": 3.2}]
     data["plan"] = {"file": "plan.dxf", "layer": "A-WALL"}
     ws = W.from_data(data)
-    assert ws.walls[0].more == {"fire_rating": 60} and ws.more == {"weather": {"rain": True}}
+    assert ws.walls[0].more == {"fire_rating": 60} and ws.more == {"snow_load": {"kN/m2": 0.7}}
     assert W.to_data(ws) == data
 
 
@@ -369,7 +369,8 @@ def test_simple_is_the_shell_and_full_adds_the_rest():
     simple, full = W.parts(ws, "simple"), W.parts(ws, "full")
     assert set(simple) < set(full)
     assert {n.split()[0] for n in simple} == {"wall", "node", "floor", "roof"}
-    assert {n.split()[0] for n in full} == {"wall", "node", "floor", "roof", "trim", "columns", "lamps", "opening"}
+    assert {n.split()[0] for n in full} == {"wall", "node", "floor", "roof", "trim", "columns", "lamps", "opening",
+                                                    "flashings"}                # task 0621a
     assert not {"plinth", "dado", "trim", "frame", "column"} & {k for p in simple.values() for k in p.K}
     for name in simple:
         if not name.startswith("wall "):
@@ -549,8 +550,8 @@ def test_a_change_names_every_part_it_touches(case):
 
 def test_a_door_touches_three_parts_and_a_corner_is_quick():
     ws = W.example()
-    assert W.changes(ws, opening="o2") == {"wall wAB", "opening o2 frame", "opening o2 leaf"}
-    assert W.changes(ws, opening="o5") == {"wall wCD", "opening o5 frame"}             # a window has no leaf
+    assert W.changes(ws, opening="o2") == {"wall wAB", "flashings wAB", "opening o2 frame", "opening o2 leaf"}
+    assert W.changes(ws, opening="o5") == {"wall wCD", "flashings wCD", "opening o5 frame"}             # a window has no leaf
     assert W.changes(ws, opening="nothing") == set() and W.changes(ws, wall="nothing") == set()
     # the shop's far corner: the hall's roof, floor, columns and lamps stay; so do the doors in walls that do not move
     names = W.changes(ws, node="C")
@@ -657,7 +658,7 @@ def test_a_room_that_is_not_closed():
     ws = open_u()
     assert said(ws, "no_room") == ["The walls do not close a room yet. A room is closed when its last wall ends on a "
                                    "corner that is already there."]
-    assert W.layout(ws) == [] and set(W.parts(ws)) == {"wall wAB", "wall wBC", "wall wCD"}     # the walls still stand
+    assert W.layout(ws) == [] and set(W.parts(ws)) >= {"wall wAB", "wall wBC", "wall wCD"}     # the walls still stand
     assert W.wall_heights(ws)["wAB"] == W.FREE_WALL
     # the last wall misses the first corner by a little: say where
     ws.nodes["Z"] = (0.0, 7.7)
@@ -807,7 +808,7 @@ def test_an_empty_workshop_and_a_single_wall():
     a, b = ws.add_node(0, 0), ws.add_node(5, 0)
     ws.add_wall(a, b, 0.2)
     parts = W.parts(ws)
-    assert list(parts) == ["wall w1"] and faults(parts) == []
+    assert list(parts) == ["wall w1", "flashings w1"] and faults(parts) == []      # 0621a: its drip
     assert box(parts["wall w1"]) == pytest.approx((0.0, -0.1, 0.0, 5.0, 0.1, W.FREE_WALL))
     assert [p.code for p in W.check(ws)] == ["no_room"]
     assert ws.node_at(0.01, 0.02) == a and ws.node_at(3, 3) not in (a, b)
@@ -825,7 +826,7 @@ def test_a_part_that_cannot_be_made_is_named_not_raised(monkeypatch):
         W.parts(ws)
     problems = []
     parts = W.parts(ws, problems=problems)
-    assert "floor hall" not in parts and "wall wAB" in parts and len(parts) == 37
+    assert "floor hall" not in parts and "wall wAB" in parts and len(parts) == 43        # 0621a: + 6 flashings
     assert [p.sentence() for p in problems] == ["The part \"floor hall\" could not be drawn (ZeroDivisionError).",
                                                 "The part \"floor shop\" could not be drawn (ZeroDivisionError)."]
 

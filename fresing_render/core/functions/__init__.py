@@ -106,6 +106,7 @@ MENUS = {
     "VIEW3D_HT_header": "3D view header",
     "TOPBAR_PT_fresing_lead": "Lead motions (top bar)",
     "TOPBAR_PT_fresing_measure": "Measure (top bar)",
+    "TOPBAR_HT_upper_bar": "Top bar (right end)",   # task 0647: the Blender switch
 }
 
 # Guide sections that are only reading (no function of their own): no entry needs to name them.

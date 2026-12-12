@@ -124,6 +124,37 @@ interfaces of piece A, and commit it before any subagent starts.
    belts); `docs/SEARCH-WORDS.md` (tensioner, caterpillar, squeeze, pads); a guide question. No tour stop (0535 is the
    lesson; give 0535 its step list for the grip in the report).
 
+## Design (worker, 11 Dec 2026 – the subagents' brief)
+
+Split as DESIGN.md section 7, one owner per file. **Pieces A, B and C were done by the worker itself** (they share
+`grips.py` ↔ `paths.py` calls at every step; splitting them cost more than it saved); D and the independent tests go to
+subagents (worktrees, "`git merge claude/dazzling-cerf-f7al3i`" first).
+
+**Interfaces (piece A, on the branch):**
+- `core/paths.solve_frames(..., grips=[(k, entry (F,3), exit (F,3))])` / `solve(..., grips=[(k, entry, exit)])`: k =
+  SHAPING contacts before the grip; result + `grip_first` (G,), `grip_kink` (F, G, 2) rad (solve: (G, 2)).
+- `core/grip.py`: `Run`, `Grip(a, b, face_a, face_b, normal a→b, direction, gap, length)`, `runs_of`, `best_grip`,
+  `passes(g, pts, Ø) -> float` (k + share along the polyline, -1), `middle`, `line`, `closing`,
+  `tension_steps(top, back, n) -> [(carousel side, sea side, held)]`.
+- `props.FRCableContact`: kind `GRIP` (number 4) + `grips` (choice, "Grips the cable"), `normal`, `length`, `tracks`
+  ("key\nkey": standing track first), `closes` (key of the track whose pads move, '' = both), `squeeze`
+  ("joint|+1" per line), `squeeze_made`, `gap_cad`; `centre` = the standing track's pad faces mid-grip, `axis` = the
+  way the cable runs, `carrier` = the standing track's carrier. `FRCable.back_tension` (kN, default 2).
+- `blender/grips.py`: `find_on(scene, item) -> notes` (all three ways end here), `track_added(scene, track)`,
+  `track_removed(scene, key)`, `after_model_update(scene)`, `squeeze(scene, item, contact)`,
+  `diameter_changed(scene, item)`, `toggled(scene, contact)`, `switch_side(scene, item, contact)` ("Closes"),
+  `grip_removed`, `tensions(scene, item) -> [(name, carousel side kN, sea side kN, held kN)]` (sea cables only),
+  `kinked(item, res, shown)` / `kinks(...)`, `grips_of_item(item)`, `track_keys(c)`, `TAG` (made squeeze joint).
+- `blender/paths.py`: `grip_contacts(scene, item) -> [(k, c)]`, `grips_of(scene, item, rel, slots, scale, W=None)`; a
+  slot per grip carrier in `_inputs_of`; `_solve_item`, `_free_of`, `paths_sea._Arrive` pass `grips=`; `read_cad` ends in
+  `grips.find_on`; `_merge` keeps GRIP rows (`GRIPS_WAS` over a model update); `remove_contact` / `remove` drop a made
+  squeeze; `_note` adds the kink words and the MBR at radius 0.
+- `blender/tracks.py`: `pad_height`, `gripping_runs(scene, item, carrier=None)`; `add(..., grip=True)` →
+  `grips.track_added`; `remove` → `grips.track_removed`; `after_model_update` → `grips.after_model_update`.
+
+**Piece D (subagent, Sonnet):** `ui_paths.py`, `ui_tracks.py`, `ops_paths.py` (+ an operator "Closes" → 
+`grips.switch_side`), tooltips. **Independent tests (subagent, Opus):** `tests/test_grips.py` only.
+
 ## Done when
 
 - [ ] GRIP contacts made by Add track along a cable, by a cable read / drawn after its tracks, and by a click on a
@@ -142,3 +173,82 @@ interfaces of piece A, and commit it before any subagent starts.
 ---
 
 ## Report (filled in by the chat that did the task)
+
+**What changed (version VERSION_TBD).**
+- New contact kind **GRIP** (enum item 4, last). A tensioner whose two tracks are made and whose pads face each other
+  across the cable grips it: a row "Tensioner 1", "Tensioner 2" … in the order the cable runs (`blender/grips.py`,
+  pure geometry in `core/grip.py`). The cable is solved in sections: straight between the pads, at the pads' line
+  half a Ø off the standing track's faces (`core/paths.solve_frames(grips=)`, also the sea cable's `_Arrive`).
+- **Pads close on the Ø**: the user's lift joint (a slide joint along the grip's normal within 10°), else a joint the
+  app makes ("Tensioner squeeze", tagged `fr_grip`, removed with the grip / cable / track). Closed again after a Ø
+  change (`_cable_edited`), a model update (`tracks.after_model_update`) and Grips ticked on again.
+- **Three ways, one result**: Add track (the second track of a pair), a cable drawn or read after its tracks
+  (`read_cad` → `grips.find_on`), a click on a track part in Draw cable route (`_lay`: a grip station; refused in words
+  when the tracks are not made). The tensioner's own in- and outlet rollers join the route by themselves (owner's
+  answer 4); BEND rows read at a grip's mouth (within its radius + 0.3 m) are dropped.
+- **Tension**: `FRCable.back_tension` (2 kN); the drop from the top tension to it is shared evenly
+  (`core/grip.tension_steps`, shown per grip). **Kink** at a mouth wider than 1° → a note ("bends 17° into
+  'Tensioner 1' at its first pads – its inlet roller is not in the route"); MBR counts it as radius 0.
+- Test line: the tensioners are drawn 100 mm open (`make_test_lay.py` `TENS_OPEN`); `set_up_lay_line(tracks=True)`
+  adds the four tracks (`lay_tracks`).
+- Panel words (piece D, Sonnet subagent): GRIP icon / words, Grips the cable, Closes + Switch side, Tension lines,
+  Back tension, a grip line in Tracks and belts. PC check `cables.grip`, function `paths.grip`, guide `#grip` + a line
+  in Tracks and belts, search words, a guide question. Saved fields recorded and marked (choice: `grips`, `closes`,
+  `back_tension`, keys `fr_grips_off`, `fr_grips_was`; derived: `normal`, `length`, `gap_cad`, `squeeze_made`, key
+  `fr_grip`; name: `tracks`, `squeeze`).
+
+**Kind audit** (every `kind` test in paths, paths_sea, spool, paths_rollers, paths_swivel, kinds, ui/ops_paths, rebake,
+clash, tracks): GRIP is in neither `SHAPING` nor `TURNING`, so the ratio / joint / seat / ratio-note loops
+(`paths.py` `_couple`, `_ratio_notes`, `_wheels`, `_wheel_indices`, the let-go list) skip it; `paths_rollers.KINDS`
+(ROLLER, SHEAVE), `paths_swivel` (SHEAVE), `paths_sea` min-bend (ROLLER or wrap < 1° → skipped), `spool` (BEND only),
+`read_cad`'s turning set (core read never gives GRIP) – no change. Changed: the summary counts grips ("2 grips"), a
+let-go of a grip is refused in words ("untick its Grips"), a contact added by click steps back over GRIP rows as over
+rollers to its place by s, `radius_of` never used for a GRIP (radius 0; the solver takes grips apart).
+
+**Subagents.** Pieces A–C (solver, core, detection, route) by the worker itself. **D** (panel words, `ui_paths.py`,
+`ops_paths.py`, `ui_tracks.py`, `tests/test_grips_ui.py`) – Sonnet, merged as is. **Independent tests**
+(`tests/test_grips.py`, 25 tests) – Opus, did not write B/C. Its findings: (1) a grip was a link shorter than the pads
+that stand level (1.00 m where the pads stand level over 1.18 m; the cable 0.78 mm into the top pads at one end on
+`test_tracks.step`) – the track table's tangent is its link's chord, fixed with `tracks.pad_reach` (now 1.18 m,
+12.21–13.39 m, as measured on the pads); (2) a click on a track pad refused – had been fixed on the branch after the
+tester's start, its test passes; (3) saved fields not recorded – recorded. All 25 pass.
+
+**Measured** (4-core web machine, Draft; the 11,542-object stress model made by `tools/make_test_stress.py`):
+
+| | lay line alone | beside the stress model |
+| --- | --- | --- |
+| draw the cable + into the sea (`set_up_lay_line`) | 0.99 s | 8.2–10.2 s |
+| Build of the 10 s lay, no tracks | 0.45 s | 12.3–14.3 s |
+| the four Add tracks (both grips made) | 1.86 s | 12.1–12.7 s |
+| Build with the two grips | 0.50 s | 12.0–15.0 s (grips off: 12.5 s) |
+| Ø changed – the pads close again, re-solve | 0.23 s | 3.1–3.6 s |
+
+Beside the stress model a Build costs the same with and without grips (within the 12–15 s spread of runs); the four
+tracks cost what study 0532 measured for them (13.1 s). PC check `cables.grip` on the web machine: 3.8 s (draw +
+tracks 2.0 s, Build 0.65 s), pads 100.00 mm apart, cable 0.000 mm off the grip line live and at three frames, tension
+2.00 → 3.12 → 4.24 kN.
+
+**Tests.** All `tests/test_paths*.py`, `test_tracks*.py`, `test_spool*.py`, `test_cable*.py`, `test_grip*.py`,
+`test_make_test_lay.py`, `test_pccheck.py`: 739 + 247 passed locally. GitHub runs: RUNS_TBD.
+
+**0535's grip steps** (the lesson "Lay vessel", when its brief is written): after the cable is drawn over the
+tensioners' rollers – (1) 4 Motion > Tracks and belts > **Add track** on the first tensioner's bottom track (its
+wheels, Enter, a link, a pad, Enter), `do` = `tracks.add`, `done` = a track with that tensioner's links; (2) the same
+for its top track – `done` = a GRIP row on the cable (`grips.grips_of_item`); (3) the same for the second tensioner;
+(4) the cable's Diameter changed – the pads close (`done`: `grips.measure` gap = Ø). Function id `paths.grip`.
+
+**Open points.**
+- A cable that runs further than 0.3 m from a tensioner's pads (drawn without its rollers, below a 100 mm-open
+  tensioner whose tracks come later) gets no grip: by design (it does not pass through the tensioner); click the
+  rollers or a pad.
+- The squeeze joints the app makes are named after the grip when it was made: on the lay line "Tensioner squeeze"
+  (made while it was the only tensioner, before it became "Tensioner 1") and "Tensioner 2 squeeze". A rename of a
+  made joint when its grip is renumbered is left for 0532d.
+- On the lay line the first CABLE ROLLER (the inlet of Tensioner 1) reads as SHEAVE (the cable bends round it from the
+  guide sheave); the other three as ROLLER. Right, but it shows as a sheave in the list.
+- The private demo kit is untouched; nothing in `kit.json` `uses` changed name.
+
+**Owner's check.** After the update: Help > Fresing Render PC check… – line "Tensioners grip the cable" OK. Then open
+the lay-line test project (or the PC check's), 4 Motion > Cables and paths: the cable's list shows "Tensioner 1" and
+"Tensioner 2"; set the Diameter to 100 mm – both tensioners' top tracks come down onto the cable; Build & play – the
+cable runs straight between the pads all through.

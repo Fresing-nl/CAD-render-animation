@@ -434,6 +434,10 @@ fresing_render/            the Blender extension (Python package)
                            workspaces.py (task 0062: the built-in workspaces worked out from the function list, what
                            shows – families, ticks, hidden panels –, own workspaces as one .json each in the library
                            folder "Workspaces", the text of the "hide what is in use?" question)
+                           ui_colours.py (task 0549a: ONE place for the app's own colours – ``Ground`` = the theme's greys,
+                           ``DARK`` / ``LIGHT``; a drawing with its own colour asks ``pick(ground, today, light)`` / the
+                           ``Palette`` (shades, Make's ink, the Fr mark, own boxes, tick, dim sheet, ``under``); in Dark every
+                           value is today's; ``blender/ui_colours.py`` reads the ground and keeps the palette)
                            side_look.py (task 0481a: the side panel's look without Blender – the marker colours,
                            the one-pass search ``find_all``, ``plan`` = the bars / rows / frame line / dashes to draw, the
                            shades as amounts on the theme's ground ``look``, ``one_open``)
@@ -1339,6 +1343,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   `missing()` when the thing a panel needs is not there; one word per action (Remove / Clear / Delete,
   Show in folder, Add / Use as, Back to …, Find, Set-up). Check with `tools/ui_screens.py`
   (`UISHOT_TAB=4` shows one section).
+- **A colour of the app's own** (task 0549a): a drawing that picks its own colour (gpu / blf, an icon made in memory, a
+  box, a sheet) keeps today's value as the dark one and asks `ui_colours` – `pick(ground, today, light)` or
+  `ui_colours.palette()` (once per draw, never stored across draws). `tools/colour_inventory.py` /
+  `tests/test_colour_inventory.py` fail on a file with its own colour that has no row: classify it (asks ui_colours / fine /
+  out of scope).
 - **The panel stays still** (owner, 23 Nov 2026): a warning or state that comes and goes does not push the rows under it
   down. Put it on a row that is always there (next to the value it is about, e.g. "Distance: −17.2 mm  ⚠ Beyond
   limits", the longer text as its tooltip), or keep its line drawn when there is nothing to say. Only when neither is

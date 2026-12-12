@@ -736,6 +736,75 @@ def stress_panel(ctx):
             f"{first:.1f} ms; same answers")
 
 
+@stress_line("stress.switch", "Stress model: the Blender switch both ways, ms", 2, 10,
+             requires=("stress.import_normal",), since="0.2.472",
+             what="The Blender switch's button (Show the Blender switch on for the check, your choice put back): all "
+                  "of Blender and back to the Fresing window on the big model, each step timed (the workspace, the "
+                  "lock, Blender's own drawing, the section tabs), and what an undo step at the switch would cost",
+             shows="That the switch costs the same on a big model as on a small one (nothing in it goes over the parts)",
+             not_shown="The fill's slide on your screen (the Full line app.switch counts its frames)")
+def stress_switch(ctx):
+    import statistics
+
+    import bpy
+
+    from ..blender import blender_switch as B
+    from ..blender import lock, panels, workspaces
+    scene = ctx.scene_of("stress.import_normal")
+    ws_before = workspaces.name_of(scene)
+    steps = {}
+    names = ((workspaces, "switch"), (workspaces, "library"), (lock, "apply"), (lock, "blender_ui"),
+             (panels, "tab_check"))
+    real = {n: getattr(m, n) for m, n in names}
+
+    def timed(fn, key):
+        def run(*a, **k):
+            t = time.perf_counter()
+            try:
+                return fn(*a, **k)
+            finally:
+                steps[key] = steps.get(key, 0.0) + (time.perf_counter() - t) * 1000.0
+        return run
+
+    rows = {"blender": [], "fresing": []}
+    undo = []
+    try:
+        B.show_for_a_while()
+        workspaces.switch(scene, "Essentials")
+        for m, n in names:
+            setattr(m, n, timed(real[n], n))
+        for _ in range(3):
+            for to in ("blender", "fresing"):
+                steps.clear()
+                t0 = time.perf_counter()
+                res = bpy.ops.fresing.blender_switch(to=to)
+                total = (time.perf_counter() - t0) * 1000.0
+                _check(res == {"FINISHED"} and B.where(scene) == to, f"the switch to {to} did not happen ({res})")
+                rows[to].append(dict(steps, total=total))
+                t0 = time.perf_counter()
+                bpy.ops.ed.undo_push(message="Blender switch (measured)")
+                undo.append((time.perf_counter() - t0) * 1000.0)
+    finally:
+        for m, n in names:
+            setattr(m, n, real[n])
+        if B.where(scene) != "fresing":
+            bpy.ops.fresing.blender_switch(to="fresing")
+        B.put_back()
+        try:
+            workspaces.switch(scene, ws_before)
+        except KeyError:
+            pass
+    to_b = statistics.median(r["total"] for r in rows["blender"])
+    back = statistics.median(r["total"] for r in rows["fresing"])
+    ctx.metric("switch to Blender", to_b, "ms")
+    ctx.metric("switch back", back, "ms")
+    for key in ("switch", "library", "apply", "blender_ui", "tab_check"):
+        ctx.metric("  of it: " + key, statistics.median(r.get(key, 0.0) for r in rows["blender"]), "ms")
+    ctx.metric("an undo step (not made by the switch)", statistics.median(undo), "ms")
+    _check(to_b < 1000 and back < 1000, f"the switch took {to_b:.0f} / {back:.0f} ms on the big model")
+    return f"{to_b:.0f} ms to Blender, {back:.0f} ms back; an undo step would cost {statistics.median(undo):.0f} ms"
+
+
 @stress_line("stress.solid", "Stress model: Solid view as F12 renders", 15, 60,
              requires=("stress.import_normal",),
              what="12 F12 renders of the model with the Solid view's look (Workbench) at 1920 x 1080 while the camera "

@@ -294,7 +294,7 @@ def test_looks_answer_first_and_look_choices_are_a_table():
 
     def look(kind, choice):
         return mine if kind == "wall_out" else None
-    MW.LOOKS.append(look)
+    MW.LOOKS.insert(0, look)                                             # first: 0621's looks answer too
     try:
         MW.new_from(sc, W.example())
         wall = MW.objects(sc)["wall wAB"]

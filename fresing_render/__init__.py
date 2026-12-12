@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.471"
+__version__ = "0.2.477"
 
 _modules = []
 
@@ -78,6 +78,8 @@ def register():
     from .blender import import_settings
     import_settings.register()               # task 0340: the import settings window's rows
     decals.register()
+    from .blender import screens
+    screens.register()                       # task 0579b0: the screens' settings and their own handlers
     from .blender import welds
     welds.register()                         # task 0319: the welds' settings (before the panels that draw them)
     from .blender import measure
@@ -229,6 +231,13 @@ def register():
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import maker_doors
     maker_doors.register()                   # task 0622a: the doors that open (a leaf hook, AFTER, PROBLEMS)
+    from .blender import maker_terrain, maker_map
+    maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
+    maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
+    from .blender import maker_looks
+    maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
+    from .blender import maker_looks
+    maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import ops_setup_crane
@@ -342,6 +351,13 @@ def unregister():
     maker_doors.unregister()
     from .blender import maker_workshop
     maker_workshop.unregister()
+    from .blender import maker_terrain, maker_map
+    maker_map.unregister()
+    maker_terrain.unregister()
+    from .blender import maker_looks
+    maker_looks.unregister()
+    from .blender import maker_looks
+    maker_looks.unregister()
     from .blender import maker_simple
     maker_simple.unregister_props()
     from .blender import gear_nodes
@@ -461,6 +477,8 @@ def unregister():
     welds.unregister()
     from .blender import measure
     measure.unregister()
+    from .blender import screens
+    screens.unregister()                     # task 0579b0
     decals.unregister()
     from .blender import import_settings
     import_settings.unregister()

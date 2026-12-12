@@ -57,6 +57,10 @@ BULGE_MAX = 2.0            # a curved wall turns at most this far (bulge 1 = hal
 NEAR = 0.5                 # a wall's loose end this close to a corner or wall: meant to close the room
 CLOSEST = 0.5              # lamps and columns stand at least this far apart
 MOST = 4000                # … and a room has at most about this many lamps, and as many columns
+# task 0621a: the flashings of sheet cladding (full detail): an L round every outer corner, a drip over the plinth
+SHEET_LOOKS = ("sandwich", "trapezoid", "corrugated")   # the wall looks of core/workshop_looks that are thin sheet
+FLASHING = (0.15, 0.006)   # a corner flashing's leg along each wall and its thickness
+DRIP = (0.03, 0.03)        # the plinth drip: how far it stands out and how high it is
 
 
 class WorkshopError(ValueError):
@@ -105,6 +109,7 @@ EAVES_RANGE = (1.8, 60.0)
 THICKNESS_RANGE = (0.05, 1.0)
 COLUMN_LAYOUTS = ("none", "walls", "grid")
 LAMP_KINDS = ("none", "highbay", "line")
+WEATHERS = ("new", "used", "old")      # task 0621a: how used every look of the workshop is (owner Q2: standard used)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -260,6 +265,7 @@ class Workshop:
     cranes: list = field(default_factory=list)       # later tasks (0623)
     markings: list = field(default_factory=list)     # later tasks (0624)
     plan: dict | None = None                         # the floor plan under it (0619)
+    weather: str = "used"                            # task 0621a: WEATHERS – the looks' dirt, streaks and wear
     more: dict = field(default_factory=dict)         # what a newer version stored and this one does not know
 
     # -- look-ups --------------------------------------------------------------------------------------------------
@@ -582,7 +588,7 @@ def to_data(ws: Workshop) -> dict:
             "walls": [dump(w) for w in ws.walls], "rooms": [dump(r) for r in ws.rooms],
             "openings": [dump(o) for o in ws.openings], "columns": [dump(c) for c in ws.columns],
             "mezzanines": list(ws.mezzanines), "cranes": list(ws.cranes), "markings": list(ws.markings),
-            "plan": ws.plan}
+            "plan": ws.plan, "weather": ws.weather}
     data.update({k: v for k, v in ws.more.items() if k not in data})
     return data
 
@@ -690,8 +696,12 @@ def _from_data(data: dict) -> Workshop:
     ws.cranes = list(data.get("cranes", []))
     ws.markings = list(data.get("markings", []))
     ws.plan = data.get("plan")
+    weather = data.get("weather", "used")             # task 0621a; an older dict has none: "used"
+    if weather not in WEATHERS:
+        raise WorkshopError(f"This workshop's weather is one of {', '.join(WEATHERS)}, not \"{weather}\".")
+    ws.weather = weather
     known = {"format", "name", "nodes", "walls", "rooms", "openings", "columns", "mezzanines", "cranes", "markings",
-             "plan"}
+             "plan", "weather"}
     ws.more = {k: v for k, v in data.items() if k not in known}
     return ws
 
@@ -1929,6 +1939,104 @@ def _build_wall(T: _Topo, w: Wall, full: bool) -> Part:
     return part
 
 
+def _sheet(choice: str) -> bool:
+    """Is a wall's outer choice thin sheet (its corners and plinth get flashings)? "" is the standard: sheet for a
+    hall and a shed alike. A choice that names no look of ``SHEET_LOOKS`` (brick, concrete, a word this version does
+    not know) gets none."""
+    head = (choice or "").split()
+    return not head or head[0] in SHEET_LOOKS
+
+
+def _slab(part: Part, p0, p1, n, e: float, z0: float, z1: float, m: str) -> None:
+    """A thin upright plate of kind ``trim`` from floor point p0 to p1, standing ``e`` out along the unit vector n."""
+    if z1 - z0 < EPS or math.hypot(p1[0] - p0[0], p1[1] - p0[1]) < EPS:
+        return
+    poly = [p0, p1, (p1[0] + n[0] * e, p1[1] + n[1] * e), (p0[0] + n[0] * e, p0[1] + n[1] * e)]
+    if _area(poly) < 0:
+        poly = poly[::-1]
+    part.prism(poly, z0, z1, "trim", "trim", "trim", m)
+
+
+def _outside(T: _Topo, j, fwd: bool) -> bool:
+    """Is this side of a wall piece in the open (``_side_look`` gives it a plinth)?"""
+    sh = T.side.get((j, fwd))
+    return not (sh is not None and sh.r.roof != "open") and T.cover((j, fwd)) is None
+
+
+def _has_flashings(T: _Topo, w: Wall) -> bool:
+    return _sheet(w.material) and any(_outside(T, j, fwd) for j in T.of_wall.get(w.id, ()) for fwd in (True, False))
+
+
+def _build_flashings(T: _Topo, w: Wall) -> Part:
+    """Task 0621a: the flashings of a sheet-clad wall (full detail) – a part of their own, rebuilt with their wall."""
+    part = Part(f"flashings {w.id}", "trim")
+    H = T.H[w.id]
+    holes = _wall_holes(T, w, H)
+    mine = T.of_wall[w.id]
+    pl = T.plinth(w, H)
+    for j in mine:
+        s = T.segs[j]
+        la, ra, lb, rb = _ends(s)
+        if lb - la < EPS or rb - ra < EPS:
+            continue
+        tops = _Tops(T, s)
+        looks = (_side_look(T, w, (j, True), tops.el), _side_look(T, w, (j, False), tops.er))
+        _sheet_trims(part, T, w, s, j, mine, looks, tops, pl, holes)
+    return part
+
+
+def _sheet_trims(part: Part, T: _Topo, w: Wall, s: _Seg, j, mine, looks, tops: _Tops, pl: float, holes) -> None:
+    """Task 0621a: on each outside side of a sheet-clad wall piece – an L-shaped corner flashing (``FLASHING``: this
+    wall's leg; the other wall's own leg makes the L) at every outer corner of the wall's ends, and a drip
+    (``DRIP``) along the top of the plinth, broken where an opening comes down to it. Its kind is ``trim`` with the
+    wall's choice: the looks give it the cladding's colour."""
+    la, ra, lb, rb = _ends(s)
+    leg, th = FLASHING
+    out, dh = DRIP
+    d = (s.dx, s.dy)
+    for side, (a0, b0, A, B) in enumerate(((la, lb, s.LA, s.LB), (ra, rb, s.RA, s.RB))):
+        if looks[side][0] != "plinth" or b0 - a0 < EPS:          # only a side in the open shows its cladding
+            continue
+        n = (-s.dy, s.dx) if side == 0 else (s.dy, -s.dx)
+        zt = (lambda x: tops.zl(x)) if side == 0 else (lambda x: tops.zr(x))
+
+        def at(x, A=A, B=B, a0=a0, b0=b0):
+            t = (x - a0) / (b0 - a0)
+            return (A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t)
+
+        def clear(x0, x1, z):
+            return not any(h[0] < x1 and h[1] > x0 and h[2] < z for h in holes)
+        z0 = pl if pl > EPS else 0.0
+        ends = []                                    # (corner along the side, +1 the side runs on from it / -1 back)
+        if j == mine[0]:
+            ends.append((a0, 1.0, a0 < -1e-3))
+        if j == mine[-1]:
+            ends.append((b0, -1.0, b0 > s.L + 1e-3))
+        for x, sg, convex in ends:
+            if not convex:                           # an inner corner, a T into another wall, a free end: no L
+                continue
+            xe = x + sg * min(leg, (b0 - a0) / 2)
+            lo, hi = min(x, xe), max(x, xe)
+            top = (T.H[w.id] if tops.level else min(zt(x), zt(xe)))
+            if top - z0 < 0.3 or not clear(lo, hi, top):
+                continue
+            p0 = at(x)
+            p0 = (p0[0] - d[0] * sg * th, p0[1] - d[1] * sg * th)   # over the other wall's leg: the L closes
+            _slab(part, p0, at(xe), n, th, z0, top, w.material)
+        if pl > EPS:                                 # the drip over the plinth, broken by openings down to it
+            x0, x1 = a0, b0
+            if j == mine[0]:                         # past an outer corner (the drips overlap), short of an inner one
+                x0 = a0 - out if a0 < -1e-3 else a0 + out if a0 > 1e-3 else a0
+            if j == mine[-1]:
+                x1 = b0 + out if b0 > s.L + 1e-3 else b0 - out if b0 < s.L - 1e-3 else b0
+            cuts = sorted((h[0], h[1]) for h in holes if h[2] < pl + dh)
+            x = x0
+            for c0, c1 in cuts + [(x1, x1)]:
+                if min(c0, x1) - x > EPS:
+                    _slab(part, at(x), at(min(c0, x1)), n, out, pl - dh + 0.005, pl + 0.005, w.material)
+                x = max(x, c1)
+
+
 def _end_tops(T: _Topo, entry) -> tuple:
     """How high a wall piece stands at one of its ends: over its left corner, the middle of its end face and its
     right corner (entry = the corner's (angle, piece, leaves the corner there?)) – with those three floor points."""
@@ -2495,6 +2603,8 @@ def _plan(T: _Topo, detail: str) -> dict:
     plan = {}
     for wid in T.of_wall:
         plan[f"wall {wid}"] = lambda w=T.walls[wid]: _build_wall(T, w, full)
+        if full and _has_flashings(T, T.walls[wid]):           # task 0621a
+            plan[f"flashings {wid}"] = lambda w=T.walls[wid]: _build_flashings(T, w)
     for v in T.fills:
         if not isinstance(v, tuple) and _area([p for p, _e in T.fills[v]]) > 0:
             plan[f"node {v}"] = lambda v=v: _build_node(T, v)
@@ -2666,11 +2776,11 @@ def changes(ws: Workshop, node=None, wall=None, room=None, opening=None, detail:
     out = set()
     for wid in walls:
         w = T.walls[wid]
-        out.update((f"wall {wid}", f"node {w.a}", f"node {w.b}"))
+        out.update((f"wall {wid}", f"flashings {wid}", f"node {w.a}", f"node {w.b}"))
     if opening is not None:
         o = next((o for o in T.ws.openings if o.id == opening), None)
         if o is not None:
-            out.add(f"wall {o.wall}")
+            out.update((f"wall {o.wall}", f"flashings {o.wall}"))
             ops.add(o.id)
     for o in T.ws.openings:
         if o.wall in door_walls or o.id in ops:

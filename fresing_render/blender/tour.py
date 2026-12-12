@@ -1052,7 +1052,7 @@ def _check_asset_picker(scene):
 #: to solid at the next stop that does not need it, when Go turned it on)
 LIVE_STOPS = ("materials", "decals", "cut_look", "marine", "finishes", "served", "vessel", "weather", "weather_step",
               "start_scene", "night", "wx_thunder", "wx_sunrise", "wx_sunset", "wx_mist", "wx_hail", "wx_heat",
-              "props", "sea_cable", "vessel_work", "mesh_import")
+              "props", "sea_cable", "vessel_work", "mesh_import", "hall_floor")
 #: task 0521 (T2, B8 F1 row 5): the stops whose text says "Go saves …" – Go makes the file (5–40 s)
 MAKES_STOPS = ("web3d", "web3d_env", "web3d_light")
 
@@ -1273,10 +1273,11 @@ def apply(st: Stop, scene=None) -> list[str]:
     selected. Returns warnings. Works in the background too (the automatic run)."""
     import bpy
 
-    from . import animation, machining, states
+    from . import animation, blender_switch, machining, states
     scene = scene or bpy.context.scene
     s = scene.fresing
     warnings: list[str] = []
+    blender_switch.put_back()             # task 0647: the Blender switch stop's pill only on its own stop
     if st.animation:
         a = s.animations.get(st.animation)
         if a is None:

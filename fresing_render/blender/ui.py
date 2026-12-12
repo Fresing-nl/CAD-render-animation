@@ -1231,6 +1231,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)
+        if hall:                                          # task 0637: a floor that is worked on, or as new
+            row = col.row(align=True)
+            row.prop(s, "env_floor", text="Floor", expand=True)
 
         # -- light
         gap(layout)
