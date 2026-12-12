@@ -14559,6 +14559,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_screens": {
+   "files": [
+    "blender/ui_screens.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_spools": {
    "files": [
     "blender/ui_spool.py"
@@ -15987,6 +15993,12 @@
     "blender/screens.py"
    ],
    "kind": "derived"
+  },
+  "fr_screens_more": {
+   "files": [
+    "blender/ui_screens.py"
+   ],
+   "kind": "name"
   },
   "fr_sea": {
    "files": [

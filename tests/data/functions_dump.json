@@ -4931,6 +4931,30 @@
 "short": ""
 },
 {
+"id": "scene.screens",
+"title": "Screens: a video playing on a flat face of the model",
+"family": "scene",
+"panel": "FRESING_PT_screens",
+"fold": "",
+"button": "fresing.screen_add",
+"text": "",
+"prop": "",
+"guide": "screens",
+"tour": [],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.488",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+900,
+"put a video on a display face as a movie texture, fitted and keyed to the animation"
+],
+"headline": false,
+"short": "Screens"
+},
+{
 "id": "scene.maker_plan",
 "title": "Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
 "family": "scene",
