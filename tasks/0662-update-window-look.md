@@ -1,6 +1,6 @@
 # 0662 – The update window: its Fresing look back, and it closes when the app is up again
 
-**Who:** worker · **Status:** running · **Branch:** `task/0662-update-window`
+**Who:** worker · **Status:** done (0.2.503) · **Branch:** `task/0662-update-window`
 **Started by:** lead, 12 Dec 2026 17:3x (owner's report on the update to 0.2.492, his PC) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/update_window.py` (the window, Windows API via ctypes), `fresing_render/blender/updates.py`
 (only where it starts the window / writes `progress.json` `up`), `fresing_render/update_helper.py` (only its progress
@@ -117,6 +117,11 @@ Windows drawing); the real window is drawn on GitHub's Windows (part u, the Wind
 must-fixes (a Desktop start during "closing" counted as up; long failure lines clipped) and four minor ones (window's own
 pid write, DPI context, log of every second, helper/app race of ms) – all fixed except the last (covered by the 5 s
 re-tell and the 30 s rule); signatures, structs, GDI cleanup and callbacks found right.
+
+**Runs:** 3 – `[full run]` red on one piece (the colour inventory wanted the window's colours classified), the second
+`[full run]` green, the merge with 0.2.503 ran full (main had brought shared files) and green; then a fast-forward over
+queue-file commits. On GitHub's Windows (part u) the real window logged "shown (Fresing look, 96 dpi, with icon)", "is
+open again" and "closed (by itself)" 3 s later, and the new check "the window's program ended after the restart" passed.
 
 **Open points / follow-up tasks:**
 - `fresing_render/__init__.py` calls `maker_looks.register()` twice (a merge of 0621a); harmless if it is idempotent –

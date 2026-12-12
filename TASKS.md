@@ -561,12 +561,12 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0659e | **Test box B6: the lead's view of the nights** (`tools/ci_status.py --box`, the last 7 nights) | worker | Sonnet · Low | brief later (lead) – after 0659d | tasks/0659-test-box-builds.md |
 | 0660 | **Moving a crane is laggy; a header button for the ground drawing (off by default)** (owner 12 Dec 17:24) – findings first: clearance / outlines / zone against every part every 0.2 s? | worker | Opus · High | running (web session, 12 Dec) | `task/0660-crane-drag-lag` |
 | 0661 | **White screen for minutes after an import into a crane project, and when the 1,168-part model becomes the load** (owner 12 Dec 17:24 / 17:31) – findings first | worker | Opus · High | running (web session 12 Dec) | `task/0661-import-freeze` |
-| 0662 | **The update window: its Fresing look back, and it closes when the app is up again** (owner 12 Dec 17:2x); panel and window agree | worker | Opus · Medium | running (brief `tasks/0662-update-window-look.md`) | `task/0662-update-window` |
 
 ## Done
 
 | # | Task | Version |
 | --- | --- | --- |
+| 0662 | Update window: Fresing's look (painted dark window, Fr mark, green bar), closes once the app is up (tell again after 5 s, the restarted app's process, heartbeat race fixed, started by hand), panel = window words; Windows part u checks the window ended | 0.2.503 |
 | 0604f | Slings round a part W3 P5: visible – test model `test_wrap.step`, tour set / stop `lifting_wrap` (the pipe on two chokes, 121°, 1.60 t, on the AT-40), PC check `lifting.wrap`, function entry, guide section + pictures, real-app test `ui_test_wrap.py` (15 checks), Detail switch reaches drawn slings; open: no length / WLL field for a sling in the window (the card's 3 m slings always lean amber), canvas rating 2.24 t vs Put on 1.60 t, end dots without the sling's amber checks, window top line, hook seat | 0.2.500 |
 | 0620e | Workshop tab P4: tour stops `maker_workshop` / `maker_workshop_inside`, PC check `maker.workshop` + Heavy `heavy.maker_workshop`, function entries (walls, rooms, openings, machine), guide sections + pictures, real-app test `maker_workshop_tab` (13 checks), the travel check's workshop line, "maker" in COMPAT_SETS; Simple's workshop centred on the model | 0.2.486 |
 | 0658 | Right-click a part → **Find in ›**: Structure · Paint group · Painted faces · Joints (moves it / carries it, mechanisms) · Other lists (every list a row of the part is in); a click opens the panel, picks the row, shows its parts; ≤ 12 lines, else **All n places…** (a window with a filter); workspace-hidden lists greyed. 100k ship: places 0.2–0.7 ms, the right-click menu 17–19 → 0.3–0.8 ms (no name lookups per draw); 0 passes over every part | 0.2.484 |
