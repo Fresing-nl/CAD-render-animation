@@ -268,3 +268,62 @@ GitHub: lane run 48892080109 green; `[full run]` see below.
 - No buttons, no panel, no tour stop, no PC-check line, no function entry (P1–P4).
 
 **Runs:** 3 + one on `main` – lane run 48892080109 (green, 15.4 min), `[full run]` 48894521365 (green, 19.9 min, 136 jobs), after the claim the merge of `main` 969799e: lane run 48922215488 (green, 7.3 min, 19 jobs; a task with no version gets a lane run there, not a catch-up). No failures. The merge of `main` had a conflict only in `tests/data/compat/fields.json`'s file lists: recorded again, every mark kept from both sides. The fast-forward's last commit carried `[skip ci]` (a merge of task-list files), so `main` got no run from the push: started by hand, run 48923025015. **It went red** in one piece: the Blender switch's real-app test (task 0647) – the pill not drawn after the setting went on (21/23), twice, and on the branch alone too, while it passed on the 4-core web machine. Split on GitHub after one lane run that showed it on the branch (48925027771), in three lane runs (48925423726, 48925894680, 48926268873): screens not registered → green; settings without handlers → green; every handler but `depsgraph_update_post` → green. The screens' depsgraph handler, even doing nothing, made the difference (why is not found – something in the top bar's redraw depends on that list; an open point for the Blender switch's owner). **Fix** (run 48926771908 green, the switch test 23/23): the handler is in Blender's list only while the file has screens (`screens._set_active`: the first screen, a load of a file with screens, a render; the last screen removed or a file without takes it out); a test says so. `tools/ui_test_switch.py`'s failing check now prints the kept top bars and regions. Merged as a follow-up through the queue (no version). Open point for 0579b1: with a screen in the file the handler is there again – check the switch's pill in a file with screens. **Correction (12 Dec, after the follow-up merged):** the handler was not the cause. The fix's own merge of `main` went red on the same check once (lane run 48950579758, green on a re-run of that job), and so did `main`'s run of the fast-forward a57e4f4 (full run 48952136328, only that piece; green on a re-run). Over 25 recent jobs that ran the switch test, 9 failed the same way – among them a branch without any screens code (48917225055, 02:09, before 0579b0 was on `main`) and branches with the fix. The split above was one run per variant, too few for a test that fails about one run in three. So the Blender switch's "pill drawn with no mouse move" check is flaky on GitHub's runners by itself (open point for the Blender switch's owner, task 0647); the fix stays (it costs nothing and keeps the handler out of files without screens). **Runs of the follow-up:** lane run 1f0b585 green; after the claim the merge of `main` 855c8b3 red on that check, green on a re-run; the fast-forward a57e4f4's full run on `main` red on it, green on a re-run. 
+
+### 0579b2 – the Screens window
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026. No version raised (nothing reaches the owner before 0579b4:
+`--no-version`).
+
+**What changed:**
+- `blender/item_window.py` (new, 0580's W0): `Page` (rows, the picked item's draw, its picture, what the picture
+  depends on), `opening(PAGE)` for the operator's `form_window.open(self, context, **opening(PAGE))`, `draw`, `pick`,
+  `picked`, `rows` (kept per file state: `panel_cache.state_key` + the page's stamp; plain values only, so nothing
+  stale survives an undo), the picture timer (only while a page's window is open; a new pick at the next step, a new
+  frame once it stood still 0.3 s, never while playing), square `bpy.utils.previews` pictures (256 px), freed at
+  unregister (one added line in `__init__.unregister`). The Cameras window (0580 C1) adds a `Page` and its operators.
+- `blender/ui_screens_window.py` (new): the screens grouped by part ("PANEL · 2 screens", "on 3 copies"), each row's
+  state ("Video 0:12", "Standby", "Off", "Place again"); the picked screen's picture = what it shows at the frame
+  (`screens.shows`): the video's frame, the standby or still picture or dark glass, laid as its quad lays it (fit /
+  fill / stretch, black bars; the standby repeats as the material's does); View; what it plays; name, shape, turned,
+  fit, glass, brightness; at the start, start at, loop, speed; Off. Add video… / Make a lighter copy (0579b3) and Remove
+  (0579b1) are drawn by their ids once registered. **This is the window's own copy of the screen's row** – 0579b4 may
+  make 0579b1's side-panel row and this one call one function.
+- `blender/ops_screens_window.py` (new): `fresing.screens_window` (Fresing menu, one line in `ui_topbar.py`; poll: a
+  model), `fresing.screen_pick` (INTERNAL, no undo step), `fresing.screen_view` (`ops_setup.main_view`, a camera or
+  flat view → the free perspective view, `view_nav.in_front` with the view's own angles, fill 0.8, `clip_near`; a view
+  locked to an object / the cursor says so). All three declare `fr_client_view`; the window `fr_form = "window"`.
+- `tests/test_client_view_frozen.py`: the three ids in the frozen Client view list, the window in the frozen window list
+  (117 / 50 / 25). `tools/colour_inventory.py`: two rows (pictures of content).
+
+**Differences from DESIGN.md, and why:**
+- **The picked key is a Python value in `item_window`, not `WindowManager.fresing_screens_win`:** it cannot be saved
+  or undone by construction, needs no registration and no `fields.json` entry. A key that is gone falls back to the
+  first row.
+- **The picture does not call `screens.frame_pixels`:** that loads and removes a helper Image each time, and removing a
+  datablock made Blender rebuild its relations – 0.5–0.75 s per picture on a file with 11,000 more objects (measured
+  here). The window keeps ONE helper texture ("FR screens window frame", no users – never saved, a test proves it)
+  that reads the screen's own movie Image: 13–27 ms per picture on that file, 6–7 ms on the test panel.
+- View leaves an orthographic view for the perspective one too (a view "in front of" a screen is a perspective view).
+- **Return closes the window** (`confirm=None`, as Exploded views and About) – kept: the window has no Make to run.
+- No `MIN_CHECKS` / `TESTS` edit: the real-app test declares itself (`META`, Wave 0).
+
+**Tested and measured** (4-core web machine): `tests/test_screens_window.py` 11 tests – rows grouped and kept per file
+state, the window opens, a pick selects nothing / leaves the camera / no undo step, the picture's frame code read back
+= `screens.shows` at frames 1, 26, 113 (start at 2 s), off / standby / still, black bars of a 16:9 video on a square
+screen and none with Fill, View's eye on the screen's normal within 0.1 mm on a tilted part (centre on the quad, 80 %
+fill), the Client view, the helper texture not saved; a pick + row lookup on a file with 11,000 more objects
+0.3–1.5 ms (≤ 20 ms asked), a picture there 13–27 ms. Real app `tools/ui_test_screens_window.py` 25 / 25 locally:
+Fresing > Screens… opens, both screens listed, a pick (no selection, camera kept, no undo step), its picture after the
+click, a new frame waits 0.3 s then the picture shows frame 40 (frame code 39 / 39 read back), View 0.0000 mm also from
+a camera view, the Client view (settings greyed, window / pick / View work), Esc closes it. Neighbours green:
+`test_screens.py`, `test_form_window.py`, `test_client_view_frozen.py`, `test_registration_0585e.py`,
+`test_colour_inventory.py`; tooltip report: 0 missing. No helper agent (no Windows code, nothing risky in the project
+data: the window only reads).
+
+**Open points / follow-up:**
+- 0579b4: the guide picture of the window, the function entry (`scene.screens_window`, panel `TOPBAR_MT_fresing`), the
+  tour stop / PC-check line; one row function shared by the side panel (0579b1) and this window.
+- The picture is a square icon (Blender draws preview icons square): a wide screen leaves grey above and below.
+- `screens.frame_pixels` has the same datablock-removal cost; 0579b3 (the 3D page's still) and the PC check may want
+  `ui_screens_window.movie_frame`'s kept-texture way on big files.
+- "When" (the Screen steps) is 0579d's: the window shows one grey line for it.
