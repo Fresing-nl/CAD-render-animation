@@ -146,6 +146,39 @@ GitHub's runners – worth a small follow-up in its lane.
 - [ ] Tooltip check clean; screenshots of step 4 checked (`tools/ui_screens.py`)
 - [ ] Tests; lane runs green, `[full run]` green; report
 
+### Report 0622b
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026, branch `claude/task-0622b-doors-2h3m7v`.
+
+**What changed:**
+- `props.py` `FRMaker`: `door_hand` (Hinges: Left / Right), `door_style` (Gate: Swing / Sliding), `door_swing` (Opens to,
+  30–180°, shown in degrees), `door_hood` (Roll: Shows / In a box) – get / set into the picked opening's `more`, one
+  workshop change each (`MW._change`, the same edit as `maker_doors.set_choices`, plus `open` – below). A window or a
+  still opening shows the defaults and writes nothing. `fields.json`: the four marked derived (only these four added).
+- `opening_open` for a door that opens: get = the joint's share of its range (0 closed … 1 at its upper limit), set =
+  `joints.set_value` only – no workshop change, no rebuild (counted in a test). A window keeps 0620's drawn open.
+- **Q2 ★ as decided:** the joint is the truth. `Opening.open` is written only when the page changes what the door is
+  (Kind, Hinges, Gate – the door may be made again): the joint's value as a share of the model's travel (90° for a
+  hinged leaf, the upper limit for a slide), so the new door starts where the old one stood. A corner / size change
+  never remakes, so nothing is written then. Not done: a remake from elsewhere (Doors from layer) starts from the
+  stored `open` – fine, those make new openings. A leaf opened past 90° (swing > 90) comes back at 90° after a remake.
+- `ui_maker_workshop.draw_openings`: the four rows always drawn under Other side, greyed when not used
+  (`door_rows(item)`: Hinges = single door / sliding gate, Roll = roller, Gate = gate, Opens to = hinged). "Open the
+  doors" is left to 0622d (0622c's operator).
+- `tests/test_maker_workshop.py`'s fields test: the sectional's Open now moves its joint (expects the joint, not the
+  text). `tests/test_ui_maker_workshop.py`: the four door rows drawn for every opening pick.
+
+**Tested and measured** (web machine, 4 cores, Blender 5.2.3 as a Python module): `tests/test_maker_doors_page.py`
+(7 tests: each field round-trips through the text, the slider moves the joint and rebuilds nothing, a window as
+before, a remade door starts where it stood, rows greyed by kind, tooltips, 25k); the Open slider at 25,000 objects
+**0.085–0.09 s a step** (box 0.2). Also test_maker_workshop, test_ui_maker_workshop, test_maker_doors,
+test_compat_fields; tooltip report: nothing new. Real app (xvfb): the page with a door, a roller (In a box), a
+sliding gate and a sectional picked – rows laid out, greyed rows readable (pictures looked at, not committed).
+
+**Open points:** 0622d – the "Open the doors" button row and the guide's door rows. 0622c – unchanged.
+
+**Runs:** RUNS_LINE
+
 ---
 
 ## 0622c – Doors that open P2: lead motions and checks
