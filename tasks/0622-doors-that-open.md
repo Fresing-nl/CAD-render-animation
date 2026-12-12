@@ -305,4 +305,15 @@ module, 4 s, render 1.1 s at 320 x 180); the Heavy line scaled down (300 parts, 
 0.002 s, a door added 0.24 s); the real-app test 9/9 in the real Blender under xvfb (28 s); the doors', workshop page,
 guide, function list and PC-check test files. Pictures looked at: the PC check's, the guide's, the two real-app ones.
 
-**Open points:** none of the owner's GPU / EEVEE look of the curtain and panels (R6) – only on his PC.
+**Runs** (0.2.499): two `[full run]`s – the first red on three pieces of mine (the guide's word list holds at most 80
+rows: the doors' search row dropped, the question still finds the section; the tour and PC-check split dumps needed
+`--write` for a new set / stop / line), the second green after re-running one piece (`test_lead_bars::
+test_add_and_its_refusals_word_for_word`, rows 0 instead of 1 on GitHub, 16/16 locally, nothing of this task – green on
+re-run). The catch-up after the claim ran full (the rewritten dumps are test data), red once on the known drum time box
+(`test_drum_side_0409_independent` LEBUS, 1.505 s against 1.5 s), green on re-running that job. Subagents: none.
+
+**Lead:** the stop is in a tour set of its own (`maker_doors`), not in set "maker" (reason above). `test_lead_bars`
+may be flaky on GitHub's runners – worth a look in its lane, like the drum box 0622b named.
+
+**Open points:** the EEVEE / GPU look of the curtain and panels (R6) only on the owner's PC. The real-app test sets
+Open and Kind as a button does (value + undo push), not by dragging the slider.
