@@ -6146,6 +6146,42 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRMaker.door_hand": {
+   "default": "LEFT",
+   "file": "blender/props.py",
+   "items": {
+    "LEFT": 0,
+    "RIGHT": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.door_hood": {
+   "default": "OPEN",
+   "file": "blender/props.py",
+   "items": {
+    "BOX": 1,
+    "OPEN": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.door_style": {
+   "default": "SWING",
+   "file": "blender/props.py",
+   "items": {
+    "SLIDING": 1,
+    "SWING": 0
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMaker.door_swing": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
   "FRMaker.mode": {
    "default": "SIMPLE",
    "file": "blender/props.py",
@@ -17200,6 +17236,12 @@
    ],
    "kind": "derived"
   },
+  "fr_ws_door_joints": {
+   "files": [
+    "blender/maker_doors_motion.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_door_key": {
    "files": [
     "blender/logic.py",
@@ -17217,6 +17259,12 @@
    "files": [
     "blender/maker_doors.py",
     "blender/maker_workshop.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_doors_lm": {
+   "files": [
+    "blender/maker_doors_motion.py"
    ],
    "kind": "derived"
   },

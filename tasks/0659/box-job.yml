@@ -1,0 +1,167 @@
+# DRAFT – task 0659 (findings only). NEVER copy this into .github/workflows/ on any branch until the owner's picks and
+# build task B2 say so.
+#
+# The test box's job (a reusable workflow: started only by box.yml). The runner group "Test box" allows exactly this
+# file at one full commit SHA – see box.yml's header. Everything the box runs is in this file or in the RELEASED app:
+#   * no checkout of the repository, no third-party action; GitHub's own upload action pinned by full SHA in B2;
+#   * the newest release's Windows zip, checked against the sha256 GitHub stored for it at upload;
+#   * the night-to-night comparison comes with the released app (build task B4 moves tasks/0659/box_compare.py into
+#     fresing_render/pccheck/), so no unreleased code ever runs on the box.
+# The PC check is run with exactly the command line of the installer's Tools shortcuts.
+
+name: Test box – the box's job
+
+on:
+  workflow_call:
+    inputs:
+      what:
+        type: string            # night | heavy | ship | quick | install-only
+        required: true
+      cycles_gpu:
+        type: boolean           # false while the box has only its built-in graphics (Cycles cannot use it)
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  box:
+    name: Box - ${{ inputs.what }}
+    runs-on: [self-hosted, Windows, X64, fresing-box]
+    timeout-minutes: 420
+    defaults:
+      run:
+        shell: powershell       # Windows PowerShell 5.1: part of Windows 11, nothing to install on the box
+    env:
+      BOX: C:\box
+      WHAT: ${{ inputs.what }}
+      PYTHONUTF8: "1"
+      FRESING_PCCHECK_NO_OPEN: "1"
+      FRESING_NO_WELCOME: "1"
+      FRESING_NO_USAGE: "1"
+      # The box has a real graphics chip: GPU lines must RUN, not be skipped. While it has no device Cycles can render
+      # on (the 11600K's built-in graphics alone), the Cycles GPU lines are expected to say "skipped": the owner sets
+      # the repository variable BOX_CYCLES_GPU to "no" then, "yes" once a card is in (a plain setting, not a secret).
+      # Build task B3 gives the PC check its own words for "built-in graphics only" instead of this switch.
+      FRESING_SELFTEST_NO_GPU: ${{ inputs.cycles_gpu && '0' || '1' }}
+    steps:
+      - name: Keep the box awake while this job runs (no admin rights needed)
+        run: |
+          $code = @'
+          Add-Type -Namespace W -Name P -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'
+          [W.P]::SetThreadExecutionState(0x80000001) | Out-Null    # ES_CONTINUOUS | ES_SYSTEM_REQUIRED
+          while ($true) { Start-Sleep 60 }
+          '@
+          $p = Start-Process powershell -ArgumentList "-NoProfile", "-Command", $code -WindowStyle Hidden -PassThru
+          "AWAKE_PID=$($p.Id)" >> $env:GITHUB_ENV
+
+      - name: A fresh work folder and enough disk
+        run: |
+          $run = Join-Path $env:BOX "run"; $keep = Join-Path $env:BOX "keep"
+          Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$run\", "OrdinalIgnoreCase") } | Stop-Process -Force
+          Start-Sleep 3
+          if (Test-Path $run) { Remove-Item $run -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $run, $keep, "$keep\pccheck", "$keep\nights", "$run\out" | Out-Null
+          $free = [math]::Round((Get-PSDrive ($env:BOX.Substring(0,1))).Free / 1GB)
+          "Free on the box: $free GB" | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+          if ($free -lt 60) { throw "less than 60 GB free on the box: tonight's run stops here (empty C:\box\run by hand)" }
+          "RUN=$run" >> $env:GITHUB_ENV; "KEEP=$keep" >> $env:GITHUB_ENV
+
+      - name: The newest release, checked
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ProgressPreference = "SilentlyContinue"      # PowerShell 5.1 downloads ~50 x slower with its progress bar
+          $rel = Invoke-RestMethod -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } `
+                 "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/latest"
+          $asset = $rel.assets | Where-Object { $_.name -like "FresingRender-*-windows.zip" } | Select-Object -First 1
+          if (-not $asset) { throw "the newest release $($rel.tag_name) has no Windows zip" }
+          $zip = Join-Path $env:RUN $asset.name
+          Invoke-WebRequest $asset.browser_download_url -OutFile $zip
+          $want = ($asset.digest -replace '^sha256:', '').ToLower()
+          $got = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if (-not $want -or $want -ne $got) { throw "the download does not match GitHub's sha256 ($got vs $want)" }
+          "### Test box – $($rel.tag_name), $env:WHAT" >> $env:GITHUB_STEP_SUMMARY
+          "VERSION=$($rel.tag_name)" >> $env:GITHUB_ENV; "ZIP=$zip" >> $env:GITHUB_ENV
+
+      - name: Install it fresh (Install.bat, as a user does)
+        run: |
+          $t0 = Get-Date
+          Expand-Archive $env:ZIP -DestinationPath "$env:RUN\unzipped"
+          $bat = Get-ChildItem "$env:RUN\unzipped" -Recurse -Filter Install.bat | Select-Object -First 1
+          # Install.bat installs into %LOCALAPPDATA%\FresingRender (a portable Blender: its settings live inside it), as
+          # on a user's PC; pointing LOCALAPPDATA into the run folder makes it a fresh install every night (as
+          # tools/ci_windows_install.ps1 does). The .bat ends with "pause": an empty file as keyboard input ends it.
+          $env:LOCALAPPDATA = "$env:RUN\localappdata"; New-Item -ItemType Directory -Force $env:LOCALAPPDATA | Out-Null
+          Set-Content "$env:RUN\nokeys.txt" "" -NoNewline
+          & cmd /c "`"$($bat.FullName)`" < `"$env:RUN\nokeys.txt`"" *> "$env:RUN\out\install.log"
+          if ($LASTEXITCODE -ne 0) { throw "Install.bat ended with $LASTEXITCODE (install.log in the artifact)" }
+          "| Install from the release zip | $([int]((Get-Date) - $t0).TotalSeconds) s |" >> $env:GITHUB_STEP_SUMMARY
+          "LOCALAPPDATA=$env:RUN\localappdata" >> $env:GITHUB_ENV
+          if (-not (Select-String -Quiet -Path "$env:RUN\out\install.log" -Pattern "Done\. Start")) { throw "Install.bat did not say Done (install.log)" }
+
+      - name: Self-test and PC check
+        if: env.WHAT != 'install-only'
+        env:
+          FRESING_PCCHECK_DIR: C:\box\keep\pccheck
+        run: |
+          # The PC-check shortcuts the installer made: run their own command line, so the box runs exactly what a
+          # user's click runs. The "Desktop" argument becomes the run's output folder.
+          $tools = Get-ChildItem "$env:RUN\localappdata\FresingRender" -Recurse -Directory -Filter Tools | Select-Object -First 1
+          $sh = New-Object -ComObject WScript.Shell
+          function Run-Link([string]$name, [int]$minutes) {
+            $lnk = $sh.CreateShortcut((Join-Path $tools.FullName "$name.lnk"))
+            $argsText = $lnk.Arguments -replace '"[^"]*Desktop[^"]*"', "`"$env:RUN\out`""
+            $t0 = Get-Date
+            $p = Start-Process $lnk.TargetPath -ArgumentList $argsText -WorkingDirectory $lnk.WorkingDirectory `
+                 -NoNewWindow -PassThru -RedirectStandardOutput "$env:RUN\out\$name.log"
+            if (-not $p.WaitForExit($minutes * 60000)) { $p | Stop-Process -Force; "| $name | stopped after $minutes min |" >> $env:GITHUB_STEP_SUMMARY; return }
+            "| $name | exit $($p.ExitCode), $([int]((Get-Date) - $t0).TotalMinutes) min |" >> $env:GITHUB_STEP_SUMMARY
+          }
+          "| Step | Result |`n| --- | --- |" >> $env:GITHUB_STEP_SUMMARY
+          Run-Link "Self test" 10
+          switch ($env:WHAT) {
+            "quick"  { Run-Link "PC check (quick)" 15 }
+            "night"  { Run-Link "PC check (full)" 120; Run-Link "PC check (stress)" 150 }
+            "heavy"  { Run-Link "PC check (heavy)" 360 }
+            "ship"   { Run-Link "PC check (stress)" 150 }   # B5: the Stress check with the 100k ship (0465's generator,
+                                                            # moved into pccheck/) + the Learning hub tour (mode tour)
+          }
+
+      - name: Red when a line failed (the PC check itself always ends with exit 0)
+        if: env.WHAT != 'install-only'
+        run: |
+          $h = Get-Content "$env:KEEP\pccheck\history.json" -Raw | ConvertFrom-Json
+          $today = Get-Date -Format "yyyy-MM-dd"
+          $bad = foreach ($r in $h.runs | Where-Object { $_.date -like "$today*" }) {
+            foreach ($p in $r.lines.PSObject.Properties) { if ($p.Value.status -eq "FAILED") { "$($r.mode): $($p.Name)" } } }
+          if ($bad) { "Failed lines: $($bad -join ', ')" >> $env:GITHUB_STEP_SUMMARY; $bad | ForEach-Object { "::error title=Box::$_ failed" }; exit 1 }
+
+      - name: Compare with the last nights
+        if: always() && env.WHAT != 'install-only'
+        continue-on-error: true          # a slower night is a report, never a red gate
+        run: |
+          # B4: the comparison ships inside the released app (fresing_render/pccheck/nights.py, from the draft
+          # tasks/0659/box_compare.py) – run with Blender's own Python, so nothing unreleased and no Python install.
+          $date = Get-Date -Format "yyyy-MM-dd"
+          $py = Get-ChildItem "$env:RUN\localappdata\FresingRender" -Recurse -Filter python.exe | Where-Object { $_.FullName -match '\\python\\bin\\' } | Select-Object -First 1
+          $nights = Get-ChildItem "$env:RUN\localappdata\FresingRender" -Recurse -Filter nights.py | Select-Object -First 1
+          & $py.FullName $nights.FullName --take "$env:KEEP\pccheck\history.json" --date $date `
+                 --archive "$env:KEEP\nights" --github --json "$env:RUN\out\compare.json" | Tee-Object "$env:RUN\out\compare.md"
+          Get-Content "$env:RUN\out\compare.md" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: The night's files
+        if: always()
+        uses: actions/upload-artifact@v7      # B2: pin by full commit SHA (GitHub's own action, but a tag can move)
+        with:
+          name: box-${{ env.WHAT }}-${{ github.run_id }}
+          path: |
+            C:\box\run\out\
+          retention-days: 30
+
+      - name: Tidy up
+        if: always()
+        run: |
+          if ($env:AWAKE_PID) { Stop-Process -Id $env:AWAKE_PID -Force -ErrorAction SilentlyContinue }
+          Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith("$env:RUN\", "OrdinalIgnoreCase") } | Stop-Process -Force
+          # C:\box\run stays until the next run (so the owner can look at a failure), then is emptied first thing.

@@ -36,6 +36,8 @@ from ..core import units
 LAST_KEEP = 20                       # how many "moved last" lead motions are remembered (for "moved by …")
 _QUIET = [0]                         # >0: rows are being made: a row change does not move the model
 TIMING = {"last_ms": 0.0, "count": 0}    # the last slider change's time (tests, the PC check, the report)
+NOTES: list = []                     # task 0622c: [fn(scene, lm) -> ""] – a line for ``status`` (a door's row past
+                                     # its limits); the first that says something is shown
 
 
 @contextmanager
@@ -406,7 +408,15 @@ def _span(lm) -> dict:
 
 
 def status(scene, lm) -> str:
-    """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand"."""
+    """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand". A line of
+    ``NOTES`` comes first (a row past its joint's limits would otherwise read "moved by hand")."""
+    for fn in NOTES:
+        try:
+            note = fn(scene, lm)
+        except Exception:  # noqa: BLE001 – a note's fault never stops the panel
+            note = ""
+        if note:
+            return note
     lib = lib_of(scene)
     js = usable(scene, lm, lib)
     if not js:
