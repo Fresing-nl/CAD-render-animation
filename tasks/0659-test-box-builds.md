@@ -99,7 +99,7 @@ a GPU (0296's `gpu_choice` logic).
 
 ## 0659b – The nights archive: compare tonight's PC check with earlier nights, shipped in the app
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0659b-nights-archive`
+**Who:** worker · **Status:** done 12 Dec (0.2.496) · **Branch:** `task/0659b-nights-archive`
 **Model:** Sonnet · effort Medium · **Area:** new `fresing_render/pccheck/nights.py`, `fresing_render/pccheck/core.py`
 (`run_record`, `HISTORY_FORMAT`, the history reader), `tests/test_pccheck_nights.py` (new), CHANGELOG.
 
@@ -147,6 +147,11 @@ The box's workflow and its archive folder on the box (0659d), `tools/ci_status.p
 (0659a), `pccheck/stress.py` (0659c). Leave `tasks/0659/box_compare.py` as it is (the study's record).
 
 ### Report
+
+**Done 12 Dec 2026 – 0.2.496.** Runs: 1 `[full run]` (green, 86 min – jobs waited for runners), 1 version push (green full run, 20 min), a tasks-only merge of `main` before the fast-forward.
+- **What changed:** `pccheck/nights.py` (stand-alone file, standard library only; the draft's rules and options; units decide how a metric is judged – s, ms, rate, not a time – and format-1 records fall back to the draft's name rule). `core.run_record` keeps `units` beside `metrics`; `HISTORY_FORMAT = 2`. Readers in `core.py` (`reference_metric`, `compare`, `load_history`) use only `metrics`, so format 1, 2 and newer files all load. `tests/test_pccheck_nights.py`: 18 tests (rules equal to core's, format 1 + 2 mixed, ms vs s, rate, one slow vs two nights, newly failing / fixed / new / gone, empty archive, exit codes, `--take`, run with `python -I`).
+- **Command for 0659d (installed app):** `<Blender folder>\5.2\python\bin\python.exe -I <install folder>\...\fresing_render\pccheck\nights.py --archive <dir> --take <config>\fresing_pccheck\history.json --date <YYYY-MM-DD> --github` (also `--key`, `--nights`, `--confirm`, `--json`); Blender itself works too: `blender.exe -b --python .../nights.py -- <same options>`. Exit 0 / 1 / 2. Not tried on Windows (only `python -I` on Linux); 0659d's first run should confirm the paths.
+- **Open:** the draft's `tasks/0659/box_compare.py` is left as it was. A record taken from `history.json` at the end of a night is matched to `--date` by the run's start date (a run that starts before midnight and is archived after it needs `--date` of its start).
 
 ---
 
