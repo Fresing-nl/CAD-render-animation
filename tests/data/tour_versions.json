@@ -18,8 +18,8 @@
   },
   "cables": {
    "added": "0.2.80",
-   "changed": "0.2.370",
-   "fp": "5f9223bd64c176d9"
+   "changed": "0.2.475",
+   "fp": "24577d2ad56bfc90"
   },
   "chains": {
    "added": "0.2.78",
@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.472",
-   "fp": "bca22913cd44b7a9"
+   "changed": "0.2.480",
+   "fp": "6c929c7dc2845c40"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -308,8 +308,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.370",
-   "fp": "c34fa8774cc55168"
+   "changed": "0.2.479",
+   "fp": "6f28f3039a7fbe13"
   },
   "vessel_work": {
    "added": "0.2.127",

@@ -1146,6 +1146,17 @@ def settings_keys(ctx):
     return f"{len(rows)} keys in {len(groups)} groups; {len(own)} Fresing keys; a change, a clash and Reset work"
 
 
+@line("app.units", "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+      "0.2.480",
+      what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
+           "writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
+           "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own "
+           "units file and screen are never touched", order=2125)
+def app_units(ctx):
+    from ...blender import units_choice
+    return units_choice.check()
+
+
 @line("assets.pack", "Fresing Settings > Assets: the pack found (version, size, place, licence), Check the pack, the "
       "switch for new projects", "0.2.294",
       what="A small made-up pack is put where the app looks for one: Settings > Assets draws it with its version, size, "

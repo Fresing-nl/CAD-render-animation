@@ -439,6 +439,7 @@ def s_keep_open_2():
 def s_editor():
     with override():
         bpy.ops.fresing.lead_edit("INVOKE_DEFAULT")
+    S["t_editor"] = time.time()
     return 2.5
 
 
@@ -446,6 +447,11 @@ def s_editor():
 def s_editor_2():
     fw = mod("blender.form_window")
     ok = fw.is_open("fresing.lead_edit")
+    ls = mod("blender.lead_strip")                   # task 0572c: the picture once the strip is laid out
+    win = ls.window()
+    a = ls.strip_area(win) if win is not None else None
+    if ok and (a is None or a.spaces.active.show_region_header) and time.time() - S["t_editor"] < 30:
+        return "again"
     check("Edit lead motions… opens the editor window", ok)
     if ok:
         win = fw.windows("fresing.lead_edit")[0]

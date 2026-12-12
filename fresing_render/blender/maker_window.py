@@ -219,6 +219,15 @@ def is_view(context) -> bool:
     return area is not None and W["view"] and area.as_pointer() == W["view"]
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def draw_pixel() -> None:
     ctx = bpy.context
     if not HELP["text"] or not is_view(ctx):
@@ -243,9 +252,14 @@ def draw_pixel() -> None:
         q = location_3d_to_region_2d(region, rv, Vector((p[0], p[1], 0.0)))
         pts.append(q)
     a, b = pts
+    under = _under()
     if a is not None and b is not None:
-        gpu.state.line_width_set(2.0)
         batch = batch_for_shader(sh, "LINES", {"pos": [(a.x, a.y), (b.x, b.y)]})
+        if under is not None:
+            gpu.state.line_width_set(6.0)
+            sh.uniform_float("color", under)
+            batch.draw(sh)
+        gpu.state.line_width_set(2.0)
         sh.uniform_float("color", (1.0, 0.55, 0.1, 0.95))
         batch.draw(sh)
     for q, col in ((a, (1.0, 0.55, 0.1, 1.0)), (b, (0.2, 0.85, 1.0, 1.0) if HELP["snap"] not in ("", "none")
@@ -255,8 +269,12 @@ def draw_pixel() -> None:
         r = 6 * scale
         import math
         ring = [(q.x + r * math.cos(t * math.pi / 8), q.y + r * math.sin(t * math.pi / 8)) for t in range(17)]
-        gpu.state.line_width_set(2.0)
         batch = batch_for_shader(sh, "LINE_STRIP", {"pos": ring})
+        if under is not None:
+            gpu.state.line_width_set(6.0)
+            sh.uniform_float("color", under)
+            batch.draw(sh)
+        gpu.state.line_width_set(2.0)
         sh.uniform_float("color", col)
         batch.draw(sh)
     gpu.state.line_width_set(1.0)
@@ -265,6 +283,10 @@ def draw_pixel() -> None:
     blf.size(font, size)
     if b is not None and (HELP["label"] or HELP["snap"] not in ("", "none")):
         words = " · ".join(x for x in (HELP["label"], HELP["snap"] if HELP["snap"] != "none" else "") if x)
+        if under is not None:
+            blf.color(font, *under)
+            blf.position(font, b.x + 12 * scale + 1, b.y + 10 * scale - 1, 0)
+            blf.draw(font, words)
         blf.color(font, 1.0, 1.0, 1.0, 1.0)
         blf.position(font, b.x + 12 * scale, b.y + 10 * scale, 0)
         blf.draw(font, words)

@@ -63,6 +63,15 @@ def _dots(b) -> np.ndarray:
     return np.array([tuple(p.co) for p in b.path_points], dtype=float).reshape(-1, 3)
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_view():
     import gpu
     from gpu_extras.batch import batch_for_shader
@@ -77,9 +86,14 @@ def _draw_view():
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     if len(line) >= 2:
-        gpu.state.line_width_set(2.0)
         bt = batch_for_shader(sh, "LINE_STRIP", {"pos": line})
+        if under is not None:
+            gpu.state.line_width_set(6.0)
+            sh.uniform_float("color", under)
+            bt.draw(sh)
+        gpu.state.line_width_set(2.0)
         sh.uniform_float("color", (1.0, 1.0, 1.0, 0.55))
         bt.draw(sh)
     if pts:

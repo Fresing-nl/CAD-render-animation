@@ -24,6 +24,8 @@ MENU = "TOPBAR_MT_fresing"
 MARK_MENU = "TOPBAR_MT_fresing_mark"
 MARK_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "brand",
                          "fresing-render-mark_reversed_128px.png")
+MARK_FILES = {"reversed": MARK_FILE,                     # task 0549a: the mark that reads on the top bar in use
+              "colour": MARK_FILE.replace("_reversed_", "_colour_")}
 _PREVIEWS: dict = {}
 _SWAP: list = []            # [(Blender's own draw, ours)] while swapped
 DRAWN = {"mark": 0, "icon": 0, "menu": 0}   # how often the Fr mark was drawn, and with which icon (tests)
@@ -73,6 +75,8 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         _op(layout, "fresing.whats_new", text=f"What's new in {welcome.version()}" + ("  •" if pending else ""),
             icon="INFO")
         _op(layout, "fresing.settings", text="Settings…", icon="PREFERENCES")     # task 0271: Fresing Settings
+        from . import ui_units
+        ui_units.draw_menu_line(layout)                                          # task 0536b: Units ▸
         _op(layout, "fresing.keys", text="Keys…", icon="KEYINGSET")              # task 0295: Settings > Keys
         _op(layout, "fresing.first_setup", text="Set up again…", icon="TOOL_SETTINGS")  # task 0276
         _op(layout, "fresing.show_panel", text="Show the Fresing panel", icon="MENU_PANEL")
@@ -110,17 +114,27 @@ def _draw_in_editor_menus(self, context):
     ui_measure.draw_button(self.layout, context)
 
 
-def mark_icon() -> int:
-    """The icon number of the Fr mark (a preview of the reversed mark that reads on the dark top bar); 0 if missing."""
+def _mark_kind() -> str:
     try:
+        from . import ui_colours
+        return ui_colours.palette().mark
+    except Exception:  # noqa: BLE001
+        return "reversed"
+
+
+def mark_icon() -> int:
+    """The icon number of the Fr mark – the reversed (white) mark on a dark top bar, the colour mark on a light one
+    (task 0549a); 0 if missing."""
+    try:
+        kind = _mark_kind()
         coll = _PREVIEWS.get("mark")
         if coll is None:
             from bpy.utils import previews
             coll = previews.new()
-            if os.path.isfile(MARK_FILE):
-                coll.load("mark", MARK_FILE, "IMAGE")
             _PREVIEWS["mark"] = coll
-        return coll["mark"].icon_id if "mark" in coll else 0
+        if kind not in coll and os.path.isfile(MARK_FILES[kind]):
+            coll.load(kind, MARK_FILES[kind], "IMAGE")
+        return coll[kind].icon_id if kind in coll else 0
     except Exception:  # noqa: BLE001
         return 0
 

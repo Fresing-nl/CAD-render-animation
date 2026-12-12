@@ -159,7 +159,7 @@ def sea_block(scene, ch: dict, model_min, model_max) -> dict | None:
     state = ch.get("sea_state", "CALM")
     p = sur.SEA.get(state, sur.SEA["CALM"])
     swell = []
-    if ch.get("vessel"):
+    if ch.get("vessel") and _sur().sea_spec(s) is None:      # (task 0403: an ocean type adds no swell)
         swell = [w.as_tuple() for w in core_vm.swell(state, s.vessel.heading, None, _sur().bow_az(scene))]
     waves = sur._waves(state, swell)
     own = len(sur._waves(state))
@@ -204,8 +204,11 @@ def vessel_block(scene, ch: dict, sea: dict | None) -> dict | None:
     h = vm.hull(scene)
     if st is None or p is None or h is None:
         return None
-    st.state = sea["state"]
-    mo = core_vm.motion(st, core_vm.waves_from_tuples(_sur()._waves(sea["state"])))
+    if st.sea:                       # task 0403: an ocean type – the app's own motion (the page's sea: S7, 0407)
+        mo = vm.motion(scene)
+    else:
+        st.state = sea["state"]
+        mo = core_vm.motion(st, core_vm.waves_from_tuples(_sur()._waves(sea["state"])))
 
     def ch_(c):
         return [float(c.base), [[float(a), float(w), float(ph)] for a, w, ph in c.terms]]
