@@ -122,4 +122,6 @@ def test_the_spangle_fades_with_the_distance():
 def test_brick_fades_its_tone_before_its_joints():
     assert MW.BRICK_FADE[0] < MW.BRICK_FADE[1]
     m = ML.material(WL.resolve("wall_out", "brick red"))
-    assert len([n for n in _nodes(m, "ShaderNodeAttribute") if n.attribute_type == "VIEW_LAYER"]) == 2
+    assert len([n for n in _nodes(m, "ShaderNodeAttribute") if n.attribute_type == "VIEW_LAYER"]) == 1
+    froms = {round(n.inputs["From Min"].default_value, 4) for n in _nodes(m, "ShaderNodeMapRange")}
+    assert {MW.BRICK_FADE[0] / 4, MW.BRICK_FADE[1] / 4} <= froms

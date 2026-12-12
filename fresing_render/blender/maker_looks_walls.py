@@ -77,12 +77,16 @@ def _dot(t, du, dv, radius):
     return t.rng(r, radius, radius * 0.55)
 
 
-def _dents(t, age):
-    """A dent or two (a pallet, a fork): shallow hollows where a slow noise peaks; more and deeper on an old wall.
-    Returns a height (m, ≤ 0)."""
-    n = t.noise(t.obj(), 0.9, 1.0, 0.5)
-    lo = 0.80 - 0.06 * age
-    return t.m("MULTIPLY", t.rng(n, lo, lo + 0.06, 0.0, 1.0, smooth=True), -0.004)
+def _sheet_relief(t, age, scale, amount, dents=True):
+    """Thin sheet's slow waviness (oil canning, ``maker_looks.oil_canning``'s look) and a dent or two (a pallet, a
+    fork) from ONE noise – the bump works its height out three times, so every noise there costs thrice. A dent is a
+    shallow hollow where the noise peaks; more and deeper on an old wall. Returns a height in metres."""
+    n = t.noise(t.obj(), scale, 0.0, 0.5)
+    h = t.m("MULTIPLY", n, amount)
+    if not dents:
+        return h
+    lo = 0.74 - 0.05 * age
+    return t.m("ADD", h, t.m("MULTIPLY", t.rng(n, lo, lo + 0.05, 0.0, 1.0, smooth=True), -0.004))
 
 
 def _inside_colour(c, inside: bool):
@@ -101,8 +105,8 @@ def _grime(t, col, age, streaks=1.0, band=1.0):
     it). Returns (colour, a 0 … 1 amount for the roughness)."""
     u, v, _ = t.uv()
     a = age
-    st = t.noise(t.vec(t.m("MULTIPLY", u, 4.0), t.m("MULTIPLY", v, 0.07)), 1.0, 2.0, 0.6)
-    along = t.noise(t.vec(t.m("MULTIPLY", u, 0.7), 0.0), 1.0, 2.0, 0.55)        # slow along the wall: where it is dirty
+    st = t.noise(t.vec(t.m("MULTIPLY", u, 4.0), t.m("MULTIPLY", v, 0.07)), 1.0, 1.0, 0.6)
+    along = t.noise(t.vec(t.m("MULTIPLY", u, 0.7), 0.0), 1.0, 0.0, 0.55)        # slow along the wall: where it is dirty
     # only some places streak (a slow mask along the wall), so the streaks never read as a regular grid
     streak = t.m("MULTIPLY", t.rng(st, 0.48, 0.68, 0.0, 1.0, smooth=True), t.rng(along, 0.38, 0.62, 0.0, 1.0))
     streak = t.m("MULTIPLY", streak, 0.85 * a * streaks)
@@ -140,9 +144,7 @@ def r_sandwich(t, lk, c, p, age):
     screw = _dot(t, du, dv, 0.008)
     h = t.m("ADD", t.m("MULTIPLY", face, 0.008), t.m("MULTIPLY", ribs, face))
     h = t.m("ADD", h, t.m("MULTIPLY", screw, 0.0015))
-    h = t.m("ADD", h, oil_canning(t, 0.5, 0.002))
-    if not inside:
-        h = t.m("ADD", h, _dents(t, age))
+    h = t.m("ADD", h, _sheet_relief(t, age, 0.5, 0.002, dents=not inside))
     col = t.mix(t.m("SUBTRACT", 1.0, face), col, t.scale_col(col, 0.4))
     col = t.mix(t.m("MULTIPLY", screw, 0.5), col, t.scale_col(col, 0.7))
     col, dirt = weather(t, col, age, inside=inside)
@@ -177,10 +179,8 @@ def r_trapezoid(t, lk, c, p, age):
     metal = 1.0 if tuple(c) == WL.NAMED["galvanised"] else metallic(c)
     dv = t.m("PINGPONG", t.m("ADD", v, RAILS / 2), RAILS / 2)               # 0 on a rail
     screw = _dot(t, d, dv, 0.0075)
-    h = t.m("ADD", t.m("MULTIPLY", prof, p["depth"]), oil_canning(t, 0.4, 0.002))
+    h = t.m("ADD", t.m("MULTIPLY", prof, p["depth"]), _sheet_relief(t, age, 0.4, 0.002, dents=not inside))
     h = t.m("ADD", h, t.m("MULTIPLY", screw, 0.0015))
-    if not inside:
-        h = t.m("ADD", h, _dents(t, age))
     col = t.mix(t.m("MULTIPLY", screw, 0.45), col, t.scale_col(col, 0.55))
     col, dirt = weather(t, col, age, inside=inside)
     if dirt is not None and not inside:
@@ -249,9 +249,10 @@ def r_brick(t, lk, c, p, age):
             Color1=tuple(x * 0.74 for x in base), Color2=tuple(min(1.0, x * 1.2) for x in base),
             Mortar=mortar_c, _offset=0.5, _offset_frequency=2)
     mortar = b.outputs["Fac"]
-    spk = t.noise(o, 55.0, 2.0, 0.6)                                           # speckles on the face, unevenness of the mortar
-    far_tone = far_fade(t, BRICK_FADE[0])
-    far_joint = far_fade(t, BRICK_FADE[1])
+    spk = t.noise(o, 55.0, 1.0, 0.6)                                           # speckles on the face, unevenness of the mortar
+    far_tone = far_fade(t, BRICK_FADE[0])                                  # the pixel's foot, worked out once:
+    foot = far_tone.node.inputs["Value"].links[0].from_socket                # both fades read it
+    far_joint = t.rng(foot, BRICK_FADE[1] / 4, BRICK_FADE[1] / 2)
     mean = tuple(x * 0.97 for x in base)
     brick = t.mix(far_tone, b.outputs["Color"], mean)                          # each brick's tone, gone first
     brick = t.scale_col(brick, t.rng(spk, 0.3, 0.7, 0.88, 1.06))
@@ -306,11 +307,11 @@ def r_concrete_panel(t, lk, c, p, age, plinth=False):
     t.put(tint.inputs[6], col)
     t.put(tint.inputs[7], warm)
     col = tint.outputs[2]
-    mott = t.noise(o, 0.9, 3.0, 0.62)
+    mott = t.noise(o, 0.9, 2.0, 0.62)
     col = t.scale_col(col, t.rng(mott, 0.3, 0.7, 0.86, 1.06))
     bug = t.rng(t.noise(o, 45.0, 1.0, 0.5), 0.72, 0.78)                       # small air holes
     col = t.mix(t.m("MULTIPLY", bug, 0.6), col, t.scale_col(base, 0.45))
-    hgt = t.m("MULTIPLY", bug, -0.002)
+    hgt = 0.0                                    # the air holes in colour only (a noise in the bump costs 3 x)
     if not plinth:
         d = t.m("PINGPONG", u, panel_w / 2)
         joint = t.rng(d, p["joint"] / 2, p["joint"] / 2 + 0.004, 1.0, 0.0)
@@ -320,7 +321,7 @@ def r_concrete_panel(t, lk, c, p, age, plinth=False):
         dv = t.m("PINGPONG", t.m("ADD", v, tie / 2), tie / 2)
         hole = _dot(t, du, dv, 0.014)
         col = t.mix(hole, col, t.scale_col(base, 0.55))
-        hgt = t.m("SUBTRACT", hgt, t.m("ADD", t.m("MULTIPLY", joint, 0.012), t.m("MULTIPLY", hole, 0.004)))
+        hgt = t.m("MULTIPLY", t.m("ADD", t.m("MULTIPLY", joint, 0.012), t.m("MULTIPLY", hole, 0.004)), -1.0)
         rough = t.m("SUBTRACT", t.rng(mott, 0.0, 1.0, 0.8, 0.95), t.m("MULTIPLY", joint, 0.35))
     else:
         rough = t.rng(mott, 0.0, 1.0, 0.8, 0.95)
@@ -334,7 +335,7 @@ def r_concrete_panel(t, lk, c, p, age, plinth=False):
     elif plinth and age > 0.5:                                                  # green algae low on an old plinth
         alg = t.m("MULTIPLY", t.rng(v, 0.35, 0.0), t.rng(mott, 0.4, 0.7))
         col = t.mix(t.m("MULTIPLY", alg, 0.45 * age), col, lin((0.24, 0.27, 0.18)))
-    return t.bsdf(col, _rough(t, rough, dirt, 0.05), 0.0, t.bump(hgt))
+    return t.bsdf(col, _rough(t, rough, dirt, 0.05), 0.0, t.bump(hgt) if not isinstance(hgt, float) else None)
 
 
 def r_concrete_plinth(t, lk, c, p, age):
