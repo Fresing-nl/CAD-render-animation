@@ -60,6 +60,7 @@ import numpy as np
 
 from . import lifting_hang as HG
 from . import lifting_set as LS
+from . import units_text as ut
 
 G = 9.80665
 
@@ -153,7 +154,7 @@ def chain_sling(d_mm: float, length: float, grade: int = 8, wll_t: float | None 
     from . import lifting_gear as LG
     w = wll_t if wll_t is not None else LG.chain_wll(d_mm, grade)
     if w is None:
-        raise WrapError(f"No grade {grade} chain of {d_mm:g} mm in the table: give its WLL.")
+        raise WrapError(f"No grade {grade} chain of {ut.size(d_mm / 1000.0, "g")} in the table: give its WLL.")
     d = d_mm / 1000.0
     return Sling("chain", w * 1000.0, float(length), 1, 3.35 * d, 3.35 * d, 3.35 * d, d, "", int(grade))
 
@@ -242,7 +243,7 @@ def axis_at(V, T, spot, reach: float | None = None):
         M = (n * w[:, None]).T @ n / w.sum()
         ev, evec = np.linalg.eigh(M)
         if ev[0] < 0.03 and ev[1] > 0.1:
-            return _unit(evec[:, 0]), f"faces within {r * 1000:.0f} mm"
+            return _unit(evec[:, 0]), f"faces within {ut.mm(r, 0)}"
     P = V - V.mean(axis=0)
     _, evec = np.linalg.eigh(P.T @ P)
     return _unit(evec[:, -1]), "box"
@@ -730,7 +731,7 @@ class WrapRating:
 
 
 def _t(kg: float) -> str:
-    return f"{kg / 1000.0:.2f} t"
+    return ut.t(kg / 1000.0, 2)
 
 
 def rate_wrap(sling: Sling, hitch: str, betas=(0.0,), choke_angle: float | None = None, edges=(), round_load=False,
@@ -750,28 +751,28 @@ def rate_wrap(sling: Sling, hitch: str, betas=(0.0,), choke_angle: float | None 
         if sling.kind == "chain":
             checks.append((RED, "A chain sling is not used in a basket here: choke it, or use a round or web sling."))
         if f is None:
-            checks.append((RED, f"The basket's legs stand {b:.0f}° from the vertical: above {MAX_BETA:g}° a sling is "
+            checks.append((RED, f"The basket's legs stand {ut.deg(b, 0)} from the vertical: above {ut.angle(MAX_BETA)} a sling is "
                                 "not rated – a longer sling or a spreader."))
-            return WrapRating(0.0, 0.0, f"basket legs {b:.0f}° from the vertical: not rated", checks)
-        words.append(f"basket {f:g} × {sling.wll / 1000:g} t (legs up to {b:.0f}°)")
+            return WrapRating(0.0, 0.0, f"basket legs {ut.deg(b, 0)} from the vertical: not rated", checks)
+        words.append(f"basket {f:g} × {ut.t(sling.wll / 1000)} (legs up to {ut.deg(b, 0)})")
         if round_load and wraps < 2:
             checks.append((AMBER, "A single basket round a round part can roll or slip out: wrap it twice (double "
                                   "wrap), or use two slings choked."))
         if lean > LEAN_BASKET:
-            checks.append((AMBER, f"The basket leans {lean:.0f}° along the part: it may slide along it – hang the hook "
+            checks.append((AMBER, f"The basket leans {ut.deg(lean, 0)} along the part: it may slide along it – hang the hook "
                                   "over the sling, or choke it."))
     else:
         f = MODE["choke"]
         ang = 120.0 if choke_angle is None else float(choke_angle)
         sh = choke_share(ang)
-        words.append(f"choke {MODE['choke']:g} × {sling.wll / 1000:g} t")
+        words.append(f"choke {MODE['choke']:g} × {ut.t(sling.wll / 1000)}")
         if sh < 1.0:
-            words.append(f"choke angle {ang:.0f}° → {sh:.0%}")
-            checks.append((AMBER, f"The choke angle is {ang:.0f}° (below 120°): the sling is rated at {sh:.0%} of its "
+            words.append(f"choke angle {ut.deg(ang, 0)} → {sh:.0%}")
+            checks.append((AMBER, f"The choke angle is {ut.deg(ang, 0)} (below {ut.deg(120)}): the sling is rated at {sh:.0%} of its "
                                   "choke rating. Turn the choke point towards the hook."))
         f *= sh
         if lean > LEAN_CHOKE:
-            checks.append((AMBER, f"The sling leans {lean:.0f}° along the part: it pulls the wrap askew – hang the hook "
+            checks.append((AMBER, f"The sling leans {ut.deg(lean, 0)} along the part: it pulls the wrap askew – hang the hook "
                                   "over the sling, or use a spreader."))
     if wraps >= 2:
         words.append("double wrap: the same rating, more grip")
@@ -781,24 +782,24 @@ def rate_wrap(sling: Sling, hitch: str, betas=(0.0,), choke_angle: float | None 
         e = chain_edge_share(r, sling.diameter)
         if e < 1.0:
             f *= e
-            words.append(f"edge R {r * 1000:.0f} mm, chain {sling.diameter * 1000:.0f} mm → {e:g}")
-            checks.append((AMBER, f"The chain runs over an edge of {r * 1000:.0f} mm (chain {sling.diameter * 1000:.0f} "
-                                  f"mm): rated at {e:.0%} (EN 818-6). Packing round the edge (R > 2 d) gives it back."))
+            words.append(f"edge R {ut.mm(r, 0)}, chain {ut.mm(sling.diameter, 0)} → {e:g}")
+            checks.append((AMBER, f"The chain runs over an edge of {ut.mm(r, 0)} (chain {ut.mm(sling.diameter, 0)}"
+                                  f"): rated at {e:.0%} (EN 818-6). Packing round the edge (R > 2 d) gives it back."))
     elif textile and sling.thickness > 0:
         tight = [c for c in sharp if c.radius < sling.thickness]
         if tight:
             r = min(c.radius for c in tight)
             if pads:
                 checks.append((OK, f"Edge protection on the {len(tight)} {'edge' if len(tight) == 1 else 'edges'} "
-                                   f"({r * 1000:.1f} mm)."))
+                                   f"({ut.mm(r, 1)})."))
             else:
-                checks.append((AMBER, f"Edge protection needed: the sling lies on an edge of {r * 1000:.1f} mm, sharper "
-                                      f"than the sling is thick ({sling.thickness * 1000:.0f} mm)."))
+                checks.append((AMBER, f"Edge protection needed: the sling lies on an edge of {ut.mm(r, 1)}, sharper "
+                                      f"than the sling is thick ({ut.mm(sling.thickness, 0)})."))
     if overhang > 0 and textile:
         if pads:
             checks.append((OK, "Edge protection on the part's end, where the sling runs over it."))
         else:
-            checks.append((AMBER, f"The sling is {sling.lay_width * 1000:.0f} mm wide and runs {overhang * 1000:.0f} mm "
+            checks.append((AMBER, f"The sling is {ut.mm(sling.lay_width, 0)} wide and runs {ut.mm(overhang, 0)} "
                                   "over the end of the part there: move the spot along the part, or protect the "
                                   "edge."))
     wll = f * sling.wll
@@ -957,7 +958,7 @@ def place(e: End, top_rest) -> None:
             return w.contact_length + legs + extra, w
         if length_at(1e-4)[0] > s.length:
             raise WrapError(f"Sling {e.name} is too short to go round the part in a basket: it needs at least "
-                            f"{length_at(1e-4)[0]:.2f} m.")
+                            f"{ut.m(length_at(1e-4)[0], 2)}.")
         lo, hi = 1e-4, max(1.0, s.length)
         for _ in range(60):
             D = 0.5 * (lo + hi)
@@ -981,7 +982,7 @@ def place(e: End, top_rest) -> None:
         leg = s.length - lw
         if leg <= SHORT_MARGIN:
             raise WrapError(f"Sling {e.name} is too short to go round the part: it needs at least "
-                            f"{lw + SHORT_MARGIN:.2f} m.")
+                            f"{ut.m(lw + SHORT_MARGIN, 2)}.")
         e.points = [sec.to3(e.wrap.choke_point)[0]]
         e.lengths = [leg]
         e.leg_names = [e.name]
@@ -1052,7 +1053,7 @@ def solve(ends, mass: float, cog, hook, legs=(), max_rounds: int = MAX_ROUNDS, t
     notes = list(h.notes)
     for e in ends:
         if e.hitch == "choke" and e.wrap.slid > 0.5:
-            notes.append(f"The choke of sling {e.name} slid {e.wrap.slid:.0f}° round the part from where it was put.")
+            notes.append(f"The choke of sling {e.name} slid {ut.deg(e.wrap.slid, 0)} round the part from where it was put.")
     return Result(h, paths, rnd, time.perf_counter() - t0, list(h.problems), notes)
 
 
@@ -1295,11 +1296,11 @@ def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14) -> t
         try:
             res = solve(es, mass, cog, hook)
         except WrapError as err:
-            raise WrapError(f"Sling {who} would leave the part {s:+.2f} m along it: it cannot level the load by "
+            raise WrapError(f"Sling {who} would leave the part {'+' if s >= 0 else ''}{ut.m(s, 2)} along it: it cannot level the load by "
                             f"itself – move another sling. ({err})") from err
         if res.problems or res.hang is None:
             why = res.problems[0] if res.problems else "the load could not be hung"
-            raise WrapError(f"Sling {who} cannot level the load {s:+.2f} m along the part: {why}")
+            raise WrapError(f"Sling {who} cannot level the load {'+' if s >= 0 else ''}{ut.m(s, 2)} along the part: {why}")
         return pitch_of(res.hang.poses[0], a)
 
     s0 = float((cog - spot0) @ a) if len(ends) == 1 else 0.0
@@ -1317,6 +1318,6 @@ def balance(ends, mass: float, cog, hook, index: int = -1, tries: int = 14) -> t
         s0, s1, f0 = s1, s1 - f1 * (s1 - s0) / (f1 - f0), f1
         f1 = pitch(s1)
     if abs(f1) > LEVEL_SAID:
-        raise WrapError(f"Sling {who} cannot level the load by moving along the part: it still hangs {abs(f1):.1f}° "
+        raise WrapError(f"Sling {who} cannot level the load by moving along the part: it still hangs {ut.deg(abs(f1), 1)} "
                         "off level – move another sling, or check the load's centre of gravity.")
     return s1, abs(f1)

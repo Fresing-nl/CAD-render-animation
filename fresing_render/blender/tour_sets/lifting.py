@@ -30,7 +30,7 @@ def _skid_load(b: Build):
 
 
 @tour_set("lifting", "Lifting plan", "test_loads.step", added="0.2.156",
-          changed="0.2.466", order=580)
+          changed="0.2.508", order=580)
 def build_lifting(b: Build):
     """Task 0231: a yard – an IBC on its pallet, a pump skid and a 20 ft container on the quayside – and an AT-40 on four
     crane mats behind the skid; the skid is the load. The camera looks from the other side of the skid, so the
@@ -192,6 +192,7 @@ def _lift_zones(scene):
     from .. import lifting, lifting_zones
     L = lifting.plan(scene)
     L.show_reach = L.show_zone = L.show_footprint = True
+    L.show_ground = True                      # task 0660: the header's button (off by default)
     pr = _lift_path(scene)
     lifting_zones.forget()
     return pr
@@ -428,6 +429,7 @@ def _check_lifting_zones(scene):
            "the exclusion zone does not hold the load's path")
     _check(len(v.get("patches", [])) == 4, "the four outrigger mats are not coloured")
     _check(bool(v.get("rings")), "no reach ring")
+    _check(lifting_zones.ground_on(scene), "the header's ground-drawing button is off")
     path = lifting_zones.plan_sheet(scene, os.path.join(tempfile.mkdtemp(prefix="fr_tour_sheet_"), "plan.html"))
     _check(os.path.getsize(path) > 2000, "the plan sheet is empty")
     worst = max(v["patches"], key=lambda d: d["force"])
@@ -535,7 +537,8 @@ stop("lifting_path", MOTION, "lifting", "Lifting: lift path and checks",
      order=820)
 
 stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
-     "The same lift seen from above. On the ground: a red dashed outline – the exclusion zone round the crane's tail "
+     "The same lift seen from above, the 3D view header's grid button pressed (it turns the drawing on the ground on "
+     "and off; off in a new project). On the ground: a red dashed outline – the exclusion zone round the crane's tail "
      "swing, its outriggers and the skid's path, 1 m wider; two rings round the slew axis – red where the chart still "
      "carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan "
      "> Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m "
@@ -543,7 +546,7 @@ stop("lifting_zones", MOTION, "lifting", "Lifting: clearance and zones",
      "– and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera "
      "view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to "
      "print.",
-     where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.369", check=_check_lifting_zones, setup=_lift_zones,
+     where="8 Lifting plan > Clearance & zones", since="0.2.275", changed="0.2.508", check=_check_lifting_zones, setup=_lift_zones,
      order=830)
 
 stop("lifting_plan", MOTION, "lifting", "Lifting: plan and drawings",

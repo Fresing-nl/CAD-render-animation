@@ -47,10 +47,15 @@ class Store:
     mine: list = field(default_factory=list)
     tip: str = ""
     notes: list = field(default_factory=list)
+    chosen: bool = False            # task 0536c: the user chose himself (else the organisation's standard is used)
+    org: list = field(default_factory=list)     # task 0536c: [OrgPreset] from the set-up files – never written here
+    org_decimal: str | None = None  # the organisation's standard decimal sign (department > company), or None
+    org_standard: str = ""          # the key of the organisation's standard ("" = none): ``standard_of``
 
     # ---- what the screen uses ----
     def choice(self, organisation: str | None = None, pc: str | None = None) -> U.Choice:
-        return U.Choice(self.working, decimal=self.decimal, knot=self.knot, organisation=organisation, pc=pc)
+        org = organisation if organisation is not None else self.org_decimal
+        return U.Choice(self.working, decimal=self.decimal, knot=self.knot, organisation=org, pc=pc)
 
     def source(self) -> U.Preset | None:
         """The preset ``from_name`` names (built-in first, then own), or None."""
@@ -71,6 +76,142 @@ class Store:
             return "Custom"
         return src.name if same_units(src, self.working) else f"{src.name} (changed)"
 
+    def badge(self) -> str:
+        """"Company" / "Department" (the set-up's badge) when the units in use are an organisation preset, else ""."""
+        o = next((o for o in self.org if o.key == self.from_name), None)
+        return o.badge if o is not None else ""
+
+
+@dataclass
+class OrgPreset:
+    """A company's or department's unit preset (task 0536c), read-only for the user. ``key`` = "org:<set-up id>:
+    <name>" names it in the store (the same name in two set-ups shows twice, 0507's rule)."""
+    key: str
+    preset: U.Preset
+    badge: str
+    level: str
+    setup: str
+
+
+@dataclass
+class OrgBlock:
+    """One set-up file's ``units`` block (``core/locations._units``) with where it comes from."""
+    setup: str
+    level: str
+    badge: str
+    presets: list = field(default_factory=list)
+    standard: str = ""
+    decimal: str | None = None
+
+
+ORG = "org:"
+
+
+def org_key(setup: str, name: str) -> str:
+    return f"{ORG}{setup}:{name}"
+
+
+def org_name(key: str) -> str:
+    """The preset's own name in an organisation key ("org:acme:Site" -> "Site")."""
+    return key.split(":", 2)[2] if key.startswith(ORG) and key.count(":") >= 2 else key
+
+
+def org_presets(blocks: list) -> list:
+    """Every organisation preset, company ones first, then department ones, in the order the set-ups were added."""
+    out = []
+    for lvl in ("company", "department"):
+        for b in blocks:
+            if b.level != lvl:
+                continue
+            for p in b.presets:
+                out.append(OrgPreset(org_key(b.setup, p.name), p.copy(level=lvl, decimals=dict(p.decimals)),
+                                     b.badge, lvl, b.setup))
+    return out
+
+
+def standard_of(blocks: list) -> str:
+    """The organisation's standard units, as a key for ``find``: the department's standard, else the company's, else
+    "" (none) – closer to the user first. Within one level the set-up added first."""
+    for lvl in ("department", "company"):
+        for b in blocks:
+            if b.level == lvl and b.standard:
+                return b.standard if b.standard in BUILTIN_NAMES else org_key(b.setup, b.standard)
+    return ""
+
+
+def decimal_of(blocks: list) -> str | None:
+    """The organisation's standard decimal sign: the department's, else the company's, else None."""
+    for lvl in ("department", "company"):
+        for b in blocks:
+            if b.level == lvl and b.decimal in U.SIGNS:
+                return b.decimal
+    return None
+
+
+def starting_key(store: "Store") -> str:
+    """Task 0536c, the order of the choice: the user's own choice → the department's standard → the company's
+    standard → built-in Metric. (The decimal sign: the user's → the department's → the company's → the PC's → a point,
+    ``Choice`` + ``decimal_of``.)"""
+    if store.chosen:
+        return store.from_name
+    return store.org_standard or "Metric"
+
+
+def set_org(store: "Store", blocks: list, installed: set | None = None, readable: set | None = None) -> list:
+    """Hand the set-ups' unit blocks to the store. A user who never chose gets the organisation's standard (or Metric
+    again when there is none). A user on an organisation preset whose set-up was removed (``installed`` = the ids still
+    added) or whose set-up no longer has it keeps his units as an own preset "<name> (kept)"; a set-up that is there but
+    could not be read (``readable``) changes nothing. Returns plain lines for the user (empty: nothing to say)."""
+    store.org = org_presets(blocks)
+    store.org_decimal = decimal_of(blocks)
+    store.org_standard = standard_of(blocks)
+    lines = []
+    key = store.from_name
+    if key.startswith(ORG) and not any(o.key == key for o in store.org):
+        sid = key[len(ORG):].split(":", 1)[0]
+        gone = (installed is not None and sid not in installed) or (readable is not None and sid in readable)
+        if gone:
+            name = unique_name(store, f"{clean_name(org_name(key))[:32]} (kept)")
+            store.mine.append(store.working.copy(name=name, level="mine", decimals=dict(store.working.decimals)))
+            store.from_name, store.chosen = name, True
+            lines.append(f"The unit preset '{org_name(key)}' is no longer in your organisation's set-up: your units "
+                         f"stay as they were, kept as your own preset '{name}'")
+            return lines
+    if not store.chosen:
+        want = store.org_standard or "Metric"
+        p = find(store, want)
+        if p is None:
+            want, p = "Metric", U.METRIC
+        if store.from_name != want or not same_units(p, store.working):
+            store.working = p.copy(level="mine", decimals=dict(p.decimals))
+            store.from_name = want
+    return lines
+
+
+def unique_name(store: "Store", name: str) -> str:
+    """``name``, or "name 2", "name 3" … – one that ``name_problem`` lets pass."""
+    name = clean_name(name) or "Units"
+    if not name_problem(store, name):
+        return name
+    for i in range(2, 1000):
+        cand = f"{name[:NAME_MAX - len(str(i)) - 1]} {i}"
+        if not name_problem(store, cand):
+            return cand
+    return name
+
+
+def copy_to_mine(store: "Store", key: str) -> str:
+    """An organisation preset copied into the user's own as "<name> (copy)"; when it was the one in use, the copy is
+    in use now (with the user's changes on top, so Save works on it). '' or a refusal."""
+    o = next((o for o in store.org if o.key == key), None)
+    if o is None:
+        return f"There is no organisation preset called '{org_name(key)}'"
+    name = unique_name(store, f"{o.preset.name[:33]} (copy)")
+    store.mine.append(o.preset.copy(name=name, level="mine", decimals=dict(o.preset.decimals)))
+    if store.from_name == key:
+        store.from_name, store.chosen = name, True
+    return ""
+
 
 def same_units(a: U.Preset, b: U.Preset) -> bool:
     """Same unit and decimals per kind and the same feet + inches fraction (the name, level, sign and knot aside: the
@@ -87,7 +228,15 @@ def find(store: Store, name: str) -> U.Preset | None:
     for p in store.mine:
         if p.name == name:
             return p
+    if name.startswith(ORG):
+        for o in store.org:
+            if o.key == name:
+                return o.preset
     return None
+
+
+def is_org(name: str) -> bool:
+    return name.startswith(ORG)
 
 
 # ---------------------------------------------------------------------------
@@ -100,7 +249,8 @@ def use(store: Store, name: str) -> str:
     if p is None:
         return f"There is no unit preset called '{name}'"
     store.working = p.copy(level="mine", decimals=dict(p.decimals))
-    store.from_name = p.name
+    store.from_name = name if is_org(name) else p.name
+    store.chosen = True
     return ""
 
 
@@ -109,6 +259,7 @@ def set_unit(store: Store, kind: str, key: str) -> str:
         return f"'{kind}' is not a kind of measurement"
     if key not in U.KINDS[kind]:
         return f"'{key}' is not a unit of {U.TITLES[kind].lower()}"
+    store.chosen = True
     if store.working.units.get(kind) != key:
         store.working.units[kind] = key
         store.working.decimals.pop(kind, None)       # another unit has its own standard decimals
@@ -119,6 +270,7 @@ def set_decimals(store: Store, kind: str, n: int) -> str:
     if kind not in U.KINDS:
         return f"'{kind}' is not a kind of measurement"
     n = max(0, min(6, int(n)))
+    store.chosen = True
     if n == store.working.unit(kind).decimals:
         store.working.decimals.pop(kind, None)
     else:
@@ -130,6 +282,7 @@ def set_fraction(store: Store, n: int) -> str:
     if n not in U.FRACTIONS:
         return f"1/{n} is not a fraction this app writes (1/16, 1/32 or 1/64)"
     store.working.fraction = int(n)
+    store.chosen = True
     return ""
 
 
@@ -157,12 +310,16 @@ def save_as(store: Store, name: str) -> str:
     name = clean_name(name)
     store.mine.append(store.working.copy(name=name, level="mine", decimals=dict(store.working.decimals)))
     store.from_name = name
+    store.chosen = True
     return ""
 
 
 def save(store: Store) -> str:
     """Put the working set into the own preset it came from (a built-in one: say so – that is Save as…)."""
     src = store.source()
+    if is_org(store.from_name) and src is not None:
+        return (f"'{src.name}' is your organisation's preset and stays as it is: Copy to mine first, then change and "
+                "save your copy")
     if src is None or src.level != "mine" or src not in store.mine:
         return "Metric and Imperial stay as they are: use Save as… to keep your changes under a name of your own"
     i = store.mine.index(src)
@@ -225,7 +382,10 @@ def blender_units(preset: U.Preset) -> dict:
 
 def to_data(store: Store) -> dict:
     data: dict = {"format": FORMAT, "version": VERSION}
-    if not (store.from_name == "Metric" and not store.changed()):
+    plain = store.from_name == "Metric" and not store.changed()
+    if store.chosen and not (plain and not store.org_standard):
+        # task 0536c: a user who chose keeps his choice over the organisation's standard – Metric too, when there is
+        # a standard to differ from (without one, plain Metric is a new user's start: no file)
         data["working"] = store.working.to_dict()
         data["from"] = store.from_name
     if store.decimal in U.SIGNS:
@@ -255,6 +415,7 @@ def from_data(data) -> Store:
     if isinstance(data.get("working"), dict):
         st.working, notes = U.from_dict(data["working"])
         st.working.level = "mine"
+        st.chosen = True
         st.notes += [n for n in notes if not n.startswith(f"'{st.working.name}': no unit for")]
     if isinstance(data.get("from"), str):
         st.from_name = data["from"]
@@ -275,8 +436,8 @@ def from_data(data) -> Store:
         st.mine.append(p)
     if isinstance(data.get("tip"), str):
         st.tip = data["tip"]
-    if st.from_name and find(st, st.from_name) is None:
-        st.from_name = ""
+    if st.from_name and not is_org(st.from_name) and find(st, st.from_name) is None:
+        st.from_name = ""            # (an organisation preset is checked when the set-ups are handed over: set_org)
     return st
 
 
@@ -357,6 +518,8 @@ def output_label(text) -> str:
     if data is None:
         return "As my units"
     p, _notes = U.from_dict(data)
+    if p.name != "Unnamed":                         # task 0536c: "US site" stays "US site" even if it equals Imperial
+        return p.name
     for b in U.BUILTIN:
         if same_units(b, p):
             return b.name

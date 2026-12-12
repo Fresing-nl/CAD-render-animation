@@ -260,10 +260,12 @@ def outline(points2d) -> list:
     p = p[np.isfinite(p).all(axis=1)]
     if len(p) == 0:
         return []
-    if len(p) > DIRECTIONS:
-        a = np.linspace(0.0, 2.0 * math.pi, DIRECTIONS, endpoint=False)
-        d = np.stack([np.cos(a), np.sin(a)])
-        p = p[np.unique(np.argmax(p @ d, axis=0))]
+    if len(p) > DIRECTIONS:                          # task 0661: a direction per row – its furthest point read in one
+        a = np.linspace(0.0, 2.0 * math.pi, DIRECTIONS, endpoint=False)   # pass (the same points, ~20 x faster)
+        d = np.stack([np.cos(a), np.sin(a)], axis=1)
+        step = max(1, (1 << 22) // len(p))
+        idx = np.concatenate([np.argmax(d[i:i + step] @ p.T, axis=1) for i in range(0, DIRECTIONS, step)])
+        p = p[np.unique(idx)]
     pts = sorted({(float(x), float(y)) for x, y in p})
     if len(pts) <= 2:
         return pts
@@ -797,3 +799,219 @@ def draw_pdf(page, drawing: Drawing, box, scale_bar: bool = True) -> tuple:
         page.text(bx + bar * f, by + 2.2, length_text(bar, "m").replace(".00", ""), 6.0, align="center")
         page.text(bx + bar * f + 6.0, by + 0.1, f"1:{drawing.scale}", 7.0, bold=True)
     return to
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0612: a multi-crane lift at one event – two or three cranes, the load on all their hooks
+
+@dataclass
+class MultiStep:
+    """One moment of a multi-crane lift (an event of the master slider), world metres (z up): one ``Step`` per crane
+    (its title = the crane's name; its groups the crane's own parts, its hook, sheave, slew and ground), the load's
+    and its rigging's outlines, the legs from each hook to its lift points, and each crane's centre lines (boom, rope,
+    hook block – ``core.lifting_multi.Crane.segments``) the distance between the cranes is measured on."""
+
+    title: str = "Event"
+    at: float = 0.0                                   # the slider %
+    cranes: list = field(default_factory=list)        # [Step] one per crane
+    load: list = field(default_factory=list)          # [Group] kind "load" / "rigging"
+    legs: list = field(default_factory=list)          # [(crane, top (x, y, z), bottom (x, y, z))]
+    segments: dict = field(default_factory=dict)      # {crane: [(part, p (x, y, z), q (x, y, z))]}
+
+
+def _closest(p1, q1, p2, q2) -> tuple:
+    """The two nearest points of segments p1-q1 and p2-q2 (3-D) and their distance."""
+    p1, q1, p2, q2 = (np.asarray(x, float) for x in (p1, q1, p2, q2))
+    d1, d2, r = q1 - p1, q2 - p2, p1 - p2
+    a, e, f = float(d1 @ d1), float(d2 @ d2), float(d2 @ r)
+    if a < 1e-12 and e < 1e-12:
+        s = t = 0.0
+    elif a < 1e-12:
+        s, t = 0.0, min(max(f / e, 0.0), 1.0)
+    else:
+        c = float(d1 @ r)
+        if e < 1e-12:
+            t, s = 0.0, min(max(-c / a, 0.0), 1.0)
+        else:
+            b = float(d1 @ d2)
+            den = a * e - b * b
+            s = min(max((b * f - c * e) / den, 0.0), 1.0) if den > 1e-12 else 0.0
+            t = (b * s + f) / e
+            if t < 0.0:
+                t, s = 0.0, min(max(-c / a, 0.0), 1.0)
+            elif t > 1.0:
+                t, s = 1.0, min(max((b - c) / a, 0.0), 1.0)
+    pa, pb = p1 + d1 * s, p2 + d2 * t
+    return pa, pb, float(np.linalg.norm(pa - pb))
+
+
+def multi_apart(ms: MultiStep) -> dict | None:
+    """The least distance between two cranes' centre lines at ``ms``: {"m", "a", "b", "part_a", "part_b", "pa", "pb"}
+    (the two nearest points, world m), or None with fewer than two cranes."""
+    keys = list(ms.segments)
+    best = None
+    for i, ka in enumerate(keys):
+        for kb in keys[i + 1:]:
+            for na, p1, q1 in ms.segments[ka]:
+                for nb, p2, q2 in ms.segments[kb]:
+                    pa, pb, d = _closest(p1, q1, p2, q2)
+                    if best is None or d < best["m"]:
+                        best = {"m": d, "a": ka, "b": kb, "part_a": na, "part_b": nb, "pa": tuple(map(float, pa)),
+                                "pb": tuple(map(float, pb))}
+    return best
+
+
+def multi_measures(ms: MultiStep) -> dict:
+    """What a multi-crane drawing measures: per crane its radius and hook height (``measures``), the distance between
+    the cranes."""
+    return {"title": ms.title, "at": ms.at, "cranes": {s.title: measures(s) for s in ms.cranes},
+            "apart": multi_apart(ms)}
+
+
+def _multi_origin(ms: MultiStep) -> np.ndarray:
+    return np.mean([np.asarray(s.slew, float)[:2] for s in ms.cranes], axis=0) if ms.cranes else np.zeros(2)
+
+
+def _apart_words(ap: dict, units: str) -> str:
+    return (f"{length_text(ap['m'], units)} between {ap['a']}'s {ap['part_a']} and {ap['b']}'s {ap['part_b']}")
+
+
+def _multi_plan(ms: MultiStep, scale: int, units: str) -> Drawing:
+    k = scale / 1000.0
+    o = _multi_origin(ms)
+    mm = multi_measures(ms)
+    dr = Drawing("plan", f"{ms.title} – plan view", scale=scale, origin=tuple(map(float, o)), measures=mm)
+    E = dr.ents
+
+    def xy(p):
+        return tuple(map(float, np.asarray(p, float)[:2] - o))
+
+    order = {kd: i for i, kd in enumerate(CRANE_KINDS)}
+    for st in ms.cranes:
+        for g in sorted(st.groups, key=lambda g: order.get(g.kind, 99)):
+            ol = outline(_pts(g)[:, :2] - o)
+            if len(ol) >= 3:
+                E.append(Ent("poly", "CRANE", tuple(ol), name=f"{st.title} {g.kind}"))
+        s = xy(st.slew)
+        E.append(Ent("line", "NOTES", ((s[0] - 3 * k, s[1]), (s[0] + 3 * k, s[1])), name=f"{st.title} slew axis"))
+        E.append(Ent("line", "NOTES", ((s[0], s[1] - 3 * k), (s[0], s[1] + 3 * k)), name=f"{st.title} slew axis"))
+        hk = xy(st.hook)
+        E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name=f"{st.title} hook"))
+        d = np.asarray(hk) - np.asarray(s)
+        L = float(np.linalg.norm(d))
+        u = d / L if L > 1e-9 else np.array([1.0, 0.0])
+        lab = np.asarray(s) - u * 4 * k
+        E.append(Ent("text", "CRANE", (tuple(map(float, lab)),), text=st.title, h=TITLE * k, align="center",
+                     name=f"{st.title} name"))
+        m = mm["cranes"][st.title]
+        if m["radius"] > 1e-3:
+            nrm = np.array([-u[1], u[0]])
+            dr.dims.append(Dim(f"{st.title} radius", s, hk, tuple(map(float, (np.asarray(s) + np.asarray(hk)) / 2
+                                                                         + nrm * ROW * k)),
+                               m["radius"], f"{st.title}: radius {length_text(m['radius'], units)}"))
+    for g in ms.load:
+        ol = outline(_pts(g)[:, :2] - o)
+        if len(ol) >= 3:
+            E.append(Ent("poly", "LOAD", tuple(ol), fill=g.kind == "load", name=g.kind))
+    for crane, top, bot in ms.legs:
+        E.append(Ent("line", "LOAD", (xy(top), xy(bot)), name=f"{crane} leg"))
+    ap = mm["apart"]
+    if ap is not None:
+        a, b = np.asarray(xy(ap["pa"])), np.asarray(xy(ap["pb"]))
+        if np.linalg.norm(b - a) > 1e-6:
+            dr.dims.append(Dim("between the cranes", tuple(a), tuple(b), tuple((a + b) / 2), ap["m"],
+                               f"apart {length_text(ap['m'], units)}"))
+        else:
+            E.append(Ent("circle", "DIMENSIONS", (tuple(a),), r=max(ap["m"], 1.0 * k), ltype="DASHED",
+                         name="between the cranes"))
+            E.append(Ent("text", "DIMENSIONS", ((a[0] + 1.5 * k, a[1] + 1.5 * k),), text="apart " +
+                         _apart_words(ap, units), h=DIM_TEXT * k, name="between the cranes"))
+    declutter(E)
+    _north(dr, k)
+    return dr
+
+
+def multi_axis(ms: MultiStep) -> np.ndarray:
+    """The side view's direction on the ground (unit x, y): from the first crane's slew axis to the second's (with
+    one crane: its boom's heading)."""
+    if len(ms.cranes) >= 2:
+        d = np.asarray(ms.cranes[1].slew, float)[:2] - np.asarray(ms.cranes[0].slew, float)[:2]
+        if np.linalg.norm(d) > 1e-6:
+            return d / np.linalg.norm(d)
+    return heading_of(ms.cranes[0]) if ms.cranes else np.array([1.0, 0.0])
+
+
+def _multi_side(ms: MultiStep, scale: int, units: str) -> Drawing:
+    k = scale / 1000.0
+    o = _multi_origin(ms)
+    h = multi_axis(ms)
+    g0 = min(float(s.ground) for s in ms.cranes) if ms.cranes else 0.0
+    mm = multi_measures(ms)
+    dr = Drawing("side", f"{ms.title} – side view", scale=scale, origin=tuple(map(float, o)), measures=mm)
+    E = dr.ents
+
+    def sz(p):
+        p = np.asarray(p, float).reshape(-1, 3)
+        return np.stack([(p[:, :2] - o) @ h, p[:, 2] - g0], axis=1)
+
+    allx = [0.0]
+    order = {kd: i for i, kd in enumerate(CRANE_KINDS)}
+    for st in ms.cranes:
+        for g in sorted(st.groups, key=lambda g: order.get(g.kind, 99)):
+            ol = outline(sz(_pts(g)))
+            if len(ol) >= 3:
+                E.append(Ent("poly", "CRANE", tuple(ol), name=f"{st.title} {g.kind}"))
+                allx += [p[0] for p in ol]
+        hk = tuple(map(float, sz(st.hook)[0]))
+        if st.sheave is not None:
+            E.append(Ent("line", "LOAD", (tuple(map(float, sz(st.sheave)[0])), hk), name=f"{st.title} hoist rope"))
+        E.append(Ent("circle", "LOAD", (hk,), r=1.0 * k, name=f"{st.title} hook"))
+        sx = float(sz((*np.asarray(st.slew, float)[:2], g0))[0][0])
+        allx.append(sx)
+        m = mm["cranes"][st.title]
+        top = max([m["tip_height"] or 0.0, hk[1]]) + 6 * k
+        E.append(Ent("line", "NOTES", ((sx, -4 * k), (sx, top)), ltype="CENTER", name=f"{st.title} slew axis"))
+        E.append(Ent("text", "CRANE", ((sx, top + 1.0 * k),), text=st.title, h=TITLE * k, align="center",
+                     name=f"{st.title} name"))
+    for g in ms.load:
+        ol = outline(sz(_pts(g)))
+        if len(ol) >= 3:
+            E.append(Ent("poly", "LOAD", tuple(ol), fill=g.kind == "load", name=g.kind))
+            allx += [p[0] for p in ol]
+    for crane, top, bot in ms.legs:
+        E.append(Ent("line", "LOAD", (tuple(map(float, sz(top)[0])), tuple(map(float, sz(bot)[0]))),
+                     name=f"{crane} leg"))
+    lo_x, hi_x = min(allx) - 8 * k, max(allx) + 8 * k
+    E.append(Ent("line", "NOTES", ((lo_x, 0.0), (hi_x, 0.0)), name="ground"))
+    for i in range(int((hi_x - lo_x) / (4 * k))):
+        x = lo_x + (i + 0.5) * 4 * k
+        E.append(Ent("line", "NOTES", ((x, 0.0), (x - 2 * k, -2 * k)), name="ground"))
+    for i, st in enumerate(ms.cranes):            # hook heights, the first crane's on the left, the others' on the right
+        m = mm["cranes"][st.title]
+        hk = sz(st.hook)[0]
+        left = i == 0 and len(ms.cranes) > 1
+        x = lo_x if left else hi_x + ROW * k * max(0, i - 1)
+        dr.dims.append(Dim(f"{st.title} hook height", (float(hk[0]), 0.0), tuple(map(float, hk)), (x, 0.0),
+                           m["hook_height"], f"{st.title}: hook {length_text(m['hook_height'], units)}",
+                           along=(0.0, 1.0)))
+    ap = mm["apart"]
+    if ap is not None:
+        a, b = sz(ap["pa"])[0], sz(ap["pb"])[0]
+        if np.linalg.norm(b - a) > 1e-6:
+            seen = float(np.linalg.norm(b - a))
+            words = f"apart {length_text(ap['m'], units)}" + (" (3D)" if ap["m"] > seen * 1.02 + 1e-3 else "")
+            dr.dims.append(Dim("between the cranes", tuple(map(float, a)), tuple(map(float, b)),
+                               tuple(map(float, (a + b) / 2)), ap["m"], words))
+    return dr
+
+
+def multi_plan_view(ms: MultiStep, box=(200.0, 150.0), units: str = "m") -> Drawing:
+    """The plan view of a multi-crane lift at one event: every crane, the load on its legs, each crane's radius and the
+    distance between the cranes; its scale picked for a paper box ``box`` (mm)."""
+    return _settle(lambda sc: _multi_plan(ms, sc, units), box, units)
+
+
+def multi_side_view(ms: MultiStep, box=(200.0, 150.0), units: str = "m") -> Drawing:
+    """The side view along the line between the first two cranes: their booms, ropes and hook heights, the load and
+    the distance between the cranes ("(3D)" when the view shows it shorter than it is)."""
+    return _settle(lambda sc: _multi_side(ms, sc, units), box, units)

@@ -74,6 +74,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import units_text as ut
+
 COS30 = math.cos(math.radians(30.0))
 SPIRAL_MAX = math.radians(10.0)     # rad: a carousel spiral piece turns at most this much …
 SPIRAL_SHARE = 0.0025               # … and at most SPIRAL_SHARE * pi * r / d (the radius changes by 0.125 %)
@@ -171,16 +173,16 @@ def _check(spool: Spool) -> None:
             bad("The drum is narrower between its flanges than one rope.")
         # task 0489 (0486 F3, F7): numbers that would wind turns into each other or through the drum
         if pitch < spool.d * (1.0 - 1e-9):
-            bad(f"The groove's pitch ({pitch * 1000:.1f} mm) is smaller than the rope ({spool.d * 1000:.1f} mm): "
+            bad(f"The groove's pitch ({ut.mm(pitch, 1)}) is smaller than the rope ({ut.mm(spool.d, 1)}): "
                 "the turns would lie inside each other. Make the pitch at least the rope's diameter.")
         if pitch > spool.a_hi - spool.a_lo + _TINY:
-            bad(f"The groove's pitch ({pitch * 1000:.1f} mm) is wider than the drum between its flanges "
-                f"({(spool.a_hi - spool.a_lo) * 1000:.1f} mm): not one whole turn fits.")
+            bad(f"The groove's pitch ({ut.mm(pitch, 1)}) is wider than the drum between its flanges "
+                f"({ut.mm(spool.a_hi - spool.a_lo, 1)}): not one whole turn fits.")
         if spool.r1 <= 0.0:
             bad("The rope's first layer must lie outside the axis.")
         if spool.r1 < spool.d / 2.0 * (1.0 - 1e-9):
-            bad(f"The rope's first layer lies {spool.r1 * 1000:.1f} mm from the axis, less than half the rope "
-                f"({spool.d * 500:.1f} mm): the rope would run through the axis. The first layer's radius is the "
+            bad(f"The rope's first layer lies {ut.mm(spool.r1, 1)} from the axis, less than half the rope "
+                f"({ut.mm(spool.d / 2.0, 1)}): the rope would run through the axis. The first layer's radius is the "
                 "drum's barrel radius plus half the rope.")
         if spool.r1 > spool.r_max:
             bad("The drum's first layer already lies beyond the largest radius allowed.")

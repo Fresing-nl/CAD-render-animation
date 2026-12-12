@@ -405,7 +405,80 @@ floor function as the one-click halls (one look, not two); worn walkway markings
 3. Pictures: the hall from inside at eye height, the machine's feet at 1 m, a door's threshold; ≤ 1.3 ×.
 
 ### Done when
-- [ ] the map + floors + markings; 0637's halls unchanged (test + picture); numbers ≤ 1.3 ×; merged with a version
+- [x] the map + floors + markings; 0637's halls unchanged (test + picture); numbers ≤ 1.3 ×; merged with a version
+
+### Report (0621e)
+
+**What changed**
+- `core/floor_wear.py` (additive): `wear_map(ws, cell=0.25, seed)` → `WearMap` (h × w × 4, 0 … 1: traffic, dust,
+  spill, across) from the workshop's own doors and rooms – a lane from every door a truck or a person uses (roller /
+  sectional / gate 1.0, double 0.55, door 0.3; none from a window), most worn just inside the door and spreading in, on
+  both sides of a door between two rooms; an aisle along the long side of each room a truck door opens into; dust along
+  every wall of every room (both sides of an office standing in a hall – its own floor masked out of the hall's lanes);
+  seeded stains near the walls and the columns, never in a lane; `across` = metres from the middle of the nearest truck
+  lane (the tyre marks follow it). `WearMap.at` reads it as the picture is read. The halls' `traffic` / `stains`
+  untouched. Example workshop: 168 × 96 cells, ~25 ms.
+- `blender/floor_looks.py` (additive – new keyword arguments with defaults, new branches only taken with a map):
+  `used_floor(…, wear_map=, dirt=)`, `worn_line(…, wear_map=)`, `fields(…, wear_map=)`; `map_nodes` (the picture
+  `FR_ws floor wear` + the floor object's `fr_wm_a` / `fr_wm_b` = where it lies), `map_traffic`, `_map_marks` (the
+  halls' tyre track along the truck lanes), `set_map` (writes the pixels, packs the picture – ~12 kB in the project);
+  in map mode: grime in the lanes and cloudy patches, dirt at the doors, saw-cut joints 5.5 mm instead of 4, no
+  clear-coat lobe (cost, below). `_joints(…, width=)` keeps 0.004 as its default. **The halls' node trees are node for
+  node what 0.2.475 made** (a hash over all 2,217 nodes, settings, values and links – `test_maker_looks_floors.py`),
+  and the factory hall renders pixel for pixel the same before / after (`img/0621e/hall_0637_factory_same_before_after.jpg`;
+  ImageMagick: 0 pixels differ).
+- `blender/maker_looks_floors.py`: `floor` = `used_floor` in the look's colour × 0.85 (coating for the epoxies, bare
+  concrete), its traffic from the map, `WEAR` / `DIRT` by the weather (New 0.3 / 0.2, Used 1.0 / 1.0, Old 1.4 / 1.25);
+  `marking` = `worn_line` on the same map; `after` in `maker_workshop.AFTER` makes the map again whenever a build or
+  change touches floors, walls, openings or roofs (13 ms for a moved door) and tells the floor objects where it lies.
+- `blender/maker_looks.py`: two lines in `hook()` / `unregister()` that hook the floors' `after` (0621a's file; no
+  other change).
+- `tasks/0621/look_sheet.py` (additive): cameras `floor_eye`, `floor_feet`, `floor_door`, a grey machine block on four
+  feet, the wear map made for the floors.
+- `tools/colour_inventory.py`: a row for `floor_looks.py` (its picture is numbers – out of scope).
+- `tests/data/compat/fields.json`: `fr_wm_a`, `fr_wm_b` derived (only these two added).
+- Tests: `tests/test_floor_wear_map.py` (11, no Blender: a lane from every door, none from a window – a roller door
+  there brings one –, the most wear inside a truck door, both sides of a door between rooms, dust along every wall,
+  spills never in a lane, same seed = same map, a room inside a room, no corners = no map, 0637's formula unchanged);
+  `tests/test_maker_looks_floors.py` (6, bpy: the halls' node trees hash as before, a workshop's floor is 0637's
+  function reading the packed map, a moved door moves its lane, **a render of the map's nodes from above matches
+  `WearMap.at`** (median difference under 0.01, 95th percentile under 0.08), New · Used · Old and the markings build, the map survives save + reopen).
+
+**Measured** (`look_sheet.py --time --sets hall,brick,metal,concrete,shed --cams in,in_shop,floor_eye --res 480
+--samples 32 --repeat 3`, web machine 4 cores Intel Xeon 2.3 GHz, Cycles CPU; × plain colours, with the gate; the
+walls / roofs / doors still 0621a's stubs):
+
+| set (floors hall · shop) | in | in_shop | floor_eye |
+| --- | --- | --- | --- |
+| hall (concrete · epoxy) | 1.02 | 1.15 | 1.29 |
+| brick (epoxy · green epoxy) | 1.26 | 1.23 | 1.29 |
+| metal (concrete · epoxy) | 1.22 | 1.04 | 1.23 |
+| concrete (concrete · concrete) | 1.04 | 1.07 | 1.09 |
+| shed (concrete · concrete) | 1.31 | 1.25 | 1.30 |
+
+With 0637's clear-coat lobe on the epoxy the brick set was 1.36–1.57 ×: in map mode the coat is left out (the epoxy's
+gloss is its own roughness 0.12–0.3). The shed's 1.30–1.31 has the same floor as the concrete set's 1.04–1.09: the
+noise between runs on this machine is about ±0.15 inside.
+Pictures (`tasks/0621/img/0621e/`, 2560 × 1440, 64 samples, denoised, 373–401 s each on the 4-core web machine):
+`hall_floor_eye.jpg` (the hall at eye height), `hall_floor_feet.jpg` (a machine's feet from 1 m), `hall_floor_door.jpg`
+(the roller door's threshold from inside), `brick_in_shop.jpg` (green epoxy worn through in the lane from the
+sectional door), 100 % crops `crop_*.jpg`.
+
+**What still does not look real** (my judgement at 100 %): the bare concrete at eye height still reads soft and fairly
+clean – the stains sit near the walls and columns, out of the middle of the hall, and the look_sheet's inside exposure
+(+1.6) lifts the floor towards white; the tyre marks are faint once the lanes are grimy; nothing knows where the
+machine stands (the map has no "machine" – drips round a machine's feet would sell it); the epoxy's worn edge is
+convincing, its unworn part a little too even.
+
+**Runs:** 3 on GitHub, plus lane runs while building. 1st `[full run]` (c81e7341) red: `test_colour_inventory` (my change – the wear map's picture needed a row in `tools/colour_inventory.py`) and `test_lifting_path_app`'s timing on a slow runner (red in 0621a's run too). 2nd `[full run]` (b3a8dfc6) green. Catch-up after the claim (6b81c726, mode full – main brought shared files): one piece red outside the change, `test_lead_bars::test_add_and_its_refusals_word_for_word` (16/16 locally on the merged code) – re-run of that job → green. Then a merge of main's queue-only commits and the fast-forward (329022bc).
+
+**Subagents:** none.
+
+**Open**
+- One wear-map picture per project: two scenes with a workshop each share the floor of the one built last (the
+  materials are shared per key; the map's place is per floor object). A second workshop in one project is not a case
+  today.
+- The machine's place (0620's Place the machine) is not in the map yet – a later round could add drips round it.
 
 ---
 

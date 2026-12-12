@@ -75,6 +75,7 @@ from mathutils import Matrix, Vector
 
 from ..core import catenary as C
 from ..core import paths as P
+from ..core import units_text as ut
 from ..core.words import plural
 from . import build, cable_looks, flex, idprops, joints
 
@@ -239,9 +240,9 @@ def _baked(scene) -> bool:
     return bool(scene.fresing.anim_baked)
 
 
-def _mm(metres: float) -> str:
-    mm = metres * 1000.0
-    return f"{mm:.1f}" if abs(mm) < 10.0 else f"{mm:.0f}"
+def _mmu(metres: float) -> str:
+    """A length in the user's Sizes unit; "12 mm" / "4.5 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(metres, 1 if abs(metres * 1000.0) < 10.0 else 0)
 
 
 # ---------------------------------------------------------------------------
@@ -1883,7 +1884,7 @@ def _notes_of_joints(scene, item, memo: dict) -> list:
                     if off > RATIO_TOL:
                         slightly.append(off)
         if abs(c.gap) > max(GAP_NOTE, 0.02 * item.cad_diameter) and c.kind != "BEND":
-            gap = f"the CAD cable is drawn {_mm(abs(c.gap))} mm {'off' if c.gap > 0.0 else 'into'} it"
+            gap = f"the CAD cable is drawn {_mmu(abs(c.gap))} {'off' if c.gap > 0.0 else 'into'} it"
             note = f"{note}; {gap}" if note else gap
         if note != c.note:
             with _quiet(c):
@@ -1923,7 +1924,7 @@ def _shared_note(item, c, other, memo: dict) -> str:
     except Exception:                           # (a carrier gone: no groove check)
         return note
     if apart < 0.5 * (float(item.diameter) + float(it.diameter)) - 1e-4:
-        note += (f"; the two lie in ONE groove ({_mm(apart)} mm apart): give each cable its own groove (draw it "
+        note += (f"; the two lie in ONE groove ({_mmu(apart)} apart): give each cable its own groove (draw it "
                  "over another groove or sheave)")
     return note
 
@@ -1967,8 +1968,8 @@ def _summary(scene, item, geo: dict) -> list[str]:
     counts = ", ".join(plural(kinds[k], words[k]) for k in ("SHEAVE", "ROLLER", "CHUTE", "BEND", "GRIP")
                        if kinds.get(k))
     name = label(item)
-    notes = [f"Cable '{name}': {counts}; Ø {_mm(item.cad_diameter)} mm, {geo['length']:.2f} m; the path is at most "
-             f"{_mm(geo['deviation'])} mm off the cable as drawn in CAD"]
+    notes = [f"Cable '{name}': {counts}; Ø {_mmu(item.cad_diameter)}, {ut.m(geo['length'], 2)}; the path is at most "
+             f"{_mmu(geo['deviation'])} off the cable as drawn in CAD"]
     made = sum(1 for c in item.contacts if c.made_joint)
     took = sum(1 for c in item.contacts if c.coupled and not c.made_joint)
     mine = [c for c in item.contacts if c.kind in TURNING and c.joint and not c.made_joint and not c.coupled]
@@ -2009,7 +2010,7 @@ def _summary(scene, item, geo: dict) -> list[str]:
     if gaps:
         worst = max(gaps, key=lambda c: abs(c.gap))
         notes.append(f"Cable '{name}': the CAD cable does not lie exactly on {plural(len(gaps), 'contact')} (at most "
-                     f"{_mm(abs(worst.gap))} mm {'off' if worst.gap > 0.0 else 'into'} '{worst.name}'); the app "
+                     f"{_mmu(abs(worst.gap))} {'off' if worst.gap > 0.0 else 'into'} '{worst.name}'); the app "
                      "draws it where CAD drew it")
     return notes
 
@@ -2476,8 +2477,8 @@ def _note(scene, item, res: dict, first) -> list[str]:
             if wide.any():
                 k = int(rows[int(np.argmax(wide))])
                 at = "" if first is None else f" at frame {first + k}"
-                found.append((f"goes {math.degrees(float(wrap[int(np.argmax(wide)), i])):.0f}° round '{c.name}'{at} "
-                              f"(drawn: {math.degrees(float(c.wrap_cad)):.0f}°): check its side and the order of the "
+                found.append((f"goes {ut.deg(math.degrees(float(wrap[int(np.argmax(wide)), i])), 0)} round '{c.name}'{at} "
+                              f"(drawn: {ut.deg(math.degrees(float(c.wrap_cad)), 0)}): check its side and the order of the "
                               "contacts", frame(k)))
         from . import kinds                     # task 0376 row D: not on the CAD model's own sheaves; Ø and D/d
         checked = [i for i, on in enumerate(kinds.mbr_checked(item, wheels)) if on]
@@ -2493,7 +2494,7 @@ def _note(scene, item, res: dict, first) -> list[str]:
             i = checked[j] if j >= 0 else -1
             if i >= 0 and radius < limit - 1e-6:
                 k = int(rows[int(np.argmax(wrap[:, i] >= math.radians(1.0)))])
-                mbr_found = (kinds.mbr_words(item, wheels[i].name, radius, _mm, limit=limit),
+                mbr_found = (kinds.mbr_words(item, wheels[i].name, radius, _mmu, limit=limit),
                              frame(k) if first is not None else 0)
                 if float(item.mbr) > 0.0:
                     found.append(mbr_found)
@@ -2511,7 +2512,7 @@ def _note(scene, item, res: dict, first) -> list[str]:
             limit = _sea_mbr.min_bend(item)
         if kinked and limit > 0.0 and not any("smallest bend" in t for t, _f in found + late):
             c, _w, k = kinked[0]
-            found.append((kinds.mbr_words(item, c.name, 0.0, _mm, limit=limit), frame(k)))
+            found.append((kinds.mbr_words(item, c.name, 0.0, _mmu, limit=limit), frame(k)))
     sea_notes = res.get("sea_notes", ())
     if res.get("sea") is not None:              # only where the cable is shown; a hang-off let go lies (task 0125)
         from . import paths_sea as _sea
@@ -3886,7 +3887,7 @@ def add_contact(scene, item, ob, hit=None) -> int:
         index = next((n for n, c in enumerate(item.contacts) if c.s > s_at), len(item.contacts))
     else:
         if hit_cad is None and float(dist[i]) > seat + 2.0 * cable_r:
-            raise PathError(f"The cable does not reach '{name}': it passes {_mm(float(dist[i]) - seat)} mm from "
+            raise PathError(f"The cable does not reach '{name}': it passes {_mmu(float(dist[i]) - seat)} from "
                             "it. Click the place on it where the cable should lie.")
         row["kind"] = "SHEAVE" if full else "CHUTE"
         hit_dir = None
@@ -4772,9 +4773,9 @@ def status(scene, item) -> tuple[str, str]:
             return f"cannot be kept tight: {why}", "WARN"
         if _keyed(j):
             return f"is not kept tight: an animation step moves its speed '{j.name}'", "WARN"
-        tight = f", the winch pays out {tight_payout(scene, item):.2f} m"
+        tight = f", the winch pays out {ut.m(tight_payout(scene, item), 2)}"
     n = len(item.contacts)
-    return f"{item.length:.2f} m over {plural(n, 'contact')}" + tight + \
+    return f"{ut.m(item.length, 2)} over {plural(n, 'contact')}" + tight + \
         (", a shape per frame" if item.moving and _baked(scene) else ""), "OK"
 
 

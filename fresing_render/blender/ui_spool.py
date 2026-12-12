@@ -6,6 +6,7 @@ import math
 
 import bpy
 
+from ..core import units_text as ut
 from ..core.words import plural
 from . import paths, spool
 from .ui import (MEDIUM, _has_model, _Panel, big_row, fold, gap, header_status, list_rows, missing, split_props,
@@ -113,14 +114,14 @@ class FRESING_PT_spools(_Panel, bpy.types.Panel):
             col.prop(sp, "groove", text="Grooves")
             col.prop(sp, "pitch", text="Groove pitch")
             if sp.pitch <= 0.0:
-                wrap(layout, context, f"Groove pitch 0: the usual {spool.pitch_of(scene, sp) * 1000:.1f} mm "
+                wrap(layout, context, f"Groove pitch 0: the usual {ut.mm(spool.pitch_of(scene, sp), 1)} "
                                       "(the cable's diameter x 1.06)", icon="INFO", inset=12)
             tight = spool.pitch_warning(scene, sp)
             if tight:
                 wrap(layout, context, tight, icon="ERROR", inset=12)
             if sp.fleet_lo or sp.fleet_hi:
-                wrap(layout, context, f"Fleet angle {math.degrees(sp.fleet_lo):.1f}° / "
-                                      f"{math.degrees(sp.fleet_hi):.1f}° at the two flanges", icon="DRIVER_ROTATIONAL_DIFFERENCE",
+                wrap(layout, context, f"Fleet angle {ut.deg(math.degrees(sp.fleet_lo), 1)} / "
+                                      f"{ut.deg(math.degrees(sp.fleet_hi), 1)} at the two flanges", icon="DRIVER_ROTATIONAL_DIFFERENCE",
                      alert=max(sp.fleet_lo, sp.fleet_hi) > sp.fleet_limit + 1e-9)
         layout.prop(sp, "other_side", text="First layer from the rim" if sp.kind == "CAROUSEL"
                     else "First layer from the other flange")

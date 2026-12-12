@@ -6,6 +6,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import EnumProperty, FloatProperty, StringProperty
 
+from ..core import units_text as ut
 from . import paths, paths_riders, paths_sea
 from .ops_flex import _say, selected_parts
 from .ops_paths import _NeedsItem, _NeedsOn, _item, _refuse, _tell
@@ -36,7 +37,7 @@ class FRESING_OT_cable_sea_add(_NeedsOn, bpy.types.Operator):
         if not notes and not item.problem:
             n = paths_sea.numbers(scene, item)
             _say(context, self, f"'{paths.label(item)}' hangs into the sea: it touches the seabed "
-                 f"{n.get('layback', 0.0):.1f} m behind '{_hang_name(item)}'")
+                 f"{ut.m(n.get('layback', 0.0), 1)} behind '{_hang_name(item)}'")
         return {"FINISHED"}
 
 

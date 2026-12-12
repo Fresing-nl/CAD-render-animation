@@ -157,6 +157,15 @@ def test_every_step_with_every_pick_draws():
     assert _P().state_of(sc, ws, "building") == "Full"
 
 
+
+def test_open_the_doors_is_drawn_under_the_openings():
+    """Task 0622d: step 4 draws Open the doors under the list of openings, whatever is picked (greyed by its poll when
+    the workshop has no doors that open – the settings alone are stored here: nothing is built)."""
+    sc = _scene(W.example())
+    sc.fresing.maker.pick = "opening o1"                  # a pick opens its step
+    ops = [i for i, _t, _e in _draw()["ops"]]
+    assert "fresing.maker_open_doors" in ops, ops
+
 def test_one_step_open_and_a_pick_opens_its_step():
     from fresing_render.blender import ui
     ws = W.example()

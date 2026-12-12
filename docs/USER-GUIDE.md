@@ -715,6 +715,16 @@ sizes, places, the camera) follow your unit of sizes (millimetres, or inches wit
 - **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
   the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
 
+<a id="units-organisation"></a>
+**Your company's units.** A company or department can bring its own unit presets in its [set-up file](#locations)
+(e.g. "US site" – imperial, kip). They show in **Fresing > Units ▸** and on the tab under their badge (**Company** or
+**Department**) with a lock: use one as it is, or press **Copy to mine** (the copy icon) to get your own "<name> (copy)"
+that you can change and save. The set-up file can also name a **standard**: as long as you have not chosen yourself,
+you use it (a department's standard before the company's), and a new project's **Units for outputs** start on it. Your
+own choice always wins on your screen. The decimal sign goes the same way: yours, else the department's, else the
+company's, else your PC's Windows setting. When the set-up file is removed while you use one of its presets, your
+units stay as they were – kept as your own preset "<name> (kept)", and the app says so once.
+
 Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
 projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
 compared; the PC check's report says "numbers in metric".
@@ -938,6 +948,15 @@ changed on the network is updated by itself at the next start, with one line "Co
 file (so a colleague without the network share gets the logos or rule sets too). Saved over a file of the same
 set-up, its version goes up by itself. **Edit this set-up file…** does the same on a set-up in use and writes it back
 where it lies – only when Windows lets you write there.
+
+<a id="setup-units"></a>
+**Units in a set-up file.** The **Units** row of the same dialog: tick which of your own [unit
+presets](#units-organisation) go in (editing a set-up, its own presets are ticked already), pick the **Standard units**
+(Not set, Metric, Imperial or one of the presets – it goes in by itself) and the **Decimal sign** (Not set, comma or
+point). Everyone who uses the set-up gets the presets read-only, with its badge; whoever has not chosen his own units
+uses the standard and the sign. In the file it is the block `"units": {"presets": [...], "standard": "US site",
+"decimal": ","}`; a preset with a unit this version does not know is left out and named under the set-up, never the
+whole file.
 
 <a id="setup-assets"></a>
 **Assets in a set-up file.** Two more ticks: **My libraries by address** puts your [libraries by
@@ -6153,7 +6172,34 @@ press **Add a …**, then click the wall in the view: it goes where you click, i
 walls and under the eaves (if it does not fit, it says why at the click). **Doors from layer…** reads the doors of a
 door layer of your DXF: a door line along a wall, or a door leaf drawn across it (with its swing arc), becomes an
 opening of its width. The openings are listed; a click on one shows its place along the wall, width, height, sill and
-side. The doors stand still for now (doors that open come with a later update).
+side. Every door opens (below); a window stands still.
+
+<a id="maker-doors"></a>
+<img src="img/maker_doors.jpg" alt="The example workshop from outside its front wall: the roller door's curtain rolled up at the top, the personnel door open, the sectional door's panels up under the roof">
+
+**Doors that open.** Every door of the workshop opens: a **roller door** winds its curtain onto a roll at the top, a **sectional door** runs
+its panels up its tracks and lies them level under the roof, a **personnel door**, a **double door** and a swinging
+**gate** turn on their hinges, a sliding gate runs along its rail. Each is a small model of its own ("Workshop doors"
+in 2 Structure) with one joint, so it moves like any joint of your machine – in 4 Motion > Joints, in a lead motion
+and in an animation. It is scenery: the clash check, Sort parts into groups, Looks and Place the machine leave it alone.
+A door moves and changes size with its opening; a change of the wall or the opening keeps its joint, its name and how
+far it is open.
+
+In **4 Doors and windows**, pick a door; its rows:
+
+- **Open** – drag it and the door opens (0 = shut, 1 = fully open); only the door moves, nothing is built again.
+- **Hinges** – a single door or a sliding gate: on the left or the right.
+- **Gate** – a gate swings on hinges or slides along a rail.
+- **Opens to** – how far a hinged door or gate can open, 30–180°.
+- **Roll** – a roller door's roll shows at the top, or sits in a box.
+
+A row that is not used by the picked door is greyed. Changing the **Kind** (a roller door into a sectional door), the
+hinges or the gate makes the door again; its joint keeps its name, and a lead motion that opened it still does.
+
+**Open the doors** (under the list of openings) makes one lead motion, "Open the doors", that opens every door one
+after the other: drag its slider under **Lead motions** in the top bar, or add it to an animation as a Lead motion step
+and press Build & play. Press it again after adding or changing doors: the same lead motion is made up to date.
+A file with "Auto Run Python Scripts" off plays the doors as well.
 
 <a id="workshop-machine"></a>
 ### Workshop: place the machine
@@ -6576,6 +6622,24 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 **Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+
+<a id="screens"></a>
+#### Screens
+
+A video playing on a display of your machine – an HMI panel, a control desk, a monitor – in the view and in renders.
+In **5 Scene & Render > Screens** press **Add screen…** and click a flat face of a part: the screen is made as large as
+fits on that face (16:9, upright, clear of holes) and plays its video from the start of the animation. A round face is
+refused ("Screens go on flat faces"). On a part used several times the screen goes on every copy; tick **Only this
+copy** first for one copy only.
+
+The list shows every screen of the project; click one to open its settings below it: its video, **Shape** (16:9,
+16:10, 4:3, 21:9 or your own) with the turn button for a portrait screen, **Fit** (black bars, fill or stretch),
+**Glass** (matt, glossy, film, rugged cover glass, dark tint or bare), **Brightness**, what it shows **At the start**
+(the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
+video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
+
+After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
+update's report: press **Place again** and click a flat face of its part.
 
 <a id="overhead-crane"></a>
 ### Overhead crane
@@ -8651,6 +8715,39 @@ A set with a spreader and legs beside it (two paths to the hook) cannot be put o
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
 
+<a id="lifting-wrap"></a>
+#### Slings round a part (choke, basket)
+
+<img src="img/gear_wrap.png" alt="The Lifting gear window with two slings round a pipe: the set on the canvas ends in two nodes 'A · choke · picked' and 'B · choke · picked', the pipe on the right with both slings choked round it and running up to the hook">
+
+A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** instead. In the Lifting gear window:
+
+1. **Start from the card** *Sling round a part* or *2 slings round a part* (or drop **Round a part** from the strip's
+   group *Ends* under a round sling, web sling or chain). Each sling ends in a node **Round a part**, named A, B …
+   The card's round slings are 2 t and 3 m long.
+2. **Click the part** in the load's view (right). The cut through the part under the mouse lights up as a ring with a
+   faint disc of its plane; a click puts the selected sling – or the next one without a spot – there ("Sling A: round
+   PIPE, choke – Put on the load to see it"). Each click is one undo step. Only parts of the load can be clicked: a
+   click on the saddles under it says "Not the load …".
+3. **The end's settings** under the canvas (select its node): **Choke** or **Basket**, **Once** or **Twice** round the
+   part, **Turn the plane** ‹ 15° › (the sling square to the part is 0°), the **Choke point** towards the hook or where
+   you put it, **Pads on the edges**, **Over the balance point** (moves the spot along the part until the load hangs
+   level) and **Pick the spot again**.
+4. **Put on the load** draws the slings round the part as they would lie – the choke's eye pulled tight, the sling
+   following the part's own shape – and says what it found: the rating in the hitch (a choke carries 0.8 × the sling's
+   WLL, less below a choke angle of 120°), the tilt, sharp edges without pads, a sling leaning far along the part
+   (a choke pulled askew: amber above 20° – put the spots closer together; with the card's 3 m slings two chokes on
+   a large pipe lean more than that, as a real 3 m sling would). Only a red line stops it.
+5. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the load on the crane by these slings: Rigging lists a row
+   per sling ("Sling A round PIPE – choke 121°, 1.60 t") and one C4 row for the slings, the lift path plays with them,
+   and the plan's gear list names each sling with its hitch and factor.
+
+<img src="img/gear_wrap_crop.jpg" alt="A pipe hung on two green round slings, each choked once round it">
+
+After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
+is amber ("pick the spot again"), a part that left the model red. For now a set has either lifting points or slings
+round a part (not both), and slings round a part hang from the hook, not from a spreader's hooks – the words say so.
+
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
 
@@ -8838,6 +8935,16 @@ against the real crane or ground: the lift must be checked and approved by a com
   pieces – coloured by the **ground pressure** under them at the frame shown: green, amber, red against the allowable
   pressure entered under Lift path & checks (grey when none is entered). The panel names the most loaded one.
 
+<a id="lifting-ground-button"></a>
+**The button in the 3D view's header.** The drawing on the ground – the exclusion zone, the outlines, the reach rings
+and the footprint – is turned on and off with the **grid button** in the 3D view's header, beside *Show the whole
+model*. It shows only in a project with a crane and is **off** in every project until you press it (the same button
+sits under **On the ground** in this panel). While it is off nothing of the drawing is worked out, so moving the crane
+costs nothing extra; the four ticks under **On the ground** choose what it draws (greyed while it is off). The bar
+beside the hook (crane use, "no chart", "set-up: red") is not part of it: it always shows. Dragging a joint, the slew
+or a lead-motion slider stays smooth with the drawing on, also next to a big model: the drawing follows the crane a few
+times a second, and what stands round the crane is looked at again once the crane has stood still for a moment.
+
 The rings, the zone and the footprint – like the CoG symbol and the outlines – are drawn in the 3D view, also when
 you look **through the camera** (Numpad 0), so you can frame a picture with them; they are never in a render. Untick
 any of them. They show where the Lifting plan's load shows.
@@ -8905,6 +9012,34 @@ seen from above and from the side, one per joint (a boom section, the counterwei
 <img src="img/lifting_plan_sheet.png" alt="A step page of the printed lift plan: plan view and side view of the AT-40 lifting the pump skid, measured, with the title block">
 
 <img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
+
+<a id="lifting-multi-sheets"></a>
+#### Multi-crane lift (tandem lift): plan sheets
+
+For a load in a **multi-crane lift** (two or three cranes on one slider, Lead motions), the same two buttons make the
+plan of the whole lift. Choose the load in 3 Lifting > Loads; the panel then says "Multi-crane lift “<name>”: one sheet
+per crane + the combined sheet, and the drawings at each event."
+
+- **Plan sheet (PDF)…** writes **one sheet per crane** and **one combined sheet**, each a PDF of its own next to the
+  project's outputs ("<project> – multi-lift <lift> – <crane>.pdf" and "… – combined.pdf"), so each crane crew gets
+  its own sheet and the person who directs the lift the combined one.
+- **A crane's sheet:** "Crane k of n", its crane and chart, its **share of the load** along the slider 0–100 %, its
+  **use of the chart** with the **tandem limit** as a red dashed line – the curve turns red where it goes above it –
+  and "entered by <name>", its **rope off plumb** against its limit, and a table of each check's **worst moment**
+  (where on the slider, between which events, its share, use, rope angle and distance to the other cranes). The
+  events show as ticks under the names you gave them. When no tandem limit is entered for that crane the sheet says
+  **not entered** in red and "This sheet cannot be signed: no tandem limit is entered for <crane>."
+- **The combined sheet:** the lift's slider with its events, **every crane's share on one chart**, the **hand-over
+  band** shaded (where 10 cm of hook moves tonnes) with its warning in words, the **distance between the cranes** with
+  its smallest value and the entered minimum, an events table (each crane's share and use at each event), "A
+  multi-crane lift is a planned, directed lift: name the person who directs it." and **Lift directed by: ____**, and
+  the sign-off boxes. Then **one page per event**: a plan view (north up) and a side view along the line between the
+  cranes, drawn to scale, with each crane's radius and hook height and the nearest distance between the two cranes.
+- **Drawings (DXF)…** writes the same two views per event as DXF files ("multi-lift <lift> – 01 <event> – plan
+  view.dxf" …) into the lift drawings folder, with the single lift's layers.
+
+Nothing is written into the project. Shares come from statics with the ropes where the plan places them; the sheets
+quote no standard – they say what the app worked out and what was entered.
 
 <a id="lifting-own-crane"></a>
 ### Set up your own crane
@@ -9509,6 +9644,14 @@ with yet. A *slow* or *failed* step is where the app needs work; the lead turns 
 (**turning** in its numbers; **renderer** names the graphics card that drew them). The **Solid view** step times F12
 renders (**F12 pictures/s**), which are much slower than turning the view – do not read it as the view's speed.
 
+**Stress on a whole ship (by hand, about 1 to 1.5 hours, needs 32 GB).** Stress can run on a made-up 130 m work vessel
+of about 100,000 parts instead of the topside: in Windows search type **environment variables**, open **Edit
+environment variables for your account**, click **New…**, name **FRESING_PCCHECK_STRESS_MODEL**, value **ship-100k**
+(or **ship-25k** for a quicker look, about 25,000 parts), **OK**, **OK** – then double-click **PC check (stress)** in the
+app's Tools folder. The ship is made once (a few minutes) and kept for the next run; its runs are compared only with
+earlier ship runs, and a PC with too little free memory gets one line saying so instead of running out. Delete the
+variable again afterwards (same window, **Delete**) to get the normal Stress check back.
+
 **With your own model (optional).** Drag a STEP file onto **PC check (quick)** in the app's Tools folder,
 or in **Fresing > Tools and checks > PC check…** tick **Also test my own STEP file** and pick it (the
 model of the open project is filled in already). The check then also measures your model: import time,
@@ -9524,6 +9667,10 @@ time per frame for **Preview** and **Fast preview (EEVEE)** at HD.
 - **Pictures**: small pictures of the test renders, to see at a glance that they look right.
 - The times are compared with the last runs **on this PC** (they are kept with the app's settings), so
   the first run has nothing to compare with yet.
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): Cycles cannot
+  render on built-in graphics, so the graphics-card steps say **"skipped: built-in graphics only"** and the top of the
+  report says that renders use the processor here. That is not an error – renders are only slower. A PC that **has** a
+  graphics card the app cannot find still shows FAILED, with the driver to update for that card's maker.
 
 **What to send back.** At the bottom, under **For the lead chat**, click **Copy** and paste the text
 into the lead chat. It holds numbers only: version, processor, graphics card and driver, every line with
@@ -9534,12 +9681,15 @@ your PC.
 ### The update window
 
 From the moment you press **Update now** until the new version is open, a small window **Fresing Render update**
-says where the update is – it stays on the screen while the app itself is closed:
+says where the update is – it stays on the screen while the app itself is closed. It has Fresing's look: a dark
+window with the Fr mark, a green bar and a **Close** button.
 
-1. **Downloading Fresing Render 0.2.… – 34 of 120 MB**, with a bar.
+1. **Downloading Fresing Render 0.2.… – 34 of 120 MB**, with a bar – the same number as the side panel's box, and the
+   same sentence: "Then Fresing Render saves your project, closes and opens again with the new version."
 2. **Saving your project …** (when you chose to save), then **Fresing Render closes to install …**.
 3. **Installing … (20 s)** – usually about a minute. Do not start Fresing Render meanwhile.
-4. **Starting Fresing Render … again**, then **Fresing Render … is open again** – the window closes by itself.
+4. **Starting Fresing Render … again**, then **Fresing Render … is open again** – the window closes by itself a
+   few seconds after the app is open (also when you started the app yourself).
 
 - **Close** hides the window; the update goes on all the same.
 - **When something fails** the window says what failed and that the old version still works (it opens again by
