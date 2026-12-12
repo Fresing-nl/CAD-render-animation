@@ -135,7 +135,7 @@ See **Not** at the top. No change to `core/web3d_lead.py`, `fr_page.js`, `ui_top
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 11 Dec 2026, branch `claude/charming-cannon-cr8gr5` → **0.2.VERSION**.
+**Chat / date:** Claude Code on the web, 11 Dec 2026, branch `claude/charming-cannon-cr8gr5` → **0.2.478** (12 Dec 2026).
 
 ### In short
 
@@ -180,7 +180,14 @@ there). The drag now writes the raw values and applies the lead motion it holds.
   17/17. `test_lead_motions*.py`, `test_web3d_lead*.py`, `test_form_window.py` unchanged and green.
 - **0572a's core, one fix** (a real bug, smallest change): `from_recording` gave a click on a slider (a jump, no time)
   a bar of 0 % – it now gets `min_width` (1 %).
-- Runs: RUNS.
+- **Colours after merging main** (task 0549a's rule came in meanwhile): the strip's own ink on its ground (hint, the
+  ruler's numbers, the hover outline, pauses) now asks `ui_colours` (`lead_strip.ink()`, on the theme's Text editor back;
+  Dark unchanged); rows for `lead_strip.py` and its real-app test in `tools/colour_inventory.py`.
+- Runs: 4 runs + 1 re-run of one job. `[full run]` 1 red (4 pieces: tour versions, the function / tour / PC-check
+  snapshots, a PC-check `since` newer than the branch version), `[full run]` 2 green (130 jobs); after the claim the
+  merge of `main` ran full: red on the colour inventory (task 0549a's new rule, fixed) and on 0647's Blender switch test;
+  the fix's run red only on that switch test again (passes locally alone and with its piece's tests, failed the same way
+  in `main`'s own run 48923025015, passed in 0622a's) → "Re-run failed jobs": green.
 
 ### For 0572d
 
@@ -197,3 +204,8 @@ there). The drag now writes the raw values and applies the lead motion it holds.
 - The strip is laid out 2.7–3.7 s after the window opens on the web machine (xvfb); on a real PC expected quicker, not
   measured.
 - Stress-model numbers are from the bpy module (no drawing); the owner's PC not measured.
+- **Flaky on GitHub, not this task's:** `tools/ui_test_switch.py` (task 0647) – "the pill is drawn (with no mouse move)"
+  and "the fill slid" saw 0 top-bar draws in 3 runs (2 of this branch, `main`'s 48923025015); a re-run of the job passed.
+  Worth a look in the lane of 0647 (the top bar's first draw after the setting is switched on).
+- Light theme: the strip's own ink follows the theme; the bars' greys and the white names on them stay as on Dark (they
+  read on their own grey) – not looked at with a light theme in the real app.
