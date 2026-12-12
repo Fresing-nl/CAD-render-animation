@@ -1,6 +1,6 @@
 # 0536c – Units 2b (U2b): company / department unit presets + the organisation's standard
 
-**Who:** worker · **Status:** open – can start (0536b 0.2.480, 0507 merged) · **Branch:** `task/0536c-units-org`
+**Who:** worker · **Status:** done – 0.2.506 (12 Dec 2026) · **Branch:** `task/0536c-units-org`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Opus · effort Medium
 **Area:** `core/locations.py` (the set-up file's new `units` block: read, write, `compare` / `changes`),
 `core/units_store.py` (presets from a set-up file beside the user's own), `blender/units_choice.py`
@@ -65,13 +65,13 @@ standard is also the default "Units for outputs" of a new project. A user may st
 
 ## Done when
 
-- [ ] set-up files carry unit presets, a standard and a decimal sign; the order of the choice as in step 2
-- [ ] organisation presets listed with a badge, read-only, Copy to mine; a removed set-up keeps the user's units
-- [ ] a new project's output units start on the organisation's standard
-- [ ] Save as / Edit a set-up file take the Units row; round trip tested
-- [ ] tests + real-app test; PC-check line, guide
-- [ ] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"**
-- [ ] TASKS.md: this row done
+- [x] set-up files carry unit presets, a standard and a decimal sign; the order of the choice as in step 2
+- [x] organisation presets listed with a badge, read-only, Copy to mine; a removed set-up keeps the user's units
+- [x] a new project's output units start on the organisation's standard
+- [x] Save as / Edit a set-up file take the Units row; round trip tested
+- [x] tests + real-app test; PC-check line, guide
+- [x] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"**
+- [x] TASKS.md: this row done
 
 ## Not in this task
 
@@ -106,7 +106,7 @@ that has merged frees its files):**
 
 **Chat / date:** Claude Code on the web (branch `claude/nifty-goodall-sznqny`), 12 Dec 2026.
 
-**What changed:**
+**What changed** (0.2.506; no lane runs – the change touched shared files, so straight to one full run):
 - `core/locations.py`: the set-up file's `units` block (`Setup.units`, `_units`, `_units_data`): presets as
   `units.Preset` dicts, `standard`, `decimal`. Never refuses the file: a preset with a kind or unit this version does not
   know, a second preset of one name, a standard that names no preset, a wrong sign and a newer block's own keys are left
@@ -138,7 +138,11 @@ that has merged frees its files):**
   pass locally.
 - Real app `ui_test_units.py` 31/31 locally (35 s): + a company set-up file in a temp folder, its preset listed with the
   badge, picked, Save refused, kept over a restart with the app template, removed → "US site (kept)", cleaned up.
-- GitHub: see the runs below.
+- GitHub: 3 runs. Full run 1 (b350ecc) red: two frozen lists – the Client view allow-list count
+  (`test_workspaces_independent`) and the PC-check dump (`test_pccheck_split`, app.units' new text); both fixed, full
+  run 2 (3c59ee0) green (83 min, GitHub short of runners). After the claim: merge of `main` (conflicts only in the two
+  frozen counts – 0579b2's three Screens operators + my one: 118 / < 185) and the version: a full run (main brought core
+  files), green in 11.2 min. `main` fast-forwarded after one more merge of queue-only commits.
 
 **Open points / follow-up tasks:**
 - Changing one kind while on an organisation preset is allowed on the user's own screen ("US site (changed)", like
