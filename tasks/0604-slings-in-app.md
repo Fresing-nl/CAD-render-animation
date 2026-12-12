@@ -260,7 +260,7 @@ The canvas (0604b), the click (0604c).
 
 ## 0604e – Slings round a part W3 P4: Hang on the hook, Rigging and the plan
 
-**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604e-wrap-rigging`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0604e-slings-n1dpij`
 **Model:** Opus · effort Medium · **Area:** `blender/lifting_rig.py`, `blender/ui_lifting.py` (Rigging's list block
 only), `core/lifting_sheet.py`, their tests.
 
