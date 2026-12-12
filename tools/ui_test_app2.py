@@ -652,7 +652,7 @@ def s_couple():
     op("fresing.anim_clear")
     slide = joints.find(sc, j1name)
     joints.set_value(slide, 0.0)
-    s.pick_mode = "PART"
+    mod("blender.pick").set_row("PART", create=True)
     select_only(find("WHEEL", 0))
     r = op("fresing.joint_add", kind="ROTATE", axis="Y", origin="CENTER")
     w = s.joints[-1]
@@ -677,7 +677,7 @@ def s_couple():
     check("coupling: following each other is refused with the reason", sl.follows == "" and
           "cannot follow each other" in sl.get("_follow_error", ""), sl.get("_follow_error", ""))
     s.joints_index = list(s.joints).index(joints.find(sc, wname))
-    s.pick_mode = "SUBASSEMBLY"
+    mod("blender.pick").set_row("L1", create=True)
     wiggle()
     with override():
         bpy.ops.ed.undo_push(message="coupled")

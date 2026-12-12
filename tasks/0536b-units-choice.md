@@ -6,7 +6,7 @@
 > header line in this task. The owner's questions Q1–Q6 (DESIGN.md section 7) are built with the **★ answers** unless
 > the owner says otherwise before the start (then the lead updates this file).
 
-**Who:** worker · **Status:** running · **Branch:** `claude/task-0536b-cad-render-pxx0du`
+**Who:** worker · **Status:** done (12 Dec 2026, 0.2.480) · **Branch:** `claude/task-0536b-cad-render-pxx0du`
 **Model:** Opus · effort Medium (the prep's prototype is most of the code; the page, the tip and the visible bits remain)
 **Started by:** lead, 12 Dec 2026 01:2x (study 0536 picks 5 Dec 23:03; prep `tasks/0536b_prep/`) · **Lane:** Units
 **Area:** new `core/units_store.py`, `blender/units_choice.py`, `blender/ui_units.py`, `tests/test_units_store.py`,
@@ -115,3 +115,78 @@ See **Not** above. Running beside it (check `git branch -r` and `tasks/MERGING.m
 `tests/test_lifting_plan.py`, and the 35 pytest files a lane run picks for `ui_settings.py`, `ui_topbar.py` and
 `lifting_plan.py` (585 tests, green once `tests/test_settings_blender.py` knew the 14th tab); real app settings 76/76,
 start 69/69, firstsetup 59/59 (DESIGN.md section 6).
+
+---
+
+## Report
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026 (branch `claude/task-0536b-cad-render-pxx0du`).
+
+**What changed:**
+- From the prep's prototype (taken whole): `core/units_store.py`, `blender/units_choice.py`, `blender/ui_units.py`, the
+  `TABS` line, the Fresing menu line, the `__init__` hook, `lifting_plan.units` (`fr_plan_length`), the frozen Client
+  view lists, `fields.json`, its 20 tests.
+- Built here: the page as DESIGN 3.8 says (label on its own row; unit words only in the drop-downs, titles as tooltips;
+  one Unit / Decimals heading; sign / knot / fraction above the kinds; the 13 kinds in a fold open while "(changed)" /
+  Custom; output units greyed in the Client view); **rename** (`fresing.units_rename`, pencil beside ×) – a sixth Client
+  view operator and popup (counts 109 / 45 / 25); the **tip** (Q3 ★) on the What's next card + the hint under the sign;
+  the **first-start row** "Units: Metric · Imperial" (Q2 ★); the **PC check's header** "… – numbers in metric (your
+  screen: <label>)" (`Run.screen_units`, read by `runner.screen_units` through `units_store.read`); function entry
+  `help.units`, tour stop `units_tab`, PC-check line `app.units` (both through one shared `units_choice.check()`,
+  which never changes the user's file or screen), guide section `#units`, search words, a guide question; real-app test
+  `tools/ui_test_units.py` (25 checks).
+- **Found and fixed (not in the prep):**
+  1. Blender 5.2.3: setting `unit_settings.system` on one scene changes the **shown** scene's length unit (INCHES →
+     FEET in a file of three scenes; measured, bpy module). `apply_all` sets the shown scene last; test
+     `test_every_scene_of_a_file_follows_the_shown_one_too`.
+  2. The app template's own new-file handler (`load_factory_startup_post`) sets millimetres **after** our `load_post`:
+     a restarted Imperial app's start project was in mm. `_after_load` is on `load_factory_startup_post` too and
+     re-applies once from a timer after all handlers (real-app restart check).
+  3. **Import** set the scene to METRIC / MILLIMETERS (`ops_import.py`): it now hands the scene to
+     `units_choice.apply_scene` right after (one line; the plan sheet keeps "mm").
+- Not touched: `prefs.py`, `props.py`, `handlers.py`, `ui.py`.
+
+**Tested and measured** (web machine, 4 cores):
+- pytest: `test_units_store.py` 12, `test_units_choice.py` 15 (the prototype's 20 + rename, the drop-downs' words, the
+  tip, the part tree kept over a switch, the shared check, several scenes); the lane's files around the change (450
+  tests: first setup, functions, import again, lifting plan, PC check, settings, start, tour split, lessons, keys,
+  quiet, mesh import, measure, CI tools, guide, places) green; `test_tour.py` stop `units_tab` green; PC-check line
+  `app.units` OK in a bpy-module run.
+- Real app: **units 25/25** (Imperial → INCHES and "0.531 in", not marked changed; Ctrl+Z takes the cube back and
+  keeps INCHES; Ctrl+Shift+Z too; Per kind… opens the tab; "(changed)", Save as…, Save, rename; restart with the app
+  template: same label, preset, comma, INCHES, "0,531 in"; Metric back + preset deleted → no file). **settings 76/76,
+  start 69/69, firstsetup 59/59.** Pictures looked at: the page with an own preset, and with the kinds' fold open –
+  no label cut off at the window's width.
+- The kept part tree (`handlers._keep_or_drop`) survives a switch (test). The switch's speed: the prep's measure
+  (57–68 ms on 11,228 objects) – not measured again.
+
+**GitHub runs:** 5 (+ lane runs while building).
+- `[full run]` 1 (48908734722) red: a tour / menu text said "test tour" (one-name rule: "Learning hub") and the Client
+  view allow-list cap (170) was below the six new Units buttons – both fixed.
+- `[full run]` 2 (48917766223) green.
+- Catch-up after the claim and the merge of `main` (48948091066, ran full – `main` brought core files): one piece red,
+  `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` (0.48 ms over a 0.47 ms box on a slow runner);
+  locally the plan's work was 0.27–0.30 ms on this branch and on `main` alike → only that job re-run: green.
+- Two docs runs for merges of `main`'s queue / task files; the fast-forward of `main` (48950381450) publishes 0.2.480.
+- The merge of `main`: the guide's "Start here" contents no longer fit one screen with main's new sections – the Units
+  section is now a sub-section of Fresing Settings (`#### Units`).
+- Subagents: none.
+
+**Open points / follow-up tasks:**
+- 0536c: `units_choice.organisation()` still returns None; company / department presets go after the built-ins.
+- 0536i: `units_choice.output_choice(scene)` is ready, nothing reads it yet; `lifting_plan.units` → the output units,
+  then `fr_plan_length` becomes derived.
+- `material_sheet.py` / `material_pictures.py` set METRIC on their own scenes – left (their own throw-away scenes).
+- Q1–Q6 built with the ★ answers.
+
+**Owner's check** (on your PC, after the update):
+1. Open a project with a slide joint (or Help > Make test tour project is NOT the place – it stays metric; use your own
+   project or a new import).
+2. Top bar **Fresing > Units: Metric ▸ > Imperial**. You should see: 4 Motion > Joints – the slide joint's limits now
+   read in inches; Blender's own fields (N panel sizes) in inches too.
+3. **Fresing > Units ▸ > Per kind…** opens Fresing Settings on the tab **Units**: "In use: Imperial", Decimal sign,
+   Knot symbol, the fold "Per kind of measurement".
+4. Move a part, press **Ctrl+Z**: the part goes back, the fields stay in inches.
+5. **Fresing > Units ▸ > Metric**: everything back in millimetres.
+6. If your Windows writes numbers with a comma: the What's next card shows once a line about typing 2.5, not 2,5 –
+   **Got it** hides it for good.

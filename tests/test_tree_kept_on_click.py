@@ -6,6 +6,7 @@ model update, an undo – must still drop it, and the tree read afterwards must 
 """
 
 import pytest
+import pickrow  # noqa: E402
 
 bpy = pytest.importorskip("bpy")
 
@@ -69,7 +70,7 @@ def test_a_click_on_a_part_in_the_view_keeps_the_tree():
     """The click's selection handler (pick mode Subassembly selects the whole sub-assembly) runs on the kept tree."""
     sc = fresh()
     tree.rebuild(sc)
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    pickrow.set_level("SUBASSEMBLY")
     update()
     t = _kept(sc)
     vl = bpy.context.view_layer

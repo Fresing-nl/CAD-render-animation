@@ -10,6 +10,7 @@ The rule is checked on a small invented tree:
 """
 
 import pytest
+import pickrow  # noqa: E402
 
 from fresing_render.core import pick as core
 
@@ -204,9 +205,9 @@ def test_every_caller_asks_the_one_rule(tree):
     sc = bpy.context.scene
     ctx = bpy.context
     nut = tree["NUT"]
-    for mode, want in (("SUBASSEMBLY", "FRAME"), ("PART", "NUT")):
-        sc.fresing.pick_mode = mode
-        assert logic.pick_level(sc) == (1 if mode == "SUBASSEMBLY" else "part")
+    for mode, want in (("L1", "FRAME"), ("PART", "NUT")):
+        pickrow.set_level(mode)
+        assert logic.pick_level(sc) == {"L1": 1, "PART": "part"}[mode]
         assert context_menu.target_of(sc, nut).name == want, mode
         handlers.ignore_next(nut)
         _select(nut)
@@ -218,7 +219,7 @@ def test_every_caller_asks_the_one_rule(tree):
 
 def test_the_widening_after_blenders_click_selects_the_level(tree):
     sc = bpy.context.scene
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    pickrow.set_level("SUBASSEMBLY")
     nut = tree["NUT"]
     _select(nut)
     handlers._on_active_changed()
@@ -230,7 +231,7 @@ def test_the_widening_after_blenders_click_selects_the_level(tree):
 def test_the_last_click_deeper_is_what_the_callers_see(tree):
     """After a click again went deeper (``logic.PICKED``), the callers answer that level while the selection stands."""
     sc = bpy.context.scene
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    pickrow.set_level("SUBASSEMBLY")
     nut, arm = tree["NUT"], tree["ARM"]
     for x in bpy.context.view_layer.objects:
         x.select_set(False)
@@ -244,3 +245,92 @@ def test_the_last_click_deeper_is_what_the_callers_see(tree):
     assert logic.pick_target(sc, nut, level=1) == tree["FRAME"], "an asked level is that level"
     arm.select_set(False)                         # the selection changed: the user's level again
     assert context_menu.target_of(sc, nut) == tree["FRAME"]
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0553b: the header row, Page Up / Page Down, the breadcrumb
+# ---------------------------------------------------------------------------------------------------------------------
+
+from fresing_render.blender import pick as pick_mod  # noqa: E402
+
+
+def _chain_names(ctx=None):
+    got = pick_mod.picked_depth(ctx or bpy.context)
+    return got and (got[0].name, [o.name for o in got[1]], got[2])
+
+
+def test_page_up_and_down_walk_the_chain_and_the_row_follows(tree):
+    ctx = bpy.context
+    nut = tree["NUT"]
+    pickrow.set_level("L1")
+    pick_mod.forget()
+    pick_mod.click(ctx, nut, 10, 10)                       # level 1 = FRAME
+    part, names, depth = _chain_names()
+    assert part == "NUT" and names[depth] == "FRAME" and pick_mod.row_id() == "L1"
+    assert bpy.ops.fresing.pick_step(up=True) == {"FINISHED"}
+    _p, names, depth = _chain_names()
+    assert depth == 0 and pick_mod.row_id() == "TOP", "one up from level 1 is the model's top"
+    assert bpy.ops.fresing.pick_step(up=True) == {"CANCELLED"}, "stops at the top"
+    assert bpy.ops.fresing.pick_step(up=False) == {"FINISHED"} and pick_mod.row_id() == "L1"
+    assert bpy.ops.fresing.pick_step(up=False) == {"FINISHED"} and pick_mod.row_id() == "L2"
+    for _ in range(6):
+        bpy.ops.fresing.pick_step(up=False)
+    _p, names, depth = _chain_names()
+    assert names[depth] == "NUT" and pick_mod.row_id() == "PART" and logic.pick_level(ctx.scene) == "part"
+    assert [o.name for o in ctx.selected_objects] == ["NUT"], "at the part only the part is selected"
+    assert bpy.ops.fresing.pick_step(up=False) == {"CANCELLED"}, "stops at the part"
+
+
+def test_a_crumb_picks_that_place_and_the_row_follows(tree):
+    ctx = bpy.context
+    pickrow.set_level("PART")
+    pick_mod.forget()
+    pick_mod.click(ctx, tree["NUT"], 10, 10)
+    _p, names, _d = _chain_names()
+    k = names.index("ARM")
+    assert bpy.ops.fresing.pick_crumb(depth=k) == {"FINISHED"}
+    _p, names, depth = _chain_names()
+    assert names[depth] == "ARM" and pick_mod.row_id() == "L2"
+    assert {o.name for o in ctx.selected_objects} == {"ARM", "HEAD", "NUT", "SIDE"}
+    assert ctx.view_layer.objects.active == tree["NUT"], "the clicked part stays active"
+    assert bpy.ops.fresing.pick_crumb(depth=99) == {"FINISHED"}, "beyond the chain = the part"
+    assert _chain_names()[2] == len(_chain_names()[1]) - 1
+
+
+def test_page_up_from_a_sub_assembly_picked_in_the_list(tree):
+    ctx = bpy.context
+    pickrow.set_level("L1")
+    arm = tree["ARM"]
+    for x in ctx.view_layer.objects:
+        x.select_set(False)
+    arm.select_set(True)
+    ctx.view_layer.objects.active = arm
+    assert pick_mod.picked_depth(ctx) is None
+    assert bpy.ops.fresing.pick_step(up=False) == {"CANCELLED"}, "down does nothing (Q4)"
+    assert bpy.ops.fresing.pick_step(up=True) == {"FINISHED"}
+    assert ctx.view_layer.objects.active.name == "FRAME", "up from ARM is its parent"
+    assert {o.name for o in ctx.selected_objects} >= {"FRAME", "ARM", "NUT", "BOLT"}
+
+
+def test_the_level_is_the_users_preference_and_survives_a_restart(tree, tmp_path, monkeypatch):
+    from fresing_render.blender import prefs, settings_store
+    pickrow.set_level("L1")
+    assert logic.pick_level(bpy.context.scene) == 1
+    for ident, level in (("PART", "part"), ("SUB", "sub"), ("L2", 2), ("L3", 3), ("TOP", "top")):
+        pickrow.set_level(ident)
+        assert logic.pick_level(bpy.context.scene) == level, ident
+    # the row is one of the preferences settings_store keeps: write the file, "restart" (forget), read it back
+    monkeypatch.setenv("FRESING_SETTINGS_FILE", str(tmp_path / "fresing_settings.json"))
+    settings_store.forget()
+    p = prefs.get()
+    assert "pick_level" in settings_store.spec()
+    p.pick_level = "SUB"
+    assert settings_store.load(p) or True            # first start: no file yet, writes what is in use
+    p.pick_level = "TOP"
+    settings_store._S["written"] = None
+    assert settings_store.save(p)
+    p.pick_level = "L1"                              # the next start begins with Blender's default
+    settings_store.forget()
+    assert settings_store.load(p)
+    assert p.pick_level == "TOP" and logic.pick_level(bpy.context.scene) == "top"
+    settings_store.forget()

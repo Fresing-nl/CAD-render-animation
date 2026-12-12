@@ -389,6 +389,16 @@ def _console(text: str) -> None:
     print(text, flush=True)
 
 
+
+def screen_units() -> str:
+    """Task 0536b: the label of the user's own screen units (``fresing_units.json``), read without the app's state –
+    the check runs in a background Blender, which is always metric (pick 9). "Metric" when there is no file."""
+    try:
+        from ..core import units_store
+        return units_store.read(os.path.join(bpy.utils.user_resource("CONFIG"), units_store.FILE_NAME)).label()
+    except Exception:  # noqa: BLE001
+        return "Metric"
+
 def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bool | None = None,
         lines: list | None = None) -> core.Run:
     import bpy
@@ -407,6 +417,7 @@ def run(mode: str = "quick", desktop: str = "", model: str = "", open_report: bo
     gpu = render.setup_gpu()
     run = core.Run(__version__, mode, core.now(), blender=bpy.app.version_string, pc=pc_info(gpu),
                    own_model=bool(model), model_tag=_fingerprint(model) if model else "")
+    run.screen_units = screen_units()                  # task 0536b: the check itself is always metric
     work = tempfile.mkdtemp(prefix="fresing_pccheck_")
     ctx = Context(work, hist, run, model=model, gpu=gpu)
     if model:

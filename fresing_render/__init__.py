@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.478"
+__version__ = "0.2.485"
 
 _modules = []
 
@@ -96,6 +96,8 @@ def register():
     make_icons.register()                    # task 0308: the large icons of Make
     from .blender import settings_store
     settings_store.register()                # task 0283: every setting read from the app's own file, kept on change
+    from .blender import units_choice
+    units_choice.register()                  # task 0536b: the user's units (fresing_units.json), scenes follow Sizes
     try:
         from .blender import workspaces as _ws
         _ws.keep_for_existing_user()         # task 0294: an existing user keeps All functions; a new one gets Essentials
@@ -139,6 +141,8 @@ def register():
     context_menu.register()                  # task 0253: the right-click menu (switched with the quiet window)
     from .blender import pick
     pick.register()                          # task 0553a: the app's own left click (the part under the pointer)
+    from .blender import pick_header
+    pick_header.register()                   # task 0553b: the level row + breadcrumb in the 3D view's header
     from .blender import ops_usage
     ops_usage.register()                     # task 0181: counting, the session, My usage in the Help menu
     from .blender import ops_settings
@@ -164,6 +168,8 @@ def register():
     from .blender import anim_bars, ops_anim_bars
     anim_bars.register()                     # task 0480d: the step bars drawn on the time line
     ops_anim_bars.register()                 # task 0480d: a press on a bar (Dopesheet), the hover (Window)
+    from .blender import ops_lead_strip
+    ops_lead_strip.register()                # task 0572c: the lead motions window's strip (draw handler, its keys)
     from .blender import first_setup
     first_setup.register()                   # task 0276: the first-start set-up's values, its window closed at a load
     from .blender import render_pace
@@ -289,6 +295,8 @@ def unregister():
 
     from . import pccheck
     from .blender import clash, coolant, decals, handlers, hover, linkages, machining, project_lock, props, updates
+    from .blender import units_choice
+    units_choice.unregister()                # task 0536b (before the classes go)
     # task 0399 (0394): first, so a step below that fails can never leave the project's ".inuse" file behind
     project_lock.unregister()
     from .blender import compat
@@ -414,6 +422,8 @@ def unregister():
     context_menu.unregister()                # task 0253: Blender's own right-click menu back
     from .blender import pick
     pick.unregister()                        # task 0553a: Blender's own left click back
+    from .blender import pick_header
+    pick_header.unregister()
     from .blender import quiet
     quiet.unregister()                       # task 0241: Blender's own drawing back
     from .blender import xviews
@@ -424,6 +434,8 @@ def unregister():
     xview_client.unregister()                # task 0480g
     from .blender import anim_bars, ops_anim_bars
     ops_anim_bars.unregister()               # task 0480d
+    from .blender import ops_lead_strip
+    ops_lead_strip.unregister()              # task 0572c
     anim_bars.unregister()
     from .blender import finish_view
     finish_view.unregister()                 # task 0514

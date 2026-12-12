@@ -66,6 +66,8 @@ def finish_import(context, cache_dir: str, up_axis: str = "Z") -> bpy.types.Obje
     logic.update_bounds(scene)
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.length_unit = "MILLIMETERS"
+    from . import units_choice
+    units_choice.apply_scene(scene)                 # task 0536b: Blender's fields show the user's unit of sizes
     render.apply_output(scene, s)
     scene.render.engine = "CYCLES"
     context.view_layer.update()

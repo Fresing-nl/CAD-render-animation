@@ -684,6 +684,64 @@ def motion_sea_cable(ctx):
     return note
 
 
+@line("motion.sea_cable_current", "A sea cable leans in the ocean type's current", "0.2.479",
+      what="The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the "
+           "current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – "
+           "and with the current across the lay it leans further; Custom again hangs it in still water as before "
+           "(task 0403)", order=665)
+def motion_sea_cable_current(ctx):
+    import numpy as np
+
+    from ...blender import animation, paths, paths_sea, sea_settings
+    from ...core import sea_types as T
+    scene = ctx.fresh(SEA_CABLE)
+    s = scene.fresing
+    s.background, s.env_detail, s.sea_state, s.water_level = "SEA", "SIMPLE", "CALM", 2.0
+    s.sea_depth = 15.0
+    made = paths_sea.set_up_test_model(scene)
+    a = s.animations[made["animation"]]
+
+    def built():
+        t0 = time.time()
+        info = animation.bake(scene, a)
+        took = time.time() - t0
+        _check(not info["warnings"], "; ".join(info["warnings"][:2]))
+        item = paths.find(scene, made["cable"])
+        scene.frame_set(scene.frame_start)
+        line = np.array(paths.shape_now(scene, item))
+        return item, line, paths_sea._STATE["sea"][paths._k(scene, item)], took
+
+    def length(p):
+        return float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())
+
+    item0, line0, got0, still = built()
+    ctx.metric("build in still water", still, "s")
+    _check(not got0["cur"].any(), "the cable hangs in a current on a Custom sea")
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    item, line, got, took = built()
+    ctx.metric("build in the North Sea's current", took, "s")
+    words = paths_sea.numbers(scene, item).get("current", "")
+    _check(got["cur"].all() and words.startswith("Current 0.6 m/s"), f"the cable row says '{words}'")
+    _check(abs(length(line) - length(line0)) < 0.01, f"the cable is {length(line):.3f} m, {length(line0):.3f} m still")
+    lean = float(got["lean"].max())
+    _check(lean > 0.05, f"the cable leans {lean:.2f} m in the current")
+    across = dict(sea_settings.values(scene))
+    best = (lean, words)
+    for frm in (0.0, 90.0, 180.0, 270.0):            # the current from every side: the most across the lay leans most
+        across["current_from"] = frm
+        sea_settings.set_values(scene, across)
+        it, _line, g, _t = built()
+        w = paths_sea.numbers(scene, it).get("current", "")
+        if float(g["lean"].max()) > best[0]:
+            best = (float(g["lean"].max()), w)
+    _check("across" in best[1], f"the cable leans most ({best[0]:.2f} m) with '{best[1]}'")
+    sea_settings.apply_type(scene, T.CUSTOM)
+    _it, line1, got1, _t = built()
+    _check(not got1["cur"].any() and float(np.abs(line1 - line0).max()) < 1e-6,
+           "back on Custom the cable does not hang as before")
+    return f"{words}; the most across the lay: {best[1]} ({best[0]:.2f} m)"
+
+
 @line("motion.sea_bends", "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning", "0.2.381",
       what="The cable end of the moving-part model hung into 15 m of water: its sea box reads water depth, layback and "
            "the cable on the seabed in metres, names the sea with Hs and Tp, shows the bend at the tightest sheave and "
@@ -1862,3 +1920,74 @@ def motion_hover(ctx):
     ctx.metric("time per mouse move (median)", round(statistics.median(times), 2), "ms")
     ctx.metric("time per mouse move (slowest)", round(max(times), 2), "ms")
     return f"{spots} spots right ({', '.join(sorted(kinds))}); {statistics.median(times):.2f} ms per mouse move"
+
+
+@line("motion.lead_bars", "Lead motions: bars on the slider", "0.2.478",
+      what="A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own "
+           "pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip "
+           "moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the "
+           "way back runs it backwards (task 0572c)", order=925)
+def lead_bars(ctx):
+    import bpy
+
+    from ...blender import joints, lead_motions, lead_strip, ops_lead_strip
+    from ...blender.lessons import crane
+    from ...core import lead_motions as core
+    from ...core import lead_strip as S
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    _boom_joint(scene)
+    crane._trolley(scene)
+    _update()
+    lead_motions.add(scene, "Boom up", [core.Row("Boom", 0.0, math.radians(30))], seconds=6.0)
+    lead_motions.add(scene, "Trolley out", [core.Row("Trolley", 0.0, 1.5, easing="LINEAR")], seconds=4.0)
+    lm = lead_motions.add(scene, "Set up")
+    for child in ("Boom up", "Trolley out"):
+        lead_motions.add_child_row(scene, lm, child)
+    s.lead_index = list(s.lead_motions).index(lm)
+    s.lead_overlap = 0.0
+    _check(bpy.ops.fresing.lead_bars(do="SEQ", pace=True) == {"FINISHED"}, "One after another failed")
+    wins = [(round(r.start, 1), round(r.end, 1)) for r in lm.rows]
+    _check(wins == [(0.0, 60.0), (60.0, 100.0)], f"at each one's own pace the bars are {wins}, not 0–60 / 60–100 %")
+    lm.position = 30.0
+    want = core.values(lead_motions.to_core(lm), 30.0, lead_motions.lib_of(scene))
+    err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
+    _check(err < 1e-5, f"at 30 % the joints are {err:.6f} off what the bars give")
+    # a drag of the second bar's start back to 50 % (as the mouse does in the strip); the model follows
+    lay = S.layout(lead_strip.bars_of(scene, lm), 700, 230, 1.0, [])
+    p = lay.placed[1]
+    times = []
+    d = ops_lead_strip.Drag(scene, lm, lay, p.x0, S.START, 1)
+    d.start()
+    for k in range(1, 21):
+        t0 = time.perf_counter()
+        d.move(p.x0 - k * 10 * lay.px_per_pct() / 20)
+        times.append((time.perf_counter() - t0) * 1000.0)
+    _check(abs(lm.rows[1].start - 50.0) < 0.6 and abs(lm.rows[1].end - 100.0) < 1e-6,
+           f"the dragged bar is {lm.rows[1].start:.1f}–{lm.rows[1].end:.1f} %, not 50–100 %")
+    # a joint row beside the children that moves the boom too: the warning line names both, Put it after clears it
+    with lead_motions.quiet():
+        r = lm.rows.add()
+        r.joint = "Boom"
+        r["v0"], r["v1"] = math.radians(30), math.radians(10)
+        r.start, r.end = 40.0, 100.0
+    lead_motions.row_changed(r)
+    from ...blender import ui_lead_motions
+    text, red, _tip, after = ui_lead_motions.warning_line(scene, lm)
+    _check(red and "both move Boom" in text and after, f"no warning for two bars that move the boom at once: {text!r}")
+    _check(bpy.ops.fresing.lead_bars(do="AFTER", i=after[0], j=after[1]) == {"FINISHED"}, "Put it after failed")
+    text, red, _tip, after = ui_lead_motions.warning_line(scene, lm)
+    _check(not red and not after, f"Put it after left a warning: {text!r}")
+    # Make the way back: at its 0 % the joints are where Set up leaves them at 100 %
+    lm.position = 100.0
+    at_end = {n: joints.get_value(joints.find(scene, n)) for n in ("Boom", "Trolley")}
+    lm.position = 0.0
+    _check(bpy.ops.fresing.lead_way_back() == {"FINISHED"}, "Make the way back failed")
+    back = [m for m in s.lead_motions if m.name not in ("Boom up", "Trolley out", "Set up")]
+    _check(len(back) == 1, f"Make the way back made {len(back)} lead motions")
+    back = back[0]
+    lead_motions.apply(scene, back, 0.0)
+    off = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in at_end.items())
+    _check(off < 1e-5, f"the way back does not start where '{lm.name}' ends ({off:.6f} off)")
+    ctx.metric("a bar drag step (slowest)", round(max(times), 2), "ms")
+    return f"bars 0–60 / 60–100 %; a drag step {max(times):.2f} ms; the way back starts where it ends"

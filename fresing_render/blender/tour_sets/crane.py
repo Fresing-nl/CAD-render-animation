@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.472", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.484", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -97,6 +97,8 @@ def build_crane(b: Build):
     hand_key(sc, _animation(b, HAND_ANIM, "Tour view"))          # task 0527
     camera_curve(sc, _animation(b, CURVE_ANIM, "Tour view"))    # task 0528: the path as a curve
     lead_set_up(sc, _animation(b, LEAD_ANIM, "Tour view"))    # task 0309: lead motions + every function
+    lead_bars_set_up(sc)                                       # task 0572c: "Set up" = Boom up, then Trolley out
+    _shot(b, "@lead_bars")
     from .. import build, states
     root = build.model_roots(sc)[0]
     states.explode(sc, root, 0.6)
@@ -208,19 +210,71 @@ def lead_set_up(scene, anim) -> None:
     lead_motions.show_every_function(scene, anim)
 
 
+BARS_LEAD = "Set up"                    # task 0572c: a lead motion made of lead motions (stop lead_bars)
+
+
+def lead_bars_set_up(scene) -> None:
+    """Task 0572c: 'Set up' runs 'Boom up', then 'Trolley out' – laid out One after another at each one's own pace
+    (3 s and 3 s: 0–50 % and 50–100 %), as the window's button does. Made after 'Every function' was built, so that
+    animation stays as it was."""
+    from ...core import lead_motions as core
+    from .. import lead_motions
+    s = scene.fresing
+    if s.lead_motions.get(BARS_LEAD) is not None:
+        return
+    keep = s.lead_index
+    lm = lead_motions.add(scene, BARS_LEAD, description="The boom goes up, then the trolley runs out")
+    for child in ("Boom up", "Trolley out"):
+        lead_motions.add_child_row(scene, lm, child)
+    c = lead_motions.to_core(lm)
+    core.set_windows(c, core.one_after_another(c, lead_motions.lib_of(scene), by_time=True))
+    lead_motions.set_rows(lm, c.rows)
+    lead_motions.set_stops(lm, core.stops_at_bar_ends(c))
+    lm.seconds = core.natural_seconds(c, lead_motions.lib_of(scene))
+    lead_motions.apply(scene, lm, 0.0)
+    s.lead_index = keep
+
+
+def _check_lead_bars(scene):
+    from ...core import lead_motions as core
+    from ...core import lead_strip as S
+    from .. import joints, lead_motions, lead_strip
+    lm = scene.fresing.lead_motions.get(BARS_LEAD)
+    _check(lm is not None and [r.child for r in lm.rows] == ["Boom up", "Trolley out"],
+           f"no lead motion '{BARS_LEAD}' running Boom up, then Trolley out")
+    wins = [(round(r.start, 1), round(r.end, 1)) for r in lm.rows]
+    _check(wins == [(0.0, 50.0), (50.0, 100.0)], f"the bars are {wins}, not one after another (0–50 %, 50–100 %)")
+    lay = S.layout(lead_strip.bars_of(scene, lm), 700, 230, 1.0, [st.at for st in lm.stops])
+    _check(len(lay.placed) == 2 and lay.hidden == 0, "the strip does not show both bars")
+    before = lm.position
+    lm.position = 50.0
+    want = core.values(lead_motions.to_core(lm), 50.0, lead_motions.lib_of(scene))
+    err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
+    boom, trolley = joints.get_value(joints.find(scene, "Boom")), joints.get_value(joints.find(scene, "Trolley"))
+    lm.position = before
+    _check(err < 1e-5, f"at 50 % the joints are {err:.6f} off what the bars give")
+    _check(abs(math.degrees(boom) - 35.0) < 0.01 and abs(trolley) < 1e-6,
+           f"at 50 % the boom should be up (35°) and the trolley still in: {math.degrees(boom):.2f}°, {trolley:.3f} m")
+    warn = lead_strip.warnings(scene, lm)
+    _check(not warn, "warnings: " + "; ".join(warn))
+    return (f"2 bars: Boom up 0–50 %, Trolley out 50–100 %; at 50 % the boom is at {math.degrees(boom):.0f}°, the "
+            f"trolley in; {len(lm.stops)} stops; no warnings")
+
+
 def _check_lead(scene):
     import bpy
 
     from ...core import lead_motions as core
     from .. import animation, joints, lead_motions, ui_topbar
     s = scene.fresing
-    _check(len(s.lead_motions) >= 3, f"only {len(s.lead_motions)} lead motions (Boom up and out, Boom up, Trolley out)")
+    own = [m for m in s.lead_motions if m.name != BARS_LEAD]     # (task 0572c's 'Set up' is not in the animation)
+    _check(len(own) >= 3, f"only {len(own)} lead motions (Boom up and out, Boom up, Trolley out)")
     bad = [f"{lm.name}: {r.joint}" for lm in s.lead_motions for r in lm.rows if lead_motions.row_problem(scene, r)]
     _check(not bad, "rows that cannot move: " + ", ".join(bad))
     _check(ui_topbar._draw_in_editor_menus in bpy.types.TOPBAR_MT_editor_menus._dyn_ui_initialize(),
            "the top bar has no Lead motions button")
     a = s.animations.get(LEAD_ANIM)
-    _check(a is not None and len(a.blocks) == 2 * len(s.lead_motions), "the animation 'Every function' is missing a step")
+    _check(a is not None and len(a.blocks) == 2 * len(own), "the animation 'Every function' is missing a step")
     b = a.blocks[0]
     lm = s.lead_motions[b.lead]
     f0, f1 = animation.frame_of(a, b.start), animation.frame_of(a, b.start + b.duration)
@@ -228,7 +282,7 @@ def _check_lead(scene):
     want = core.values(lead_motions.to_core(lm), core.step_position(0, 100, b.easing, ((f0 + f1) // 2 - f0) / (f1 - f0)))
     err = max(abs(joints.get_value(joints.find(scene, n)) - v) for n, v in want.items())
     _check(err < 1e-4, f"half way through '{b.lead}' the joints are {err:.5f} off what its slider gives")
-    return f"{len(s.lead_motions)} lead motions; '{lm.name}' half way = its slider at 50 %"
+    return f"{len(own)} lead motions; '{lm.name}' half way = its slider at 50 %"
 
 
 def fade_and_trail(scene, a) -> None:
@@ -1130,6 +1184,13 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
      "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
 
+stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
+     "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "
+     "one's own pace. Open Lead motions on the top bar > Edit lead motions… and pick 'Set up': its two bars are in the "
+     "strip at the bottom of the window, end to end. Drag a bar or its ends, drag the ruler – the crane follows; the "
+     "line under the buttons says 'No warnings'.", where="Top bar > Lead motions > Edit lead motions…",
+     since="0.2.478", check=_check_lead_bars, order=465)
+
 stop("explode", MOTION, HUB_SET, "Exploded view",
      "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "
      "Reset pose puts them back. In 4 Motion > Poses & exploded views, Exploded views… opens the window, and a pose "
@@ -1686,13 +1747,52 @@ def _check_keys(scene):
 stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the "
      "bottom says \"That is a Blender key – Fresing > Show all of Blender gives you Blender's keys\". H still hides the "
-     "boom, Alt+H shows it again. Right-click on the boom: a short menu – Zoom to it, Show in 2 Structure, Hide, Show "
-     "only this, Add a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). "
+     "boom, Alt+H shows it again. Right-click on the boom: a short menu – Find in, Zoom to it, Hide, Show only this, Add "
+     "a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). "
      "Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > "
      "Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing "
      "window takes them away again.",
-     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", shot="Tour view",
-     check=_check_keys, auto=lambda ctx, scene, st: "", order=1600)
+     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", changed="0.2.484",
+     shot="Tour view", check=_check_keys, auto=lambda ctx, scene, st: "", order=1600)
+
+
+def _check_find_in(scene):
+    """Task 0658: right-click on the boom > Find in lists Structure, its paint group and the joint that moves it; the
+    joint's line picks "Boom" in 4 Motion > Joints (put back afterwards)."""
+    import bpy
+
+    from ...core import find_in as F
+    from .. import context_menu, find_in, joint_show, part_rows
+    boom = next((o for o in scene.objects if o.get("fr_name") == "BOOM"), None)
+    _check(boom is not None, "the boom is missing")
+    scans = part_rows.GROUP_SCANS[0]
+    context_menu.OPENED[0] += 1
+    got = find_in.places(scene, boom)
+    lines = [F.line(p) for p in got]
+    keys = {p.key for p in got}
+    _check("tree" in keys and "groups" in keys, f"Find in of the boom lacks Structure or its paint group: {lines}")
+    jp = next((p for p in got if p.key == "joints" and p.label == "Boom"), None)
+    _check(jp is not None and jp.how == F.MOVES, f"Find in of the boom does not say 'Boom – moves it': {lines}")
+    _check(part_rows.GROUP_SCANS[0] == scans, "the right-click passed over every part")
+    s = scene.fresing
+    was = s.joints_index
+    try:
+        ok, text = find_in.go(bpy.context, jp.path, part=jp.part)
+        _check(ok and s.joints[s.joints_index].name == "Boom", f"the joint's line did not pick Boom: {text}")
+    finally:
+        joint_show.clear()
+        s.joints_index = was
+    return f"{len(got)} places ({', '.join(sorted(keys))}); the joint's line picks Boom"
+
+
+stop("find_in", OUT, HUB_SET, "Right-click > Find in",
+     "Right-click on the boom: the first line under its name is Find in ›. Point at it: a short list shows every place "
+     "the app knows the boom – Structure (its sub-assembly and the boom itself), its paint group, Joints (\"Boom – "
+     "moves it\"), the animation steps, labels and lead motions it is in. Click \"Boom – moves it\": the side panel "
+     "opens 4 Motion > Joints with Boom picked and the boom tinted in the view. Click its paint group: 3 Looks opens "
+     "with that group picked. Right-click on empty space: no Find in.",
+     where="The 3D view: right-click on a part > Find in", since="0.2.484", shot="Tour view",
+     check=_check_find_in, auto=lambda ctx, scene, st: "", order=1605)
 
 
 def _check_click_pick(scene):
@@ -1708,14 +1808,14 @@ def _check_click_pick(scene):
     vl = ctx.view_layer
     before = [o for o in ctx.selected_objects]
     act = vl.objects.active
-    old = scene.fresing.pick_mode
+    old = pick.row_id()
     try:
-        scene.fresing.pick_mode = "SUBASSEMBLY"
+        pick.set_row("L1", create=True)
         pick.forget()
         got = [pick.click(ctx, wheel, 400, 300).get("fr_name") for _k in range(3)]
         n = len(ctx.selected_objects)
     finally:
-        scene.fresing.pick_mode = old
+        pick.set_row(old, create=True)
         pick.forget()
         for o in ctx.selected_objects:
             o.select_set(False)
@@ -1728,12 +1828,71 @@ def _check_click_pick(scene):
 
 
 stop("click_pick", OUT, HUB_SET, "What a click picks",
-     "Click the trolley's wheel: the whole trolley turns orange (2 Structure > Click selects: Subassembly) and the wheel "
+     "Click the trolley's wheel: the whole trolley turns orange (the row Pick in the 3D view's header says 1) and the wheel "
      "is the active part. Click the same spot again: only the wheel. Once more: the whole trolley again. Click many "
      "times on a spot where one part is in front of another: always the front one, never the part behind. Shift+click "
      "the boom adds it; a drag on empty space is a box select.",
-     where="The 3D view; 2 Structure > Click selects", since="0.2.423", shot="Tour view",
+     where="The 3D view and its header (Pick row)", since="0.2.423", shot="Tour view",
      check=_check_click_pick, auto=lambda ctx, scene, st: "", order=1610)
+
+
+def _check_pick_row(scene):
+    """Task 0553b: the header's row Part · Sub · 1 · 2 · 3 · Top – Top, then Page Down twice, then a crumb (the clicks'
+    own work without a window: ``pick.click``, the operators the keys and the crumbs run; the row is put back)."""
+    import bpy
+
+    from .. import build, logic, pick, pick_header
+    wheel = next((o for o in scene.objects if o.get("fr_name") == "WHEEL"), None)
+    _check(wheel is not None, "the trolley's wheel is missing")
+    _check(hasattr(bpy.ops.fresing, "pick_step") and hasattr(bpy.types, "FRESING_MT_pick_folded"),
+           "the level row's key operator or the folded-crumbs menu is missing")
+    ctx = bpy.context
+    vl = ctx.view_layer
+    before = [o for o in ctx.selected_objects]
+    act = vl.objects.active
+    old = pick.row_id()
+    try:
+        pick.set_row("TOP", create=True)
+        pick.forget()
+        top = pick.click(ctx, wheel, 400, 300)
+        chain = logic.chain_of(wheel, logic.cached_tree(scene))
+        _check(top == chain[0], f"with the row on Top a click picked {top.get('fr_name')}, not the whole model")
+        names = []
+        steps = min(2, len(chain) - 1)
+        for _k in range(steps):
+            _check(bpy.ops.fresing.pick_step(up=False) == {"FINISHED"}, "Page Down did nothing")
+            got = pick.picked_depth(ctx)
+            names.append(got[1][got[2]].get(build.PROP_NAME))
+            _check(got[1][got[2]] == chain[_k + 1], f"Page Down {_k + 1} picked {names[-1]}")
+        _check(pick.row_id() == core_id(len(chain), steps), f"the row says {pick.row_id()} after {steps} steps down")
+        _check(bpy.ops.fresing.pick_crumb(depth=len(chain) - 1) == {"FINISHED"}
+               and [o.name for o in ctx.selected_objects] == [wheel.name] and pick.row_id() == "PART",
+               "a crumb on the part did not select only the part, or the row did not follow")
+        shown, folded = pick_header.core.plan(["MODEL", "DECK", "ROOM", "LINEUP", "CABINET", "BODY"], 5, 40)
+        _check(bool(folded) and shown[0][0] == 0 and 5 in [i for i, _t in shown], "a narrow header does not fold the crumbs into the '…' menu")
+    finally:
+        pick.set_row(old, create=True)
+        pick.forget()
+        for o in ctx.selected_objects:
+            o.select_set(False)
+        for o in before:
+            o.select_set(True)
+        vl.objects.active = act
+    return f"Top: {top.get('fr_name')}, Page Down: {', '.join(names)}, then the part"
+
+
+def core_id(n: int, depth: int) -> str:
+    from ...core import pick as core
+    return core.id_of_depth(depth, n)
+
+
+stop("pick_row", OUT, HUB_SET, "Level row and Page Up / Down",
+     "In the 3D view's header: Pick: Part · Sub · 1 · 2 · 3 · Top – the choice stays after a restart. Put it on Top and "
+     "click the trolley's wheel: the whole crane turns orange, the breadcrumb right of the row shows the chain from the "
+     "model to the wheel with the model pressed in. Press Page Down twice (Fn + Down on a compact keyboard): one level "
+     "down each time, the row follows. Click a name in the breadcrumb: that level is picked.",
+     where="The 3D view's header (Pick row); Page Up / Page Down", since="0.2.481", shot="Tour view",
+     check=_check_pick_row, auto=lambda ctx, scene, st: "", order=1615)
 
 
 def _check_usage(scene):
@@ -1840,6 +1999,24 @@ stop("keys_tab", OUT, HUB_SET, "All keys in one list",
      "opens one A4 page in the browser.",
      where="Fresing menu > Keys… (also Help > Keys…); Fresing Settings > Keys", since="0.2.256",
      shot="Tour view", check=_check_keys_tab, auto=lambda ctx, scene, st: "", order=1640)
+
+
+def _check_units_tab(scene):
+    """Task 0536b: Fresing > Units and Settings > Units – on a units file and a scene of their own (a Learning hub
+    project draws Metric; the user's own file is never left changed)."""
+    from .. import units_choice
+    return units_choice.check()
+
+
+stop("units_tab", OUT, HUB_SET, "Units: Metric or Imperial",
+     "The Fresing menu says \"Units: Metric (Learning hub)\" – a Learning hub project always shows Metric. Close the "
+     "Learning hub project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read "
+     "in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: "
+     "In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to "
+     "m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × "
+     "(delete). Fresing > Units > Metric puts everything back.",
+     where="Fresing menu > Units ▸; Fresing Settings > Units", since="0.2.480",
+     shot="Tour view", check=_check_units_tab, auto=lambda ctx, scene, st: "", order=1645)
 
 
 def _check_search(scene):

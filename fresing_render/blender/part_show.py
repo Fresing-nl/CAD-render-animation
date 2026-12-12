@@ -227,25 +227,36 @@ def _edges_of(g) -> np.ndarray:
 
 def member_faces(ob, ks) -> tuple:
     """(triangles, sharp edges) – point-index arrays – of the members ``ks`` of the merged object ``ob`` (task 0341:
-    the polygons whose face set (``fr_set`` - 1) belongs to one of those members). Kept per mesh and member set."""
+    the polygons whose face set (``fr_set`` - 1) belongs to one of those members). Kept per mesh and member set.
+    Task 0658: a number ``-1 - k`` in ``ks`` is face set k itself – on any part (a part's sets are its material
+    slots k + 1): "Find in › Painted faces" shows only those faces."""
     from . import faces, merged
     me = ob.data
     g = _geom(me)
     key = tuple(sorted(set(int(k) for k in ks)))
-    hit = g["mem"].get(key)
+    painted = any(k < 0 for k in key)               # task 0658: face sets change with every paint – never kept
+    hit = None if painted else g["mem"].get(key)
     if hit is not None:
         return hit
     if g["poly"] is None:
         poly = np.empty(len(me.loop_triangles), np.int32)
         me.loop_triangles.foreach_get("polygon_index", poly)
         g["poly"] = poly
-        g["sets"] = merged._sets_of(me)
-    wanted = [i for i, st in enumerate(faces.get_sets(me)) if st.get("member") in key]
+    if painted or g.get("sets") is None:
+        if me.attributes.get(merged.SET_ATTR) is not None:
+            g["sets"] = merged._sets_of(me)
+        else:                                       # task 0658: a part's painted faces: set k is slot k + 1
+            mi = np.zeros(len(me.polygons), np.int32)
+            me.polygons.foreach_get("material_index", mi)
+            g["sets"] = mi
+    # a member k >= 0 brings all its sets; task 0658: -1 - k names face set k itself (a part's painted faces)
+    wanted = [i for i, st in enumerate(faces.get_sets(me)) if st.get("member") in key] + [-1 - k for k in key if k < 0]
     tset = g["sets"][g["poly"]] - 1
     mask = np.isin(tset, np.array(wanted, np.int32)) if wanted else np.zeros(len(tset), bool)
     tri = g["tri"][mask]
     hit = (tri, core.sharp_edges(g["co"], tri))
-    g["mem"][key] = hit
+    if not painted:
+        g["mem"][key] = hit
     return hit
 
 

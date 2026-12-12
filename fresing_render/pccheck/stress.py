@@ -681,6 +681,119 @@ EDGE_SHIFT_REL = 5e-7               # ... plus this share of how far the ray is 
 EDGE_TRIES = 8
 
 
+CLICK_CHILD = "click_child.py"
+CLICK_TIMEOUT = 300.0            # s: a child that has not answered by then is closed
+
+
+def click_command(exe: str, blend: str, answer: str, levels: str) -> list[str]:
+    """The command line of the windowed Blender that measures Blender's part of a click (``click_child.py``)."""
+    script = os.path.join(os.path.dirname(os.path.abspath(__file__)), CLICK_CHILD)
+    w, h = ORBIT_WINDOW
+    return [exe, "-p", "0", "0", str(w), str(h), "--app-template", "fresing_render", blend,
+            "--python", script, "--", answer, levels]
+
+
+def click_levels(scene):
+    """(part, {"part" | "level 1" | "top": node}) for a click on the model's deepest part: what the click picks at each
+    level (``core/pick.depth_of``)."""
+    from ..blender import build, logic
+    from ..core import pick as core
+    tree = logic.cached_tree(scene)
+    parts = sorted(build.iter_parts(scene), key=lambda o: o.name)
+    part = max(parts, key=lambda o: len(logic.chain_of(o, tree)))
+    chain = logic.chain_of(part, tree)
+    return part, {name: chain[core.depth_of(lev, len(chain))]
+                  for name, lev in (("part", "part"), ("level 1", 1), ("top", "top"))}
+
+
+def click_metrics(work: dict, ans: dict | None) -> list[tuple]:
+    """The line's numbers: per level the app's own work and Blender's update (this run), and from the windowed Blender
+    the redraw of the selection and the undo step (``ans``; None = not measured)."""
+    out = []
+    for key in ("level 1", "top"):
+        w = work[key]
+        out += [(f"{key}: objects selected", w["selected"], ""),
+                (f"{key}: the app's work", w["work"], "ms"),
+                (f"{key}: Blender's update", w["update"], "ms")]
+        if ans is not None:
+            a = ans.get(key) or {}
+            out += [(f"{key}: Blender's redraw of the selection", a.get("redraw", 0.0), "ms"),
+                    (f"{key}: Blender's undo step", a.get("undo", 0.0), "ms"),
+                    (f"{key}: Blender's update with a window", a.get("update", 0.0), "ms")]
+    return out
+
+
+@stress_line("stress.click_level", "Stress model: a click on a big level, ms", 40, 150,
+             requires=("stress.import_normal",), since="0.2.483",
+             what="A click on the model's deepest part at level 1 and at the top (task 0553d), each from the part alone, "
+                  "3 times: the app's own work (the level's objects from the kept part tree, the selection changed by "
+                  "the difference), then Blender's update after the selection; in a second Fresing Render with a "
+                  "window (1920 x 1080, opens the saved project and closes again) Blender's redraw of the selected "
+                  "level and the undo step a click makes",
+             shows="How long a click on a whole deck or the whole model takes on this PC, split into the app's part "
+                   "and Blender's (update, redraw, undo) – the numbers to decide whether a big level should be shown "
+                   "without Blender's selection (the owner's question Q1 of task 0553)",
+             not_shown="The ray that finds the part under the pointer (see the hover line); the screen's own refresh")
+def stress_click_level(ctx):
+    import json
+    import statistics
+
+    import bpy
+
+    from ..blender import logic, pick
+    scene = ctx.scene_of("stress.import_normal")
+    _check(scene is not None, "the imported project is not open")
+    context = bpy.context
+    part, nodes = click_levels(scene)
+    tree = logic.cached_tree(scene)
+    pick.forget()
+    work = {}
+    for key in ("level 1", "top"):
+        ws, us, n = [], [], 0
+        for _k in range(3):
+            pick.select_level(context, nodes["part"], part, tree)
+            _update()
+            t0 = time.perf_counter()
+            n = pick.select_level(context, nodes[key], part, tree)
+            ws.append((time.perf_counter() - t0) * 1000.0)
+            t0 = time.perf_counter()
+            _update()
+            us.append((time.perf_counter() - t0) * 1000.0)
+        work[key] = {"selected": n, "work": round(statistics.median(ws), 1), "update": round(statistics.median(us), 1)}
+        _check(n == len([o for o in tree.members(nodes[key]) if o.visible_get() and not o.hide_select]),
+               f"the click at {key} selected {n} objects, not the level's")
+    pick.select_level(context, nodes["part"], part, tree)
+    _update()
+    ans = None
+    exe = orbit_program()
+    note = ""
+    if exe:
+        folder = os.path.join(ctx.work, "click")
+        os.makedirs(folder, exist_ok=True)
+        blend = os.path.join(folder, "Stress click.blend")
+        bpy.ops.wm.save_as_mainfile(filepath=blend, copy=True)     # the run keeps its own project open
+        levels = os.path.join(folder, "levels.json")
+        with open(levels, "w", encoding="utf-8") as fh:
+            json.dump({key: [o.name for o in tree.members(node)] if key != "part" else [part.name]
+                       for key, node in nodes.items()}, fh)
+        answer = os.path.join(folder, "answer.json")
+        ans = run_orbit_child(click_command(exe, blend, answer, levels), answer, os.path.join(folder, "blender.log"),
+                              timeout=CLICK_TIMEOUT)
+        if ans.get("error"):
+            raise RuntimeError("the Blender with a window: " + str(ans["error"])[:200])
+    else:
+        note = "; redraw and undo not measured (Blender as a Python module has no window)"
+    for name, value, unit in click_metrics(work, ans):
+        ctx.metric(name, value, unit)
+    t, one = work["top"], work["level 1"]
+    text = (f"top {t['selected']} objects: the app {t['work']:.0f} ms + Blender's update {t['update']:.0f} ms; "
+            f"level 1 {one['selected']}: {one['work']:.0f} + {one['update']:.0f} ms")
+    if ans is not None:
+        a = ans.get("top") or {}
+        text += f"; top's redraw {a.get('redraw', 0):.0f} ms, undo step {a.get('undo', 0):.0f} ms"
+    return text + note
+
+
 @stress_line("stress.panel", "Stress model: side panel redraw, part selected, ms", 2, 10,
              requires=("stress.import_normal",),
              what="a part selected, then what every redraw of the side panel asks of the whole model (task 0482: the "
@@ -704,7 +817,8 @@ def stress_panel(ctx):
     pick = parts[len(parts) // 2]
     pick.select_set(True)
     bpy.context.view_layer.objects.active = pick
-    scene.fresing.pick_mode = "SUBASSEMBLY"
+    from ..blender import pick as pick_row
+    pick_row.set_row("L1", create=True)
     context = bpy.context
 
     def old():
@@ -1502,6 +1616,65 @@ def stress_part_show(ctx):
         PS.clear()
     return (f"{len(parts)} parts of '{group}': drawing ready in {worst_click:.0f} ms at most, "
             f"{worst_redraw:.2f} ms per redraw{'; ' + ', '.join(sorted(notes)) if notes else ''}")
+
+
+@stress_line("stress.find_in", "Stress model: right-click Find in opens at once", 5, 15,
+             requires=("stress.build",), since="0.2.484",
+             what="Right-click Find in on three parts of the big model – a part the slew joint moves, a bolt of the "
+                  "biggest group and a part deep in a sub-assembly: the time from the right-click until its lines are "
+                  "worked out (paint group, sorting rule, joints, every list), first and again",
+             shows="That the Find in sub-menu opens at once on a model of thousands of parts, and that a right-click "
+                   "never passes over every part",
+             not_shown="Blender's own drawing of the menu")
+def stress_find_in(ctx):
+    from ..blender import build, context_menu, find_in as FI, part_rows as PR
+    from ..core import find_in as F
+    scene = ctx.scene_of("stress.import_normal")
+    j = _joint(scene, ": Slew")
+    motion = j.motion
+    moved = next((o for o in scene.objects if o.type == "MESH" and o.parent is not None
+                  and any(p is motion for p in _parents(o))), None)
+    _check(moved is not None, "the slew joint moves no part")
+    by_group = {}
+    deepest, depth = None, -1
+    for ob in scene.objects:
+        if ob.type != "MESH":
+            continue
+        g = ob.get(build.PROP_GROUP)
+        if g:
+            by_group.setdefault(g, []).append(ob)
+        d = len(_parents(ob))
+        if d > depth:
+            deepest, depth = ob, d
+    bolt = max(by_group.values(), key=len)[0] if by_group else deepest
+    scans = PR.GROUP_SCANS[0]
+    worst, notes = 0.0, []
+    for what, ob in (("moved part", moved), ("bolt", bolt), ("deep part", deepest)):
+        times = []
+        for _ in range(2):
+            context_menu.OPENED[0] += 1                 # a new right-click each time: nothing kept
+            t0 = time.perf_counter()
+            got = FI.places(scene, ob)
+            times.append((time.perf_counter() - t0) * 1000.0)
+        ctx.metric(f"{what}: first", times[0], "ms")
+        ctx.metric(f"{what}: again", times[1], "ms")
+        worst = max(worst, times[1])
+        notes.append(f"{what} {len(got)} lines")
+        if ob is moved:
+            _check(any(p.key == "joints" and p.how == F.MOVES for p in got),
+                   f"Find in of {ob.name} does not name the joint that moves it")
+    _check(PR.GROUP_SCANS[0] == scans, "a right-click passed over every part (the group index was rebuilt)")
+    _check(worst < 1000.0, f"Find in took {worst:.0f} ms to work out its lines")
+    ctx.metric("parts", sum(1 for o in scene.objects if o.type == "MESH"), "")
+    return f"{', '.join(notes)}; the slowest {worst:.1f} ms"
+
+
+def _parents(ob) -> list:
+    out, p = [], ob.parent
+    while p is not None:
+        out.append(p)
+        p = p.parent
+    return out
 
 
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),

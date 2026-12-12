@@ -3,6 +3,7 @@ removed part's row, a merged sub-assembly, a part a joint carries, an old explod
 ``check_logic.py`` cases. Models: ``test_sequence.step`` (the spindle unit), ``test_crane_a.step``."""
 
 import os
+import pickrow  # noqa: E402
 
 import numpy as np
 import pytest
@@ -188,12 +189,12 @@ def test_use_clicked_and_the_click_follow_the_apps_pick_rule():
     sc = load(CRANE)
     bpy.ops.fresing.xv_explode()
     wheel = ob(sc, "WHEEL")
-    sc.fresing.pick_mode = "SUBASSEMBLY"
+    pickrow.set_level("SUBASSEMBLY")
     assert xviews.clicked(sc, wheel)
     st = xviews.state()
     assert st.clicked == wheel["fr_uid"]
     assert st.current == ob(sc, "TROLLEY.ASM")["fr_uid"]               # as a click selects it (context_menu.target_of)
-    sc.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     xviews.clicked(sc, wheel)
     assert st.current == wheel["fr_uid"]
     # Use clicked on a part: the sub-assembly it sits in is exploded

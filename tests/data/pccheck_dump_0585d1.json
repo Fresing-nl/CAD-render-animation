@@ -938,6 +938,22 @@
    "code": "43dcc58519578193"
   },
   {
+   "id": "view.find_in",
+   "title": "Right-click Find in: every place a part is, one click to its row",
+   "since": "0.2.484",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane the boom (on a joint, in a paint group and in a visibility set) right-clicked: its Find in lists Structure, its paint group, the joint that moves it and Visibility sets; a click on the joint's line picks it in 4 Motion > Joints and shows its parts; the places are worked out once per right-click, never with a pass over every part",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "find_in",
+   "code": "6f794b6f73f81f9e"
+  },
+  {
    "id": "joints.cylinder",
    "title": "Cylinder: follows the arm, the stroke drives it",
    "since": "0.2.25",
@@ -1080,6 +1096,22 @@
    "limit": 0.0,
    "fn": "motion_sea_cable",
    "code": "96ebcf88458eafed"
+  },
+  {
+   "id": "motion.sea_cable_current",
+   "title": "A sea cable leans in the ocean type's current",
+   "since": "0.2.479",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_sea_cable_current",
+   "code": "90b0d8bb6983748e"
   },
   {
    "id": "motion.sea_bends",
@@ -1512,6 +1544,22 @@
    "limit": 0.0,
    "fn": "lead_motion",
    "code": "b69c21e7acac5150"
+  },
+  {
+   "id": "motion.lead_bars",
+   "title": "Lead motions: bars on the slider",
+   "since": "0.2.478",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the way back runs it backwards (task 0572c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lead_bars",
+   "code": "0467aa8a7e088557"
   },
   {
    "id": "animation.user_keys",
@@ -2328,6 +2376,22 @@
    "limit": 0.0,
    "fn": "scene_vessel_motion",
    "code": "607428387a832a8c"
+  },
+  {
+   "id": "scene.vessel_on_type",
+   "title": "Vessel motion: ocean types – roll / heave grow with the sea",
+   "since": "0.2.479",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0403: the crane on the open sea with vessel motion on, the ocean types Harbour, North Sea and Severe North Sea storm (beam sea) picked in turn: the vessel moves by the type's own waves – the harbour leaves it still, the North Sea rolls it about 2°, the storm 12–22° – measured from the rig over 2 minutes; the time the rig takes to build; no swell added to a type's sea",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vessel_on_type",
+   "code": "005398b752c5f6ff"
   },
   {
    "id": "scene.vessel_work",
@@ -3181,7 +3245,7 @@
   },
   {
    "id": "app.click_pick",
-   "title": "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same spot again goes one level deeper, then back",
+   "title": "A click on a part picks the front part under the pointer, at the level the header row says; the same spot again goes one level deeper, then back",
    "since": "0.2.423",
    "modes": [
     "full"
@@ -3193,7 +3257,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_click_pick",
-   "code": "c6359df51e59fa95"
+   "code": "d1d609e296b0205e"
+  },
+  {
+   "id": "app.pick_row",
+   "title": "The level row in the 3D view's header: Top, Page Down, Page Up, a crumb; the row is kept per user",
+   "since": "0.2.481",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane: the row's preference is one of the settings kept in the settings file; with the row on Top a click picks the whole model; Page Down / Page Up (the operator the keys run) go one level down / up and the row follows, they stop at the ends; a breadcrumb button picks that level; the keys are in the app's own key list (Settings > Keys can change them) and the folded-crumbs menu is there",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_pick_row",
+   "code": "35249afa2ffd4c65"
   },
   {
    "id": "app.menus",
@@ -3482,6 +3562,22 @@
    "limit": 0.0,
    "fn": "settings_keys",
    "code": "31f013f717ab824d"
+  },
+  {
+   "id": "app.units",
+   "title": "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+   "since": "0.2.480",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own units file and screen are never touched",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_units",
+   "code": "814bff69cc08dd52"
   },
   {
    "id": "assets.pack",
@@ -4178,6 +4274,22 @@
    "code": "0cbbdc84039cc350"
   },
   {
+   "id": "make.instructions",
+   "title": "Assembly instructions (PDF)",
+   "since": "0.2.482",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Make > Assembly instructions (PDF)… on the spindle unit's Realistic take-apart: 7 steps (step 6 the cover with its four screws), a small picture per step on the processor, the PDF read back (pages, pictures, the steps' titles), the project as it was before; a picture of step 6",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "make_instructions",
+   "code": "21142c398fa9c754"
+  },
+  {
    "id": "scene.overhead_crane",
    "title": "Overhead crane made by the app",
    "since": "0.2.465",
@@ -4866,6 +4978,24 @@
    "code": "56a15b0ee406efe7"
   },
   {
+   "id": "stress.click_level",
+   "title": "Stress model: a click on a big level, ms",
+   "since": "0.2.483",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.import_normal"
+   ],
+   "what": "A click on the model's deepest part at level 1 and at the top (task 0553d), each from the part alone, 3 times: the app's own work (the level's objects from the kept part tree, the selection changed by the difference), then Blender's update after the selection; in a second Fresing Render with a window (1920 x 1080, opens the saved project and closes again) Blender's redraw of the selected level and the undo step a click makes",
+   "expected": 40,
+   "shows": "How long a click on a whole deck or the whole model takes on this PC, split into the app's part and Blender's (update, redraw, undo) – the numbers to decide whether a big level should be shown without Blender's selection (the owner's question Q1 of task 0553)",
+   "not_shown": "The ray that finds the part under the pointer (see the hover line); the screen's own refresh",
+   "limit": 150,
+   "fn": "stress_click_level",
+   "code": "6195e0f33601e85e"
+  },
+  {
    "id": "stress.panel",
    "title": "Stress model: side panel redraw, part selected, ms",
    "since": "0.2.234",
@@ -4881,7 +5011,7 @@
    "not_shown": "Drawing the buttons themselves on your screen",
    "limit": 10,
    "fn": "stress_panel",
-   "code": "34fce2764b6909ee"
+   "code": "b2445a232b7e58d4"
   },
   {
    "id": "stress.switch",
@@ -5098,6 +5228,24 @@
    "limit": 30,
    "fn": "stress_part_show",
    "code": "6c311f4651fd5b32"
+  },
+  {
+   "id": "stress.find_in",
+   "title": "Stress model: right-click Find in opens at once",
+   "since": "0.2.484",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.build"
+   ],
+   "what": "Right-click Find in on three parts of the big model – a part the slew joint moves, a bolt of the biggest group and a part deep in a sub-assembly: the time from the right-click until its lines are worked out (paint group, sorting rule, joints, every list), first and again",
+   "expected": 5,
+   "shows": "That the Find in sub-menu opens at once on a model of thousands of parts, and that a right-click never passes over every part",
+   "not_shown": "Blender's own drawing of the menu",
+   "limit": 15,
+   "fn": "stress_find_in",
+   "code": "5f8c1f460ff64372"
   },
   {
    "id": "stress.clash",
@@ -5362,6 +5510,7 @@
   "app_lessons",
   "app_licences",
   "app_menus",
+  "app_pick_row",
   "app_quiet",
   "app_search",
   "app_settings",
@@ -5369,6 +5518,7 @@
   "app_start_here",
   "app_switch",
   "app_tools",
+  "app_units",
   "app_usage",
   "app_view_nav",
   "app_window_place",
@@ -5394,6 +5544,7 @@
   "faces_undo",
   "files_model_name",
   "files_name",
+  "find_in",
   "gcode_acceleration",
   "gcode_round",
   "gpu_device",
@@ -5418,6 +5569,7 @@
   "joints_rotate",
   "joints_show",
   "joints_stack",
+  "lead_bars",
   "lead_motion",
   "libraries_blendkit",
   "libraries_keep",
@@ -5456,6 +5608,7 @@
   "looks_welds",
   "machining_waycover",
   "machining_waycover_two",
+  "make_instructions",
   "make_parts_list",
   "maker_plan",
   "maker_terrain",
@@ -5490,6 +5643,7 @@
   "motion_realistic",
   "motion_sea_bends",
   "motion_sea_cable",
+  "motion_sea_cable_current",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -5552,6 +5706,7 @@
   "scene_sea_spec",
   "scene_turntable",
   "scene_vessel_motion",
+  "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
   "settings_colours",
@@ -5666,6 +5821,7 @@
    "motion.joint_arrows",
    "view.part_show",
    "view.part_rows",
+   "view.find_in",
    "joints.cylinder",
    "joints.mechanism",
    "motion.flex",
@@ -5675,6 +5831,7 @@
    "motion.paths",
    "motion.spool",
    "motion.sea_cable",
+   "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
    "cables.grip",
@@ -5702,6 +5859,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -5753,6 +5911,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
@@ -5805,6 +5964,7 @@
    "app.quiet",
    "app.keys",
    "app.click_pick",
+   "app.pick_row",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -5823,6 +5983,7 @@
    "app.fr_mark",
    "app.settings",
    "settings.keys",
+   "app.units",
    "assets.pack",
    "assets.update",
    "app.windows",
@@ -5862,6 +6023,7 @@
    "assets.poly_haven",
    "app.view_nav",
    "make.parts_list",
+   "make.instructions",
    "scene.overhead_crane",
    "maker.plan",
    "lifting.own_gear_use",
@@ -6079,6 +6241,7 @@
     "motion.joint_arrows",
     "view.part_show",
     "view.part_rows",
+    "view.find_in",
     "joints.cylinder",
     "joints.mechanism",
     "motion.flex",
@@ -6088,6 +6251,7 @@
     "motion.paths",
     "motion.spool",
     "motion.sea_cable",
+    "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
     "cables.grip",
@@ -6115,6 +6279,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.lead_bars",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -6166,6 +6331,7 @@
     "web3d.bake",
     "web3d.surroundings",
     "scene.vessel_motion",
+    "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.hall",
     "scene.hall_floor",
@@ -6218,6 +6384,7 @@
     "app.quiet",
     "app.keys",
     "app.click_pick",
+    "app.pick_row",
     "app.menus",
     "structure.move",
     "structure.unlock_popup",
@@ -6236,6 +6403,7 @@
     "app.fr_mark",
     "app.settings",
     "settings.keys",
+    "app.units",
     "assets.pack",
     "assets.update",
     "app.windows",
@@ -6275,6 +6443,7 @@
     "assets.poly_haven",
     "app.view_nav",
     "make.parts_list",
+    "make.instructions",
     "scene.overhead_crane",
     "maker.plan",
     "lifting.own_gear_use",
@@ -6329,6 +6498,7 @@
     "tour.finishes",
     "tour.served",
     "tour.vessel",
+    "tour.vessel_type",
     "tour.fine_sea",
     "tour.weather",
     "tour.weather_step",
@@ -6361,6 +6531,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
     "tour.cylinder",
@@ -6408,6 +6579,7 @@
     "tour.exploded_realistic",
     "tour.bolts_unscrew",
     "tour.productvideo",
+    "tour.assembly_instructions",
     "tour.play_view",
     "tour.ready_made",
     "tour.sequenceframe",
@@ -6478,10 +6650,13 @@
     "tour.blender_switch",
     "tour.start_here",
     "tour.keys",
+    "tour.find_in",
     "tour.click_pick",
+    "tour.pick_row",
     "tour.usage",
     "tour.settings",
     "tour.keys_tab",
+    "tour.units_tab",
     "tour.search",
     "tour.colours",
     "tour.side_look",
@@ -6559,6 +6734,7 @@
    "motion.joint_arrows",
    "view.part_show",
    "view.part_rows",
+   "view.find_in",
    "joints.cylinder",
    "joints.mechanism",
    "motion.flex",
@@ -6568,6 +6744,7 @@
    "motion.paths",
    "motion.spool",
    "motion.sea_cable",
+   "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
    "cables.grip",
@@ -6595,6 +6772,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -6646,6 +6824,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
@@ -6698,6 +6877,7 @@
    "app.quiet",
    "app.keys",
    "app.click_pick",
+   "app.pick_row",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -6716,6 +6896,7 @@
    "app.fr_mark",
    "app.settings",
    "settings.keys",
+   "app.units",
    "assets.pack",
    "assets.update",
    "app.windows",
@@ -6755,6 +6936,7 @@
    "assets.poly_haven",
    "app.view_nav",
    "make.parts_list",
+   "make.instructions",
    "scene.overhead_crane",
    "maker.plan",
    "lifting.own_gear_use",

@@ -214,7 +214,9 @@ def s_on():
     b = B()
     check("setting on: the pill's draw is in the top bar, last", b.drawn_in_bar()
           and bpy.types.TOPBAR_HT_upper_bar._dyn_ui_initialize()[-1] is b.draw)
-    check("... and the pill is drawn (with no mouse move)", b.DRAWN["pill"] > 0, str(b.DRAWN))
+    check("... and the pill is drawn (with no mouse move)", b.DRAWN["pill"] > 0,
+          f"{b.DRAWN}; kept bars {len(b.AREAS)}, open windows {len(bpy.context.window_manager.windows)}, "
+          f"regions {len(b.REGIONS)}")
     check("... in the Fresing window: the left half filled", b.where() == "fresing")
     path = shot("bar_on_fresing")
     STATE["px_fresing"] = pixels(path)

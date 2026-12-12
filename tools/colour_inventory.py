@@ -200,6 +200,10 @@ PLACES = {
         "n/a", "no", OUT_, "A document/picture (white paper). Light by design: stays as is; check nothing of the mode leaks in."),
     K + "brand.py": row("Brand kits: DEFAULT_COLOR_1/2 hex, title/end cards", "n/a", "no", OUT_, "Videos and renders: brand look."),
     K + "decal_art.py": row("Decal art (text, signs) drawn as masks, a few hex defaults", "n/a", "no", OUT_, "Render content."),
+    K + "instructions_sheet.py": row("Assembly instructions PDF (task 0534): GREY / LINE / HEAD / GREEN text and table colours on white paper",
+        "n/a", "no", OUT_, "A document (white paper). Light by design: stays as is."),
+    B + "instructions.py": row("Assembly instructions (task 0534): reads its rendered pictures' pixels for the PDF", "n/a", "no", OUT_,
+        "Render pictures for a document, not a UI colour."),
     K + "web3d_env.py": row("Web page reader (headless browser) colour constant", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d.py": row("Web 3D export: bakes, glTF colours", "n/a", "no", OUT_, "Web 3D page."),
     B + "web3d_env.py": row("Web page environment", "n/a", "no", OUT_, "Web 3D page."),
@@ -228,6 +232,11 @@ PLACES = {
         "on the time line", "yes", ASKS,
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: Half see-through grey bars come out light on a light time line and the white names on them fail; the hint has no "
         "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey."),
+    B + "lead_strip.py": row("Lead motion bars in Edit lead motions… (0572c): bars grey 0.40 / 0.50, picked = app base, "
+        "red when two fight; on the ground: hint / scale text 0.80 / 0.75, outline white 0.35, pauses white 0.05",
+        "on the Text editor's ground", "no", ASKS,
+        "Task 0572c: ink() asks ui_colours (on_ground_text on the theme's text_editor back; Dark unchanged); the names "
+        "are drawn on the bars' own grey."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",
@@ -244,6 +253,7 @@ PLACES = {
     B + "ops_camera_path.py": row("Camera path: line white (1,1,1,0.55) l.83, dots white l.88, hot dot orange l.94", "on the 3D view",
         "yes", ASKS, "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (white 55 % on #646464 ~2.6 : 1): palette().under, as hover.DARK."),
     B + "ops_from_project.py": row("Project-file thumbnails (previews, l.65-78)", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "pick_header.py": row("The level row in the 3D view's header; blf only measures text widths (task 0553b)", "on the header", "no", FINE, "Theme-driven: Blender's own buttons draw the row."),
     B + "panels.py": row("Panel title rows; blf only measures text (l.400)", "on the side panel", "no", FINE, "Theme-driven."),
     B + "part_show.py": row("A row's parts: edges with a dark halo, label box #1A2027, 'Rest faded' SHEET (0.23,0.24,0.25,0.68) l.718",
         "on the 3D view", "partly", ASKS,
@@ -364,6 +374,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_setup.py": "REAL APP: theme wcol_tool.inner_sel (l.179) compared with the pixels of the Set-up window's buttons.",
     "tools/ui_test_paths.py": "REAL APP: theme wcol_list_item.inner_sel (l.140) vs the picked row's pixels.",
     "tools/ui_test_spool.py": "REAL APP: theme wcol_list_item.inner_sel (l.143) vs the picked row's pixels.",
+    "tools/ui_test_lead_strip.py": "REAL APP: a picked bar is drawn in the app colour's base (the strip's probe, read from colours.shades): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",
     "tools/ui_test_lesson.py": "REAL APP: screenshot difference (convert -compose difference, l.197) to find the Learn window; theme neutral.",

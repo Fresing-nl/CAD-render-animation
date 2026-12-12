@@ -46,6 +46,10 @@ OWN = {
     "paste": ("fresing.paste_key", "V", {"ctrl": True}, "Paste the copy, with its joints"),
     "measure": ("fresing.measure_key", "M", {}, "Measure"),
     "measure_all": ("fresing.measure", "M", {"alt": True}, "Measure (also in Full access)"),
+    "pick_up": ("fresing.pick_step", "PAGE_UP", {}, "Pick one level up: the part, its sub-assembly … the whole model "
+                "(Fn + Up on many compact keyboards)"),
+    "pick_down": ("fresing.pick_step", "PAGE_DOWN", {}, "Pick one level down, towards the part "
+                  "(Fn + Down on many compact keyboards)"),
 }
 
 # keys a user cannot give to a function: the app and Blender need them as they are

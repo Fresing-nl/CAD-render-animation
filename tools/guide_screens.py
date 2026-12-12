@@ -668,7 +668,7 @@ if MODE == "panels":
 
     @step
     def p_motion_start():
-        bpy.context.scene.fresing.pick_mode = "SUBASSEMBLY"
+        mod("blender.pick").set_row("L1", create=True)
         select_only(ob("BOOM.ASM"))
         show_only([("FRESING_PT_joints", False, True)])
         wiggle()
@@ -765,7 +765,7 @@ if MODE == "panels":
                 mod("blender.ops_place").set_lock(ob("BOOM.ASM"), False)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_3_looks":                 # a part clicked: its box under the groups
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
                 grp = ob("BOOM").get("fr_group", "")
                 idx = next((i for i, g in enumerate(sc.fresing.groups) if g.name == grp), 0)
@@ -784,18 +784,18 @@ if MODE == "panels":
                 s.face_group = "Warning red"
                 faces.paint(ob("BOOM"), [0], "Warning red")
                 logic.apply_rules(sc)
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
             elif name == "panel_3_decals":              # decals on the crane, the base (type plate) clicked
                 plate = add_decals()
                 sc.fresing_decal.active = plate.key
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BASE"))
             elif name == "panel_2_structure":
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name in ("panel_4_motion", "panel_4_poses"):
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_5_scene":               # a light look picked: its button pressed
                 with override():
@@ -807,7 +807,7 @@ if MODE == "panels":
                 joints.set_follows(sc, jw, "Trolley", ratio=360.0 / (math.pi * 50))
                 joints.set_value(joints.find(sc, "Trolley"), 0.25)
                 sc.fresing.joints_index = len(sc.fresing.joints) - 1
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_6_motor":               # the cover as a winch drum: a motor, run at 12 rpm
                 joints = mod("blender.joints")
@@ -824,11 +824,11 @@ if MODE == "panels":
                 fade = mod("blender.fade")
                 fade.remove_look(sc, fade.xray_parts(sc))
                 mod("blender.tour").cutaway(sc)
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("PEDESTAL"))
             elif name == "panel_3_xray":                # the cover in X-ray, the cover clicked
                 mod("blender.fade").apply_look(sc, [ob("COVER")])
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("COVER"))
             elif name in ("panel_6_camera_ride", "panel_6_camera_path"):     # task 0087
                 a = sc.fresing.animations[0]
@@ -1059,6 +1059,55 @@ elif MODE == "window":
                      "view_right_click")
         else:
             log("no right-click menu found on the screen")
+        win.event_simulate(type="ESC", value="PRESS", x=area.x + 30, y=area.y + 30)
+        win.event_simulate(type="ESC", value="RELEASE", x=area.x + 30, y=area.y + 30)
+        return 1.0
+
+    @step
+    def w_find_in():
+        """Task 0658: right-click on the boom, then its Find in sub-menu on its own (view_find_in.png)."""
+        from bpy_extras import view3d_utils
+        from mathutils import Vector
+        win, area, region, sb = areas()
+        _QUIET["before_fi"] = grab_screen()
+        b = ob("BOOM")
+        box = [b.matrix_world @ Vector(c) for c in b.bound_box]
+        co = view3d_utils.location_3d_to_region_2d(region, region.data, sum(box, Vector()) / 8)
+        x, y = int(region.x + co.x), int(region.y + co.y)
+        _QUIET["fi_xy"] = (x, y)
+        cm = mod("blender.context_menu")
+        cm.OPENED[0] += 1
+        with override():
+            cm.pick(bpy.context, (b, None, b.matrix_world.translation, None))   # as a right-click on the boom
+        return 0.3
+
+    @step
+    def w_find_in_menu():
+        win, area, region, sb = areas()
+        x, y = _QUIET["fi_xy"]
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+        with override():
+            bpy.ops.wm.call_menu(name="FRESING_MT_find_in")
+        return 0.3                                    # before a tooltip shows
+
+    @step
+    def w_shot_find_in():
+        import numpy as np
+        im = grab_screen()
+        diff = np.abs(im.astype(int) - _QUIET["before_fi"].astype(int)).max(axis=2) > 40
+        h, w = im.shape[:2]
+        win, area, region, sb = areas()
+        keep = np.zeros_like(diff)
+        top = win.height - (region.y + region.height)
+        keep[top + 90:top + region.height - 20, region.x + 20:region.x + region.width - 20] = True
+        diff &= keep
+        rows, cols = np.nonzero(diff.any(axis=1))[0], np.nonzero(diff.any(axis=0))[0]
+        if len(rows) and len(cols):
+            pad = 30
+            save_png(im[max(0, rows[0] - pad):min(h, rows[-1] + pad), max(0, cols[0] - pad):min(w, cols[-1] + pad)],
+                     "view_find_in")
+        else:
+            log("no Find in menu found on the screen")
         win.event_simulate(type="ESC", value="PRESS", x=area.x + 30, y=area.y + 30)
         win.event_simulate(type="ESC", value="RELEASE", x=area.x + 30, y=area.y + 30)
         return 1.0

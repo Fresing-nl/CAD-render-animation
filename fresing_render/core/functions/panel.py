@@ -54,6 +54,11 @@ fn(id="make.parts_list", order=150, common=True, task_ws=('essentials', 'sales',
    "material and mass, for Excel", family="panel", panel="FRESING_PT_make", button="fresing.parts_list",
    guide="parts-list", tour=("parts_list",), pccheck=("make.parts_list",), since="0.2.430",
    manual_estimate=("part", 2.0, "typing a part's name, count and material into a spreadsheet"))
+fn(id="make.instructions", order=155, task_ws=('essentials', 'sales', 'builder'), short="Instructions",
+   title="Assembly instructions (PDF): a picture per step of a Realistic take-apart and each step's parts",
+   family="panel", panel="FRESING_PT_make", button="fresing.instructions", guide="assembly-instructions",
+   tour=("assembly_instructions",), pccheck=("make.instructions",), since="0.2.482",
+   manual_estimate=("use", 1800.0, "step sheets drawn by hand: a picture, balloons and a part list per step"))
 fn(id="panel.setup_window", order=160, task_ws=('animator', 'builder'), title="Set-up window: a CNC mill or a mechanism one step at a time", family="panel",
    panel="FRESING_PT_setup", button="fresing.setup_window", guide="setup-window", tour=("setup",),
    since="0.2.152", workspaces=("cnc", "offshore", "product", "education"), changed="0.2.368")   # 0519: Done closes

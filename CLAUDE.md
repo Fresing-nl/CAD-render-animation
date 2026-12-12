@@ -2112,6 +2112,13 @@ the release → Delete); the next run on `main` publishes it again.
 - An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
   rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
   `side_look.arrow`).
+- **Every selection change made the hover / click ray's boxes stale** (task 0553d): `hover._on_update` staled them at
+  any depsgraph update, so after each click the next ray went to Blender's whole-scene ray (13 ms on stress, ~117 ms on
+  the 100k ship) instead of the boxes (0.5 / 3 ms). A selection-only update cannot be told from an eye-hide (both: the
+  scene alone, one update, no flag), so the app's click says so first (`hover.own_selection`, one update, 2 s). To read
+  what a click may select use `context.selectable_objects` once (~2 ms at 11,500 objects, right straight after a hide)
+  – `visible_get()` + `hide_select` per object cost ~20 ms; set operations (`selectable.intersection(members)`, `wanted
+  - before`) run in C. `select_set` itself is ~0.9 µs an object: ~95 ms for 100,000, the floor of a whole-model click.
 - **Git merges two equal raises of a count silently into one** (task 0584a, found by study 0584): two tasks that both
   raise `MIN_LINES_FULL` 240 → 241 merge with no conflict to 241 – the floor stays one too low. The counts merge driver
   (`tools/merge_train.py`, `.gitattributes` `merge=frcounts` on `ci_check_pccheck.py`, `ci_real_app.py`, the package's
@@ -2130,3 +2137,10 @@ the release → Delete); the next run on `main` publishes it again.
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- Two real-app tests that import the same model in one piece share the import cache: the second import comes from
+  the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
+  (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
+  pushes its own `ed.undo_push(message="Ready")` after its set-up.
+- Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
+  release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
+  on top (a docs run, then the release jobs).

@@ -16,6 +16,13 @@ numbers; the sea is built again when the thruster list changes, or when the vess
 At Build (``bake``) the propellers' joints get keys: the angle is the integral of each propeller's turning rate, one key
 per frame while the rate changes and none in between where it is even; an azimuth's steer joint follows its command.
 A joint another step moves already is left to that step (a warning says so).
+
+**In a current** (task 0403): an ocean type's current (``current_uv``, the vessel frame) goes into the layout as
+``cur`` (and ``trail`` when a still vessel shows a trail: the current is at least "Trail from current",
+``trail_from``) – constants of the sea's build. The nodes work out the flow past the hull W = U − V themselves from
+the speed channel (Combine XYZ, Vector Math Length / Normalize – no driver): the Kelvin waves and the trail
+(``drift_nodes``, wired in by ``surroundings._wake_shader``) turn along W and take the speed through the water, the
+jets' boil is carried downstream. No current: the nodes are exactly the ones before.
 """
 
 from __future__ import annotations
@@ -114,8 +121,46 @@ def layout(scene, outline=None, bow_sign: float | None = None) -> dict:
         p, _d = joints.axis_world(j)
         x, y = float(p[0] - origin[0] - mid[0]), float(p[1] - origin[1] - mid[1])
         th.append([r.kind, round(sign * x, 3), round(sign * y, 3)])
-    return {"mid": [round(float(mid[0]), 3), round(float(mid[1]), 3)], "sign": sign,
-            "hl": round(float(half[0]), 3), "hb": round(float(half[1]), 3), "thrusters": th}
+    out = {"mid": [round(float(mid[0]), 3), round(float(mid[1]), 3)], "sign": sign,
+           "hl": round(float(half[0]), 3), "hb": round(float(half[1]), 3), "thrusters": th}
+    out.update(_current_layout(scene, sign))      # task 0403: the current (none: the layout as before)
+    return out
+
+
+def current_uv(scene, bow_sign: float | None = None) -> tuple[float, float]:
+    """The sea's current in the vessel frame (m/s: u to the bow, v to port) – an ocean type's (``sea_spec``, already
+    turned to the bow); (0, 0) for Custom (Calm / Rough / From the wind) or no current."""
+    from . import surroundings
+    from ..core import sea as sea_core
+    try:
+        spec = surroundings.sea_spec(scene.fresing)
+    except Exception:
+        spec = None
+    if spec is None or not float(spec.current[0]):
+        return 0.0, 0.0
+    cx, cy = sea_core.current_vector(spec)
+    sign = _bow_sign(scene) if bow_sign is None else float(bow_sign)
+    return sign * cx + 0.0, sign * cy + 0.0
+
+
+def trail_from(scene) -> float:
+    """Vessel at work's "Trail from current" (m/s): a still vessel shows a trail from this current on."""
+    try:
+        return float(getattr(settings(scene), "trail_from", core.TRAIL_FROM))
+    except Exception:
+        return core.TRAIL_FROM
+
+
+def _current_layout(scene, sign: float) -> dict:
+    """``cur`` (rounded to mm/s) and ``trail`` for the layout; {} with no current."""
+    cu, cv = current_uv(scene, sign)
+    cu, cv = round(cu, 3) + 0.0, round(cv, 3) + 0.0
+    if cu == 0.0 and cv == 0.0:
+        return {}
+    out = {"cur": [cu, cv]}
+    if math.hypot(cu, cv) >= trail_from(scene):
+        out["trail"] = 1
+    return out
 
 
 def thrusters(scene, lay: dict | None = None) -> list[core.Thruster]:
@@ -163,6 +208,9 @@ def sea_key(scene) -> dict:
     rs = rows(scene)
     if rs and may_push(scene):
         out["thr"] = [[r.kind, r.joint] for r in rs]
+    cur = _current_layout(scene, _bow_sign(scene))   # task 0403: the current turns the wake (a still vessel's trail)
+    if out or cur.get("trail"):
+        out.update(cur)
     return out
 
 
@@ -522,14 +570,19 @@ def words(scene) -> str:
     st = setting(scene)
     mode = core.effective_mode(st)
     n = len(rows(scene))
+    cu, cv = current_uv(scene)
+    drift = core.drift_words(speed_now(scene), cu, cv, trail_from(scene))     # task 0403: '' with no current
     if mode == "AHEAD":
         lam = core.wavelength(st.speed)
         return (f"A wake behind the stern, waves 19.5° each side, {lam:.1f} m apart; a bow wave"
-                + (f"; {n} propeller{'s' if n != 1 else ''} turn" if n else ""))
+                + (f"; {n} propeller{'s' if n != 1 else ''} turn" if n else "") + (f"; {drift}" if drift else ""))
     if mode in ("DP", "TURN"):
         if not n:
             return "No thrusters yet: Find thrusters below (the jets need them)"
-        return f"White water where the thrusters' jets leave the hull; {n} thruster{'s' if n != 1 else ''} run"
+        return (f"White water where the thrusters' jets leave the hull; {n} thruster{'s' if n != 1 else ''} run"
+                + (f"; {drift}" if drift else ""))
+    if drift:
+        return f"Calm water round the hull: {drift}"
     return "Calm water round the hull: no wake, no jets"
 
 
@@ -551,9 +604,30 @@ def speed_socket(b):
     return _channel(b, "ahead")
 
 
-def _kelvin_nodes(b, u, v, V, hl, dist):
-    """``core.kelvin`` in nodes: the height of the wave pattern."""
+def _flow_nodes(b, V, cur):
+    """The water's flow past the hull W = U − V in nodes (task 0403; ``core.water_frame``): (speed through the water in
+    knots, (cos, sin) of the drift) – the drift's direction is (aft, port). ``V``: the speed channel (knots ahead);
+    ``cur``: the current (u, v) m/s, a constant of the build."""
+    cu, cv = float(cur[0]), float(cur[1])
+    w = b.comb(b.math("MULTIPLY_ADD", V, core.KNOT, -cu), cv, 0.0)
+    knots = b.math("DIVIDE", b.vec("LENGTH", w), core.KNOT)
+    d = b.sep(b.vec("NORMALIZE", w))
+    return knots, (d["X"], d["Y"])
+
+
+def _turned(b, xb, y, turn):
+    """``core.turned_stern`` in nodes: (xb, y) turned by the drift (cos, sin)."""
+    c, s = turn
+    return (b.math("MULTIPLY_ADD", xb, c, b.math("MULTIPLY", y, s)),
+            b.math("SUBTRACT", b.math("MULTIPLY", y, c), b.math("MULTIPLY", xb, s)))
+
+
+def _kelvin_nodes(b, u, v, V, hl, dist, turn=None):
+    """``core.kelvin`` in nodes: the height of the wave pattern. ``turn`` (task 0403): the drift's (cos, sin) – the
+    wedge turned about the bow along W (``V`` is then the speed through the water); None: as before."""
     xb = b.math("SUBTRACT", hl, u)
+    if turn is not None:
+        xb, v = _turned(b, xb, v, turn)
     xp = b.math("MAXIMUM", xb, 1e-3)
     ay = b.math("ABSOLUTE", v)
     ta = b.math("DIVIDE", ay, xp)
@@ -589,8 +663,9 @@ def _kelvin_nodes(b, u, v, V, hl, dist):
     return b.math("MULTIPLY", h, on)
 
 
-def _jet_nodes(b, u, v, V, i, tu, tv, hl, hb):
-    """``core.jet_at`` in nodes for thruster slot ``i`` at (tu, tv): its foam."""
+def _jet_nodes(b, u, v, V, i, tu, tv, hl, hb, cur=None):
+    """``core.jet_at`` in nodes for thruster slot ``i`` at (tu, tv): its foam. ``cur`` (task 0403): the current (u, v)
+    m/s – the boil carried downstream (``core.jet_coords``); None: as before."""
     load = _channel(b, f"t{i}")
     ang = _channel(b, f"a{i}")
     du, dv = b.math("COSINE", ang), b.math("SINE", ang)
@@ -602,7 +677,14 @@ def _jet_nodes(b, u, v, V, i, tu, tv, hl, hb):
     pu = b.math("SUBTRACT", u, b.math("MULTIPLY_ADD", du, r, tu))
     pv = b.math("SUBTRACT", v, b.math("MULTIPLY_ADD", dv, r, tv))
     s = b.math("MULTIPLY_ADD", pu, du, b.math("MULTIPLY", pv, dv))
-    q = b.math("ABSOLUTE", b.math("SUBTRACT", b.math("MULTIPLY", pv, du), b.math("MULTIPLY", pu, dv)))
+    qn = b.math("SUBTRACT", b.math("MULTIPLY", pv, du), b.math("MULTIPLY", pu, dv))
+    if cur is not None and (float(cur[0]) or float(cur[1])):
+        cu, cv = float(cur[0]) / core.JET_SPEED, float(cur[1]) / core.JET_SPEED
+        ud = b.math("MULTIPLY_ADD", du, cu, b.math("MULTIPLY_ADD", dv, cv, 1.0))         # 1 + U.d / c
+        un = b.math("MULTIPLY_ADD", du, cv, b.math("MULTIPLY", dv, -cu))                  # U.n / c
+        s = b.math("DIVIDE", s, b.math("MAXIMUM", ud, core.JET_STRETCH_MIN))
+        qn = b.math("SUBTRACT", qn, b.math("MULTIPLY", s, un))
+    q = b.math("ABSOLUTE", qn)
     a0, a1, a2 = core.JET_LENGTH
     length = b.math("MULTIPLY_ADD", V, a2, b.math("MULTIPLY_ADD", load, a1, a0))
     sp = b.math("MAXIMUM", s, 0.0)
@@ -621,12 +703,17 @@ def water_nodes(b, x, y, time, dist, lay: dict):
     u = b.math("MULTIPLY", b.math("SUBTRACT", x, mx), sign)
     v = b.math("MULTIPLY", b.math("SUBTRACT", y, my), sign)
     V = speed_socket(b)
+    cur = lay.get("cur")                      # task 0403: the current (vessel frame, m/s); none: as before
     height, foam = None, None
     if lay.get("ahead"):
-        height = _kelvin_nodes(b, u, v, V, hl, dist)
+        if cur:
+            Vw, turn = _flow_nodes(b, V, cur)
+            height = _kelvin_nodes(b, u, v, Vw, hl, dist, turn)
+        else:
+            height = _kelvin_nodes(b, u, v, V, hl, dist)
     jets = None
     for i, (_kind, tu, tv) in enumerate(lay.get("thrusters", [])[:core.MAX_THRUSTERS]):
-        j = _jet_nodes(b, u, v, V, i, float(tu), float(tv), hl, hb)
+        j = _jet_nodes(b, u, v, V, i, float(tu), float(tv), hl, hb, cur)
         jets = j if jets is None else b.math("MAXIMUM", jets, j)
     if jets is not None:
         boil = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
@@ -646,6 +733,30 @@ def water_nodes(b, x, y, time, dist, lay: dict):
         foam = b.math("MULTIPLY", b.ramp(jets, 0.0, 0.7, 0.0, 1.0),
                       b.ramp(lace.outputs["Fac"], 0.34, 0.66, 0.08, 1.0))
     return foam, height
+
+
+def drift_nodes(b, x, y, t, stern, mid, flip, V, lay: dict | None = None):
+    """The trail's coordinates for ``surroundings._wake_shader`` (task 0403): (xb, lat, speed, flow) – ``xb`` metres
+    aft of the stern along the trail, ``lat`` across it (``_wake_shader`` takes its absolute value), ``speed`` the
+    knots the trail is drawn at, ``flow`` the noise's coordinates moving with the water. ``x``, ``y``: the sea
+    object's coordinates; ``stern``, ``mid``, ``flip``: from its ``fr_wake`` / ``fr_wake_flip``; ``V``: the speed
+    channel; ``lay``: the layout as built (``fr_vw``: its ``cur`` and ``trail``). No current: exactly the nodes and
+    numbers of before (the stern line, the speed ahead, the noise moving along x)."""
+    x = b.math("MULTIPLY", x, b.math("MULTIPLY_ADD", flip, -2.0, 1.0))      # task 0082: bow at +x (stern at min x)
+    xb = b.math("SUBTRACT", x, stern)
+    lat = b.math("SUBTRACT", y, mid)
+    cur = (lay or {}).get("cur")
+    if not cur:
+        flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", V, core.KNOT), b.math("MULTIPLY", t, -1.0), x), y, 0.0)
+        return xb, lat, V, flow
+    port = b.math("MULTIPLY", lat, b.math("MULTIPLY_ADD", flip, 2.0, -1.0))   # to port (bow at -x: port is -y)
+    Vw, turn = _flow_nodes(b, V, cur)
+    xb, lat = _turned(b, xb, port, turn)
+    if not lay.get("trail"):                  # below "Trail from current": the current adds no trail (core.trail_knots)
+        Vw = b.math("MINIMUM", Vw, V)
+    flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", Vw, core.KNOT), b.math("MULTIPLY", t, -1.0), xb), lat,
+                  0.0)
+    return xb, lat, Vw, flow
 
 
 def hull_nodes(b, u_attr, k_static):

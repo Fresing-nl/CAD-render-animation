@@ -454,6 +454,544 @@ def _a_onto_line(lo, hi, h, xi_c, eta, L, R: float) -> np.ndarray:
     return np.exp(0.5 * (lo + hi))
 
 
+# ---------------------------------------------------------------------------
+# task 0403: the hang in a current
+# ---------------------------------------------------------------------------
+#
+# A current U (flat, uniform over the depth: the sea's Spec has one) drags the hanging span across itself: Morison's
+# normal drag ½ ρ Cd D |Uₙ| Uₙ per metre, Uₙ the current's part across the cable there (the honest model – only what
+# crosses the cable drags). From the touch-down (arc length 0, the cable lies on the seabed, its tension H₀ flat) the
+# tension A(σ) changes as  A' = w ẑ − ½ ρ Cd D |Uₙ| Uₙ  and the cable runs along A / |A|. Written per weight in water
+# (Ã = A / w, metres) the shape depends on drag / weight alone. Unknowns: |H₀| / w (the a of the still catenary), its
+# flat direction φ on the seabed (from the lay line, towards the vessel, + to the left) and the length ℓ lying on the
+# seabed; the span is integrated by RK4 in ``CUR_STEPS`` steps (prep 0403: 20 agree with 400 to under 1 mm); three
+# equations – its top lands on the hang-off. Newton, started from the closed form ``lean_shape`` (a catenary under a
+# uniform tilted load – exact when the whole current crosses the cable), from the still answer. With the arc onto the
+# lay line (``turn_r``, task 0491) the cable on the seabed turns by φ on that radius to the tension's direction, so it
+# leaves the seabed without a kink; without it the touch-down lies on the lay line (a kink of φ there, as a hang-off
+# beside the lay line has today).
+
+RHO_SEA = 1025.0                # kg/m³, sea water
+CD_CABLE = 1.2                  # drag of a cylinder across the flow at a cable's Reynolds numbers – one number for every
+#                                 cable (owner, Q7)
+CUR_STEPS = 20                  # RK4 steps over the hanging span
+CUR_TOL = 1e-6                  # m: the span's top lands this near the hang-off
+CUR_OK = 1e-4                   # m: an answer further off than this is not taken (the still hang is kept)
+CUR_ROUNDS = 25                 # Newton steps at most (2–5 from the closed form; a slack hang in a strong current more)
+CUR_MIN = 1e-6                  # m/s: a slower current is none
+CUR_BISECT = 6                  # halvings of the share of a current too strong to hang in (1/64 of it)
+_FD = 1e-6                      # Newton's Jacobian: steps of this share of each unknown (at least 1e-6)
+
+
+def drag_k(diam_m) -> float:
+    """½ ρ Cd D (N s²/m³ per metre of cable): the normal drag per metre is drag_k x |Uₙ| Uₙ."""
+    return 0.5 * RHO_SEA * CD_CABLE * float(diam_m)
+
+
+def _lean_pts(h0, p, s):
+    """``lean_shape`` on (F, 3), (F, 3), (F, k) → (F, k, 3)."""
+    a = (p * p).sum(-1)[:, None]
+    b = (h0 * p).sum(-1)[:, None]
+    c = (h0 * h0).sum(-1)[:, None]
+    d = np.maximum(np.linalg.norm(np.cross(h0, p), axis=-1), 1e-300)[:, None]
+    i0 = (np.arcsinh((a * s + b) / d) - np.arcsinh(b / d)) / np.sqrt(a)
+    i1 = (np.sqrt(np.maximum(c + 2.0 * b * s + a * s * s, 0.0)) - np.sqrt(c)) / a - b / a * i0
+    return i0[..., None] * h0[:, None, :] + i1[..., None] * p[:, None, :]
+
+
+def lean_shape(h0_vec, p_vec, s):
+    """The cable from its touch-down under a load per metre that does not depend on its direction (the closed form of
+    prep 0403): ``h0_vec`` the flat tension at the touch-down (N, or N per N/m: any unit, the same as ``p_vec``),
+    ``p_vec`` = (−q_x, −q_y, w) the change of the tension per metre (w the weight in water, q the drag along the
+    current – the whole current taken as across the cable), ``s`` the arc lengths from the touch-down. The tension is
+    A(s) = H₀ + p s and the cable runs along A / |A|:  r(s) = H₀ I₀(s) + p I₁(s),  I₀ = (asinh((a s + b) / D) −
+    asinh(b / D)) / √a,  I₁ = (√Q − √c) / a − b I₀ / a,  a = |p|², b = H₀·p, c = |H₀|², D = |H₀ × p|, Q = c + 2bs + as².
+    With q = 0 it is the still catenary (a = H / w). One cable ((3,), (3,), s (k,) or a number) or F at once ((F, 3),
+    (F, 3), (F, k)); returns the points from the touch-down ((k, 3), (3,) or (F, k, 3))."""
+    h0, p, s = (np.asarray(v, dtype=float) for v in (h0_vec, p_vec, s))
+    if h0.ndim == 1:
+        out = _lean_pts(h0[None], p.reshape(1, 3), np.atleast_1d(s).reshape(1, -1))[0]
+        return out[0] if s.ndim == 0 else out
+    F = len(h0)
+    p = np.broadcast_to(p.reshape(-1, 3), (F, 3))
+    s2 = s.reshape(1, 1) if s.ndim == 0 else (s if s.ndim == 2 else s[None, :])
+    out = _lean_pts(h0, p, np.broadcast_to(s2, (F, s2.shape[1])))
+    return out[:, 0] if s.ndim == 0 else out
+
+
+def _shoot(A, U, c, ds, n: int = CUR_STEPS):
+    """The honest span by RK4 in ``n`` steps from the touch-down: Ã (E, 3) the tension per weight there (m), U (E, 3)
+    the current, c the drag per weight (drag_k / w), ds (E,) the step. Returns (top (E, 3), the points and the unit
+    tangents at the n + 1 nodes ((E, n + 1, 3) each)). A few rows: on plain numbers (``_shoot_few``)."""
+    if len(A) <= SMALL:
+        return _shoot_few(A, U, c, ds, n)
+    A = np.array(A, dtype=float)
+    U = np.broadcast_to(U, A.shape)
+    Ux, Uy, Uz = U[:, 0], U[:, 1], U[:, 2]
+    UU = Ux * Ux + Uy * Uy + Uz * Uz
+    ax, ay, az = A[:, 0].copy(), A[:, 1].copy(), A[:, 2].copy()
+
+    def f(x, y, z):
+        q = 1.0 / np.sqrt(x * x + y * y + z * z)
+        tx, ty, tz = x * q, y * q, z * q
+        ut = Ux * tx + Uy * ty + Uz * tz
+        k = c * np.sqrt(np.maximum(UU - ut * ut, 0.0))         # c |Uₙ|
+        kt = k * ut
+        return kt * tx - k * Ux, kt * ty - k * Uy, 1.0 + kt * tz - k * Uz, tx, ty, tz
+
+    h, s6 = 0.5 * ds, ds / 6.0
+    rx, ry, rz = np.zeros(len(A)), np.zeros(len(A)), np.zeros(len(A))
+    P, Tg = [(rx, ry, rz)], []
+    for _ in range(n):
+        a1, b1, c1, t1x, t1y, t1z = f(ax, ay, az)
+        if not Tg:
+            Tg.append((t1x, t1y, t1z))
+        a2, b2, c2, t2x, t2y, t2z = f(ax + h * a1, ay + h * b1, az + h * c1)
+        a3, b3, c3, t3x, t3y, t3z = f(ax + h * a2, ay + h * b2, az + h * c2)
+        a4, b4, c4, t4x, t4y, t4z = f(ax + ds * a3, ay + ds * b3, az + ds * c3)
+        rx = rx + s6 * (t1x + 2.0 * (t2x + t3x) + t4x)
+        ry = ry + s6 * (t1y + 2.0 * (t2y + t3y) + t4y)
+        rz = rz + s6 * (t1z + 2.0 * (t2z + t3z) + t4z)
+        ax = ax + s6 * (a1 + 2.0 * (a2 + a3) + a4)
+        ay = ay + s6 * (b1 + 2.0 * (b2 + b3) + b4)
+        az = az + s6 * (c1 + 2.0 * (c2 + c3) + c4)
+        q = 1.0 / np.sqrt(ax * ax + ay * ay + az * az)
+        P.append((rx, ry, rz))
+        Tg.append((ax * q, ay * q, az * q))
+    P = np.stack([np.stack(p, axis=-1) for p in P], axis=1)
+    Tg = np.stack([np.stack(t, axis=-1) for t in Tg], axis=1)
+    return P[:, -1], P, Tg
+
+
+def _shoot_few(A, U, c, ds, n: int = CUR_STEPS):
+    """``_shoot`` on plain numbers, row by row (a NumPy call costs 1–2 µs however small: CLAUDE.md 8)."""
+    A = np.asarray(A, dtype=float)
+    U = np.broadcast_to(np.asarray(U, dtype=float), A.shape)
+    E = len(A)
+    P = np.empty((E, n + 1, 3))
+    Tg = np.empty((E, n + 1, 3))
+    sq = math.sqrt
+    for e in range(E):
+        ax, ay, az = (float(x) for x in A[e])
+        Ux, Uy, Uz = (float(x) for x in U[e])
+        UU = Ux * Ux + Uy * Uy + Uz * Uz
+        d = float(ds[e])
+        h, s6 = 0.5 * d, d / 6.0
+        rx = ry = rz = 0.0
+        q = 1.0 / sq(ax * ax + ay * ay + az * az)
+        pts = [(0.0, 0.0, 0.0)]
+        tgs = [(ax * q, ay * q, az * q)]
+        for _ in range(n):
+            # (the four stages written out: k = c |Uₙ|, A' = ẑ − k (U − (U·t) t), r' = t)
+            q = 1.0 / sq(ax * ax + ay * ay + az * az)
+            t1x, t1y, t1z = ax * q, ay * q, az * q
+            ut = Ux * t1x + Uy * t1y + Uz * t1z
+            k = c * sq(max(UU - ut * ut, 0.0))
+            kt = k * ut
+            a1, b1, c1 = kt * t1x - k * Ux, kt * t1y - k * Uy, 1.0 + kt * t1z - k * Uz
+            x, y, z = ax + h * a1, ay + h * b1, az + h * c1
+            q = 1.0 / sq(x * x + y * y + z * z)
+            t2x, t2y, t2z = x * q, y * q, z * q
+            ut = Ux * t2x + Uy * t2y + Uz * t2z
+            k = c * sq(max(UU - ut * ut, 0.0))
+            kt = k * ut
+            a2, b2, c2 = kt * t2x - k * Ux, kt * t2y - k * Uy, 1.0 + kt * t2z - k * Uz
+            x, y, z = ax + h * a2, ay + h * b2, az + h * c2
+            q = 1.0 / sq(x * x + y * y + z * z)
+            t3x, t3y, t3z = x * q, y * q, z * q
+            ut = Ux * t3x + Uy * t3y + Uz * t3z
+            k = c * sq(max(UU - ut * ut, 0.0))
+            kt = k * ut
+            a3, b3, c3 = kt * t3x - k * Ux, kt * t3y - k * Uy, 1.0 + kt * t3z - k * Uz
+            x, y, z = ax + d * a3, ay + d * b3, az + d * c3
+            q = 1.0 / sq(x * x + y * y + z * z)
+            t4x, t4y, t4z = x * q, y * q, z * q
+            ut = Ux * t4x + Uy * t4y + Uz * t4z
+            k = c * sq(max(UU - ut * ut, 0.0))
+            kt = k * ut
+            a4, b4, c4 = kt * t4x - k * Ux, kt * t4y - k * Uy, 1.0 + kt * t4z - k * Uz
+            rx += s6 * (t1x + 2.0 * (t2x + t3x) + t4x)
+            ry += s6 * (t1y + 2.0 * (t2y + t3y) + t4y)
+            rz += s6 * (t1z + 2.0 * (t2z + t3z) + t4z)
+            ax += s6 * (a1 + 2.0 * (a2 + a3) + a4)
+            ay += s6 * (b1 + 2.0 * (b2 + b3) + b4)
+            az += s6 * (c1 + 2.0 * (c2 + c3) + c4)
+            q = 1.0 / sq(ax * ax + ay * ay + az * az)
+            pts.append((rx, ry, rz))
+            tgs.append((ax * q, ay * q, az * q))
+        P[e] = pts
+        Tg[e] = tgs
+    return P[:, -1].copy(), P, Tg
+
+
+def _cur_geom(v, S, u, nl, L, R: float):
+    """The touch-down, the span's length and the tension's flat direction there for the unknowns ``v`` (…, 3) = (a, φ,
+    ℓ): from S along the lay line (−u, towards the vessel) to Q, an arc of radius r (``turn_r``, less near S) turning by
+    φ, the touch-down; ℓ = what lies on the seabed (straight + arc)."""
+    a, phi, ell = v[..., 0], v[..., 1], v[..., 2]
+    sp, cp = np.sin(phi), np.cos(phi)
+    if R > 0.0:
+        r = np.clip(np.minimum(R, 0.5 * ell), 0.0, None)
+        ap = np.abs(phi)
+        # (along the line: ℓ − r(|φ| − sin|φ|) – smooth through φ = 0; across: r (1 − cos φ) to the side it turns)
+        along = ell - r * (ap - np.sin(ap))
+        side = r * (1.0 - cp) * np.sign(phi)
+    else:
+        along, side = ell, np.zeros(phi.shape)
+    tdp = S - along[..., None] * u + side[..., None] * nl
+    d0 = -cp[..., None] * u + sp[..., None] * nl
+    return tdp, L - ell, d0, a
+
+
+def _cur_top(v, S, u, nl, L, R, U, c, honest: bool):
+    """(top, nodes' points, nodes' tangents) of the spans for the unknowns ``v`` (E, 3); the points from the touch-down
+    (the top = the touch-down + the last)."""
+    tdp, s, d0, a = _cur_geom(v, S, u, nl, L, R)
+    A0 = a[:, None] * d0
+    if honest:
+        end, P, Tg = _shoot(A0, U, c, s / CUR_STEPS)
+        return tdp + end, P, Tg
+    p = -c * np.sqrt((U * U).sum(-1))[:, None] * U
+    p[:, 2] += 1.0
+    sig = s[:, None] * (np.arange(CUR_STEPS + 1) / CUR_STEPS)
+    P = _lean_pts(A0, p, sig)
+    At = A0[:, None, :] + p[:, None, :] * sig[..., None]
+    return tdp + P[:, -1], P, At / np.linalg.norm(At, axis=-1, keepdims=True)
+
+
+def _cur_newton(v, J, T, S, u, nl, L, R, U, c, honest: bool):
+    """Newton on (a, φ, ℓ) for the rows given: the span's top onto T. ``J`` (m, 3, 3) the Jacobian (d top / d unknown,
+    a row per unknown) to start with – a moment's last one (NaN: none), refreshed by finite differences where it stops
+    helping (a chord method: in the wheel's fixed point the hang-off moves a little each round, and one evaluation of
+    the span then does). Returns (v, err (m,), J, the nodes' points and tangents of the last evaluation)."""
+    m = len(v)
+    v = np.array(v, dtype=float)
+    J = np.array(J, dtype=float) if J is not None else np.full((m, 3, 3), np.nan)
+    err = np.full(m, np.inf)
+    e_prev = np.full(m, np.inf)
+    P = np.zeros((m, CUR_STEPS + 1, 3))
+    Tg = np.zeros((m, CUR_STEPS + 1, 3))
+    fresh = ~np.isfinite(J).all(axis=(1, 2))
+    act = np.arange(m)
+    for rnd in range(CUR_ROUNDS + 1):
+        if not len(act):
+            break
+        n = len(act)
+        need = act[fresh[act]]
+        dv = _FD * np.maximum(1.0, np.abs(v[need]))
+        Vn = v[need][:, None, :] + dv[:, :, None] * np.eye(3)[None]
+        V = np.concatenate([v[act], Vn.reshape(-1, 3)])
+        ri = np.concatenate([act, np.repeat(need, 3)])
+        top, Pn, Tn = _cur_top(V, S[ri], u[ri], nl[ri], L[ri], R, U[ri], c, honest)
+        res = top[:n] - T[act]
+        e = np.linalg.norm(res, axis=1)
+        err[act] = e
+        P[act], Tg[act] = Pn[:n], Tn[:n]
+        stale = ~fresh[act]
+        if len(need):
+            base = top[:n][np.searchsorted(act, need)]
+            J[need] = (top[n:].reshape(-1, 3, 3) - base[:, None, :]) / dv[:, :, None]
+            fresh[need] = False
+        done = (e < CUR_TOL) | ~np.isfinite(e)
+        slow = ~done & stale & (e > 0.25 * e_prev[act])          # (a stale Jacobian that no longer helps: a new one)
+        fresh[act[slow]] = True
+        e_prev[act] = e
+        if rnd == CUR_ROUNDS:
+            break
+        go = ~done & ~slow
+        if go.any():
+            g = act[go]
+            try:
+                step = np.linalg.solve(np.swapaxes(J[g], 1, 2), -res[go][..., None])[..., 0]
+            except np.linalg.LinAlgError:
+                step = np.zeros((len(g), 3))
+                for i, j in enumerate(g):
+                    try:
+                        step[i] = np.linalg.solve(J[j].T, -res[go][i])
+                    except np.linalg.LinAlgError:
+                        err[j] = np.inf
+                go_ok = np.isfinite(err[g])
+                g, step = g[go_ok], step[go_ok]
+            # (steps kept within half of a, 0.3 rad and a fifth of the span – a slack hang has a small a and metres to go)
+            room = np.stack([0.5 * np.maximum(v[g, 0], 0.5), np.full(len(g), 0.3),
+                             np.maximum(1.0, 0.2 * (L[g] - v[g, 2]))], axis=1)
+            lim = np.maximum(1.0, (np.abs(step) / room).max(axis=1))
+            new = v[g] + step / lim[:, None]
+            new[:, 0] = np.maximum(new[:, 0], 1e-3)
+            new[:, 2] = np.clip(new[:, 2], 0.0, L[g] - 1e-3)
+            new[:, 1] = np.clip(new[:, 1], -0.95 * math.pi, 0.95 * math.pi)
+            v[g] = new
+        act = act[~done & np.isfinite(err[act])]
+    return v, err, J, P, Tg
+
+
+def _cur_valid(v, err, L):
+    """Answers taken: landed, something lies on the seabed and something hangs, the tension on the seabed pointing
+    towards the vessel's side (a piled-up cable has no touching-down answer: Newton may find one bent back past T)."""
+    return (err < CUR_OK) & (v[:, 2] > 0.0) & (v[:, 2] < L - 1e-6) & (np.abs(v[:, 1]) < 0.5 * math.pi) & (v[:, 0] > 0.0)
+
+
+def _cur_fill(res, j, v, J, P, Tg, T, S, u, nl, L, R):
+    """Write the answers of the rows ``j`` into ``hang``'s dict ``res``."""
+    tdp, s, d0, a = _cur_geom(v, S, u, nl, L, R)
+    phi = v[:, 1]
+    flat = _horiz(T - tdp)
+    pl = _unit(np.cross(_Z, flat), nl)                    # square to the vertical plane through the TDP and T
+    off = (P * pl[:, None, :]).sum(-1)
+    far = np.argmax(np.abs(off), axis=1)
+    lean = off[np.arange(len(j)), far]
+    res["cur"][j] = True
+    res["beta"][j] = phi
+    res["lean"][j] = np.abs(lean)
+    res["lean_side"][j] = pl * np.where(lean < 0.0, -1.0, 1.0)[:, None]
+    res["cur_v"][j], res["cur_J"][j] = v, J
+    res["cur_P"][j], res["cur_t"][j] = P, Tg
+    res["a"][j] = a
+    res["suspended"][j] = s
+    res["laid"][j] = v[:, 2]
+    res["tdp"][j] = tdp
+    res["layback"][j] = np.linalg.norm(flat, axis=1)
+    res["hdir"][j] = d0
+    direction = -Tg[:, -1]
+    res["direction"][j] = direction
+    res["angle"][j] = np.arcsin(np.clip(-direction[:, 2], -1.0, 1.0))
+    if R > 0.0:
+        r = np.clip(np.minimum(R, 0.5 * v[:, 2]), 0.0, None)
+        res["turn_phi"][j], res["turn_R"][j], res["turn_len"][j] = np.abs(phi), r, r * np.abs(phi)
+    else:
+        res["turn_phi"][j], res["turn_R"][j], res["turn_len"][j] = 0.0, 0.0, 0.0
+
+
+def _cur_keys(res: dict, F: int) -> dict:
+    res.update(cur=np.zeros(F, dtype=bool), beta=np.zeros(F), lean=np.zeros(F), lean_side=np.zeros((F, 3)),
+               tdp_still=res["tdp"].copy(), cur_v=np.full((F, 3), np.nan), cur_J=np.full((F, 3, 3), np.nan),
+               cur_P=np.zeros((F, CUR_STEPS + 1, 3)), cur_t=np.zeros((F, CUR_STEPS + 1, 3)), cur_scale=np.zeros(F))
+    return res
+
+
+def _cur_vector(current, F: int) -> np.ndarray:
+    cu = np.asarray(current, dtype=float)
+    U = np.zeros((F, 3))
+    if cu.size:
+        cu2 = cu.reshape(-1, cu.shape[-1]) if cu.ndim else np.zeros((1, 2))
+        U[:, :2] = np.broadcast_to(cu2[:, :2], (F, 2))
+    return U
+
+
+def _hang_warm(top, start, aft, bottom_z, length, U, c, R, gv, gJ):
+    """``hang_current`` straight from a warm start, without ``hang`` – or None where a moment does not land as a cable
+    touching down (``hang_current`` then works it all out)."""
+    T = np.asarray(top, dtype=float).reshape(-1, 3)
+    F = len(T)
+    S = np.broadcast_to(np.asarray(start, dtype=float), (F, 3)).copy()
+    S[:, 2] = bottom_z
+    u = np.tile(_unit(_horiz(np.asarray(aft, dtype=float).reshape(3))), (F, 1))
+    d = _horiz(T - S)
+    xi = -(d * u).sum(1)
+    if not (xi > 1e-9).all():
+        return None
+    L = np.broadcast_to(np.asarray(length, dtype=float), (F,)).astype(float)
+    nl = np.cross(_Z, -u)
+    v, err, J, P, Tg = _cur_newton(gv, gJ, T, S, u, nl, L, R, U, c, True)
+    if not _cur_valid(v, err, L).all():
+        return None
+    h = np.maximum(T[:, 2] - np.asarray(bottom_z, dtype=float), 1e-6)
+    X0 = np.linalg.norm(d, axis=1)
+    z = np.zeros(F)
+    res = {"kind": np.full(F, NORMAL, dtype=np.int64), "h": h, "S": S, "T": T, "u": u, "L": L, "a": z.copy(),
+           "suspended": z.copy(), "laid": z.copy(), "tdp": np.zeros((F, 3)), "layback": z.copy(), "angle": z.copy(),
+           "direction": np.zeros((F, 3)), "excess": z.copy(), "xv": z.copy(), "hdir": np.zeros((F, 3)), "X0": X0,
+           "xi": xi, "line": np.sqrt(X0 * X0 + h * h), "turn_phi": z.copy(), "turn_R": z.copy(), "turn_len": z.copy()}
+    _cur_keys(res, F)
+    res["tdp_still"][:] = np.nan                          # (not worked out on this way: ``tdp_still`` of the last full)
+    _cur_fill(res, np.arange(F), v, J, P, Tg, T, S, u, nl, L, R)
+    res["cur_scale"][:] = 1.0
+    return res
+
+
+def hang_current(top, start, aft, bottom_z, length, w, drag_k, current, a_min=0.0, approach=None, turn_r=0.0,
+                 guess=None, honest: bool = True) -> dict:
+    """``hang`` in a current (task 0403): the same dict, plus ``cur`` (F,) bool – the moments hung in the current (a
+    cable that touches down, NORMAL; one piled up, lifted off its end or stretched keeps the still shape) –, ``beta``
+    (F, rad) the tension's flat direction on the seabed from the lay line (towards the vessel, + to the left), ``lean``
+    (F, m) how far the span leans out of the vertical plane through the touch-down and the hang-off, ``lean_side``
+    (F, 3) the flat unit it leans to, ``cur_scale`` (F,) the share of the current it hangs in (1; less where no cable
+    touching down can hang in all of it – a strong current against the lay pushing a slack span back past its
+    touch-down), ``tdp_still`` (F, 3) the touch-down in still water (NaN when not worked out),
+    ``cur_v`` (F, 3) the unknowns (a, φ, ℓ) and ``cur_J`` (F, 3, 3) their Jacobian – a warm start for the next call
+    (``guess`` = {"v", "J"} or the v alone; NaN rows start cold) – and what ``points`` draws the span by (``cur_P``,
+    ``cur_t``: its points and tangents at the RK4 nodes, from the touch-down).
+
+    ``w`` the weight in water (N/m, or 1 with ``drag_k`` per weight), ``drag_k`` = ``drag_k(Ø)``, ``current`` (2,),
+    (3,), (F, 2) or (F, 3) m/s in the hang's coordinates (only its flat part counts). ``honest`` False: the closed form
+    (the whole current taken as across the cable – within 0.1 m across the lay up to 0.6 m/s, 30–50 % too far with or
+    against it). A current of nothing gives ``hang``'s answer unchanged."""
+    F = len(np.asarray(top, dtype=float).reshape(-1, 3))
+    U = _cur_vector(current, F)
+    c = float(drag_k) / max(float(w), 1e-300)
+    R = max(float(turn_r), 0.0)
+    gv = gJ = None
+    if guess is not None:
+        if isinstance(guess, dict):
+            gv, gJ = guess.get("v"), guess.get("J")
+        else:
+            gv = guess
+        gv = np.broadcast_to(np.asarray(gv, dtype=float).reshape(-1, 3), (F, 3))
+        gJ = None if gJ is None else np.broadcast_to(np.asarray(gJ, dtype=float).reshape(-1, 3, 3), (F, 3, 3))
+        if honest and c > 0.0 and approach is None and np.all(np.asarray(a_min) == 0.0) and np.isfinite(gv).all() \
+                and (np.linalg.norm(U, axis=1) > CUR_MIN).all():
+            fast = _hang_warm(top, start, aft, bottom_z, length, U, c, R, gv,
+                              np.full((F, 3, 3), np.nan) if gJ is None else gJ)
+            if fast is not None:
+                return fast
+    res = _cur_keys(hang(top, start, aft, bottom_z, length, a_min, approach, turn_r), F)
+    sel = np.flatnonzero((res["kind"] == NORMAL) & (np.linalg.norm(U, axis=1) > CUR_MIN) & (c > 0.0)
+                         & (res["suspended"] > 1e-6))
+    if not len(sel):
+        return res
+    T, S, u, L = res["T"][sel], res["S"][sel], res["u"][sel], res["L"][sel]
+    Us = U[sel]
+    nl = np.cross(_Z, -u)                                  # (to the left of the way towards the vessel)
+    hd = res["hdir"][sel]
+    phi0 = np.arctan2((np.cross(-u, hd) * _Z).sum(1), (-u * hd).sum(1))
+    v0 = np.stack([res["a"][sel], phi0, res["laid"][sel]], axis=1)
+    m = len(sel)
+    v, J = v0.copy(), np.full((m, 3, 3), np.nan)
+    err = np.full(m, np.inf)
+    P, Tg = np.zeros((m, CUR_STEPS + 1, 3)), np.zeros((m, CUR_STEPS + 1, 3))
+
+    def solve(rows, start_v, start_J, hon, Ur=None):
+        vv, ee, JJ, PP, TT = _cur_newton(start_v, start_J, T[rows], S[rows], u[rows], nl[rows], L[rows], R,
+                                         Us[rows] if Ur is None else Ur, c, hon)
+        return vv, np.where(_cur_valid(vv, ee, L[rows]), ee, np.inf), JJ, PP, TT
+
+    def keep(rows, got):
+        vv, ee, JJ, PP, TT = got
+        better = ee < err[rows]
+        r_ = rows[better]
+        v[r_], err[r_], J[r_], P[r_], Tg[r_] = vv[better], ee[better], JJ[better], PP[better], TT[better]
+
+    if gv is not None:
+        g = gv[sel]
+        warm = np.flatnonzero(np.isfinite(g).all(axis=1))
+        if len(warm):
+            keep(warm, solve(warm, g[warm], None if gJ is None else gJ[sel][warm], honest))
+    cold = np.flatnonzero(~(err < CUR_OK))
+    if len(cold):
+        vc, ec, Jc, Pc, Tc = solve(cold, v0[cold], None, False)
+        if not honest:
+            keep(cold, (vc, ec, Jc, Pc, Tc))
+        else:
+            from_c = ec < 1e-3
+            start_v = np.where(from_c[:, None], vc, v0[cold])
+            start_J = np.where(from_c[:, None, None], Jc, np.nan)   # (the closed form's Jacobian: near the honest one)
+            keep(cold, solve(cold, start_v, start_J, True))
+            again = cold[~(err[cold] < CUR_OK)]
+            if len(again):                       # (from the closed form it went astray: once more from the still answer)
+                keep(again, solve(again, v0[again], None, True))
+    scale = np.ones(m)
+    bad = np.flatnonzero(~(err < CUR_OK))
+    if len(bad) and honest:
+        # (no cable touching down hangs in all of it – a strong current against the lay pushes a slack span back past
+        # its touch-down –: it hangs in the largest share of it that it can, found by halving; the share eases in and
+        # out with the moments, so the shape does not jump to the still one)
+        lo, hi = np.zeros(len(bad)), np.ones(len(bad))
+        best, best_J = v0[bad].copy(), np.full((len(bad), 3, 3), np.nan)
+        for _ in range(CUR_BISECT):
+            mid = 0.5 * (lo + hi)
+            vv, ee, JJ, PP, TT = solve(bad, best, best_J, True, Us[bad] * mid[:, None])
+            okm = ee < CUR_OK
+            lo, hi = np.where(okm, mid, lo), np.where(okm, hi, mid)
+            best[okm], best_J[okm] = vv[okm], JJ[okm]
+            r_ = bad[okm]
+            v[r_], err[r_], J[r_], P[r_], Tg[r_] = vv[okm], ee[okm], JJ[okm], PP[okm], TT[okm]
+        scale[bad] = lo
+    ok = np.flatnonzero(err < CUR_OK)
+    if len(ok):
+        _cur_fill(res, sel[ok], v[ok], J[ok], P[ok], Tg[ok], T[ok], S[ok], u[ok], nl[ok], L[ok], R)
+        res["cur_scale"][sel[ok]] = scale[ok]
+    return res
+
+
+def _cur_points(res: dict, sel, lam):
+    """The hanging part of the moments ``sel`` (hung in a current) at the arc lengths ``lam`` (n, k) from T: a cubic
+    Hermite through the RK4 nodes (points and tangents)."""
+    P, Tg = res["cur_P"][sel], res["cur_t"][sel]
+    s = res["suspended"][sel][:, None]
+    n = P.shape[1] - 1
+    ds = np.maximum(s / n, 1e-300)
+    sig = np.clip(s - lam, 0.0, s)
+    x = sig / ds
+    i = np.clip(np.floor(x).astype(np.int64), 0, n - 1)
+    t = np.clip(x - i, 0.0, 1.0)[..., None]
+    take = lambda M, k: np.take_along_axis(M, k[..., None], axis=1)
+    p0, p1, t0, t1 = take(P, i), take(P, i + 1), take(Tg, i), take(Tg, i + 1)
+    t2, t3 = t * t, t * t * t
+    d = ds[..., None]
+    out = ((2.0 * t3 - 3.0 * t2 + 1.0) * p0 + (t3 - 2.0 * t2 + t) * d * t0 + (3.0 * t2 - 2.0 * t3) * p1
+           + (t3 - t2) * d * t1)
+    return res["tdp"][sel][:, None, :] + out
+
+
+class _Cur:
+    """A current on a cable's hangs (task 0403): the current per moment, the drag per weight and the last answer of
+    each moment with its Jacobian (a warm start for the next hang of it). ``take`` = the same for some of the moments
+    (sharing the warm starts)."""
+
+    def __init__(self, U, c: float, honest: bool = True):
+        self.U, self.c, self.honest = U, float(c), honest
+        self.v = np.full((len(U), 3), np.nan)
+        self.J = np.full((len(U), 3, 3), np.nan)
+        self.still = np.full((len(U), 3), np.nan)
+        self.scale = np.ones(len(U))
+        self.rows = np.arange(len(U))
+
+    def take(self, idx):
+        out = _Cur.__new__(_Cur)
+        out.__dict__.update(self.__dict__)
+        idx = np.asarray(idx)
+        out.rows = self.rows[np.flatnonzero(idx) if idx.dtype == bool else idx.astype(np.int64)]
+        return out
+
+    def hang(self, top, start, aft, bottom_z, length, a_min=0.0, approach=None, turn_r=0.0) -> dict:
+        rows = self.rows
+        res = hang_current(top, start, aft, bottom_z, length, 1.0, self.c,
+                           self.U[rows] * self.scale[rows][:, None], a_min, approach, turn_r,
+                           guess={"v": self.v[rows], "J": self.J[rows]}, honest=self.honest)
+        got = res["cur"]
+        self.scale[rows[got]] *= res["cur_scale"][got]          # (a share of it, once: the warm starts are for that)
+        res["cur_scale"][got] = self.scale[rows[got]]
+        self.v[rows[got]] = res["cur_v"][got]
+        self.J[rows[got]] = res["cur_J"][got]
+        known = np.isfinite(res["tdp_still"]).all(axis=1)
+        self.still[rows[known]] = res["tdp_still"][known]
+        res["tdp_still"][~known] = self.still[rows[~known]]      # (a warm hang: the still touch-down of the last full one)
+        return res
+
+
+def _cur_of(current, drag_k, weight, F: int, honest: bool = True):
+    """A ``_Cur`` for F moments, or None (no current, no drag or no weight: the still hang, bit for bit)."""
+    if current is None or not float(drag_k) > 0.0 or not float(weight) > 0.0:
+        return None
+    cu = np.asarray(current, dtype=float)
+    if cu.size == 0:
+        return None
+    U = np.zeros((F, 3))
+    cu2 = cu.reshape(-1, cu.shape[-1]) if cu.ndim else np.zeros((1, 2))
+    U[:, :2] = np.broadcast_to(cu2[:, :2], (F, 2))
+    if not (np.linalg.norm(U, axis=1) > CUR_MIN).any():
+        return None
+    return _Cur(U, float(drag_k) / float(weight), honest)
+
+
+def _hang_with(cur, rows, top, start, aft, bottom_z, length, a_min=0.0, approach=None, turn_r=0.0) -> dict:
+    """``hang`` – in the current ``cur`` (a ``_Cur``; None: still water, exactly ``hang``) for its moments ``rows``
+    (None: all of them)."""
+    if cur is None:
+        return hang(top, start, aft, bottom_z, length, a_min, approach, turn_r)
+    return (cur if rows is None else cur.take(rows)).hang(top, start, aft, bottom_z, length, a_min, approach, turn_r)
+
+
 def points(res: dict, lam) -> np.ndarray:
     """Points of the cable at the arc lengths ``lam`` (F, k) from T (0) towards S (``res['L']``), (F, k, 3)."""
     lam = np.asarray(lam, dtype=float)
@@ -471,6 +1009,10 @@ def points(res: dict, lam) -> np.ndarray:
     zh = np.sqrt(a2 * a2 + sig * sig) - a2
     hang_pts = tdp[:, None, :] + hdir[:, None, :] * xh[..., None] + z_up * zh[..., None]
     hang_pts[..., 2] = zb[:, None] + zh
+    cur = res.get("cur")                        # (task 0403: hung in a current – the RK4 span)
+    if cur is not None and np.any(cur):
+        cs = np.flatnonzero(cur)
+        hang_pts[cs] = _cur_points(res, cs, lam[cs])
     beyond = np.clip(lam - s[:, None], 0.0, None)
     # (task 0491: from the touch-down an arc onto the lay line first – none without ``turn_len``)
     arc_len = np.asarray(res.get("turn_len", np.zeros(F)), dtype=float)
@@ -868,17 +1410,24 @@ def _vec_rows(x, sel, F: int):
 
 
 def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0,
-                    frames=None, r_min=0.0, land=True, turn_r=0.0) -> dict:
+                    frames=None, r_min=0.0, land=True, turn_r=0.0, current=None, drag_k=0.0, weight=0.0) -> dict:
     """``hang_off`` along an animation, each moment kept on the answer of the moment before (task 0160, bug hunt 0147
     row 21a). Where the wheel lies nearly flat (a sheave let go, settling onto the seabed) the wrap has two answers,
     and a moment worked out on its own now and then took the other one: the cable slid 0.8 m for one frame and back.
     A run of at most ``SPIKE`` moments whose wrap is more than ``JUMP`` from the moments on both sides (which agree)
     is worked out again starting from the moment before; a moment that then lands near it takes that answer.
-    ``frames`` (F,): the frame number of each moment (only moments next to each other are compared)."""
+    ``frames`` (F,): the frame number of each moment (only moments next to each other are compared).
+
+    ``current`` / ``drag_k`` / ``weight`` (task 0403): the spans hang in that current (``hang_off``); None or a current
+    of nothing: still water, the same numbers as before bit for bit. All moments are worked out at once."""
     rk = {} if np.isscalar(r_min) and float(r_min) == 0.0 else {"r_min": r_min}
     if not (np.isscalar(land) and bool(land)):
         rk["land"] = land
     tk = {"turn_r": float(turn_r)} if float(turn_r) > 0.0 else {}
+    F0 = len(np.asarray(centre, dtype=float).reshape(-1, 3))
+    cur = _cur_of(current, drag_k, weight, F0)
+    if cur is not None:
+        tk["cur"] = cur
     res = hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, **rk, **tk)
     psi = res["psi"]
     F = len(psi)
@@ -901,7 +1450,8 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
         sel = np.arange(j, end)
         sub = hang_off(*(_rows(x, sel, F) for x in (centre, axis, radius, side, arrive, wrap_max)), start, aft,
                        bottom_z, _rows(length0, sel, F), psi0=np.full(len(sel), psi[j - 1]),
-                       **{k: _rows(v, sel, F) for k, v in rk.items()}, **tk)
+                       **{k: _rows(v, sel, F) for k, v in rk.items()},
+                       **{k: (v.take(sel) if k == "cur" else v) for k, v in tk.items()})
         good = np.abs(sub["psi"] - psi[j - 1]) <= JUMP
         if good.any():
             for key, v in res.items():
@@ -909,8 +1459,11 @@ def hang_off_steady(centre, axis, radius, side, arrive, wrap_max, start, aft, bo
                     v[sel[good]] = sub[key][good]
         j = end
     wheel = (centre, axis, radius, side, arrive, wrap_max)
-    res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r)
-    return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r)
+    if cur is None:
+        res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r)
+        return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r)
+    res = _slide(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r, cur=cur)
+    return _ease(res, fr, wheel, start, aft, bottom_z, length0, r_min, land, turn_r, cur=cur)
 
 
 SLIDE_FOLLOW = 4.0              # … plus this many times how far the wheel and the cable's length moved in that frame
@@ -935,7 +1488,7 @@ def _moved(wheel, length0, F: int, length_share: float = 1.0) -> np.ndarray:
     return moved
 
 
-def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True, turn_r=0.0) -> dict:
+def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True, turn_r=0.0, cur=None) -> dict:
     """Task 0374 (0172's open point 1): the leave point slides round its wheel, at most ``SLIDE`` m between
     neighbouring frames, instead of jumping. A slack cable on a gutter tipping through flat has two places to lie (its
     answer folds: the one it lies at goes away and the next is at the other end), and the moment it went its leave
@@ -959,7 +1512,8 @@ def _slide(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=
     if not len(sel):
         return res
     sub = hang_off(*(_rows(x, sel, F) for x in wheel), start, aft, bottom_z, _rows(length0, sel, F),
-                   psi_fixed=lim[sel], r_min=_rows(r_min, sel, F), land=_rows(land, sel, F), turn_r=turn_r)
+                   psi_fixed=lim[sel], r_min=_rows(r_min, sel, F), land=_rows(land, sel, F), turn_r=turn_r,
+                   cur=None if cur is None else cur.take(sel))
     for key, v in res.items():
         if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
             v[sel] = sub[key]
@@ -973,7 +1527,7 @@ EASE_DRY_ROUNDS = 4             # bisection steps where keeping a blend out of t
 EASE_REFINE = 1                 # … and this many times again, finer, between the two around the answer
 
 
-def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True, turn_r=0.0) -> dict:
+def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=True, turn_r=0.0, cur=None) -> dict:
     """Task 0408 (0374's open point 1): the catenary's start never jumps. Where the free bend switches on or off (the
     cable comes to touch the wheel, the leave point comes up through the seabed) or comes onto the seabed, the
     catenary's start jumped 3–7 m in one frame while the leave point only slid. Now, between neighbouring frames, a
@@ -1106,7 +1660,8 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
     sel = np.array(eased)
     shape = tuple(np.array([drawn[j][i] for j in eased]) for i in range(4))
     sub = hang_off(*(_rows(x, sel, F) for x in wheel), start, aft, bottom_z, _rows(length0, sel, F),
-                   psi_fixed=cp[sel], r_min=_rows(r_min, sel, F), shape_fixed=shape, turn_r=turn_r)
+                   psi_fixed=cp[sel], r_min=_rows(r_min, sel, F), shape_fixed=shape, turn_r=turn_r,
+                   cur=None if cur is None else cur.take(sel))
     for key, v in res.items():
         if isinstance(v, np.ndarray) and v.shape[:1] == (F,) and key in sub:
             v[sel] = sub[key]
@@ -1114,7 +1669,8 @@ def _ease(res: dict, fr, wheel, start, aft, bottom_z, length0, r_min=0.0, land=T
 
 
 def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z, length0, psi0=None,
-             psi_fixed=None, r_min=0.0, shape_fixed=None, land=True, turn_r=0.0) -> dict:
+             psi_fixed=None, r_min=0.0, shape_fixed=None, land=True, turn_r=0.0, current=None, drag_k=0.0,
+             weight=0.0, cur=None) -> dict:
     """Where the cable leaves its last wheel into the sea, and the catenary from there.
 
     ``length0`` (F,): the cable's length from the arrival point on the wheel to its end S (so from T(ψ) it is
@@ -1127,7 +1683,9 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     onto it (a wheel let go: it settles onto the seabed and the cable lies down from it, task 0248).
     ``shape_fixed`` (b1 (F, 3), θ2 (F,), θ3 (F,), r2 (F,)): the free bend's shape instead of the search (``_shape``) – task
     0408's ease over time (``hang_off_steady``). ``turn_r`` (m): the arc the cable on the seabed comes onto the lay line
-    in (``hang``; task 0491).
+    in (``hang``; task 0491). ``current`` (m/s, (2,) / (3,) or per moment), ``drag_k`` (``drag_k(Ø)``) and ``weight``
+    (N/m in water): the span hangs in that current (``hang_current``, task 0403); None or nothing: still water, exactly
+    as before. (``cur``: the same as a ``_Cur`` – ``hang_off_steady`` hands its own on.)
 
     Task 0408: the free bend also where the cable is "short" (from the wheel's tangent where it arrives) and where the
     leave point lies under the seabed level (it then goes no lower than it starts): before, it switched off there and
@@ -1146,6 +1704,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     L0 = np.broadcast_to(np.asarray(length0, dtype=float), (F,)).astype(float)
     r_min = np.broadcast_to(np.asarray(r_min, dtype=float), (F,)).astype(float)
     t0 = np.cross(k, rho)
+    if cur is None:
+        cur = _cur_of(current, drag_k, weight, F)
     if psi0 is None:                            # where the wheel's tangent points down most
         psi = np.clip(_wrap_of(np.tile([0.0, 0.0, -1.0], (F, 1)), k, t0), 0.0, wmax)
     else:
@@ -1154,11 +1714,11 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     def at(p, sel=None):
         if sel is None:
             T = centre + _rot(rho, k, p) * r[:, None]
-            res = hang(T, start, aft, bottom_z, L0 - r * p, r_min, turn_r=turn_r)
+            res = _hang_with(cur, None, T, start, aft, bottom_z, L0 - r * p, r_min, turn_r=turn_r)
             return T, res, _way_want(res, k, t0, wmax)
         T = centre[sel] + _rot(rho[sel], k[sel], p) * r[sel, None]
-        res = hang(T, _vec_rows(start, sel, F), _vec_rows(aft, sel, F), bottom_z, L0[sel] - r[sel] * p,
-                   _rows(r_min, sel, F), turn_r=turn_r)
+        res = _hang_with(cur, sel, T, _vec_rows(start, sel, F), _vec_rows(aft, sel, F), bottom_z, L0[sel] - r[sel] * p,
+                         _rows(r_min, sel, F), turn_r=turn_r)
         return T, res, _way_want(res, k[sel], t0[sel], wmax[sel])
 
     # (task 0374: each round works out only the moments still moving – the others are settled; before, every round
@@ -1215,7 +1775,7 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
         b1, th2, th3, rr2 = (np.asarray(x, dtype=float) for x in shape_fixed)
         top, pieces = _shape(T, tangent, r, b1, th2, th3, rr2)
         rest = L1 - r * (pieces["theta"] + pieces["theta3"]) - rr2 * pieces["theta2"]
-        res = hang(top, start, aft, _sunk(bottom_z, top), rest, r_min, turn_r=turn_r)
+        res = _hang_with(cur, None, top, start, aft, _sunk(bottom_z, top), rest, r_min, turn_r=turn_r)
         res.update(_pieces_out(pieces, tangent, r))
         res["psi"], res["T_wheel"], res["steep"], res["short"], res["tangent"] = psi, T, steep, short, tangent
         return res
@@ -1232,8 +1792,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
                 Ta, ta, ra, th, ma = T[act], tangent[act], r[act], theta[act], m[act]
                 fa = floor[act]
                 top = Ta + ra[:, None] * (np.sin(th)[:, None] * ta + (1.0 - np.cos(th))[:, None] * ma)
-                sub = hang(top, _vec_rows(start, act, F), aft, bottom_z, (L1 - r * theta)[act],
-                           _rows(r_min, act, F), turn_r=turn_r)
+                sub = _hang_with(cur, act, top, _vec_rows(start, act, F), aft, bottom_z, (L1 - r * theta)[act],
+                                 _rows(r_min, act, F), turn_r=turn_r)
                 want, m_E = _bend(ta, sub["direction"])
                 beta = np.clip(1.0 - (top[:, 2] - fa) / BED_BAND, 0.0, 1.0)[:, None]
                 m_new = (1.0 - beta) * m_E + beta * m_T[act]
@@ -1277,7 +1837,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
     if off.any():                               # (slow to settle is fine; still off the catenary's direction is not)
         o = np.flatnonzero(off)
         d_end = np.cos(theta[o])[:, None] * tangent[o] + np.sin(theta[o])[:, None] * m[o]
-        sub = hang(top[o], _vec_rows(start, o, F), aft, bottom_z, (L1 - r * theta)[o], r_min[o], turn_r=turn_r)
+        sub = _hang_with(cur, o, top[o], _vec_rows(start, o, F), aft, bottom_z, (L1 - r * theta)[o], r_min[o],
+                         turn_r=turn_r)
         off[o] = (d_end * sub["direction"]).sum(1) < math.cos(LAND_OFF)
     # (not from a wheel let go – ``land`` False: it settles onto the seabed and the cable lies down from it as task
     # 0248 lays it)
@@ -1289,14 +1850,15 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
         c = np.flatnonzero(cut)
         th1, mm1, th2, mm2, rr2, th3, mm3, top_c, am, sub = _land(T[c], tangent[c], m[c], r[c], theta[c], floor[c],
                                                    _vec_rows(start, c, F), aft, bottom_z, L1[c], _rows(r_min, c, F),
-                                                   float(bottom_z) + BED_GAP, turn_r=turn_r)
+                                                   float(bottom_z) + BED_GAP, turn_r=turn_r,
+                                                   cur=None if cur is None else cur.take(c))
         theta[c], m[c], theta2[c], m2[c], theta3[c], m3[c], top[c] = th1, mm1, th2, mm2, th3, mm3, top_c
         r2[c] = rr2
         # (the landed ones as _land worked them out – its last hang –, the others hang from where their bend ends)
         o = np.flatnonzero(~cut)
         rest = (L1 - r * (theta + theta3) - r2 * theta2)[o]
-        other = hang(top[o], _vec_rows(start, o, F), aft, _sunk(bottom_z, top[o]), rest, _rows(r_min, o, F),
-                     turn_r=turn_r)
+        other = _hang_with(cur, o, top[o], _vec_rows(start, o, F), aft, _sunk(bottom_z, top[o]), rest,
+                           _rows(r_min, o, F), turn_r=turn_r)
         res = {}
         for key, v in sub.items():
             v = np.asarray(v)
@@ -1308,8 +1870,8 @@ def hang_off(centre, axis, radius, side, arrive, wrap_max, start, aft, bottom_z,
             out[o] = np.asarray(other[key])
             res[key] = out
     else:
-        res = hang(top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2, r_min,
-                   turn_r=turn_r)
+        res = _hang_with(cur, None, top, start, aft, _sunk(bottom_z, top), L1 - r * (theta + theta3) - r2 * theta2,
+                         r_min, turn_r=turn_r)
     res["psi"], res["T_wheel"] = psi, T
     res["steep"], res["short"] = steep, short
     res.update(_pieces_out({"theta": theta, "m": m, "theta2": theta2, "m2": m2, "r2": r2, "theta3": theta3, "m3": m3,
@@ -1491,7 +2053,7 @@ def _arc(p, t, m, r, phi):
     return p + r[:, None] * (s * t + (1.0 - c) * m), c * t + s * m
 
 
-def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=None, turn_r=0.0):
+def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=None, turn_r=0.0, cur=None):
     """Task 0408 (0172's open point 2): a free bend from T along t, turning towards m on the radius r, that reaches the
     seabed level ``floor`` after ``theta_cut`` still pointing down (before, it was cut there and the cable folded by
     up to 50–90°). It turns by θ1 ≤ theta_cut, then levels out in its vertical plane (θ2, the other way), reaching
@@ -1541,7 +2103,7 @@ def _land(T, t, m, r, theta_cut, floor, start, aft, bottom_z, L1, r_min, level=N
         sg = np.sign(phi)[:, None]
         end, head = _arc(p2[q], t2[q], side[q] * np.where(sg == 0.0, 1.0, sg), r[q], np.abs(phi))
         head = _unit(_horiz(head), h[q])
-        sub = hang(end, _vec_rows(start, q, n), aft, _sunk(bottom_z, end),
+        sub = _hang_with(cur, q, end, _vec_rows(start, q, n), aft, _sunk(bottom_z, end),
                    (L1 - r * th - r2 * a)[q] - r[q] * np.abs(phi), a_min[q], LAND_APPROACH, turn_r=turn_r)
         e = _horiz(sub["direction"])
         e = np.where(np.linalg.norm(e, axis=1, keepdims=True) > 1e-9, _unit(e), head)
