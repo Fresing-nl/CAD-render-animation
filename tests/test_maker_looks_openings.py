@@ -135,6 +135,9 @@ def test_the_far_fade_keeps_the_grooves_from_flickering():
 def test_the_glow_lights_nothing_and_glass_lets_shadow_rays_through():
     glow = ML.material(WL.resolve("lamp_glow", ""))
     assert _nodes(glow, "ShaderNodeEmission")
+    owner = next((o for o in (glow, getattr(glow, "cycles", None)) if o is not None and hasattr(o, "emission_sampling")),
+                 None)
+    assert owner is None or owner.emission_sampling == "NONE"            # 0620's lamps light the room, not the glow
     glass = ML.material(WL.resolve("glass", ""))
     lp = _nodes(glass, "ShaderNodeLightPath")[0]
     assert lp.outputs["Is Shadow Ray"].is_linked
