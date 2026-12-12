@@ -5,6 +5,37 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.489 – 12 Dec 2026 – Pick where a sling goes round a part (task 0604c)
+
+- In the **Lifting gear window**, select a "Round a part" end on the canvas and move the mouse over the load on the
+  right: the cut through the part under the mouse lights up – the line where the sling will lie. **One click** puts the
+  sling's spot there (a lettered marker); click again to move it, **Ctrl+Z** takes it back.
+- **Put on the load** then draws the slings round their parts and hangs the load from them; only a red check stops it,
+  and the words say which.
+- Plain refusals beside the mouse: a part that is not the load, a spot where the cut is not closed, lift points and
+  slings round a part in one set ("for now"), slings from a spreader's hooks ("come later").
+
+## 0.2.488 – 12 Dec 2026 – The settings of a sling round a part (task 0604d)
+
+- In the **Lifting gear window**, a selected "Round a part" end now shows its few choices under the canvas: **Choke or
+  Basket**, **Once or Twice** round, the **turn of the plane** (‹ 15° ›), the **choke point** (towards the hook, or
+  where you put it), **Pads on the edges**, **Over the balance point** (moves the sling along the part until the load
+  hangs level) and **Pick the spot again**. Each button is one Ctrl+Z.
+- Two new cards in the window's strip: **Sling round a part** and **2 slings round a part**.
+
+## 0.2.487 – 12 Dec 2026 – Slings round a part hang on the crane's hook (task 0604e)
+
+- A load whose **Lifting gear set** has slings round a part (choke or basket, once or twice round) now hangs on the
+  crane's hook with **Hang on the hook**: the slings are worked out round the part with the crane's own hook, drawn
+  round the part up to the hook, and they ride with the load when the hook moves – along a lift path too.
+- **8 Lifting plan > Rigging** lists each sling, e.g. "Sling A round PIPE – choke 120°, 1.60 t", and checks each one
+  against its rating in that hitch (the plan's C4 row).
+- The printed plan's gear list names web slings and gives each sling round a part its hitch and factor
+  ("Web sling – choke × 0.80").
+- Not yet, said in plain words: lift points and slings round a part in one set, slings round a part under a spreader,
+  and a load with slings round a part on two cranes.
+- The window's buttons for slings round a part come with the next updates; until then this is groundwork.
+
 ## 0.2.486 – 12 Dec 2026 – The workshop in the test tour, the PC check and the guide (task 0620e)
 
 - The **Workshop** tab of the Surroundings maker is now in the user guide (Simple, More, walls drawn or read from your

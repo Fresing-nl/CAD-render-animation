@@ -411,7 +411,7 @@ def _draw_gross(layout, context, scene, ld):
         col.label(text=f"   ({src})")
     from . import lifting_rig
     rg = lifting_rig.rigging_mass(ld)
-    col.label(text=f"Rigging {_t(rg)}" + ("" if ld.points else " (no rigging yet)"))
+    col.label(text=f"Rigging {_t(rg)}" + ("" if ld.points or lifting_rig.has_wraps(ld) else " (no rigging yet)"))
     if c is not None:
         col.label(text=f"Hook block {_t(g.hook_block)}" + (" (in the chart)" if includes else ""))
     col.label(text=f"Gross load {_t(g.total + rg)}", icon="FORCE_FORCE")
@@ -438,7 +438,10 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
         elif ld.rig_state == "DOWN":
             header_status(self.layout, "set down")
         else:
-            header_status(self.layout, plural(len(ld.points), "lift point"))
+            from . import lifting_rig as RG
+            n = len(RG.wrap_ends(ld))                   # task 0604e: slings round a part instead of lift points
+            header_status(self.layout, plural(n, "sling") if n and not ld.points else    # ('2 slings': 14 letters)
+                          plural(len(ld.points), "lift point"))
 
     def draw(self, context):
         from . import lifting_rig as RG
@@ -469,6 +472,11 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
                 row.prop(p, "length", text="Leg")
                 row.operator("fresing.lifting_point_remove", text="", icon="X").index = i
             hint(layout, context, "Leg 0 = the sling set's leg length.")
+        wr = RG.wrap_rows(scene, ld)                    # task 0604e: a row per sling round a part
+        if wr:
+            col = layout.column(align=True)
+            for text in wr:
+                col.label(text=text, icon="MOD_CURVE")
         gap(layout)
         layout.label(text="Gear", icon="LINKED")
         big(layout, "fresing.gear_window", "Lifting gear…", icon="NODETREE")    # task 0546: the Lifting gear window
@@ -477,7 +485,9 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             from ..core import gear_points as GP
             row = layout.row(align=True)
             n = len(GP.numbered(gset))
-            row.label(text=f"Set of the Lifting gear window · {plural(n, 'lift point')}", icon="NODETREE")
+            nw = len(RG.wrap_ends(ld))
+            what = plural(nw, "sling") + " round a part" if nw and not n else plural(n, "lift point")
+            row.label(text=f"Set of the Lifting gear window · {what}", icon="NODETREE")
             row.operator("fresing.gear_stop", text="", icon="X")
         else:
             for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
@@ -539,7 +549,7 @@ def _draw_hang(layout, context, scene, ld):
             word += f" (plan {_t(lg['planned'] / core.G)})"
         row.label(text=word)
         if ld.rig_state == "HUNG":
-            row.operator("fresing.lifting_leg_go", text="", icon="VIEWZOOM").leg = lg["name"]
+            row.operator("fresing.lifting_leg_go", text="", icon="VIEWZOOM").leg = lg.get("sling", lg["name"])
     for p in r["problems"]:
         wrap(layout, context, p, icon="ERROR", alert=True)
     for n in r["notes"]:

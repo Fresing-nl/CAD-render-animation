@@ -164,7 +164,7 @@ in plain 5.6–7.6 s). Building the 43 parts' looks: 0.05 s.
 
 ## 0621b – Workshop looks P1: walls that look real
 
-**Who:** worker · **Status:** waits – after 0621a · **Branch:** `task/0621b-wall-looks` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0621b-workshop-looks-xicz5b` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_walls.py` only (+ `tests/test_maker_looks_walls.py`).
 **Running beside it:** 0621c (roofs), 0621d (openings), maybe 0621e (floors) – no shared file.
 
@@ -198,7 +198,7 @@ panel liner, flashings and the concrete plinth that pass "must look real" in a c
 
 ## 0621c – Workshop looks P2: roofs, roof lights, gutters
 
-**Who:** worker · **Status:** waits – after 0621a · **Branch:** `task/0621c-roof-looks` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621c-d4t9ty` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_roofs.py` only (+ `tests/test_maker_looks_roofs.py`).
 
 ### Goal
@@ -218,7 +218,7 @@ As 0621b, cameras `roof`, `in`, `out`.
 
 ## 0621d – Workshop looks P3: doors, windows, columns, lamps
 
-**Who:** worker · **Status:** waits – after 0621a · **Branch:** `task/0621d-opening-looks` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621d-xoehpy` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_openings.py` only (+ `tests/test_maker_looks_openings.py`).
 
 ### Goal
@@ -239,7 +239,7 @@ As 0621b, cameras `corner`, `in`, `in_shop` (+ a close shot of a roller door fro
 
 ## 0621e – Workshop looks P4: used floors and markings (0637's function + the wear map)
 
-**Who:** worker · **Status:** waits – after 0621a and 0637 · **Branch:** `task/0621e-floor-looks`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0621e-workshop-looks-bd14a0`
 **Model:** Opus · effort Medium · **Area:** `blender/maker_looks_floors.py`; **additive** to 0637's
 `core/floor_wear.py` (the wear map) and `blender/floor_looks.py` (an optional wear-map input); `tests/test_floor_wear_map.py`,
 `tests/test_maker_looks_floors.py`.

@@ -302,8 +302,9 @@ class FRESING_OT_lifting_leg_go(bpy.types.Operator):
 
     def execute(self, context):
         ld = _load(context)
-        ob = next((r.obj for r in ld.rig_objects if r.obj is not None
-                   and r.obj.name == f"{RG.SLING}{ld.name} {self.leg}"), None)
+        from . import lifting_wrap as LW
+        names = (f"{RG.SLING}{ld.name} {self.leg}", f"{LW.WRAP}{ld.name} {self.leg}")   # (0604e: a sling round a part)
+        ob = next((r.obj for r in ld.rig_objects if r.obj is not None and r.obj.name in names), None)
         if ob is None:
             return {"CANCELLED"}
         for o in context.view_layer.objects.selected:
