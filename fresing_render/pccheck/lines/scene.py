@@ -1822,7 +1822,7 @@ def maker_workshop(ctx):
 
 
 
-@line("maker.doors", "Surroundings maker: doors that open – roller, sectional, double and personnel doors", "0.2.492",
+@line("maker.doors", "Surroundings maker: doors that open – roller, sectional, double and personnel doors", "0.2.499",
       what="Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop "
            "made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each "
            "an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the "

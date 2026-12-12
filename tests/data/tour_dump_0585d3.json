@@ -508,8 +508,8 @@
     "test_mill.step"
    ],
    "build": "build_maker_doors",
-   "added": "0.2.492",
-   "changed": "0.2.492"
+   "added": "0.2.499",
+   "changed": "0.2.499"
   },
   {
    "id": "outdoor",
@@ -3120,7 +3120,7 @@
    "title": "Doors that open",
    "see": "A two-room workshop stands round the test mill, seen from outside its front wall. Halfway through 'Open the doors' the doors open one after the other: the roller door's curtain winds up onto its roll at the top, the personnel door swings into the hall, the sectional door's panels run up its tracks and lie level under the roof. Playing: every door opens in turn. Open Fresing > Surroundings maker…, tab Workshop, More, step 4 Doors and windows: pick a door and drag Open, change Hinges, Gate, Opens to or Roll; Open the doors makes the lead motion (top bar, Lead motions).",
    "where": "Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)",
-   "since": "0.2.492",
+   "since": "0.2.499",
    "changed": "",
    "shot": "",
    "animation": "Open the doors",
@@ -6420,8 +6420,8 @@
   },
   "maker_doors": {
    "fp": "e0151d75168cac02",
-   "added": "0.2.492",
-   "changed": "0.2.492",
+   "added": "0.2.499",
+   "changed": "0.2.499",
    "models": [
     "test_mill.step"
    ],
@@ -6431,7 +6431,7 @@
    "stops": {
     "maker_doors": {
      "fp": "5f84feb3b6a30b10",
-     "since": "0.2.492",
+     "since": "0.2.499",
      "changed": ""
     }
    }

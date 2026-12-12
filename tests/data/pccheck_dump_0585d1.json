@@ -4340,7 +4340,7 @@
   {
    "id": "maker.doors",
    "title": "Surroundings maker: doors that open – roller, sectional, double and personnel doors",
-   "since": "0.2.492",
+   "since": "0.2.499",
    "modes": [
     "full"
    ],

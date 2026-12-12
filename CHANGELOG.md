@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.499 – 12 Dec 2026 – Workshop: doors that open in the test tour, the PC check and the guide (task 0622d)
+
+- **Open the doors** is now on the Surroundings maker's Workshop page, under the list of doors and windows (step 4): one
+  click makes the lead motion "Open the doors", which opens every door of the workshop one after the other.
+- The user guide explains the doors that open (roller, sectional, personnel and double doors, gates) and their rows
+  Open, Hinges, Gate, Opens to and Roll, with a picture.
+- New test tour stop **Doors that open**: a two-room workshop round the test mill, its seven doors opening in turn.
+- New PC-check line **maker.doors**: every door opened by its joint and checked where it should stand, with a small
+  picture; the big-machine check now times a door added and a door's Open slider too.
+
 ## 0.2.498 – 12 Dec 2026 – Screens: a video on a display of your machine (task 0579b1)
 
 - New in **5 Scene & Render > Screens**: press **Add screen…** and click a flat face of a part – an HMI panel, a

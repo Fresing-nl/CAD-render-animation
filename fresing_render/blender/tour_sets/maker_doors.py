@@ -12,7 +12,7 @@ from ..tour import Build, MOTION, _animation, _check, _shot, _update, stop, tour
 DOORS_ANIM = "Open the doors"            # the animation that plays the lead motion of the same name
 
 
-@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.492", changed="0.2.492",
+@tour_set("maker_doors", "Doors that open in the workshop", "test_mill.step", added="0.2.499", changed="0.2.499",
           order=496)
 def build_maker_doors(b: Build):
     """Task 0622d: the example workshop round the test mill (``maker_doors.set_up_test``, shared with the PC check's
@@ -54,5 +54,5 @@ stop("maker_doors", MOTION, "maker_doors", "Doors that open",
      "the roof. Playing: every door opens in turn. Open Fresing > Surroundings maker…, tab Workshop, More, step 4 "
      "Doors and windows: pick a door and drag Open, change Hinges, Gate, Opens to or Roll; Open the doors makes the "
      "lead motion (top bar, Lead motions).",
-     where="Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)", since="0.2.492",
+     where="Fresing > Surroundings maker… (Workshop, More, 4 Doors and windows)", since="0.2.499",
      animation=DOORS_ANIM, at=0.5, play=True, check=_check_maker_doors, auto="clip", order=1046)
