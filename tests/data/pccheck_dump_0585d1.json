@@ -420,7 +420,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_multi_slider",
-   "code": "92c5ab63b8a61170"
+   "code": "b45d436b078e01fd"
+  },
+  {
+   "id": "lifting.multi_sheet",
+   "title": "Multi-crane lift: one plan sheet per crane, the combined sheet, the drawings per event",
+   "since": "0.2.492",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "0610's lift (two AT-100s, a 12 t beam) proposed: Plan sheet (PDF) on its load writes one PDF per crane ('Crane k of n', the tandem limit 'entered by', the worst-moments table) and the combined PDF (every share on one chart, the events, 'Lift directed by', then one drawing page per event); Drawings (DXF) one plan and one side view per event that read back with both cranes and the load; nothing in the project changes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_multi_sheet",
+   "code": "15e2f6a39ef037a8"
   },
   {
    "id": "lifting.reeve",
@@ -5510,6 +5526,7 @@
   "_rotary_why",
   "_short_animation",
   "_small_output",
+  "_tandem_beam",
   "_tip",
   "_top_of",
   "_tour_make",
@@ -5615,6 +5632,7 @@
   "lifting_hang",
   "lifting_hook",
   "lifting_make",
+  "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_own_gear",
   "lifting_own_gear_use",
@@ -5824,6 +5842,7 @@
    "lifting.gear_window",
    "lifting.gear_fold",
    "lifting.multi_slider",
+   "lifting.multi_sheet",
    "lifting.reeve",
    "lifting.path",
    "lifting.zones",
@@ -6249,6 +6268,7 @@
     "lifting.gear_window",
     "lifting.gear_fold",
     "lifting.multi_slider",
+    "lifting.multi_sheet",
     "lifting.reeve",
     "lifting.path",
     "lifting.zones",
@@ -6746,6 +6766,7 @@
    "lifting.gear_window",
    "lifting.gear_fold",
    "lifting.multi_slider",
+   "lifting.multi_sheet",
    "lifting.reeve",
    "lifting.path",
    "lifting.zones",

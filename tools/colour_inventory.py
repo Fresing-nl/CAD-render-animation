@@ -339,6 +339,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/look_adjust.py", "dirt colour of a look"),
     ("fresing_render/core/house_snow.py", "snow colour of a house scene"),
     ("fresing_render/core/lifting_sheet.py", "lifting plan sheet colours: a document on white paper (GREEN, GREY, HEAD)"),
+    ("fresing_render/core/lifting_multi_sheet.py", "multi-crane plan sheet colours: a document on white paper (the cranes' lines, the band, red above a limit)"),
     ("fresing_render/core/weather_thumbs.py", "weather preset thumbnail pictures (rendered)"),
     ("fresing_render/importer/step_meta.py", "STEP colour reader"),
     ("fresing_render/demo_model/*.py", "demo model parts' colours (ship, park, deck)"),
