@@ -311,7 +311,7 @@ def count(scene=None) -> int:
     sc = scene or bpy.context.scene
     if sc is not None and hasattr(sc, "fresing_screen") and sc.fresing_screen.count != n:
         sc.fresing_screen.count = n
-    _ACTIVE[0] = n > 0
+    _set_active(n > 0)
     return n
 
 
@@ -1139,6 +1139,23 @@ def carry_over(pairs, old_objects) -> list[str]:
 _ACTIVE = [False]            # the file has screens (the handlers do nothing in a file without)
 
 
+def _set_active(on: bool) -> None:
+    """The file has screens or not. The depsgraph handler is in Blender's list only while it has: a file without
+    screens keeps exactly the list it had before screens came (with it there – even doing nothing – the Blender
+    switch's pill was not drawn after the setting went on, every time on GitHub's runners, never on a 4-core web
+    machine; task 0579b0, `tools/ui_test_switch.py`)."""
+    _ACTIVE[0] = bool(on)
+    lst = bpy.app.handlers.depsgraph_update_post
+    if on and on_depsgraph not in lst:
+        lst.append(on_depsgraph)
+    elif not on and not _IN_DEPSGRAPH[0]:
+        while on_depsgraph in lst:
+            lst.remove(on_depsgraph)
+
+
+_IN_DEPSGRAPH = [False]      # never take the handler out of the list Blender is walking
+
+
 def _has_screens() -> bool:
     return any(m.get(MATERIAL_TAG) for m in bpy.data.materials)
 
@@ -1157,7 +1174,7 @@ def _keep_up(scene) -> None:
 @persistent
 def on_load(_dummy=None):
     try:
-        _ACTIVE[0] = _has_screens()
+        _set_active(_has_screens())
         if not _ACTIVE[0]:
             return
         relink()
@@ -1171,19 +1188,22 @@ def on_load(_dummy=None):
 def on_depsgraph(scene, depsgraph=None):
     if not _ACTIVE[0]:
         return
+    _IN_DEPSGRAPH[0] = True
     try:
         if depsgraph is not None and not depsgraph.id_type_updated("SCENE"):
             return
         _keep_up(scene)
     except Exception as exc:  # noqa: BLE001
         print(f"Fresing Render: screens not kept up: {exc}")
+    finally:
+        _IN_DEPSGRAPH[0] = False
 
 
 @persistent
 def on_render(scene, _dummy=None):
     if not _ACTIVE[0] and not _has_screens():
         return
-    _ACTIVE[0] = True
+    _set_active(True)
     try:
         relink()
         _keep_up(scene)
@@ -1191,14 +1211,11 @@ def on_render(scene, _dummy=None):
         print(f"Fresing Render: screens not ready for the render: {exc}")
 
 
-_HANDLERS = (("load_post", on_load), ("depsgraph_update_post", on_depsgraph), ("render_init", on_render))
+_HANDLERS = (("load_post", on_load), ("render_init", on_render))      # depsgraph_update_post: _set_active
 
 
 def install():
-    import os
     for name, fn in _HANDLERS:
-        if os.environ.get("CI") and name == "depsgraph_update_post":   # DIAGNOSTIC (task 0579b0, not for main)
-            continue
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
@@ -1209,3 +1226,6 @@ def uninstall():
         lst = getattr(bpy.app.handlers, name)
         if fn in lst:
             lst.remove(fn)
+    while on_depsgraph in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(on_depsgraph)
+    _ACTIVE[0] = False
