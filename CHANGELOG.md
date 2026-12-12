@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.501 – 12 Dec 2026 – Lifting texts in your units (task 0536e)
+
+- **Every lifting number you read follows your units** (Fresing menu > Units): check rows, warnings, the readout, the
+  gear window, rigging, slings round a part, own gear, zones and clearances, reach, multi-crane share bars. In Imperial
+  masses read in lb, forces in kip, load moments in kip·ft, ground pressure in psi, sizes in inches and distances in
+  feet – a check's value and its limit always in the same unit. Your decimal sign is used too. On Metric everything
+  reads as before (large numbers are grouped by a space from five digits, "12 500 kg", no longer by a comma).
+- **Make a crane…** shows its numbers in your units when you are not on Metric (or use a decimal comma): type "100 ft"
+  or "88 000 lb" – any unit you type is read, and the crane is made as before.
+- Not changed: gear and shape names ("Bow shackle 4.75 t"), the words of the load-chart file, the plan sheet (comes with
+  its own task), the test tour and the PC check (they stay metric).
+
 ## 0.2.500 – 12 Dec 2026 – Slings round a part: test tour, PC check and guide (task 0604f)
 
 - **Slings round a part** can now be found and checked: the test tour has a stop "Lifting: slings round a part" (a
