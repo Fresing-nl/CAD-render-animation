@@ -6,7 +6,8 @@ This module says WHAT a picture shows and how it is lit:
 
 * ``key_of(kind, node)`` – the settings that change a picture (shackle bow / D and its pin, hook clevis / eye, hoist
   chain / lever, a spreader's padeyes 2 / 4 / n as a beam or a frame, a round sling's colour by its WLL, a lift point's
-  padeye / eye bolt / swivel point, a group's legs, your own item's model by its content hash). Same key → same picture:
+  padeye / eye bolt / swivel point, a group's legs, your own item's model by its content hash; task 0604b: a web
+  sling's colour by its WLL, a "Round a part" end's hitch – both drawn from 0603's sling round a part). Same key → same picture:
   one picture per key, not per node.
 * ``parts_of(kind, node)`` – the meshes and their colours (plain steel greys; only the round sling has a colour – the
   EN 1492-2 colour says its WLL, owner's note b of study 0503).
@@ -39,7 +40,7 @@ import numpy as np
 
 from . import lifting_shapes as S
 
-SHAPES_VERSION = 2             # raise when a shape or the look changes: the cache's pictures are made again
+SHAPES_VERSION = 3             # raise when a shape or the look changes: the cache's pictures are made again
 NODE, STRIP = 128, 256         # px: a node's picture, the gear strip's picture
 SIZES = (NODE, STRIP)
 SAMPLES = 4                    # 4 x 4 samples a pixel (the study's)
@@ -57,7 +58,9 @@ SLING_RGB = {"violet": (0.52, 0.30, 0.74), "green": (0.22, 0.62, 0.28), "yellow"
              "blue": (0.20, 0.40, 0.85), "orange": (0.95, 0.50, 0.10)}
 
 # the view per kind: (turn about z, look down) in degrees – long flat pieces are seen a little more from above
-VIEW = {"spreader": (30.0, 26.0), "fixed_point": (32.0, 18.0), "round_sling": (22.0, 10.0), "group": (24.0, 12.0)}
+VIEW = {"spreader": (30.0, 26.0), "fixed_point": (32.0, 18.0), "round_sling": (22.0, 10.0), "group": (24.0, 12.0),
+        "web_sling": (62.0, 12.0), "round_part": (58.0, 16.0)}
+PART_GREY = (0.55, 0.57, 0.60)  # the part a "Round a part" picture's sling goes round (task 0604b)
 DEFAULT_VIEW = (28.0, 14.0)
 LIGHT_1 = (-0.45, 0.65, 0.62)
 LIGHT_2 = (0.70, -0.20, 0.68)
@@ -120,8 +123,10 @@ def look(kind: str, node: dict | None = None, lookup=None) -> dict:
         out["eyes"] = len(b) or 2
         ys = [float(p[1]) for p in b if isinstance(p, (list, tuple)) and len(p) > 1]
         out["frame"] = bool(ys) and (max(ys) - min(ys)) > 0.2
-    elif kind == "round_sling":
+    elif kind in ("round_sling", "web_sling"):          # task 0604b: a web sling has the same colours (EN 1492-1)
         out["colour"] = sling_colour(v.get("wll", 2.0))
+    elif kind == "round_part":                          # task 0604b: a sling choked (or in a basket) round a pipe
+        out["hitch"] = "basket" if v.get("hitch") == "basket" else "choke"
     elif kind == "lift_point":
         st = str(v.get("style", ""))
         if item_kind == "eye_bolt" or st == "eye_bolt":
@@ -190,6 +195,12 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
         return [(S.wire_leg(20.0, 0.26), DARK_STEEL)]
     if kind == "round_sling":
         return [(S.round_sling(2.0, 0.24), SLING_RGB[lk["colour"]])]
+    if kind == "web_sling":                             # task 0604b: 0603's web sling in a basket round a thin bar
+        m = _wrapped("web_sling", "basket")["textile"]
+        return [(m, SLING_RGB[lk["colour"]])]
+    if kind == "round_part":                            # task 0604b: a green round sling round a pipe's piece
+        out = _wrapped("round_sling", lk["hitch"])
+        return [(out["pipe"], PART_GREY), (out["textile"], SLING_RGB["green"])]
     if kind == "spreader":
         n = int(lk["eyes"])
         if lk["frame"]:
@@ -228,6 +239,29 @@ def parts_of(kind: str, node: dict | None = None, lookup=None) -> list:
     raise KeyError(kind)
 
 
+_WRAPPED: dict = {}
+
+
+def _wrapped(kind: str, hitch: str) -> dict:
+    """A sling round a pipe for the pictures (task 0604b): the wrap worked out by ``core/lifting_wrap`` (0602) on a
+    pipe's mesh and drawn by ``lifting_shapes.sling_round_part`` (0603, far detail) – the app's own sling, not a picture
+    of its own. {"textile", "pipe"} meshes; kept once per (kind, hitch)."""
+    key = (kind, hitch)
+    if key not in _WRAPPED:
+        from . import lifting_wrap as LW
+        web = kind == "web_sling"
+        r, half = (0.035, 0.30) if web else (0.15, 0.32)
+        pipe = S.cyl((-half, 0.0, 0.0), (half, 0.0, 0.0), r, 32)
+        sling = LW.sling_of({"kind": kind, "wll": 2.0, "length": 1.2 if web else 1.6})
+        end = LW.end_of({"hitch": hitch, "name": "A"}, sling, pipe.verts, pipe.tris, (0.0, 0.0, r), (1.0, 0.0, 0.0))
+        res = LW.solve([end], 400.0, (0.0, 0.0, 0.0), (0.0, 0.0, 0.9 if web else 1.2))
+        if res.problems or not res.paths:
+            raise ValueError("; ".join(res.problems) or "no wrap")
+        textile = S.sling_round_part(res.paths[0].data(), detail="far")["textile"]
+        _WRAPPED[key] = {"textile": textile, "pipe": pipe}
+    return _WRAPPED[key]
+
+
 def _T(x=0.0, y=0.0, z=0.0):
     M = np.eye(4)
     M[:3, 3] = (x, y, z)
@@ -248,6 +282,8 @@ def all_nodes() -> list:
     out += [("hook", {"style": "clevis_self_locking"}), ("hook", {"style": "eye_latch"}),
             ("hoist", {"ref": "builtin:CH-5"}), ("hoist", {"ref": "builtin:LH-3"})]
     out += [("round_sling", {"wll": w}) for w, _ in SLING_NAMES]
+    out += [("web_sling", {"wll": w}) for w, _ in SLING_NAMES]                      # task 0604b
+    out += [("round_part", {"hitch": "choke"}), ("round_part", {"hitch": "basket"})]
     for n in (1, 2, 3, 4, 6):
         out.append(("spreader", {"bottom": [[x, 0.0, 0.0] for x in np.linspace(-1, 1, n).tolist()]}))
     for n in (4, 6):

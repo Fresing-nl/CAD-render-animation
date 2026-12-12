@@ -198,7 +198,7 @@ panel liner, flashings and the concrete plinth that pass "must look real" in a c
 
 ## 0621c – Workshop looks P2: roofs, roof lights, gutters
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621c-d4t9ty` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done (0.2.494) · **Branch:** `claude/workshop-looks-0621c-d4t9ty` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_roofs.py` only (+ `tests/test_maker_looks_roofs.py`).
 
 ### Goal
@@ -214,11 +214,77 @@ let the day in, gutters and ridge caps – real from the yard, from a drone view
 ### Do / Done when
 As 0621b, cameras `roof`, `in`, `out`.
 
+### Report (0621c – done, 0.2.494)
+
+**What changed** – `blender/maker_looks_roofs.py` only (the stubs replaced), + `tests/test_maker_looks_roofs.py` (8
+tests, bpy) and `tasks/0621c/roof_shots.py` (three roof cameras on top of 0621a's `look_sheet.py`, which is unchanged:
+`roof_eaves` a drone 4 m over the hall's eaves, `roof_flat` the shop's flat roof, `roof_up` the liner and a roof light
+from the hall's floor).
+- **Trapezoid sheet / roof sandwich panels on a roof** (`roof_trapezoid`, the standard RAL 7016): the real 35/207
+  profile (333 mm for roof panels) as a bump faded out where a rib is under a few pixels, sheets each a shade of their
+  own, a row of fixings on every purlin (1.8 m), chalked paint (lighter, duller with age), dirt that runs down the
+  valleys and gathers in a band at the eaves, moss in that band when Old.
+- **Corrugated** on a roof: galvanised spangle that fades with distance, white rust in patches, zinc that goes from a
+  mirror (New) to a matt grey patina (Old), red rust at the eaves and fixings when Old; painted: as the trapezoid.
+- **Bitumen** (flat roofs): 1 m rolls with their welded laps (a bead), granules near only, light rings of dried puddles,
+  darker repair patches when Old, sheets never quite flat.
+- **Fibre cement**: the 51/177 wave, sheets 1.1 × 2.5 m with their end laps, a mottled grey that darkens with age,
+  lichen spots, moss in the troughs at the eaves and along the laps, black streaks down the slope.
+- **Liner / steel deck inside**: the profile, white no lighter than 0.74 (`liner_colour`; DESIGN §4.2 item 2), the
+  purlin lines, dust on the lower ribs and near the eaves.
+- **Roof lights** (ungated, they let the day in): the roof's profile, a joining bar every 1 m, dirt / algae on the
+  outer face (more towards the eaves) that dims the light inside and greys it outside.
+- **Gutters and downpipes**: the roof's colour (or aluminium grey), dirt runs and a darker underside, white bloom when
+  Old; no bump (small on screen).
+
+**Measured** – `roof_shots.py --time --res 480 --samples 32 --repeat 3` (middle of 3; metal's roof cameras again with
+`--repeat 5`), web machine, 4 cores Intel Xeon 2.3 GHz, Cycles CPU, no denoising; × the plain colours, gate on.
+The walls / openings / floors are still 0621a's stubs on `main`, so these numbers are the roofs' own cost:
+
+| set (roof) | out | in | roof | roof_eaves |
+| --- | --- | --- | --- | --- |
+| hall (trapezoid 7016 + bitumen shop) | 1.08 | 1.15 | 1.17 | 1.15 |
+| brick (trapezoid 7016) | 1.14 | 1.11 | 1.19 | 1.18 |
+| metal (roof panels 9006) | 1.10 | 1.08 | 1.14 | 1.21 |
+| concrete (fibre cement) | 1.19 | 0.81 | 1.05 | 1.06 |
+| shed (corrugated galvanised) | 1.15 | 1.18 | 1.18 | 1.10 |
+
+The first version (the rib fade, fixings and oil-canning inside the bump's height) cost 1.41 / 1.46 × on the hall's
+roof cameras: Cycles works a bump's height out three times. Now the height is the profile alone and the fade is the
+bump's strength. Noise between runs: one metal render at 1.39 × in a set of 3, 1.21 × in a set of 5 (load on the web
+machine). Building the materials: < 0.1 s.
+
+**Pictures** (`tasks/0621c/img/`, 2560 × 1440, 32 samples + denoise, the same web machine: 125–165 s each, the
+inside view 246 s): `hall_roof_used` (the whole hall from a drone), `<set>_roof_eaves_<weather>` (hall · shed ·
+concrete · metal; New · Used · Old for hall and shed, Used · Old for concrete), `hall_roof_flat_used` (bitumen),
+`hall_roof_up_used` (liner + roof lights from inside); 100 % crops `crop100_*`.
+
+**What still does not look real** (my judgement at 100 %; for 0621f's round with the owner):
+- the anthracite roof reads a little blue and clean from a drone: the sky's reflection; a real one is darker and has
+  more uneven dirt; the fixings are 2–4 px and hardly show;
+- the roof lights from outside read as flat light-grey bands (no depth, no inside showing through);
+- fibre cement is too light and busy in this light (the mottle + lichen + streaks together);
+- a galvanised roof still shows the clouds when Used (soft) – right for a newer sheet, too much for a farm shed;
+- ridge caps and the roofs' edge trims are the `flashing` recipe (0621b's file) – not changed here.
+
+**Tests** – `tests/test_maker_looks_roofs.py`: the roofs own their recipes and every roof face resolves; every roof
+look builds with each weather, no picture, gated except the roof light; the profiles in metres read back from the node
+trees (207 / 333 mm, the purlins, the corrugated and fibre-cement waves, the bitumen laps); New and Old differ; the
+roof light lets shadow rays through; the liner's white ≤ 0.74; ≤ 4 noises and one bump per recipe; a RAL colour
+reaches the roof. 0621a's `test_maker_looks.py` / `test_workshop_looks.py` still pass (40).
+
+**Runs:** two `[full run]`s – the first was replaced 10 min after its push by the zinc / fibre-cement fix (my mistake:
+I pushed before looking at the big pictures); the second green in 86 min (GitHub ran ~7 jobs at a time). Queue: claimed
+at once (empty queue). Catch-up after merging `main` (0621d's 0.2.493 among it): mode full, green in 11 min. Then a
+merge of `main`'s task-file commits and the fast-forward.
+
+**Subagents:** none.
+
 ---
 
 ## 0621d – Workshop looks P3: doors, windows, columns, lamps
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621d-xoehpy` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done · **Branch:** `claude/workshop-looks-0621d-xoehpy` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_openings.py` only (+ `tests/test_maker_looks_openings.py`).
 
 ### Goal
@@ -234,6 +300,80 @@ reflects and lets light in, galvanised guides, painted columns with base plates,
 
 ### Do / Done when
 As 0621b, cameras `corner`, `in`, `in_shop` (+ a close shot of a roller door from inside).
+
+### Report (0621d – done, 0.2.493)
+
+**What changed**
+- `blender/maker_looks_openings.py` – the real recipes (all gated except glass and glow, ≤ 2 noises and one bump each):
+  - **roller slats**: 100 mm slats (the look table's `slat`), each with a slight bulge, a dark hinge groove at every
+    joint and a fine bead in the middle, each slat a touch another tone; far away the grooves turn into their mean
+    shade and lose their relief (`far_fade`) – no moiré at the `in` / `corner` cameras; dirty foot, boot scuffs.
+  - **sectional panels**: stucco-embossed face, ribs every 125 mm (`rib`) counted from **each panel's own lower edge**
+    (the moving door's point attribute `fr_s0`), a darker line along each panel's lower edge, dirty foot.
+  - **steel door / gate**: powder coat with orange peel, the waviness of thin sheet in the reflections, scuffs low,
+    a faint grimy band at handle height.
+  - **powder coat**: frames a touch uneven; **columns** chipped to the dark primer and dirty below ~1 m (more with
+    New → Used → Old); **lamp housings** dust on what faces up.
+  - **galvanised** (guides, tracks, roll, hood, handles, base plates): a 3–4 cm spangle that fades to a grey mottle far
+    away (DESIGN §4.2 item 5), dull patches growing with age.
+  - **glass**: the prep's (reflects, shadow rays pass) + a thin dirt film that blurs reflections a little (Used / Old).
+  - Leaves draw on their **UVs** (they ride with the curtain and panels that 0622a's nodes bend); only the shared
+    weathering's building-wide tone (12 m features) reads the object's coordinates – a test holds that.
+  - No rain streaks on leaves (one material for both faces: streaks showed on the inside of the sectional door).
+- **A fault found and fixed outside my file – `core/workshop_doors.py` (0622a's, small):** the doors that open made
+  every leaf with the choice `""`, and 0620's look hook (kind + choice, no opening) answers that with the **steel
+  door** – so in the app every roller and sectional door showed a grey steel sheet, and an opening's own leaf choice was
+  ignored. Now `Door.material` (the opening's choice) and `leaf_choice(d)` = that choice or its kind's standard
+  (`workshop_looks.default_choice("leaf", opening=kind)`); `door_of` fills it. `Door("door", …)` without a choice is as
+  before (0622's tests unchanged and green).
+- `tasks/0621/openings_sheet.py` – `look_sheet.py` with this piece's close cameras (`roller_in`, `roller_out`,
+  `sectional_out`, `sectional_in`, `door_out`, `window_out`, `column`) and the sectional door **as the app hangs it**
+  (0622a's panels with `fr_s0`) instead of 0618's still leaf.
+- `tests/test_maker_looks_openings.py` (25, bpy): every leaf look × colour × weather builds and is gated; frames,
+  hardware, columns, lamps, glass build (glass / glow ungated); the slat pitch and rib pitch read back from the trees; the
+  ribs read `fr_s0` and the moving door writes it; leaf patterns ride with the leaf; the weathers differ; far fade on
+  slats, ribs and spangle; glow / glass; every door kind that opens wears its kind's leaf look (also through the hook);
+  an opening's own leaf choice reaches its leaves.
+
+**Measured** (web machine, 4 cores Intel Xeon, Cycles CPU, 480 px, 32 samples, no denoising, middle of 3;
+`openings_sheet.py --time`; walls / roofs / floors still 0621a's stubs on this branch, so the numbers are this family's):
+
+| set | corner | in | in_shop |
+| --- | --- | --- | --- |
+| hall | 0.88 | 1.07 | 1.12 |
+| brick | 1.01 | 1.11 | 1.13 |
+| metal | 1.12 | 1.16 | 1.20 |
+| concrete | 1.19 | 0.93 | 0.91 |
+| shed | 1.33 | 1.36 | 1.38 |
+
+The shed's row is noise, not the looks (its openings are the hall's): an A/B on the same machine – main's stub openings
+against these, 2 runs x 3 renders each, gated – gave **real / stub = 0.85 – 0.97** on all six shots (shed and hall).
+Between runs of the *same* scene the ratio moved ±0.15 (stubs alone: 0.96 – 1.35). So: the opening looks cost nothing
+measurable; the ≤ 1.3 x rule holds within the noise.
+
+**Pictures** (`tasks/0621/img/0621d/`, hall set, weather Used, 2560 x 1440, 64 samples, denoised;
+4.3–8.4 min each on the 4-core web machine, Cycles CPU; 100 % crops `*_crop.jpg`): `corner` (roller door far and the
+shop's sectional door), `roller_in` (the close shot of a roller door from inside), `sectional_out`, `door_out`,
+`window_out`, `column` (a column's foot and its plate beside a roller door), `in_shop`. Made with
+`tasks/0621/openings_sheet.py --sets hall --cams corner,roller_in,sectional_out,door_out,window_out,column,in_shop
+--res 2560 --samples 64`.
+
+**What still does not look real**
+- The sectional door shows a bright line where two panels meet seen from inside – daylight through the 8 mm gap of
+  0622a's panels (no seal drawn): a geometry point for 0622 (or 0622d's visible bits).
+- Inside, everything is still bright and even (DESIGN §4.2 item 2 – walls / floor / exposure, 0621b / e / f).
+- Steel doors read right but plain; a kick plate or a door closer would help (geometry, not a look).
+- Column feet: chips show, the dirt only faintly at eye height; the lamps are too small in every shot to judge.
+- 0618's **still** sectional leaf (only seen when nothing claims the opening, e.g. `look_sheet.py`) has its UVs the
+  other way round (beam: u up the panel) and no `fr_s0`: its ribs would run vertically. In the app every sectional door
+  is 0622a's moving one.
+
+**Runs:** 4 on GitHub, none red. 1 lane run while building; 1 `[full run]` (5a46764, 85 min – mostly waiting for
+runners); the catch-up after the claim (9f95fe4, mode full because `main` brought 0622b / c's shared files, 13 min); the
+fast-forward after a merge of `main`'s task-list commits ran in docs mode and published 0.2.493. (A first `[full run]`
+marker went on a task-file-only commit, which starts no run.)
+
+**Subagents:** none.
 
 ---
 
