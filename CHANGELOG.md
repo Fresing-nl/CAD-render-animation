@@ -5,6 +5,16 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.504 – 12 Dec 2026 – PC check Stress can run on a whole invented ship (task 0659c)
+
+- **Stress on a big ship, by hand.** The PC check's Stress test can now run on an invented work vessel of about
+  100,000 parts (or 25,000 for a quicker look) instead of the usual 11,000-part model. Set the Windows variable
+  `FRESING_PCCHECK_STRESS_MODEL` to `ship-100k` (or `ship-25k`), then start the PC check Stress shortcut. It takes
+  about 1 to 1.5 hours and needs a PC with 32 GB; the user guide's PC check section has the steps.
+- The ship is made once (about 1.5 minutes) and kept in the import cache folder, so the next run starts at once.
+- When the PC has too little free memory for the ship, the run stops with one plain line instead of running out.
+- Ship runs are kept apart from normal Stress runs in the history, so they are only compared with each other.
+
 ## 0.2.503 – 12 Dec 2026 – The update window looks like Fresing and closes once the app is open (task 0662)
 
 - The small **Fresing Render update** window now has Fresing's look: a dark window with the Fr mark, "Fresing Render
