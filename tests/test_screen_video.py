@@ -263,29 +263,55 @@ def test_the_lighter_copy_replaces_the_video_with_every_frame_exact(tmp_path, mo
     assert [read_code(screens.frame_pixels(path, f)[:, :, :3]) for f in (0, 1, 149, 299)] == [0, 1, 149, 299]
 
 
-@pytest.mark.skipif(not os.path.isfile(BLENDER), reason="needs the real Blender program")
+FAKE_BLENDER = """#!{python}
+import shutil, sys, time
+a = sys.argv[sys.argv.index("--") + 1:]
+for f in range(1, 301):
+    print("render | Video append frame", f, flush=True)
+    time.sleep(0.005)
+shutil.copyfile(a[2], a[3])
+print("FR-LIGHTER-DONE", flush=True)
+"""
+
+
 def test_the_lighter_copy_in_a_blender_of_its_own_reports_progress_and_cancels(tmp_path):
+    """The real Blender program where there is one (the web machine); on GitHub's pytest machines a stand-in program
+    that prints Blender's lines (the progress and Cancel plumbing; the copy's frames are checked above)."""
+    exe = BLENDER
+    real = os.path.isfile(exe)
+    if not real:
+        exe = str(tmp_path / "blender")
+        with open(exe, "w") as f:
+            f.write(FAKE_BLENDER.replace("{python}", sys.executable))
+        os.chmod(exe, 0o755)
     out = str(tmp_path / "copy ä.mp4")
     t = time.perf_counter()
-    job = sv.LighterJob(VIDEO, out, 640, 300, exe=BLENDER)
+    job = sv.LighterJob(VIDEO, out, 640, 300, exe=exe)
     seen = []
     while True:
         share, done = job.poll()
         seen.append(share)
         if done:
             break
-        time.sleep(0.1)
-    TIMES["lighter copy 300 frames 720p -> 640 (own Blender)"] = time.perf_counter() - t
-    assert not job.error and job.done == 300 and max(seen) == 1.0
-    assert any(0.0 < s < 1.0 for s in seen) or job.done == 300
-    assert screens.video_info(out) == (25.0, 300, 640, 360)
-    assert [read_code(screens.frame_pixels(out, f)[:, :, :3]) for f in (0, 150, 299)] == [0, 150, 299]
+        time.sleep(0.05)
+    if real:
+        TIMES["lighter copy 300 frames 720p -> 640 (own Blender)"] = time.perf_counter() - t
+    assert not job.error and job.done == 300 and seen[-1] == 1.0
+    assert all(0.0 <= s <= 0.99 for s in seen[:-1])
+    if real:
+        assert screens.video_info(out) == (25.0, 300, 640, 360)
+        assert [read_code(screens.frame_pixels(out, f)[:, :, :3]) for f in (0, 150, 299)] == [0, 150, 299]
     # Cancel: the helper stops, no half-written file is left
     out2 = str(tmp_path / "cancelled.mp4")
-    job = sv.LighterJob(VIDEO, out2, 640, 300, exe=BLENDER)
-    time.sleep(1.0)
+    job = sv.LighterJob(VIDEO, out2, 640, 300, exe=exe)
+    time.sleep(0.5)
     job.cancel()
     assert job.proc.poll() is not None and not os.path.exists(out2)
+    # a helper that fails says so
+    bad = sv.LighterJob(str(tmp_path / "none.mp4"), str(tmp_path / "x.mp4"), 640, 300, exe=exe)
+    while not bad.poll()[1]:
+        time.sleep(0.05)
+    assert bad.error.startswith("the copy could not be made")
 
 
 # ================================================================================================ the 3D page's still
