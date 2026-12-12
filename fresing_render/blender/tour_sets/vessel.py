@@ -15,7 +15,7 @@ from ..tour import (  # noqa: F401
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.470", order=470)
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.479", order=470)
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -94,7 +94,7 @@ stop("vessel", LOOK, "vessel", "Vessel motion at sea",
      "deck, containers, the person and the crane roll gently (about ±1.5°, once in 11 s), pitch a little and rise and "
      "fall with the long waves while the boom goes up. The sea, the sky and the camera stay put.",
      where="5 Scene & Render > Vessel motion; Props for scale", since="0.2.65", animation=VESSEL_ANIM,
-     at=0.5, play=True, check=_check_vessel, auto="clip", changed="0.2.470", setup=_custom_sea, order=170)
+     at=0.5, play=True, check=_check_vessel, auto="clip", changed="0.2.479", setup=_custom_sea, order=170)
 
 
 def _north_sea(scene):
@@ -126,7 +126,7 @@ stop("vessel_type", LOOK, "vessel", "Vessel motion: ocean type",
      "now roll about ±2–3° and heave about ±0.5 m with the North Sea's own waves and its old swell from the "
      "north-west – more than in the calm sea before, and in step with the waves you see. In Vessel motion the row "
      "'Waves from' says Bow quarter: it is the sea's own 'Waves from' (one direction for both).",
-     where="5 Scene & Render > Vessel motion; Background & surroundings > Sea", since="0.2.470",
+     where="5 Scene & Render > Vessel motion; Background & surroundings > Sea", since="0.2.479",
      animation=VESSEL_ANIM, at=0.5, play=True, check=_check_vessel_type, auto="clip", setup=_north_sea, order=175)
 
 

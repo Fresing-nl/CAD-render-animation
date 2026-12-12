@@ -684,7 +684,7 @@ def motion_sea_cable(ctx):
     return note
 
 
-@line("motion.sea_cable_current", "A sea cable leans in the ocean type's current", "0.2.469",
+@line("motion.sea_cable_current", "A sea cable leans in the ocean type's current", "0.2.479",
       what="The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the "
            "current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – "
            "and with the current across the lay it leans further; Custom again hangs it in still water as before "

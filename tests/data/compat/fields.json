@@ -11457,6 +11457,12 @@
    "kind": "derived",
    "type": "INT"
   },
+  "FRVesselWork.trail_from": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
   "FRViewRender.denoise": {
    "default": true,
    "file": "blender/props.py",
@@ -14673,9 +14679,11 @@
     "blender/coolant.py",
     "blender/sea_detail.py",
     "blender/surroundings.py",
+    "blender/tour_sets/vessel.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
-    "blender/world.py"
+    "blender/world.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -16666,6 +16674,12 @@
    "files": [
     "blender/ui_vessel_motion.py",
     "core/functions/offshore.py"
+   ],
+   "kind": "name"
+  },
+  "fr_vessel_work_more": {
+   "files": [
+    "blender/ui_vessel_motion.py"
    ],
    "kind": "name"
   },

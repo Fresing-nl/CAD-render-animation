@@ -3927,7 +3927,7 @@
 "motion.sea_cable_current"
 ],
 "lesson": "",
-"since": "0.2.470",
+"since": "0.2.479",
 "changed": "",
 "workspaces": [],
 "manual_estimate": [],
@@ -4050,7 +4050,7 @@
 ],
 "lesson": "",
 "since": "0.2.65",
-"changed": "0.2.470",
+"changed": "0.2.479",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

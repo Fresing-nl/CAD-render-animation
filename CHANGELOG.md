@@ -5,6 +5,21 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.479 – 12 Dec 2026 – The vessel, its wake and sea cables follow the ocean type (task 0403)
+
+- With an **ocean type** picked (North Sea, Atlantic, Severe storm …), **Vessel motion** now rides that sea: the
+  ship rolls, pitches and heaves with the same waves you see, and more as the sea gets rougher. A small boat
+  moves more than a big ship in the same sea: set the vessel's size in the panel.
+- The **Heading** row becomes **Waves from** (Head, Bow quarter, Beam, Stern quarter, Following, or your own
+  angle): the sea turns round the ship, so the waves always come from where you said.
+- **Sea cables lean in the type's current**: the part under water drifts with the current, and the cable's box
+  says how far ("Current 0.6 m/s across the lay: the span leans 1.7 m to port").
+- **The wake drifts with the current**. A ship standing still in a current now shows a faint trail; **Trail from**
+  (Vessel at work > More, standard 0.5 m/s) says from which current on.
+- A **Custom** sea is unchanged.
+- Projects whose ship points its bow along +x see their ocean type's sea turned round by 180° once, the first
+  time they open (it was drawn for the other way).
+
 ## 0.2.478 – 12 Dec 2026 – Bars on the lead slider (task 0572c)
 
 - **Edit lead motions…** now shows each motion as a bar along the slider, at the bottom of the window. Drag a bar

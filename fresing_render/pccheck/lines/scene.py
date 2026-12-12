@@ -729,7 +729,7 @@ def scene_vessel_motion(ctx):
     return (f"roll ±{r:.1f}° every {rs:.0f} s, pitch ±{q:.2f}°, heave ±{h:.2f} m; rendered in {info['seconds']} s")
 
 
-@line("scene.vessel_on_type", "Vessel motion: ocean types – roll / heave grow with the sea", "0.2.469",
+@line("scene.vessel_on_type", "Vessel motion: ocean types – roll / heave grow with the sea", "0.2.479",
       what="Task 0403: the crane on the open sea with vessel motion on, the ocean types Harbour, North Sea and Severe "
            "North Sea storm (beam sea) picked in turn: the vessel moves by the type's own waves – the harbour leaves "
            "it still, the North Sea rolls it about 2°, the storm 12–22° – measured from the rig over 2 minutes; the "
