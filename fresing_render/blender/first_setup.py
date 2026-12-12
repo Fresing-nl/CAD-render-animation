@@ -626,6 +626,8 @@ def draw_work(layout, context, v) -> None:
     col = layout.grid_flow(row_major=True, columns=2, even_columns=True, align=True)   # 13 ticks (task 0321)
     for k, title, _ws, _ch in core.WORK:
         col.prop(v, "work_" + k, text=title)
+    from . import blender_switch                           # task 0647: the switch at the top right, off by default
+    layout.prop(context.window_manager, blender_switch.SETTING, text="I already know Blender")
     ui.gap(layout)
     from . import workspaces
     box = layout.box()

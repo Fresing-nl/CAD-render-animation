@@ -445,8 +445,11 @@ def _crosses(a, b, c, d) -> bool:
     return o(c, d, a) * o(c, d, b) < -1e-18 and o(a, b, c) * o(a, b, d) < -1e-18
 
 
-def rect_in(rect: Rect, poly) -> bool:
-    """The rectangle lies on the face (its outline ``poly``, a list of (x, y) in order); edges may touch."""
+def rect_in(rect: Rect, poly, holes=()) -> bool:
+    """The rectangle lies on the face (its outline ``poly``, a list of (x, y) in order); edges may touch. ``holes``
+    (prep 0579b): loops of holes in the face – the rectangle may touch a hole's edge but never cover any of it."""
+    if holes and not all(_clear_of(rect, h) for h in holes):
+        return False
     cs = rect.corners()
     if not all(_inside(c, poly) for c in cs):
         return False
@@ -459,22 +462,37 @@ def rect_in(rect: Rect, poly) -> bool:
     return not any(rect.x0 + EPS < p[0] < rect.x1 - EPS and rect.y0 + EPS < p[1] < rect.y1 - EPS for p in poly)
 
 
-def _grow(cx: float, cy: float, aspect: float, poly, hi: float) -> float:
+def _clear_of(rect: Rect, hole) -> bool:
+    """The rectangle covers no part of the hole (prep 0579b): no hole corner strictly inside it, no hole edge crossing
+    its edges, and its middle not in the hole."""
+    if any(rect.x0 + EPS < p[0] < rect.x1 - EPS and rect.y0 + EPS < p[1] < rect.y1 - EPS for p in hole):
+        return False
+    cs = rect.corners()
+    n = len(hole)
+    for i in range(4):
+        for j in range(n):
+            if _crosses(cs[i], cs[(i + 1) % 4], hole[j], hole[(j + 1) % n]):
+                return False
+    mid = ((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2)
+    return not _inside(mid, hole) or any(_dist_seg(mid, hole[j], hole[(j + 1) % n]) < EPS for j in range(n))
+
+
+def _grow(cx: float, cy: float, aspect: float, poly, hi: float, holes=()) -> float:
     """The largest height of a rectangle of the aspect centred at (cx, cy) that lies on the face (40 halvings)."""
-    if not rect_in(Rect(cx - 1e-6, cy - 1e-6, cx + 1e-6, cy + 1e-6), poly):
+    if not rect_in(Rect(cx - 1e-6, cy - 1e-6, cx + 1e-6, cy + 1e-6), poly, holes):
         return 0.0
     lo = 0.0
     for _ in range(40):
         m = (lo + hi) / 2
         w = m * aspect
-        if rect_in(Rect(cx - w / 2, cy - m / 2, cx + w / 2, cy + m / 2), poly):
+        if rect_in(Rect(cx - w / 2, cy - m / 2, cx + w / 2, cy + m / 2), poly, holes):
             lo = m
         else:
             hi = m
     return lo
 
 
-def fit_in(poly, aspect: float | None, margin: float = 0.0, grid: int = 13) -> Rect:
+def fit_in(poly, aspect: float | None, margin: float = 0.0, grid: int = 13, holes=()) -> Rect:
     """The largest axis-aligned rectangle of the aspect (w / h) on the face – exact on a rectangular face, the
     largest that fits on another (an L-shape); ``aspect`` None = the face's own box when it lies on the face.
     ``margin`` (metres) is kept free on every side; the rectangle shrinks about its centre for it."""
@@ -483,7 +501,7 @@ def fit_in(poly, aspect: float | None, margin: float = 0.0, grid: int = 13) -> R
     bx0, bx1, by0, by1 = min(xs), max(xs), min(ys), max(ys)
     if aspect is None:
         r = Rect(bx0 + margin, by0 + margin, bx1 - margin, by1 - margin)
-        if r.w > 0 and r.h > 0 and rect_in(r, poly):
+        if r.w > 0 and r.h > 0 and rect_in(r, poly, holes):
             return r
         aspect = (bx1 - bx0) / (by1 - by0)
     hi = max(bx1 - bx0, (by1 - by0), (bx1 - bx0) / aspect)
@@ -491,7 +509,7 @@ def fit_in(poly, aspect: float | None, margin: float = 0.0, grid: int = 13) -> R
     cands = [best[1:]] + [(bx0 + (bx1 - bx0) * (i + 0.5) / grid, by0 + (by1 - by0) * (j + 0.5) / grid)
                           for i in range(grid) for j in range(grid)]
     for cx, cy in cands:
-        s = _grow(cx, cy, aspect, poly, hi)
+        s = _grow(cx, cy, aspect, poly, hi, holes)
         if s > best[0] + 1e-12:
             best = (s, cx, cy)
     s, cx, cy = best
@@ -499,7 +517,7 @@ def fit_in(poly, aspect: float | None, margin: float = 0.0, grid: int = 13) -> R
     for _ in range(6):                     # refine round the best centre
         for dx in (-sx, 0.0, sx):
             for dy in (-sy, 0.0, sy):
-                s2 = _grow(cx + dx, cy + dy, aspect, poly, hi)
+                s2 = _grow(cx + dx, cy + dy, aspect, poly, hi, holes)
                 if s2 > s + 1e-12:
                     s, cx, cy = s2, cx + dx, cy + dy
         sx, sy = sx / 2, sy / 2
@@ -574,3 +592,108 @@ def drag_corner(rect: Rect, k: int, to, poly, aspect: float | None = None, tol: 
         else:
             hi = m
     return make(lo), "clamped"
+
+
+# ------------------------------------------------------------------------------- 0579b0: what the Blender side needs
+def outline_loops(segments, tol: float = 1e-7) -> list[list[tuple[float, float]]]:
+    """Unordered border edges of a face (pairs of 2-D points, as ``hover.face_shape`` gives them once charted onto
+    the face plane) chained into closed loops, each a list of points in order. Points closer than ``tol`` are one."""
+    def key(p):
+        return (round(p[0] / tol), round(p[1] / tol))
+    nbr: dict = {}
+    pts: dict = {}
+    for a, b in segments:
+        ka, kb = key(a), key(b)
+        if ka == kb:
+            continue
+        pts.setdefault(ka, (float(a[0]), float(a[1])))
+        pts.setdefault(kb, (float(b[0]), float(b[1])))
+        nbr.setdefault(ka, []).append(kb)
+        nbr.setdefault(kb, []).append(ka)
+    used: set = set()
+    loops = []
+    for start in nbr:
+        for nxt in nbr[start]:
+            if frozenset((start, nxt)) in used:
+                continue
+            loop, prev, cur = [start], start, nxt
+            used.add(frozenset((start, nxt)))
+            while cur != start:
+                loop.append(cur)
+                cand = [k for k in nbr[cur] if k != prev and frozenset((cur, k)) not in used]
+                if not cand:
+                    break
+                prev, cur = cur, cand[0]
+                used.add(frozenset((prev, cur)))
+            if cur == start and len(loop) >= 3:
+                loops.append([pts[k] for k in _drop_straight(loop, pts)])
+    return loops
+
+
+def _drop_straight(loop, pts):
+    """Leave out points that lie on a straight line between their neighbours (a CAD face's triangles split edges)."""
+    out = []
+    n = len(loop)
+    for i in range(n):
+        a, b, c = pts[loop[i - 1]], pts[loop[i]], pts[loop[(i + 1) % n]]
+        cross = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0])
+        if abs(cross) > 1e-12 * max(1.0, math.hypot(c[0] - a[0], c[1] - a[1]) ** 2):
+            out.append(loop[i])
+    return out or loop
+
+
+def loop_area(loop) -> float:
+    """Signed area (anticlockwise positive)."""
+    return 0.5 * sum(loop[i - 1][0] * loop[i][1] - loop[i][0] * loop[i - 1][1] for i in range(len(loop)))
+
+
+def face_outline(segments, tol: float = 1e-7):
+    """(outer loop, holes) of a flat face from its unordered border edges: the outer loop is the one of the largest
+    area, every other loop is a hole. None when the edges make no closed loop."""
+    loops = outline_loops(segments, tol)
+    if not loops:
+        return None
+    loops.sort(key=lambda lp: -abs(loop_area(lp)))
+    return loops[0], loops[1:]
+
+
+# The scene's light → the screen's light class (pick 5). The app's light looks (core/studio.LOOKS) and backgrounds
+# (core/surroundings.KINDS): a dark studio is night, the sun outdoors is outdoor, everything else a lit hall or studio.
+OUTDOOR_BACKGROUNDS = ("SKY", "SEA", "DECK", "QUAY")
+
+
+def light_class(lighting: str, background: str, weather: str = "SUN") -> str:
+    """DAY, NIGHT or OUTDOOR for the scene's Lighting / Background / Weather settings."""
+    if lighting == "DARK":
+        return NIGHT
+    if (lighting == "SKY" or background in OUTDOOR_BACKGROUNDS) and weather == "SUN":
+        return OUTDOOR
+    return DAY
+
+
+# The calm standby picture (pick 12): made by the app – a dark slate field, a thin ring with the power mark and the
+# word "Standby" under it in a soft blue-grey. No download, no licence entry (decal_art's shapes, Blender's own font).
+STANDBY_SIZE = (640, 360)
+STANDBY_FIELD = (0.010, 0.014, 0.020)      # linear colours
+STANDBY_INK = (0.10, 0.16, 0.22)
+
+
+def standby_art(glyphs=None, size: tuple[int, int] = STANDBY_SIZE):
+    """The standby picture as an (h, w, 3) float32 array of linear colours, row 0 at the top. ``glyphs`` is a decal
+    glyph source (``decals.glyph_source``); None draws the mark without the word."""
+    import numpy as np
+
+    from . import decal_art as A
+    w, h = size
+    m = A.canvas(w, h)
+    cx, cy, r = w / 2, h * 0.42, h * 0.16
+    A.paint(m, 0, [A.arc_band(cx, cy, r, r * 0.86, 120.0, 420.0)])   # the ring, open on top
+    A.paint(m, 0, [A.rect(cx - r * 0.07, cy - r * 1.12, cx + r * 0.07, cy - r * 0.35)])       # the bar (y down)
+    if glyphs is not None:
+        polys, _w = A.text_triangles(glyphs, "Standby", cx, h * 0.80, h * 0.085, max_width=w * 0.6, align="CENTER")
+        A.paint(m, 0, polys)
+    ink = m[..., 0:1]
+    field = np.asarray(STANDBY_FIELD, dtype=np.float32)
+    col = field + (np.asarray(STANDBY_INK, dtype=np.float32) - field) * ink
+    return col.astype(np.float32)
+

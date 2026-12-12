@@ -771,6 +771,53 @@ def cables_lay_line(ctx):
             f"layer {sp.layer} of the carousel, {worst * 1000:.2f} mm off a station at most")
 
 
+@line("cables.grip", "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
+      "0.2.477",
+      what="The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > "
+           "Tracks and belts > Add track, twice per tensioner): each tensioner grips the cable (a GRIP in its list), "
+           "the cable made Ø 100 mm – the pads close on it –, the cable straight between the pads, live and at three "
+           "frames of the built 10 s lay, the tension stepping down at each grip to the Back tension (task 0532c)",
+      order=685)
+def cables_grip(ctx):
+    import bpy
+
+    from ...blender import animation, grips, paths
+    scene = ctx.fresh(LAY_LINE)
+    t0 = time.time()
+    made = paths.set_up_lay_line(scene, tracks=True)
+    ctx.metric("draw the lay line, add its four tracks and hang it into the sea", time.time() - t0, "s")
+    _check(made["grips"] == ["Tensioner 1", "Tensioner 2"], f"the grips are {made['grips']} (two tensioners)")
+    item = paths.find(scene, made["cable"])
+    item.diameter = 0.10
+    item = paths.find(scene, made["cable"])
+
+    def held(when):
+        bpy.context.view_layer.update()
+        got = grips.measure(scene, paths.find(scene, made["cable"]))
+        _check(len(got) == 2, f"{when}: {len(got)} grips hold the cable")
+        for name, gap, off, _n in got:
+            _check(abs(gap - 0.10) < 1e-4, f"{when}: the pads of '{name}' are {gap * 1000:.2f} mm apart (Ø 100)")
+            _check(off <= 1e-4, f"{when}: the cable is {off * 1000:.2f} mm off the grip line of '{name}'")
+        return max(off for _name, _gap, off, _n in got)
+
+    worst = held("live")
+    t0 = time.time()
+    info = animation.bake(scene, scene.fresing.animations[made["animation"]])
+    ctx.metric("build the 10 s lay with two grips", time.time() - t0, "s")
+    from ...blender import paths_sea
+    warn = paths_sea.without_default_mbr(info.get("warnings", []))
+    _check(not warn, "; ".join(warn[:2]))
+    for f in (scene.frame_start, (scene.frame_start + scene.frame_end) // 2, scene.frame_end):
+        scene.frame_set(f)
+        worst = max(worst, held(f"frame {f}"))
+    steps = grips.tensions(scene, paths.find(scene, made["cable"]))
+    _check(len(steps) == 2 and abs(steps[0][1] - 2.0) < 1e-6
+           and steps[0][1] < steps[0][2] < steps[1][2],
+           f"the tension steps are {steps}")
+    return (f"2 grips, pads 100.00 mm apart, the cable {worst * 1000:.3f} mm off the grip line at most; tension "
+            + " → ".join(f"{a:.2f}" for a in [steps[0][1]] + [s[2] for s in steps]) + " kN")
+
+
 @line("motion.moving_cable", "A cable on a moving part: kept tight, hung on, let go, settles", "0.2.95",
       what="A trolley carries a block with a sheave aft over the stern, its hanger tilts and the block is lowered: the "
            "lift wire's winch keeps the wire tight (it pays out what the moving sheaves need), the cable end on the "
@@ -1817,7 +1864,7 @@ def motion_hover(ctx):
     return f"{spots} spots right ({', '.join(sorted(kinds))}); {statistics.median(times):.2f} ms per mouse move"
 
 
-@line("motion.lead_bars", "Lead motions: bars on the slider", "0.2.469",
+@line("motion.lead_bars", "Lead motions: bars on the slider", "0.2.478",
       what="A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own "
            "pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip "
            "moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the "

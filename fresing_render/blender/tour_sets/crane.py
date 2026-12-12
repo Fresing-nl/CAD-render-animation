@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.469", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.478", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1189,7 +1189,7 @@ stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "one's own pace. Open Lead motions on the top bar > Edit lead motions… and pick 'Set up': its two bars are in the "
      "strip at the bottom of the window, end to end. Drag a bar or its ends, drag the ruler – the crane follows; the "
      "line under the buttons says 'No warnings'.", where="Top bar > Lead motions > Edit lead motions…",
-     since="0.2.469", check=_check_lead_bars, order=465)
+     since="0.2.478", check=_check_lead_bars, order=465)
 
 stop("explode", MOTION, HUB_SET, "Exploded view",
      "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "
@@ -1667,6 +1667,36 @@ stop("whole_model", OUT, HUB_SET, "Show the whole model",
      "mouse.",
      where="The 3D view: the middle mouse button and the wheel; the header's right end", since="0.2.368",
      changed="0.2.424", shot="Tour view", check=_check_whole_model, auto=lambda ctx, scene, st: "", order=1580)
+
+
+def _check_blender_switch(scene):
+    """Task 0647: the pill at the top right (shown for this stop only), both ways, the filled half does nothing."""
+    import bpy
+
+    from .. import blender_switch, workspaces
+    _check(blender_switch.shown_setting() and blender_switch.drawn_in_bar(), "the pill is not in the top bar")
+    was = workspaces.name_of(scene)
+    _check(bpy.ops.fresing.blender_switch(to="blender") == {"FINISHED"} and blender_switch.where(scene) == "blender",
+           "a click on Blender did not show all of Blender")
+    _check(bpy.ops.fresing.blender_switch(to="fresing") == {"FINISHED"} and workspaces.name_of(scene) == was,
+           f"the click on Fresing Render went to {workspaces.name_of(scene)}, not {was}")
+    _check(bpy.ops.fresing.blender_switch(to="fresing") == {"CANCELLED"}, "the filled half switched")
+    return "the pill is drawn; Blender and back to the Fresing window work, the filled half does nothing"
+
+
+def _setup_blender_switch(scene):
+    from .. import blender_switch
+    blender_switch.show_for_a_while()      # your own choice comes back at the next stop and when the project closes
+
+
+stop("blender_switch", OUT, HUB_SET, "The Blender switch",
+     "At the right end of the top bar there is a pill: Fresing Render | Blender (this stop shows it; for yourself turn "
+     "it on in Fresing Settings > Colours > Show the Blender switch). The green half is where you are. Click Blender: "
+     "the green slides across, and Blender's own menus, workspace tabs and the Scene / View Layer fields appear. Click "
+     "Fresing Render: the green slides back and the Fresing window returns, in the workspace you were in. The model "
+     "is not changed.",
+     where="The top bar's right end", since="0.2.472", shot="Tour view", check=_check_blender_switch,
+     setup=_setup_blender_switch, auto=lambda ctx, scene, st: "", order=1585)
 
 
 def _check_start_here(scene):
