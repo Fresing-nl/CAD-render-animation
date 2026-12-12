@@ -470,7 +470,7 @@ passed alone).
 
 ## 0604f – Slings round a part W3 P5: test model, tour, PC check, guide, real-app test
 
-**Who:** worker · **Status:** open – can start (0604b–e done) · **Branch:** `task/0604f-wrap-visible`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0604f-wrap-visible`
 **Model:** Opus · effort Medium · **Area:** `tools/make_test_wrap.py`, `tests/data/test_wrap.step`,
 `fresing_render/data/test_wrap.step`, the tour (`tour_sets/lifting_wrap.py`, stop "lifting_wrap"), the PC-check line
 `lifting.wrap` (`pccheck/lines/<area>.py` if 0585d1 merged, else `pccheck/checks.py`), the function entry "Slings round
