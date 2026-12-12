@@ -17,12 +17,14 @@ the page's draw when the rows it shows differ from what the strip drew last. ``R
 
 from __future__ import annotations
 
+import dataclasses
 import time
 
 import bpy
 
 from ..core import lead_motions as core
 from ..core import lead_strip as S
+from ..core import ui_colours as U
 from . import lead_motions
 
 IDNAME = "fresing.lead_edit"
@@ -214,6 +216,33 @@ def _text(x, y, text, size, colour=(0.92, 0.92, 0.92, 1.0), clip=None) -> None:
         blf.disable(0, blf.CLIPPING)
 
 
+# Drawn straight on the strip's ground (task 0549a's rule: a drawing asks ui_colours): today's values on a dark
+# theme; on a light one the ground's own readable ink. Bars keep their greys – their names are drawn on the bar.
+INK_TEXT = (0.80, 0.80, 0.80, 1.0)       # the hint line, the empty-strip messages
+INK_SCALE = (0.75, 0.75, 0.75, 1.0)      # the ruler's "25 %"
+INK_OUTLINE = (1.0, 1.0, 1.0, 0.35)      # the hovered bar's outline, the ruler's quarter lines
+PAUSE = (1.0, 1.0, 1.0, 0.05)            # where nothing moves
+
+
+def ink() -> dict:
+    """The colours drawn on the strip's ground – the Text editor's back from the theme, asked once per draw."""
+    try:
+        from . import ui_colours
+        from ..core import colours as C
+        g = ui_colours.ground()
+        try:
+            back = C.hexc(C.rgb(tuple(bpy.context.preferences.themes[0].text_editor.space.back)[:3]))
+            g = dataclasses.replace(g, timeline=back)
+        except Exception:  # noqa: BLE001 - no theme field: the time line's ground is near enough
+            pass
+    except Exception:  # noqa: BLE001 - no theme (a background run): today's values
+        g = U.DARK
+    out = {k: U.on_ground_text(g, v, "timeline") for k, v in
+           (("text", INK_TEXT), ("scale", INK_SCALE), ("outline", INK_OUTLINE))}
+    out["pause"] = PAUSE if out["text"] == INK_TEXT else (0.0, 0.0, 0.0, PAUSE[3])
+    return out
+
+
 def _app_colour():
     try:
         from ..core import colours as C
@@ -253,14 +282,16 @@ def _draw_strip(region, scene) -> None:
     sc = scale()
     lm = lead_motions.active(scene)
     gpu.state.blend_set("ALPHA")
+    k = ink()
     if lm is None:
         STATE["drawn_key"] = None
-        _text(S.PAD_X * sc, region.height / 2, "Pick or make a lead motion above: its bars show here.", 13 * sc)
+        _text(S.PAD_X * sc, region.height / 2, "Pick or make a lead motion above: its bars show here.", 13 * sc,
+              k["text"])
         return
     STATE["drawn_key"] = _key(scene, lm)
     if not len(lm.rows):
         _text(S.PAD_X * sc, region.height / 2, "No rows yet: add a lead motion (Add) or a joint above – each row is a "
-                                               "bar here.", 13 * sc)
+                                               "bar here.", 13 * sc, k["text"])
         return
     lay = layout_of(region, scene, lm)
     base = _app_colour()
@@ -293,7 +324,7 @@ def _draw_strip(region, scene) -> None:
             lines += [((p.x0, p.y0), (p.x1, p.y0)), ((p.x1, p.y0), (p.x1, p.y1)), ((p.x1, p.y1), (p.x0, p.y1)),
                       ((p.x0, p.y1), (p.x0, p.y0))]
     _boxes(boxes)
-    _lines(lines, (1.0, 1.0, 1.0, 0.35))
+    _lines(lines, k["outline"])
     ticks = []                                                                  # stops: ticks on the ruler
     for k, at in lay.stops:
         x = lay.x_of(at)
@@ -305,7 +336,7 @@ def _draw_strip(region, scene) -> None:
     size = 11 * sc
     for q in (0, 25, 50, 75, 100):
         _text(min(lay.x_of(q) + 3 * sc, region.width - 34 * sc), r0 + 7 * sc, f"{q} %", size,
-              (0.75, 0.75, 0.75, 1.0))
+              k["scale"])
     if lay.names:
         for p in lay.placed:
             _text(p.x0 + (S.END_PX + 4) * sc, p.y0 + (p.y1 - p.y0) / 2 - 4 * sc, p.bar.label, size,
@@ -318,7 +349,7 @@ def _draw_strip(region, scene) -> None:
         said = next((S.hover_text(p.bar) for p in lay.placed if p.bar.index == hv), "")
     if lay.hidden:
         said = said or f"{lay.hidden} more bars below: make the window taller to see them"
-    _text(S.PAD_X * sc, 6 * sc, said or HINT, size, (0.80, 0.80, 0.80, 1.0))
+    _text(S.PAD_X * sc, 6 * sc, said or HINT, size, k["text"])
 
 
 def redraw() -> None:

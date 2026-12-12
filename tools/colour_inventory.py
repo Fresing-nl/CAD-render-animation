@@ -228,6 +228,11 @@ PLACES = {
         "on the time line", "yes", ASKS,
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: Half see-through grey bars come out light on a light time line and the white names on them fail; the hint has no "
         "backing. Text / handles / outline from the ground (dark on light), bars on the time line's own grey."),
+    B + "lead_strip.py": row("Lead motion bars in Edit lead motions… (0572c): bars grey 0.40 / 0.50, picked = app base, "
+        "red when two fight; on the ground: hint / scale text 0.80 / 0.75, outline white 0.35, pauses white 0.05",
+        "on the Text editor's ground", "no", ASKS,
+        "Task 0572c: ink() asks ui_colours (on_ground_text on the theme's text_editor back; Dark unchanged); the names "
+        "are drawn on the bars' own grey."),
     B + "asset_pictures.py": row("Icons of Fresing's own props made in memory (icon_pixels_float l.278)", "icon/picture", "no",
         OUT_, "Pictures of content with a dark rim (core/lifting_pictures.RIM): read on both panels."),
     B + "finish_view.py": row("Finishing overlay in the camera view: label / caption boxes, logo, title card from the brand kit",
@@ -364,6 +369,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_setup.py": "REAL APP: theme wcol_tool.inner_sel (l.179) compared with the pixels of the Set-up window's buttons.",
     "tools/ui_test_paths.py": "REAL APP: theme wcol_list_item.inner_sel (l.140) vs the picked row's pixels.",
     "tools/ui_test_spool.py": "REAL APP: theme wcol_list_item.inner_sel (l.143) vs the picked row's pixels.",
+    "tools/ui_test_lead_strip.py": "REAL APP: a picked bar is drawn in the app colour's base (the strip's probe, read from colours.shades): theme neutral.",
     "tools/ui_test_lead_motions.py": "REAL APP: finds the top bar's Lead motions button by drawing the bar with and without it and comparing pixels (l.121-147): theme neutral.",
     "tools/ui_test_measure.py": "REAL APP: same trick for the Measure drop-down (l.133-146): theme neutral.",
     "tools/ui_test_lesson.py": "REAL APP: screenshot difference (convert -compose difference, l.197) to find the Learn window; theme neutral.",
