@@ -228,6 +228,8 @@ Press **Page Down** twice (on a laptop: Fn + Down): each press picks one level d
 the breadcrumb to pick that level. 5. Close the app and start it again: the row still says what you left. PC check:
 open Fresing > PC check, run Full and read the line **app.pick_row** (should be OK).
 
+**Merged 12 Dec 2026 as 0.2.481.** Runs: 6 full / catch-up runs. Failures that were real: stop title over 32 characters, the Client-view allow-list count, the tour-versions record, the colour inventory's row for `pick_header.py`. Not caused by the change: one lessons test and one cancelled runner (re-run), one drum test (1.5005 against 1.5, passes here). No version clash.
+
 ## Report (filled in by the chat that did the task)
 
 **Chat / date:**
