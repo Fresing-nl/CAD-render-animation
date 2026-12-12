@@ -30,7 +30,7 @@ has them on its first night. They help users and the owner's own PC checks too.
 
 ## 0659a – PC check: "built-in graphics only" instead of "update the NVIDIA driver"
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0659a-built-in-only`
+**Who:** worker · **Status:** done (12 Dec, 0.2.497) · **Branch:** `task/0659a-built-in-only`
 **Model:** Opus · effort Medium · **Area:** `fresing_render/pccheck/runner.py` (`need_gpu`, `gpu_optional`),
 `fresing_render/selftest.py` (its GPU lines), `fresing_render/pccheck/lines/app.py` (`gpu.device`, `pc.gpu` only if
 needed), read-only use of `fresing_render/blender/gpu_choice.py` / `core/gpu*` (its `cards()` / `kind()` – change it
@@ -82,11 +82,11 @@ a card Cycles should find but does not still FAILS, with the hint naming that ca
 
 ### Done when
 
-- [ ] Findings in the report (which lines, how it is recognised); the decision in one function, tested
-- [ ] No-card PCs: skipped with the plain text; card-but-no-device PCs: FAILED with the right maker's hint
-- [ ] `FRESING_SELFTEST_NO_GPU` unchanged; guide sentences; CHANGELOG
-- [ ] (Windows-only detection) reviewed by a helper that did not write it
-- [ ] `[full run]` green, version claimed, merged, release checked; report with runs
+- [x] Findings in the report (which lines, how it is recognised); the decision in one function, tested
+- [x] No-card PCs: skipped with the plain text; card-but-no-device PCs: FAILED with the right maker's hint
+- [x] `FRESING_SELFTEST_NO_GPU` unchanged; guide sentences; CHANGELOG
+- [x] (Windows-only detection) reviewed by a helper that did not write it
+- [x] `[full run]` green, version claimed, merged, release checked; report with runs
 
 ### Not in this task
 
@@ -127,6 +127,16 @@ built-in chips were skipped silently; `gpu_state` worked out twice per run. Left
 
 
 ---
+
+**Runs (3):** `[full run]` 48996286940 green (141 jobs, 88 min – GitHub was short of runners). Catch-up after the claim
+(0.2.497, merge of main incl. 0659b) 49008821917 ran **full** (main brought core files): two pieces red for reasons
+outside this change – `test_lead_bars.py::test_add_and_its_refusals_word_for_word` (passes locally, 16/16) and the
+known flaky timing assert `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` (0.480 s vs 0.472 s) – both
+green on "Re-run failed jobs". `main` fast-forwarded to 6023125 (after a merge of tasks-only queue commits): docs run
+49010851591, release v0.2.497 published, the old-version update check green, offered to the apps.
+https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.497
+**Not measured:** a real Windows PC with only built-in graphics, or with a card Cycles cannot find (no such machine here;
+the owner's box with its UHD 750 will be the first). Leftover branch: `task/0659a-built-in-only` (owner may delete).
 
 ## 0659b – The nights archive: compare tonight's PC check with earlier nights, shipped in the app
 
