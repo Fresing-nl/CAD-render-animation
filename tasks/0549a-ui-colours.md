@@ -227,3 +227,13 @@ worktree subagents write P1, P2, P3 side by side – one owner per file, interfa
 - P2's call counts are tested for four drawings (marker, maker window, own-gear view, workshop lines); the other six only
   by "asks `under` once" and the helper.
 - The P0 push (`843cb994`) ran a run of its own before the parts were done (it edits shared drawing files).
+
+**Runs (4 + 1 re-run of one job):** the P0 push `843cb994` (a full run of its own: P0 edits shared drawing files; not
+waited for); `[full run]` `f6420e38` green (25.2 min, 136 jobs); a second `[full run]` `9ae28585` because main had
+brought `lifting_wrap.py`, which the strict checklist did not know – red in one piece on
+`test_drag_is_no_slower_with_the_plan` (the plan's own work 0.474 ms against a 0.457 ms limit; `bar_numbers` is not
+touched by this task, it passed in `f6420e38`), green after "Re-run failed jobs"; the catch-up `a6bee2d9` (0.2.476; one real-app piece – 26 tour stops + blendkit – stopped at its 15-min limit with no log, green on "Re-run failed jobs" in 5.9 min) after
+the claim, with seven more files main brought classified (`ops_maker_terrain` – its ring already has a dark under-line –,
+`maker_map`, `screens`, `ui_maker_outdoor`, `core/screens`, `core/workshop_looks`, `tools/ui_test_switch.py`). Two
+session restarts while queued; the claim came after ~3 h in the queue. Also on main: TASKS.md row P0611 had a stray
+`|` that failed every branch's precheck – fixed (`6a3947ff`, `[skip ci]`).
