@@ -38,6 +38,7 @@ from . import clash
 from . import lifting
 from . import lifting_path as P
 from . import lifting_reach as LR
+from . import units_text as ut
 
 REQUIRED_DEFAULT = 3.05            # m – OSHA 29 CFR 1926.1408 Table A: 10 ft to power lines up to 50 kV
 REQUIRED_SOURCE = "OSHA 29 CFR 1926.1408, Table A: 10 ft (3.05 m) from power lines up to 50 kV"
@@ -60,9 +61,9 @@ def required_words_kinds(required: dict, counts: dict) -> str:
             src = REQUIRED_SOURCE if abs(m - REQUIRED_DEFAULT) < 1e-6 else "set for this plan (a higher voltage needs more)"
             if not counts.get(k):
                 continue
-            out.append(f"power lines {m:.2f} m – {src}")
+            out.append(f"power lines {ut.dist(m, 2)} – {src}")
         else:
-            out.append(f"{KIND_PLURAL[k]} {m:.2f} m – set for this plan (no standard gives one number)")
+            out.append(f"{KIND_PLURAL[k]} {ut.dist(m, 2)} – set for this plan (no standard gives one number)")
     return "; ".join(out) if out else "no obstacle near the lift"
 
 
@@ -75,11 +76,11 @@ def required_words(required: float, names=()) -> str:
     other = (not names) or any(not is_power_line(n) for n in names)
     oshas = REQUIRED_SOURCE
     if abs(float(required) - REQUIRED_DEFAULT) > 1e-6:
-        mine = f"{float(required):.2f} m, set for this plan"
+        mine = f"{ut.dist(float(required), 2)}, set for this plan"
         return mine + ("; for power lines the default is " + oshas if power else "")
     parts = []
     if other:
-        parts.append(f"{REQUIRED_DEFAULT:.2f} m, set for this plan: for a machine, a crane or a structure no standard "
+        parts.append(f"{ut.dist(REQUIRED_DEFAULT, 2)}, set for this plan: for a machine, a crane or a structure no standard "
                      "distance is built in, so the default stays until you set another")
     if power:
         parts.append(("for power lines: " if other else "") + oshas)
@@ -96,7 +97,7 @@ def voltage_line() -> str:
     """The voltage table in one line (the Clearance panel and the plan's notes)."""
     parts, lo = [], 0
     for kv, m in VOLTAGE_TABLE:
-        parts.append((f"up to {kv} kV" if not lo else f"{lo}–{kv} kV") + f" {m:.2f} m")
+        parts.append((f"up to {kv} kV" if not lo else f"{lo}–{kv} kV") + f" {ut.dist(m, 2)}")
         lo = kv
     return "OSHA Table A: " + " · ".join(parts) + " (over 1000 kV: the line's owner says)."
 
@@ -539,31 +540,31 @@ class Clearance:
         c = P.COLOUR[status]
         to = f" from a {KIND_WORDS[self.kind]}" if self.kind in KIND_WORDS else ""
         if status == lifting.RED:
-            return f"{c}: {req:.2f} m needed{to}"
+            return f"{c}: {ut.dist(req, 2)} needed{to}"
         if amber > req + 1e-6:
-            return f"{c}: {req:.2f} m needed{to}, amber below {amber:.2f} m"
-        return f"{c}: {req:.2f} m needed{to}"
+            return f"{c}: {ut.dist(req, 2)} needed{to}, amber below {ut.dist(amber, 2)}"
+        return f"{c}: {ut.dist(req, 2)} needed{to}"
 
     def row(self, values) -> P.Row:
         n = self.nearest(values)
         req = self.required
         row = P.Row("CLR", P.TITLES["CLR"], amber_at=self.limits.crane)
-        row.limit = f"{req:.2f} m needed" + (f" ({KIND_PLURAL[self.kind]})" if self.kind in KIND_PLURAL else "")
+        row.limit = f"{ut.dist(req, 2)} needed" + (f" ({KIND_PLURAL[self.kind]})" if self.kind in KIND_PLURAL else "")
         if n.distance >= FAR / 2:
             row.status, row.use, row.measure = lifting.OK, req / self.need, -self.need
-            row.value = f"more than {self.need:.2f} m"
-            row.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({req:.2f} m "
+            row.value = f"more than {ut.dist(self.need, 2)}"
+            row.words = (f"Nothing comes within {ut.dist(self.need, 2)} of the boom, the load or the rigging ({ut.dist(req, 2)} "
                          f"needed) – {P.COLOUR[lifting.OK]}.")
             return row
         d = n.distance
         row.use = req / max(d, 1e-6)
         row.measure = -d
         row.status = lifting.status_of(row.use, self.limits.crane)
-        row.value = f"{d:.2f} m"
+        row.value = ut.dist(d, 2)
         kind = f" ({KIND_WORDS[self.kind]})" if self.kind in KIND_WORDS else ""
-        row.words = f"Clearance {d:.2f} m: {self.who(n)} to {n.obstacle}{kind} – {self.verdict(row.status)}."
+        row.words = f"Clearance {ut.dist(d, 2)}: {self.who(n)} to {n.obstacle}{kind} – {self.verdict(row.status)}."
         if n.spacing > SPACING * 1.01:
-            row.words += f" (A large part: measured to about {0.6 * n.spacing * 100:.0f} cm.)"
+            row.words += f" (A large part: measured to about {ut.cm(0.6 * n.spacing, 0)}.)"
         return row
 
 
@@ -639,12 +640,12 @@ class Clearances:
         if not near:
             r = max((r for _k, r in rows), key=lambda r: r.use or 0.0)
             reqs = {round(self.required_of[k], 6) for k, _c, _b in self.subs}
-            what = (f"{self.required:.2f} m needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
+            what = (f"{ut.dist(self.required, 2)} needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
                     if len(reqs) == 1 else "needed: " + ", ".join(
-                f"{KIND_PLURAL[k]} {self.required_of[k]:.2f} m" for k, _c, _b in self.subs))
-            r.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({what}) – "
+                f"{KIND_PLURAL[k]} {ut.dist(self.required_of[k], 2)}" for k, _c, _b in self.subs))
+            r.words = (f"Nothing comes within {ut.dist(self.need, 2)} of the boom, the load or the rigging ({what}) – "
                        f"{P.COLOUR[lifting.OK]}.")
-            r.limit = "; ".join(f"{self.required_of[k]:.2f} m ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
+            r.limit = "; ".join(f"{ut.dist(self.required_of[k], 2)} ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
             return r
         rank = {lifting.OK: 0, lifting.AMBER: 1, lifting.RED: 2}
         _k, r = max(near, key=lambda kr: (rank.get(kr[1].status, -1), kr[1].use or 0.0))
@@ -685,10 +686,10 @@ def reach(chart, gross_kg: float, limits: lifting.Limits = lifting.DEFAULT_LIMIT
     t = lifting.tonnes(gross_kg)
     lim = f"{limits.crane * 100:.0f} %"
     if out.full is None:
-        out.words = f"The chart does not carry {t:.2f} t even at its shortest radius."
+        out.words = f"The chart does not carry {ut.t(t, 2)} even at its shortest radius."
     else:
-        out.words = (f"The chart carries {t:.2f} t out to {out.full:g} m; within your {lim} limit "
-                     + (f"out to {out.amber:g} m." if out.amber is not None else "nowhere."))
+        out.words = (f"The chart carries {ut.t(t, 2)} out to {ut.dist(out.full)}; within your {lim} limit "
+                     + (f"out to {ut.dist(out.amber)}." if out.amber is not None else "nowhere."))
     return out
 
 
