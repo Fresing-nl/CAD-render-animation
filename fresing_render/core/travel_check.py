@@ -31,6 +31,7 @@ KIND_WORDS = {
     "library": ("linked file", "linked files"),
     "floor_plan": ("floor plan", "floor plans"),          # task 0619: your own drawing under the floor
     "workshop": ("workshop", "workshops"),                # task 0620e: the building of the Surroundings maker
+    "video": ("video", "videos"),                         # task 0579b3: a screen's video kept beside the project
 }
 PLAN_WHY = "your company's own drawing – leave it out unless the receiver may see your floor plan"
 WORKSHOP_WHY = ("the building you made in the Surroundings maker goes along (it is a building, not your drawing) – "
@@ -50,6 +51,7 @@ class Item:
     pass_on: str = UNKNOWN    # "yes" / "no" / "unknown" (the stamp's words)
     author: str = UNKNOWN
     ref: tuple = ()           # for the Blender side: where the datablock is (never read here)
+    note: str = ""            # task 0579b3: a video's own words (what to do)
 
 
 @dataclass
@@ -99,6 +101,8 @@ def verdict(item: Item, target: str) -> tuple[str, str]:
         return "listed", PLAN_WHY
     if item.kind == "workshop":                          # task 0620e (owner's Q1): listed, kept – an info line
         return "info", WORKSHOP_WHY
+    if item.kind == "video":                             # task 0579b3: never a licence question – what to do
+        return "info", item.note
     if item.kind == "library" and target == "project":
         return "info", "a linked file: it is not inside the copy – send it along only if its licence allows"
     if item.pass_on == "no":
@@ -168,6 +172,17 @@ def item_of_stamp(name: str, kind: str, stamp: dict, ref: tuple = ()) -> Item:
     return Item(name=name, kind=kind, source=stamp.get("source") or UNKNOWN,
                 licence=stamp.get("licence") or UNKNOWN, pass_on=stamp.get("pass_on") or UNKNOWN,
                 author=stamp.get("author") or UNKNOWN, ref=ref)
+
+
+def item_of_video(screen: str, name: str, folder: str, missing: bool) -> Item:
+    """Task 0579b3: a screen's video kept beside the project (above 100 MB) – missing (what to do), or, for a project
+    copy, the folder that goes along with it."""
+    if missing:
+        note = (f"its video {name} is kept beside the project and is missing – put it back in the folder "
+                f"\"{folder}\" next to the project, or pick it again (Add video…)")
+    else:
+        note = f"its video {name} is kept beside the project – send the folder \"{folder}\" along with the copy"
+    return Item(name=screen, kind="video", source=UNKNOWN, note=note)
 
 
 def item_of_sidecar(name: str, kind: str, side: dict, ref: tuple = ()) -> Item:
