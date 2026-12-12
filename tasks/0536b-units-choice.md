@@ -6,7 +6,7 @@
 > header line in this task. The owner's questions Q1–Q6 (DESIGN.md section 7) are built with the **★ answers** unless
 > the owner says otherwise before the start (then the lead updates this file).
 
-**Who:** worker · **Status:** open · **Branch:** `task/0536b-units-choice`
+**Who:** worker · **Status:** running · **Branch:** `claude/task-0536b-cad-render-pxx0du`
 **Model:** Opus · effort Medium (the prep's prototype is most of the code; the page, the tip and the visible bits remain)
 **Started by:** lead, 12 Dec 2026 01:2x (study 0536 picks 5 Dec 23:03; prep `tasks/0536b_prep/`) · **Lane:** Units
 **Area:** new `core/units_store.py`, `blender/units_choice.py`, `blender/ui_units.py`, `tests/test_units_store.py`,
