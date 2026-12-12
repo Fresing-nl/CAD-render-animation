@@ -8,6 +8,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0536e · claude/modest-volta-3v29w1 · queued 12 Dec 19:23 · seen 12 Dec 20:35
 task 0612 · claude/trusting-davinci-tc5zps · queued 12 Dec 20:17 · seen 12 Dec 20:41
 task 0662 · task/0662-update-window · queued 12 Dec 20:38 · seen 12 Dec 20:38
+task 0659c · task/0659c-stress-ship · queued 12 Dec 20:42 · seen 12 Dec 20:42
 
 ## Left the queue
 
