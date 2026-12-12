@@ -8,7 +8,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 task 0536d · claude/wizardly-franklin-5bd9e9 · queued 12 Dec 21:16 · seen 13 Dec 00:28
 task 0572d · claude/elegant-dijkstra-t16jos · queued 12 Dec 21:25 · seen 13 Dec 00:28
 task 0549b · claude/amazing-galileo-l4o92k · queued 12 Dec 22:07 · seen 13 Dec 00:31
-task 0621b · claude/task-0621b-workshop-looks-xicz5b · queued 12 Dec 22:13 · seen 13 Dec 00:26
+task 0621b · claude/task-0621b-workshop-looks-xicz5b · queued 12 Dec 22:13 · seen 13 Dec 00:38
 
 ## Left the queue
 
