@@ -99,7 +99,7 @@ a GPU (0296's `gpu_choice` logic).
 
 ## 0659b – The nights archive: compare tonight's PC check with earlier nights, shipped in the app
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0659b-nights-archive`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0659b-nights-archive`
 **Model:** Sonnet · effort Medium · **Area:** new `fresing_render/pccheck/nights.py`, `fresing_render/pccheck/core.py`
 (`run_record`, `HISTORY_FORMAT`, the history reader), `tests/test_pccheck_nights.py` (new), CHANGELOG.
 
