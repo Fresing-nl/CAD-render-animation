@@ -156,7 +156,7 @@ drew a plain band – 0603's real shapes cost the difference.
 
 ## 0604b – Slings round a part W3 P1: the canvas (Round a part and Web sling as nodes, pictures)
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `ccr-d23c3b6f-0vceab`
+**Who:** worker · **Status:** done (12 Dec, 0.2.490) · **Branch:** `ccr-d23c3b6f-0vceab`
 **Model:** Opus · effort Medium · **Area:** `core/lifting_set.py`, `core/gear_layout.py`, `blender/gear_nodes.py`,
 `core/lifting_pictures.py`, `blender/gear_pictures.py`, their tests.
 
@@ -191,7 +191,7 @@ the user build a set the core refuses.
 ### Not in this task
 The window's click and the end's settings (0604c, 0604d).
 
-### Report (0604b)
+### Report (0604b – done 12 Dec 2026, 0.2.490)
 
 **What changed**
 - **`core/lifting_set.py`:** `web_sling` and `round_part` are kinds like every other (`LEGS` = chain, wire, round sling,
@@ -226,7 +226,17 @@ colours, the two pictures are 0603's meshes round the pipe), `test_lifting_set.p
 **Pictures looked at** (256 px, NumPy drawer): web sling (green, a basket – flat band, sewn eyes), Round a part choke
 and basket (green round sling round a grey pipe). Made in 0.1–0.3 s each, once per key.
 
+**Runs:** 4 on GitHub – a lane run (green, incl. real-app `gear` + `gearnodes`); the `[full run]` (red only in
+`test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan`, a timing check of the lift path on a slow runner –
+no file of this task; that one job re-run green); the catch-up after merging `main` (0604c / d / e had merged, merge
+clean, 443 gear / wrap tests green locally) green; the fast-forward after merging `main`'s task-file commits. No
+subagents; no independent review (no Windows code). Local: the wide lifting run (~90 files) was stopped at its 25 min
+time box – GitHub's full run covered it.
+
 **Open points**
+- **0604c merged without calling `gear_nodes.rated(ld, result)`** after `lifting_wrap.put_on`: the end's dot shows its
+  spot (amber unpicked / amber changed / red gone) but not yet the sling's amber checks (edge protection) – one line in
+  `gear_window.put_on` (0604f or a follow-up).
 - `core/gear_points.as_gear` (0604c's file) maps a web sling to chain gear – a set with round parts goes through
   `lifting_wrap` there anyway; 0604c may want `"web_sling": "web"`.
 - The web sling's strip picture is a basket (its band twists in the free run, 0603's look) – reads as a web sling at
@@ -460,7 +470,7 @@ passed alone).
 
 ## 0604f – Slings round a part W3 P5: test model, tour, PC check, guide, real-app test
 
-**Who:** worker · **Status:** waits – after 0604b, c, d, e · **Branch:** `task/0604f-wrap-visible`
+**Who:** worker · **Status:** open – can start (0604b–e done) · **Branch:** `task/0604f-wrap-visible`
 **Model:** Opus · effort Medium · **Area:** `tools/make_test_wrap.py`, `tests/data/test_wrap.step`,
 `fresing_render/data/test_wrap.step`, the tour (`tour_sets/lifting_wrap.py`, stop "lifting_wrap"), the PC-check line
 `lifting.wrap` (`pccheck/lines/<area>.py` if 0585d1 merged, else `pccheck/checks.py`), the function entry "Slings round
