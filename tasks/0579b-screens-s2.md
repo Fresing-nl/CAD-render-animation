@@ -382,4 +382,10 @@ on the 4-core web machine:** a 4K minute (1500 frames, 3840 × 2160, 20.6 MB) �
 - The app's Clear cache: a beside video is not in the cache, nothing to do; a video inside comes back at load (0579b0).
 - A project saved by Blender's own File > Save As outside the app's menus takes the same handlers (they are Blender's).
 
-**Runs:** see below.
+**Runs:** 4 + one on `main`. Lane run cancelled by my own second push (the lighter-copy job's test would have
+skipped on GitHub's pytest pieces – one skip allowed each – so it now falls back to a stand-in program).
+`[full run]` 48983206762 red in one piece: `test_colour_inventory` wanted a row for `ops_screen_video.py` (the page's
+still is a picture made in memory) – added (content, out of scope). Second `[full run]` 48991609939 green (~85 min:
+GitHub ran few jobs at once that evening). Queued, claimed at once (no version); merge of `main` (conflict only in
+this file: 0579b2's report beside mine) – lane run 49003567613 green; `main` had moved by one queue line (tasks only):
+merged, fast-forwarded to 34a157b, `main`'s run 49005490382 started; unclaimed.
