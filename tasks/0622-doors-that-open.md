@@ -205,6 +205,41 @@ then the button is on the page only from 0622d).
 - [ ] A roller → sectional change keeps the lead motion working
 - [ ] Tests; lane runs green, `[full run]` green; report
 
+### Report 0622c
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026, branch `claude/task-0622c-doors-zr9g17` (the session's branch,
+not `task/0622c-doors-motion`).
+
+**What changed:**
+- New `blender/maker_doors_motion.py`: `open_doors(scene)` makes the lead motion **"Open the doors"** or refreshes it
+  (found again by its tag `fr_ws_doors_lm`, also after a rename; its seconds, description and animation steps stay): a
+  row per door, sorted by opening id (o2 before o10), 0 → fully open (a slide to its upper limit, a hinge to 90° or
+  less when it opens less far), staggered windows i/(n+1) … (i+2)/(n+1), Smooth, stage 1, 8 s.
+- New `blender/ops_maker_doors.py`: the button `fresing.maker_open_doors` (one undo step; greyed with "no doors that
+  open yet"; not in the Client view). 0622b / 0622d draw it on the page by its id.
+- **R1:** `maker_doors_motion.after` sits in `maker_workshop.AFTER` right behind `maker_doors.finish`. It keeps a record
+  on the scene (`fr_ws_door_joints`, derived: joint → opening, door shape, upper limit) and, when a door's shape
+  changed (kind, gate style, hand) or its joint went while the door stands, moves every row in every lead motion that
+  named an old joint of that door to its new joint, values times new / old upper limit (fully open stays fully open).
+  A door that went leaves its rows ("missing"). No change to `maker_doors.py` was needed.
+- **R8:** `lead_motions.NOTES` (a small addition in `lead_motions.py`: hook functions asked first by `status`); the
+  doors' note gives "past the limits of <joint>" when a door row reaches past its joint's limits (it would otherwise
+  read "moved by hand", since the joint stops at its limit). Pressing Open the doors again makes it fit.
+- `fields.json`: `fr_ws_door_joints`, `fr_ws_doors_lm` = derived.
+
+**Tested** (web machine, Blender 5.2.3 as a module + the real Blender): `tests/test_maker_doors_motion.py`, 7 tests –
+the lead motion opens all 7 example doors and closes them; refresh after a door added / removed / swing changed;
+roller → sectional, double → single, a hand change: rows follow with their share; a lower roller door gives the note;
+Build with "Open the doors": joint values = the slider's at three frames, curtain on its bar, panels clear the opening,
+keys only on the joints' motions; the saved file in the real Blender with `-Y` gives the same curtain, panels and leaf
+places at three frames (1e-4). With the doors', workshop and lead-motion files: 101 tests green locally.
+
+**Runs** (0.2.491): one `[full run]` green (run 48981971370, 84 min – GitHub ran few jobs at once), one catch-up
+green (7.5 min); no red run. Subagents: none.
+
+**Open points:** none of this is on the page yet (0622b / 0622d). Opening a door's row in an older project (before
+this version) moves nothing at the first change, since that project has no record yet (before the baseline).
+
 ---
 
 ## 0622d – Doors that open P3: tour stop, PC check, function entry, guide, real-app test
