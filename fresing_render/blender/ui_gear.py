@@ -10,7 +10,9 @@ from ..core import lifting_set as LS
 from ..core.words import plural
 from . import gear_nodes as GN
 from . import gear_window as GW
+from . import ops_gear as OG
 from . import lifting
+from . import lifting_wrap as LW
 
 
 def _area_is(context, which: str) -> bool:
@@ -109,7 +111,8 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             layout.label(text=GP.NO_SET, icon="INFO")
             return
         from . import lifting_rig as RG
-        probs = LS.problems(g, solving=True, lookup=RG.lookup(context.scene))
+        ends = LW.end_ids(g)                                 # task 0604d: slings round a part keep their spot on the load
+        probs = LS.problems(LW.filled(g, ld) if ends else g, solving=True, lookup=RG.lookup(context.scene))
         for p in probs[:3]:
             _wrap(layout, context, p, icon="ERROR", alert=True)
         if not probs and GN.STATE.get("summary"):
@@ -118,8 +121,13 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         ids = GP.numbered(g)
         have = GW.taken(ld)
         row = layout.row()
-        row.label(text=f"Lifting points: {len([i for i in ids if i in have])} of {plural(len(ids), 'point')} "
-                       "picked on the load", icon="EMPTY_SINGLE_ARROW")
+        if ends and not ids:
+            got = len([i for i in ends if LW.point_of(ld, i) is not None])
+            row.label(text=f"Slings round a part: {got} of {plural(len(ends), 'spot')} picked on the load",
+                      icon="EMPTY_SINGLE_ARROW")
+        else:
+            row.label(text=f"Lifting points: {len([i for i in ids if i in have])} of {plural(len(ids), 'point')} "
+                           "picked on the load", icon="EMPTY_SINGLE_ARROW")
         nid = GN.selected() or GW.W["lit"]
         p = GW.point_of(ld, nid) if nid else None
         if p is not None and p.obj is not None:
@@ -131,6 +139,8 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             r.operator("fresing.gear_point_remove", text="Remove", icon="X").node = nid
             if GP.is_eye_bolt(part):
                 _wrap(layout, context, "Point " + str(k) + ": " + GP.EYE_BOLT, icon="ERROR")
+        if p is None and nid and (g.node(nid) or {}).get("kind") == LS.ROUND_PART:
+            draw_end(layout, context, ld, g, nid)                 # task 0604d: a sling round a part – its settings
         newer, name = GW.newer_line(ld, GN.selected()) if GN.selected() else ("", "")
         if newer:                                       # task 0607: its node card says a newer one is in the library
             r = layout.row()
@@ -139,6 +149,78 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             r.operator("fresing.own_gear_use_newer", text="Use the new one").name = name
         for words, st in GW.put_words(ld)[:6]:
             _wrap(layout, context, words, icon={"bad": "ERROR", "warn": "ERROR"}.get(st, "INFO"), alert=st == "bad")
+
+
+def _choice(layout, nid, key, label, options, current, split=0.30):
+    """One label, then a button for each choice (the current one pressed in)."""
+    sp = layout.split(factor=split)
+    sp.label(text=label)
+    r = sp.row(align=True)
+    for text, value in options:
+        op = r.operator("fresing.gear_end_set", text=text, depress=value == current)
+        op.node, op.key, op.value = nid, key, value
+    return r
+
+
+def _degrees(layout, nid, key, label, value, split=0.30, enabled=True):
+    """A turn typed with ‹ 15° › buttons: the middle button shows the value and sets it back to 0."""
+    sp = layout.split(factor=split)
+    sp.label(text=label)
+    r = sp.row(align=True)
+    r.enabled = enabled
+    for text, v in (("‹ 15°", value - OG.TURN_STEP), (f"{value:g}°", 0.0), ("15° ›", value + OG.TURN_STEP)):
+        op = r.operator("fresing.gear_end_set", text=text)
+        op.node, op.key, op.value = nid, key, f"{OG._norm_turn(v):g}"
+    return r
+
+
+def draw_end(layout, context, ld, g, nid) -> None:
+    """The selected "Round a part" end's few choices (task 0604d, the owner's picks 3 and 5): hitch, wraps, the plane's
+    turn (typed, ‹ 15° ›), the choke point, pads, Over the balance point, Pick the spot again, and its own check lines.
+    Five rows that are always there (the panel stays still): what does not apply is greyed, never left out."""
+    n = g.node(nid) or {}
+    wrap = LW.point_of(ld, nid)
+    box = layout.box()
+    col = box.column(align=True)
+    col.enabled = not GN.lock_on()
+    head = col.split(factor=0.62)
+    who = g.title(nid)
+    who = who[:1].upper() + who[1:]
+    part = ""
+    if wrap is not None and wrap.obj is not None:
+        part = " round " + wrap.obj.get("fr_name", wrap.obj.name)
+    head.label(text=(who + part) if wrap is not None else f"{who}: click the part on the right to pick the spot",
+               icon="CON_CHILDOF")
+    head.operator("fresing.gear_end_repick", icon="RESTRICT_SELECT_OFF").node = nid
+    two = col.split(factor=0.5, align=True)                        # hitch | wraps on one row
+    _choice(two, nid, "hitch", "Hitch", (("Choke", "choke"), ("Basket", "basket")), n.get("hitch", "choke"), 0.34)
+    _choice(two, nid, "wraps", "Wraps", (("Once", "1"), ("Twice", "2")), str(n.get("wraps", 1)), 0.34)
+    _degrees(col, nid, "turn", "Turn the plane", float(n.get("turn", 0.0) or 0.0), 0.17)
+    at = n.get("choke_at")
+    sp = col.split(factor=0.17)
+    sp.label(text="Choke point")
+    r = sp.row(align=True)
+    for text, value in (("Towards the hook", ""), ("Where I put it", f"{float(at or 0.0):g}")):
+        op = r.operator("fresing.gear_end_set", text=text, depress=value == ("" if at is None else f"{float(at):g}"))
+        op.node, op.key, op.value = nid, "choke_at", value
+    v = float(at or 0.0)
+    for text, val in (("‹ 15°", v - OG.TURN_STEP), (f"{v:g}°", 0.0), ("15° ›", v + OG.TURN_STEP)):
+        b = r.row(align=True)
+        b.enabled = at is not None
+        op = b.operator("fresing.gear_end_set", text=text)
+        op.node, op.key, op.value = nid, "choke_at", f"{OG._norm_turn(val):g}"
+    pads = bool(n.get("pads", False))
+    last = col.split(factor=0.5, align=True)
+    op = last.operator("fresing.gear_end_set", text="Pads on the edges",
+                       icon="CHECKBOX_HLT" if pads else "CHECKBOX_DEHLT")
+    op.node, op.key, op.value = nid, "pads", "0" if pads else "1"
+    b = last.row()
+    b.enabled = wrap is not None
+    b.operator("fresing.gear_end_balance", icon="MOD_DYNAMICPAINT").node = nid
+    name = str(n.get("name") or "")
+    for st, words in LW.check_spots(ld):
+        if f"sling {name} " in words:
+            _wrap(box, context, words, icon="ERROR", alert=st == "red")
 
 
 PAGES = (FRESING_PT_gear_cards, FRESING_PT_gear_words)

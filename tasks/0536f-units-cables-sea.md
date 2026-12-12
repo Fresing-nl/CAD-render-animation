@@ -1,0 +1,90 @@
+# 0536f – Units 4b: cables, sea and weather texts in your units
+
+**Who:** worker (`claude/amazing-meitner-ucoy5q`) · **Status:** running (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
+**Branch:** `task/0536f-units-cables-sea`
+**Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Sonnet · effort Medium
+**Area:** one-line text changes (a number + its unit → `core.units.show(...)` / 0536h's `core/units_text.py`) in the
+inventory's areas **"cables, hoses, tracks"** and **"sea, weather, surroundings"**: `paths.py`, `paths_sea.py`,
+`paths_riders.py`, `ops_paths*.py`, `ui_paths.py`, `spool.py`, `ui_spool.py`, `tracks.py`, `ops_tracks.py`,
+`ui_tracks.py`, `flex.py`, `ui_flex.py`, `vessel_work.py`, `core/flex_kinds.py`, `core/tracks.py`, `core/spool.py`,
+`core/paths.py`, `core/vessel_work.py`, `core/sea_types.py`, `core/surroundings.py`, `core/vessel_motion.py`,
+`core/weather.py`, `core/sea.py`, `ui_sea.py`, `ui_vessel_motion.py`, `ui_weather.py`, `ops_vessel_motion.py`,
+`vessel_motion.py`, `sea_settings.py`, `surroundings.py`; a new `tests/test_units_texts_cables_sea.py`.
+**Not:** `props.py` and every setting's label (0536d, running beside you – your lines are the texts);
+`core/offshore_units.py` (0536d moves it onto `core/units.py`); `tour_sets/*`, the PC check, the self-test (stay metric
+– pick 9); outputs (0536i / k); files programs read (`units.machine`).
+
+## Goal
+
+Every cable, hose, track, drum, sea, vessel-motion and weather number a user reads in the app follows his units:
+lengths, bend radii, tensions, line speeds, wave heights, periods (s – stays), wind and current speeds, sea speeds in
+**knots** with his knot symbol. Stored values stay SI.
+
+## The owner's picks (5 Dec 2026 – the table at the top of `tasks/0536-study-units.md`)
+
+As 0536h. Pick 7 ★ **speeds at sea in knots in both systems** (kind "Sea speed"), the knot symbol per user ("kn"
+standard, "kt" a choice), a tooltip "kn = knots · kN = kilonewton". Pick 4 Sizes vs Distances by what it is (a cable Ø,
+a bend radius of a hose = Sizes; a cable length, a layback, a water depth = Distances) – say the rule. Wind speed:
+m/s in Metric, the Imperial unit the study's kinds give (check `core/units.py`'s kinds – do not invent one).
+
+## Background
+
+- **0536h's report is your pattern** (`core/units_text.py`; metric texts unchanged on the Metric standard; an Imperial
+  and a comma case per file; names stay).
+- Inventory on 12 Dec (`python3 -I tools/units_inventory.py --csv /tmp/inv.csv`): "cables, hoses, tracks" 232 texts
+  (the tour sets' ~116 of them are not yours), "sea, weather, surroundings" 67 texts – the lane line "cables, sea,
+  weather (0536f)" says 299 texts, 11 settings (0536d's), 20 through units already.
+- Beaufort names ("Bft 5 fresh breeze") are names; Hs / Tp numbers are values (0554's main rows).
+
+## Do
+
+1. Per place: **value or name**; values → `units.show` / `units_text`; sea speeds through the "Sea speed" kind with the
+   user's knot symbol.
+2. Tests with `choice=units.METRIC_CHOICE` (texts unchanged); an Imperial and a comma case per file; "kt" chosen shows
+   "kt".
+3. Re-run the inventory: your two areas at 0 places left except the listed ones (tour sets, names – each kind with why).
+4. No guide picture changes.
+
+## Done when
+
+- [ ] the two areas at 0 places left (or each listed with why); knots with the user's symbol
+- [ ] tests: metric unchanged; Imperial and comma cases per file
+- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
+- [ ] TASKS.md: this row done
+
+**Running beside it (lead 12 Dec 17:2x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first, a task
+that has merged frees its files):**
+- **0621b–e** workshop looks (`maker_looks*.py`, `floor_looks.py`, `core/workshop_looks.py`, `core/workshop_doors.py`,
+  `core/floor_wear.py`, `tools/colour_inventory.py`, `fields.json`) – 0621f after them.
+- **0579b1–b3** Screens (`ops_screens.py`, `ui_screens.py`, `logic.py`, `fade.py`, `reimport.py`, `remove.py`,
+  `section.py`, `core/places.py`, `item_window.py`, `ops_screens_window.py`, `ui_screens_window.py`, **`ui_topbar.py`
+  one menu line**, `__init__.py`, `ops_screen_video.py`, `travel_check.py`, **`web3d.py`**, `core/travel_check.py`,
+  `tests/test_client_view_frozen.py`, `fields.json`, `core/functions/scene.py`) – 0579b4 after them.
+- **0604f** slings made visible (`pccheck/lines/lifting.py`, `core/functions/lifting.py`, `props_scale.py`,
+  `tour_sets/lifting_wrap.py`, guide).
+- **0622d** doors that open (`maker_doors.py`, `ui_maker_workshop.py`, `pccheck/heavy.py`, `pccheck/lines/scene.py`,
+  `core/functions/scene.py`, guide).
+- **0659a / 0659b / 0659c** the test box (`pccheck/runner.py`, `selftest.py`, `pccheck/core.py`, new `nights.py`,
+  `pccheck/stress.py`, new `stress_ship.py`).
+- **The same wave (briefed together, 12 Dec 17:2x):** 0549b (Look: Light · Dark · Follow Windows), 0572d (Lead motions
+  drop-down), 0612 (multi-crane plan sheets), 0608 (round faces keep their own radius), 0536c (company / department unit
+  presets), 0536d (shown fields), 0536e (lifting texts), 0536f (cables / sea / weather texts), 0536i (3D page + video
+  in output units); 0536k (plan sheet / drawings / DXF in output units) waits for 0536e and 0612.
+- **Shared one-line entries** (the guide, `docs/SEARCH-WORDS.md`, `tests/data/functions_dump.json`,
+  `tests/data/guide_questions.json`, `tests/data/tour_versions.json`, `tests/data/compat/fields.json`, the Client view's
+  frozen lists, a PC-check `lines/*.py` file, a `core/functions/*.py` entry, a menu line): add yours; **whoever merges
+  second merges `main` and keeps both.**
+
+---
+
+## Report (filled in by the chat that did the task)
+
+**Chat / date:**
+
+**What changed:**
+
+**Tested and measured** (name the machine and the model):
+
+**Open points / follow-up tasks:**
+
+**Owner's check:**

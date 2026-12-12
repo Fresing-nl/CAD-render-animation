@@ -186,5 +186,25 @@ def big(n: int):
     return G
 
 
+def w_web_slings_round_parts():
+    """Task 0604b: two web slings under a master link, each choked twice round a part (the canvas dropped both kinds
+    before)."""
+    return _LS.round_part_set(2, "web_sling", wraps=2)
+
+
+def r_round_and_chain_round_parts():
+    """Task 0604b: a round sling in a basket and a chain choked, each round a part, under a hook."""
+    G = _LS.Graph()
+    top = G.add("crane_hook", wll=10.0)
+    s = G.add("round_sling", wll=3.0, length=3.0)
+    G.link(top, s, 0)
+    G.link(s, G.add("round_part", name="A", hitch="basket", wraps=1, turn=15.0, pads=True))
+    c = G.add("chain", grade=8, diameter=10, length=2.5, shorten_links=0)
+    G.link(top, c, 1)
+    G.link(c, G.add("round_part", name="B", hitch="choke", wraps=1, turn=0.0, choke_at=30.0, pads=False))
+    return G
+
+
 SETS = {"a": a_four_legs, "b": b_hoist_two_legs, "c": c_0478_b, "s": s_spreader_two_legs,
-        "u": u_spreader_under_spreader, "g": g_group_in_bigger, "h": h_tandem}
+        "u": u_spreader_under_spreader, "g": g_group_in_bigger, "h": h_tandem,
+        "w": w_web_slings_round_parts, "r": r_round_and_chain_round_parts}

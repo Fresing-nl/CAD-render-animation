@@ -147,7 +147,8 @@ def test_every_step_with_every_pick_draws():
         if kind == "wall":
             assert {"wall_thickness", "wall_height", "wall_plinth"} <= set(seen["props"])
         if kind == "opening":
-            assert {"opening_width", "opening_at", "opening_flip"} <= set(seen["props"])
+            assert {"opening_width", "opening_at", "opening_flip", "door_hand", "door_hood", "door_style",
+                    "door_swing"} <= set(seen["props"])          # task 0622b: always there, greyed when not used
         if kind == "corner":
             assert {"corner_x", "corner_y"} <= set(seen["props"])
     # the step states on the title rows
