@@ -88,12 +88,51 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Opus), 12 Dec 2026
 
 **What changed:**
+- **`core/units_text.py`** (end of file): `t()`, `kg()`, `kn()`, `tm()`, `kpa()`, `speed()`, `size()`, `dist()`, `cm()`,
+  `angle()`, `number()` – each takes the value in the unit the old text used, keeps its decimals on the Metric standard
+  (`"g"` = the old `:g`). **Rules:** every mass in the Mass unit (Imperial lb – one unit for all masses, never a switch
+  by size, so a check row's value and limit always read alike); force kN → kip, moment t·m → kip·ft, ground pressure
+  kPa → psi, speed m/s → mph; a text written in mm is a **Size** (in), in m a **Distance** (ft), in cm `cm()`; a hoist's
+  own "25 kg" stays kg on Metric (`metric="kg"`). Points "(x, y) m" use "; " between the numbers with a decimal comma.
+- **About 250 places converted** (by file: `core/lifting.py` ~40 – its `_t` / `_ft` / `_pa` carry every check row –,
+  `lifting_zones` 22, `lifting_hoist` 10, `lifting_own` ~25, `lifting_wrap` 20, `lifting_multi` 17, `lifting_path` 25,
+  `lifting_reach` 16, `lifting_set` 9, `lifting_snap` ~15, `lifting_hang` 3, `lifting_setup` 1; blender: `ui_lifting` 17
+  (readout, CoG, ground now, share bars …), `lifting_rig` 11, `setup_crane` 6, `lifting`, `lifting_path`, `ops_lifting`,
+  `ops_lifting_rig`, `ui_lifting_multi`, `lifting_multi_sets`). Old `{:,.2f}` commas are now no-break-space groups
+  (from 5 digits), minus "−" – the owner's pick.
+- **The crane dialog:** on Metric with a point the dialog is as before (the numbers, "Lengths in m, masses in t").
+  Otherwise each field with a unit is drawn as a text twin (`<field>_u`, get / set) in the user's units – "111.5 ft",
+  "88 000 lb", lists "80.0, 100.0, 120.0 ft" (";" with a comma) – read back with `units.read` (any unit may be typed)
+  and stored in the field as before; a text that cannot be read is kept out and its reason drawn under the fold. Its
+  range / mass / size problems (`lifting_model/params.py`) and the tail-swing line follow the units too.
+- New tests: `tests/test_units_texts_lifting.py` (helpers + dialog round trips, 9), `_a.py` (6), `_b.py` (11), `_c.py`
+  (7) – Metric as before, Imperial and comma per file, a check row's value and limit in one unit.
 
-**Tested and measured** (name the machine and the model):
+**Left on purpose (inventory "lifting": 439 → 189 texts):** tour sets (27, pick 9); the plan-sheet family + the zones
+HTML / SVG page and `lifting_zones.needed_line` (~30, outputs → 0536k); gear and shape catalogue **names** (~45:
+"Bow shackle 4.75 t", "chain link 10 mm"; `lifting_gear.label` too – `ui_lifting.gear_label` reads it back for "per
+leg"); the load-chart **file format** words (`lifting_library` 19: "radius (m); capacity (t)", example rows, a field's
+file unit) and `lifting_setup`'s messages in the set-up file's own units; setting labels "Counterweight (t)", "Mat (m)",
+"Allowable (kPa)" … (0536d, shown fields); fixed rule texts ("amber from 3°, red above 6°", "0° … 90°", OSHA "10 ft
+(3.05 m)"); developer self-checks read by tests / tour / PC check (`check_rig`, `check_hang`, `lifting_rope.check`,
+`crane_example`); code docstrings; `lifting_path.DATA_BOX` (a stored callout template, an output → 0536i/k); own-gear
+position **names** ("at +0.5 m", user-renamable keys); wind area per tonne (m²/t – no kind); "bar" = a round bar.
 
-**Open points / follow-up tasks:**
+**Tested and measured** (4-core web machine, bpy module): the 4 new files (33 tests) and the lifting suites of every
+changed module run by the three subagents: ~2,130 + 574 passed, 11 xfailed; one existing test changed
+(`test_lifting_multi.py`: "−180°"). GitHub: see runs below.
 
-**Owner's check:**
+**Subagents:** three writers (one owner per file: A core checks, B core rigging / multi / own / path / reach, C blender
+files); the worker wrote the helpers, the crane dialog and `params.py`, reviewed the leftovers and made A's point
+"(x, y)" use "; " with a comma like B's.
+
+**Open points / follow-up tasks:** unitless factors ("1.4 ×") and percentages keep a point with a comma user (no kind);
+the gear button names stay metric names; 0536k takes the plan sheet, zones page and `DATA_BOX`.
+
+**Owner's check:** Fresing menu > Units > Imperial. Open the crane example (8 Lifting plan): the readout says radius and
+hook height in ft, the check rows (crane use, outriggers, ground) say lb / kip / psi, each row's value and limit in the
+same unit. Equipment > Make a crane…: the numbers read "111.5 ft", "88 000 lb"; type "100 ft" in Boom fully out – it
+takes it. Back to Metric: everything reads as before.
