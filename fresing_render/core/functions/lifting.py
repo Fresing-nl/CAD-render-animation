@@ -56,7 +56,7 @@ fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear 
 fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
    "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",
    panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap", tour=("lifting_wrap",),
-   pccheck=("lifting.wrap",), since="0.2.493", workspaces=_LIFT)   # tasks 0604a–f
+   pccheck=("lifting.wrap",), since="0.2.492", workspaces=_LIFT)   # tasks 0604a–f
 
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",

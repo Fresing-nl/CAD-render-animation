@@ -91,8 +91,8 @@ def summary(scene) -> dict:
             "drawn": lifting_wrap.drawn(ld), "rows": lifting_rig.wrap_rows(scene, ld), "put": GW._put(ld)}
 
 
-@tour_set("lifting_wrap", "Lifting plan, slings round a part", "test_wrap.step", added="0.2.493",
-          changed="0.2.493", order=605)
+@tour_set("lifting_wrap", "Lifting plan, slings round a part", "test_wrap.step", added="0.2.492",
+          changed="0.2.492", order=605)
 def build_lifting_wrap(b: Build):
     """Task 0604f: the pipe on a quayside yard, two round slings choked round it 0.8 m each side of its middle,
     hung on the hook of the AT-40 behind it; the camera looks from the beam's side, close on the pipe and the hook."""
@@ -151,5 +151,5 @@ stop("lifting_wrap", MOTION, "lifting_wrap", "Lifting: slings round a part",
      "round it, the choke's eye pulled tight on top. Rigging lists a row per sling ('Sling A round PIPE – choke 121°, "
      "1.60 t': the 2 t sling rated × 0.8 in a choke) and the C4 row 'Slings round a part', green; the pipe hangs "
      "level.",
-     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.493", check=_check_lifting_wrap,
+     where="8 Lifting plan > Rigging > Lifting gear…", since="0.2.492", check=_check_lifting_wrap,
      setup=None, order=812)

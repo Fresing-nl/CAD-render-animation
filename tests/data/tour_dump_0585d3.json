@@ -628,8 +628,8 @@
     "test_wrap.step"
    ],
    "build": "build_lifting_wrap",
-   "added": "0.2.493",
-   "changed": "0.2.493"
+   "added": "0.2.492",
+   "changed": "0.2.492"
   },
   {
    "id": "place",
@@ -2559,7 +2559,7 @@
    "title": "Lifting: slings round a part",
    "see": "A pipe (Ø610 mm, 6 m, 1.15 t – invented) lies on two saddles; beside it a box beam. In 8 Lifting plan > Rigging > Lifting gear… the card '2 slings round a part' started its set (a crane hook, a master link, two green 2 t round slings, 5 m long for this example (the card's own are 3 m), each ending in a node 'Round a part'); each sling's spot was clicked on the pipe, 0.8 m either side of its middle (the section under the mouse lights up as a ring), and Put on the load drew both slings choked round the pipe. Hang on the hook hung it on the AT-40: the two slings run from the hook down to the pipe and once round it, the choke's eye pulled tight on top. Rigging lists a row per sling ('Sling A round PIPE – choke 121°, 1.60 t': the 2 t sling rated × 0.8 in a choke) and the C4 row 'Slings round a part', green; the pipe hangs level.",
    "where": "8 Lifting plan > Rigging > Lifting gear…",
-   "since": "0.2.493",
+   "since": "0.2.492",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -6779,8 +6779,8 @@
   },
   "lifting_wrap": {
    "fp": "47f9835a73abd2aa",
-   "added": "0.2.493",
-   "changed": "0.2.493",
+   "added": "0.2.492",
+   "changed": "0.2.492",
    "models": [
     "test_wrap.step"
    ],
@@ -6794,7 +6794,7 @@
    "stops": {
     "lifting_wrap": {
      "fp": "59bb2a8cd5ee72ff",
-     "since": "0.2.493",
+     "since": "0.2.492",
      "changed": ""
     }
    }
