@@ -287,5 +287,6 @@ def _load_lines() -> None:
 
 _load_lines()
 
+
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

@@ -108,7 +108,8 @@ class FRESING_PT_gear_words(bpy.types.Panel):
         if not g.nodes:
             layout.label(text=GP.NO_SET, icon="INFO")
             return
-        probs = LS.problems(g, solving=True)
+        from . import lifting_rig as RG
+        probs = LS.problems(g, solving=True, lookup=RG.lookup(context.scene))
         for p in probs[:3]:
             _wrap(layout, context, p, icon="ERROR", alert=True)
         if not probs and GN.STATE.get("summary"):
@@ -130,6 +131,12 @@ class FRESING_PT_gear_words(bpy.types.Panel):
             r.operator("fresing.gear_point_remove", text="Remove", icon="X").node = nid
             if GP.is_eye_bolt(part):
                 _wrap(layout, context, "Point " + str(k) + ": " + GP.EYE_BOLT, icon="ERROR")
+        newer, name = GW.newer_line(ld, GN.selected()) if GN.selected() else ("", "")
+        if newer:                                       # task 0607: its node card says a newer one is in the library
+            r = layout.row()
+            r.label(text=newer.split(" – ")[0], icon="INFO")
+            r.enabled = not GN.lock_on()
+            r.operator("fresing.own_gear_use_newer", text="Use the new one").name = name
         for words, st in GW.put_words(ld)[:6]:
             _wrap(layout, context, words, icon={"bad": "ERROR", "warn": "ERROR"}.get(st, "INFO"), alert=st == "bad")
 
