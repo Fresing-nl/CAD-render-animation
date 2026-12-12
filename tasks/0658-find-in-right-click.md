@@ -1,6 +1,6 @@
 # 0658 – Right-click "Find in": every list a part is in, one click to its row
 
-**Who:** worker · **Status:** open · **Branch:** `task/0658-find-in`
+**Who:** worker · **Status:** done 12 Dec 2026 – 0.2.484 · **Branch:** `claude/cad-render-task-0658-0ul49k`
 **Started by:** lead, 12 Dec 2026 00:5x (owner 12 Dec 00:44: "when a part is selected and then right clicking in the view,
 you get the option to find part in group, joints, structure location, paint group and painted faces and other groups
 its in") · **Model:** Opus · effort High
@@ -91,16 +91,16 @@ settings without hunting through panels.
 
 ## Done when
 
-- [ ] Right-click a part → **Find in ›** with Structure, Paint group, Painted faces, Joints, Other lists, as above;
+- [x] Right-click a part → **Find in ›** with Structure, Paint group, Painted faces, Joints, Other lists, as above;
       "Show in 2 Structure" lives inside it
-- [ ] every entry jumps to its row (panel open, row picked and visible, its parts shown); sub-list rows open their
+- [x] every entry jumps to its row (panel open, row picked and visible, its parts shown); sub-list rows open their
       parent; greyed when the workspace hides the panel; Client view only its entries
-- [ ] the sub-menu under 0.1 s on the 100k ship after the first index (measured, web machine); no pass over every part
+- [x] the sub-menu under 0.1 s on the 100k ship after the first index (measured, web machine); no pass over every part
       per right-click (`GROUP_SCANS` test)
-- [ ] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
+- [x] tests of your area locally; lane runs while building; **one `[full run]`** green; version claim; merged; released
       (CLAUDE.md section 2); report with an **"Owner's check"** line (demo: right-click a part on a joint → Find in ›
       Joints → the joint is picked in 4 Motion with its arrow; Find in › Paint group → the group is picked in 3 Looks)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 **Running beside it (12 Dec 00:5x):** `context_menu.py` – no running branch; **0553c** (Pick from list, brief later)
 will add one line to the same `_draw` – whoever merges second merges `main`. `part_rows.py` – no running branch
@@ -169,7 +169,12 @@ broken paths refused without a traceback, no pass over every part, jumps change 
 first entry), lane run 2 green; `[full run]` 1 red (the independent workspace test's cap on the Client view's
 allow-list – Find in's two buttons; `ui_test_quiet` once, timing on a slow runner, 148/148 here and on the next run),
 `[full run]` 2 red (the PC check's dump `tests/test_pccheck_split.py --write`), `[full run]` 3 red by one crash outside
-this task (`test_project_files.py`'s reset with a helper thread, exit 139) – that job re-run alone: green; CATCHUP
+this task (`test_project_files.py`'s reset with a helper thread, exit 139) – that job re-run alone: green. Claim
+0.2.484 after ~4 h in the merge queue (8 tasks ahead); merge of `main` (conflicts only in lists both sides add to:
+search words, guide questions, PC-check lines, the Client view's lists and counts), run in mode full (`main` brought
+core files) green in 11 min; `main` had moved by queue lines only – merged again, fast-forward, the docs run on `main`
+published 0.2.484 (Publish, the old version's update on Windows, Offer: green). Runs: 2 lane + 3 `[full run]` + 1 after
+the merge + main's docs run.
 
 **Open points / follow-up tasks:**
 - A merged object's hand-painted faces are listed only on a right-click on those faces (see (6)).
