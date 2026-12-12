@@ -8893,6 +8893,34 @@ seen from above and from the side, one per joint (a boom section, the counterwei
 
 <img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
+<a id="lifting-multi-sheets"></a>
+#### Multi-crane lift: plan sheets
+
+For a load in a **multi-crane lift** (two or three cranes on one slider, Lead motions), the same two buttons make the
+plan of the whole lift. Choose the load in 3 Lifting > Loads; the panel then says "Multi-crane lift “<name>”: one sheet
+per crane + the combined sheet, and the drawings at each event."
+
+- **Plan sheet (PDF)…** writes **one sheet per crane** and **one combined sheet**, each a PDF of its own next to the
+  project's outputs ("<project> – multi-lift <lift> – <crane>.pdf" and "… – combined.pdf"), so each crane crew gets
+  its own sheet and the person who directs the lift the combined one.
+- **A crane's sheet:** "Crane k of n", its crane and chart, its **share of the load** along the slider 0–100 %, its
+  **use of the chart** with the **tandem limit** as a red dashed line – the curve turns red where it goes above it –
+  and "entered by <name>", its **rope off plumb** against its limit, and a table of each check's **worst moment**
+  (where on the slider, between which events, its share, use, rope angle and distance to the other cranes). The
+  events show as ticks under the names you gave them. When no tandem limit is entered for that crane the sheet says
+  **not entered** in red and "This sheet cannot be signed: no tandem limit is entered for <crane>."
+- **The combined sheet:** the lift's slider with its events, **every crane's share on one chart**, the **hand-over
+  band** shaded (where 10 cm of hook moves tonnes) with its warning in words, the **distance between the cranes** with
+  its smallest value and the entered minimum, an events table (each crane's share and use at each event), "A
+  multi-crane lift is a planned, directed lift: name the person who directs it." and **Lift directed by: ____**, and
+  the sign-off boxes. Then **one page per event**: a plan view (north up) and a side view along the line between the
+  cranes, drawn to scale, with each crane's radius and hook height and the nearest distance between the two cranes.
+- **Drawings (DXF)…** writes the same two views per event as DXF files ("multi-lift <lift> – 01 <event> – plan
+  view.dxf" …) into the lift drawings folder, with the single lift's layers.
+
+Nothing is written into the project. Shares come from statics with the ropes where the plan places them; the sheets
+quote no standard – they say what the app worked out and what was entered.
+
 <a id="lifting-own-crane"></a>
 ### Set up your own crane
 

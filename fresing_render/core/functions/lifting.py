@@ -78,6 +78,10 @@ fn(id="lifting.sheet", order=1870, short="Plan sheet", title="Plan sheet (PDF): 
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
    pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.429", workspaces=_LIFT)
+fn(id="lifting.multi_sheet", order=1875, short="Tandem sheets", title="Multi-crane lift: one plan sheet per crane, the "
+   "combined sheet and the drawings at each event (PDF, DXF)", family="lifting", panel="FRESING_PT_lifting_plan",
+   button="fresing.lifting_plan_sheet", guide="lifting-multi-sheets", pccheck=("lifting.multi_sheet",),
+   since="0.2.492", workspaces=_LIFT)
 fn(id="lifting.drawings", order=1880, short="Lift drawings", title="Lift drawings (DXF): plan and side view of every step in mm "
    "for Inventor, AutoCAD, LibreCAD", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_dxf", guide="lifting-plan", tour=("lifting_plan",), pccheck=("lifting.plan",),

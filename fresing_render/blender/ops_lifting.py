@@ -923,7 +923,8 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
     """Writes the printed lift plan as a PDF and opens it: page 1 with the lift's data, every check with its worst
     moment and the steps in a table; then one page per step with the plan view and the side view to scale, measured
     (radius, hook and tip height, tail swing, outrigger pads, clearance), and a title block to sign. It goes to the
-    project's outputs folder"""
+    project's outputs folder. For a load in a multi-crane lift: one sheet per crane and the combined sheet, with the
+    drawings at each event"""
     bl_idname = "fresing.lifting_plan_sheet"
     bl_label = "Plan sheet (PDF)…"
     bl_options = {"REGISTER"}

@@ -57,6 +57,7 @@
  ["render queue", ["queue"]],
  ["sling", ["lifting-rigging"]],
  ["lift plan pdf", ["lifting-plan"]],
+ ["tandem lift plan sheet", ["lifting-multi-sheets"]],
  ["test tour", ["tour", "tour-test"]],
  ["demo project", ["demo"]],
  ["own lifting equipment file", ["lifting-equipment"]],

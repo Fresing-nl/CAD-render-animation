@@ -879,7 +879,12 @@ class FRESING_PT_lifting_plan(_Panel, bpy.types.Panel):
         gap(layout)
         r = LP.result(scene)
         a = LP.path_anim(scene)
-        if r is not None and not LP.stale(scene) and a is not None and scene.fresing.anim_baked == a.name:
+        from . import lifting_multi_plan as MPL
+        multi = MPL.lift_of(scene)
+        if multi is not None:                         # task 0612: the load is in a multi-crane lift
+            wrap(layout, context, f"Multi-crane lift “{multi.name}”: one sheet per crane + the combined sheet, and "
+                                  "the drawings at each event.", icon="INFO")
+        elif r is not None and not LP.stale(scene) and a is not None and scene.fresing.anim_baked == a.name:
             wrap(layout, context, f"Steps: the pick and each step of '{a.name}', one page each.", icon="INFO")
         else:
             wrap(layout, context, "Steps: the pose shown only – Check along the path for one page per step.",

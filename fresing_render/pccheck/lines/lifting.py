@@ -362,17 +362,14 @@ def lifting_gear_fold(ctx):
             f"{full} → {cols} columns, {len(t.nodes)} drawn, {ms:.0f} ms")
 
 
-@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",
-      what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
-           "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
-           "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
-           "share bar within 1 % of the hang's; Delete puts the beam back", order=255)
-def lifting_multi_slider(ctx):
+def _tandem_beam(ctx):
+    """0610's lift, shared by lifting.multi_slider and lifting.multi_sheet: two AT-100s "West" and "East" and a 12 t
+    beam 9 m long on two lift points, proposed (lift 1.5 m, travel 3 m, set down). Returns (scene, ld, it, seconds)."""
     import bpy
     import numpy as np
     from mathutils import Vector
 
-    from ...blender import lead_motions, lifting, lifting_multi, lifting_rig, ui_lifting_multi, workspaces
+    from ...blender import lifting, lifting_multi, lifting_rig, workspaces
     from ...core import lifting_multi as MM
     bpy.ops.wm.read_homefile(use_empty=True)
     workspaces.use_all(bpy.context.scene)
@@ -401,6 +398,19 @@ def lifting_multi_slider(ctx):
     pr = lifting_multi.propose(scene, it, MM.tandem_poses(lift, lift_by=1.5, travel=(0.0, 3.0), set_down=0.5))
     t_propose = time.time() - t0
     _check(not pr.problems, "Propose: " + "; ".join(pr.problems[:2]))
+    return scene, ld, it, t_propose
+
+
+@line("lifting.multi_slider", "Multi-crane lift: one slider moves two cranes and the load", "0.2.467",
+      what="Two AT-100s from the library and a 12 t beam 9 m long on two lift points (task 0610): the lift proposed "
+           "(lift 1.5 m, travel 3 m, set down); its ONE slider in the Lead motions menu at 50 % puts both cranes where "
+           "the plan has them and the beam where the cranes hang it (by drivers, no Python per frame); each crane's "
+           "share bar within 1 % of the hang's; Delete puts the beam back", order=255)
+def lifting_multi_slider(ctx):
+    import numpy as np
+
+    from ...blender import lead_motions, lifting, lifting_multi, ui_lifting_multi
+    scene, ld, it, t_propose = _tandem_beam(ctx)
     master = lead_motions.find(scene, it.master)
     _check(master is not None and master.in_menu, "the lift has no slider in the Lead motions menu")
     lift = lifting_multi.core_lift(scene, it)
@@ -431,6 +441,56 @@ def lifting_multi_slider(ctx):
     ctx.metric("slider step", round(t_step * 1000.0, 1), "ms")
     shares = ", ".join(f"{k} {v / 1000:.1f} t" for k, v in m.share.items())
     return f"at 50 %: {shares}; the beam {off * 1000:.2f} mm from its hang, {moved:.2f} m from where it stood"
+
+
+@line("lifting.multi_sheet", "Multi-crane lift: one plan sheet per crane, the combined sheet, the drawings per event",
+      "0.2.492", what="0610's lift (two AT-100s, a 12 t beam) proposed: Plan sheet (PDF) on its load writes one PDF per "
+           "crane ('Crane k of n', the tandem limit 'entered by', the worst-moments table) and the combined PDF (every "
+           "share on one chart, the events, 'Lift directed by', then one drawing page per event); Drawings (DXF) one "
+           "plan and one side view per event that read back with both cranes and the load; nothing in the project "
+           "changes", order=256)
+def lifting_multi_sheet(ctx):
+    import re
+    import zlib
+
+    from ...blender import lifting_multi, lifting_plan as PL
+    from ...core import lifting_multi as MM
+    from ...core import lifting_multi_sheet as S
+    scene, ld, it, _t = _tandem_beam(ctx)
+    lifting_multi.check(scene, it)
+    from ...blender import lifting
+    lifting.plan(scene).load_index = list(lifting.plan(scene).loads).index(ld)
+    before = (lifting_multi._fingerprint(scene, it), [(e.event, e.name) for e in it.events])
+    out = os.path.join(ctx.work, "multi sheets")
+    os.makedirs(out, exist_ok=True)
+    got = PL.write_pdf(scene, os.path.join(out, "plan.pdf"))
+    ctx.metric("multi-crane sheets (PDF)", round(got["seconds"] * 1000.0), "ms")
+    _check(set(got["per_file"]) == {"West", "East", "combined"}, f"files written: {sorted(got['per_file'])}")
+    _check(got["events"] >= 1, "no event drawn")
+    _check(got["per_file"]["combined"] == 1 + got["events"],
+           f"the combined sheet has {got['per_file']['combined']} pages for {got['events']} events")
+
+    def words(path):
+        data = open(path, "rb").read()
+        _check(data.startswith(b"%PDF-1.4") and data.rstrip().endswith(b"%%EOF"), f"{path} is not a PDF")
+        return "".join(zlib.decompress(m.group(1)).decode("cp1252", "replace")
+                       for m in re.finditer(rb"stream\n(.*?)\nendstream", data, re.S) if m.group(1)[:1] == b"x")
+    w = words(got["paths"]["West"])
+    _check("Crane 1 of 2" in w and "entered by PC check" in w, "the West sheet lacks 'Crane 1 of 2' or who entered "
+           "the tandem limit")
+    _check(S.CANNOT_SIGN.split(":")[0] not in w, "the West sheet says it cannot be signed though a limit is entered")
+    c = words(got["paths"]["combined"])
+    _check(MM.SHEET_DIRECTOR_LINE.replace("_", "") in c, "the combined sheet lacks 'Lift directed by'")
+    dx = PL.write_dxf(scene, folder=os.path.join(out, "dxf"))
+    _check(len(dx["files"]) == 2 * dx["events"], f"{len(dx['files'])} DXF files for {dx['events']} events")
+    for f in dx["files"]:
+        t = open(f, encoding="ascii").read()
+        _check("LOAD" in t and "CRANE" in t and "West" in t and "East" in t and t.rstrip().endswith("EOF"),
+               f"{os.path.basename(f)} does not read back with both cranes and the load")
+    after = (lifting_multi._fingerprint(scene, it), [(e.event, e.name) for e in it.events])
+    _check(after == before, "writing the sheets changed the project")
+    return (f"{sum(got['per_file'].values())} pages in 3 PDFs, {len(dx['files'])} DXF files, "
+            f"{got['seconds']:.1f} s")
 
 
 @line("lifting.reeve", "Lifting plan: the AT-100's rope reeved in 8 falls", "0.2.192",

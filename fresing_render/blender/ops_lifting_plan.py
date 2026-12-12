@@ -16,7 +16,8 @@ LAST: dict = {"pdf": "", "dxf": "", "files": 0}       # this session's last expo
 class FRESING_OT_lifting_plan_dxf(bpy.types.Operator):
     """Writes the lift's 2D drawings as DXF files for CAD (Inventor, AutoCAD, LibreCAD): a plan view and a side view
     for every step, to scale in mm, with the radius, the heights, the tail swing, the outrigger spread and the
-    clearance measured. They go into a folder next to the project's outputs, which then opens"""
+    clearance measured. They go into a folder next to the project's outputs, which then opens. For a load in a
+    multi-crane lift: a plan and a side view at each of the lift's events"""
     bl_idname = "fresing.lifting_plan_dxf"
     bl_label = "Drawings (DXF)…"
     bl_options = {"REGISTER"}
@@ -25,7 +26,11 @@ class FRESING_OT_lifting_plan_dxf(bpy.types.Operator):
 
     @classmethod
     def poll(cls, context):
-        return context.scene is not None and lifting.understood() and lifting.active_crane(context.scene) is not None
+        if context.scene is None or not lifting.understood():
+            return False
+        from . import lifting_multi_plan                           # task 0612: a multi-crane lift's load needs no
+        return (lifting.active_crane(context.scene) is not None      # crane picked in the list
+                or lifting_multi_plan.lift_of(context.scene) is not None)
 
     def execute(self, context):
         from . import files, lifting_plan
