@@ -181,7 +181,7 @@ class FRESING_PT_screens(_Panel, bpy.types.Panel):
         row.scale_y = MEDIUM
         row.operator("fresing.screen_add", text="Add screen…", icon="WINDOW")
         if _has_op("FRESING_OT_screens_window"):
-            row.operator("fresing.screens_window", text="Screens…", icon="WINDOW_NEW")
+            row.operator("fresing.screens_window", text="Screens…", icon="WINDOW")
         if not all_rows:
             return
 
