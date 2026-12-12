@@ -8638,6 +8638,39 @@ A set with a spreader and legs beside it (two paths to the hook) cannot be put o
 In the **Client view** the window is look-only: you can open it, look and close it; cards, clicks and Put on do
 nothing.
 
+<a id="lifting-wrap"></a>
+#### Slings round a part (choke, basket)
+
+<img src="img/gear_wrap.png" alt="The Lifting gear window with two slings round a pipe: the set on the canvas ends in two nodes 'A · choke · picked' and 'B · choke · picked', the pipe on the right with both slings choked round it and running up to the hook">
+
+A pipe, a beam or a roll has no lifting eyes: the slings go **round the part** instead. In the Lifting gear window:
+
+1. **Start from the card** *Sling round a part* or *2 slings round a part* (or drop **Round a part** from the strip's
+   group *Ends* under a round sling, web sling or chain). Each sling ends in a node **Round a part**, named A, B …
+   The card's round slings are 2 t and 3 m long.
+2. **Click the part** in the load's view (right). The cut through the part under the mouse lights up as a ring with a
+   faint disc of its plane; a click puts the selected sling – or the next one without a spot – there ("Sling A: round
+   PIPE, choke – Put on the load to see it"). Each click is one undo step. Only parts of the load can be clicked: a
+   click on the saddles under it says "Not the load …".
+3. **The end's settings** under the canvas (select its node): **Choke** or **Basket**, **Once** or **Twice** round the
+   part, **Turn the plane** ‹ 15° › (the sling square to the part is 0°), the **Choke point** towards the hook or where
+   you put it, **Pads on the edges**, **Over the balance point** (moves the spot along the part until the load hangs
+   level) and **Pick the spot again**.
+4. **Put on the load** draws the slings round the part as they would lie – the choke's eye pulled tight, the sling
+   following the part's own shape – and says what it found: the rating in the hitch (a choke carries 0.8 × the sling's
+   WLL, less below a choke angle of 120°), the tilt, sharp edges without pads, a sling leaning far along the part
+   (a choke pulled askew: amber above 20° – put the spots closer together; with the card's 3 m slings two chokes on
+   a large pipe lean more than that, as a real 3 m sling would). Only a red line stops it.
+5. In 8 Lifting plan > Rigging, **Hang on the hook** hangs the load on the crane by these slings: Rigging lists a row
+   per sling ("Sling A round PIPE – choke 121°, 1.60 t") and one C4 row for the slings, the lift path plays with them,
+   and the plan's gear list names each sling with its hitch and factor.
+
+<img src="img/gear_wrap_crop.jpg" alt="A pipe hung on two green round slings, each choked once round it">
+
+After a model update the slings are made again round the same spots by themselves; a spot whose part changed under it
+is amber ("pick the spot again"), a part that left the model red. For now a set has either lifting points or slings
+round a part (not both), and slings round a part hang from the hook, not from a spreader's hooks – the words say so.
+
 <a id="lifting-own-gear"></a>
 ### Make your own lifting gear
 

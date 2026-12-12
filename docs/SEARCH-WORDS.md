@@ -38,6 +38,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |
+| choke, choked, basket, basket hitch, round a pipe, sling round, wrap a sling, pipe lift | #lifting-wrap |
 | linkage, scissor, four bar, lever | #mechanisms |
 | bellows, telescopic cover, chip cover | #way-covers |
 | cable carrier, energy chain, e-chain, igus, cable chain | #draw-chain, #chain-types |
