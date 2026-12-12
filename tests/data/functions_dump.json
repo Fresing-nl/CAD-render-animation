@@ -4945,7 +4945,13 @@
 "lesson": "",
 "since": "0.2.488",
 "changed": "",
-"workspaces": [],
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
 "manual_estimate": [
 "use",
 900,
