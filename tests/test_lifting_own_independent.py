@@ -1254,7 +1254,7 @@ def test_a_lifting_tool_is_rigging_gear_only_when_it_says_what_tool_it_is(parts)
     assert LG.KINDS == ("sling", "shackle", "spreader_beam", "lifting_frame")           # today's lists: unchanged
     yk = own_items(parts)["yoke"]
     item = LL.from_data(yk)
-    assert LG.is_own_tool(yk) and not LG.is_rigging(item)
+    assert LG.is_own_tool(yk) and LG.is_rigging(item)                   # task 0607: offered as rigging
     g = LG.gear_of(item)
     assert g.problems == [] and g.tool == "yoke" and g.kind == "lifting_tool"
     assert g.wll == 3000.0 and g.mass == 2000.0 and len(g.top) == 1 and len(g.bottom) == 2
@@ -1263,6 +1263,7 @@ def test_a_lifting_tool_is_rigging_gear_only_when_it_says_what_tool_it_is(parts)
     plain = {"format": "fresing-lifting-equipment", "format_version": "1.0", "kind": "lifting_tool", "name": "Clamp",
              "units": {"mass": "t", "length": "m"}, "wll": 2.0, "mass": 0.05}
     assert LL.from_data(plain).problems == [] and not LG.is_own_tool(plain) and LL.version_for(plain) == "1.0"
+    assert not LG.is_rigging(LL.from_data(plain))                       # no tool: not rigging
     assert LG.gear_of(LL.from_data(plain)).problems                                     # as before: not rigging gear
     for bad_tool in ("", "   ", None, 5):
         assert not LG.is_own_tool({**plain, "rigging": {"tool": bad_tool}})

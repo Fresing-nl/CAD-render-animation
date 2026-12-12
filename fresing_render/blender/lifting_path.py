@@ -684,6 +684,15 @@ def set_down_marker(scene) -> dict | None:
     return {"point": tuple(c), "ring": ring, "cross": cross, "post": post}
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_marker(scene, region, rv3d) -> None:
     m = set_down_marker(scene)
     if m is None:
@@ -698,17 +707,27 @@ def _draw_marker(scene, region, rv3d) -> None:
         return [(q.x, q.y) for q in out if q is not None]
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
-    gpu.state.line_width_set(2.5)
-    for pts in [m["ring"], m["post"]] + m["cross"]:
-        xy = flat(pts)
-        if len(xy) >= 2:
+    under = _under()
+    lines = [xy for xy in (flat(pts) for pts in [m["ring"], m["post"]] + m["cross"]) if len(xy) >= 2]
+    if under is not None:
+        gpu.state.line_width_set(6.5)
+        for xy in lines:
             b = batch_for_shader(sh, "LINE_STRIP", {"pos": xy})
-            sh.uniform_float("color", MARK_RGB)
+            sh.uniform_float("color", under)
             b.draw(sh)
+    gpu.state.line_width_set(2.5)
+    for xy in lines:
+        b = batch_for_shader(sh, "LINE_STRIP", {"pos": xy})
+        sh.uniform_float("color", MARK_RGB)
+        b.draw(sh)
     gpu.state.line_width_set(1.0)
     top = location_3d_to_region_2d(region, rv3d, Vector(m["post"][1]))
     if top is not None:
         blf.size(0, 12)
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, top.x + 7, top.y - 1, 0)
+            blf.draw(0, "Set-down point")
         blf.color(0, *MARK_RGB)
         blf.position(0, top.x + 6, top.y, 0)
         blf.draw(0, "Set-down point")
@@ -760,9 +779,15 @@ def _draw_bar():
     lim = core.DEFAULT_LIMITS.crane
     rect(x + w * lim - 1, y - 2, x + w * lim + 1, y + h + 2, (1.0, 1.0, 1.0, 0.9))
     blf.size(0, 12)
+    text = (f"{use * 100:.0f} %" if use is not None else "no chart") + (f" · {words}" if words else "")
+    under = _under()
+    if under is not None:
+        blf.color(0, *under)
+        blf.position(0, x + w + 7, y - 1, 0)
+        blf.draw(0, text)
     blf.color(0, 1.0, 1.0, 1.0, 1.0)
     blf.position(0, x + w + 6, y, 0)
-    blf.draw(0, (f"{use * 100:.0f} %" if use is not None else "no chart") + (f" · {words}" if words else ""))
+    blf.draw(0, text)
     gpu.state.blend_set("NONE")
 
 

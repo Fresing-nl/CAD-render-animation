@@ -20,7 +20,7 @@ from ..core.words import plural
 from . import animation, flex, hover, joints, paths
 from .ops_flex import _name, _say, _select, clicked, selected_parts
 
-KIND_WORDS = {"SHEAVE": "sheave", "ROLLER": "roller", "CHUTE": "chute", "BEND": "bend"}
+KIND_WORDS = {"SHEAVE": "sheave", "ROLLER": "roller", "CHUTE": "chute", "BEND": "bend", "GRIP": "grip"}
 FLIPS = ("SHEAVE", "CHUTE", "BEND")       # the kinds whose side can be flipped with the button
 ROPE_WORDS = ("ROPE", "ROPES", "WIREROPE", "SEIL", "DRAHTSEIL", "STAHLSEIL", "STAALKABEL", "STAALDRAAD", "TROS",
               "TROSSEN", "HAWSER")        # a part named so starts with the steel wire rope look
@@ -483,11 +483,40 @@ class FRESING_OT_cable_contact_flip(_NeedsContact, bpy.types.Operator):
         scene = context.scene
         item, index = chosen_contact(context)
         name = item.contacts[index].name
+        if item.contacts[index].kind not in FLIPS:
+            return _refuse(context, self, paths.PathError(
+                f"'{name}' cannot be flipped: only a sheave, a chute or a bend has a side"))
         try:
             paths.flip_contact(scene, item, index)
         except paths.PathError as exc:
             return _refuse(context, self, exc)
         _say(context, self, f"Cable '{paths.label(_item(context))}' now goes round the other side of '{name}'")
+        return {"FINISHED"}
+
+
+class FRESING_OT_cable_grip_closes(_NeedsContact, bpy.types.Operator):
+    """The other track's pads close on the cable, this track's stand still. A squeeze joint the app made moves to the other track's carriage"""
+
+    bl_idname = "fresing.cable_grip_closes"
+    bl_label = "Switch side"
+
+    @classmethod
+    def poll(cls, context):
+        if not super().poll(context):
+            return False
+        item, index = chosen_contact(context)
+        return item.contacts[index].kind == "GRIP"
+
+    def execute(self, context):
+        from . import grips
+        item, index = chosen_contact(context)
+        c = item.contacts[index]
+        if c.kind != "GRIP":
+            return _refuse(context, self, paths.PathError(f"'{c.name}' is not a grip"))
+        if len(grips.track_keys(c)) != 2:
+            return _refuse(context, self, paths.PathError(f"'{c.name}' has no two tracks to switch between"))
+        grips.switch_side(context.scene, item, c)
+        _say(context, self, f"The other track of '{c.name}' closes now")
         return {"FINISHED"}
 
 
@@ -738,5 +767,6 @@ class FRESING_OT_rebake_cancel(bpy.types.Operator):
 
 CLASSES = (FRESING_OT_cable_add, FRESING_OT_cable_add_all, FRESING_OT_cable_remove, FRESING_OT_cable_read,
            FRESING_OT_cable_select, FRESING_OT_cable_motor_step, FRESING_OT_cable_contact_add,
-           FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_end,
+           FRESING_OT_cable_contact_remove, FRESING_OT_cable_contact_flip, FRESING_OT_cable_grip_closes,
+           FRESING_OT_cable_end,
            FRESING_OT_cable_let_go, FRESING_OT_rebake, FRESING_OT_rebake_cancel)

@@ -251,6 +251,8 @@ def apply(scene, lm, pct: float | None = None, refresh: bool | None = None) -> i
         scene.fresing.bounds_valid = False        # update of the scene on a big model)
     TIMING["last_ms"] = (time.perf_counter() - t0) * 1000.0
     TIMING["count"] += 1
+    from . import lead_strip                     # task 0572c: the edit window's strip shows the new rows / slider
+    lead_strip.redraw()
     return n
 
 
@@ -324,6 +326,8 @@ def position_changed(lm) -> None:
     """The slider moved (a drag, ▶, a script): the joints follow."""
     if _QUIET[0]:
         return
+    from . import lead_strip                     # task 0572c: Record bars notes a slider moved by hand
+    lead_strip.note(lm)
     try:
         apply(scene_of(lm), lm)
     except Exception as exc:  # noqa: BLE001 – never break a slider drag

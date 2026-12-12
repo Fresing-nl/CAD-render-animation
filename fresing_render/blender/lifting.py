@@ -887,6 +887,8 @@ def forget() -> None:
         lifting_path.forget()
         from . import lifting_zones             # task 0349: the clearance and the drawing with them
         lifting_zones.forget()
+        from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
+        lifting_wrap.forget()
     except ImportError:
         pass
     _READ.clear()
@@ -1219,7 +1221,8 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
             notes.append(f"Lifting load '{ld.name}': {len(gone)} of its parts are gone in the new revision ("
                          + ", ".join(gone[:5]) + (" …" if len(gone) > 5 else "") + ")"
                          + ("; it has no parts left" if not ld.parts else ""))
-    from . import lifting_rig
+    from . import lifting_rig, lifting_wrap
+    notes += lifting_wrap.after_model_update(scene, by_uid)   # task 0604a: slings round a part (at rest, re-drawn)
     lifting_rig.after_model_update(scene, by_uid)    # task 0232: lift points and the hang on the new parts
     lifting_multi.after_model_update(scene)          # task 0610: the multi-crane lift's hang on the new parts
     _update()
@@ -1436,6 +1439,15 @@ def cog_shown(scene) -> bool:
         return True
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_cog():
     ctx = bpy.context
     scene = getattr(ctx, "scene", None)
@@ -1452,6 +1464,7 @@ def _draw_cog():
     from gpu_extras.batch import batch_for_shader
     shader = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     for ld in scene.fresing.lifting.loads:
         w = cog_world(ld) if load_parts(ld) else None          # a load whose parts are gone has no CoG to show
         if w is None:
@@ -1473,10 +1486,15 @@ def _draw_cog():
         batch = batch_for_shader(shader, "LINE_STRIP", {"pos": ring})
         shader.uniform_float("color", (0.05, 0.05, 0.05, 1.0))
         batch.draw(shader)
-        blf.position(0, p.x + r + 5, p.y - 4, 0)
         blf.size(0, 12)
+        words = "CoG" + (" (by hand)" if cog_by_hand(ld) else "")
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, p.x + r + 6, p.y - 5, 0)
+            blf.draw(0, words)
+        blf.position(0, p.x + r + 5, p.y - 4, 0)
         blf.color(0, 1.0, 1.0, 1.0, 1.0)
-        blf.draw(0, "CoG" + (" (by hand)" if cog_by_hand(ld) else ""))
+        blf.draw(0, words)
     gpu.state.blend_set("NONE")
 
 

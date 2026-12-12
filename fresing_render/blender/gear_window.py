@@ -127,6 +127,20 @@ def lift_point(p, name: str):
     return SN.LiftPoint(name, c, axis, hole, plate)
 
 
+def newer_line(ld, nid: str) -> tuple[str, str]:
+    """Task 0607: (the card's sentence, the project copy's name) when the node is own gear kept in the project and the
+    library holds a newer one – else ('', ''). Nothing changes until Use the new one is clicked."""
+    from ..core import lifting_own as LO
+    from . import lifting_rig as RG
+    n = graph(ld).node(nid) if nid else None
+    ref = str((n or {}).get("ref") or "")
+    if not LO.is_project_ref(ref):
+        return "", ""
+    row = RG.project_row(ref)
+    words = RG.newer_words(row) if row is not None else ""
+    return (words, row.name) if words else ("", "")
+
+
 def _load_objects(ld) -> set:
     try:
         return {o.name for o in lifting.load_parts(ld)}
@@ -454,7 +468,8 @@ def put_on(context, ld) -> object:
     g = graph(ld)
     if not g.nodes:
         raise ValueError(GP.NO_SET)
-    probs = LS.problems(g, solving=True)
+    look = RG.lookup(context.scene)                     # task 0607: project copies → library → built-ins
+    probs = LS.problems(g, solving=True, lookup=look)
     if probs:
         raise ValueError(probs[0])
     ids = GP.numbered(g)
@@ -473,10 +488,10 @@ def put_on(context, ld) -> object:
     spread = any(n.get("kind") == "spreader" for n in LS.flatten(g).nodes)
     try:
         if spread:
-            placed = SN.place_spreader(g, list(pts), kg, cog)
+            placed = SN.place_spreader(g, list(pts), kg, cog, lookup=look)
         else:
             named = SN.name_points(list(pts), cog)            # (names them A, B … by angle: the swap below)
-            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named))
+            placed = SN.place(g, named, kg, cog, swap=GP.swap_for(ids, by_end, named), lookup=look)
     except ValueError:
         raise
     except Exception as exc:  # noqa: BLE001 – G1 cannot solve this kind of set yet: said, never a traceback
@@ -613,11 +628,12 @@ def _draw(scene, ld, g, placed, spread) -> None:
         if s is None:
             continue
         pieces.append((f"Shackle {name}", S.shackle_of(max(0.33, s.wll / 1000.0)).moved(sn.frame), "shackle"))
-    d0 = float(LS.numbers(flat.node(placed.legs[0])).diameter or 0.016)
+    look = RG.lookup(scene)                             # task 0607
+    d0 = float(LS.numbers(flat.node(placed.legs[0]), look).diameter or 0.016)
     mine = {lg.name: leg for leg, lg in leg_pairs(placed)}
     for lg in placed.hang.legs:
         leg = mine.get(lg.name)
-        d = float(LS.numbers(flat.node(leg)).diameter or 0.016) if leg else d0
+        d = float(LS.numbers(flat.node(leg), look).diameter or 0.016) if leg else d0
         k = flat.kind(leg) if leg else "chain"
         a, b = np.asarray(lg.bottom, float), np.asarray(lg.top, float)
         L = float(np.linalg.norm(b - a))
@@ -639,10 +655,10 @@ def _draw(scene, ld, g, placed, spread) -> None:
         pieces.append(("Link", m.moved(_T(hk - top)), "chain"))
     else:
         sp = next(n for n in flat.nodes if n.get("kind") == "spreader")
-        bottom = [list(b)[:3] for b in LS.spreader_bottom(sp)]
+        bottom = [list(b)[:3] for b in LS.spreader_bottom(sp, look)]
         nd = dict(sp)
         if sp.get("ref"):
-            data = LS.default_lookup(sp["ref"]) or {}
+            data = look(sp["ref"]) or {}
             nd = {**dict(data.get("rigging") or {}), **{k2: v for k2, v in sp.items() if k2 != "ref"}}
         sp_cog = np.asarray(nd.get("cog") or [0.0, 0.0, 0.0], float)
         zb = min(float(b[2]) if len(b) > 2 else 0.0 for b in bottom)
@@ -651,7 +667,7 @@ def _draw(scene, ld, g, placed, spread) -> None:
         hi = max(float(p[2]) for p in rest) if rest else 0.0
         shift = np.array([cog[0] - sp_cog[0], cog[1] - sp_cog[1], hi + max(placed.lengths) - zb])
         M = np.asarray(placed.hang.poses[1], float) @ _T(shift) if len(placed.hang.poses) > 1 else _T(shift)
-        m = S.spreader(bottom, float(nd.get("wll") or LS.numbers(sp).wll / 1000.0 or 5.0), nd.get("top"))
+        m = S.spreader(bottom, float(nd.get("wll") or (LS.numbers(sp, look).wll or 0.0) / 1000.0 or 5.0), nd.get("top"))
         pieces.append(("Spreader", m.moved(M), "spreader"))
     coll = parent.users_collection[0] if parent.users_collection else scene.collection
     for name, m, mat in pieces:

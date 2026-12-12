@@ -1,0 +1,26 @@
+PASS the extension is on
+PASS two cranes, a beam and a multi-crane lift
+PASS Multi-crane lift… opens the window ({'FINISHED'})
+PASS laid out: page left, the lift's view right, the strip at the bottom ({'page': True, 'view': True, 'strip': True})
+PASS the window fits a 1080p screen ((1674, 997))
+picture 0611_01_opened
+PASS the upend recipe fills the poses (['Lift off', 'Upend', 'Release the tail'])
+PASS the limits offered are entered with a name
+PASS the page draws (0.4)
+picture 0611_02_recipe
+PASS Propose from the page (({'FINISHED'}, ''))
+PASS Check: the events found ([(2.28, 'Off the ground'), (93.63, 'Handed over to West'), (94.44, "East's rope slack")])
+PASS the strip draws the curves (4.46)
+picture 0611_03_proposed
+PASS Now dragged on the strip: the lift's slider at 60 % (60.0)
+PASS the beam followed the slider (4.704)
+PASS the exact numbers at rest were worked out
+picture 0611_04_now_60
+PASS a click on an event chip goes there ((94.44000244140625, 94.44))
+G modal running: ['FRESING_OT_multi_recipe', 'FRESING_OT_multi_window_propose', 'FRESING_OT_multi_check'] lock (False, False, False)
+PASS Blender's G moves the pose handle in the lift's view (4.198)
+picture 0611_05_ghost
+PASS Add pose keeps where the handle stands
+PASS Ctrl+Z after the page's buttons: the app is still running
+RESULT 18/18 passed
+TIMES {"open_and_layout_s": 5.12, "page_draw_ms": 0.4, "propose_s": 0.98, "strip_draw_ms_median": 4.46, "strip_draw_ms_max": 43.62, "now_move_ms_median": 0.7, "now_move_ms_max": 1.22}

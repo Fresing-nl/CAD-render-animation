@@ -626,7 +626,7 @@ On Windows it opens where it was and as big as you left it. It also opens in the
 | **Assets** | The Fresing assets pack on this PC: version, size, place, licence, **Check the pack**, and the switch for new projects ([below](#assets-pack)) |
 | **Keys** | Every key of the app in one list, Fresing's own keys changeable, a printable key sheet ([below](#keys)) |
 | **Side panel** | One function open at a time, Lines and shaded rows ([how the side panel looks](#side-look)), keep sections as I left them, keep How it works open, the favourites bar (on/off, how many buttons), the quiet questions about unused panels (hide, teach, after how many starts) and **Suggest what to learn next** |
-| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)) |
+| **Colours** | The app colour (Fresing Green, Blue, Violet, Blender blue or your own) and the highlight colour ([below](#colours)); **Show the Blender switch** at the top right ([the switch](#blender-switch)) |
 | **Lessons** | How a lesson shows the button, a folded section and a part; **Play on** (its colour is the highlight colour on **Colours**) |
 | **Backups** | The [automatic backups](#backups): on/off, every how many minutes, how many are kept |
 | **Updates** | The check at start-up, **Check now**, the installed version, the last result; a newer **Fresing assets pack** with **Download** ([below](#assets-update)) |
@@ -1163,6 +1163,26 @@ top of the Fresing tab does the same; leaving it hides everything again.
 - In the **Client view** the entry is greyed (Workspace > Full access unlocks the project first).
 - If you are in Blender's **Edit Mode** (or another mode) when you go back, the header stays Blender's own until you
   are in Object Mode again, so you never lose the menu that gets you out.
+- Switching is no undo step (as Blender's own workspace tabs): <kbd>Ctrl</kbd>+<kbd>Z</kbd> after it undoes your
+  last change to the model and leaves the window as it is.
+
+<a id="blender-switch"></a>
+### The Blender switch at the top right
+
+<img class="wide" src="img/blender_switch.png" alt="The right end of the top bar: the pill Fresing Render | Blender, the Fresing Render half green; below it in all of Blender, the Blender half green after Scene and View Layer">
+
+If you know Blender and switch often, turn on **Fresing Settings > Colours > Show the Blender switch** (or tick **I
+already know Blender** in the [first-start set-up](#first-start)). A pill **Fresing Render | Blender** then sits at the
+right end of the top bar, in every workspace and in all of Blender. The green half is where you are:
+
+- Click **Blender**: the green slides across (150 ms) and all of Blender shows – exactly as **Fresing > Show all of
+  Blender**.
+- Click **Fresing Render**: the green slides back and the Fresing window returns, in the workspace you were in.
+- In a narrow window (1920 px with Windows' display scaling at 125 %) it reads **Fresing | Blender**.
+- It is not shown in the **Client view**, and it is off by default: then nothing is drawn there. **Fresing > Show all
+  of Blender** always works, with the switch or without it. Your choice is kept for you (not in a project).
+- The green follows the [app colour](#colours). The switch costs the same on a model of 11,000 parts as on a small
+  one: about 2 ms (measured on the 4-core test machine).
 
 <a id="keys-and-right-click"></a>
 ### Keys and the right-click menu
@@ -1355,7 +1375,9 @@ in **Fresing > Settings…**.
    in it keeps its own workspace and the choice is for your next new project. The Learning hub then opens on the
    chapter of your work (CNC opens Machining) – the line under the ticks names it; a family whose stops sit inside a
    chapter says which ones (Lifting plans: Motion, the Lifting stops). Your ticks stay on this PC. **Back** and **Next** stay at the same
-   place on every step, also when you tick a box.
+   place on every step, also when you tick a box. Under the ticks, **I already know Blender** turns on the
+   [Blender switch](#blender-switch) at the top right (off unless you tick it; Skip set-up leaves it off; change it any
+   time in Fresing Settings > Colours).
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
 
@@ -3984,6 +4006,37 @@ swings with it, layer by layer. Add a **Run motor** step on the cable's joint (a
 **Build & play**: the carousel turns, the arm follows, the cable runs over every roller and the chute, and the
 touch-down moves aft.
 
+<a id="grip"></a>
+**A tensioner that grips the cable**
+
+A tensioner holds the cable between two caterpillar tracks. Once both tracks of a tensioner are made (4 Motion >
+**Tracks and belts**, **Add track** for the bottom and for the top track) and the cable runs between their pads, the
+tensioner **grips** the cable: it gets a line in the cable's list, **Tensioner 1**, **Tensioner 2** … in the order
+the cable runs.
+
+- The cable lies **straight** between the pads, over the whole length where the pads stand level, while you pose and
+  at every frame of a built animation.
+- The pads **close on the cable's Ø**. The app moves the track that can move: the lift joint you gave it yourself
+  (a slide joint across the cable), else a joint it makes, "Tensioner squeeze". Change the cable's **Diameter** and
+  the pads close on the new one; a model update closes them again.
+- The tensioner's own **inlet and outlet rollers** join the route by themselves, so the cable comes in straight.
+- It does not matter in which order you work: tracks first and then the cable, the cable first and then the tracks,
+  or a click on a track's pad while you **Draw cable route** – each gives the same grip. A click on a tensioner whose
+  tracks are not made yet is refused, with what to do first.
+
+Under the list, with a grip picked:
+
+- **Grips the cable**: untick it and the cable runs free through the pads again (it no longer has to lie on them).
+- **Closes**: which track moves onto the cable – the top, the bottom or both (the cable then lies in the middle);
+  **Switch side** swaps top and bottom.
+- **Tension**: for a cable into the sea, the tension on each side of each tensioner. The tension at the top of the
+  hanging cable steps down evenly over the tensioners to the **Back tension** (2 kN unless you type another) on the
+  carousel's side.
+
+When the cable bends into a tensioner (its inlet roller is not in the route), the cable says so: "bends 17° into
+'Tensioner 1' at its first pads – its inlet roller is not in the route". Such a kink counts as a bend of radius 0
+for the cable's smallest bend (**Min. bend (MBR)**).
+
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
 
@@ -4430,7 +4483,9 @@ A problem shows in red under the list, as "check" in the list line and in the pa
 A cable-laying tensioner grips the cable between two caterpillar tracks; a belt carries something on a loop of
 links. In the CAD file the links stand where they stood when you drew them. Here the chain **runs round its
 wheels**: every link, pad and plate travels round the loop, and the wheels turn one tooth for every link that
-passes. The pads on the run the cable passes move **with the cable, exactly as fast**.
+passes. The pads on the run the cable passes move **with the cable, exactly as fast**. Once both tracks of a
+tensioner are made, the tensioner grips the cable: its pads close on the cable's Ø and the cable runs straight
+between them (see [A tensioner that grips the cable](#grip)).
 
 <img class="panel" src="img/panel_tracks.png" alt="Tracks and belts: three tracks in the list, the bottom track chosen: its links, its speed from the cable, the wheels with their diameter and how far the chain wraps them">
 
@@ -4665,10 +4720,11 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 - A note next to a name, **"moved by Boom up"**: a joint of it was moved since by another lead motion (the last one
   moved wins) – or **"moved by hand"** in the joint box. Drag its slider and it takes over again.
 
-<img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, three ways to make one, the joints and their part of the slider">
+<img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, the rows and their buttons, and the strip of bars at the bottom">
 
 **Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion; double-click to rename it; the
-arrows set the menu's order. Then give it its joints, one of three ways:
+arrows set the menu's order. Then give it its joints – or other lead motions, as bars (below) – one of three ways (in
+the fold **More ways to give it joints**, folded once it has rows):
 
 1. **From two poses**: pick a **Start** and an **End** pose (4 Motion > Poses) and press **Use these poses**. Every
    joint that differs between them becomes a row; the machine goes to the start pose.
@@ -4699,6 +4755,52 @@ Good to know:
 - Only the joints of the lead motion you drag are touched: a slider change costs what moving those joints by hand
   costs (measured on a 4-core test machine, without drawing the view: 0.2 ms on the test crane and the test mill,
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
+
+<a id="lead-bars"></a>
+#### Bars on the slider: lead motions made of lead motions
+
+<img class="panel" src="img/lead_bars.png" alt="The lead motions window: the rows, the bars' buttons, the warning line and the strip of bars at the bottom">
+
+A lead motion can run **other lead motions**: "Set up for work" = "Outriggers out", then "Boom up", then "Trolley out".
+Its slider then plays them in the order and over the part of the slider you give them. In **Edit lead motions…** each
+row is a **bar** in the strip at the bottom of the window – joint rows too – on a ruler from 0 % to 100 %:
+
+- **Drag a bar** to move when it runs; drag its **ends** to change where it starts and ends (whole per cent; hold
+  **Shift** to snap to the other bars' ends, the stops and the quarters). **Esc** while dragging puts it back; each drag
+  is one **Undo**. A click on a bar picks its row: its details show above the strip.
+- **Drag the ruler** to try the slider: the model follows, and so do the sliders of the lead motions it runs. The red
+  line is where the slider stands now; the small green ticks on the ruler are its stops (drag one to move it); the light
+  bands are pauses, where nothing moves.
+- **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. A
+  lead motion that would end up running itself, or more than 4 inside each other, is refused and the line under the
+  buttons says why ("“Set up” cannot run itself.").
+- **All at once**: every bar over the whole slider. **One after another**: the bars end to end in the list's order –
+  with **Each at its own pace** ticked each as long as its lead motion takes at its own **Seconds for ▶** (6 s and 4 s
+  give 60 % and 40 %), else all equally long; **Overlap** lets each run that much into the next. **Add pause after**
+  puts a pause of the size beside it after the picked bar.
+- **At each one's own pace: 10.0 s · Use** – the play-through time at which no lead motion it runs moves faster than
+  its own slider plays it; **Use** sets it as Seconds for ▶.
+- In a picked bar's details: **From** / **To** run part of its lead motion (20 → 80 %), **Backwards** swaps them.
+- **Record bars**: press it, then drag the sliders of the lead motions it should run (Lead motions on the top bar, or
+  Keep open) in the order and at the pace you want, and press **Stop recording**. Every stroke of a slider becomes a bar
+  (a click that makes a slider jump still gets a bar), a wait becomes a pause, and Seconds for ▶ becomes how long you
+  recorded. It replaces the bars – it asks first.
+- **Make the way back**: a new lead motion "… – back" whose 0 % is this one at 100 % – at first the same way reversed,
+  so you can reorder its bars (outriggers in last).
+- **Stops**: named places on its slider (Stowed 0 %, Transport 40 %, Working 100 %): **Add stop at Now**, **Stops at the
+  bar ends** (one where each bar ends – rename them), the X removes one. A Lead motion step in 6 Animation can go to a
+  stop.
+
+**The rule.** A bar can run another lead motion – all of it, part of it, or backwards. Before its bar starts, that lead
+motion stands where its bar begins; after the bar, where it ends. When two bars move the same joint, the bar that
+started last has it: the joint stays where the last bar left it until the next bar starts, and then follows that bar.
+If the next bar starts somewhere else, the joint jumps there – the warning line says so. Lead motions can sit inside
+each other up to 4 deep.
+
+**The warning line** under the buttons is always there: "No warnings: no joint is moved by two bars at once, nothing
+jumps." – or, in red, the first warning ("“Boom up” and “Boom” both move Boom between 50 % and 70 %: from 50 % the later
+bar (“Boom”) has it.", "Boom jumps at 50 % (by −3°): …"). **+1 more** shows all of them in its tooltip; **Put it after**
+lets the later bar start where the other one ends.
 
 **A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
 slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)
@@ -5730,6 +5832,7 @@ Their settings appear under the choice:
   [Into the sea](#into-the-sea).
 - **Detail**: **Simple** (fewer things around the machine, renders fastest) or **Detailed** (more
   containers, workbenches, racks; real waves near the machine).
+- **Floor** (the four halls): **Used** or **Clean** – see [A hall's floor](#hall-floor).
 - A hall never hides the machine: the walls are only seen from inside, so a camera outside the hall
   looks straight in, and anything that would stand between the camera and the machine (a column, a
   rack) is left out of the picture. When the camera is higher than the lamps, the roof is left out
@@ -5739,6 +5842,30 @@ Their settings appear under the choice:
   machine changed (a new revision, parts removed in Clean-up). Importing another model leaves the surroundings
   where they are; if it sticks out, a note offers the same button. Parts you only hide do not move the
   floor.
+
+<a id="hall-floor"></a>
+#### A hall's floor: Used or Clean
+
+A new hall floor is one even colour, and that is what makes a render look like a computer picture. So the four
+halls start with a floor that is worked on. Under **Background & surroundings**, next to **Detail**:
+
+- **Floor: Used** (the standard). The clean factory hall has grey paint, the CNC hall green paint, the assembly hall
+  and the warehouse bare concrete. On a used floor the paint is dull and worn through to the concrete where people
+  and trucks go – round the machine, along the hall and most of all at the door –, there are faint forklift tyre
+  tracks (along the lanes, with a wide turn towards the sides here and there), oil stains near the machines and
+  benches and at the machine itself, repaired patches, the saw-cut joints of the concrete slab, hairline cracks and dust along the
+  walls. The yellow lines are scuffed where the traffic crosses them. The wear follows the hall: when the machine
+  grows, the hall and its lanes grow with it. It never repeats, also not in a hall of 60 m.
+- **Floor: Clean**: the spotless floor of before, for a showroom picture.
+
+Changing it builds the hall again (under a second). A used floor renders a little slower than a clean one: 1.15 to
+1.25 times as long for the test crane in each hall (measured on a 4-core test machine without a graphics card, 1280
+px, Preview). With the Fresing assets pack a hall whose floor comes from the pack keeps the pack's floor for both
+choices.
+
+The **warehouse**'s racks are made of a few different bays – boxes, wrapped loads, crates, bins, drums, stacks of
+empty pallets, fuller and emptier – put together so that no two bays next to each other are the same. The same
+project always gets the same warehouse.
 
 <a id="ocean-types"></a>
 #### Ocean types
@@ -5831,7 +5958,7 @@ file in your Sea presets folder ([Locations](#locations)), or in a company or de
 
 The **Surroundings maker** builds the place round your machine. Open it from the **Fresing** menu > **Surroundings
 maker…**: a window of its own, with the steps on the left and the floor seen from above on the right. Two tabs along
-its top: **Outdoor** (comes with a later update – today use [Background & surroundings](#surroundings)) and
+its top: **Outdoor** (the [ground round the machine](#outdoor-terrain)) and
 **Workshop**; **Simple** shows the main settings, **More** all of them.
 
 The Workshop's first step is **1 Floor plan**: a drawing of your hall lies on the floor under the machine, so you can
@@ -5862,6 +5989,73 @@ machine; the **Travel check** lists it as "floor plan" and leaves it out of a co
 
 A PDF needs the app's PDF reader (it comes with the installer); if it is missing, the step says so in one line – a
 picture or a DXF still works.
+
+<a id="outdoor-terrain"></a>
+### Surroundings maker, Outdoor: the ground round the machine
+
+<img src="img/maker_terrain.png" alt="The Surroundings maker's Outdoor tab: the steps on the left – Ground area, Shape, Ground, View – and the test crane on its level pad on the new ground">
+
+The **Outdoor** tab of the **Surroundings maker** (Fresing > **Surroundings maker…**) makes a piece of land round the
+machine: hills and hollows you shape with brushes, eight ground kinds you paint, and a map of it. The machine always
+stands level on a flat **pad** in the middle.
+
+1. **Ground area** – pick a **Size**: **Small** (120 x 120 m), **Medium** (250 x 250 m) or **Large** (500 x 500 m),
+   then press **Make terrain**. The title then says how large it is and how far apart its points are, for example
+   "256 x 256 m · 0.5 m". **More** lets you type the width and depth and pick the **Detail** – 0.25, 0.5, 1 or 2 m
+   between points; finer shows smaller shapes but needs more memory, and a very large ground only gets a warning,
+   never a refusal. **Grow…** adds ground on every side (what you made stays where it is); **Remove** takes the terrain
+   away (Ctrl+Z brings it back).
+2. **Shape** – see [the brushes](#terrain-brushes).
+3. **Ground** – see [the ground kinds](#terrain-paint).
+4. **View** – **3D**, **Map** (see [the map](#terrain-map)) or **Camera** (through the scene's camera, as the picture will show it).
+
+**The pad.** When the terrain is made, a flat concrete pad is laid under every model, reaching **Pad margin**
+(2 m) beyond it and blending back into your own ground over **Pad slope** (6 m) – both in **More**. Brushes never
+tilt the machine: next to the pad your ground blends into it. If you move the machine later, the tab says "The
+machine has moved off its pad": press **Fit the pad to the machine**.
+
+**Small projects.** The project keeps only what you did – the heights you made and the paint, about 1.5 MB for a
+250 m ground – and makes the ground's shape again when the project opens (about half a second). A project with a
+250 m terrain grows by about 3 MB, not 60 MB.
+
+Until the backgrounds learn to leave room for it (a later update), the flat ground of a background such as **Sky**
+can show through where you lowered the terrain below the machine's floor.
+
+<a id="terrain-brushes"></a>
+#### Shaping the ground: the brushes
+
+Pick a brush in **2 Shape** and drag over the ground in the window's view; each drag is one step for Ctrl+Z.
+
+- **Raise** and **Lower** lift or sink the ground under the brush; **Smooth** evens out bumps; **Flatten** makes it
+  level at the height where you first press (in **More**: **Typed height** flattens to a height you type).
+  **More** adds **Roughen** (small random bumps) and **Reset** (back to the machine's floor level).
+- **Size** is the brush's radius, **Strength** how much each touch changes. **More**: **Hardness** (0 = soft, fading to
+  its edge; 1 = full strength to its edge), **Spacing** and **Pen pressure** (a drawing pen pressing harder works
+  harder).
+- While you drag: hold **Ctrl** to do the opposite (Lower while Raise is picked), **Shift** to smooth; **[** and
+  **]** make the brush smaller or larger; the mouse wheel zooms the view. **Esc** or a right-click ends the brush.
+- **Hills…** covers the whole ground with soft hills: their height, how far apart they are, a seed for another
+  pattern, and how much room is kept flat round the machine.
+
+The same drag always gives the same ground – on any PC.
+
+<a id="terrain-paint"></a>
+#### Painting the ground kinds
+
+**3 Ground** shows eight swatches: **Grass**, **Gravel**, **Sand**, **Asphalt**, **Concrete**, **Rock**, **Mud** and
+**Snow**. Click one and drag over the ground to paint it; **Erase** takes paint off again (back to the first kind,
+grass). The paint's edge is a little ragged so it does not look stamped (**Ragged edge** in More). In **More** you can
+change what a swatch is (its **Kind**). The looks are plain for now – more realistic ground looks and photo grounds
+follow in later updates. Rain and snow from [Weather](#weather) show on the terrain too.
+
+<a id="terrain-map"></a>
+#### The map
+
+**View: Map** turns the window's view to look straight down and lays a map over the ground: each ground kind in its
+colour, hill shading, and a height line every 1 m (every 5 m a darker one). The map is only in the window – it never
+shows in a picture. **View: 3D** puts the view back as it was.
+
+<img src="img/maker_terrain_map.png" alt="View: Map – the ground from straight above in green, a patch painted with gravel beside the crane, and the crane's pad">
 
 <a id="light"></a>
 ### Light
@@ -8303,6 +8497,33 @@ Only one step is open at a time; the page opens the next one not done by itself 
 **Edit…** opens a gear again with its points and WLLs: 8 Lifting plan > Equipment lists the gear kept in this project
 under *Own lifting gear in this project*, each with **Edit…** (and **X** to remove it); a gear in your library you
 made this way has **Edit <name>…** when you pick it in the library list.
+
+<a id="own-gear-use"></a>
+#### Use it in a plan
+
+<img src="img/own_gear_use.jpg" alt="The invented yoke YK-3 hanging on an AT-40's hook with its own model, two legs from its lugs down to a 3 t box">
+
+<img src="img/own_gear_use_crop.jpg" alt="The same picture at 100 %: the yoke's lugs with the legs' shackles in their holes">
+
+Your own gear is used like the built-in gear:
+
+- **As the spreader of a load** (8 Lifting plan > Rigging > Spreader): the list starts with **In this project** (the gear
+  kept with Use once), then your library and the built-ins. A yoke or a special tool is offered here too.
+- **As a piece of a set** in the **Lifting gear** window: the gear strip starts with **In this project**; your library's
+  gear is under *My items*. A set that names your gear finds it in this project first, then in your library, then
+  among the built-ins.
+- **Hang on the hook** hangs it with **its own model** – not the grey boxes of a built-in spreader – its load points
+  under the legs. It moves with the hook, like the boxes did. A gear saved without a model still shows the boxes.
+- **Checked with its own numbers.** Rigging and the printed plan get a row **Own gear**: its name, the **position** in
+  use (an adjustable spreader), its **WLL** in that position and its **top sling angle limit**. Hang on the hook works
+  out what each of its load points really carries – an off-centre load hangs more on one side – and **refuses** the
+  hang in plain words when the load is over the gear's WLL, a load point carries more than its own WLL, or the top
+  slings stand flatter than the limit (*Use longer top slings*). The position a plain Spreader row uses is the one you
+  kept the gear with: change it with **Edit…**.
+- **A newer one in your library.** When you saved a changed gear of the same name in your library, its row under
+  Equipment (and its node in the Lifting gear window) says *A newer <name> is in your library* with **Use the new one**:
+  one click takes the library's numbers and model into this project; **Ctrl+Z** puts the old one back. Nothing changes
+  by itself – not when the project opens, not when the library changes. Hang the loads that use it again afterwards.
 
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
