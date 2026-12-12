@@ -84,8 +84,9 @@ def _pa(pressure: float) -> str:
 
 def _xy(x: float, y: float) -> str:
     """A point "(1.20, −0.40) m": both numbers in the Distances unit, its word once."""
-    word = units.current().unit("distance").word
-    return f"({ut.number(x, 'distance', 2)}, {ut.number(y, 'distance', 2)}) {word}"
+    ch = units.current()
+    sep = "; " if ch.sign == "," else ", "                  # "(1,20; −0,40) m": the comma is the decimal sign
+    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)}) {ch.unit('distance').word}"
 
 
 def _pct(use: float | None) -> str:
