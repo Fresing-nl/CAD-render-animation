@@ -38,7 +38,8 @@ FROZEN_ALLOWED = [
     "fresing.about", "fresing.about_open", "fresing.asset_use_photo", "fresing.blender_editors",
     "fresing.blender_key", "fresing.camera_activate", "fresing.camera_add", "fresing.click_pick",
     "fresing.client_locked", "fresing.client_unlock", "fresing.ctx_hide", "fresing.ctx_only", "fresing.ctx_show_all",
-    "fresing.ctx_tree", "fresing.ctx_zoom", "fresing.cv_hide_key", "fresing.email_clip", "fresing.gear_window",
+    "fresing.ctx_tree", "fresing.ctx_zoom", "fresing.cv_hide_key", "fresing.email_clip", "fresing.find_in_all",
+    "fresing.find_in_go", "fresing.gear_window",
     "fresing.gear_window_close", "fresing.gpu_how", "fresing.gpu_notice", "fresing.gpu_use_card",
     "fresing.gpu_windows_page", "fresing.import_mesh", "fresing.import_row_look", "fresing.import_row_look_clear",
     "fresing.import_row_pick", "fresing.import_settings", "fresing.import_step", "fresing.key_last_render",
@@ -62,7 +63,7 @@ FROZEN_ALLOWED = [
 ]
 FROZEN_WINDOWS = [
     "fresing.about", "fresing.add_from_project", "fresing.assets_use_new", "fresing.backups_window",
-    "fresing.demo_make", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
+    "fresing.demo_make", "fresing.find_in_all", "fresing.gcode_go_line", "fresing.gcode_report", "fresing.gear_save", "fresing.group_add",
     "fresing.import_settings", "fresing.job_card", "fresing.lead_edit", "fresing.lead_keep_open",
     "fresing.learn_lessons", "fresing.learn_window", "fresing.library_add", "fresing.lifting_box",
     "fresing.lifting_make", "fresing.mat_from_blender", "fresing.mat_save", "fresing.pc_check",
@@ -132,7 +133,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (103, 45, 23)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (105, 46, 23)          # task 0658: + find_in_go, find_in_all (a window)
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

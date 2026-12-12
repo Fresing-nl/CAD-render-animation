@@ -126,9 +126,14 @@ fn(id="help.blender_keys", order=2850, common=True, task_ws=('essentials', 'sale
    guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.300",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.right_click", order=2860, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Right-click menu", title="Right-click on a part: a short Fresing menu "
-   "(zoom to it, show in the tree, hide, show only, label here, add joint here)", family="help",
+   "(find it in the lists, zoom to it, hide, show only, label here, add joint here)", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_menu", guide="keys-and-right-click", tour=("keys",),
-   pccheck=("app.keys",), since="0.2.202", changed="0.2.286")
+   pccheck=("app.keys",), since="0.2.202", changed="0.2.472")
+fn(id="view.find_in", order=2865, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Find in", title="Right-click a part > Find in: every "
+   "place the app knows it – Structure, its paint group, painted faces, the joints that move or carry it, and every "
+   "list (welds, hoses, cables, labels, steps …); one click picks its row and shows its parts", family="help",
+   panel="VIEW3D_HT_header", button="fresing.find_in_go", guide="find-in", tour=("find_in",),
+   pccheck=("view.find_in",), since="0.2.472")          # task 0658 (Stress line: stress.find_in)
 fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Keys", title="Keys: every key of the app in one list – moving the view, "
    "selecting, Fresing's own, Blender's –, search, change Fresing's own keys (kept over a restart), a printable key "
    "sheet; Fresing > Keys…", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",

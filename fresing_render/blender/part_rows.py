@@ -598,3 +598,322 @@ def owners(scene) -> list:
         if ps is not None and len(ps.actions):
             walk(ps, 0)
     return [(r, o) for o in found for r in ROWS if r.owner == o.bl_rna.identifier]
+
+
+# ---------------------------------------------------------------------------
+# task 0658: the other way round – every row a part is in ("Find in" on the right-click menu)
+# ---------------------------------------------------------------------------
+
+PLACE_PASSES = [0]        # + 1 per ``places_of`` (one pass over the lists' rows, never over every part)
+
+
+class _Part:
+    """What the rows are compared with: the part, everything above it (Blender's parents and the CAD parents – a row
+    that holds a sub-assembly holds its parts), their IDs, its groups and the joints and mechanisms that move it."""
+
+    def __init__(self, scene, ob, face: int = -1):
+        from . import faces, merged
+        self.ob = ob
+        chain, x = [], ob
+        while x is not None and x not in chain:
+            chain.append(x)
+            x = x.parent
+        cad = build.logical_parent(ob)
+        while cad is not None and cad not in chain:
+            chain.append(cad)
+            cad = build.logical_parent(cad)
+        self.chain = chain
+        self.names = {o.name for o in chain}
+        self.uids = {o.get(build.PROP_UID, o.name) for o in chain if o.get(build.PROP_KIND) in build.MODEL_KINDS}
+        self.name = ob.get(build.PROP_NAME, ob.name)
+        # a merged object: the member under the click (its own name, ID, group)
+        self.member = None
+        if merged.is_merged(ob) and face >= 0 and ob.data is not None and face < len(ob.data.polygons):
+            sets = merged._sets_of(ob.data)
+            k = int(sets[face]) - 1 if face < len(sets) else -1
+            st = faces.get_sets(ob.data)
+            if 0 <= k < len(st) and st[k].get("member") is not None:
+                recs = merged.members_of(ob)
+                m = st[k]["member"]
+                if 0 <= m < len(recs):
+                    now = faces.groups_on(ob)
+                    own = next((now[i] for i, s in enumerate(st) if s.get("kind") == merged.KIND
+                                and s.get("member") == m and i < len(now)), "")
+                    self.member = merged.Member(ob, m, recs[m], own)
+                    self.name = recs[m].get("name", self.name)
+                    if recs[m].get("uid"):
+                        self.uids.add(recs[m]["uid"])
+        g = self.member.group if self.member is not None else ob.get(build.PROP_GROUP, "")
+        self.group = g or ""
+        self.face_groups = self._face_groups(ob)
+        self.groups = {self.group, *self.face_groups} - {""}
+        # joints: the first joint motion above the part moves it, the ones further up carry it
+        s = scene.fresing
+        by_motion = {j.motion.name: j.name for j in s.joints if j.motion is not None}
+        self.joints: dict = {}
+        x = ob.parent
+        while x is not None:
+            jn = by_motion.get(x.name)
+            if jn is not None and jn not in self.joints:
+                from ..core.find_in import CARRIES, MOVES
+                self.joints[jn] = CARRIES if self.joints else MOVES
+            x = x.parent
+
+    def _face_groups(self, ob) -> dict:
+        """{group: [face set numbers]} of the faces of this copy painted in another group than the part's own (a
+        merged object: those of the member under the click)."""
+        from . import faces, merged
+        if ob.type != "MESH" or ob.data is None or not faces.has_sets(ob):
+            return {}
+        sets = faces.get_sets(ob.data)
+        now = faces.groups_on(ob)
+        own = self.group
+        out: dict = {}
+        whole = merged.is_merged(ob) and self.member is None    # a merged object, no member known: every member's
+        for k, st in enumerate(sets):                           # group other than the object's own is "its faces"
+            if k >= len(now) or (st.get("kind") == merged.KIND and not whole):
+                continue
+            if self.member is not None and st.get("member") not in (None, self.member.k):
+                continue
+            g = now[k]
+            if g == faces.SAME_AS_PART or not g or g == own or not st.get("faces"):
+                continue
+            out.setdefault(g, []).append(k)
+        return out
+
+    def faces_in(self, ob, sets) -> int:
+        from . import faces
+        st = faces.get_sets(ob.data)
+        return sum(len(st[k].get("faces") or ()) for k in sets if k < len(st))
+
+    def holds(self, *obs) -> bool:
+        """One of ``obs`` is the part or a sub-assembly above it."""
+        for o in obs:
+            o = _alive(o)
+            if o is not None and o.name in self.names:
+                return True
+        return False
+
+    def joint_how(self, names) -> str:
+        """MOVES / CARRIES when one of the joints ``names`` moves the part, else ''."""
+        hows = [self.joints[n] for n in names if n in self.joints]
+        if not hows:
+            return ""
+        from ..core.find_in import MOVES
+        return MOVES if MOVES in hows else hows[0]
+
+
+def _rule_of(scene, P: _Part) -> int:
+    """The sorting rule that caught this part (-1: none, or put in its group by hand) – the one part classified,
+    as ``rule_parts`` does for all of them."""
+    from ..core import rules as R
+    from . import logic, merged
+    target = P.member if P.member is not None else P.ob
+    if target.get("fr_group_manual"):
+        return -1
+    rules = logic.rules_from_scene(scene.fresing)
+    if not rules:
+        return -1
+    f = merged.facts(target) if P.member is not None else logic.facts_for_object(target, {})
+    return R.classify_one(f, rules)[1]
+
+
+def places_of(scene, ob, face: int = -1) -> list:
+    """Every row of every list that holds the part ``ob`` (``core.find_in.Place``s, not yet sorted): its paint group,
+    the groups its painted faces use, the joints and mechanisms that move it, and the rows of ``ROWS`` and the
+    animations' steps. ``face``: the polygon under the click (a merged object's member). One pass over the lists'
+    rows – a few hundred – and the part's own parents; never a pass over every part (the group index is not used)."""
+    from ..core import find_in as F
+    PLACE_PASSES[0] += 1
+    s = scene.fresing
+    P = _Part(scene, ob, face)
+    out: list = []
+
+    def add(section, path, label, **kw):
+        key = path[-1][0]
+        out.append(F.Place(section, key, tuple(path), str(label), part=ob.name, **kw))
+
+    # paint group and painted faces
+    gi = {g.name: i for i, g in enumerate(s.groups)}
+    if P.group in gi:
+        add("group", [("groups", gi[P.group])], P.group)
+    for g, sets in P.face_groups.items():
+        if g in gi:
+            add("faces", [("groups", gi[g])], g, faces=P.faces_in(ob, sets), sets=tuple(sets))
+    # joints and mechanisms
+    for i, j in enumerate(s.joints):
+        how = P.joints.get(j.name)
+        if how:
+            add("joints", [("joints", i)], j.name, how=how)
+    from . import linkages
+    for i, m in enumerate(s.mechanisms):
+        try:
+            if P.holds(*linkages.all_link_objs(m)):
+                add("joints", [("mechanisms", i)], m.name, how=F.MOVES)
+        except (AttributeError, ReferenceError):
+            pass
+    for path, label in _list_rows(scene, P):
+        add("lists", path, label)
+    return out
+
+
+def _list_rows(scene, P: _Part):
+    """[(path, label)] of the rows of ``ROWS``'s lists (and the animations' steps) that hold the part."""
+    s = scene.fresing
+    L = BY_KEY
+    found = []
+
+    def hit(path, item, i, key=None):
+        key = key or path[-1][0]
+        lab = L[key].label(item, i) if key in L else _label(item, i)
+        words = str(getattr(item, "text", "") or "").replace("\\n", " ").strip()
+        if key == "callouts" and words:              # a label's own words ("Row 3" says nothing in a menu)
+            lab = words
+        found.append((path, lab))
+
+    def each(coll):
+        for i, it in enumerate(coll):
+            yield i, it
+
+    # sorting rules and search results
+    r = _rule_of(scene, P)
+    if 0 <= r < len(s.rules):
+        hit([("rules", r)], s.rules[r], r)
+    for i, it in each(s.found):
+        if it.part_name == P.name:
+            hit([("found", i)], it, i)
+    # welds
+    welds = getattr(scene, "fresing_welds", None)
+    if welds is not None:
+        for i, it in each(welds.items):
+            if P.holds(it.part_a, it.part_b):
+                hit([("welds", i)], it, i)
+    # cylinders
+    from . import cylinders
+    for i, it in each(s.cylinders):
+        if P.holds(*cylinders.members(it)):
+            hit([("cylinders", i)], it, i)
+    # lead motions: the first row that moves the part (else the lead motion itself)
+    from . import lead_motions
+    for i, lm in each(s.lead_motions):
+        try:
+            names = lead_motions.leaf_joints(scene, lm)
+        except Exception:  # noqa: BLE001 - a broken lead motion names no joint
+            names = []
+        if not P.joint_how(names):
+            continue
+        row = next((k for k, rw in enumerate(lm.rows) if rw.kind != "LEAD" and rw.joint in P.joints), None)
+        if row is not None:
+            found.append(([("lead", i), ("lead_rows", row)], f"{lm.name}{_SEP}{lm.rows[row].joint}"))
+        else:
+            hit([("lead", i)], lm, i)
+    # the animations' steps
+    names = {}
+    for i, a in each(s.animations):
+        for k, b in each(a.blocks):
+            if _step_holds(scene, b, P, names):
+                found.append(([("animations", i), ("steps", k)], f"{a.name}{_SEP}{_label(b, k)}"))
+    # hoses, cables, drums, tracks, way covers
+    from . import flex, tracks, waycover
+    for i, it in each(s.flex):
+        if P.holds(*flex.parts_of(scene, it)):
+            hit([("flex", i)], it, i)
+    for i, cb in each(s.cables):
+        if P.holds(cb.part):
+            hit([("cables", i)], cb, i)
+        for k, c in each(cb.contacts):
+            car = c.carrier if c.carrier is not None and c.carrier.get(build.PROP_KIND) in build.MODEL_KINDS else None
+            if P.holds(c.part, car):
+                found.append(([("cables", i), ("contacts", k)], f"{_label(cb, i)}{_SEP}{_label(c, k)}"))
+        for k, rd in each(cb.riders):
+            if P.holds(*(p.part for p in rd.parts)):
+                found.append(([("cables", i), ("riders", k)], f"{_label(cb, i)}{_SEP}{_label(rd, k)}"))
+    for i, sp in each(s.spools):
+        if P.holds(sp.part, sp.coil):
+            hit([("spools", i)], sp, i)
+        for k, f in each(sp.followers):
+            if f.joint in P.joints:
+                found.append(([("spools", i), ("followers", k)], f"{_label(sp, i)}{_SEP}{f.joint}"))
+    tags = {(o.get(tracks.TAG), o.get(tracks.ROLE)) for o in P.chain}
+    for i, tr in each(s.tracks):
+        if (tracks.key_of(tr), "link") in tags or (tracks.key_of(tr), "rider") in tags:
+            hit([("tracks", i)], tr, i)
+        for k, w in each(tr.wheels):
+            if P.holds(w.part):
+                found.append(([("tracks", i), ("wheels", k)], f"{_label(tr, i)}{_SEP}{_label(w, k)}"))
+    for i, wc in each(s.waycovers):
+        for k, sec in each(wc.sections):
+            if P.holds(*waycover.parts_of(scene, sec)):
+                found.append(([("waycovers", i), ("sections", k)], f"{_label(wc, i)}{_SEP}{_label(sec, k)}"))
+    # cut-aways
+    for i, cut in each(s.cuts):
+        if any((t.kind == "GROUP" and t.name in P.groups) or (t.kind != "GROUP" and P.holds(t.obj))
+               for t in cut.targets):
+            hit([("cuts", i)], cut, i)
+    # lifting
+    lift = s.lifting
+    for i, cr in each(lift.cranes):
+        if P.holds(cr.root):
+            hit([("cranes", i)], cr, i)
+    for i, ld in each(lift.loads):
+        if (ld.kind == "BOX" and P.holds(ld.box)) or (ld.kind != "BOX" and P.holds(*(rr.obj for rr in ld.parts))):
+            hit([("loads", i)], ld, i)
+        for k, pt in each(ld.points):
+            if P.holds(pt.obj):
+                found.append(([("loads", i), ("points", k)], f"{_label(ld, i)}{_SEP}{_label(pt, k)}"))
+    # visibility sets, the vessel's still parts and thrusters
+    for i, vs in each(s.visibility_sets):
+        if any(u.uid in P.uids for u in vs.hidden):
+            hit([("visibility", i)], vs, i)
+    for i, st in each(s.vessel.still):
+        if st.uid in P.uids:
+            hit([("still", i)], st, i)
+    for i, th in each(s.vessel_work.thrusters):
+        if th.joint in P.joints:
+            hit([("thrusters", i)], th, i)
+    # labels, trail lines, milling bits, CNC tools, pockets, coolant nozzles
+    for key, coll, attr in (("callouts", s.callouts, "part"), ("trails", s.trails, "part"),
+                            ("bits", s.milling.bits, "obj"), ("tools", s.cnc.tools, "obj"),
+                            ("pockets", s.cnc.pockets, "obj"), ("nozzles", s.coolant.nozzles, "obj")):
+        for i, it in each(coll):
+            if P.holds(getattr(it, attr, None)):
+                hit([(key, i)], it, i)
+    # people's actions (the few people with something to do)
+    from . import people
+    for person in people.acting(scene):
+        for k, a in each(person.fresing_person.actions):
+            if P.holds(a.target_object, a.item):
+                found.append(([("person:" + person.name, 0), ("actions", k)],
+                              f"{person.name}{_SEP}{_label(a, k)}"))
+    return found
+
+
+_SEP = " › "
+
+
+def _step_holds(scene, b, P: _Part, cache: dict) -> bool:
+    """Does the animation step ``b`` move / show / hide the part? (task 0476b's ``_step`` read the other way)"""
+    k = b.kind
+    s = scene.fresing
+    if k in ("JOINT", "MOTOR"):
+        return b.joint in P.joints
+    if k == "CYLINDER":
+        c = s.cylinders.get(b.cylinder)
+        from . import cylinders
+        return c is not None and P.holds(*cylinders.members(c))
+    if k == "MECHANISM":
+        from . import linkages
+        m = s.mechanisms.get(b.mechanism)
+        return m is not None and P.holds(*linkages.all_link_objs(m))
+    if k == "LEAD":
+        if b.lead not in cache:
+            from . import lead_motions
+            lm = s.lead_motions.get(b.lead)
+            try:
+                cache[b.lead] = lead_motions.leaf_joints(scene, lm) if lm is not None else []
+            except Exception:  # noqa: BLE001
+                cache[b.lead] = []
+        return bool(P.joint_how(cache[b.lead]))
+    if k in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
+        return bool(b.target_uid) and b.target_uid in P.uids
+    return False

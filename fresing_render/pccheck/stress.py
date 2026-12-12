@@ -1435,6 +1435,65 @@ def stress_part_show(ctx):
             f"{worst_redraw:.2f} ms per redraw{'; ' + ', '.join(sorted(notes)) if notes else ''}")
 
 
+@stress_line("stress.find_in", "Stress model: right-click Find in opens at once", 5, 15,
+             requires=("stress.build",), since="0.2.472",
+             what="Right-click Find in on three parts of the big model – a part the slew joint moves, a bolt of the "
+                  "biggest group and a part deep in a sub-assembly: the time from the right-click until its lines are "
+                  "worked out (paint group, sorting rule, joints, every list), first and again",
+             shows="That the Find in sub-menu opens at once on a model of thousands of parts, and that a right-click "
+                   "never passes over every part",
+             not_shown="Blender's own drawing of the menu")
+def stress_find_in(ctx):
+    from ..blender import build, context_menu, find_in as FI, part_rows as PR
+    from ..core import find_in as F
+    scene = ctx.scene_of("stress.import_normal")
+    j = _joint(scene, ": Slew")
+    motion = j.motion
+    moved = next((o for o in scene.objects if o.type == "MESH" and o.parent is not None
+                  and any(p is motion for p in _parents(o))), None)
+    _check(moved is not None, "the slew joint moves no part")
+    by_group = {}
+    deepest, depth = None, -1
+    for ob in scene.objects:
+        if ob.type != "MESH":
+            continue
+        g = ob.get(build.PROP_GROUP)
+        if g:
+            by_group.setdefault(g, []).append(ob)
+        d = len(_parents(ob))
+        if d > depth:
+            deepest, depth = ob, d
+    bolt = max(by_group.values(), key=len)[0] if by_group else deepest
+    scans = PR.GROUP_SCANS[0]
+    worst, notes = 0.0, []
+    for what, ob in (("moved part", moved), ("bolt", bolt), ("deep part", deepest)):
+        times = []
+        for _ in range(2):
+            context_menu.OPENED[0] += 1                 # a new right-click each time: nothing kept
+            t0 = time.perf_counter()
+            got = FI.places(scene, ob)
+            times.append((time.perf_counter() - t0) * 1000.0)
+        ctx.metric(f"{what}: first", times[0], "ms")
+        ctx.metric(f"{what}: again", times[1], "ms")
+        worst = max(worst, times[1])
+        notes.append(f"{what} {len(got)} lines")
+        if ob is moved:
+            _check(any(p.key == "joints" and p.how == F.MOVES for p in got),
+                   f"Find in of {ob.name} does not name the joint that moves it")
+    _check(PR.GROUP_SCANS[0] == scans, "a right-click passed over every part (the group index was rebuilt)")
+    _check(worst < 1000.0, f"Find in took {worst:.0f} ms to work out its lines")
+    ctx.metric("parts", sum(1 for o in scene.objects if o.type == "MESH"), "")
+    return f"{', '.join(notes)}; the slowest {worst:.1f} ms"
+
+
+def _parents(ob) -> list:
+    out, p = [], ob.parent
+    while p is not None:
+        out.append(p)
+        p = p.parent
+    return out
+
+
 @stress_line("stress.clash", "Stress model: clash check of the animation", 40, 80, requires=("stress.build",),
              what="Check for clashes on the 10 s animation: the crane slews over the roof, the hook goes down, the "
                   "doors open",

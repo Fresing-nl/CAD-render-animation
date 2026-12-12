@@ -1197,10 +1197,10 @@ Fresing > Show all of Blender gives you Blender's keys"*:
 **Right-click on a part** in the 3D view: the part becomes the selected one (as a left click makes it – with the pick
 mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
 
-<img src="img/view_right_click.png" alt="A right-click on the boom: Zoom to it, Show in 2 Structure, Hide, Show only this, Add a label here, Add joint here, Unlock so it can move, Move / turn, Copy, Remove">
+<img src="img/view_right_click.png" alt="A right-click on the boom: Find in, Zoom to it, Hide, Show only this, Add a label here, Add joint here, Unlock so it can move, Move / turn, Copy, Remove">
 
+- **Find in ›** – every place the app knows this part, one click to its row ([Find in](#find-in), below).
 - **Zoom to it** – the view fills with that part (the camera does not move).
-- **Show in 2 Structure** – the side panel opens 2 Structure at the part's row.
 - **Hide**, **Show only this** – as the buttons in 2 Structure; **Show all** appears when something is hidden.
 - **Add a label here** – a label that points at the spot you right-clicked; type its words in 6 Animation > Labels.
 - **Add joint here…** – Add joint starts with this part: click its pivot (a hole, a shaft or a flat face) next.
@@ -1212,9 +1212,32 @@ mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
 - **Remove…** – the window that lists what goes with it ([Remove](#remove-model)).
 
 **Right-click on empty space:** **Zoom to all** and **Show all** (and **Paste** once something was copied: the copy goes
-beside the original). In the **Client view** the menu has only Zoom, Show in
-2 Structure, Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
+beside the original). In the **Client view** the menu has only Zoom, Find in (when a list it shows holds the part), Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
 the project stay as they are, and leaving the Client view shows those parts again.
+
+<a id="find-in"></a>
+#### Find in – where is this part used?
+
+Point at **Find in ›** in the right-click menu: a short list opens beside it with every place the app knows the part,
+in sections:
+
+<img src="img/view_find_in.png" alt="Find in on the crane's boom: Structure, its paint group, the joint that moves it, a sorting rule and an animation step">
+
+- **Structure** – its row in 2 Structure, and the sub-assemblies above it (*… › BOOM.ASM › BOOM*).
+- **Paint group** – the group that paints it in 3 Looks.
+- **Painted faces** – the face groups painted on some of its faces (*4 faces · Red*); a click picks that group and the
+  view shows only those faces.
+- **Joints** – the joint that moves it (*Boom – moves it*) and the joints further up that carry it (*Slew – carries
+  it*); mechanisms too.
+- **Other lists** – every other list it is in, with the list's name first: *Welds · W12*, *Hoses · Hose 1*, *Labels ·
+  Boom tip*, *Steps · Boom up › Turn* …
+
+A click on a line opens its panel in the side panel (and the panel or fold above it), picks the row and shows the row's
+parts in the view, as a click on the row itself does; the status bar says where it went (*"Boom: picked in 4 Motion ›
+Joints"*). A part in more than 12 places shows the first 11 and **All n places…**, which opens a small window with
+every place and a filter box. A list the workspace hides is greyed: its tooltip says *"In <panel> – not in this
+workspace"*. In the **Client view** Find in lists only what the Client view shows. A part that is in no list says
+**Not in any list**.
 
 **Blender's keys and menu back:** **Fresing > Show all of Blender** (or Workspace > Full access) gives every key but
 F12, Ctrl+F12 and Alt+M and Blender's own right-click menu back at once; **Back to the Fresing window** takes them away again. If you moved one of

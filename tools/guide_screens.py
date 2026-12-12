@@ -1064,6 +1064,55 @@ elif MODE == "window":
         return 1.0
 
     @step
+    def w_find_in():
+        """Task 0658: right-click on the boom, then its Find in sub-menu on its own (view_find_in.png)."""
+        from bpy_extras import view3d_utils
+        from mathutils import Vector
+        win, area, region, sb = areas()
+        _QUIET["before_fi"] = grab_screen()
+        b = ob("BOOM")
+        box = [b.matrix_world @ Vector(c) for c in b.bound_box]
+        co = view3d_utils.location_3d_to_region_2d(region, region.data, sum(box, Vector()) / 8)
+        x, y = int(region.x + co.x), int(region.y + co.y)
+        _QUIET["fi_xy"] = (x, y)
+        cm = mod("blender.context_menu")
+        cm.OPENED[0] += 1
+        with override():
+            cm.pick(bpy.context, (b, None, b.matrix_world.translation, None))   # as a right-click on the boom
+        return 0.3
+
+    @step
+    def w_find_in_menu():
+        win, area, region, sb = areas()
+        x, y = _QUIET["fi_xy"]
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+        with override():
+            bpy.ops.wm.call_menu(name="FRESING_MT_find_in")
+        return 0.3                                    # before a tooltip shows
+
+    @step
+    def w_shot_find_in():
+        import numpy as np
+        im = grab_screen()
+        diff = np.abs(im.astype(int) - _QUIET["before_fi"].astype(int)).max(axis=2) > 40
+        h, w = im.shape[:2]
+        win, area, region, sb = areas()
+        keep = np.zeros_like(diff)
+        top = win.height - (region.y + region.height)
+        keep[top + 90:top + region.height - 20, region.x + 20:region.x + region.width - 20] = True
+        diff &= keep
+        rows, cols = np.nonzero(diff.any(axis=1))[0], np.nonzero(diff.any(axis=0))[0]
+        if len(rows) and len(cols):
+            pad = 30
+            save_png(im[max(0, rows[0] - pad):min(h, rows[-1] + pad), max(0, cols[0] - pad):min(w, cols[-1] + pad)],
+                     "view_find_in")
+        else:
+            log("no Find in menu found on the screen")
+        win.event_simulate(type="ESC", value="PRESS", x=area.x + 30, y=area.y + 30)
+        win.event_simulate(type="ESC", value="RELEASE", x=area.x + 30, y=area.y + 30)
+        return 1.0
+
+    @step
     def w_joints():
         sc = bpy.context.scene
         sc.fresing.show_joints = True

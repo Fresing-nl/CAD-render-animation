@@ -1632,3 +1632,50 @@ def maker_plan(ctx):
     info = render.render_still(scene, s, "draft", filepath=path)
     ctx.picture(path, "maker_plan", "Floor plan under the test mill (processor, draft)", model_check=False)
     return (f"{note}; PDF page in {got['PDF']:.2f} s, DXF in {got['DXF']:.2f} s; render {info['seconds']} s")
+
+
+@line("view.find_in", "Right-click Find in: every place a part is, one click to its row", "0.2.472",
+      what="On the test crane the boom (on a joint, in a paint group and in a visibility set) right-clicked: "
+           "its Find in lists Structure, its paint group, the joint that moves it and Visibility sets; a click "
+           "on the joint's line picks it in 4 Motion > Joints and shows its parts; the places are worked out once per "
+           "right-click, never with a pass over every part", order=575)
+def find_in(ctx):
+    import time
+
+    import bpy
+
+    from ...blender import context_menu, find_in as FI, joint_show, part_rows as PR
+    from ...core import find_in as F
+    was = PR.ACTIVE[0]
+    PR.ACTIVE[0] = True
+    try:
+        scene = ctx.fresh(CRANE_A)
+        s = scene.fresing
+        j = _boom_joint(scene)
+        boom = _ob(scene, "BOOM")
+        vs = s.visibility_sets.add()
+        vs.name = "PC check"
+        vs.hidden.add().uid = boom.get("fr_uid", boom.name)
+        scans = PR.GROUP_SCANS[0]
+        context_menu.OPENED[0] += 1
+        t0 = time.perf_counter()
+        got = FI.places(scene, boom)
+        first_ms = (time.perf_counter() - t0) * 1000.0
+        keys = {p.key for p in got}
+        for want in ("tree", "groups", "joints", "visibility"):
+            _check(want in keys, f"Find in of {boom.name} has no {F.LISTS[want].title if want in F.LISTS else want} "
+                                 f"line ({', '.join(F.line(p) for p in got)})")
+        _check(PR.GROUP_SCANS[0] == scans, "a right-click passed over every part (the group index was rebuilt)")
+        jp = next(p for p in got if p.key == "joints")
+        _check(jp.how == F.MOVES and jp.label == j.name,
+               f"the joint line reads {F.line(jp)!r}, not '{j.name} – moves it'")
+        ok, text = FI.go(bpy.context, jp.path, part=jp.part)
+        _check(ok, f"the jump did not work: {text}")
+        _check(s.joints[s.joints_index].name == j.name, "4 Motion > Joints did not pick the boom's joint")
+        a = joint_show.active()
+        _check(boom.name in list(a.get("main", ())) + list(a.get("riders", ())),
+               "the joint's parts are not shown in the view")
+    finally:
+        PR.ACTIVE[0] = was
+    ctx.metric("places worked out", first_ms, "ms")
+    return f"{len(got)} places for {boom.name} in {first_ms:.1f} ms; the joint line picked '{j.name}'"

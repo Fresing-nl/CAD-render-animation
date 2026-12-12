@@ -1656,13 +1656,52 @@ def _check_keys(scene):
 stop("keys", OUT, HUB_SET, "Keys and the right-click menu",
      "Click the boom, then press Delete, X, Shift+D or Ctrl+J: nothing happens to the crane, and the status bar at the "
      "bottom says \"That is a Blender key – Fresing > Show all of Blender gives you Blender's keys\". H still hides the "
-     "boom, Alt+H shows it again. Right-click on the boom: a short menu – Zoom to it, Show in 2 Structure, Hide, Show "
-     "only this, Add a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). "
+     "boom, Alt+H shows it again. Right-click on the boom: a short menu – Find in, Zoom to it, Hide, Show only this, Add "
+     "a label here, Add joint here… – try Zoom to it and Show only this (Show all brings the crane back). "
      "Right-click on empty space: Zoom to all, Show all. F12 renders a picture with the app (as Render image). Fresing > "
      "Show all of Blender: Delete deletes again and the right-click shows Blender's own menu; Back to the Fresing "
      "window takes them away again.",
-     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", shot="Tour view",
-     check=_check_keys, auto=lambda ctx, scene, st: "", order=1600)
+     where="The 3D view (keys and right-click); Fresing > Show all of Blender", since="0.2.202", changed="0.2.472",
+     shot="Tour view", check=_check_keys, auto=lambda ctx, scene, st: "", order=1600)
+
+
+def _check_find_in(scene):
+    """Task 0658: right-click on the boom > Find in lists Structure, its paint group and the joint that moves it; the
+    joint's line picks "Boom" in 4 Motion > Joints (put back afterwards)."""
+    import bpy
+
+    from ...core import find_in as F
+    from .. import context_menu, find_in, joint_show, part_rows
+    boom = next((o for o in scene.objects if o.get("fr_name") == "BOOM"), None)
+    _check(boom is not None, "the boom is missing")
+    scans = part_rows.GROUP_SCANS[0]
+    context_menu.OPENED[0] += 1
+    got = find_in.places(scene, boom)
+    lines = [F.line(p) for p in got]
+    keys = {p.key for p in got}
+    _check("tree" in keys and "groups" in keys, f"Find in of the boom lacks Structure or its paint group: {lines}")
+    jp = next((p for p in got if p.key == "joints" and p.label == "Boom"), None)
+    _check(jp is not None and jp.how == F.MOVES, f"Find in of the boom does not say 'Boom – moves it': {lines}")
+    _check(part_rows.GROUP_SCANS[0] == scans, "the right-click passed over every part")
+    s = scene.fresing
+    was = s.joints_index
+    try:
+        ok, text = find_in.go(bpy.context, jp.path, part=jp.part)
+        _check(ok and s.joints[s.joints_index].name == "Boom", f"the joint's line did not pick Boom: {text}")
+    finally:
+        joint_show.clear()
+        s.joints_index = was
+    return f"{len(got)} places ({', '.join(sorted(keys))}); the joint's line picks Boom"
+
+
+stop("find_in", OUT, HUB_SET, "Right-click > Find in",
+     "Right-click on the boom: the first line under its name is Find in ›. Point at it: a short list shows every place "
+     "the app knows the boom – Structure (its sub-assembly and the boom itself), its paint group, Joints (\"Boom – "
+     "moves it\"), the animation steps, labels and lead motions it is in. Click \"Boom – moves it\": the side panel "
+     "opens 4 Motion > Joints with Boom picked and the boom tinted in the view. Click its paint group: 3 Looks opens "
+     "with that group picked. Right-click on empty space: no Find in.",
+     where="The 3D view: right-click on a part > Find in", since="0.2.472", shot="Tour view",
+     check=_check_find_in, auto=lambda ctx, scene, st: "", order=1605)
 
 
 def _check_click_pick(scene):
