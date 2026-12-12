@@ -28,7 +28,6 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | gravel, grass, sand, asphalt, mud, ground texture, paint the ground | #terrain-paint |
 | contour lines, height lines, top view map | #terrain-map |
 | resolution, 4k, hd, full hd, pixels, picture size | #image-size |
-| tandem lift, tandem, two cranes, three cranes, dual crane lift, crane sheet | #lifting-multi-sheets |
 | spin, spinning, rotate, 360, all round, turn around | #turntable |
 | movie, film, clip, mp4, recording | #animation, #product-video |
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |

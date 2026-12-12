@@ -8894,7 +8894,7 @@ seen from above and from the side, one per joint (a boom section, the counterwei
 <img src="img/lifting_plan_dxf.png" alt="The plan view's DXF of the same step opened in LibreCAD, its layers listed">
 
 <a id="lifting-multi-sheets"></a>
-#### Multi-crane lift: plan sheets
+#### Multi-crane lift (tandem lift): plan sheets
 
 For a load in a **multi-crane lift** (two or three cranes on one slider, Lead motions), the same two buttons make the
 plan of the whole lift. Choose the load in 3 Lifting > Loads; the panel then says "Multi-crane lift “<name>”: one sheet
