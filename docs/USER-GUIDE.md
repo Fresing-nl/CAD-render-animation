@@ -715,6 +715,16 @@ sizes, places, the camera) follow your unit of sizes (millimetres, or inches wit
 - **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
   the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
 
+<a id="units-organisation"></a>
+**Your company's units.** A company or department can bring its own unit presets in its [set-up file](#locations)
+(e.g. "US site" – imperial, kip). They show in **Fresing > Units ▸** and on the tab under their badge (**Company** or
+**Department**) with a lock: use one as it is, or press **Copy to mine** (the copy icon) to get your own "<name> (copy)"
+that you can change and save. The set-up file can also name a **standard**: as long as you have not chosen yourself,
+you use it (a department's standard before the company's), and a new project's **Units for outputs** start on it. Your
+own choice always wins on your screen. The decimal sign goes the same way: yours, else the department's, else the
+company's, else your PC's Windows setting. When the set-up file is removed while you use one of its presets, your
+units stay as they were – kept as your own preset "<name> (kept)", and the app says so once.
+
 Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
 projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
 compared; the PC check's report says "numbers in metric".
@@ -938,6 +948,15 @@ changed on the network is updated by itself at the next start, with one line "Co
 file (so a colleague without the network share gets the logos or rule sets too). Saved over a file of the same
 set-up, its version goes up by itself. **Edit this set-up file…** does the same on a set-up in use and writes it back
 where it lies – only when Windows lets you write there.
+
+<a id="setup-units"></a>
+**Units in a set-up file.** The **Units** row of the same dialog: tick which of your own [unit
+presets](#units-organisation) go in (editing a set-up, its own presets are ticked already), pick the **Standard units**
+(Not set, Metric, Imperial or one of the presets – it goes in by itself) and the **Decimal sign** (Not set, comma or
+point). Everyone who uses the set-up gets the presets read-only, with its badge; whoever has not chosen his own units
+uses the standard and the sign. In the file it is the block `"units": {"presets": [...], "standard": "US site",
+"decimal": ","}`; a preset with a unit this version does not know is left out and named under the set-up, never the
+whole file.
 
 <a id="setup-assets"></a>
 **Assets in a set-up file.** Two more ticks: **My libraries by address** puts your [libraries by

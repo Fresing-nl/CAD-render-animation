@@ -110,6 +110,7 @@
  ["step sheets for the fitter", ["assembly-instructions"]],
  ["assembly instructions", ["assembly-instructions"]],
  ["how do I show inches", ["units"]],
+ ["company unit presets", ["units-organisation", "setup-units"]],
  ["blender button top right", ["blender-switch"]],
  ["dirty floor in the hall", ["hall-floor"]],
  ["tensioner squeeze the cable", ["grip"]]

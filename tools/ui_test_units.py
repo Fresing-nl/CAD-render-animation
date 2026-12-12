@@ -3,7 +3,9 @@ in inches, the project not marked changed; Ctrl+Z / Ctrl+Shift+Z after a switch 
 holds the old millimetres); Settings > Units opens on its tab and draws (a picture: no label cut off); a kind changed
 reads "(changed)", Save as…, Save, rename; the app started again in the same settings folder with the app template
 (this script with FR_UNITS_CHILD set) has the same units, presets and inches; Metric back, the own preset deleted:
-the units file is gone (a new user's start). Guide pictures when GUIDE_OUT is set.
+the units file is gone (a new user's start). Task 0536c: a made-up company set-up file (in a temporary folder) added –
+its preset "US site" in the menu with the badge, picked, kept over a restart; the set-up removed: the units stay as
+"US site (kept)"; then Metric again and the kept preset deleted. Guide pictures when GUIDE_OUT is set.
 
 Install the extension and the app template first (see ui_test_app.py), then run:
     xvfb-run -a -s "-screen 0 1920x1080x24" blender --app-template fresing_render --enable-event-simulate \\
@@ -15,11 +17,13 @@ Screenshots and ui_test_units.log go to $UITEST_OUT (default ~/fresing_ui_test_u
 # of checks this script reports (never lower it without saying why in the commit).
 META = {
     "key": "units",
-    "checks": 25,
+    "checks": 31,
     "run": "app",
     "about": ("Real app: units – Fresing > Units ▸ Imperial sets the scene's fields to inches without marking the "
               "project changed, undo / redo keep the inches, Settings > Units draws, (changed) / Save as… / Save / "
-              "rename, kept over a restart with the app template, Metric back removes the file (ui_test_units.py)"),
+              "rename, kept over a restart with the app template, Metric back removes the file; task 0536c: a company "
+              "set-up file's preset listed with its badge, picked, kept over a restart, the set-up removed keeps the "
+              "units as \"(kept)\" (ui_test_units.py)"),
 }
 
 import json
@@ -109,7 +113,8 @@ def child_look():
     try:
         UC = mod("blender.units_choice")
         st = UC.store()
-        data.update(label=st.label(), mine=[p.name for p in st.mine], decimal=st.decimal,
+        data.update(label=st.label(), mine=[p.name for p in st.mine], decimal=st.decimal, badge=st.badge(),
+                    org=[o.preset.name for o in st.org],
                     scene=units_of(bpy.context.scene), size=mod("core.units").show(0.0135, "size"),
                     path=UC.path(), notes=list(st.notes))
     except Exception as exc:  # noqa: BLE001
@@ -292,6 +297,84 @@ def s_back():
     bpy.context.window_manager.fresing_units.decimal = "FOLLOW"
     check("Metric back: millimetres", units_of(bpy.context.scene) == "METRIC MILLIMETERS", units_of(bpy.context.scene))
     check("Metric, no presets: the units file is gone", not os.path.exists(UC.path()))
+    return 0.3
+
+
+# ---------------------------------------------------------------------------
+# task 0536c: a company's set-up file with a unit preset
+# ---------------------------------------------------------------------------
+
+@step
+def s_org_add():
+    L = mod("core.locations")
+    U = mod("core.units")
+    loc = mod("blender.locations")
+    UC = mod("blender.units_choice")
+    site = U.IMPERIAL.copy(name="US site", level="company", units=dict(U.IMPERIAL.units, force="kip"))
+    f = os.path.join(tempfile.mkdtemp(prefix="fr units org é "), "Units test.frsetup")
+    L.write_setup(f, L.Setup(id="fr-units-test", name="Units test", level="company",
+                             units={"presets": [site], "standard": "US site", "decimal": ","}))
+    S["setup"] = loc.install(f, "copy").id
+    st = UC.store()
+    check("a set-up file's unit preset is listed with its badge",
+          [(o.preset.name, o.badge) for o in st.org] == [("US site", "Company")], str([o.key for o in st.org]))
+    with override():
+        r = bpy.ops.fresing.units_use("EXEC_DEFAULT", True, name=mod("core.units_store").org_key(S["setup"],
+                                                                                                "US site"))
+    check("the company's preset is picked: inches with its comma",
+          r == {"FINISHED"} and st.label() == "US site" and mod("core.units").show(0.0135, "size") == "0,531 in"
+          and units_of(bpy.context.scene) == "IMPERIAL INCHES", f"{st.label()} {units_of(bpy.context.scene)}")
+    check("its Save is refused (read-only), Copy to mine is offered",
+          not bpy.ops.fresing.units_save.poll() and mod("blender.ui_units").menu_text() == "Units: US site",
+          mod("blender.ui_units").menu_text())
+    with override():
+        bpy.ops.wm.call_menu(name="TOPBAR_MT_fresing_units")
+    return 1.0
+
+
+@step
+def s_org_shot():
+    shot("04_units_menu_company")
+    esc()
+    return 0.5
+
+
+@step
+def s_org_restart():
+    out = os.path.join(tempfile.mkdtemp(prefix="fr units "), "child.json")
+    env = dict(os.environ, FR_UNITS_CHILD=out, UITEST_OUT=os.path.join(OUT, "restart_org"))
+    try:
+        subprocess.run([bpy.app.binary_path, "--app-template", "fresing_render", "--enable-event-simulate",
+                        "-p", "0", "0", "1280", "900", "--python", os.path.abspath(__file__)], env=env, timeout=240,
+                       check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        log("the restarted app did not finish in 240 s")
+    try:
+        got = json.load(open(out, encoding="utf-8"))
+    except (OSError, ValueError):
+        got = {}
+    log("restarted app (company preset):", got)
+    check("after a restart: the company's preset in use, with its badge",
+          got.get("label") == "US site" and got.get("badge") == "Company" and got.get("org") == ["US site"]
+          and got.get("size") == "0,531 in", str(got))
+    return 0.3
+
+
+@step
+def s_org_remove():
+    loc = mod("blender.locations")
+    UC = mod("blender.units_choice")
+    with override():
+        r = bpy.ops.fresing.loc_setup_remove("EXEC_DEFAULT", True, sid=S["setup"])
+    st = UC.store()
+    check("the set-up removed: the units stay, kept as \"US site (kept)\"",
+          r == {"FINISHED"} and loc.setup_of(S["setup"]) is None and st.label() == "US site (kept)"
+          and units_of(bpy.context.scene) == "IMPERIAL INCHES", f"{r} {st.label()}")
+    with override():
+        bpy.ops.fresing.units_use("EXEC_DEFAULT", True, name="Metric")
+        bpy.ops.fresing.units_delete("EXEC_DEFAULT", True, name="US site (kept)")
+    check("Metric again, the kept preset deleted: no units file", not os.path.exists(UC.path())
+          and units_of(bpy.context.scene) == "METRIC MILLIMETERS", units_of(bpy.context.scene))
     return 0.3
 
 
