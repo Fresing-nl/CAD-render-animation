@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.484", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.494", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -2098,6 +2098,38 @@ stop("colours", OUT, HUB_SET, "Colours: app and highlight",
      "the buttons stay blue. Back to Fresing Green puts both back.",
      where="Fresing menu > Settings… > Colours; 4 Motion > Joints", since="0.2.367",
      shot="Tour view", check=_check_colours, auto=lambda ctx, scene, st: "", order=1660)
+
+
+def _check_look(scene):
+    """Task 0549b: Settings > Look – the three choices drawn, Fresing Light put on and read back from the theme (the
+    side panel #C4C4C4, black text), then Dark again: the tour stays Dark."""
+    import bpy
+
+    from ...core import colours as C
+    from ...core import modes as M
+    from .. import modes, ui_colours, ui_settings
+    _check(ui_settings.tab("colours")[1] == "Look" and "colours" in ui_settings.draw_all(bpy.context),
+           "the tab Look does not draw")
+    _check([k for k, _t, _d in M.CHOICES] == [M.DARK_KEY, M.LIGHT_KEY, M.FOLLOW_KEY], "the three looks are not offered")
+    try:
+        modes.apply(M.LIGHT_KEY)
+        g = ui_colours.ground()
+        _check(g.panel == "#C4C4C4" and g.text == "#000000", f"Fresing Light shows {g.panel} with {g.text} text")
+        light = C.contrast(g.text, g.panel)
+    finally:
+        modes.apply(M.DARK_KEY)
+    g = ui_colours.ground()
+    _check(g.panel == "#303030", f"Dark did not come back: the side panel is {g.panel}")
+    return f"Fresing Light {light:.1f} : 1, Dark again"
+
+
+stop("look", OUT, HUB_SET, "Look: Dark and Fresing Light",
+     "Fresing > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey "
+     "with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. "
+     "Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on "
+     "top of Fresing Settings > Look.",
+     where="Fresing menu > Look; Fresing menu > Settings… > Look", since="0.2.494",
+     shot="Tour view", check=_check_look, auto=lambda ctx, scene, st: "", order=1665)
 
 
 def _side_look_open(scene):

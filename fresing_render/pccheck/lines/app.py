@@ -2401,6 +2401,45 @@ def settings_colours(ctx):
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
 
 
+@line("look.modes", "Look: Dark, Fresing Light and back", "0.2.494",
+      what="Settings > Look: the app switched from Dark to Fresing Light and back – the side panel's ground and text "
+           "read back from Blender's theme (#C4C4C4 with black text in Fresing Light), the text's contrast at least "
+           "4.5 : 1 in both, the app colour still on its buttons, the switch's time; it always ends on the look you "
+           "use (your choice is never changed)", order=2465)
+def look_modes(ctx):
+    import bpy
+
+    from ...blender import app_colour, modes, prefs, ui_colours, ui_settings
+    from ...core import colours as C
+    from ...core import modes as M
+    p = prefs.get()
+    _check(p is not None, "the add-on's preferences are missing")
+    _check(ui_settings.tab("colours")[1] == "Look", "the Settings tab is not called Look")
+    _check("colours" in ui_settings.draw_all(bpy.context), "the tab Look does not draw")
+    was_choice, was_shown = modes.choice(p), modes.shown()
+    themed = not bpy.app.background
+    times, seen = [], []
+    try:
+        for key in (M.DARK_KEY, M.LIGHT_KEY, M.DARK_KEY):
+            modes.apply(key)
+            times.append(modes._S["ms"])
+            g = ui_colours.ground()
+            want = M.ground(key)
+            _check(g.panel == want.panel and g.text == want.text,
+                   f"{M.TITLES[key]}: the side panel is {g.panel} with text {g.text}, not {want.panel} / {want.text}")
+            r = C.contrast(g.text, g.panel)
+            _check(r >= 4.5, f"{M.TITLES[key]}: the side panel's text reads only {r:.1f} : 1")
+            if themed:
+                fill = app_colour.shades().fill
+                _check(app_colour.theme_colour() == fill, f"{M.TITLES[key]}: the app colour left the buttons")
+            seen.append(f"{M.TITLES[key]} {g.panel}/{g.text} {r:.1f}:1")
+    finally:
+        modes.apply(was_shown if was_choice == M.FOLLOW_KEY else modes.wanted(p))
+    _check(modes.choice(p) == was_choice, "your look choice was changed")
+    ctx.metric("look_switch_ms", max(times), "ms")
+    return f"{' -> '.join(seen)}; slowest switch {max(times):.1f} ms; back on {M.TITLES[was_choice]}"
+
+
 @line("libraries.start", "Asset libraries: Blender's Online Essentials off at the start, a library by address added, "
       "read from Blender's cache and removed", "0.2.377",
       what="Blender's own \"Online Essentials\" library is switched off (no red \"Could not read asset listing\" line "
