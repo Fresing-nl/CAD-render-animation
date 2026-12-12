@@ -1101,6 +1101,8 @@
 "troubleshooting",
 "updates-not-arriving",
 "usage",
+"vessel-on-type",
+"vessel-work-current",
 "web3d-colours"
 ],
 "short_max": 16,
@@ -3872,6 +3874,30 @@
 "short": ""
 },
 {
+"id": "offshore.sea_current",
+"title": "A sea cable leans in the ocean type's current",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_sea",
+"button": "fresing.cable_sea_add",
+"text": "",
+"prop": "",
+"guide": "sea-current",
+"tour": [
+"sea_cable"
+],
+"pccheck": [
+"motion.sea_cable_current"
+],
+"lesson": "",
+"since": "0.2.470",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": ""
+},
+{
 "id": "offshore.moving_cable",
 "title": "A cable on a moving part",
 "family": "offshore",
@@ -3978,14 +4004,16 @@
 "prop": "enabled",
 "guide": "vessel-motion",
 "tour": [
-"vessel"
+"vessel",
+"vessel_type"
 ],
 "pccheck": [
-"scene.vessel_motion"
+"scene.vessel_motion",
+"scene.vessel_on_type"
 ],
 "lesson": "",
 "since": "0.2.65",
-"changed": "",
+"changed": "0.2.470",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,

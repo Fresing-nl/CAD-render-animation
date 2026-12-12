@@ -1082,6 +1082,22 @@
    "code": "96ebcf88458eafed"
   },
   {
+   "id": "motion.sea_cable_current",
+   "title": "A sea cable leans in the ocean type's current",
+   "since": "0.2.470",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_sea_cable_current",
+   "code": "90b0d8bb6983748e"
+  },
+  {
    "id": "motion.sea_bends",
    "title": "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning",
    "since": "0.2.381",
@@ -2312,6 +2328,22 @@
    "limit": 0.0,
    "fn": "scene_vessel_motion",
    "code": "607428387a832a8c"
+  },
+  {
+   "id": "scene.vessel_on_type",
+   "title": "Vessel motion: ocean types – roll / heave grow with the sea",
+   "since": "0.2.470",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0403: the crane on the open sea with vessel motion on, the ocean types Harbour, North Sea and Severe North Sea storm (beam sea) picked in turn: the vessel moves by the type's own waves – the harbour leaves it still, the North Sea rolls it about 2°, the storm 12–22° – measured from the rig over 2 minutes; the time the rig takes to build; no swell added to a type's sea",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vessel_on_type",
+   "code": "005398b752c5f6ff"
   },
   {
    "id": "scene.vessel_work",
@@ -5372,6 +5404,7 @@
   "motion_realistic",
   "motion_sea_bends",
   "motion_sea_cable",
+  "motion_sea_cable_current",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -5433,6 +5466,7 @@
   "scene_sea_spec",
   "scene_turntable",
   "scene_vessel_motion",
+  "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
   "settings_colours",
@@ -5556,6 +5590,7 @@
    "motion.paths",
    "motion.spool",
    "motion.sea_cable",
+   "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
    "motion.moving_cable",
@@ -5633,6 +5668,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
    "scene.props",
@@ -5963,6 +5999,7 @@
     "motion.paths",
     "motion.spool",
     "motion.sea_cable",
+    "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
     "motion.moving_cable",
@@ -6040,6 +6077,7 @@
     "web3d.bake",
     "web3d.surroundings",
     "scene.vessel_motion",
+    "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.hall",
     "scene.props",
@@ -6198,6 +6236,7 @@
     "tour.finishes",
     "tour.served",
     "tour.vessel",
+    "tour.vessel_type",
     "tour.fine_sea",
     "tour.weather",
     "tour.weather_step",
@@ -6434,6 +6473,7 @@
    "motion.paths",
    "motion.spool",
    "motion.sea_cable",
+   "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
    "motion.moving_cable",
@@ -6511,6 +6551,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
    "scene.props",

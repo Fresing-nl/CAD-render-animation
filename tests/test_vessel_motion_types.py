@@ -114,8 +114,10 @@ def test_looks_rebuild_no_rig_what_moves_does(scene):
     k = _key(sc)
     s.sea.foam_amount = 0.3
     s.sea.ripples = 0.5
-    s.sea.chop = 0.2
     assert _key(sc) == k
+    s.sea.chop = 0.2                   # (the crest push: the mean water the hull rides on – it moves the rig)
+    assert _key(sc) != k
+    k = _key(sc)
     sea_settings.typed(s.sea, "hs", 3.0)
     assert _key(sc) != k
     k = _key(sc)

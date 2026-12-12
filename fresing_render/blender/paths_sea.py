@@ -897,13 +897,13 @@ def _current_part(item, hr: dict, a) -> dict:
     ahead = -_flat(item.sea_dir)
     still = np.asarray(hr["tdp_still"], dtype=float)
     moved = ((np.asarray(hr["tdp"]) - still) * ahead).sum(1)
-    out["td_moved"] = np.where(cur & np.isfinite(moved), moved, 0.0)
-    out["lean"] = np.where(cur, hr["lean"], 0.0)
-    out["lean_side"] = np.where(cur[:, None], hr["lean_side"], 0.0)
     axis = _unit(np.asarray(a.axis, dtype=float).reshape(-1, 3))
     d = np.asarray(hr["direction"], dtype=float)
-    out["share"] = np.where(cur, np.asarray(hr.get("cur_scale", np.ones(n)), dtype=float), 0.0)
-    out["fleet"] = np.where(cur, np.arcsin(np.clip(np.abs((d * axis).sum(1)), 0.0, 1.0)), 0.0)
+    out.update(td_moved=np.where(cur & np.isfinite(moved), moved, 0.0),       # (a plain dict, not an ID property)
+               lean=np.where(cur, hr["lean"], 0.0),
+               lean_side=np.where(cur[:, None], hr["lean_side"], 0.0),
+               share=np.where(cur, np.asarray(hr.get("cur_scale", np.ones(n)), dtype=float), 0.0),
+               fleet=np.where(cur, np.arcsin(np.clip(np.abs((d * axis).sum(1)), 0.0, 1.0)), 0.0))
     return out
 
 
