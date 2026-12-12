@@ -30,7 +30,7 @@ has them on its first night. They help users and the owner's own PC checks too.
 
 ## 0659a – PC check: "built-in graphics only" instead of "update the NVIDIA driver"
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0659a-built-in-only`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `task/0659a-built-in-only`
 **Model:** Opus · effort Medium · **Area:** `fresing_render/pccheck/runner.py` (`need_gpu`, `gpu_optional`),
 `fresing_render/selftest.py` (its GPU lines), `fresing_render/pccheck/lines/app.py` (`gpu.device`, `pc.gpu` only if
 needed), read-only use of `fresing_render/blender/gpu_choice.py` / `core/gpu*` (its `cards()` / `kind()` – change it
