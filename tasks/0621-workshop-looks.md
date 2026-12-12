@@ -198,7 +198,7 @@ panel liner, flashings and the concrete plinth that pass "must look real" in a c
 
 ## 0621c – Workshop looks P2: roofs, roof lights, gutters
 
-**Who:** worker · **Status:** waits – after 0621a · **Branch:** `task/0621c-roof-looks` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621c-d4t9ty` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_roofs.py` only (+ `tests/test_maker_looks_roofs.py`).
 
 ### Goal
