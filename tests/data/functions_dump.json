@@ -3787,6 +3787,32 @@
 "short": "Lay line"
 },
 {
+"id": "paths.grip",
+"title": "A tensioner that grips the cable: pads closed on its Ø, tension steps",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "",
+"button": "",
+"text": "Grips the cable",
+"prop": "grips",
+"guide": "grip",
+"tour": [],
+"pccheck": [
+"cables.grip"
+],
+"lesson": "",
+"since": "0.2.477",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800,
+"close each tensioner's pads on the cable, keep the cable straight between them through the lay and work out the tension each tensioner holds"
+],
+"headline": false,
+"short": "Tensioner grip"
+},
+{
 "id": "paths.cable_kinds",
 "title": "Cable kinds: machine, power, offshore cable, wire rope; standard sizes",
 "family": "offshore",
