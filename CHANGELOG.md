@@ -5,6 +5,10 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.496 – 12 Dec 2026 – PC check: the nights archive (task 0659b)
+
+- Nothing changes on screen. The PC check's history now keeps the unit of every measured number, and a small program inside the app (`pccheck/nights.py`) compares tonight's PC check with earlier nights: what fails newly, what got slower two nights in a row. It is for the test machine; older history files still work.
+
 ## 0.2.495 – 12 Dec 2026 – Workshop floors worn where people and trucks go (task 0621e)
 
 - In a workshop made with the **Workshop** tab, the **floors** (concrete, grey and green epoxy) are now used floors:
