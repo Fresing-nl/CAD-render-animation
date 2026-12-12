@@ -2202,6 +2202,22 @@
    "code": "55041f8cb3d6f75d"
   },
   {
+   "id": "web3d.units",
+   "title": "Web 3D model: the page in the project's Units for outputs",
+   "since": "0.2.495",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0536i: the test mill with a label holding live numbers ({load} t, {radius} m), its Units for outputs set to Imperial: the page carries the choice (feet, inches, pounds) for its measure tool and unit button, the label's card reads its numbers in pounds and feet, and the model in the page is the same as in Metric apart from that card – the page's data stays in metres",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_units",
+   "code": "aa2072f7916991e9"
+  },
+  {
    "id": "web3d.small",
    "title": "Web 3D model: smaller file – packed motion, WebP, model packed in the page",
    "since": "0.2.143",
@@ -5792,6 +5808,7 @@
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
+  "web3d_units",
   "web3d_welds",
   "workspace_essentials",
   "workspace_round3"
@@ -5935,6 +5952,7 @@
    "house.bake",
    "house.toolbox",
    "web3d.export",
+   "web3d.units",
    "web3d.small",
    "web3d.film",
    "outputs.customer",
@@ -6360,6 +6378,7 @@
     "house.bake",
     "house.toolbox",
     "web3d.export",
+    "web3d.units",
     "web3d.small",
     "web3d.film",
     "outputs.customer",
@@ -6857,6 +6876,7 @@
    "house.bake",
    "house.toolbox",
    "web3d.export",
+   "web3d.units",
    "web3d.small",
    "web3d.film",
    "outputs.customer",

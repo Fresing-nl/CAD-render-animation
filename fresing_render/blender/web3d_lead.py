@@ -173,10 +173,12 @@ def read(job) -> dict | None:
     put = [c for c in cores if any(n in ids for n in lm_core.joints_of(c, lib))]
     kids = {c.name: i for i, c in enumerate(put)}
     motions = []
+    from . import units_choice                     # task 0536i: the ends in the project's Units for outputs
+    out_units = units_choice.output_choice(scene)
     for c in put:
         c.rows = [r for r in c.rows if lm_core.is_child(r) or r.joint in ids]    # a joint that moves no part: out
         at = lm_core.position_of(c, {n: current.get(n, 0.0) for n in ids}, lib=lib)
-        ends = lm_core.end_labels(c, lambda jn, v: lead_motions.unit_text(scene, jn, v))
+        ends = lm_core.end_labels(c, lambda jn, v: lead_motions.unit_text(scene, jn, v, out_units))
         motions.append(core.motion_entry(c, ids, at, ends, kids))
     if not motions:
         return None

@@ -6821,7 +6821,8 @@
 "web3d"
 ],
 "pccheck": [
-"web3d.export"
+"web3d.export",
+"web3d.units"
 ],
 "lesson": "",
 "since": "0.2.131",

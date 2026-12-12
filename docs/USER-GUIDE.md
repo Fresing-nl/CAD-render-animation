@@ -7122,7 +7122,8 @@ the pointer lights up.
 
 - **Part info** (I): click a part – a small card at it says what it is: the text of its **label** (5 Scene & Render >
   Labels) if it has one, else its **name**. With **Hide part names** on, the card shows the part's **material group**
-  (Steel, Bolts …) instead, never a part name. Below it: the clicked face – **Flat face** or **Round face Ø 100.0 mm**.
+  (Steel, Bolts …) instead, never a part name. Below it: the clicked face – **Flat face** or **Round face Ø 100.0 mm**
+  (in the page's units, see **Units** below).
   A label's live numbers ({speed}, {top} … of a cable into the sea) are filled in as at the frame shown on a still
   page; on a page with the animation the lines that hold one are left out (the card cannot follow them while it plays).
 - **Measure** (D): click two faces. **Faces** (the default) measures what was clicked:
@@ -7149,6 +7150,12 @@ the pointer lights up.
   of each other (points close together on the screen), they move apart and a short line points from each moved
   number to where it belongs.
 
+  **Units** (since task 0536i): the numbers are written in the project's **Units for outputs** (Settings > Units –
+  the export window shows the line "Units for outputs: …"), with the app's own measure rule: below 1 m in the Sizes
+  unit (mm, in), from 1 m in the Distances unit (m, ft). A row of buttons under the tick box switches them on the page
+  itself – **As exported** (or the set's name), **Metric**, **Imperial** – for that visit only; the decimal sign stays
+  the export's. A customer in the US reads inches and feet; the file's own numbers stay in metres.
+
   **Points** measures the straight distance between the two clicked points. **X / Y / Z parts as arrows** (X) shows
   the measurement's X, Y and Z parts as three arrows in the axis colours (X red, Y green, Z blue, as in Blender), each
   with its number. A third click starts a new measurement; empty space or Esc clears it. The clicked points stay on
@@ -7163,7 +7170,7 @@ the pointer lights up.
     **Show** (off for now, kept in the list) and **Delete** (the ×); **Delete all** with two or more.
   - **Edit** (a new slice starts in it): the slice shows as a blue plane with handles. Drag the **white arrow** to move
     it along itself, a **yellow knob** to turn it (each knob about one of two axes in the slice), or type **Move** in
-    mm and the two **Turn** angles in degrees. The size slider changes only the drawn plane – a slice always cuts the
+    the page's Sizes unit (mm, or in for Imperial) and the two **Turn** angles in degrees. The size slider changes only the drawn plane – a slice always cuts the
     whole model. **Done** or Esc ends editing. When the handles lie under the panel, the panel moves to the other
     side of the window (on a phone: from the bottom to the top) and comes back when you turn the view.
   - The slices **stay on** while you measure, use Part info or Fade the rest, and when you switch saved views; C (or
@@ -8209,6 +8216,12 @@ steeply it leaves the horn, degrees), **{depth}** (water depth, m), **{speed}** 
 m/min), **{laid}** (m on the seabed) or **{hanging}** (m in the water). For example
 `Top tension {top} kN\nLayback {layback} m` shows "Top tension 18.9 kN" and "Layback 32.0 m". On any other part
 these words stay as typed; a number the cable does not have yet shows "–".
+
+**Labels follow "Units for outputs".** In videos, stills and the 3D page's Film the live numbers are written in the
+project's **Units for outputs** (Settings > Units): with **Imperial** "Load {load} t" reads "Load 27 558 lb" and
+"Layback {layback} m" reads "Layback 105.0 ft" – the unit you typed after the field is replaced by the output's own (a
+cable's {speed} in ft/min). With metric units the label keeps the unit you typed (m/min stays m/min); only the decimal
+sign and the grouping of long numbers follow the choice. The words you type yourself are never changed.
 
 <a id="watermark"></a>
 ### Watermark

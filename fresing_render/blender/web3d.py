@@ -2323,6 +2323,8 @@ class Job:
             if self.surroundings is None:
                 st["plain"] = True
             st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED")
+            from . import units_choice                 # task 0536i: the words follow the project's Units for outputs
+            st["units"] = env.units_block(units_choice.output_choice(self.scene))
             if self._film_block is not None and animated:      # task 0252: the Film button and its camera
                 from ..core import web3d_film
                 st["films"] = [self._film_block]

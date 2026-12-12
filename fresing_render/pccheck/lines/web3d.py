@@ -80,6 +80,42 @@ def web3d_export(ctx):
             f"importer; {_player_check(out['html'], ctx)}")
 
 
+@line("web3d.units", "Web 3D model: the page in the project's Units for outputs", "0.2.495",
+      what="Task 0536i: the test mill with a label holding live numbers ({load} t, {radius} m), its Units for outputs "
+           "set to Imperial: the page carries the choice (feet, inches, pounds) for its measure tool and unit button, "
+           "the label's card reads its numbers in pounds and feet, and the model in the page is the same as in "
+           "Metric apart from that card – the page's data stays in metres", order=1325)
+def web3d_units(ctx):
+    from ...blender import build, callouts, units_choice, web3d
+    from ...core import units as U
+    from ...core import web3d_env as env
+    scene = ctx.fresh(MILL)
+    part = sorted(build.iter_parts(scene), key=lambda o: o.name)[0]
+    c = callouts.add(scene, part, part.matrix_world.translation, text="Load {load} t\nRadius {radius} m")
+    keep = callouts.live_values
+    callouts.live_values = lambda sc, p: {"load": 12.5, "radius": 2.0} if p == part else keep(sc, p)
+    try:
+        pages = {}
+        for name, choice in (("metric", U.Choice(U.METRIC, decimal=".")), ("imperial", U.Choice(U.IMPERIAL, decimal="."))):
+            units_choice.set_output(choice)
+            out = web3d.export(scene, os.path.join(ctx.work, "web3d", f"Units {name}.glb"), size=512, hide_names=False)
+            with open(out["html"], encoding="utf-8") as fh:
+                pages[name] = env.page_settings(fh.read())
+            with open(out["path"], "rb") as fh:
+                pages[name + "_glb"] = fh.read()
+        card = callouts.label_text(scene, c)
+    finally:
+        callouts.live_values = keep
+        units_choice.set_output(None)
+    got = pages["imperial"].get("units") or {}
+    _check(got.get("units", {}).get("size") == "in" and got["units"].get("distance") == "ft",
+           f"the Imperial page's units are {got.get('units')}")
+    _check((pages["metric"].get("units") or {}).get("units", {}).get("size") == "mm", "the Metric page is not in mm")
+    _check(card == "Load 27\u00a0558 lb\nRadius 6.6 ft", f"the label reads {card!r} in Imperial")
+    _check("27\u00a0558 lb".encode("utf-8") in pages["imperial_glb"], "the label's card is not in pounds on the page")
+    return "Imperial page: feet, inches and pounds; the label's card reads 27 558 lb and 6.6 ft; the model in metres"
+
+
 @line("web3d.small", "Web 3D model: smaller file – packed motion, WebP, model packed in the page", "0.2.143",
       what="Task 0175: the test mill with a part that slides and turns, one that only turns and one shown and hidden, "
            "saved as a compressed web 3D model with its animation: the keys are packed with meshopt's filters, a "
