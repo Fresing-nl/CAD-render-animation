@@ -164,7 +164,7 @@ in plain 5.6–7.6 s). Building the 43 parts' looks: 0.05 s.
 
 ## 0621b – Workshop looks P1: walls that look real
 
-**Who:** worker · **Status:** waits – after 0621a · **Branch:** `task/0621b-wall-looks` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0621b-workshop-looks-xicz5b` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_walls.py` only (+ `tests/test_maker_looks_walls.py`).
 **Running beside it:** 0621c (roofs), 0621d (openings), maybe 0621e (floors) – no shared file.
 
