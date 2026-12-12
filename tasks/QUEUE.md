@@ -9,7 +9,7 @@ task 0622a · claude/cad-render-task-0622a-iv3an0 · queued 12 Dec 03:10 · seen
 task 0572c · claude/charming-cannon-cr8gr5 · queued 12 Dec 03:14 · seen 12 Dec 05:50
 task 0620e · claude/eloquent-galileo-xtazkq · queued 12 Dec 03:19 · seen 12 Dec 05:56
 task 0403 · task/0403-sea-s3 · queued 12 Dec 04:16 · seen 12 Dec 05:52
-task 0536b · claude/task-0536b-cad-render-pxx0du · queued 12 Dec 04:35 · seen 12 Dec 05:50
+task 0536b · claude/task-0536b-cad-render-pxx0du · queued 12 Dec 04:35 · seen 12 Dec 06:02
 task 0579b0 · task/0579b0-screens-api · queued 12 Dec 04:48 · seen 12 Dec 06:01
 task 0553b · claude/nice-meitner-8q36y8 · queued 12 Dec 04:49 · seen 12 Dec 05:49
 task 0534 · claude/affectionate-cannon-x15oqq · queued 12 Dec 04:54 · seen 12 Dec 05:54
