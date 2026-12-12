@@ -4147,7 +4147,7 @@
    "id": "pick_row",
    "group": "Output",
    "set": "crane",
-   "title": "The level row, the breadcrumb and Page Up / Page Down",
+   "title": "Level row and Page Up / Down",
    "see": "In the 3D view's header: Pick: Part · Sub · 1 · 2 · 3 · Top – the choice stays after a restart. Put it on Top and click the trolley's wheel: the whole crane turns orange, the breadcrumb right of the row shows the chain from the model to the wheel with the model pressed in. Press Page Down twice (Fn + Down on a compact keyboard): one level down each time, the row follows. Click a name in the breadcrumb: that level is picked.",
    "where": "The 3D view's header (Pick row); Page Up / Page Down",
    "since": "0.2.469",
@@ -4565,7 +4565,7 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "7b730f694729a5fb",
+   "fp": "2c4043dd297c515b",
    "added": "0.2.47",
    "changed": "0.2.446",
    "models": [
@@ -4875,7 +4875,7 @@
      "changed": ""
     },
     "pick_row": {
-     "fp": "ffbe07ac3378e7e3",
+     "fp": "3cfe42c735b0a03b",
      "since": "0.2.469",
      "changed": ""
     },

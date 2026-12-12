@@ -1756,7 +1756,7 @@ def core_id(n: int, depth: int) -> str:
     return core.id_of_depth(depth, n)
 
 
-stop("pick_row", OUT, HUB_SET, "The level row, the breadcrumb and Page Up / Page Down",
+stop("pick_row", OUT, HUB_SET, "Level row and Page Up / Down",
      "In the 3D view's header: Pick: Part · Sub · 1 · 2 · 3 · Top – the choice stays after a restart. Put it on Top and "
      "click the trolley's wheel: the whole crane turns orange, the breadcrumb right of the row shows the chain from the "
      "model to the wheel with the model pressed in. Press Page Down twice (Fn + Down on a compact keyboard): one level "
