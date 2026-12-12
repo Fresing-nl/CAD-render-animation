@@ -929,6 +929,45 @@ DOT = {"ok": (0.30, 0.72, 0.35, 1.0), "warn": (0.96, 0.66, 0.15, 1.0), "bad": (0
 AMBER, RED = (0.98, 0.70, 0.20, 1.0), (1.0, 0.38, 0.33, 1.0)
 
 
+def warn_inks(body) -> tuple:
+    """(AMBER, RED) as TEXT on the node body ``body`` (RGB 0 … 1, as ``_theme`` reads it): today's on a dark body,
+    darkened (same hue) until 3 : 1 on a light one. Asked once per draw call."""
+    from ..core import colours as C
+    from ..core import ui_colours as U
+    lum = 0.2126 * body[0] + 0.7152 * body[1] + 0.0722 * body[2]
+    if lum < 0.45:                                           # the same rule as ``_theme``: a dark body
+        return AMBER, RED
+    out = []
+    for c in (AMBER, RED):
+        h = U.darker_until(C.hexc(C.rgb(c[:3])), C.hexc(C.rgb(tuple(body)[:3])), 3.0)
+        out.append((*C.floats(h), c[3]))
+    return tuple(out)
+
+
+TIP_BG, MSG_BG = (0.08, 0.08, 0.09, 0.95), (0.10, 0.10, 0.11, 0.94)
+TIP_TEXT = (0.95, 0.95, 0.95, 1.0)
+MSG_OK = (0.55, 0.80, 1.0, 1.0)
+
+
+def dark_box(bg: tuple, text: tuple):
+    from ..core import ui_colours as U
+    return U.Box(bg=bg, edge=bg, text=text, grey=text, btn=bg, btn_hover=bg)
+
+
+def tip_box(bg: tuple, text: tuple, g=None, alpha: float = 0.95):
+    """The dark boxes (tooltip, outcome message) through the palette: itself on Dark, the theme's menu look on a light
+    ground. Asked once per draw call; no theme -> today's."""
+    box = dark_box(bg, text)
+    try:
+        if g is None:
+            from . import ui_colours
+            return ui_colours.palette().box(box, alpha)
+        from ..core import ui_colours as U
+        return U.box(g, box, alpha)
+    except Exception:  # noqa: BLE001 - no theme
+        return box
+
+
 def pictures():
     """0544's picture module, or None until it has merged (a grey square stands in)."""
     try:
@@ -1390,6 +1429,7 @@ def draw_pixel():
     v2d = reg.view2d
     f = fac()
     _body, text_col, _line = _theme()
+    amber, red = warn_inks(_body)
     ox, oy = v2d.view_to_region(0.0, 0.0, clip=False)
     zx, _zy = v2d.view_to_region(100.0, 0.0, clip=False)
     zoom = (zx - ox) / 100.0
@@ -1421,7 +1461,7 @@ def draw_pixel():
             ty = ry + (len(lines) - 1) * line / 2 - size * 0.35
             for k, (text, colour) in enumerate(lines):
                 blf.position(font, rx, ty - k * line, 0)
-                blf.color(font, *(AMBER if colour == "warn" else RED if colour == "bad" else text_col))
+                blf.color(font, *(amber if colour == "warn" else red if colour == "bad" else text_col))
                 blf.draw(font, text)
     STATE["names_cut"] = cut
     if STATE["badges"]:
@@ -1466,9 +1506,17 @@ def _draw_message(reg, v2d, f):
     by = max(pad, min(by, reg.height - h - 2 * pad))
     import gpu
     gpu.state.blend_set("ALPHA")
-    _tris(_rect(bx - pad, by - pad, bx + w + pad, by + h + pad), (0.10, 0.10, 0.11, 0.94))
+    mb = tip_box(MSG_BG, MSG_OK, alpha=0.94)
+    _tris(_rect(bx - pad, by - pad, bx + w + pad, by + h + pad), mb.bg)
     gpu.state.blend_set("NONE")
-    blf.color(font, *((0.55, 0.80, 1.0, 1.0) if STATE["hot_ok"] else RED))
+    if mb is not None and mb.bg == MSG_BG:                       # Dark: today's colours
+        blf.color(font, *(MSG_OK if STATE["hot_ok"] else RED))
+    elif STATE["hot_ok"]:
+        blf.color(font, *mb.text)
+    else:
+        from ..core import colours as C
+        from ..core import ui_colours as U
+        blf.color(font, *C.floats(U.darker_until(C.hexc(C.rgb(RED[:3])), C.hexc(C.rgb(mb.bg[:3])), 4.5)), 1.0)
     for i, ln in enumerate(lines):
         blf.position(font, bx, by + h - lh * (i + 1) + 4 * f, 0)
         blf.draw(font, ln)
@@ -1654,8 +1702,9 @@ def draw_strip():
             ty = oy - y0 + h + 6 * f
         tw = max(blf.dimensions(font, ln)[0] for ln in lines)
         tx = max(4 * f, min((x0 + x1) / 2 - tw / 2, reg.width - tw - 4 * f))
-        _tris(_rect(tx - 5 * f, ty - h - 3 * f, tx + tw + 5 * f, ty + 3 * f), (0.08, 0.08, 0.09, 0.95))
-        blf.color(font, 0.95, 0.95, 0.95, 1.0)
+        tb = tip_box(TIP_BG, TIP_TEXT)
+        _tris(_rect(tx - 5 * f, ty - h - 3 * f, tx + tw + 5 * f, ty + 3 * f), tb.bg)
+        blf.color(font, *tb.text)
         for j, ln in enumerate(lines):
             blf.position(font, tx, ty - lh * (j + 1) + 4 * f, 0)
             blf.draw(font, ln)

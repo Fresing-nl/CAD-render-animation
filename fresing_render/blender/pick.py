@@ -4,9 +4,10 @@
   own ray (``hover.pick`` – the same ray and part as the hover highlight), never Blender's pick, which takes the
   nearest object in a box of a few pixels round the pointer and, clicked again without moving, the next object behind
   the active one ("click cycling": the owner's "often it selects a part behind").
-* **The level:** it selects the level of the part's chain the user picks with (``logic.pick_level``: 2 Structure's
-  "Click selects" today – Subassembly = level 1, Part = the part; task 0553b puts a row in the header) with the clicked
-  part active, and the 2 Structure list follows.
+* **The level:** it selects the level of the part's chain the user picks with (``logic.pick_level``: the row Part · Sub ·
+  1 · 2 · 3 · Top in the 3D view's header, ``blender/pick_header.py``, task 0553b) with the clicked part active, and the
+  2 Structure list follows. Page Up / Page Down (``fresing.pick_step``) and the breadcrumb (``fresing.pick_crumb``) pick
+  another level of the same chain; the row follows.
 * **A click again** on the same part within 4 px, with no other click in between and the selection still as the click
   left it, goes one level deeper – down to the part, then back to the start level (``core/pick.py``). Never a part
   behind.
@@ -139,9 +140,145 @@ def click(context, part, x: int, y: int, extend: bool = False, times: dict | Non
     return node
 
 
+def picked_depth(context):
+    """(part, chain, depth) of what is picked now: the active part and the place on its chain that the app's last
+    click picked (else the user's level); None when no part is active, or a sub-assembly picked in the list is."""
+    part = context.view_layer.objects.active if context.view_layer else None
+    if part is None or part.get(build.PROP_KIND) != "part":
+        return None
+    tree = logic.cached_tree(context.scene)
+    chain = logic.chain_of(part, tree)
+    node = logic.picked_node(part)
+    depth = chain.index(node) if node in chain else core.depth_of(logic.pick_level(context.scene), len(chain))
+    return part, chain, depth
+
+
+def listed_depth(context):
+    """Page Up / Page Down after a sub-assembly was picked in the 2 Structure list (no part active; task 0553b Q4):
+    (node, chain, depth) – the active sub-assembly and its own chain (top … it) – or None."""
+    node = context.view_layer.objects.active if context.view_layer else None
+    if node is None or node.get(build.PROP_KIND) == "part" or not node.select_get():
+        return None
+    tree = logic.cached_tree(context.scene)
+    chain = logic.chain_of(node, tree)
+    if len(chain) < 2 or chain[-1] != node:
+        return None
+    return node, chain, len(chain) - 1
+
+
+def row_id() -> str:
+    """The header row's id now (``core.ROW``); level 1 without preferences."""
+    from . import prefs
+    p = prefs.get()
+    return p.pick_level if p is not None else core.DEFAULT_ID
+
+
+def set_row(ident: str, create: bool = False) -> None:
+    """Put the header row on ``ident`` (a ``core.ROW`` id). ``create``: make the add-on's preferences entry when there
+    is none (a module test, a background Blender)."""
+    from . import prefs
+    p = prefs.get()
+    if p is None and create:
+        bpy.context.preferences.addons.new().module = prefs.ADDON_ID
+        p = prefs.get()
+    if p is not None and p.pick_level != ident:
+        p.pick_level = ident
+
+
+def pick_depth(context, part, chain, depth, follow_row: bool = True) -> None:
+    """Select the chain's node at ``depth`` with ``part`` active (Page Up / Down, a crumb); the row follows (q3)."""
+    tree = logic.cached_tree(context.scene)
+    select_level(context, chain[depth], part, tree)
+    _S["last"] = None
+    if follow_row:
+        set_row(core.id_of_depth(depth, len(chain)))
+    for a in context.screen.areas if context.screen is not None else ():
+        if a.type == "VIEW_3D":
+            a.tag_redraw()
+
+
+def _select_node(context, node) -> None:
+    """A sub-assembly picked from the list (no part): select it and what is under it, as the list's click does."""
+    tree = logic.cached_tree(context.scene)
+    objs = [node] + tree.descendants(node)
+    for o in list(context.selected_objects):
+        o.select_set(False)
+    for o in objs:
+        if not o.hide_select and o.visible_get():
+            o.select_set(True)
+    from . import handlers
+    handlers.ignore_next(node)
+    context.view_layer.objects.active = node
+    from . import tree as tree_mod
+    tree_mod.follow_view(context.scene, node)
+
+
+class FRESING_OT_pick_step(bpy.types.Operator):
+    """Selects one level up (Page Up) or down (Page Down) from what is picked; the level row in the header follows.
+    On many compact and laptop keyboards: Fn + Up / Down. You can give it other keys in Fresing Settings > Keys"""
+    bl_idname = "fresing.pick_step"
+    fr_client_view = "changes the level the row shows; nothing is selected in the Client view (task 0553b)"
+    bl_label = "Pick one level up / down"
+    bl_options = {"REGISTER", "UNDO"}
+
+    up: BoolProperty(name="Up", default=True, options={"SKIP_SAVE"},
+                     description="Go one level up (towards the whole model) – off: one level down (towards the part)")
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT" and context.view_layer is not None
+
+    def execute(self, context):
+        from . import lock
+        if lock.ON[0]:                         # the Client view selects nothing: the row alone moves
+            return self._client_row(context)
+        got = picked_depth(context)
+        if got is None:
+            listed = listed_depth(context)     # a sub-assembly picked in the list: up from it; down does nothing
+            if listed is None or not self.up:
+                return {"CANCELLED"}
+            node, chain, depth = listed
+            _select_node(context, chain[depth - 1])
+            return {"FINISHED"}
+        part, chain, depth = got
+        new = core.step(depth, len(chain), self.up)
+        if new == depth:
+            return {"CANCELLED"}
+        pick_depth(context, part, chain, new)
+        return {"FINISHED"}
+
+    def _client_row(self, context):
+        from . import prefs
+        p = prefs.get()
+        order = [i for i, _l, _v in core.ROW]
+        k = order.index(p.pick_level if p is not None else core.DEFAULT_ID) + (-1 if self.up else 1)
+        if p is None or not 0 <= k < len(order):
+            return {"CANCELLED"}
+        set_row(order[k])
+        return {"FINISHED"}
+
+
+class FRESING_OT_pick_crumb(bpy.types.Operator):
+    """Selects this level of the picked part's chain (the breadcrumb in the header); the level row follows"""
+    bl_idname = "fresing.pick_crumb"
+    fr_client_view = "changes the level the row shows; nothing is selected in the Client view (task 0553b)"
+    bl_label = "Pick this level"
+    bl_options = {"REGISTER", "UNDO"}
+
+    depth: bpy.props.IntProperty(options={"SKIP_SAVE"}, description="The place on the chain: 0 = the whole model")
+
+    def execute(self, context):
+        got = picked_depth(context)
+        if got is None:
+            return {"CANCELLED"}
+        part, chain, _depth = got
+        pick_depth(context, part, chain, max(0, min(self.depth, len(chain) - 1)))
+        return {"FINISHED"}
+
+
 class FRESING_OT_click_pick(bpy.types.Operator):
     """Selects what you click in the view: the part right under the pointer – never one beside or behind it – or its
-    sub-assembly, as "Click selects" says. Click the same part again to go one level deeper, down to the part, then
+    sub-assembly, as the row in the header says. Click the same part again to go one level deeper, down to the part, then
     back. Shift+click adds or takes away; drag for a box"""
     bl_idname = "fresing.click_pick"
     fr_client_view = "a click tells Measure the part, no selection (task 0553a)"
@@ -194,7 +331,7 @@ class FRESING_OT_click_pick(bpy.types.Operator):
         return {"CANCELLED"}                 # only a click in the view (needs the pointer)
 
 
-CLASSES = (FRESING_OT_click_pick,)
+CLASSES = (FRESING_OT_click_pick, FRESING_OT_pick_step, FRESING_OT_pick_crumb)
 
 # (key, value, modifiers, properties) – in the add-on keyconfig's "3D View" keymap, at its head
 ITEMS = (("LEFTMOUSE", "CLICK", {}, {}),

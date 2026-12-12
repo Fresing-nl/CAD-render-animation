@@ -48,8 +48,13 @@ PIECE = re.compile(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$")  # the pieces of one propos
 
 
 def units(scene) -> str:
-    """"mm" when the project's lengths are millimetres (an import sets them), else "m"."""
+    """The plan sheet's length unit, "mm" or "m". Task 0536b: no longer the scene's length unit – that follows the
+    user's screen units now (Sizes): the unit the project had before they first replaced it (``fr_plan_length``),
+    until 0536i writes the sheet in the project's output units."""
     try:
+        was = scene.get("fr_plan_length")             # units_choice.PLAN_KEY
+        if was in ("mm", "m"):
+            return was
         return "mm" if scene.unit_settings.length_unit == "MILLIMETERS" else "m"
     except Exception:  # noqa: BLE001
         return "m"

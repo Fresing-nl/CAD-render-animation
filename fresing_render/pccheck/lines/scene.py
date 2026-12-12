@@ -729,6 +729,63 @@ def scene_vessel_motion(ctx):
     return (f"roll ±{r:.1f}° every {rs:.0f} s, pitch ±{q:.2f}°, heave ±{h:.2f} m; rendered in {info['seconds']} s")
 
 
+@line("scene.vessel_on_type", "Vessel motion: ocean types – roll / heave grow with the sea", "0.2.479",
+      what="Task 0403: the crane on the open sea with vessel motion on, the ocean types Harbour, North Sea and Severe "
+           "North Sea storm (beam sea) picked in turn: the vessel moves by the type's own waves – the harbour leaves "
+           "it still, the North Sea rolls it about 2°, the storm 12–22° – measured from the rig over 2 minutes; the "
+           "time the rig takes to build; no swell added to a type's sea", order=1435)
+def scene_vessel_on_type(ctx):
+    import json as _json
+
+    from ...blender import sea_settings, surroundings, vessel_motion, world
+    from ...core import sea as sea_core
+    from ...core import vessel_motion as vcore
+    scene = ctx.fresh(CRANE_A)
+    s = scene.fresing
+    s.env_detail, s.background, s.sea_state = "SIMPLE", "SEA", "CALM"
+    s.vessel.enabled = True
+    s.vessel.auto_size = False
+    s.vessel.length, s.vessel.beam = 124.0, 28.0          # (the reference hull: the crane alone is small)
+    world.apply(scene, s)
+    _update()
+    got = {}
+    for tid, frm, lo, hi in (("HARBOUR", 45.0, 0.0, 0.1), ("NORTH_SEA", 45.0, 1.2, 3.2),
+                             ("SEVERE_STORM", 90.0, 12.0, 22.0)):
+        sea_settings.apply_type(scene, tid)
+        s.sea.from_deg = frm
+        v = vessel_motion.rig("vessel")
+        if v is not None:
+            v["fr_key"] = ""                       # (the rig built again here, timed)
+        t0 = time.perf_counter()
+        vessel_motion.sync(scene)
+        _update()
+        piv = vessel_motion.rig("pivot")
+        _check(piv is not None, f"{tid}: vessel motion did not set itself up")
+        _check("|sea" in str(vessel_motion.rig("vessel").get("fr_key", "")), f"{tid}: the rig does not follow the type")
+        mo = vessel_motion.motion(scene)
+        ctx.metric(f"rig build ({tid.lower()})", (time.perf_counter() - t0) * 1000, "ms")
+        m = vcore.measure(mo, 120.0, 0.05)
+        got[tid] = m
+        _check(lo <= m["roll"] <= hi, f"{tid}: roll ±{m['roll']:.2f}° over 2 minutes, expected {lo}–{hi}°")
+        sea = next((o for o in scene.objects if o.get(surroundings.TAG) == "sea"), None)
+        rows = _json.loads(sea.data.materials[0].get("fr_waves", "[]")) if sea is not None else []
+        _check(len(rows) == sea_core.N_SPEC, f"{tid}: {len(rows)} waves drawn – a swell was added to the type's sea")
+    _check(got["HARBOUR"]["heave"] < 0.05, f"Harbour: heave ±{got['HARBOUR']['heave']:.2f} m – not lying still")
+    _check(got["SEVERE_STORM"]["heave"] > got["NORTH_SEA"]["heave"] > got["HARBOUR"]["heave"],
+           "the heave does not grow with the sea")
+    for tid in got:
+        ctx.metric(f"roll {tid.lower()}", got[tid]["roll"], "deg")
+    # a 10 m boat in the harbour moves where the 124 m ship lies still (owner, 11 Dec 2026)
+    sea_settings.apply_type(scene, "HARBOUR")
+    s.vessel.length, s.vessel.beam = 10.0, 3.5
+    small = vcore.measure(vessel_motion.motion(scene), 120.0, 0.05)
+    _check(small["roll"] > 0.3, f"a 10 m boat in the harbour rolls only ±{small['roll']:.2f}°")
+    sea_settings.apply_type(scene, "CUSTOM")
+    return (f"Harbour ±{got['HARBOUR']['roll']:.2f}° (a 10 m boat ±{small['roll']:.1f}°), North Sea "
+            f"±{got['NORTH_SEA']['roll']:.1f}°, severe storm beam sea ±{got['SEVERE_STORM']['roll']:.0f}° / heave "
+            f"±{got['SEVERE_STORM']['heave']:.1f} m")
+
+
 @line("scene.vessel_work", "Vessel at work: wake, waves, thruster jets", "0.2.127",
       what="A workboat with two azimuths and a bow thruster (test model) on the open sea: sailing ahead at 8 knots "
            "(a wake, the waves 19.5° each side, a bow wave), then pushed sideways (the azimuths steer round, white "
@@ -1569,7 +1626,7 @@ def make_parts_list(ctx):
     return f"{len(body)} rows, {counted} parts, mass known for {known}; separator {sep!r}; {seconds:.2f} s"
 
 
-@line("make.instructions", "Assembly instructions (PDF)", "0.2.476",
+@line("make.instructions", "Assembly instructions (PDF)", "0.2.482",
       what="Make > Assembly instructions (PDF)… on the spindle unit's Realistic take-apart: 7 steps (step 6 the cover "
            "with its four screws), a small picture per step on the processor, the PDF read back (pages, pictures, "
            "the steps' titles), the project as it was before; a picture of step 6", order=2555)

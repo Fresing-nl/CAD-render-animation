@@ -8,6 +8,7 @@ A button that refuses reports an error; pressed from a script that is a RuntimeE
 """
 
 import math
+import pickrow  # noqa: E402
 import os
 import sys
 
@@ -53,7 +54,7 @@ def model(folder):
     """The test model as the user finds it: imported, no cable in the list, nothing selected."""
     sc = T.load(folder, T.MODEL_A)
     ui_paths.forget()
-    sc.fresing.pick_mode = "PART"
+    pickrow.set_level("PART")
     sc.fresing.last_message = ""
     pick([])
     return sc

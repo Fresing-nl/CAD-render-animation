@@ -692,6 +692,33 @@ again and they are kept as before. Where the file is, and how IT can give the sa
 **Edit > Preferences > Add-ons > Fresing Render** now only says where the settings are and has a button **Open
 Fresing Settings**. Your settings from before stay as they were.
 
+<a id="units"></a>
+#### Units – metric or imperial on your screen
+
+**Fresing > Units ▸** shows the units in use ("Units: Metric") and switches them in one click: **Metric**, **Imperial**
+or one of your own named sets. The choice is yours, on this PC: every project you open shows your units, and nothing in
+a project changes – a project sent to a colleague opens in the colleague's own units. Blender's own number fields (part
+sizes, places, the camera) follow your unit of sizes (millimetres, or inches with Imperial).
+
+**Per kind…** opens Fresing Settings on its tab **Units**:
+
+- **In use** – the set and where it came from. Change one kind and it reads *Metric (changed)*: **Save** keeps the
+  change in your own set of that name, **Save as…** under a new name. Metric and Imperial themselves never change. Your
+  own sets show beside them, with a pencil to rename and × to delete.
+- **Decimal sign** – *Follow* (your organisation's standard, else your PC's Windows setting), **Comma** (12,5 mm) or
+  **Point** (12.5 mm). With a comma, remember: Blender's own number fields always want a point – type 2.5, not 2,5
+  (that reads as 2 + 5 = 7). The app says so once on the What's next card.
+- **Knot symbol** – kn (ships, offshore) or kt (aviation, weather). kn is knots, kN is kilonewton.
+- **Feet + inches to** – 1/16″, 1/32″ or 1/64″, when Sizes or Distances are in feet + inches.
+- **Per kind of measurement** – 13 kinds, each with its unit and decimals: Sizes, Distances, Mass, Force, Moment,
+  Ground pressure, Speed, Sea speed, Feed, Turning speed, Angle, Volume and Acceleration.
+- **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
+  the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
+
+Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
+projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
+compared; the PC check's report says "numbers in metric".
+
 <a id="colours"></a>
 ### Colours: the app colour and the highlight colour
 
@@ -2256,9 +2283,9 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
-- **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part). **Click the same part again** to go one level deeper – see
-  [What a click picks](#click-pick).
+- **What a click in the view selects** is set by the row **Pick: Part · Sub · 1 · 2 · 3 · Top** in the 3D view's
+  header (it starts at 1: the first sub-assembly under the model). **Click the same part again** to go one level deeper
+  – see [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2287,17 +2314,37 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
 A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
 shows, never one beside it or behind it, also when you click the same spot many times.
 
-1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
-   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
-   active one, and 2 Structure opens down to what was picked.
+1. **Click a part.** What gets selected is the level the row **Pick** in the 3D view's header says (see
+   [The level row](#pick-row)): the part itself, its sub-assembly, the first, second or third level under the model,
+   or the whole model. The part you clicked is the active one, and 2 Structure opens down to what was picked.
 2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
    next one, down to the part itself. One more click goes back to where you started. A click on another part starts
-   again at the level of **Click selects**.
+   again at the level of the row.
 3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
    select. A click on empty space selects nothing.
 
 While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
 to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
+
+<a id="pick-row"></a>
+### The level row, the breadcrumb and Page Up / Page Down
+
+<img class="wide" src="img/pick_row.png" alt="The 3D view's header: the row Pick: Part, Sub, 1, 2, 3, Top and the breadcrumb of the picked part">
+
+In the 3D view's header, next to the view buttons:
+
+1. **Pick: Part · Sub · 1 · 2 · 3 · Top** – what a click selects. **Part** is the one part, **Sub** the sub-assembly
+   the part is in, **1 · 2 · 3** the first, second and third level under the model, **Top** the whole model. It starts
+   at **1**. The choice is yours: it stays for every project and after you restart the app.
+2. **The breadcrumb** right of it shows where the picked part sits in the model, from the whole model down to the
+   part – each name is a button; click one to select that level. The one that is picked is pressed in. On a narrow
+   window the middle names fold into **…**; click it for the list of them.
+3. **Page Up** selects one level up, **Page Down** one level down, from what is picked; the row follows. At the
+   whole model and at the part they stop. Many compact and laptop keyboards have them as **Fn + Up / Down**. You can
+   give them other keys in **Fresing Settings > Keys**.
+4. A sub-assembly you picked in 2 Structure: **Page Up** goes up from it; **Page Down** does nothing.
+
+The row and the breadcrumb are also in the Client view; there they only change what the next click would pick.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -4043,6 +4090,37 @@ swings with it, layer by layer. Add a **Run motor** step on the cable's joint (a
 **Build & play**: the carousel turns, the arm follows, the cable runs over every roller and the chute, and the
 touch-down moves aft.
 
+<a id="grip"></a>
+**A tensioner that grips the cable**
+
+A tensioner holds the cable between two caterpillar tracks. Once both tracks of a tensioner are made (4 Motion >
+**Tracks and belts**, **Add track** for the bottom and for the top track) and the cable runs between their pads, the
+tensioner **grips** the cable: it gets a line in the cable's list, **Tensioner 1**, **Tensioner 2** … in the order
+the cable runs.
+
+- The cable lies **straight** between the pads, over the whole length where the pads stand level, while you pose and
+  at every frame of a built animation.
+- The pads **close on the cable's Ø**. The app moves the track that can move: the lift joint you gave it yourself
+  (a slide joint across the cable), else a joint it makes, "Tensioner squeeze". Change the cable's **Diameter** and
+  the pads close on the new one; a model update closes them again.
+- The tensioner's own **inlet and outlet rollers** join the route by themselves, so the cable comes in straight.
+- It does not matter in which order you work: tracks first and then the cable, the cable first and then the tracks,
+  or a click on a track's pad while you **Draw cable route** – each gives the same grip. A click on a tensioner whose
+  tracks are not made yet is refused, with what to do first.
+
+Under the list, with a grip picked:
+
+- **Grips the cable**: untick it and the cable runs free through the pads again (it no longer has to lie on them).
+- **Closes**: which track moves onto the cable – the top, the bottom or both (the cable then lies in the middle);
+  **Switch side** swaps top and bottom.
+- **Tension**: for a cable into the sea, the tension on each side of each tensioner. The tension at the top of the
+  hanging cable steps down evenly over the tensioners to the **Back tension** (2 kN unless you type another) on the
+  carousel's side.
+
+When the cable bends into a tensioner (its inlet roller is not in the route), the cable says so: "bends 17° into
+'Tensioner 1' at its first pads – its inlet roller is not in the route". Such a kink counts as a bend of radius 0
+for the cable's smallest bend (**Min. bend (MBR)**).
+
 <a id="cable-kinds"></a>
 **Cable kinds** (Kind · Colour · Size, above the look)
 
@@ -4204,6 +4282,21 @@ paid out cable by hand).
 it – its yellow stripes stand still there, while they run down the curve. With **Vessel motion** on, the horn rides
 the vessel and the curve follows it; the touch-down and the cable on the seabed stay on the seabed. Nothing of this
 costs time while the animation plays: Build & play works out every frame once.
+
+<a id="sea-current"></a>
+**In the sea's current.** On an ocean type with a current (5 Scene & Render > Background & surroundings > Sea: North
+Sea 0.6 m/s, North Sea storm 0.8, Severe North Sea storm 1.0, Shallow coast 0.4 – the current is one of the sea's
+**More** settings) the hanging cable leans in it. The water pushes on the part of the current that runs across the
+cable (Cd 1.2, the cable's Ø): a current across the lay leans the span sideways, downstream – in the North Sea's 0.6 m/s
+a 200 mm power cable in 35 m of water hangs about 1.7 m to the side, in 1.0 m/s about 4.3 m –, and a current along the
+lay moves the touch-down: with the lay it lies further from the vessel, against it nearer. The cable keeps its length
+and stays on its contacts; the cable's box says it in one line ("Current 0.6 m/s across the lay: the span leans 1.7 m to
+port"). It is worked out the same way while you pose by hand and at **Build** (one moment takes 20–30 ms; Build adds
+about half a second for a minute of video). A current too strong for the cable to reach the seabed in is drawn in the
+share of it the cable can hang in, and the line says so. When the current pulls the cable more than 10° off the side of
+its chute or horn, the cable's problem line warns: "is pulled off the side of 'STERN CHUTE' by the current: 14°" –
+in reality it would ride on the chute's side or jump it. A change of the current, the ocean type or Waves from hangs
+the cables again; Calm, Rough and From the wind have no current: the cable hangs as before.
 
 <a id="sea-bends"></a>
 **Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
@@ -4474,7 +4567,9 @@ A problem shows in red under the list, as "check" in the list line and in the pa
 A cable-laying tensioner grips the cable between two caterpillar tracks; a belt carries something on a loop of
 links. In the CAD file the links stand where they stood when you drew them. Here the chain **runs round its
 wheels**: every link, pad and plate travels round the loop, and the wheels turn one tooth for every link that
-passes. The pads on the run the cable passes move **with the cable, exactly as fast**.
+passes. The pads on the run the cable passes move **with the cable, exactly as fast**. Once both tracks of a
+tensioner are made, the tensioner grips the cable: its pads close on the cable's Ø and the cable runs straight
+between them (see [A tensioner that grips the cable](#grip)).
 
 <img class="panel" src="img/panel_tracks.png" alt="Tracks and belts: three tracks in the list, the bottom track chosen: its links, its speed from the cable, the wheels with their diameter and how far the chain wraps them">
 
@@ -4582,7 +4677,7 @@ view keeps its name in the project: open the window again later and it is there,
 1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
    each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
    the parts.
-2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (the **Pick** row in the 3D view's header: the
    whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
 3. Move it: **press on the piece in the 3D view and drag** – let go and it stays there. Or press **Drag in the view**
@@ -4709,10 +4804,11 @@ drags: the whole function moves, live, in the right order. The joint box and pos
 - A note next to a name, **"moved by Boom up"**: a joint of it was moved since by another lead motion (the last one
   moved wins) – or **"moved by hand"** in the joint box. Drag its slider and it takes over again.
 
-<img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, three ways to make one, the joints and their part of the slider">
+<img class="panel" src="img/lead_motions_editor.png" alt="Edit lead motions…: the list, the rows and their buttons, and the strip of bars at the bottom">
 
 **Making one** (Edit lead motions…, a window of its own). **+** makes a new lead motion; double-click to rename it; the
-arrows set the menu's order. Then give it its joints, one of three ways:
+arrows set the menu's order. Then give it its joints – or other lead motions, as bars (below) – one of three ways (in
+the fold **More ways to give it joints**, folded once it has rows):
 
 1. **From two poses**: pick a **Start** and an **End** pose (4 Motion > Poses) and press **Use these poses**. Every
    joint that differs between them becomes a row; the machine goes to the start pose.
@@ -4743,6 +4839,52 @@ Good to know:
 - Only the joints of the lead motion you drag are touched: a slider change costs what moving those joints by hand
   costs (measured on a 4-core test machine, without drawing the view: 0.2 ms on the test crane and the test mill,
   about 21 ms on the PC check's Heavy machine of 3,000 parts).
+
+<a id="lead-bars"></a>
+#### Bars on the slider: lead motions made of lead motions
+
+<img class="panel" src="img/lead_bars.png" alt="The lead motions window: the rows, the bars' buttons, the warning line and the strip of bars at the bottom">
+
+A lead motion can run **other lead motions**: "Set up for work" = "Outriggers out", then "Boom up", then "Trolley out".
+Its slider then plays them in the order and over the part of the slider you give them. In **Edit lead motions…** each
+row is a **bar** in the strip at the bottom of the window – joint rows too – on a ruler from 0 % to 100 %:
+
+- **Drag a bar** to move when it runs; drag its **ends** to change where it starts and ends (whole per cent; hold
+  **Shift** to snap to the other bars' ends, the stops and the quarters). **Esc** while dragging puts it back; each drag
+  is one **Undo**. A click on a bar picks its row: its details show above the strip.
+- **Drag the ruler** to try the slider: the model follows, and so do the sliders of the lead motions it runs. The red
+  line is where the slider stands now; the small green ticks on the ruler are its stops (drag one to move it); the light
+  bands are pauses, where nothing moves.
+- **Add**: pick a lead motion in the field left of it and press **Add** – it becomes a bar over the whole slider. A
+  lead motion that would end up running itself, or more than 4 inside each other, is refused and the line under the
+  buttons says why ("“Set up” cannot run itself.").
+- **All at once**: every bar over the whole slider. **One after another**: the bars end to end in the list's order –
+  with **Each at its own pace** ticked each as long as its lead motion takes at its own **Seconds for ▶** (6 s and 4 s
+  give 60 % and 40 %), else all equally long; **Overlap** lets each run that much into the next. **Add pause after**
+  puts a pause of the size beside it after the picked bar.
+- **At each one's own pace: 10.0 s · Use** – the play-through time at which no lead motion it runs moves faster than
+  its own slider plays it; **Use** sets it as Seconds for ▶.
+- In a picked bar's details: **From** / **To** run part of its lead motion (20 → 80 %), **Backwards** swaps them.
+- **Record bars**: press it, then drag the sliders of the lead motions it should run (Lead motions on the top bar, or
+  Keep open) in the order and at the pace you want, and press **Stop recording**. Every stroke of a slider becomes a bar
+  (a click that makes a slider jump still gets a bar), a wait becomes a pause, and Seconds for ▶ becomes how long you
+  recorded. It replaces the bars – it asks first.
+- **Make the way back**: a new lead motion "… – back" whose 0 % is this one at 100 % – at first the same way reversed,
+  so you can reorder its bars (outriggers in last).
+- **Stops**: named places on its slider (Stowed 0 %, Transport 40 %, Working 100 %): **Add stop at Now**, **Stops at the
+  bar ends** (one where each bar ends – rename them), the X removes one. A Lead motion step in 6 Animation can go to a
+  stop.
+
+**The rule.** A bar can run another lead motion – all of it, part of it, or backwards. Before its bar starts, that lead
+motion stands where its bar begins; after the bar, where it ends. When two bars move the same joint, the bar that
+started last has it: the joint stays where the last bar left it until the next bar starts, and then follows that bar.
+If the next bar starts somewhere else, the joint jumps there – the warning line says so. Lead motions can sit inside
+each other up to 4 deep.
+
+**The warning line** under the buttons is always there: "No warnings: no joint is moved by two bars at once, nothing
+jumps." – or, in red, the first warning ("“Boom up” and “Boom” both move Boom between 50 % and 70 %: from 50 % the later
+bar (“Boom”) has it.", "Boom jumps at 50 % (by −3°): …"). **+1 more** shows all of them in its tooltip; **Put it after**
+lets the later bar start where the other one ends.
 
 **A multi-crane lift's slider.** A load lifted by two or three cranes together is one **multi-crane lift**, with ONE
 slider in this menu under the lift's name. The slider runs each crane's own lead motions (one per crane and phase)
@@ -6187,6 +6329,32 @@ line and the button **Use the Open sea**, which sets it up.
 The line under them says what the vessel does over 2 minutes ("roll ±1.5° (every 11 s) …"); the panel's header
 shows "Calm · roll ±1.5°" or "Off".
 
+<a id="vessel-on-type"></a>
+**On an ocean type** (Background & surroundings > Sea: North Sea, Atlantic swell, Storm …) the vessel moves with
+**that** sea – its own waves, its own swells, its current – not with Calm or Rough:
+
+- **Sea** shows the ocean type, and **Waves from** is the sea's own "Waves from": the waves come from the bow, the
+  bow quarter, the side, the stern quarter or astern, seen from the vessel. It is **one setting** in two places –
+  turning it here turns the sea's waves, and the other way round. An angle that is none of the five shows as "Own
+  angle 30°".
+- The motion grows with the sea by itself. On the 124 m reference hull (peaks over 10 minutes, worked out by the
+  app, not measured on a real vessel): **Harbour, Fjord, Lake** practically still (under 0.05°, a few mm),
+  **North Sea** at the bow quarter about ±2° roll and ±0.4 m heave, **Atlantic swell** in a beam sea about ±5°,
+  **Storm** about ±11°, **Severe North Sea storm** in a beam sea about ±17° roll and ±5.7 m heave (the roll is damped
+  more the further the vessel rolls, as bilge keels do).
+- **The vessel's size counts.** A long hull ignores short waves, and a small hull rocks quicker (its roll and pitch
+  periods get shorter with its width and length). In a harbour a 124 m ship lies still while a 10 m boat rolls
+  about ±1° and rises and falls about ±5 cm in the waves that come into the basin. Set the size in the fold
+  **Vessel** (Length, Beam; down to 5 m × 2 m on an ocean type). The **Roll period** you set is for a vessel 28 m
+  wide or wider; a narrower one rolls quicker by itself.
+- No swell is added: the type's own swells move the vessel. With **Height for the picture** above 100 % the vessel
+  rides the taller waves as drawn.
+- Changing the type, Hs, Tp, Waves from, a swell or the current moves the vessel at once; a built animation's hoses,
+  sea cables and riding cameras are worked out again for it. Foam, colours, ripples and the like change nothing of
+  the motion.
+
+An older project on Calm / Rough / From the wind moves exactly as before.
+
 The vessel rises when a wave crest passes under it: it moves on the same waves the sea shows. With vessel motion on
 the sea gets a long, low swell (with Detail **Detailed** you see it near the machine); switched off, the sea is
 exactly as before.
@@ -6261,6 +6429,16 @@ as fast as its load, speeding up and slowing down with the steps – and steers 
 step already moves (a Run motor step) is left to that step; Build says so. Saved scenes keep what the vessel does. Change the panel after
 Build (what the vessel does, the speed, a thruster) and the built animation is taken off, as it would still show the
 vessel as before: press **Build & play** again.
+
+<a id="vessel-work-current"></a>
+**In a current** (an ocean type with a current, Background & surroundings > Sea – Calm, Rough and From the wind have
+none): the wake follows the water flowing past the hull, not the bow. A ship laying cable at 0.3 kn in the North Sea's
+0.6 m/s current from the side leaves a trail that drifts off about 75° from the stern line, downstream, and its waves
+belong to its speed through the water; the line under the buttons says so ("the wake drifts 76° to port, 1.2 kn
+through the water"). The thrusters' jets are bent downstream too. A vessel lying still shows a faint trail drifting
+downstream from its stern once the current is at least **Trail from** (in **More**, standard 0.5 m/s): raise
+it to keep a still vessel's water clean, lower it to show the trail in a weaker current. Without a current all of this
+is as before.
 
 It plays with "Auto Run Python Scripts" off, in EEVEE and Cycles and in the render queue. The waves and jets are drawn
 in the water's surface (light and shading, no real height): from low over the water the bow wave looks flat. No bubbles

@@ -125,8 +125,11 @@ def _settings_key(s, kind: str) -> dict:
         if _max_speed(s) > 0:                     # task 0154: the hull foam's reach (the speed itself: a channel)
             key["speed"] = round(_max_speed(s), 2)
         work = _work().sea_key(s.id_data)        # task 0154: the vessel sails / its thrusters run somewhere
-        if work:
+        cur = {k: work.pop(k) for k in ("cur", "trail") if k in work}     # task 0403: the current turns the wake –
+        if work:                                                          # only the water's material (in place)
             key["work"] = work
+        if cur:
+            key["wcur"] = cur
         swell = _vessel().swell_key(s)        # vessel motion (task 0085): its swell; nothing when it is off
         if swell:
             key["swell"] = swell
@@ -213,7 +216,7 @@ def ensure(scene, s, replace: bool = False) -> None:
 
 
 SEA_ONLY_KEYS = ("sea", "spec", "wind", "foam", "moving", "depth", "cut",      # what the sea's own build reads
-                 "fine", "fade")
+                 "fine", "fade", "wcur")
 SEA_ROLES = ("sea", "hull_foam", "spray", "seabed", "stones", "soil", "sea_cut")
 
 
@@ -255,7 +258,7 @@ def _rebuild_sea(scene, s, kind: str, root) -> None:
 # task 0554: what the sea's objects keep when only these change – their material, node groups, meshes' points and
 # numbers are set in place. A new object, a removed one or another material / node group on an object makes Blender
 # rebuild its relations: 1.5–1.9 s at 25k objects, ~5 s at 100k (measured: tasks/0554), every time Hs was typed.
-VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth")
+VALUE_KEYS = ("sea", "spec", "wind", "fine", "fade", "moving", "depth", "wcur")      # (wcur: task 0403's current)
 _IN_PLACE: dict = {}                       # while the sea's numbers are set in place: env -> the ID the sea uses now
 
 
@@ -2112,19 +2115,20 @@ def _foam_threshold_socket(b: _NB, bft: float, weather: bool, own_th=None):
     return b.math("MULTIPLY_ADD", missing, const, v)
 
 
-def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE):
+def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE, lay: dict | None = None):
     """Foam of the wake behind the stern (``core/sea.wake``): its place and the speed from the sea object. ``fade``
     (task 0404): the sea's Foam fade (s) – the wake's foam lives as much longer as the white caps' (its length x
-    fade / ``WAKE_FADE``: at 4 s as before)."""
+    fade / ``WAKE_FADE``: at 4 s as before). ``lay`` (task 0403): Vessel at work's layout – with an ocean type's
+    current (``cur``) the trail runs along the flow past the hull at the speed through the water
+    (``vessel_work.drift_nodes``); without one the nodes are the ones before."""
     w = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake").outputs["Vector"]
     v = _work().speed_socket(b)          # task 0154: the speed is a channel (a Vessel at work step keys it)
     ws = b.sep(w)
     stern, mid, hb = ws["X"], ws["Y"], ws["Z"]
     flip = b.new("ShaderNodeAttribute", attribute_type="OBJECT", attribute_name="fr_wake_flip").outputs["Fac"]
-    x = b.math("MULTIPLY", x, b.math("MULTIPLY_ADD", flip, -2.0, 1.0))      # task 0082: bow at +x (stern at min x)
-    xb = b.math("SUBTRACT", x, stern)
+    xb, lat, v, flow = _work().drift_nodes(b, x, y, t, stern, mid, flip, v, lay)
     xp = b.math("MAXIMUM", xb, 0.0)
-    ay = b.math("ABSOLUTE", b.math("SUBTRACT", y, mid))
+    ay = b.math("ABSOLUTE", lat)
     f = float(fade) / WAKE_FADE
     length = b.math("MULTIPLY_ADD", v, 12.0 * f, 20.0 * f)
     width = b.math("MULTIPLY", hb, b.math("MULTIPLY_ADD", b.math("SQRT", xp), 0.09, 0.85))
@@ -2137,8 +2141,7 @@ def _wake_shader(b: _NB, x, y, t, fade: float = WAKE_FADE):
                   sea_core.ARMS)
     on = b.math("MULTIPLY", b.math("GREATER_THAN", xb, 0.0), b.ramp(v, 0.0, 2.0, 0.0, 1.0, smooth=True))
     wake = b.math("MULTIPLY", b.math("MAXIMUM", band, arms), on)
-    # the foam flows away from the stern with the water (the vessel's speed)
-    flow = b.comb(b.math("MULTIPLY_ADD", b.math("MULTIPLY", v, sea_core.KNOT), b.math("MULTIPLY", t, -1.0), x), y, 0.0)
+    # the foam flows away from the stern with the water (the vessel's speed; ``flow`` from ``drift_nodes``)
     n = b.new("ShaderNodeTexNoise", noise_dimensions="4D")
     n.inputs["Scale"].default_value = 0.22
     n.inputs["Detail"].default_value = 6.0
@@ -2271,10 +2274,10 @@ def _water_shader(t: _NT, mat):
             b.put(n.inputs["Vector"], co)
             b.put(n.inputs["W"], b.math("MULTIPLY", time, 0.25))
             foam = b.math("MULTIPLY", caps, b.ramp(n.outputs["Fac"], 0.32, 0.68, 0.45, 1.0))
-    if wake and foam_on:
-        w = _wake_shader(b, x, y, time, float(mat.get("fr_foam_fade", WAKE_FADE)))
-        foam = w if foam is None else b.math("MAXIMUM", foam, w)
     work = json.loads(mat.get("fr_vw", "") or "{}")
+    if wake and foam_on:
+        w = _wake_shader(b, x, y, time, float(mat.get("fr_foam_fade", WAKE_FADE)), work)
+        foam = w if foam is None else b.math("MAXIMUM", foam, w)
     if work and foam_on:                 # task 0154: the Kelvin waves, the thrusters' jets
         wf, wh = _work().water_nodes(b, x, y, time, dist, work)
         if wf is not None:
@@ -3151,7 +3154,10 @@ def _need_bow(s) -> bool:
     w = getattr(s, "weather", None)
     if getattr(w, "bow", "AUTO") != "AUTO":
         return False
-    return bool((_weather_on(s) and w.wind_ref == "BOW") or (s.vessel.enabled and s.background in ("SEA", "DECK")))
+    if (_weather_on(s) and w.wind_ref == "BOW") or (s.vessel.enabled and s.background in ("SEA", "DECK")):
+        return True
+    sea = getattr(s, "sea", None)     # task 0403: an ocean type's directions are seen from the bow
+    return bool(sea is not None and getattr(sea, "type", "CUSTOM") != "CUSTOM" and s.background in ("SEA", "DECK"))
 
 
 def stern_side(s, outline) -> int:
@@ -3240,7 +3246,8 @@ def _make_sea(s, col, root, level: float, machine_size: float, kind: str, outlin
     fine = _fine(s)                                    # task 0404: the FFT detail tiles, when made for this sea
     fade = float(s.sea.foam_fade) if spec_key and hasattr(s, "sea") else WAKE_FADE
     mat = _water_material(scene, s.sea_state, foam, moving, (bft, toward), swell, weather,
-                          wake=foam and bool(sail.get("ahead")) and outline is not None, cut=cut,
+                          wake=foam and bool(sail.get("ahead") or sail.get("trail")) and outline is not None,
+                          cut=cut,
                           work=work, own=own, chop=chop, spec_key=spec_key, spec=sea_spec(s),
                           fine=fine, foam_fade=fade)
     if into:

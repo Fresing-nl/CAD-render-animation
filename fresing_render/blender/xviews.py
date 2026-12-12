@@ -1135,6 +1135,15 @@ def _stand_boxes(scene, mdl, shown, view=None):
     return lines
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw() -> None:
     try:
         context = bpy.context
@@ -1159,12 +1168,17 @@ def _draw() -> None:
         gpu.state.blend_set("ALPHA")
         gpu.state.depth_mask_set(False)
         st = _S["stand"]
+        under = _under()
         if st is not None:
             lines = _stand_boxes(scene, mdl, st["shown"], view_named(scene, st.get("view")))
             if lines:
                 gpu.state.depth_test_set("LESS_EQUAL")
                 sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
                 sh.uniform_float("viewportSize", (context.region.width, context.region.height))
+                if under is not None:
+                    sh.uniform_float("lineWidth", 5.5)
+                    sh.uniform_float("color", under)
+                    batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
                 sh.uniform_float("lineWidth", 1.5)
                 sh.uniform_float("color", (*main, 0.9))
                 batch_for_shader(sh, "LINES", {"pos": lines}).draw(sh)
@@ -1182,9 +1196,13 @@ def _draw() -> None:
                 gpu.state.depth_test_set("NONE")
                 sh = gpu.shader.from_builtin("POLYLINE_UNIFORM_COLOR")
                 sh.uniform_float("viewportSize", (context.region.width, context.region.height))
+                a, e = m @ (c - d * size), m @ (c + d * size)
+                if under is not None:
+                    sh.uniform_float("lineWidth", 7.0)
+                    sh.uniform_float("color", under)
+                    batch_for_shader(sh, "LINES", {"pos": [a[:], e[:]]}).draw(sh)
                 sh.uniform_float("lineWidth", 3.0)
                 sh.uniform_float("color", joint_show.ARROW)
-                a, e = m @ (c - d * size), m @ (c + d * size)
                 batch_for_shader(sh, "LINES", {"pos": [a[:], e[:]]}).draw(sh)
         from . import xview_trails
         xview_trails.draw(context, scene)            # task 0480h: the trail lines

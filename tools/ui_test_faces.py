@@ -167,6 +167,11 @@ def s_wait():
     s.groups_index = next(i for i, x in enumerate(s.groups) if x.name == "Red paint")
     bpy.context.view_layer.objects.active = housing
     open_panel()
+    # the project as the user has it before painting (as ui_test_paint_undo.py): an import served from the cache
+    # (a test before this one imported the same model) left no undo step of its own, and the third Ctrl+Z below
+    # went back to before the import (task 0403's catch-up run, piece paintundo + faces)
+    with override():
+        bpy.ops.ed.undo_push(message="Ready")
     return 1.0
 
 

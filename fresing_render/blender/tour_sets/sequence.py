@@ -159,7 +159,7 @@ def _check_instructions(scene):
     return f"{len(steps)} steps of {len(rd.by)} pieces; step 6: 1 x COVER, 4 x ISO 4762 M8x30"
 
 
-@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.476", order=300)
+@tour_set("sequence", "Assembly sequence", "test_sequence.step", added="0.2.79", changed="0.2.482", order=300)
 def build_sequence(b: Build):
     sc = b.scene
     _studio(b)
@@ -228,4 +228,4 @@ stop("assembly_instructions", MOTION, "sequence", "Assembly instructions (PDF)",
      "(8 items), then Step 1 'Start with HOUSING' … Step 6 'Fit COVER and fasten' (the cover and its four screws just "
      "above their places, green lines down to where they go, balloons 5 and 6) and Step 7 'Fit PULLEY and fasten'.",
      where="Make > Assembly instructions (PDF)…", setup=_xv_show_at(XV_SPINDLE_REAL, 1.0),
-     check=_check_instructions, since="0.2.476", order=920)
+     check=_check_instructions, since="0.2.482", order=920)

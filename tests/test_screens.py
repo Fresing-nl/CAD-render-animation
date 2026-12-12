@@ -422,3 +422,18 @@ def test_a_screen_touches_only_its_own_objects():
     assert {o.name: (o.get(screens.PROP_KEY), o.animation_data is not None) for o in many} == before
     # measured on the 4-core web machine (11 Dec 2026): add 0.35 s, sync 5 ms, the update after 0.15 s
     assert add < 2.0 and sync < 0.5, (add, sync)
+
+
+def test_the_depsgraph_handler_is_there_only_while_the_file_has_screens():
+    """A file without screens keeps Blender's handler list as it was before screens came: with the handler there
+    (even doing nothing) the Blender switch's pill was not drawn on GitHub's runners (task 0579b0, ui_test_switch)."""
+    lst = bpy.app.handlers.depsgraph_update_post
+    sc = fresh()
+    assert screens.on_depsgraph not in lst                 # a file without screens, just loaded
+    it = screens.add(part(sc, "PANEL"), TOP, (0.2, 0.15, 0.01), (0, 0, 1), video=VIDEO)
+    assert lst.count(screens.on_depsgraph) == 1            # the first screen brings it
+    screens.remove(it)
+    assert screens.on_depsgraph not in lst                 # the last one takes it out
+    screens.add(part(sc, "PANEL"), TOP, (0.2, 0.15, 0.01), (0, 0, 1), video=VIDEO)
+    fresh()
+    assert screens.on_depsgraph not in lst                 # another file, without screens

@@ -1082,6 +1082,22 @@
    "code": "96ebcf88458eafed"
   },
   {
+   "id": "motion.sea_cable_current",
+   "title": "A sea cable leans in the ocean type's current",
+   "since": "0.2.479",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "motion_sea_cable_current",
+   "code": "90b0d8bb6983748e"
+  },
+  {
    "id": "motion.sea_bends",
    "title": "Sea cable in metres, the sea state's Hs / Tp, bend radii and the MBR warning",
    "since": "0.2.381",
@@ -1112,6 +1128,22 @@
    "limit": 0.0,
    "fn": "cables_lay_line",
    "code": "cd1e5bef43b0e966"
+  },
+  {
+   "id": "cables.grip",
+   "title": "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
+   "since": "0.2.477",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > Tracks and belts > Add track, twice per tensioner): each tensioner grips the cable (a GRIP in its list), the cable made Ø 100 mm – the pads close on it –, the cable straight between the pads, live and at three frames of the built 10 s lay, the tension stepping down at each grip to the Back tension (task 0532c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_grip",
+   "code": "089649649b615073"
   },
   {
    "id": "motion.moving_cable",
@@ -1496,6 +1528,22 @@
    "limit": 0.0,
    "fn": "lead_motion",
    "code": "b69c21e7acac5150"
+  },
+  {
+   "id": "motion.lead_bars",
+   "title": "Lead motions: bars on the slider",
+   "since": "0.2.478",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the way back runs it backwards (task 0572c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lead_bars",
+   "code": "0467aa8a7e088557"
   },
   {
    "id": "animation.user_keys",
@@ -2312,6 +2360,22 @@
    "limit": 0.0,
    "fn": "scene_vessel_motion",
    "code": "607428387a832a8c"
+  },
+  {
+   "id": "scene.vessel_on_type",
+   "title": "Vessel motion: ocean types – roll / heave grow with the sea",
+   "since": "0.2.479",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0403: the crane on the open sea with vessel motion on, the ocean types Harbour, North Sea and Severe North Sea storm (beam sea) picked in turn: the vessel moves by the type's own waves – the harbour leaves it still, the North Sea rolls it about 2°, the storm 12–22° – measured from the rig over 2 minutes; the time the rig takes to build; no swell added to a type's sea",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_vessel_on_type",
+   "code": "005398b752c5f6ff"
   },
   {
    "id": "scene.vessel_work",
@@ -3165,7 +3229,7 @@
   },
   {
    "id": "app.click_pick",
-   "title": "A click on a part picks the front part under the pointer, at the level 2 Structure says; the same spot again goes one level deeper, then back",
+   "title": "A click on a part picks the front part under the pointer, at the level the header row says; the same spot again goes one level deeper, then back",
    "since": "0.2.423",
    "modes": [
     "full"
@@ -3177,7 +3241,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_click_pick",
-   "code": "c6359df51e59fa95"
+   "code": "d1d609e296b0205e"
+  },
+  {
+   "id": "app.pick_row",
+   "title": "The level row in the 3D view's header: Top, Page Down, Page Up, a crumb; the row is kept per user",
+   "since": "0.2.481",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "On the test crane: the row's preference is one of the settings kept in the settings file; with the row on Top a click picks the whole model; Page Down / Page Up (the operator the keys run) go one level down / up and the row follows, they stop at the ends; a breadcrumb button picks that level; the keys are in the app's own key list (Settings > Keys can change them) and the folded-crumbs menu is there",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_pick_row",
+   "code": "35249afa2ffd4c65"
   },
   {
    "id": "app.menus",
@@ -3466,6 +3546,22 @@
    "limit": 0.0,
    "fn": "settings_keys",
    "code": "31f013f717ab824d"
+  },
+  {
+   "id": "app.units",
+   "title": "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
+   "since": "0.2.480",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own units file and screen are never touched",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_units",
+   "code": "814bff69cc08dd52"
   },
   {
    "id": "assets.pack",
@@ -4164,7 +4260,7 @@
   {
    "id": "make.instructions",
    "title": "Assembly instructions (PDF)",
-   "since": "0.2.476",
+   "since": "0.2.482",
    "modes": [
     "full"
    ],
@@ -4881,7 +4977,7 @@
    "not_shown": "Drawing the buttons themselves on your screen",
    "limit": 10,
    "fn": "stress_panel",
-   "code": "34fce2764b6909ee"
+   "code": "b2445a232b7e58d4"
   },
   {
    "id": "stress.switch",
@@ -5362,6 +5458,7 @@
   "app_lessons",
   "app_licences",
   "app_menus",
+  "app_pick_row",
   "app_quiet",
   "app_search",
   "app_settings",
@@ -5369,6 +5466,7 @@
   "app_start_here",
   "app_switch",
   "app_tools",
+  "app_units",
   "app_usage",
   "app_view_nav",
   "app_window_place",
@@ -5381,6 +5479,7 @@
   "assets_update",
   "assets_use_new",
   "backups_makes_one",
+  "cables_grip",
   "cables_lay_line",
   "camera_curve",
   "camera_path",
@@ -5417,6 +5516,7 @@
   "joints_rotate",
   "joints_show",
   "joints_stack",
+  "lead_bars",
   "lead_motion",
   "libraries_blendkit",
   "libraries_keep",
@@ -5490,6 +5590,7 @@
   "motion_realistic",
   "motion_sea_bends",
   "motion_sea_cable",
+  "motion_sea_cable_current",
   "motion_spool",
   "motion_swivel",
   "motion_toolchange",
@@ -5552,6 +5653,7 @@
   "scene_sea_spec",
   "scene_turntable",
   "scene_vessel_motion",
+  "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
   "settings_colours",
@@ -5675,8 +5777,10 @@
    "motion.paths",
    "motion.spool",
    "motion.sea_cable",
+   "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -5701,6 +5805,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -5752,6 +5857,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
@@ -5804,6 +5910,7 @@
    "app.quiet",
    "app.keys",
    "app.click_pick",
+   "app.pick_row",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -5822,6 +5929,7 @@
    "app.fr_mark",
    "app.settings",
    "settings.keys",
+   "app.units",
    "assets.pack",
    "assets.update",
    "app.windows",
@@ -6088,8 +6196,10 @@
     "motion.paths",
     "motion.spool",
     "motion.sea_cable",
+    "motion.sea_cable_current",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.grip",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
@@ -6114,6 +6224,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.lead_bars",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -6165,6 +6276,7 @@
     "web3d.bake",
     "web3d.surroundings",
     "scene.vessel_motion",
+    "scene.vessel_on_type",
     "scene.vessel_work",
     "scene.hall",
     "scene.hall_floor",
@@ -6217,6 +6329,7 @@
     "app.quiet",
     "app.keys",
     "app.click_pick",
+    "app.pick_row",
     "app.menus",
     "structure.move",
     "structure.unlock_popup",
@@ -6235,6 +6348,7 @@
     "app.fr_mark",
     "app.settings",
     "settings.keys",
+    "app.units",
     "assets.pack",
     "assets.update",
     "app.windows",
@@ -6329,6 +6443,7 @@
     "tour.finishes",
     "tour.served",
     "tour.vessel",
+    "tour.vessel_type",
     "tour.fine_sea",
     "tour.weather",
     "tour.weather_step",
@@ -6361,6 +6476,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
     "tour.cylinder",
@@ -6480,9 +6596,11 @@
     "tour.start_here",
     "tour.keys",
     "tour.click_pick",
+    "tour.pick_row",
     "tour.usage",
     "tour.settings",
     "tour.keys_tab",
+    "tour.units_tab",
     "tour.search",
     "tour.colours",
     "tour.side_look",
@@ -6569,8 +6687,10 @@
    "motion.paths",
    "motion.spool",
    "motion.sea_cable",
+   "motion.sea_cable_current",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -6595,6 +6715,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -6646,6 +6767,7 @@
    "web3d.bake",
    "web3d.surroundings",
    "scene.vessel_motion",
+   "scene.vessel_on_type",
    "scene.vessel_work",
    "scene.hall",
    "scene.hall_floor",
@@ -6698,6 +6820,7 @@
    "app.quiet",
    "app.keys",
    "app.click_pick",
+   "app.pick_row",
    "app.menus",
    "structure.move",
    "structure.unlock_popup",
@@ -6716,6 +6839,7 @@
    "app.fr_mark",
    "app.settings",
    "settings.keys",
+   "app.units",
    "assets.pack",
    "assets.update",
    "app.windows",

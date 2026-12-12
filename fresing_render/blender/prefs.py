@@ -305,6 +305,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="Where the app's own windows were and how big (Make, Fresing Settings, the function windows), "
                     "so each opens there again (task 0282: kept in the settings file)")
 
+    # task 0553b: the level a click picks – with the user, every project, after a restart (settings_store keeps it)
+    pick_level: EnumProperty(
+        name="Pick", default="L1",
+        description="What a click on the model selects: the part, its sub-assembly, level 1 / 2 / 3 under the model's "
+                    "top, or the whole model. Click the same part again to go one level deeper. Page Up / Page Down "
+                    "go one level up / down (Fn + Up / Down on many compact and laptop keyboards)",
+        items=[("PART", "Part", "A click selects the one part under the pointer", 0),
+               ("SUB", "Sub", "A click selects the sub-assembly the part is in", 1),
+               ("L1", "1", "A click selects the first level under the model's top", 2),
+               ("L2", "2", "A click selects the second level under the model's top", 3),
+               ("L3", "3", "A click selects the third level under the model's top", 4),
+               ("TOP", "Top", "A click selects the whole model", 5)])
+
     def draw(self, context):
         """Task 0271: the settings live in the Fresing Settings window; this page only points there (the
         properties stay here, so old projects, scripts and saved preferences keep working)."""
