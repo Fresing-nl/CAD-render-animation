@@ -814,14 +814,19 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
             wrap(layout, context, row.words, icon=STATUS_ICON[row.status], alert=row.status == core.RED)
         gap(layout)
         layout.label(text="On the ground", icon="MESH_GRID")
+        row = layout.row()                             # task 0660: the header's button turns the drawing on and off
+        row.operator("fresing.lifting_ground", text="Shown in the 3D view" if L.show_ground else
+                     "Off – show it in the 3D view", icon="MESH_GRID", depress=L.show_ground)
+        hint(layout, context, "The same button sits in the 3D view's header. The ticks say what it draws.")
         col = layout.column(align=True)
+        col.active = bool(L.show_ground)
         col.prop(L, "show_reach")
         col.prop(L, "show_zone")
         col.prop(L, "show_footprint")
         col.prop(L, "show_outlines")
         col = split_props(layout)
         col.prop(L, "zone_margin", text="Zone margin")
-        d = LZ.live_view(scene)
+        d = LZ.live_view(scene) if L.show_ground else None
         if d is not None:
             hint(layout, context, (d.get("reach") or {}).get("words", ""))
             pads = d.get("patches") or []

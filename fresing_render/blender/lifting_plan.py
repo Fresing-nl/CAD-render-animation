@@ -597,31 +597,92 @@ def summary(scene) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------
 # the outlines in the 3D view (8 Lifting plan > Clearance & zones > Outlines from above)
 
-_LIVE: dict = {"pkey": None, "parts": None, "key": None, "data": None, "at": 0.0}
+_LIVE: dict = {"pkey": None, "parts": None, "root": None, "key": None, "data": None, "at": 0.0, "obs": None,
+               "groups": {}}
+THIN = 32                              # directions of the first, cheap look at a point set (task 0660)
+
+
+def _thin(points2d) -> np.ndarray:
+    """Task 0660: the points that can be on the convex outline – those not strictly inside the polygon of the
+    furthest points in ``THIN`` directions (Akl–Toussaint). ``LD.outline`` of what is left is the outline of all of
+    them, exactly: a point strictly inside the polygon is never the furthest in any direction. A crane's groups have
+    tens of thousands of points; the outline's 1,440 directions over all of them cost ~0.3 s a look."""
+    p = np.asarray(points2d, float).reshape(-1, 2)
+    p = p[np.isfinite(p).all(axis=1)]
+    if len(p) <= 4 * THIN:
+        return p
+    a = np.linspace(0.0, 2.0 * math.pi, THIN, endpoint=False)
+    idx = np.argmax(p @ np.stack([np.cos(a), np.sin(a)]), axis=0)
+    keep = []
+    for i in idx:                                 # in turn round the outline: drop repeats
+        if not keep or keep[-1] != i:
+            keep.append(int(i))
+    if len(keep) > 1 and keep[0] == keep[-1]:
+        keep.pop()
+    if len(keep) < 3:
+        return p
+    poly = p[keep]
+    inside = np.ones(len(p), bool)
+    for k in range(len(poly)):                    # counter-clockwise: inside = left of every edge
+        q0, q1 = poly[k], poly[(k + 1) % len(poly)]
+        e = q1 - q0
+        inside &= (e[0] * (p[:, 1] - q0[1]) - e[1] * (p[:, 0] - q0[0])) > 1e-9 * (1.0 + float(np.abs(p).max()))
+    return p[~inside]
+
+
+def outline(points2d) -> list:
+    """``LD.outline`` of the points, thinned first (the same outline, ~100 x quicker on a crane's boom)."""
+    return LD.outline(_thin(points2d))
 
 
 def outlines(scene, crane, load, vals=None) -> dict:
     """The plan view's outlines at ``vals`` (default: now) as world x-y polygons: {"z": the ground, "crane": [...],
-    "load": [...], "obstacles": [...]} – what the 3D view draws on the ground."""
+    "load": [...], "obstacles": [...]} – what the 3D view draws on the ground. Task 0660: the crane's parts are read
+    once per scene state (a crane moved as a whole carries them along), the obstacles' outlines are made once per
+    clearance (they do not move) and kept while the crane moves."""
     from . import lifting_zones as LZ
     pkey = LZ.fingerprint(scene, crane, load)
-    if _LIVE["pkey"] != pkey or _LIVE["parts"] is None:
-        _LIVE.update(pkey=pkey, parts=Parts(scene, crane, load))
+    R = np.array(crane.root.matrix_world, float)
+    if _LIVE["pkey"] is None or _LIVE["parts"] is None or _LIVE["pkey"][:-1] != pkey[:-1]:
+        _LIVE.update(parts=Parts(scene, crane, load), root=R)
+    _LIVE["pkey"] = pkey
     parts = _LIVE["parts"]
+    D = R @ np.linalg.inv(_LIVE["root"])          # the crane moved as a whole since its parts were read
+    moved = not np.allclose(D, np.eye(4), atol=1e-9)
     vals = vals if vals is not None else lifting.values(scene, crane)
     rig = parts.rig
     ground = float(LZ._flat_to_world(crane, rig, (0.0, 0.0))[2])
     out = {"z": ground + LZ.LIFT_GAP, "crane": [], "load": [], "obstacles": []}
+    seen = _LIVE.setdefault("groups", {})
     for g in parts.groups(vals):
-        o = LD.outline(np.asarray(g.points)[:, :2])
+        pts = np.asarray(g.points, float)
+        if moved:
+            pts = pts @ D[:3, :3].T + D[:3, 3]
+        gk = (g.kind, g.name, len(pts), np.round(pts[::max(1, len(pts) // 8)], 6).tobytes())
+        o = seen.get(gk)
+        if o is None:                         # this group moved (or is new): its outline again
+            o = outline(pts[:, :2])
+            if len(seen) > 256:
+                seen.clear()
+            seen[gk] = o
         if len(o) >= 3:
             out["load" if g.kind in LD.LOAD_KINDS else "crane"].append(o)
+    kept = _LIVE["obs"]
+    if kept is not None and LZ.moving():
+        out["obstacles"] = kept[1]                # the crane is moving: the obstacles as they were
+        return out
     try:
         clr = LZ.clearance_for(scene, crane, load)
-        for g in _obstacles(clr):
-            o = LD.outline(np.asarray(g.points)[:, :2])
-            if len(o) >= 3:
-                out["obstacles"].append(o)
+        if kept is not None and kept[0] is clr:
+            out["obstacles"] = kept[1]
+        else:
+            obs = []
+            for g in _obstacles(clr):
+                o = outline(np.asarray(g.points)[:, :2])
+                if len(o) >= 3:
+                    obs.append(o)
+            _LIVE["obs"] = (clr, obs)            # the clearance held: its id stays its own
+            out["obstacles"] = obs
     except Exception:  # noqa: BLE001 - no clearance: no obstacles drawn
         pass
     return out
@@ -632,26 +693,29 @@ def live_outlines(scene):
     change; None without a crane."""
     import time
     from . import lifting_path as LP
+    from . import lifting_zones as LZ
     now = time.perf_counter()
     if _LIVE["data"] is not None and now - _LIVE["at"] < LP.LIVE_EVERY:
         return _LIVE["data"]
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None or crane.root is None:
         return None
-    try:
-        key = LP._live_key(scene, crane, load)
-    except Exception:  # noqa: BLE001
-        return None
-    _LIVE["at"] = now
-    if key == _LIVE["key"] and _LIVE["data"] is not None:
-        return _LIVE["data"]
-    try:
-        data = outlines(scene, crane, load)
-    except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
-        data = None
+    with LZ.live_look():
+        try:
+            key = LP._live_key(scene, crane, load)
+        except Exception:  # noqa: BLE001
+            return None
+        _LIVE["at"] = now
+        if key == _LIVE["key"] and _LIVE["data"] is not None:
+            return _LIVE["data"]
+        try:
+            data = outlines(scene, crane, load)
+        except Exception:  # noqa: BLE001 - a crane being set up, a broken file: nothing drawn
+            data = None
+        LZ.COUNT["outlines"] += 1
     _LIVE.update(key=key, data=data)
     return data
 
 
 def forget() -> None:
-    _LIVE.update(pkey=None, parts=None, key=None, data=None, at=0.0)
+    _LIVE.update(pkey=None, parts=None, root=None, key=None, data=None, at=0.0, obs=None, groups={})

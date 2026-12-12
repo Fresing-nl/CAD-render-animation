@@ -195,6 +195,12 @@ def live_rows(scene, crane=None, load=None, force: bool = False):
         return _LIVE["rows"]
     if load is not None and load.kind == "PARTS" and not any(r.obj is not None for r in load.parts):
         return lifting.NO_PARTS.format(name=load.name)
+    from . import lifting_zones
+    with lifting_zones.live_look():               # task 0660: one pass over the scene a look, none while dragging
+        return _live_rows(scene, crane, load, force, now)
+
+
+def _live_rows(scene, crane, load, force, now):
     try:
         key = _live_key(scene, crane, load)
     except Exception as exc:  # noqa: BLE001

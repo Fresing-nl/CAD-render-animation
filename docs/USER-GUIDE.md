@@ -8825,6 +8825,16 @@ against the real crane or ground: the lift must be checked and approved by a com
   pieces – coloured by the **ground pressure** under them at the frame shown: green, amber, red against the allowable
   pressure entered under Lift path & checks (grey when none is entered). The panel names the most loaded one.
 
+<a id="lifting-ground-button"></a>
+**The button in the 3D view's header.** The drawing on the ground – the exclusion zone, the outlines, the reach rings
+and the footprint – is turned on and off with the **grid button** in the 3D view's header, beside *Show the whole
+model*. It shows only in a project with a crane and is **off** in every project until you press it (the same button
+sits under **On the ground** in this panel). While it is off nothing of the drawing is worked out, so moving the crane
+costs nothing extra; the four ticks under **On the ground** choose what it draws (greyed while it is off). The bar
+beside the hook (crane use, "no chart", "set-up: red") is not part of it: it always shows. Dragging a joint, the slew
+or a lead-motion slider stays smooth with the drawing on, also next to a big model: the drawing follows the crane a few
+times a second, and what stands round the crane is looked at again once the crane has stood still for a moment.
+
 The rings, the zone and the footprint – like the CoG symbol and the outlines – are drawn in the 3D view, also when
 you look **through the camera** (Numpad 0), so you can frame a picture with them; they are never in a render. Untick
 any of them. They show where the Lifting plan's load shows.

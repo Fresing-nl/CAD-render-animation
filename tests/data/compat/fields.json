@@ -6054,6 +6054,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLifting.show_ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLifting.show_outlines": {
    "default": true,
    "file": "blender/props.py",

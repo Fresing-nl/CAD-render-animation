@@ -1581,3 +1581,56 @@ def heavy_maker_workshop(ctx):
     ctx.metric("room's eaves (slowest of 5)", max(rooms), "s")
     _memory(ctx)
     return (f"{n} objects: a corner moved in {max(moves):.2f} s, a room's eaves in {max(rooms):.2f} s (slowest of 5)")
+
+
+@line("heavy.crane_drag", "Big machine: a crane's slew dragged beside it, ground drawing on and off", "0.2.493", (H,),
+      requires=("heavy.import",), expected=90,
+      what="An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse "
+           "drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) "
+           "off and then on; the crane taken away again",
+      shows="The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, "
+            "task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not "
+            "looked at while the crane moves",
+      not_shown="Drawing the lines on your screen (the check runs without a window); a drag with the mouse in the "
+                "side panel (the panel's own redraws)")
+def heavy_crane_drag(ctx):
+    import bpy
+    from mathutils import Vector
+
+    from ..blender import lifting
+    from ..blender import lifting_zones as LZ
+    from . import lift_drag
+    scene = ctx.scene_of("heavy.import")
+    lo = np.full(3, np.inf)
+    hi = np.full(3, -np.inf)
+    for ob in scene.objects:
+        if ob.type == "MESH":
+            w = np.array([ob.matrix_world @ Vector(c) for c in ob.bound_box])
+            lo, hi = np.minimum(lo, w.min(axis=0)), np.maximum(hi, w.max(axis=0))
+    at = (float(lo[0]) - 14.0, float((lo[1] + hi[1]) / 2.0), float(lo[2]))      # 14 m off the machine's side
+    t0 = time.perf_counter()
+    crane = lift_drag.place_crane(bpy.context, "AT-500", at)
+    ctx.metric("crane placed", time.perf_counter() - t0, "s")
+    was = LZ.DEFER[0]
+    LZ.DEFER[0] = True                          # as in the app's window (a background run passes over every look)
+    try:
+        off = lift_drag.drag(scene, crane, ground=False, steps=60)
+        on = lift_drag.drag(scene, crane, ground=True, steps=60)
+    finally:
+        LZ.DEFER[0] = was
+        lifting.plan(scene).show_ground = False
+        lifting.remove(scene, crane)            # the lines after this one see the machine as it was
+        _update()
+    ctx.metric("drag step, drawing off", off["ms"], "ms")
+    ctx.metric("drag step, drawing on", on["ms"], "ms")
+    ctx.metric("slowest step, drawing on", on["worst"], "ms")
+    ctx.metric("drawing's own work a step", on["split"].get("ground", 0.0), "ms")
+    ctx.metric("passes over the project while dragging", on["walks"], "")
+    _check(on["walks"] == 0, f"the whole project was looked at {on['walks']} times while the crane moved")
+    _check(on["views"] >= 1 and on["outlines"] >= 1, "the drawing on the ground was not worked out while it was on")
+    _check(off["views"] == 0 and off["outlines"] == 0, "the drawing was worked out while it was off")
+    _check(on["ms"] < 3.0 * off["ms"] + 15.0,
+           f"a drag step takes {on['ms']:.1f} ms with the drawing, {off['ms']:.1f} ms without: too slow")
+    _memory(ctx)
+    return (f"drag step {off['ms']:.1f} ms with the ground drawing off, {on['ms']:.1f} ms on (slowest "
+            f"{on['worst']:.0f} ms); the project not looked at while moving")

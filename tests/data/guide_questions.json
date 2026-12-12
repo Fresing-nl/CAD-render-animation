@@ -57,6 +57,7 @@
  ["render queue", ["queue"]],
  ["sling", ["lifting-rigging"]],
  ["lift plan pdf", ["lifting-plan"]],
+ ["turn off the exclusion zone", ["lifting-ground-button", "lifting-zones"]],
  ["test tour", ["tour", "tour-test"]],
  ["demo project", ["demo"]],
  ["own lifting equipment file", ["lifting-equipment"]],
