@@ -474,7 +474,7 @@ def test_a_drawn_or_kindless_cable_still_checks_every_sheave():
     Item.size_id, Item.cable_kind = "R20", "NONE"
     assert kinds.mbr_checked(Item, wheels) == [True, True, True]
     Item.cable_kind = "ROPE"
-    words = kinds.mbr_words(Item, "Sheave 1", 0.15, lambda m: f"{m * 1000.0:.0f}")
+    words = kinds.mbr_words(Item, "Sheave 1", 0.15, lambda m: f"{m * 1000.0:.0f} mm")
     assert words.startswith("bends tighter than its smallest bend (MBR 200 mm) at 'Sheave 1': 150 mm")
     assert "Ø 20.0 mm rope, sheave D/d 15.0" in words
 

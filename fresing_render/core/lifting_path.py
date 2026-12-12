@@ -23,6 +23,8 @@ import numpy as np
 
 from . import lifting
 from . import lifting_reach as LR
+from . import units
+from . import units_text as ut
 
 GREY, GREEN = "grey", "green"
 COLOUR = {lifting.OK: GREEN, lifting.AMBER: "amber", lifting.RED: "red", lifting.NOT_CHECKED: GREY}
@@ -42,11 +44,23 @@ def _pct(u) -> str:
 
 def _t(kg: float) -> str:
     t = lifting.tonnes(kg)
-    return f"{t:.2f} t" if abs(t) < 100 else f"{t:.1f} t"
+    return ut.t(t, 2 if abs(t) < 100 else 1)
+
+
+def _signed_m(x: float) -> str:
+    """A distance (m) written "{x:+.2f} m": its sign always shown."""
+    return ("+" if x >= 0 else "") + ut.m(x, 2)
+
+
+def _xy_m(x: float, y: float) -> str:
+    """A place in plan (m) written "({x:.2f}, {y:.2f}) m"."""
+    ch = units.current()
+    sep = "; " if ch.sign == "," else ", "                  # "(1,23; −2,50) m": the comma is the decimal sign
+    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)}) {ch.unit('distance').word}"
 
 
 def _kpa(pa: float) -> str:
-    return f"{lifting.kPa(pa):.0f} kPa"
+    return ut.kpa(lifting.kPa(pa), 0)
 
 
 @dataclass
@@ -205,26 +219,26 @@ def outrigger_row(items, a: float, b: float, centre, mat, allowable_pa, limits: 
     row = Row("C5", TITLES["C5"], r.status, r.use, amber_at=limits.ground)
     if d.get("reactions") is None:
         row.value = "outside the base"
-        row.words = (f"The crane's centre of gravity ({d['x']:.2f}, {d['y']:.2f}) m lies outside its outriggers – "
+        row.words = (f"The crane's centre of gravity {_xy_m(d['x'], d['y'])} lies outside its outriggers – "
                      f"red: over entered limit.")
         return row
     names = ("front left", "front right", "rear left", "rear right")
     i = max(range(4), key=lambda k: d["reactions"][k])
     rmax = d["r_max"]
     row.measure = lifting.force_t(rmax)
-    row.value = f"{lifting.force_t(rmax):.1f} t"
+    row.value = ut.t(lifting.force_t(rmax), 1)
     lifted = f" One outrigger is unloaded ({names[d['lifted']]} lifts)." if d.get("lifted") is not None else ""
     if d.get("pressure") is None:
         row.limit = "no allowable entered"
-        row.words = (f"Outrigger {names[i]} carries {lifting.force_t(rmax):.1f} t – the ground pressure is not "
+        row.words = (f"Outrigger {names[i]} carries {ut.t(lifting.force_t(rmax), 1)} – the ground pressure is not "
                      f"checked: enter the allowable ground pressure.")
         if d.get("lifted") is not None:
             row.words += f"{lifted[:-1]} – amber."
         return row
     p = d["pressure"]
-    row.value = f"{_kpa(p)} ({lifting.force_t(rmax):.1f} t)"
+    row.value = f"{_kpa(p)} ({ut.t(lifting.force_t(rmax), 1)})"
     row.limit = f"{_kpa(allowable_pa)} entered"
-    row.words = (f"Outrigger {names[i]} carries {lifting.force_t(rmax):.1f} t: {_kpa(p)} on {mat_words}, "
+    row.words = (f"Outrigger {names[i]} carries {ut.t(lifting.force_t(rmax), 1)}: {_kpa(p)} on {mat_words}, "
                  f"{_pct(r.use)} of the {_kpa(allowable_pa)} entered – {_limit_words(r.status, limits.ground)}."
                  f"{lifted}")
     return row
@@ -242,7 +256,7 @@ def tracks_row(items, gauge: float, length: float, width: float, centre, allowab
     row = Row("C6", TITLES["C6"], r.status, r.use, amber_at=limits.ground)
     if not r.details:
         row.value = "outside the tracks"
-        row.words = (f"The crane's centre of gravity ({x:.2f}, {y:.2f}) m lies outside its tracks – red: over "
+        row.words = (f"The crane's centre of gravity {_xy_m(x, y)} lies outside its tracks – red: over "
                      "entered limit.")
         return row
     top = max(r.details["p_max"])
@@ -362,14 +376,14 @@ class Checks:
         row = Row("C1", TITLES["C1"], ro.status, ro.use, amber_at=lim.crane, measure=ro.radius)
         row.value = _t(ro.gross)
         if ro.capacity is not None:
-            row.limit = f"{_t(ro.capacity)} at {ro.row:g} m"
-            row.words = (f"Crane at {_pct(ro.use)} of its chart at {ro.radius:.1f} m – "
+            row.limit = f"{_t(ro.capacity)} at {ut.dist(ro.row)}"
+            row.words = (f"Crane at {_pct(ro.use)} of its chart at {ut.m(ro.radius, 1)} – "
                          f"{_limit_words(ro.status, lim.crane)}.")
         elif ro.status == lifting.NOT_CHECKED:
             row.words = f"Crane use not checked – {ro.reason or ro.words}".rstrip(".") + "."
         else:
             row.limit = "no capacity"
-            row.words = f"Crane at {ro.radius:.1f} m: {ro.reason or ro.chart_note}".rstrip(".") + " – red."
+            row.words = f"Crane at {ut.m(ro.radius, 1)}: {ro.reason or ro.chart_note}".rstrip(".") + " – red."
         if self.cw is not None and ro.chart is not None:
             cw = ro.chart.config.get("counterweight")
             if LR._number(cw) and float(self.cw) > float(cw) + 1e-6:
@@ -423,12 +437,12 @@ class Checks:
                 a, b = float(a) * sup.f_m, sp / 2.0
                 centre = tuple(float(x) * sup.f_m for x in (o.get("centre") or (0.0, 0.0)))
                 mat = p.mat
-                words = f"its {mat[0]:g} × {mat[1]:g} m mat" if mat else None
+                words = f"its {ut.number(mat[0], 'distance')} × {ut.dist(mat[1])} mat" if mat else None
                 if mat is None:
                     pad = o.get("pad")
                     if isinstance(pad, (list, tuple)) and len(pad) == 2 and all(LR._number(x) for x in pad):
                         mat = (float(pad[0]) * sup.f_m, float(pad[1]) * sup.f_m)
-                        words = f"its {mat[0]:g} × {mat[1]:g} m pad (no mat entered)"
+                        words = f"its {ut.number(mat[0], 'distance')} × {ut.dist(mat[1])} pad (no mat entered)"
                 out.append(outrigger_row(items, a, b, centre, mat, p.allowable_pa, lim, words or "its pad"))
                 base = (a, b, centre)
         else:
@@ -453,7 +467,7 @@ class Checks:
         if self.plan.spread is not None and LR._number(self.plan.spread):
             need = max(float(need), float(self.plan.spread)) if LR._number(need) else float(self.plan.spread)
         if sp is not None and LR._number(need) and sp < float(need) - BEAM_TOL:
-            problems.append(f"the beams are out to {sp:.2f} m, the chart is for {float(need):g} m")
+            problems.append(f"the beams are out to {ut.m(sp, 2)}, the chart is for {ut.dist(float(need))}")
         jk = sup.jack()
         jack_words = ""
         if jk is not None:
@@ -472,9 +486,9 @@ class Checks:
             row.limit = "as the chart"
             row.words = "Not set up as the chart needs: " + "; ".join(problems) + " – red."
         else:
-            row.value = f"{sp:.2f} m" if sp is not None else "–"
-            row.limit = f"{float(need):g} m" if LR._number(need) else "–"
-            row.words = (f"Set up: beams out to {sp:.2f} m" if sp is not None else "Set up") + jack_words + \
+            row.value = ut.m(sp, 2) if sp is not None else "–"
+            row.limit = ut.dist(float(need)) if LR._number(need) else "–"
+            row.words = (f"Set up: beams out to {ut.m(sp, 2)}" if sp is not None else "Set up") + jack_words + \
                 " – as the chart needs."
         return row
 
@@ -790,7 +804,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
             notes.append("The hoist is near its top: the boom raises the load clear.")
         else:
             z_clear = h0 + (now.get(hoist, 0.0) - lo) * -float(rig.hook_dir(now) @ up)
-            notes.append(f"The hook goes up only {(z_clear - h0) / 1000.0:.2f} m: the hoist is at its top.")
+            notes.append(f"The hook goes up only {ut.m((z_clear - h0) / 1000.0, 2)}: the hoist is at its top.")
             nxt = {hoist: lo}
         if nxt:
             steps.append(Step("hoist", "Hoist clear", nxt, _seconds(rig, now, nxt)))
@@ -810,7 +824,7 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
                                 boom_m=boom_m)
             if a2.ok:
                 a, travel = a2, got
-                notes.append(f"The crane travels {(got[1] - now.get(got[0], 0.0)) / 1000.0:+.2f} m on its tracks to "
+                notes.append(f"The crane travels {_signed_m((got[1] - now.get(got[0], 0.0)) / 1000.0)} on its tracks to "
                              "reach the set-down point.")
         if not a.ok:
             return Proposal(False, reason=a.reason, notes=notes)
@@ -853,12 +867,12 @@ def propose(rig: LR.Rig, data: dict, values: dict, target, clearance_mm: float =
     if v_down > hi + 1e-6:
         dz2 = -float(rig.hook_dir(now) @ up)
         return Proposal(False, reason=f"The hook cannot go down to the set-down point: the hoist runs out "
-                                      f"{(v_down - hi) * dz2 / 1000.0:.2f} m above it.", notes=notes)
+                                      f"{ut.m((v_down - hi) * dz2 / 1000.0, 2)} above it.", notes=notes)
     if abs(v_down - now.get(hoist, 0.0)) > 1.0:
         nxt = {hoist: v_down}
         steps.append(Step("lower", "Lower", nxt, _seconds(rig, now, nxt)))
         now.update(nxt)
     err = float(np.linalg.norm(rig.hook(now) - T))
     if err > 50.0:
-        notes.append(f"The hook ends {err:.0f} mm from the set-down point (the hoist hangs a little off plumb).")
+        notes.append(f"The hook ends {ut.mm(err / 1000.0, 0)} from the set-down point (the hoist hangs a little off plumb).")
     return Proposal(True, steps, a.reason, notes, now)

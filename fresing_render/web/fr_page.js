@@ -52,6 +52,22 @@
   page.format = fmtNumber(ST.v) || 1;
   page.formatState = fmtJudge(ST.v);
   page.newerText = page.formatState === 'newer' ? NEWER : '';
+  // task 0536i: the project's "Units for outputs" (``ST.units``, core/web3d_env.units_block): the measure tool, part
+  // cards and slice fields write their numbers in them (fr_units.js, fr_measure.js). The viewer may switch to Metric
+  // or Imperial on the Measure panel's unit button for this visit (kept for this view only; the export's decimal sign
+  // and knot symbol stay). The page's data stays SI. A page without the block keeps its old mm texts.
+  page.unitsExported = window.FRUnits && ST.units && typeof ST.units === 'object' ? window.FRUnits.choice(ST.units) : null;
+  page.unitMode = 'exported';
+  page.unitChoice = function () {
+    if (!page.unitsExported) return null;
+    return page.unitMode === 'exported' ? page.unitsExported : window.FRUnits.builtin(page.unitMode, ST.units);
+  };
+  page.setUnitMode = function (mode) {
+    if (!page.unitsExported) return;
+    page.unitMode = mode === 'metric' || mode === 'imperial' ? mode : 'exported';
+    if (window.FRMeasure && window.FRMeasure.setUnits) window.FRMeasure.setUnits(page.unitChoice());
+  };
+  page.setUnitMode('exported');
   function judgeModel(gltf) {            // the model's number: the page keeps the highest of the two
     var ex = gltf && gltf.asset && gltf.asset.extras, n = fmtNumber(ex && ex.fresing_format);
     if (n && n > page.format) page.format = n;

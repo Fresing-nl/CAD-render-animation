@@ -36,6 +36,7 @@ from mathutils import Matrix, Vector
 from ..core import lifting as core
 from ..core import lifting_gear as GR
 from ..core import lifting_hang as HG
+from ..core import units_text as ut
 from . import build, lifting, logic
 
 CON = "FR hang"
@@ -423,7 +424,7 @@ def own_rows(load, h, used, scene=None) -> tuple[list, list]:
     worst = max(angles) if angles else None
     said = [f"{LO.tonnes(mass_t)} hangs from it"]
     if worst is not None:
-        said.append(f"its top slings stand {worst:.0f}° from the plumb")
+        said.append(f"its top slings stand {ut.deg(worst, 0)} from the plumb")
     if shares:
         said.append("its bottom points carry " + ", ".join(f"{b.label} {LO.tonnes(x)}" for b, x in zip(pts, shares)))
     row = {"check": "Own gear", "title": title, "status": status, "use": use,
@@ -830,8 +831,8 @@ def wrap_words(w: dict) -> str:
     what = f"Sling {w['name']}" + (f" round {w['part']}" if w.get("part") else "")
     hitch = w["hitch"] + (" twice" if int(w.get("wraps", 1)) >= 2 else "")
     if w["hitch"] == "choke" and w.get("angle") is not None:
-        hitch += f" {w['angle']:.0f}°"
-    return f"{what} – {hitch}, {core.tonnes(w['wll']):.2f} t" if w.get("wll") else f"{what} – {hitch}, not rated"
+        hitch += f" {ut.deg(w['angle'], 0)}"
+    return f"{what} – {hitch}, {ut.t(core.tonnes(w['wll']), 2)}" if w.get("wll") else f"{what} – {hitch}, not rated"
 
 
 def _wrap_results(scene, h, used, load) -> dict:
@@ -984,17 +985,21 @@ def _lowest(P: np.ndarray) -> np.ndarray:
 
 def ignored(scene, load) -> set:
     """What a ray down from the load passes through: the load itself, every rigging, every crane, the CoG markers."""
-    names = {o.name for o in lifting.load_parts(load)}
+    tree = logic.cached_tree(scene)                   # task 0661: one part tree, not one per part of the load
+    names = {o.name for o in lifting.load_parts(load, tree)}
+    opened = set()
     for r in load.parts:
-        if r.obj is not None:
+        if r.obj is not None and r.obj.name not in opened:
             names.add(r.obj.name)
-            names.update(o.name for o in logic.descendants(r.obj))
+            below = tree.descendants(r.obj)
+            names.update(o.name for o in below)
+            opened.update(o.name for o in below if o.type != "MESH")
     if load.kind == "BOX" and load.box is not None:
         names.add(load.box.name)
     for c in lifting.plan(scene).cranes:
         if c.root is not None:
             names.add(c.root.name)
-            names.update(o.name for o in logic.descendants(c.root))
+            names.update(o.name for o in tree.descendants(c.root))
     names.update(o.name for o in scene.objects if o.get(TAG) or o.get("fr_cog") or o.name.startswith(HANG))
     return names
 
@@ -1079,9 +1084,9 @@ def ground_problem(scene, load) -> str:
     if g is None:
         return ""
     if g["gap"] < -GROUND_TOL:
-        return f"{load.name} is {-g['gap']:.2f} m into {where_words(g)}: hoist the hook up."
+        return f"{load.name} is {ut.m(-g['gap'], 2)} into {where_words(g)}: hoist the hook up."
     if load.rig_state == "DOWN" and g["gap"] > GROUND_TOL:
-        return f"{load.name} is set down {g['gap']:.2f} m above {where_words(g)}: it stands on nothing."
+        return f"{load.name} is set down {ut.m(g['gap'], 2)} above {where_words(g)}: it stands on nothing."
     return ""
 
 
@@ -1126,12 +1131,12 @@ def hang(scene, crane, load) -> object:
         spread = float(np.max(np.linalg.norm(pts[:, :2] - pts[:, :2].mean(axis=0), axis=1))) if len(pts) else 0.0
         off = float(np.linalg.norm(hook[:2] - np.asarray(used["cog"], float)[:2]))
         if off > max(OVER, spread):
-            raise ValueError(f"The hook is {off:.1f} m beside {load.name}: move the hook over the load first "
+            raise ValueError(f"The hook is {ut.m(off, 1)} beside {load.name}: move the hook over the load first "
                              "(Hook & capacity > Above the load).")
     g = ground_gap(scene, load, pose=h.poses[0])
     if g is not None and g["gap"] < -GROUND_TOL:
-        raise ValueError(f"{load.name} would hang {-g['gap']:.2f} m into {where_words(g)}: hoist the hook up at "
-                         f"least {-g['gap'] + 0.1:.1f} m first (Above the load leaves room for the slings).")
+        raise ValueError(f"{load.name} would hang {ut.m(-g['gap'], 2)} into {where_words(g)}: hoist the hook up at "
+                         f"least {ut.m(-g['gap'] + 0.1, 1)} first (Above the load leaves room for the slings).")
     _rows, reds = own_rows(load, h, used, scene)          # task 0607: the own item's WLL, points and sling angle
     if reds:
         raise ValueError(reds[0].words)
@@ -1184,7 +1189,7 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
         lifting.plan(scene).message = msg
         if not a.ok:
             raise ValueError(f"{load.name} cannot be set down on {where_words(g)} – the hook cannot go "
-                             f"{'down' if g['gap'] > 0 else 'up'} {abs(g['gap']):.2f} m: {a.reason}")
+                             f"{'down' if g['gap'] > 0 else 'up'} {ut.m(abs(g['gap']), 2)}: {a.reason}")
         lifting._update()
         g2 = ground_gap(scene, load)
         if g2 is not None and abs(g2["gap"]) > GROUND_TOL:          # a tilted load lands on another point: once more
@@ -1192,9 +1197,9 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
             a = lifting.hook_to(scene, crane, hook - np.array([0.0, 0.0, g2["gap"]]), load)
             lifting.plan(scene).message = msg
             lifting._update()
-        words = f" – the hook went {'down' if g['gap'] > 0 else 'up'} {abs(g['gap']):.2f} m"
+        words = f" – the hook went {'down' if g['gap'] > 0 else 'up'} {ut.m(abs(g['gap']), 2)}"
     elif g is not None and abs(g["gap"]) > GROUND_TOL:
-        raise ValueError(f"{load.name} is {abs(g['gap']):.2f} m {'above' if g['gap'] > 0 else 'into'} "
+        raise ValueError(f"{load.name} is {ut.m(abs(g['gap']), 2)} {'above' if g['gap'] > 0 else 'into'} "
                          f"{where_words(g)} and its crane is gone: it cannot be set down there.")
     emp = load.hang
     W = emp.matrix_world.copy()

@@ -31,6 +31,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR, units
+from ..core import units_text as ut
 from . import build, joints, logic
 
 SEP = " · "                    # crane name + SEP + the sheet's joint name
@@ -801,7 +802,7 @@ def boom_kept(crane) -> float | None:
 
 def boom_words(crane) -> str:
     b = boom_kept(crane)
-    return f"boom kept at {b:g} m (your choice)" if b else "the shortest boom that reaches"
+    return f"boom kept at {ut.dist(b)} (your choice)" if b else "the shortest boom that reaches"
 
 
 def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
@@ -817,8 +818,8 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
         where = "above" if a.height >= 0 else "below"
-        msg = (f"Hook to here: radius {a.radius:.2f} m, hook {abs(a.height):.2f} m {where} the crane's base, boom "
-               f"{a.boom:.2f} m" + (" (kept)" if boom_kept(crane) else ""))
+        msg = (f"Hook to here: radius {ut.m(a.radius, 2)}, hook {ut.m(abs(a.height), 2)} {where} the crane's base, boom "
+               f"{ut.m(a.boom, 2)}" + (" (kept)" if boom_kept(crane) else ""))
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
             use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
@@ -889,6 +890,8 @@ def forget() -> None:
         lifting_zones.forget()
         from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
         lifting_wrap.forget()
+        from . import lifting_plan              # task 0661: the support points kept per mesh and per obstacle
+        lifting_plan.forget_meshes()
     except ImportError:
         pass
     _READ.clear()
@@ -904,33 +907,46 @@ def forget() -> None:
 _SOLID: dict = {}       # mesh session uid -> (polygon count, Solid in the mesh's coordinates)
 
 
-def load_parts(load) -> list:
+def _tree(tree=None):
+    """Task 0661: ONE part tree for a whole question about a load – ``logic.descendants`` without a tree walks the
+    whole scene each time (a load of an engine's 1,752 parts and sub-assemblies built it 21,000 times: 167 s)."""
+    return tree if tree is not None else logic.cached_tree()
+
+
+def load_parts(load, tree=None) -> list:
     """The mesh parts of a load (sub-assemblies opened up), each once."""
     if load.kind == "BOX":
         return [load.box] if load.box is not None else []
-    out, seen = [], set()
+    tree = _tree(tree)
+    out, seen, opened = [], set(), set()
     for r in load.parts:
         ob = r.obj
-        if ob is None:
-            continue
-        for o in [ob] + list(logic.descendants(ob)):
+        if ob is None or ob.name in opened:
+            continue                                   # a sub-assembly opened up already (its parts are in the load too)
+        opened.add(ob.name)
+        for o in [ob] + list(tree.descendants(ob)):
             if o.type == "MESH" and o.name not in seen and o.get(build.PROP_KIND) in ("part", None):
                 seen.add(o.name)
                 out.append(o)
+            elif o.type != "MESH":
+                opened.add(o.name)
     return out
 
 
-def load_of_object(scene, ob):
+def load_of_object(scene, ob, tree=None):
     """The load a part (or sub-assembly) is in, or None."""
-    names = {o.name for o in [ob] + list(logic.descendants(ob))}
+    tree = _tree(tree)
+    names = {o.name for o in [ob] + list(tree.descendants(ob))}
     up = ob
     while up is not None:
         names.add(up.name)
         up = build.logical_parent(up)
     for ld in plan(scene).loads:
-        for r in ld.parts:
-            if r.obj is not None and (r.obj.name in names or any(o.name in names for o in logic.descendants(r.obj))):
-                return ld
+        if not ld.parts:
+            continue
+        held = {o.name for o in load_parts(ld, tree)} | {r.obj.name for r in ld.parts if r.obj is not None}
+        if names & held:
+            return ld
     return None
 
 
@@ -1087,12 +1103,35 @@ def new_load(scene, objs, name: str = ""):
     if not objs:
         raise ValueError("Select parts or sub-assemblies of the model first (click them in the 3D view or the "
                          "Structure list).")
-    for o in objs:
-        other = load_of_object(scene, o)
+    tree = _tree()
+    names = {o.name for o in objs}
+
+    def inside(o) -> bool:                          # under another object of the selection: asked with that one
+        up = build.logical_parent(o)
+        while up is not None:
+            if up.name in names:
+                return True
+            up = build.logical_parent(up)
+        return False
+    tops = [o for o in objs if not inside(o)]
+    held: dict = {}                                 # task 0661: each load's objects once, not once per part asked
+    for other in plan(scene).loads:
+        for o in load_parts(other, tree):
+            held.setdefault(o.name, other)
+        for r in other.parts:
+            if r.obj is not None:
+                held.setdefault(r.obj.name, other)
+    for o in tops:
+        mine = [o] + list(tree.descendants(o))
+        up = build.logical_parent(o)
+        while up is not None:
+            mine.append(up)
+            up = build.logical_parent(up)
+        other = next((held[x.name] for x in mine if x.name in held), None)
         if other is not None:
             raise ValueError(f"{o.get(build.PROP_NAME, o.name)} is in the load '{other.name}' already: a part can be "
                              "in one load only.")
-    if any(crane_of_root(scene, build.model_root_of(o)) is not None for o in objs):
+    if any(crane_of_root(scene, root) is not None for root in {build.model_root_of(o) for o in tops} - {None}):
         raise ValueError("A placed crane cannot be a load.")
     L = plan(scene)
     ld = L.loads.add()

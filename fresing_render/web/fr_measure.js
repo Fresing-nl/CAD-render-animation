@@ -38,13 +38,25 @@ var FRMeasure = (function () {
   // the foot of p on the plane through q with normal n
   function onPlane(p, q, n) { return sub(p, mul(n, dot(sub(p, q), n))); }
 
-  // numbers as the owner reads them: mm with one decimal (two below 10 mm), a thin space between thousands
+  // numbers as the owner reads them: mm with one decimal (two below 10 mm), a thin space between thousands. Task
+  // 0536i: once the page has set its units (``setUnits``: the project's "Units for outputs", or the viewer's pick on
+  // the unit button) the words follow them with the app's own measure rule (core/measure.mine): a length below 1 m
+  // in the Sizes unit, from 1 m in the Distances unit; an angle in the Angle unit (FRUnits = fr_units.js).
+  var UNITS = null, FU = null;
+  function setUnits(choice) {
+    UNITS = choice || null;
+    if (UNITS && !FU) FU = (typeof window !== 'undefined' && window.FRUnits) ||
+                           (typeof require === 'function' ? require('./fr_units.js') : null);
+    if (!FU) UNITS = null;
+  }
+  function units() { return UNITS; }
   function mm(m) {
+    if (UNITS) return FU.show(m, Math.abs(m) >= 1.0 ? 'distance' : 'size', UNITS);
     var v = m * 1000, a = Math.abs(v), s = a < 10 ? a.toFixed(2) : a.toFixed(1);
     var parts = s.split('.'), whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     return (v < 0 && a >= 0.005 ? '−' : '') + whole + '.' + parts[1] + ' mm';
   }
-  function angleText(a) { return a.toFixed(1) + '°'; }
+  function angleText(a) { return UNITS ? FU.show(a * (Math.PI / 180), 'angle', UNITS) : a.toFixed(1) + '°'; }
 
   function points(a, b) {
     var v = sub(b.p, a.p);
@@ -397,6 +409,7 @@ var FRMeasure = (function () {
                 moveRange: moveRange, frame: frame, FACE_EPS: FACE_EPS };
 
   return { measure: measure, single: single, parts: parts, fromRow: fromRow, mm: mm, angleText: angleText,
+           setUnits: setUnits, units: units,
            PARALLEL_DEG: PARALLEL_DEG, lineAngle: lineAngle, slice: slice,
            fromEdge: fromEdge, edgePoints: edgePoints, nearEdge: nearEdge, layout: layout, leader: leader,
            overlaps: overlaps };

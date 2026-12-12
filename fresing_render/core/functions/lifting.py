@@ -53,6 +53,11 @@ fn(id="lifting.gear", order=1820, short="Lifting gear", title="The Lifting gear 
    pccheck=("lifting.gear_window", "lifting.gear_fold"), since="0.2.419", changed="0.2.450",
    workspaces=_LIFT)   # task 0546; task 0548: alike legs folded "× 4"
 
+fn(id="lifting.wrap", order=1822, short="Round a part", title="Slings round a part: a choke or basket round a pipe "
+   "or beam, the spot clicked on the part, Put on the load, hung on the hook", family="lifting",
+   panel="FRESING_PT_lifting_rigging", button="fresing.gear_window", guide="lifting-wrap", tour=("lifting_wrap",),
+   pccheck=("lifting.wrap",), since="0.2.500", workspaces=_LIFT)   # tasks 0604a–f
+
 fn(id="lifting.own_gear", order=1825, short="My lifting gear", title="Make lifting gear: your own spreader, frame or yoke from "
    "its STEP file or from parts of the project – points proposed, the WLL typed, Use once or Save to my library",
    family="lifting", panel="FRESING_PT_lifting_equipment", button="fresing.own_gear_open", guide="lifting-own-gear",
@@ -73,18 +78,26 @@ fn(id="lifting.clearance", order=1850, short="Clearance", title="Clearance along
    workspaces=_LIFT)
 fn(id="lifting.zones", order=1860, short="Lift zones", title="Reach rings, exclusion zone and ground footprint coloured by pressure",
    family="lifting", panel="FRESING_PT_lifting_zones", prop="show_zone", guide="lifting-zones",
-   tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", workspaces=_LIFT)
+   tour=("lifting_zones",), pccheck=("lifting.zones",), since="0.2.275", changed="0.2.508", workspaces=_LIFT)
 fn(id="lifting.sheet", order=1870, short="Plan sheet", title="Plan sheet (PDF): the lift's data, every check, one page per step "
    "with a plan and a side view measured, a title block to sign", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_sheet", guide="lifting-plan", tour=("lifting_plan",),
    pccheck=("lifting.zones", "lifting.plan"), since="0.2.275", changed="0.2.429", workspaces=_LIFT)
+fn(id="lifting.multi_sheet", order=1875, short="Tandem sheets", title="Multi-crane lift: one plan sheet per crane, the "
+   "combined sheet and the drawings at each event (PDF, DXF)", family="lifting", panel="FRESING_PT_lifting_plan",
+   button="fresing.lifting_plan_sheet", guide="lifting-multi-sheets", pccheck=("lifting.multi_sheet",),
+   since="0.2.502", workspaces=_LIFT)
 fn(id="lifting.drawings", order=1880, short="Lift drawings", title="Lift drawings (DXF): plan and side view of every step in mm "
    "for Inventor, AutoCAD, LibreCAD", family="lifting", panel="FRESING_PT_lifting_plan",
    button="fresing.lifting_plan_dxf", guide="lifting-plan", tour=("lifting_plan",), pccheck=("lifting.plan",),
    since="0.2.309", workspaces=_LIFT)
 fn(id="lifting.outlines", order=1890, short="Lift outlines", title="The crane's and the obstacles' outlines from above on the "
    "ground", family="lifting", panel="FRESING_PT_lifting_zones", prop="show_outlines", guide="lifting-zones",
-   tour=("lifting_plan",), pccheck=("lifting.plan",), since="0.2.309", workspaces=_LIFT)
+   tour=("lifting_plan",), pccheck=("lifting.plan",), since="0.2.309", changed="0.2.508", workspaces=_LIFT)
+fn(id="lifting.ground_button", order=1895, short="Ground drawing", title="The lifting plan's drawing on the ground on "
+   "and off from the 3D view's header (off by default; off = nothing of it worked out)", family="lifting",
+   panel="FRESING_PT_lifting_zones", button="fresing.lifting_ground", guide="lifting-ground-button",
+   tour=("lifting_zones",), since="0.2.508", workspaces=_LIFT)
 
 fn(id="lifting.make", order=1900, short="Make a crane", title="Make a crane from numbers (type, start from a class, Make)", family="lifting",
    panel="FRESING_PT_lifting_equipment", button="fresing.lifting_make", guide="lifting-make", tour=("lifting_make",),

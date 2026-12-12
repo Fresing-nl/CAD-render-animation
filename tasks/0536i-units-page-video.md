@@ -87,12 +87,55 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (worker), 12 Dec 2026.
 
 **What changed:**
+- **The page's data carries the choice:** `core/web3d_env.units_block` = the project's Units for outputs in their stored
+  form (`Choice.as_units`), written as `ST.units` by the export (`blender/web3d.py`, two lines). Everything else of the
+  page and the model is unchanged (tested: a Metric and an Imperial export differ only in that block and in a label's
+  card).
+- **JS twin of `units.show`:** new `web/fr_units.js` (all 13 kinds, Python's rounding – half to even on the exact
+  binary value –, grouping with a no-break space, "−", feet + inches, knot symbol). `tests/test_web3d_units.py` runs it
+  under node against `units.show`: 200 values x 6 kinds + decimals / trim / sig / no word / ft+in, for 6 choices
+  (Metric, Imperial, comma, Imperial + comma + kt, an own set with ft+in / km / short tons / rad, a mixed set) – all
+  strings equal.
+- **Measure tool, part cards, slice:** `fr_measure.js` writes lengths with the app's measure rule (below 1 m Sizes,
+  from 1 m Distances – `core/measure.mine`) and angles in the Angle unit once the page has units; a page without the
+  block keeps its old mm texts. The Measure panel has a **unit button** (As exported / Metric / Imperial; an export
+  that already is Metric or Imperial shows two buttons), kept for the visit only (no storage). The slice's Move field
+  is in the Sizes unit (ft+in → in).
+- **Labels' live numbers** ({load}, {radius}, {hook}, {top}, {bottom}, {layback}, {depth}, {laid}, {hanging},
+  {angle}, {speed}) in videos, stills and the page's Film (all through `callouts.label_text`): imperial output
+  converts and replaces the unit typed after the field ("Load {load} t" → "Load 27 558 lb"; a cable's {speed} in
+  ft/min, not mph); metric keeps the typed unit, only the decimal sign and grouping follow. No choice = exactly as
+  before (`core/callouts.fill(..., choice=None)`).
+- **Motion sliders' end labels** on the page ("0 mm" … "1000 mm") in the output units (`lead_motions.unit_text`
+  takes an optional `choice`; `web3d_lead.py` passes it).
+- **Export window:** a line "Units for outputs: Imperial" / "As my units (Metric)" with a button to Settings > Units.
+- New PC-check line **web3d.units** (Full; the function entry `web.tools` names it); guide: 3D page Measure (Units,
+  part card, slice's Move), Labels ("Labels follow Units for outputs").
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test mill + the made-up tools model of `test_web_tools.py`):
+- `tests/test_web3d_units.py` (13 tests: the twin, the tables, Metric / Imperial on the page keep the export's sign,
+  fr_measure with and without units, the page's block, the label fields, the unit button in headless Chromium:
+  "Between the planes 1.969 in" ⇄ "50.0 mm" ⇄ back) and `tests/test_web3d_units_app.py` (Blender as a module: the test
+  mill exported in Metric and Imperial – settings block, same .glb apart from the label card "Load 27 558 lb\nRadius
+  6,6 ft", the export window's line). PC-check line web3d.units: OK in 4.0 s (bpy module).
+- Ran locally: test_functions, test_user_guide, test_web_player, test_label_fields, test_lifting_path_app,
+  test_units_inventory, test_lead_motions*, test_web_tools, test_measure, test_paths_sea, test_web3d_env, test_site,
+  test_pccheck_split, test_pccheck_web_pages, test_functions_split, test_tour_versions: all green.
 
 **Open points / follow-up tasks:**
+- Not changed on purpose: the export window's own screen texts ("about N mm per pixel" – 0536h's), the render
+  pacing's °C (temperature is not one of the 13 kinds), plan sheets / drawings / DXF (0536k).
+- Label fields with no kind ({use} %, {worst}, the cable's {weight} kg/m) stay as typed.
+- A label whose unit word was typed differently from the field's own (e.g. "{layback} ft") is not converted in metric.
 
 **Owner's check:**
+1. Open a project, **Fresing menu > Settings > Units**, at "This project: Units for outputs" pick **Imperial**.
+2. **Make > Web 3D model**: under "View names" the line reads **Units for outputs: Imperial**. Click **Export…**, then
+   **Open page**.
+3. On the page click the **ruler** (Measure) and two faces: the number is in **in** (below 1 m) or **ft**. Under
+   "X / Y / Z parts as arrows" click **Metric**: the same measurement in mm / m; **Imperial** brings it back.
+4. With a crane plan's lift data box label (or a sea cable's label) in a video: render a still – the label reads
+   pounds and feet. Set Units for outputs back to **As my units** afterwards.

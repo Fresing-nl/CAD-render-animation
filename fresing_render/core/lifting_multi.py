@@ -44,6 +44,7 @@ from . import lifting
 from . import lifting_hang as LH
 from . import lifting_path as LP
 from . import lifting_reach as LR
+from . import units_text as ut
 
 G = lifting.G
 
@@ -99,7 +100,7 @@ def _pct(u: float) -> str:
 
 
 def _deg(a: float) -> str:
-    return f"{a:.1f}°"
+    return ut.deg(a, 1)
 
 
 def lifting_words(n: int) -> str:
@@ -128,7 +129,7 @@ def plumb_shares(weight: float, cog, points, tol: float = 1e-6):
     if n == 1:
         off = float(np.linalg.norm(g - P[0]))
         return [float(weight)], ("" if off < tol else f"The load turns until its CoG hangs under the hook "
-                                                      f"({off:.2f} m in plan from it now).")
+                                                      f"({ut.m(off, 2)} in plan from it now).")
     if n == 2:
         d = P[1] - P[0]
         L2 = float(d @ d)
@@ -139,7 +140,7 @@ def plumb_shares(weight: float, cog, points, tol: float = 1e-6):
         side = abs(float(d[0] * (g - P[0])[1] - d[1] * (g - P[0])[0])) / math.sqrt(L2)
         if side > tol:
             words.append(f"The load turns about the line between its lift points until its CoG hangs under it "
-                         f"(now {side:.2f} m beside it).")
+                         f"(now {ut.m(side, 2)} beside it).")
         if s < -tol or s > 1 + tol:
             words.append("The CoG lies outside the two lift points: one rope would have to push – the load tips.")
         return [float(weight) * (1.0 - s), float(weight) * s], " ".join(words)
@@ -633,7 +634,7 @@ def apex(points, lengths) -> np.ndarray:
         if D < 1e-9:
             return P[0] + up * min(L)
         if D > L[0] + L[1] or D < abs(L[0] - L[1]):
-            raise LiftError(f"Two legs of {L[0]:.2f} m and {L[1]:.2f} m cannot meet over lift points {D:.2f} m apart.")
+            raise LiftError(f"Two legs of {ut.m(L[0], 2)} and {ut.m(L[1], 2)} cannot meet over lift points {ut.m(D, 2)} apart.")
         a = (L[0] ** 2 - L[1] ** 2 + D * D) / (2 * D)
         h = math.sqrt(max(0.0, L[0] ** 2 - a * a))
         e = d / D
@@ -1197,7 +1198,7 @@ class Lift:
             cos = 0.5 * (float(np.trace(ref[:3, :3].T @ R0)) - 1.0)
             off = math.degrees(math.acos(max(-1.0, min(1.0, cos))))
             if off > AS_PLANNED:
-                problems.append(f"The load does not hang as planned here: it is turned {off:.0f}° from the plan's "
+                problems.append(f"The load does not hang as planned here: it is turned {ut.deg(off, 0)} from the plan's "
                                 "pose – its CoG does not come under its lift points the way the plan has it.")
         apart = self.apart(vals)
         per = self._per_10cm(hooks, poses, carrying, resting)
@@ -1270,10 +1271,10 @@ class Lift:
             return row
         who = f"entered by {self.plumb_by}" if self.plumb_by else "entered"
         row.use = angle / self.plumb_limit
-        row.limit = f"{self.plumb_limit:g}° {who}"
+        row.limit = f"{ut.angle(self.plumb_limit)} {who}"
         row.status = lifting.RED if row.use > 1.0 + 1e-9 else lifting.OK
         how = "above" if row.status == lifting.RED else "within"
-        row.words = f"{head} – {how} the limit of {self.plumb_limit:g}° {who} – {LP.COLOUR[row.status]}."
+        row.words = f"{head} – {how} the limit of {ut.angle(self.plumb_limit)} {who} – {LP.COLOUR[row.status]}."
         return row
 
     def apart(self, values: dict) -> dict:
@@ -1302,9 +1303,9 @@ class Lift:
             row.words = "Between the cranes: not checked – the lift has one crane."
             return row
         d = ap.m
-        row.value = f"{d:.2f} m"
+        row.value = ut.m(d, 2)
         row.measure = -d
-        head = f"{ap.between} are {d:.2f} m apart (centre lines)"
+        head = f"{ap.between} are {ut.m(d, 2)} apart (centre lines)"
         if self.apart_m is None or not self.apart_m > 0:
             row.status = lifting.AMBER
             row.limit = "no distance entered"
@@ -1313,12 +1314,12 @@ class Lift:
         who = f", entered by {self.apart_by}" if self.apart_by else ""
         req = self.apart_m
         row.use = req / max(d, 1e-6)
-        row.limit = f"{req:.2f} m needed{who}"
+        row.limit = f"{ut.m(req, 2)} needed{who}"
         row.status = lifting.status_of(row.use, self.limits.crane)
         amber = req / self.limits.crane if self.limits.crane else req
-        tail = f"{req:.2f} m needed{who}"
+        tail = f"{ut.m(req, 2)} needed{who}"
         if row.status != lifting.RED and amber > req + 1e-6:
-            tail += f", amber below {amber:.2f} m"
+            tail += f", amber below {ut.m(amber, 2)}"
         row.words = f"{head[0].upper()}{head[1:]} – {LP.COLOUR[row.status]}: {tail}."
         return row
 
@@ -1386,7 +1387,7 @@ class Lift:
         bands = []
         for a, b, most in out:
             words = (f"Between {a:.0f} % and {b:.0f} % of the slider a few centimetres move tonnes: 10 cm of hook "
-                     f"place moves a crane's share by up to {most / 1000.0:.1f} t.")
+                     f"place moves a crane's share by up to {ut.t(most / 1000.0, 1)}.")
             ev = next((e for e in self.events if str(e.data.get("id", "")).startswith("handover:")
                        and a - 1.0 <= e.at <= b + 2.0), None)
             if ev is not None:
@@ -1840,7 +1841,7 @@ def _propose(lift, plan, tol_deg, keys, seconds, turned=None) -> Proposal:
                 jump = out[k].get(name, 0.0) - before[k].get(name, 0.0)
                 if abs(jump) > 180.0:
                     raise _Stop(f"In “{ph.name}” at {p:.0f} % of the slider: {k} would have to slew through its "
-                                f"stop to follow the load (its slew goes from {lo:g}° to {hi:g}°) – turn the crane "
+                                f"stop to follow the load (its slew goes from {ut.angle(lo)} to {ut.angle(hi)}) – turn the crane "
                                 "(its heading) so that its boom does not pass that stop.", k, 1 if jump > 0 else -1)
         return out
 
@@ -1929,10 +1930,10 @@ def _propose(lift, plan, tol_deg, keys, seconds, turned=None) -> Proposal:
                 vals.insert(i + 1, vk)
                 todo = [j + 1 if j > i else j for j in todo] + [i + 1, i]
             if left[0]:
-                notes.append(f"In “{ph.name}” a rope still goes {left[0]:.1f}° off plumb near {left[1]:.0f} % of the "
+                notes.append(f"In “{ph.name}” a rope still goes {ut.deg(left[0], 1)} off plumb near {left[1]:.0f} % of the "
                              "slider.")
             if left[2]:
-                notes.append(f"In “{ph.name}” a hook is still {left[2]:.2f} m from its planned place near "
+                notes.append(f"In “{ph.name}” a hook is still {ut.m(left[2], 2)} from its planned place near "
                              f"{left[3]:.0f} % of the slider.")
         if keys is not None and moving and len(ps) > 2:
             for i in range(len(ps) - 1):

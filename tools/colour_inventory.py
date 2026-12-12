@@ -187,6 +187,8 @@ PLACES = {
         "Theme-driven. Its width / region tricks are not colour."),
     B + "first_setup.py": row("First-start steps; ui.wrap(alert=True) for problems (l.642-806)", "on the side panel", "no", FINE,
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
+    B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
+                              "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
     B + "flex.py": row("Hose/cable looks (one hex string)", "n/a", "no", OUT_, "Render content (model colour)."),
     B + "demo.py": row("Demo project maker (a hex string / colour constant)", "n/a", "no", OUT_, "Model/render content."),
@@ -221,6 +223,7 @@ PLACES = {
     "fresing_render/pccheck/orbit_child.py": row("Stress orbit: reads ONE framebuffer pixel (fb.read_color, l.87) only to make the card finish drawing; plain bpy/gpu",
         "n/a", "no", FINE, "The pixel's value is never judged: not theme dependent."),
     "fresing_render/pccheck/stress_scene.py": row("Stress scene part colours (STEEL, GREY ... RED)", "n/a", "no", OUT_, "Model colours."),
+    "fresing_render/pccheck/stress_ship.py": row("Stress ship part colours (HULL, WHITE, WOOD, RUBBER)", "n/a", "no", OUT_, "Model colours."),
     "fresing_render/pccheck/heavy_welds.py": row("Heavy welds scene colours", "n/a", "no", OUT_, "Model colours."),
     "fresing_render/pccheck/assets_test_pack.py": row("Test pack pixels", "n/a", "no", OUT_, "Test content."),
     # --- prep 0549a, 10 Dec 2026: files that came after the study ------------------------------------------------------
@@ -247,6 +250,11 @@ PLACES = {
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
+    B + "item_window.py": row("Item windows' picture made in memory (icon_pixels_float, task 0579b2): BACK grey round the "
+        "item in the square picture", "icon/picture", "no", OUT_, "A picture of content (what a screen shows) with a dark rim."),
+    B + "ui_screens_window.py": row("Screens window: the picture of a screen (OFF_GLASS = a dark screen, icon_pixels_float "
+        "via item_window); a lost screen's line uses the theme's alert", "icon/picture", "no", OUT_,
+        "A picture of content: what the screen shows, never the theme."),
     B + "gear_window.py": row("Load window overlay: hover magenta / red with hover.DARK under-line, blue point discs with a DARK ring + "
         "white digits, the mouse-words box DARK (l.1080-1145)", "on the 3D view", "no", FINE,
         "Every colour has its own dark ring or box."),
@@ -303,6 +311,8 @@ PLACES = {
         "the terrain (RGBA picture)", "icon/picture", "no", OUT_, "Content: a picture of the ground."),
     B + "screens.py": row("Screens: a video's frames as picture pixels, the screen materials' Solid-view colours",
         "icon/picture", "no", OUT_, "Content and render looks."),
+    B + "ops_screen_video.py": row("Screens on the web 3D page: the first frame's still as a picture for the bake, the "
+        "dark glass of a screen that is off", "icon/picture", "no", OUT_, "Web 3D page (content)."),
     B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
         "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
 }
@@ -312,7 +322,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear").split()]
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear ui_screens").split()]
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
     "alert-only files (layout.alert / alert=True)": (ALERT_ONLY, row(
@@ -325,6 +335,8 @@ GROUPS = {
 # but check that nothing of the mode leaks in (a light theme must not change a render, a video, a web page or a picture).
 OUT_OF_SCOPE = [
     ("fresing_render/core/ral.py", "RAL table (216 hex): paint colours of renders"),
+    ("fresing_render/update_window.py", "task 0662: the update's own window – its own program while Blender is closed "
+     "(no theme to read); Fresing's brand colours on its own dark ground, as the app icon"),
     ("fresing_render/core/flex_kinds.py", "hose / cable looks (22 hex): render colours"),
     ("fresing_render/core/workshop_looks.py", "the workshop maker's looks (hex): render colours"),
     ("fresing_render/core/screens.py", "the standby picture's colours (linear): a picture shown on a screen in a render"),
@@ -339,6 +351,7 @@ OUT_OF_SCOPE = [
     ("fresing_render/core/look_adjust.py", "dirt colour of a look"),
     ("fresing_render/core/house_snow.py", "snow colour of a house scene"),
     ("fresing_render/core/lifting_sheet.py", "lifting plan sheet colours: a document on white paper (GREEN, GREY, HEAD)"),
+    ("fresing_render/core/lifting_multi_sheet.py", "multi-crane plan sheet colours: a document on white paper (the cranes' lines, the band, red above a limit)"),
     ("fresing_render/core/weather_thumbs.py", "weather preset thumbnail pictures (rendered)"),
     ("fresing_render/importer/step_meta.py", "STEP colour reader"),
     ("fresing_render/demo_model/*.py", "demo model parts' colours (ship, park, deck)"),
@@ -359,6 +372,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_part_show.py": "REAL APP: the Rest-faded sheet found from median pixels: relative, fine.",
     "tools/ui_test_side_look.py": "REAL APP: wcol_box.outline vs side_look.current().frame: theme driven.",
     "tools/ui_test_xviews.py": "REAL APP: pixels moved towards the highlight, flat shading: relative.",
+    "tools/ui_test_lift_drawing.py": "REAL APP: the exclusion zone's red counted with the drawing on vs off: relative.",
     "tests/test_highlight.py": "Fake side panel pixels with GROUND (48,48,48) and TEXT (230,230,230) (l.19-22) for the marker finder; "
                                "pure numpy. Needs a second light GROUND/TEXT run once the finder is theme-aware.",
     "tests/test_colours.py": "Contrast of every shade against fixed C.PANEL / C.ROW_DARK (l.19-21, 38-39) and the marker-nudge rules (C.MARKERS). "

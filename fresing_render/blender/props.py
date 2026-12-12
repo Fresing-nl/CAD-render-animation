@@ -5446,6 +5446,13 @@ class FRLifting(bpy.types.PropertyGroup):
         name="Ground footprint", default=True, update=_lift_zones_changed,
         description="Colours the outrigger mats or the crawler tracks by the ground pressure under them at the "
                     "frame shown: green, amber, red against the allowable pressure entered (grey: none entered)")
+    # task 0660: the header's button – the four drawings above are drawn (and worked out) only while it is on. No
+    # update=: the 3D view's draw reads it (a Scene property with update= makes Blender evaluate the whole scene)
+    show_ground: BoolProperty(
+        name="Lifting plan on the ground", default=False,
+        description="Shows the lifting plan's drawing on the ground: exclusion zone, outlines, reach rings, footprint. "
+                    "Off: nothing of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & "
+                    "zones")
     # ---- the printed plan and the 2D drawings (task 0412) ----
     show_outlines: BoolProperty(
         name="Outlines from above", default=True, update=_lift_zones_changed,

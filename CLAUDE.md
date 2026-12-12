@@ -942,6 +942,10 @@ fresing_render/            the Blender extension (Python package)
                            heavy.py (task 0033: the Heavy lines, sizes, peak memory) + heavy_scene.py (writes the big
                            invented machine at run time with OpenCascade; nothing of it is in the repository);
                            tour.py (task 0059: mode Tour = the automatic test tour, a picture per stop)
+                           stress.py + stress_scene.py (task 0315: mode Stress on the invented ~11,000-part topside);
+                           stress_ship.py (task 0659c: study 0465's invented work vessel, sizes tiny / 25k / 100k;
+                           FRESING_PCCHECK_STRESS_MODEL=ship-25k | ship-100k, made once and kept in the import cache
+                           folder's pccheck_models/ by the makers' hash, run key stress+ship-…; neutral names only)
   data/                    test models that ship with the extension (copies of tests/data, checked by a test)
   blender_manifest.toml    extension manifest (version, bundled wheels)
 app_template/fresing_render/   app template: layout, units, switches the extension on

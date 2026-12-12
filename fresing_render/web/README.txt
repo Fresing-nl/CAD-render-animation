@@ -20,6 +20,8 @@ fr_stock.js              our own (task 0575): the milled block – its top's hei
 fr_page.js               our own: the page (sea, sky, clouds, haze, rain, spray, sun shadows, quality, Auto, drawing
                          only on a change, saved views, the "no graphics card" check).
 fr_player.js             our own (task 0134): the controls – settings menu, playback, views, view tools, keys.
+fr_units.js              our own (task 0536i): numbers in the project's "Units for outputs" – the twin of the
+                         app's units.show (tests/test_web3d_units.py runs it against the app).
 fr_measure.js            our own (task 0135): the measuring maths (planes, diameters, axes, X/Y/Z parts); task 0218: the
                          slices' maths (a plane from a clicked face, turns, what several planes keep, the cut face hit);
                          task 0219: edges (straight and round) and the labels laid out so none covers another.

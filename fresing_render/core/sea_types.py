@@ -35,6 +35,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import sea as S
+from . import units_text as ut
 
 EXT = ".frsea"
 FORMAT = "fresing-sea-preset"
@@ -326,9 +327,9 @@ def words(values: dict) -> str:
     code = S.sea_state_code(total)
     hs, tp = float(v["hs"]), float(v["tp"])
     line = (f"Bft {float(v['beaufort']):.0f} · sea state {code} {S.sea_state_name(code)} · "
-            f"Hs {typed(hs)} m, Tp {typed(tp)} s")
+            f"Hs {ut.m(hs, 2, trim=True)}, Tp {typed(tp)} s")              # (task 0536f: Hs in Distances, trimmed as typed)
     if spec.swells:
-        line += f" · with the swell Hs {total:.1f} m"
+        line += f" · with the swell Hs {ut.m(total, 1)}"
     if own_numbers(v):
         line += " · your own Hs / Tp"
     return line
@@ -346,7 +347,7 @@ def hs_tp_words(type_id: str) -> str:
     """"Hs 1.6 m, Tp 6.3 s" of an ocean type's whole sea (wind sea and swells; its tooltip, task 0554)."""
     spec = type_spec(type_id)
     hs = S.hs_total(spec)
-    return f"Hs {hs:.1f} m, Tp {S.peak_period(spec) if hs > 0 else 0.0:.1f} s"
+    return f"Hs {ut.m(hs, 1)}, Tp {S.peak_period(spec) if hs > 0 else 0.0:.1f} s"
 
 
 def beaufort_for(hs: float, fetch_km: float) -> float:
@@ -356,7 +357,7 @@ def beaufort_for(hs: float, fetch_km: float) -> float:
 
 def wavelength_words(values: dict) -> str:
     lam = S.wavelength(float(values.get("tp", 5.5)), float(values.get("sea_depth", 0.0)))
-    return f"{lam:.0f} m waves" if lam >= 10 else f"{lam:.1f} m waves"
+    return f"{ut.m(lam, 0 if lam >= 10 else 1)} waves"
 
 
 def warnings(values: dict) -> list:

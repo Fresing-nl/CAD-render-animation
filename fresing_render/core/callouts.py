@@ -45,23 +45,71 @@ def fields_in(text: str) -> list[str]:
     return [m for m in _FIELD.findall(text or "") if m in FIELDS]
 
 
-def fill(text: str, values: dict) -> str:
+# task 0536i: a field's kind of measurement, the unit its number comes in and the words a label may have typed after
+# it for that unit. Fields without (use %, the worst status, weight in kg/m) are written as before.
+FIELD_UNITS = {"top": ("force", "kN", ("kN",)), "bottom": ("force", "kN", ("kN",)),
+               "layback": ("distance", "m", ("m",)), "depth": ("distance", "m", ("m",)),
+               "laid": ("distance", "m", ("m",)), "hanging": ("distance", "m", ("m",)),
+               "radius": ("distance", "m", ("m",)), "hook": ("distance", "m", ("m",)),
+               "angle": ("angle", "deg", ("°", "deg")), "speed": ("speed", "m/min", ("m/min",)),
+               "load": ("mass", "t", ("t",))}
+
+IMPERIAL_FIELD = {"speed": "ft_min"}    # a cable paid out: ft/min, not the wind's mph
+
+
+def _typed_unit(text: str, end: int, words) -> int:
+    """Where the unit word typed right after a field ends (one optional space, then one of ``words`` not followed by
+    a letter, a digit, "/" or "²"), else -1."""
+    pos = end + 1 if text[end:end + 1] == " " else end
+    for w in words:
+        stop = pos + len(w)
+        if text.startswith(w, pos) and (stop == len(text) or not (text[stop].isalnum() or text[stop] in "/²³·")):
+            return stop
+    return -1
+
+
+def fill(text: str, values: dict, choice=None) -> str:
     """The label's words with every known ``{field}`` replaced by its number (``values``: the cable's numbers, as
     ``paths_sea.numbers`` gives them, + "speed" in m/min); a field with no number reads "–", an unknown one stays as
-    typed."""
-    def one(m):
+    typed. ``choice`` (task 0536i: the project's Units for outputs, a ``units.Choice``): the number is written with its
+    decimal sign and grouping, and – where the choice's unit for that kind is an imperial one – in that unit with its
+    word, which replaces the unit typed after the field ("Load {load} t" -> "Load 27 558 lb"). A metric choice keeps
+    the unit the label was written for (its typed m/min, kN, t). None: as before."""
+    text = text or ""
+    out, at = [], 0
+    for m in _FIELD.finditer(text):
         name = m.group(1)
         if name not in FIELDS:
-            return m.group(0)
+            continue
+        out.append(text[at:m.start()])
+        at = m.end()
         key, fmt = FIELDS[name]
         v = values.get(key) if values else None
         if isinstance(v, str):                  # a word (the lift data box's worst status)
-            return v or MISSING
+            out.append(v or MISSING)
+            continue
         if v is None or not isinstance(v, (int, float)) or not math.isfinite(float(v)):
-            return MISSING
-        out = fmt.format(float(v))
-        return "0" + out[2:] if out.startswith("-0") and float(out) == 0.0 else out
-    return _FIELD.sub(one, text or "")
+            out.append(MISSING)
+            continue
+        if choice is None or name not in FIELD_UNITS:
+            o = fmt.format(float(v))
+            out.append("0" + o[2:] if o.startswith("-0") and float(o) == 0.0 else o)
+            continue
+        from . import units as U
+        kind, stored, words = FIELD_UNITS[name]
+        dec = int(fmt[3]) if fmt.startswith("{:.") else None
+        stop = _typed_unit(text, m.end(), words)
+        shown = choice.unit(kind)
+        if shown.key in U.IMPERIAL_KEYS:        # convert: the number and its word in the output unit
+            unit = IMPERIAL_FIELD.get(name) if shown.key != IMPERIAL_FIELD.get(name) else None
+            out.append(U.show(float(v), kind, stored=stored, unit=unit, choice=choice, mdec=dec))
+            if stop >= 0:
+                at = stop
+            continue
+        own = next(u.key for u in U.KINDS[kind].values() if stored in (u.key, u.word))
+        out.append(U.show(float(v), kind, stored=stored, unit=own, choice=choice, mdec=dec, word=False))
+    out.append(text[at:])
+    return "".join(out)
 
 
 def lines(text: str) -> list[str]:
