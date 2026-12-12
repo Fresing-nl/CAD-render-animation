@@ -984,17 +984,21 @@ def _lowest(P: np.ndarray) -> np.ndarray:
 
 def ignored(scene, load) -> set:
     """What a ray down from the load passes through: the load itself, every rigging, every crane, the CoG markers."""
-    names = {o.name for o in lifting.load_parts(load)}
+    tree = logic.cached_tree(scene)                   # task 0661: one part tree, not one per part of the load
+    names = {o.name for o in lifting.load_parts(load, tree)}
+    opened = set()
     for r in load.parts:
-        if r.obj is not None:
+        if r.obj is not None and r.obj.name not in opened:
             names.add(r.obj.name)
-            names.update(o.name for o in logic.descendants(r.obj))
+            below = tree.descendants(r.obj)
+            names.update(o.name for o in below)
+            opened.update(o.name for o in below if o.type != "MESH")
     if load.kind == "BOX" and load.box is not None:
         names.add(load.box.name)
     for c in lifting.plan(scene).cranes:
         if c.root is not None:
             names.add(c.root.name)
-            names.update(o.name for o in logic.descendants(c.root))
+            names.update(o.name for o in tree.descendants(c.root))
     names.update(o.name for o in scene.objects if o.get(TAG) or o.get("fr_cog") or o.name.startswith(HANG))
     return names
 

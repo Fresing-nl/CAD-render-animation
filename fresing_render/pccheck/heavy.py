@@ -315,6 +315,74 @@ def heavy_import(ctx):
     return f"{len(parts)} parts, {len(seen)} unique"
 
 
+@line("heavy.import_into_project", "Big machine: imported into a crane project, then made the load", "0.2.493", (H,),
+      requires=("heavy.scene",), expected=180,
+      what="A new project with the AT-500 sample crane; the big STEP file imported into it (from the cache); the "
+           "outlines the 3D view draws on the ground worked out once (every part of the machine an obstacle) and once "
+           "more after a change; then every part of the machine made the load with Use selected parts and the outlines "
+           "worked out with it",
+      shows="Whether the app stays quick after an import into a project with a crane (it froze for minutes in "
+            "0.2.492): the times in ms of the outlines and of Use selected parts on this PC",
+      not_shown="The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP "
+                "file that is not in the cache yet")
+def heavy_import_into_project(ctx):
+    import bpy
+
+    from ..blender import build, lifting, lifting_plan as LP, lifting_zones as LZ, logic, workspaces
+    step = _step(ctx)
+    bpy.ops.wm.read_homefile(use_empty=True)
+    scene = bpy.context.scene
+    workspaces.use_all(scene)
+    scene.fresing.out_folder = os.path.join(ctx.work, "renders")
+    crane = lifting.place(bpy.context, os.path.join(DATA, "lifting", "AT-500"), (8.0, 0.0, 0.0), math.pi)
+    t0 = time.time()
+    res = bpy.ops.fresing.import_step(filepath=step, quality="normal")
+    _check(res == {"FINISHED"}, f"the import returned {res}: {scene.fresing.last_message}")
+    ctx.metric("import into the crane project", time.time() - t0, "s")
+    roots = [r for r in build.model_roots(scene) if r != crane.root]
+    _check(len(roots) == 1, f"{len(roots)} models came in besides the crane")
+    parts = [o for o in logic.descendants(roots[0], logic.cached_tree(scene)) if o.get(build.PROP_KIND) == "part"]
+    LZ.forget()
+    LP.forget()
+    t0 = time.time()
+    first = LP.outlines(scene, crane, None)
+    ms_first = (time.time() - t0) * 1000.0
+    ctx.metric("outlines after the import", ms_first, "ms")
+    _check(len(first["obstacles"]) > 0, "no part of the machine was drawn as an obstacle")
+    LZ.forget()
+    LP.forget()
+    t0 = time.time()
+    LP.outlines(scene, crane, None)
+    ctx.metric("outlines after a change", (time.time() - t0) * 1000.0, "ms")
+    built = [0]
+    real = logic.Tree.__init__
+
+    def counted(self, *a, **k):
+        built[0] += 1
+        real(self, *a, **k)
+
+    logic.Tree.__init__ = counted
+    try:
+        t0 = time.time()
+        res = bpy.ops.fresing.lifting_load_selected("EXEC_DEFAULT", names="\n".join(o.name for o in parts))
+        ms_load = (time.time() - t0) * 1000.0
+    finally:
+        logic.Tree.__init__ = real
+    _check(res == {"FINISHED"}, f"Use selected parts returned {res}")
+    ctx.metric("Use selected parts", ms_load, "ms")
+    _check(built[0] <= 5, f"the part tree was built {built[0]} times for one load (once per part is the freeze)")
+    ld = lifting.active_load(scene)
+    LP.forget()
+    t0 = time.time()
+    got = LP.outlines(scene, crane, ld)
+    ms_with = (time.time() - t0) * 1000.0
+    ctx.metric("outlines with the load", ms_with, "ms")
+    _check(len(got["load"]) == 1, f"the load is drawn as {len(got['load'])} outlines")
+    _memory(ctx)
+    return (f"{len(parts)} parts: outlines {ms_first:.0f} ms after the import, Use selected parts {ms_load:.0f} ms, "
+            f"outlines with the load {ms_with:.0f} ms")
+
+
 @line("heavy.work", "Big machine: tree, search, show only, explode, pose, save", "0.2.29", (H,),
       requires=("heavy.import",), expected=90,
       what="Structure list, search, Show only, explode, a pose, then save the project and open it again",
