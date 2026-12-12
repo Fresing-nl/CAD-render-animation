@@ -228,7 +228,7 @@ The end's settings page (0604d), Rigging (0604e).
 
 ## 0604d – Slings round a part W3 P3: the end's settings, Over the balance point, the cards
 
-**Who:** worker · **Status:** running (12 Dec) · **Branch:** `ccr-4f13d796-ha4k8r`
+**Who:** worker · **Status:** done (12 Dec, 0.2.488) · **Branch:** `ccr-4f13d796-ha4k8r`
 **Model:** Sonnet · effort Medium · **Area:** `blender/ui_gear.py`, `blender/ops_gear.py`, their tests.
 
 ### Goal
@@ -255,6 +255,23 @@ button **Over the balance point** (0504 picks 3 and 5).
 
 ### Not in this task
 The canvas (0604b), the click (0604c).
+
+
+### Report (0604d – done 12 Dec 2026)
+
+**What changed**
+- `ops_gear.py`: `fresing.gear_end_set(node, key, value)` (hitch / wraps / turn / choke_at / pads, written into the end's node in the set's text through `set_end`, one undo step, refused in the Client view, words on bad values), `fresing.gear_end_balance` (`lifting_wrap.balance`, refused in words without a spot), `fresing.gear_end_repick` (forgets the spot, keeps the settings); a change drops an earlier Put on. Cards "Sling round a part" and "2 slings round a part" (`card_graph` = `LS.round_part_set(1 / 2)`; the card names `round part` / `2 round part` match 0604b's templates, so its templates can replace this without a change; the strip picture is a group stand-in until `round_part` is in `LS.KINDS`).
+- `ui_gear.py`: the selected round-part end's rows under the canvas, five rows always drawn (the panel stays still, what does not apply is greyed): header + Pick the spot again · Hitch | Wraps · Turn the plane ‹ 15° [0°] 15° › · Choke point (+ ‹ › when "where I put it") · Pads | Over the balance point; the end's check lines. The words page now asks `problems` of `lifting_wrap.filled(...)` for such sets and counts "Slings round a part: n of m spots picked".
+
+**Tests** – `tests/test_gear_end_settings.py` (11, ~13 s): every setting written and read back by the core (`problems` empty), no-change / wrong values in words, a change takes a Put on away, chain basket said by the core, Client view refused, tooltips + UNDO flags, **Over the balance point through the button levels the test pipe's two chokes within 0.1°**, repick, both cards. Real app `tools/ui_test_gear_end.py` (32 checks, ~30 s): each setting button written and **taken back by one Ctrl+Z**, two buttons = two steps, repick undone, page drawn (picture looked at: all rows visible). `tooltip_report.py --strict` clean. Neighbouring gear / compat tests green (211).
+
+**Runs:** 2 `[full run]` jobs sets – the first red only in `test_lifting_path_app::test_drag_is_no_slower_with_the_plan` (a timing test, outside this task; that one job re-run green), then the catch-up (green). `main` moved by task files before the fast-forward (merged once more, no run needed).
+
+**Open points**
+- **For 0604b:** `gear_nodes.solve` calls `problems(solving=True)` on the unfilled set, so the canvas summary says "pick the spot on the part" even when the spot is stored (use `lifting_wrap.filled`). Also the canvas never matches a set with round-part nodes until 0604b, so Ctrl+Z over-undoes (`_half_done`): `ui_test_gear_end.py` removes the canvas tree before its Ctrl+Z checks for that reason; with 0604b merged it can keep the canvas.
+- Balance and the checks lines show the last Put on only after 0604c's Put on for wraps; Over the balance point drops the old drawing and asks for Put on.
+- The turn is typed with buttons only (answer 4); no drag. No guide / tour / PC line (0604f).
+- No subagents; no Windows code, no independent review.
 
 ---
 
