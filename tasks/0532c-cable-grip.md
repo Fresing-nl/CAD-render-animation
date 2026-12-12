@@ -174,7 +174,7 @@ subagents (worktrees, "`git merge claude/dazzling-cerf-f7al3i`" first).
 
 ## Report (filled in by the chat that did the task)
 
-**What changed (version VERSION_TBD).**
+**What changed (version 0.2.477).**
 - New contact kind **GRIP** (enum item 4, last). A tensioner whose two tracks are made and whose pads face each other
   across the cable grips it: a row "Tensioner 1", "Tensioner 2" … in the order the cable runs (`blender/grips.py`,
   pure geometry in `core/grip.py`). The cable is solved in sections: straight between the pads, at the pads' line
@@ -229,7 +229,7 @@ tracks 2.0 s, Build 0.65 s), pads 100.00 mm apart, cable 0.000 mm off the grip l
 2.00 → 3.12 → 4.24 kN.
 
 **Tests.** All `tests/test_paths*.py`, `test_tracks*.py`, `test_spool*.py`, `test_cable*.py`, `test_grip*.py`,
-`test_make_test_lay.py`, `test_pccheck.py`: 739 + 247 passed locally. GitHub runs: RUNS_TBD.
+`test_make_test_lay.py`, `test_pccheck.py`: 739 + 247 passed locally. GitHub runs: 2 `[full run]`s (the first red: the PC-check dump to write again, and a Windows install crash in Blender before any of this task's code ran; the second green), then after the merge of `main` 2 full runs (`main` brought core files, so no catch-up): the first red on the function dump of the split function list (written again), the second red only on another task's top-bar test (0647's Blender switch, which had passed in the run before) – that one job re-run green. Then two merges of the queue file alone (no run) and the fast-forward (docs run on `main`).
 
 **0535's grip steps** (the lesson "Lay vessel", when its brief is written): after the cable is drawn over the
 tensioners' rollers – (1) 4 Motion > Tracks and belts > **Add track** on the first tensioner's bottom track (its
