@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.478"
+   "changed": "0.2.480"
   },
   {
    "id": "looks",
@@ -4322,6 +4322,27 @@
   },
   {
    "number": 173,
+   "id": "units_tab",
+   "group": "Output",
+   "set": "crane",
+   "title": "Units: Metric or Imperial",
+   "see": "The Fresing menu says \"Units: Metric (Learning hub)\" – a Learning hub project always shows Metric. Close the Learning hub project (File > New project) and open Fresing > Units ▸ Imperial: the side panel's slide-joint limits read in inches, and Blender's own fields too. Fresing > Units > Per kind… opens Fresing Settings on its tab Units: In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × (delete). Fresing > Units > Metric puts everything back.",
+   "where": "Fresing menu > Units ▸; Fresing Settings > Units",
+   "since": "0.2.480",
+   "changed": "",
+   "shot": "Tour view",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_units_tab",
+   "auto": "<lambda>",
+   "setup": null,
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 174,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -4342,7 +4363,7 @@
    "makes": false
   },
   {
-   "number": 174,
+   "number": 175,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -4363,7 +4384,7 @@
    "makes": false
   },
   {
-   "number": 175,
+   "number": 176,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -4384,7 +4405,7 @@
    "makes": false
   },
   {
-   "number": 176,
+   "number": 177,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -4405,7 +4426,7 @@
    "makes": false
   },
   {
-   "number": 177,
+   "number": 178,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -4426,7 +4447,7 @@
    "makes": false
   },
   {
-   "number": 178,
+   "number": 179,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -4447,7 +4468,7 @@
    "makes": false
   },
   {
-   "number": 179,
+   "number": 180,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -4468,7 +4489,7 @@
    "makes": false
   },
   {
-   "number": 180,
+   "number": 181,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -4489,7 +4510,7 @@
    "makes": false
   },
   {
-   "number": 181,
+   "number": 182,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -4510,7 +4531,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 183,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -4531,7 +4552,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 184,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -4552,7 +4573,7 @@
    "makes": false
   },
   {
-   "number": 184,
+   "number": 185,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -4573,7 +4594,7 @@
    "makes": false
   },
   {
-   "number": 185,
+   "number": 186,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -4594,7 +4615,7 @@
    "makes": false
   },
   {
-   "number": 186,
+   "number": 187,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -4615,7 +4636,7 @@
    "makes": false
   },
   {
-   "number": 187,
+   "number": 188,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -4636,7 +4657,7 @@
    "makes": false
   },
   {
-   "number": 188,
+   "number": 189,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -4659,9 +4680,9 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "41c56937f5525863",
+   "fp": "6c929c7dc2845c40",
    "added": "0.2.47",
-   "changed": "0.2.478",
+   "changed": "0.2.480",
    "models": [
     "test_crane_a.step"
    ],
@@ -4721,6 +4742,7 @@
     "_check_step_bars",
     "_check_still",
     "_check_turntable",
+    "_check_units_tab",
     "_check_update_window_online",
     "_check_usage",
     "_check_use_box",
@@ -4993,6 +5015,11 @@
     "keys_tab": {
      "fp": "0958178598468cb7",
      "since": "0.2.256",
+     "changed": ""
+    },
+    "units_tab": {
+     "fp": "7c6d38c25826b528",
+     "since": "0.2.480",
      "changed": ""
     },
     "search": {
@@ -7395,6 +7422,10 @@
     "crane"
    ],
    [
+    "tour.units_tab",
+    "crane"
+   ],
+   [
     "tour.search",
     "crane"
    ],
@@ -7633,6 +7664,7 @@
    "tour.usage",
    "tour.settings",
    "tour.keys_tab",
+   "tour.units_tab",
    "tour.search",
    "tour.colours",
    "tour.side_look",
@@ -7823,6 +7855,7 @@
    "usage",
    "settings",
    "keys_tab",
+   "units_tab",
    "search",
    "colours",
    "side_look",

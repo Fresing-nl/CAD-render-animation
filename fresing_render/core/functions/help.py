@@ -143,7 +143,7 @@ fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 
 fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Units", title="Units: Metric or Imperial for "
    "your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; "
    "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
-   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.471")          # task 0536b
+   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480")          # task 0536b
 
 fn(id="usage.my_usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),

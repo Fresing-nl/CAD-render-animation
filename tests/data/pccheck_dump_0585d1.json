@@ -3534,7 +3534,7 @@
   {
    "id": "app.units",
    "title": "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
-   "since": "0.2.471",
+   "since": "0.2.480",
    "modes": [
     "full"
    ],

@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.480 – 12 Dec 2026 – Units: metric or imperial on your screen (task 0536b)
+
+- **Fresing > Units ▸** switches what the screen shows between Metric, Imperial and your own named sets. Save keeps a
+  change to the set in use; Save as… makes a new set with your own name.
+- **Fresing Settings > Units** (a new tab): the unit and decimals of each of the 13 kinds of measurement (sizes, weights,
+  forces, speeds …), comma or point as decimal sign, kn or kt for knots, feet and inches as a fraction. Your own sets
+  can be renamed or deleted there.
+- Your choice is kept over a restart, and Blender's own fields (sizes, distances) follow your unit of sizes.
+- **Units for outputs** per project: a project can keep its own units for what it makes, apart from your screen.
+- The first-start set-up has a Units row, a one-time tip tells where to switch to a decimal comma, and the PC check's
+  report says its numbers are metric.
+- More panels show their numbers in your units in the next updates (task 0536c onward).
+
 ## 0.2.479 – 12 Dec 2026 – The vessel, its wake and sea cables follow the ocean type (task 0403)
 
 - With an **ocean type** picked (North Sea, Atlantic, Severe storm …), **Vessel motion** now rides that sea: the

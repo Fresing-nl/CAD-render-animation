@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.478", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.480", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1917,7 +1917,7 @@ stop("units_tab", OUT, HUB_SET, "Units: Metric or Imperial",
      "In use: Imperial, Decimal sign, Knot symbol, the 13 kinds in the fold Per kind of measurement. Change Distances to "
      "m: In use: Imperial (changed). Save as… a name: it shows beside Metric and Imperial with a pencil (rename) and × "
      "(delete). Fresing > Units > Metric puts everything back.",
-     where="Fresing menu > Units ▸; Fresing Settings > Units", since="0.2.471",
+     where="Fresing menu > Units ▸; Fresing Settings > Units", since="0.2.480",
      shot="Tour view", check=_check_units_tab, auto=lambda ctx, scene, st: "", order=1645)
 
 

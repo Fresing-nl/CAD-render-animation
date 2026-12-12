@@ -1147,7 +1147,7 @@ def settings_keys(ctx):
 
 
 @line("app.units", "Units: Fresing > Units, Settings > Units, Imperial in a file of its own, Blender's fields follow",
-      "0.2.471",
+      "0.2.480",
       what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
            "writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
            "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own "
