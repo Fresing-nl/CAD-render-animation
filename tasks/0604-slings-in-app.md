@@ -195,7 +195,7 @@ The window's click and the end's settings (0604c, 0604d).
 
 ## 0604c – Slings round a part W3 P2: the click on the part, the plane preview, Put on the load
 
-**Who:** worker · **Status:** waits – after 0607 (0604a done) · **Branch:** `task/0604c-wrap-click`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0604c-slings-88qiug`
 **Model:** Opus · effort High · **Area:** `blender/gear_window.py`, `core/gear_points.py`, their tests.
 
 ### Goal
