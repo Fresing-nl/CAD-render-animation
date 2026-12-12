@@ -209,6 +209,12 @@ def _draw_own_gear(layout, context, L):
         row.label(text=g.name, icon="OUTLINER_OB_ARMATURE")
         row.operator("fresing.own_gear_edit", text="Edit…").name = g.name
         row.operator("fresing.own_gear_remove", text="", icon="X").name = g.name
+        from . import lifting_rig as RG
+        newer = RG.newer_words(g)                              # task 0607: never by itself – one button
+        if newer:
+            r2 = col.row(align=True)
+            r2.label(text=newer.split(" – ")[0], icon="INFO")
+            r2.operator("fresing.own_gear_use_newer", text="Use the new one").name = g.name
 
 
 def _draw_crane(layout, context, scene, c):
@@ -477,10 +483,16 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
             for op, title, path, empty in (("fresing.lifting_sling", "Sling", ld.sling, "picked when hung"),
                                            ("fresing.lifting_shackle", "Shackles", ld.shackle, "picked when hung"),
                                            ("fresing.lifting_spreader", "Spreader", ld.spreader, "none")):
-                g = RG.gear(path)
+                g = RG.gear(path, scene)
                 split = layout.split(factor=0.3, align=True)
                 split.label(text=title)
                 split.operator_menu_enum(op, "item", text=gear_label(g) if g is not None else empty)
+            own = RG.own_of(ld, scene) if ld.spreader else None
+            if own is not None and own["item"].positions:      # task 0607: the position the plain Spreader row uses
+                it = own["item"]
+                i = own["position"]
+                pname = it.positions[i].name if 0 <= i < len(it.positions) else str(i + 1)
+                hint(layout, context, f"Position in use: '{pname}' – change it with Edit… under Equipment.")
             col = split_props(layout)
             col.prop(ld, "leg_length", text="Leg length")
             if ld.spreader:

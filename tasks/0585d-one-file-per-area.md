@@ -86,7 +86,47 @@ demo.cancel) gave the same result on `main` and on the branch (19 OK; `scene.oce
 
 ## Report 0585d2
 
-**Chat / date:** · **What changed:** · **Tested and measured:** · **Open points:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026, branch `task/0585d2-functions-files`.
+
+**What changed:**
+- `core/functions.py` (1,623 lines) → package `core/functions/`: `__init__.py` = the framework (FAMILIES, workspace
+  tables, `Function`, `fn`, `problems`, `read_repo` …) and one file per family with the 318 entries moved as they were
+  (`import_.py` for "import", a module cannot be called `import`; panel 23, scene 33, help 56, import 22, looks 24,
+  motion 17, machines 17, offshore 14, cnc 16, milling 9, animation 27, web 16, lifting 25, house 2, video 7, queue 10).
+  `_load_families()` at the end of `__init__` imports every file next to it by name and puts `FUNCTIONS` in the order of
+  `order=` (10, 20, 30 … = today's side-panel order; the entries of one family were spread over the old file).
+- The two id lists that every task appended to (`_COMMON`, `TASK_WORKSPACES`) are fields of the entry: `common=True`,
+  `task_ws=("sales", …)`; both names are still there, worked out from the entries (same ids; the list order is now the
+  entry order). `functions.FUNCTIONS` and everything else the readers use is unchanged; `read_repo` only needed
+  `from .. import tour_files`.
+- CI: `tools/ci_groups.py` treats `core/functions/` like `tour_sets/` (lane / catch-up: `test_functions.py` +
+  `test_functions_split.py`; `__init__.py` shared as the old file was), `.gitattributes` + `merge_train.DRIVER_FILES`
+  give the count / stamp merge driver to `core/functions/*.py`. CLAUDE.md sections 3 and 6: where a new entry goes.
+
+**Tested and measured:** `tests/test_functions_split.py` – `tests/data/functions_dump.json` was written from `main`
+before the move (every entry with its 18 old fields, the order, FAMILIES, workspace tables, task-workspace lists sorted,
+NO_CLIENT, MENUS, READING) and equals the moved list; a second test: every entry is in the file of its family, `order=`
+unique and ascending. Locally: test_functions*, test_workspaces_* (4 files), test_ci_tools, test_merge_driver, test_site,
+test_user_guide, test_compat_projects, test_learning, test_usage, test_places, test_start green; `ci_precheck.py` exit 0.
+
+**Runs:** 3 full runs of the branch: the first `[full run]` (6531007) was green; after merging `main` (three new entries
+had come into the old file – moved into the family files, dump rewritten) the `[full run]` 4c3cbb2 had ONE red piece, a
+Blender segfault at teardown in `test_project_files.py` (exit 139, not this change) – re-run of that job only, green;
+the version push 53fb98f (0.2.469) ran full, not a catch-up, because `main` had changed `core/functions.py` (a conflict
+outside documents: 0585d1's `read_repo` change carried into `core/functions/__init__.py`), green in 18.9 min. The
+fast-forward was refused three times by tasks-only pushes (queue lines, briefs) – merged each time, no new run needed;
+`main` = bf23bf3, a docs-mode run. The claim waited ~1 h 15 min in the queue (0585d1, 0620b, 0620c in front).
+
+**Open points:**
+- **Paste line for open branches that add to `core/functions.py`** (0548, 0578, 0583d, 0585b and any later): *"After
+  merging main (task 0585d2 split `core/functions.py`), move your new or changed `fn(...)` entries into
+  `fresing_render/core/functions/<family>.py` (the file of the entry's `family=`; `import_.py` for import), give each
+  `order=` (a free number between its neighbours: 10, 20, 30 …), write a line you added to `_COMMON` or a
+  `TASK_WORKSPACES` tuple as `common=True` / `task_ws=("sales", …)` on the entry, then
+  `~/venv/bin/python tests/test_functions_split.py --write`."*
+- The dump pins today's list: a task that adds or changes an entry rewrites it with `--write` (said in its docstring).
+- `WORKSPACE_KEYS`, `FAMILY_WORKSPACES` and `READING` are still lists in `__init__.py` (shared append points, rarely
+  touched).
 
 ## Report 0585d3
 

@@ -772,7 +772,7 @@ def cables_lay_line(ctx):
 
 
 @line("cables.grip", "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
-      "0.2.468",
+      "0.2.477",
       what="The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > "
            "Tracks and belts > Add track, twice per tensioner): each tensioner grips the cable (a GRIP in its list), "
            "the cable made Ø 100 mm – the pads close on it –, the cable straight between the pads, live and at three "

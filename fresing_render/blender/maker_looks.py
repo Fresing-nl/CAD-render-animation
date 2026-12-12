@@ -1,0 +1,446 @@
+"""The workshop maker's looks in Blender (task 0621a, the API; designed in prep P0621, ``tasks/0621_prep/DESIGN.md``).
+
+``core/workshop_looks`` says which look a face of a maker workshop gets; this module builds one material per key and
+weather (``FR_ws <key> <weather>``) from its **recipe** and puts the materials on the workshop's objects.
+
+**How it plugs into 0620's build** (``blender/maker_workshop.py``, never edited here – lead's answer L2):
+
+- ``look(kind, choice)`` sits in ``maker_workshop.LOOKS``: 0620's ``write_mesh`` asks it for every (kind, choice) slot
+  of a part, so a workshop never shows the plain stand-ins. It knows only the face's own pair, so it gives the look as
+  in a hall (the standards of the owner's answer Q1); a choice that names no look of ours is not answered (the stand-in
+  shows – or a later hook's own material, Q4).
+- ``after(scene, ws, names)`` sits in ``maker_workshop.AFTER``: after every build / rebuild it gives each face of the
+  parts made its look **in its place** (``workshop_looks.Context``): a shed's walls, a flat roof's bitumen, a roller
+  door's slats, a plinth that follows its wall, a gutter in the roof's colour, the workshop's weather. Only faces whose
+  material differs are re-pointed; a material the mesh has no slot for yet is appended once (a relations rebuild –
+  counted in ``SLOTS_CHANGED``), so a rebuild of geometry later re-points faces only.
+
+**Recipes** live in four family modules, one owner each (0621b walls, 0621c roofs, 0621d openings, 0621e floors):
+each has ``RECIPES = {recipe id: f(t, look, colour, numbers, age) -> shader socket}``; ``recipes()`` gathers them. The
+shared pieces are here: the node writer ``T``, ``profile``, ``weather``, ``oil_canning``, ``far_fade``, ``powder``.
+Every pattern is drawn on the faces' UVs, which ``core/workshop.py`` gives in metres (u along a wall / along the ridge,
+v up / up the slope); big-scale tone and dirt use the object's coordinates (the workshop sits at the origin).
+
+**The time rule** (≤ 1.3 x the plain colours, DESIGN §5): the **camera-ray gate** – a ray from the camera sees the
+full look, a bounce sees the look's plain colour (Cycles skips the branch of a Mix Shader whose weight is 0). Measured
+in the prep: the insides 1.5–1.8 x without it, 1.04–1.30 x with it. Off for glass, roof lights, the lamps' glow and
+markings (they let light through or are lights).
+
+**A material once made stays as it is** (CLAUDE.md 6: a project never changes its look by itself): ``material`` makes
+one only when its name is missing; ``fr_ws_version`` is a record, never a trigger. A changed choice or weather is a new
+key, so a new material. Better recipes reach an older project only through "Use the new Fresing looks" (0359).
+"""
+
+from __future__ import annotations
+
+import bpy
+import numpy as np
+
+from ..core import finishes as fin_core
+from ..core import ral
+from ..core import workshop as W
+from ..core import workshop_looks as WL
+
+PREFIX = "FR_ws "
+VERSION = 1                         # the recipes' version, stored on each material as a record (never a trigger)
+AGE = WL.AGE
+FAMILIES = ("maker_looks_walls", "maker_looks_roofs", "maker_looks_openings", "maker_looks_floors")
+GATE = True                         # the camera-ray gate (DESIGN §5)
+UNGATED = ("glass", "glass_opal", "rooflight", "glow", "marking")
+NO_SAMPLING = ("glow",)             # looks bright, lights nothing (0620's lamps light the room)
+STAND_IN = {"brick": None, "concrete_panel": (0.58, 0.57, 0.54), "concrete_plinth": (0.58, 0.57, 0.54),
+            "floor": None, "bitumen": (0.2, 0.2, 0.2), "fibre_cement": (0.52, 0.52, 0.49)}
+INSIDE = ("wall_in", "dado", "roof_in")             # no rain on these: only the foot gets dirty
+LIGHT_KINDS = ("glass", "roof_light", "lamp_glow")     # kept real in the plain baseline (they let light in)
+SLOTS_CHANGED = [0]                 # meshes that got a new material slot from ``after`` (each a relations rebuild)
+TIMES: dict = {}                    # the last ``after``'s seconds and counts (tests, look_sheet.py)
+
+
+def lin(c):
+    return tuple(ral.srgb_to_linear(x) for x in c[:3])
+
+
+def metallic(c) -> float:
+    """Metallic paint (RAL 9006 / 9007, white and grey aluminium) shines like metal; other paint does not."""
+    for code in ("RAL 9006", "RAL 9007"):
+        p = ral.parse_colour(code)
+        if p and all(abs(a - b) < 0.01 for a, b in zip(p[1], c)):
+            return 0.6
+    return 0.0
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the node writer and the shared pieces
+# ----------------------------------------------------------------------------------------------------------------------
+
+class T:
+    """A small node-tree writer: ``T.n(kind, **inputs)``; an input is a value or a socket; ``_name=value`` sets a
+    property of the node."""
+
+    def __init__(self, mat):
+        mat.use_nodes = True
+        self.nt = mat.node_tree
+        self.nt.nodes.clear()
+        self.x = -1600
+        self._uv = None
+        self._obj = None
+
+    def n(self, kind, **inputs):
+        node = self.nt.nodes.new(kind)
+        node.location = (self.x, 0)
+        self.x += 160
+        for k, v in inputs.items():
+            if k.startswith("_"):
+                setattr(node, k[1:], v)
+        for k, v in inputs.items():
+            if not k.startswith("_"):
+                self.put(node.inputs[k], v)
+        return node
+
+    def put(self, sock, v):
+        if isinstance(v, bpy.types.NodeSocket):
+            self.nt.links.new(v, sock)
+        elif isinstance(v, tuple) and len(v) == 3 and sock.type == "RGBA":
+            sock.default_value = (*v, 1.0)
+        else:
+            sock.default_value = v
+
+    # -- coordinates -------------------------------------------------------------------------------------------------
+    def uv(self):
+        """(u, v, the UV vector) in metres."""
+        if self._uv is None:
+            tc = self.n("ShaderNodeTexCoord")
+            sep = self.n("ShaderNodeSeparateXYZ", Vector=tc.outputs["UV"])
+            self._uv = (sep.outputs["X"], sep.outputs["Y"], tc.outputs["UV"])
+            self._obj = tc.outputs["Object"]
+        return self._uv
+
+    def obj(self):
+        self.uv()
+        return self._obj
+
+    def vec(self, x, y, z=0.0):
+        return self.n("ShaderNodeCombineXYZ", X=x, Y=y, Z=z).outputs[0]
+
+    # -- maths -------------------------------------------------------------------------------------------------------
+    def m(self, op, a, b=None, c=None, clamp=False):
+        node = self.n("ShaderNodeMath", _operation=op, _use_clamp=clamp)
+        for i, v in enumerate((a, b, c)):
+            if v is not None:
+                self.put(node.inputs[i], v)
+        return node.outputs[0]
+
+    def rng(self, v, a, b, lo=0.0, hi=1.0, smooth=False):
+        node = self.n("ShaderNodeMapRange", Value=v, **{"From Min": a, "From Max": b, "To Min": lo, "To Max": hi})
+        if smooth:
+            node.interpolation_type = "SMOOTHSTEP"
+        return node.outputs["Result"]
+
+    def noise(self, vec, scale, detail=3.0, rough=0.55):
+        return self.n("ShaderNodeTexNoise", Vector=vec, Scale=scale, Detail=detail, Roughness=rough).outputs["Fac"]
+
+    def white(self, value):
+        return self.n("ShaderNodeTexWhiteNoise", _noise_dimensions="1D", W=value).outputs["Value"]
+
+    def mix(self, f, a, b):
+        node = self.n("ShaderNodeMix", _data_type="RGBA")
+        for i, v in ((0, f), (6, a), (7, b)):
+            self.put(node.inputs[i], v)
+        return node.outputs[2]
+
+    def scale_col(self, col, f):
+        """A colour times a factor (socket or number)."""
+        node = self.n("ShaderNodeMix", _data_type="RGBA", _blend_type="MULTIPLY")
+        node.inputs[0].default_value = 1.0
+        self.put(node.inputs[6], col)
+        g = self.n("ShaderNodeCombineColor", Red=f, Green=f, Blue=f).outputs[0] \
+            if isinstance(f, bpy.types.NodeSocket) else (f, f, f)
+        self.put(node.inputs[7], g)
+        return node.outputs[2]
+
+    def bump(self, height, strength=1.0, distance=1.0, normal=None):
+        """Relief in metres (UV = metres, so the distance is 1)."""
+        b = self.n("ShaderNodeBump", Strength=strength, Distance=distance, Height=height)
+        if normal is not None:
+            self.put(b.inputs["Normal"], normal)
+        return b.outputs["Normal"]
+
+    def bsdf(self, col, rough, metal=0.0, normal=None, **extra):
+        p = self.n("ShaderNodeBsdfPrincipled")
+        self.put(p.inputs["Base Color"], col)
+        self.put(p.inputs["Roughness"], rough)
+        p.inputs["Metallic"].default_value = metal
+        if normal is not None:
+            self.put(p.inputs["Normal"], normal)
+        for k, v in extra.items():
+            self.put(p.inputs[k.replace("_", " ")], v)
+        return p.outputs["BSDF"]
+
+    def mix_shader(self, f, a, b):
+        node = self.n("ShaderNodeMixShader", Fac=f)
+        self.put(node.inputs[1], a)
+        self.put(node.inputs[2], b)
+        return node.outputs[0]
+
+    def out(self, shader):
+        o = self.n("ShaderNodeOutputMaterial")
+        self.put(o.inputs["Surface"], shader)
+        return o
+
+
+def powder(t: T, c, rough: float = 0.4, metal: float | None = None):
+    """Plain paint in the look's colour – the stub every family starts from (0621a)."""
+    return t.bsdf(lin(c), rough, metallic(c) if metal is None else metal)
+
+
+def profile(t: T, coord, pitch, crest, valley):
+    """0 … 1 trapezoid profile across the ribs (1 on the crest) – the real shape, in metres along ``coord``."""
+    d = t.m("PINGPONG", t.m("ADD", coord, pitch / 2), pitch / 2)      # 0 at a valley's middle … pitch / 2 at a crest's
+    slope = (pitch - crest - valley) / 2
+    return t.rng(d, valley / 2, valley / 2 + slope, 0.0, 1.0, smooth=True)
+
+
+def weather(t: T, col, age: float, top_streaks=True, foot=0.8, strength=1.0, inside=False):
+    """Dirt and tone that make a wall used: a darker, browner foot (splash), rain streaks from above (not inside), big
+    faded patches. ``age`` = ``AGE[weather]``. Returns (colour, a 0 … 1 dirt amount for the roughness, or None)."""
+    if age <= 0:
+        return col, None
+    u, v, _ = t.uv()
+    o = t.obj()
+    a = age * strength
+    big = t.noise(o, 0.08, 1.0, 0.5)                    # big, slow tone changes over the building
+    col = t.scale_col(col, t.rng(big, 0.3, 0.7, 1.0 - 0.07 * a, 1.0 + 0.03 * a))
+    foot_n = t.noise(t.vec(t.m("MULTIPLY", u, 1.5), t.m("MULTIPLY", v, 6.0)), 1.0, 2.0, 0.6)
+    footf = t.m("MULTIPLY", t.rng(v, foot, 0.0, 0.0, 1.0, smooth=True), t.rng(foot_n, 0.25, 0.7, 0.35, 1.0))
+    dirt = t.m("MULTIPLY", footf, 0.55 * a)
+    if top_streaks and not inside:                      # rain streaks: noise stretched up the wall
+        st = t.noise(t.vec(t.m("MULTIPLY", u, 5.0), t.m("MULTIPLY", v, 0.12)), 1.0, 1.0, 0.5)
+        dirt = t.m("ADD", dirt, t.m("MULTIPLY", t.rng(st, 0.55, 0.75), 0.25 * a))
+    dirt = t.m("MINIMUM", dirt, 1.0)
+    col = t.mix(dirt, col, lin((0.30, 0.27, 0.23)))
+    return col, dirt
+
+
+def far_fade(t: T, size: float):
+    """0 near … 1 where a pattern of ``size`` metres is under ~2–4 pixels: the distance along the surface a pixel
+    covers, from the camera's distance x the scene's pixel angle (``fr_pixel_angle``, kept up by
+    ``cameras.update_pixel_angle`` as the finishes' far fade reads it) / the cosine of the view angle."""
+    a = t.n("ShaderNodeAttribute", _attribute_type="VIEW_LAYER", _attribute_name=fin_core.PIXEL_PROP)
+    pix = a.outputs["Fac"]
+    pix = t.m("ADD", pix, t.m("MULTIPLY", t.m("LESS_THAN", pix, 1e-12), fin_core.PIXEL_ANGLE))
+    dist = t.n("ShaderNodeCameraData").outputs["View Distance"]
+    geo = t.n("ShaderNodeNewGeometry")
+    dot = t.n("ShaderNodeVectorMath", _operation="DOT_PRODUCT")
+    t.put(dot.inputs[0], geo.outputs["Normal"])
+    t.put(dot.inputs[1], geo.outputs["Incoming"])
+    cos = t.m("MAXIMUM", t.m("ABSOLUTE", dot.outputs["Value"]), 0.12)
+    foot = t.m("DIVIDE", t.m("MULTIPLY", dist, pix), cos)          # metres a pixel covers along the surface
+    return t.rng(foot, size / 4, size / 2)
+
+
+def oil_canning(t: T, scale=0.6, amount=0.0015):
+    """The slow waviness of thin sheet that makes reflections wobble – the cue that sells metal cladding."""
+    return t.m("MULTIPLY", t.noise(t.obj(), scale, 1.0, 0.5), amount)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the recipes (four family modules) and the materials
+# ----------------------------------------------------------------------------------------------------------------------
+
+_RECIPES: dict = {}
+
+
+def recipes() -> dict:
+    """Every recipe of the four family modules: {recipe id: f(t, look, colour, numbers, age) -> shader socket}. A
+    recipe id two families give is a fault (one owner per recipe)."""
+    if not _RECIPES:
+        import importlib
+        got: dict = {}
+        for fam in FAMILIES:
+            mod = importlib.import_module(f"{__package__}.{fam}")
+            for rid, fn in mod.RECIPES.items():
+                if rid in got:
+                    raise RuntimeError(f"the recipe {rid!r} is in {got[rid]} and {fam}")
+                got[rid] = fam
+                _RECIPES[rid] = fn
+    return _RECIPES
+
+
+def name_of(res: "WL.Resolved", age: str = "used", plain: bool = False) -> str:
+    return f"{PREFIX}{'plain ' + res.kind if plain else res.key + ' ' + age}"
+
+
+def material(res: "WL.Resolved", age: str = "used", plain: bool = False):
+    """The material of a resolved look, made once per key and weather (``age`` = a ``W.WEATHERS`` word) and then kept
+    as it is. ``plain`` = the kind's plain colour only – the baseline the time rule is measured against (glass, roof
+    lights and the glow stay as in the looks: they let the same light in)."""
+    if age not in AGE:
+        age = "used"
+    name = name_of(res, age, plain)
+    mat = bpy.data.materials.get(name)
+    if mat is not None and mat.library is None:
+        return mat
+    mat = bpy.data.materials.new(name)
+    t = T(mat)
+    if plain and res.kind not in LIGHT_KINDS:
+        t.out(t.bsdf(lin(W.KIND_COLOUR[res.kind]), 0.5))
+    else:
+        lk = res.look
+        nums = dict(lk.numbers)
+        nums["_inside"] = res.kind in INSIDE
+        colour = res.colour or STAND_IN.get(res.recipe) or W.KIND_COLOUR[res.kind]
+        shader = recipes()[res.recipe](t, lk, colour, nums, AGE[age])
+        if GATE and res.recipe not in UNGATED:
+            # full detail for what the camera sees; a ray that bounces sees the look's plain colour
+            flat = t.bsdf(lin(STAND_IN.get(res.recipe) or colour), 0.6)
+            cam = t.n("ShaderNodeLightPath").outputs["Is Camera Ray"]
+            shader = t.mix_shader(cam, flat, shader)
+            shader.node.name = shader.node.label = "FR gate"
+        t.out(shader)
+        if res.recipe in NO_SAMPLING:
+            for owner in (mat, getattr(mat, "cycles", None)):
+                if owner is not None and hasattr(owner, "emission_sampling"):
+                    owner.emission_sampling = "NONE"
+                    break
+    r, g, b = colour_for_view(res, plain)
+    mat.diffuse_color = (r, g, b, 1.0)
+    mat["fr_ws_key"] = "plain " + res.kind if plain else res.key
+    mat["fr_ws_age"] = age
+    mat["fr_ws_version"] = VERSION
+    return mat
+
+
+def colour_for_view(res, plain=False) -> tuple:
+    """The colour Blender's solid view shows (``diffuse_color``)."""
+    c = W.KIND_COLOUR[res.kind] if plain else (res.colour or STAND_IN.get(res.recipe) or W.KIND_COLOUR[res.kind])
+    return lin(c)
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# the hooks into 0620's build
+# ----------------------------------------------------------------------------------------------------------------------
+
+def _weather_now() -> str:
+    try:
+        from . import maker_workshop as MW
+        ws = MW.get(bpy.context.scene)
+    except Exception:                                    # no scene now (a background read): the standard
+        return "used"
+    w = getattr(ws, "weather", "used")
+    return w if w in AGE else "used"
+
+
+def ours(choice: str) -> bool:
+    """A choice this module answers: the standard ("") or one that names a look of ours (its colour may not read –
+    then the look's own colour, with a note)."""
+    lid, _c = WL.parse(choice)
+    return not lid or lid in WL.LOOK
+
+
+def look(kind: str, choice: str):
+    """``maker_workshop.LOOKS``'s hook: the material of a (kind, choice) slot as in a hall (``after`` then gives each
+    face the look of its place). None for a choice that names no look of ours."""
+    if kind not in W.KIND_INDEX or not ours(choice):
+        return None
+    return material(WL.resolve(kind, choice), _weather_now())
+
+
+def _ours_or_stand_in(m) -> bool:
+    """A material of these looks or 0620's plain stand-in – which ``after`` may replace on a face."""
+    from . import maker_workshop as MW
+    return m is None or "fr_ws_key" in m or MW.KIND_TAG in m
+
+
+def apply(ob, part_name: str, part: "W.Part", ctx: "WL.Context", age: str = "used") -> bool:
+    """Give every face of a workshop object the look of its place. ``part`` = the core's part the object was made from
+    (face for face). Faces whose choice is not ours keep what they have. True when a slot had to be added."""
+    me = ob.data
+    n = len(part.N)
+    if len(me.polygons) != n or n == 0:
+        return False
+    pairs = list(zip(part.K, part.M))
+    slots = list(dict.fromkeys(pairs))
+    want = [material(ctx.face(part_name, k, m), age) if ours(m) else None for k, m in slots]
+    have = list(me.materials)
+    new = [m for m in dict.fromkeys(w for w in want if w is not None) if m not in have]
+    for m in new:                                     # a slot of its own: Blender rebuilds relations once
+        me.materials.append(m)
+    if new:
+        SLOTS_CHANGED[0] += 1
+    index = {}
+    for i, m in enumerate(me.materials):
+        index.setdefault(m, i)
+    slot_of = {km: i for i, km in enumerate(slots)}
+    face_slot = np.fromiter((slot_of[km] for km in pairs), np.int32, n)
+    cur = np.empty(n, np.int32)
+    me.polygons.foreach_get("material_index", cur)
+    mats = list(me.materials)
+    # a face another hook dressed (it answered before us in LOOKS: an own material) keeps its material
+    foreign = np.asarray([not _ours_or_stand_in(m) for m in mats] or [False], bool)
+    target = np.asarray([index[w] if w is not None else -1 for w in want], np.int32)[face_slot]
+    target = np.where((target < 0) | foreign[np.clip(cur, 0, max(len(mats) - 1, 0))], cur, target)
+    if not np.array_equal(cur, target):
+        me.polygons.foreach_set("material_index", target)
+        me.update()
+    return bool(new)
+
+
+def after(scene, ws, names) -> None:
+    """``maker_workshop.AFTER``'s hook: the parts just made get the looks of their places (and the weather)."""
+    import time
+    from . import maker_workshop as MW
+    t0 = time.perf_counter()
+    obs = MW.objects(scene)
+    names = set(names) & set(obs)
+    if not names or ws is None:
+        return
+    parts = W.parts(ws, detail=MW.detail(scene), only=names)
+    t1 = time.perf_counter()
+    ctx = WL.Context(ws)
+    age = ws.weather if ws.weather in AGE else "used"
+    added = 0
+    for name, part in parts.items():
+        added += apply(obs[name], name, part, ctx, age)
+    TIMES.clear()
+    TIMES.update(parts=t1 - t0, looks=time.perf_counter() - t1, objects=len(parts), slots_added=added)
+
+
+def restyle(scene) -> None:
+    """Every part of the workshop gets its looks again (after a change of the weather; no mesh is made again)."""
+    from . import maker_workshop as MW
+    ws = MW.get(scene)
+    if ws is not None:
+        after(scene, ws, set(MW.objects(scene)))
+
+
+def set_weather(scene, weather: str) -> None:
+    """The workshop's one weather setting (New · Used · Old): stored with the settings, every look follows."""
+    from . import maker_workshop as MW
+    if weather not in W.WEATHERS:
+        raise MW.WorkshopError(f"The weather is one of {', '.join(W.WEATHERS)}, not \"{weather}\".")
+    ws = MW.copy(scene)
+    if ws.weather == weather:
+        return
+    ws.weather = weather
+    MW.put(scene, ws)
+    restyle(scene)
+
+
+def hook() -> None:
+    """Put ``look`` and ``after`` into 0620's hooks (once)."""
+    from . import maker_workshop as MW
+    if look not in MW.LOOKS:
+        MW.LOOKS.append(look)
+    if after not in MW.AFTER:
+        MW.AFTER.append(after)
+
+
+def register():
+    hook()
+
+
+def unregister():
+    from . import maker_workshop as MW
+    for lst, fn in ((MW.LOOKS, look), (MW.AFTER, after)):
+        while fn in lst:
+            lst.remove(fn)

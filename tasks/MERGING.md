@@ -3,4 +3,4 @@
 One line below = the task that is merging now (CLAUDE.md section 2, "One merge at a time"). Empty = free.
 Format: `0.2.NN · task NNNN · <branch> · claimed <dd Mon HH:MM>` (Amsterdam time; `python3 tools/ci_status.py --claim` writes it). A `tasks/`-only push starts no test run.
 Waiting for the claim: `--claim --when-free` queues the task in `tasks/QUEUE.md` and takes the claim in turn (task 0584b).
-0.2.469 · task 0585d2 · task/0585d2-functions-files · claimed 11 Dec 22:58
+0.2.477 · task 0532c · claude/dazzling-cerf-f7al3i · claimed 12 Dec 05:40

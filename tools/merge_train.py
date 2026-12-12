@@ -27,7 +27,7 @@ VERSION_FILES = ("fresing_render/__init__.py", "fresing_render/blender_manifest.
 VERSION_LINE = re.compile(r'^(__version__ = "|version = ")(\d+\.\d+\.\d+)(")\s*$')
 #: the files .gitattributes gives ``merge=frcounts`` (tests/test_merge_driver.py compares the two lists)
 DRIVER_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py", "fresing_render/__init__.py",
-                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions.py")
+                "fresing_render/blender/tour.py", "fresing_render/pccheck/checks.py", "fresing_render/core/functions/*.py")
 #: the files ``recount`` looks at (counts, not version lines)
 COUNT_FILES = ("tools/ci_check_pccheck.py", "tools/ci_real_app.py")
 

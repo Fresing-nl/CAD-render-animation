@@ -214,8 +214,12 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
   catch-up – or full run, when its push must run full (task 0466) – of the task holding the claim run every job at
   once; every other run (lane runs, a branch's `[full run]` pushed before the claim) also runs every job at once when
   they fit in the slots free beyond a reserve, else what is free (at least 10) – the precheck's "Width" line says
-  which. With 500 slots that is nearly always all of them. `python3 tools/ci_usage.py --since <time>` measures where
-  the slots went. (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
+  which. **The slots are measured at every run (task 0653):** when jobs have waited over a minute for a runner, the
+  number GitHub runs at that moment is the ceiling (at least 60) and work in progress is sized against it; no waiting
+  jobs = 500. Nothing is stored – the day GitHub lifts its limit (11 Dec: ~76 at once, ticket #5132294) the next run goes
+  full width, and the merge path always asks for every job. Every run's summary says it ("Jobs at once").
+  `python3 tools/ci_usage.py --since <time>` measures where the slots went (its "Jobs at once" table: per hour the most
+  running, and the first hour with more than 100). (Helper runs, task 0466, widened narrow runs while there were 60 slots; task 0583a removed them.)
 - **Documentation-only pushes are cheap.** A push that changes only `docs/`, `CHANGELOG.md`, `CLAUDE.md`,
   `README.md`, `TASKS.md`, `tasks/` and at most the version line of the two version files, on top of a commit
   whose run is green, runs mode **docs**: build, tooltip check, guide and their tests, a few minutes.
@@ -419,7 +423,10 @@ fresing_render/            the Blender extension (Python package)
                            hinge points – one cycle, one pitch –, the loop round the wheels from the pins (tangents with
                            signed radii + arcs), the chain parameter c that counts p per tooth on a wheel, a link's
                            second hinge one pitch ahead on the loop (chord), wheels one tooth per link)
-                           functions.py (the function list, task 0124: one entry per function the owner can see –
+                           functions/ (the function list, task 0124; task 0585d2: ``__init__.py`` = the framework (``Function``, ``fn``,
+                           ``problems``, ``read_repo``, the workspace tables) and ``<family>.py`` = the entries of one family, ``import_.py``
+                           for "import"; ``order=`` puts an entry in the side panel's order, ``common=True`` / ``task_ws=(…)`` replace the id
+                           lists of the task workspaces; one entry per function the owner can see –
                            family/panel/fold for 0062, button or setting, guide anchor, tour stops, PC-check lines,
                            lesson step; `problems()` + `read_repo()` = the precheck's check that every stop, Full line and
                            guide section is named and every entry is linked; media.json `functions` → the site's links;
@@ -427,6 +434,10 @@ fresing_render/            the Blender extension (Python package)
                            workspaces.py (task 0062: the built-in workspaces worked out from the function list, what
                            shows – families, ticks, hidden panels –, own workspaces as one .json each in the library
                            folder "Workspaces", the text of the "hide what is in use?" question)
+                           ui_colours.py (task 0549a: ONE place for the app's own colours – ``Ground`` = the theme's greys,
+                           ``DARK`` / ``LIGHT``; a drawing with its own colour asks ``pick(ground, today, light)`` / the
+                           ``Palette`` (shades, Make's ink, the Fr mark, own boxes, tick, dim sheet, ``under``); in Dark every
+                           value is today's; ``blender/ui_colours.py`` reads the ground and keeps the palette)
                            side_look.py (task 0481a: the side panel's look without Blender – the marker colours,
                            the one-pass search ``find_all``, ``plan`` = the bars / rows / frame line / dashes to draw, the
                            shades as amounts on the theme's ground ``look``, ``one_open``)
@@ -1114,7 +1125,12 @@ first job, `precheck`, picks the **mode** of the run (`ci_status.py` prints it):
 `par`): the merge path (`main`, the claim holder's catch-up or full run (task 0466), a run started by hand) runs every
 job at once; a work-in-progress run too when its jobs fit in the slots free beyond a reserve (`MERGE_RESERVE` 55 while a
 claim is held – one merge run plus main's chain –, else `IDLE_RESERVE` 30), else what is free, at least `WIP_MIN` 10
-(`ci_precheck.share`, `busy_slots` counts the jobs of other runs running or queued). Its warnings (a second `[full
+(`ci_precheck.share`; `job_census` counts the organization's jobs running or queued outside this run). **Task 0653:**
+the slots are not taken as 500 blindly – every precheck measures them: jobs waiting over `WAIT_SEEN_S` (60 s) while
+others run make the number running the ceiling seen (`slots_seen`: at least `CEILING_FLOOR` 60, never above `SLOTS`);
+none waiting = `SLOTS`. Never stored or carried to the next run, so a lifted limit shows at once; the merge path is
+never narrowed (it is our standing test of the limit). The summary line "Jobs at once" (a notice when a ceiling is
+seen) says what GitHub gave and this run's width. Its warnings (a second `[full
 run]`, a catch-up without the claim, a claim sitting after a green run) show in the run summary and as annotations;
 they never fail a run. **Helper runs** (task 0466: a second run on the same commit that took a narrow run's held-back
 groups, `tools/ci_helper.py`, twin steps in every job) existed until task 0583a; with 500 slots they were removed.
@@ -1315,6 +1331,11 @@ small render of every item shows no pink and no black. OK / one line per problem
   `missing()` when the thing a panel needs is not there; one word per action (Remove / Clear / Delete,
   Show in folder, Add / Use as, Back to …, Find, Set-up). Check with `tools/ui_screens.py`
   (`UISHOT_TAB=4` shows one section).
+- **A colour of the app's own** (task 0549a): a drawing that picks its own colour (gpu / blf, an icon made in memory, a
+  box, a sheet) keeps today's value as the dark one and asks `ui_colours` – `pick(ground, today, light)` or
+  `ui_colours.palette()` (once per draw, never stored across draws). `tools/colour_inventory.py` /
+  `tests/test_colour_inventory.py` fail on a file with its own colour that has no row: classify it (asks ui_colours / fine /
+  out of scope).
 - **The panel stays still** (owner, 23 Nov 2026): a warning or state that comes and goes does not push the rows under it
   down. Put it on a row that is always there (next to the value it is about, e.g. "Distance: −17.2 mm  ⚠ Beyond
   limits", the longer text as its tooltip), or keep its line drawn when there is nothing to say. Only when neither is
@@ -1370,7 +1391,9 @@ small render of every item shows no pink and no black. OK / one line per problem
   changed needs `changed="<the branch's new version>"` and `python3 tools/tour_versions.py --record` (the precheck says
   so); a function entry needs `since=` (and `changed=` when it got visibly better).
 - **Function list and guide anchor** (task 0124): a task that adds a function the owner can see adds its entry in
-  `fresing_render/core/functions.py` (id, title, family, panel, fold, button or setting, guide anchor, tour stops,
+  `fresing_render/core/functions/<family>.py` (task 0585d2: the file of its `family=`, `import_.py` for "import"; `order=` a free
+  number between its neighbours – the entries are numbered 10, 20, 30 …; `common=True` / `task_ws=("sales", …)` put it in the
+  task workspaces' lists, never a line in `__init__.py`; a new family is a new file + a key in `FAMILIES`) (id, title, family, panel, fold, button or setting, guide anchor, tour stops,
   PC-check lines, since) and `<a id="…"></a>` above its guide section, in the same task. The precheck refuses a tour
   stop, Full PC-check line or guide section no entry names, and an entry whose anchor, panel, fold, button, setting, stop
   or line does not exist (its message says what to fix). A picture, video or 3D model on the site names its functions

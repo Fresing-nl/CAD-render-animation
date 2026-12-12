@@ -5696,6 +5696,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRLiftLoad.wraps": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRLiftWrap",
+   "type": "COLLECTION"
+  },
   "FRLiftPoint.axis": {
    "default": [
     0.0,
@@ -5757,6 +5763,44 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRLiftWrap.axis": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftWrap.co": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftWrap.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRLiftWrap.node": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLiftWrap.obj": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
   },
   "FRLifting.allowable_kpa": {
    "default": 0.0,
@@ -6137,6 +6181,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRMaker.outdoor": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRMakerOutdoor",
+   "type": "POINTER"
+  },
   "FRMaker.pick": {
    "default": "",
    "file": "blender/props.py",
@@ -6379,6 +6429,157 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRMakerOutdoor.brush": {
+   "default": "RAISE",
+   "file": "blender/props.py",
+   "items": {
+    "ERASE": 7,
+    "FLATTEN": 3,
+    "LOWER": 1,
+    "PAINT": 6,
+    "RAISE": 0,
+    "RESET": 5,
+    "ROUGHEN": 4,
+    "SMOOTH": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMakerOutdoor.depth": {
+   "default": 250.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.edge_noise": {
+   "default": 0.35,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.flatten_height": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.flatten_typed": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMakerOutdoor.hardness": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRMakerOutdoor.pad_margin": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.pad_slope": {
+   "default": 0.0,
+   "file": "blender/props.py",
+   "kind": "derived",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.pressure": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRMakerOutdoor.radius": {
+   "default": 8.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.size": {
+   "default": "MEDIUM",
+   "file": "blender/props.py",
+   "items": {
+    "LARGE": 2,
+    "MEDIUM": 1,
+    "SMALL": 0,
+    "TYPED": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMakerOutdoor.slot": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRMakerOutdoor.slot_kind": {
+   "default": "grass",
+   "file": "blender/props.py",
+   "items": {
+    "asphalt": 3,
+    "concrete": 4,
+    "grass": 0,
+    "gravel": 1,
+    "mud": 6,
+    "rock": 5,
+    "sand": 2,
+    "snow": 7
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMakerOutdoor.spacing": {
+   "default": 0.25,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.step": {
+   "default": "0.5",
+   "file": "blender/props.py",
+   "items": {
+    "0.25": 0,
+    "0.5": 1,
+    "1": 2,
+    "2": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRMakerOutdoor.strength": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRMakerOutdoor.view": {
+   "default": "3D",
+   "file": "blender/props.py",
+   "items": {
+    "3D": 0,
+    "CAMERA": 2,
+    "MAP": 1
+   },
+   "kind": "derived",
+   "type": "ENUM"
+  },
+  "FRMakerOutdoor.width": {
+   "default": 250.0,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRMaterialGroup.adj_coat": {
    "default": 0.0,
@@ -8386,6 +8587,16 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.env_floor": {
+   "default": "USED",
+   "file": "blender/props.py",
+   "items": {
+    "CLEAN": 1,
+    "USED": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
   "FRSceneSettings.env_show_in_view": {
    "default": true,
    "file": "blender/props.py",
@@ -9690,6 +9901,235 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "STRING"
+  },
+  "FRScreen.anchor": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.brightness": {
+   "default": 1.0,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.face": {
+   "default": -1,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRScreen.fit": {
+   "default": "FIT",
+   "file": "blender/screens.py",
+   "items": {
+    "FILL": 1,
+    "FIT": 0,
+    "STRETCH": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreen.glass": {
+   "default": "MATT",
+   "file": "blender/screens.py",
+   "items": {
+    "BARE": 5,
+    "DARK": 4,
+    "FILM": 2,
+    "GLOSSY": 1,
+    "MATT": 0,
+    "RUGGED": 3
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreen.hidden": {
+   "default": false,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRScreen.key": {
+   "default": "",
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRScreen.loop": {
+   "default": true,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRScreen.lost": {
+   "default": false,
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
+  },
+  "FRScreen.material": {
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "of": "Material",
+   "type": "POINTER"
+  },
+  "FRScreen.mesh": {
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "of": "Mesh",
+   "type": "POINTER"
+  },
+  "FRScreen.movie": {
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "of": "Image",
+   "type": "POINTER"
+  },
+  "FRScreen.name": {
+   "default": "Screen",
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRScreen.normal": {
+   "default": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.own_h": {
+   "default": 9.0,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.own_w": {
+   "default": 16.0,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.picture": {
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "of": "Image",
+   "type": "POINTER"
+  },
+  "FRScreen.rect": {
+   "default": [
+    -0.08,
+    -0.045,
+    0.08,
+    0.045
+   ],
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.shape": {
+   "default": "W16_9",
+   "file": "blender/screens.py",
+   "items": {
+    "OWN": 4,
+    "W16_10": 1,
+    "W16_9": 0,
+    "W21_9": 3,
+    "W4_3": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreen.speed": {
+   "default": 1.0,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.standby": {
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "of": "Image",
+   "type": "POINTER"
+  },
+  "FRScreen.start": {
+   "default": "VIDEO",
+   "file": "blender/screens.py",
+   "items": {
+    "OFF": 0,
+    "PICTURE": 3,
+    "STANDBY": 1,
+    "VIDEO": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreen.start_at": {
+   "default": 0.0,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.turned": {
+   "default": false,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRScreen.up": {
+   "default": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreen.video": {
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "of": "Image",
+   "type": "POINTER"
+  },
+  "FRScreen.video_beside": {
+   "default": "",
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRScreenSettings.count": {
+   "default": 0,
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "type": "INT"
+  },
+  "FRScreenSettings.name": {
+   "default": "",
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRScreenSettings.only_copy": {
+   "default": false,
+   "file": "blender/screens.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRScreenSettings.placing": {
+   "default": false,
+   "file": "blender/screens.py",
+   "kind": "derived",
+   "type": "BOOLEAN"
   },
   "FRSea.bake_project": {
    "default": "",
@@ -12416,6 +12856,7 @@
     "blender/finishes.py",
     "blender/gear_window.py",
     "blender/joints.py",
+    "blender/lifting_rig.py",
     "blender/machining.py",
     "blender/material_pictures.py",
     "blender/measure.py",
@@ -12647,7 +13088,7 @@
   "fr_cables_sea": {
    "files": [
     "blender/ui_paths.py",
-    "core/functions.py"
+    "core/functions/offshore.py"
    ],
    "kind": "name"
   },
@@ -12821,7 +13262,7 @@
   "fr_cnc_air": {
    "files": [
     "blender/ui_gcode.py",
-    "core/functions.py"
+    "core/functions/cnc.py"
    ],
    "kind": "name"
   },
@@ -12863,14 +13304,14 @@
   "fr_cnc_machine": {
    "files": [
     "blender/ui_gcode.py",
-    "core/functions.py"
+    "core/functions/cnc.py"
    ],
    "kind": "name"
   },
   "fr_cnc_operator": {
    "files": [
     "blender/ui_gcode.py",
-    "core/functions.py"
+    "core/functions/cnc.py"
    ],
    "kind": "name"
   },
@@ -13392,6 +13833,24 @@
    ],
    "kind": "derived"
   },
+  "fr_fl_a": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl_b": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_fl_c": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_flag": {
    "files": [
     "blender/weather_fx.py"
@@ -13746,6 +14205,18 @@
     "blender/paths.py"
    ],
    "kind": "choice"
+  },
+  "fr_ground_key": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ground_look": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
   },
   "fr_group": {
    "files": [
@@ -14103,7 +14574,7 @@
   "fr_import_cached": {
    "files": [
     "blender/ui.py",
-    "core/functions.py"
+    "core/functions/import_.py"
    ],
    "kind": "name"
   },
@@ -14530,7 +15001,7 @@
   "fr_mark": {
    "files": [
     "blender/tour_sets/crane.py",
-    "core/functions.py"
+    "core/functions/help.py"
    ],
    "kind": "derived"
   },
@@ -14809,6 +15280,12 @@
    ],
    "kind": "choice"
   },
+  "fr_on_face": {
+   "files": [
+    "blender/decals.py"
+   ],
+   "kind": "derived"
+  },
   "fr_op_": {
    "files": [
     "blender/tc_person.py"
@@ -15037,7 +15514,7 @@
    "files": [
     "blender/product_video.py",
     "blender/ui_motion.py",
-    "core/functions.py"
+    "core/functions/animation.py"
    ],
    "kind": "derived"
   },
@@ -15106,7 +15583,7 @@
   "fr_queue_schemes": {
    "files": [
     "blender/ui_motion.py",
-    "core/functions.py"
+    "core/functions/queue.py"
    ],
    "kind": "name"
   },
@@ -15362,6 +15839,66 @@
    ],
    "kind": "choice"
   },
+  "fr_screen": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_bright": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_cover": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_keys": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_light": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_material": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_mesh": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_standby": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_state": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_video": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
   "fr_sea": {
    "files": [
     "blender/paths_sea.py"
@@ -15377,7 +15914,7 @@
   "fr_sea_more": {
    "files": [
     "blender/ui_sea.py",
-    "core/functions.py"
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -15722,9 +16259,64 @@
    ],
    "kind": "derived"
   },
+  "fr_tb": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tc_": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_tc_operator": {
    "files": [
     "blender/tc_person.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain_boxes": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain_key": {
+   "files": [
+    "blender/ground_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain_material": {
+   "files": [
+    "blender/weather_look.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_terrain_meta": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_terrain_store": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_terrain_tile": {
+   "files": [
+    "blender/maker_terrain.py",
+    "blender/weather_look.py"
    ],
    "kind": "derived"
   },
@@ -15871,6 +16463,18 @@
    ],
    "kind": "derived"
   },
+  "fr_tp0": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tp1": {
+   "files": [
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
   "fr_track": {
    "files": [
     "blender/copy.py",
@@ -15936,6 +16540,20 @@
     "blender/product_video.py",
     "blender/turntable.py",
     "blender/web3d.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tw0": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/maker_terrain.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_tw1": {
+   "files": [
+    "blender/ground_looks.py",
+    "blender/maker_terrain.py"
    ],
    "kind": "derived"
   },
@@ -16041,9 +16659,33 @@
   "fr_vessel_thrusters": {
    "files": [
     "blender/ui_vessel_motion.py",
-    "core/functions.py"
+    "core/functions/offshore.py"
    ],
    "kind": "name"
+  },
+  "fr_video_ext": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_video_info": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_video_name": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_video_sha": {
+   "files": [
+    "blender/screens.py"
+   ],
+   "kind": "derived"
   },
   "fr_view_camera": {
    "files": [
@@ -16227,7 +16869,7 @@
    "files": [
     "blender/lessons/weather.py",
     "blender/ui_weather.py",
-    "core/functions.py"
+    "core/functions/scene.py"
    ],
    "kind": "name"
   },
@@ -16433,9 +17075,27 @@
    ],
    "kind": "derived"
   },
+  "fr_wrap": {
+   "files": [
+    "blender/lifting_wrap.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_age": {
+   "files": [
+    "blender/maker_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_ws_before_all": {
    "files": [
     "blender/quiet.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_key": {
+   "files": [
+    "blender/maker_looks.py"
    ],
    "kind": "derived"
   },
@@ -16456,6 +17116,12 @@
     "blender/maker_workshop.py"
    ],
    "kind": "derived"
+  },
+  "fr_ws_version": {
+   "files": [
+    "blender/maker_looks.py"
+   ],
+   "kind": "stamp"
   },
   "fr_wx_": {
    "files": [

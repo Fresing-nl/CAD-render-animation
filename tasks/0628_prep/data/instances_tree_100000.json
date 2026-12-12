@@ -1,0 +1,15 @@
+{
+ "kind": "tree",
+ "asked": 100000,
+ "cell_m": 1.012,
+ "machine": "web machine, 4 cores, no graphics card",
+ "points_made_s": 0.144,
+ "points": 99878,
+ "view_all_light_eval_ms": 4.9,
+ "view_instances": 99878,
+ "camera_move_culled_eval_ms": 2.3,
+ "culled_instances": 25915,
+ "render_s": 79.6,
+ "render_cycles_mem_mb": 128.0,
+ "blender_peak_rss_mb": 647
+}

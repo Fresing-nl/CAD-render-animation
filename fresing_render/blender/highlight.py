@@ -787,11 +787,20 @@ def dim_rects(rw, rh, holes) -> list:
     return out
 
 
+def _dim_rgb() -> tuple:
+    """The dim sheet's colour on the theme in use (task 0549a2): ``CHARCOAL`` in Dark; asked once per draw."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().dim
+    except Exception:  # noqa: BLE001 - a background run without a theme
+        return CHARCOAL
+
+
 def _button_c(px, seen, rw, rh, col, s) -> None:
     x0, y0, x1, y1 = seen["button"]
     a = 0.62 * min(1.0, _age() / 0.4) * _out()          # fades in over 0.4 s, then steady
     holes = [(x0 - 3, y0 - 3, x1 + 4, y1 + 4)] + [(0, b, rw, t) for b, t in seen["bands"]]
-    _dim_except(rw, rh, holes, (*CHARCOAL, a))
+    _dim_except(rw, rh, holes, (*_dim_rgb(), a))
     _frame(x0 - 2, y0 - 2, x1 + 3, y1 + 3, (*col, 0.9), 1.3 * s)
 
 
