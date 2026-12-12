@@ -4906,6 +4906,24 @@
    "code": "242c5838d021d5f8"
   },
   {
+   "id": "heavy.crane_drag",
+   "title": "Big machine: a crane's slew dragged beside it, ground drawing on and off",
+   "since": "0.2.493",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) off and then on; the crane taken away again",
+   "expected": 90,
+   "shows": "The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not looked at while the crane moves",
+   "not_shown": "Drawing the lines on your screen (the check runs without a window); a drag with the mouse in the side panel (the panel's own redraws)",
+   "limit": 0.0,
+   "fn": "heavy_crane_drag",
+   "code": "66aa40ae8f2b76a3"
+  },
+  {
    "id": "stress.model",
    "title": "Stress model is made",
    "since": "0.2.234",
@@ -6094,7 +6112,8 @@
    "heavy.spool",
    "heavy.terrain",
    "heavy.welds",
-   "heavy.maker_workshop"
+   "heavy.maker_workshop",
+   "heavy.crane_drag"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -6218,6 +6237,9 @@
     "own.import"
    ],
    "heavy.maker_workshop": [
+    "heavy.import"
+   ],
+   "heavy.crane_drag": [
     "heavy.import"
    ]
   },
@@ -6519,7 +6541,8 @@
     "heavy.spool",
     "heavy.terrain",
     "heavy.welds",
-    "heavy.maker_workshop"
+    "heavy.maker_workshop",
+    "heavy.crane_drag"
    ],
    "tour": [
     "tour.build",

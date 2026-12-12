@@ -359,6 +359,7 @@ TESTS = {   # tests/ + tools/: what compares pixels or theme fields  (file -> wh
     "tools/ui_test_part_show.py": "REAL APP: the Rest-faded sheet found from median pixels: relative, fine.",
     "tools/ui_test_side_look.py": "REAL APP: wcol_box.outline vs side_look.current().frame: theme driven.",
     "tools/ui_test_xviews.py": "REAL APP: pixels moved towards the highlight, flat shading: relative.",
+    "tools/ui_test_lift_drawing.py": "REAL APP: the exclusion zone's red counted with the drawing on vs off: relative.",
     "tests/test_highlight.py": "Fake side panel pixels with GROUND (48,48,48) and TEXT (230,230,230) (l.19-22) for the marker finder; "
                                "pure numpy. Needs a second light GROUND/TEXT run once the finder is theme-aware.",
     "tests/test_colours.py": "Contrast of every shade against fixed C.PANEL / C.ROW_DARK (l.19-21, 38-39) and the marker-nudge rules (C.MARKERS). "
