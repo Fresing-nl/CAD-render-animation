@@ -351,7 +351,7 @@ Branch `claude/eloquent-galileo-xtazkq` (the session's branch rule; the brief na
   `heavy.maker_workshop` (`heavy.py`: the same on the Heavy machine, slowest of 5 changes, the workshop removed again).
 - Function entries `scene.maker_walls` / `maker_rooms` / `maker_openings` / `maker_machine` (`core/functions/scene.py`),
   guide sections `#workshop`, `#workshop-rooms`, `#workshop-doors`, `#workshop-machine` with two window pictures (1920 ×
-  1080, from the real-app test) and two Cycles renders (outside, inside); 4 lines in `SEARCH-WORDS.md`, 4 questions.
+  1080, from the real-app test) and two Cycles renders (outside, inside); 1 line in `SEARCH-WORDS.md`, 4 questions.
 - **Fixed on the way:** Simple's Make the workshop put the rectangle's corner at the origin – the machine stood in the
   corner; it now stands round the models' middle (`maker_simple._round_the_model`, test added).
 - "maker" in `tools/make_compat_project.COMPAT_SETS` (0620a's open point); `tests/data/tour_dump_0585d3.json` rewritten.
@@ -370,7 +370,16 @@ eaves edit is made as a button makes it (the value set, then Blender's undo push
 **The five pieces' numbers** – 0620a: corner move with 25,000 objects 0.21–0.22 s, Stress model 0.16–0.25 s, the
 example built in 0.034 s; 0620b: drag step with outlines 0.07 ms on the Stress model, release 1.26 s; 0620c: the page's
 draw 3.0–5.3 ms in the real app (40 rooms); 0620d: a 3 × 4 m shed and a 120 × 40 m hall from Simple; 0620e: above.
-**Runs** – RUNS_PLACEHOLDER
+**Runs** – 5 full-size runs. `[full run]` 48896267273 red (a stop title over 32 characters, three dumps out of
+date) → fixed; `[full run]` at 00b9b4a green. The catch-up after the first claim (0.2.479) ran full (main had brought
+code) and went green in 10.2 min, but the fast-forward was refused (queue commits had moved `main`) and the claim was
+given back in the same command – my mistake; queued again. Second claim 0.2.486: merge of `main` (tasks 0403, 0536b,
+0553b, 0534, 0553d, 0658, 0622a) ran full, 139 of 140 jobs green; the one red piece, the Lead motions top-bar test in
+the Client view (`ui_test_lead_motions`, 26/28), is outside this change and went green on **Re-run failed jobs**.
+**On the merges** – main's terrain function entries (0627b) took the same `order=` numbers as the workshop's: renumbered
+1500–1508 (workshop 1500–1504, terrain 1505–1508). The question "put the machine in the hall" found main's new hall-
+floor section first: reworded to "place the machine in the workshop". `docs/SEARCH-WORDS.md` would have had 83 rows
+(the test allows 80): only the `#workshop` row kept; all four workshop questions still come in the top 3.
 **Open** – the mill is hidden by the roof in the maker's top view (the guide shows a render from inside for Place the
 machine); the picked room is not an undo step, so Ctrl+Z also unpicks it (harmless; the real-app test picks again);
 stand-in colours until 0621; the plan's typed x / y / turn still do not move the walls (0620b's open point).
