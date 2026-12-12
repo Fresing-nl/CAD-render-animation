@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.497 – 12 Dec 2026 – PC check: "built-in graphics only" is no longer an error (task 0659a)
+
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): the PC check's
+  and the self-test's graphics-card steps now say **"skipped: built-in graphics only – Cycles renders on the processor
+  here"** instead of failing with "Update the NVIDIA driver". The top of the PC check's report says that renders use the
+  processor on this PC.
+- **A PC that has a graphics card the app cannot find** still shows FAILED – now with the driver to update for that
+  card's maker (NVIDIA, AMD or Intel Arc), not always the NVIDIA text.
+
 ## 0.2.496 – 12 Dec 2026 – PC check: the nights archive (task 0659b)
 
 - Nothing changes on screen. The PC check's history now keeps the unit of every measured number, and a small program inside the app (`pccheck/nights.py`) compares tonight's PC check with earlier nights: what fails newly, what got slower two nights in a row. It is for the test machine; older history files still work.
