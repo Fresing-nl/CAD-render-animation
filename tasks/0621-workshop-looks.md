@@ -214,6 +214,70 @@ let the day in, gutters and ridge caps – real from the yard, from a drone view
 ### Do / Done when
 As 0621b, cameras `roof`, `in`, `out`.
 
+### Report (0621c)
+
+**What changed** – `blender/maker_looks_roofs.py` only (the stubs replaced), + `tests/test_maker_looks_roofs.py` (8
+tests, bpy) and `tasks/0621c/roof_shots.py` (three roof cameras on top of 0621a's `look_sheet.py`, which is unchanged:
+`roof_eaves` a drone 4 m over the hall's eaves, `roof_flat` the shop's flat roof, `roof_up` the liner and a roof light
+from the hall's floor).
+- **Trapezoid sheet / roof sandwich panels on a roof** (`roof_trapezoid`, the standard RAL 7016): the real 35/207
+  profile (333 mm for roof panels) as a bump faded out where a rib is under a few pixels, sheets each a shade of their
+  own, a row of fixings on every purlin (1.8 m), chalked paint (lighter, duller with age), dirt that runs down the
+  valleys and gathers in a band at the eaves, moss in that band when Old.
+- **Corrugated** on a roof: galvanised spangle that fades with distance, white rust in patches, zinc that goes from a
+  mirror (New) to a matt grey patina (Old), red rust at the eaves and fixings when Old; painted: as the trapezoid.
+- **Bitumen** (flat roofs): 1 m rolls with their welded laps (a bead), granules near only, light rings of dried puddles,
+  darker repair patches when Old, sheets never quite flat.
+- **Fibre cement**: the 51/177 wave, sheets 1.1 × 2.5 m with their end laps, a mottled grey that darkens with age,
+  lichen spots, moss in the troughs at the eaves and along the laps, black streaks down the slope.
+- **Liner / steel deck inside**: the profile, white no lighter than 0.74 (`liner_colour`; DESIGN §4.2 item 2), the
+  purlin lines, dust on the lower ribs and near the eaves.
+- **Roof lights** (ungated, they let the day in): the roof's profile, a joining bar every 1 m, dirt / algae on the
+  outer face (more towards the eaves) that dims the light inside and greys it outside.
+- **Gutters and downpipes**: the roof's colour (or aluminium grey), dirt runs and a darker underside, white bloom when
+  Old; no bump (small on screen).
+
+**Measured** – `roof_shots.py --time --res 480 --samples 32 --repeat 3` (middle of 3; metal's roof cameras again with
+`--repeat 5`), web machine, 4 cores Intel Xeon 2.3 GHz, Cycles CPU, no denoising; × the plain colours, gate on.
+The walls / openings / floors are still 0621a's stubs on `main`, so these numbers are the roofs' own cost:
+
+| set (roof) | out | in | roof | roof_eaves |
+| --- | --- | --- | --- | --- |
+| hall (trapezoid 7016 + bitumen shop) | 1.08 | 1.15 | 1.17 | 1.15 |
+| brick (trapezoid 7016) | 1.14 | 1.11 | 1.19 | 1.18 |
+| metal (roof panels 9006) | 1.10 | 1.08 | 1.14 | 1.21 |
+| concrete (fibre cement) | 1.19 | 0.81 | 1.05 | 1.06 |
+| shed (corrugated galvanised) | 1.15 | 1.18 | 1.18 | 1.10 |
+
+The first version (the rib fade, fixings and oil-canning inside the bump's height) cost 1.41 / 1.46 × on the hall's
+roof cameras: Cycles works a bump's height out three times. Now the height is the profile alone and the fade is the
+bump's strength. Noise between runs: one metal render at 1.39 × in a set of 3, 1.21 × in a set of 5 (load on the web
+machine). Building the materials: < 0.1 s.
+
+**Pictures** (`tasks/0621c/img/`, 2560 × 1440, 32 samples + denoise, the same web machine: 125–165 s each, the
+inside view 246 s): `hall_roof_used` (the whole hall from a drone), `<set>_roof_eaves_<weather>` (hall · shed ·
+concrete · metal; New · Used · Old for hall and shed, Used · Old for concrete), `hall_roof_flat_used` (bitumen),
+`hall_roof_up_used` (liner + roof lights from inside); 100 % crops `crop100_*`.
+
+**What still does not look real** (my judgement at 100 %; for 0621f's round with the owner):
+- the anthracite roof reads a little blue and clean from a drone: the sky's reflection; a real one is darker and has
+  more uneven dirt; the fixings are 2–4 px and hardly show;
+- the roof lights from outside read as flat light-grey bands (no depth, no inside showing through);
+- fibre cement is too light and busy in this light (the mottle + lichen + streaks together);
+- a galvanised roof still shows the clouds when Used (soft) – right for a newer sheet, too much for a farm shed;
+- ridge caps and the roofs' edge trims are the `flashing` recipe (0621b's file) – not changed here.
+
+**Tests** – `tests/test_maker_looks_roofs.py`: the roofs own their recipes and every roof face resolves; every roof
+look builds with each weather, no picture, gated except the roof light; the profiles in metres read back from the node
+trees (207 / 333 mm, the purlins, the corrugated and fibre-cement waves, the bitumen laps); New and Old differ; the
+roof light lets shadow rays through; the liner's white ≤ 0.74; ≤ 4 noises and one bump per recipe; a RAL colour
+reaches the roof. 0621a's `test_maker_looks.py` / `test_workshop_looks.py` still pass (40).
+
+**Runs:** two `[full run]`s – the first was replaced 10 min after its push by the zinc / fibre-cement fix (my mistake:
+I pushed before looking at the big pictures).
+
+**Subagents:** none.
+
 ---
 
 ## 0621d – Workshop looks P3: doors, windows, columns, lamps
