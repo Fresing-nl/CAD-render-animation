@@ -12,7 +12,7 @@ from ..tour import Build, LOOK, MOTION, _camera, _check, _look, _shot, _surround
 CABLE_ANIM = "Cable over sheaves"
 
 
-@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.469", order=180)
+@tour_set("cables", "Cable over sheaves", "test_paths_a.step", added="0.2.80", changed="0.2.475", order=180)
 def build_cables(b: Build):
     from .. import paths
     sc = b.scene
@@ -133,4 +133,4 @@ stop("hall_floor", LOOK, "cables", "A used hall floor, racks differ",
      "walls – and scuffed yellow lines. Behind it the racks: no two bays next to each other hold the same goods (boxes, "
      "wrapped loads, crates, bins, drums, empty pallets). Set Floor to Clean to see the spotless floor of before.",
      where="5 Scene & Render > Background & surroundings > Floor", shot="Tour: cable", check=_check_hall_floor,
-     since="0.2.469", order=375)
+     since="0.2.475", order=375)

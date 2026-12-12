@@ -1,6 +1,6 @@
 # 0653 – Jobs at once: use the limit GitHub really gives, found anew at every run
 
-**Who:** worker · **Status:** running · **Branch:** `claude/zealous-meitner-dwonm1`
+**Who:** worker · **Status:** done · **Branch:** `claude/zealous-meitner-dwonm1`
 **Started by:** lead, 11 Dec 2026 (owner 20:43) · **Model:** Opus · effort Medium · **Place:** Claude Code on the web
 **Area (only these):** `tools/ci_precheck.py` (`busy_slots`, `share`, the run summary's width line), `tools/ci_usage.py`
 (a "jobs at once" section), `tests/test_ci_tools.py` (append at the end), CLAUDE.md section 5 "Width" and the
@@ -65,10 +65,42 @@ Asking GitHub (the owner's ticket); helper runs (removed in 0583a); the claim an
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026 (branch `claude/zealous-meitner-dwonm1`)
 
 **What changed:**
+- `tools/ci_precheck.py`: `job_census` counts the organization's jobs at the moment of the precheck (every repository
+  `orgs/Fresing-nl/repos` lists – 6 on GitHub; private ones the token cannot read are not counted, said in the line):
+  running, waiting, waiting over `WAIT_SEEN_S` (60 s), and busy (outside this run). Jobs waited over 60 s → the number
+  running is the ceiling; `slots_seen` = min(500, max(60, ceiling)), none waiting = 500. `share(..., slots)` sizes work in
+  progress against it; the merge path stays 0 (all). Nothing stored. `width_line` = the summary line "Jobs at once"
+  (also a `::notice` when a ceiling is seen). `busy_slots` is kept (its test) but no longer used.
+- `tools/ci_usage.py`: section "Jobs at once" (`jobs_at_once`: per hour the most running at one minute, waiting then,
+  first hour with more than 100); `busiest` now built on `minute_rows`; `gh` asks a failing call twice more (a 502 on a
+  job page ended the first try).
+- `tests/test_ci_tools.py`: 5 tests (no waiting → full width; 76 running + 127 waiting → a WIP run of 125 gets
+  WIP_MIN, merge path all; waits under 60 s → no ceiling; a ceiling of 12 → 60; GitHub down → nothing; never stored;
+  the usage table). CLAUDE.md: the merge-path bullet (section 2) and the Width paragraph (section 5).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores; GitHub):
+- `tests/test_ci_tools.py`: 164 passed locally.
+- Lane run 48862868625 (green), its summary: "**Jobs at once:** GitHub ran 95 jobs at once while 13 waited over 1 min –
+  Enterprise should give 500 (ticket #5132294). This run: 10 jobs at once. Counted: 6 repositories of Fresing-nl
+  (private ones the token cannot read are not counted)." Width: "work in progress: 10 jobs at once (108 slots busy in
+  other runs, 95 in all)".
+- `ci_usage.py --since 2026-12-11T07:00`, "Jobs at once" (it listed runs from 16h on only):
+
+  | Hour (UTC) | Most running | Waiting then | At |
+  | --- | ---: | ---: | --- |
+  | 11 Dec 16h | 80 | 200 | 16:58 |
+  | 11 Dec 17h | 86 | 65 | 17:58 |
+  | 11 Dec 18h | 88 | 0 | 18:29 |
+  | 11 Dec 19h | 96 | 31 | 19:51 |
+
+  No hour with more than 100 jobs at once: the limit is not seen lifted.
+- Runs: 1 lane; 1 `[full run]` (10 jobs at once while GitHub ran ~95 – this task working; ~70 min) whose r37 (lessons undo, `lessoni`, not touched here) failed once and went green on "Re-run failed jobs"; 1 lane run of the merge with main (green); the fast-forward of main runs it again.
 
 **Open points / follow-up tasks:**
+- `ci_usage.py` counts this workflow's runs only (the precheck counts the organization); its window began at 16h UTC
+  although `--since` was 07:00 – worth a look if the lead needs the morning.
+- With the ceiling at ~90 a work-in-progress full run gets ~10 jobs at once while others run: a `[full run]` then takes
+  far longer than 11 min. That is the brief's intent (merges first), but the lead may want to watch WIP waiting times.
