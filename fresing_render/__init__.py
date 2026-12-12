@@ -232,6 +232,8 @@ def register():
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
+    from .blender import maker_looks
+    maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
     from .blender import maker_simple
     maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import ops_setup_crane
@@ -346,6 +348,8 @@ def unregister():
     from .blender import maker_terrain, maker_map
     maker_map.unregister()
     maker_terrain.unregister()
+    from .blender import maker_looks
+    maker_looks.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
     from .blender import maker_simple
