@@ -207,9 +207,6 @@ def register():
     bpy.types.Mesh.fresing_screens = CollectionProperty(type=FRScreen)
     bpy.types.Object.fresing_screens = CollectionProperty(type=FRScreen)
     bpy.types.Scene.fresing_screen = PointerProperty(type=FRScreenSettings)
-    import os
-    if os.environ.get("CI"):                 # DIAGNOSTIC (task 0579b0, not for main): the handlers or the settings?
-        return
     install()
 
 
@@ -1198,7 +1195,10 @@ _HANDLERS = (("load_post", on_load), ("depsgraph_update_post", on_depsgraph), ("
 
 
 def install():
+    import os
     for name, fn in _HANDLERS:
+        if os.environ.get("CI") and name == "depsgraph_update_post":   # DIAGNOSTIC (task 0579b0, not for main)
+            continue
         lst = getattr(bpy.app.handlers, name)
         if fn not in lst:
             lst.append(fn)
