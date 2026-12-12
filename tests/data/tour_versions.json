@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.446",
-   "fp": "c7d40e0273a3c224"
+   "changed": "0.2.471",
+   "fp": "29bb90e31a0d62fa"
   },
   "crane_setup": {
    "added": "0.2.161",
