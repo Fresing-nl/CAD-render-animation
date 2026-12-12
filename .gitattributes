@@ -5,4 +5,4 @@ tools/ci_real_app.py merge=frcounts
 fresing_render/__init__.py merge=frcounts
 fresing_render/blender/tour.py merge=frcounts
 fresing_render/pccheck/checks.py merge=frcounts
-fresing_render/core/functions.py merge=frcounts
+fresing_render/core/functions/*.py merge=frcounts

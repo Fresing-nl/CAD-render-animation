@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.467"
+__version__ = "0.2.472"
 
 _modules = []
 
@@ -229,6 +229,8 @@ def register():
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import maker_looks
     maker_looks.register()                   # task 0621a: the workshop's looks in 0620's LOOKS / AFTER hooks
+    from .blender import maker_simple
+    maker_simple.register_props()            # task 0620d: the Simple page's form (window manager)
     from .blender import ops_setup_crane
     ops_setup_crane.register()               # task 0203: Set up a crane's name cache dropped on load
     from .blender import ui_lifting_make
@@ -340,6 +342,8 @@ def unregister():
     maker_workshop.unregister()
     from .blender import maker_looks
     maker_looks.unregister()
+    from .blender import maker_simple
+    maker_simple.unregister_props()
     from .blender import gear_nodes
     gear_nodes.unregister()
     from .blender import ops_setup_crane

@@ -38,6 +38,10 @@ TWIN_KEY = "fr_plan_twin"       # on the empty: its twin (an ID pointer)
 TAG = "fr_plan"                  # on the empty and its twin: what they are (the travel check, tests)
 _QUIET = [0]                     # > 0 while load / remove set the choices themselves (their update calls wait)
 _DRAWINGS: dict = {}             # text name -> (signature, Drawing): a DXF read again only when its text changed
+MOVED: list = []                 # task 0620b: [fn(scene, was, now)] – the plan was moved / turned / scaled (the walls
+#                                  drawn over it follow: maker_workshop.follow_plan); not for a newly loaded plan
+PREVIEW: list = []               # task 0620b: [fn(scene, place or None)] – Move / Turn show the plan at ``place`` for
+#                                  the moment (None: it is back at its stored place)
 
 
 def state(scene):
@@ -61,13 +65,18 @@ def placement(scene) -> P.Placement:
     return P.Placement(p.unit_m or 1.0, p.turn, p.x, p.y)
 
 
-def _store_place(scene, place: P.Placement) -> None:
+def _store_place(scene, place: P.Placement, follow: bool = True) -> None:
+    """Store the plan's placement; ``follow``: what was drawn over it follows (``MOVED``) – not for a new plan."""
     p = state(scene)
+    was = placement(scene) if follow and MOVED else None
     _QUIET[0] += 1                               # (four values, one placement: their update calls wait)
     try:
         p.unit_m, p.turn, p.x, p.y = place.unit_m, place.turn, place.x, place.y
     finally:
         _QUIET[0] -= 1
+    if was is not None and was != place:
+        for fn in list(MOVED):
+            fn(scene, was, place)
 
 
 # -------------------------------------------------------------------------------------------------------- the object
@@ -86,6 +95,8 @@ def apply_place(scene, place: P.Placement | None = None) -> None:
     says, and the twin with it (it is the empty's child)."""
     if _QUIET[0] and place is None:
         return
+    for fn in list(PREVIEW):
+        fn(scene, place)
     ob = plan_object(scene)
     if ob is None:
         return
@@ -227,7 +238,7 @@ def _load(scene, path: str, page: int = 1) -> str:
     p.u0, p.v0, p.w, p.h = frame
     place = P.first_placement(frame[2], frame[3], unit, _model_centre(scene))
     place = P.centred(place, frame[2], frame[3], _model_centre(scene), frame[0], frame[1])
-    _store_place(scene, place)
+    _store_place(scene, place, follow=False)
     p.scaled = kind == "DXF"
     _make_object(scene, img)
     apply_place(scene, placement(scene))
@@ -305,7 +316,7 @@ def page_changed(scene) -> str:
     if (w, h) != (round(p.w), round(p.h)):
         place = placement(scene)
         p.w, p.h = float(w), float(h)
-        _store_place(scene, P.centred(place, w, h, place.to_floor(p.u0 + p.w / 2, p.v0 + p.h / 2)))
+        _store_place(scene, P.centred(place, w, h, place.to_floor(p.u0 + p.w / 2, p.v0 + p.h / 2)), follow=False)
     apply_place(scene)
     return ""
 
@@ -402,9 +413,8 @@ def set_scale(scene, a_floor, b_floor, metres: float, straighten: bool = True) -
 
 
 def move_to(scene, dx: float, dy: float) -> None:
-    p = state(scene)
-    p.x += dx
-    p.y += dy
+    was = placement(scene)
+    _store_place(scene, P.Placement(was.unit_m, was.turn, was.x + dx, was.y + dy))
     apply_place(scene)
 
 

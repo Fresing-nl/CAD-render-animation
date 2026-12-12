@@ -5637,6 +5637,12 @@
    "kind": "derived",
    "type": "FLOAT"
   },
+  "FRLiftLoad.wraps": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRLiftWrap",
+   "type": "COLLECTION"
+  },
   "FRLiftPoint.axis": {
    "default": [
     0.0,
@@ -5698,6 +5704,44 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
+  },
+  "FRLiftWrap.axis": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftWrap.co": {
+   "default": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRLiftWrap.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRLiftWrap.node": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRLiftWrap.obj": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "Object",
+   "type": "POINTER"
   },
   "FRLifting.allowable_kpa": {
    "default": 0.0,
@@ -16331,6 +16375,12 @@
     "blender/liquid.py",
     "blender/machining.py",
     "pccheck/checks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wrap": {
+   "files": [
+    "blender/lifting_wrap.py"
    ],
    "kind": "derived"
   },

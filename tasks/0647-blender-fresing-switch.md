@@ -124,10 +124,53 @@ Fresing window back. It costs nothing you can feel, also on a model of 10,000–
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 11 Dec 2026.
 
 **What changed:**
+- `blender/blender_switch.py` (new): the pill "Fr Fresing Render | Blender" drawn at the top bar's right end (appended to
+  `TOPBAR_HT_upper_bar`, right region only), three buttons whose widths follow a 150 ms eased clock (1/60 s timer that
+  tags only the kept top-bar region and ends itself). Filled half = Blender's depressed button = the app colour. Short
+  words "Fresing | Blender" when the window is under 80 units of 20 px at its UI scale (1920 px at 125 % uses them).
+  Not drawn in the Client view. `fresing.blender_switch` reuses `fresing.blender_all`'s poll and execute.
+- The setting **"Show the Blender switch"** (off by default): a `WindowManager` property with get/set, kept in
+  `fresing_layout.json` (key `switch`, `editors.py`), read once. Tick in Fresing Settings > Colours ("Top bar"), and
+  "I already know Blender" on the first start's step 2 (same setting, Skip leaves it off). `.frsetup` not added (it
+  needed more than one line). Off = nothing is appended to the top bar at all.
+- `lock._topbar_redraw` also tags the top bar kept by the switch (its area is kept from the Fresing menu's draw –
+  `window.screen.areas` does not list the top bar): the bar repaints with no mouse move.
+- **Speed:** `lock.apply(False)` walked every object on each switch to Full (10 ms of 11.6 ms on the Stress model) –
+  it now remembers that nothing was locked since the last unlock (`_CLEAN`, forgotten at load / undo / lock on).
+- **Undo:** `fresing.blender_all` lost its UNDO flag (its push cost 39–47 ms on the Stress model). The workspace lives
+  in the scene, so undo/redo handlers keep the switch's fields: Ctrl+Z after a switch keeps the view (real-app test).
+- Tour stop `blender_switch` (crane / hub set), Full PC-check line `app.switch`, Stress line `stress.switch`, function
+  `help.blender_switch`, guide section `#blender-switch` + picture, SEARCH-WORDS line, guide question. The tour and the
+  PC check turn the switch on for a while and put the user's choice back (`show_for_a_while` / `put_back`, test).
+- Real-app test `ui_test_switch.py` (23 checks). `app.editors` PC-check line now compares only its own keys of the file.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, software drawing (llvmpipe), 1920 x 1080 unless named):
+- Switch to Blender / back: crane 1.13 / 1.34 ms (before ~1.4 / 1.8); Stress model (11,229 objects) 1.8 / 2.3 ms
+  (before 11.6 / 11.5 ms). Nothing in the switch walks the parts now. 50k model: not measured.
+- Undo push of a switch: crane ~1 ms, Stress 39–47 ms -> UNDO dropped (Ctrl+Z test passes).
+- Top-bar draw: setting off 0.16–0.17 ms = without this task (0.16–0.18); on 0.15–0.17 ms, the pill's Python 0.13 ms.
+- Slide: a 150 ms slide gets 1 frame here (one window redraw costs ~150 ms in software drawing); a 1.5 s slide drew
+  36–38 frames, so the timer redraws as meant. Click to rest 155–305 ms here. Playing while sliding: 9.2 fps still /
+  7.2 fps with constant switching (crane), Stress 1.6 / 1.6. On a real graphics card these are expected far better –
+  the PC check's `app.switch` measures them on the owner's PC.
+- Local: pytest `test_blender_switch.py` (16), editors, quiet, functions, user guide, tour, first setup, places, guide
+  search, client view, workspaces; real app `switch` 23/23, `firstsetup` 59/59, `settings` 75/75 (also at 2560 x 1440
+  x 1.0, 1920 x 1080 x 1.25, 2560 x 1440 x 1.25: 23/23 each); PC check lines `app.switch`, `app.editors`, `app.quiet`;
+  `stress.switch` on the small model; tooltip report --strict; precheck.
+- Pictures for the owner: `tasks/img/0647_bar_off.png`, `0647_bar_on.png`, `0647_fit_1920_125.png` (short words; hub,
+  All functions, full Blender, Client view), `0647_fit_2560.png` (1.0 and 1.25), `0647_first_start_step2.png`.
+- Subagents: none. Independent review: skipped (no Windows-only code).
+- GitHub: 3 full runs. Run 1 red: the Fresing-mark tests' bare context had no window; the tour stop's check returned a
+  number; `since=` named the unclaimed version. Run 2 red: real-app tests crashed – the kept top-bar areas outlived a
+  file load / a closed window and a redraw tagged freed memory (now forgotten at every load and whenever the set of
+  windows changes); and with the setting off, touching the top bar's draw list kept the quiet test's Fr-mark turn-off
+  from redrawing (now the list is not touched when off). Run 3 green (22.5 min).
+- Stamps are `0.2.451` until the claim; at the catch-up they become the claimed number.
 
 **Open points / follow-up tasks:**
+- Slide smoothness and fps can only be judged on the owner's PC (PC check `app.switch`).
+- 50k-part measurement not done (no 50k model on the web machine in this session).
+- A company `.frsetup` line for the switch, if wanted, is a small follow-up.

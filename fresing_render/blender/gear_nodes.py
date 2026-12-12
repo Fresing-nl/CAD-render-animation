@@ -390,13 +390,15 @@ def solve(g, load=None) -> None:
     """Every node's dot and use % from G1's ``rate`` at the load's mass (amber from 80 %, red from 100 %)."""
     t0 = time.perf_counter()
     res = {}
-    probs = LS.problems(g, solving=True) if g.nodes else []
+    from . import lifting_rig as RG
+    look = RG.lookup()                                  # task 0607: project copies → library → built-ins
+    probs = LS.problems(g, solving=True, lookup=look) if g.nodes else []
     STATE["problems"] = probs
     STATE["summary_state"] = ""
     kg, angles = _load_input(load)
     if g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=kg)
+            r = LS.rate(g, angles=angles, load=kg, lookup=look)
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             r = None
             STATE["summary"] = f"Not rated: {exc}"
@@ -1548,9 +1550,20 @@ def user_items() -> list:
 _ITEMS: dict = {}
 
 
+def project_items() -> list:
+    """Task 0607: (name, "project:<name>") of the own lifting gear kept in the project – first in the strip."""
+    from ..core import lifting_own as LO
+    from . import lifting_rig as RG
+    return [(n, r) for r, n in RG.gear_choices("spreader") if LO.is_project_ref(r)]
+
+
 def strip_items() -> list:
+    mine = project_items()
+    if _ITEMS.get("project") != mine:
+        _ITEMS.clear()
     if "items" not in _ITEMS:
-        _ITEMS["items"] = GL.strip_items(user_items())
+        _ITEMS["items"] = GL.strip_items(user_items(), mine)
+        _ITEMS["project"] = mine
     return _ITEMS["items"]
 
 
@@ -1630,7 +1643,8 @@ def draw_strip():
         blf.draw(font, name)
     if hov is not None and hov[0] == reg.as_pointer() and hov[1] < len(cells) and cells[hov[1]][0] == "cell":
         k, x0, y0, x1, y1, p = cells[hov[1]]
-        tip = GL.tooltip(*p)
+        from . import lifting_rig as RG
+        tip = GL.tooltip(*p, lookup=RG.lookup())
         blf.size(font, 11 * f)
         lines = wrap(tip, reg.width - 16 * f, font)
         lh = 15 * f
