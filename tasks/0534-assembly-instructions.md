@@ -181,7 +181,7 @@ User tests B3 (E4: "I still need my step sheets"), the owner's pick M7.
   `test_instructions_blender.py` (7: steps, form line, each picture's placed / new / hidden read from the objects,
   PDF + PNGs + balloons, everything put back, a view shown before stands the same, the queue job end to end at
   ~140 x 120 px). Tour tests 294 passed locally.
-- GitHub: RUNS_PLACEHOLDER
+- GitHub: 6 runs. Branch: 2 `[full run]`s – the first red (a hint() without its context in the window, version stamps, dumps, the workspace allow count), the second green (33.6 min). Catch-up at 0.2.476 (run 48925999662, full because of a hand-settled props.py conflict): red only in real app r51 (task 0647's Blender-switch pill test, from main) – that job re-run, green; the fast-forward was then refused (main had moved by task-list files) and the claim given back too early by a chained `--unclaim`, so queued again. Second catch-up at 0.2.482: red in test suite 6 (main's new colour-inventory check wanted rows for the instructions' colours – added) and again r50 (the same 0647 test); the fix push ran green (48957635945, 10.1 min). main: docs run 48959589286 published v0.2.482.
 
 **Subagents:** one (Sonnet) wrote `test_instructions_steps_0534.py` from the brief without seeing the code (D): no
 fault found; it noted that a step-1 picture shows base-only fasteners as "new" and that joins stay within one round
