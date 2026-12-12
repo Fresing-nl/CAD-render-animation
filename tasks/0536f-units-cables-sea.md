@@ -1,6 +1,6 @@
 # 0536f – Units 4b: cables, sea and weather texts in your units
 
-**Who:** worker (`claude/amazing-meitner-ucoy5q`) · **Status:** running (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
+**Who:** worker (`claude/amazing-meitner-ucoy5q`) · **Status:** done (0.2.505) (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
 **Branch:** `task/0536f-units-cables-sea`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Sonnet · effort Medium
 **Area:** one-line text changes (a number + its unit → `core.units.show(...)` / 0536h's `core/units_text.py`) in the
@@ -47,10 +47,10 @@ m/s in Metric, the Imperial unit the study's kinds give (check `core/units.py`'s
 
 ## Done when
 
-- [ ] the two areas at 0 places left (or each listed with why); knots with the user's symbol
-- [ ] tests: metric unchanged; Imperial and comma cases per file
-- [ ] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
-- [ ] TASKS.md: this row done
+- [x] the two areas at 0 places left (or each listed with why); knots with the user's symbol
+- [x] tests: metric unchanged; Imperial and comma cases per file
+- [x] lane runs; **one `[full run]`** green; version claim; merged; released; report with an **"Owner's check"**
+- [x] TASKS.md: this row done
 
 **Running beside it (lead 12 Dec 17:2x – one owner per file; check `git branch -r` and `tasks/MERGING.md` first, a task
 that has merged frees its files):**
@@ -109,7 +109,7 @@ that has merged frees its files):**
 unchanged, Imperial and decimal-comma per file, "kt" chosen shows "kt", `old()`); the area's tests (vessel work /
 motion, spool, tracks, sea types, weather, paths core, flex kinds / panel, grips UI, units, PC-check split) 538 passed
 locally after the fixes. Inventory: lane "cables, sea, weather (0536f)" 299 → 187 texts (of which ~116 tour sets).
-GitHub: RUNS_LINE
+GitHub: 3 runs. Full run 1 red on one test I had missed (`test_the_words_of_the_cable_row` still wanted the current in m/s) – fixed; full run 2 green (85 min: GitHub short of runners); the merge of `main` brought shared files, so the version push ran full again – green in 11 min. Released as 0.2.505.
 
 **Left on purpose (the two areas, outside the tour sets):**
 - **Setting labels with a unit (17)** – "Height Hs (m)", "Fetch (km)", "Tension (kN)", "Speed (kn)", "Visibility (m)",
