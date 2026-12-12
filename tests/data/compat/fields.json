@@ -17171,6 +17171,18 @@
    ],
    "kind": "derived"
   },
+  "fr_wm_a": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wm_b": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
   "fr_wm_scale": {
    "files": [
     "blender/video.py"
