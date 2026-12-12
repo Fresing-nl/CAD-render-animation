@@ -164,7 +164,7 @@ that has merged frees its files):**
   3-crane deck module: gather ~1.3 s for 51 moments (its full check 5 s).
 - Pictures (invented study column, sample charts): `tasks/img/0612-crane-sheet.png`, `0612-combined-sheet.png`,
   `0612-event-page.png` (2560 px wide), `0612-combined-chart-100.png` (100 % crop of the share chart).
-- Runs: see below.
+- Runs: 4 on GitHub – lane run red (the guide search list holds at most 80 rows: the new row replaced by "tandem lift" in the section title); first `[full run]` red (a missing colour-inventory row for the new sheet file, the PC-check dump not rewritten); second `[full run]` green (49006091996); catch-up after merging main ran full (49020525145) – one piece (suite 12) over its 15 min limit, re-run alone, green. Released as 0.2.502.
 
 **Open points / follow-up tasks:**
 - 0610's props have no "entered on <date>" for the limits; the sheets print only "entered by <name>". A date would be a
