@@ -268,3 +268,57 @@ GitHub: lane run 48892080109 green; `[full run]` see below.
 - No buttons, no panel, no tour stop, no PC-check line, no function entry (P1–P4).
 
 **Runs:** 3 + one on `main` – lane run 48892080109 (green, 15.4 min), `[full run]` 48894521365 (green, 19.9 min, 136 jobs), after the claim the merge of `main` 969799e: lane run 48922215488 (green, 7.3 min, 19 jobs; a task with no version gets a lane run there, not a catch-up). No failures. The merge of `main` had a conflict only in `tests/data/compat/fields.json`'s file lists: recorded again, every mark kept from both sides. The fast-forward's last commit carried `[skip ci]` (a merge of task-list files), so `main` got no run from the push: started by hand, run 48923025015. **It went red** in one piece: the Blender switch's real-app test (task 0647) – the pill not drawn after the setting went on (21/23), twice, and on the branch alone too, while it passed on the 4-core web machine. Split on GitHub after one lane run that showed it on the branch (48925027771), in three lane runs (48925423726, 48925894680, 48926268873): screens not registered → green; settings without handlers → green; every handler but `depsgraph_update_post` → green. The screens' depsgraph handler, even doing nothing, made the difference (why is not found – something in the top bar's redraw depends on that list; an open point for the Blender switch's owner). **Fix** (run 48926771908 green, the switch test 23/23): the handler is in Blender's list only while the file has screens (`screens._set_active`: the first screen, a load of a file with screens, a render; the last screen removed or a file without takes it out); a test says so. `tools/ui_test_switch.py`'s failing check now prints the kept top bars and regions. Merged as a follow-up through the queue (no version). Open point for 0579b1: with a screen in the file the handler is there again – check the switch's pill in a file with screens. **Correction (12 Dec, after the follow-up merged):** the handler was not the cause. The fix's own merge of `main` went red on the same check once (lane run 48950579758, green on a re-run of that job), and so did `main`'s run of the fast-forward a57e4f4 (full run 48952136328, only that piece; green on a re-run). Over 25 recent jobs that ran the switch test, 9 failed the same way – among them a branch without any screens code (48917225055, 02:09, before 0579b0 was on `main`) and branches with the fix. The split above was one run per variant, too few for a test that fails about one run in three. So the Blender switch's "pill drawn with no mouse move" check is flaky on GitHub's runners by itself (open point for the Blender switch's owner, task 0647); the fix stays (it costs nothing and keeps the handler out of files without screens). **Runs of the follow-up:** lane run 1f0b585 green; after the claim the merge of `main` 855c8b3 red on that check, green on a re-run; the fast-forward a57e4f4's full run on `main` red on it, green on a re-run. 
+
+### 0579b3 – the video's file
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026. No version raised (no button draws it yet: `--no-version`).
+
+**What changed:**
+- `blender/ops_screen_video.py` (new, found by `registry.py`): **`fresing.screen_video`** (Add video… / Use another;
+  file browser for videos and pictures; operator property `key` = the screen's key, `filepath`) – a file Blender reads
+  as 0 frames (or cannot open) is refused with DESIGN.md's sentence and nothing changes; ≤ 100 MB → `screens.set_video`
+  (the message says "kept inside the project – every save and every backup carries it" and, above 1920 px, points to
+  the lighter copy); a picture → `screens.set_picture` (and "At the start: Picture" when the screen has no video).
+  **`fresing.screen_beside`** (`key`, `filepath`; an `invoke_confirm` question "Keep it beside the project", not a
+  form): copies the video into `<project> screens/` and sets `video_beside` = `//<project> screens/<file>`; an unsaved
+  project is asked to save first. **`fresing.screen_lighter`** (`key`) + **`fresing.screen_lighter_cancel`**: a modal
+  job – `screens.lighter_copy` in a Blender of its own (`screen_lighter_run.py`, progress from Blender's "Video append
+  frame N" lines, Esc / Cancel kills it and deletes the half file, Ctrl+Z swallowed by `longjob`), one undo step at the
+  end; the copy replaces the video (inside when ≤ 100 MB, else beside; the old carrier goes when unused).
+  `lighter_progress()` gives P4 / P1 the text and share to draw.
+- **Save As / Save Copy:** `save_pre` / `save_post` handlers (installed by the operator class's own `register`, so no
+  line in `__init__.py`): a save to another file copies every used beside video into that file's own
+  `<name> screens/` and the saved file points there; Save As moves the open project to the new folder, a copy leaves
+  the open project's paths as they were. The app's own copies – a backup (`backups.saving()`) and the render queue's
+  copy (a path with `_queue`) – get a full path, nothing copied. `load_post` finds a video again when the project was
+  moved or renamed with its folder (`<new name> screens/<file>`), else keeps whatever path works (the movie's own).
+- **Travel check:** `core/travel_check.py` kind `video` (`item_of_video`, `Item.note`), always an info row, never a
+  licence question: a beside video that is missing ("… put it back in the folder "X screens" next to the project, or
+  pick it again (Add video…)"), and for a project copy "send the folder "X screens" along with the copy". Listed first
+  so an export's message shows it.
+- **The 3D page:** `web3d.objects()` puts the shown screens with the decals; `Job._steps` calls `web_begin` / `web_end`:
+  each screen gets a stand-in look whose colour is the picture it shows at the animation's first frame
+  (`screens.shows` → `frame_pixels`, the picture, the standby picture; off = the dark glass), a rugged screen its
+  picture quad only. The screen's own material, mesh and movie never change (the brief's "movie node swapped" became
+  a stand-in look on the object's slot – the movie Image's `image_user` frame is not touched at all).
+
+**Tested and measured:** `tests/test_screen_video.py` 13 tests: refusals (unreadable, missing, no such screen, unsaved
+above the limit); inside + picture; beside plays, Save As to another folder and name, the app's Save Copy, the copy
+opened with the originals deleted; a project renamed with its folder; the queue's copy and a backup keep a full path
+and copy nothing; the travel check (missing → both targets, the export's message; inside → nothing); the lighter copy
+replaces the video, frames 0 / 1 / 149 / 299 exact, the old carrier removed; the helper Blender: progress, frames
+exact, Cancel leaves no file, a failure says so (a stand-in program on GitHub, where pytest has no Blender); the page's
+still decoded from the .glb's WebP = frame code 50 (matt and rugged glass), everything put back; a screen off. 156
+tests of the neighbours green locally (screens, travel check, web 3D, registration, forms, Client view). **Measured
+on the 4-core web machine:** a 4K minute (1500 frames, 3840 × 2160, 20.6 MB) → 1920 × 1080 in its own Blender **64.5 s**
+(first frame after 1.2 s), every frame there; 300 frames 720p → 1000 px here 3.4–3.8 s; one 4K frame as a picture
+0.31 s.
+
+**Not done / open points:**
+- No button draws these operators yet (P1's row / P4). Their ids and the `key` property are what P1 / P2 call.
+- `queue.busy_job` does not name the lighter copy: the job changes nothing in the project until its last step (the
+  helper Blender only reads the video file), so the queue need not wait. Say so if P4 wants it in that list.
+- The app's Clear cache: a beside video is not in the cache, nothing to do; a video inside comes back at load (0579b0).
+- A project saved by Blender's own File > Save As outside the app's menus takes the same handlers (they are Blender's).
+
+**Runs:** see below.
