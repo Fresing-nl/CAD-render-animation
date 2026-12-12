@@ -139,41 +139,29 @@ def load(path: str = LAYOUT_TIMES) -> dict:
 
 # ---------------------------------------------------------------------------------------------- lines, read from code
 
-def _line_decorators(path: str):
-    """(file line, id, modes, requires) of every ``@line(...)`` in a PC-check file, without importing it."""
+def _line_decorators(which: str = "all"):
+    """(0, id, modes, requires) of every ``@line(...)`` of the PC check - ``pccheck/checks.py``, the area files in
+    ``pccheck/lines/`` (task 0585d1) and, for ``which`` "heavy" / "all", ``heavy.py`` - in the PC check's order, without
+    importing it."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from fresing_render.core import pccheck_files
     try:
-        tree = ast.parse(open(path, encoding="utf-8").read())
+        srcs = pccheck_files.sources(CHECKS)
     except OSError:
         return []
-    out = []
-    for node in ast.walk(tree):
-        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        for dec in node.decorator_list:
-            if not (isinstance(dec, ast.Call) and getattr(dec.func, "id", "") == "line" and dec.args
-                    and isinstance(dec.args[0], ast.Constant)):
-                continue
-            modes = dec.args[3] if len(dec.args) > 3 else next((k.value for k in dec.keywords if k.arg == "modes"), None)
-            names = [getattr(e, "id", "") for e in getattr(modes, "elts", [])] if modes is not None else ["F"]
-            req = dec.args[4] if len(dec.args) > 4 else next((k.value for k in dec.keywords if k.arg == "requires"), None)
-            reqs = [e.value for e in getattr(req, "elts", []) if isinstance(e, ast.Constant)] if req is not None else []
-            out.append((dec.lineno, dec.args[0].value, names, reqs))
-    return sorted(out)
+    return [(0, r["id"], r["modes"], r["requires"]) for r in pccheck_files.declared(srcs)
+            if which == "all" or (r["file"] == "heavy.py") == (which == "heavy")]
 
 
 def lines(mode: str) -> list[str]:
-    """Line ids of one mode in file order: 'F' Full (checks.py), 'H' Heavy (heavy.py)."""
-    path = CHECKS if mode == "F" else HEAVY
-    return [i for _n, i, modes, _r in _line_decorators(path) if mode in modes]
+    """Line ids of one mode in the PC check's order: 'F' Full (checks.py and the area files, by ``order=``), 'H' Heavy
+    (heavy.py)."""
+    return [i for _n, i, modes, _r in _line_decorators("heavy" if mode == "H" else "light") if mode in modes]
 
 
 def requires() -> dict[str, list[str]]:
-    out = {}
-    for path in (CHECKS, HEAVY):
-        for _n, i, _m, reqs in _line_decorators(path):
-            if reqs:
-                out[i] = reqs
-    return out
+    return {i: reqs for _n, i, _m, reqs in _line_decorators() if reqs}
 
 
 def tour_stops(path: str = TOUR) -> list[tuple[str, str]]:

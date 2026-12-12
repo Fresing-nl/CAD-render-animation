@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.446", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.472", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1634,7 +1634,7 @@ stop("blender_switch", OUT, HUB_SET, "The Blender switch",
      "the green slides across, and Blender's own menus, workspace tabs and the Scene / View Layer fields appear. Click "
      "Fresing Render: the green slides back and the Fresing window returns, in the workspace you were in. The model "
      "is not changed.",
-     where="The top bar's right end", since="0.2.451", shot="Tour view", check=_check_blender_switch,
+     where="The top bar's right end", since="0.2.472", shot="Tour view", check=_check_blender_switch,
      setup=_setup_blender_switch, auto=lambda ctx, scene, st: "", order=1585)
 
 

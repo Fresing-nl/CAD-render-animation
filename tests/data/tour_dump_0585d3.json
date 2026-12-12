@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.446"
+   "changed": "0.2.472"
   },
   {
    "id": "looks",
@@ -4087,7 +4087,7 @@
    "title": "The Blender switch",
    "see": "At the right end of the top bar there is a pill: Fresing Render | Blender (this stop shows it; for yourself turn it on in Fresing Settings > Colours > Show the Blender switch). The green half is where you are. Click Blender: the green slides across, and Blender's own menus, workspace tabs and the Scene / View Layer fields appear. Click Fresing Render: the green slides back and the Fresing window returns, in the workspace you were in. The model is not changed.",
    "where": "The top bar's right end",
-   "since": "0.2.451",
+   "since": "0.2.472",
    "changed": "",
    "shot": "Tour view",
    "animation": "",
@@ -4567,7 +4567,7 @@
   "crane": {
    "fp": "bca22913cd44b7a9",
    "added": "0.2.47",
-   "changed": "0.2.446",
+   "changed": "0.2.472",
    "models": [
     "test_crane_a.step"
    ],
@@ -4861,7 +4861,7 @@
     },
     "blender_switch": {
      "fp": "769ca9baa2728a5b",
-     "since": "0.2.451",
+     "since": "0.2.472",
      "changed": ""
     },
     "start_here": {

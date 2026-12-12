@@ -8275,6 +8275,33 @@ Only one step is open at a time; the page opens the next one not done by itself 
 under *Own lifting gear in this project*, each with **Edit…** (and **X** to remove it); a gear in your library you
 made this way has **Edit <name>…** when you pick it in the library list.
 
+<a id="own-gear-use"></a>
+#### Use it in a plan
+
+<img src="img/own_gear_use.jpg" alt="The invented yoke YK-3 hanging on an AT-40's hook with its own model, two legs from its lugs down to a 3 t box">
+
+<img src="img/own_gear_use_crop.jpg" alt="The same picture at 100 %: the yoke's lugs with the legs' shackles in their holes">
+
+Your own gear is used like the built-in gear:
+
+- **As the spreader of a load** (8 Lifting plan > Rigging > Spreader): the list starts with **In this project** (the gear
+  kept with Use once), then your library and the built-ins. A yoke or a special tool is offered here too.
+- **As a piece of a set** in the **Lifting gear** window: the gear strip starts with **In this project**; your library's
+  gear is under *My items*. A set that names your gear finds it in this project first, then in your library, then
+  among the built-ins.
+- **Hang on the hook** hangs it with **its own model** – not the grey boxes of a built-in spreader – its load points
+  under the legs. It moves with the hook, like the boxes did. A gear saved without a model still shows the boxes.
+- **Checked with its own numbers.** Rigging and the printed plan get a row **Own gear**: its name, the **position** in
+  use (an adjustable spreader), its **WLL** in that position and its **top sling angle limit**. Hang on the hook works
+  out what each of its load points really carries – an off-centre load hangs more on one side – and **refuses** the
+  hang in plain words when the load is over the gear's WLL, a load point carries more than its own WLL, or the top
+  slings stand flatter than the limit (*Use longer top slings*). The position a plain Spreader row uses is the one you
+  kept the gear with: change it with **Edit…**.
+- **A newer one in your library.** When you saved a changed gear of the same name in your library, its row under
+  Equipment (and its node in the Lifting gear window) says *A newer <name> is in your library* with **Use the new one**:
+  one click takes the library's numbers and model into this project; **Ctrl+Z** puts the old one back. Nothing changes
+  by itself – not when the project opens, not when the library changes. Hang the loads that use it again afterwards.
+
 <a id="lifting-reeve"></a>
 ### The hoist rope in its falls
 

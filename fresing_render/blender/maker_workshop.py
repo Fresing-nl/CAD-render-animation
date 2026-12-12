@@ -144,11 +144,22 @@ def _on_load(_dummy=None) -> None:
 def register():
     if _on_load not in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.append(_on_load)
+    from . import maker_plan, maker_workshop_draw
+    if follow_plan not in maker_plan.MOVED:                      # task 0620b: the walls follow the plan (R4)
+        maker_plan.MOVED.append(follow_plan)
+    if maker_workshop_draw.plan_preview not in maker_plan.PREVIEW:
+        maker_plan.PREVIEW.append(maker_workshop_draw.plan_preview)
 
 
 def unregister():
     if _on_load in bpy.app.handlers.load_post:
         bpy.app.handlers.load_post.remove(_on_load)
+    from . import maker_plan, maker_workshop_draw
+    if follow_plan in maker_plan.MOVED:
+        maker_plan.MOVED.remove(follow_plan)
+    if maker_workshop_draw.plan_preview in maker_plan.PREVIEW:
+        maker_plan.PREVIEW.remove(maker_workshop_draw.plan_preview)
+    maker_workshop_draw.release(everything=True)
 
 
 # ------------------------------------------------------------------------------------------------------ problems
@@ -882,3 +893,21 @@ def remove_picked(scene) -> str:
     state(scene).pick = ""
     return {"wall": "The wall", "corner": "The corner and its walls", "opening": "The opening",
             "column": "The column"}[kind] + " removed."
+
+
+# ------------------------------------------------------------------------- the walls follow the plan (task 0620b)
+
+def follow_plan(scene, was, now) -> bool:
+    """The plan under the walls was moved, turned or scaled (``maker_plan.MOVED``: Move, Turn, Set the scale): the
+    workshop goes with it – every corner and single column where the plan point under it went, openings keeping their
+    share of their walls (DESIGN R4: the walls were drawn on the plan). Part of the plan's own undo step. False when
+    there is no workshop to move (or its settings cannot be read)."""
+    from ..core import workshop_draw as D
+    if get(scene) is None:
+        return False
+    ws = copy(scene)
+    det = detail(scene)
+    was_names = set(W.part_names(ws, detail=det))
+    D.move_with(ws, lambda x, y: now.to_floor(*was.from_floor(x, y)))
+    rebuild(scene, ws, set(W.part_names(ws, detail=det)), was_names)
+    return True

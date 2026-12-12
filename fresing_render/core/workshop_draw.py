@@ -29,6 +29,7 @@ from . import workshop as W
 from . import workshop_trace as T
 
 CLOSE_PX = 1.0               # a click within the snap radius of the chain's first point closes it
+PLAN_KINDS = ("end", "crossing", "middle", "line", "square", "square+line", "none")   # caught on the plan, not the walls
 
 
 @dataclass
@@ -63,7 +64,37 @@ class Chain:
         if len(self.clicks) >= 2:
             p0, p1 = self.clicks[-2].point, self.clicks[-1].point
             along = (p1[0] - p0[0], p1[1] - p0[1])
-        return self.snapper.snap(p, radius, last=last, along=along)
+        s = self.snapper.snap(p, radius, last=last, along=along)
+        if s.kind in PLAN_KINDS and self.snapper is not NO_SNAP:
+            s = self._on_workshop(s) or s
+        return s
+
+    def _on_workshop(self, s):
+        """A point caught on the plan (a line's end, a crossing …) that lies on a wall or a corner of the workshop is
+        on that wall / corner: the chain ends there (task 0620b – the plan's lines of a wall are its faces, so a
+        click on them caught the plan, never the wall)."""
+        x, y = s.point
+        ws = self.ws
+        best = None
+        for k, (cx, cy) in ws.nodes.items():
+            reach = max([float(w.thickness) / 2 for w in ws.walls if k in (w.a, w.b)] or [0.0])
+            d = math.hypot(cx - x, cy - y)
+            if reach and d <= reach + 1e-6 and (best is None or d < best[0]):
+                best = (d, k)
+        if best is not None:
+            return T.Snap("corner", tuple(ws.nodes[best[1]]), best[1])
+        for w in ws.walls:
+            try:
+                pts = W._arc_points(ws.nodes[w.a], ws.nodes[w.b], float(w.bulge))
+                h = float(w.thickness) / 2
+            except (KeyError, TypeError, ValueError):
+                continue
+            for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+                if W._seg_dist(x, y, ax, ay, bx, by) <= h + 1e-6:
+                    L2 = (bx - ax) ** 2 + (by - ay) ** 2
+                    t = 0.0 if L2 < 1e-18 else max(0.0, min(1.0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / L2))
+                    return T.Snap("wall", (ax + (bx - ax) * t, ay + (by - ay) * t), w.id)
+        return None
 
     def preview(self, p=None, radius: float = 0.2) -> list:
         """The chain's points as they would be built (centre line), with the hovered point last."""
@@ -365,3 +396,216 @@ def _swing_side(rows, skip: int, g, s: float, width: float) -> int:
                 else:
                     minus += 1
     return 0 if plus == minus else (1 if plus > minus else -1)
+
+
+# ------------------------------------------------------------------------------ the view tools (task 0620b)
+#
+# What the tools in the maker's view (``blender/ops_maker_workshop.py``) work out, without Blender: the walls'
+# outlines to draw while a corner is dragged or the plan moves under them, where a dragged corner lands, where Add
+# opening puts a door on the wall under the mouse (and why it cannot), and the walls following the plan when it is
+# moved, turned or scaled after they were drawn (DESIGN R4).
+
+OPENING_STEP = 0.10          # Add opening: an opening's middle lands on whole 0.1 m along its wall …
+HEAD_ROOM = 0.50             # … and is at most its wall's height minus this high
+
+
+def outlines(ws: W.Workshop, moved: dict | None = None) -> list:
+    """The walls' footprints as closed outlines [(x, y), …] – one per straight wall, one per piece of a curved wall –
+    with the corners in ``moved`` ({corner id: (x, y)}) at their new places. Walls whose corners are missing or not
+    numbers are left out (the window draws what it can)."""
+    nodes = dict(ws.nodes)
+    for k, v in (moved or {}).items():
+        nodes[k] = v
+    out = []
+    for w in ws.walls:
+        try:
+            a, b = nodes[w.a], nodes[w.b]
+            pts = W._arc_points((float(a[0]), float(a[1])), (float(b[0]), float(b[1])), float(w.bulge))
+            h = float(w.thickness) / 2
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue
+        for (ax, ay), (bx, by) in zip(pts[:-1], pts[1:]):
+            L = math.hypot(bx - ax, by - ay)
+            if not (L > W.EPS and math.isfinite(L) and math.isfinite(h)):
+                continue
+            nx, ny = -(by - ay) / L * h, (bx - ax) / L * h
+            out.append([(ax + nx, ay + ny), (bx + nx, by + ny), (bx - nx, by - ny), (ax - nx, ay - ny)])
+    return out
+
+
+class _NoSnap:
+    """Ctrl held: the click lands where the mouse is."""
+
+    def snap(self, p, radius, last=None, along=None, kinds=None):
+        return T.Snap("none", (float(p[0]), float(p[1])))
+
+
+NO_SNAP = _NoSnap()
+
+
+class CornerDrag:
+    """A corner dragged in the view: where it lands (snapped to the plan's lines and the workshop's other corners and
+    walls – never to itself or its own walls – and square to its first neighbour) and the walls' outlines with it
+    there. ``ws`` is not changed."""
+
+    def __init__(self, ws: W.Workshop, nid: str, segments=()):
+        if nid not in ws.nodes:
+            raise W.WorkshopError(f"There is no corner \"{nid}\".")
+        self.ws = ws
+        self.nid = nid
+        self.start = (float(ws.nodes[nid][0]), float(ws.nodes[nid][1]))
+        rest = W.from_data(W.to_data(ws))
+        rest.remove_node(nid)                            # its walls go with it: nothing to snap to on them
+        self.snapper = T.Snapper(segments, rest)
+        self.neighbours = [ws.nodes[w.b if w.a == nid else w.a] for w in ws.walls
+                           if nid in (w.a, w.b) and w.a != w.b and (w.b if w.a == nid else w.a) in ws.nodes]
+
+    def at(self, p, radius: float, snap: bool = True) -> T.Snap:
+        """Where the corner lands for the mouse at ``p`` (floor metres)."""
+        if not snap:
+            return NO_SNAP.snap(p, radius)
+        last = tuple(self.neighbours[0]) if self.neighbours else None
+        return self.snapper.snap(p, radius, last=last)
+
+    def outline(self, q) -> list:
+        return outlines(self.ws, {self.nid: (float(q[0]), float(q[1]))})
+
+
+@dataclass
+class OpeningPlace:
+    """Where Add opening would put an opening of ``kind`` for the mouse at a point: on ``wall``, its middle ``at``
+    metres from the wall's corner a; ``span`` = its two ends on the wall's centre line (for the view); ``why`` = the
+    sentence when it cannot go there ("" when it can – ``refusal`` makes the last check at the click)."""
+    wall: str
+    at: float
+    width: float
+    height: float
+    sill: float
+    kind: str
+    span: tuple
+    thickness: float
+    why: str = ""
+
+    def settings(self) -> dict:
+        return {"width": self.width, "height": self.height, "sill": self.sill}
+
+
+def _end_room(ws: W.Workshop, w, node: str) -> float:
+    """How far from a wall's end an opening must stay: half the thickest other wall at that corner (0 at a free end)."""
+    t = [float(o.thickness) for o in ws.walls if o is not w and node in (o.a, o.b)]
+    return max(t) / 2 if t else 0.0
+
+
+def opening_place(ws: W.Workshop, p, radius: float, kind: str = "door", heights: dict | None = None):
+    """The opening Add opening would add for a click at ``p`` (floor metres, ``radius`` = the snap radius in metres):
+    on the nearest straight wall the point lies on (within its half thickness + ``radius``), its middle where the
+    mouse is along the wall – on whole 0.1 m, on the wall's middle when that is within ``radius`` –, kept clear of the
+    walls at its ends; its usual size for ``kind`` (``workshop.OPENINGS``), no higher than its wall less 0.5 m.
+    None when the point is on no straight wall. ``heights`` = ``workshop.wall_heights(ws)`` (made when not given)."""
+    if kind not in W.OPENINGS:
+        raise W.WorkshopError(f"There is no kind of opening \"{kind}\".")
+    best = None
+    for g in _walls_geom(ws):
+        w, (ax, ay), (ux, uy), L, h = g
+        s, o = _on_wall(g, p[0], p[1])
+        if -radius <= s <= L + radius and abs(o) <= h + radius and (best is None or abs(o) < best[0]):
+            best = (abs(o), g, s)
+    if best is None:
+        return None
+    _o, g, s = best
+    w, (ax, ay), (ux, uy), L, h = g
+    spec = W.OPENINGS[kind]
+    width = spec.width
+    if heights is None:
+        heights = _heights(ws)
+    wall_h = float(heights.get(w.id, W.FREE_WALL))
+    sill = spec.sill
+    height = min(spec.height, max(0.5, wall_h - sill - HEAD_ROOM))
+    if kind != "window" and wall_h - HEAD_ROOM < 1.0:
+        height = max(0.5, wall_h - HEAD_ROOM)
+    lo = width / 2 + _end_room(ws, w, w.a)
+    hi = L - width / 2 - _end_room(ws, w, w.b)
+    why = ""
+    if abs(s - L / 2) <= radius:
+        s = L / 2
+    else:
+        s = round(s / OPENING_STEP) * OPENING_STEP
+    if lo > hi + 1e-9:
+        s = L / 2
+        why = (f"This wall is too short for a {spec.words.lower()}: it is {{wall}} long, "
+               f"the {spec.words.lower()} {{width}} wide.")
+    else:
+        s = min(max(s, lo), hi)
+    a = (ax + ux * (s - width / 2), ay + uy * (s - width / 2))
+    b = (ax + ux * (s + width / 2), ay + uy * (s + width / 2))
+    return OpeningPlace(w.id, s, width, height, sill, kind, (a, b), 2 * h, why)
+
+
+def _heights(ws: W.Workshop) -> dict:
+    try:
+        return W.wall_heights(ws)
+    except Exception:  # noqa: BLE001 – a workshop with a broken setting: plain heights
+        return {}
+
+
+def refusal(ws: W.Workshop, place: OpeningPlace, show=None) -> str:
+    """Why ``place`` cannot be added ("" when it can): ``add_opening`` refuses it, or it brings a problem that stops
+    the workshop (it overlaps a door that is there, it reaches past its wall …). ``show(value, kind)`` formats the
+    numbers (``core/units.show``). ``ws`` is not changed."""
+    if place.why:
+        fill = {"wall": (_wall_len(ws, place.wall), "distance"), "width": (place.width, "size")}
+        return _fill(place.why, fill, show)
+    before = {pr.sentence(show) for pr in W.check(ws) if pr.stops}
+    trial = W.from_data(W.to_data(ws))
+    try:
+        trial.add_opening(place.wall, place.at, place.kind, **place.settings())
+    except W.WorkshopError as e:
+        return str(e)
+    new = [pr.sentence(show) for pr in W.check(trial) if pr.stops and pr.sentence(show) not in before]
+    return new[0] if new else ""
+
+
+def _wall_len(ws: W.Workshop, wid: str) -> float:
+    try:
+        return ws.length(wid)
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
+def _fill(text: str, values: dict, show=None) -> str:
+    out = {}
+    for k, (v, kind) in values.items():
+        out[k] = show(v, kind) if show is not None else (f"{v:.2f} m" if kind != "angle" else f"{v:.0f}°")
+    return text.format(**out)
+
+
+def move_with(ws: W.Workshop, to_floor) -> None:
+    """The workshop follows the plan under it (DESIGN R4): every corner and single column goes where ``to_floor(x,
+    y)`` puts its point (the plan's new place of the plan point that lay under it); an opening keeps its share of its
+    wall (a scaled plan scales the place along the wall, never the door's size). Walls keep their thickness, rooms
+    their settings. ``ws`` is changed."""
+    before = {}
+    for w in ws.walls:
+        try:
+            before[w.id] = ws.length(w.id)
+        except Exception:  # noqa: BLE001 – a wall with a missing corner: its openings stay where they are
+            continue
+    for k, (x, y) in list(ws.nodes.items()):
+        try:
+            nx, ny = to_floor(float(x), float(y))
+        except (TypeError, ValueError):
+            continue
+        ws.nodes[k] = (float(nx), float(ny))
+    for c in ws.columns:
+        try:
+            c.x, c.y = (float(v) for v in to_floor(float(c.x), float(c.y)))
+        except (TypeError, ValueError):
+            continue
+    for o in ws.openings:
+        was = before.get(o.wall)
+        try:
+            now = ws.length(o.wall)
+        except Exception:  # noqa: BLE001
+            continue
+        if was and was > W.EPS and math.isfinite(now):
+            o.at = float(o.at) * now / was

@@ -138,14 +138,59 @@ tour stops) – left as they were to avoid merge conflicts; a later `--record` s
    Scale move the walls with it (R4).
 
 ### Done when
-- [ ] every tool works in the real app (`ui_test_maker_workshop.py` on GitHub: draw the test hall's walls by clicks,
+- [x] every tool works in the real app (`ui_test_maker_workshop.py` on GitHub: draw the test hall's walls by clicks,
       a T-wall, a door, drag a corner, undo / redo); tests green; merged
+
+### Report (0620b, 11 Dec 2026)
+Branch `claude/blissful-carson-wkseka` (the session's branch rule; the brief named `task/0620b-workshop-tools`).
+**What changed**
+- `blender/ops_maker_workshop.py` (new): `_WsTool(_ViewTool)` + the five view tools of DESIGN §5 – `fresing.ws_draw`
+  (a chain on a copy; Enter ends, Backspace back, Ctrl no catching, Esc drops the chain first, then stops; Ctrl+Z is
+  swallowed while clicks are pending and passed when idle), `ws_pick` (click picks, press + drag moves a corner, Delete /
+  X removes the picked item), `ws_corner`, `ws_opening` (the nearest straight wall, the middle on whole 0.1 m or the
+  wall's middle, kept clear of end walls, its height kept under the eaves; a refusal in words at the click), `ws_column`;
+  page buttons `ws_from_layer` (layer list from the plan's shown layers; replace or add – asked in a small menu when
+  walls exist), `ws_doors_from_layer`, `ws_rebuild`, `ws_remove`, `ws_remove_item`. Every finished change of a modal
+  pushes its own undo step (`ops_panels.undo_step`), no `UNDO` flag on the modals. Registered by `CLASSES` (no
+  `__init__.py` edit). None in the Client view's list.
+- **The drag** (`_Drag`): live rebuild under `LIVE_LIMIT` = 5,000 objects; above it only outlines are drawn and the walls
+  are made once at the release (Esc puts the corner back).
+- `blender/maker_workshop_draw.py` (new): ONE POST_VIEW handler, added while a tool runs (`hold` / `release`): the
+  pending chain, the thickness band, the drag's outlines, the opening's place, the plan preview, the picked item.
+- `core/workshop_draw.py` (0620a's, added to): `outlines`, `CornerDrag`, `OpeningPlace` / `opening_place` / `refusal`,
+  `move_with`, `NO_SNAP`; `Chain.hover` turns a point the plan catches (end, crossing, line …) on a workshop wall's face
+  or near a corner into that wall / corner – without it the test's T-wall caught on the plan's grid crossing at the
+  wall's inside face and never ended on the wall (found by the real-app test).
+- **R4 – the walls follow the plan:** `blender/maker_plan.py` (0619's, added to – `MOVED` / `PREVIEW` hook lists):
+  Move / Turn / Scale by the plan's own tools call `MOVED(scene, was, now)` and `maker_workshop.follow_plan` moves every
+  corner, column and opening by the same map (openings keep their share of a scaled wall); while the plan is dragged the
+  walls' outlines move with it (`PREVIEW`). Loading another plan moves nothing.
+**Tests** – `tests/test_workshop_tools.py` 18 (pure: outlines, corner drag snaps, openings placed / refused, move_with,
+the T-wall chain on a plan crossing); `tests/test_ops_maker_workshop.py` 13 (bpy: drag live / Esc / no change / big file,
+pick, walls follow the plan moved / turned / scaled, a new plan moves nothing, the preview, from layer replace / add +
+doors, rebuild / remove item / remove, tools need the maker window, ids and no UNDO flag); `test_maker_workshop.py`,
+`test_maker_plan.py`, `test_client_view_frozen.py`, `test_form_window.py`, `test_registration_0585e.py` green; tooltip
+check strict OK. **Real app** `tools/ui_test_maker_workshop.py` (META `maker_workshop`, 18 checks), 18/18 on the web
+machine: the test hall's 40 x 22 m by clicks (a corner caught 4 px off), a T-wall clicked wall to wall (2 rooms), Ctrl+Z
+×2 while Draw walls runs (one chain a step), Ctrl+Shift+Z ×2, Esc, a roller door, pick + drag a corner + Ctrl+Z, Walls /
+Doors from layer, the plan moved by the mouse (walls off by 0.000000 m), a column.
+**Measured (4-core web machine, bpy module)**
+- Stress model (made + imported at Draft: 11,542 objects; with the example workshop 11,582): a drag step with outlines
+  0.07 ms (max 0.27 ms) – the frames are Blender's own draw; the release (one rebuild + its undo step) 1.26 s. The live way
+  there would cost 0.15 s a step (6.8 frames a second): the outline way above 5,000 is right.
+- 25,000 small objects: outline step 0.05–0.44 ms, release with update 0.38 s, a live step with update 0.26 s.
+**Runs** – 3 test runs: the branch's `[full run]` (green, 26 min); the merge of `main` ran as a lane run – `main` had brought `props.py` / `__init__.py` (0620d, releases), so no catch-up could prove it – then that merge with `[full run]` (green, 21 min) under the claim; a last merge of task files only (no run) and the fast-forward. The claim was taken by others twice (0620d, 0585d1) before it came free (~45 min waiting).
+**Open** – the plan's typed x / y / turn fields on the More page and "Make smaller" do not move the walls (they set the
+place without the `MOVED` hook – 0619's fields; a small follow-up if wanted); cranes / mezzanines / markings (later
+tasks) are not moved by `follow_plan`; Q2 (the hall background off once a workshop is made) left to 0620d; the page's
+buttons are drawn by 0620c; R1 (Ctrl+Z of a picked item's field from the page) is 0620c's real-app check.
 
 ---
 
 ## 0620c – Workshop tab P2: the page (steps 2–7)
 
-**Model:** Opus · effort Medium · **Branch:** `task/0620c-workshop-page` · **Needs:** 0620a on `main`
+**Who:** worker · **Status:** done (11 Dec) · **Branch:** `claude/cool-allen-2u2n6b`
+**Model:** Opus · effort Medium · **Branch (brief):** `task/0620c-workshop-page` · **Needs:** 0620a on `main`
 **Area:** `blender/ui_maker.py` (0619's – the Workshop steps replace the greyed box), new `blender/ui_maker_workshop.py`
 if `ui_maker.py` grows past ~400 lines, `tests/test_ui_maker_workshop.py`. **Not:** `props.py` (0620a made the fields –
 a missing one goes back to 0620a's author or into 0620e).
@@ -160,13 +205,58 @@ a missing one goes back to 0620a's author or into 0620e).
 4. Draw time: the page's draw stays < 5 ms with a 40-room workshop (`ui_maker.DRAW_TIMES`).
 
 ### Done when
-- [ ] pictures of every step at 1920 × 1080 looked at; tooltips; tests green; merged
+- [x] pictures of every step at 1920 × 1080 looked at; tooltips; tests green; merged
+
+### Report (0620c, 11 Dec 2026)
+Branch `claude/cool-allen-2u2n6b` (the session's branch rule; the brief named `task/0620c-workshop-page`). No version
+(`--claim --no-version`; the CHANGELOG line and the release come with 0620e). 0620b merged just before this piece:
+its operators carry exactly the page's ids, so after the merge every button but Simple's is live (`fresing.ws_later` stays
+for a button whose operator is missing).
+**What changed**
+- `blender/ui_maker_workshop.py` (new, `ui_maker.py` would have passed 400 lines): More = **2 Walls** (Draw walls blue,
+  Walls from layer… with a DXF plan, thickness, side; the picked wall's thickness / height / plinth / curve, the picked
+  corner's x / y, Remove) · **3 Rooms** (the rooms as rows – name + size, the picked one depressed, at most 10 + "and N
+  more"; the picked room's name, eaves, roof, angle, ridge, roof lights, parapet, overhang, columns, lamps) · **4 Doors
+  and windows** (kind, Add a …, Doors from layer…, the openings as rows, the picked one's settings, Remove) · **5
+  Columns** · **6 The machine** (how many models, Place the machine) · **7 Building** (Shell / Full, Rebuild all, Remove
+  the workshop, every problem). A setting that follows the size table has a link toggle and is greyed while it follows
+  (a 0 from the table shows words: "up to the roof", "by the room's width"); settings the roof kind does not use are
+  greyed, not hidden (the page stays still).
+- **One step open at a time**, 1 Floor plan included (a fold in More on the Workshop tab, in `ui_maker.draw_plan`):
+  opening a step closes the open one; a new pick (in the view or a row here) opens its step. Default: 1 while there is
+  no workshop, then 2. Without this the Rooms step ran off a 1080p screen under an open plan step.
+- **The problems line** under step 1 is always drawn: "No workshop yet" / "No problems." / the first problem "(and 2
+  more)", red when one stops the build.
+- Buttons by their ids (DESIGN §5: `fresing.ws_draw`, `ws_from_layer`, `ws_doors_from_layer`, `ws_opening`,
+  `ws_column`, `ws_machine`, `ws_rebuild`, `ws_remove`, `ws_remove_item`); one that is not registered is drawn greyed as
+  `fresing.ws_later` (poll False, its tooltip says what the button will do). Two small operators of this file:
+  `fresing.ws_show` (a row picks its room / opening; again = unpick) and `fresing.ws_later`. Material rows: 0621's
+  `ui_maker_looks.draw_wall / draw_room / draw_opening / draw_workshop` when that module exists, else the plain choice
+  field only when `maker_workshop.LOOK_CHOICES` has the kind – today hidden. Simple: 0620d's `maker_simple.draw` when
+  it exists, else a greyed box that points to More.
+**Tests** – `tests/test_ui_maker_workshop.py` 7 (fake layout: every field / operator named exists, each step with each
+kind of pick, one open at a time + a pick opens its step + step 1 in the group, a row picks / unpicks and a field writes
+the text, a missing operator greyed and a registered one live, the problems line with a newer app's text, draw time
+with 40 rooms); `test_maker_plan`, `test_maker_workshop`, `test_client_view_frozen`, `test_registration_0585e`,
+`test_functions`, `test_start` green; `tooltip_report.py --strict` OK.
+**Measured (4-core web machine)** – the page's Python with 40 rooms, the Rooms step open: median 0.75 ms (fake layout).
+In the real app under xvfb (`ui_maker.DRAW_TIMES`, the whole page with step 1, the made-up 40 × 22 m hall from 0619's
+DXF): 3.0–5.3 ms a draw (the most of the last 5 draws). Pictures at 1920 × 1080, UI scale 1 and 1.25, every step looked
+at – the Rooms step fits at both (at 1.25 to the bottom edge): `tasks/img/0620c_page.png`.
+**Runs** – 3: `[full run]` red on one test (`test_compat_fields` read the fold id "fr_ws_step_" as a saved key – renamed
+"maker_ws_step_"), `[full run]` green (34 min, 133 jobs), then after the claim the merge of `main` (0620b) – a lane run,
+green (6 min); `main` fast-forwarded to it (810a0fb).
+**Open** – R1 (Ctrl+Z of a get / set field from the page) is not proven in the real app here: 0620e's real-app test does
+it (a room's eaves by its field → Ctrl+Z). The rows of rooms / openings are buttons, not a UIList (a UIList needs a
+collection property, and props.py was not this piece's). For 0620b / 0620d: give the operators exactly the ids above;
+`maker_simple.draw(layout, context)` is called under the problems line.
 
 ---
 
 ## 0620d – Workshop tab P3: the Simple page, Place the machine
 
-**Model:** Sonnet · effort Medium · **Branch:** `task/0620d-workshop-simple` · **Needs:** 0620a on `main`
+**Status:** done (11 Dec) · **Branch:** `claude/tender-mendel-vf6ej6`
+**Model:** Sonnet · effort Medium · **Needs:** 0620a on `main`
 **Area:** new `blender/maker_simple.py` (the Simple page's maker: rectangle + doors + detail → `new_from`), new
 `blender/ops_maker_machine.py` (Place the machine modal), their tests. **Not:** `ui_maker.py` (0620c draws the Simple
 page from `maker_simple.draw(layout, context)`, which this piece writes in its own file).
@@ -181,7 +271,33 @@ page from `maker_simple.draw(layout, context)`, which this piece writes in its o
    mill: place, Build, play, the parts' motion unchanged relative to the root).
 
 ### Done when
-- [ ] a 3 × 4 m shed and a 120 × 40 m hall from the Simple page look right (pictures); place + Build test; merged
+- [x] a 3 × 4 m shed and a 120 × 40 m hall from the Simple page look right (pictures); place + Build test; merged
+
+### Report (0620d, 11 Dec 2026)
+**What changed**
+- `blender/maker_simple.py` (new): the Simple page's form on the window manager (`wm.fresing_maker_simple`: Start from
+  ▾ A rectangle / My plan / A preset, width, depth, eaves, roof, pitch, doors, Crane ☐ greyed) – a form, not saved
+  with the project, so no `props.py` / `fields.json` change; `make(scene, …)` = `core.workshop.rectangle(doors=False)`
+  + `door_row` (roller doors spread evenly along the long wall, one personnel door beside the first, a shed or a wall
+  too short for rollers gets personnel doors; what does not fit is counted and said) → `maker_workshop.new_from`;
+  refuses a workshop with a stopping problem in words; switches the one-click hall background (Factory / CNC /
+  Assembly / Warehouse) to the plain colour and says so in the same line (Q2 – only the background's own choice is
+  set, `world.py` / `surroundings.py` untouched); `fresing.ws_make` (one undo step); `draw(layout, context)` = what
+  0620c's `ui_maker.py` calls on the Simple page: the form, one line that is always there (the panel stays still),
+  Detail Shell / Full, Place the machine (greyed without a model). `__init__.py`: register / unregister the form.
+- `blender/ops_maker_machine.py` (new): `fresing.ws_machine` – a modal in the maker's view: the model roots follow the
+  mouse (`panel_cache.model_roots`, never a part), all together keeping their places to each other (Q4), R or
+  Ctrl+wheel turns 15°, a click puts down (one `undo_step`, no `UNDO` flag, Ctrl+Z swallowed while it runs), Esc / right
+  click puts everything back exactly, navigation passes.
+**Tests** – `tests/test_maker_simple.py` 9 (shed, 120 × 40 m hall, no doors / too-small walls, refusal in words, hall
+background off once, Shell / Full, the operator replaces the workshop, the page draws in every state < 50 ms, the
+test crane: place the root, Build, the boom's place relative to the root unchanged and the placed root kept).
+Found by the test: a door in a very short wall reached past its end – doors now keep 0.5 m clear of the wall ends.
+`tooltip_report.py --strict` OK, client-view / registration / form-window / places / compat-fields tests green.
+**Pictures** (Cycles, stand-in colours until 0621): the 120 × 40 m hall – three roller doors, one personnel door, roof
+lights; the 3 × 4 m shed – a flat-roofed box with its door on the long side.
+**Open** – the Simple page is drawn only when 0620c calls `maker_simple.draw` (and `ws_machine` is in no other
+button yet); the real-app click test of Place the machine is 0620e's; "My plan" on Simple only points to More step 2.
 
 ---
 
@@ -193,6 +309,18 @@ page from `maker_simple.draw(layout, context)`, which this piece writes in its o
 pictures, `docs/SEARCH-WORDS.md`, `tests/data/guide_questions.json`, `tools/ci_real_app.py` / `ci_check_pccheck.py`
 counts; the travel-check line (Q1 ★: the workshop listed, default keep) in `blender/travel_check.py` /
 `core/travel_check.py`; CHANGELOG + version (CLAUDE.md 7).
+
+**Lead's review (11 Dec 23:5x) – read first; it overrides the Area line above where they differ:**
+- **Wave 0 (0585a), 0585d1, 0585d2 are on `main`:** no counts any more in `tools/ci_real_app.py` /
+  `ci_check_pccheck.py` – the real-app test declares itself with a `META` header (`"checks"` = the number it
+  reports); the PC-check lines go in `fresing_render/pccheck/lines/scene.py` (next to `maker.plan`), the function
+  entries in `fresing_render/core/functions/<family>.py` (the file of their `family=`); the tour stop in
+  `blender/tour_sets/maker.py` (0619's set). CLAUDE.md section 6 has the rules.
+- **Running beside it:** 0621a (workshop looks API, queued for the claim) – if it merges before your tour stop's
+  pictures, take its looks; if not, the stand-in materials are fine and 0621's later pieces retake. 0627b (Outdoor
+  tab) and 0637 (hall floors) also append to the tour / guide – plain appends, the merge driver settles them.
+- **CI:** GitHub gives ~95 jobs at once tonight (ticket #5132294); one `[full run]`, then
+  `git fetch && git merge origin/main` and `--claim --when-free` in the background (CLAUDE.md 2, step 2).
 
 ### Do
 0. (From 0620a's report) add "maker" to `core/compat.COMPAT_SETS` once the stop builds a workshop.
