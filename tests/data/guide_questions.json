@@ -96,5 +96,6 @@
  ["height lines map", ["terrain-map"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],
- ["crane in the hall", ["overhead-crane"]]
+ ["crane in the hall", ["overhead-crane"]],
+ ["blender button top right", ["blender-switch"]]
 ]

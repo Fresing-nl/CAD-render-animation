@@ -38,7 +38,7 @@ SETUP_MARK = "fr_setup"      # the Set-up window's screen (task 0062): never tou
 # ---------------------------------------------------------------------------
 
 def fresh() -> dict:
-    return {"editors": "hidden", "overlap_off": False}
+    return {"editors": "hidden", "overlap_off": False, "switch": False}   # task 0647: the Blender switch, off
 
 
 def read(path: str) -> dict:
@@ -54,6 +54,8 @@ def read(path: str) -> dict:
             out["editors"] = data["editors"]
         if isinstance(data.get("overlap_off"), bool):
             out["overlap_off"] = data["overlap_off"]
+        if isinstance(data.get("switch"), bool):
+            out["switch"] = data["switch"]
     return out
 
 

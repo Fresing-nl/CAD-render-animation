@@ -1273,10 +1273,11 @@ def apply(st: Stop, scene=None) -> list[str]:
     selected. Returns warnings. Works in the background too (the automatic run)."""
     import bpy
 
-    from . import animation, machining, states
+    from . import animation, blender_switch, machining, states
     scene = scene or bpy.context.scene
     s = scene.fresing
     warnings: list[str] = []
+    blender_switch.put_back()             # task 0647: the Blender switch stop's pill only on its own stop
     if st.animation:
         a = s.animations.get(st.animation)
         if a is None:

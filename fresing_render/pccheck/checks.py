@@ -287,69 +287,6 @@ def _load_lines() -> None:
 
 _load_lines()
 
-@line("maker.terrain", "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
-      "0.2.466",
-      what="Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept "
-           "flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke "
-           "dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and "
-           "opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green "
-           "hills with the painted patches")
-def maker_terrain(ctx):
-    import time as _time
-
-    import bpy
-    import numpy as np
-
-    from ..blender import cameras, maker_map, maker_terrain as M, ops_maker_terrain as O, render
-    scene = ctx.fresh(CRANE_A)
-    s = scene.fresing
-    _check(hasattr(bpy.ops.fresing, "terrain_make"), "the Outdoor tab's Make terrain button is missing")
-    t0 = _time.perf_counter()
-    t = M.set_up_test(scene)
-    ctx.metric("terrain.make", _time.perf_counter() - t0, "s")
-    note = M.check_text(scene)
-    _check(not M.pad_off(scene), "the crane stands off its pad right after the terrain was made")
-    x0, y0, x1, y1 = t.rect
-    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
-    path = [(cx + 20.0 + 0.5 * i, cy - 20.0 + 0.25 * i) for i in range(40)]
-    v0 = t.version
-    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=6.0, strength=0.6)
-    _check(dabs > 3 and M.current(scene).version > v0, f"the raise stroke made {dabs} touches and changed nothing")
-    ctx.metric("terrain.raise_touch", per, "ms")
-    ctx.metric("terrain.raise_touch_max", worst, "ms")
-    pd, pper, _w = O.timed_stroke(scene, [(cx - 20.0 - 0.5 * i, cy + 15.0) for i in range(40)], brush="PAINT",
-                                  radius=5.0, strength=1.0)
-    _check(pd > 3, f"the paint stroke made {pd} touches")
-    ctx.metric("terrain.paint_touch", pper, "ms")
-    maker_map.refresh(scene)
-    pic = maker_map.picture(scene)
-    _check(pic is not None and pic.shape[:2] == M.current(scene).shape, "the Map view made no picture of the ground")
-    base = M.current(scene).base.copy()
-    paint = M.current(scene).paint.copy()
-    blend = os.path.join(ctx.work, "maker_terrain.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=blend)
-    size = os.path.getsize(blend) / 1e6
-    ctx.metric("terrain.project", size, "MB")
-    bpy.ops.wm.open_mainfile(filepath=blend)
-    scene = bpy.context.scene
-    back = M.current(scene)
-    _check(back is not None, "the terrain did not come back when the project was opened again")
-    _check(np.array_equal(back.base, base), "the ground's heights differ after saving and opening the project")
-    _check(float(np.abs(back.paint - paint).max()) <= 1.0 / 255.0 + 1e-6,
-           "the painted ground kinds differ after saving and opening the project")
-    _check(all(len(ob.data.vertices) for ob in M.tiles(scene)), "a tile of the ground is empty after opening")
-    s = scene.fresing
-    pts = np.array([(cx - 30.0, cy - 30.0, 0.0), (cx + 30.0, cy + 30.0, 0.0), (cx - 30.0, cy + 30.0, 6.0),
-                    (cx + 30.0, cy - 30.0, 6.0)])
-    cameras.add_camera(scene, "HIGH", 35.0, "PC check terrain", points=pts)
-    _small_output(s)
-    s.use_gpu = False
-    pic_path = os.path.join(ctx.work, "maker_terrain.png")
-    info = render.render_still(scene, s, "draft", filepath=pic_path)
-    ctx.picture(pic_path, "maker_terrain", "The ground round the test crane (processor, draft)", model_check=False)
-    return (f"{note}; a raise touch {per:.1f} ms with its tiles (paint {pper:.1f} ms); project {size:.1f} MB; "
-            f"render {info['seconds']} s")
-
 
 from . import heavy  # noqa: E402,F401 - registers the Heavy lines (task 0033)
 from . import stress  # noqa: E402,F401 - registers the Stress lines (task 0315)

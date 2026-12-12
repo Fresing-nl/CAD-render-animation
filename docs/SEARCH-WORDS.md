@@ -32,6 +32,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | explode, explosion, disassemble, take apart, dismantle | #exploded-views, #poses |
 | unscrew, screw out, bolts turn, nuts turn, thread, turning bolts, screwing | #unscrew-fasteners |
 | overnight, batch, later, background | #queue |
+| blender button, full blender, blender switch, switch to blender, back to fresing, pill | #blender-switch |
 | fan, noise, noisy, loud, hot, temperature, gpu, nvidia, cool down, shut down, shutdown, sleep, power | #render-pace |
 | sticker, nameplate, type plate, lettering, text on a part | #decals |
 | hydraulic, ram, piston | #cylinders |

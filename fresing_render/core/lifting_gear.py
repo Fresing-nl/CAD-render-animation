@@ -114,7 +114,12 @@ def builtins() -> list:
 
 
 def is_rigging(item) -> bool:
-    return item.kind in KINDS
+    """Rigging gear for 3 Lifting > Rigging: a sling set, shackle, spreader beam or lifting frame – and (task 0607) a
+    lifting tool made with Make lifting gear that says what tool it is (a yoke, a special tool: ``is_own_tool``)."""
+    return item.kind in KINDS or is_own_tool(getattr(item, "data", None))
+
+
+SPREADER_KINDS = ("spreader_beam", "lifting_frame", "lifting_tool")   # task 0607: what the Spreader row offers
 
 
 def list_gear(user_items=()) -> list:

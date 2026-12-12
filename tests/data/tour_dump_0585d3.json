@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.446"
+   "changed": "0.2.472"
   },
   {
    "id": "looks",
@@ -508,8 +508,8 @@
     "test_crane_a.step"
    ],
    "build": "build_outdoor",
-   "added": "0.2.466",
-   "changed": "0.2.466"
+   "added": "0.2.474",
+   "changed": "0.2.474"
   },
   {
    "id": "operator",
@@ -1323,7 +1323,7 @@
    "title": "The ground round the crane",
    "see": "The test crane stands level on a grey concrete pad in a green landscape of soft hills, about 120 m across. Patches of gravel, grass and sand are painted on it with ragged edges, and one mound is raised beside the crane. Open Fresing > Surroundings maker…, Outdoor: Ground area says 128 × 128 m · 0.5 m; Raise, Lower, Smooth and Flatten shape it where you drag in the window's view; Paint with Gravel paints it; View: Map shows the ground kinds in colour with height lines.",
    "where": "Fresing > Surroundings maker… (Outdoor)",
-   "since": "0.2.466",
+   "since": "0.2.474",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -4112,6 +4112,27 @@
   },
   {
    "number": 163,
+   "id": "blender_switch",
+   "group": "Output",
+   "set": "crane",
+   "title": "The Blender switch",
+   "see": "At the right end of the top bar there is a pill: Fresing Render | Blender (this stop shows it; for yourself turn it on in Fresing Settings > Colours > Show the Blender switch). The green half is where you are. Click Blender: the green slides across, and Blender's own menus, workspace tabs and the Scene / View Layer fields appear. Click Fresing Render: the green slides back and the Fresing window returns, in the workspace you were in. The model is not changed.",
+   "where": "The top bar's right end",
+   "since": "0.2.472",
+   "changed": "",
+   "shot": "Tour view",
+   "animation": "",
+   "at": 0.0,
+   "play": false,
+   "select": [],
+   "check": "_check_blender_switch",
+   "auto": "<lambda>",
+   "setup": "_setup_blender_switch",
+   "live": false,
+   "makes": false
+  },
+  {
+   "number": 164,
    "id": "start_here",
    "group": "Output",
    "set": "crane",
@@ -4132,7 +4153,7 @@
    "makes": false
   },
   {
-   "number": 164,
+   "number": 165,
    "id": "keys",
    "group": "Output",
    "set": "crane",
@@ -4153,7 +4174,7 @@
    "makes": false
   },
   {
-   "number": 165,
+   "number": 166,
    "id": "click_pick",
    "group": "Output",
    "set": "crane",
@@ -4174,7 +4195,7 @@
    "makes": false
   },
   {
-   "number": 166,
+   "number": 167,
    "id": "usage",
    "group": "Output",
    "set": "crane",
@@ -4195,7 +4216,7 @@
    "makes": false
   },
   {
-   "number": 167,
+   "number": 168,
    "id": "settings",
    "group": "Output",
    "set": "crane",
@@ -4216,7 +4237,7 @@
    "makes": false
   },
   {
-   "number": 168,
+   "number": 169,
    "id": "keys_tab",
    "group": "Output",
    "set": "crane",
@@ -4237,7 +4258,7 @@
    "makes": false
   },
   {
-   "number": 169,
+   "number": 170,
    "id": "search",
    "group": "Output",
    "set": "crane",
@@ -4258,7 +4279,7 @@
    "makes": false
   },
   {
-   "number": 170,
+   "number": 171,
    "id": "colours",
    "group": "Output",
    "set": "crane",
@@ -4279,7 +4300,7 @@
    "makes": false
   },
   {
-   "number": 171,
+   "number": 172,
    "id": "side_look",
    "group": "Output",
    "set": "crane",
@@ -4300,7 +4321,7 @@
    "makes": false
   },
   {
-   "number": 172,
+   "number": 173,
    "id": "assets_update",
    "group": "Output",
    "set": "crane",
@@ -4321,7 +4342,7 @@
    "makes": false
   },
   {
-   "number": 173,
+   "number": 174,
    "id": "update_window",
    "group": "Output",
    "set": "crane",
@@ -4342,7 +4363,7 @@
    "makes": false
   },
   {
-   "number": 174,
+   "number": 175,
    "id": "assets_tab",
    "group": "Output",
    "set": "crane",
@@ -4363,7 +4384,7 @@
    "makes": false
   },
   {
-   "number": 175,
+   "number": 176,
    "id": "libraries_tab",
    "group": "Output",
    "set": "crane",
@@ -4384,7 +4405,7 @@
    "makes": false
   },
   {
-   "number": 176,
+   "number": 177,
    "id": "add_own",
    "group": "Output",
    "set": "crane",
@@ -4405,7 +4426,7 @@
    "makes": false
   },
   {
-   "number": 177,
+   "number": 178,
    "id": "asset_picker",
    "group": "Output",
    "set": "crane",
@@ -4426,7 +4447,7 @@
    "makes": false
   },
   {
-   "number": 178,
+   "number": 179,
    "id": "poly_haven",
    "group": "Output",
    "set": "crane",
@@ -4447,7 +4468,7 @@
    "makes": false
   },
   {
-   "number": 179,
+   "number": 180,
    "id": "assets_use_new",
    "group": "Output",
    "set": "crane",
@@ -4468,7 +4489,7 @@
    "makes": false
   },
   {
-   "number": 180,
+   "number": 181,
    "id": "locations",
    "group": "Output",
    "set": "crane",
@@ -4489,7 +4510,7 @@
    "makes": false
   },
   {
-   "number": 181,
+   "number": 182,
    "id": "fr_mark",
    "group": "Output",
    "set": "crane",
@@ -4510,7 +4531,7 @@
    "makes": false
   },
   {
-   "number": 182,
+   "number": 183,
    "id": "learn",
    "group": "Output",
    "set": "crane",
@@ -4531,7 +4552,7 @@
    "makes": false
   },
   {
-   "number": 183,
+   "number": 184,
    "id": "lessons",
    "group": "Output",
    "set": "crane",
@@ -4552,7 +4573,7 @@
    "makes": false
   },
   {
-   "number": 184,
+   "number": 185,
    "id": "backups",
    "group": "Output",
    "set": "faces",
@@ -4575,9 +4596,9 @@
  ],
  "fingerprints": {
   "crane": {
-   "fp": "c7d40e0273a3c224",
+   "fp": "bca22913cd44b7a9",
    "added": "0.2.47",
-   "changed": "0.2.446",
+   "changed": "0.2.472",
    "models": [
     "test_crane_a.step"
    ],
@@ -4587,6 +4608,7 @@
     "_check_asset_picker",
     "_check_assets_tab",
     "_check_assets_update",
+    "_check_blender_switch",
     "_check_blur",
     "_check_boom",
     "_check_brochure",
@@ -4651,6 +4673,7 @@
     "_music",
     "_queue_jobs",
     "_quick_look_piece",
+    "_setup_blender_switch",
     "_side_look_open",
     "_tip",
     "_to_line",
@@ -4866,6 +4889,11 @@
      "fp": "aff4af57991c20b5",
      "since": "0.2.368",
      "changed": "0.2.424"
+    },
+    "blender_switch": {
+     "fp": "769ca9baa2728a5b",
+     "since": "0.2.472",
+     "changed": ""
     },
     "start_here": {
      "fp": "3c857d491d903ec2",
@@ -6112,8 +6140,8 @@
   },
   "outdoor": {
    "fp": "e3eef9af42be4061",
-   "added": "0.2.466",
-   "changed": "0.2.466",
+   "added": "0.2.474",
+   "changed": "0.2.474",
    "models": [
     "test_crane_a.step"
    ],
@@ -6123,7 +6151,7 @@
    "stops": {
     "outdoor_terrain": {
      "fp": "dccbc8c6df12578d",
-     "since": "0.2.466",
+     "since": "0.2.474",
      "changed": ""
     }
    }
@@ -7243,6 +7271,10 @@
     "crane"
    ],
    [
+    "tour.blender_switch",
+    "crane"
+   ],
+   [
     "tour.start_here",
     "crane"
    ],
@@ -7495,6 +7527,7 @@
    "tour.demo",
    "tour.panel_back",
    "tour.whole_model",
+   "tour.blender_switch",
    "tour.start_here",
    "tour.keys",
    "tour.click_pick",
@@ -7681,6 +7714,7 @@
    "demo",
    "panel_back",
    "whole_model",
+   "blender_switch",
    "start_here",
    "keys",
    "click_pick",
