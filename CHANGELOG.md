@@ -5,6 +5,13 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.510 – 13 Dec 2026 – A hole shows its own size (task 0608)
+
+- **A hole shows its own size.** When you pick an axis (Add joint, the lifting gear window) the text under the mouse
+  now gives the round face's own diameter: a padeye's Ø76 hole says "Hole Ø76", not the size of its rounded end on the
+  same line (it said Ø240 before). Joints still turn about the same line as before.
+- Models are read again once at their next import or update (the stored import cache changed).
+
 ## 0.2.509 – 12 Dec 2026 – The 3D page and video labels in your output units (task 0536i)
 
 - **The web 3D page speaks your output units.** The measure tool, the part cards' sizes and a slice's move field show
