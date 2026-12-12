@@ -524,7 +524,8 @@ def test_the_page_draws_with_and_without_a_terrain(mt, mode):
     more = mode == "MORE"
     for p in ("hardness", "spacing", "pressure", "flatten_height", "pad_margin", "pad_slope", "slot_kind", "width"
               if sc.fresing.maker.outdoor.size == "TYPED" else "step"):
-        assert (("prop:" + p) in out) == more, (p, mode)
+        drawn = {"prop:" + p, "prop:" + p + "_u", "prop:" + p + "_u_i"}      # task 0536d: or its shown field
+        assert bool(drawn & set(out)) == more, (p, mode)
     assert (out.count("op:terrain_brush") == 8) == more and (out.count("op:terrain_brush") == 6) != more
     assert ("op:terrain_grow" in out) == more and ("op:terrain_remove" in out) == more
     mt.off = True
