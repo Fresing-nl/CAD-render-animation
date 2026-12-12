@@ -171,3 +171,16 @@ def test_obstacles_are_worked_out_once(monkeypatch):
     assert n[0] == 0, f"{n[0]} obstacles worked out again"
     assert len(again["obstacles"]) == len(first["obstacles"])
     assert took < 30.0, took
+
+
+def test_the_kept_points_go_at_a_load_undo_or_redo():
+    """Another project's mesh can have the same name and size: what was kept per mesh goes with ``lifting.forget``
+    (load_post, undo_post, redo_post) – and only then."""
+    from fresing_render.blender import lifting as BL
+    LP = _lp()
+    LP._SUPPORT["x"] = (3, np.zeros((3, 3)))
+    LP._OBST["y"] = np.zeros((3, 3))
+    LP.forget()
+    assert "x" in LP._SUPPORT and "y" in LP._OBST
+    BL.forget()
+    assert not LP._SUPPORT and not LP._OBST

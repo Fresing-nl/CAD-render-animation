@@ -889,6 +889,8 @@ def forget() -> None:
         lifting_zones.forget()
         from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
         lifting_wrap.forget()
+        from . import lifting_plan              # task 0661: the support points kept per mesh and per obstacle
+        lifting_plan.forget_meshes()
     except ImportError:
         pass
     _READ.clear()

@@ -758,3 +758,10 @@ def live_outlines(scene):
 
 def forget() -> None:
     _LIVE.update(pkey=None, parts=None, key=None, data=None, at=0.0)
+
+
+def forget_meshes() -> None:
+    """Task 0661: the points kept per mesh and per obstacle – at a load, undo or redo (``lifting.forget``): another
+    project's mesh may have the same name and size."""
+    _SUPPORT.clear()
+    _OBST.clear()
