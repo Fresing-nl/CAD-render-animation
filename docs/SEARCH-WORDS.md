@@ -95,3 +95,4 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |
 | imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt | #units |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |
+| hide a slider, hidden slider, show in the menu, shorter menu, stop button, stop chip, named stop, go to stop, diamond | #lead-motions |

@@ -4824,6 +4824,13 @@ drags: the whole function moves, live, in the right order. The joint box and pos
   open (drag it beside the model or onto a second screen); **Show every function** adds one step per lead motion, out
   and back, one after another – a film of every function in one click (with **Captions** on, each shows its name);
   **Edit lead motions…** opens the editor.
+- **Show in the menu**: the drop-down lists only the lead motions with this tick on (Edit lead motions…, under the
+  name); the line **"3 more not shown"** says how many are left out. Untick it for a lead motion that is only a part of
+  others – **Show every function** skips those too. A new lead motion is shown.
+- **◆** before a name: this lead motion is made of other lead motions. Those that are not in the menu still move with it.
+- **Stop chips**: a lead motion with named stops (Edit lead motions… > Stops) shows each as a small button under its
+  slider. One click plays the slider from where it is to that stop, at the lead motion's own pace – also in the Client
+  view. The chip of the stop the slider stands at is pressed; a long name is cut short, hover for the whole name.
 - A note next to a name, **"moved by Boom up"**: a joint of it was moved since by another lead motion (the last one
   moved wins) – or **"moved by hand"** in the joint box. Drag its slider and it takes over again.
 

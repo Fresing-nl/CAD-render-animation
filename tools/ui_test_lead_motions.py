@@ -202,6 +202,9 @@ def s_setup():
     tour.lead_set_up(sc, tour._animation(type("B", (), {"s": sc.fresing})(), tour.LEAD_ANIM))
     check("three lead motions", len(sc.fresing.lead_motions) == 3, str([m.name for m in sc.fresing.lead_motions]))
     sc.fresing.lead_motions["Boom up"].position = 0.0
+    core_lm = mod("core.lead_motions")                        # task 0572d: two stops, so the picture shows the chips
+    mod("blender.lead_motions").set_stops(sc.fresing.lead_motions["Boom up and out"],
+                                          [core_lm.Stop("Stowed", 0.0), core_lm.Stop("Working", 60.0)])
     sc.fresing.lead_motions["Boom up and out"].position = 60.0     # (the picture: a slider part way, "moved by …")
     redraw_all()
     return 1.5
