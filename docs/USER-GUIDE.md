@@ -9521,12 +9521,15 @@ your PC.
 ### The update window
 
 From the moment you press **Update now** until the new version is open, a small window **Fresing Render update**
-says where the update is – it stays on the screen while the app itself is closed:
+says where the update is – it stays on the screen while the app itself is closed. It has Fresing's look: a dark
+window with the Fr mark, a green bar and a **Close** button.
 
-1. **Downloading Fresing Render 0.2.… – 34 of 120 MB**, with a bar.
+1. **Downloading Fresing Render 0.2.… – 34 of 120 MB**, with a bar – the same number as the side panel's box, and the
+   same sentence: "Then Fresing Render saves your project, closes and opens again with the new version."
 2. **Saving your project …** (when you chose to save), then **Fresing Render closes to install …**.
 3. **Installing … (20 s)** – usually about a minute. Do not start Fresing Render meanwhile.
-4. **Starting Fresing Render … again**, then **Fresing Render … is open again** – the window closes by itself.
+4. **Starting Fresing Render … again**, then **Fresing Render … is open again** – the window closes by itself a
+   few seconds after the app is open (also when you started the app yourself).
 
 - **Close** hides the window; the update goes on all the same.
 - **When something fails** the window says what failed and that the old version still works (it opens again by
