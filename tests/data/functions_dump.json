@@ -6250,6 +6250,30 @@
 "short": "Lift outlines"
 },
 {
+"id": "lifting.ground_button",
+"title": "The lifting plan's drawing on the ground on and off from the 3D view's header (off by default; off = nothing of it worked out)",
+"family": "lifting",
+"panel": "FRESING_PT_lifting_zones",
+"fold": "",
+"button": "fresing.lifting_ground",
+"text": "",
+"prop": "",
+"guide": "lifting-ground-button",
+"tour": [
+"lifting_zones"
+],
+"pccheck": [],
+"lesson": "",
+"since": "0.2.493",
+"changed": "",
+"workspaces": [
+"lifting"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Ground drawing"
+},
+{
 "id": "lifting.make",
 "title": "Make a crane from numbers (type, start from a class, Make)",
 "family": "lifting",

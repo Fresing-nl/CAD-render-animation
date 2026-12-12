@@ -2589,7 +2589,7 @@
    "group": "Motion",
    "set": "lifting",
    "title": "Lifting: clearance and zones",
-   "see": "The same lift seen from above. On the ground: a red dashed outline – the exclusion zone round the crane's tail swing, its outriggers and the skid's path, 1 m wider; two rings round the slew axis – red where the chart still carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan > Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m each, the OSHA voltage table under them), the Mark as buttons and how many obstacles of each kind the lift has – and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to print.",
+   "see": "The same lift seen from above, the 3D view header's grid button pressed (it turns the drawing on the ground on and off; off in a new project). On the ground: a red dashed outline – the exclusion zone round the crane's tail swing, its outriggers and the skid's path, 1 m wider; two rings round the slew axis – red where the chart still carries the skid, amber within your 75 % limit; the four mats coloured by the pressure under them. 8 Lifting plan > Clearance & zones shows three distances needed – Power lines, Machines, Structures (3.05 m each, the OSHA voltage table under them), the Mark as buttons and how many obstacles of each kind the lift has – and the clearance now; the table of Lift path & checks has its row 'Clearance' naming the kind. The camera view (Numpad 0) shows the same marks. Plan sheet… opens the plan view, the range diagram and the checks to print.",
    "where": "8 Lifting plan > Clearance & zones",
    "since": "0.2.275",
    "changed": "0.2.369",
@@ -6620,7 +6620,7 @@
    }
   },
   "lifting": {
-   "fp": "be7f7821b32b8761",
+   "fp": "d0a40907cc89e601",
    "added": "0.2.156",
    "changed": "0.2.466",
    "models": [
@@ -6698,7 +6698,7 @@
      "changed": ""
     },
     "lifting_zones": {
-     "fp": "fbb79b4816c285b7",
+     "fp": "2fc56f9a65570035",
      "since": "0.2.275",
      "changed": "0.2.369"
     },
