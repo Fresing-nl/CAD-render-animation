@@ -2236,7 +2236,7 @@
   {
    "id": "web3d.units",
    "title": "Web 3D model: the page in the project's Units for outputs",
-   "since": "0.2.494",
+   "since": "0.2.509",
    "modes": [
     "full"
    ],

@@ -80,7 +80,7 @@ def web3d_export(ctx):
             f"importer; {_player_check(out['html'], ctx)}")
 
 
-@line("web3d.units", "Web 3D model: the page in the project's Units for outputs", "0.2.494",
+@line("web3d.units", "Web 3D model: the page in the project's Units for outputs", "0.2.509",
       what="Task 0536i: the test mill with a label holding live numbers ({load} t, {radius} m), its Units for outputs "
            "set to Imperial: the page carries the choice (feet, inches, pounds) for its measure tool and unit button, "
            "the label's card reads its numbers in pounds and feet, and the model in the page is the same as in "

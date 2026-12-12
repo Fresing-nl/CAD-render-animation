@@ -5,6 +5,15 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.509 – 12 Dec 2026 – The 3D page and video labels in your output units (task 0536i)
+
+- **The web 3D page speaks your output units.** The measure tool, the part cards' sizes and a slice's move field show
+  the units picked in Settings > Units for outputs (for example inches and feet, or a decimal comma). A new unit button
+  in the measure tool switches the page between **as exported**, **Metric** and **Imperial** while you look.
+- **Labels follow "Units for outputs" too** – in videos, stills and the page's Film: a live value such as the load or
+  the radius shows in tonnes or pounds, metres or feet, as picked. The data in the files stays in metres.
+- **The Web 3D model export window** shows which units the page will use, with a link to change them.
+
 ## 0.2.508 – 12 Dec 2026 – A crane moves smoothly; its drawing on the ground has a button (task 0660)
 
 - **Moving a crane is smooth again.** With the lifting plan's drawing on the ground on, every slew or boom step waited
