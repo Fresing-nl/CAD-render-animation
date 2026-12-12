@@ -291,6 +291,46 @@ def lifting_gear_window(ctx):
            f"{(put.get('rating') or 0) / 1000.0:.2f} t; a drop at {n} nodes {min(ms):.0f} ms"
 
 
+@line("lifting.wrap", "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook", "0.2.500",
+      what="Task 0604f: the invented pipe of test_wrap.step (Ø610 × 6 m, 1.15 t) as a load; the Lifting gear window's "
+           "steps without the window – the card '2 slings round a part' with 5 m slings, each sling's spot clicked on "
+           "the pipe from above (a ray, as the window's click), Put on the load – then hung on the AT-40's hook: two "
+           "chokes of about 120°, each 2 t sling rated 1.60 t in its choke, the pipe level, the C4 row not red, Rigging's "
+           "row per sling; a small picture of the pipe on its slings (processor, draft)", order=245)
+def lifting_wrap(ctx):
+    import bpy
+
+    from ...blender import cameras, lifting, lifting_rig
+    from ...blender.tour_sets import lifting_wrap as TW
+    from ..checks import _cpu_still, _small_output
+    scene = ctx.fresh(os.path.join(DATA, "test_wrap.step"))
+    c = lifting.place(bpy.context, os.path.join(DATA, "lifting", TW.WRAP_CRANE), (*TW.WRAP_CRANE_AT, 0.0), math.pi)
+    lifting.apply_pose(scene, c, "Set up")
+    lifting._update()
+    t0 = time.time()
+    ld, put = TW.set_up_example(scene, c, hang=False)
+    t_put = time.time() - t0
+    _check(not put.blocked, "Put on the load was stopped by a red check")
+    _check(len(put.objects) == 2, f"{len(put.objects)} slings drawn by Put on the load: 2 expected")
+    _check(put.rating.rating > 0, "Put on the load gave no rating")
+    t1 = time.time()
+    p = lifting.above_load(scene, ld, rigging=True, crane=c)
+    _check(p is not None, "the AT-40 does not reach above the pipe")
+    a = lifting.hook_to(scene, c, p, ld)
+    _check(a.ok, f"Hook to here: {a.reason}")
+    lifting_rig.hang(scene, c, ld)
+    lifting._update()
+    t_hang = time.time() - t1
+    msg = TW._check_lifting_wrap(scene)
+    _small_output(scene.fresing)
+    cam = cameras.add_camera(scene, "ISO_LEFT", 35.0, "PC check wrap", points=TW._wrap_points(scene))
+    scene.camera = cam
+    _cpu_still(ctx, scene, "lifting_wrap", "A pipe on two slings round it, on the AT-40's hook (processor, draft)")
+    ctx.metric("card to Put on (2 clicks)", round(t_put, 2), "s")
+    ctx.metric("hook + hang with 2 slings", round(t_hang, 2), "s")
+    return msg
+
+
 @line("lifting.gear_fold", "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold", "0.2.450",
       what="The pump skid of test_loads.step as a load on the card '4 legs' (task 0548): the canvas draws one leg with "
            "\"× 4\", a swivel added to the drawn leg's shackle goes to all four legs in one change, the badge unfolds "

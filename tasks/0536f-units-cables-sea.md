@@ -1,6 +1,6 @@
 # 0536f – Units 4b: cables, sea and weather texts in your units
 
-**Who:** worker · **Status:** open – can start (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
+**Who:** worker (`claude/amazing-meitner-ucoy5q`) · **Status:** running (0536a 0.2.383, 0536b 0.2.480; 0531, 0532c, 0554, 0405, 0403 merged) ·
 **Branch:** `task/0536f-units-cables-sea`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Sonnet · effort Medium
 **Area:** one-line text changes (a number + its unit → `core.units.show(...)` / 0536h's `core/units_text.py`) in the

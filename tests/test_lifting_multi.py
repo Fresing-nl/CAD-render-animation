@@ -753,7 +753,7 @@ def test_a_crane_that_meets_its_slew_stop_is_said_in_words():
                           MM.Pose("Right", MM.shift(0, -1.0, 2.0), 40)])
     text = str(e.value)
     assert text.startswith("In “Right” at ") and "East would have to slew through its stop" in text
-    assert "from -180° to 180°" in text and "its heading" in text
+    assert "from −180° to 180°" in text and "its heading" in text
     assert lift.plan is None and lift.machines == {"West": {}, "East": {}}        # the lift stays as it was
     # turned to face the load, the same lift is proposed
     faced = pair(east_heading=180.0)

@@ -12,6 +12,7 @@ from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, IntPrope
 from mathutils import Vector
 
 from ..core import lifting as core
+from ..core import units_text as ut
 from . import build, lifting, logic
 
 
@@ -729,8 +730,8 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
             self.report({"WARNING"}, "The load has no parts")
             return {"CANCELLED"}
         h, how = lifting_rig.rigging_height(scene, lifting.active_crane(scene), ld)
-        extra = (f"Rigging {h:.2f} m + clearance {ld.clearance:.2f} m over the load's top ({how})." if ld.points
-                 else f"Clearance {ld.clearance:.2f} m over the load's top – {how}.")
+        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})." if ld.points
+                 else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
         return _hook(self, context, tuple(p), "hook", extra)
 
 

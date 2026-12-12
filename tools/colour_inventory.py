@@ -187,6 +187,8 @@ PLACES = {
         "Theme-driven. Its width / region tricks are not colour."),
     B + "first_setup.py": row("First-start steps; ui.wrap(alert=True) for problems (l.642-806)", "on the side panel", "no", FINE,
         "Theme-driven text and alert. Mentions 'theme' only as a Blender choice it writes (blender_choices)."),
+    B + "floor_looks.py": row("The workshop floors' wear map (task 0621e): a picture of numbers – traffic, dust, stains",
+                              "n/a", "no", OUT_, "Render content: data read by a material, never shown."),
     B + "surroundings.py": row("Surroundings meshes and procedural materials (3 hex strings)", "n/a", "no", OUT_, "Render content."),
     B + "flex.py": row("Hose/cable looks (one hex string)", "n/a", "no", OUT_, "Render content (model colour)."),
     B + "demo.py": row("Demo project maker (a hex string / colour constant)", "n/a", "no", OUT_, "Model/render content."),
@@ -247,6 +249,11 @@ PLACES = {
         "Task 0549a P3: asks ui_colours (Dark unchanged). Was: AMBER / RED text on a light node body needs ui_colours.meaning(); the two dark tip boxes: palette().box(...)."),
     B + "gear_pictures.py": row("Gear icons and node pictures drawn off screen (read_color l.313, icon_pixels_float l.489)",
         "icon/picture", "no", OUT_, "Pictures of content with a dark rim."),
+    B + "item_window.py": row("Item windows' picture made in memory (icon_pixels_float, task 0579b2): BACK grey round the "
+        "item in the square picture", "icon/picture", "no", OUT_, "A picture of content (what a screen shows) with a dark rim."),
+    B + "ui_screens_window.py": row("Screens window: the picture of a screen (OFF_GLASS = a dark screen, icon_pixels_float "
+        "via item_window); a lost screen's line uses the theme's alert", "icon/picture", "no", OUT_,
+        "A picture of content: what the screen shows, never the theme."),
     B + "gear_window.py": row("Load window overlay: hover magenta / red with hover.DARK under-line, blue point discs with a DARK ring + "
         "white digits, the mouse-words box DARK (l.1080-1145)", "on the 3D view", "no", FINE,
         "Every colour has its own dark ring or box."),
@@ -303,6 +310,8 @@ PLACES = {
         "the terrain (RGBA picture)", "icon/picture", "no", OUT_, "Content: a picture of the ground."),
     B + "screens.py": row("Screens: a video's frames as picture pixels, the screen materials' Solid-view colours",
         "icon/picture", "no", OUT_, "Content and render looks."),
+    B + "ops_screen_video.py": row("Screens on the web 3D page: the first frame's still as a picture for the bake, the "
+        "dark glass of a screen that is off", "icon/picture", "no", OUT_, "Web 3D page (content)."),
     B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
         "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
 }
@@ -312,7 +321,7 @@ ALERT_ONLY = [B + n for n in (
     "assets_install form_window gpu_choice keys ops_locations ops_material_picker ops_rule_sets prefs project_name setup_crane "
     "ui_assets ui_callouts ui_clash ui_coolant ui_decals ui_flex ui_gcode ui_house ui_lead_motions ui_lesson ui_lifting_make "
     "ui_locations ui_machining ui_material_picker ui_measure ui_motion ui_paths ui_people ui_spool ui_tracks ui_video "
-    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear").split()]
+    "ui_waycover ui_welds updates ui_lifting_multi ui_maker_workshop ui_own_gear ui_screens").split()]
 ALERT_ONLY = [p if p.endswith(".py") else p + ".py" for p in ALERT_ONLY]
 GROUPS = {
     "alert-only files (layout.alert / alert=True)": (ALERT_ONLY, row(

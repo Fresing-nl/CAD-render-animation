@@ -1542,10 +1542,13 @@ def heavy_welds(ctx):
 @line("heavy.maker_workshop", "Big machine: a workshop round it, a corner moved and a room changed", "0.2.486", (H,),
       requires=("heavy.import",), expected=60,
       what="The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with "
-           "lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, "
-           "each five times, every change rebuilding only the workshop's parts it touches",
+           "lamps) built round the 3,000-part machine; a sectional door and a personnel door added (task 0622d: every "
+           "door opens, each a small model with a joint); then a corner of the hall moved and a room's eaves changed, "
+           "each five times, every change rebuilding only the workshop's parts and doors it touches, and the sectional "
+           "door's Open dragged five steps",
       shows="How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the "
-            "4-core test machine): the aim is well under half a second, so dragging a corner feels live",
+            "4-core test machine; with three doors that open about 0.4 s, a door added about 1.6 s, a step of a door's "
+            "Open about 0.08 s): the aim is well under half a second, so dragging a corner or a door feels live",
       not_shown="The drag in the window itself (above 5,000 objects only outlines are drawn while the mouse moves and "
                 "the walls are made once at the release), your own floor plans")
 def heavy_maker_workshop(ctx):
@@ -1557,11 +1560,22 @@ def heavy_maker_workshop(ctx):
     M.set_up_test(scene, ctx.work)
     ctx.metric("workshop made", time.perf_counter() - t0, "s")
     M.check_test(scene)
+    from ..blender import joints, maker_doors as MD
+    wid = M.get(scene).openings[0].wall                  # task 0622d: two more doors that open in the door's wall
+    t0 = time.perf_counter()
+    sec = M.add_opening(scene, wid, 20.0, "sectional", width=4.0, height=4.2)
+    bpy.context.view_layer.update()
+    added = time.perf_counter() - t0
+    per = M.add_opening(scene, wid, 30.0, "door", width=1.0, height=2.1)
+    n_doors = len(MD.doors(scene))
+    if n_doors != 3:
+        raise RuntimeError(f"{n_doors} doors that open in the hall, not 3 (its roller door + the two added)")
     ws = M.get(scene)
     nid = sorted(ws.nodes)[0]
     x, y = ws.nodes[nid]
     rid = ws.rooms[0].id
-    moves, rooms = [], []
+    moves, rooms, steps = [], [], []
+    j = MD.joint(scene, sec)
     for k in range(5):
         t0 = time.perf_counter()
         M.move_corner(scene, nid, x + 0.2 * (k + 1), y)
@@ -1571,13 +1585,25 @@ def heavy_maker_workshop(ctx):
         M.set_room(scene, rid, eaves=M.TEST_EAVES + 0.1 * (k + 1))
         bpy.context.view_layer.update()
         rooms.append(time.perf_counter() - t0)
+        t0 = time.perf_counter()
+        joints.set_value(j, 0.8 * (k + 1))
+        bpy.context.view_layer.update()
+        steps.append(time.perf_counter() - t0)
     M.move_corner(scene, nid, x, y)
     M.set_room(scene, rid, eaves=M.TEST_EAVES)
+    got = MD.check_places(scene)
+    if got["worst"] > 1e-3:
+        raise RuntimeError(f"a door part stands {got['worst'] * 1000:.1f} mm from where its joint puts it")
+    M.remove_opening(scene, per)
+    M.remove_opening(scene, sec)
     M.check_test(scene)
     n = len(scene.objects)
     M.remove(scene)                              # the lines after this one see the machine as it was
     ctx.metric("objects in the project", n, "")
     ctx.metric("corner move (slowest of 5)", max(moves), "s")
     ctx.metric("room's eaves (slowest of 5)", max(rooms), "s")
+    ctx.metric("door added", added, "s")
+    ctx.metric("door's Open step (slowest of 5)", max(steps), "s")
     _memory(ctx)
-    return (f"{n} objects: a corner moved in {max(moves):.2f} s, a room's eaves in {max(rooms):.2f} s (slowest of 5)")
+    return (f"{n} objects, 3 doors that open: a corner moved in {max(moves):.2f} s, a room's eaves in {max(rooms):.2f} s, "
+            f"a door's Open step in {max(steps):.3f} s (slowest of 5); a door added in {added:.2f} s")
