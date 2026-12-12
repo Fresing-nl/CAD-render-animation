@@ -1,6 +1,6 @@
 # 0608 – The importer keeps each round face's own radius
 
-**Who:** worker · **Status:** open – can start (0605 merged 0.2.455) · **Branch:** `task/0608-round-face-radius`
+**Who:** worker · **Status:** done – 0.2.510 (13 Dec 2026) · **Branch:** `task/0608-round-face-radius`
 **Started by:** lead, 12 Dec 2026 17:2x (0505 open point; owner 10 Dec: "soon after") · **Model:** Opus · effort Medium
 **Area:** `importer/step_reader.py` (`_Axes`, `CACHE_VERSION`), `importer/mesh_reader.py` (what it hands on, ~line
 1306 `meta["axes"]`), the readers of the axes **only where they assume one radius per line** (found in step 1), tests,
@@ -52,12 +52,12 @@ bore without measuring the mesh again.
 
 ## Done when
 
-- [ ] each round face's own radius reaches the readers; hover and gear window show it; joints / paths unchanged
-- [ ] findings table in the report (readers, A or B and why); import time and cache size measured before / after
-- [ ] tests (test models above, the 29 readers still import and read); `CACHE_VERSION` raised; old cache re-read
-- [ ] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** (hover
+- [x] each round face's own radius reaches the readers; hover and gear window show it; joints / paths unchanged
+- [x] findings table in the report (readers, A or B and why); import time and cache size measured before / after
+- [x] tests (test models above, the 29 readers still import and read); `CACHE_VERSION` raised; old cache re-read
+- [x] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** (hover
       over a padeye hole of an imported model → its real Ø)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 ## Not in this task
 
@@ -130,7 +130,13 @@ outer Ø" and now expects the inner wall's own Ø3000. Import, web machine (4 co
 | Stress topside (11,228 parts) | 53.8 / 52.9 s | 54.2 / 54.3 s (+1.7 %) | 42.32 → 42.39 MB (+0.17 %) |
 | 0465's ship, 100k (98,933 placed / 7,628 unique) | 145.8 s | 146.5 s (+0.5 %) | 117.04 → 117.24 MB (+0.17 %) |
 
-Peak memory of the reader the same (1.74 / 3.00 GB). GitHub runs: see below.
+Peak memory of the reader the same (1.74 / 3.00 GB).
+
+**GitHub runs (4):** `[full run]` 1 red – two tests pinned `CACHE_VERSION == 10`; `[full run]` 2 red – a third test
+wrote `"version": 10` into a cache to make it old (my miss: not run locally); `[full run]` 3 green (run 49012155690);
+catch-up after the claim (0.2.510, run 49040848961) red only in `test_lifting_ground_0660.py::test_thinning_is_quick`
+(a timing limit missed by 5 ms, task 0660's, not this change) – that one job re-run, green. ~2 h in the merge queue.
+Subagents: none.
 
 **Open points / follow-up tasks:** the joint picker's text ("round face Ø…") now names the face's own size too. The
 tool STEP (`tools.combine_cache`) and the meshes the app makes (own gear, lifting rig, material pictures) carry no
