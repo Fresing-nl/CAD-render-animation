@@ -303,6 +303,8 @@ PLACES = {
         "the terrain (RGBA picture)", "icon/picture", "no", OUT_, "Content: a picture of the ground."),
     B + "screens.py": row("Screens: a video's frames as picture pixels, the screen materials' Solid-view colours",
         "icon/picture", "no", OUT_, "Content and render looks."),
+    B + "ops_screen_video.py": row("Screens on the web 3D page: the first frame's still as a picture for the bake, the "
+        "dark glass of a screen that is off", "icon/picture", "no", OUT_, "Web 3D page (content)."),
     B + "ui_maker_outdoor.py": row("Outdoor tab: a ground kind's swatch as a button icon (its own colour) + alert",
         "icon/picture", "no", FINE, "The swatch is the ground kind's own colour (content); the rest is the theme."),
 }
