@@ -88,12 +88,13 @@ def stamped(scene=None) -> list:
 def items(scene, target: str) -> list:
     """The items the rules look at for ``target``: stamped datablocks the copy or the page holds, and linked files."""
     found = stamped(scene)
+    from . import ops_screen_video                   # task 0579b3: the screens' videos kept beside the project (first:
+    out = ops_screen_video.travel_items(scene, target)   # an export's message shows the first info lines)
     users_of = {}
     if target != "project":
         imgs = {idb for attr, _k, idb, _s in found if attr == "images"}
         if imgs:
             users_of = bpy.data.user_map(subset=imgs)
-    out = []
     for attr, kind, idb, st in found:
         if target != "project" and not _shown_on_page(scene, attr, idb, users_of):
             continue
