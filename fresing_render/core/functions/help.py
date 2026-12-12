@@ -170,7 +170,7 @@ fn(id="help.windows", order=2900, common=True, task_ws=('essentials', 'sales', '
 fn(id="settings.look", order=2905, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Look", title="Look: Dark, Fresing Light (light grey panels, black "
    "text) or Follow Windows (light or dark as Windows' own apps, looked at every 10 seconds); kept for you, never in a "
    "project", family="help", panel="TOPBAR_MT_fresing", button="fresing.look_use", guide="look", tour=("look",),
-   pccheck=("look.modes",), since="0.2.494")                                     # task 0549b
+   pccheck=("look.modes",), since="0.2.492")                                     # task 0549b
 fn(id="settings.colours", order=2910, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Colours", title="Colours: the app colour – Fresing Green, Blue, Violet, Blender blue "
    "or your own – for the picked rows, ticks, blue buttons and Make's icons, and the highlight colour of what the app "
    "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",

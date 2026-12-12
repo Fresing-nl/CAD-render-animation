@@ -2401,7 +2401,7 @@ def settings_colours(ctx):
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
 
 
-@line("look.modes", "Look: Dark, Fresing Light and back", "0.2.494",
+@line("look.modes", "Look: Dark, Fresing Light and back", "0.2.492",
       what="Settings > Look: the app switched from Dark to Fresing Light and back – the side panel's ground and text "
            "read back from Blender's theme (#C4C4C4 with black text in Fresing Light), the text's contrast at least "
            "4.5 : 1 in both, the app colour still on its buttons, the switch's time; it always ends on the look you "

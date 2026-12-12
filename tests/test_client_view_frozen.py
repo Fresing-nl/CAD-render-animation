@@ -45,7 +45,7 @@ FROZEN_ALLOWED = [
     "fresing.import_row_pick", "fresing.import_settings", "fresing.import_step", "fresing.instructions", "fresing.key_last_render",
     "fresing.key_render", "fresing.lead_back_to_start", "fresing.lead_keep_open", "fresing.lead_play",
     "fresing.lead_test", "fresing.left_fold", "fresing.lesson_mode", "fresing.lesson_more", "fresing.lesson_stop",
-    "fresing.light_look", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
+    "fresing.light_look", "fresing.look_use", "fresing.open_app_folder", "fresing.open_app_layout", "fresing.open_file",
     "fresing.open_folder", "fresing.open_read_only", "fresing.output_time_test", "fresing.part_show_clear",
     "fresing.part_zoom", "fresing.parts_list", "fresing.pc_check", "fresing.pc_check_cancel", "fresing.pick_crumb", "fresing.pick_hdri", "fresing.pick_step",
     "fresing.preview", "fresing.queue_add", "fresing.queue_end_cancel", "fresing.queue_later", "fresing.queue_log",
@@ -135,7 +135,7 @@ def test_frozen_lists_have_no_repeats():
     for name, lst in (("ALLOWED", FROZEN_ALLOWED), ("WINDOWS", FROZEN_WINDOWS), ("POPUPS", FROZEN_POPUPS)):
         assert len(lst) == len(set(lst)), name
         assert lst == sorted(lst), name
-    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (114, 49, 25)          # task 0658: + find_in_go, find_in_all (a window)
+    assert (len(FROZEN_ALLOWED), len(FROZEN_WINDOWS), len(FROZEN_POPUPS)) == (115, 49, 25)          # task 0658: + find_in_go, find_in_all (a window); task 0549b: + look_use
     assert not set(FROZEN_WINDOWS) & set(FROZEN_POPUPS)
 
 

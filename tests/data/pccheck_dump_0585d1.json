@@ -4132,7 +4132,7 @@
   {
    "id": "look.modes",
    "title": "Look: Dark, Fresing Light and back",
-   "since": "0.2.494",
+   "since": "0.2.492",
    "modes": [
     "full"
    ],

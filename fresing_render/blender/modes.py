@@ -251,6 +251,7 @@ class FRESING_OT_look_use(bpy.types.Operator):
     bl_idname = "fresing.look_use"
     bl_label = "Use this look"
     bl_options = {"INTERNAL"}
+    fr_client_view = "only the user's own look changes (theme + settings file); nothing in the project (task 0549b)"
 
     key: bpy.props.EnumProperty(items=[(k, t, d) for k, t, d in M.CHOICES], options={"HIDDEN"})
 

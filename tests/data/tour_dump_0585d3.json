@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.494"
+   "changed": "0.2.492"
   },
   {
    "id": "looks",
@@ -4496,7 +4496,7 @@
    "title": "Look: Dark and Fresing Light",
    "see": "Fresing > Look shows three choices with a dot on the one in use. Click Fresing Light: the panels turn light grey with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on top of Fresing Settings > Look.",
    "where": "Fresing menu > Look; Fresing menu > Settings… > Look",
-   "since": "0.2.494",
+   "since": "0.2.492",
    "changed": "",
    "shot": "Tour view",
    "animation": "",
@@ -4808,7 +4808,7 @@
   "crane": {
    "fp": "6f6081a4f2642001",
    "added": "0.2.47",
-   "changed": "0.2.494",
+   "changed": "0.2.492",
    "models": [
     "test_crane_a.step"
    ],
@@ -5174,7 +5174,7 @@
     },
     "look": {
      "fp": "f6636fd86acdfb26",
-     "since": "0.2.494",
+     "since": "0.2.492",
      "changed": ""
     },
     "side_look": {
