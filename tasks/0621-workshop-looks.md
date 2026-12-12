@@ -218,7 +218,7 @@ As 0621b, cameras `roof`, `in`, `out`.
 
 ## 0621d – Workshop looks P3: doors, windows, columns, lamps
 
-**Who:** worker · **Status:** waits – after 0621a · **Branch:** `task/0621d-opening-looks` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/workshop-looks-0621d-xoehpy` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_openings.py` only (+ `tests/test_maker_looks_openings.py`).
 
 ### Goal
