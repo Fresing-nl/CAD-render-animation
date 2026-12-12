@@ -264,3 +264,17 @@ def test_the_helper_texture_is_not_saved_with_the_project(tmp_path):
     bpy.ops.wm.open_mainfile(filepath=path)
     assert bpy.data.textures.get(W.HELPER) is None
     assert len(bpy.data.images) == n_images                    # nothing of the picture's stays in the project
+
+
+def test_a_turned_screen_has_a_portrait_picture():
+    sc = fresh()
+    _p, a, _b = two_screens(sc)
+    a.turned = True                                         # a portrait screen; the video stays upright on it
+    x0, y0, x1, y1 = a.rect
+    assert (y1 - y0) > (x1 - x0)
+    row = next(r for r in item_window.rows(sc, PAGE) if r.key == a.key)
+    img = W.picture(sc, row, 1, 256)
+    screen = np.argwhere(np.abs(img[..., :3] - np.array(item_window.BACK[:3])).max(axis=2) > 1e-4)   # not the rim
+    h = int(np.ptp(screen[:, 0])) + 1 if len(screen) else 0
+    w = int(np.ptp(screen[:, 1])) + 1 if len(screen) else 0
+    assert h == 256 and w < 200                            # the screen stands: full height, narrower than square
