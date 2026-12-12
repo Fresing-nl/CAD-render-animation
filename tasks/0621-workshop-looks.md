@@ -470,7 +470,7 @@ clean – the stains sit near the walls and columns, out of the middle of the ha
 machine stands (the map has no "machine" – drips round a machine's feet would sell it); the epoxy's worn edge is
 convincing, its unworn part a little too even.
 
-**Runs:** see the last line (filled in at the merge).
+**Runs:** 3 on GitHub, plus lane runs while building. 1st `[full run]` (c81e7341) red: `test_colour_inventory` (my change – the wear map's picture needed a row in `tools/colour_inventory.py`) and `test_lifting_path_app`'s timing on a slow runner (red in 0621a's run too). 2nd `[full run]` (b3a8dfc6) green. Catch-up after the claim (6b81c726, mode full – main brought shared files): one piece red outside the change, `test_lead_bars::test_add_and_its_refusals_word_for_word` (16/16 locally on the merged code) – re-run of that job → green. Then a merge of main's queue-only commits and the fast-forward (329022bc).
 
 **Subagents:** none.
 
