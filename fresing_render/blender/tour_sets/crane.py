@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.471", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.469", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1189,7 +1189,7 @@ stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "one's own pace. Open Lead motions on the top bar > Edit lead motions… and pick 'Set up': its two bars are in the "
      "strip at the bottom of the window, end to end. Drag a bar or its ends, drag the ruler – the crane follows; the "
      "line under the buttons says 'No warnings'.", where="Top bar > Lead motions > Edit lead motions…",
-     since="0.2.471", check=_check_lead_bars, order=465)
+     since="0.2.469", check=_check_lead_bars, order=465)
 
 stop("explode", MOTION, HUB_SET, "Exploded view",
      "A scene saved with the crane's subassemblies pulled apart outwards (the older Explode: moves of a pose); "

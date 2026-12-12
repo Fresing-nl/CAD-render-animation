@@ -1817,7 +1817,7 @@ def motion_hover(ctx):
     return f"{spots} spots right ({', '.join(sorted(kinds))}); {statistics.median(times):.2f} ms per mouse move"
 
 
-@line("motion.lead_bars", "Lead motions: bars on the slider", "0.2.471",
+@line("motion.lead_bars", "Lead motions: bars on the slider", "0.2.469",
       what="A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own "
            "pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip "
            "moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the "

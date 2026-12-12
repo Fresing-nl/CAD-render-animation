@@ -8,7 +8,7 @@
    ],
    "build": "build_crane",
    "added": "0.2.47",
-   "changed": "0.2.471"
+   "changed": "0.2.469"
   },
   {
    "id": "looks",
@@ -1676,7 +1676,7 @@
    "title": "Lead motions: bars on the slider",
    "see": "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each one's own pace. Open Lead motions on the top bar > Edit lead motions… and pick 'Set up': its two bars are in the strip at the bottom of the window, end to end. Drag a bar or its ends, drag the ruler – the crane follows; the line under the buttons says 'No warnings'.",
    "where": "Top bar > Lead motions > Edit lead motions…",
-   "since": "0.2.471",
+   "since": "0.2.469",
    "changed": "",
    "shot": "",
    "animation": "",
@@ -4567,7 +4567,7 @@
   "crane": {
    "fp": "29bb90e31a0d62fa",
    "added": "0.2.47",
-   "changed": "0.2.471",
+   "changed": "0.2.469",
    "models": [
     "test_crane_a.step"
    ],
@@ -4726,7 +4726,7 @@
     },
     "lead_bars": {
      "fp": "016148a3a31efcd8",
-     "since": "0.2.471",
+     "since": "0.2.469",
      "changed": ""
     },
     "explode": {
