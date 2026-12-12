@@ -16,11 +16,13 @@ from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status,
                  steps, where, wrap)
 
 ICON = "CURVE_PATH"
-KIND_ICONS = {"SHEAVE": "MESH_TORUS", "ROLLER": "MESH_CYLINDER", "CHUTE": "SPHERECURVE", "BEND": "MOD_CURVE"}
+KIND_ICONS = {"SHEAVE": "MESH_TORUS", "ROLLER": "MESH_CYLINDER", "CHUTE": "SPHERECURVE", "BEND": "MOD_CURVE",
+              "GRIP": "AUTOMERGE_ON"}
 KIND_SAYS = {"SHEAVE": "Sheave: the cable bends round it and turns it",
              "ROLLER": "Roller: the cable turns it, but does not bend round it",
              "CHUTE": "Chute: the cable bends round it and slides over it",
-             "BEND": "Bend: the cable bends here as it was drawn, no part carries it"}
+             "BEND": "Bend: the cable bends here as it was drawn, no part carries it",
+             "GRIP": "Grip: a tensioner whose pads hold the cable straight between its two tracks"}
 PASS_ICONS = {"over": "TRIA_UP", "under": "TRIA_DOWN", "beside": "TRIA_RIGHT", "round": "FILE_REFRESH", "": "BLANK1"}
 PASS_SAYS = {"over": "the cable runs over it", "under": "the cable runs under it",
              "beside": "the cable runs past its side", "round": "the cable goes more than half round it"}
@@ -282,6 +284,48 @@ def _end_row(layout, context, cb, end: str) -> None:
     _let_go_row(layout, context, cb, key, "The start" if end == "A" else "The end")
 
 
+def grip_lines(scene, cb, ct) -> dict:
+    """The words of a GRIP row (plain data, tested): its tracks, which one closes, the pads' gap now, the tension."""
+    from . import grips
+    keys = grips.track_keys(ct)
+    names = []
+    for k in keys:
+        tr = grips._track(scene, k)
+        names.append(tr.name if tr is not None else "(gone)")
+    if len(keys) == 2 and ct.closes in keys:
+        closes = names[keys.index(ct.closes)]
+    else:
+        closes = "both"
+    gap_mm = 1000.0 * (float(ct.gap_cad) - float(cb.diameter))
+    pads = (f"Pads closed {gap_mm:.0f} mm on the Ø {1000.0 * float(cb.diameter):.0f} mm cable"
+            if ct.gap_cad > 0.0 else "Pads: gap not read from the CAD")
+    held = ""
+    why = "Tension: only for a cable into the sea"
+    for name, a, b, h in grips.tensions(scene, cb):
+        if name == ct.name:
+            held = f"Holds {h:.1f} kN: {a:.1f} kN on the sea side, {b:.1f} kN after it"
+    if not ct.grips and cb.b_kind == "SEA":
+        why = "Tension: this grip does not grip the cable"
+    return {"tracks": " and ".join(names) if names else "no tracks", "closes": closes, "pads": pads,
+            "tension": held or why, "has_tension": bool(held), "both": closes == "both"}
+
+
+def _grip_details(box, context, cb, ct) -> None:
+    """A GRIP's lines: always the same rows (the panel stays still)."""
+    d = grip_lines(context.scene, cb, ct)
+    col = box.column(align=True)
+    col.label(text=f"Tracks: {d['tracks']}")
+    col.label(text=d["pads"])
+    row = box.row(align=True)
+    row.label(text=f"Closes: {d['closes']}")
+    row.operator("fresing.cable_grip_closes", text="Switch side", icon="ARROW_LEFTRIGHT")
+    box.prop(ct, "grips", text="Grips the cable")
+    sub = box.row()
+    sub.enabled = d["has_tension"]
+    sub.label(text=d["tension"], icon="BLANK1")
+    box.prop(cb, "back_tension", text="Back tension")
+
+
 def _contact_details(layout, context, cb, index: int) -> None:
     """The chosen contact, under the list: what it is, its numbers, its note."""
     scene = context.scene
@@ -290,6 +334,11 @@ def _contact_details(layout, context, cb, index: int) -> None:
     box.label(text=ct.name, icon=KIND_ICONS.get(ct.kind, "DOT"))
     where = PASS_SAYS.get(pass_word(scene, cb, index), "")
     wrap(box, context, KIND_SAYS.get(ct.kind, ct.kind) + (f"; {where}" if where else ""), inset=12)
+    if ct.kind == "GRIP":
+        _grip_details(box, context, cb, ct)
+        if ct.note:
+            wrap(box, context, ct.note[:1].upper() + ct.note[1:], icon="INFO", inset=12)
+        return
     col = box.column(align=True)
     col.label(text=f"{diameter_text(cb, ct)} mm at the cable's middle")
     if ct.kind in paths.SHAPING:
@@ -382,6 +431,8 @@ def _sea_fold(layout, context, cb) -> None:
                 lines.append(f"Weight in water {U.show('weight', n['weight'], 0)} (from the Ø)")
             if cb.sea_depth <= 0.0:
                 lines.append(f"Water depth {U.show('depth', n['depth'])} (from the sea)")
+            if n.get("current"):                # task 0403: the ocean type's current (Custom has none)
+                lines.append(n["current"])
             for k, line in enumerate(lines):
                 wrap(box, context, line, icon="MOD_OCEAN" if k == 0 else "BLANK1", inset=24)
             _bend_box(body, context, cb, paths_sea.bends(scene, cb, n))

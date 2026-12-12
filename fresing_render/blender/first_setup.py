@@ -629,6 +629,13 @@ def draw_work(layout, context, v) -> None:
     from . import blender_switch                           # task 0647: the switch at the top right, off by default
     layout.prop(context.window_manager, blender_switch.SETTING, text="I already know Blender")
     ui.gap(layout)
+    from . import units_choice                             # task 0536b (Q2): a new user in the US starts right
+    row = layout.row(align=True)
+    row.label(text="Units:", icon="DRIVER_DISTANCE")
+    now = units_choice.store().label()
+    for name in core.UNIT_CHOICES:
+        row.operator("fresing.units_use", text=name, depress=now == name).name = name
+    ui.gap(layout)
     from . import workspaces
     box = layout.box()
     box.label(text=f"New projects start in: {workspaces.default_name()}", icon="WORKSPACE")

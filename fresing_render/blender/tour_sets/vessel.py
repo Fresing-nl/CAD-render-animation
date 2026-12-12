@@ -15,7 +15,7 @@ from ..tour import (  # noqa: F401
 VESSEL_PROPS = ("PERSON", "IBC")          # beside the 8 m test crane on the deck
 
 
-@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.370", order=470)
+@tour_set("vessel", "Vessel motion", "test_crane_a.step", added="0.2.65", changed="0.2.479", order=470)
 def build_vessel(b: Build):
     from mathutils import Vector
 
@@ -82,12 +82,52 @@ def _check_vessel(scene):
     return vessel_motion.words(scene) + "; a person and an IBC tank ride on the deck"
 
 
+def _custom_sea(scene):
+    """The stop shows the older sea (Calm, beam sea): an ocean type picked at the next stop is put back (task 0403)."""
+    from .. import sea_settings
+    if scene.fresing.sea.type != "CUSTOM":
+        sea_settings.apply_type(scene, "CUSTOM")
+
+
 stop("vessel", LOOK, "vessel", "Vessel motion at sea",
      "The crane stands on the vessel deck in a calm beam sea, a person and an IBC tank beside it for scale: "
      "deck, containers, the person and the crane roll gently (about ±1.5°, once in 11 s), pitch a little and rise and "
      "fall with the long waves while the boom goes up. The sea, the sky and the camera stay put.",
      where="5 Scene & Render > Vessel motion; Props for scale", since="0.2.65", animation=VESSEL_ANIM,
-     at=0.5, play=True, check=_check_vessel, auto="clip", changed="0.2.196", order=170)
+     at=0.5, play=True, check=_check_vessel, auto="clip", changed="0.2.479", setup=_custom_sea, order=170)
+
+
+def _north_sea(scene):
+    """Task 0403: the North Sea type, its waves from the bow quarter."""
+    from .. import sea_settings, vessel_motion
+    sea_settings.apply_type(scene, "NORTH_SEA")
+    vessel_motion.set_waves_from(scene, "BOW")
+    _update()
+
+
+def _check_vessel_type(scene):
+    from .. import surroundings, vessel_motion
+    from ...core import sea as sea_core
+    _check(scene.fresing.sea.type == "NORTH_SEA", "the sea is not the North Sea type")
+    _check(vessel_motion.effective(scene) and vessel_motion.rig("pivot") is not None, "vessel motion is not on")
+    _check("|sea" in str(vessel_motion.rig("vessel").get("fr_key", "")), "the vessel does not move by the type's sea")
+    _check(vessel_motion.swell_rows(scene.fresing) == [], "a swell was added to the type's sea")
+    pk = vessel_motion.peaks(scene)
+    roll, heave = pk.get("roll", 0.0), pk.get("heave", 0.0)
+    _check(1.0 <= roll <= 5.0, f"roll ±{roll:.2f}° is not a North Sea at the bow quarter (1–5°)")
+    _check(0.15 <= heave <= 1.2, f"heave ±{heave:.2f} m is not a North Sea's")
+    _check(vessel_motion.waves_from(scene)[0] == "BOW", "the waves do not come from the bow quarter")
+    spec = surroundings.sea_spec(scene.fresing)
+    return (f"{vessel_motion.header(scene)}; Hs {sea_core.hs_total(spec):.1f} m; " + vessel_motion.words(scene))
+
+
+stop("vessel_type", LOOK, "vessel", "Vessel motion: ocean type",
+     "The sea is the North Sea type with its waves from the bow quarter: the deck, the person, the tank and the crane "
+     "now roll about ±2–3° and heave about ±0.5 m with the North Sea's own waves and its old swell from the "
+     "north-west – more than in the calm sea before, and in step with the waves you see. In Vessel motion the row "
+     "'Waves from' says Bow quarter: it is the sea's own 'Waves from' (one direction for both).",
+     where="5 Scene & Render > Vessel motion; Background & surroundings > Sea", since="0.2.479",
+     animation=VESSEL_ANIM, at=0.5, play=True, check=_check_vessel_type, auto="clip", setup=_north_sea, order=175)
 
 
 def _check_web3d_env(scene):

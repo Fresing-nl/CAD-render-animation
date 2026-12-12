@@ -403,9 +403,10 @@ class _Arrive:
         td = centres[:, -1] + radii[-1] * sd * np.cross(e, n)          # where the wheel's tangent points down
         ends = td + e * max(float(radii[-1]), 1e-3)
         s_dir, s_rad = paths.start_ease(scene, item, rel, slots, scale)     # (task 0409: eased into the grooves)
+        grips = paths.grips_of(scene, item, rel, slots, scale, W=W) or None   # (task 0532c: its tensioners)
         if counts is None:
             res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, held=True, wraps0=wraps0,
-                                 ease=paths.EASE, start_dir=s_dir, start_radius=s_rad)
+                                 ease=paths.EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
             ok = res["ok"]
             widest = res["wrap"][ok].max(axis=0) if ok.any() else np.zeros(W)
             widest[-1] = max(float(widest[-1]), self.wmax)
@@ -415,7 +416,7 @@ class _Arrive:
             widest[:len(ws)] = np.maximum(widest[:len(ws)], [_wrap_max(item, c) for c in ws])
             counts = paths._counts(np.asarray(radii) * scale, widest)
         res = P.solve_frames(starts, centres, axes, radii, sides, ends, on0, False, counts=counts, held=True,
-                             wraps0=wraps0, ease=paths.EASE, start_dir=s_dir, start_radius=s_rad)
+                             wraps0=wraps0, ease=paths.EASE, start_dir=s_dir, start_radius=s_rad, grips=grips)
         self.res, self.counts = res, counts
         i0 = int(res["first"][-1])
         self.i0, self.n_arc = i0, int(res["counts"][-1])
@@ -437,6 +438,8 @@ class _Arrive:
         res = dict(self.res)
         for key in ("points", "s", "wrap", "length", "ok", "bad", "held", "lifted"):
             res[key] = res[key][idx]
+        if "grip_kink" in res:                  # (task 0532c)
+            res["grip_kink"] = res["grip_kink"][idx]
         res["problems"] = {j: self.res["problems"][int(f)] for j, f in enumerate(idx) if int(f) in self.res["problems"]}
         out.res = res
         return out
@@ -513,26 +516,62 @@ def _settled_bend(scene, item, h: int, idx, first) -> np.ndarray:
     return share * min_bend(item)
 
 
+CURRENT_MIN = 1e-6                      # m/s: a slower current is none
+FLEET_NOTE = math.radians(10.0)         # the current pulls the cable out of its hang-off wheel's plane this far: a word
+
+
+def current(scene):
+    """(ux, uy) m/s: the sea's current in world x / y (task 0403) – the ocean type's Spec (already turned to the bow,
+    task 0403 piece A); None for Custom (no Spec) or a current of nothing."""
+    try:
+        from . import surroundings
+        spec = surroundings.sea_spec(scene.fresing)
+    except Exception:                           # (an older project being read)
+        return None
+    if spec is None:
+        return None
+    from ..core import sea as _sea_core
+    ux, uy = _sea_core.current_vector(spec)
+    if math.hypot(ux, uy) < CURRENT_MIN:
+        return None
+    return float(ux), float(uy)
+
+
+def _current_kw(scene, item) -> dict:
+    """``hang_off``'s current arguments for the cable (task 0403): the current in the seabed's coordinates (the seabed
+    empty only moves, but its turn is taken off all the same), the drag of its Ø (Cd 1.2 for every cable – owner,
+    Q7) and its weight in water; {} without a current (still water: the numbers as before, bit for bit)."""
+    cur = current(scene)
+    if cur is None or float(getattr(item, "diameter", 0.0) or 0.0) <= 0.0:
+        return {}
+    u = np.array([cur[0], cur[1], 0.0])
+    ob = bed(scene)
+    if ob is not None:
+        u = np.array(ob.matrix_world.to_3x3().inverted_safe(), dtype=float) @ u
+    return {"current": u, "drag_k": C.drag_k(float(item.diameter)), "weight": weight(item) * C.G}
+
+
 def _hang_of(scene, item, a, idx, h: int, prev, F: int, first=None):
     """``core.catenary.hang_off`` for the moments ``idx`` hanging from wheel ``h`` (``a``: their _Arrive)."""
     W = len(_paths()._wheels(item))
     L0 = float(item.sea_mark) + a.pay - a.s_arrive
     land = _landing(scene, item, h, idx, first)
     r_min = _settled_bend(scene, item, h, idx, first)
+    ck = _current_kw(scene, item)               # (task 0403: in a current; {} = still water, as before)
     if F > 1:
         # along an animation each moment keeps to the answer of the one before, never to the last Build's (task 0160:
         # two Builds gave twitches on different frames)
         return C.hang_off_steady(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax,
                                  np.array(item.sea_start, dtype=float), np.array(item.sea_dir, dtype=float),
                                  bottom_z(scene, item), L0, frames=idx, r_min=r_min, land=land,
-                                 turn_r=min_bend(item))
+                                 turn_r=min_bend(item), **ck)
     psi0 = None
     if prev is not None and len(prev["psi"]) == F and \
             (np.asarray(prev.get("hang", np.full(F, W - 1)))[idx] == h).all():
         psi0 = prev["psi"][idx]
     return C.hang_off(a.centre, a.axis, a.radius, a.side, a.arrive, a.wmax, np.array(item.sea_start, dtype=float),
                       np.array(item.sea_dir, dtype=float), bottom_z(scene, item), L0, psi0=psi0, r_min=r_min,
-                      land=land, turn_r=min_bend(item))
+                      land=land, turn_r=min_bend(item), **ck)
 
 
 def _take_hung(hr: dict, sel, n: int) -> dict:
@@ -664,7 +703,8 @@ def bight_lam(s_h, L, length, n: int, gap: float = 0.0) -> np.ndarray:
 
 
 _SEA_KEYS = ("kind", "psi", "a", "layback", "angle", "laid", "suspended", "excess", "steep", "short", "kink", "tdp",
-             "T", "pay", "bottom", "top", "T_part", "tdp_part", "length", "h", "straight", "bight_span")
+             "T", "pay", "bottom", "top", "T_part", "tdp_part", "length", "h", "straight", "bight_span",
+             "cur", "lean", "lean_side", "td_moved", "fleet", "share")    # (task 0403: in a current)
 
 
 def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wraps0, scale, first=None) -> dict:
@@ -815,6 +855,7 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
                 "short": hr["short"], "kink": hr["kink"], "tdp": hr["tdp"], "T": hr["T"], "pay": a.pay,
                 "bottom": bottom, "top": top, "T_part": _apply(bed, hr["T"]), "tdp_part": _apply(bed, hr["tdp"]),
                 "length": L, "h": hr["h"], "straight": straight_laid(hr), "bight_span": hr["bight"]["span"]}
+        part.update(_current_part(item, hr, a))
         for key in _SEA_KEYS:
             v = np.asarray(part[key])
             if key not in sea:
@@ -842,6 +883,64 @@ def solve(scene, item, rel, slots, starts, centres, axes, radii, sides, on0, wra
     if F > 1:
         _STATE.get("moment", {}).clear()
     return out
+
+
+def _current_part(item, hr: dict, a) -> dict:
+    """The sea numbers of a hang in a current (task 0403): ``cur`` (hung in it), ``lean`` (m) and ``lean_side`` (the flat
+    unit it leans to, seabed coordinates), ``td_moved`` (m the touch-down lies nearer the vessel than in still water,
+    along the lay line; − = further off) and ``fleet`` (rad: how far the cable's direction where it hangs free leans out
+    of its hang-off wheel's plane – the current pulling it off the side of a chute), ``share`` (the share of the current
+    it hangs in: 1, less where no cable of its length can touch down in the whole current). Zeros in still water."""
+    n = len(hr["kind"])
+    cur = np.asarray(hr.get("cur", np.zeros(n, dtype=bool)), dtype=bool)
+    out = {"cur": cur, "lean": np.zeros(n), "lean_side": np.zeros((n, 3)), "td_moved": np.zeros(n),
+           "fleet": np.zeros(n), "share": np.zeros(n)}
+    if not cur.any():
+        return out
+    ahead = -_flat(item.sea_dir)
+    still = np.asarray(hr["tdp_still"], dtype=float)
+    moved = ((np.asarray(hr["tdp"]) - still) * ahead).sum(1)
+    axis = _unit(np.asarray(a.axis, dtype=float).reshape(-1, 3))
+    d = np.asarray(hr["direction"], dtype=float)
+    out.update(td_moved=np.where(cur & np.isfinite(moved), moved, 0.0),       # (a plain dict, not an ID property)
+               lean=np.where(cur, hr["lean"], 0.0),
+               lean_side=np.where(cur[:, None], hr["lean_side"], 0.0),
+               share=np.where(cur, np.asarray(hr.get("cur_scale", np.ones(n)), dtype=float), 0.0),
+               fleet=np.where(cur, np.arcsin(np.clip(np.abs((d * axis).sum(1)), 0.0, 1.0)), 0.0))
+    return out
+
+
+def current_words(scene, item, got=None, k: int = 0) -> str:
+    """One line on the current (task 0403), e.g. "Current 0.6 m/s across the lay: the span leans 1.7 m to port"; ""
+    without a current. ``got``: the sea numbers (``numbers``' source) and ``k`` the moment shown – none: the words of the
+    current alone. Port = to the left looking along the lay line towards the vessel (the way it lays)."""
+    cur = current(scene)
+    if cur is None:
+        return ""
+    speed = math.hypot(*cur)
+    ahead = -_flat(item.sea_dir)
+    c = (cur[0] * ahead[0] + cur[1] * ahead[1]) / speed
+    how = "with the lay" if c >= math.sqrt(0.5) else ("against the lay" if c <= -math.sqrt(0.5) else "across the lay")
+    head = f"Current {speed:.1f} m/s {how}"
+    if got is None or "cur" not in got or not len(got["cur"]):
+        return head
+    k = min(max(int(k), 0), len(got["cur"]) - 1)
+    if not bool(got["cur"][k]):
+        return head
+    share = float(got["share"][k]) if "share" in got else 1.0
+    if share < 0.99:
+        return f"{head}: too strong for this cable to touch down – drawn in {share * 100:.0f} % of it"
+    if how == "across the lay":
+        lean = float(got["lean"][k])
+        if lean < 0.05:
+            return f"{head}: the span hardly leans"
+        left = np.cross([0.0, 0.0, 1.0], ahead)
+        side = "port" if float(np.dot(got["lean_side"][k], left)) >= 0.0 else "starboard"
+        return f"{head}: the span leans {lean:.1f} m to {side}"
+    moved = float(got["td_moved"][k])
+    if abs(moved) < 0.05:
+        return f"{head}: the touch-down hardly moves"
+    return f"{head}: the touch-down lies {abs(moved):.1f} m {'nearer' if moved > 0.0 else 'further from'} the vessel"
 
 
 def straight_laid(hr: dict) -> np.ndarray:
@@ -968,6 +1067,11 @@ def _notes(item, sea, ok, laid_down=None) -> list:
     k = first(np.asarray(sea["short"], dtype=bool) & ~calm)
     if k >= 0:
         out.append((k, f"hangs too flat to touch '{name(k)}': more cable or less bottom tension"))
+    fleet = np.asarray(sea.get("fleet", np.zeros(len(ok))), dtype=float)
+    k = first((fleet > FLEET_NOTE) & np.asarray(sea.get("cur", np.zeros(len(ok), dtype=bool)), dtype=bool) & ~calm)
+    if k >= 0:                                  # (task 0403: drawn as a free bend off the wheel – a real chute has
+        deg = math.degrees(float(fleet[k]))     # side rollers that take it)
+        out.append((k, f"is pulled off the side of '{name(k)}' by the current: {deg:.0f}°"))
     k = first(_tdp_tight(item, sea) & ~calm)    # task 0531: the touch-down bends tighter than the cable may
     if k >= 0:
         out.append((k, f"bends tighter than its smallest bend at the touch-down: {float(sea['a'][k]):.2f} m, MBR "
@@ -1190,6 +1294,7 @@ def numbers(scene, item) -> dict:
            "hanging": float(got["suspended"][k]), "kind": int(got["kind"][k]), "a": float(got["a"][k]),
            "height": float(got["h"][k]), "depth": depth(scene, item), "weight": weight(item)}
     out.update(_hang_names(scene, item, got, k))
+    out["current"] = current_words(scene, item, got, k)        # (task 0403: "" in still water)
     if out["height"] < NO_HANG or out["hanging"] < NO_HANG:     # lying on the seabed: no tension to give (task 0187,
         out["top"] = out["bottom"] = None                       # bug hunt 6 row 14: 16,802 kN from a height of 0)
     return out                                  # (it is drawn by the panel: it must not write anything)

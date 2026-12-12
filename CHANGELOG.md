@@ -5,7 +5,7 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
-## 0.2.476 – 12 Dec 2026 – A click on a big level is fast (task 0553d)
+## 0.2.483 – 12 Dec 2026 – A click on a big level is fast (task 0553d)
 
 - **A click that selects a big level is quicker.** The app keeps each level's list of parts and changes only the parts
   whose selection really changes. On the 11,500-part stress model the app's own work for a click on the top level fell
@@ -17,6 +17,85 @@ installer of that version was built from.
   quick too.
 - New PC-check line "Stress model: a click on a big level, ms" (`stress.click_level`): the app's work, Blender's
   update, the undo step and the redraw of a click on a part, on level 1 and on the top.
+
+## 0.2.482 – 12 Dec 2026 – Assembly instructions as a PDF (task 0534)
+
+- **Make > Assembly instructions (PDF)…** opens a window of its own: pick a Realistic take-apart view, the camera, the
+  quality and paper size (A4 / A3), one or two steps a page, and whether parts get item numbers. A line shows what
+  you will get ("7 steps · 8 pictures · about N min"); **Make** puts it in the render queue.
+- **The PDF:** page 1 shows the whole assembly with the parts list; each step shows the parts fitted before in their
+  place, the new parts a short way off with trail lines, later parts not shown, and the step's own parts list. Item
+  numbers on the pictures match the lists. Every picture is also saved as a PNG next to the PDF.
+- The project is left exactly as it was: camera, hidden parts, part places and the take-apart view you were showing.
+## 0.2.481 – 12 Dec 2026 – The level row in the 3D view's header (task 0553b)
+
+- **Pick: Part · Sub · 1 · 2 · 3 · Top** – a row in the 3D view's header. It says what a click on a part picks: the part itself, its sub-assembly, an assembly level, or the whole model. The level you set stays after a restart.
+- **Breadcrumb** next to the row: the chain of the picked part, one name per level; click a name to pick that level.
+- **Page Up / Page Down** go one level up or down from what is picked. You can give them other keys in Fresing Settings > Keys.
+- 2 Structure no longer has the "Click selects" row; the row in the header replaces it.
+
+## 0.2.480 – 12 Dec 2026 – Units: metric or imperial on your screen (task 0536b)
+
+- **Fresing > Units ▸** switches what the screen shows between Metric, Imperial and your own named sets. Save keeps a
+  change to the set in use; Save as… makes a new set with your own name.
+- **Fresing Settings > Units** (a new tab): the unit and decimals of each of the 13 kinds of measurement (sizes, weights,
+  forces, speeds …), comma or point as decimal sign, kn or kt for knots, feet and inches as a fraction. Your own sets
+  can be renamed or deleted there.
+- Your choice is kept over a restart, and Blender's own fields (sizes, distances) follow your unit of sizes.
+- **Units for outputs** per project: a project can keep its own units for what it makes, apart from your screen.
+- The first-start set-up has a Units row, a one-time tip tells where to switch to a decimal comma, and the PC check's
+  report says its numbers are metric.
+- More panels show their numbers in your units in the next updates (task 0536c onward).
+
+## 0.2.479 – 12 Dec 2026 – The vessel, its wake and sea cables follow the ocean type (task 0403)
+
+- With an **ocean type** picked (North Sea, Atlantic, Severe storm …), **Vessel motion** now rides that sea: the
+  ship rolls, pitches and heaves with the same waves you see, and more as the sea gets rougher. A small boat
+  moves more than a big ship in the same sea: set the vessel's size in the panel.
+- The **Heading** row becomes **Waves from** (Head, Bow quarter, Beam, Stern quarter, Following, or your own
+  angle): the sea turns round the ship, so the waves always come from where you said.
+- **Sea cables lean in the type's current**: the part under water drifts with the current, and the cable's box
+  says how far ("Current 0.6 m/s across the lay: the span leans 1.7 m to port").
+- **The wake drifts with the current**. A ship standing still in a current now shows a faint trail; **Trail from**
+  (Vessel at work > More, standard 0.5 m/s) says from which current on.
+- A **Custom** sea is unchanged.
+- Projects whose ship points its bow along +x see their ocean type's sea turned round by 180° once, the first
+  time they open (it was drawn for the other way).
+
+## 0.2.478 – 12 Dec 2026 – Bars on the lead slider (task 0572c)
+
+- **Edit lead motions…** now shows each motion as a bar along the slider, at the bottom of the window. Drag a bar
+  to move it, drag its ends to make it start earlier or end later, drag a stop's tick to move the stop. Shift
+  snaps to the other bars' ends; Esc puts the bar back; one Undo takes back one drag.
+- **All at once** and **One after another** (at each motion's own pace, or overlapping) set the bars in one
+  click; **Add pause after** leaves a gap; **Backwards** turns a lead motion round and **Make the way back** adds
+  its return.
+- **Record bars**: move the sliders by hand and the bars follow what you did.
+- A line under the bars always says whether two motions fight over the same joint; **Put it after** moves the
+  later one behind the first.
+- A **Stops** list names the places the slider stops at.
+
+## 0.2.477 – 12 Dec 2026 – Tensioners grip the cable (task 0532c)
+
+- **A tensioner now grips the cable.** Once both tracks of a tensioner are made (4 Motion > Tracks and belts), it
+  grips the lay line's cable by itself: the cable's list shows it as "Grips the cable", its pads close on the cable's
+  Ø (also after you change the Ø), and the cable runs straight between them in every frame of the animation.
+- **Its own rollers join the route.** The tensioner's inlet and outlet rollers are added to the cable's route.
+- **Tension steps.** Each tensioner holds part of the pull: from a "Back tension" (2 kN by default) the tension rises
+  evenly at each tensioner, shown in the cable's list.
+- **A plain note when something is missing:** a cable that bends into a tensioner says by how much and which roller is
+  not in its route. Untick "Grips the cable" to let the cable run free through a tensioner.
+
+## 0.2.476 – 12 Dec 2026 – One place for the app's own colours (task 0549a)
+
+- **Nothing changes in the dark look you use today.** The app now keeps every colour it draws itself (the boxes of the
+  Learning hub and of Place, the lesson's dim sheet, the tick in the Set-up window, the animation bars' words, the
+  gear window's messages, the lines and words drawn over the 3D view, Make's icons and the Fr mark in the top bar) in
+  one place, which asks the Blender theme how light the panels are.
+- **Groundwork for a light look.** With a light Blender theme, Make's icons are drawn in dark ink, the top bar shows the
+  colour Fr mark, the app's own boxes are light grey like Blender's menus, the lesson's dim sheet becomes a light veil,
+  and words and lines over a light 3D view get a thin dark edge so they stay readable. The light look itself, with its
+  switch, comes in a later update.
 
 ## 0.2.475 – 12 Dec 2026 – Halls: a floor that is worked on, warehouse racks that differ (task 0637)
 

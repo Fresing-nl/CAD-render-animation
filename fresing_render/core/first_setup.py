@@ -13,6 +13,7 @@ STEPS = (("welcome", "Welcome"), ("work", "Your work"), ("pc", "Your PC"), ("com
          ("hub", "Learning hub"), ("done", "Done"))          # (key, the step bar's title)
 STEP_KEYS = tuple(k for k, _t in STEPS)
 HEADINGS = {"company": "Your company and your folders"}      # a step's heading where it is longer than its title
+UNIT_CHOICES = ("Metric", "Imperial")                       # task 0536b (Q2): step 2's one row "Units: Metric · Imperial"
 
 # Fresing Render's own texts are English; another language changes only Blender's menus under them. These are the
 # languages whose part names the app's sorting rules also read (English, Dutch, German: CLAUDE.md, part library).

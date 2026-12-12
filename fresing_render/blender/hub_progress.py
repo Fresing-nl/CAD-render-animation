@@ -22,6 +22,7 @@ import bpy
 from bpy.app.handlers import persistent
 
 from ..core import hub_progress as words
+from ..core import ui_colours as U
 
 STATE: dict = {"mode": None, "hidden": False, "gen": 0, "handle": None, "start": 0.0, "expected": 120.0, "left": None,
                "hub": "", "why": "", "log": "", "folder": "", "only": "", "hover": "", "note": "", "seen": 0, "test": False}
@@ -36,6 +37,16 @@ BAR_BG = (0.24, 0.24, 0.26, 1.0)
 BAR = (0.20, 0.52, 0.92, 1.0)
 BTN = (0.30, 0.30, 0.33, 1.0)
 BTN_HOVER = (0.38, 0.38, 0.43, 1.0)
+ALPHA = BG[3]
+
+
+def _box():
+    """The card's colours on the theme in use, asked once per draw (task 0549a2): today's constants in Dark."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().box(U.Box(BG, EDGE, TEXT, GREY, BTN, BTN_HOVER), ALPHA)
+    except Exception:  # noqa: BLE001 - a background run without a theme
+        return U.Box(BG, EDGE, TEXT, GREY, BTN, BTN_HOVER)
 BTN_MAIN = (0.18, 0.46, 0.84, 1.0)
 RED = (0.95, 0.45, 0.40, 1.0)
 
@@ -239,21 +250,22 @@ def _draw() -> None:
         region = bpy.context.region
         ox, oy = region.x, region.y                       # the handler draws in region pixels
         s, c = g["scale"], g["c"]
+        b = _box()                                        # once per draw
         flat = gpu.shader.from_builtin("UNIFORM_COLOR")
         gpu.state.blend_set("ALPHA")
         x, y, w, h = g["x"] - ox, g["y"] - oy, g["w"], g["h"]
-        _rect(flat, batch_for_shader, x - 2, y - 2, w + 4, h + 4, EDGE)
-        _rect(flat, batch_for_shader, x, y, w, h, BG)
+        _rect(flat, batch_for_shader, x - 2, y - 2, w + 4, h + 4, b.edge)
+        _rect(flat, batch_for_shader, x, y, w, h, b.bg)
         font = 0
         top = y + h - g["pad"]
         blf.size(font, 20 * s)
-        blf.color(font, *TEXT)
+        blf.color(font, *b.text)
         blf.position(font, x + g["pad"], top - 22 * s, 0)
         blf.draw(font, c["title"])
         cur = top - 34 * s - g["lh"]
         blf.size(font, 14 * s)
         for text, col in c["body"]:
-            blf.color(font, *col)
+            blf.color(font, *(b.text if col is TEXT else b.grey if col is GREY else col))
             blf.position(font, x + g["pad"], cur, 0)
             blf.draw(font, text)
             cur -= g["lh"]
@@ -264,20 +276,20 @@ def _draw() -> None:
                 _rect(flat, batch_for_shader, bx, cur - 4 * s, bw * c["bar"], bh, main_colours()[0])
             cur -= 30 * s
         for text, col in c["foot"]:
-            blf.color(font, *col)
+            blf.color(font, *(b.text if col is TEXT else b.grey if col is GREY else col))
             blf.position(font, x + g["pad"], cur, 0)
             blf.draw(font, text)
             cur -= g["lh"]
         main, main_hover = main_colours()
-        for b in g["buttons"]:
-            col = main if b["main"] else BTN
-            if STATE["hover"] == b["key"]:
-                col = BTN_HOVER if not b["main"] else main_hover
-            _rect(flat, batch_for_shader, b["x"] - ox, b["y"] - oy, b["w"], b["h"], col)
-            tw, th = blf.dimensions(font, b["label"])
-            blf.color(font, *TEXT)
-            blf.position(font, b["x"] - ox + (b["w"] - tw) / 2, b["y"] - oy + (b["h"] - th) / 2, 0)
-            blf.draw(font, b["label"])
+        for bt in g["buttons"]:
+            col = main if bt["main"] else b.btn
+            if STATE["hover"] == bt["key"]:
+                col = b.btn_hover if not bt["main"] else main_hover
+            _rect(flat, batch_for_shader, bt["x"] - ox, bt["y"] - oy, bt["w"], bt["h"], col)
+            tw, th = blf.dimensions(font, bt["label"])
+            blf.color(font, *(TEXT if bt["main"] else b.text))      # white on the app colour's fill, any theme
+            blf.position(font, bt["x"] - ox + (bt["w"] - tw) / 2, bt["y"] - oy + (bt["h"] - th) / 2, 0)
+            blf.draw(font, bt["label"])
         gpu.state.blend_set("NONE")
     except Exception:  # noqa: BLE001 - a card that cannot draw must never break the 3D view
         pass

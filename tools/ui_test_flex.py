@@ -283,7 +283,7 @@ def s_wait():
     mod("blender.panels").open_to("FRESING_PT_flex")        # task 0062: a panel shows only under open parents
     check("the hoses model: joints made, nothing in the list", made["joints"] == ["Luff", "Slide"]
           and len(items()) == 0 and mod("blender.ui_flex").FRESING_PT_flex.poll(bpy.context))
-    check("click selects: Subassembly (as installed)", sc.fresing.pick_mode == "SUBASSEMBLY", sc.fresing.pick_mode)
+    check("the click level is 1 (as installed)", mod("blender.pick").row_id() == "L1", mod("blender.pick").row_id())
     with override():
         for o in bpy.context.selected_objects:
             o.select_set(False)

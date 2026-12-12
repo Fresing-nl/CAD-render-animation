@@ -249,16 +249,29 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
 
 class FRESING_OT_lead_edit(bpy.types.Operator):
     """Opens the lead motions' editor in a window of its own: make a lead motion from two poses, by recording, or by
-    picking joints; set each joint's part of the slider; order, rename and test them"""
+    picking joints; set each joint's part of the slider; order, rename and test them; lay other lead motions out as
+    bars on its slider (the strip at the bottom of the window)"""
 
     bl_idname = "fresing.lead_edit"
     fr_form = "window"
     bl_label = "Edit lead motions…"
 
+    # task 0572c: the window's own choices – kept on the window manager while it is open, never in the project
+    pace: bpy.props.BoolProperty(name="Each at its own pace", default=True,
+                                 description="One after another: each bar as long as its lead motion takes at its own "
+                                             "Seconds for ▶ (off: equal bars)")
+    pause: bpy.props.FloatProperty(name="Pause", default=10.0, min=1.0, max=50.0, precision=0, subtype="PERCENTAGE",
+                                   description="How long Add pause after makes the pause, in % of the slider")
+    child: bpy.props.StringProperty(name="Lead motion to add",
+                                    description="The lead motion Add puts on the slider as a bar (all of it, 0–100 %); "
+                                                "drag the bar in the strip below afterwards")
+
     def invoke(self, context, event):
-        from . import form_window
-        return form_window.open(self, context, width=560, height=900, title="Lead motions", confirm=None,
-                                icon="CON_ACTION")
+        from . import form_window, lead_strip
+        r = form_window.open(self, context, width=720, height=960, title="Lead motions", confirm=None,
+                             icon="CON_ACTION")
+        lead_strip.watch()                       # task 0572c: the strip of bars at the window's bottom
+        return r
 
     def execute(self, context):
         return {"FINISHED"}

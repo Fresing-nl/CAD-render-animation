@@ -441,6 +441,48 @@ def current_vector(spec: Spec) -> tuple[float, float]:
     return u * math.cos(math.radians(d)), u * math.sin(math.radians(d))
 
 
+def _wrap_deg(d: float) -> float:
+    d = (float(d) + 180.0) % 360.0 - 180.0
+    return 180.0 if d == -180.0 else d
+
+
+def turned(spec: Spec, deg: float) -> Spec:
+    """The same sea turned by ``deg`` degrees about the vertical (task 0403): the wind sea, both swells and the current
+    (each direction + deg). 0 gives the same object. Used to put "Waves from 0°" on the bow whichever way it points."""
+    deg = float(deg)
+    if abs(_wrap_deg(deg)) < 1e-12:
+        return spec
+    from dataclasses import replace
+    swells = tuple(replace(sw, toward=_wrap_deg(sw.toward + deg)) for sw in spec.swells)
+    return replace(spec, toward=_wrap_deg(spec.toward + deg), swells=swells,
+                   current=(spec.current[0], _wrap_deg(spec.current[1] + deg)))
+
+
+MOTION_FIELDS = ("hs", "tp", "gamma", "toward", "spread", "swells", "depth", "current", "seed", "height_scale", "chop")
+
+
+def motion_key(spec: Spec | None) -> str:
+    """A short hash of what in a Spec moves things – the vessel, the sea cables (task 0403): the wave systems, their
+    directions, depth, current, seed, the picture's height scale and the crest push (chop: it lowers the mean water
+    the hull rides on, ``vessel_motion.set_down`` – found by the independent tester). Not the looks (ripples, foam,
+    colours, the wind of the white caps): changing those rebuilds no rig and re-bakes no cable. '' for None (Custom)."""
+    if spec is None:
+        return ""
+    import hashlib
+    parts = []
+    for f in MOTION_FIELDS:
+        v = getattr(spec, f)
+        if f == "swells":
+            v = tuple((round(sw.hs, 6), round(sw.tp, 6), round(sw.toward, 6), round(sw.spread, 6), round(sw.gamma, 6))
+                      for sw in v)
+        elif f == "current":
+            v = (round(v[0], 6), round(v[1], 6))
+        elif isinstance(v, float):
+            v = round(v, 6)
+        parts.append(f"{f}={v!r}")
+    return hashlib.md5("|".join(parts).encode()).hexdigest()[:8]
+
+
 def k_of(omega_, depth: float = 0.0):
     """Wave number (1/m) of a wave of frequency ``omega_`` (rad/s, in the water) in water ``depth`` m deep (0: deep):
     omega^2 = g k tanh(k h), solved by Newton from the larger of the deep and the shallow answer."""

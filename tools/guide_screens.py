@@ -668,7 +668,7 @@ if MODE == "panels":
 
     @step
     def p_motion_start():
-        bpy.context.scene.fresing.pick_mode = "SUBASSEMBLY"
+        mod("blender.pick").set_row("L1", create=True)
         select_only(ob("BOOM.ASM"))
         show_only([("FRESING_PT_joints", False, True)])
         wiggle()
@@ -765,7 +765,7 @@ if MODE == "panels":
                 mod("blender.ops_place").set_lock(ob("BOOM.ASM"), False)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_3_looks":                 # a part clicked: its box under the groups
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
                 grp = ob("BOOM").get("fr_group", "")
                 idx = next((i for i, g in enumerate(sc.fresing.groups) if g.name == grp), 0)
@@ -784,18 +784,18 @@ if MODE == "panels":
                 s.face_group = "Warning red"
                 faces.paint(ob("BOOM"), [0], "Warning red")
                 logic.apply_rules(sc)
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
             elif name == "panel_3_decals":              # decals on the crane, the base (type plate) clicked
                 plate = add_decals()
                 sc.fresing_decal.active = plate.key
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BASE"))
             elif name == "panel_2_structure":
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name in ("panel_4_motion", "panel_4_poses"):
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_5_scene":               # a light look picked: its button pressed
                 with override():
@@ -807,7 +807,7 @@ if MODE == "panels":
                 joints.set_follows(sc, jw, "Trolley", ratio=360.0 / (math.pi * 50))
                 joints.set_value(joints.find(sc, "Trolley"), 0.25)
                 sc.fresing.joints_index = len(sc.fresing.joints) - 1
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_6_motor":               # the cover as a winch drum: a motor, run at 12 rpm
                 joints = mod("blender.joints")
@@ -824,11 +824,11 @@ if MODE == "panels":
                 fade = mod("blender.fade")
                 fade.remove_look(sc, fade.xray_parts(sc))
                 mod("blender.tour").cutaway(sc)
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("PEDESTAL"))
             elif name == "panel_3_xray":                # the cover in X-ray, the cover clicked
                 mod("blender.fade").apply_look(sc, [ob("COVER")])
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("COVER"))
             elif name in ("panel_6_camera_ride", "panel_6_camera_path"):     # task 0087
                 a = sc.fresing.animations[0]

@@ -183,6 +183,53 @@ costs, and the owner's PC tells how long that is.
       (overlay or not) with the PC's numbers
 - [ ] TASKS.md: this row done
 
+## Report 0553b (worker, 11 Dec 2026, branch `claude/nice-meitner-8q36y8`)
+
+**What changed:** the 3D view's header has the row **Pick: Part · Sub · 1 · 2 · 3 · Top** (start 1) and, next to it, the
+breadcrumb of the picked part's chain (picked crumb pressed in, names cut at 22 characters; crumbs that do not fit fold
+into a **…** button that opens a menu of them). Page Up / Page Down = one level up / down from what is picked, the row
+follows, they stop at the whole model and at the part; after a sub-assembly picked in the 2 Structure list Page Up goes
+up from it, Page Down does nothing (Q4). The keys are Fresing's own (`lock.APP_KEYS` + `core/keys.OWN` `pick_up` /
+`pick_down`: Settings > Keys can change them; the text says "Fn + Up / Down on many compact and laptop keyboards").
+The level is `prefs.pick_level` – kept per user over a restart by `settings_store`, no file of its own, nothing in the
+project; `logic.pick_level` reads it (1 without preferences). 2 Structure's "Click selects" row and the scene field
+`pick_mode` are gone (Q3; one hint line points to the header). The row + breadcrumb are in every workspace and the Client
+view (`fr_client_view` on the two operators; there Page Up / Down only move the row). Files: `core/pick.py` (ROW,
+`plan` – the fit as a pure function, `step`, `id_of_depth`), `blender/pick_header.py` (new), `blender/pick.py`
+(`picked_depth`, `listed_depth`, `set_row`, `row_id`, `pick_depth`, `fresing.pick_step`, `fresing.pick_crumb`),
+`prefs.py`, `logic.py`, `lock.py`, `keys.py`, `ui.py`, `props.py`; function entries `help.pick_row` (+ `structure.click_pick`
+now on the header), tour stop `pick_row` (crane set), PC-check line `app.pick_row`, guide "The level row, the breadcrumb
+and Page Up / Page Down" (`pick-row`, picture `docs/img/pick_row.png` from `tools/pick_row_pictures.py`), search words +
+two guide questions. Tests that set `pick_mode` now set the row through `tests/pickrow.py` (a `conftest` fixture puts it
+back to 1 after each test).
+**Not taken from the prototype:** its `_add_step_keys` (the keys are in `lock.APP_KEYS`), `members` / `select_level`
+(0553d). **Changed from the prototype:** the fold uses text widths measured with `blf` and the header's own buttons
+measured once per mode (quiet 450 px, Full access 1060 px at UI scale 1) and degrades when it still does not fit: the
+last crumb, then the top go into the "…" menu; the picked crumb always stays.
+
+**Tested and measured (on the 4-core web machine, real Blender 5.2.3 under xvfb):** `tests/test_pick_level_row.py` (7),
+`tests/test_click_pick.py` (row ids, Page Up / Down on a tree, a crumb, a sub-assembly picked in the list, the level
+written to and read back from the settings file), real app `tools/ui_test_click_pick.py` 54 / 54 (Page Up / Down pressed
+as keys, a crumb, the folded list, a changed key moves the operator), PC-check lines `app.pick_row` + `app.click_pick`
+OK, tour stop `pick_row` + `click_pick` OK, guide tests. Header pictures (real app, a deep chain of 7 invented names):
+quiet window at 1280 px – the top, the part and the middle go into "…", the picked crumb shows whole; at 1600 px the
+top, the picked crumb and the part show, the rest fold; Full access at 1600 px the same, at 2560 px all 7 crumbs fit.
+(The prototype cut the last crumb off at 1600 px.) Not measured: UI scale 1.25 (the widths are divided by the scale;
+`blf` is asked at the scale) – look at it on your PC.
+
+**Open points / follow-up:** 0553c (Alt+click list) can be briefed. The crane test model's chain is only 3 deep, so the
+folded "…" menu is exercised by the pure tests and the invented chain only. UI scale 1.25 and a header with another
+add-on's buttons: the room is an estimate – if a crumb is cut off at the right, Ctrl+wheel scrolls the header.
+
+**Owner's check (5 steps):** 1. Update the app (Update now) and open a project with a model. 2. In the 3D view's header
+find **Pick: Part · Sub · 1 · 2 · 3 · Top** – it should say **1** (green). 3. Click **Top** in the row, then click a
+part: the whole model turns orange and the breadcrumb right of the row shows the chain with the model pressed in. 4.
+Press **Page Down** twice (on a laptop: Fn + Down): each press picks one level down, the row follows; click a name in
+the breadcrumb to pick that level. 5. Close the app and start it again: the row still says what you left. PC check:
+open Fresing > PC check, run Full and read the line **app.pick_row** (should be OK).
+
+**Merged 12 Dec 2026 as 0.2.481.** Runs: 6 full / catch-up runs. Failures that were real: stop title over 32 characters, the Client-view allow-list count, the tour-versions record, the colour inventory's row for `pick_header.py`. Not caused by the change: one lessons test and one cancelled runner (re-run), one drum test (1.5005 against 1.5, passes here). No version clash.
+
 ## Report (filled in by the chat that did the task) – 0553d
 
 **Chat / date:** Claude Code on the web, 11–12 Dec 2026, branch `claude/friendly-wozniak-9ozmsr`.
