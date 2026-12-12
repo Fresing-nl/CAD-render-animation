@@ -234,13 +234,15 @@ def member_faces(ob, ks) -> tuple:
     me = ob.data
     g = _geom(me)
     key = tuple(sorted(set(int(k) for k in ks)))
-    hit = g["mem"].get(key)
+    painted = any(k < 0 for k in key)               # task 0658: face sets change with every paint – never kept
+    hit = None if painted else g["mem"].get(key)
     if hit is not None:
         return hit
     if g["poly"] is None:
         poly = np.empty(len(me.loop_triangles), np.int32)
         me.loop_triangles.foreach_get("polygon_index", poly)
         g["poly"] = poly
+    if painted or g.get("sets") is None:
         if me.attributes.get(merged.SET_ATTR) is not None:
             g["sets"] = merged._sets_of(me)
         else:                                       # task 0658: a part's painted faces: set k is slot k + 1
@@ -253,7 +255,8 @@ def member_faces(ob, ks) -> tuple:
     mask = np.isin(tset, np.array(wanted, np.int32)) if wanted else np.zeros(len(tset), bool)
     tri = g["tri"][mask]
     hit = (tri, core.sharp_edges(g["co"], tri))
-    g["mem"][key] = hit
+    if not painted:
+        g["mem"][key] = hit
     return hit
 
 

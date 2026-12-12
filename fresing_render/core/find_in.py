@@ -107,21 +107,22 @@ def line(p: Place) -> str:
 
 
 def path_text(path: str) -> tuple:
-    """"cables:2/contacts:1" -> (("cables", 2), ("contacts", 1)); a broken text -> ()."""
-    out = []
-    for bit in (path or "").split("/"):
-        if not bit:
-            continue
-        key, _, num = bit.rpartition(":")
-        try:
-            out.append((key, int(num)))
-        except ValueError:
-            return ()
-    return tuple(out)
+    """The text a button carries -> (("cables", 2), ("contacts", 1)); a broken text -> (). JSON, so a name with any
+    sign in it (a person "Fitter A/B") comes back whole (found by task 0658's independent tester)."""
+    import json
+    try:
+        got = json.loads(path or "[]")
+        out = tuple((str(k), int(i)) for k, i in got)
+    except (ValueError, TypeError):
+        return ()
+    if any(isinstance(i, bool) for _k, i in got):
+        return ()
+    return out
 
 
 def path_str(path) -> str:
-    return "/".join(f"{k}:{i}" for k, i in path)
+    import json
+    return json.dumps([[k, int(i)] for k, i in path], ensure_ascii=False)
 
 
 def ordered(places) -> list:

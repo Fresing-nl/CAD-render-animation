@@ -673,7 +673,9 @@ class _Part:
         for k, st in enumerate(sets):                           # group other than the object's own is "its faces"
             if k >= len(now) or (st.get("kind") == merged.KIND and not whole):
                 continue
-            if self.member is not None and st.get("member") not in (None, self.member.k):
+            # a member known: only its own sets – a hand-painted set (member None) cannot be told apart per member
+            # once painted (its faces left the member's set), so it shows on a right-click on those faces themselves
+            if self.member is not None and st.get("member") != self.member.k:
                 continue
             g = now[k]
             if g == faces.SAME_AS_PART or not g or g == own or not st.get("faces"):

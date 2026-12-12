@@ -128,8 +128,13 @@ def drop() -> None:
 def _entry(layout, p: F.Place) -> None:
     row = layout.row()
     row.active = not p.hidden
-    if p.key == "tree":
+    if p.key == "tree" and not p.hidden:
         row.operator("fresing.ctx_tree", text=p.text, icon="OUTLINER").part = p.part
+        return
+    if p.key == "tree":                              # greyed: refused with its reason (as every hidden list)
+        op = row.operator("fresing.find_in_go", text=p.text, icon="OUTLINER")
+        op.path = F.path_str((("tree", 0),))
+        op.part = p.part
         return
     icon = {"group": "MATERIAL", "faces": "FACESEL", "joints": "CON_PIVOT"}.get(p.section, "PRESET")
     op = row.operator("fresing.find_in_go", text=p.text, icon=icon)
@@ -215,8 +220,7 @@ def _select_person(context, ob) -> None:
         return
     for o in list(context.selected_objects):
         o.select_set(False)
-    ob.hide_select = False
-    ob.select_set(True)
+    ob.select_set(True)                              # (its lock marks stay: hide_select is never touched)
     vl.objects.active = ob
 
 
@@ -231,6 +235,24 @@ def go(context, path, sets=(), part: str = "") -> tuple:
     key = path[-1][0]
     if _hidden(scene, key):
         return False, f"In {where(key)} – not in this workspace"
+    if key == "tree":
+        return False, "Nothing to find"
+    label = ""
+    ob = bpy.data.objects.get(part) if part else None
+    if part:                                         # the row must still hold the part (a row removed, moved or
+        if ob is None:                               # renamed since the right-click: refused, never another row)
+            return False, "That part is no longer in the project – right-click it again"
+        from . import context_menu as cm
+        face = cm.HIT.get("face", -1) if cm.HIT.get("part") == part else -1
+        same = None
+        for f in dict.fromkeys((face, -1)):           # the right-click's face (a merged object's member), or none
+            now = places(scene, ob, face=f, client=cm.client(scene))
+            same = next((p for p in now if p.path == tuple(path)), None)
+            if same is not None:
+                break
+        if same is None:
+            return False, "That list changed since the right-click – right-click the part again"
+        label = same.label
     owner = None
     last = None
     for k, i in path:
@@ -301,7 +323,7 @@ def go(context, path, sets=(), part: str = "") -> tuple:
             src = part_show._S.get("source")
             if not (src and src[0] == "row:" + k and src[1] == label):
                 part_rows.show_row(scene, k, own, i)
-    return True, F.status_line(_name_of(scene, path), where(key))
+    return True, F.status_line(label or _name_of(scene, path), where(key))
 
 
 def _name_of(scene, path) -> str:
@@ -385,12 +407,12 @@ class FRESING_OT_find_in_all(bpy.types.Operator):
 
     def draw(self, context):
         layout = self.layout
-        found = _C["places"] if _C["part"] == self.part else []
-        if not found and self.part:
-            ob = bpy.data.objects.get(self.part)
-            if ob is not None:
-                from . import context_menu as cm
-                found = places(context.scene, ob, client=cm.client(context.scene))
+        found = []
+        ob = bpy.data.objects.get(self.part) if self.part else None
+        if ob is not None:                           # worked out at every draw: the window may stay open while the
+            from . import context_menu as cm         # lists change (a row renamed or removed)
+            face = cm.HIT.get("face", -1) if cm.HIT.get("part") == self.part else -1
+            found = places(context.scene, ob, face=face, client=cm.client(context.scene))
         ob = bpy.data.objects.get(self.part) if self.part else None
         layout.label(text=ob.get(build.PROP_NAME, ob.name) if ob is not None else "No part", icon="OBJECT_DATA")
         layout.prop(self, "filter", text="", icon="VIEWZOOM")

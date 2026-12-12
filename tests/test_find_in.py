@@ -61,8 +61,11 @@ def test_at_most_twelve_lines_then_all_n_places():
 def test_paths_and_the_filter():
     path = (("cables", 2), ("contacts", 1))
     assert F.path_text(F.path_str(path)) == path
-    assert F.path_text("person:Bob 1:0/actions:3") == (("person:Bob 1", 0), ("actions", 3))
-    assert F.path_text("cables:x") == () and F.path_text("") == ()
+    for odd in ((("person:Fitter A/B", 0), ("actions", 3)), (("person:a:1 › b\"c", 0), ("actions", 0))):
+        assert F.path_text(F.path_str(odd)) == odd                      # any sign in a name (task 0658's tester)
+    for bad in ('[["cables", "x"]]', "cables:2", '[["a"]]', '{"a": 1}', "[1, 2]"):
+        assert F.path_text(bad) == (), bad
+    assert F.path_text("") == ()
     w = P("lists", "welds", "W12")
     assert F.matches(w, "weld") and F.matches(w, "W1 welds") and F.matches(w, "") and not F.matches(w, "cable")
     assert F.matches(P("joints", "joints", "Boom", how=F.MOVES), "joints boom")     # its section / list count too
@@ -138,7 +141,10 @@ def crane(tmp_path_factory):
     bpy.context.view_layer.update()
     yield sc
     part_show.clear()
-    workspaces.switch(sc, "All functions")
+    try:
+        workspaces.switch(sc, "All functions")
+    except ReferenceError:                                     # a later test opened another project
+        pass
 
 
 def ob_named(scene, name):
@@ -204,6 +210,9 @@ class Layout:
 
     def menu(self, idname, text="", icon="NONE"):
         self.items.append(("menu", text))
+
+    def prop(self, *_a, **_kw):
+        pass
 
 
 def test_a_joint_riding_on_another_carries_the_part(crane):
@@ -275,7 +284,9 @@ def test_a_hidden_panel_is_greyed_and_the_client_view_keeps_only_its_lists(crane
         assert not ok and text == "In 3 Looks > Sorting rules – not in this workspace"
         lay = Layout()
         find_in.draw_places(lay, got, F.LIMIT)
-        assert ("fresing.ctx_tree", hidden["tree"].text) in lay.items      # greyed, still there
+        assert ("fresing.find_in_go", hidden["tree"].text) in lay.items    # greyed, still there – and a click on it
+        ok, text = find_in.go(bpy.context, (("tree", 0),), part=boom.name)  # is refused (found by the tester)
+        assert not ok and text.endswith("2 Structure – not in this workspace"), text
     finally:
         workspaces.switch(crane, "All functions")
     workspaces.switch(crane, "Client view")
@@ -291,6 +302,51 @@ def test_a_hidden_panel_is_greyed_and_the_client_view_keeps_only_its_lists(crane
         assert "fresing.find_in_go" in lock.ALLOWED and "fresing.find_in_all" in lock.ALLOWED
     finally:
         workspaces.switch(crane, "All functions")
+
+
+def test_a_line_whose_row_went_is_refused_never_another_row(crane):
+    """Found by task 0658's independent tester: a row removed after the right-click must not let the kept line pick the
+    row that moved into its place (and say it picked the old one)."""
+    from fresing_render.blender import callouts
+    s = crane.fresing
+    boom, ped = ob_named(crane, "BOOM"), ob_named(crane, "PEDESTAL")
+    n0 = len(s.callouts)
+    callouts.add(crane, ped, ped.matrix_world.translation, "P first")
+    callouts.add(crane, boom, boom.matrix_world.translation, "Boom label")
+    callouts.add(crane, ped, ped.matrix_world.translation, "P third")
+    try:
+        got = right_click(crane, boom)
+        p = next(p for p in got if p.key == "callouts")
+        was = s.callouts_index
+        s.callouts.remove(n0)                                  # "P first" goes: row 1 is now "P third"
+        ok, text = find_in.go(bpy.context, p.path, p.sets, p.part)
+        assert not ok and "right-click the part again" in text, text
+        assert s.callouts_index == was
+        s.callouts[n0].text = "Boom label, renamed"           # a renamed row: the window draws the new words
+        win = type("Op", (), {"part": boom.name, "filter": "", "layout": Layout()})()
+        find_in.FRESING_OT_find_in_all.draw(win, bpy.context)
+        assert any(text.endswith("Boom label, renamed") for _k, text in win.layout.items), win.layout.items
+    finally:
+        while len(s.callouts) > n0:
+            s.callouts.remove(len(s.callouts) - 1)
+
+
+@pytest.mark.parametrize("name", ["Fitter", "Fitter A/B"])
+def test_a_persons_action_keeps_the_person_locked_and_any_name_works(crane, name):
+    from fresing_render.blender import surroundings
+    boom = ob_named(crane, "BOOM")
+    person = surroundings.add_prop(crane, "PERSON")
+    person.name = name
+    person.hide_select = True
+    person.fresing_person.actions.add().target_object = boom
+    try:
+        p = next(p for p in right_click(crane, boom) if p.key == "actions")
+        r = bpy.ops.fresing.find_in_go(path=F.path_str(p.path), part=p.part, label=p.text)
+        assert r == {"FINISHED"}                               # "/" in the name: the path comes back whole
+        assert person.hide_select is True                      # its lock is the user's: never touched
+        assert bpy.context.view_layer.objects.active == person     # (its actions list is the active person's)
+    finally:
+        bpy.data.objects.remove(person)
 
 
 def test_every_line_has_a_tooltip():
@@ -422,3 +478,56 @@ def test_painted_faces_one_line_per_other_group_and_the_jump_shows_only_them(tou
             done += 1
     part_show.clear()
     assert done, "no painted faces in another group on the faces set"
+
+
+def test_painted_faces_follow_every_later_paint(tmp_path_factory):
+    """Found by the tester: the jump showed the faces as they were at the first jump (kept per mesh)."""
+    import numpy as np
+
+    from fresing_render.blender import logic, ops_panels
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    ensure_prefs()
+    part_show.reset_looks()
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(tmp_path_factory.mktemp("faces out"))
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(HERE, "data", "test_faces_a.step"),
+                                       quality="draft") == {"FINISHED"}
+    workspaces.use_all(sc)
+    s = sc.fresing
+    cover = sorted((o for o in build.iter_parts(sc) if o[build.PROP_NAME] == "COVER"),
+                   key=lambda o: o[build.PROP_UID])[0]
+    bpy.context.view_layer.objects.active = cover
+
+    def now(sets):
+        me = cover.data
+        me.calc_loop_triangles()
+        poly = np.empty(len(me.loop_triangles), np.int32)
+        me.loop_triangles.foreach_get("polygon_index", poly)
+        mi = np.empty(len(me.polygons), np.int32)
+        me.polygons.foreach_get("material_index", mi)
+        return int(np.isin(mi[poly] - 1, list(sets)).sum())
+
+    def jump(label):
+        p = next(p for p in right_click(sc, cover) if p.section == "faces" and p.label == label)
+        ok, _t = find_in.go(bpy.context, p.path, p.sets, p.part)
+        assert ok
+        tri, _e = part_show.member_faces(cover, tuple(-1 - k for k in p.sets))
+        assert len(tri) == now(p.sets) > 0, (len(tri), now(p.sets))
+
+    for g in ("Red paint", "Blue paint"):
+        logic.ensure_group(s, g)
+    s.face_group = "Red paint"
+    ops_panels.paint_click(bpy.context, cover, 1)
+    jump("Red paint")
+    ops_panels.paint_click(bpy.context, cover, 2)             # more faces in the same set
+    jump("Red paint")
+    s.face_group = "Blue paint"
+    ops_panels.paint_click(bpy.context, cover, 5)
+    jump("Blue paint")
+    s.face_group = "Red paint"
+    ops_panels.paint_click(bpy.context, cover, 1, remove=True)
+    ops_panels.paint_click(bpy.context, cover, 2, remove=True)    # red gone: blue's set number changes
+    assert not [p for p in right_click(sc, cover) if p.label == "Red paint" and p.section == "faces"]
+    jump("Blue paint")
+    part_show.clear()
