@@ -1,6 +1,6 @@
 # 0659 – Study: our own test machine (a self-hosted runner with a real graphics chip)
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0659-study-own-test-machine`
+**Who:** worker · **Status:** running (12 Dec) · **Branch:** `claude/task-0659-test-machine-fmj8y7`
 **Started by:** lead, 12 Dec 2026 (owner 15:0x) · **Model:** Opus · effort High · **Findings only** – `[skip ci]`
 on every push; push the report, `tasks/0659/` and this task's TASKS.md row to `main`; no app code, nothing in
 `.github/` on any branch.
