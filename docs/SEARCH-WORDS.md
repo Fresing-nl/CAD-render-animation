@@ -93,5 +93,5 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | where used, used where, which lists, which joint moves it, part in lists, find part | #find-in |
 | step sheets, step by step, assembly manual, build instructions, fitting instructions, bill of materials per step, assembly drawing | #assembly-instructions |
 | level, assembly level, select parent, select the whole assembly, select sub-assembly, pick level, breadcrumb, page up, page down | #pick-row |
-| imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt | #units |
+| imperial, inch, inches, feet, foot, metric, millimetres, decimal comma, comma, knots, kn, kt, unit in brackets, in my units | #units |
 | worn floor, dirty floor, used floor, clean floor, tyre marks, tire marks, oil stains, racks, shelves, pallet racks | #hall-floor |

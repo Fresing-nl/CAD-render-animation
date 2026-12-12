@@ -6,6 +6,7 @@ import os
 
 import bpy
 
+from . import units_fields as UF
 from ..core import web3d as core
 from . import animation, ui, vessel_motion, web3d, web3d_env, web3d_film
 from .ui import BIG, MEDIUM, _has_model, _Panel, big, big_row, gap, header_status, hint, split_props, wrap
@@ -283,7 +284,7 @@ def draw_surroundings(context, layout, w):
         if w.env_sky_source == "TIME" or not photo:
             sub = col.column(align=True)
             sub.enabled = w.env_sky_source == "TIME"
-            sub.prop(w, "env_sun_height", text="Sun height")
+            UF.prop(sub, w, "env_sun_height", text="Sun height")
             sub.prop(w, "env_sun_direction", text="Sun direction")
             col.prop(w, "env_clouds", text="Clouds")
     row = col.row(align=True)

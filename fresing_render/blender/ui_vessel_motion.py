@@ -7,6 +7,7 @@ import math
 
 import bpy
 
+from . import units_fields as UF
 from . import vessel_motion, vessel_work
 from .ui import (_has_model, _Panel, fold, gap, header_status, hint, list_rows, missing, split_props, steps, where,
                  wrap)
@@ -102,8 +103,8 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
                 length, beam = vessel_motion.size(scene)
                 body.label(text=f"Length {length:.0f} m, beam {beam:.0f} m", icon="BLANK1")
             else:
-                col.prop(v, "length", text="Length")
-                col.prop(v, "beam", text="Beam")
+                UF.prop(col, v, "length", text="Length")
+                UF.prop(col, v, "beam", text="Beam")
             col = split_props(body)
             col.prop(v, "roll_period", text="Roll period (s)")
             row = body.row(align=True)

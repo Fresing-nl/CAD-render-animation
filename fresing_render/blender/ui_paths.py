@@ -8,6 +8,7 @@ import time
 import bpy
 import numpy as np
 
+from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core.words import plural
 from . import joints, ops_paths, paths
@@ -323,7 +324,7 @@ def _grip_details(box, context, cb, ct) -> None:
     sub = box.row()
     sub.enabled = d["has_tension"]
     sub.label(text=d["tension"], icon="BLANK1")
-    box.prop(cb, "back_tension", text="Back tension")
+    UF.prop(box, cb, "back_tension", text="Back tension")
 
 
 def _contact_details(layout, context, cb, index: int) -> None:
@@ -411,12 +412,12 @@ def _sea_fold(layout, context, cb) -> None:
             col.prop(cb, "sea_tension", text="Tension (kN)")
             col.prop(cb, "sea_weight", text="Weight (kg/m)")
         else:
-            col.prop(cb, "sea_layback_m", text=U.label("Layback", "layback"))
-        col.prop(cb, "sea_depth_m", text=U.label("Water depth", "depth"))
-        col.prop(cb, "sea_laid_m", text=U.label("On seabed", "length"))
+            UF.prop(col, cb, "sea_layback", text="Layback")
+        UF.prop(col, cb, "sea_depth", text="Water depth")
+        UF.prop(col, cb, "sea_laid", text="On seabed")
         col.prop(cb, "sea_speed", text="Vessel speed")
         col.prop(cb, "sea_settle", text="Settles in")       # (task 0125: what is let go sinks onto the seabed)
-        col.prop(cb, "mbr_m", text=U.label("Min. bend", "bend"))
+        UF.prop(col, cb, "mbr", text="Min. bend")
         n = paths_sea.numbers(scene, cb)
         if n:
             if n.get("left"):                   # (task 0082: information, not a problem)
@@ -455,7 +456,7 @@ def _sea_fold(layout, context, cb) -> None:
         rd = cb.riders[cb.riders_index]
         col = split_props(body)
         col.prop(rd, "where", text="Place")
-        col.prop(rd, "at", text="Metres")
+        UF.prop(col, rd, "at", text="Place on it")
         body.prop(rd, "flip", text="Turned round")
         wrap(body, context, paths_riders.describe(scene, cb, rd), icon="INFO")
 
@@ -610,11 +611,11 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         if body:
             col = split_props(body)                 # (labels of up to 15 letters fit beside their field)
             col.prop(cb, "diameter", text="Diameter")
-            col.prop(cb, "mbr_m", text=U.label("Min. bend (MBR)", "bend"))      # task 0551h: the one field
+            UF.prop(col, cb, "mbr", text="Min. bend (MBR)")      # task 0551h: the one field
             if cb.a_free_end:
-                col.prop(cb, "a_free", text="Free at start")
+                UF.prop(col, cb, "a_free", text="Free at start")
             if cb.b_free_end and cb.b_kind != "SEA":
-                col.prop(cb, "b_free", text="Free at end")
+                UF.prop(col, cb, "b_free", text="Free at end")
             col = body.column(align=True)
             col.prop(cb, "reverse", text="Runs the other way")
             col.prop(cb, "still", text="Stays as drawn")

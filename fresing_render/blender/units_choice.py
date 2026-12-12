@@ -480,8 +480,9 @@ def tip_due() -> bool:
     return not store().tip and user_choice().sign == ","
 
 
-TIP = ("Your numbers are written with a comma (12,5 mm). Blender's own number fields – part sizes, places, the "
-       "camera – show and want a point: type 2.5, not 2,5 (that reads as 2 + 5 = 7). The app's own fields read both")
+TIP = ("Your numbers are written with a comma (12,5 mm). Every number field – part sizes, places, the camera, and "
+       "the fields with the unit in brackets – shows and wants a point: type 2.5, not 2,5 (that reads as 2 + 5 = 7). "
+       "Numbers the app reads itself (Place, Exploded views) take both")
 
 
 # ---------------------------------------------------------------------------

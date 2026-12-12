@@ -9,6 +9,7 @@ import os
 
 import bpy
 
+from . import units_fields as UF
 from ..core import lifting as core
 from ..core import lifting_gear as GEAR
 from ..core import lifting_zones as Z
@@ -360,7 +361,7 @@ class FRESING_PT_lifting_load(_Panel, bpy.types.Panel):
         if ld.kind == "PARTS":
             col.prop(ld, "mass_mode", text="Mass")
         if ld.kind == "BOX" or ld.mass_mode == "ENTERED":
-            col.prop(ld, "mass_t", text="Mass (t)")
+            UF.prop(col, ld, "mass_t", text="Mass")
             col.prop(ld, "source", text="Source")
         else:
             col.label(text=f"{_t(ld.volume_mass)}  (estimate)")
@@ -469,7 +470,7 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
                 part = p.obj.get("fr_name", p.obj.name) if p.obj is not None else "(part gone)"
                 col.label(text=f"{p.name}: {part}", icon="DOT")
                 row = col.row(align=True)
-                row.prop(p, "length", text="Leg")
+                UF.prop(row, p, "length", text="Leg")
                 row.operator("fresing.lifting_point_remove", text="", icon="X").index = i
             hint(layout, context, "Leg 0 = the sling set's leg length.")
         wr = RG.wrap_rows(scene, ld)                    # task 0604e: a row per sling round a part
@@ -504,9 +505,9 @@ class FRESING_PT_lifting_rigging(_Panel, bpy.types.Panel):
                 pname = it.positions[i].name if 0 <= i < len(it.positions) else str(i + 1)
                 hint(layout, context, f"Position in use: '{pname}' – change it with Edit… under Equipment.")
             col = split_props(layout)
-            col.prop(ld, "leg_length", text="Leg length")
+            UF.prop(col, ld, "leg_length", text="Leg length")
             if ld.spreader:
-                col.prop(ld, "top_length", text="Top legs")
+                UF.prop(col, ld, "top_length", text="Top legs")
             if len(ld.points) in (3, 4) and not ld.spreader:
                 col.prop(ld, "leg_mode", text="3 / 4 legs")
         hint(layout, context, f"Rigging {_t(RG.rigging_mass(ld))} (slings, shackles, spreader): added to the gross "
@@ -611,7 +612,7 @@ class FRESING_PT_lifting_hook(_Panel, bpy.types.Panel):
         row.operator("fresing.lifting_hook_above", text="Above the load", icon="TRIA_UP_BAR")
         if ld is not None:
             col = split_props(layout)
-            col.prop(ld, "clearance", text="Clearance")
+            UF.prop(col, ld, "clearance", text="Clearance")
         said(layout, context, "hook")
         ro = lifting.readout(scene, c, ld)
         gap(layout)
@@ -708,7 +709,7 @@ class FRESING_PT_lifting_path(_Panel, bpy.types.Panel):
             layout.label(text=f"Pick: {ld.name} – " + ("on the hook" if hung else "not hung: the hook alone"),
                          icon="PACKAGE")
         col = split_props(layout)
-        col.prop(L, "path_clearance", text="Hoist clear")
+        UF.prop(col, L, "path_clearance", text="Hoist clear")
         big(layout, "fresing.lifting_set_down_point", "Set-down point…", icon="TRIA_DOWN_BAR")
         row = layout.row(align=True)
         row.operator("fresing.lifting_path_propose", text="Propose again", icon="FILE_REFRESH")
@@ -797,9 +798,9 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         gap(layout)
         layout.label(text="Clearance needed", icon="MOD_LENGTH")      # task 0533 (user tests L4): three kinds
         col = split_props(layout)
-        col.prop(L, "clearance_m", text="Power lines")
-        col.prop(L, "clear_machine_m", text="Machines")
-        col.prop(L, "clear_structure_m", text="Structures")
+        UF.prop(col, L, "clearance_m", text="Power lines")
+        UF.prop(col, L, "clear_machine_m", text="Machines")
+        UF.prop(col, L, "clear_structure_m", text="Structures")
         hint(layout, context, Z.voltage_line())
         counts = LZ.kind_counts(scene, lifting.active_crane(scene), lifting.active_load(scene))
         hint(layout, context, "Near the lift: " + ", ".join(plural(counts[k], Z.KIND_WORDS[k]) for k in Z.KINDS)
@@ -820,7 +821,7 @@ class FRESING_PT_lifting_zones(_Panel, bpy.types.Panel):
         col.prop(L, "show_footprint")
         col.prop(L, "show_outlines")
         col = split_props(layout)
-        col.prop(L, "zone_margin", text="Zone margin")
+        UF.prop(col, L, "zone_margin", text="Zone margin")
         d = LZ.live_view(scene)
         if d is not None:
             hint(layout, context, (d.get("reach") or {}).get("words", ""))

@@ -374,6 +374,8 @@ def read_repo(root: str) -> dict:
                     folds.add(_strings(node.args[1]))
                 elif name in ("prop", "prop_search") and len(node.args) >= 2 and _strings(node.args[1]):
                     props.add(_strings(node.args[1]))
+                elif name == "prop" and len(node.args) >= 3 and _strings(node.args[2]):
+                    props.add(_strings(node.args[2]))       # units_fields.prop(layout, owner, "key"), task 0536d
     out.update(panels=panels, folds=folds, operators=operators, props=props, texts="\n".join(texts))
     out["lesson_steps"] = read_lessons(os.path.join(pkg, "blender", "lessons"))
     out["lessons"] = {k: len(v) for k, v in out["lesson_steps"].items()}

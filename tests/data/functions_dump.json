@@ -3942,8 +3942,8 @@
 "panel": "FRESING_PT_cables",
 "fold": "fr_cables_sea",
 "button": "",
-"text": "Min. bend (m)",
-"prop": "mbr_m",
+"text": "Min. bend",
+"prop": "mbr",
 "guide": "sea-bends",
 "tour": [
 "sea_bends"

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bpy
 
+from . import units_fields as UF
 from ..core import weather as core
 from . import build, weather
 from .ui import _has_model, _Panel, fold, gap, header_status, hint, plural, split_props, steps, wrap
@@ -282,7 +283,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         col.prop(w, "rain", text="Rain")
         sub = col.column(align=True)
         sub.active = w.rain > 0.0
-        sub.prop(w, "drop_size", text="Drop size (mm)")
+        UF.prop(sub, w, "drop_size", text="Drop size")
         col.prop(w, "wet", text="Wet")
         col.prop(w, "snow", text="Snow")
         col.prop(w, "snow_cover", text="Snow layer")
@@ -309,7 +310,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
                  "surroundings so the waves and white caps follow this wind.", icon="INFO")
         if s.background in ("SEA", "DECK"):
             col = split_props(layout)
-            col.prop(w, "vessel_speed", text="Vessel (kn)")         # "Vessel speed (kn)" was cut off
+            UF.prop(col, w, "vessel_speed", text="Vessel")         # "Vessel speed (kn)" was cut off
             col.prop(w, "bow", text="Bow")
 
         # -- night

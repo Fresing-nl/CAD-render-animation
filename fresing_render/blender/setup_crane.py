@@ -26,6 +26,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from . import units_fields as UF
 from ..core.words import plural
 from . import build, joints, logic, own_chain, ui
 
@@ -965,7 +966,7 @@ def _hook(layout, context):
         _joint_rows(layout, context, with_role(scene, "hoist"), "hoist")
         col = ui.split_props(layout)
         col.prop(cs, "hook_point", text="Hook point")
-        col.prop(cs, "hook_block_t", text="Hook block, t")
+        UF.prop(col, cs, "hook_block_t", text="Hook block")
         ui.hint(layout, context, "The hook point is in the model's frame with the rope up; change it when the "
                                  "saddle was missed.")
         return
@@ -1024,7 +1025,7 @@ def _counterweight(layout, context):
         ui.big(layout, "fresing.crane_group_parts", "Use as counterweight", "CHECKMARK").key = "counterweight"
     ui.split_props(layout).prop(cs, "counterweight_steps", text="Steps, t")
     if g is not None:
-        ui.split_props(layout).prop(g, "mass_t", text="In the model, t")
+        UF.prop(ui.split_props(layout), g, "mass_t", text="In the model")
 
 
 def _tracks_done(context) -> str:
@@ -1081,7 +1082,7 @@ def _groups(layout, context):
         row.prop(g, "mass_mode", expand=True)
         col = ui.split_props(box)
         if g.mass_mode == "ENTERED":
-            col.prop(g, "mass_t", text="Mass, t")
+            UF.prop(col, g, "mass_t", text="Mass")
         else:
             col.prop(g, "density", text="Density")
             box.label(text=f"= {g.volume_mass / 1000.0:.3f} t (estimate)")

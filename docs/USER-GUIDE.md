@@ -715,6 +715,20 @@ sizes, places, the camera) follow your unit of sizes (millimetres, or inches wit
 - **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
   the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
 
+**Which fields follow your units.** Two kinds of number field show your units:
+
+- **Part-scale sizes** (a part's size, an offset, a hole, a decal) are Blender's own fields: they follow your unit of
+  **Sizes**, and you can type another unit in them ("100 mm", "2 ft 3 in").
+- **Fields with the unit in brackets** – "Water depth (m)", "X rapid (mm/min)", "Mass (t)" – show their number in your
+  unit of that kind: site lengths (water depth, layback, cable lengths, vessel length and beam, sling legs,
+  clearances, the zone margin, the outdoor terrain) in **Distances**, masses in **Mass**, CNC feeds and rapids in
+  **Feed**, spindle speeds in **Turning speed**, axis accelerations in **Acceleration**, the tension in **Force**,
+  vessel speeds in **Sea speed**. Type a plain number in the unit in brackets (2.5, or 5/2); a unit word is not read
+  there. With Metric's standard unit of a kind, a field keeps the unit it always had (a slide's speed stays in mm/s,
+  a cable's speed in m/min).
+
+Nothing stored changes: switching back shows the same numbers as before. The lens of a camera stays in mm.
+
 Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
 projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
 compared; the PC check's report says "numbers in metric".

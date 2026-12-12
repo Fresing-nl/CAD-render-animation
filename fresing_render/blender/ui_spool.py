@@ -6,6 +6,7 @@ import math
 
 import bpy
 
+from . import units_fields as UF
 from ..core.words import plural
 from . import paths, spool
 from .ui import (MEDIUM, _has_model, _Panel, big_row, fold, gap, header_status, list_rows, missing, split_props,
@@ -108,7 +109,7 @@ class FRESING_PT_spools(_Panel, bpy.types.Panel):
         wrap(layout, context, f"Turns with joint '{sp.joint}' (follows the cable by table)", icon="LINKED")
         gap(layout)
         col = split_props(layout)
-        col.prop(sp, "wound", text="On it at start (m)")
+        UF.prop(col, sp, "wound", text="On it at start")
         if sp.kind == "DRUM":
             col.prop(sp, "groove", text="Grooves")
             col.prop(sp, "pitch", text="Groove pitch")
