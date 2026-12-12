@@ -32,7 +32,7 @@ fn(id="scene.props_detail", order=1490, title="Props: detail by distance", famil
    prop="props_detail", guide="props-detail", tour=("props",), since="0.2.124",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="scene.screens", order=1495, title="Screens: a video playing on a flat face of the model", family="scene",
-   panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", since="0.2.488", short="Screens",
+   panel="FRESING_PT_screens", button="fresing.screen_add", guide="screens", since="0.2.498", short="Screens",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 900, "put a video on a display face as a movie texture, fitted and keyed to the animation"))   # task 0579b1
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",

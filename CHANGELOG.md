@@ -5,6 +5,17 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.498 – 12 Dec 2026 – Screens: a video on a display of your machine (task 0579b1)
+
+- New in **5 Scene & Render > Screens**: press **Add screen…** and click a flat face of a part – an HMI panel, a
+  monitor, a control desk. The screen is made as large as fits on that face and plays its video from the start of the
+  animation, in the view and in renders. A round face is refused with the reason. On a part used several times it goes
+  on every copy; tick **Only this copy** first for one copy.
+- The list shows every screen of the project; click one for its settings: the video, shape (16:9 … or your own, turn it
+  for a portrait screen), fit, glass, brightness, what it shows at the start, Off, Remove.
+- After a model update a screen moves with its part; when its face changed it waits, off, with a line in the report –
+  **Place again** puts it on a face of its part.
+
 ## 0.2.497 – 12 Dec 2026 – PC check: "built-in graphics only" is no longer an error (task 0659a)
 
 - **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): the PC check's
