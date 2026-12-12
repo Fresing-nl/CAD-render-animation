@@ -235,7 +235,7 @@ reflects and lets light in, galvanised guides, painted columns with base plates,
 ### Do / Done when
 As 0621b, cameras `corner`, `in`, `in_shop` (+ a close shot of a roller door from inside).
 
-### Report (0621d – done)
+### Report (0621d – done, 0.2.493)
 
 **What changed**
 - `blender/maker_looks_openings.py` – the real recipes (all gated except glass and glow, ≤ 2 noises and one bump each):
@@ -302,7 +302,10 @@ shop's sectional door), `roller_in` (the close shot of a roller door from inside
   other way round (beam: u up the panel) and no `fr_s0`: its ribs would run vertically. In the app every sectional door
   is 0622a's moving one.
 
-**Runs:** RUNS
+**Runs:** 4 on GitHub, none red. 1 lane run while building; 1 `[full run]` (5a46764, 85 min – mostly waiting for
+runners); the catch-up after the claim (9f95fe4, mode full because `main` brought 0622b / c's shared files, 13 min); the
+fast-forward after a merge of `main`'s task-list commits ran in docs mode and published 0.2.493. (A first `[full run]`
+marker went on a task-file-only commit, which starts no run.)
 
 **Subagents:** none.
 
