@@ -137,6 +137,12 @@ def draw_assets(layout, context) -> None:
     ui_assets.draw_assets(layout, context)
 
 
+def draw_units(layout, context) -> None:
+    """Task 0536b: Settings > Units (``ui_units.draw_page``)."""
+    from . import ui_units
+    ui_units.draw_page(layout, context)
+
+
 def draw_side_panel(layout, context) -> None:
     from . import ops_usage, prefs
     p = _prefs()
@@ -373,6 +379,7 @@ TABS = (
     ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
     ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
     ("colours", "Colours", "COLOR", draw_colours),                    # task 0477a
+    ("units", "Units", "DRIVER_DISTANCE", draw_units),                  # task 0536b
     ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
     ("lessons", "Lessons", "LIGHT", draw_lessons),
     ("backups", "Backups", "FILE_BACKUP", draw_backups),

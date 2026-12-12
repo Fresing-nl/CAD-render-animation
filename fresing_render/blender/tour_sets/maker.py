@@ -11,7 +11,7 @@ import os
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.479",
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.486",
           order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
@@ -78,12 +78,12 @@ stop("maker_workshop", LOOK, "maker", "A workshop from the plan",
      "has it, the mill placed in the room's middle. Open Fresing > Surroundings maker…, tab Workshop, More: step 2 "
      "Walls has Walls from layer…, step 3 Rooms the room's eaves and roof, step 4 Doors and windows the door, step 6 "
      "The machine Place the machine; the line under step 1 says No problems.",
-     where="Fresing > Surroundings maker… (Workshop, More)", since="0.2.479", check=_check_workshop,
+     where="Fresing > Surroundings maker… (Workshop, More)", since="0.2.486", check=_check_workshop,
      setup=_with_workshop, order=296)
 
 stop("maker_workshop_inside", LOOK, "maker", "Inside the workshop",
      "Inside the hall at eye height from a corner: the mill in the middle of the floor, the walls and the roof "
      "over it, rows of lamps under the roof (Detail Full) lighting the hall, the roller door's opening in the front "
      "wall. Step 7 Building switches Shell (walls, roofs, floor) and Full (also columns and lamps).",
-     where="Fresing > Surroundings maker… (Workshop, More, 7 Building)", since="0.2.479", check=_check_workshop,
+     where="Fresing > Surroundings maker… (Workshop, More, 7 Building)", since="0.2.486", check=_check_workshop,
      setup=_with_workshop, order=297)

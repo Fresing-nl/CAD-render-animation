@@ -507,6 +507,11 @@ fresing_render/            the Blender extension (Python package)
                            workshop_draw.py (task 0620a: the Workshop tab's rules without Blender – ``Chain`` = Draw
                            walls' clicks → walls (snaps, close, T-joints, side), ``pick`` = what a click picks,
                            ``doors_from_layer`` = door lines along / across a wall on a door layer → openings)
+                           workshop_doors.py (task 0622a: doors that open without Blender – ``door_of`` = an opening's
+                           choices in its ``more`` (hand, style, swing, hood), ``frame`` = the door's frame in its wall,
+                           ``model`` → empties, pieces (``workshop.Part``s), ONE user joint each (a pair's leaf 2 follows);
+                           the roller's roll (``coil``, ``curtain_point``: the curtain winds onto it), the sectional's track
+                           (``track``, ``panel_place``) – the same curves 0618's still frame draws; ``problems``)
                            sequence.py (assembly sequence, task 0100: order – fasteners first, outside in, a part waits
                            while another blocks its way –, direction, distance, stacking so nothing flies through a part
                            already out, staggered times; put together = the exact reverse)
@@ -576,8 +581,15 @@ fresing_render/            the Blender extension (Python package)
                            rebuilt in place (`changes`), slots for every surface kind from the start (a slot rewrite costs
                            ~1.5 s at 25k objects), the lamps one point cloud instancing a light; the change calls
                            (`move_corner`, `set_room` …, `apply_chain`, `from_layer`, `doors_from_layer`, `place_machine`),
-                           `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623);
-                           the picked item's page fields are get / set on `FRMaker` (never `update=`)
+                           `problems` in words; hooks `LOOKS` / `LOOK_CHOICES` (0621), `LEAF_HOOKS` (0622), `AFTER` (0623),
+                           `PROBLEMS` (0622a); the picked item's page fields are get / set on `FRMaker` (never `update=`)
+    maker_doors.py         task 0622a: the doors that open – the leaf hook: one model root "Workshop doors" (tag
+                           `fr_ws_doors`, out of the clash check, Place the machine and the sorting), a sub-assembly per
+                           door, its joint(s) made for every door of one change in ONE batch (`finish`, first in `AFTER`;
+                           `joints.batch_made`); a change of the workshop moves / resizes a door in place (joints, names,
+                           values kept, limits follow), a new shape (kind, gate style, hand) makes it again; roller curtain
+                           and sectional panels move by Geometry Nodes ("FR door roll" / "FR door panels") from ONE
+                           simple-expression driver on the joint; `set_choices` = the page's hand / style / swing / hood
     registry.py            task 0585e: which modules' classes are registered – every module here whose source has a line
                            `CLASSES =` (or `PANELS =`), found by name (no list in `__init__.py`); `REGISTERS_ITSELF = True`
                            opts out; order = the old chain (`BEFORE_0585E`, never added to) then by name;
@@ -2100,6 +2112,13 @@ the release → Delete); the next run on `main` publishes it again.
 - An icon made in memory (`bpy.utils.previews` + `icon_pixels_float`) is drawn as **premultiplied** colour: write
   rgb × alpha, or its soft edges come out too light (a bright fringe round the side panel's green arrows, study 0481;
   `side_look.arrow`).
+- **Every selection change made the hover / click ray's boxes stale** (task 0553d): `hover._on_update` staled them at
+  any depsgraph update, so after each click the next ray went to Blender's whole-scene ray (13 ms on stress, ~117 ms on
+  the 100k ship) instead of the boxes (0.5 / 3 ms). A selection-only update cannot be told from an eye-hide (both: the
+  scene alone, one update, no flag), so the app's click says so first (`hover.own_selection`, one update, 2 s). To read
+  what a click may select use `context.selectable_objects` once (~2 ms at 11,500 objects, right straight after a hide)
+  – `visible_get()` + `hide_select` per object cost ~20 ms; set operations (`selectable.intersection(members)`, `wanted
+  - before`) run in C. `select_set` itself is ~0.9 µs an object: ~95 ms for 100,000, the floor of a whole-model click.
 - **Git merges two equal raises of a count silently into one** (task 0584a, found by study 0584): two tasks that both
   raise `MIN_LINES_FULL` 240 → 241 merge with no conflict to 241 – the floor stays one too low. The counts merge driver
   (`tools/merge_train.py`, `.gitattributes` `merge=frcounts` on `ci_check_pccheck.py`, `ci_real_app.py`, the package's
@@ -2107,8 +2126,21 @@ the release → Delete); the next run on `main` publishes it again.
   adds them (242) in the two count files; `--recount` does the same after a merge made without the driver. Two
   insertions at one place keep both, version lines take the higher, anything else stays a real conflict. A clone
   without the driver merges as git always did.
+- **A new object handed to `joints.create` inside a joint batch has no place in Blender yet** (task 0622a): the
+  prototype's doors were made, parented and placed in Python, their joints made in one batch, and every moving leaf and
+  bar landed at the world's origin – `_attach` read the member's `matrix_world` (still the identity) while the joint
+  frames were right; the prototype's tests checked only the door empties. Tell the batch with `joints.batch_made(scene,
+  objs)` – `create` then works a told member's place out from its parents (`world_of`) – and test the moving parts'
+  world places, not only their parents'.
 - **A task number with more than one letter or digit after its four digits broke the version claim** (11 Dec 2026, task
   0654): the claim line read task numbers as `\d{4}[a-z]?`, so "0585d3"'s claim read as free and task 0600 claimed the
   same version under it. Every tool now reads task numbers with ONE pattern (`ci_status.TASK_NO`); a line that only looks
   like a claim counts as held; `--claim` reads `main` again after its push and takes its line back out when another
   stands beside it. Any new kind of task number must pass the claim tests in `tests/test_ci_tools.py` first.
+- Two real-app tests that import the same model in one piece share the import cache: the second import comes from
+  the cache and leaves no undo step of its own, so a Ctrl+Z count that was right went back past the import
+  (`ui_test_faces.py` after `ui_test_paint_undo.py`, task 0403's catch-up). A real-app test that counts undo steps
+  pushes its own `ed.undo_push(message="Ready")` after its set-up.
+- Never write `[skip ci]` in a commit you fast-forward `main` to: GitHub then starts no run for that push, so no
+  release follows (task 0403's merge of a queue-only `main`). Recover as for a task-list-only push: a documents change
+  on top (a docs run, then the release jobs).

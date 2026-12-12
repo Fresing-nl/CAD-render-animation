@@ -2545,35 +2545,49 @@ def _build_opening(T: _Topo, o: Opening):
         return frame, leaf
     off = t / 2 + 0.06
     if o.kind == "roller":
+        # guides up to the roll, the barrel on two end plates or in a hood round the full roll – the roll the
+        # moving door of 0622 winds onto (core/workshop_doors.coil; task 0622a)
+        from . import workshop_doors as _doors
+        c = _doors.coil(sp)
         g = 0.09
         for s in (-wd / 2 - g / 2 + 0.02, wd / 2 + g / 2 - 0.02):
-            frame.beam(at(s, off, 0.0), at(s, off, ht + 0.1), g, 0.11, "hardware", inward)
-        hood = min(0.6, 0.30 + 0.03 * ht)
-        frame.beam(at(-wd / 2 - 0.15, t / 2 + hood / 2, ht + hood / 2 + 0.02),
-                   at(wd / 2 + 0.15, t / 2 + hood / 2, ht + hood / 2 + 0.02), hood, hood, "hardware")
+            frame.beam(at(s, off, 0.0), at(s, off, c["guide"]), g, 0.11, "hardware", inward)
+        ay, az, rf = off + c["axle_y"], c["axle_z"], c["full"]
+        if _doors.door_of(o).hood == "box":
+            y0, y1, z0, z1 = t / 2, ay + rf + 0.05, c["guide"] - 0.02, az + rf + 0.05
+            frame.beam(at(-wd / 2 - 0.15, (y0 + y1) / 2, (z0 + z1) / 2), at(wd / 2 + 0.15, (y0 + y1) / 2, (z0 + z1) / 2),
+                       y1 - y0, z1 - z0, "hardware")
+        else:
+            for s in (-wd / 2 - 0.06, wd / 2 + 0.06):              # the end plates the barrel turns in
+                frame.beam(at(s, ay - rf - 0.03, az), at(s, ay + rf + 0.03, az), 0.012, 2 * rf + 0.06, "hardware")
+                frame.beam(at(s, t / 2, az + rf - 0.03), at(s, ay - rf - 0.03, az + rf - 0.03), 0.012, 0.06,
+                           "hardware")                              # the arm to the wall
+            frame.tube(at(-wd / 2 - 0.07, ay, az), at(wd / 2 + 0.07, ay, az), _doors.COIL_BARREL - 0.002,
+                       "hardware", n=16)
         z0 = opn * max(0.0, ht - 0.15)
         a, b = fl(-wd / 2, off), fl(wd / 2, off)
         leaf.box(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (dx, dy), wd, 0.02, z0 + 0.08, ht + 0.05, "leaf", m)
         leaf.beam(at(-wd / 2, off, z0 + 0.04), at(wd / 2, off, z0 + 0.04), 0.07, 0.08, "hardware")
         return frame, leaf
-    # sectional: panels on tracks that run up and back under the roof
-    tz = ht + 0.30
+    # sectional: panels on tracks that run up, round a bend and back under the roof – the path the moving door of
+    # 0622 follows (core/workshop_doors.track; task 0622a)
+    from . import workshop_doors as _doors
+    rise, rad, run = _doors.track(sp)
+    pts = [(0.0, 0.0)] + [_doors.track_point(rise + rad * math.pi / 2 * k / 6, rise, rad) for k in range(7)]
+    pts.append(_doors.track_point(rise + rad * math.pi / 2 + run, rise, rad))
     for s in (-wd / 2 - 0.04, wd / 2 + 0.04):
-        frame.beam(at(s, off + 0.02, 0.0), at(s, off + 0.02, tz), 0.05, 0.07, "hardware", inward)
-        frame.beam(at(s, off + 0.02, tz), at(s, off + 0.02 + ht, tz), 0.05, 0.07, "hardware", along)
+        for (y0, z0), (y1, z1) in zip(pts, pts[1:]):
+            frame.beam(at(s, off + 0.02 + y0, z0), at(s, off + 0.02 + y1, z1), 0.05, 0.07, "hardware", along,
+                       ends=False)
     n = max(2, int(round(ht / 0.6)))
     ph = ht / n
     lift = opn * ht
-    for k in range(n):
-        lo = k * ph + lift
-        if lo + ph / 2 <= ht + 0.05:                # still upright in the opening
-            c = fl(0.0, off)
-            leaf.box(c, (dx, dy), wd, 0.045, lo + 0.004, lo + ph - 0.004, "leaf", m)
-        else:                                        # run back along the tracks
-            back = lo - ht
-            p0 = at(0.0, off + 0.02 + max(0.0, back) + 0.004, tz - 0.05)
-            p1 = at(0.0, off + 0.02 + max(0.0, back) + ph - 0.004, tz - 0.05)
-            leaf.beam(p0, p1, wd, 0.045, "leaf", m=m)
+    for k in range(n):                               # each panel with its two rollers on the track
+        (yb, zb), (ty, tz) = _doors.panel_place(k * ph, lift, ph, rise, rad)
+        a = (yb + ty * 0.004, zb + tz * 0.004)
+        b = (yb + ty * (ph - 0.004), zb + tz * (ph - 0.004))
+        leaf.beam(at(0.0, off + a[0], a[1]), at(0.0, off + b[0], b[1]), wd, 0.045, "leaf",
+                  up=(ix * tz + 0.0, iy * tz + 0.0, -ty), m=m)
     return frame, leaf
 
 

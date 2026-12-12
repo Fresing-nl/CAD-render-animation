@@ -281,6 +281,12 @@ def picture_seconds(scene, quality: str | None = None, resolution: str | None = 
     return None if sp is None else E.picture_seconds(sp, _samples(q), w, h)
 
 
+def instructions_seconds(scene, quality: str, pictures: int, size: tuple) -> float | None:
+    """Task 0534: the assembly instructions' pictures in the queue (Blender started, then one picture after the other)."""
+    sp = measure(scene, quality, int(size[0]), int(size[1]), video=True)
+    return None if sp is None else E.video_seconds(sp, _samples(quality), int(size[0]), int(size[1]), int(pictures))
+
+
 def turntable_seconds(scene, quality: str | None = None, resolution: str | None = None) -> float | None:
     from ..core import studio
     from . import queue, turntable
@@ -341,6 +347,9 @@ def queue_seconds(scene, pace: dict | None = None) -> float | None:
         else:
             sp = measure(scene, j.quality or "final", size[0], size[1])
             secs = None if sp is None else E.picture_seconds(sp, _samples(j.quality or "final"), *size)
+            if secs is not None and j.kind == "INSTRUCTIONS":     # task 0534: a picture per step and the whole
+                n = int((queue._EXTRA.get(j.job_id) or {}).get("pictures", 1) or 1)
+                secs = E.video_seconds(sp, _samples(j.quality or "draft"), size[0], size[1], n)
         if secs is not None:
             if j.kind == "ANIMATION":             # a picture or a Time test's two frames: no rests
                 secs = render_pace.paced(secs, pace if pace is not None else queue.job_pace(j), start + total,

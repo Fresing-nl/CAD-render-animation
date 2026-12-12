@@ -1539,7 +1539,7 @@ def heavy_welds(ctx):
             f"model update ({info_b['changed_placed']} parts changed); all {st2['welds']} kept")
 
 
-@line("heavy.maker_workshop", "Big machine: a workshop round it, a corner moved and a room changed", "0.2.479", (H,),
+@line("heavy.maker_workshop", "Big machine: a workshop round it, a corner moved and a room changed", "0.2.486", (H,),
       requires=("heavy.import",), expected=60,
       what="The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with "
            "lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, "

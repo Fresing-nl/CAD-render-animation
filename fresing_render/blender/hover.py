@@ -92,6 +92,12 @@ class _Index:
     then the first name in alphabetical order: the same part every time, whatever order the boxes come in."""
 
     def __init__(self, scene, depsgraph, key):
+        for _step in self.fill(scene, depsgraph, key):
+            pass
+
+    def fill(self, scene, depsgraph, key, every: int = 2000):
+        """Make the boxes; yields after every ``every`` objects so an idle timer can make them in pieces (task 0553d:
+        after a load). Whoever drives it checks that the model has not changed in between (``_key``)."""
         from ..core import boxes
         t0 = time.perf_counter()
         self.key = key
@@ -103,6 +109,8 @@ class _Index:
         mats = mats.reshape(n, 4, 4).transpose(0, 2, 1)      # Blender hands them column by column
         rows, lo, hi, objs = [], [], [], []
         for i, ob in enumerate(coll):
+            if i and not i % every:
+                yield i
             if ob.type != "MESH" or not ob.visible_get():
                 continue
             if len(ob.modifiers):                               # the evaluated mesh (a hose's tube, a track part)
@@ -125,6 +133,7 @@ class _Index:
         self.size = np.linalg.norm(whi - wlo, axis=1) if len(wlo) else np.zeros(0)
         self.objs = objs
         llo, lhi = [], []
+        yield n
         for inst in depsgraph.object_instances:
             if not inst.is_instance:
                 continue
@@ -144,7 +153,7 @@ class _Index:
             self.loose = boxes.Boxes(np.array(llo) - pad, np.array(lhi) + pad)
         else:
             self.loose = boxes.Boxes(np.zeros((0, 3)), np.zeros((0, 3)))
-        self.seconds = time.perf_counter() - t0
+        self.seconds = time.perf_counter() - t0      # (made in pieces: the time from the first piece to the last)
 
     def ray(self, depsgraph, origin, direction):
         """As ``scene.ray_cast``: (hit, location, normal, polygon, object, matrix) in world coordinates, the object the
@@ -266,6 +275,83 @@ def stale() -> None:
     """The model changed: the boxes are made again before they are used."""
     _B["gen"] += 1
     _B["index"] = None
+    _B["mine"] = None
+
+
+MINE_S = 2.0       # how long a click's word "the next update is only my selection" holds (task 0553d)
+
+
+def own_selection() -> None:
+    """The app's click changed only the selection (``pick.select_level``): the next update, when it is a selection
+    and nothing else (``handlers._only_selection``), keeps the boxes – a selection moves nothing, so the click after it
+    needs no new boxes (task 0553d: every click made them stale, and the next ray went to Blender's whole-scene ray)."""
+    _B["mine"] = (_B["gen"], time.monotonic())
+
+
+def _keep_for_selection(depsgraph) -> bool:
+    mine, _B["mine"] = _B.get("mine"), None
+    if mine is None or mine[0] != _B["gen"] or time.monotonic() - mine[1] > MINE_S:
+        return False
+    from . import handlers
+    try:
+        return (not depsgraph.id_type_updated("COLLECTION") and not depsgraph.id_type_updated("MESH")
+                and handlers._only_selection(depsgraph))
+    except (AttributeError, ReferenceError, RuntimeError, TypeError):
+        return False
+
+
+WARM_STEP_S = 0.04     # one piece of the boxes made in idle time (task 0553d)
+
+
+def warm(delay: float = 0.5) -> None:
+    """Make the boxes in idle time, in pieces of ~``WARM_STEP_S`` on a timer (as ``_prewarm_start``), so the first
+    click after a load or an undo does not pay for them (0.85 s on the 100k ship, task 0553a). A change of the model
+    while they are made starts them again, at most a few times; never in a background Blender."""
+    if bpy.app.background:
+        return
+    bpy.app.timers.register(warm_step(), first_interval=delay)
+
+
+def warm_step():
+    """The idle timer's function of ``warm`` (a test drives it by hand: call it until it returns None)."""
+    _B["warm"] = token = object()
+    state = {"fill": None, "key": None, "idx": None, "tries": 0}
+
+    def step():
+        if _B.get("warm") is not token:
+            return None
+        try:
+            scene = bpy.context.scene
+            dg = bpy.context.evaluated_depsgraph_get()
+            key = _key(scene, dg)
+        except (AttributeError, ReferenceError, RuntimeError):
+            return None
+        if key is None:
+            return None
+        got = _B.get("index")
+        if got is not None and got.key == key:
+            return None                                       # made already (a pick started meanwhile)
+        if state["key"] != key:                               # the model changed: start again
+            state["tries"] += 1
+            if state["tries"] > 5:
+                return None
+            idx = _Index.__new__(_Index)
+            state.update(key=key, idx=idx, fill=idx.fill(scene, dg, key))
+        t0 = time.perf_counter()
+        try:
+            while True:                                       # at least one piece a step
+                next(state["fill"])
+                if time.perf_counter() - t0 >= WARM_STEP_S:
+                    break
+        except StopIteration:
+            idx = state["idx"]
+            _B.update(index=idx, seen=key, builds=_B["builds"] + 1, build_s=idx.seconds, warmed=_B.get("warmed", 0) + 1)
+            return None
+        except (AttributeError, ReferenceError, RuntimeError, ValueError):
+            state["key"] = None                               # an object went away: start again at the next step
+        return 0.01
+
+    return step
 
 
 @dataclass
@@ -820,6 +906,12 @@ def _after_undo(_dummy=None):
     _MBOX.clear()
     if _S.get("op") is not None or _S.get("hover") is not None:
         clear()
+    warm()
+
+
+@persistent
+def _after_load(_dummy=None):
+    warm()
 
 
 @persistent
@@ -836,7 +928,10 @@ def _before_load(_dummy=None):
 def _on_update(_scene=None, depsgraph=None):
     """Task 0475: any change the depsgraph saw (a move, a joint, hide / show, an object added or removed, a mesh
     edited) makes the boxes stale; when a mesh changed, the meshes' own boxes are read again. Never looks at the
-    single updates' IDs (a model update frees many while this runs)."""
+    single updates' IDs (a model update frees many while this runs). The app's own click's selection keeps them
+    (``own_selection``, task 0553d)."""
+    if depsgraph is not None and _keep_for_selection(depsgraph):
+        return
     stale()
     try:
         mesh = depsgraph is None or depsgraph.id_type_updated("MESH")
@@ -851,7 +946,7 @@ def _on_frame(_scene=None, _depsgraph=None):
     stale()
 
 
-_HANDLERS = (("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load),
+_HANDLERS = (("undo_post", _after_undo), ("redo_post", _after_undo), ("load_pre", _before_load), ("load_post", _after_load),
              ("depsgraph_update_post", _on_update), ("frame_change_post", _on_frame))
 
 

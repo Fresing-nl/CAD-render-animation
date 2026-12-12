@@ -106,7 +106,7 @@ def test_build_the_example():
     sc = _example()
     ws = MW.get(sc)
     obs = MW.objects(sc)
-    assert set(obs) == set(W.part_names(ws))
+    assert set(obs) == set(W.part_names(ws)) - MW._leaf_names(MW._claims(ws))   # 0622a: doors that open hang in
     for ob in obs.values():
         assert ob.data.uv_layers.get("metres") is not None
         assert len(ob.data.materials) >= len(W.KIND_IDS)              # a slot for every kind from the start
@@ -254,7 +254,8 @@ def test_shell_and_full():
     MW.move_corner(sc, "C", 41.0, 0.0)
     _same_as_fresh(sc, "corner in the shell")
     mk.detail = "FULL"
-    assert set(MW.objects(sc)) == set(W.part_names(MW.get(sc), detail="full"))
+    assert set(MW.objects(sc)) == (set(W.part_names(MW.get(sc), detail="full"))
+                                   - MW._leaf_names(MW._claims(MW.get(sc))))   # 0622a: their leaves are the doors'
     assert len(MW.lamp_object(sc).data.vertices) > 0
     _same_as_fresh(sc, "full again")
     with pytest.raises(W.WorkshopError):
@@ -330,6 +331,8 @@ def test_leaf_hooks_make_update_and_remove_their_doors():
     sc = _scene()
     hook = _Leaf()
     after = []
+    kept = list(MW.LEAF_HOOKS), list(MW.AFTER)                         # 0622a: the app's doors are hooked in –
+    MW.LEAF_HOOKS[:], MW.AFTER[:] = [], []                               # this test's stand-in hook alone
     MW.LEAF_HOOKS.append(hook)
     MW.AFTER.append(lambda scene, ws, names: after.append(set(names)))
     try:
@@ -353,8 +356,7 @@ def test_leaf_hooks_make_update_and_remove_their_doors():
         MW.remove_opening(sc, rollers[1])
         assert hook.calls == [("remove", rollers[1])]
     finally:
-        MW.LEAF_HOOKS.remove(hook)
-        MW.AFTER.clear()
+        MW.LEAF_HOOKS[:], MW.AFTER[:] = kept
 
 
 # ---------------------------------------------------------------------------------------- the picked item's fields

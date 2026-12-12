@@ -160,6 +160,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -186,6 +187,7 @@
 "looks.light_look",
 "looks.materials",
 "looks.picker",
+"make.instructions",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -224,6 +226,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -259,6 +262,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -279,6 +283,7 @@
 "looks.picker",
 "looks.scheme_from_ral",
 "looks.schemes",
+"make.instructions",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -326,6 +331,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -358,6 +364,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -418,6 +425,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -469,6 +477,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -551,6 +560,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -580,6 +590,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -630,6 +641,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -654,6 +666,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -724,6 +737,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -762,6 +776,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -804,6 +819,7 @@
 "machines.tracks",
 "machines.waycover",
 "machines.waycover_two",
+"make.instructions",
 "make.parts_list",
 "motion.lead_motions",
 "panel.client_view",
@@ -844,6 +860,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size"
 ],
@@ -895,6 +912,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -961,6 +979,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -987,6 +1006,7 @@
 "help.start_here",
 "help.tools",
 "help.tour",
+"help.units",
 "help.update_window",
 "help.updates",
 "help.welcome",
@@ -1044,6 +1064,7 @@
 "usage.favourites",
 "usage.my_usage",
 "usage.profiles",
+"view.find_in",
 "view.measure",
 "view.size",
 "web.export",
@@ -1112,6 +1133,8 @@
 "troubleshooting",
 "updates-not-arriving",
 "usage",
+"vessel-on-type",
+"vessel-work-current",
 "web3d-colours"
 ],
 "short_max": 16,
@@ -1469,6 +1492,34 @@
 ],
 "headline": false,
 "short": "Parts list"
+},
+{
+"id": "make.instructions",
+"title": "Assembly instructions (PDF): a picture per step of a Realistic take-apart and each step's parts",
+"family": "panel",
+"panel": "FRESING_PT_make",
+"fold": "",
+"button": "fresing.instructions",
+"text": "",
+"prop": "",
+"guide": "assembly-instructions",
+"tour": [
+"assembly_instructions"
+],
+"pccheck": [
+"make.instructions"
+],
+"lesson": "",
+"since": "0.2.482",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [
+"use",
+1800.0,
+"step sheets drawn by hand: a picture, balloons and a part list per step"
+],
+"headline": false,
+"short": "Instructions"
 },
 {
 "id": "panel.setup_window",
@@ -2160,11 +2211,11 @@
 "id": "structure.click_pick",
 "title": "A click in the view: the part right under the pointer, or its sub-assembly; click it again to go one level deeper",
 "family": "import",
-"panel": "FRESING_PT_structure",
+"panel": "VIEW3D_HT_header",
 "fold": "",
-"button": "",
+"button": "fresing.click_pick",
 "text": "",
-"prop": "pick_mode",
+"prop": "",
 "guide": "click-pick",
 "tour": [
 "click_pick"
@@ -2174,7 +2225,7 @@
 ],
 "lesson": "",
 "since": "0.2.423",
-"changed": "",
+"changed": "0.2.481",
 "workspaces": [
 "cnc",
 "offshore",
@@ -3909,6 +3960,30 @@
 "short": ""
 },
 {
+"id": "offshore.sea_current",
+"title": "A sea cable leans in the ocean type's current",
+"family": "offshore",
+"panel": "FRESING_PT_cables",
+"fold": "fr_cables_sea",
+"button": "fresing.cable_sea_add",
+"text": "",
+"prop": "",
+"guide": "sea-current",
+"tour": [
+"sea_cable"
+],
+"pccheck": [
+"motion.sea_cable_current"
+],
+"lesson": "",
+"since": "0.2.479",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Cable current"
+},
+{
 "id": "offshore.moving_cable",
 "title": "A cable on a moving part",
 "family": "offshore",
@@ -4015,14 +4090,16 @@
 "prop": "enabled",
 "guide": "vessel-motion",
 "tour": [
-"vessel"
+"vessel",
+"vessel_type"
 ],
 "pccheck": [
-"scene.vessel_motion"
+"scene.vessel_motion",
+"scene.vessel_on_type"
 ],
 "lesson": "",
 "since": "0.2.65",
-"changed": "",
+"changed": "0.2.479",
 "workspaces": [],
 "manual_estimate": [],
 "headline": false,
@@ -4904,7 +4981,7 @@
 "maker.workshop"
 ],
 "lesson": "",
-"since": "0.2.479",
+"since": "0.2.486",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -4936,7 +5013,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.479",
+"since": "0.2.486",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -4964,7 +5041,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.479",
+"since": "0.2.486",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -4992,7 +5069,7 @@
 ],
 "pccheck": [],
 "lesson": "",
-"since": "0.2.479",
+"since": "0.2.486",
 "changed": "",
 "workspaces": [
 "cnc",
@@ -8448,6 +8525,37 @@
 "short": "Zoom at pointer"
 },
 {
+"id": "help.pick_row",
+"title": "What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the 3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",
+"family": "help",
+"panel": "VIEW3D_HT_header",
+"fold": "",
+"button": "fresing.pick_step",
+"text": "",
+"prop": "",
+"guide": "pick-row",
+"tour": [
+"pick_row"
+],
+"pccheck": [
+"app.pick_row"
+],
+"lesson": "",
+"since": "0.2.481",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting",
+"client"
+],
+"manual_estimate": [],
+"headline": false,
+"short": "Pick level"
+},
+{
 "id": "help.whats_new",
 "title": "What's new after an update, with an update of the Learning hub's new and changed lesson models",
 "family": "help",
@@ -8663,7 +8771,7 @@
 },
 {
 "id": "help.right_click",
-"title": "Right-click on a part: a short Fresing menu (zoom to it, show in the tree, hide, show only, label here, add joint here)",
+"title": "Right-click on a part: a short Fresing menu (find it in the lists, zoom to it, hide, show only, label here, add joint here)",
 "family": "help",
 "panel": "VIEW3D_HT_header",
 "fold": "",
@@ -8679,11 +8787,35 @@
 ],
 "lesson": "",
 "since": "0.2.202",
-"changed": "0.2.286",
+"changed": "0.2.484",
 "workspaces": [],
 "manual_estimate": [],
 "headline": true,
 "short": "Right-click menu"
+},
+{
+"id": "view.find_in",
+"title": "Right-click a part > Find in: every place the app knows it – Structure, its paint group, painted faces, the joints that move or carry it, and every list (welds, hoses, cables, labels, steps …); one click picks its row and shows its parts",
+"family": "help",
+"panel": "VIEW3D_HT_header",
+"fold": "",
+"button": "fresing.find_in_go",
+"text": "",
+"prop": "",
+"guide": "find-in",
+"tour": [
+"find_in"
+],
+"pccheck": [
+"view.find_in"
+],
+"lesson": "",
+"since": "0.2.484",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": false,
+"short": "Find in"
 },
 {
 "id": "settings.keys",
@@ -8708,6 +8840,30 @@
 "manual_estimate": [],
 "headline": true,
 "short": "Keys"
+},
+{
+"id": "help.units",
+"title": "Units: Metric or Imperial for your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; a project's Units for outputs; Fresing > Units",
+"family": "help",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.units_use",
+"text": "",
+"prop": "",
+"guide": "units",
+"tour": [
+"units_tab"
+],
+"pccheck": [
+"app.units"
+],
+"lesson": "",
+"since": "0.2.480",
+"changed": "",
+"workspaces": [],
+"manual_estimate": [],
+"headline": true,
+"short": "Units"
 },
 {
 "id": "usage.my_usage",

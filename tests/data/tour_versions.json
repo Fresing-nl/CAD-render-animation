@@ -48,8 +48,8 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.478",
-   "fp": "41c56937f5525863"
+   "changed": "0.2.484",
+   "fp": "631fcc323993ad4e"
   },
   "crane_setup": {
    "added": "0.2.161",
@@ -173,7 +173,7 @@
   },
   "maker": {
    "added": "0.2.458",
-   "changed": "0.2.479",
+   "changed": "0.2.486",
    "fp": "c17e6f9268040469"
   },
   "marine": {
@@ -263,8 +263,8 @@
   },
   "sequence": {
    "added": "0.2.79",
-   "changed": "0.2.449",
-   "fp": "9b3e305fce72f6c2"
+   "changed": "0.2.482",
+   "fp": "cfc566215599cd44"
   },
   "sequenceframe": {
    "added": "0.2.102",
@@ -308,8 +308,8 @@
   },
   "vessel": {
    "added": "0.2.65",
-   "changed": "0.2.370",
-   "fp": "c34fa8774cc55168"
+   "changed": "0.2.479",
+   "fp": "6f28f3039a7fbe13"
   },
   "vessel_work": {
    "added": "0.2.127",

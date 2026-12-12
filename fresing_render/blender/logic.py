@@ -104,11 +104,18 @@ def ensure_group(s, name: str):
     return g
 
 
+# task 0622a: the objects of the workshop's own app-made models carry one of these – the doors that open
+# (``maker_doors.KEY_TAG``) and the cranes on a runway (``workshop_crane.PART``); their looks are the workshop's
+APP_MADE_TAGS = ("fr_ws_door_key", "fr_wcrane_part")
+
+
 def sortable_parts(scene):
     """The parts the sorting gives a look: every part but a House Planner house's (task 0459 – its surfaces keep the
-    materials House Planner gave them through any later import, model update or sorting)."""
+    materials House Planner gave them through any later import, model update or sorting) and but the workshop's own
+    doors and cranes (task 0622a – their looks are the workshop maker's, as its walls' are)."""
     from .house_import import TAG
-    return [ob for ob in build.iter_parts(scene) if ob.get(TAG) != "part"]
+    return [ob for ob in build.iter_parts(scene)
+            if ob.get(TAG) != "part" and not any(t in ob for t in APP_MADE_TAGS)]
 
 
 def sort_plan(scene, rules: list[R.Rule], aliases: dict, parts=None) -> dict:
@@ -315,6 +322,21 @@ class Tree:
             stack.extend(self.children(c))
         return out
 
+    def members(self, ob) -> list:
+        """``ob`` and everything under it, kept per node while this Tree is kept (task 0553d: a click on a big level
+        walked the node's whole sub-tree every time – 0.27 s for the 100k ship's top). Built the first time a node is
+        asked: a big child's own list is kept too (a click on it later costs nothing), a small one is walked. The list
+        is shared: never change it."""
+        memo = self.__dict__.setdefault("_members", {})
+        got = memo.get(ob.name)
+        if got is not None:
+            return got
+        out = [ob]
+        for c in self.children(ob):
+            out.extend(self.members(c) if len(self.children(c)) > 64 else [c] + self.descendants(c))
+        memo[ob.name] = out
+        return out
+
 
 _TREE = {"key": None, "tree": None, "gen": 0}
 SORT_GEN = [0]      # task 0476b: + 1 at every sorting (apply_rules) – part_rows' group index follows it
@@ -410,11 +432,12 @@ def node_at(ob, level=1, tree: Tree | None = None):
 
 
 def pick_level(scene=None):
-    """The level the user picks with (task 0553a; 0553b points it at the header row): today 2 Structure's "Click
-    selects" – Subassembly = level 1, Part = "part"."""
-    scene = scene or bpy.context.scene
-    s = getattr(scene, "fresing", None)
-    return "part" if s is not None and s.pick_mode == "PART" else 1
+    """The level the user picks with (task 0553b): the row in the 3D view's header, ``prefs.pick_level`` – kept per
+    user over a restart. Level 1 without preferences (a background Blender, a module test)."""
+    from ..core import pick as core_pick
+    from . import prefs
+    p = prefs.get()
+    return core_pick.level_of_id(p.pick_level) if p is not None else 1
 
 
 PICKED = {"part": "", "node": ""}   # the app's last click (blender/pick.py): the part and what it picked (task 0553a)

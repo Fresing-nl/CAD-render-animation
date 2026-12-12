@@ -28,6 +28,8 @@ rewriting slots costs ~1.5 s at 25,000 objects, a geometry change ~0.25 s); new 
   A rebuild never remakes such a model (its joint, keys and lead-motion rows would go).
 - ``AFTER`` (0623, cranes on a runway): functions ``(scene, ws, names)`` called after every build / rebuild with the
   part names that were made.
+- ``PROBLEMS`` (0622a): functions ``ws -> [Problem]`` whose problems ``checked`` adds to ``core/workshop.check``'s (the
+  doors' headroom, a sliding gate's room); one that raises is left out.
 """
 
 from __future__ import annotations
@@ -55,6 +57,7 @@ LOOKS: list = []                    # 0621: [fn(kind, choice) -> Material | None
 LOOK_CHOICES: dict = {}             # 0621: {kind: [(choice id, words), …]} – the page's material choices
 LEAF_HOOKS: list = []               # 0622: [obj with claims / make / update / remove]
 AFTER: list = []                    # 0623: [fn(scene, ws, names)]
+PROBLEMS: list = []                 # 0622a: [fn(ws) -> [core.workshop.Problem]] – added to ``checked``
 
 _CACHE: dict = {"text": None, "ws": None, "error": "", "checked": None}
 TIMES: dict = {}                    # the last build's / rebuild's times (s) and counts – tests and the PC check read them
@@ -178,7 +181,13 @@ def checked(scene) -> list:
     if ws is None:
         return []
     if _CACHE["checked"] is None:
-        _CACHE["checked"] = W.check(ws)
+        found = list(W.check(ws))
+        for fn in PROBLEMS:
+            try:
+                found += list(fn(ws))
+            except Exception as e:  # noqa: BLE001 – a hook's fault never hides the workshop's own problems
+                print(f"Fresing: workshop problems of {getattr(fn, '__module__', fn)} left out: {e}")
+        _CACHE["checked"] = found
     return _CACHE["checked"]
 
 
@@ -781,9 +790,12 @@ def doors_from_layer(scene, layer) -> str:
 
 # ------------------------------------------------------------------------------------------------ Place the machine
 
+NOT_MACHINE = ["fr_ws_doors", "fr_wcrane"]   # 0622a: the workshop's own app-made models (doors, cranes) are no machine
+
+
 def machine_roots(scene) -> list:
     from . import panel_cache
-    return list(panel_cache.model_roots(scene))
+    return [r for r in panel_cache.model_roots(scene) if not any(t in r for t in NOT_MACHINE)]
 
 
 def place_machine(scene, x: float, y: float, turn_deg: float | None = None) -> int:

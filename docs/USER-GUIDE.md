@@ -502,6 +502,43 @@ materials or a check.
   reads 12,5 or 12.5 as a number; ø, ü and – come out right. Rows are sorted by name.
 - It only reads the model: it also works in the Client view, and nothing is stored in the project.
 
+<a id="assembly-instructions"></a>
+#### Assembly instructions (PDF)
+
+**Make > Assembly instructions (PDF)…** turns a **Realistic take-apart** (Fresing > Exploded views…, Kind: Realistic
+take-apart) into step sheets for your customer's fitter: the take-apart played backwards. Page 1 shows the whole
+assembly with its parts list (item numbers, count, and in which step each part comes); then one page per step –
+"Step 6 of 7 · Fit COVER and fasten" – with a picture and the step's parts.
+
+<img src="img/instructions_step.png" alt="A step page of the assembly instructions: the spindle's cover and its screws just above their places, item balloons, the step's parts">
+
+1. Make a Realistic take-apart of the sub-assembly (Fresing > Exploded views…). Its order is the steps' order: change
+   it there (Leaves together with, Keep in place, a row's From – To).
+2. Press **Assembly instructions (PDF)…** under Make. A window opens:
+   - **Exploded view** – only Realistic take-aparts are offered. A view of another kind gives no order: change its
+     kind to Realistic take-apart in the Exploded views window.
+   - **Camera** – the direction every picture looks from (the scene's camera, or a saved one). Each picture is framed
+     on what it shows, so the step fills it and the model never seems to turn.
+   - **Quality** (Draft is quick), **Paper** (A4 or A3, landscape), **Steps per page** (1 or 2), **Item numbers on
+     the pictures**.
+   - The line at the bottom says "7 steps · 8 pictures · about 2 min on this PC".
+3. Press **Make**. It renders in 7 Render queue (Stop works as for every job); when it is done the row says where the
+   PDF is – Show in folder.
+
+What a step shows:
+
+- **Step 1** is the base and everything that does not come off (and the screws that hold only the base).
+- Each further step fits one piece, or several of the same part that leave together ("Fit 4 x WHEEL"). The screws,
+  nuts and washers that hold a piece come in that piece's step ("… and fasten").
+- In the picture, what earlier steps fitted stands in its place, the step's new parts stand just off their place along
+  their own way with the view's trail lines to where they go, and later parts are not there yet. Item balloons (the
+  numbers of page 1's list) point at the new parts.
+- The pictures have the project's own look and light.
+- The pictures are also saved as PNG files in a folder beside the PDF (*project* – *view* – assembly
+  instructions), for your own documents.
+- At most 300 pieces: for a whole machine make a Realistic take-apart per sub-assembly, one PDF each.
+- It only reads the project (it also works in the Client view); the project keeps only the window's choices.
+
 This guide is in the app under **Help > Fresing Render user guide**, and as the shortcut **User guide** in the
 app's Tools folder (**Fresing > Tools and checks > Open the app folder**).
 
@@ -654,6 +691,33 @@ again and they are kept as before. Where the file is, and how IT can give the sa
 
 **Edit > Preferences > Add-ons > Fresing Render** now only says where the settings are and has a button **Open
 Fresing Settings**. Your settings from before stay as they were.
+
+<a id="units"></a>
+#### Units – metric or imperial on your screen
+
+**Fresing > Units ▸** shows the units in use ("Units: Metric") and switches them in one click: **Metric**, **Imperial**
+or one of your own named sets. The choice is yours, on this PC: every project you open shows your units, and nothing in
+a project changes – a project sent to a colleague opens in the colleague's own units. Blender's own number fields (part
+sizes, places, the camera) follow your unit of sizes (millimetres, or inches with Imperial).
+
+**Per kind…** opens Fresing Settings on its tab **Units**:
+
+- **In use** – the set and where it came from. Change one kind and it reads *Metric (changed)*: **Save** keeps the
+  change in your own set of that name, **Save as…** under a new name. Metric and Imperial themselves never change. Your
+  own sets show beside them, with a pencil to rename and × to delete.
+- **Decimal sign** – *Follow* (your organisation's standard, else your PC's Windows setting), **Comma** (12,5 mm) or
+  **Point** (12.5 mm). With a comma, remember: Blender's own number fields always want a point – type 2.5, not 2,5
+  (that reads as 2 + 5 = 7). The app says so once on the What's next card.
+- **Knot symbol** – kn (ships, offshore) or kt (aviation, weather). kn is knots, kN is kilonewton.
+- **Feet + inches to** – 1/16″, 1/32″ or 1/64″, when Sizes or Distances are in feet + inches.
+- **Per kind of measurement** – 13 kinds, each with its unit and decimals: Sizes, Distances, Mass, Force, Moment,
+  Ground pressure, Speed, Sea speed, Feed, Turning speed, Angle, Volume and Acceleration.
+- **This project: Units for outputs** – *As my units* (whoever makes the output), or a set kept in the project: then
+  the plan sheet, drawings, 3D page and video labels stay in it on every PC – a US client's plan stays in feet.
+
+Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
+projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
+compared; the PC check's report says "numbers in metric".
 
 <a id="colours"></a>
 ### Colours: the app colour and the highlight colour
@@ -1217,10 +1281,10 @@ Fresing > Show all of Blender gives you Blender's keys"*:
 **Right-click on a part** in the 3D view: the part becomes the selected one (as a left click makes it – with the pick
 mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
 
-<img src="img/view_right_click.png" alt="A right-click on the boom: Zoom to it, Show in 2 Structure, Hide, Show only this, Add a label here, Add joint here, Unlock so it can move, Move / turn, Copy, Remove">
+<img src="img/view_right_click.png" alt="A right-click on the boom: Find in, Zoom to it, Hide, Show only this, Add a label here, Add joint here, Unlock so it can move, Move / turn, Copy, Remove">
 
+- **Find in ›** – every place the app knows this part, one click to its row ([Find in](#find-in), below).
 - **Zoom to it** – the view fills with that part (the camera does not move).
-- **Show in 2 Structure** – the side panel opens 2 Structure at the part's row.
 - **Hide**, **Show only this** – as the buttons in 2 Structure; **Show all** appears when something is hidden.
 - **Add a label here** – a label that points at the spot you right-clicked; type its words in 6 Animation > Labels.
 - **Add joint here…** – Add joint starts with this part: click its pivot (a hole, a shaft or a flat face) next.
@@ -1232,9 +1296,32 @@ mode "Subassembly", its subassembly) and a short menu titled **Fresing** opens:
 - **Remove…** – the window that lists what goes with it ([Remove](#remove-model)).
 
 **Right-click on empty space:** **Zoom to all** and **Show all** (and **Paste** once something was copied: the copy goes
-beside the original). In the **Client view** the menu has only Zoom, Show in
-2 Structure, Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
+beside the original). In the **Client view** the menu has only Zoom, Find in (when a list it shows holds the part), Hide, Show only this and Show all (no Move / turn…, no Copy, no Remove…) – and its Hide only hides in the view: renders, the built animation and
 the project stay as they are, and leaving the Client view shows those parts again.
+
+<a id="find-in"></a>
+#### Find in – where is this part used?
+
+Point at **Find in ›** in the right-click menu: a short list opens beside it with every place the app knows the part,
+in sections:
+
+<img src="img/view_find_in.png" alt="Find in on the crane's boom: Structure, its paint group, the joint that moves it, a sorting rule and an animation step">
+
+- **Structure** – its row in 2 Structure, and the sub-assemblies above it (*… › BOOM.ASM › BOOM*).
+- **Paint group** – the group that paints it in 3 Looks.
+- **Painted faces** – the face groups painted on some of its faces (*4 faces · Red*); a click picks that group and the
+  view shows only those faces.
+- **Joints** – the joint that moves it (*Boom – moves it*) and the joints further up that carry it (*Slew – carries
+  it*); mechanisms too.
+- **Other lists** – every other list it is in, with the list's name first: *Welds · W12*, *Hoses · Hose 1*, *Labels ·
+  Boom tip*, *Steps · Boom up › Turn* …
+
+A click on a line opens its panel in the side panel (and the panel or fold above it), picks the row and shows the row's
+parts in the view, as a click on the row itself does; the status bar says where it went (*"Boom: picked in 4 Motion ›
+Joints"*). A part in more than 12 places shows the first 11 and **All n places…**, which opens a small window with
+every place and a filter box. A list the workspace hides is greyed: its tooltip says *"In <panel> – not in this
+workspace"*. In the **Client view** Find in lists only what the Client view shows. A part that is in no list says
+**Not in any list**.
 
 **Blender's keys and menu back:** **Fresing > Show all of Blender** (or Workspace > Full access) gives every key but
 F12, Ctrl+F12 and Alt+M and Blender's own right-click menu back at once; **Back to the Fresing window** takes them away again. If you moved one of
@@ -2219,9 +2306,9 @@ On a big model the status bar shows how far it is; **Esc** stops it. In the Clie
 
 The tree shows the model like Windows Explorer: subassemblies with the parts inside them.
 
-- **A click in the view selects a**: **Subassembly** (the whole subassembly of the part you click) or
-  **Part** (only that part). **Click the same part again** to go one level deeper – see
-  [What a click picks](#click-pick).
+- **What a click in the view selects** is set by the row **Pick: Part · Sub · 1 · 2 · 3 · Top** in the 3D view's
+  header (it starts at 1: the first sub-assembly under the model). **Click the same part again** to go one level deeper
+  – see [What a click picks](#click-pick).
 - Open or close a subassembly with its arrow. The two arrows next to the search box open or close all;
   ↻ reads the tree again.
 - **Find in the tree**: type part of a name. The tree shows the matches with the subassemblies above
@@ -2250,17 +2337,37 @@ The tree shows the model like Windows Explorer: subassemblies with the parts ins
 A click in the 3D view always takes **the part right under the mouse pointer** – the same part the hover highlight
 shows, never one beside it or behind it, also when you click the same spot many times.
 
-1. **Click a part.** What gets selected is the level **Click selects** says: with **Subassembly** the whole
-   sub-assembly the part is in (right under the model), with **Part** only the part. The part you clicked is the
-   active one, and 2 Structure opens down to what was picked.
+1. **Click a part.** What gets selected is the level the row **Pick** in the 3D view's header says (see
+   [The level row](#pick-row)): the part itself, its sub-assembly, the first, second or third level under the model,
+   or the whole model. The part you clicked is the active one, and 2 Structure opens down to what was picked.
 2. **Click the same part again** (without moving the mouse): one level deeper – a sub-assembly inside it, then the
    next one, down to the part itself. One more click goes back to where you started. A click on another part starts
-   again at the level of **Click selects**.
+   again at the level of the row.
 3. **Shift+click** adds what you click to the selection (or takes it away again). **Drag** on empty space for a box
    select. A click on empty space selects nothing.
 
 While a tool waits for clicks – Measure, Paint faces, Place's arrows, picking an axis – a click goes to that tool, not
 to the selection. In the Client view a click selects nothing; Measure still knows which part you clicked.
+
+<a id="pick-row"></a>
+### The level row, the breadcrumb and Page Up / Page Down
+
+<img class="wide" src="img/pick_row.png" alt="The 3D view's header: the row Pick: Part, Sub, 1, 2, 3, Top and the breadcrumb of the picked part">
+
+In the 3D view's header, next to the view buttons:
+
+1. **Pick: Part · Sub · 1 · 2 · 3 · Top** – what a click selects. **Part** is the one part, **Sub** the sub-assembly
+   the part is in, **1 · 2 · 3** the first, second and third level under the model, **Top** the whole model. It starts
+   at **1**. The choice is yours: it stays for every project and after you restart the app.
+2. **The breadcrumb** right of it shows where the picked part sits in the model, from the whole model down to the
+   part – each name is a button; click one to select that level. The one that is picked is pressed in. On a narrow
+   window the middle names fold into **…**; click it for the list of them.
+3. **Page Up** selects one level up, **Page Down** one level down, from what is picked; the row follows. At the
+   whole model and at the part they stop. Many compact and laptop keyboards have them as **Fn + Up / Down**. You can
+   give them other keys in **Fresing Settings > Keys**.
+4. A sub-assembly you picked in 2 Structure: **Page Up** goes up from it; **Page Down** does nothing.
+
+The row and the breadcrumb are also in the Client view; there they only change what the next click would pick.
 
 <a id="moving-parts"></a>
 ### Moving and turning parts
@@ -4199,6 +4306,21 @@ it – its yellow stripes stand still there, while they run down the curve. With
 the vessel and the curve follows it; the touch-down and the cable on the seabed stay on the seabed. Nothing of this
 costs time while the animation plays: Build & play works out every frame once.
 
+<a id="sea-current"></a>
+**In the sea's current.** On an ocean type with a current (5 Scene & Render > Background & surroundings > Sea: North
+Sea 0.6 m/s, North Sea storm 0.8, Severe North Sea storm 1.0, Shallow coast 0.4 – the current is one of the sea's
+**More** settings) the hanging cable leans in it. The water pushes on the part of the current that runs across the
+cable (Cd 1.2, the cable's Ø): a current across the lay leans the span sideways, downstream – in the North Sea's 0.6 m/s
+a 200 mm power cable in 35 m of water hangs about 1.7 m to the side, in 1.0 m/s about 4.3 m –, and a current along the
+lay moves the touch-down: with the lay it lies further from the vessel, against it nearer. The cable keeps its length
+and stays on its contacts; the cable's box says it in one line ("Current 0.6 m/s across the lay: the span leans 1.7 m to
+port"). It is worked out the same way while you pose by hand and at **Build** (one moment takes 20–30 ms; Build adds
+about half a second for a minute of video). A current too strong for the cable to reach the seabed in is drawn in the
+share of it the cable can hang in, and the line says so. When the current pulls the cable more than 10° off the side of
+its chute or horn, the cable's problem line warns: "is pulled off the side of 'STERN CHUTE' by the current: 14°" –
+in reality it would ride on the chute's side or jump it. A change of the current, the ocean type or Waves from hangs
+the cables again; Calm, Rough and From the wind have no current: the cable hangs as before.
+
 <a id="sea-bends"></a>
 **Sea state and bend radii.** The fold's first line names the sea with its wave height and period ("Sea: Rough –
 Hs 2.5–4 m, Tp 8 s"). Under the numbers a second box shows the cable's two bend radii and what they are checked
@@ -4578,7 +4700,7 @@ view keeps its name in the project: open the window again later and it is there,
 1. Click **Explode**. The whole model comes apart in one click, sub-assemblies away from each other and the parts of
    each inside it. Press it again and nothing moves further: a view is always worked out from where the CAD file has
    the parts.
-2. **Click a part** in the 3D view. The click picks what a click in the app picks (2 Structure's **Click selects**: the
+2. **Click a part** in the 3D view. The click picks what a click in the app picks (the **Pick** row in the 3D view's header: the
    whole sub-assembly, or the one part); the piece turns the highlight colour and its row shows in the window. The
    **Level** row goes down to the part you clicked and back up to its sub-assembly.
 3. Move it: **press on the piece in the 3D view and drag** – let go and it stays there. Or press **Drag in the view**
@@ -6304,6 +6426,32 @@ line and the button **Use the Open sea**, which sets it up.
 The line under them says what the vessel does over 2 minutes ("roll ±1.5° (every 11 s) …"); the panel's header
 shows "Calm · roll ±1.5°" or "Off".
 
+<a id="vessel-on-type"></a>
+**On an ocean type** (Background & surroundings > Sea: North Sea, Atlantic swell, Storm …) the vessel moves with
+**that** sea – its own waves, its own swells, its current – not with Calm or Rough:
+
+- **Sea** shows the ocean type, and **Waves from** is the sea's own "Waves from": the waves come from the bow, the
+  bow quarter, the side, the stern quarter or astern, seen from the vessel. It is **one setting** in two places –
+  turning it here turns the sea's waves, and the other way round. An angle that is none of the five shows as "Own
+  angle 30°".
+- The motion grows with the sea by itself. On the 124 m reference hull (peaks over 10 minutes, worked out by the
+  app, not measured on a real vessel): **Harbour, Fjord, Lake** practically still (under 0.05°, a few mm),
+  **North Sea** at the bow quarter about ±2° roll and ±0.4 m heave, **Atlantic swell** in a beam sea about ±5°,
+  **Storm** about ±11°, **Severe North Sea storm** in a beam sea about ±17° roll and ±5.7 m heave (the roll is damped
+  more the further the vessel rolls, as bilge keels do).
+- **The vessel's size counts.** A long hull ignores short waves, and a small hull rocks quicker (its roll and pitch
+  periods get shorter with its width and length). In a harbour a 124 m ship lies still while a 10 m boat rolls
+  about ±1° and rises and falls about ±5 cm in the waves that come into the basin. Set the size in the fold
+  **Vessel** (Length, Beam; down to 5 m × 2 m on an ocean type). The **Roll period** you set is for a vessel 28 m
+  wide or wider; a narrower one rolls quicker by itself.
+- No swell is added: the type's own swells move the vessel. With **Height for the picture** above 100 % the vessel
+  rides the taller waves as drawn.
+- Changing the type, Hs, Tp, Waves from, a swell or the current moves the vessel at once; a built animation's hoses,
+  sea cables and riding cameras are worked out again for it. Foam, colours, ripples and the like change nothing of
+  the motion.
+
+An older project on Calm / Rough / From the wind moves exactly as before.
+
 The vessel rises when a wave crest passes under it: it moves on the same waves the sea shows. With vessel motion on
 the sea gets a long, low swell (with Detail **Detailed** you see it near the machine); switched off, the sea is
 exactly as before.
@@ -6378,6 +6526,16 @@ as fast as its load, speeding up and slowing down with the steps – and steers 
 step already moves (a Run motor step) is left to that step; Build says so. Saved scenes keep what the vessel does. Change the panel after
 Build (what the vessel does, the speed, a thruster) and the built animation is taken off, as it would still show the
 vessel as before: press **Build & play** again.
+
+<a id="vessel-work-current"></a>
+**In a current** (an ocean type with a current, Background & surroundings > Sea – Calm, Rough and From the wind have
+none): the wake follows the water flowing past the hull, not the bow. A ship laying cable at 0.3 kn in the North Sea's
+0.6 m/s current from the side leaves a trail that drifts off about 75° from the stern line, downstream, and its waves
+belong to its speed through the water; the line under the buttons says so ("the wake drifts 76° to port, 1.2 kn
+through the water"). The thrusters' jets are bent downstream too. A vessel lying still shows a faint trail drifting
+downstream from its stern once the current is at least **Trail from** (in **More**, standard 0.5 m/s): raise
+it to keep a still vessel's water clean, lower it to show the trail in a weaker current. Without a current all of this
+is as before.
 
 It plays with "Auto Run Python Scripts" off, in EEVEE and Cycles and in the render queue. The waves and jets are drawn
 in the water's surface (light and shading, no real height): from low over the water the bow wave looks flat. No bubbles

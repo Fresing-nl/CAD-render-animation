@@ -5087,6 +5087,57 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRInstructions.balloons": {
+   "default": true,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRInstructions.camera": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRInstructions.name": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
+  "FRInstructions.paper": {
+   "default": "A4",
+   "file": "blender/props.py",
+   "items": {
+    "A3": 1,
+    "A4": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRInstructions.per_page": {
+   "default": 1,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRInstructions.quality": {
+   "default": "draft",
+   "file": "blender/props.py",
+   "items": {
+    "draft": 0,
+    "final": 2,
+    "preview": 1
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRInstructions.view": {
+   "default": "",
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "STRING"
+  },
   "FRJoint.base": {
    "file": "blender/props.py",
    "kind": "choice",
@@ -8096,6 +8147,7 @@
    "file": "blender/props.py",
    "items": {
     "ANIMATION": 1,
+    "INSTRUCTIONS": 3,
     "STILL": 0,
     "TEST": 2
    },
@@ -8811,6 +8863,12 @@
    "kind": "choice",
    "type": "ENUM"
   },
+  "FRSceneSettings.instructions": {
+   "file": "blender/props.py",
+   "kind": "choice",
+   "of": "FRInstructions",
+   "type": "POINTER"
+  },
   "FRSceneSettings.isolated": {
    "default": "",
    "file": "blender/props.py",
@@ -9130,16 +9188,6 @@
    "file": "blender/props.py",
    "kind": "choice",
    "type": "FLOAT"
-  },
-  "FRSceneSettings.pick_mode": {
-   "default": "SUBASSEMBLY",
-   "file": "blender/props.py",
-   "items": {
-    "PART": 1,
-    "SUBASSEMBLY": 0
-   },
-   "kind": "choice",
-   "type": "ENUM"
   },
   "FRSceneSettings.place": {
    "file": "blender/props.py",
@@ -11456,6 +11504,12 @@
    "file": "blender/props.py",
    "kind": "derived",
    "type": "INT"
+  },
+  "FRVesselWork.trail_from": {
+   "default": 0.5,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "FLOAT"
   },
   "FRViewRender.denoise": {
    "default": true,
@@ -14608,6 +14662,13 @@
    ],
    "kind": "derived"
   },
+  "fr_instructions": {
+   "files": [
+    "blender/instructions.py",
+    "blender/ops_instructions.py"
+   ],
+   "kind": "derived"
+  },
   "fr_irr": {
    "files": [
     "blender/surroundings.py"
@@ -14673,9 +14734,11 @@
     "blender/coolant.py",
     "blender/sea_detail.py",
     "blender/surroundings.py",
+    "blender/tour_sets/vessel.py",
     "blender/vessel_motion.py",
     "blender/weather_fx.py",
-    "blender/world.py"
+    "blender/world.py",
+    "pccheck/lines/scene.py"
    ],
    "kind": "derived"
   },
@@ -15353,6 +15416,12 @@
    ],
    "kind": "name"
   },
+  "fr_output_units": {
+   "files": [
+    "core/units_store.py"
+   ],
+   "kind": "choice"
+  },
   "fr_own": {
    "files": [
     "blender/materials.py"
@@ -15503,6 +15572,13 @@
     "blender/maker_plan.py"
    ],
    "kind": "derived"
+  },
+  "fr_plan_length": {
+   "files": [
+    "blender/lifting_plan.py",
+    "blender/units_choice.py"
+   ],
+   "kind": "choice"
   },
   "fr_plan_lines": {
    "files": [
@@ -15803,6 +15879,13 @@
     "blender/paths.py",
     "blender/paths_riders.py",
     "blender/weather_fx.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_s0": {
+   "files": [
+    "blender/maker_doors.py",
+    "core/workshop_doors.py"
    ],
    "kind": "derived"
   },
@@ -16591,6 +16674,12 @@
    ],
    "kind": "derived"
   },
+  "fr_units_kinds": {
+   "files": [
+    "blender/ui_units.py"
+   ],
+   "kind": "name"
+  },
   "fr_up_axis": {
    "files": [
     "blender/copy.py",
@@ -16666,6 +16755,12 @@
    "files": [
     "blender/ui_vessel_motion.py",
     "core/functions/offshore.py"
+   ],
+   "kind": "name"
+  },
+  "fr_vessel_work_more": {
+   "files": [
+    "blender/ui_vessel_motion.py"
    ],
    "kind": "name"
   },
@@ -17096,6 +17191,32 @@
   "fr_ws_before_all": {
    "files": [
     "blender/quiet.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_door": {
+   "files": [
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_door_key": {
+   "files": [
+    "blender/logic.py",
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_door_shape": {
+   "files": [
+    "blender/maker_doors.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_ws_doors": {
+   "files": [
+    "blender/maker_doors.py",
+    "blender/maker_workshop.py"
    ],
    "kind": "derived"
   },

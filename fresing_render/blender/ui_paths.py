@@ -431,6 +431,8 @@ def _sea_fold(layout, context, cb) -> None:
                 lines.append(f"Weight in water {U.show('weight', n['weight'], 0)} (from the Ø)")
             if cb.sea_depth <= 0.0:
                 lines.append(f"Water depth {U.show('depth', n['depth'])} (from the sea)")
+            if n.get("current"):                # task 0403: the ocean type's current (Custom has none)
+                lines.append(n["current"])
             for k, line in enumerate(lines):
                 wrap(box, context, line, icon="MOD_OCEAN" if k == 0 else "BLANK1", inset=24)
             _bend_box(body, context, cb, paths_sea.bends(scene, cb, n))

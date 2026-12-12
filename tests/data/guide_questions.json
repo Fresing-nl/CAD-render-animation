@@ -1,4 +1,6 @@
 [
+ ["select the parent assembly", ["pick-row", "click-pick"]],
+ ["page up page down select level", ["pick-row"]],
  ["turntable", ["turntable"]],
  ["one motion after another", ["lead-bars"]],
  ["update window", ["update-window"]],
@@ -70,6 +72,8 @@
  ["web page 3d model", ["web3d"]],
  ["section view", ["slice"]],
  ["boat rolling", ["vessel-motion"]],
+ ["cable leaning in the current", ["sea-current"]],
+ ["small boat in the harbour", ["vessel-on-type", "vessel-motion"]],
  ["person for scale", ["props"]],
  ["toolpath", ["toolpath"]],
  ["tool change", ["tool-changes"]],
@@ -102,6 +106,10 @@
  ["roof and lamps of the workshop", ["workshop-rooms"]],
  ["a roller door in the wall", ["workshop-doors"]],
  ["place the machine in the workshop", ["workshop-machine"]],
+ ["where is this part used", ["find-in"]],
+ ["step sheets for the fitter", ["assembly-instructions"]],
+ ["assembly instructions", ["assembly-instructions"]],
+ ["how do I show inches", ["units"]],
  ["blender button top right", ["blender-switch"]],
  ["dirty floor in the hall", ["hall-floor"]],
  ["tensioner squeeze the cable", ["grip"]]

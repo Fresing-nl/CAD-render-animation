@@ -1295,6 +1295,18 @@ def in_batch(scene) -> bool:
     return scene.name in _BATCH
 
 
+def batch_made(scene, objs) -> None:
+    """Tell the running batch that ``objs`` were made in it (task 0622a: the workshop's doors – their empties and parts
+    are made, parented and placed in Python before their joints, and no scene update has run since). ``world_of``
+    then works their places out from their parents' (``matrix_parent_inverse @ matrix_basis``) instead of reading a
+    ``matrix_world`` that is still the identity. Only objects made since the batch began and whose parents are set
+    (and themselves made in it, or evaluated before): anything else would be read from its basis, not from Blender."""
+    new = _BATCH.get(scene.name)
+    if new is None:
+        raise RuntimeError("joints.batch_made: no joint batch is running for this scene")
+    new.update(ob.name for ob in objs if ob is not None)
+
+
 def world_of(scene, ob) -> Matrix:
     """``ob``'s world matrix, also for a joint empty made a moment ago in the same batch (Blender fills its
     ``matrix_world`` only at the next update). Everything else in a batch is in the CAD pose, evaluated on entry,
@@ -1588,8 +1600,10 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         motion["fr_joint"] = name
         _settle(frame, world)
         _settle(motion, world)
-        for ob in objs:
-            _attach(ob, motion, world)
+        made = _BATCH.get(scene.name, ()) if batch else ()
+        for ob in objs:                         # (task 0622a: a member made in this batch – ``batch_made`` – has no
+            _attach(ob, motion, world,          # place in Blender yet: it is worked out from its parents)
+                    world_of(scene, ob) if ob.name in made else None)
             m = j.members.add()
             m.obj = ob
     sync_base(j)

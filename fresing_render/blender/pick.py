@@ -4,9 +4,10 @@
   own ray (``hover.pick`` – the same ray and part as the hover highlight), never Blender's pick, which takes the
   nearest object in a box of a few pixels round the pointer and, clicked again without moving, the next object behind
   the active one ("click cycling": the owner's "often it selects a part behind").
-* **The level:** it selects the level of the part's chain the user picks with (``logic.pick_level``: 2 Structure's
-  "Click selects" today – Subassembly = level 1, Part = the part; task 0553b puts a row in the header) with the clicked
-  part active, and the 2 Structure list follows.
+* **The level:** it selects the level of the part's chain the user picks with (``logic.pick_level``: the row Part · Sub ·
+  1 · 2 · 3 · Top in the 3D view's header, ``blender/pick_header.py``, task 0553b) with the clicked part active, and the
+  2 Structure list follows. Page Up / Page Down (``fresing.pick_step``) and the breadcrumb (``fresing.pick_crumb``) pick
+  another level of the same chain; the row follows.
 * **A click again** on the same part within 4 px, with no other click in between and the selection still as the click
   left it, goes one level deeper – down to the part, then back to the start level (``core/pick.py``). Never a part
   behind.
@@ -48,6 +49,7 @@ def forget() -> None:
     """No click to go deeper from (a load, an undo)."""
     _S["last"] = None
     logic.PICKED.update(part="", node="")
+    _drop_sel()
 
 
 def right_click_select(context) -> bool:
@@ -68,53 +70,118 @@ def _client(scene) -> bool:
 
 
 def members(node, tree) -> list:
-    """``node`` and everything under it in the CAD tree."""
-    return [node] + tree.descendants(node)
+    """``node`` and everything under it in the CAD tree (kept per node with the tree, ``logic.Tree.members`` – task
+    0553d). A shared list: never change it."""
+    return tree.members(node)
+
+
+# Task 0553d: what the app's last click left selected (a set of objects), so the next click changes only the
+# difference instead of reading the whole selection. Valid while nothing else changed the selection: any update that
+# touches the scene (a selection, the eye, a hide, an import …) other than the click's own drops it (``_on_update``);
+# a move keeps it. None = not known: the next click reads ``context.selected_objects``.
+_SEL: dict = {"objs": None, "mine": None, "ok": None}   # ok: the selectable set, kept by the same rule
+MINE_S = 2.0
+SMALL = 256        # a level this small asks its objects one by one; a bigger one reads the selectable set once
+
+
+def _keep_sel(objs, changed: bool) -> None:
+    _SEL["objs"] = objs
+    if changed:
+        _SEL["mine"] = time.monotonic()           # the update this change causes is the click's own
+
+
+def _drop_sel() -> None:
+    _SEL["objs"] = None
+    _SEL["mine"] = None
+    _SEL["ok"] = None
+
+
+def _selectable(context) -> set:
+    """Every object a click may select: shown and not "not selectable" – one call for the whole view layer (~2 ms at
+    11,500 objects, ~36 ms at 100,000; asking ``visible_get`` and ``hide_select`` object by object cost ~20 ms at
+    11,500, task 0553d). Kept while the last click's selection is known: whatever changes it (the eye, Hide, "not
+    selectable", objects added or removed) updates the scene or its collections and drops both (``_on_update``)."""
+    got = _SEL["ok"]
+    if got is not None:
+        return got
+    try:
+        got = set(context.selectable_objects)
+    except (AttributeError, TypeError):
+        vl = context.view_layer
+        got = {o for o in vl.objects if o.visible_get() and not o.hide_select}
+    _SEL["ok"] = got
+    return got
 
 
 def select_level(context, node, part, tree, extend: bool = False, times: dict | None = None) -> int:
-    """Select ``node`` and what is under it object by object (Blender's "select children" is ~100 x slower on a big
-    model, study 0553), ``part`` the active object; the app's widening is told to leave it (``handlers.ignore_next``);
-    2 Structure follows. ``extend``: Shift+click – add it, or take it away when the part is selected already. Returns
-    how many objects are selected by the click."""
-    from . import handlers
+    """Select ``node`` and what is under it (``part`` the active object), changing only what differs from what is
+    selected now (task 0553d): objects that stay selected are not touched, the last click's selection is known
+    (``_SEL``) so the whole selection is not read again. Blender's "select children" is ~100 x slower on a big model
+    (study 0553). The app's widening is told to leave it (``handlers.ignore_next``); 2 Structure follows. ``extend``:
+    Shift+click – add it, or take it away when the part is selected already. Returns how many objects the level has
+    selected."""
+    from . import handlers, hover
     from . import tree as tree_mod
     t0 = time.perf_counter()
     objs = members(node, tree)
     vl = context.view_layer
+    before = _SEL["objs"]
+    changed = 0
     if extend and part.select_get():
         for o in objs:
             try:
-                o.select_set(False)
+                if o.select_get():
+                    o.select_set(False)
+                    changed += 1
             except RuntimeError:
                 pass
         if vl.objects.active is not None and not vl.objects.active.select_get():
             vl.objects.active = None
+            changed += 1
+        _keep_sel(None if before is None else before - set(objs), bool(changed))
+        if changed:
+            hover.own_selection()
         logic.PICKED.update(part="", node="")
         if times is not None:
             times["select_ms"] = (time.perf_counter() - t0) * 1000
         return 0
+    if len(objs) <= SMALL:
+        wanted = {o for o in objs if not o.hide_select and o.visible_get()}
+    else:
+        wanted = _selectable(context).intersection(objs)      # set operations run in C: ~1 µs an object less
+    if before is None:
+        before = set(context.selected_objects)
+        if times is not None:
+            times["read_selection"] = True
     if not extend:
-        for o in context.selected_objects:
-            o.select_set(False)
-    n = 0
-    for o in objs:
-        if o.hide_select or not o.visible_get():
-            continue
+        for o in before - wanted:
+            try:
+                o.select_set(False)
+                changed += 1
+            except (RuntimeError, ReferenceError):
+                pass
+    n = len(wanted)
+    for o in wanted - before:
         try:
             o.select_set(True)
-            n += 1
+            changed += 1
         except RuntimeError:
-            pass
+            n -= 1
     if handlers._LAST["key"] != (part.name, True):
         handlers.ignore_next(part)          # the handler would run for this change: it must keep exactly this
-    vl.objects.active = part
+    if vl.objects.active != part:
+        vl.objects.active = part
+        changed += 1
+    _keep_sel((before | wanted) if extend else wanted, bool(changed))
+    if changed:
+        hover.own_selection()               # the boxes of the hover / click ray stay through this update
     logic.PICKED.update(part=part.name, node=node.name)
     t1 = time.perf_counter()
     tree_mod.follow_view(context.scene, node)
     if times is not None:
         times["select_ms"] = (t1 - t0) * 1000
         times["list_ms"] = (time.perf_counter() - t1) * 1000
+        times["changed"] = changed
     return n
 
 
@@ -139,9 +206,145 @@ def click(context, part, x: int, y: int, extend: bool = False, times: dict | Non
     return node
 
 
+def picked_depth(context):
+    """(part, chain, depth) of what is picked now: the active part and the place on its chain that the app's last
+    click picked (else the user's level); None when no part is active, or a sub-assembly picked in the list is."""
+    part = context.view_layer.objects.active if context.view_layer else None
+    if part is None or part.get(build.PROP_KIND) != "part":
+        return None
+    tree = logic.cached_tree(context.scene)
+    chain = logic.chain_of(part, tree)
+    node = logic.picked_node(part)
+    depth = chain.index(node) if node in chain else core.depth_of(logic.pick_level(context.scene), len(chain))
+    return part, chain, depth
+
+
+def listed_depth(context):
+    """Page Up / Page Down after a sub-assembly was picked in the 2 Structure list (no part active; task 0553b Q4):
+    (node, chain, depth) – the active sub-assembly and its own chain (top … it) – or None."""
+    node = context.view_layer.objects.active if context.view_layer else None
+    if node is None or node.get(build.PROP_KIND) == "part" or not node.select_get():
+        return None
+    tree = logic.cached_tree(context.scene)
+    chain = logic.chain_of(node, tree)
+    if len(chain) < 2 or chain[-1] != node:
+        return None
+    return node, chain, len(chain) - 1
+
+
+def row_id() -> str:
+    """The header row's id now (``core.ROW``); level 1 without preferences."""
+    from . import prefs
+    p = prefs.get()
+    return p.pick_level if p is not None else core.DEFAULT_ID
+
+
+def set_row(ident: str, create: bool = False) -> None:
+    """Put the header row on ``ident`` (a ``core.ROW`` id). ``create``: make the add-on's preferences entry when there
+    is none (a module test, a background Blender)."""
+    from . import prefs
+    p = prefs.get()
+    if p is None and create:
+        bpy.context.preferences.addons.new().module = prefs.ADDON_ID
+        p = prefs.get()
+    if p is not None and p.pick_level != ident:
+        p.pick_level = ident
+
+
+def pick_depth(context, part, chain, depth, follow_row: bool = True) -> None:
+    """Select the chain's node at ``depth`` with ``part`` active (Page Up / Down, a crumb); the row follows (q3)."""
+    tree = logic.cached_tree(context.scene)
+    select_level(context, chain[depth], part, tree)
+    _S["last"] = None
+    if follow_row:
+        set_row(core.id_of_depth(depth, len(chain)))
+    for a in context.screen.areas if context.screen is not None else ():
+        if a.type == "VIEW_3D":
+            a.tag_redraw()
+
+
+def _select_node(context, node) -> None:
+    """A sub-assembly picked from the list (no part): select it and what is under it, as the list's click does."""
+    tree = logic.cached_tree(context.scene)
+    objs = [node] + tree.descendants(node)
+    for o in list(context.selected_objects):
+        o.select_set(False)
+    for o in objs:
+        if not o.hide_select and o.visible_get():
+            o.select_set(True)
+    from . import handlers
+    handlers.ignore_next(node)
+    context.view_layer.objects.active = node
+    from . import tree as tree_mod
+    tree_mod.follow_view(context.scene, node)
+
+
+class FRESING_OT_pick_step(bpy.types.Operator):
+    """Selects one level up (Page Up) or down (Page Down) from what is picked; the level row in the header follows.
+    On many compact and laptop keyboards: Fn + Up / Down. You can give it other keys in Fresing Settings > Keys"""
+    bl_idname = "fresing.pick_step"
+    fr_client_view = "changes the level the row shows; nothing is selected in the Client view (task 0553b)"
+    bl_label = "Pick one level up / down"
+    bl_options = {"REGISTER", "UNDO"}
+
+    up: BoolProperty(name="Up", default=True, options={"SKIP_SAVE"},
+                     description="Go one level up (towards the whole model) – off: one level down (towards the part)")
+
+    @classmethod
+    def poll(cls, context):
+        return context.mode == "OBJECT" and context.view_layer is not None
+
+    def execute(self, context):
+        from . import lock
+        if lock.ON[0]:                         # the Client view selects nothing: the row alone moves
+            return self._client_row(context)
+        got = picked_depth(context)
+        if got is None:
+            listed = listed_depth(context)     # a sub-assembly picked in the list: up from it; down does nothing
+            if listed is None or not self.up:
+                return {"CANCELLED"}
+            node, chain, depth = listed
+            _select_node(context, chain[depth - 1])
+            return {"FINISHED"}
+        part, chain, depth = got
+        new = core.step(depth, len(chain), self.up)
+        if new == depth:
+            return {"CANCELLED"}
+        pick_depth(context, part, chain, new)
+        return {"FINISHED"}
+
+    def _client_row(self, context):
+        from . import prefs
+        p = prefs.get()
+        order = [i for i, _l, _v in core.ROW]
+        k = order.index(p.pick_level if p is not None else core.DEFAULT_ID) + (-1 if self.up else 1)
+        if p is None or not 0 <= k < len(order):
+            return {"CANCELLED"}
+        set_row(order[k])
+        return {"FINISHED"}
+
+
+class FRESING_OT_pick_crumb(bpy.types.Operator):
+    """Selects this level of the picked part's chain (the breadcrumb in the header); the level row follows"""
+    bl_idname = "fresing.pick_crumb"
+    fr_client_view = "changes the level the row shows; nothing is selected in the Client view (task 0553b)"
+    bl_label = "Pick this level"
+    bl_options = {"REGISTER", "UNDO"}
+
+    depth: bpy.props.IntProperty(options={"SKIP_SAVE"}, description="The place on the chain: 0 = the whole model")
+
+    def execute(self, context):
+        got = picked_depth(context)
+        if got is None:
+            return {"CANCELLED"}
+        part, chain, _depth = got
+        pick_depth(context, part, chain, max(0, min(self.depth, len(chain) - 1)))
+        return {"FINISHED"}
+
+
 class FRESING_OT_click_pick(bpy.types.Operator):
     """Selects what you click in the view: the part right under the pointer – never one beside or behind it – or its
-    sub-assembly, as "Click selects" says. Click the same part again to go one level deeper, down to the part, then
+    sub-assembly, as the row in the header says. Click the same part again to go one level deeper, down to the part, then
     back. Shift+click adds or takes away; drag for a box"""
     bl_idname = "fresing.click_pick"
     fr_client_view = "a click tells Measure the part, no selection (task 0553a)"
@@ -194,7 +397,7 @@ class FRESING_OT_click_pick(bpy.types.Operator):
         return {"CANCELLED"}                 # only a click in the view (needs the pointer)
 
 
-CLASSES = (FRESING_OT_click_pick,)
+CLASSES = (FRESING_OT_click_pick, FRESING_OT_pick_step, FRESING_OT_pick_crumb)
 
 # (key, value, modifiers, properties) – in the add-on keyconfig's "3D View" keymap, at its head
 ITEMS = (("LEFTMOUSE", "CLICK", {}, {}),
@@ -241,12 +444,38 @@ def _on_load(_dummy=None):
     forget()
 
 
+@bpy.app.handlers.persistent
+def _on_update(_scene=None, depsgraph=None):
+    """Task 0553d: the last click's selection stays known through its own update and through moves; anything else that
+    updates the scene (another selection, the eye, a hide, objects added or removed) makes it unknown."""
+    if _SEL["objs"] is None and _SEL["ok"] is None:
+        return
+    try:
+        scene_changed = depsgraph is None or depsgraph.id_type_updated("SCENE") or depsgraph.id_type_updated("COLLECTION")
+    except (AttributeError, ReferenceError, RuntimeError, TypeError):
+        scene_changed = True
+    if not scene_changed:
+        return                                   # a move, a mesh, a material: the selection is the same
+    mine, _SEL["mine"] = _SEL["mine"], None
+    if mine is not None and time.monotonic() - mine <= MINE_S:
+        from . import handlers
+        try:
+            if not depsgraph.id_type_updated("COLLECTION") and handlers._only_selection(depsgraph):
+                return                           # the click's own selection
+        except (AttributeError, ReferenceError, RuntimeError, TypeError):
+            pass
+    _SEL["objs"] = None
+    _SEL["ok"] = None
+
+
 def register() -> None:
     if not bpy.app.background:
         _add_keys()
     for lst in (bpy.app.handlers.load_post, bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
         if _on_load not in lst:
             lst.append(_on_load)
+    if _on_update not in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.append(_on_update)
 
 
 def unregister() -> None:
@@ -254,3 +483,5 @@ def unregister() -> None:
     for lst in (bpy.app.handlers.load_post, bpy.app.handlers.undo_post, bpy.app.handlers.redo_post):
         if _on_load in lst:
             lst.remove(_on_load)
+    while _on_update in bpy.app.handlers.depsgraph_update_post:
+        bpy.app.handlers.depsgraph_update_post.remove(_on_update)

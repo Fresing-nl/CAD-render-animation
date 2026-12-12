@@ -2,6 +2,7 @@
 the uncached one after add / remove / rename / undo-like drops / load, and no whole-scene pass at a redraw."""
 
 import time
+import pickrow  # noqa: E402
 
 import pytest
 
@@ -130,8 +131,8 @@ def test_the_explodes_line_equals_the_uncached_target_and_uses_the_kept_tree(mon
             x.select_set(False)
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
-        for mode in ("PART", "SUBASSEMBLY"):
-            s.pick_mode = mode
+        for mode in ("PART", "L1"):
+            pickrow.set_level(mode)
             both()
     built = []
     real = logic.Tree.__init__

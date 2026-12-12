@@ -97,6 +97,11 @@ fn(id="help.view_pointer", order=2780, short="Zoom at pointer", title="Zoom and 
    "zooms into the part under the pointer without stopping, a middle-mouse drag turns about it",
    family="help", panel="VIEW3D_HT_header", button="fresing.view_whole", guide="view-pointer", tour=("whole_model",),
    pccheck=("app.view_nav",), since="0.2.426", changed="0.2.463")      # task 0525: Settings > General > View switches it off
+# task 0553b: the row Part · Sub · 1 · 2 · 3 · Top beside the breadcrumb of the picked part, and Page Up / Page Down
+fn(id="help.pick_row", order=2785, short="Pick level", title="What a click picks: the row Part · Sub · 1 · 2 · 3 · Top in the "
+   "3D view's header, the breadcrumb of the picked part, Page Up / Page Down one level up / down – kept for you",
+   family="help", panel="VIEW3D_HT_header", button="fresing.pick_step", guide="pick-row", tour=("pick_row",),
+   pccheck=("app.pick_row",), since="0.2.481", workspaces=("cnc", "offshore", "product", "education", "lifting", "client"))
 fn(id="help.whats_new", order=2790, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="What's new", title="What's new after an update, with an update of the Learning hub's new and changed lesson models",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.whats_new", guide="whats-new-start",
    tour=("start_here",), pccheck=("app.start_here",), since="0.2.155")
@@ -132,13 +137,23 @@ fn(id="help.blender_keys", order=2850, common=True, task_ws=('essentials', 'sale
    guide="keys-and-right-click", tour=("keys",), pccheck=("app.keys",), since="0.2.202", changed="0.2.300",
    workspaces=("cnc", "offshore", "product", "education", "lifting"))
 fn(id="help.right_click", order=2860, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Right-click menu", title="Right-click on a part: a short Fresing menu "
-   "(zoom to it, show in the tree, hide, show only, label here, add joint here)", family="help",
+   "(find it in the lists, zoom to it, hide, show only, label here, add joint here)", family="help",
    panel="VIEW3D_HT_header", button="fresing.view_menu", guide="keys-and-right-click", tour=("keys",),
-   pccheck=("app.keys",), since="0.2.202", changed="0.2.286")
+   pccheck=("app.keys",), since="0.2.202", changed="0.2.484")
+fn(id="view.find_in", order=2865, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Find in", title="Right-click a part > Find in: every "
+   "place the app knows it – Structure, its paint group, painted faces, the joints that move or carry it, and every "
+   "list (welds, hoses, cables, labels, steps …); one click picks its row and shows its parts", family="help",
+   panel="VIEW3D_HT_header", button="fresing.find_in_go", guide="find-in", tour=("find_in",),
+   pccheck=("view.find_in",), since="0.2.484")          # task 0658 (Stress line: stress.find_in)
 fn(id="settings.keys", order=2870, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Keys", title="Keys: every key of the app in one list – moving the view, "
    "selecting, Fresing's own, Blender's –, search, change Fresing's own keys (kept over a restart), a printable key "
    "sheet; Fresing > Keys…", family="help", panel="TOPBAR_MT_fresing", button="fresing.keys", guide="keys",
    tour=("keys_tab",), pccheck=("settings.keys",), lesson="basics_view:2", since="0.2.256")          # task 0295
+
+fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), headline=True, short="Units", title="Units: Metric or Imperial for "
+   "your screen, or your own named set; a unit and decimals per kind of measurement, decimal comma or point, kn or kt; "
+   "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
+   guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480")          # task 0536b
 
 fn(id="usage.my_usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),
