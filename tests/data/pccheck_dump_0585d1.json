@@ -1498,6 +1498,22 @@
    "code": "b69c21e7acac5150"
   },
   {
+   "id": "motion.lead_bars",
+   "title": "Lead motions: bars on the slider",
+   "since": "0.2.469",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the way back runs it backwards (task 0572c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lead_bars",
+   "code": "0467aa8a7e088557"
+  },
+  {
    "id": "animation.user_keys",
    "title": "Build keeps your own keys and steps",
    "since": "0.2.247",
@@ -5302,6 +5318,7 @@
   "joints_rotate",
   "joints_show",
   "joints_stack",
+  "lead_bars",
   "lead_motion",
   "libraries_blendkit",
   "libraries_keep",
@@ -5582,6 +5599,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -5989,6 +6007,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.lead_bars",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -6228,6 +6247,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
     "tour.cylinder",
@@ -6460,6 +6480,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
