@@ -32,7 +32,7 @@ PURLIN = 1.8                 # m between the purlins up the slope: a row of fixi
 FIX_R = 0.009                # a fixing's washer, radius in m
 DIRT = (0.24, 0.22, 0.19)    # the dirt that runs down a roof (sRGB)
 MOSS = (0.20, 0.24, 0.11)    # moss in the valleys at the eaves (sRGB)
-LICHEN = (0.66, 0.66, 0.52)  # pale lichen spots on an old roof (sRGB)
+LICHEN = (0.60, 0.60, 0.46)  # pale lichen spots on an old roof (sRGB)
 CHALK = 0.06                 # how much lighter the paint is where the sun bleached it, at age 1
 LINER_WHITE = 0.74           # the liner's white seen from inside (sRGB of RAL 9010 ~0.95 times this / its own)
 
@@ -133,8 +133,9 @@ def r_roof_corrugated(t, lk, c, p, age):
             rust = t.m("MULTIPLY", t.rng(v, 0.6, 0.0, 0.0, 1.0, smooth=True), t.rng(wr, 0.1, 0.9, 0.3, 1.0))
             rust = t.m("MAXIMUM", rust, fx)
             col = t.mix(t.m("MULTIPLY", rust, (age - 0.5) * 1.4), col, lin((0.38, 0.20, 0.10)))
-        rough = t.m("MULTIPLY_ADD", t.m("MAXIMUM", dirt, t.m("MULTIPLY", wr, age)), 0.4, 0.3 + 0.18 * age)
-        metal = t.m("SUBTRACT", 1.0, t.m("MULTIPLY", t.m("MAXIMUM", dirt, wr), 0.7))   # dull where white or dirty
+        # zinc dulls with age: a new sheet mirrors the sky, a used one a soft sheen, an old one a matt grey patina
+        rough = t.m("MULTIPLY_ADD", t.m("MAXIMUM", dirt, t.m("MULTIPLY", wr, age)), 0.35, 0.32 + 0.4 * age)
+        metal = t.m("SUBTRACT", 1.0 - 0.3 * age, t.m("MULTIPLY", t.m("MAXIMUM", dirt, wr), 0.6))
         return t.bsdf(col, rough, 0.0, t.bump(h, strength=near), Metallic=metal)
     col, dirt = roof_weather(t, col, age, valley=valley)
     col = t.mix(t.m("MULTIPLY", fx, 0.6), col, t.scale_col(lin(c), 0.55))
@@ -185,7 +186,7 @@ def r_fibre_cement(t, lk, c, p, age):
     h = t.m("ADD", t.m("MULTIPLY", wave, p["depth"] / 2), t.m("MULTIPLY", end, 0.006))
     col = _sheet_tone(t, lin(c), u, p.get("sheet", 1.097), 0.05)
     mott = t.noise(o, 1.2, 5.0, 0.65)
-    col = t.scale_col(col, t.rng(mott, 0.3, 0.7, 1.0 - 0.18 * max(age, 0.3), 1.06))
+    col = t.scale_col(col, t.rng(mott, 0.3, 0.7, 1.0 - 0.3 * max(age, 0.3), 1.0 - 0.08 * age))   # darkens with age
     col = t.mix(t.m("MULTIPLY", end, 0.6), col, t.scale_col(lin(c), 0.62))           # the lap's shadow line
     li = t.rng(t.noise(o, 3.5, 4.0, 0.7), 0.6, 0.65)                   # lichen: pale spots
     col = t.mix(t.m("MULTIPLY", li, 0.85 * age), col, lin(LICHEN))
