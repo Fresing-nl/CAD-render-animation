@@ -121,12 +121,66 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, session branch `claude/trusting-davinci-tc5zps`, 12 Dec 2026. No subagents.
 
 **What changed:**
+- `core/lifting_multi_sheet.py` (new, no Blender): `gather` = the lift checked along its slider with the moments kept
+  (101 moments for a planar lift, 51 otherwise, + the events / bands / worst of 0609's core); `crane_pdf` = one sheet per
+  crane (title "Crane k of n – name", its crane and chart, the tandem limit "entered by" or **not entered** in red,
+  three charts over the slider 0–100 % – share, use of chart with the limit line and the curve red above it, rope off
+  plumb –, the events as ticks with their names, the worst-moments table: moment, events before/after, share, use, rope
+  angle, distance to the other cranes, then the directed-lift sentence and sign-off; with no limit: "This sheet cannot
+  be signed: no tandem limit is entered for <crane>."); `combined_pdf` = the slider strip with its events, every
+  crane's share on one chart (played solid, planned dashed) with the hand-over band shaded and its warning in words,
+  the distance between the cranes with its least value and the entered minimum, the events table, the study's sentence,
+  **Lift directed by: ____** (large), sign-off; then one page per event: plan + side view.
+- `core/lifting_drawing.py`: `MultiStep`, `multi_apart` / `multi_measures` (nearest distance between two cranes'
+  booms, ropes and hook blocks), `multi_plan_view` / `multi_side_view` (outlines, radius and hook-height dims, the
+  distance as a dim, " (3D)" when the side view shows it shorter); the same `to_dxf` as the single sheet.
+- `blender/lifting_multi_plan.py` (new): the project side – the active load's lift, its cranes' parts and load points
+  at rest, file names "<project> – multi-lift <lift> – <crane>.pdf" / "… – combined.pdf", DXF "multi-lift <lift> – NN
+  <event> – plan|side view.dxf" (only this lift's old ones replaced), `summary`, `count_words`.
+- **The button:** the existing **Plan sheet (PDF)…** and **Drawings (DXF)…** in 8 Lifting plan > Plan and drawings hand
+  over to it when the active load is in a multi-crane lift (`lifting_plan.write_pdf / write_dxf / summary`); the panel
+  says so in one line. The DXF button's poll now also passes for such a load (no crane picked). No new operator, no
+  new saved field (`props.py` untouched). The sheet uses the core check and does not write events back.
+- Separate PDF files per crane + one combined (each crew gets its own sheet; the combined one for the person
+  directing). One DXF per view per event, as the single sheet.
+- PC check `lifting.multi_sheet` (order 256; shares the lift set-up `_tandem_beam` with `lifting.multi_slider`),
+  function `lifting.multi_sheet`, guide section `lifting-multi-sheets`, search words + a guide question,
+  `tests/data/functions_dump.json` rewritten.
+- **Sources:** no standard is quoted. Tried: osha.gov (403), worksafenb.ca (refused by the proxy); hse.gov.uk answered
+  but was not read. So the sheets carry only the app's own sentences (0609's `SHEET_*`), never a 75 % / 20 % rule.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- `tests/test_lifting_multi_sheet.py` (10, pure: study 0573's column on 2 cranes and the deck module on 3 with one
+  crane without a limit – page counts, red above the limit, "not entered" + refused signature, band drawn, worst in
+  the table's order, renamed event everywhere, nearest distance checked against every segment pair, DXF per event reads
+  back with CRANE / LOAD layers), `tests/test_lifting_multi_sheet_app.py` (3, bpy: 0610's two-AT-100 lift – files,
+  pages, DXF, project unchanged, refusals in one sentence), `tools/ui_test_multi_sheet.py` 14/14 in the real app
+  (incl. Ctrl+Z twice + redo after the sheets), PC check `lifting.multi_sheet` + `lifting.multi_slider` OK.
+- Times: two-AT-100 lift – the whole set (2 crane sheets + combined of 3 pages) 4.5 s in bpy, 10 s in the real app
+  under xvfb; DXF ~1 s. Study column (core only): gather 1.3 s, pages A4: 1 per crane, combined 1 + 4 events.
+  3-crane deck module: gather ~1.3 s for 51 moments (its full check 5 s).
+- Pictures (invented study column, sample charts): `tasks/img/0612-crane-sheet.png`, `0612-combined-sheet.png`,
+  `0612-event-page.png` (2560 px wide), `0612-combined-chart-100.png` (100 % crop of the share chart).
+- Runs: see below.
 
 **Open points / follow-up tasks:**
+- 0610's props have no "entered on <date>" for the limits; the sheets print only "entered by <name>". A date would be a
+  new saved field (owner's OK needed).
+- The share chart's dashed lines (the plan's share) are not in its legend on the combined sheet (the crane sheet says
+  it under the charts).
+- Writing the set in the real app takes ~10 s with no progress bar (the single sheet has none either).
+- The load outline in the drawings is the load's parts at rest; for a load without parts (a box) its box.
 
 **Owner's check:**
+1. Open a project with two cranes and a load in a multi-crane lift (or 0610's example), Propose the lift.
+2. In 3 Lifting > Loads pick that load; in 8 Lifting plan > Plan and drawings the panel says "Multi-crane lift “…”:
+   one sheet per crane + the combined sheet …".
+3. Click **Plan sheet (PDF)…**: three PDFs appear in the outputs folder – one per crane ("Crane 1 of 2 – …") and
+   "… – combined.pdf" with every crane's share on one chart, the yellow hand-over band, "Lift directed by: ____" and
+   one drawing page per event.
+4. Clear one crane's tandem limit and make the sheet again: that crane's sheet says **not entered** in red and "This
+   sheet cannot be signed …".
+5. Click **Drawings (DXF)…**: two DXF files per event open in your CAD program with layers CRANE, LOAD, DIMENSIONS.
