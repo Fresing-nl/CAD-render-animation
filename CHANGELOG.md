@@ -5,6 +5,18 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.473 – 12 Dec 2026 – Workshop looks: the groundwork (task 0621a)
+
+- A workshop made with the Workshop tab now wears real looks on every face: sandwich panels in RAL 9002 on a concrete
+  plinth, a trapezoid roof in RAL 7016, a concrete floor and silver roller doors in RAL 9006 – the standard look. A
+  low lean-to or shop beside the hall gets its own fitting standard (a flat roof is bitumen).
+- Every wall, roof and floor kind takes any RAL colour; a choice the app cannot read falls back to the standard and
+  says so in one line.
+- New: corner flashings and a drip over the plinth along every wall, and a weather setting – New, Used (standard) or
+  Old – saved with the workshop.
+- This is the groundwork: the detailed materials of each kind follow in the next tasks; today's looks are simple
+  stand-ins in the right colours.
+
 ## 0.2.472 – 12 Dec 2026 – The Blender switch (task 0647)
 
 - A two-part switch **Fresing Render | Blender** at the right end of the top bar: the green half shows where you are, a
