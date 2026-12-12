@@ -31,7 +31,7 @@ from ..core import units_store as S
 
 ENV = "FRESING_UNITS_FILE"
 PLAN_KEY = "fr_plan_length"         # "mm" / "m": the scene's own length unit before the user's units first replaced it
-_S: dict = {"store": None, "metric_here": False, "applied": 0}
+_S: dict = {"store": None, "metric_here": False, "applied": 0, "org_gen": None, "org_lines": []}
 
 
 # ---------------------------------------------------------------------------
@@ -51,12 +51,84 @@ def store() -> S.Store:
         _S["store"] = S.read(path()) if usable() else S.Store()
         for note in _S["store"].notes:
             print("Fresing Render:", note)
+        _S["org_gen"] = None
+        org_sync(write=False)
     return _S["store"]
 
 
 def organisation() -> str | None:
-    """The organisation's standard decimal sign – 0536c reads it from the set-up file; None until then."""
-    return None
+    """The organisation's standard decimal sign (task 0536c): the department's set-up file's, else the company's;
+    None when no set-up file sets one."""
+    return store().org_decimal
+
+
+# ---------------------------------------------------------------------------
+# the organisation's presets and standard (task 0536c) – from the set-up files (``blender/locations.py``)
+# ---------------------------------------------------------------------------
+
+def org_blocks() -> tuple:
+    """([units_store.OrgBlock] of the set-ups in use, the ids added, the ids read). Nothing in a background run (the
+    queue, the PC check and the kit stay metric) unless ``FRESING_UNITS_FILE`` is set (tests)."""
+    if not usable():
+        return [], set(), set()
+    try:
+        from . import locations
+        if not locations.usable():
+            return [], set(), set()
+        installed = {e.get("id") for e in locations.state()["setups"]}
+        found = locations.setups()
+    except Exception as exc:  # noqa: BLE001 - the units never stop the app
+        print("Fresing Render: the organisation's units were not read:", exc)
+        return [], set(), set()
+    blocks = [S.OrgBlock(s.id, s.level, s.badge, list(s.units.get("presets") or []), s.units.get("standard", ""),
+                         s.units.get("decimal")) for s, _b, _u in found]
+    return blocks, installed, {s.id for s, _b, _u in found}
+
+
+def org_sync(write: bool = True) -> bool:
+    """Hand the set-ups' units to the store when the set-ups changed (``locations.generation``); True when the units
+    on the screen changed. A removed set-up's preset in use is kept as the user's own (one line, ``org_lines``)."""
+    st = _S["store"]
+    if st is None:
+        return False
+    try:
+        from . import locations
+        gen = locations.generation()
+    except Exception:  # noqa: BLE001
+        gen = 0
+    if gen == _S["org_gen"]:
+        return False
+    _S["org_gen"] = gen
+    before = (st.working.to_dict(), st.from_name, st.org_decimal, len(st.mine))
+    blocks, installed, readable = org_blocks()
+    lines = S.set_org(st, blocks, installed, readable)
+    for line in lines:
+        print("Fresing Render:", line)
+        _S["org_lines"].append(line)
+    changed = before != (st.working.to_dict(), st.from_name, st.org_decimal, len(st.mine))
+    if write and (changed or st.chosen):
+        # a user who chose keeps his choice in the file once there is a standard to differ from (Metric too)
+        commit(write=bool(lines) or st.chosen)
+    return changed
+
+
+def org_changed() -> None:
+    """``locations._changed`` calls this: a set-up was added, updated or removed."""
+    if _S["store"] is None:
+        return
+    try:
+        org_sync()
+    except Exception as exc:  # noqa: BLE001 - never a traceback from a set-up change
+        print("Fresing Render: the organisation's units were not taken in:", exc)
+
+
+def org_choice() -> U.Choice | None:
+    """The organisation's standard as a Choice (a new project's Units for outputs), or None when there is none."""
+    st = store()
+    p = S.find(st, st.org_standard) if st.org_standard else None
+    if p is None:
+        return None
+    return U.Choice(p, decimal=st.decimal, knot=st.knot, organisation=st.org_decimal, pc=U.pc_decimal())
 
 
 def user_choice() -> U.Choice:
@@ -155,8 +227,27 @@ def _later():
     return None
 
 
+def start_outputs(scene=None) -> bool:
+    """Task 0536c: a new project's Units for outputs start on the organisation's standard (pick 2) – written once,
+    when the file is new (never saved) and holds no choice yet; "As my units" when there is no standard."""
+    if bpy.data.filepath or not usable():
+        return False
+    local = [sc for sc in bpy.data.scenes if sc.library is None]
+    if not local or any(S.OUTPUT_KEY in sc for sc in local):
+        return False
+    ch = org_choice()
+    if ch is None:
+        return False
+    set_output(ch)
+    return True
+
+
 @persistent
 def _after_load(_dummy=None):
+    try:
+        start_outputs()
+    except Exception as exc:  # noqa: BLE001
+        print("Fresing Render: the organisation's units for outputs were not set:", exc)
     refresh()
     # the app template's own new-file handler sets millimetres after this one (load_factory_startup_post): put the
     # user's units on once every handler has run
@@ -272,9 +363,10 @@ def _fraction_set(self, i):
 def _output_items(self, context):
     out = [("MINE", "As my units", "Outputs in the units of whoever makes them")]
     out += [(p.name, p.name, f"Outputs always in {p.name}, on every PC") for p in U.BUILTIN]
+    out += [(o.key, o.preset.name, f"{o.badge}'s preset (read-only)") for o in store().org]
     out += [(p.name, p.name, "One of your own presets") for p in store().mine]
     label = S.output_label(output_text(getattr(context, "scene", None)))
-    if label not in [i[0] for i in out]:
+    if label not in [i[1] for i in out]:
         out.append(("THIS", label, "Kept in this project (made with a preset this PC does not have)"))
     _OUT_ITEMS[:] = out                              # Blender keeps no reference to the strings: hold them
     return out
@@ -286,10 +378,10 @@ _OUT_ITEMS: list = []
 def _output_get(self):
     label = S.output_label(output_text())
     items = _output_items(self, bpy.context)
-    keys = [i[0] for i in items]
     if label == "As my units":
         return 0
-    return keys.index(label) if label in keys else keys.index("THIS")
+    names = [i[1] for i in items]
+    return names.index(label) if label in names else len(items) - 1
 
 
 def _output_set(self, i):
@@ -301,6 +393,8 @@ def _output_set(self, i):
         set_output(None)
     else:
         p = S.find(store(), key)
+        if p is None:
+            return
         set_output(U.Choice(p, decimal=store().decimal, knot=store().knot, organisation=organisation(),
                             pc=U.pc_decimal()))
     redraw()
@@ -461,6 +555,29 @@ class FRESING_OT_units_delete(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class FRESING_OT_units_copy(bpy.types.Operator):
+    """Copies your organisation's unit preset into your own presets as "<name> (copy)", so you can change and save
+    it. The organisation's preset stays as it is"""
+    bl_idname = "fresing.units_copy"
+    bl_label = "Copy to mine"
+    bl_options = {"INTERNAL"}
+    fr_client_view = "writes the user's own units file only (task 0536c)"
+    name: StringProperty(name="Preset", default="", options={"SKIP_SAVE"})
+
+    def execute(self, context):
+        st = store()
+        key = self.name or (st.from_name if S.is_org(st.from_name) else "")
+        why = S.copy_to_mine(st, key)
+        if not why:
+            st.chosen = True
+            why = commit()
+        if why:
+            self.report({"WARNING"}, why)
+            return {"CANCELLED"}
+        self.report({"INFO"}, f"Copied to your own presets: {st.mine[-1].name}")
+        return {"FINISHED"}
+
+
 class FRESING_OT_units_tip(bpy.types.Operator):
     """Hides this tip for good. Settings > Units keeps saying it"""
     bl_idname = "fresing.units_tip"
@@ -555,16 +672,57 @@ def check() -> str:
             # Blender 5.2.3: setting ``system`` on one scene can change the length unit of the scene shown (measured
             # in task 0536b: FEET instead of INCHES) – put every scene back as the user's units want it
             apply_all()
+    org = org_check()
     need(_file_bytes(path()) == was_file and store().label() == was_label, "the user's own units were changed")
     shown = getattr(bpy.context, "scene", None)
     if shown is not None:
         need(all(getattr(shown.unit_settings, k) == v for k, v in wanted(shown).items()),
              "the open project's units were not put back")
-    return f"Imperial: 13.5 mm = {size}, Blender's fields in inches; your units: {was_label}, not changed"
+    return (f"Imperial: 13.5 mm = {size}, Blender's fields in inches; {org}; your units: {was_label}, "
+            f"not changed")
+
+
+def org_check() -> str:
+    """Task 0536c, the PC check's organisation case: a made-up company set-up file in a temporary folder (never the
+    user's own set-ups) with a preset "US site" as its standard and a comma: read back, a new user gets it (inches,
+    "0,531 in"), the user's own choice wins, Copy to mine, and the set-up removed keeps the units as "(kept)"."""
+    import tempfile
+
+    from ..core import locations as L
+
+    def need(ok, why):
+        if not ok:
+            raise RuntimeError(why)
+
+    site = U.IMPERIAL.copy(name="US site", level="company")
+    with tempfile.TemporaryDirectory(prefix="fresing_units_org_") as d:
+        f = os.path.join(d, "Units check.frsetup")
+        L.write_setup(f, L.Setup(id="units-check", name="Units check", level="company",
+                                 units={"presets": [site], "standard": "US site", "decimal": ","}))
+        s = L.read_setup(f)
+    need([p.name for p in s.units.get("presets", [])] == ["US site"] and s.units.get("standard") == "US site",
+         f"the set-up file's units read back as {s.units}")
+    block = S.OrgBlock(s.id, s.level, s.badge, s.units["presets"], s.units["standard"], s.units.get("decimal"))
+    st = S.Store()
+    S.set_org(st, [block], {s.id}, {s.id})
+    need(st.label() == "US site" and st.badge() == "Company", f"a new user got {st.label()} ({st.badge()!r})")
+    txt = U.show(0.0135, "size", choice=st.choice())
+    need(txt == "0,531 in", f"13.5 mm with the company's standard reads {txt}")
+    need(S.save(st) != "", "the company's preset could be overwritten")
+    need(not S.copy_to_mine(st, st.from_name) and st.label() == "US site (copy)", "Copy to mine did not work")
+    st2 = S.Store()
+    S.use(st2, "Metric")
+    S.set_org(st2, [block], {s.id}, {s.id})
+    need(st2.label() == "Metric", "the user's own choice did not win over the company's standard")
+    st3 = S.Store()
+    S.set_org(st3, [block], {s.id}, {s.id})
+    lines = S.set_org(st3, [], set(), set())
+    need(st3.label() == "US site (kept)" and lines, f"a removed set-up left {st3.label()}")
+    return f"company standard: 13.5 mm = {txt}, kept as '{st3.label()}' when removed"
 
 
 CLASSES = (FRUnitsUI, FRESING_OT_units_use, FRESING_OT_units_save, FRESING_OT_units_save_as, FRESING_OT_units_rename,
-           FRESING_OT_units_delete, FRESING_OT_units_tip)
+           FRESING_OT_units_delete, FRESING_OT_units_copy, FRESING_OT_units_tip)
 
 
 def HANDLERS():

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import units_text as ut
 from . import units_fields as UF
 from ..core import weather as core
 from . import build, weather
@@ -237,7 +238,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         if where == "sky":
             gap(layout)
             el, _az = core.sun_of(st)
-            wrap(layout, context, f"Time  {core.clock(w.hour)}  ({core.part_of_day(el, w.hour)}, sun {el:.0f}°)",
+            wrap(layout, context, f"Time  {core.clock(w.hour)}  ({core.part_of_day(el, w.hour)}, sun {ut.deg(el, 0)})",
                  icon="TIME")
             col = split_props(layout)
             col.prop(w, "hour", text="Time")
@@ -297,7 +298,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         # -- wind
         gap(layout)
         wrap(layout, context, f"Wind  Bft {w.wind:.0f} {core.bft_name(w.wind).lower()}, "
-                              f"{core.bft_to_ms(w.wind):.0f} m/s", icon="FORCE_WIND")
+                              f"{ut.like(core.bft_to_ms(w.wind), 'speed', 0)}", icon="FORCE_WIND")
         col = split_props(layout)
         col.prop(w, "wind", text="Beaufort")
         col.prop(w, "wind_from", text="From")

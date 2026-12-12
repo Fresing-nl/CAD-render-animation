@@ -6,6 +6,7 @@ import math
 
 import bpy
 
+from ..core import units_text as ut
 from ..core.words import plural
 from . import joints, tracks
 from .ui import BIG, _has_model, _Panel, big, gap, header_status, list_rows, split_props, steps, where, wrap
@@ -29,15 +30,14 @@ def grip_text(scene, tr) -> str:
     for cb in paths.items(scene):
         for c in grips.grips_of_item(cb):
             if key in grips.track_keys(c):
-                mm = 1000.0 * (float(c.gap_cad) - float(cb.diameter))
-                return f"Grips '{paths.label(cb)}' – pads closed {mm:.0f} mm"
+                return f"Grips '{paths.label(cb)}' – pads closed {ut.mm(float(c.gap_cad) - float(cb.diameter), 0)}"
     return ""
 
 
 def wheel_text(w) -> str:
     """'Ø 785 · 180°' for a wheel the chain bends round, 'Ø 120 · –' for one it runs past (Ø at the chain's pins)."""
-    d = f"Ø {2000.0 * w.radius:.0f}"
-    return f"{d} · {math.degrees(w.wrap):.0f}°" if w.wrapped else f"{d} · –"
+    d = f"Ø {ut.mm(2.0 * w.radius, 0, word=False)}"                # (task 0536f: a narrow list column – the number)
+    return f"{d} · {ut.deg(math.degrees(w.wrap), 0)}" if w.wrapped else f"{d} · –"
 
 
 class FRESING_UL_tracks(bpy.types.UIList):
@@ -127,10 +127,10 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
         row = col.row()
         row.enabled = bool(grip)
         row.label(text=grip or "Grips no cable", icon="AUTOMERGE_ON" if grip else "BLANK1")
-        col.label(text=f"{plural(it.links, 'link')} of {it.pitch * 1000.0:.0f} mm")
+        col.label(text=f"{plural(it.links, 'link')} of {ut.mm(it.pitch, 0)}")
         if it.parts > it.links:
             col.label(text=f"{plural(it.parts - it.links, 'pad or plate', 'pads and plates')} ride on them")
-        col.label(text=f"Loop {it.length:.3f} m, chain {it.chain_length:.3f} m")
+        col.label(text=f"Loop {ut.m(it.length, 3)}, chain {ut.m(it.chain_length, 3)}")
         # -- its speed
         gap(layout)
         col = split_props(layout)

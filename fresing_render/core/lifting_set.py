@@ -70,6 +70,8 @@ import json
 import math
 from dataclasses import dataclass, field
 
+from . import units_text as ut
+
 G = 9.80665
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -801,7 +803,7 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
         if d.get("wll") is not None:
             w = float(d["wll"])
         elif row is None:
-            raise ValueError(f"no grade {grade} chain of {dia:g} mm in the table: give its WLL")
+            raise ValueError(f"no grade {grade} chain of {ut.size(dia / 1000.0, "g")} in the table: give its WLL")
         else:
             w = row[1]
         kgm = row[2] if row else 0.0
@@ -814,7 +816,7 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
         dia = float(d.get("diameter", 16))
         row = next((r for r in LG.WIRE if abs(r[0] - dia) < 1e-6), None)
         if d.get("wll") is None and row is None:
-            raise ValueError(f"no wire rope of {dia:g} mm in the table: give its WLL")
+            raise ValueError(f"no wire rope of {ut.size(dia / 1000.0, "g")} in the table: give its WLL")
         out.wll = float(d.get("wll", row[1] if row else 0.0)) * 1000.0
         out.diameter = dia / 1000.0
         out.mass_per_m = float(d.get("mass_per_m", row[2] if row else 1.0))
@@ -964,9 +966,9 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         f = factor(len(legs), b, method)
         wl = [nums[x].wll for x in legs]
         if f is None:
-            return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {b:.1f}° from the "
-                          f"vertical: above {MAX_BETA:g}° a sling is not rated.", problems=[
-                              f"A leg stands {b:.1f}° from the vertical: above {MAX_BETA:g}° it is not rated."])
+            return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {ut.deg(b, 1)} from the "
+                          f"vertical: above {ut.angle(MAX_BETA)} a sling is not rated.", problems=[
+                              f"A leg stands {ut.deg(b, 1)} from the vertical: above {ut.angle(MAX_BETA)} it is not rated."])
         if any(w is None for w in wl):
             return Rating(None, method, legs[0], "A leg has no WLL.", problems=["A leg has no WLL."])
         smallest = min(wl)
@@ -984,8 +986,8 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             continue
         if len(set(round(w, 6) for w in wl)) > 1:
             notes.append(f"Legs of different WLL under the {g.title(parent)} ("
-                         + ", ".join(f"{w / 1000:g} t" for w in sorted(set(wl))) + "): the smallest counts.")
-        how = (f"{f:.3g} × {smallest / 1000:g} t ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {b:.0f}°")
+                         + ", ".join(ut.t(w / 1000) for w in sorted(set(wl))) + "): the smallest counts.")
+        how = (f"{f:.3g} × {ut.t(smallest / 1000)} ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {ut.deg(b, 0)}")
         how += ", uniform load method)" if method == "uniform" else ", trigonometric method)"
         words.append(how)
     if not lg:                                      # a set without legs (a hook straight in a padeye): items only
@@ -1034,8 +1036,8 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         words.append(f"no legs: the {g.title(weakest)} sets it")
     if worst > 1.0 + 1e-9:
         rating = rating / worst
-        words.append(f"limited by the {g.title(weakest)} ({nums[weakest].wll / 1000:g} t"
-                     + (f" × {derate[weakest]:.0%}" if weakest in derate else "") + f") to {rating / 1000:.2f} t")
+        words.append(f"limited by the {g.title(weakest)} ({ut.t(nums[weakest].wll / 1000)}"
+                     + (f" × {derate[weakest]:.0%}" if weakest in derate else "") + f") to {ut.t(rating / 1000, 2)}")
     elif weakest is None:
         weakest = lg[0][1][0] if lg else None
     for r in rows:
@@ -1043,7 +1045,7 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         if r.wll:
             r.use = (r.need if load is None else load * mult[r.node]) / r.wll
     w = "; ".join(words + (["round a part: " + ", ".join(hitch_words)] if hitch_words else []))
-    return Rating(rating, method, weakest, f"Rating {rating / 1000:.2f} t: {w}.", rows=rows, notes=notes,
+    return Rating(rating, method, weakest, f"Rating {ut.t(rating / 1000, 2)}: {w}.", rows=rows, notes=notes,
                   groups=grp)
 
 

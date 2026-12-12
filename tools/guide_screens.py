@@ -2104,6 +2104,7 @@ elif MODE in ("lifting_panel", "lifting_camera"):
         LP = mod("blender.lifting_path")
         LZ = mod("blender.lifting_zones")
         sc = bpy.context.scene
+        mod("blender.lifting").plan(sc).show_ground = True     # task 0660: the header button on, the ticks active
         LP.live_rows(sc, force=True)
         LZ.live_view(sc)
         show_only([("FRESING_PT_lifting_zones", False, True)])

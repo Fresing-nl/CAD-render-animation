@@ -1,6 +1,6 @@
 # 0608 – The importer keeps each round face's own radius
 
-**Who:** worker · **Status:** open – can start (0605 merged 0.2.455) · **Branch:** `task/0608-round-face-radius`
+**Who:** worker · **Status:** done – 0.2.510 (13 Dec 2026) · **Branch:** `task/0608-round-face-radius`
 **Started by:** lead, 12 Dec 2026 17:2x (0505 open point; owner 10 Dec: "soon after") · **Model:** Opus · effort Medium
 **Area:** `importer/step_reader.py` (`_Axes`, `CACHE_VERSION`), `importer/mesh_reader.py` (what it hands on, ~line
 1306 `meta["axes"]`), the readers of the axes **only where they assume one radius per line** (found in step 1), tests,
@@ -52,12 +52,12 @@ bore without measuring the mesh again.
 
 ## Done when
 
-- [ ] each round face's own radius reaches the readers; hover and gear window show it; joints / paths unchanged
-- [ ] findings table in the report (readers, A or B and why); import time and cache size measured before / after
-- [ ] tests (test models above, the 29 readers still import and read); `CACHE_VERSION` raised; old cache re-read
-- [ ] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** (hover
+- [x] each round face's own radius reaches the readers; hover and gear window show it; joints / paths unchanged
+- [x] findings table in the report (readers, A or B and why); import time and cache size measured before / after
+- [x] tests (test models above, the 29 readers still import and read); `CACHE_VERSION` raised; old cache re-read
+- [x] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"** (hover
       over a padeye hole of an imported model → its real Ø)
-- [ ] TASKS.md: this row done
+- [x] TASKS.md: this row done
 
 ## Not in this task
 
@@ -91,12 +91,59 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 12 Dec 2026.
 
-**What changed:**
+**Findings – the readers of the axes (step 1):**
 
-**Tested and measured** (name the machine and the model):
+| Uses | Files | Changed? |
+| --- | --- | --- |
+| The **line** only (point + direction) | joints (axis line, joint frames), cylinders, linkages, paths, ops_paths, core/paths, tracks (wheel axis), doublearm, machining (spindle axis), simple_fasteners (main axis), tour_sets/cylinder + linkage, pccheck motion, merged, material_pictures, lifting_rig, own_gear / lifting_own_model (write their own) | no |
+| The line's **largest** radius on purpose | tracks (`radius` = the largest round face on the wheel's axis), xviews (main axis = largest), setup_crane / doublearm (pin size of a line), machining (weight) | no – they keep the line's radius |
+| Measure the face's own radius from the mesh already | web3d_faces.classify (→ web3d, measure), finishes.face_frames, lifting_own (0605's bore: median distance, area, ρ(t)) | no |
+| **Show** a face's size from the axis | joints.axis_from_hit (→ hover text, joint picker text), gear_window `_holes_of` + `hole_rays` ("Hole Ø…") | **yes** |
+| Copy / combine the lists | build (per part, merged), tools.combine_cache (tool STEP), machining (drops them on the milled copy) | build: yes; machining: drops the new key too; tools: no (only the tool's axis line is read) |
 
-**Open points / follow-up tasks:**
+**Picked B** (one axis per line, a radius per face) as a **parallel list** `axis_radii` / `fr_axis_radii` (one float per
+`axis_faces` triple), not a 4th column: 17 readers `reshape(-1, 3)` the face list and 12 count or pick axes per line
+(tracks, xviews, setup_crane …). With A they would see two axes on one line; with a 4th column all of them break. With
+B nothing that reads the line moves at all, and a mesh without the list (older project, a mesh the app makes itself)
+falls back to the line's radius (`core/axis_radii.py`). 0605's bore finder was left as it is: it needs the face's
+points anyway (span, area, hollow-or-not), so taking the radius from the list would not make it simpler or faster.
 
-**Owner's check:**
+**What changed:** `step_reader._Axes` keeps each face's own radius; `simplify`, the helper replies, the old-cache reuse
+(`_take_old` refuses a mesh without the list → meshed again) and `tree.json` carry it; `CACHE_VERSION` 10 → 11.
+`mesh_faces.split` / `mesh_reader` (glTF, OBJ) the same. `build.py` writes `fr_axis_radii` (also on merged objects).
+New `core/axis_radii.py` (`checked`, `of_mesh`, `radius_of`, `per_face`). `joints.axis_from_hit` (→ hover) and
+`gear_window._holes_of` / `hole_rays` read the face's own radius. `fields.json`: `fr_axis_radii` derived. CLAUDE.md 8:
+the 0122 line replaced. Test model `tools/make_test_round_faces.py` → `tests/data/test_round_faces.step`.
+
+**Tested and measured:** `tests/test_round_face_radius.py` (19 tests: each face's Ø on lug Ø40.4 / R40, padeye Ø76 /
+R120, stepped shaft r15 / 25 / 35, cylinder r12 + cone r25 – still one axis per line with the largest radius; old
+cache refused, model-update reuse keeps the list; mesh model's list; the readers' layouts; in Blender (bpy module) the
+click text per face, hover "Hole Ø76" / "Shaft Ø240" on the padeye, the gear window's bore 38 mm, a mesh without the
+list reads as before, a joint on the bore turns about the same line). Neighbours: importer, mesh_faces, hover,
+gear_window, mesh_import, lifting_own, compat_fields – 280 passed; `test_mesh_import` pinned the old "inner wall =
+outer Ø" and now expects the inner wall's own Ø3000. Import, web machine (4 cores), Normal, step_reader alone:
+
+| Model | Before | After | Cache before → after |
+| --- | --- | --- | --- |
+| Stress topside (11,228 parts) | 53.8 / 52.9 s | 54.2 / 54.3 s (+1.7 %) | 42.32 → 42.39 MB (+0.17 %) |
+| 0465's ship, 100k (98,933 placed / 7,628 unique) | 145.8 s | 146.5 s (+0.5 %) | 117.04 → 117.24 MB (+0.17 %) |
+
+Peak memory of the reader the same (1.74 / 3.00 GB).
+
+**GitHub runs (4):** `[full run]` 1 red – two tests pinned `CACHE_VERSION == 10`; `[full run]` 2 red – a third test
+wrote `"version": 10` into a cache to make it old (my miss: not run locally); `[full run]` 3 green (run 49012155690);
+catch-up after the claim (0.2.510, run 49040848961) red only in `test_lifting_ground_0660.py::test_thinning_is_quick`
+(a timing limit missed by 5 ms, task 0660's, not this change) – that one job re-run, green. ~2 h in the merge queue.
+Subagents: none.
+
+**Open points / follow-up tasks:** the joint picker's text ("round face Ø…") now names the face's own size too. The
+tool STEP (`tools.combine_cache`) and the meshes the app makes (own gear, lifting rig, material pictures) carry no
+list and keep the line's radius – nothing shows their face sizes today. A cone's "own" radius is OpenCascade's
+reference radius (its base, as before). Real-app joint test not added: the joint path is unchanged (line only);
+checked with the bpy module.
+
+**Owner's check:** after the update, import a model with a padeye or a lug (a hole on the same line as a round end),
+open 4 Motion > Joints, click **Add joint**, hover over the hole: the text says "Hole Ø<its own size>", not the round
+end's size. Re-importing an older model reads it fresh once (the cache version changed).

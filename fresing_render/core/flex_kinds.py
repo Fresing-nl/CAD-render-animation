@@ -31,6 +31,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from . import units_text as ut
+
 MM = 0.001
 CUSTOM = ""                      # the size id of "Custom": the numbers as the user typed them
 FAMILIES = ("hose", "cable", "chain")
@@ -375,4 +377,4 @@ def sheave_words(diameter: float, radius: float) -> str:
     """'Ø 17.6 mm rope, sheave D/d 17.0' – which Ø and which sheave a bend warning checked (D to the rope's middle)."""
     d = float(diameter)
     ratio = 2.0 * float(radius) / d if d > 0.0 else 0.0
-    return f"Ø {d * 1000.0:.1f} mm rope, sheave D/d {ratio:.1f}"
+    return f"Ø {ut.mm(d, 1)} rope, sheave D/d {ratio:.1f}"

@@ -57,6 +57,7 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
         row.prop(w, "texture_size", text="Texture size", expand=True)
         col.prop(w, "hide_names", text="Hide part names")
         col.prop(w, "view_names", text="View names")
+        draw_units_line(col, context)            # task 0536i: the page's numbers follow the project's choice
         draw_views(context, layout, scene, w)     # task 0336: tick which cameras become views
         col = split_props(layout)
         col.prop(w, "measure_faces", text="Faces for measuring")
@@ -121,6 +122,25 @@ class FRESING_PT_web3d(_Panel, bpy.types.Panel):
                     text += (f". Fine: {f['mm']:.0f} mm per pixel, +{core.mb(f['bytes'] - n['bytes'])}, "
                              f"+{f['seconds'] - n['seconds']:.0f} s; heavier on phones")
                 wrap(layout, context, text, inset=12, icon="TIME")
+
+
+def units_text(scene) -> str:
+    """Task 0536i: "Units for outputs: Imperial" – "As my units (Metric)" when the project keeps the user's own."""
+    from . import units_choice as UC
+    from ..core import units_store as S
+    label = S.output_label(UC.output_text(scene))
+    if label == "As my units":
+        label += f" ({UC.store().label()})"
+    return "Units for outputs: " + label
+
+
+def draw_units_line(layout, context) -> None:
+    """The export window's line on the units the page writes its numbers in, with a button to the project's choice
+    (Settings > Units, 0536b's place)."""
+    row = layout.row(align=True)
+    row.label(text=units_text(context.scene), icon="DRIVER_DISTANCE")
+    op = row.operator("fresing.settings", text="", icon="PREFERENCES")
+    op.tab = "units"
 
 
 def draw_export(layout, context, w, rt) -> None:

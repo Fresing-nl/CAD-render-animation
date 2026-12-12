@@ -17,6 +17,7 @@ import bpy
 
 from ..core import sea as sea_core
 from ..core import sea_types as T
+from ..core import units_text as ut
 
 _QUIET = [0]
 
@@ -99,7 +100,7 @@ def short(scene) -> str:
     if scene.fresing.sea.type == T.CUSTOM:
         return _custom_title(scene)
     sp = spec(scene)
-    return f"{title(scene)} · Hs {sea_core.hs_total(sp):.1f} m"
+    return f"{title(scene)} · Hs {ut.m(sea_core.hs_total(sp), 1)}"
 
 
 def state_line(scene) -> str:

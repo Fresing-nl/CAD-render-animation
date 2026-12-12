@@ -10,6 +10,7 @@ import numpy as np
 
 from . import units_fields as UF
 from ..core import offshore_units as U
+from ..core import units_text as ut
 from ..core.words import plural
 from . import joints, ops_paths, paths
 from .ops_flex import _name
@@ -87,14 +88,15 @@ def found_count(scene) -> int:
     return _FOUND["n"]
 
 
-def diameter_text(item, c) -> str:
-    """'Ø 500': twice the distance from the contact's axis to the cable's middle, mm."""
-    return f"Ø {2000.0 * paths.radius_of(item, c):.0f}"
+def diameter_text(item, c, word: bool = False) -> str:
+    """'Ø 500': twice the distance from the contact's axis to the cable's middle, in the user's Sizes unit (task
+    0536f: the number only – the list's column is narrow; ``word`` adds the unit)."""
+    return f"Ø {ut.mm(2.0 * paths.radius_of(item, c), 0, word=word)}"
 
 
 def wrap_text(c) -> str:
     """'192°' for something the cable bends round, '–' for a roller it only runs over."""
-    return f"{math.degrees(c.wrap):.0f}°" if c.kind in paths.SHAPING else "–"
+    return ut.deg(math.degrees(c.wrap), 0) if c.kind in paths.SHAPING else "–"
 
 
 def ratio_text(scene, item, c) -> str:
@@ -188,7 +190,7 @@ class FRESING_UL_cable_riders(bpy.types.UIList):
         row = layout.row(align=True)
         row.prop(item, "enabled", text="")
         row.prop(item, "name", text="", emboss=False)
-        row.label(text=f"{item.length:.1f} m")
+        row.label(text=ut.m(item.length, 1))
 
 
 class FRESING_UL_cables(bpy.types.UIList):
@@ -297,14 +299,15 @@ def grip_lines(scene, cb, ct) -> dict:
         closes = names[keys.index(ct.closes)]
     else:
         closes = "both"
-    gap_mm = 1000.0 * (float(ct.gap_cad) - float(cb.diameter))
-    pads = (f"Pads closed {gap_mm:.0f} mm on the Ø {1000.0 * float(cb.diameter):.0f} mm cable"
+    gap = float(ct.gap_cad) - float(cb.diameter)
+    pads = (f"Pads closed {ut.mm(gap, 0)} on the Ø {ut.mm(float(cb.diameter), 0)} cable"
             if ct.gap_cad > 0.0 else "Pads: gap not read from the CAD")
     held = ""
     why = "Tension: only for a cable into the sea"
     for name, a, b, h in grips.tensions(scene, cb):
         if name == ct.name:
-            held = f"Holds {h:.1f} kN: {a:.1f} kN on the sea side, {b:.1f} kN after it"
+            held = (f"Holds {ut.like(h * 1000.0, 'force', 1)}: {ut.like(a * 1000.0, 'force', 1)} on the sea side, "
+                    f"{ut.like(b * 1000.0, 'force', 1)} after it")
     if not ct.grips and cb.b_kind == "SEA":
         why = "Tension: this grip does not grip the cable"
     return {"tracks": " and ".join(names) if names else "no tracks", "closes": closes, "pads": pads,
@@ -341,7 +344,7 @@ def _contact_details(layout, context, cb, index: int) -> None:
             wrap(box, context, ct.note[:1].upper() + ct.note[1:], icon="INFO", inset=12)
         return
     col = box.column(align=True)
-    col.label(text=f"{diameter_text(cb, ct)} mm at the cable's middle")
+    col.label(text=f"{diameter_text(cb, ct, word=True)} at the cable's middle")
     if ct.kind in paths.SHAPING:
         col.label(text=f"Wrap {wrap_text(ct)}")
     ratio = ratio_text(scene, cb, ct)
@@ -424,7 +427,7 @@ def _sea_fold(layout, context, cb) -> None:
                 when = f" at frame {n['left_frame']}" if n.get("left_frame") is not None else ""
                 wrap(body, context, f"Hangs from '{n['hang_off']}': it left '{n['left']}'{when}", icon="INFO")
             box = body.box().column(align=True)
-            lines = [f"Layback {U.show('layback', n['layback'])}, leaves at {n['angle']:.0f}° down",
+            lines = [f"Layback {U.show('layback', n['layback'])}, leaves at {ut.deg(n['angle'], 0)} down",
                      ("Tension at the seabed – kN, at the top – kN" if n["top"] is None or n["bottom"] is None else
                       f"Tension at the seabed {U.show('tension', n['bottom'])}, at the top {U.show('tension', n['top'])}"),
                      f"Hanging {U.show('length', n['hanging'])}, on the seabed {U.show('length', n['laid'])}"]
@@ -540,7 +543,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
             if skipped:                         # (task 0082)
                 wrap(layout, context, f"Not kept tight: {skipped}", icon="ERROR", alert=True)
             if cb.keep_tight and not skipped:
-                wrap(layout, context, f"The winch pays out {paths.tight_payout(scene, cb):.2f} m now: as much as the "
+                wrap(layout, context, f"The winch pays out {ut.m(paths.tight_payout(scene, cb), 2)} now: as much as the "
                      "moving sheaves need", icon="BLANK1")
             else:
                 wrap(layout, context, f"Animate it in {where('animation')} with the step Run motor: speed in m/min",

@@ -37,6 +37,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core import axis_radii
 from ..core import gear_points as GP
 from ..core import lifting_set as LS
 from . import gear_nodes as GN
@@ -212,13 +213,16 @@ def _holes_of(ob):
         return hit[1]
     n, _starts, tris, co = hover._mesh(me)
     faces, axes = np.asarray(me["fr_axis_faces"], dtype=np.int64), np.asarray(me["fr_axes"], dtype=np.float64)
+    own = axis_radii.of_mesh(me)                        # task 0608: each hole's own radius
     rows = []
     for k in range(0, len(faces) - 2, 3):
         start, count, idx = int(faces[k]), int(faces[k + 1]), int(faces[k + 2])
         a = axes[idx * 7: idx * 7 + 7]
         if count <= 0 or start + count > n or len(a) < 7 or a[6] == 0:
             continue
-        o, d, r = a[0:3], a[3:6], abs(float(a[6]))
+        o, d, r = a[0:3], a[3:6], abs(axis_radii.radius_of(axes, own, k // 3, idx))
+        if r == 0:
+            continue
         ln = float(np.linalg.norm(d))
         if ln < 1e-12:
             continue
@@ -1246,6 +1250,7 @@ def hole_rays(ob) -> list:
     if me is None or "fr_axes" not in me or "fr_axis_faces" not in me:
         return []
     faces, axes = list(me["fr_axis_faces"]), list(me["fr_axes"])
+    own = axis_radii.of_mesh(me)                        # task 0608
     M = ob.matrix_world
     out = []
     for k in range(0, len(faces), 3):
@@ -1260,7 +1265,7 @@ def hole_rays(ob) -> list:
         foot = o + d * (c - o).dot(d)
         if (c - foot).length < 1e-6:
             continue
-        out.append((foot, (c - foot).normalized(), abs(a[6]) * 2000.0))   # (a[6] is the radius)
+        out.append((foot, (c - foot).normalized(), abs(axis_radii.radius_of(axes, own, k // 3, idx)) * 2000.0))
     return out
 
 

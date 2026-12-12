@@ -304,8 +304,8 @@ class Tree:
         scene = scene or bpy.context.scene
         self.kids: dict[str, list] = {}
         for ob in scene.objects:
-            if ob.get(build.PROP_KIND) in build.JOINT_KINDS or ob.get(build.PROP_KIND) in ("decal", "cnc", "spool", "weld", "weld_heat"):
-                continue                       # joints, decals (0024), the CNC set-up's objects (0026), spools' (0080), welds (0319)
+            if ob.get(build.PROP_KIND) in build.JOINT_KINDS or ob.get(build.PROP_KIND) in ("decal", "cnc", "spool", "weld", "weld_heat", "screen"):
+                continue                       # joints, decals (0024), screens (0579b1), the CNC set-up's objects (0026), spools' (0080), welds (0319)
             p = build.logical_parent(ob)
             if p is not None:
                 self.kids.setdefault(p.name, []).append(ob)

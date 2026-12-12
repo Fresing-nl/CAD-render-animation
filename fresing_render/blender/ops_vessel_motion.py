@@ -5,6 +5,7 @@ from __future__ import annotations
 import bpy
 from mathutils import Vector
 
+from ..core import units_text as ut
 from . import build, vessel_motion
 
 
@@ -78,7 +79,7 @@ def _chain(ob):
 
 
 def _where(p) -> str:
-    return f"x {p.x:.1f} m, y {p.y:.1f} m, z {p.z:.1f} m"
+    return f"x {ut.m(p.x, 1)}, y {ut.m(p.y, 1)}, z {ut.m(p.z, 1)}"
 
 
 def _set_pivot(scene, point) -> None:

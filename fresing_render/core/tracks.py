@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from . import units
+from . import units_text as ut
 
 PIN_TOL = 0.001                 # m: two links' hinge points this close are one pin
 PITCH_TOL = 0.005               # share: the links of one chain have one pitch
@@ -55,8 +55,9 @@ def _unit(v) -> np.ndarray:
     return v / n if n > 0.0 else v
 
 
-def _mm(m: float) -> str:
-    return units.show(m, "size", unit="mm", decimals=1, word=False, choice=units.PLAIN)
+def _mmu(m: float) -> str:
+    """A length in the user's Sizes unit; "12.5 mm" (one decimal) on the Metric standard (task 0536f)."""
+    return ut.mm(m, 1)
 
 
 def _left(v) -> np.ndarray:
@@ -127,8 +128,8 @@ def chain_of(hinges, tol: float = PIN_TOL) -> Chain:
     off = np.abs(d - pitch) > PITCH_TOL * pitch
     if off.any():
         bad = int(np.flatnonzero(off)[0])
-        raise TrackError(f"The links do not all have one pitch: most hinge {_mm(pitch)} mm apart, link {bad + 1} "
-                         f"{_mm(float(d[bad]))} mm. A track is one chain of one pitch.")
+        raise TrackError(f"The links do not all have one pitch: most hinge {_mmu(pitch)} apart, link {bad + 1} "
+                         f"{_mmu(float(d[bad]))}. A track is one chain of one pitch.")
     pts = h.reshape(-1, 3)
     pin_of = -np.ones(len(pts), dtype=int)
     centres: list = []
@@ -152,8 +153,8 @@ def chain_of(hinges, tol: float = PIN_TOL) -> Chain:
     deg = np.bincount(lp.ravel(), minlength=n)
     if (deg == 1).any():
         at = pins[int(np.flatnonzero(deg == 1)[0])]
-        raise TrackError(f"The chain is open: a link is missing next to the pin at ({_mm(at[0])}, {_mm(at[1])}, "
-                         f"{_mm(at[2])}) mm. A track is a closed loop of links.")
+        raise TrackError(f"The chain is open: a link is missing next to the pin at ({_mmu(at[0])}, {_mmu(at[1])}, "
+                         f"{_mmu(at[2])}). A track is a closed loop of links.")
     if (deg > 2).any():
         raise TrackError("More than two links hinge on one pin: the parts are not one chain.")
     nb: list = [[] for _ in range(n)]
@@ -355,7 +356,7 @@ def _plane(axes, pins):
         a = _unit(a)
         if abs(float(a @ n)) < math.cos(AXIS_TOL):
             ang = math.degrees(math.acos(min(1.0, abs(float(a @ n)))))
-            raise TrackError(f"The wheels' axes are not parallel: wheel {k + 1} is {ang:.1f}° off the first one. "
+            raise TrackError(f"The wheels' axes are not parallel: wheel {k + 1} is {ut.deg(ang, 1)} off the first one. "
                              "A track runs round wheels whose axes are parallel.")
     ref = np.array([1.0, 0.0, 0.0]) if abs(n[0]) < 0.9 else np.array([0.0, 1.0, 0.0])
     e1 = _unit(ref - n * (ref @ n))
@@ -381,7 +382,7 @@ def fit(chain: Chain, centres, axes, names=None):
     n, e1, e2, origin = _plane([np.asarray(a, dtype=float) for a in axes], pins)
     flat = np.abs((pins - origin) @ n)
     if flat.max() > max(0.002, FLAT * p):
-        raise TrackError(f"The chain's pins do not lie in one plane square to the wheels' axes ({_mm(flat.max())} mm "
+        raise TrackError(f"The chain's pins do not lie in one plane square to the wheels' axes ({_mmu(flat.max())} "
                          "off): are these the wheels this chain runs round?")
     rel = pins - origin
     xy = np.stack([rel @ e1, rel @ e2], axis=1)
@@ -406,8 +407,8 @@ def fit(chain: Chain, centres, axes, names=None):
             r = float(d[i])
             wrapped = True
         if r < p / (2.0 * math.sin(math.pi / MIN_TEETH)) - 1e-9 and wrapped:
-            raise TrackError(f"'{name}' is too small for this chain: it is {_mm(2 * r)} mm across at the pins, "
-                             f"less than {MIN_TEETH} links of {_mm(p)} mm round.")
+            raise TrackError(f"'{name}' is too small for this chain: it is {_mmu(2 * r)} across at the pins, "
+                             f"less than {MIN_TEETH} links of {_mmu(p)} round.")
         # its place round the loop: the nearest pin, then how far along the chain from it
         t = float((c - xy[i]) @ u)
         wheels.append((i + max(-0.49, min(0.49, t / p)), WheelFit(c, r, side, wrapped, k)))
@@ -463,7 +464,7 @@ def fit(chain: Chain, centres, axes, names=None):
     if dist[worst] > ON_LOOP:
         at = pins[worst]
         raise TrackError(f"The chain's CAD places do not lie on one loop round these wheels: the pin at "
-                         f"({_mm(at[0])}, {_mm(at[1])}, {_mm(at[2])}) mm is {_mm(float(dist[worst]))} mm off it. Is "
+                         f"({_mmu(at[0])}, {_mmu(at[1])}, {_mmu(at[2])}) is {_mmu(float(dist[worst]))} off it. Is "
                          "a wheel missing, or one clicked that the chain does not go round?")
     return loop
 
@@ -475,8 +476,8 @@ def length_note(loop: Loop, links: int) -> str:
     diff = loop.length - want
     if abs(diff) <= LENGTH_NOTE * loop.pitch:
         return ""
-    return (f"The loop round the wheels is {_mm(loop.length)} mm, the chain {links} x {_mm(loop.pitch)} = "
-            f"{_mm(want)} mm ({'+' if diff > 0 else '-'}{_mm(abs(diff))} mm): it shows a gap or an overlap where "
+    return (f"The loop round the wheels is {_mmu(loop.length)}, the chain {links} x {_mmu(loop.pitch)} = "
+            f"{_mmu(want)} ({'+' if diff > 0 else '-'}{_mmu(abs(diff))}): it shows a gap or an overlap where "
             "the CAD file has one.")
 
 
