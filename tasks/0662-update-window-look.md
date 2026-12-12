@@ -1,6 +1,6 @@
 # 0662 – The update window: its Fresing look back, and it closes when the app is up again
 
-**Who:** worker · **Status:** open – can start · **Branch:** `task/0662-update-window`
+**Who:** worker · **Status:** running · **Branch:** `task/0662-update-window`
 **Started by:** lead, 12 Dec 2026 17:3x (owner's report on the update to 0.2.492, his PC) · **Model:** Opus · effort Medium
 **Area:** `fresing_render/update_window.py` (the window, Windows API via ctypes), `fresing_render/blender/updates.py`
 (only where it starts the window / writes `progress.json` `up`), `fresing_render/update_helper.py` (only its progress

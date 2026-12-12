@@ -563,7 +563,7 @@ The lead turns each into a task (number, brief, model) and then deletes its entr
 | 0659e | **Test box B6: the lead's view of the nights** (`tools/ci_status.py --box`, the last 7 nights) | worker | Sonnet · Low | brief later (lead) – after 0659d | tasks/0659-test-box-builds.md |
 | 0660 | **Moving a crane is laggy; a header button for the ground drawing (off by default)** (owner 12 Dec 17:24) – findings first: clearance / outlines / zone against every part every 0.2 s? | worker | Opus · High | open – can start (brief `tasks/0660-crane-drag-lag.md`, lead 12 Dec 17:3x) | – |
 | 0661 | **White screen for minutes after an import into a crane project, and when the 1,168-part model becomes the load** (owner 12 Dec 17:24 / 17:31) – findings first | worker | Opus · High | running (web session 12 Dec) | `task/0661-import-freeze` |
-| 0662 | **The update window: its Fresing look back, and it closes when the app is up again** (owner 12 Dec 17:2x); panel and window agree | worker | Opus · Medium | open – can start (brief `tasks/0662-update-window-look.md`, lead 12 Dec 17:3x) | – |
+| 0662 | **The update window: its Fresing look back, and it closes when the app is up again** (owner 12 Dec 17:2x); panel and window agree | worker | Opus · Medium | running (brief `tasks/0662-update-window-look.md`) | `task/0662-update-window` |
 
 ## Done
 
