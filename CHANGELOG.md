@@ -5,6 +5,67 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.498 – 12 Dec 2026 – Screens: a video on a display of your machine (task 0579b1)
+
+- New in **5 Scene & Render > Screens**: press **Add screen…** and click a flat face of a part – an HMI panel, a
+  monitor, a control desk. The screen is made as large as fits on that face and plays its video from the start of the
+  animation, in the view and in renders. A round face is refused with the reason. On a part used several times it goes
+  on every copy; tick **Only this copy** first for one copy.
+- The list shows every screen of the project; click one for its settings: the video, shape (16:9 … or your own, turn it
+  for a portrait screen), fit, glass, brightness, what it shows at the start, Off, Remove.
+- After a model update a screen moves with its part; when its face changed it waits, off, with a line in the report –
+  **Place again** puts it on a face of its part.
+
+## 0.2.497 – 12 Dec 2026 – PC check: "built-in graphics only" is no longer an error (task 0659a)
+
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): the PC check's
+  and the self-test's graphics-card steps now say **"skipped: built-in graphics only – Cycles renders on the processor
+  here"** instead of failing with "Update the NVIDIA driver". The top of the PC check's report says that renders use the
+  processor on this PC.
+- **A PC that has a graphics card the app cannot find** still shows FAILED – now with the driver to update for that
+  card's maker (NVIDIA, AMD or Intel Arc), not always the NVIDIA text.
+
+## 0.2.496 – 12 Dec 2026 – PC check: the nights archive (task 0659b)
+
+- Nothing changes on screen. The PC check's history now keeps the unit of every measured number, and a small program inside the app (`pccheck/nights.py`) compares tonight's PC check with earlier nights: what fails newly, what got slower two nights in a row. It is for the test machine; older history files still work.
+
+## 0.2.495 – 12 Dec 2026 – Workshop floors worn where people and trucks go (task 0621e)
+
+- In a workshop made with the **Workshop** tab, the **floors** (concrete, grey and green epoxy) are now used floors:
+  worn and darker in lanes from every door a truck or a person comes through (none from a window), in an aisle along
+  each room a truck drives into, most of all just inside the doors, with dirt carried in at the doors, tyre marks along
+  the truck lanes, dust along every wall, oil stains near the walls and columns, saw-cut joints and cracks. The epoxy is
+  worn through to the concrete in the lanes. It is the same floor as the halls' **Floor: Used**, but it follows your
+  workshop's own doors and rooms – move a door and its lane moves with it. New / Used / Old make it less or more worn.
+- The one-click halls' floors look exactly as before.
+
+## 0.2.494 – 12 Dec 2026 – Workshop roofs that look real (task 0621c)
+
+- In a workshop made with the **Workshop** tab, **sheet roofs** (the standard anthracite trapezoid, roof sandwich
+  panels, corrugated sheet) now show their real ribs, sheets that differ a little in tone, a row of fixings on every
+  purlin, paint that the sun has bleached, dirt running down the valleys and a dirty band at the eaves – with moss on
+  an old roof. Galvanised corrugated sheet shines when New and turns a matt grey with white and red rust when Old.
+- **Flat roofs** (bitumen) show their 1 m rolls with welded laps, the light rings of dried puddles and, on an old
+  roof, darker repair patches. **Fibre-cement** roofs get their big waves, the sheets' laps, lichen spots, black
+  streaks and moss at the eaves.
+- **Inside**, the roof's liner is less white (it no longer glows), with dust on the lower ribs; the **roof lights**
+  have their joining bars and get dirtier with age, so less daylight comes in on an old roof. **Gutters** and
+  downpipes get dirt runs.
+- The workshop's weather (New · Used · Old) changes all of these. A render costs at most about 1.2 × the plain colours
+  (measured on the test workshops).
+
+## 0.2.493 – 12 Dec 2026 – Workshop doors, windows, columns and lamps that look real (task 0621d)
+
+- In a workshop made with the **Workshop** tab, **roller doors** now show their 100 mm steel slats (a dark groove at
+  every joint, each slat a touch another tone), **sectional doors** their ribbed, embossed panels, **steel doors** a
+  powder-coated sheet with scuffs low down and a grimy band at handle height.
+- **Columns** get knocks and dirt at the foot, **door guides, tracks and base plates** look galvanised, **window glass**
+  gets a thin film of dirt when the workshop is Used or Old, and **lamp housings** some dust on top.
+- Roller and sectional doors that open now wear their own look – before, every one of them showed a plain steel door.
+  A door's own colour choice now reaches its leaves too.
+- The patterns ride with a door as it opens, and fine lines fade away in the distance, so nothing flickers. Renders take
+  no longer than before (measured).
+
 ## 0.2.492 – 12 Dec 2026 – A door's own settings on the Workshop page (task 0622b)
 
 - **Pick a door** in 4 Doors and windows: it now has its own rows – **Hinges** (left or right, for a single door and a

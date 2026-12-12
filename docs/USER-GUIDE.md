@@ -6604,6 +6604,24 @@ anybody's likeness. Click the person in the view and choose under **Selected per
 light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
 the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
 
+<a id="screens"></a>
+#### Screens
+
+A video playing on a display of your machine – an HMI panel, a control desk, a monitor – in the view and in renders.
+In **5 Scene & Render > Screens** press **Add screen…** and click a flat face of a part: the screen is made as large as
+fits on that face (16:9, upright, clear of holes) and plays its video from the start of the animation. A round face is
+refused ("Screens go on flat faces"). On a part used several times the screen goes on every copy; tick **Only this
+copy** first for one copy only.
+
+The list shows every screen of the project; click one to open its settings below it: its video, **Shape** (16:9,
+16:10, 4:3, 21:9 or your own) with the turn button for a portrait screen, **Fit** (black bars, fill or stretch),
+**Glass** (matt, glossy, film, rugged cover glass, dark tint or bare), **Brightness**, what it shows **At the start**
+(the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
+video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
+
+After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
+update's report: press **Place again** and click a flat face of its part.
+
 <a id="overhead-crane"></a>
 ### Overhead crane
 
@@ -9538,6 +9556,10 @@ time per frame for **Preview** and **Fast preview (EEVEE)** at HD.
 - **Pictures**: small pictures of the test renders, to see at a glance that they look right.
 - The times are compared with the last runs **on this PC** (they are kept with the app's settings), so
   the first run has nothing to compare with yet.
+- **A PC without a graphics card** (only the processor's built-in graphics, as in many office laptops): Cycles cannot
+  render on built-in graphics, so the graphics-card steps say **"skipped: built-in graphics only"** and the top of the
+  report says that renders use the processor here. That is not an error – renders are only slower. A PC that **has** a
+  graphics card the app cannot find still shows FAILED, with the driver to update for that card's maker.
 
 **What to send back.** At the bottom, under **For the lead chat**, click **Copy** and paste the text
 into the lead chat. It holds numbers only: version, processor, graphics card and driver, every line with

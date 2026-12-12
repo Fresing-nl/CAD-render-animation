@@ -268,3 +268,191 @@ GitHub: lane run 48892080109 green; `[full run]` see below.
 - No buttons, no panel, no tour stop, no PC-check line, no function entry (P1–P4).
 
 **Runs:** 3 + one on `main` – lane run 48892080109 (green, 15.4 min), `[full run]` 48894521365 (green, 19.9 min, 136 jobs), after the claim the merge of `main` 969799e: lane run 48922215488 (green, 7.3 min, 19 jobs; a task with no version gets a lane run there, not a catch-up). No failures. The merge of `main` had a conflict only in `tests/data/compat/fields.json`'s file lists: recorded again, every mark kept from both sides. The fast-forward's last commit carried `[skip ci]` (a merge of task-list files), so `main` got no run from the push: started by hand, run 48923025015. **It went red** in one piece: the Blender switch's real-app test (task 0647) – the pill not drawn after the setting went on (21/23), twice, and on the branch alone too, while it passed on the 4-core web machine. Split on GitHub after one lane run that showed it on the branch (48925027771), in three lane runs (48925423726, 48925894680, 48926268873): screens not registered → green; settings without handlers → green; every handler but `depsgraph_update_post` → green. The screens' depsgraph handler, even doing nothing, made the difference (why is not found – something in the top bar's redraw depends on that list; an open point for the Blender switch's owner). **Fix** (run 48926771908 green, the switch test 23/23): the handler is in Blender's list only while the file has screens (`screens._set_active`: the first screen, a load of a file with screens, a render; the last screen removed or a file without takes it out); a test says so. `tools/ui_test_switch.py`'s failing check now prints the kept top bars and regions. Merged as a follow-up through the queue (no version). Open point for 0579b1: with a screen in the file the handler is there again – check the switch's pill in a file with screens. **Correction (12 Dec, after the follow-up merged):** the handler was not the cause. The fix's own merge of `main` went red on the same check once (lane run 48950579758, green on a re-run of that job), and so did `main`'s run of the fast-forward a57e4f4 (full run 48952136328, only that piece; green on a re-run). Over 25 recent jobs that ran the switch test, 9 failed the same way – among them a branch without any screens code (48917225055, 02:09, before 0579b0 was on `main`) and branches with the fix. The split above was one run per variant, too few for a test that fails about one run in three. So the Blender switch's "pill drawn with no mouse move" check is flaky on GitHub's runners by itself (open point for the Blender switch's owner, task 0647); the fix stays (it costs nothing and keeps the handler out of files without screens). **Runs of the follow-up:** lane run 1f0b585 green; after the claim the merge of `main` 855c8b3 red on that check, green on a re-run; the fast-forward a57e4f4's full run on `main` red on it, green on a re-run. 
+
+### 0579b1 – a screen on a clicked face, the Screens box, model update
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026, branch `claude/task-0579b1-screens-s2-lv0vg7`. **A version is
+raised** (the box is visible in the side panel, so the next release carries it either way; and a panel of the Fresing
+tab must be named by a function entry with a guide anchor – `test_workspaces_independent` – so the entry and a short
+guide section came into this task, not P4).
+
+**What changed:**
+- `blender/ops_screens.py` (new): `fresing.screen_add` – a modal on `hover.start(point=True, note=flat_note)` ("Screen on
+  PANEL – lies flat" / "PANEL: round – screens go on flat faces"), the click through `hover.pick` + `decals.surface_hit`
+  (welds, decals and screens looked through), `screens.add`, one undo step (`{"REGISTER","UNDO"}`, the project changes
+  only at the click). A refused click (round face, no room, not a part) says why and waits for another click; Esc /
+  right-click = nothing added. With `key=` it is **Place again** (a screen whose face changed in a model update – only
+  on a part it is on). `fresing.screen_turn` (Turn 90°), `fresing.screen_remove`, `fresing.screen_row` (the list's
+  pick). `click(context, spot, key)` is the click's work, called by the modal and the tests.
+- `blender/ui_screens.py` (new): `FRESING_PT_screens` in 5 Scene & Render after Props for scale (`core/places.py`):
+  header "N screens" / "click a face…", `missing()` without a model, How it works, Only this copy, Add screen…, the list
+  (radio, name, its part, lost mark, eye = Off, remove), the picked screen's box: video name, shape + Turn 90°, own
+  width / height, fit, glass, brightness, at the start + start at / speed / loop, Off; a lost screen shows only "Place
+  again". **0579b2's "Screens…" and 0579b3's "Add video… / Use another… / Make a lighter copy" are drawn by their ids
+  only once their operators are registered** (`_has_op`), so the box works before and after they merge.
+- `reimport.py`: `screens.carry_over` right after `decals.carry_over` (its notes go into the report with the decals'),
+  `_State.screens_moved` + `screens.sync` of the old parts on a rollback, as decals.
+- `"screen"` in the kind lines: `logic.Tree` (not in the structure tree), `section._decals_of` + the no-cap mark (cut
+  with its part, never capped), `fade.decals_of` (fades / X-rays with its part), `remove.py` l. 216 + 382 (removed with
+  its part). **`weather_look.py` unchanged:** its line lists what gets the weather; a screen is not in it, which is what
+  the brief wants ("no weather on it") – the test proves it.
+- `tests/test_screens.py`: the model-update test no longer rides on decals' call (reimport calls screens itself; it
+  would have run twice) and reads the notes from the update's report.
+
+- Function entry `scene.screens` (`core/functions/scene.py`, family row's workspaces, button `fresing.screen_add`,
+  guide `screens`), `tests/data/functions_dump.json` rewritten (`test_functions_split.py --write`; it also took up
+  `help.about`, which `main` had added without rewriting it), the guide section **"Screens"** (text only – P4 adds the
+  pictures), a search question ("video on a screen" → `screens`). The section is a `####` under Props for scale: as a
+  `###` the 5 Scene & Render chapter's contents were 1048 px, over the 1032 px the guide test allows (the workshop
+  maker's long titles fill it); a line in `docs/SEARCH-WORDS.md` was refused too (the list holds at most 80 rows) and is
+  not needed – the question finds the section by its function's title. P4 / the lead may want to tidy the chapter.
+- `tests/data/compat/fields.json`: the two fold ids `fr_how_screens`, `fr_screens_more` (kind name);
+  `tools/colour_inventory.py`: `ui_screens` among the alert-only files.
+
+**Differences from the brief, and why:**
+- **No UIList.** A UIList needs ONE collection; screens live on meshes (every copy) and objects (one copy). The list is
+  drawn as rows (decals' pattern, ≤ 60 rows + "… and N more"), and `ui_screens.rows` keeps where each row's screen is
+  (owner, index, key) while the screen count and the file's object / mesh counts stay the same: a redraw looks each
+  row up directly, no pass over the file (test: 5 redraws and a rename read nothing; a remove reads once).
+- **The picked screen is window state** (`ops_screens.picked()`, a module value – never saved, never undone, no new
+  field in `fields.json`), like 0580's rule for the window. It is not shared with 0579b2's `fresing_screens_win.picked`
+  yet: one line in P4 can make the box follow the window's pick if the owner wants that.
+- **Place again** (not named in the brief) – the carry-over's note says "off until you place it again (5 Scene &
+  Render > Screens)", so the box needed the button.
+
+**Tested:** `tests/test_screens_panel.py` 6 tests (bpy): a click on a flat face adds a screen (and a second one
+clicked through the first), a round face refused with the reason and nothing added, the hover notes; Only this copy;
+Turn 90° (16:9 → 9:16, fitted again), Remove, the list's pick; the list's rows read once; **the real model update**
+`test_decals_a → _b`: the screens move, the moved face's screen is lost with one line in the update's report, Place
+again refused on another part and taken on its own part; the screen object not in the tree, in the cut's and the fade's
+lists, no weather material, gone with its removed part. The model-update and kind-line tests failed with the shared-file
+edits taken out (checked). 166 tests of the neighbouring files green locally (screens, decals, fade, section, remove,
+tree maps, weather look, places, panels, functions, registration, Client view frozen). Screenshot of the box in the real
+app (test_decals_a, a screen with the test video, default side-panel width): nothing cut off.
+
+**Open points:**
+- The Blender switch's pill check (0647) is flaky on GitHub by itself (b0's correction) – not looked at again here.
+- P4: guide, tour stop, PC-check line, function entries (`scene.screens` → `FRESING_PT_screens`, button `Add screen…`).
+- A part whose screen is "Only this copy" and whose object is removed by Remove leaves the screen's mesh / material /
+  movie as orphan data until the next save (Blender drops them) – the same as decals.
+
+### 0579b2 – the Screens window
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026. No version raised (nothing reaches the owner before 0579b4:
+`--no-version`).
+
+**What changed:**
+- `blender/item_window.py` (new, 0580's W0): `Page` (rows, the picked item's draw, its picture, what the picture
+  depends on), `opening(PAGE)` for the operator's `form_window.open(self, context, **opening(PAGE))`, `draw`, `pick`,
+  `picked`, `rows` (kept per file state: `panel_cache.state_key` + the page's stamp; plain values only, so nothing
+  stale survives an undo), the picture timer (only while a page's window is open; a new pick at the next step, a new
+  frame once it stood still 0.3 s, never while playing), square `bpy.utils.previews` pictures (256 px), freed at
+  unregister (one added line in `__init__.unregister`). The Cameras window (0580 C1) adds a `Page` and its operators.
+- `blender/ui_screens_window.py` (new): the screens grouped by part ("PANEL · 2 screens", "on 3 copies"), each row's
+  state ("Video 0:12", "Standby", "Off", "Place again"); the picked screen's picture = what it shows at the frame
+  (`screens.shows`): the video's frame, the standby or still picture or dark glass, laid as its quad lays it (fit /
+  fill / stretch, black bars; the standby repeats as the material's does); View; what it plays; name, shape, turned,
+  fit, glass, brightness; at the start, start at, loop, speed; Off. Add video… / Make a lighter copy (0579b3) and Remove
+  (0579b1) are drawn by their ids once registered. **This is the window's own copy of the screen's row** – 0579b4 may
+  make 0579b1's side-panel row and this one call one function.
+- `blender/ops_screens_window.py` (new): `fresing.screens_window` (Fresing menu, one line in `ui_topbar.py`; poll: a
+  model), `fresing.screen_pick` (INTERNAL, no undo step), `fresing.screen_view` (`ops_setup.main_view`, a camera or
+  flat view → the free perspective view, `view_nav.in_front` with the view's own angles, fill 0.8, `clip_near`; a view
+  locked to an object / the cursor says so). All three declare `fr_client_view`; the window `fr_form = "window"`.
+- `tests/test_client_view_frozen.py`: the three ids in the frozen Client view list, the window in the frozen window list
+  (117 / 50 / 25). `tools/colour_inventory.py`: two rows (pictures of content).
+
+**Differences from DESIGN.md, and why:**
+- **The picked key is a Python value in `item_window`, not `WindowManager.fresing_screens_win`:** it cannot be saved
+  or undone by construction, needs no registration and no `fields.json` entry. A key that is gone falls back to the
+  first row.
+- **The picture does not call `screens.frame_pixels`:** that loads and removes a helper Image each time, and removing a
+  datablock made Blender rebuild its relations – 0.5–0.75 s per picture on a file with 11,000 more objects (measured
+  here). The window keeps ONE helper texture ("FR screens window frame", no users – never saved, a test proves it)
+  that reads the screen's own movie Image: 13–27 ms per picture on that file, 6–7 ms on the test panel.
+- View leaves an orthographic view for the perspective one too (a view "in front of" a screen is a perspective view).
+- **Return closes the window** (`confirm=None`, as Exploded views and About) – kept: the window has no Make to run.
+- No `MIN_CHECKS` / `TESTS` edit: the real-app test declares itself (`META`, Wave 0).
+
+**Tested and measured** (4-core web machine): `tests/test_screens_window.py` 12 tests – rows grouped and kept per file
+state, the window opens, a pick selects nothing / leaves the camera / no undo step, the picture's frame code read back
+= `screens.shows` at frames 1, 26, 113 (start at 2 s), off / standby / still, black bars of a 16:9 video on a square
+screen and none with Fill, View's eye on the screen's normal within 0.1 mm on a tilted part (centre on the quad, 80 %
+fill), the Client view, the helper texture not saved; a pick + row lookup on a file with 11,000 more objects
+0.3–1.5 ms (≤ 20 ms asked), a picture there 13–27 ms. Real app `tools/ui_test_screens_window.py` 25 / 25 locally:
+Fresing > Screens… opens, both screens listed, a pick (no selection, camera kept, no undo step), its picture after the
+click, a new frame waits 0.3 s then the picture shows frame 40 (frame code 39 / 39 read back), View 0.0000 mm also from
+a camera view, the Client view (settings greyed, window / pick / View work), Esc closes it. Neighbours green:
+`test_screens.py`, `test_form_window.py`, `test_client_view_frozen.py`, `test_registration_0585e.py`,
+`test_colour_inventory.py`; tooltip report: 0 missing. No helper agent (no Windows code, nothing risky in the project
+data: the window only reads).
+
+**Runs:** 4 + one on `main`. Lane run 48983084380 (green, 5.7 min, 15 jobs). `[full run]` f20cacc 48983744964: red in two pieces – my own fault, `test_workspaces_independent.py` caps the Client view's allow list (< 181) and the window adds 3 operators (cap raised to < 184 with the reason), and a speed box outside this task (`test_drum_side_0409_independent.py`, 1.5007 s against 1.5 s); pushed the fix as `[full run]` bda44e7 before the rest finished. Run 48988635894: one real-app piece red (lessoni: Ctrl+Z after the lesson's Build – 38 / 38 on the web machine with this branch), green on a re-run of that job. After the claim (no version) the merge of `main` 4ce8de4: lane run 48999397558 green (6.4 min, 15 jobs); `main` fast-forwarded to 8ea60bb (that merge + two task-list commits). GitHub was short of runners: each full run took 50–85 min.
+
+**Open points / follow-up:**
+- 0579b4: the guide picture of the window, the function entry (`scene.screens_window`, panel `TOPBAR_MT_fresing`), the
+  tour stop / PC-check line; one row function shared by the side panel (0579b1) and this window.
+- The picture is a square icon (Blender draws preview icons square): a wide screen leaves grey above and below.
+- `screens.frame_pixels` has the same datablock-removal cost; 0579b3 (the 3D page's still) and the PC check may want
+  `ui_screens_window.movie_frame`'s kept-texture way on big files.
+- "When" (the Screen steps) is 0579d's: the window shows one grey line for it.
+
+### 0579b3 – the video's file
+
+**Chat / date:** Claude Code on the web, 12 Dec 2026. No version raised (no button draws it yet: `--no-version`).
+
+**What changed:**
+- `blender/ops_screen_video.py` (new, found by `registry.py`): **`fresing.screen_video`** (Add video… / Use another;
+  file browser for videos and pictures; operator property `key` = the screen's key, `filepath`) – a file Blender reads
+  as 0 frames (or cannot open) is refused with DESIGN.md's sentence and nothing changes; ≤ 100 MB → `screens.set_video`
+  (the message says "kept inside the project – every save and every backup carries it" and, above 1920 px, points to
+  the lighter copy); a picture → `screens.set_picture` (and "At the start: Picture" when the screen has no video).
+  **`fresing.screen_beside`** (`key`, `filepath`; an `invoke_confirm` question "Keep it beside the project", not a
+  form): copies the video into `<project> screens/` and sets `video_beside` = `//<project> screens/<file>`; an unsaved
+  project is asked to save first. **`fresing.screen_lighter`** (`key`) + **`fresing.screen_lighter_cancel`**: a modal
+  job – `screens.lighter_copy` in a Blender of its own (`screen_lighter_run.py`, progress from Blender's "Video append
+  frame N" lines, Esc / Cancel kills it and deletes the half file, Ctrl+Z swallowed by `longjob`), one undo step at the
+  end; the copy replaces the video (inside when ≤ 100 MB, else beside; the old carrier goes when unused).
+  `lighter_progress()` gives P4 / P1 the text and share to draw.
+- **Save As / Save Copy:** `save_pre` / `save_post` handlers (installed by the operator class's own `register`, so no
+  line in `__init__.py`): a save to another file copies every used beside video into that file's own
+  `<name> screens/` and the saved file points there; Save As moves the open project to the new folder, a copy leaves
+  the open project's paths as they were. The app's own copies – a backup (`backups.saving()`) and the render queue's
+  copy (a path with `_queue`) – get a full path, nothing copied. `load_post` finds a video again when the project was
+  moved or renamed with its folder (`<new name> screens/<file>`), else keeps whatever path works (the movie's own).
+- **Travel check:** `core/travel_check.py` kind `video` (`item_of_video`, `Item.note`), always an info row, never a
+  licence question: a beside video that is missing ("… put it back in the folder "X screens" next to the project, or
+  pick it again (Add video…)"), and for a project copy "send the folder "X screens" along with the copy". Listed first
+  so an export's message shows it.
+- **The 3D page:** `web3d.objects()` puts the shown screens with the decals; `Job._steps` calls `web_begin` / `web_end`:
+  each screen gets a stand-in look whose colour is the picture it shows at the animation's first frame
+  (`screens.shows` → `frame_pixels`, the picture, the standby picture; off = the dark glass), a rugged screen its
+  picture quad only. The screen's own material, mesh and movie never change (the brief's "movie node swapped" became
+  a stand-in look on the object's slot – the movie Image's `image_user` frame is not touched at all).
+
+**Tested and measured:** `tests/test_screen_video.py` 13 tests: refusals (unreadable, missing, no such screen, unsaved
+above the limit); inside + picture; beside plays, Save As to another folder and name, the app's Save Copy, the copy
+opened with the originals deleted; a project renamed with its folder; the queue's copy and a backup keep a full path
+and copy nothing; the travel check (missing → both targets, the export's message; inside → nothing); the lighter copy
+replaces the video, frames 0 / 1 / 149 / 299 exact, the old carrier removed; the helper Blender: progress, frames
+exact, Cancel leaves no file, a failure says so (a stand-in program on GitHub, where pytest has no Blender); the page's
+still decoded from the .glb's WebP = frame code 50 (matt and rugged glass), everything put back; a screen off. 156
+tests of the neighbours green locally (screens, travel check, web 3D, registration, forms, Client view). **Measured
+on the 4-core web machine:** a 4K minute (1500 frames, 3840 × 2160, 20.6 MB) → 1920 × 1080 in its own Blender **64.5 s**
+(first frame after 1.2 s), every frame there; 300 frames 720p → 1000 px here 3.4–3.8 s; one 4K frame as a picture
+0.31 s.
+
+**Not done / open points:**
+- No button draws these operators yet (P1's row / P4). Their ids and the `key` property are what P1 / P2 call.
+- `queue.busy_job` does not name the lighter copy: the job changes nothing in the project until its last step (the
+  helper Blender only reads the video file), so the queue need not wait. Say so if P4 wants it in that list.
+- The app's Clear cache: a beside video is not in the cache, nothing to do; a video inside comes back at load (0579b0).
+- A project saved by Blender's own File > Save As outside the app's menus takes the same handlers (they are Blender's).
+
+**Runs:** 4 + one on `main`. Lane run cancelled by my own second push (the lighter-copy job's test would have
+skipped on GitHub's pytest pieces – one skip allowed each – so it now falls back to a stand-in program).
+`[full run]` 48983206762 red in one piece: `test_colour_inventory` wanted a row for `ops_screen_video.py` (the page's
+still is a picture made in memory) – added (content, out of scope). Second `[full run]` 48991609939 green (~85 min:
+GitHub ran few jobs at once that evening). Queued, claimed at once (no version); merge of `main` (conflict only in
+this file: 0579b2's report beside mine) – lane run 49003567613 green; `main` had moved by one queue line (tasks only):
+merged, fast-forwarded to 34a157b, `main`'s run 49005490382 started; unclaimed.
