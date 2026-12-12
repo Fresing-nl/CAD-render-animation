@@ -249,6 +249,7 @@ PLACES = {
     B + "ops_camera_path.py": row("Camera path: line white (1,1,1,0.55) l.83, dots white l.88, hot dot orange l.94", "on the 3D view",
         "yes", ASKS, "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: No dark edge (white 55 % on #646464 ~2.6 : 1): palette().under, as hover.DARK."),
     B + "ops_from_project.py": row("Project-file thumbnails (previews, l.65-78)", "icon/picture", "no", OUT_, "Pictures of content."),
+    B + "pick_header.py": row("The level row in the 3D view's header; blf only measures text widths (task 0553b)", "on the header", "no", FINE, "Theme-driven: Blender's own buttons draw the row."),
     B + "panels.py": row("Panel title rows; blf only measures text (l.400)", "on the side panel", "no", FINE, "Theme-driven."),
     B + "part_show.py": row("A row's parts: edges with a dark halo, label box #1A2027, 'Rest faded' SHEET (0.23,0.24,0.25,0.68) l.718",
         "on the 3D view", "partly", ASKS,
