@@ -3220,6 +3220,10 @@ def _cable_edited(self, context):
     from . import kinds
     kinds.edited(self)
     _cable_changed(self, context)
+    if context is not None and context.scene is not None and not self.get("_busy") \
+            and any(c.kind == "GRIP" for c in self.contacts):
+        from . import grips                     # (task 0532c: its tensioners' pads close on the new diameter)
+        grips.diameter_changed(context.scene, self)
 
 
 def _band_picked(self, context):
@@ -3408,6 +3412,14 @@ def _look_changed(self, context):
     _cable_changed(self, context)
 
 
+def _grip_changed(self, context):
+    """Task 0532c: "Grips the cable" switched: the cable is drawn with or without the grip, the pads close again."""
+    if context is None or context.scene is None or self.get("_busy"):
+        return
+    from . import grips
+    grips.toggled(context.scene, self)
+
+
 def _cable_contact_changed(self, context):
     """A setting of one contact changed (turns or not): the cable it belongs to is brought up to date."""
     if context is None or context.scene is None or self.get("_busy"):
@@ -3429,10 +3441,11 @@ class FRCableContact(bpy.types.PropertyGroup):
     name: StringProperty(name="Name", description="The part the cable touches here")
     kind: EnumProperty(
         name="Kind", default="ROLLER",
-        items=[("SHEAVE", "Sheave", "The cable bends round it and turns it"),
-               ("ROLLER", "Roller", "The cable rests on it or runs past it and turns it"),
-               ("CHUTE", "Chute", "The cable bends round it and slides over it: it does not turn"),
-               ("BEND", "Bend", "A bend the cable was drawn with where no single part carries it")])
+        items=[("SHEAVE", "Sheave", "The cable bends round it and turns it", 0),
+               ("ROLLER", "Roller", "The cable rests on it or runs past it and turns it", 1),
+               ("CHUTE", "Chute", "The cable bends round it and slides over it: it does not turn", 2),
+               ("BEND", "Bend", "A bend the cable was drawn with where no single part carries it", 3),
+               ("GRIP", "Grip", "A tensioner whose pads hold the cable straight between its two tracks", 4)])
     part: PointerProperty(type=bpy.types.Object)           # the round part or the chute (none for a bend)
     part_uid: StringProperty()
     carrier: PointerProperty(type=bpy.types.Object)        # centre and axis are in this object's coordinates
@@ -3463,6 +3476,21 @@ class FRCableContact(bpy.types.PropertyGroup):
     let_go_frame: IntProperty(default=-1)                  # task 0082: from this frame on it stays where it was then
     #                                                        (in the seabed's coordinates for a cable into the sea),
     #                                                        whatever its carrier does; -1 = it stays with its carrier
+    # ---- task 0532c: a GRIP (a tensioner's two tracks hold the cable straight between their pads) ----
+    grips: BoolProperty(
+        name="Grips the cable", default=True, update=_grip_changed,
+        description="On: the tensioner's pads hold the cable straight between them, closed on its diameter, and the "
+                    "tension steps there. Off: its tracks only run with the cable, the cable is drawn as if the "
+                    "tensioner were not there")
+    normal: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))    # carrier coordinates: from the standing track's
+    #                                                        pad faces (``centre``) towards the cable's middle
+    length: FloatProperty(default=0.0)                     # m: the gripping length (the overlap of the pad rows)
+    tracks: StringProperty(default="")                     # the two tracks' keys (tracks.key_of), one per line
+    closes: StringProperty(default="")                     # the key of the track whose pads move ('' = both)
+    squeeze: StringProperty(default="")                    # the slide joint(s) that close the pads, one per line as
+    #                                                        "<joint name>|+1" or "|-1" (the way its + closes them)
+    squeeze_made: BoolProperty(default=False)              # the app made that joint (removed with the grip)
+    gap_cad: FloatProperty(default=0.0)                    # m: the pads' gap in the CAD pose
     swivel: StringProperty(
         name="Swivel", default="", update=_cable_contact_changed,
         description="The rotate joint of the swivel this sheave sits on (a sheave head that turns about a post). The "
@@ -3648,6 +3676,11 @@ class FRCable(bpy.types.PropertyGroup):
         name="Paint wear", subtype="FACTOR", default=0.35, min=0.0, max=1.0, update=_cable_changed,
         description="Served cable: how worn the bands' paint is. 0 = fresh with clean edges, 1 = ragged edges, "
                     "paint gone from the grooves and smudged black in places")
+    back_tension: FloatProperty(
+        name="Back tension", default=2.0, min=0.0, soft_max=100.0, precision=2,
+        description="The pull (kN) left in the cable on the carousel's or drum's side of the first tensioner that "
+                    "grips it. The tensioners share the drop from the cable's top tension down to this evenly; "
+                    "each grip's row shows what it holds. Friction on rollers and chutes is left out")
     mbr: FloatProperty(
         name="Smallest bend", unit="LENGTH", default=0.0, min=0.0, soft_max=10.0, precision=4, update=_cable_edited,
         description="The tightest bend the cable may make (its minimum bend radius, MBR), measured to the middle of "
@@ -4177,6 +4210,19 @@ def _vessel_work_changed(self, context):
             print("Fresing Render: seabed update failed:", exc)
 
 
+def _vessel_trail_changed(self, context):
+    """Vessel at work > More > Trail from current (task 0403): only the sea's wake is built again."""
+    if context is None or context.scene is None:
+        return
+    from . import surroundings
+    s = context.scene.fresing
+    try:
+        if s.live_update and surroundings.wanted(s):
+            surroundings.ensure(context.scene, s)
+    except Exception as exc:                 # never break the UI over a preview update
+        print("Fresing Render: wake update failed:", exc)
+
+
 def _vessel_work_layout_changed(self, context):
     """A thruster's kind or joints changed: the sea's jets are worked out again."""
     if context is None or context.scene is None:
@@ -4238,6 +4284,12 @@ class FRVesselWork(bpy.types.PropertyGroup):
                                       "size of the jets follow it")
     thrusters: CollectionProperty(type=FRVesselThruster)
     thrusters_index: IntProperty(name="Thruster row", default=0, **_row_shows("thrusters", "thrusters_index"), description="The vessel's propellers and thrusters")
+    trail_from: FloatProperty(
+        name="Trail from current", default=0.5, min=0.0, soft_max=3.0, step=10, precision=2, unit="VELOCITY",
+        update=_vessel_trail_changed,
+        description="On an ocean type with a current: from this current on, a vessel lying still shows a faint trail "
+                    "of foam drifting downstream from its stern. Raise it to keep a still vessel's water clean; "
+                    "lower it to show the trail in a weaker current")
 
 
 class FRVesselStill(bpy.types.PropertyGroup):
@@ -5148,6 +5200,18 @@ class FRLiftPoint(bpy.types.PropertyGroup):
                          description="The plate's thickness at the hole (the round face's length along its axis), m")
 
 
+class FRLiftWrap(bpy.types.PropertyGroup):
+    """Task 0604a: where a "Round a part" end of the Lifting gear set goes round the load – its part and the clicked
+    spot (``blender/lifting_wrap.py``). The end's choices (hitch, wraps, turn, choke place, pads) stay in the set's
+    text; the sling round the part is worked out again from them, never stored."""
+    node: StringProperty(default="", description="The \"Round a part\" end of the Lifting gear set this spot belongs to")
+    obj: PointerProperty(type=bpy.types.Object, description="The part the sling goes round")
+    co: FloatVectorProperty(size=3, description="The clicked spot in the part's own coordinates (m)")
+    axis: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0),
+                              description="The part's direction at the spot (a CAD round face's axis) in its own "
+                                          "coordinates; 0 = read from the mesh")
+
+
 class FRLiftDensity(bpy.types.PropertyGroup):
     """A material group's density in a load (a first guess from its look, editable)."""
     density: FloatProperty(
@@ -5194,6 +5258,7 @@ class FRLiftLoad(bpy.types.PropertyGroup):
                                          "master link) to it")
     # ---- rigging (task 0232) ----
     points: CollectionProperty(type=FRLiftPoint)
+    wraps: CollectionProperty(type=FRLiftWrap)       # task 0604a: the set's ends round a part
     points_index: IntProperty(name="Point row", default=0, **_row_shows("points", "points_index"),
         description="Which row of the point list is selected")
     sling: StringProperty(default="", update=_lift_rig_changed,
@@ -6027,16 +6092,152 @@ class FRPlan(bpy.types.PropertyGroup):
     left_out: StringProperty(default="", description="What the DXF reader left out, by kind (texts, hatches …)")
 
 
+# ---- task 0627b: the Outdoor tab's terrain (blender/maker_terrain.py, ops_maker_terrain.py, maker_map.py) ----
+# Settings that change while the user works are plain or get / set – never update= (task 0498: an update= property
+# makes Blender evaluate the whole scene at every set). The get / set ones read and write the terrain itself (its
+# slots and its pad live in the terrain's one store), so nothing is kept twice.
+
+_TERRAIN_KINDS = [("grass", "Grass", "Grass: a soft green ground", 0),
+                  ("gravel", "Gravel", "Loose stones: a yard, a path, a road's shoulder", 1),
+                  ("sand", "Sand", "Sand: a beach, a building site", 2),
+                  ("asphalt", "Asphalt", "A road's dark surface", 3),
+                  ("concrete", "Concrete", "A concrete slab: the machine's pad, a quay, a yard", 4),
+                  ("rock", "Rock", "Bare rock", 5),
+                  ("mud", "Mud", "Wet soft ground", 6),
+                  ("snow", "Snow", "Snow lying on the ground", 7)]
+
+
+def _tr_view_get(self):
+    from . import maker_map
+    return ("3D", "MAP", "CAMERA").index(maker_map.view(self.id_data))
+
+
+def _tr_view_set(self, value):
+    from . import maker_map
+    maker_map.set_view(self.id_data, ("3D", "MAP", "CAMERA")[value])
+
+
+def _tr_pad_get(key, fallback):
+    def get(self):
+        from . import maker_terrain
+        return float(maker_terrain.pad_settings(self.id_data).get(key, fallback))
+    return get
+
+
+def _tr_pad_set(key):
+    def put(self, value):
+        from . import maker_terrain
+        maker_terrain.set_pad(self.id_data, **{key: float(value)})
+    return put
+
+
+def _tr_kind_get(self):
+    from . import maker_terrain
+    kinds = [k[0] for k in _TERRAIN_KINDS]
+    kind = maker_terrain.slot_kind(self.id_data, self.slot)
+    return kinds.index(kind) if kind in kinds else 0
+
+
+def _tr_kind_set(self, value):
+    from . import maker_terrain
+    maker_terrain.set_kind(self.id_data, self.slot, _TERRAIN_KINDS[value][0])
+
+
+class FRMakerOutdoor(bpy.types.PropertyGroup):
+    """The Outdoor tab's choices (task 0627b). The terrain itself (its heights, paint, slots and pad) is one store on
+    the terrain's collection (``maker_terrain.STORE``), not here."""
+    size: EnumProperty(
+        name="Size", default="MEDIUM",
+        description="How large the ground round the machine is made. Make terrain makes it; you can grow it later",
+        items=[("SMALL", "Small", "120 x 120 m round the machine", 0),
+               ("MEDIUM", "Medium", "250 x 250 m round the machine", 1),
+               ("LARGE", "Large", "500 x 500 m round the machine", 2),
+               ("TYPED", "Typed", "The width and depth typed below", 3)])
+    width: FloatProperty(
+        name="Width", default=250.0, min=10.0, max=20000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How wide (along X) the ground is made when Size is Typed. A very large one is only warned about")
+    depth: FloatProperty(
+        name="Depth", default=250.0, min=10.0, max=20000.0, subtype="DISTANCE", unit="LENGTH",
+        description="How deep (along Y) the ground is made when Size is Typed. A very large one is only warned about")
+    step: EnumProperty(
+        name="Detail", default="0.5",
+        description="How far apart the ground's points are. Finer shows smaller shapes but uses more memory. It is "
+                    "fixed once the terrain is made",
+        items=[("0.25", "0.25 m", "Very fine: small shapes, 4 x the memory of 0.5 m", 0),
+               ("0.5", "0.5 m", "Fine: the usual choice", 1),
+               ("1", "1 m", "Coarse: for large areas", 2),
+               ("2", "2 m", "Very coarse: for very large areas", 3)])
+    brush: EnumProperty(
+        name="Brush", default="RAISE",
+        description="What the brush does where you drag it over the ground",
+        items=[("RAISE", "Raise", "Lifts the ground under the brush", "TRIA_UP", 0),
+               ("LOWER", "Lower", "Lowers the ground under the brush", "TRIA_DOWN", 1),
+               ("SMOOTH", "Smooth", "Evens out bumps and sharp edges", "MOD_SMOOTH", 2),
+               ("FLATTEN", "Flatten", "Makes the ground level at the height where you first press", "MESH_PLANE", 3),
+               ("ROUGHEN", "Roughen", "Adds small random bumps", "MOD_NOISE", 4),
+               ("RESET", "Reset", "Brings the ground back to the machine's floor level", "LOOP_BACK", 5),
+               ("PAINT", "Paint", "Paints the picked ground kind", "BRUSH_DATA", 6),
+               ("ERASE", "Erase", "Takes paint off: back to the first ground kind", "TRASH", 7)])
+    radius: FloatProperty(
+        name="Size", default=8.0, min=0.25, max=200.0, subtype="DISTANCE", unit="LENGTH",
+        description="The brush's radius. [ and ] change it while you paint")
+    strength: FloatProperty(
+        name="Strength", default=0.5, min=0.01, max=1.0, subtype="FACTOR",
+        description="How much each touch of the brush changes the ground")
+    hardness: FloatProperty(
+        name="Hardness", default=0.0, min=0.0, max=1.0, subtype="FACTOR",
+        description="0: a soft brush that fades to its edge. 1: full strength right up to its edge")
+    spacing: FloatProperty(
+        name="Spacing", default=0.25, min=0.05, max=2.0, subtype="FACTOR",
+        description="How far the brush moves between two touches, as a share of its radius: smaller gives a smoother "
+                    "stroke")
+    pressure: BoolProperty(
+        name="Pen pressure", default=True,
+        description="With a drawing pen, pressing harder makes the brush stronger")
+    flatten_typed: BoolProperty(
+        name="Typed height", default=False,
+        description="Flatten to the height typed beside it, instead of the height where you first press")
+    flatten_height: FloatProperty(
+        name="Height", default=0.0, min=-500.0, max=500.0, subtype="DISTANCE", unit="LENGTH",
+        description="The height Flatten makes the ground when Typed height is on (0 = the machine's floor)")
+    slot: IntProperty(
+        name="Ground kind", default=1, min=0, max=7,
+        description="The ground kind Paint puts down (the first one is what Erase gives back)")
+    edge_noise: FloatProperty(
+        name="Ragged edge", default=0.35, min=0.0, max=1.0, subtype="FACTOR",
+        description="How ragged the edge of painted ground is: 0 = a clean round edge")
+    view: EnumProperty(
+        name="View", get=_tr_view_get, set=_tr_view_set,
+        description="How the window's view shows the ground",
+        items=[("3D", "3D", "The ground in 3D, as you turned the view", "VIEW3D", 0),
+               ("MAP", "Map", "A map from above: the ground kinds in colour, hill shading and height lines every 1 m",
+                "IMAGE_DATA", 1),
+               ("CAMERA", "Camera", "Through the scene's camera, as the picture will show it",
+                "CAMERA_DATA", 2)])
+    pad_margin: FloatProperty(
+        name="Pad margin", min=0.0, max=50.0, subtype="DISTANCE", unit="LENGTH",
+        get=_tr_pad_get("margin", 2.0), set=_tr_pad_set("margin"),
+        description="How far the flat pad under the machine reaches beyond the machine on every side")
+    pad_slope: FloatProperty(
+        name="Pad slope", min=0.0, max=100.0, subtype="DISTANCE", unit="LENGTH",
+        get=_tr_pad_get("slope", 6.0), set=_tr_pad_set("slope"),
+        description="Over how many metres the ground blends from the pad back to your own ground")
+    slot_kind: EnumProperty(
+        name="Kind", get=_tr_kind_get, set=_tr_kind_set, items=_TERRAIN_KINDS,
+        description="What the picked ground kind is: its look, its grip for vehicles and what grows on it follow it")
+
+
 class FRMaker(bpy.types.PropertyGroup):
     tab: EnumProperty(
         name="Tab", default="WORKSHOP", description="What the Surroundings maker makes",
-        items=[("OUTDOOR", "Outdoor", "Ground, roads, plants and buildings round the machine (a later update)"),
+        items=[("OUTDOOR", "Outdoor", "The ground round the machine: its shape, its ground kinds and a map (plants, roads and water follow)"),
                ("WORKSHOP", "Workshop", "A workshop or hall round the machine, drawn over your own floor plan")])
     mode: EnumProperty(
         name="Detail", default="SIMPLE", description="How much the window shows",
         items=[("SIMPLE", "Simple", "The steps and their main buttons"),
                ("MORE", "More", "Every setting: numbers for place and turn, the DXF's layers, what was left out")])
     plan: PointerProperty(type=FRPlan)
+    outdoor: PointerProperty(type=FRMakerOutdoor, description="The Outdoor tab's choices (task 0627b)")
     # ---- task 0620a: the workshop (blender/maker_workshop.py) ----
     workshop: StringProperty(
         name="Workshop", default="",
@@ -6448,6 +6649,13 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         items=[("SIMPLE", "Simple", "Fewer things around the machine: renders fastest"),
                ("DETAILED", "Detailed", "More things around the machine and real waves on the sea: more "
                                         "believable, renders a little slower")])
+    env_floor: EnumProperty(
+        name="Floor", default="USED", update=_world_changed,
+        description="The floor of a hall: as in a workshop that is worked in, or as new. Pick Clean for a spotless "
+                    "floor, as in a showroom",
+        items=[("USED", "Used", "Paint worn where people and trucks go, tyre marks, stains near the machines, dust "
+                                "along the walls. Renders about a fifth slower than Clean"),
+               ("CLEAN", "Clean", "A spotless floor, as on the day the hall opened")])
     sea_state: EnumProperty(
         name="Sea", default="CALM", update=_world_changed,
         description="How rough the sea is: calm for a quiet day in the harbour, rough for open sea in wind",
@@ -6920,12 +7128,13 @@ CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, F
            FRCutTarget, FRCut, FRFlexClip, FRFlex, FRCableContact, FRCableRiderPart, FRCableRider, FRCable, FRSpoolFollower, FRSpool,
            FRTrackWheel, FRTrack,
            FRHouse, FRPersonAction, FRPersonSettings, FRImportColour, FRImportSettings,
+           FRLiftWrap,                      # task 0604a (before FRLiftLoad, which holds them)
            FRLiftCrane, FRLiftPoint, FRLiftDensity, FRLiftLoad, FROwnGear,
            FRMultiLiftCrane, FRMultiLiftHold, FRMultiLiftEvent, FRMultiLift, FRLifting,
            FRCraneAxis, FRCraneGroup, FRCraneRow, FRCraneChart, FRCraneProblem, FRCraneSetup,
            FRViewRender,
            FRExplodedPart, FRExplodedView,
-           FRPlanLayer, FRPlan, FRMaker,
+           FRPlanLayer, FRPlan, FRMakerOutdoor, FRMaker,
            FRPlaceSettings, FRSceneSettings)
 
 

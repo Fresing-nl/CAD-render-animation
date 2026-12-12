@@ -60,7 +60,7 @@ fn(id="structure.tree", order=430, task_ws=('essentials', 'quick', 'animator', '
 fn(id="structure.click_pick", order=440, short="Click picks", title="A click in the view: the part right under the pointer, or its "
    "sub-assembly; click it again to go one level deeper", family="import", panel="VIEW3D_HT_header",
    button="fresing.click_pick", guide="click-pick", tour=("click_pick",), pccheck=("app.click_pick",), since="0.2.423",
-   changed="0.2.469", workspaces=("cnc", "offshore", "product", "education", "lifting"))
+   changed="0.2.481", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0307: G / R move and turn; what cannot move says why at once (locked in place, a built animation)
 # task 0338: G / R on a locked part – the Unlock popup by the mouse, then Lock it again in the view's top left
 fn(id="structure.move", order=450, task_ws=('builder',), short="Move / turn", title="Move and turn a model, subassembly or part with G / R; a locked one "

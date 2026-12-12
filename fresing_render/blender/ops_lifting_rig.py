@@ -16,9 +16,15 @@ def _load(context):
     return lifting.active_load(context.scene)
 
 
-def _items(kind: str) -> list:
-    got = [(p, n, n) for p, n in RG.gear_choices(kind)]
+def _items(kind: str, context=None) -> list:
+    from ..core import lifting_own as LO
+    scene = getattr(context, "scene", None)
+    got = [(p, n, n) for p, n in RG.gear_choices(kind, scene)]
     if kind == "spreader":
+        mine = [x for x in got if LO.is_project_ref(x[0])]           # task 0607: the project's own gear first
+        if mine:
+            mine = [("", "In this project", "")] + [(p, n, f"{n} – kept in this project (Use once)") for p, n, _d in mine]
+            got = mine + [("", "Library and built-ins", "")] + [x for x in got if not LO.is_project_ref(x[0])]
         got = [("NONE", "No spreader", "The legs run from the hook to the lift points")] + got
     if not got:
         got = [("NONE", "(none)", "")]
@@ -144,7 +150,7 @@ def _shackle_items(self, context):
 
 
 def _spreader_items(self, context):
-    return _items("spreader")
+    return _items("spreader", context)
 
 
 class _GearPick:
@@ -183,8 +189,9 @@ class FRESING_OT_lifting_shackle(_GearPick, bpy.types.Operator):
 
 
 class FRESING_OT_lifting_spreader(_GearPick, bpy.types.Operator):
-    """Picks a spreader beam or lifting frame between the hook and the load (or none): top legs from the hook to it,
-    a leg from each of its bottom padeyes straight down to a lift point"""
+    """Picks a spreader beam, lifting frame or your own lifting gear between the hook and the load (or none): top legs
+    from the hook to it, a leg from each of its bottom padeyes straight down to a lift point. Gear kept in this project
+    comes first"""
     bl_idname = "fresing.lifting_spreader"
     bl_label = "Spreader"
     bl_property = "item"

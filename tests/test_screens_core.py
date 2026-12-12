@@ -283,3 +283,56 @@ def test_drag_corner_random_never_leaves_the_face():
         assert fixed in r2.corners()                            # the opposite corner stays
         if keep and r2.h > 0:
             assert math.isclose(r2.w / r2.h, 16 / 9, rel_tol=1e-9)
+
+
+# ---------------------------------------------------------------------- 0579b0 (from prep 0579b): what Blender needs
+def test_light_classes_and_holes_in_a_face():
+    assert S.light_class("DARK", "COLOR") == S.NIGHT
+    assert S.light_class("SKY", "SKY", "SUN") == S.OUTDOOR
+    assert S.light_class("PRODUCT", "SEA", "SUN") == S.OUTDOOR
+    assert S.light_class("SKY", "SKY", "OVERCAST") == S.DAY                       # owner's answer 3: overcast = day
+    assert S.light_class("STUDIO", "FACTORY") == S.DAY
+    outer = [(0, 0), (1, 0), (1, 0.6), (0, 0.6)]
+    hole = [(0.45, 0.25), (0.55, 0.25), (0.55, 0.35), (0.45, 0.35)]
+    r = S.fit_in(outer, 16 / 9, holes=[hole])
+    assert S.rect_in(r, outer, [hole]) and r.w > 0.3
+    assert not (r.x0 < 0.5 < r.x1 and r.y0 < 0.3 < r.y1)             # never over the hole
+    segs = [((0, 0), (0.5, 0)), ((0.5, 0), (1, 0)), ((1, 0), (1, 0.6)), ((1, 0.6), (0, 0.6)), ((0, 0.6), (0, 0))]
+    segs += [(hole[i], hole[(i + 1) % 4]) for i in range(4)]
+    got_outer, got_holes = S.face_outline(segs[::-1])
+    assert abs(S.loop_area(got_outer)) == pytest.approx(0.6) and len(got_outer) == 4    # the split edge joined
+    assert len(got_holes) == 1 and abs(S.loop_area(got_holes[0])) == pytest.approx(0.01)
+
+
+def test_a_rectangle_over_a_hole_is_refused_and_no_outline_is_none():
+    outer = [(0, 0), (1, 0), (1, 1), (0, 1)]
+    hole = [(0.4, 0.4), (0.6, 0.4), (0.6, 0.6), (0.4, 0.6)]
+    assert not S.rect_in(S.Rect(0.1, 0.1, 0.9, 0.9), outer, [hole])            # covers it whole
+    assert not S.rect_in(S.Rect(0.5, 0.1, 0.9, 0.9), outer, [hole])            # covers half of it
+    assert S.rect_in(S.Rect(0.6, 0.1, 0.9, 0.9), outer, [hole])                # touches its edge only
+    assert S.face_outline([((0, 0), (1, 0)), ((1, 0), (1, 1))]) is None         # no closed loop
+
+
+def test_the_standby_picture_is_calm_and_drawn_by_the_app():
+    a = S.standby_art(None)
+    w, h = S.STANDBY_SIZE
+    assert a.shape == (h, w, 3) and a.dtype.name == "float32"
+    assert a.max() <= max(S.STANDBY_INK) + 1e-6 and a.min() >= min(S.STANDBY_FIELD) - 1e-6     # dim: no glare
+    mid = a[int(h * 0.42) - int(h * 0.16):int(h * 0.42) + int(h * 0.16), w // 2 - int(h * 0.16):w // 2 + int(h * 0.16)]
+    assert (mid[..., 2] > 0.1).mean() > 0.05                                     # the power mark is there
+    assert (a[:20, :20] == a[0, 0]).all()                                        # a plain field round it
+
+
+def test_view_straight_in_front_of_a_screen():
+    from fresing_render.core import view_nav as V
+    loc, q, d = V.in_front((1, 2, 3), (0, -1, 0), (0, 0, 1), 0.6, 0.34, 0.5, 0.28, fill=0.8)
+    assert V.forward(q) == pytest.approx((0, 1, 0), abs=1e-9)                  # looks into the screen
+    assert V.q_rotate(q, (0, 1, 0)) == pytest.approx((0, 0, 1), abs=1e-9)      # its up stays up
+    assert d == pytest.approx(max(0.3 / (0.5 * 0.8), 0.17 / (0.28 * 0.8)))
+    loc, q, d = V.in_front((0, 0, 0), (0, 0, 1), (0, 1, 0), 0.6, 0.34, 0.5, 0.28)   # a screen facing up
+    assert V.forward(q) == pytest.approx((0, 0, -1), abs=1e-9) and V.eye(loc, q, d)[2] == pytest.approx(d)
+    for cols in (((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((0, 0, 1), (0, 1, 0), (-1, 0, 0)),
+                 ((-1, 0, 0), (0, -1, 0), (0, 0, 1)), ((1, 0, 0), (0, 0, -1), (0, 1, 0))):
+        q = V.q_from_matrix(cols)
+        for axis, col in zip(((1, 0, 0), (0, 1, 0), (0, 0, 1)), cols):
+            assert V.q_rotate(q, axis) == pytest.approx(col, abs=1e-9)

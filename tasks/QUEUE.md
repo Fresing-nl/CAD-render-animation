@@ -5,7 +5,12 @@ One line per task whose `[full run]` is green, oldest first (task 0584b; CLAUDE.
 The first task still waiting takes the claim when it is free; its line goes in the same commit as the claim line.
 Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` (Amsterdam time). A `tasks/`-only push starts no test run.
 
-task 0607 · claude/beautiful-meitner-ipqw4z · queued 11 Dec 22:47 · seen 11 Dec 23:47
-task 0647 · claude/focused-tesla-alrx9z · queued 11 Dec 23:36 · seen 11 Dec 23:48
-task 0621a · claude/relaxed-carson-mzgzgs · queued 11 Dec 23:49 · seen 11 Dec 23:49
-task 0627b · claude/zen-pasteur-312gn0 · queued 11 Dec 23:57 · seen 11 Dec 23:57
+task 0534 · claude/affectionate-cannon-x15oqq · queued 12 Dec 04:54 · seen 12 Dec 09:21
+task 0553d · claude/friendly-wozniak-9ozmsr · queued 12 Dec 05:07 · seen 12 Dec 09:19
+task 0658 · claude/cad-render-task-0658-0ul49k · queued 12 Dec 06:12 · seen 12 Dec 09:24
+task 0622a · claude/cad-render-task-0622a-iv3an0 · queued 12 Dec 06:57 · seen 12 Dec 09:21
+task 0620e · claude/eloquent-galileo-xtazkq · queued 12 Dec 07:49 · seen 12 Dec 09:26
+
+## Left the queue
+
+- 12 Dec 05:40 task 0549a passed over: its session stopped waiting (last seen 12 Dec 05:03)

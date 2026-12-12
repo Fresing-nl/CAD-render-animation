@@ -1104,7 +1104,8 @@ def test_changes_names_every_part_that_differs(detail):
             assert set(only) == named & set(after) and not differing(only, {n: after[n] for n in only})
             if what == "opening":
                 o = ws.opening(ident)
-                assert named == {f"wall {o.wall}", f"opening {o.id} frame", f"opening {o.id} leaf"} & names
+                assert named == {f"wall {o.wall}", f"flashings {o.wall}", f"opening {o.id} frame",
+                                 f"opening {o.id} leaf"} & names
             trials += 1
     assert trials > (400 if detail == "full" else 130)
 
@@ -1549,7 +1550,7 @@ def test_small_and_big_wall_counts():
     assert W.check(W.Workshop()) == [] or all(p.sentence() for p in W.check(W.Workshop()))
     assert W.parts(W.Workshop()) == {} and W.part_names(W.Workshop()) == [] and W.layout(W.Workshop()) == []
     one = mk({"A": (0, 0), "B": (5, 0)}, [("A", "B")])
-    assert "no_room" in sentences(one) and set(W.parts(one)) == {"wall wAB"}
+    assert "no_room" in sentences(one) and set(W.parts(one)) - {"flashings wAB"} == {"wall wAB"}
     two = mk({"A": (0, 0), "B": (5, 0), "C": (5, 4)}, [("A", "B"), ("B", "C")])
     assert "no_room" in sentences(two) and {"wall wAB", "wall wBC"} <= set(W.parts(two))
     # 500 walls: a ring of 500 corners

@@ -576,6 +576,7 @@ STRIP = (
     ("Lift points", (("lift_point", "Lift point", {}),)),
 )
 MY_ITEMS = "My items"
+IN_PROJECT = "In this project"         # task 0607: own lifting gear kept in the project (Use once), first in the strip
 # a library item's kind -> the node kind it becomes
 ITEM_KIND = {"shackle": "shackle", "hook": "hook", "master_link": "master_link", "quad_set": "quad_set",
              "chain_hoist": "hoist", "lever_hoist": "hoist", "beam_clamp": "fixed_point", "eye_bolt": "lift_point",
@@ -591,6 +592,9 @@ def item_node(item) -> tuple[str, dict] | None:
     if k == "sling":
         mat = (data.get("rigging") or {}).get("material", "chain")
         kind = {"chain": "chain", "wire": "wire", "round": "round_sling"}.get(mat, "chain")
+    elif k == "lifting_tool":                          # task 0607: a yoke / special tool made with Make lifting gear
+        from . import lifting_gear as LG
+        kind = "spreader" if LG.is_own_tool(data) else None
     else:
         kind = ITEM_KIND.get(k)
     if kind is None:
@@ -602,9 +606,11 @@ def item_node(item) -> tuple[str, dict] | None:
     return kind, numbers
 
 
-def strip_items(user_items=()) -> list[tuple[str, list]]:
-    """[(group title, [(kind, label, numbers), …]), …]: the strip's groups, the user's own items under "My items"."""
-    out = [(title, [(k, lab, {**copy.deepcopy(DEFAULTS.get(k, {})), **nums}) for k, lab, nums in its])
+def strip_items(user_items=(), project=()) -> list[tuple[str, list]]:
+    """[(group title, [(kind, label, numbers), …]), …]: the strip's groups, the user's own items under "My items";
+    task 0607: ``project`` = (name, ref) of the own gear kept in the project, first under "In this project"."""
+    first = [(IN_PROJECT, [("spreader", name, {"ref": ref}) for name, ref in project])] if project else []
+    out = first + [(title, [(k, lab, {**copy.deepcopy(DEFAULTS.get(k, {})), **nums}) for k, lab, nums in its])
            for title, its in STRIP]
     mine = []
     for it in user_items:

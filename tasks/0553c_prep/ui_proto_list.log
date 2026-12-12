@@ -1,0 +1,21 @@
+PASS the test crane is imported
+PASS a pixel with two or more parts behind the front one (((876, 749), ['BOOM.LUFF.PIN', 'BOOM', 'HYDRAULIC CYLINDER.ROD'], (True, 3)))
+spot ((876, 749), ['BOOM.LUFF.PIN', 'BOOM', 'HYDRAULIC CYLINDER.ROD'], (True, 3))
+PASS Alt+click opens the list (7)
+levels ['TEST.CRANE', 'BOOM.ASM', 'BOOM.LUFF.PIN'] behind ['BOOM', 'HYDRAULIC CYLINDER.ROD']
+PASS the levels run from the whole model down to the part under the pointer (['TEST.CRANE', 'BOOM.ASM', 'BOOM.LUFF.PIN'] part BOOM.LUFF.PIN)
+PASS the parts behind are listed front to back (['BOOM', 'HYDRAULIC CYLINDER.ROD'] vs ['BOOM.LUFF.PIN', 'BOOM', 'HYDRAULIC CYLINDER.ROD'])
+PASS the selection did not change on opening
+shown {'kind': 'pick', 'source': ('pick', 'BOOM.ASM'), 'label': 'BOOM.ASM', 'look': 'TINT_EDGES', 'main': ['BOOM.LUFF.PIN', 'BOOM.PIN', 'BOOM'], 'riders': [], 'hidden': 0, 'plan': Plan(tint=True, edges=True, boxes=False, through=False, faded=False, note=''), 'text': 'BOOM.ASM · 3 parts'} BOOM.ASM · 3 parts
+PASS resting on level 1 shows its parts (0476a's piece, kind pick) (BOOM.ASM · 3 parts)
+PASS ... and selects nothing
+PASS resting on a part behind shows that part (BOOM · 1 part)
+PASS a click on the part behind selects it alone, active (['BOOM'] BOOM)
+PASS the list is closed and its picture gone
+PASS Alt+click again opens it
+PASS Esc closes it, the selection stays (['BOOM'])
+PASS a click outside closes it and changes nothing (['BOOM'])
+PASS a click on level 1 selects that level, the part under the pointer active (BOOM.ASM: 4 of 4, BOOM.LUFF.PIN)
+PASS a plain click right after does not make the ray index again (builds 1 -> 1, kept 3)
+opens (ms): [(0.28, 0.17, 0.01), (0.34, 0.2, 0.01), (0.42, 0.29, 0.01), (0.41, 0.16, 0.01)]
+RESULT 16/16 passed
