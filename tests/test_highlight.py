@@ -625,3 +625,16 @@ def test_the_time_a_redraw_takes_stays_small():
         assert seen["button"] == (20, 500, 250, 519) and seen["header"] == (8, 600, 260, 623)
         assert each < limit, f"{1000 * each:.1f} ms for {w} x {h}"
     assert math.isclose(hl.TICK, 0.05), "20 redraws a second while a look moves"
+
+
+def test_markers_are_found_on_a_light_ground():
+    """Task 0549a2: Blender Light's panel (#B3B3B3, text #1A1A1A) – the markers are still found."""
+    light, light_button, dark_text = (179, 179, 179), (219, 219, 219), (26, 26, 26)
+    px = canvas(colour=light)
+    box = (20, 80, 250, 99)
+    rect(px, box, light_button)
+    mark = icon(px, 60, 84)
+    px[84:96, 80:201:3, :3] = dark_text
+    assert hl.find_marks(px, hl.MARKS["button"]) == [mark]
+    seen = hl.locate(px)
+    assert seen["mark"] == mark and seen["button"] == box and seen["own"] == light_button

@@ -22,6 +22,18 @@ def counts(scene) -> tuple[str, bool]:
     return (plural(bad, "warning"), True) if bad else (plural(len(its), "track"), False)
 
 
+def grip_text(scene, tr) -> str:
+    """"Grips 'Lay cable' – pads closed 20 mm" when this track is half of a grip, else ''."""
+    from . import grips, paths
+    key = tracks.key_of(tr)
+    for cb in paths.items(scene):
+        for c in grips.grips_of_item(cb):
+            if key in grips.track_keys(c):
+                mm = 1000.0 * (float(c.gap_cad) - float(cb.diameter))
+                return f"Grips '{paths.label(cb)}' – pads closed {mm:.0f} mm"
+    return ""
+
+
 def wheel_text(w) -> str:
     """'Ø 785 · 180°' for a wheel the chain bends round, 'Ø 120 · –' for one it runs past (Ø at the chain's pins)."""
     d = f"Ø {2000.0 * w.radius:.0f}"
@@ -111,6 +123,10 @@ class FRESING_PT_tracks(_Panel, bpy.types.Panel):
             wrap(layout, context, text[:1].upper() + text[1:], icon=LEVEL_ICONS[level],
                  alert=level in ("WARN", "ERROR"))
         col = layout.column(align=True)
+        grip = grip_text(scene, it)
+        row = col.row()
+        row.enabled = bool(grip)
+        row.label(text=grip or "Grips no cable", icon="AUTOMERGE_ON" if grip else "BLANK1")
         col.label(text=f"{plural(it.links, 'link')} of {it.pitch * 1000.0:.0f} mm")
         if it.parts > it.links:
             col.label(text=f"{plural(it.parts - it.links, 'pad or plate', 'pads and plates')} ride on them")

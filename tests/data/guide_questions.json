@@ -1,5 +1,6 @@
 [
  ["turntable", ["turntable"]],
+ ["one motion after another", ["lead-bars"]],
  ["update window", ["update-window"]],
  ["allow online access", ["allow-online"]],
  ["turntabel", ["turntable"]],
@@ -90,11 +91,18 @@
  ["job cards", ["job-cards"]],
  ["screws turn out", ["unscrew-fasteners"]],
  ["floor plan", ["surroundings-maker"]],
+ ["landscape round the machine", ["outdoor-terrain"]],
+ ["make hills", ["outdoor-terrain", "terrain-brushes"]],
+ ["paint gravel on the ground", ["terrain-paint"]],
+ ["height lines map", ["terrain-map"]],
  ["dxf of the hall under the machine", ["surroundings-maker"]],
  ["make my own spreader beam", ["lifting-own-gear"]],
  ["crane in the hall", ["overhead-crane"]],
  ["draw the walls of my hall", ["workshop"]],
  ["roof and lamps of the workshop", ["workshop-rooms"]],
  ["a roller door in the wall", ["workshop-doors"]],
- ["put the machine in the hall", ["workshop-machine"]]
+ ["place the machine in the workshop", ["workshop-machine"]],
+ ["blender button top right", ["blender-switch"]],
+ ["dirty floor in the hall", ["hall-floor"]],
+ ["tensioner squeeze the cable", ["grip"]]
 ]

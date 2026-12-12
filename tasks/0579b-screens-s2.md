@@ -207,10 +207,64 @@ The corners (0579c), the Screen step (0579d), ready-made screens (0579e).
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+### 0579b0 – the screen API
+
+**Chat / date:** Claude Code on the web, 11–12 Dec 2026. No version raised (nothing visible yet: `--no-version`).
 
 **What changed:**
+- `blender/screens.py` (new, `REGISTERS_ITSELF`, registered after decals in `__init__.py`): `FRScreen` on Mesh (every
+  copy) and Object (one copy, as decals), `FRScreenSettings` on Scene; enums with DESIGN.md's explicit numbers. The
+  carrier (packed video, `fr_video_sha/ext/name`), `write_out` / `relink` into `<cache>/screens/`, `video_info`,
+  `frame_pixels`, `lighter_copy`; the material (Principled with the glass's numbers, emission = standby / picture /
+  video by `fr_screen_state`, strength = state × `fr_screen_light` × `fr_screen_bright`), the RUGGED cover pane (a
+  second quad, Fresnel mix); the standby picture from `core.standby_art`, packed once per file; `add` / `rebuild` /
+  `sync` / `sync_item` / `remove` / `items_of` / `all_screens` / `find` / `objects_of` / `carry_over`; `plan_of` /
+  `shows` / `write_keys`. Handlers of its own: `load_post` (relink), `depsgraph_update_post` (light + the keys' (fps,
+  frame_start) stamp – only on `id_type_updated("SCENE")`), `render_init` (relink, a file cleared away is written again).
+- `blender/decals.py` – helpers 1–6 shared, decals' behaviour unchanged: `hide_with_part`, `new_child`, `upright_up`,
+  `locate_face`, `carry_over_items` (decals' `carry_over` is now a call of it, same notes word for word), `surface_hit`
+  / `through` take a screen to its part's face (`fr_on_face`). `_add_hide_driver` stays (a test uses it).
+- `core/screens.py`: the prep's `holes=`, `outline_loops`, `face_outline`, `loop_area`, `light_class`, plus
+  `standby_art`; `core/view_nav.py`: `q_from_matrix`, `in_front` (appended).
+- `tests/data/compat/fields.json`: recorded and marked (FRScreen choices; `lost`, `mesh`, `material`, `movie`,
+  `standby` derived; settings `only_copy` choice, `placing` / `count` derived; every new `fr_` key derived).
 
-**Tested and measured:**
+**Differences from DESIGN.md, and why:**
+- Two added choices from the owner's answers: `FRScreen.picture` (answer 4: one packed still per screen, state
+  PICTURE) and `FRScreenSettings.only_copy` (answer 2). `placing` / `count` are derived (for P1's box).
+- `own_w` / `own_h` are ratio parts (default 16 : 9), not metres; `turned` makes the screen portrait, the video stays
+  upright on it. `add(..., shape=)` added; `glass` rebuilds the mesh (RUGGED has the cover pane).
+- `carry_over_items(pairs, old_objects, *, attr, kind, copy, relocate, rebuild, sync, set_lost, lost_note, gone_note)`
+  – two note texts and a `set_lost` instead of one `word`, so decals' notes stay word for word.
+- Extra calls P1–P3 will want: `set_video`, `set_picture`, `write_plan_keys(item, plan)` (0579d's steps), `refit`,
+  `fit_rect`, `face_outline`, `aspect_of`, `rewrite_all_keys`, `movie_info`, `standby_image`, `build_material` /
+  `update_material` / `cover_material` (the prototype's `make_material`, `face_outline_2d`, `quad_mesh` renamed).
+- `WindowManager.fresing_screens_win` is left to P2 (nothing reads it yet). `light_class`: overcast = day (answer 3);
+  no "night" from the weather – only Lighting "Dark" gives NIGHT.
+
+**The LINEAR extrapolation finding:** Blender holds the last key's own interpolation after it – with LINEAR
+extrapolation a CONSTANT last key still gives a flat line (the offset stops growing). So the offset curve's last key
+is set LINEAR when the piece before it is LINEAR (`_set_interp`); then a film made longer than the keys plays right
+without new keys. `test_the_offset_curve_runs_on_past_its_last_key` proves it for speed 2, a pause and pause + go on:
+keys written for 100 frames give the right video frame at every frame up to 300.
+
+**Tested and measured:** `tests/test_screens.py` 12 tests (the prototype's six kept – plays / pauses / travels with
+a Cycles read-back of the frame code at 6 frames, save, cache folder deleted, reopen; off / standby / light; lighter
+copy – plus every copy / only this copy, a hole kept clear (test_decals_r door, 10 holes) and a round face refused,
+the offset curve, row keys + a new fps rewrites them, `carry_over` test_decals_a → _b, a click through a RUGGED screen
+and through a second screen, the render queue's runner in its own process plays the right frame, 3,000 other parts
+untouched); `tests/test_screens_core.py` +4 (35). Decals' tests unchanged and green; 309 tests of the neighbouring
+areas (copy, hover, model update, section, fade, tree maps, Client view, compat, backups) green locally. Measured
+on the 4-core web machine: `add` 0.16 s (0.35 s beside 3,000 parts), `sync` 5 ms, `video_info` 35 ms, `frame_pixels`
+21–79 ms, reopen + write-out 35 ms, a 300-frame 720p lighter copy 2.2 s, a queue-runner open + render 2.7 s.
+GitHub: lane run 48892080109 green; `[full run]` see below.
 
 **Open points / follow-up tasks:**
+- The app's "Clear cache" deletes `<cache>/screens/` too; a screen's file comes back at the next load or render
+  (`relink` in `load_post` and `render_init`), but a 3D view showing the video sees a missing file until then (P3 /
+  P4 may relink after Clear cache).
+- The test video is still read from `tasks/0579/` (P4 moves it to `tests/data/`).
+- `reimport.py` does not call `screens.carry_over` yet (P1, one call after decals'); the tests call it by hand.
+- No buttons, no panel, no tour stop, no PC-check line, no function entry (P1–P4).
+
+**Runs:** 3 + one on `main` – lane run 48892080109 (green, 15.4 min), `[full run]` 48894521365 (green, 19.9 min, 136 jobs), after the claim the merge of `main` 969799e: lane run 48922215488 (green, 7.3 min, 19 jobs; a task with no version gets a lane run there, not a catch-up). No failures. The merge of `main` had a conflict only in `tests/data/compat/fields.json`'s file lists: recorded again, every mark kept from both sides. The fast-forward's last commit carried `[skip ci]` (a merge of task-list files), so `main` got no run from the push: started by hand, run 48923025015. 

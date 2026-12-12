@@ -37,6 +37,8 @@ AO_SAMPLES = 4
 
 # surroundings roles whose materials get the look (never the sea, lamps, the photo's dome and ground, hall shells)
 ENV_ROLES = ("floor", "structure", "contents", "high")
+TERRAIN_TILE = "fr_terrain_tile"       # task 0627b: on each tile of the Outdoor tab's terrain (maker_terrain.TAG)
+TERRAIN_MAT = "fr_terrain_material"    # task 0627b: on the terrain's material – soil and gravel darken a lot when wet
 POROUS = {"concrete": 0.55, "deck": 0.5, "floor_concrete": 0.55, "kerb": 0.55, "rubber": 0.35, "wood": 0.6,
           "asphalt": 0.6}
 
@@ -308,6 +310,8 @@ def _outer_groups() -> tuple:
 
 def porous(mat) -> float:
     """How much darker this material gets when wet (the group's Porous input)."""
+    if mat.get(TERRAIN_MAT):
+        return 0.55
     env = mat.get("fr_env")
     if isinstance(env, str):
         return POROUS.get(env, 0.3)
@@ -521,7 +525,7 @@ def remove_objects(scene, objects) -> int:
 
 def target_materials(scene) -> list:
     """The materials that get the look: the model's parts and their decals, props, drums' ropes, the outdoor
-    ground, deck and quay, and every object marked with :func:`add_objects`."""
+    ground, deck and quay, the Outdoor tab's terrain (task 0627b) and every object marked with :func:`add_objects`."""
     from . import build, surroundings
     mats, seen = [], set()
     for ob in scene.objects:
@@ -533,7 +537,8 @@ def target_materials(scene) -> list:
             if ob.type != "MESH":
                 continue
             _give_material(ob)
-        elif not (kind in ("part", "decal", "spool", "weld", "weld_heat") or env in ENV_ROLES or ob.get(surroundings.PROP_TAG)):
+        elif not (kind in ("part", "decal", "spool", "weld", "weld_heat") or env in ENV_ROLES or ob.get(surroundings.PROP_TAG)
+                  or ob.get(TERRAIN_TILE) is not None):       # task 0627b: the Outdoor tab's terrain
             continue
         for m in _materials(ob):
             if m.name not in seen and wanted(m):

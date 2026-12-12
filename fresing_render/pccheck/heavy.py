@@ -21,7 +21,7 @@ import time
 import numpy as np
 
 from . import core
-from .checks import (DATA, H, MILL, _boom_joint, _check, _mill_scene, _ob, _per_frame,  # noqa: F401
+from .checks import (CRANE_A, DATA, H, MILL, _boom_joint, _check, _mill_scene, _ob, _per_frame,  # noqa: F401
                      _queue_job, _update, line)
 
 SMALL_ENV = "FRESING_PCCHECK_HEAVY_SMALL"
@@ -1426,6 +1426,49 @@ def make_weld_frame(path: str, cells: int, revision: str = "A") -> dict:
         raise RuntimeError("the welded test frame's maker gave no numbers: " + r.stdout.strip()[-200:]) from None
 
 
+@line("heavy.terrain", "Big ground: a 1 km terrain round the machine, shaped and saved", "0.2.474", (H,), expected=60,
+      what="Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; "
+           "scaled down 250 m) made round the test crane, a 20-touch raise stroke and a paint stroke dragged as the "
+           "brush tool does, the project saved (how big) and opened again (how long until the ground is back)",
+      shows="Whether shaping a large ground stays quick on this PC (ms per touch with its tiles), how much it adds to "
+            "a project, how long it takes to come back when the project opens; memory",
+      not_shown="The brush tool's drawing of its ring, a render of the ground")
+def heavy_terrain(ctx):
+    import bpy
+
+    from ..blender import maker_terrain as M, ops_maker_terrain as O
+    side = 250.0 if small() else 1000.0
+    scene = ctx.fresh(CRANE_A)
+    t0 = time.time()
+    t = M.make(scene, side, side, 1.0)
+    ctx.metric("make", time.time() - t0, "s")
+    ctx.metric("points", round(t.points / 1e6, 2), "M")
+    x0, y0, x1, y1 = t.rect
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    path = [(cx + 40.0 + 2.0 * i, cy + 30.0) for i in range(20)]
+    dabs, per, worst = O.timed_stroke(scene, path, brush="RAISE", radius=8.0, strength=0.6)
+    _check(dabs >= 10, f"the raise stroke made only {dabs} touches")
+    ctx.metric("raise touch", per, "ms")
+    ctx.metric("raise touch, slowest", worst, "ms")
+    _pd, pper, _w = O.timed_stroke(scene, path, brush="PAINT", radius=8.0, strength=1.0)
+    ctx.metric("paint touch", pper, "ms")
+    path_blend = os.path.join(ctx.work, "heavy_terrain.blend")
+    t0 = time.time()
+    bpy.ops.wm.save_as_mainfile(filepath=path_blend)
+    ctx.metric("save", time.time() - t0, "s")
+    size = os.path.getsize(path_blend) / 1e6
+    ctx.metric("project", size, "MB")
+    t0 = time.time()
+    bpy.ops.wm.open_mainfile(filepath=path_blend)
+    back = M.current(bpy.context.scene)
+    ctx.metric("reopen", time.time() - t0, "s")
+    _check(back is not None and back.points == t.points, "the ground did not come back whole when the project opened")
+    _memory(ctx)
+    return (f"{side:.0f} m at 1 m ({t.points:,} points): a raise touch {per:.1f} ms with its tiles (paint "
+            f"{pper:.1f} ms), "
+            f"project {size:.1f} MB")
+
+
 @line("heavy.welds", "Welded frame: how fast the welds are found", "0.2.279", (H,), expected=90,
       what="Writes an invented welded frame (100 cells = 300 welds as solid beads in the file, 301 parts) and imports it; "
            "then a second revision (every tenth cell's fin taller) is read in with Model update. The time of finding and "
@@ -1496,7 +1539,7 @@ def heavy_welds(ctx):
             f"model update ({info_b['changed_placed']} parts changed); all {st2['welds']} kept")
 
 
-@line("heavy.maker_workshop", "Big machine: a workshop round it, a corner moved and a room changed", "0.2.469", (H,),
+@line("heavy.maker_workshop", "Big machine: a workshop round it, a corner moved and a room changed", "0.2.479", (H,),
       requires=("heavy.import",), expected=60,
       what="The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with "
            "lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, "

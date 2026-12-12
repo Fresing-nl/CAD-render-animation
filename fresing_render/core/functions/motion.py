@@ -68,6 +68,12 @@ fn(id="motion.lead_motions", order=2310, common=True, task_ws=('essentials', 'sa
    headline=True,
    workspaces=_WORK + ("client", "lifting"),         # (and every task workspace: _COMMON)
    manual_estimate=("use", 60, "move each joint of the function one after another in the joint box"))
+# task 0572c: the Edit lead motions window's strip of bars – a lead motion made of lead motions, laid out on its slider
+fn(id="motion.lead_bars", order=2315, short="Lead bars",
+   title="Lead motions: bars on the slider – one lead motion after another, dragged into place", family="motion",
+   panel="TOPBAR_PT_fresing_lead", button="fresing.lead_bars", guide="lead-bars", tour=("lead_bars",),
+   pccheck=("motion.lead_bars",), since="0.2.478", workspaces=_WORK + ("lifting",),
+   manual_estimate=("use", 120, "work out each lead motion's start and end % by hand"))
 # task 0480g (P2): the exploded views on the top bar's Lead motions – one slider each, in the Client view too
 fn(id="motion.xview_sliders", order=2320, short="View sliders",
    title="Lead motions: a slider per exploded view, together to apart (the Client view too)", family="motion",

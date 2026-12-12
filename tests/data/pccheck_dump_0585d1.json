@@ -1114,6 +1114,22 @@
    "code": "cd1e5bef43b0e966"
   },
   {
+   "id": "cables.grip",
+   "title": "Tensioners grip the cable: pads closed on its Ø, cable straight between them, tension steps",
+   "since": "0.2.477",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay-line test model set up as in 'cables.lay_line' and its four tensioner tracks added (4 Motion > Tracks and belts > Add track, twice per tensioner): each tensioner grips the cable (a GRIP in its list), the cable made Ø 100 mm – the pads close on it –, the cable straight between the pads, live and at three frames of the built 10 s lay, the tension stepping down at each grip to the Back tension (task 0532c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "cables_grip",
+   "code": "089649649b615073"
+  },
+  {
    "id": "motion.moving_cable",
    "title": "A cable on a moving part: kept tight, hung on, let go, settles",
    "since": "0.2.95",
@@ -1496,6 +1512,22 @@
    "limit": 0.0,
    "fn": "lead_motion",
    "code": "b69c21e7acac5150"
+  },
+  {
+   "id": "motion.lead_bars",
+   "title": "Lead motions: bars on the slider",
+   "since": "0.2.478",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "A lead motion made of two lead motions (Boom up 6 s, Trolley out 4 s): One after another at each one's own pace gives 0–60 % and 60–100 %, the slider at 30 % has the boom half way up; a bar dragged in the strip moves the model, the warning line names two bars that move one joint and Put it after clears it; Make the way back runs it backwards (task 0572c)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lead_bars",
+   "code": "0467aa8a7e088557"
   },
   {
    "id": "animation.user_keys",
@@ -2346,6 +2378,22 @@
    "code": "937c0f883a6e3c44"
   },
   {
+   "id": "scene.hall_floor",
+   "title": "Halls: a floor that is worked on, the warehouse from bay copies",
+   "since": "0.2.475",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The crane in the warehouse (Detailed), Floor on Used (task 0637): the used floor's own material on the floor, the racks as copies of a few bay meshes, the build time, rendered small (processor, draft); then Floor: Clean gives the floor of before",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "scene_hall_floor",
+   "code": "c4f127aeac6ac396"
+  },
+  {
    "id": "scene.props",
    "title": "Props for scale and people in detail",
    "since": "0.2.124",
@@ -3061,7 +3109,7 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_editors",
-   "code": "a74e5de734667f70"
+   "code": "6c00779ca94eec5e"
   },
   {
    "id": "files.model_name",
@@ -4180,7 +4228,7 @@
   {
    "id": "maker.workshop",
    "title": "Surroundings maker: a workshop round the mill, from the plan's layers",
-   "since": "0.2.469",
+   "since": "0.2.479",
    "modes": [
     "full"
    ],
@@ -4192,6 +4240,54 @@
    "limit": 0.0,
    "fn": "maker_workshop",
    "code": "fd9568adaea1f10e"
+  },
+  {
+   "id": "lifting.own_gear_use",
+   "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
+   "since": "0.2.471",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0607: the invented yoke (test_gear_yoke.step) read with Make lifting gear, its WLL typed (6 t), kept with Use once, picked as the Spreader of a 3 t box (8 Lifting plan > Rigging, 'In this project' first), Hang on the hook – the yoke drawn with its own model (not boxes), its lugs under the legs within 1 cm, its row 'Own gear' with the WLL and each lug's share; then the box's CoG moved 0.6 m and the lugs given 2 t each: Hang on the hook refused with the lug's own WLL",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_own_gear_use",
+   "code": "052c595b7e5981a5"
+  },
+  {
+   "id": "maker.terrain",
+   "title": "Surroundings maker: the ground round the machine (terrain, brushes, ground kinds, map)",
+   "since": "0.2.474",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a 120 m terrain at 0.5 m made round the test crane, hills kept flat round it, the crane's concrete pad, gravel / grass / sand painted, a raise stroke and a paint stroke dragged as the brush tool does (each touch's time with its tiles), the Map view's picture, saved and opened again; rendered small (processor, draft): judge the crane level on its grey pad among soft green hills with the painted patches",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_terrain",
+   "code": "3b208be9e5da842f"
+  },
+  {
+   "id": "app.switch",
+   "title": "The Blender switch: with Settings > Colours > Show the Blender switch on, a pill Fresing Render | Blender at the top bar's right end; a click on Blender shows all of Blender, the fill slides back and forth",
+   "since": "0.2.472",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Turns the setting on for the check (your own choice is put back after it), checks that the pill is in the top bar only while it is on, switches the test crane to all of Blender and back with the pill's button (ms each), and – with a window – counts the top bar's frames during one slide, the time from the click until the fill rests, and a playing animation's frames per second with and without the pill sliding",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_switch",
+   "code": "ec0dd39103501b35"
   },
   {
    "id": "heavy.scene",
@@ -4664,6 +4760,22 @@
    "code": "ab261dd6193aa7ea"
   },
   {
+   "id": "heavy.terrain",
+   "title": "Big ground: a 1 km terrain round the machine, shaped and saved",
+   "since": "0.2.474",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Outdoor: a terrain of 1 x 1 km at 1 m between points (a million points; scaled down 250 m) made round the test crane, a 20-touch raise stroke and a paint stroke dragged as the brush tool does, the project saved (how big) and opened again (how long until the ground is back)",
+   "expected": 60,
+   "shows": "Whether shaping a large ground stays quick on this PC (ms per touch with its tiles), how much it adds to a project, how long it takes to come back when the project opens; memory",
+   "not_shown": "The brush tool's drawing of its ring, a render of the ground",
+   "limit": 0.0,
+   "fn": "heavy_terrain",
+   "code": "25f6a0deb04dc04a"
+  },
+  {
    "id": "heavy.welds",
    "title": "Welded frame: how fast the welds are found",
    "since": "0.2.279",
@@ -4682,7 +4794,7 @@
   {
    "id": "heavy.maker_workshop",
    "title": "Big machine: a workshop round it, a corner moved and a room changed",
-   "since": "0.2.469",
+   "since": "0.2.479",
    "modes": [
     "heavy"
    ],
@@ -4820,6 +4932,24 @@
    "limit": 10,
    "fn": "stress_panel",
    "code": "34fce2764b6909ee"
+  },
+  {
+   "id": "stress.switch",
+   "title": "Stress model: the Blender switch both ways, ms",
+   "since": "0.2.472",
+   "modes": [
+    "stress"
+   ],
+   "requires": [
+    "stress.import_normal"
+   ],
+   "what": "The Blender switch's button (Show the Blender switch on for the check, your choice put back): all of Blender and back to the Fresing window on the big model, each step timed (the workspace, the lock, Blender's own drawing, the section tabs), and what an undo step at the switch would cost",
+   "expected": 2,
+   "shows": "That the switch costs the same on a big model as on a small one (nothing in it goes over the parts)",
+   "not_shown": "The fill's slide on your screen (the Full line app.switch counts its frames)",
+   "limit": 10,
+   "fn": "stress_switch",
+   "code": "3dc6ac30390e6244"
   },
   {
    "id": "stress.solid",
@@ -5287,6 +5417,7 @@
   "app_settings",
   "app_start",
   "app_start_here",
+  "app_switch",
   "app_tools",
   "app_usage",
   "app_view_nav",
@@ -5300,6 +5431,7 @@
   "assets_update",
   "assets_use_new",
   "backups_makes_one",
+  "cables_grip",
   "cables_lay_line",
   "camera_curve",
   "camera_path",
@@ -5336,6 +5468,7 @@
   "joints_rotate",
   "joints_show",
   "joints_stack",
+  "lead_bars",
   "lead_motion",
   "libraries_blendkit",
   "libraries_keep",
@@ -5349,6 +5482,7 @@
   "lifting_make",
   "lifting_multi_slider",
   "lifting_own_gear",
+  "lifting_own_gear_use",
   "lifting_path",
   "lifting_place",
   "lifting_plan",
@@ -5375,6 +5509,7 @@
   "machining_waycover_two",
   "make_parts_list",
   "maker_plan",
+  "maker_terrain",
   "maker_workshop",
   "milling_air",
   "milling_chips",
@@ -5455,6 +5590,7 @@
   "scene_blur",
   "scene_format_fit",
   "scene_hall",
+  "scene_hall_floor",
   "scene_looks",
   "scene_ocean_types",
   "scene_props",
@@ -5593,6 +5729,7 @@
    "motion.sea_cable",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -5617,6 +5754,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -5670,6 +5808,7 @@
    "scene.vessel_motion",
    "scene.vessel_work",
    "scene.hall",
+   "scene.hall_floor",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -5778,7 +5917,10 @@
    "make.parts_list",
    "scene.overhead_crane",
    "maker.plan",
-   "maker.workshop"
+   "maker.workshop",
+   "lifting.own_gear_use",
+   "maker.terrain",
+   "app.switch"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -5806,6 +5948,7 @@
    "heavy.demo",
    "heavy.mesh",
    "heavy.spool",
+   "heavy.terrain",
    "heavy.welds",
    "heavy.maker_workshop"
   ],
@@ -6005,6 +6148,7 @@
     "motion.sea_cable",
     "motion.sea_bends",
     "cables.lay_line",
+    "cables.grip",
     "motion.moving_cable",
     "motion.swivel",
     "motion.tracks",
@@ -6029,6 +6173,7 @@
     "view.measure",
     "view.size_export",
     "motion.lead_motion",
+    "motion.lead_bars",
     "animation.user_keys",
     "animation.hand_keys",
     "animation.together",
@@ -6082,6 +6227,7 @@
     "scene.vessel_motion",
     "scene.vessel_work",
     "scene.hall",
+    "scene.hall_floor",
     "scene.props",
     "toolchange.person",
     "people.walk",
@@ -6190,7 +6336,10 @@
     "make.parts_list",
     "scene.overhead_crane",
     "maker.plan",
-    "maker.workshop"
+    "maker.workshop",
+    "lifting.own_gear_use",
+    "maker.terrain",
+    "app.switch"
    ],
    "heavy": [
     "heavy.scene",
@@ -6218,6 +6367,7 @@
     "heavy.demo",
     "heavy.mesh",
     "heavy.spool",
+    "heavy.terrain",
     "heavy.welds",
     "heavy.maker_workshop"
    ],
@@ -6254,6 +6404,7 @@
     "tour.props",
     "tour.maker_plan",
     "tour.maker_workshop",
+    "tour.outdoor_terrain",
     "tour.maker_workshop_inside",
     "tour.looks",
     "tour.own_material",
@@ -6263,6 +6414,7 @@
     "tour.leave_out",
     "tour.ralscheme",
     "tour.usebox",
+    "tour.hall_floor",
     "tour.joint",
     "tour.stack",
     "tour.fade",
@@ -6272,6 +6424,7 @@
     "tour.hand_key",
     "tour.camera_curve",
     "tour.lead_motions",
+    "tour.lead_bars",
     "tour.explode",
     "tour.exploded_views",
     "tour.cylinder",
@@ -6386,6 +6539,7 @@
     "tour.demo",
     "tour.panel_back",
     "tour.whole_model",
+    "tour.blender_switch",
     "tour.start_here",
     "tour.keys",
     "tour.click_pick",
@@ -6480,6 +6634,7 @@
    "motion.sea_cable",
    "motion.sea_bends",
    "cables.lay_line",
+   "cables.grip",
    "motion.moving_cable",
    "motion.swivel",
    "motion.tracks",
@@ -6504,6 +6659,7 @@
    "view.measure",
    "view.size_export",
    "motion.lead_motion",
+   "motion.lead_bars",
    "animation.user_keys",
    "animation.hand_keys",
    "animation.together",
@@ -6557,6 +6713,7 @@
    "scene.vessel_motion",
    "scene.vessel_work",
    "scene.hall",
+   "scene.hall_floor",
    "scene.props",
    "toolchange.person",
    "people.walk",
@@ -6665,7 +6822,10 @@
    "make.parts_list",
    "scene.overhead_crane",
    "maker.plan",
-   "maker.workshop"
+   "maker.workshop",
+   "lifting.own_gear_use",
+   "maker.terrain",
+   "app.switch"
   ]
  }
 }

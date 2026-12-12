@@ -20,10 +20,32 @@ from __future__ import annotations
 import bpy
 
 from ..core import anim_bars as core
+from ..core import ui_colours as U
 
 # What is drawn on top of the bars, set by the operators (never by the drawing): the bar under the mouse, the bar
 # being dragged or scrubbed, and the frame the scrub shows.
 STATE = {"hover": None, "busy": None, "part": None, "mouse": None, "area": 0, "frame": None, "said": ""}
+
+INK_NAME = (1.0, 1.0, 1.0, 0.95)       # names, today's
+INK_HANDLE = (1.0, 1.0, 1.0, 0.55)
+INK_END = (1.0, 1.0, 1.0, 0.30)
+INK_OUTLINE = (1.0, 1.0, 1.0, 0.9)
+INK_HINT = (0.85, 0.85, 0.85, 0.9)
+
+
+def ink(g=None) -> dict:
+    """The drawn-on-the-ground colours (names, handles, outline, hint) on the time line's ground; today's on Dark.
+    Asked once per draw call, never kept."""
+    if g is None:
+        try:
+            from . import ui_colours
+            g = ui_colours.ground()
+        except Exception:  # noqa: BLE001 - no theme: today's values
+            g = U.DARK
+    return {k: U.on_ground_text(g, v, "timeline") for k, v in
+            (("name", INK_NAME), ("handle", INK_HANDLE), ("end", INK_END), ("outline", INK_OUTLINE),
+             ("hint", INK_HINT))}
+
 
 # a sign per kind, drawn in the bar before its name (a draw handler cannot draw Blender's own icons)
 KIND_SIGN = {"JOINT": "↻", "MOTOR": "⟳", "CYLINDER": "⇔", "MECHANISM": "⇕", "POSE": "◆", "CAMERA": "◉",
@@ -259,6 +281,7 @@ def _draw_bars(area, region, scene, a) -> None:
     w = region.width
     shown = [p for p in lay.placed if p.x1 >= 0 and p.x0 <= w]       # bars outside the visible frames: nothing to draw
     sel, grey, grey_l, sel_l = colours()
+    inks = ink()
     mine = STATE["area"] == area.as_pointer()
     hover = STATE["hover"] if mine else None
     busy = STATE["busy"] if mine else None
@@ -281,15 +304,15 @@ def _draw_bars(area, region, scene, a) -> None:
             if busy == b.index and STATE["part"] == core.SCRUB and STATE["frame"] is not None:
                 hx = min(max(view.x_frame0 + STATE["frame"] * view.px_per_frame - 2 * s, p.x0), p.x1 - 4 * s)
             handles.append((hx + 1 * s, p.y0 + 1 * s, hx + 4 * s, p.y1 - 1 * s))
-    boxes += [(r, (1.0, 1.0, 1.0, 0.55)) for r in handles] + [(r, (1.0, 1.0, 1.0, 0.30)) for r in ends]
+    boxes += [(r, inks["handle"]) for r in handles] + [(r, inks["end"]) for r in ends]
     _boxes(boxes)
-    _lines(marks, (1.0, 1.0, 1.0, 0.9))
+    _lines(marks, inks["outline"])
     gpu.state.blend_set("NONE")
     if lay.text:
         size = max(7.0, min(11.0, lay.row_h / s - 2.0)) * s
         import blf
         blf.size(0, size)
-        blf.color(0, 1.0, 1.0, 1.0, 0.95)
+        blf.color(0, *inks["name"])
         blf.enable(0, blf.CLIPPING)                        # one size, colour and clipping switch for every name
         try:
             for p in shown:
@@ -304,7 +327,7 @@ def _draw_bars(area, region, scene, a) -> None:
             blf.disable(0, blf.CLIPPING)
     if lay.hidden:
         msg = HINT.format(n=len(bars))
-        _text(region.width - 340 * s, 6 * s, msg, 10 * s, colour=(0.85, 0.85, 0.85, 0.9))
+        _text(region.width - 340 * s, 6 * s, msg, 10 * s, colour=inks["hint"])
     show = busy if busy is not None else hover
     if show is not None:
         _tip(region, lay, show, scene, a, s)

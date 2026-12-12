@@ -1,0 +1,65 @@
+{
+ "machine": "web machine, 4 cores, no graphics card; NumPy; best of 5",
+ "site_points": 410881,
+ "update_all_ms": 266.037,
+ "counts": {
+  "trees": 112,
+  "pines": 31,
+  "bushes": 117,
+  "rocks": 43,
+  "stones": 184
+ },
+ "layer_points_join_ms": {
+  "trees": 0.027,
+  "pines": 0.013,
+  "bushes": 0.012,
+  "rocks": 0.009,
+  "stones": 0.009
+ },
+ "paint_dab_and_update_r3_ms": 2.696,
+ "raise_dab_and_update_r3_ms": 2.719,
+ "paint_dab_and_update_r8_ms": 10.445,
+ "raise_dab_and_update_r8_ms": 10.25,
+ "paint_dab_and_update_r25_ms": 23.77,
+ "raise_dab_and_update_r25_ms": 24.114,
+ "dab_r8_tiles": 4,
+ "one_tile_all_layers_ms": 2.651,
+ "full_paint_update_all_ms": 330.694,
+ "full_paint_counts": {
+  "trees": 1233,
+  "pines": 1001,
+  "bushes": 11859,
+  "rocks": 5086,
+  "stones": 38061
+ },
+ "after_reopen_with_0627a_store": {
+  "trees": {
+   "of": 625,
+   "came_or_went": 0
+  },
+  "pines": {
+   "of": 508,
+   "came_or_went": 1
+  },
+  "bushes": {
+   "of": 5862,
+   "came_or_went": 7
+  },
+  "rocks": {
+   "of": 2529,
+   "came_or_went": 1
+  },
+  "stones": {
+   "of": 18988,
+   "came_or_went": 25
+  }
+ },
+ "store_mb": 1.96,
+ "after_reopen_changed_exact_store": {
+  "trees": 0,
+  "pines": 0,
+  "bushes": 0,
+  "rocks": 0,
+  "stones": 0
+ }
+}
