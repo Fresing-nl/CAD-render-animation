@@ -6,7 +6,7 @@
 > header line in this task. The owner's questions Q1–Q6 (DESIGN.md section 7) are built with the **★ answers** unless
 > the owner says otherwise before the start (then the lead updates this file).
 
-**Who:** worker · **Status:** running · **Branch:** `claude/task-0536b-cad-render-pxx0du`
+**Who:** worker · **Status:** done (12 Dec 2026, 0.2.480) · **Branch:** `claude/task-0536b-cad-render-pxx0du`
 **Model:** Opus · effort Medium (the prep's prototype is most of the code; the page, the tip and the visible bits remain)
 **Started by:** lead, 12 Dec 2026 01:2x (study 0536 picks 5 Dec 23:03; prep `tasks/0536b_prep/`) · **Lane:** Units
 **Area:** new `core/units_store.py`, `blender/units_choice.py`, `blender/ui_units.py`, `tests/test_units_store.py`,
@@ -160,7 +160,17 @@ start 69/69, firstsetup 59/59 (DESIGN.md section 6).
 - The kept part tree (`handlers._keep_or_drop`) survives a switch (test). The switch's speed: the prep's measure
   (57–68 ms on 11,228 objects) – not measured again.
 
-**GitHub runs:** (filled in below)
+**GitHub runs:** 5 (+ lane runs while building).
+- `[full run]` 1 (48908734722) red: a tour / menu text said "test tour" (one-name rule: "Learning hub") and the Client
+  view allow-list cap (170) was below the six new Units buttons – both fixed.
+- `[full run]` 2 (48917766223) green.
+- Catch-up after the claim and the merge of `main` (48948091066, ran full – `main` brought core files): one piece red,
+  `test_lifting_path_app.py::test_drag_is_no_slower_with_the_plan` (0.48 ms over a 0.47 ms box on a slow runner);
+  locally the plan's work was 0.27–0.30 ms on this branch and on `main` alike → only that job re-run: green.
+- Two docs runs for merges of `main`'s queue / task files; the fast-forward of `main` (48950381450) publishes 0.2.480.
+- The merge of `main`: the guide's "Start here" contents no longer fit one screen with main's new sections – the Units
+  section is now a sub-section of Fresing Settings (`#### Units`).
+- Subagents: none.
 
 **Open points / follow-up tasks:**
 - 0536c: `units_choice.organisation()` still returns None; company / department presets go after the built-ins.
