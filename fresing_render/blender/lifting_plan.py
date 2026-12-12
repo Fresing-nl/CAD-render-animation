@@ -515,6 +515,10 @@ def signoff(scene) -> list:
 def write_pdf(scene, path: str | None = None, paper: str | None = None, with_picture: bool = True) -> dict:
     """Write the printed lift plan. Returns {"path", "pages", "steps", "seconds", "picture"}."""
     import time
+    from . import lifting_multi_plan as MP
+    it = MP.lift_of(scene)
+    if it is not None:                      # task 0612: a load in a multi-crane lift gets that lift's set
+        return MP.write_pdf(scene, it, paper=paper, folder=os.path.dirname(path) if path else None)
     t0 = time.perf_counter()
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
@@ -543,6 +547,9 @@ def _count(st: list) -> int:
 
 def count_words(got: dict) -> str:
     """"4 steps and the pick" / "1 step" (the pose shown) – one wording for every message about the files."""
+    if got.get("multi"):
+        from . import lifting_multi_plan as MP
+        return MP.count_words(got)
     n = got["n_steps"]
     return f"{n} step{'s' if n != 1 else ''}" + (" and the pick" if got["steps"] > n else "")
 
@@ -556,6 +563,10 @@ def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dic
     """Write one DXF per view per step into ``folder`` (made; its old DXF files of this kind replaced). Returns
     {"folder", "files", "steps", "seconds"}."""
     import time
+    from . import lifting_multi_plan as MP
+    it = MP.lift_of(scene)
+    if it is not None:                      # task 0612: the multi-crane lift's drawings, one pair per event
+        return MP.write_dxf(scene, it, folder=folder, paper=paper)
     t0 = time.perf_counter()
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
@@ -590,6 +601,10 @@ def write_dxf(scene, folder: str | None = None, paper: str | None = None) -> dic
 
 def summary(scene) -> dict:
     """For tests and the PC check: the steps' numbers (no files)."""
+    from . import lifting_multi_plan as MP
+    it = MP.lift_of(scene)
+    if it is not None:                      # task 0612
+        return MP.summary(scene, it)
     st, words = steps(scene)
     return {"words": words, "steps": [LD.measures(s) for s in st]}
 

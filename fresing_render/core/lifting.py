@@ -19,6 +19,8 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field, is_dataclass
 
+from . import units, units_text as ut
+
 # ---------------------------------------------------------------------------------------------------------------------
 # Units
 
@@ -69,15 +71,22 @@ def _length_factor(unit: str) -> float:
 
 
 def _t(mass_kg: float) -> str:
-    return f"{mass_kg / 1000.0:,.2f} t"
+    return ut.t(mass_kg / 1000.0, 2)
 
 
 def _ft(force_n: float) -> str:
-    return f"{force_t(force_n):,.2f} t ({kN(force_n):,.1f} kN)"
+    return f"{ut.t(force_t(force_n), 2)} ({ut.kn(kN(force_n), 1)})"
 
 
 def _pa(pressure: float) -> str:
-    return f"{kPa(pressure):,.1f} kPa"
+    return ut.kpa(kPa(pressure), 1)
+
+
+def _xy(x: float, y: float) -> str:
+    """A point "(1.20, −0.40) m": both numbers in the Distances unit, its word once."""
+    ch = units.current()
+    sep = "; " if ch.sign == "," else ", "                  # "(1,20; −0,40) m": the comma is the decimal sign
+    return f"({ut.number(x, 'distance', 2)}{sep}{ut.number(y, 'distance', 2)}) {ch.unit('distance').word}"
 
 
 def _pct(use: float | None) -> str:
@@ -380,7 +389,7 @@ def validate_chart(chart: Chart) -> tuple[list[str], list[str]]:
         for i in range(1, len(radius)):
             if radius[i] <= radius[i - 1]:
                 errors.append(f"{label}: row {i + 1}: radii must rise from row to row "
-                              f"({radius[i]:g} m after {radius[i - 1]:g} m).")
+                              f"({ut.dist(radius[i])} after {ut.dist(radius[i - 1])}).")
     for i, c in enumerate(capacity):
         if c is None:
             continue
@@ -393,7 +402,7 @@ def validate_chart(chart: Chart) -> tuple[list[str], list[str]]:
                 continue
             if prev is not None and c > prev[1]:
                 errors.append(f"{label}: row {i + 1}: the capacity rises with the radius "
-                              f"({_t(c)} at {radius[i]:g} m after {_t(prev[1])} at {radius[prev[0]]:g} m).")
+                              f"({_t(c)} at {ut.dist(radius[i])} after {_t(prev[1])} at {ut.dist(radius[prev[0]])}).")
             prev = (i, c)
     if chart.interpolate:
         warnings.append(f"{label}: interpolation is not offered: the next longer radius is used.")
@@ -440,11 +449,11 @@ def validate_charts(charts) -> tuple[list[str], list[str]]:
                 for r, c_lo, c_hi in _same_rows(lo, hi):
                     if c_hi > c_lo + EPS:
                         if what == "hs":
-                            errors.append(f"At {r:g} m the column for Hs {hi.config['hs']:g} m holds more "
-                                          f"({_t(c_hi)}) than the calmer Hs {lo.config['hs']:g} m ({_t(c_lo)}).")
+                            errors.append(f"At {ut.dist(r)} the column for Hs {ut.dist(hi.config['hs'])} holds more "
+                                          f"({_t(c_hi)}) than the calmer Hs {ut.dist(lo.config['hs'])} ({_t(c_lo)}).")
                         else:
-                            warnings.append(f"At {r:g} m the {hi.config['boom']:g} m boom holds more ({_t(c_hi)}) "
-                                            f"than the {lo.config['boom']:g} m boom ({_t(c_lo)}): check the entry.")
+                            warnings.append(f"At {ut.dist(r)} the {ut.dist(hi.config['boom'])} boom holds more ({_t(c_hi)}) "
+                                            f"than the {ut.dist(lo.config['boom'])} boom ({_t(c_lo)}): check the entry.")
                         break
     return errors, warnings
 
@@ -466,13 +475,13 @@ def lookup(chart: Chart, radius: float) -> Lookup:
     if errors:
         return Lookup(None, None, errors[0])
     if radius < chart.radius[0] - EPS:
-        return Lookup(None, None, f"closer than the chart's shortest radius ({chart.radius[0]:g} m)")
+        return Lookup(None, None, f"closer than the chart's shortest radius ({ut.dist(chart.radius[0])})")
     for r, c in zip(chart.radius, chart.capacity):
         if r >= radius - EPS:
             if c is None:
-                return Lookup(None, r, f"not allowed here (gap in the chart at {r:g} m)")
-            return Lookup(c, r, f"next longer radius {r:g} m" if r > radius + EPS else f"chart row {r:g} m")
-    return Lookup(None, None, f"outside the chart (its longest radius is {chart.radius[-1]:g} m)")
+                return Lookup(None, r, f"not allowed here (gap in the chart at {ut.dist(r)})")
+            return Lookup(c, r, f"next longer radius {ut.dist(r)}" if r > radius + EPS else f"chart row {ut.dist(r)}")
+    return Lookup(None, None, f"outside the chart (its longest radius is {ut.dist(chart.radius[-1])})")
 
 
 def capacity_interpolated(chart: Chart, radius: float) -> float | None:
@@ -510,19 +519,19 @@ def pick_chart(charts, boom: float | None = None, hs: float | None = None, **con
     if boom is not None:
         cands = [c for c in cands if _finite(c.config.get("boom")) and c.config["boom"] >= boom - EPS]
         if not cands:
-            return None, f"No chart for a boom of {boom:g} m or longer."
+            return None, f"No chart for a boom of {ut.dist(boom)} or longer."
         b = min(c.config["boom"] for c in cands)
         cands = [c for c in cands if _same_value(c.config["boom"], b)]
         if b > boom + EPS:
-            notes.append(f"the next longer boom {b:g} m")
+            notes.append(f"the next longer boom {ut.dist(b)}")
     if hs is not None:
         cands = [c for c in cands if _finite(c.config.get("hs")) and c.config["hs"] >= hs - EPS]
         if not cands:
-            return None, f"No chart for Hs {hs:g} m or higher."
+            return None, f"No chart for Hs {ut.dist(hs)} or higher."
         h = min(c.config["hs"] for c in cands)
         cands = [c for c in cands if _same_value(c.config["hs"], h)]
         if h > hs + EPS:
-            notes.append(f"the next higher Hs column {h:g} m")
+            notes.append(f"the next higher Hs column {ut.dist(h)}")
     if len(cands) > 1:
         return None, "Several charts fit: give the boom, Hs or other configuration."
     return cands[0], ("Using " + " and ".join(notes) + ".") if notes else "Chart found."
@@ -557,12 +566,12 @@ def crane_use(load: float, radius: float, chart: Chart, rigging: float = 0.0, ho
     formula = "gross load / chart capacity at the next longer radius"
     if lk.capacity is None:
         r = _result("C1", "Crane use", formula, inputs, value=gross, details=details, notes=notes, floor=RED,
-                    what=f"Gross load {_t(gross)} at {radius:.2f} m: no capacity – {lk.reason}")
+                    what=f"Gross load {_t(gross)} at {ut.dist(radius, 2)}: no capacity – {lk.reason}")
         return r
     use = gross / lk.capacity
     return _result("C1", "Crane use", formula, inputs, value=gross, limit=lk.capacity, use=use,
                    amber_at=limits.crane, details=details, notes=notes,
-                   what=f"Gross load {_t(gross)} at {radius:.2f} m: chart {_t(lk.capacity)} ({lk.reason})")
+                   what=f"Gross load {_t(gross)} at {ut.dist(radius, 2)}: chart {_t(lk.capacity)} ({lk.reason})")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -587,9 +596,9 @@ def wll_use(force: float, wll: float | None, item: str = "sling", angle: float |
         raise ValueError("The WLL must be a number above 0.")
     if angle is not None and angle > MAX_LEG_ANGLE + EPS:
         floor = RED
-        notes.append(f"The leg is {angle:.1f}° from vertical: above {MAX_LEG_ANGLE:g}° it is not rated.")
+        notes.append(f"The leg is {ut.deg(angle, 1)} from vertical: above {ut.angle(MAX_LEG_ANGLE)} it is not rated.")
     if side_angle is not None and side_angle > SIDE_LOAD_ANGLE + EPS:
-        notes.append(f"Side load: {side_angle:.1f}° out of the bow plane – use the shackle maker's reduction "
+        notes.append(f"Side load: {ut.deg(side_angle, 1)} out of the bow plane – use the shackle maker's reduction "
                      f"({NOT_CHECKED_BY_APP}).")
     inputs = dict(force=force, wll=wll, item=item, angle=angle, mode_factor=mode_factor, side_angle=side_angle)
     if wll is None:
@@ -649,7 +658,7 @@ def two_leg(weight: float, point_a, point_b, hook, leg_wll: float | None = None,
     offset = abs(-(hx - ax) * ey + (hy - ay) * ex)
     notes = []
     if offset > 1e-3:
-        notes.append(f"The hook is {offset * 1000:.0f} mm beside the line between the lift points: the load turns "
+        notes.append(f"The hook is {ut.mm(offset, 0)} beside the line between the lift points: the load turns "
                      "until it hangs under it.")
     inputs = dict(weight=weight, point_a=_vec(point_a), point_b=_vec(point_b), hook=_vec(hook), leg_wll=leg_wll,
                   shackle_wll=shackle_wll)
@@ -666,7 +675,7 @@ def two_leg(weight: float, point_a, point_b, hook, leg_wll: float | None = None,
             parts.append(wll_use(t, leg_wll, item=f"sling leg {name}", angle=ang, limits=limits))
         if shackle_wll is not None:
             parts.append(wll_use(t, shackle_wll, item=f"shackle {name}", limits=limits))
-    what = (f"Leg A {_ft(ta)} at {anga:.1f}°, leg B {_ft(tb)} at {angb:.1f}°"
+    what = (f"Leg A {_ft(ta)} at {ut.deg(anga, 1)}, leg B {_ft(tb)} at {ut.deg(angb, 1)}"
             + ("" if parts else ": no WLL entered"))
     return _result("C2", "Sling legs, 2-leg", formula, inputs, value=max(forces), parts=parts, details=details,
                    notes=notes, amber_at=limits.rigging, what=what)
@@ -722,18 +731,18 @@ def multi_leg(weight: float, points, hook, leg_wll: float | None = None, mode: s
             parts.append(_result("C3", "Sling assembly rating", "marked rating = factor × leg WLL",
                                  dict(weight=weight, leg_wll=leg_wll, angle=top), value=weight, floor=RED,
                                  amber_at=limits.rigging,
-                                 what=f"A leg is {top:.1f}° from vertical: above {MAX_LEG_ANGLE:g}° not rated"))
+                                 what=f"A leg is {ut.deg(top, 1)} from vertical: above {ut.angle(MAX_LEG_ANGLE)} not rated"))
         else:
             rating = factor * leg_wll
             parts.append(_result("C3", "Sling assembly rating", f"marked rating = {factor:g} × leg WLL",
                                  dict(weight=weight, leg_wll=leg_wll, angle=top), value=weight, limit=rating,
                                  use=weight / rating, amber_at=limits.rigging,
                                  what=f"Load {_t(weight)} on a {n}-leg assembly rated {_t(rating)} "
-                                      f"({factor:g} × {_t(leg_wll)}, legs up to {top:.1f}°)"))
+                                      f"({factor:g} × {_t(leg_wll)}, legs up to {ut.deg(top, 1)})"))
     if top > MAX_LEG_ANGLE + EPS:
         floor = RED
-        notes.append(f"A leg is {top:.1f}° from vertical: above {MAX_LEG_ANGLE:g}° it is not rated.")
-    what = f"{n} legs, {mode}: largest leg force {_ft(max(force))}, legs up to {top:.1f}° from vertical"
+        notes.append(f"A leg is {ut.deg(top, 1)} from vertical: above {ut.angle(MAX_LEG_ANGLE)} it is not rated.")
+    what = f"{n} legs, {mode}: largest leg force {_ft(max(force))}, legs up to {ut.deg(top, 1)} from vertical"
     if not parts:
         what += ": no WLL entered"
     return _result("C3", f"Sling legs, {n}-leg", formula, inputs, value=max(force), parts=parts, floor=floor,
@@ -833,7 +842,7 @@ def outriggers(items, a: float, b: float, mat=None, allowable: float | None = No
     formula = "R = P/4·(1 ± x̄/a ± ȳ/b); pressure = R·g / mat area"
     if re.reactions is None:
         return _result("C5", "Outriggers and mats", formula, inputs, details=details, floor=RED,
-                       what=f"The load's resultant ({re.x:.2f}, {re.y:.2f}) m lies outside the outrigger base")
+                       what=f"The load's resultant {_xy(re.x, re.y)} lies outside the outrigger base")
     notes = []
     floor = OK
     if re.lifted is not None:
@@ -854,7 +863,7 @@ def outriggers(items, a: float, b: float, mat=None, allowable: float | None = No
     details["pressure"] = pressure
     return _result("C5", "Outriggers and mats", formula, inputs, value=pressure, limit=allowable,
                    use=pressure / allowable, amber_at=limits.ground, floor=floor, details=details, notes=notes,
-                   what=f"{text} on a {mat[0]:g} × {mat[1]:g} m mat: {_pa(pressure)} against {_pa(allowable)} entered")
+                   what=f"{text} on a {ut.number(mat[0], 'distance')} × {ut.dist(mat[1])} mat: {_pa(pressure)} against {_pa(allowable)} entered")
 
 
 def outriggers_sweep(carrier, upper, load_mass: float, load_radius: float, a: float, b: float, mat=None,
@@ -876,8 +885,8 @@ def outriggers_sweep(carrier, upper, load_mass: float, load_radius: float, a: fl
             k = (_RANK[r.status], r.details.get("r_max") or (float("inf") if r.status == RED else 0.0))
             if key is None or k > key:
                 best, key = r, k
-    best.notes.append(f"Worst of every slew angle (step {step:g}°), with and without the load: slew "
-                      f"{best.details['slew']:g}°, {'loaded' if best.details['loaded'] else 'unloaded'}.")
+    best.notes.append(f"Worst of every slew angle (step {ut.angle(step)}), with and without the load: slew "
+                      f"{ut.angle(best.details['slew'])}, {'loaded' if best.details['loaded'] else 'unloaded'}.")
     return best
 
 
@@ -896,7 +905,7 @@ def tracks(mass: float, x: float, y: float, gauge: float, length: float, width: 
     formula = "share by lever across the gauge; e ≤ L/6: p = R/(bL)·(1 ± 6e/L); else p_max = 2R/(3b(L/2 − e))"
     if abs(y) > gauge / 2 * (1 + EPS) or e >= length / 2 * (1 - EPS):
         return _result("C6", "Crawler tracks", formula, inputs, floor=RED,
-                       what=f"The resultant ({x:.2f}, {y:.2f}) m lies outside the tracks")
+                       what=f"The resultant {_xy(x, y)} lies outside the tracks")
     shares = [w * (gauge / 2 + y) / gauge, w * (gauge / 2 - y) / gauge]
     pmax, pmin, contact = [], [], []
     for r in shares:
@@ -912,7 +921,7 @@ def tracks(mass: float, x: float, y: float, gauge: float, length: float, width: 
     top = max(pmax)
     details = dict(share=shares, p_max=pmax, p_min=pmin, contact=contact,
                    shape="trapezoid" if e <= length / 6 + EPS else "triangle")
-    what = f"Largest track pressure {_pa(top)} ({details['shape']}, e = {e:.2f} m)"
+    what = f"Largest track pressure {_pa(top)} ({details['shape']}, e = {ut.dist(e, 2)})"
     if allowable is None:
         return _result("C6", "Crawler tracks", formula, inputs, value=top, details=details,
                        notes=["Allowable ground pressure not entered: the ground pressure is not checked."],
@@ -944,12 +953,12 @@ def forklift(load: float, rated: float, centre: float, actual_centre: float, axl
         c, h, cap = min(rows, key=lambda r: (r[0], r[1]))
         details.update(capacity=cap, table_row=(c, h, cap))
         formula = "the truck's table: next larger load centre and lift height"
-        what = f"{_t(load)} at {actual_centre * 1000:.0f} mm: table {_t(cap)} (row {c * 1000:.0f} mm, {h:g} m)"
+        what = f"{_t(load)} at {ut.mm(actual_centre, 0)}: table {_t(cap)} (row {ut.mm(c, 0)}, {ut.dist(h)})"
     else:
         cap = min(rated, rated * centre / actual_centre)
         details["capacity"] = cap
         formula = "fork rule: rated × c / c2"
-        what = f"{_t(load)} at {actual_centre * 1000:.0f} mm: fork rule {_t(cap)}"
+        what = f"{_t(load)} at {ut.mm(actual_centre, 0)}: fork rule {_t(cap)}"
     return _result("C7", "Forklift capacity", formula, inputs, value=load, limit=cap, use=load / cap,
                    amber_at=limits.crane, details=details, notes=notes, what=what)
 
@@ -1048,7 +1057,7 @@ def upending(items, hook_s: float, angle: float, rope=(0.0, 1.0), off_hinge: boo
     if f < -EPS * max(1.0, total):
         raise ValueError("The rope would have to push: check its direction.")
     details = dict(hook=f, hinge=math.hypot(*hinge), hinge_vector=hinge, total=total)
-    what = f"Hook {_ft(f)}, hinge {_ft(details['hinge'])} at {angle:g}°"
+    what = f"Hook {_ft(f)}, hinge {_ft(details['hinge'])} at {ut.angle(angle)}"
     if capacity is None:
         return _result("C9", "Upending", formula, inputs, value=f, details=details, notes=notes, what=what)
     return _result("C9", "Upending", formula, inputs, value=f, limit=capacity, use=f / (capacity * G),
