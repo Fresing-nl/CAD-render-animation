@@ -5,7 +5,7 @@ encodes it with ffmpeg (H.264, yuv420p). Every frame carries its number twice: a
 strip of black / white blocks along the bottom edge, so a render of the screen can be read back to the video frame it
 shows (`read_code`).
 
-    ~/venv/bin/python tasks/0579/make_test_video.py <out dir> [--fps 25] [--seconds 12] [--size 1280x720] [--name hmi]
+    ~/venv/bin/python tools/make_test_video.py <out dir> [--fps 25] [--seconds 12] [--size 1280x720] [--name hmi]
 
 Writes <name>_<w>p<fps>.mp4 and, with --frames, the PNG sequence too.
 """

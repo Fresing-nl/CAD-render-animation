@@ -4466,6 +4466,22 @@
    "code": "ec0dd39103501b35"
   },
   {
+   "id": "scene.screens",
+   "title": "Screens: a video plays on the control panel's screen face",
+   "since": "0.2.515",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm face) playing the shipped test video, a made-up machine display with its frame number as 12 black and white blocks along the bottom edge. Ten frames of the animation are rendered small (processor) and the frame number read back from each picture must be the video frame the screen's own keys give (on Windows this proves the shipped H.264 video decodes); the cost of reading one video frame is measured. Judge the last picture: a bright display with two round gauges and a trend line, not black or pink",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screens_line",
+   "code": "a6ca13b3dde52acf"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -5865,6 +5881,7 @@
   "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
+  "screens_line",
   "settings_colours",
   "settings_kept",
   "settings_keys",
@@ -6191,7 +6208,8 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
-   "app.switch"
+   "app.switch",
+   "scene.screens"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6629,7 +6647,8 @@
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
-    "app.switch"
+    "app.switch",
+    "scene.screens"
    ],
    "heavy": [
     "heavy.scene",
@@ -6782,6 +6801,7 @@
     "tour.overhead_crane",
     "tour.maker_doors",
     "tour.operator",
+    "tour.screen",
     "tour.gcode",
     "tour.accel",
     "tour.tools",
@@ -7136,7 +7156,8 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
-   "app.switch"
+   "app.switch",
+   "scene.screens"
   ]
  }
 }

@@ -697,3 +697,28 @@ def standby_art(glyphs=None, size: tuple[int, int] = STANDBY_SIZE):
     col = field + (np.asarray(STANDBY_INK, dtype=np.float32) - field) * ink
     return col.astype(np.float32)
 
+
+
+# ---- the test video's frame code (task 0579b4) ------------------------------------------------------------------
+# tools/make_test_video.py draws the frame number into a strip of 12 black / white blocks along the bottom edge, so a
+# picture of a screen can be read back to the video frame it shows (tour stop "screen", PC-check line scene.screens).
+CODE_BITS = 12
+TEST_VIDEO = "hmi_720p25.mp4"          # in the package's data/ folder: 300 frames, 25 fps, 1280 x 720
+
+
+def frame_code(rgb) -> int:
+    """The frame number read from a picture of the whole screen (H x W x 3, 0..1 or 0..255, top row first)."""
+    import numpy as _np
+    h, w = rgb.shape[:2]
+    a = _np.asarray(rgb, dtype=float)
+    if a.max() > 1.5:
+        a = a / 255.0
+    bw = w // (CODE_BITS + 4)
+    y0 = h - max(8, h // 30)
+    n = 0
+    for i in range(CODE_BITS):
+        x0, x1 = (i + 2) * bw, (i + 3) * bw - 2
+        v = a[y0 + 1:h - 3, x0 + 1:x1 - 1].mean()
+        if v > 0.5:
+            n |= 1 << i
+    return n

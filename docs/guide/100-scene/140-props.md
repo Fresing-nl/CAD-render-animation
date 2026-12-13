@@ -49,6 +49,15 @@ The list shows every screen of the project; click one to open its settings below
 (the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
 video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
 
+<img class="shot" src="img/screens.jpg" alt="The test mill's control panel with a screen playing a machine display">
+
+<a id="screens-window"></a>
+**The Screens window.** **Fresing menu > Screens…** opens a window with every screen of the project, grouped by the
+part it sits on. Click a screen: its picture shows what the screen shows at the frame you are on – the video's frame,
+the standby picture, your still or dark glass – and its settings (video, glass, brightness, what it plays at the start)
+are beside it. **View** puts the 3D view straight in front of that screen, so you can judge it where it sits. Nothing
+you click in the window selects a part or moves the camera, except View.
+
 After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
 update's report: press **Place again** and click a flat face of its part.
 

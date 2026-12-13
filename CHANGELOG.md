@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.516 – 13 Dec 2026 – The user guide's source in one file per chapter (task 0537b)
+
+- Nothing changes in the app or the guide you open from **Help > Fresing Render user guide** – it is the same page.
+  Behind it, the guide is now written in one file per chapter (4 Motion and 5 Scene & Render one per section), so work
+  on different chapters no longer collides.
+
+## 0.2.515 – 13 Dec 2026 – Screens: a video playing on your machine's display (task 0579b)
+
+- **Screens.** In 5 Scene & Render > Screens press **Add screen…**, click a flat face of a part (an HMI panel, a
+  control desk, a monitor) and a screen plays your video there – in the view and in renders. The screen is as large as
+  fits the face, clear of holes. A video up to 100 MB is kept inside the project; a bigger one stays in a folder beside
+  it, and **Make a lighter copy** makes a smaller one.
+- **Screens window.** Fresing menu > **Screens…** lists every screen: click one to see what it shows at the frame you
+  are on, set its glass, brightness and what it plays at the start, and press **View** to look straight at it.
+- A screen follows its part in a model update, and the 3D web model shows a still of what it plays.
+
 ## 0.2.514 – 13 Dec 2026 – Workshop walls that look real (task 0621b)
 
 - The workshop maker's walls have their real looks: **sandwich panels, trapezoid and corrugated sheet, brick,

@@ -12,6 +12,7 @@
  ["change colour of a part", ["looks", "material-picker", "faces"]],
  ["logo", ["decals", "brand-kit"]],
  ["video on a screen", ["screens"]],
+ ["screens window", ["screens-window", "screens"]],
  ["hide parts", ["structure", "visibility"]],
  ["where are my renders", ["renders-folder"]],
  ["render in the background", ["queue"]],

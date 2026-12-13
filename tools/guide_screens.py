@@ -24,6 +24,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       BLENDER_USER_RESOURCES=<user> GUIDE_SHOTS=decals blender -b --app-template fresing_render \\
           --python tools/guide_screens.py
 
+  screens  the test mill's control panel with a screen playing the test video (screens.jpg, task 0579b4; as "decals");
+      the panel is "panel_5_screens" in the "panels" run.
+
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
@@ -728,6 +731,7 @@ if MODE == "panels":
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
+        ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
         ("panel_5_weather", [("FRESING_PT_weather", False, True)]),       # task 0109, Grey North Sea on the quay
         ("panel_5_output", [("FRESING_PT_output", False, True)]),
@@ -902,6 +906,20 @@ if MODE == "panels":
                 sc.fresing.camera_blur = "STRONG"
                 trolley = ob("TROLLEY")
                 cams.set_focus(cam, sc, trolley, trolley.matrix_world.translation)
+            elif name == "panel_5_screens":             # a screen on the crane's base top, playing the test video
+                S = mod("blender.screens")
+                base = ob("BASE")
+                sc.frame_start, sc.frame_end = 1, 100
+                body = mod("blender.welds")
+                bb = [base.matrix_world @ Vector(v) for v in base.bound_box]
+                zt = max(v.z for v in bb)
+                cx = sum(v.x for v in bb) / 8.0
+                cy = sum(v.y for v in bb) / 8.0
+                face = body.face_at(base, (cx, cy, zt), (0, 0, 1))
+                inv = base.matrix_world.inverted()
+                it = S.add(base, face, tuple(inv @ Vector((cx, cy, zt))), (0, 0, 1), video=S.test_video())
+                it.name = "Control panel"
+                mod("blender.ops_screens").set_picked(it.key)
             elif name == "panel_5_props":               # two props; the person selected: its settings (task 0155)
                 sur = mod("blender.surroundings")
                 if not sur.props(sc):
@@ -2451,6 +2469,36 @@ def render_operator():
         log("saved", name, f"{os.path.getsize(path) // 1024} KB")
 
 
+def render_screen():
+    """Task 0579b4: the test mill's control panel with a screen playing the test video, at frame 40 (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_mill_cabinet.step"),
+                                       quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    mod("blender.screens").set_up_test_model(sc)
+    sc.frame_start, sc.frame_end = 1, 100
+    cams = mod("blender.cameras")
+    pts = [(1.52 + dx, -0.598 + dy, 1.565 + dz) for dx in (-0.3, 0.3) for dy in (-0.05, 0.3) for dz in (-0.3, 0.2)]
+    import numpy as np
+    sc.camera = cams.add_camera(sc, "FRONT", 50.0, name="Screen", points=np.array(pts))
+    s.background = "SKY"
+    s.floor = "VISIBLE"
+    s.floor_use_own_color = True
+    s.floor_color = (0.42, 0.42, 0.4)
+    sc.frame_set(40)
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    sc.render.resolution_percentage = 100
+    t0 = time.time()
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    log("render", s.last_render, f"{time.time() - t0:.0f} s")
+    path = os.path.join(OUT, "screens.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", path], check=True)
+    log("saved", "screens", f"{os.path.getsize(path) // 1024} KB")
+
+
 def render_people():
     """Task 0157: the example "two people meet" beside the crane, built, rendered at the handshake (processor)."""
     import addon_utils
@@ -2875,6 +2923,12 @@ elif MODE == "tracks":
 elif MODE in ("spools", "spools_full"):
     try:
         render_spools(full=MODE == "spools_full")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "screens":
+    try:
+        render_screen()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)

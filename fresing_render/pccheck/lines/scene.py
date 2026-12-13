@@ -1977,3 +1977,66 @@ def maker_terrain(ctx):
     ctx.picture(pic_path, "maker_terrain", "The ground round the test crane (processor, draft)", model_check=False)
     return (f"{note}; a raise touch {per:.1f} ms with its tiles (paint {pper:.1f} ms); project {size:.1f} MB; "
             f"render {info['seconds']} s")
+
+
+@line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.515",
+      what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
+           "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "
+           "white blocks along the bottom edge. Ten frames of the animation are rendered small (processor) and the "
+           "frame number read back from each picture must be the video frame the screen's own keys give (on Windows "
+           "this proves the shipped H.264 video decodes); the cost of reading one video frame is measured. Judge the "
+           "last picture: a bright display with two round gauges and a trend line, not black or pink",
+      order=2590)
+def screens_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import screens
+    from ...core import screens as core
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    it = screens.set_up_test_model(scene)
+    path = screens.video_path(it)
+    _check(bool(path) and os.path.isfile(path), "the screen's video was not written out")
+    t0 = _time.perf_counter()
+    px = screens.frame_pixels(path, 25)
+    ctx.metric("screens.decode_frame", (_time.perf_counter() - t0) * 1000.0, "ms")
+    _check(core.frame_code(px[:, :, :3]) == 25, "the video's frame 25 does not carry its own number")
+    scene.frame_start, scene.frame_end = 1, 100
+    cam = bpy.data.objects.new("PC check screen", bpy.data.cameras.new("PC check screen"))
+    scene.collection.objects.link(cam)
+    cam.data.type, cam.data.ortho_scale = "ORTHO", 0.31
+    cam.location = (1.52, -1.2, 1.565)             # in front of the panel, looking along +y with z up
+    cam.rotation_euler = (np.pi / 2, 0.0, 0.0)
+    scene.camera = cam
+    r = scene.render
+    r.engine = "CYCLES"
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 1, False, "CPU"
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 320, 180, 100
+    scene.view_settings.view_transform = "Standard"
+    if scene.world is None:
+        scene.world = bpy.data.worlds.new("PC check world")
+    scene.world.color = (0, 0, 0)
+    seen, cost = [], []
+    last = ""
+    for k in range(10):
+        frame = 1 + 10 * k
+        scene.frame_set(frame)
+        last = os.path.join(ctx.work, f"screens_{frame}.png")
+        r.filepath = last
+        t0 = _time.perf_counter()
+        bpy.ops.render.render(write_still=True)
+        cost.append(_time.perf_counter() - t0)
+        img = bpy.data.images.load(last, check_existing=False)
+        w, h = img.size
+        a = np.empty(w * h * 4, np.float32)
+        img.pixels.foreach_get(a)
+        bpy.data.images.remove(img)
+        seen.append((frame, core.frame_code(a.reshape(h, w, 4)[::-1, :, :3]), screens.shows(scene, it, frame).video_frame))
+    bad = [(f, got, want) for f, got, want in seen if got != want]
+    _check(not bad, "frame / read back from the render / the screen's own key: " + ", ".join(map(str, bad)))
+    _check(len({got for _f, got, _w in seen}) == 10, "the video did not move between the ten frames")
+    ctx.metric("screens.render", float(np.mean(cost)), "s")
+    ctx.picture(last, "screens", "The control panel's screen at frame 91 (processor, 320 px)", model_check=False)
+    return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
