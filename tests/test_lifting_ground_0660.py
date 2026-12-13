@@ -98,7 +98,9 @@ def test_thinning_is_quick():
     LPL.outline(p)
     t2 = time.perf_counter()
     print(f"\n30,000 points: {1000 * (t1 - t0):.0f} ms the old way, {1000 * (t2 - t1):.1f} ms thinned")
-    assert t2 - t1 < (t1 - t0) / 5
+    # task 0537b: task 0661 made LD.outline itself ~20 x quicker (one pass per direction), so the thinned call is now
+    # ~3 x quicker than it, not 5 x (40 vs 13 ms on a 4-core web machine; red on every run of main's code since both merged)
+    assert t2 - t1 < (t1 - t0) / 2
 
 
 # ---------------------------------------------------------------------------------------------------------------------
