@@ -22,12 +22,12 @@ fn(id="paths.draw_cable", order=1060, short="Draw a cable", title="Draw a cable 
    manual_estimate=("use", 1800, "draw the cable's path round every sheave and keep it tight through the motion"))
 fn(id="paths.lay_line", order=1070, short="Lay line", title="A lay line with one cable: carousel, loading arm, tensioners, chute, sea",
    family="offshore", panel="FRESING_PT_cables", button="fresing.cable_draw", guide="lay-line",
-   pccheck=("cables.lay_line",), since="0.2.403",
+   tour=("lay_line",), pccheck=("cables.lay_line", "app.lesson_lay"), lesson="lay:3", since="0.2.403",
    manual_estimate=("use", 3600, "draw the cable from the carousel over every tensioner and the chute into the sea, "
                                  "and keep the carousel, the arm and the cable in step through the lay"))
 fn(id="paths.grip", order=1075, short="Tensioner grip", title="A tensioner that grips the cable: pads closed on its Ø, tension steps",
    family="offshore", panel="FRESING_PT_cables", prop="grips", text="Grips the cable", guide="grip",
-   pccheck=("cables.grip",), since="0.2.477",
+   tour=("lay_line",), pccheck=("cables.grip",), lesson="lay:5", since="0.2.477",
    manual_estimate=("use", 1800, "close each tensioner's pads on the cable, keep the cable straight between them "
                                  "through the lay and work out the tension each tensioner holds"))
 
@@ -38,7 +38,7 @@ fn(id="offshore.served_cable", order=1090, title="Served cable look: yarn and ma
    panel="FRESING_PT_cables", prop="look", guide="served-cable", tour=("served",),
    pccheck=("looks.served_cable",), since="0.2.116")
 fn(id="offshore.sea_cable", order=1100, short="Cable to sea", title="Cable into the sea", family="offshore", panel="FRESING_PT_cables",
-   fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable",),
+   fold="fr_cables_sea", button="fresing.cable_sea_add", guide="into-the-sea", tour=("sea_cable", "lay_touchdown"),
    pccheck=("motion.sea_cable",), lesson="ws_offshore:2", since="0.2.91", changed="0.2.157")
 fn(id="offshore.sea_bends", order=1110, title="Sea cable in offshore units: metres, the sea state's Hs and Tp, bend radii and the MBR",
    family="offshore", panel="FRESING_PT_cables", fold="fr_cables_sea", prop="mbr", text="Min. bend",

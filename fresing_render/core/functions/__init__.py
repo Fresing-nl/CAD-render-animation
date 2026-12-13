@@ -126,6 +126,7 @@ READING = {
     "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
+    "learn-lay",          # task 0535: the Lay vessel sample's lesson (reading; its functions have their own sections)
 }
 
 

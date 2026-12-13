@@ -1794,6 +1794,50 @@ def app_lessons(ctx):
             f"{time.time() - t1:.1f} s; a boom joint pointing down refused and flipped; nothing left running")
 
 
+@line("app.lesson_lay", "Lesson Lay vessel: a cable from the carousel into the sea, step by step by its own buttons",
+      "0.2.536",
+      what="The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 9 steps "
+           "not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over "
+           "the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at "
+           "12 m/min, Build & play (timed), the camera in the cut-away sees the touch-down, a Draft picture in the "
+           "queue (task 0535)", order=2215)
+def app_lesson_lay(ctx):
+    import time
+
+    from ...blender import highlight, lesson
+    from ...blender.lessons import lay as L
+    les = lesson.LESSONS.get("lay")
+    _check(les is not None and len(les.steps) == 9, "the lay lesson is missing or not 9 steps")
+    t0 = time.time()
+    scene = ctx.fresh(os.path.join(DATA, "test_lay_lesson.step"))
+    build_s = 0.0
+    lesson.start(scene, "lay", "BUILD")
+    try:
+        k = 1
+        while lesson.step() is not None:
+            st = lesson.step()
+            _check(not lesson.is_done(scene, st), f"step {k + 1} '{st.title}' counts as done before it was done")
+            t = time.time()
+            _check(lesson.do_step(scene), f"Do it for me failed at step {k + 1} '{st.title}': {lesson.state()['failed']}")
+            if st.function == "animation.build":
+                build_s = time.time() - t
+            lesson.tick(scene, now=time.time() + lesson.DONE_PAUSE + 0.1)
+            k += 1
+            _check(lesson.state()["step"] == k or lesson.step() is None, f"the lesson did not go on after step {k}")
+        s = scene.fresing
+        _check(len(L.grips(scene)) == 2, f"the grips are {L.grips(scene)} (two tensioners)")
+        _check(s.anim_baked == L.ANIM and len(s.queue) == 1, "the lay is not built, or no Draft picture is queued")
+        _check(L.sees(scene, scene.camera, L.touchdown(scene)), "the camera does not see the touch-down")
+    finally:
+        lesson.stop(forget=True)
+    _check(lesson.handlers_left() == [] and highlight.handlers_left() == [],
+           f"left running after Stop: {lesson.handlers_left() + highlight.handlers_left()}")
+    ctx.metric("lay lesson, every step", time.time() - t0, "s")
+    ctx.metric("Build & play of the 10 s lay", build_s, "s")
+    return (f"9 steps done for you in {time.time() - t0:.1f} s, Build {build_s:.1f} s; two grips, the touch-down in "
+            "the camera's picture, a Draft picture queued")
+
+
 @line("assets.small", "Fresing assets pack: the small looks and the Fresing projects in the Learn window", "0.2.293",
       what="The test pack's tool marks, marine growth, weld, chip and sticker looks are used when the project takes the "
            "pack's looks and the code looks are built when it does not (same nodes as before); the Learn window lists "

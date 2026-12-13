@@ -37,7 +37,7 @@ fn(id="animation.bars", order=2190, short="Step bars", title="Steps on the time 
    panel="FRESING_PT_animation", prop="anim_bars", guide="steps-on-the-time-line", tour=("step_bars",),
    pccheck=("anim.bars",), since="0.2.401")     # task 0480d (study 0480 picks D + E)
 fn(id="animation.motor", order=2200, task_ws=('animator', 'builder', 'video'), title="Run motor step", family="animation", panel="FRESING_PT_animation",
-   button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), since="0.2.18")
+   button="fresing.block_add", guide="run-motor", pccheck=("couplings.motor",), lesson="lay:6", since="0.2.18")
 fn(id="animation.camera_path", order=2210, task_ws=('animator', 'video'), short="Camera path", title="Camera rides along, flies a path, watches a part", family="animation",
    panel="FRESING_PT_animation", button="fresing.path_add_view", guide="camera-path", tour=("camera", "basics_flight"),
    pccheck=("camera.path",), lesson="basics_animate:4", since="0.2.62")

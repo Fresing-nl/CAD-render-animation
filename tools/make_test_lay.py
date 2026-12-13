@@ -2,6 +2,9 @@
 
     python tools/make_test_lay.py out.step     TEST.LAY   (tests/data/test_lay.step, a copy in fresing_render/data/)
     python tools/make_test_lay.py numbers      prints NUMBERS
+    python tools/make_test_lay.py --lesson out.step   the same line without the quadrant and its pedestal (task 0535:
+                                               tests/data/test_lay_lesson.step, a copy in fresing_render/data/ – the
+                                               learning set "Lay vessel" lays only, so the user imports only what he uses)
 
 A workboat's working deck set up to lay a power cable over its stern: a carousel with a loading arm, two tensioners one
 behind the other, two deck rollers, a stern chute, and a quadrant beside the chute for the cable's second end (task
@@ -255,7 +258,8 @@ def tensioner():
 
 # ---------------------------------------------------------------------------------------------------------------------
 
-def model():
+def model(lesson: bool = False):
+    """The line; ``lesson`` (task 0535): without QUADRANT.ASM and QUADRANT PEDESTAL (the lay only)."""
     import make_test_sea as TS
     root = G.Asm(ROOT)
     root.add(G.Part("HULL", TS.deck_shape(22000.0, (4000.0, 9000.0, 14000.0, 19000.0), half=5000.0), GREY))
@@ -287,6 +291,8 @@ def model():
         root.add(st, G.T(x, 0.0, 0.0))
     root.add(G.Part("STERN CHUTE", chute(), STEEL))
     root.add(G.Part("CHUTE STAND", chute_stand(), GREY))
+    if lesson:
+        return root
     q = G.Asm("QUADRANT.ASM")
     q.add(G.Part("QUADRANT", quadrant(), BLUE))
     q.add(G.Part("QUADRANT PIN", G.cyl(80.0, 400.0, (0.0, -200.0, 0.0), (0.0, 1.0, 0.0)), STEEL))
@@ -300,7 +306,10 @@ def main(argv):
         print(json.dumps(NUMBERS, indent=1))
         return 0
     import make_test_tracks as TT
-    root = model()
+    lesson = argv[0] == "--lesson"
+    if lesson:
+        argv = argv[1:]
+    root = model(lesson=lesson)
     TT.write_step(root, argv[0])
     print(argv[0], G.count_parts(root), "parts", round(os.path.getsize(argv[0]) / 1e6, 2), "MB")
     return 0
