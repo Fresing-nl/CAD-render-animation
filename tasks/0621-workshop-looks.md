@@ -558,7 +558,7 @@ convincing, its unworn part a little too even.
 
 ## 0621f – Workshop looks P5: the rows in the Workshop tab, the owner's OK, PC check, tour, guide
 
-**Who:** worker · **Status:** waits – after 0620e and 0621b–e · **Branch:** `task/0621f-looks-tab`
+**Who:** worker · **Status:** running (13 Dec) · **Branch:** `task/0621f-looks-tab`
 **Model:** Opus · effort Medium · **Area:** new `blender/ui_maker_looks.py`; the calls in 0620's tab (one line per
 place); the function entries, the workshop's tour set, the PC-check line (Wave 0 files – above),
 `docs/USER-GUIDE.md` + `docs/img/`, `docs/SEARCH-WORDS.md`, `tests/data/compat/fields.json`.
