@@ -1,6 +1,6 @@
 # 0535 – Lesson "Lay vessel": a cable from a small carousel over the stern into the sea (the lay only)
 
-**Who:** worker · **Status:** running (13 Dec) · **Branch:** `ccr-29720fd3-al3cuh`
+**Who:** worker · **Status:** done – 0.2.523 (13 Dec) · **Branch:** `ccr-29720fd3-al3cuh`
 **Started by:** lead, 13 Dec 2026 (user tests C7; study 0532 pick 7 "workboat" + notes n6, n8) · **Model:** Opus · effort
 Medium
 **Area:** new `blender/lessons/lay.py` (the lesson), new `blender/tour_sets/lay.py` (its learning set, `order=` a free
@@ -108,7 +108,7 @@ that has merged frees its files; whoever merges second merges `main` first):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 13 Dec 2026 – branch `ccr-29720fd3-al3cuh`, version VERSION_TBD.
+**Chat / date:** Claude Code on the web, 13 Dec 2026 – branch `ccr-29720fd3-al3cuh`, version 0.2.523.
 
 **What changed:**
 - **Model (step 1):** `tools/make_test_lay.py --lesson` writes `test_lay_lesson.step` (250 parts, 0.8 MB, in `tests/data/`
@@ -130,9 +130,10 @@ that has merged frees its files; whoever merges second merges `main` first):**
 - PC-check line **`app.lesson_lay`** (Build it yourself from the import, every step's button, Build timed, grips, queue,
   camera sees the touch-down).
 - Guide: 030-learn.md "Sample projects" – the Lay vessel paragraph (anchor `learn-lay`) + one 2560 × 1440 picture
-  (`docs/img/lesson_lay.jpg`, the touch-down camera, Cycles); the camera tip after Open. Search words "cable lay",
-  "lay vessel", "carousel lesson", "tensioner lesson", "touch-down camera" → `#learn-lay`; question "lesson to lay a cable
-  from a carousel" in `guide_questions.json` (top 3).
+  (`docs/img/lesson_lay.jpg`, the touch-down camera, Cycles); the camera tip after Open. No row in `docs/SEARCH-WORDS.md` (its 80-row limit is reached; "tensioner" → `#grip` and "lesson" → `#learn`
+  were there); the question "lesson to lay a cable from a carousel" in `guide_questions.json` finds `#learn-lay` in the
+  top 3 by its own text. Dumps `functions_dump.json`, `pccheck_dump_0585d1.json`, `tour_dump_0585d3.json` written again
+  (`--write`); the tour's stop cap in `tests/test_tour.py` 200 → 260.
 - Tests: `tests/test_lesson_lay.py` (model, steps done another way, after Build, grips / carousel / camera, Save → Open →
   Build again), `tests/test_lessons.py` (View = Show me = Build it yourself for "lay"), real-app `tools/ui_test_lesson_lay.py`
   (META `lessonlay`, 33 checks: from an empty app, every step by its button, picture, queue, Save "Lay vessel é.blend",
@@ -149,7 +150,14 @@ that has merged frees its files; whoever merges second merges `main` first):**
   10 m), and 0532d's prep found none of the test cameras sees it through today's box. **For 0532d (n6):** fit the cut
   box round the touch-down automatically (0532d_prep's `core/sea_cut_fit.py`), so any camera – not only one placed
   inside the box as this lesson does – shows it; then this lesson's camera step can be a plain "Where I look now".
-- GitHub: RUNS_TBD.
+- GitHub: 5 full runs + 1 re-run of one job. Run 1 red (a stop title over 32 characters; the placeholder `since`
+  0.2.536 above the branch's version); run 2 red (the Learn window's sample order in `test_lessons_basics.py`, the three
+  frozen dumps – function list, PC check, tour – written again, the search words' 80-row limit: my row taken out, the
+  question still finds `#learn-lay` in the top 3; plus r48, the lifting drawing's drag count, a flake – green in run 1);
+  run 3 green after re-running one flaky job (r39 "project names": the browser closed again); after the claim and the
+  merge of `main` a full run (not a catch-up: the dumps were written again) red on the tour's 200-stop cap (202 with
+  `main`'s new stops – raised to 260) and the known flaky `test_drag_is_no_slower_with_the_plan`; run 5 green, `main`
+  fast-forwarded to it (reuse).
 
 **Owner's check** (on your PC, after the update):
 1. Fresing > **Learn…** → **Lay vessel** → **Build it yourself** (or **Show me**).
