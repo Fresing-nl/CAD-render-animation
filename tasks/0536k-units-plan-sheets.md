@@ -1,6 +1,6 @@
 # 0536k – Units 5b: plan sheets, drawings, DXF and PDF in the project's output units
 
-**Who:** worker · **Status:** running (13 Dec) · **Branch:** `claude/task-0536k-cad-render-8hp33y`
+**Who:** worker · **Status:** done 13 Dec – 0.2.517 · **Branch:** `claude/task-0536k-cad-render-8hp33y`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536's U5, split by the lead: the 3D page and video are **0536i**) ·
 **Model:** Opus · effort Medium
 **Area:** `blender/lifting_plan.py` (`units(scene)` → the output units; `fr_plan_length` becomes derived – 0536b's open
@@ -96,7 +96,7 @@ that has merged frees its files):**
   follows its outputs. `fr_plan_length` is now read only by `units_choice.py` (fields.json file list re-recorded).
 - **Metric is unchanged:** on the Metric standard, PDF texts compared with `main` (m and mm plans) are identical apart
   from the new legend line. DXF files of a metric project are identical byte for byte (plan and side views).
-- Guide: Lifting > Plan and drawings: the DXF's unit, and a "Units" bullet.
+- Guide (`docs/guide/130-lifting.md`, carried after 0537b): Plan and drawings – the DXF's unit, and a "Units" bullet.
 
 **Tested and measured** (4-core web machine, AT-40 + pump skid test lift):
 - New `tests/test_lifting_units_0536k.py` (10 tests: lengths per choice, legend, metric sheet the same plus the legend,
@@ -106,14 +106,21 @@ that has merged frees its files):**
   numbers; rigging words in lb). Afterwards "As my units": the metric PDF equals the one before, apart from the time.
 - `tests/test_units_choice.py`: an older project keeps mm / m until outputs are set; a new one follows its outputs.
 - Lifting, units, DXF, guide and compat tests: all green, apart from `test_lifting_ground_0660.py::test_thinning_is_quick`
-  (a timing assert), which fails on unchanged `main` on this machine too.
+  (a timing assert), which fails on unchanged `main` on this machine too – made robust in this task (see Runs).
 - Picture: one Imperial step page at 2560 px, `tasks/img/0536k_imperial_page.png`; 100 % crop of the title block and
   rigging, `tasks/img/0536k_imperial_crop.png`.
+
+**Runs:** 4 test runs. One lane run (the real-app ground drawing's "no pass while dragging" on a slow GitHub runner;
+0 passes locally; green after a re-run of that job). Two `[full run]`s: the first was red on `test_thinning_is_quick`
+(0660), which timed one cold call: it passed only when no earlier test in its worker had warmed the outline code, and
+my new test file did. Now best of three warm calls, thinned under 0.6 of the old way. The second was green after
+re-runs of two known flaky pieces (lessons real-app undo; `test_drag_is_no_slower_with_the_plan`, the same on `main`
+locally). Then the merge of `main` (0537b's guide split, carried with `tools/guide_carry.py`; the 0660 test settled
+by hand, so a full run) was green, and `main` was fast-forwarded to it.
 
 **Open points / follow-up tasks:**
 - A SAMPLE chart's **name** keeps the words its crane file gives it ("… boom 10.8 m …"): it is a name, not a measured
   number, so it is not converted.
-- `test_thinning_is_quick` (0660) is flaky on a busy 4-core machine (fails on `main` too).
 
 **Owner's check:**
 1. Open a lifting project (or **Help > Make test tour project** and the lifting set), then **Fresing > Units ▸** and set
