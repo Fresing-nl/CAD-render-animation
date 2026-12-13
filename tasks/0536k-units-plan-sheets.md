@@ -1,6 +1,6 @@
 # 0536k – Units 5b: plan sheets, drawings, DXF and PDF in the project's output units
 
-**Who:** worker · **Status:** waits – after 0536e and 0612 (both briefed 12 Dec) · **Branch:** `task/0536k-units-sheets`
+**Who:** worker · **Status:** running (13 Dec) · **Branch:** `claude/task-0536k-cad-render-8hp33y`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536's U5, split by the lead: the 3D page and video are **0536i**) ·
 **Model:** Opus · effort Medium
 **Area:** `blender/lifting_plan.py` (`units(scene)` → the output units; `fr_plan_length` becomes derived – 0536b's open
