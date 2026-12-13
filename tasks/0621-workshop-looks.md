@@ -164,7 +164,7 @@ in plain 5.6–7.6 s). Building the 43 parts' looks: 0.05 s.
 
 ## 0621b – Workshop looks P1: walls that look real
 
-**Who:** worker · **Status:** running (12 Dec) – waits for the version claim · **Branch:** `claude/task-0621b-workshop-looks-xicz5b` · **Model:** Opus · effort Medium
+**Who:** worker · **Status:** done (0.2.514) · **Branch:** `claude/task-0621b-workshop-looks-xicz5b` · **Model:** Opus · effort Medium
 **Area:** `blender/maker_looks_walls.py` only (+ `tests/test_maker_looks_walls.py`).
 **Running beside it:** 0621c (roofs), 0621d (openings), maybe 0621e (floors) – no shared file.
 
@@ -257,7 +257,14 @@ colour only. Render times of the pictures (2560 px, 64 samples, denoised): outsi
 - Old sandwich streaks still a little regular at a distance; corrugated galvanised fine; brick at 30 m holds.
 - Screw heads are colour dots only; they read at 1–3 m, not from the corner camera.
 
-**Runs:** see below (filled at the merge).
+**Runs:** 5 lane runs while building (all green). 1 `[full run]` (fb11188): one piece red in attempt 1
+(`test_lifting_path_app`'s drag-timing check, 0.473 vs 0.467 ms allowed, plus a crash with exit 139 in suite 40 with
+no test named), red again in attempt 2 (the same timing check), green in attempt 3 – the check gave 0.32 / 0.33 ms
+on my branch / on `main` locally, so not this change. 1 catch-up after the merge of main (c162cb0, mode full: main
+brought shared files): the same timing check and `test_lifting_ground_0660`'s thinning ratio red, the timing check
+again in attempt 2, green in attempt 3. Then a merge of main's task-list commit and the fast-forward (8d30c82b).
+**For the lead:** `test_drag_is_no_slower_with_the_plan` (5 % of a drag step) failed on 6 of 9 runners tonight –
+other tasks needed 2–4 attempts too; its limit is near what a GitHub runner measures.
 
 **Subagents:** none.
 
