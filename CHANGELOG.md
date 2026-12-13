@@ -5,6 +5,24 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.514 – 13 Dec 2026 – Workshop walls that look real (task 0621b)
+
+- The workshop maker's walls have their real looks: **sandwich panels, trapezoid and corrugated sheet, brick,
+  painted blocks, precast concrete panels, timber boards**, the white panel liner inside and the concrete plinth.
+- Not one even tone any more: each panel or sheet a shade of its own and now and then one from another batch; rows of
+  screw heads, a dent or two, rain streaks under the panel joints and a dirty band at the foot.
+- **New · Used · Old** each look different; brick keeps its courses from 30 m away, galvanised sheet its fine spangle
+  only up close; inside, the liner is a little darker and the wall's foot has a dark kerb.
+- The looks render at most 1.3 x the time of plain colours (measured on the web machine, processor only).
+
+## 0.2.513 – 13 Dec 2026 – Look: Dark, Fresing Light or Follow Windows (task 0549b)
+
+- **Fresing > Look** has three choices: **Dark** (as before, the standard), **Fresing Light** (light grey panels with
+  black text) and **Follow Windows** (light or dark as Windows' own apps; it looks again every 10 seconds while picked).
+- Your choice is kept for you over a restart and never saved in a project; Ctrl+Z does not change it.
+- Fresing Settings' tab **Colours** is now called **Look**, with the three choices on top and the app colour and
+  highlight colour under them as before.
+
 ## 0.2.512 – 13 Dec 2026 – Lead motions menu: shorter, with ◆ and stop chips (task 0572d)
 
 - The Lead motions menu on the top bar lists only the lead motions that have **Show in the menu** ticked (Edit lead

@@ -77,6 +77,8 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         _op(layout, "fresing.settings", text="Settings…", icon="PREFERENCES")     # task 0271: Fresing Settings
         from . import ui_units
         ui_units.draw_menu_line(layout)                                          # task 0536b: Units ▸
+        from . import modes as _look
+        _look.draw_menu_line(layout)                                             # task 0549b: Look ▸
         _op(layout, "fresing.keys", text="Keys…", icon="KEYINGSET")              # task 0295: Settings > Keys
         _op(layout, "fresing.first_setup", text="Set up again…", icon="TOOL_SETTINGS")  # task 0276
         _op(layout, "fresing.show_panel", text="Show the Fresing panel", icon="MENU_PANEL")

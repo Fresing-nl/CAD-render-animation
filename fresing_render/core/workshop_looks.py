@@ -147,6 +147,10 @@ assert set(SHEET_RECIPES) == set(W.SHEET_LOOKS)          # the core's list for t
 # a sheet look on a roof is drawn by the roofs' own recipe (moss at the eaves, streaks down the slope – and one owner
 # per family file: blender/maker_looks_roofs.py), its material apart from the same sheet on a wall
 ROOF_RECIPES = {"trapezoid": "roof_trapezoid", "corrugated": "roof_corrugated"}
+# the faces seen from inside (task 0621b): their material is apart from the same look outside – a brick wall with a
+# brick lining, the standard hall's concrete plinth outside and its dado inside – since the recipes draw them
+# differently (``blender/maker_looks.INSIDE``: no rain streaks, the liner's white darker, a kerb at the foot)
+INSIDE_KINDS = ("wall_in", "dado", "roof_in")
 DADO_FOR = {"liner": "concrete_plinth", "sandwich": "concrete_plinth"}   # else the lining's own look, a little darker
 
 
@@ -239,6 +243,8 @@ def resolve(kind: str, choice: str = "", eaves: float | None = None, roof: str =
     if kind == "roof_out" and lk.recipe in ROOF_RECIPES:      # the same sheet on a roof: the roofs' own recipe
         rid = ROOF_RECIPES[lk.recipe]
         return Resolved(kind, lk, colour, f"{_key(lk, colour)}/roof", note, rid)
+    if kind in INSIDE_KINDS:          # task 0621b: inside the look differs (no rain, a darker white, a kerb at the foot)
+        return Resolved(kind, lk, colour, f"{_key(lk, colour)}/in", note)
     return Resolved(kind, lk, colour, _key(lk, colour), note)
 
 
