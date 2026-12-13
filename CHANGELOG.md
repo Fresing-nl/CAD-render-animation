@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.519 – 13 Dec 2026 – A "How do I …" chapter in the guide (task 0537d)
+
+- The user guide has a new chapter at the start, **How do I …?**: 32 short answers in three groups – **Sales** (a picture
+  for a quote, a customer's colour and logo, a turntable, a 3D page, an e-mail clip), **Engineers** (joints, cylinders,
+  exploded views, clash check, lifting plan, model update, slice, measure) and **Animators** (first animation, product
+  video, labels, camera flight, fading a cover, the render queue overnight). Each has 3–6 steps and links into the
+  full sections. The guide's search finds each question.
+
 ## 0.2.518 – 13 Dec 2026 – Tooltips and guide follow your units (task 0536j)
 
 - The tooltips of the fields that show your units (joint limits, cylinder strokes, hoses, cables, drums, way covers,
