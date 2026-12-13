@@ -108,10 +108,60 @@ that has merged frees its files; whoever merges second merges `main` first):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 13 Dec 2026 – branch `ccr-29720fd3-al3cuh`, version VERSION_TBD.
 
 **What changed:**
+- **Model (step 1):** `tools/make_test_lay.py --lesson` writes `test_lay_lesson.step` (250 parts, 0.8 MB, in `tests/data/`
+  and `fresing_render/data/`, byte for byte the same): the test lay line WITHOUT its quadrant and pedestal (3 parts less,
+  root still `TEST.LAY`). Why this option: the owner imports exactly what the lesson works on – no hidden parts, no
+  import option to explain, the quadrant (0532g) cannot get in the way of the cable or the clash check; the maker and
+  its tests stay one file.
+- **Lesson `fresing_render/blender/lessons/lay.py`, 9 steps**, each a real button: Import · Add rotate joint (the
+  loading arm, Z up at the arm's pivot) · Draw the lay line (carousel → guide sheave → 4 cable rollers → both tensioners →
+  2 deck rollers → stern chute; power cable Ø 120 mm) · Sea end (sea on, 2 m water level, 20 m deep, 30 m layback) ·
+  Grip (both tensioners) · Cable motor (2 m in 10 s, "Lay") · Build & play · Camera (under water, inside the cut-away,
+  looking at the touch-down – "Touch-down", 14 mm) · Draft picture in the render queue. `done` checks hold however the
+  user did it (a user's own arm joint with −Z counts, a lying axis does not and says why; the import camera does not
+  count even with the cut-away on). The last step's NEXT line says MBR and tension come in a later update (0532d).
+- **Learning set "Lay vessel"** (`tour_sets/lay.py`, order 225; its build runs the lesson's View recipe): stops
+  `lay_line` (animation "Lay", the carousel turns, arm swings, tracks run) and `lay_touchdown` (shot from the camera).
+- Function list: `paths.lay_line` → `lesson="lay:3"`, `paths.grip` → `lay:5`, `animation.motor` → `lay:6`, tour /
+  PC-check links; `learn-lay` in `READING`.
+- PC-check line **`app.lesson_lay`** (Build it yourself from the import, every step's button, Build timed, grips, queue,
+  camera sees the touch-down).
+- Guide: 030-learn.md "Sample projects" – the Lay vessel paragraph (anchor `learn-lay`) + one 2560 × 1440 picture
+  (`docs/img/lesson_lay.jpg`, the touch-down camera, Cycles); the camera tip after Open. Search words "cable lay",
+  "lay vessel", "carousel lesson", "tensioner lesson", "touch-down camera" → `#learn-lay`; question "lesson to lay a cable
+  from a carousel" in `guide_questions.json` (top 3).
+- Tests: `tests/test_lesson_lay.py` (model, steps done another way, after Build, grips / carousel / camera, Save → Open →
+  Build again), `tests/test_lessons.py` (View = Show me = Build it yourself for "lay"), real-app `tools/ui_test_lesson_lay.py`
+  (META `lessonlay`, 33 checks: from an empty app, every step by its button, picture, queue, Save "Lay vessel é.blend",
+  Open, Build again, the camera still sees the touch-down at both ends of the lay).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, Intel Xeon 2.3 GHz, the lesson model):
+- Whole lesson (Build it yourself, PC-check line): 5.8 s; Build 0.53 s; tour set build 6.8 s; both stops' checks pass
+  ("2 grips, 2.00 m paid out, layback 30.00 m, top tension 6.12 kN, 0.23 mm off the stations"; "touch-down 26.1 m in front
+  of the camera").
+- Real app: 33 / 33 (47 s; Build 0.49 s, Build again after Open 0.50 s).
+- **Step 7 – the cut-away and the touch-down:** at today's settings the cut-away does NOT hide the touch-down for the
+  lesson's camera – the camera stands inside the cut box, under water, 16 m aft and 8 m beside the touch-down (checked by
+  renders and by `sees()` at the first and last frame). A camera outside the box under water sees only fog (clarity
+  10 m), and 0532d's prep found none of the test cameras sees it through today's box. **For 0532d (n6):** fit the cut
+  box round the touch-down automatically (0532d_prep's `core/sea_cut_fit.py`), so any camera – not only one placed
+  inside the box as this lesson does – shows it; then this lesson's camera step can be a plain "Where I look now".
+- GitHub: RUNS_TBD.
+
+**Owner's check** (on your PC, after the update):
+1. Fresing > **Learn…** → **Lay vessel** → **Build it yourself** (or **Show me**).
+2. Follow the 9 steps; each card says which button. You should see: the cable from the carousel over the stern chute
+   into the sea; both tensioners gripping; at **Build & play** the carousel turns, the arm swings and the tracks run.
+3. Step 8 makes the camera **Touch-down**: press Numpad 0 – the cable hangs to the seabed and lies along it towards you.
+4. Step 9 puts a Draft picture in the render queue: **Start queue**.
+5. Save, open the project again, **Build & play**: the view goes back to the import's camera (Build puts back the first
+   camera) – click **Touch-down** in 5 Scene & Render > Camera to look at the touch-down again.
 
 **Open points / follow-up tasks:**
+- 0532d (held): MBR / tension step for this lesson (added to its row), the fitted cut-away (above).
+- After reopen + Build the first-remembered camera comes back (as for every project); the guide says how to pick
+  Touch-down again.
+- Subagents: none (the task was small enough for one session).
