@@ -145,7 +145,12 @@ many one-line label changes; the independent check of typing is the real-app tes
   `test_offshore_units.py` rewritten for the real factors. Real app: **`tools/ui_test_units_fields.py` 12/12** (Imperial
   → Water depth (ft) clicked, typed 100 + Return → 30.48 m stored, Ctrl+Z → 20 m, Metric back); `ui_test_sea.py`
   passes again with the highlight fix.
-- Runs: RUNS_LINE
+- Runs: 3 full runs. 1st red (two panel tests looked for the old labels – fixed; the drag timing of
+  `test_lifting_path_app`, flaky); 2nd green after re-running one flaky piece (`test_lead_bars`: it holds a list item
+  while the list grows – red in 2 of 3 runs here, worth a fix in its lane); 3rd after the merge of `main` (code
+  conflicts settled by hand in five panel files, so full again): green after re-running a lost artifact upload,
+  `test_lead_bars` and 0660's new `test_thinning_is_quick` timing. Released as 0.2.511.
+- Not redone: the guide's panel pictures (labels now carry their unit).
 
 **Open points / follow-up tasks:**
 - The "speed" kind's Imperial unit is mph (wind / vehicles): a cable speed of 10 m/min shows as 0.373 mph. A sea / cable
