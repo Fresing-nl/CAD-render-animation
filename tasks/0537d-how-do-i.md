@@ -1,6 +1,6 @@
 # 0537d – A "How do I …" chapter at the top of the guide: Sales, Engineers, Animators
 
-**Who:** worker · **Status:** waits – after **0537b** (it writes into the split guide) · **Branch:** your own
+**Who:** worker · **Status:** running (0537b is merged, 0.2.516) · **Branch:** your own
 (`task/0537d-how-do-i` or the session's)
 **Started by:** lead, 7 Dec 2026 18:4x (the owner's pick 5 on the 0537 page, 18:37) · **Model:** Sonnet · effort Medium
 **Area:** one new chapter file at the start of `docs/guide/` (after "How the app is laid out", before "Start here"),
