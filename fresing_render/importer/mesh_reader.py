@@ -1305,6 +1305,7 @@ def _store_mesh(arrays: dict, mid: int, g: Geom, name: str) -> dict:
         tri = tri[fs.order]
         meta["axes"] = [[float(v) for v in ax] for ax in fs.axes]
         meta["axis_faces"] = [int(v) for v in fs.axis_faces]
+        meta["axis_radii"] = [round(float(v), 9) for v in fs.axis_radii]
         meta["faces"] = int(len(fs.starts) - 1)
         if len(fs.starts) >= 2:
             arrays[f"f{mid}"] = np.asarray(fs.starts, np.int32)

@@ -209,12 +209,13 @@ def current(scene, names=None) -> dict:
     return out
 
 
-def unit_text(scene, joint: str, v: float) -> str:
-    import math
+def unit_text(scene, joint: str, v: float, choice=None) -> str:
+    """A joint value in its unit (``choice``: the project's Units for outputs on the 3D page, task 0536i; else the
+    user's)."""
     j = joints.find(scene, joint)
     if j is not None and j.kind == "SLIDE":
-        return units.show(v, "size", mdec=0)
-    return units.show(v, "angle", mdec=0)
+        return units.show(v, "size", mdec=0, choice=choice)
+    return units.show(v, "angle", mdec=0, choice=choice)
 
 
 # ---------------------------------------------------------------------------

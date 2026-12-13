@@ -582,7 +582,7 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
             self.typed = self.typed[:-1]
             self._typed(context)
             return {"RUNNING_MODAL"}
-        if uni and uni in "0123456789.-":
+        if uni and uni in "0123456789.,-":               # task 0536d: 2,5 and 2.5 alike (units.read)
             self.typed += uni
             self._typed(context)
             return {"RUNNING_MODAL"}
@@ -610,13 +610,14 @@ class FRESING_OT_xv_drag(bpy.types.Operator):
         xviews._S["drag"] = None
 
     def _typed(self, context):
-        try:
-            mm = float(self.typed) if self.typed not in ("", "-", ".", "-.") else 0.0
-        except ValueError:
+        from . import units_fields as UF
+        mm = UF.typed_number(self.typed, "size", "mm")       # task 0536d: in the user's unit of sizes
+        if mm is None:
             return
         self._apply(context, self.from_off + self.way * (mm / 1000.0 / self._share()))     # mm as drawn (#7)
         try:
-            context.workspace.status_text_set(f"{self.typed} mm along its way · Return: keep · Esc: put back")
+            context.workspace.status_text_set(f"{self.typed} {UF.unit_word('size', 'mm')} along its way · Return: "
+                                              f"keep · Esc: put back")
         except (AttributeError, ReferenceError):
             pass
 

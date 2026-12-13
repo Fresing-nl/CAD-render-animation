@@ -379,7 +379,9 @@ class _L:
         if "idname" in what:
             hit = bool(t["button"]) and what["idname"] == t["button"] and (not t["text"] or what["text"] == t["text"])
         else:
-            hit = bool(t["prop"]) and not t["button"] and what["prop"] == t["prop"]
+            from . import units_fields                  # task 0536d: a shown field stands for its stored setting
+            hit = bool(t["prop"]) and not t["button"] and t["prop"] in (what["prop"],
+                                                                         units_fields.KEY_OF.get(what["prop"]))
         if hit and t["fold"] and not self._in and not _S["anywhere"]:
             _S["outside"] = True                        # drawn beside its fold, not in it: marked at the next draw
             return False                                # unless one inside the fold turns up in this one

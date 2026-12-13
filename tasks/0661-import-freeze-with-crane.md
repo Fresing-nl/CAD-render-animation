@@ -1,6 +1,6 @@
 # 0661 – White screen for minutes: importing a model into a crane project, and making it the load
 
-**Who:** worker · **Status:** running · **Branch:** `task/0661-import-freeze`
+**Who:** worker · **Status:** done (0.2.507) · **Branch:** `task/0661-import-freeze`
 **Started by:** lead, 12 Dec 2026 17:3x (owner's report on 0.2.492, his PC) · **Model:** Opus · effort High
 **Area:** findings first – then the file(s) the cause is in. Likely candidates: `blender/handlers.py` (load / depsgraph
 handlers after an import), `blender/lifting_zones.py` / `lifting_path.py` / `lifting_plan.live_outlines` (clearance and
@@ -76,12 +76,64 @@ line): add yours; whoever merges second merges `main` and keeps both.
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (one session), 12 Dec 2026.
+
+**Causes** (4-core web machine, real app 5.2.3 under xvfb, AT-500 at (8, 0, 0); invented model = the stress model's
+small form, 1,643 placed / 332 unique parts – `tools/make_test_stress.py --small` –, at Normal; never the owner's file):
+1. **After the import:** not the import itself (bpy module: 1.42 s with the crane, 1.89 s without). The minutes went
+   into the 3D view's lifting drawing (`lifting_zones._draw` → `lifting_plan.live_outlines` → `outlines` →
+   `_obstacles`): the 3-D support (2,048 directions × all points) of **every obstacle part** worked out again at every
+   change – 11.5 s of `argmax` for 1,649 parts, + `LD.outline` 1.2 s. Main-thread gap after "Import finished":
+   **16.5 s** (empty project 1.9 s). Blender's own NumPy has no BLAS: these products are ~4× slower in the app than
+   in the tests' NumPy (2,048 × 300,000 points: 1.67 s against 0.37 s).
+2. **Use selected parts:** `lifting.load_parts`, `load_of_object` and `lifting_rig.ignored` called `logic.descendants`
+   without a part tree – a whole-scene tree per call; `new_load` asked per selected part per load: **21,024 trees,
+   167 s**; then every load part's support (19.5 s) and the outline (10 s). The button **57 s**, then gaps of
+   192 + 33 + 9 s: **~4.8 min**.
+3. Selecting the whole model: 0.02 s – not a cause.
 
 **What changed:**
+- `blender/lifting.py`: `load_parts`, `load_of_object`, `new_load` read ONE kept part tree (`logic.cached_tree`);
+  `new_load` checks the selection's top objects against the other loads' parts once (a name map). `forget()` (load,
+  undo, redo) also drops the points kept per mesh.
+- `blender/lifting_rig.py` `ignored`: the same tree, each sub-assembly opened once.
+- `blender/lifting_plan.py`: `support` in blocks (memory bounded); a part's support once per mesh in its own space
+  (`_support_of`) and put in place; the load's (and rigging's) parts ONE outline item (`_merged`), sets that cannot
+  reach the outside left out exactly (`_reaching`, one NumPy pass: 0.38 s for 11,000 sets); obstacles kept between
+  changes (`_OBST`) and drawn from Blender's 2-D hull in C (`_flat`: 0.07 s for 1,600 parts against 10 s) – **one
+  line in `outlines()` (0660's function): `_obstacles(clr, flat=True)`**.
+- `core/lifting_drawing.outline` (0612's file, two lines): the same directions in blocks – same points, memory bounded.
+- `tests/test_import_freeze_0661.py` (8): the shortcuts give the long way's answers; a 327-part load builds the part
+  tree ≤ 3 times (**3,598 times on the old code** – the test fails there); obstacles worked out once; the kept points
+  go at load / undo / redo. PC check Heavy line **`heavy.import_into_project`** (ms: outlines after the import, after
+  a change, Use selected parts, outlines with the load; part tree ≤ 5 builds). Scaled down here: 300 parts, outlines
+  863 ms, Use selected parts 447 ms.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, real app under xvfb, gaps = the main thread not answering > 0.4 s):
 
-**Open points / follow-up tasks:**
+| | before | after |
+| --- | --- | --- |
+| 1,643 parts into the AT-500 project: gap after "Import finished" | 16.5 s | 2.4 s (empty project 1.9 s) |
+| 1,643 parts: Use selected parts | 57 s + gaps 192 + 33 + 9 s (~4.8 min) | 1.0 s + 3.4 s |
+| 11,228 parts (stress model, from the cache) into the AT-500 project: gap after the import | 51 s | 10.2 s |
+| 11,228 parts: Use selected parts | not run (hours by the old count) | 4.7 s + gaps 7.6 + 9.5 + 2.7 + 2.4 s |
+
+Existing lifting tests (188) pass locally. Runs: 1 lane run (green); `[full run]` red once – the PC check's line dump (`tests/data/pccheck_dump_0585d1.json`) had to be written again for the new Heavy line – then green (86 min: GitHub short of runners); after the claim (0.2.507) the merge of `main` ran full (shared files from `main`), green in 9.7 min.
+
+**Open points – for 0660 (its file `lifting_zones.py`, not touched here):** at 11,228 parts what is left is there:
+`clearance_for` builds the BVH trees of every obstacle (6.2 s: `BVHObstacles` ×3 with `.tolist()` 1.3 s and
+`FromPolygons` 1.5 s, `without` 2.2 s) whenever the fingerprint changes, and **`fingerprint` walks every object of the
+scene, ~205 ms a call at 11,700 objects, ~10 calls per live look** (`_plan_key`, `_live_key`, `live_rows`,
+`bar_numbers`, `outlines`) – the repeated 2–3 s gaps after an 11k import (before and after this task alike), and the
+sluggishness while such a model stands beside a crane. With the owner's 1,170 parts it is ~0.5 s. Also for a big load
+once: `Parts` 4.8 s at 11,228 parts (support per unique mesh 2.9 s) and `core/lifting_load._edges_closed` 2.4 s.
 
 **Owner's check:**
+1. Install the update, open Fresing Render, File > New project.
+2. 8 Lifting plan: place the AT-500 (as on 12 Dec).
+3. 1 Import: import your engine STEP (Normal).
+4. You should see: the progress line runs to "Import finished" and **within about 2–3 s** the window draws again –
+   no white veil, no "Not Responding". Note the time from "Import finished" to a moving window.
+5. Click the engine at Pick level 1 so it is all selected, 8 Lifting plan > Load > **Use selected parts**.
+6. You should see: the load made within a few seconds (it was ~5 min). Note the time.
+7. Send both times. A model of 10,000+ parts next to the crane will still stutter – that is task 0660.

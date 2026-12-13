@@ -1333,12 +1333,6 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRCable.mbr_m": {
-   "default": 0.0,
-   "file": "blender/props.py",
-   "kind": "derived",
-   "type": "FLOAT"
-  },
   "FRCable.moving": {
    "default": false,
    "file": "blender/props.py",
@@ -1423,12 +1417,6 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRCable.sea_depth_m": {
-   "default": 0.0,
-   "file": "blender/props.py",
-   "kind": "derived",
-   "type": "FLOAT"
-  },
   "FRCable.sea_dir": {
    "default": [
     -1.0,
@@ -1451,22 +1439,10 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRCable.sea_laid_m": {
-   "default": 0.0,
-   "file": "blender/props.py",
-   "kind": "derived",
-   "type": "FLOAT"
-  },
   "FRCable.sea_layback": {
    "default": 30.0,
    "file": "blender/props.py",
    "kind": "choice",
-   "type": "FLOAT"
-  },
-  "FRCable.sea_layback_m": {
-   "default": 0.0,
-   "file": "blender/props.py",
-   "kind": "derived",
    "type": "FLOAT"
   },
   "FRCable.sea_mark": {
@@ -6054,6 +6030,12 @@
    "kind": "choice",
    "type": "BOOLEAN"
   },
+  "FRLifting.show_ground": {
+   "default": false,
+   "file": "blender/props.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
   "FRLifting.show_outlines": {
    "default": true,
    "file": "blender/props.py",
@@ -9533,12 +9515,6 @@
    "kind": "choice",
    "type": "FLOAT"
   },
-  "FRSceneSettings.sea_depth_m": {
-   "default": 0.0,
-   "file": "blender/props.py",
-   "kind": "derived",
-   "type": "FLOAT"
-  },
   "FRSceneSettings.sea_foam": {
    "default": true,
    "file": "blender/props.py",
@@ -12956,6 +12932,13 @@
    ],
    "kind": "derived"
   },
+  "fr_axis_radii": {
+   "files": [
+    "blender/machining.py",
+    "core/axis_radii.py"
+   ],
+   "kind": "derived"
+  },
   "fr_bake": {
    "files": [
     "blender/paths.py",
@@ -14595,6 +14578,12 @@
    ],
    "kind": "name"
   },
+  "fr_how_screens": {
+   "files": [
+    "blender/ui_screens.py"
+   ],
+   "kind": "name"
+  },
   "fr_how_spools": {
    "files": [
     "blender/ui_spool.py"
@@ -16024,6 +16013,12 @@
    ],
    "kind": "derived"
   },
+  "fr_screens_more": {
+   "files": [
+    "blender/ui_screens.py"
+   ],
+   "kind": "name"
+  },
   "fr_sea": {
    "files": [
     "blender/paths_sea.py"
@@ -17168,6 +17163,18 @@
   "fr_wm_": {
    "files": [
     "blender/video.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wm_a": {
+   "files": [
+    "blender/floor_looks.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_wm_b": {
+   "files": [
+    "blender/floor_looks.py"
    ],
    "kind": "derived"
   },

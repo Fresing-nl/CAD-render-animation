@@ -76,7 +76,7 @@ FACETS = {
     "fine": {"cap_mm": 0.2, "small_mm": 200.0, "small_gap": 0.1, "small_ang": 0.39, "tube_gap": 0.08},
 }
 
-CACHE_VERSION = 10         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
+CACHE_VERSION = 11         # 3: axes of round faces (joint picking), instance names; 4: CAD material names;
                            # 5: triangle range of every face (f<mesh>), appearance names of face colours;
                            # 6: facets by size (FACETS): capped in mm for big parts, fewer for small ones;
                            # 7: spheres have an axis too (task 0318: domed caps, carbon on a cup);
@@ -84,6 +84,7 @@ CACHE_VERSION = 10         # 3: axes of round faces (joint picking), instance na
                            #    from the old cache, core/part_hash.py)
                            # 9: long cables and hoses meshed by their own rule (task 0325, tube_mesh.py)
                            # 10: a colour set on an assembly occurrence wins over the parts' own inside it (task 0340)
+                           # 11: every round face keeps its own radius (``axis_radii``, task 0608)
 MM_TO_M = 0.001
 
 
@@ -249,12 +250,16 @@ def _face_axis(occ, face, pts=None):
 
 
 class _Axes:
-    """Unique axes of one part; faces on the same line share one axis."""
+    """Unique axes of one part; faces on the same line share one axis (its radius = the largest of them).
+
+    Task 0608: ``radii`` = each round face's OWN radius (metres), one per ``faces`` triple – a padeye's Ø76 bore on the
+    line of its R120 end reads Ø76, while the line's axis still says 120 for whoever wants the line."""
 
     def __init__(self):
         self.keys: dict = {}
         self.axes: list[list[float]] = []      # ox, oy, oz, dx, dy, dz, radius (metres)
         self.faces: list[int] = []             # tri_start, tri_count, axis index (flat)
+        self.radii: list[float] = []           # the face's own radius (metres), one per face
 
     def add(self, origin, direction, radius, tri_start: int, tri_count: int) -> None:
         d = direction / (np.linalg.norm(direction) or 1.0)
@@ -275,6 +280,7 @@ class _Axes:
         else:
             self.axes[idx][6] = max(self.axes[idx][6], radius * MM_TO_M)
         self.faces.extend((tri_start, tri_count, idx))
+        self.radii.append(float(radius) * MM_TO_M)
 
 
 def _faces(occ, shape):
@@ -684,7 +690,8 @@ def _exit_with_parent(parent_pid: int) -> None:
 
 def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: float, facets: dict | None = None,
               standard: bool = False, simple=None):
-    """Mesh one part sent as binary BRep. Returns (mid, result, axes, axis_faces, error, face starts, seconds).
+    """Mesh one part sent as binary BRep. Returns (mid, result, axes, axis_faces, error, face starts, seconds,
+    axis radii).
     ``simple``: (kind, d mm) of a fastener the import settings make simple (task 0342), else None."""
     t0 = time.perf_counter()
     if os.environ.get("FRESING_TEST_CRASH_PART") == str(mid):
@@ -698,25 +705,26 @@ def _mesh_job(occ, mid: int, blob: bytes, face_colours, lin_rel: float, ang: flo
         starts: list = []
         res = _mesh_shape(occ, shape, lin_rel, ang, face_colours, axes=axes, face_starts=starts, facets=facets,
                           standard=standard)
-        res, ax, af, starts = simplify(res, axes.axes, axes.faces, starts, simple)
+        res, ax, af, starts, ar = simplify(res, axes.axes, axes.faces, starts, simple, axes.radii)
     except Exception as exc:
-        return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0
-    return mid, res, ax, af, None, starts, time.perf_counter() - t0
+        return mid, None, [], [], str(exc) or exc.__class__.__name__, [], time.perf_counter() - t0, []
+    return mid, res, ax, af, None, starts, time.perf_counter() - t0, ar
 
 
-def simplify(res, axes: list, axis_faces: list, starts: list, simple):
+def simplify(res, axes: list, axis_faces: list, starts: list, simple, radii: list | None = None):
     """Task 0342: a fastener's coarse mesh replaced by its simple shape (``core/simple_fasteners.py``) – one face, its
     main axis kept for joint picking, every triangle in the colour most of its faces had. Anything that cannot be
-    read keeps the coarse mesh. Returns (result, axes, axis faces, face starts)."""
+    read keeps the coarse mesh. Returns (result, axes, axis faces, face starts, axis radii – each round face's own)."""
+    radii = list(radii) if radii is not None else []
     if not simple or res is None:
-        return res, axes, axis_faces, starts
+        return res, axes, axis_faces, starts, radii
     kind, d_mm = simple
     try:
         made = simple_fasteners.make(res[0], axes, axis_faces, kind, d_mm)
     except Exception:                                   # never lose a part over its simple shape
         made = None
     if made is None:
-        return res, axes, axis_faces, starts
+        return res, axes, axis_faces, starts, radii
     pos, nrm, tri = made
     tcol, palette = res[3], list(res[4] or [])
     idx = np.asarray(tcol)[np.asarray(tcol) >= 0] if len(tcol) else np.zeros(0, np.int16)
@@ -729,7 +737,7 @@ def simplify(res, axes: list, axis_faces: list, starts: list, simple):
         r = float(np.linalg.norm(np.cross(np.asarray(pos, float) - o, d), axis=1).max())
         ax = [[float(o[0]), float(o[1]), float(o[2]), float(d[0]), float(d[1]), float(d[2]), r]]
     return (pos, nrm, tri, new_tcol, palette if colour >= 0 else []), ax, ([0, len(tri), 0] if ax else []), \
-        [0, len(tri)]
+        [0, len(tri)], ([ax[0][6]] if ax else [])
 
 
 def _no_crash_dialog() -> None:
@@ -969,7 +977,7 @@ def _old_cache(reuse_dir: str | None):
 
 def _take_old(old, key: str):
     """The old cache's mesh of ``key`` in the shape a mesher's reply has: ((positions, normals, triangles, colour
-    per triangle, palette), axes, axis faces, face starts) – None when anything does not add up."""
+    per triangle, palette), axes, axis faces, face starts, axis radii) – None when anything does not add up."""
     by_key, metas, arrays = old
     omid = by_key.get(key)
     if omid is None:
@@ -990,8 +998,11 @@ def _take_old(old, key: str):
         else:
             tcol = np.full(len(tri), -1, dtype=np.int16)
         starts = [int(v) for v in arrays[f"f{omid}"]] if f"f{omid}" in arrays.files else []
-        return (pos, nrm, tri, tcol, palette), list(meta.get("axes") or []), list(meta.get("axis_faces") or []), \
-            starts
+        af = list(meta.get("axis_faces") or [])
+        ar = [float(v) for v in meta.get("axis_radii") or []]
+        if len(ar) != len(af) // 3:
+            return None
+        return (pos, nrm, tri, tcol, palette), list(meta.get("axes") or []), af, starts, ar
     except Exception:
         return None
 
@@ -1349,8 +1360,8 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
         for mid, key in enumerate(keys):
             got = _take_old(old, key) if key else None
             if got is not None:
-                res, ax, af, starts = got
-                results[mid] = (res, ax, af, None, starts)
+                res, ax, af, starts, ar = got
+                results[mid] = (res, ax, af, None, starts, ar)
                 reused.add(mid)
                 blobs[mid] = None
         try:
@@ -1365,7 +1376,7 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
 
     def store(reply) -> None:
         mid, res, ax, af, err = reply[:5]
-        results[mid] = (res, ax, af, err, reply[5] if len(reply) > 5 else [])
+        results[mid] = (res, ax, af, err, reply[5] if len(reply) > 5 else [], reply[7] if len(reply) > 7 else [])
         if len(reply) > 6:
             part_seconds.append(float(reply[6]))
         counter[0] += 1
@@ -1420,17 +1431,18 @@ def _read_step(path: str, out_dir: str, quality: str, helpers: "_Helpers | None"
             p_lin, p_ang, p_facets = params(mid)
             res = _mesh_shape(occ, shapes[mid], p_lin, p_ang, face_colours[mid], axes=axes, face_starts=starts,
                               facets=p_facets, standard=standard[mid])
-            res, ax, af, starts = simplify(res, axes.axes, axes.faces, starts, simple[mid])
-            store((mid, res, ax, af, None, starts, time.perf_counter() - tp))
+            res, ax, af, starts, ar = simplify(res, axes.axes, axes.faces, starts, simple[mid], axes.radii)
+            store((mid, res, ax, af, None, starts, time.perf_counter() - tp, ar))
         except Exception as exc:  # keep going, report the part
             store((mid, None, [], [], str(exc), [], time.perf_counter() - tp))
 
     for mid in range(len(mesh_labels)):
-        res, ax, af, err, starts = results[mid]
+        res, ax, af, err, starts, ar = results[mid]
         if err:
             emit("warning", 95, f"Could not mesh {mesh_names[mid]}: {err}")
         meta = {"name": mesh_names[mid], "tris": 0, "palette": [], "bbox": None,
-                "axes": ax if res is not None else [], "axis_faces": af if res is not None else []}
+                "axes": ax if res is not None else [], "axis_faces": af if res is not None else [],
+                "axis_radii": [round(float(v), 9) for v in ar] if res is not None else []}
         if keys[mid] and res is not None:
             meta["key"] = keys[mid]
         if simple[mid]:

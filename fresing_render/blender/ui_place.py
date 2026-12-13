@@ -9,6 +9,7 @@ import math
 import bpy
 from mathutils import Matrix, Vector
 
+from . import units_fields as UF
 from ..core import place as core
 from . import build, panels, place
 from .ui import _Panel, gap, header_status, hint, missing, steps, wrap
@@ -83,7 +84,7 @@ def draw_place(layout, context, window: bool = False) -> None:
     col = layout.column(align=True)               # task 0523: Move by… – a distance along an axis or a picked edge
     col.enabled = not is_locked
     col.label(text="Move by")
-    col.prop(st, "by_distance", text="Distance")
+    UF.prop(col, st, "by_distance", text="Distance")
     col.row(align=True).prop(st, "by_axis", expand=True)
     row = col.row(align=True)
     sub = row.row(align=True)

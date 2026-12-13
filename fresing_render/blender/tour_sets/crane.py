@@ -1182,7 +1182,7 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "
      "Fresing menu): one slider per function. Drag 'Boom up and out' – the boom goes up first, the trolley follows; "
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
-     "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
+     "(Lead motion step)", since="0.2.236", changed="0.2.512", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "

@@ -45,6 +45,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import units_text as ut
+
 G = 9.81
 T0 = 10.0                        # s added to the time the Blender driver gives (never a small number)
 
@@ -401,7 +403,7 @@ def summary(state: str, strength: float, roll_deg: float) -> str:
     name = {"CALM": "Calm", "ROUGH": "Rough", "WIND": "From the wind"}.get(state, state.title())
     if strength <= 0:
         return f"{name} · still"
-    return f"{name} · roll ±{roll_deg:.1f}°"
+    return f"{name} · roll ±{ut.deg(roll_deg, 1)}"
 
 
 KEY_VERSION = 2              # of the motion's maths: 2 = the waves of task 0109 (an older rig is built again, 0121)

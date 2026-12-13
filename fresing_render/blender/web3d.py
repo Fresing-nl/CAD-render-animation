@@ -191,6 +191,8 @@ def objects(scene) -> tuple[list, list]:
     marks = [ob for ob in scene.objects
              if decals.is_decal(ob) and ob.type == "MESH" and _visible(ob) and ob.data is not None
              and len(ob.data.polygons) and ob.data.uv_layers]
+    from . import ops_screen_video             # task 0579b3: a screen goes on the page like a decal (its still)
+    marks += ops_screen_video.web_objects(scene)
     return parts, marks
 
 
@@ -1486,9 +1488,13 @@ class Job:
     def _steps(self):
         from . import spool
         self._spool_solids = spool.web_begin(self.scene)    # task 0174: the full layers as one solid on the page
+        from . import ops_screen_video
+        stills = None
         try:
+            stills = ops_screen_video.web_begin(self.scene)  # task 0579b3: each screen's still of the first frame
             yield from self._steps_inner()
         finally:
+            ops_screen_video.web_end(stills)
             if self._drawn is not None:
                 self._drawn.close()
             spool.web_end(self.scene, self._spool_solids)
@@ -2323,6 +2329,8 @@ class Job:
             if self.surroundings is None:
                 st["plain"] = True
             st["views"] = views(self.scene, numbered=self.view_names == "NUMBERED")
+            from . import units_choice                 # task 0536i: the words follow the project's Units for outputs
+            st["units"] = env.units_block(units_choice.output_choice(self.scene))
             if self._film_block is not None and animated:      # task 0252: the Film button and its camera
                 from ..core import web3d_film
                 st["films"] = [self._film_block]

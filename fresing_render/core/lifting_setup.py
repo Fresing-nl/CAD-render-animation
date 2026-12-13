@@ -25,7 +25,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import lifting, lifting_library as LL, lifting_reach as LR
+from . import lifting, lifting_library as LL, lifting_reach as LR, units_text as ut
 
 KIND_ROLES = {
     "mobile_crane": ("slew", "luff", "telescope", "hoist"),
@@ -160,7 +160,7 @@ def sweep(data, steps: int = SWEEP_STEPS) -> list[Problem]:
             if ang[k] > PLUMB_DEG:
                 out.append(Problem("hook_block",
                                    f"The hook does not hang plumb when '{n}' is at {_fmt(vs[k])}{_unit(kin, n)}: the "
-                                   f"hoist leans {ang[k]:.1f}° from straight down. The hook swing joints must follow "
+                                   f"hoist leans {ut.deg(float(ang[k]), 1)} from straight down. The hook swing joints must follow "
                                    "the boom's turns (ratio −1)."))
     return out
 

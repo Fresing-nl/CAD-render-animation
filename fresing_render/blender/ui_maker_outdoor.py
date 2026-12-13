@@ -12,6 +12,7 @@ that is always drawn (CLAUDE.md 6).
 
 from __future__ import annotations
 
+from . import units_fields as UF
 from ..core import terrain as T
 from ..core import units
 from . import ops_maker_terrain as OPS
@@ -92,8 +93,8 @@ def draw_area(col, context, t, more: bool) -> None:
         col.row(align=True).prop(o, "size", expand=True)
         if o.size == "TYPED":
             row = col.row(align=True)
-            row.prop(o, "width")
-            row.prop(o, "depth")
+            UF.prop(row, o, "width")
+            UF.prop(row, o, "depth")
         col.row(align=True).prop(o, "step", expand=True)
     else:
         row = col.row(align=True)
@@ -138,7 +139,7 @@ def draw_shape(col, context, t, more: bool) -> None:
     for key in OPS.SIMPLE_BRUSHES + (OPS.MORE_BRUSHES if more else ()):
         _brush_button(row, o, key, running)
     c = col.column(align=True)
-    c.prop(o, "radius")
+    UF.prop(c, o, "radius")
     c.prop(o, "strength", slider=True)
     if more:
         c = col.column(align=True)
@@ -149,7 +150,7 @@ def draw_shape(col, context, t, more: bool) -> None:
         row.prop(o, "flatten_typed")
         sub = row.row(align=True)
         sub.active = o.flatten_typed
-        sub.prop(o, "flatten_height", text="")
+        UF.prop(sub, o, "flatten_height", text="")
         _hint(col, context, "While you drag: Ctrl does the opposite (Lower while Raise), Shift smooths, [ and ] change "
                             "the size, the wheel zooms, Esc or a right click ends the brush.")
     col.separator()

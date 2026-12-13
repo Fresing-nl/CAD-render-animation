@@ -13,6 +13,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatProperty, IntProperty
 
+from . import units_fields as UF
 from ..core import surroundings as S
 from ..core import workshop as W
 from . import maker_workshop as MW
@@ -202,12 +203,12 @@ def draw(layout, context) -> None:
         _hint(col, context, "Ready-made workshops come with a later update.")
     else:
         c = col.column(align=True)
-        c.prop(f, "width")
-        c.prop(f, "depth")
-        c.prop(f, "eaves")
+        UF.prop(c, f, "width")
+        UF.prop(c, f, "depth")
+        UF.prop(c, f, "eaves")
         col.prop(f, "roof")
         if f.roof != "flat":
-            col.prop(f, "pitch")
+            UF.prop(col, f, "pitch")
         col.prop(f, "doors")
         sub = col.row()
         sub.enabled = False
@@ -227,5 +228,9 @@ def draw(layout, context) -> None:
     row.enabled = bool(have) and bool(MW.machine_roots(scene))
     row.operator("fresing.ws_machine", icon="ORIENTATION_GLOBAL")
 
+
+# task 0536d: the building's sizes in the user's Distances unit, the roof's pitch in his angle unit
+UF.twins(FRMakerSimple, "distance", None, "width", "depth", "eaves")
+UF.twin(FRMakerSimple, "pitch", "angle", "°")
 
 CLASSES = (FRMakerSimple, FRESING_OT_ws_make)

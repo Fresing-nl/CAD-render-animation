@@ -117,6 +117,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import units_text as ut
+
 G = 9.81
 # task 0405: the drawn sea's rings follow the scene camera (its place on the water snapped to FOLLOW_SNAP, so the points
 # do not swim), and the far sea bends down by the earth's curve: z = -max(0, d - flat)^2 / (2 EARTH_RADIUS), d from the
@@ -918,7 +920,7 @@ def sea_state_words(code: int) -> str:
     code = int(min(max(int(code), 0), len(WMO) - 1))
     name, lo, hi = WMO[code]
     if hi <= 0.0:
-        return f"{name} – Hs 0 m"
+        return f"{name} – Hs {ut.m(0.0, 0)}"
     hs_text = (f"Hs over {U.show('hs', lo, 2)}" if code == len(WMO) - 1 else f"Hs {U.span('hs', lo, hi)}")
     return f"{name} – {hs_text}, Tp {U.show('tp', from_sea_state(code)[1])}"
 
@@ -959,7 +961,7 @@ def steepness_warning(hs: float, tp: float) -> str | None:
     sp, lim = steepness(hs, tp), steepness_limit(tp)
     if sp <= lim + 1e-12:
         return None
-    return (f"Hs {float(hs):.1f} m with Tp {float(tp):.1f} s is steeper than a real sea (1/{1 / sp:.0f}; waves break "
+    return (f"Hs {ut.m(float(hs), 1)} with Tp {float(tp):.1f} s is steeper than a real sea (1/{1 / sp:.0f}; waves break "
             f"from about 1/{1 / lim:.0f}) – the sea is drawn as typed")
 
 
@@ -967,8 +969,8 @@ def warnings(spec: Spec, typed_hs: float | None = None, typed_tp: float | None =
     """Plain lines about a Spec the panel can show: a typed Hs or Tp brought into range, a sea too steep."""
     out = []
     if typed_hs is not None and float(typed_hs) > HS_MAX:
-        out.append(f"Hs {float(typed_hs):.1f} m is higher than the highest sea (WMO 9, {HS_MAX:.0f} m): {HS_MAX:.0f} m "
-                   f"is used")
+        out.append(f"Hs {ut.m(float(typed_hs), 1)} is higher than the highest sea (WMO 9, {ut.m(HS_MAX, 0)}): "
+                   f"{ut.m(HS_MAX, 0)} is used")
     if typed_tp is not None and not TP_RANGE[0] <= float(typed_tp) <= TP_RANGE[1]:
         out.append(f"Tp {float(typed_tp):.1f} s is outside {TP_RANGE[0]:g} … {TP_RANGE[1]:g} s: "
                    f"{spec.tp:.1f} s is used")

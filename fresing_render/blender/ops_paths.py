@@ -16,6 +16,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import BoolProperty, EnumProperty, FloatVectorProperty, StringProperty
 
+from ..core import units_text as ut
 from ..core.words import plural
 from . import animation, flex, hover, joints, paths
 from .ops_flex import _name, _say, _select, clicked, selected_parts
@@ -385,7 +386,7 @@ class FRESING_OT_cable_motor_step(_NeedsItem, bpy.types.Operator):
         item = _item(context)
         a, b = add_motor_step(scene, item)
         _say(context, self, f"Step 'Run motor' added to animation '{a.name}': '{paths.label(item)}' runs at "
-             f"{MOTOR_SPEED:.0f} m/min for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
+             f"{ut.old(MOTOR_SPEED / 60.0, 'speed', 'm_min', 0)} for {b.duration:.0f} s. Set it in 6 Animation, then press Build & play")
         return {"FINISHED"}
 
 

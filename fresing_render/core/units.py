@@ -651,3 +651,28 @@ def _plain(m, ch: Choice, text: str) -> float:
         b = whole.replace(" ", "") + ch.sign + frac[1:].rstrip("0")
         raise ReadError(f"{whole}{frac} – did you mean {a} or {b.rstrip(ch.sign)}? Type {a} or {b.rstrip(ch.sign)}")
     return float(whole.replace(" ", "") + ("." + frac[1:] if frac else "") or "0")
+
+
+# ---------------------------------------------------------------------------
+# number fields (task 0536d): a setting shown in the user's units
+# ---------------------------------------------------------------------------
+
+def field_unit(kind: str, stored: str | None = None, choice: Choice | None = None) -> tuple[float, str, bool]:
+    """(factor, word, imperial) of a number field that shows a stored value: the number shown = stored value x
+    factor, ``word`` for its label, ``imperial`` = an imperial unit. The user's unit of ``kind`` – except while that
+    is the Metric standard of the kind: then a field that stores a metric unit keeps it (a slide speed stays in mm/s,
+    a cable speed in m/min, as ``units_text.like`` keeps an old text's decimals). Feet + inches: decimal feet for a
+    distance, inches for a size (a number field holds one number). ``stored`` None = SI."""
+    ch = choice if choice is not None else current()
+    u = ch.unit(kind)
+    if u.key == "ft_in":
+        u = KINDS["size"]["in"] if kind == "size" else KINDS[kind]["ft"]
+    si = _stored_factor(kind, stored) if stored else 1.0
+    f, word, imp = si * u.scale, u.word, u.key in IMPERIAL_KEYS
+    if stored and u.key == METRIC_UNITS[kind] and stored not in ("knots", "kn"):
+        f, word = 1.0, stored
+    elif abs(f - 1.0) < 1e-12:
+        f = 1.0
+    if u.key == "kn":
+        word = ch.knot_word
+    return f, word, imp
