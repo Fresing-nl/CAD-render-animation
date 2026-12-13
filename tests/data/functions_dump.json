@@ -1127,6 +1127,42 @@
 "cutaway",
 "faster-renders",
 "first-render",
+"how-animators",
+"how-brochure-picture",
+"how-camera-move",
+"how-clash-check",
+"how-customer-colour",
+"how-customer-logo",
+"how-do-i",
+"how-draft-watermark",
+"how-email-clip",
+"how-engineers",
+"how-every-colour-overnight",
+"how-exploded-view",
+"how-fade-cover",
+"how-first-animation",
+"how-hide-parts",
+"how-hose",
+"how-hydraulic-cylinder",
+"how-labels",
+"how-lifting-plan",
+"how-lock-for-customer",
+"how-measure",
+"how-move-a-part",
+"how-new-revision",
+"how-picture-for-quote",
+"how-product-video",
+"how-quick-look",
+"how-render-a-piece",
+"how-render-overnight",
+"how-sales",
+"how-scissor-lift",
+"how-see-inside",
+"how-take-apart-video",
+"how-title-card-music",
+"how-turntable-for-client",
+"how-weather-change",
+"how-web-page-for-customer",
 "import-problems",
 "install",
 "inventor-export",
@@ -5017,6 +5053,74 @@
 ],
 "headline": false,
 "short": "Screens window"
+},
+{
+"id": "scene.screens_shape",
+"title": "Shape a screen: drag its corners, edges or middle on its face",
+"family": "scene",
+"panel": "FRESING_PT_screens",
+"fold": "",
+"button": "fresing.screen_shape",
+"text": "",
+"prop": "",
+"guide": "screens-shape",
+"tour": [
+"screen_shape"
+],
+"pccheck": [
+"scene.screens_shape"
+],
+"lesson": "",
+"since": "0.2.521",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+300,
+"resize and move a movie-texture plane by hand so it stays inside a display face"
+],
+"headline": false,
+"short": "Shape a screen"
+},
+{
+"id": "scene.screens_ready",
+"title": "Ready-made screens: a monitor, HMI, wall TV, pendant or status display, a control desk or a video wall made by the app",
+"family": "scene",
+"panel": "FRESING_PT_screens",
+"fold": "",
+"button": "fresing.screen_ready_add",
+"text": "",
+"prop": "",
+"guide": "screens-ready",
+"tour": [
+"screen_ready"
+],
+"pccheck": [
+"scene.screens_ready"
+],
+"lesson": "",
+"since": "0.2.520",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a monitor or a video wall to size, put it in the scene and map a video on it"
+],
+"headline": false,
+"short": "Ready screens"
 },
 {
 "id": "scene.maker_plan",
@@ -9606,7 +9710,7 @@
 "assets.ambientcg"
 ],
 "lesson": "",
-"since": "0.2.517",
+"since": "0.2.522",
 "changed": "",
 "workspaces": [
 "cnc",

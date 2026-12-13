@@ -19,7 +19,7 @@ sys.path.insert(0, TOOLS)
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.dirname(__file__))
 
-CHAPTERS = ["layout", "start-here", "learn", "usage", "start", "import", "structure", "looks", "motion", "scene", "animation", "queue", "lifting", "tour", "demo", "lifting-equipment", "tips",
+CHAPTERS = ["layout", "how-do-i", "start-here", "learn", "usage", "start", "import", "structure", "looks", "motion", "scene", "animation", "queue", "lifting", "tour", "demo", "lifting-equipment", "tips",
             "about-licences", "troubleshooting"]
 
 

@@ -473,6 +473,14 @@ def _clear_of(rect: Rect, hole) -> bool:
         for j in range(n):
             if _crosses(cs[i], cs[(i + 1) % 4], hole[j], hole[(j + 1) % n]):
                 return False
+    # a hole edge on edge with the rectangle (task 0579c: a screen dragged along a hole exactly as high as itself):
+    # the middle of where the rectangle and the hole's box overlap lies in the hole
+    ox0, ox1 = max(rect.x0, min(p[0] for p in hole)), min(rect.x1, max(p[0] for p in hole))
+    oy0, oy1 = max(rect.y0, min(p[1] for p in hole)), min(rect.y1, max(p[1] for p in hole))
+    if ox1 - ox0 > 1e-7 and oy1 - oy0 > 1e-7:
+        om = ((ox0 + ox1) / 2, (oy0 + oy1) / 2)
+        if _inside(om, hole) and not any(_dist_seg(om, hole[j], hole[(j + 1) % n]) < EPS for j in range(n)):
+            return False
     mid = ((rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2)
     return not _inside(mid, hole) or any(_dist_seg(mid, hole[j], hole[(j + 1) % n]) < EPS for j in range(n))
 
@@ -533,9 +541,17 @@ def face_margin(poly) -> float:
     return FACE_MARGIN * min(max(xs) - min(xs), max(ys) - min(ys))
 
 
-def snap(pt, poly, tol: float):
+def middle_lines(poly) -> tuple[float, float]:
+    """The face's middle lines (task 0579c): x of its box's vertical middle line, y of its horizontal one."""
+    xs = [p[0] for p in poly]
+    ys = [p[1] for p in poly]
+    return (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+
+
+def snap(pt, poly, tol: float, middle: bool = False):
     """A dragged corner snapped to a face corner (first) or onto a straight horizontal / vertical face edge, within
-    ``tol`` (metres). Returns (point, how) – how = "corner", "edge" or None."""
+    ``tol`` (metres); ``middle`` (task 0579c): else onto the face's middle lines (``middle_lines``). Returns
+    (point, how) – how = "corner", "edge", "middle" or None."""
     for p in poly:
         if math.hypot(pt[0] - p[0], pt[1] - p[1]) <= tol:
             return (p[0], p[1]), "corner"
@@ -554,18 +570,40 @@ def snap(pt, poly, tol: float):
                 best = (d, (x, a[1]))
     if best:
         return best[1], "edge"
+    if middle:
+        mx, my = middle_lines(poly)
+        sx, sy = abs(x - mx) <= tol, abs(y - my) <= tol
+        if sx or sy:
+            return (mx if sx else x, my if sy else y), "middle"
     return (x, y), None
 
 
+def _corner_rect(q, p, aspect: float | None, min_size: float) -> Rect:
+    """The rectangle from the fixed corner q towards p (at least ``min_size`` a side); ``aspect`` keeps its shape –
+    the larger of the two pulls wins."""
+    w = max(abs(p[0] - q[0]), min_size)
+    h = max(abs(p[1] - q[1]), min_size)
+    if aspect:
+        if w / h > aspect:
+            h = w / aspect
+        else:
+            w = h * aspect
+    sx = 1 if p[0] >= q[0] else -1
+    sy = 1 if p[1] >= q[1] else -1
+    xa, xb = sorted((q[0], q[0] + sx * w))
+    ya, yb = sorted((q[1], q[1] + sy * h))
+    return Rect(xa, ya, xb, yb)
+
+
 def drag_corner(rect: Rect, k: int, to, poly, aspect: float | None = None, tol: float = 0.0,
-                min_size: float = 0.01) -> tuple[Rect, str | None]:
+                min_size: float = 0.01, holes=(), middle: bool = False) -> tuple[Rect, str | None]:
     """Corner k (0 bottom-left, 1 bottom-right, 2 top-right, 3 top-left) dragged to ``to``; the opposite corner stays.
 
     ``aspect`` (w / h) keeps the shape – the larger of the two pulls wins; None = free (Shift). ``tol`` snaps to the
     face's corners and edges. The result never leaves the face: it shrinks towards the fixed corner until it fits.
     Returns (rect, how) – how = None, "corner", "edge" or "clamped"."""
     q = rect.corners()[(k + 2) % 4]
-    p, how = snap(to, poly, tol) if tol > 0 else ((to[0], to[1]), None)
+    p, how = snap(to, poly, tol, middle=middle) if tol > 0 else ((to[0], to[1]), None)
     sx = 1 if p[0] >= q[0] else -1
     sy = 1 if p[1] >= q[1] else -1
     w = max(abs(p[0] - q[0]), min_size)
@@ -582,16 +620,204 @@ def drag_corner(rect: Rect, k: int, to, poly, aspect: float | None = None, tol: 
         return Rect(xa, ya, xb, yb)
 
     r = make(1.0)
-    if rect_in(r, poly):
+    if rect_in(r, poly, holes):
         return r, how
     lo, hi = 0.0, 1.0
     for _ in range(40):
         m = (lo + hi) / 2
-        if rect_in(make(m), poly):
+        if rect_in(make(m), poly, holes):
             lo = m
         else:
             hi = m
     return make(lo), "clamped"
+
+
+# ------------------------------------------------------------------------- 0579c: the handles of "Shape" in the 3D view
+# handle numbers: 0 – 3 the corners (as ``Rect.corners``), 4 – 7 the edges' middles (bottom, right, top, left),
+# 8 the middle (moves the whole screen)
+CORNERS = (0, 1, 2, 3)
+EDGES = (4, 5, 6, 7)
+MIDDLE = 8
+MIN_SIZE = 0.02               # metres: a screen is never dragged smaller than 20 mm a side
+SNAP_PX = 10.0                # pixels: how near a corner / edge / middle line a handle snaps (Ctrl: no snap)
+PICK_PX = 12.0                # pixels: how near a handle the mouse must be to grab it
+HANDLE_TITLES = ("bottom-left corner", "bottom-right corner", "top-right corner", "top-left corner",
+                 "bottom edge", "right edge", "top edge", "left edge", "middle")
+
+
+def handle_points(rect: Rect) -> list[tuple[float, float]]:
+    """The nine handles' places on the face (the handle numbers above)."""
+    cx, cy = (rect.x0 + rect.x1) / 2, (rect.y0 + rect.y1) / 2
+    return rect.corners() + [(cx, rect.y0), (rect.x1, cy), (cx, rect.y1), (rect.x0, cy), (cx, cy)]
+
+
+def pick_handle(mouse, points, pick: float = PICK_PX) -> int:
+    """The handle under the mouse (pixels): the nearest of ``points`` (screen pixels, None = not on screen) within
+    ``pick``; corners and edges go before the middle when both are near (a small screen). -1 = none."""
+    near = []
+    for k, p in enumerate(points):
+        if p is not None:
+            d = math.hypot(p[0] - mouse[0], p[1] - mouse[1])
+            if d <= pick:
+                near.append((k == MIDDLE, d, k))
+    return min(near)[2] if near else -1
+
+
+def _bisect(make, ok, lo: float = 0.0, hi: float = 1.0, rounds: int = 40) -> float:
+    """The largest t in [lo, hi] with ok(make(t)), given ok(make(lo))."""
+    if ok(make(hi)):
+        return hi
+    for _ in range(rounds):
+        m = (lo + hi) / 2
+        if ok(make(m)):
+            lo = m
+        else:
+            hi = m
+    return lo
+
+
+def drag_edge(rect: Rect, e: int, to, poly, holes=(), tol: float = 0.0, min_size: float = MIN_SIZE,
+              middle: bool = True) -> tuple[Rect, str | None]:
+    """Edge e (4 bottom, 5 right, 6 top, 7 left) moved to the mouse ``to`` (only its coordinate across the edge
+    counts); the other three edges stay – the screen's shape changes. Never past the opposite edge (``min_size``),
+    never off the face or over a hole: it stops where it touches. Returns (rect, how) as ``drag_corner``."""
+    side = e - 4
+    vertical = side in (1, 3)                       # right / left edge: moves in x
+    v = to[0] if vertical else to[1]
+    how = None
+    if tol > 0:
+        cands = []
+        n = len(poly)
+        for i in range(n):
+            a, b = poly[i], poly[(i + 1) % n]
+            if vertical and abs(a[0] - b[0]) < EPS:
+                cands.append((abs(v - a[0]), a[0], "edge"))
+            if not vertical and abs(a[1] - b[1]) < EPS:
+                cands.append((abs(v - a[1]), a[1], "edge"))
+        for p in poly:
+            cands.append((abs(v - (p[0] if vertical else p[1])), p[0] if vertical else p[1], "corner"))
+        if middle:
+            mx, my = middle_lines(poly)
+            cands.append((abs(v - (mx if vertical else my)), mx if vertical else my, "middle"))
+        near = [c for c in cands if c[0] <= tol]
+        if near:
+            order = {"edge": 0, "corner": 1, "middle": 2}
+            _d, v, how = min(near, key=lambda c: (order[c[2]], c[0]))
+    lo_lim = {0: rect.y1 - min_size, 1: rect.x0 + min_size, 2: rect.y0 + min_size, 3: rect.x1 - min_size}[side]
+    v = min(v, lo_lim) if side in (0, 3) else max(v, lo_lim)
+    start = (rect.y0, rect.x1, rect.y1, rect.x0)[side]
+
+    def make(t: float) -> Rect:
+        c = start + (v - start) * t
+        return Rect(c if side == 3 else rect.x0, c if side == 0 else rect.y0,
+                    c if side == 1 else rect.x1, c if side == 2 else rect.y1)
+
+    if not rect_in(rect, poly, holes):
+        return make(1.0), how                       # a screen not on its face (a model update): follow the mouse
+    t = _bisect(make, lambda r: rect_in(r, poly, holes))
+    return make(t), (how if t >= 1.0 else "clamped")
+
+
+def move_rect(rect: Rect, start: Rect, delta, poly, holes=(), tol: float = 0.0,
+              middle: bool = True) -> tuple[Rect, str | None]:
+    """The whole screen moved: ``start`` (where the drag began) shifted by ``delta``, reached from ``rect`` (where it
+    is now) – first across, then up – so it slides along a face edge and stops at it, never jumps over a hole or a
+    notch. ``tol`` snaps an edge to a face edge (or the middle to the face's middle lines). Returns (rect, how)."""
+    dx, dy = delta
+    how = None
+    if tol > 0:
+        best_x = best_y = None
+        n = len(poly)
+        xs_face = [p[0] for i, p in enumerate(poly) if abs(p[0] - poly[(i + 1) % n][0]) < EPS] + [p[0] for p in poly]
+        ys_face = [p[1] for i, p in enumerate(poly) if abs(p[1] - poly[(i + 1) % n][1]) < EPS] + [p[1] for p in poly]
+        for own in (start.x0 + dx, start.x1 + dx):
+            for f in xs_face:
+                if abs(own - f) <= tol and (best_x is None or abs(own - f) < abs(best_x[0])):
+                    best_x = (f - own, "edge")
+        for own in (start.y0 + dy, start.y1 + dy):
+            for f in ys_face:
+                if abs(own - f) <= tol and (best_y is None or abs(own - f) < abs(best_y[0])):
+                    best_y = (f - own, "edge")
+        if middle:
+            mx, my = middle_lines(poly)
+            cx, cy = (start.x0 + start.x1) / 2 + dx, (start.y0 + start.y1) / 2 + dy
+            if best_x is None and abs(cx - mx) <= tol:
+                best_x = (mx - cx, "middle")
+            if best_y is None and abs(cy - my) <= tol:
+                best_y = (my - cy, "middle")
+        if best_x:
+            dx += best_x[0]
+            how = best_x[1]
+        if best_y:
+            dy += best_y[0]
+            how = how or best_y[1]
+    tx, ty = start.x0 + dx - rect.x0, start.y0 + dy - rect.y0     # still to go from where it is now
+    ok = (lambda r: rect_in(r, poly, holes)) if rect_in(rect, poly, holes) else (lambda r: True)
+    clamped = False
+    r = rect
+    for axis in (0, 1):
+        d = tx if axis == 0 else ty
+        if abs(d) < 1e-15:
+            continue
+        base = r
+
+        def make(t: float, base=base, d=d, axis=axis) -> Rect:
+            s = d * t
+            return (Rect(base.x0 + s, base.y0, base.x1 + s, base.y1) if axis == 0
+                    else Rect(base.x0, base.y0 + s, base.x1, base.y1 + s))
+
+        def swept(t: float, base=base, make=make) -> Rect:     # all the places it passes on the way
+            m = make(t)
+            return Rect(min(base.x0, m.x0), min(base.y0, m.y0), max(base.x1, m.x1), max(base.y1, m.y1))
+
+        t = _bisect(swept, ok)
+        clamped = clamped or t < 1.0
+        r = make(t)
+    return r, ("clamped" if clamped else how)
+
+
+def drag_handle(rect: Rect, start: Rect, k: int, to, poly, holes=(), *, keep_shape: bool = True, tol: float = 0.0,
+                grab=(0.0, 0.0), min_size: float = MIN_SIZE) -> tuple[Rect, str | None]:
+    """One step of a drag of handle k (``handle_points``) to the mouse ``to`` on the face: a corner keeps the shape
+    of ``start`` (``keep_shape`` False = Shift: free), an edge moves that edge, the middle moves the screen (``grab`` =
+    where on the face the mouse took it). ``rect`` = where it is now, ``start`` = where the drag began. ``tol`` =
+    the snap distance in metres (0 = Ctrl: no snap). Returns (rect, how): how = None, "corner", "edge", "middle" or
+    "clamped" (it stopped at the face's border or a hole)."""
+    if k in CORNERS:
+        m = min(min_size, start.w, start.h)
+        aspect = (start.w / start.h) if keep_shape and start.h > 0 else None
+        r, how = drag_corner(start, k, to, poly, aspect=aspect, tol=tol, min_size=m, holes=holes, middle=True)
+        if how != "clamped":
+            return r, how
+        # it does not fit: the handle stops where it meets the border or a hole on its way from where it is now
+        # (drag_corner's answer shrinks the whole screen towards the fixed corner – a drag outwards made it smaller)
+        q = start.corners()[(k + 2) % 4]
+        cs = rect.corners()
+        if q in cs and rect_in(rect, poly, holes):
+            p_now = cs[(cs.index(q) + 2) % 4]
+            p_to = snap(to, poly, tol, middle=True)[0] if tol > 0 else (to[0], to[1])
+
+            def make(t: float) -> Rect:
+                p = (p_now[0] + (p_to[0] - p_now[0]) * t, p_now[1] + (p_to[1] - p_now[1]) * t)
+                return _corner_rect(q, p, aspect, m)
+
+            t = _bisect(make, lambda x: rect_in(x, poly, holes))
+            return make(t), "clamped"
+        if r.w < m - 1e-12 or r.h < m - 1e-12:      # squeezed below the least size to fit: it stays where it was
+            return rect, "clamped"
+        return r, how
+    if k in EDGES:
+        m = min(min_size, start.w if k in (5, 7) else start.h)
+        return drag_edge(start, k, to, poly, holes, tol=tol, min_size=m)
+    return move_rect(rect, start, (to[0] - grab[0], to[1] - grab[1]), poly, holes, tol=tol)
+
+
+def shape_text(rect: Rect) -> str:
+    """The size shown while dragging: "485 × 303 mm · 22.5″" (in the user's units; screens are named in inches)."""
+    w = units.show(abs(rect.w), "size", mdec=0, word=False)
+    h = units.show(abs(rect.h), "size", mdec=0)
+    inch = math.hypot(rect.w, rect.h) / INCH
+    return f"{w} × {h} · {inch:.1f}″"
 
 
 # ------------------------------------------------------------------------------- 0579b0: what the Blender side needs

@@ -302,7 +302,8 @@ lesson(Lesson(
         Step("structure.place", "Move it 1 m",
              "Type 1000 in X (mm) under Place: the crane stands 1 m to the side. Its joints go with it.",
              more="The arrows beside the fields move it one step; G moves it with the mouse (X, Y or Z keeps it on "
-                  "one axis, type a number, click to place). Back to the CAD place puts it where the file has it.",
+                  "one axis, type a number, click to place). Back to the CAD place puts it where the file has it. "
+                  + L.METRIC_NOTE,
              select=(ROOT,), do=_move, done=lambda sc: abs(_numbers(sc)[0]) > 100.0,
              point={"panel": "FRESING_PT_place", "prop": "x"}),
         Step("structure.place", "Turn it a quarter turn",
