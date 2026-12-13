@@ -468,3 +468,34 @@ still is a picture made in memory) – added (content, out of scope). Second `[f
 GitHub ran few jobs at once that evening). Queued, claimed at once (no version); merge of `main` (conflict only in
 this file: 0579b2's report beside mine) – lane run 49003567613 green; `main` had moved by one queue line (tasks only):
 merged, fast-forwarded to 34a157b, `main`'s run 49005490382 started; unclaimed.
+
+### 0579b4 – visible: tour stop, PC-check line, guide, function entries
+
+**Chat / date:** Claude Code on the web, 13 Dec 2026. **Version 0.2.515** (the first release with screens).
+
+**What changed:**
+- `blender/screens.py`: `test_video`, `set_up_test_model` (a screen on the test mill cabinet's CONTROL PANEL recess –
+  the face is picked by its middle, because the key field's recess lies in the same plane and `welds.face_at` found
+  that one first), `check_test_model`; `core/screens.py`: `frame_code`, `TEST_VIDEO`.
+- Tour stop **"screen"** in the set `operator` (own camera + saved scene "Tour screen"; set `changed=0.2.515`); the
+  check reads the video's own frame code. `test_tour_clash` unchanged (0 clashes).
+- PC-check line **`scene.screens`** (Full): 10 Cycles renders at 320 px, frame code read back from each, metrics
+  `screens.decode_frame` (36 ms on the web machine) and `screens.render` (0.6 s); no Heavy line (b2 measured no cost).
+- Function entries: `scene.screens` now names its stop + line, new `scene.screens_window` (`TOPBAR_MT_fresing`, anchor
+  `screens-window`); guide: the Screens window paragraph, `screens.jpg`, search question "screens window".
+- The test video (`hmi_720p25.mp4`), its standby picture and the maker moved to `tests/data/`, `fresing_render/data/`
+  and `tools/make_test_video.py`; the screen tests read them there. Dumps re-recorded.
+- `tools/guide_screens.py`: mode `screens` (the picture) and `panel_5_screens`.
+
+**Differences / open points:**
+- **No picture of the side-panel box or of the Screens window** in the guide: `guide_screens.py` "panels" refused
+  every picture in this session ("nearly empty" – `panel_5_props` too, so the machine, not the change). The guide has
+  the view picture only. A later task can add `panel_5_screens` (shot already written) and a window picture.
+- At 24 fps (the tour's scene) frame 26 shows video frame 26, at 25 fps 25: the check accepts 25 or 26 by the scene's
+  rate, the brief's "frame 26 = 25" assumed 25 fps.
+- A screen's test of the Windows codecs runs in the PC check on Windows (not seen here).
+
+**Runs:** `[full run]` red once on `tests/test_lifting_ground_0660.py::test_thinning_is_quick` (a speed ratio, 5.7 ms
+against 25 ms, unrelated), green on a re-run of that job; after the claim the merge + version push (full mode, not
+catch-up) red on the same test, green on a re-run. `main` fast-forwarded to 4fe2a5a (queue-only merge on top of the
+green commit); the claim given back after `main` had it.
