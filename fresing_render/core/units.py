@@ -399,6 +399,36 @@ def set_current(new: Choice) -> None:
     _CURRENT[:] = [new]
 
 
+class using:
+    """``with units.using(choice):`` – every ``show`` (and ``units_text`` helper) without its own ``choice=`` writes in
+    ``choice`` until the block ends (task 0536k: a plan sheet written in the project's Units for outputs while the
+    screen keeps the user's own). The user's choice is put back however the block ends."""
+
+    def __init__(self, choice: Choice):
+        self.choice = choice
+        self.was: list = []
+
+    def __enter__(self) -> Choice:
+        self.was = [current()]
+        _CURRENT[:] = [self.choice]
+        return self.choice
+
+    def __exit__(self, *_exc) -> bool:
+        _CURRENT[:] = self.was
+        return False
+
+
+def same(a: Choice, b: Choice) -> bool:
+    """The two choices write every value alike (units, decimals, decimal sign, knot, fraction): names aside."""
+    if a is b:
+        return True
+    da, db = a.as_units(), b.as_units()
+    for d in (da, db):
+        d.pop("name", None)
+        d.pop("level", None)
+    return da == db and a.plain == b.plain
+
+
 def output_choice(project_units, user_choice: Choice | None = None) -> Choice:
     """The units of a project's outputs (plan sheet, drawings, 3D page, video labels): the project's stored "Units
     for outputs" (``Choice.as_units``) win – their own decimal sign, else the organisation's, else the PC's;

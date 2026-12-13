@@ -490,6 +490,8 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
         ref = P.every(lambda t: ck.at(at_vals(t)), np.arange(f0, f1 + 0.5))
         out["every"] = {"evaluations": ref.evaluations, "seconds": round(time.perf_counter() - t0, 4),
                         "rows": [r.to_dict() for r in P.ordered(ref.worst)]}
+    from ..core import units as U
+    out["units"] = U.current().as_units()         # task 0536k: the rows' words are in these (the plan sheet rewrites them)
     L.path_result = json.dumps(out, default=float)
     worst = core.worst_status(r["status"] for r in out["rows"]) if out["rows"] else core.NOT_CHECKED
     L.message = (f"Checked along '{a.name}': worst {P.COLOUR[worst]} ({core.STATUS_WORDS[worst].lower()}), "

@@ -15600,7 +15600,6 @@
   },
   "fr_plan_length": {
    "files": [
-    "blender/lifting_plan.py",
     "blender/units_choice.py"
    ],
    "kind": "choice"

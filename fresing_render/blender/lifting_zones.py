@@ -834,10 +834,18 @@ def kind_counts(scene, crane, load) -> dict:
         return {k: 0 for k in Z.KINDS}
 
 
-def needed_line(scene, units: str = "m") -> str:
-    """'power lines 3.05 m · machines 3.05 m · structures 3.05 m' (the plan's data line)."""
+def needed_line(scene, units="m") -> str:
+    """'power lines 3.05 m · machines 3.05 m · structures 3.05 m' (the plan's data line); ``units`` "m" / "mm" or the
+    project's Units for outputs (task 0536k)."""
+    from ..core import lifting_drawing as LD
+    from ..core import units as U
+    ch = LD.sheet_units(units)
+    key = ch.unit("distance").key
+
     def f(x):
-        return f"{x * 1000:.0f} mm" if units == "mm" else f"{x:.2f} m"
+        if LD._old_metric(ch) and key in ("mm", "m"):
+            return f"{x * 1000:.0f} mm" if key == "mm" else f"{x:.2f} m"
+        return U.show(x, "distance", choice=ch)
     return " · ".join(f"{Z.KIND_PLURAL[k]} {f(m)}" for k, m in zip(Z.KINDS, required(scene)))
 
 
@@ -855,8 +863,19 @@ def _names(scene, crane, load) -> list:
 
 def plan_sheet(scene, path: str | None = None) -> str:
     """Write the plan sheet (HTML): the checked path's rows and view when they are fresh, else the pose shown.
-    Returns the file's path."""
+    Returns the file's path. Task 0536k: in the project's Units for outputs."""
+    from ..core import units as U
+    from . import lifting_plan
+    u = lifting_plan.units(scene)
+    with U.using(u):
+        return _plan_sheet(scene, path, u)
+
+
+def _plan_sheet(scene, path, u) -> str:
+    from ..core import lifting_drawing as LD
+    from ..core import units as U
     from . import lifting_path as LP
+    from . import lifting_plan
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
         raise ValueError("No crane yet: place one under Equipment.")
@@ -864,14 +883,12 @@ def plan_sheet(scene, path: str | None = None) -> str:
     rig = lifting.rig_of(crane)
     r = LP.result(scene)
     fresh = r is not None and not LP.stale(scene)
+    rows = lifting_plan.sheet_rows(scene, crane, load, u, fresh)
     if fresh:
-        rows = LP.rows(scene)
         v = r.get("view") or {}
         view = dict(v) if v else view_data(scene, crane, load)
         when = f"along '{r.get('anim')}', frames {r['frames'][0]:g}–{r['frames'][1]:g} ({r['evaluations']} moments)"
     else:
-        rows = LP.live_rows(scene, crane, load, force=True)
-        rows = rows if isinstance(rows, list) else []
         view = view_data(scene, crane, load)
         when = "the pose shown (the path is not checked" + (" – changed since" if r is not None else "") + ")"
     vals = lifting.values(scene, crane)
@@ -883,16 +900,24 @@ def plan_sheet(scene, path: str | None = None) -> str:
     chart_rows = list(zip(ro.chart.radius, ro.chart.capacity)) if ro.chart is not None else []
     re = view.get("reach") or {}
     rng = Z.range_svg(curve, chart_rows, re.get("full"), re.get("amber"), hook=tuple(view.get("hook") or ()) or None,
-                      path=[tuple(p) for p in view.get("side") or []])
-    plan = Z.plan_svg(view)
+                      path=[tuple(p) for p in view.get("side") or []], units=u)
+    plan = Z.plan_svg(view, units=u)
     m = lifting.load_mass(scene, load)[0] if load is not None else 0.0
-    lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
-             ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {ro.boom:.1f} m" + (f", chart row {ro.row:g} m radius" if ro.row
-                                                                                       else "")) if ro.chart is not None
-                else "none applies"),
-             ("Clearance needed:", needed_line(scene)), ("Exclusion zone margin:", f"{L.zone_margin:.2f} m"),
-             ("Allowable ground pressure:", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
-             ("Mat:", f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if min(L.mat_size) > 0 else "none (the pad)"),
+    old = LD._old_metric(u) and u.unit("distance").key == "m"       # Metric: the sheet's words as they always were
+
+    def dist(x, fmt):
+        return f"{x:{fmt}} m" if old else U.show(x, "distance", choice=u, trim=fmt == "g")
+
+    lines = [("Crane:", f"{crane.name}"), ("Load:", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
+             ("Checked:", when), ("Chart:", (ro.chart.name + f" – at the pose shown: boom {dist(ro.boom, '.1f')}"
+                                             + (f", chart row {dist(ro.row, 'g')} radius" if ro.row else ""))
+                                  if ro.chart is not None else "none applies"),
+             ("Clearance needed:", needed_line(scene, u)), ("Exclusion zone margin:", dist(L.zone_margin, ".2f")),
+             ("Allowable ground pressure:", LD.pressure_text(L.allowable_kpa, u) if L.allowable_kpa > 0 else "not entered"),
+             ("Mat:", (f"{L.mat_size[0]:g} × {L.mat_size[1]:g} m" if old else
+                       f"{dist(L.mat_size[0], 'g')} × {dist(L.mat_size[1], 'g')}") if min(L.mat_size) > 0
+              else "none (the pad)"),
+             ("Units:", LD.legend(u)),
              ("Made:", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this sheet is a planning aid.",
              f"Clearance needed: {needed_words(scene, crane, load)}. A clearance is measured from points 5 cm apart on "

@@ -9,6 +9,7 @@ unit; ``deg`` takes degrees.
 from __future__ import annotations
 
 import math
+import re as _re
 
 from . import units
 
@@ -123,3 +124,46 @@ def old(value, kind: str, unit: str, decimals: int | None = None, *, choice=None
     if kind not in ch.preset.decimals and ch.unit(kind).key == units.METRIC_UNITS[kind]:
         return units.show(value, kind, unit=unit, decimals=decimals, choice=ch, **kw)
     return units.show(value, kind, choice=ch, **kw)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0536k: a text written earlier in one choice, shown in another (a plan sheet's check rows were written in the
+# screen units when the path was checked; the sheet speaks the project's Units for outputs)
+
+RETEXT_KINDS = ("distance", "size", "mass", "force", "moment", "pressure", "speed")
+_EXTRA = {"kg": ("mass", "kg"), "cm": ("size", "cm"), "mm": ("size", "mm"), "m": ("distance", "m")}
+
+
+def _words(src) -> dict:
+    out = {}
+    for kind in RETEXT_KINDS:
+        u = src.unit(kind)
+        if u.key != "ft_in":
+            out.setdefault(u.word, (kind, u.key))
+    for w, (kind, key) in _EXTRA.items():
+        out.setdefault(w, (kind, key))
+    return out
+
+
+def retext(text: str, src, dst) -> str:
+    """Every "<number> <unit word>" of ``text`` (written in ``src``) written again in ``dst``: "27.9 t" -> "61 509 lb",
+    "121 kPa" -> "17.5 psi". The words that are not a number with a unit stay as they are; the same choice changes
+    nothing (a Metric sheet stays byte for byte)."""
+    if not text or src is None or dst is None or units.same(src, dst):
+        return text
+    words = _words(src)
+    alt = "|".join(_re.escape(w) for w in sorted(words, key=len, reverse=True))
+    sign = _re.escape(src.sign)
+    pat = _re.compile(r"(?<![\w.,])([−-]?\d{1,3}(?:[  ]\d{3})+(?:" + sign + r"\d+)?|[−-]?\d+(?:" + sign
+                      + r"\d+)?) ?(" + alt + r")(?![\w²³/·])")
+
+    def one(m):
+        num, word = m.group(1), m.group(2)
+        kind, key = words[word]
+        try:
+            v = float(num.replace(" ", "").replace(" ", "").replace("−", "-").replace(src.sign, "."))
+        except ValueError:
+            return m.group(0)
+        return units.show(v * units.KINDS[kind][key].factor, kind, choice=dst)
+
+    return pat.sub(one, str(text))

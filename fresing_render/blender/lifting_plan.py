@@ -47,17 +47,39 @@ _CW = re.compile(r"counter\s*weight|ballast|\bcw\b", re.I)
 PIECE = re.compile(r"\s+\d+\s*/\s*\d+(\s+[a-z]+)?$")  # the pieces of one proposed movement (+ its joint's word)
 
 
-def units(scene) -> str:
-    """The plan sheet's length unit, "mm" or "m". Task 0536b: no longer the scene's length unit – that follows the
-    user's screen units now (Sizes): the unit the project had before they first replaced it (``fr_plan_length``),
-    until 0536i writes the sheet in the project's output units."""
+def units(scene):
+    """The units the plan sheets, drawings and DXF files are written in (a ``core.units.Choice``; task 0536k): the
+    project's Units for outputs – a project saved before 0536k without them keeps the length unit its plan had
+    ("mm" / "m" in ``fr_plan_length``, read once at the load: ``units_choice.plan_once``)."""
+    from ..core import units as U
+    from . import units_choice as UC
     try:
-        was = scene.get("fr_plan_length")             # units_choice.PLAN_KEY
+        was = scene.get(UC.PLAN_KEY)
         if was in ("mm", "m"):
-            return was
-        return "mm" if scene.unit_settings.length_unit == "MILLIMETERS" else "m"
+            return LD.sheet_units(was)
+        return UC.output_choice(scene)
     except Exception:  # noqa: BLE001
-        return "m"
+        return U.METRIC_CHOICE
+
+
+def stored_rows(scene, out) -> list:
+    """The checked path's rows in the sheet's units ``out``: written in the screen units of the moment the path was
+    checked (``units`` in the result; before 0536k: the screen units now) and written again (``units_text.retext``)."""
+    from ..core import units as U
+    from ..core import units_text as UT
+    from . import lifting_path as LP
+    from . import units_choice as UC
+    rows = LP.rows(scene)
+    r = LP.result(scene) or {}
+    src = UC.screen_choice()
+    if isinstance(r.get("units"), dict):
+        src = U.output_choice(r["units"], src)
+    if U.same(src, out):
+        return rows
+    for row in rows:
+        row.value, row.limit, row.words = (UT.retext(row.value, src, out), UT.retext(row.limit, src, out),
+                                           UT.retext(row.words, src, out))
+    return rows
 
 
 def _sphere(n: int) -> np.ndarray:
@@ -526,6 +548,9 @@ def rigging_words(load, gear=None) -> str:
         got = {}
     legs = got.get("legs") or []
     words = "; ".join(parts)
+    from ..core import units as U
+    from ..core import units_text as UT
+    words = UT.retext(words, U.METRIC_CHOICE, U.current())   # task 0536k: the gear's labels are written in t
     if legs:
         taut = sum(1 for lg in legs if lg.get("taut", True))
         words += ("; " if words else "") + f"{len(legs)} legs ({taut} taut)"
@@ -565,18 +590,14 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                     contingency=ck.plan.contingency, hook_block_kg=ck.plan.hook_block_kg, rigging_kg=ck.plan.rigging_kg)
     r = LP.result(scene)
     fresh = r is not None and not LP.stale(scene)
-    if fresh:
-        rows = LP.rows(scene)
-    else:
-        rows = LP.live_rows(scene, crane, load, force=True)
-        rows = rows if isinstance(rows, list) else []
     u = units(scene)
+    rows = sheet_rows(scene, crane, load, u, fresh)
     m, _how = lifting.load_mass(scene, load) if load is not None else (0.0, "")
     gear = gear_of(load)
     rig_words = rigging_words(load, gear)
     chart_words = chart_line(rows, steps or [], ro, u)
     lines = [("Crane", f"{crane.name} – {lifting.boom_words(crane)}"), ("Chart", chart_words),
-             ("Load", f"{load.name}, {core.tonnes(m):.2f} t" + (f" x {float(load.contingency):g} contingency"
+             ("Load", f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" + (f" x {float(load.contingency):g} contingency"
                                                               if load is not None and float(load.contingency) != 1.0
                                                               else "") if load else "none"),
              ("Rigging", rig_words),
@@ -585,7 +606,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
                           f"({r['evaluations']} moments)") if fresh else "the pose shown"),
              ("Clearance needed", LZ.needed_line(scene, u)),
              ("Exclusion zone margin", LD.length_text(float(L.zone_margin), u)),
-             ("Allowable ground pressure", f"{L.allowable_kpa:.0f} kPa" if L.allowable_kpa > 0 else "not entered"),
+             ("Allowable ground pressure", LD.pressure_text(L.allowable_kpa, u) if L.allowable_kpa > 0 else "not entered"),
              ("Mat", (f"{LD.length_text(L.mat_size[0], u)} x {LD.length_text(L.mat_size[1], u)}"
                       if min(L.mat_size) > 0 else "none (the pad)"))]
     notes = [core.NOT_CHECKED_BY_APP[0].upper() + core.NOT_CHECKED_BY_APP[1:] + ": this plan is a planning aid.",
@@ -594,7 +615,7 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
              "Exclusion zone: the crane's tail swing (OSHA 29 CFR 1926.1424(a): mark the swing radius of the rotating "
              "superstructure), its outriggers or tracks and the load's path, widened by the margin.",
              "The views: outlines of the parts as seen from above and from the side, one per joint; measured from the "
-             "model (the crane's own kinematics at each step). Dimensions in " + ("mm" if u == "mm" else "m") + "."]
+             "model (the crane's own kinematics at each step). " + LD.legend(u) + "."]
     sample = bool(ro.sample)
     if sample:
         notes.insert(0, core.SAMPLE_MARK)
@@ -603,9 +624,30 @@ def info(scene, crane, load, words: str, steps: list | None = None) -> LS.Info:
     if fresh and r.get("anim") and r.get("anim") != lift:
         lift += f" ('{r.get('anim')}')"
     return LS.Info(title=f"Lift plan – {load.name if load else crane.name}", project=proj, lift=lift,
-                   crane=crane.name, load=(f"{load.name}, {core.tonnes(m):.2f} t" if load else "none"),
+                   crane=crane.name, load=(f"{load.name}, {LD.mass_text(core.tonnes(m), u)}" if load else "none"),
                    rigging=rig_words, date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version,
                    lines=lines, rows=rows, notes=notes, sample=sample, units=u, signoff=signoff(scene), gear=gear)
+
+
+def sheet_rows(scene, crane, load, out, fresh: bool) -> list:
+    """The check rows a sheet prints, in its units ``out``: the checked path's (``stored_rows``) or the pose shown's –
+    worked out (or kept, ``lifting_path``'s live rows) in the screen units and written again in ``out``."""
+    from ..core import units as U
+    from ..core import units_text as UT
+    from . import lifting_path as LP
+    from . import units_choice as UC
+    if fresh:
+        return stored_rows(scene, out)
+    src = UC.screen_choice()
+    with U.using(src):
+        rows = LP.live_rows(scene, crane, load, force=True)
+    rows = rows if isinstance(rows, list) else []
+    if U.same(src, out):
+        return rows
+    from ..core import lifting_path as P
+    return [P.Row(**{**{k: getattr(x, k) for k in ("id", "title", "status", "use", "amber_at", "t", "measure")},
+                     "value": UT.retext(x.value, src, out), "limit": UT.retext(x.limit, src, out),
+                     "words": UT.retext(x.words, src, out)}) for x in rows]
 
 
 def signoff(scene) -> list:
@@ -626,8 +668,10 @@ def write_pdf(scene, path: str | None = None, paper: str | None = None, with_pic
     crane, load = lifting.active_crane(scene), lifting.active_load(scene)
     if crane is None:
         raise ValueError("No crane yet: place one under Equipment.")
+    from ..core import units as U
     st, words = steps(scene, crane, load)
-    inf = info(scene, crane, load, words, st)
+    with U.using(units(scene)):             # task 0536k: every text in the project's Units for outputs
+        inf = info(scene, crane, load, words, st)
     pic, note = picture(scene) if with_picture else (None, "")
     inf.picture = pic
     inf.picture_note = "" if pic is not None else note

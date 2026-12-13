@@ -11,6 +11,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from . import lifting_set as LS
+from . import units_text as UT
 
 SKIP = ("lift_point", "group", LS.ROUND_PART)   # (task 0604e: an end round a part is no gear: its sling says the hitch)          # points on the load have no WLL; groups are flattened before the list is made
 COLS = [("Item", 62.0), ("WLL", 20.0), ("Use", 16.0), ("Count", 14.0), ("Mass", 18.0)]   # mm; the sheet scales to its width
@@ -49,7 +50,7 @@ def clean(text) -> str:
 
 
 def _t(kg) -> str:
-    return f"{kg / 1000.0:g} t"
+    return UT.t(kg / 1000.0)                 # task 0536k: in the units the sheet is written in (``units.using``)
 
 
 def label(kind: str, node: dict) -> str:
@@ -58,7 +59,7 @@ def label(kind: str, node: dict) -> str:
     if kind == "shackle":
         return ("D shackle" if node.get("style") == "d" else "Bow shackle")
     if kind in ("chain", "wire") and node.get("diameter"):
-        return f"{title} {node['diameter']:g} mm"
+        return f"{title} {UT.size(float(node['diameter']) / 1000.0, 'g')}"
     if kind == "hoist":
         ref = str(node.get("ref") or "")
         return "Lever hoist" if clean(ref).startswith("LH") else "Chain hoist"
@@ -116,7 +117,7 @@ def gear(graph, angles=30.0, load_kg: float | None = None, name: str | None = No
         probs = [r.words]
     out.problem = probs[0] if probs else ""
     if r is not None and r.rating:
-        out.summary = f"Rating {r.rating / 1000:.2f} t" + (f" · load {load_kg / 1000:g} t" if load_kg else "")
+        out.summary = f"Rating {UT.t(r.rating / 1000, 2)}" + (f" · load {UT.t(load_kg / 1000)}" if load_kg else "")
         if LS.weakest_words(r):
             out.summary += " · " + LS.weakest_words(r)
     wrapped = {leg: (end, f) for leg, end, f in LS._wrapped_legs(g, hitch)}
@@ -158,7 +159,7 @@ def rows(gr: Gear) -> list:
     res = []
     for it in gr.items:
         res.append([it.label + (" (weakest)" if it.weakest else ""), "–" if it.wll is None else _t(it.wll),
-                    use_text(it.use), f"{it.count}", f"{it.mass:g} kg" if it.mass else "–"])
+                    use_text(it.use), f"{it.count}", UT.kg(it.mass, "g") if it.mass else "–"])
     return res
 
 
@@ -173,4 +174,4 @@ def words(gr: Gear | None, fallback: str = "") -> str:
     if gr is None or not gr.items:
         return fallback
     n = sum(i.count for i in gr.items)
-    return f"{gr.name} – {n} item{'s' if n != 1 else ''}, {gr.mass:g} kg" if gr.mass else f"{gr.name} – {n} items"
+    return f"{gr.name} – {n} item{'s' if n != 1 else ''}, {UT.kg(gr.mass, 'g')}" if gr.mass else f"{gr.name} – {n} items"

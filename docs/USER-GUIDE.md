@@ -8303,7 +8303,7 @@ m/min), **{laid}** (m on the seabed) or **{hanging}** (m in the water). For exam
 these words stay as typed; a number the cable does not have yet shows "–".
 
 **Labels follow "Units for outputs".** In videos, stills and the 3D page's Film the live numbers are written in the
-project's **Units for outputs** (Settings > Units): with **Imperial** "Load {load} t" reads "Load 27 558 lb" and
+project's **Units for outputs** ([Fresing > Units](#units)): with **Imperial** "Load {load} t" reads "Load 27 558 lb" and
 "Layback {layback} m" reads "Layback 105.0 ft" – the unit you typed after the field is replaced by the output's own (a
 cable's {speed} in ft/min). With metric units the label keeps the unit you typed (m/min stays m/min); only the decimal
 sign and the grouping of long numbers follow the choice. The words you type yourself are never changed.
@@ -9017,10 +9017,17 @@ The plan to print and the drawings for CAD are in **Plan and drawings**, the nex
   fits.
 - **Drawings (DXF)…** writes the same views as DXF files (AutoCAD R12, the oldest DXF every CAD program reads – it
   opens in Autodesk Inventor, AutoCAD, DWG TrueView and LibreCAD) into a folder "<project> – lift drawings": a plan
-  view and a side view per step, **in mm**, the plan's 0, 0 on the slew axis, the side view's on the slew axis at the
+  view and a side view per step, **in the output unit of Sizes** (mm with Metric, inches with Imperial – the file's
+  own unit is set to match, so a CAD program scales it right), the plan's 0, 0 on the slew axis, the side view's on the slew axis at the
   ground. Layers: **CRANE, LOAD, OBSTACLES, ZONE, PADS, DIMENSIONS**, **PATH** (the hook's path, the reach rings) and
   **NOTES** (labels, the ground line, the north arrow). The dimensions are lines and text, so they look the same in
   every program. A new export replaces the earlier export's drawings in that folder and nothing else.
+- **Units.** The plan sheet, its drawings, the DXF files and the HTML plan sheet of Clearance & zones are written in
+  the project's **Units for outputs** ([Fresing > Units](#units)): lengths in the Distances unit (m, or ft), masses in t or lb,
+  forces in kN or kip, ground pressure in kPa or psi, with the output's decimal sign. Every page's title block says
+  which, in one line ("Lengths in ft · masses in lb · forces in kip · ground pressure in psi"). With *As my units*
+  they follow your own units. A project made before outputs had their own units keeps the unit its plan had (mm or m)
+  until you pick Units for outputs.
 
 **The steps.** After **Check along the path** (Lift path & checks) the plan has one page per step: the **pick**, then
 the end of every step of the path's animation – the proposed steps (hoist clear, slew, luff / telescope, lower; the

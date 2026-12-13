@@ -93,7 +93,8 @@ def _info(scene, it, lift) -> LS.Info:
                  if any(r.crane == c.name for r in it.cranes) for ch in lifting.charts_of(c))
     return LS.Info(title=f"Lift plan – {it.name}", project=_base(scene) if bpy.data.filepath else "not saved yet",
                    lift=it.name, crane=", ".join(r.crane for r in it.cranes),
-                   load=f"{it.load}, {core.tonnes(m * (float(load.contingency) if load is not None else 1.0)):.2f} t",
+                   load=f"{it.load}, " + LD.mass_text(core.tonnes(m * (float(load.contingency) if load is not None
+                                                                          else 1.0)), lifting_plan.units(scene)),
                    rigging=lifting_plan.rigging_words(load) if load is not None else "none",
                    date=datetime.datetime.now().strftime("%Y-%m-%d %H:%M"), version=version, sample=sample,
                    units=lifting_plan.units(scene), signoff=lifting_plan.signoff(scene))
@@ -138,7 +139,15 @@ def _load_points(scene, it, lift) -> list:
 
 
 def data(scene, it, views: bool = True) -> S.Data:
-    """The sheets' data of lift ``it`` (refused in words when it cannot be played)."""
+    """The sheets' data of lift ``it`` (refused in words when it cannot be played), its words in the project's Units
+    for outputs (task 0536k)."""
+    from ..core import units as U
+    from . import lifting_plan
+    with U.using(lifting_plan.units(scene)):
+        return _data(scene, it, views)
+
+
+def _data(scene, it, views: bool) -> S.Data:
     from . import lifting_multi as ML
     why = refusal(scene, it)
     if why:

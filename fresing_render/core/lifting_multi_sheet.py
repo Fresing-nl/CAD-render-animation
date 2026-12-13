@@ -34,6 +34,8 @@ from . import lifting_multi as MM
 from . import lifting_path as P
 from . import lifting_sheet as LS
 from . import pdf
+from . import units as U
+from . import units_text as UT
 
 CRANE_RGB = ((0.13, 0.25, 0.45), (0.0, 0.50, 0.50), (0.55, 0.22, 0.60))   # the cranes' curves (red is for "above")
 RED = LS.RED_TEXT
@@ -204,7 +206,26 @@ def event_views(lift: MM.Lift, events: list, groups=None, load=None) -> list:
 # small words
 
 def t_text(kg) -> str:
-    return "–" if kg is None or not math.isfinite(kg) else f"{kg / 1000.0:.2f} t"
+    # task 0536k: in the units the sheet is written in (``crane_pdf`` / ``combined_pdf`` run in ``units.using``)
+    return "–" if kg is None or not math.isfinite(kg) else UT.t(kg / 1000.0, 2)
+
+
+def mass_series(values, units) -> tuple:
+    """(the values in the sheet's mass unit, its word) of a chart over kg."""
+    mu = LD.sheet_units(units).unit("mass")
+    if mu.key == "t":
+        return [v / 1000.0 for v in values], "t"
+    return [v * mu.scale for v in values], mu.word
+
+
+def length_series(values, units) -> tuple:
+    """(the values in the sheet's Distances unit, its word) of a chart over metres; feet + inches -> ft."""
+    du = LD.sheet_units(units).unit("distance")
+    if du.key == "m":
+        return list(values), "m"
+    if du.key == "ft_in":
+        du = U.KINDS["distance"]["ft"]
+    return [v * du.scale for v in values], du.word
 
 
 def pct_text(u) -> str:
@@ -449,6 +470,11 @@ def _new(doc, size, info, pages, head, sub):
 
 def crane_pdf(d: Data, key: str, paper: str = "A4") -> pdf.Document:
     """The sheet of crane ``key``: its share, its use against its tandem limit, its rope, its worst moments, sign-off."""
+    with U.using(LD.sheet_units(d.info.units)):
+        return _crane_pdf(d, key, paper)
+
+
+def _crane_pdf(d: Data, key: str, paper: str) -> pdf.Document:
     size = _paper(paper)
     W, H = size
     fs = 8.0 if W > 400 else 7.0
@@ -480,10 +506,11 @@ def crane_pdf(d: Data, key: str, paper: str = "A4") -> pdf.Document:
     cw = (W - 20.0 - 8.0) / 3.0
     by = y - ch
     lim = c.limit
+    shown, mword = mass_series(share, u)
     chart(p, (10.0, by, cw, ch), d.xs,
-          [("played", [s / 1000.0 for s in share], rgb, False)]
-          + ([("plan", [s / 1000.0 for s in d.plan_share[key]], rgb, True)] if d.plan_share else []),
-          "Its share of the load", "t", d, names=True, size=fs - 1.0)
+          [("played", shown, rgb, False)]
+          + ([("plan", mass_series(d.plan_share[key], u)[0], rgb, True)] if d.plan_share else []),
+          "Its share of the load", mword, d, names=True, size=fs - 1.0)
     chart(p, (10.0 + cw + 4.0, by, cw, ch), d.xs, [("use", [v * 100.0 for v in d.use[key]], rgb, False)],
           "Its use of its chart", "%", d,
           limit=(lim * 100.0, f"tandem limit {lim * 100:.0f} %") if lim is not None else None, red_above=True,
@@ -546,6 +573,11 @@ def _blocks(pages, info, paper, scales=None) -> None:
 def combined_pdf(d: Data, paper: str = "A4") -> pdf.Document:
     """The combined sheet (every crane's share, the band, the distance between the cranes, the events, the sentences,
     "Lift directed by: ____") and after it the drawings per event (``d.views``)."""
+    with U.using(LD.sheet_units(d.info.units)):
+        return _combined_pdf(d, paper)
+
+
+def _combined_pdf(d: Data, paper: str) -> pdf.Document:
     size = _paper(paper)
     W, H = size
     fs = 8.0 if W > 400 else 7.0
@@ -574,11 +606,12 @@ def combined_pdf(d: Data, paper: str = "A4") -> pdf.Document:
     ch = 50.0 if W < 400 else 80.0
     cw = (W - 20.0 - 4.0) / 2.0
     by = y - ch
-    series = [(c.key, [s / 1000.0 for s in d.share[c.key]], CRANE_RGB[i % 3], False) for i, c in enumerate(d.cranes)]
+    mword = mass_series([], u)[1]
+    series = [(c.key, mass_series(d.share[c.key], u)[0], CRANE_RGB[i % 3], False) for i, c in enumerate(d.cranes)]
     if d.plan_share:
-        series += [(c.key + " plan", [s / 1000.0 for s in d.plan_share[c.key]], CRANE_RGB[i % 3], True)
+        series += [(c.key + " plan", mass_series(d.plan_share[c.key], u)[0], CRANE_RGB[i % 3], True)
                    for i, c in enumerate(d.cranes)]
-    chart(p, (10.0, by, cw, ch), d.xs, series, "Each crane's share of the load", "t", d, size=fs - 1.0)
+    chart(p, (10.0, by, cw, ch), d.xs, series, "Each crane's share of the load", mword, d, size=fs - 1.0)
     lx = 10.0 + 12.0
     for i, c in enumerate(d.cranes):                       # the legend, in the chart's top left
         ly = by + ch - 9.0 - i * 3.2
@@ -586,10 +619,12 @@ def combined_pdf(d: Data, paper: str = "A4") -> pdf.Document:
         p.text(lx + 6.0, ly, c.key, fs - 1.5)
     ap = [a for a in d.apart if math.isfinite(a)]
     k = min(range(len(d.apart)), key=lambda q: d.apart[q]) if ap else None
-    chart(p, (10.0 + cw + 4.0, by, cw, ch), d.xs, [("apart", d.apart, (0.2, 0.2, 0.2), False)],
-          "Distance between the cranes (booms, ropes, hook blocks)", "m", d, band=False, size=fs - 1.0,
-          limit=(d.apart_limit, f"entered {LD.length_text(d.apart_limit, u)}") if d.apart_limit else None,
-          mark_min=(d.xs[k], d.apart[k], f"least {LD.length_text(d.apart[k], u)} at {d.xs[k]:.0f} %")
+    apart, lword = length_series(d.apart, u)
+    lk = length_series([1.0], u)[0][0]                      # metres -> the chart's unit
+    chart(p, (10.0 + cw + 4.0, by, cw, ch), d.xs, [("apart", apart, (0.2, 0.2, 0.2), False)],
+          "Distance between the cranes (booms, ropes, hook blocks)", lword, d, band=False, size=fs - 1.0,
+          limit=(d.apart_limit * lk, f"entered {LD.length_text(d.apart_limit, u)}") if d.apart_limit else None,
+          mark_min=(d.xs[k], apart[k], f"least {LD.length_text(d.apart[k], u)} at {d.xs[k]:.0f} %")
           if k is not None else None)
     y = by - 3.0
     if k is not None:
@@ -603,7 +638,7 @@ def combined_pdf(d: Data, paper: str = "A4") -> pdf.Document:
                          colour=AMBER_TEXT)
     else:
         yb = p.lines(10.0, yb, ["No hand-over band: nowhere along the slider do 10 cm of hook place move a share by "
-                                f"more than {MM.BAND_KG / 1000.0:.1f} t."], fs - 1.0, colour=LS.GREY)
+                                f"more than {UT.t(MM.BAND_KG / 1000.0, 1)}."], fs - 1.0, colour=LS.GREY)
     y = min(y, yb) - 3.0
     # the events
     if y - 14.0 < tb_top:

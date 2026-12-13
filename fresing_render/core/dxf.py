@@ -7,7 +7,8 @@
 * Layers with their own colour (AutoCAD's colour numbers, ACI) and line types CONTINUOUS, DASHED and CENTER; an
   entity may carry its own colour (``colour``) and line type (``ltype``).
 * Units: whatever the caller writes; the header says millimetres (``$INSUNITS`` 4, ``$MEASUREMENT`` 1 – read by
-  programs that know them, ignored by the others). No handles (``$HANDLING`` 0), as R12 allows.
+  programs that know them, ignored by the others) unless the caller says another (task 0536k: ``insunits`` 1 inches,
+  2 feet, 5 cm, 6 m; ``measurement`` 0 = imperial). No handles (``$HANDLING`` 0), as R12 allows.
 * Text: plain ASCII (R12's own code page differs per program): "–" is written "-", "×" "x", "°" AutoCAD's "%%d",
   anything else outside ASCII "?".
 """
@@ -64,7 +65,8 @@ def _f(x: float) -> str:
 class Writer:
     """Collects entities, then ``text_file()`` gives the whole file."""
 
-    def __init__(self, layers: dict | None = None, ltscale: float = 1.0):
+    def __init__(self, layers: dict | None = None, ltscale: float = 1.0, insunits: int = 4, measurement: int = 1):
+        self.insunits, self.measurement = int(insunits), int(measurement)
         self.layers: dict = {}             # name -> (colour, line type)
         self.rows: list = []               # (code, value) of the ENTITIES section
         self.lo = [math.inf, math.inf]
@@ -179,10 +181,10 @@ class Writer:
             (9, "$LIMMAX"), (10, _f(hi[0])), (20, _f(hi[1])),
             (9, "$LTSCALE"), (40, _f(self.ltscale)),
             (9, "$LUNITS"), (70, "2"),
-            (9, "$LUPREC"), (70, "1"),
+            (9, "$LUPREC"), (70, "1" if self.insunits == 4 else "3"),
             (9, "$HANDLING"), (70, "0"),
-            (9, "$INSUNITS"), (70, "4"),
-            (9, "$MEASUREMENT"), (70, "1"),
+            (9, "$INSUNITS"), (70, str(self.insunits)),
+            (9, "$MEASUREMENT"), (70, str(self.measurement)),
             (0, "ENDSEC"))
         add((0, "SECTION"), (2, "TABLES"))
         add((0, "TABLE"), (2, "LTYPE"), (70, str(len(LTYPES))))
