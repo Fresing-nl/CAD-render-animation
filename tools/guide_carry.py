@@ -98,16 +98,15 @@ def _new_path(root: str, key: str, folder, order: list, placed: dict) -> str | N
 def carry(root: str = ROOT, base_rev: str | None = None, branch_rev: str = "HEAD", dry_run: bool = False,
           say=print) -> int:
     """0 = carried (or nothing to carry), 1 = a conflict left in a file, 2 = cannot carry (says why)."""
-    if base_rev is None:
-        merging = subprocess.run(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"], cwd=root,
-                                 capture_output=True, text=True).stdout.strip()
-        other = merging or "origin/main"
-        base_rev = git("merge-base", branch_rev, other, cwd=root).strip()
     theirs_text = show(branch_rev, OLD, cwd=root)
-    base_text = show(base_rev, OLD, cwd=root)
     if theirs_text is None:
         say(f"Nothing to carry: {branch_rev} has no {OLD}.")
         return 0
+    if base_rev is None:
+        merging = subprocess.run(["git", "rev-parse", "-q", "--verify", "MERGE_HEAD"], cwd=root,
+                                 capture_output=True, text=True).stdout.strip()
+        base_rev = git("merge-base", branch_rev, merging or "origin/main", cwd=root).strip()
+    base_text = show(base_rev, OLD, cwd=root)
     if base_text is None:
         say(f"Cannot carry: the merge base {base_rev[:10]} has no {OLD} (the branch made the file after the split?). "
             f"Move its text into docs/guide/ by hand.")

@@ -331,30 +331,56 @@ def _changelog_dates() -> dict:
             for m in re.finditer(r"^## (\d+\.\d+\.\d+) – (\d+) (\w{3})\w* (\d{4})", text, re.M)}
 
 
-def _blame(path: str) -> list:
+def _blame(path: str, *, rev: str | None = None, contents: str | None = None) -> list:
+    """[(commit, date)] per line of ``path`` (git blame); with ``contents``: those lines blamed as an edit of ``path``
+    at ``rev``. [] without the git history."""
     import subprocess
+    cmd = ["git", "blame", "--line-porcelain"] + (["--contents", "-"] if contents is not None else []) + \
+        ([rev] if rev else []) + ["--", os.path.relpath(path, ROOT)]
     try:
-        raw = subprocess.run(["git", "blame", "--line-porcelain", os.path.relpath(path, ROOT)], cwd=ROOT,
-                             capture_output=True, text=True, check=True, timeout=120).stdout
+        raw = subprocess.run(cmd, cwd=ROOT, input=contents, capture_output=True, text=True, encoding="utf-8",
+                             check=True, timeout=120).stdout
     except (OSError, subprocess.SubprocessError):
         return []
-    return [datetime.date.fromtimestamp(int(ln.split()[1])) for ln in raw.split("\n") if ln.startswith("committer-time ")]
+    out, sha = [], ""
+    for ln in raw.split("\n"):
+        if re.match(r"[0-9a-f]{40} ", ln):
+            sha = ln[:40]
+        elif ln.startswith("committer-time "):
+            out.append((sha, datetime.date.fromtimestamp(int(ln.split()[1]))))
+    return out
+
+
+def _split_commit() -> str:
+    """The commit that split docs/USER-GUIDE.md into docs/guide/ (task 0537b), "" when not in the history."""
+    import subprocess
+    try:
+        return subprocess.run(["git", "log", "-1", "--format=%H", "--diff-filter=D", "--", "docs/USER-GUIDE.md"],
+                              cwd=ROOT, capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
 
 
 def _line_dates(source: str | None) -> list:
     """The commit date of every line of the guide's source (git blame), [] without the git history. Task 0537b: the
-    guide's files one by one, in the order of the joined text."""
+    guide's files one by one, in the order of the joined text; a line last touched by the split itself takes its date
+    from the old docs/USER-GUIDE.md (the joined text blamed as an edit of it just before the split)."""
     if source is not None:
-        return _blame(source)
+        return [d for _s, d in _blame(source)]
     per_file, out = {}, []
     for path, n in GSRC.line_map(ROOT):
         if path not in per_file:
             per_file[path] = _blame(path)
-        dates = per_file[path]
-        if len(dates) < n:
+        rows = per_file[path]
+        if len(rows) < n:
             return []                       # a file not committed yet: no history to compare
-        out.append(dates[n - 1])
-    return out
+        out.append(rows[n - 1])
+    split = _split_commit()
+    if split and any(sha == split for sha, _d in out):
+        old = _blame(os.path.join(ROOT, "docs", "USER-GUIDE.md"), rev=split + "^", contents=GSRC.text(ROOT))
+        if len(old) == len(out):
+            out = [o if sha == split else (sha, d) for (sha, d), o in zip(out, old)]
+    return [d for _s, d in out]
 
 
 def report(source: str | None = SOURCE) -> str:

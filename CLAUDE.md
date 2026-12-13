@@ -261,7 +261,9 @@ cancelled** runs. Every wasted full run costs every other task's waiting time. S
      queue again (at the back). Measured in task 0584b: a background command outlives the end of the turn and wakes the
      session when it exits. A plain `--claim` refuses while a queued task is still waiting ahead (`--claimed` shows the
      claim and the queue); never edit `tasks/QUEUE.md` by hand.
-  3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`) to the claimed number (both files, CHANGELOG heading, tour / function
+  3. **Merge `main` once + raise the version** (before `git merge origin/main`: `python3 tools/merge_train.py --install-driver` – task 0584a: git then settles the counts and list ends of the six "everybody appends" files itself, `.gitattributes` `merge=frcounts`; `web_setup.sh` does it at set-up, sessions opened before that have not; after a merge git calls clean, `python3 tools/merge_train.py --recount`; **a branch that edited the old
+     `docs/USER-GUIDE.md` runs `python3 tools/guide_carry.py` after merging `main`** – task 0537b split it into
+     `docs/guide/`: the merge stops on the removed file and the tool carries your edits into their files) to the claimed number (both files, CHANGELOG heading, tour / function
      versions), push once: a **catch-up** run. Red: see "A red run" (fix, push once – a catch-up again if only the
      merge changed, else full). Red a second time: `--unclaim --why "<what went red>"` (you give up your place; the reason goes in the
      queue's log) and queue again (step 2) when fixed.
@@ -489,6 +491,9 @@ fresing_render/            the Blender extension (Python package)
                            compat.py (task 0352: the project format number `FORMAT`, `BASELINE_FORMAT`, the upgrade
                            chain `STEPS` – plain data, `plan` / `run` / `chain_problems` –, the newer-project message,
                            `FAMILY_DATA`, the test projects' `compare` and `NOT_CHOICES`)
+                           guide_source.py (task 0537b: the guide's source is docs/guide/ – `text(root)` joins the files in
+                           order (the one reader: build_guide, the function list's anchors, tests), `split` cuts a whole guide
+                           into pieces by its anchors, `write`, `keys_of`; tools/guide_carry.py uses it)
                            guide_search.py (task 0537a: the user guide's own search – words, tiers, typo gate, the index
                            of every anchor; the page runs the same rules in tools/guide_search.js, a test proves they agree;
                            the app's search (0537c) calls it; `read_page_index` reads the built guide's index)
@@ -1003,7 +1008,10 @@ fresing_render/licenses/   task 0206: LICENSE, THIRD-PARTY-NOTICES.md, COMPANY-U
 docs/                      README-install.txt (shipped to the owner), DEVELOPMENT.md, UPDATES.md (how updates work),
                            COMPANY-USE.md (task 0205: for a company's IT/legal reader – what reaches the network, one approved
                            version from a network folder, the licence in plain words; keep it true when the network use changes),
-                           USER-GUIDE.md (+ img/: the user guide), TOOLTIPS-TODO.md (tooltips still to do),
+                           guide/ (task 0537b: the user guide's source – README.md = the notes for the chats and the tooltip
+                           style guide; one file per chapter `NNN-<anchor>.md`, 4 Motion and 5 Scene & Render a folder of one
+                           file per section; numbers in steps of 10, a new piece between its neighbours; pictures `img/…`
+                           as seen from docs/), img/ (its pictures), SEARCH-WORDS.md, TOOLTIPS-TODO.md (tooltips still to do),
                            SURROUNDINGS.md (surroundings, props, free 360° photos and how to add them)
 ```
 
@@ -1377,7 +1385,7 @@ small render of every item shows no pink and no black. OK / one line per problem
 - **Tooltips:** every button and setting has one (operator docstring/`description`, property
   `description`): first what it does, then how to use it or what happens next, in plain words
   ("Puts the ticked parts in a new group named after your search. Then pick its material
-  below."). Style guide: the comment at the top of `docs/USER-GUIDE.md`. Check with
+  below."). Style guide: `docs/guide/README.md`. Check with
   `tools/tooltip_report.py`; `docs/TOOLTIPS-TODO.md` lists what each lane still has to do, with
   suggested texts (delete your rows when done).
 - **PC check line** (owner's rule, task 0032): a task that adds something the owner can see adds its line to
@@ -1432,8 +1440,9 @@ small render of every item shows no pink and no black. OK / one line per problem
   names file and line).
 - **Counts** in labels and messages: `core/words.plural(n, "part")` gives "1 part" / "3 parts"
   (`verb()` for the verb that goes with it): never "1 parts".
-- **User guide:** a task that changes what the owner sees updates its chapter of
-  `docs/USER-GUIDE.md` in the same commit, and replaces the pictures of its panels
+- **User guide:** a task that changes what the owner sees updates its file in `docs/guide/` (its chapter;
+  in 4 Motion and 5 Scene its section's file – task 0537b) in the same commit; a new chapter or section is a new file
+  named after its anchor, numbered between its neighbours (`docs/guide/README.md`), and replaces the pictures of its panels
   (`tools/guide_screens.py`, test crane only). The guide is built into the release by
   `tools/build_release.py` (needs `markdown`); it opens from Help > Fresing Render user guide.
   **Its search (task 0537a):** a new section whose everyday word is not in its title adds a line to
