@@ -1822,6 +1822,88 @@ def maker_workshop(ctx):
 
 
 
+@line("maker.looks", "Surroundings maker: workshop looks that are real – cladding, brick, roofs, floors, weather",
+      "0.2.518",
+      what="Fresing > Surroundings maker…, Workshop, More: the made-up hall round the test mill with the standard looks "
+           "(grey-white sandwich panels RAL 9002 on a concrete plinth, anthracite trapezoid roof RAL 7016, concrete "
+           "floor); every face wears a look, not a plain colour; one wall's Outside set to Brick and back, the roof's "
+           "colour to RAL 5010 and back, Weather Old and back – none builds a mesh again; rendered small from the "
+           "front-left corner with the looks and with plain colours (processor, draft): judge the panels' joints, "
+           "the corner flashing, the plinth and the roof's edge; the looks may cost at most 1.3 x the plain render",
+      order=2576)
+def maker_looks(ctx):
+    import bpy
+
+    from ...blender import maker_workshop as M, render, ui_maker_looks as L
+    scene = ctx.fresh(MILL)
+    s = scene.fresing
+    _check(hasattr(bpy.ops.fresing, "ws_look"), "the Workshop tab's look rows are missing")
+    M.set_up_test(scene, ctx.work)
+    note = L.check_test(scene)
+    ws = M.get(scene)
+    wid = ws.walls[0].id
+    rid = ws.rooms[0].id
+    meshes = {n: ob.data.name for n, ob in M.objects(scene).items()}
+    times = {}
+    for key, row, ident, value in (("wall_brick", "wall", wid, "brick"), ("wall_back", "wall", wid, ""),
+                                   ("roof_colour", "roof", rid, "trapezoid RAL 5010"), ("roof_back", "roof", rid, "")):
+        t0 = time.perf_counter()
+        L.set_choice(scene, row, ident, value)
+        _update()
+        times[key] = time.perf_counter() - t0
+    for weather in ("old", "used"):
+        t0 = time.perf_counter()
+        L.set_weather(scene, weather)
+        _update()
+        times["weather_" + weather] = time.perf_counter() - t0
+    now = {n: ob.data.name for n, ob in M.objects(scene).items() if n in meshes}
+    _check(all(now[n] == meshes[n] for n in now), "a look change made a part's mesh again")
+    note = L.check_test(scene)
+    for key, v in times.items():
+        ctx.metric(f"maker_looks.{key}", v, "s")
+    _small_output(s)
+    s.use_gpu = False
+    scene.camera = L.corner_camera(scene)
+    path = os.path.join(ctx.work, "maker_looks.png")
+    looks_s = float(render.render_still(scene, s, "draft", filepath=path)["seconds"])
+    ctx.picture(path, "maker_looks", "The workshop's corner with its looks (processor, draft)", model_check=False)
+    swapped = _plain_looks(scene)
+    try:
+        plain_s = float(render.render_still(scene, s, "draft", filepath=os.path.join(ctx.work, "maker_plain.png"))
+                        ["seconds"])
+    finally:
+        for me, i, m in swapped:
+            me.materials[i] = m
+    ratio = looks_s / max(plain_s, 1e-3)
+    ctx.metric("maker_looks.render_x_plain", ratio, "x")
+    return (f"{note}; Brick on a wall {times['wall_brick']:.2f} s, Weather Old {times['weather_old']:.2f} s; render "
+            f"{looks_s:.1f} s with the looks, {plain_s:.1f} s plain ({ratio:.2f} x)")
+
+
+def _plain_looks(scene) -> list:
+    """Every look of the workshop that the camera-ray gate dresses (not glass, roof lights, the lamps' glow) swapped for
+    a plain material of its own colour – the time rule's baseline. Returns (mesh, slot, material) to put back."""
+    import bpy
+
+    from ...blender import maker_workshop as M
+    plain, swapped = {}, []
+    for ob in M.objects(scene).values():
+        for i, m in enumerate(ob.data.materials):
+            if m is None or "fr_ws_key" not in m or not m.node_tree or "FR gate" not in m.node_tree.nodes:
+                continue
+            if m.name not in plain:
+                p = bpy.data.materials.new("FR pc plain " + m.name)
+                p.diffuse_color = m.diffuse_color
+                p.use_nodes = True
+                bsdf = p.node_tree.nodes.get("Principled BSDF")
+                if bsdf is not None:
+                    bsdf.inputs["Base Color"].default_value = m.diffuse_color
+                    bsdf.inputs["Roughness"].default_value = 0.5
+                plain[m.name] = p
+            swapped.append((ob.data, i, m))
+            ob.data.materials[i] = plain[m.name]
+    return swapped
+
 @line("maker.doors", "Surroundings maker: doors that open – roller, sectional, double and personnel doors", "0.2.499",
       what="Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop "
            "made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each "

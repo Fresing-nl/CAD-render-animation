@@ -121,5 +121,7 @@
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["dark mode", ["look"]],
- ["light theme", ["look"]]
+ ["light theme", ["look"]],
+ ["change the wall cladding to brick", ["workshop-looks"]],
+ ["metal sheet roof colour of the hall", ["workshop-looks"]]
 ]

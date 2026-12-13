@@ -84,6 +84,15 @@ fn(id="scene.maker_workshop_doors", order=1509, title="Workshop: doors that open
    tour=("maker_doors",), pccheck=("maker.doors",), since="0.2.499", short="Doors that open",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model and rig the hall's doors so they open in the animation"))     # task 0622
+fn(id="scene.maker_looks", order=1509, title="Workshop looks: cladding, brick, concrete, roofs, floors, doors – any RAL colour",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_look", guide="workshop-looks",
+   tour=("maker_workshop_looks",), pccheck=("maker.looks",), since="0.2.518", short="Workshop looks",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 2400, "make real-looking cladding, roof and floor materials for a machine hall"))  # task 0621f
+fn(id="scene.maker_weather", order=1509, title="Workshop weather: New, Used or Old – dirt, streaks and wear",
+   family="scene", panel="FRESING_PT_maker_window", button="fresing.ws_weather", guide="workshop-looks",
+   tour=("maker_workshop_looks",), since="0.2.518", short="Workshop weather",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"))                              # task 0621f
 fn(id="scene.ocean_types", order=1510, headline=True, title="Ocean types: North Sea … Severe North Sea storm, with every wave control",
    family="scene", panel="FRESING_PT_scene", prop="type", guide="ocean-types",
    pccheck=("scene.ocean_types", "scene.sea_horizon"),
