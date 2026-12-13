@@ -28,8 +28,20 @@ import sys
 import tempfile
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-sys.path.insert(0, ROOT)
-from fresing_render.core import guide_source as G  # noqa: E402
+
+
+def _load_guide_source():
+    """core/guide_source.py by its path: importing the package would run fresing_render/__init__.py, which a merge in
+    progress may have left with conflict markers."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "fr_guide_source", os.path.join(ROOT, "fresing_render", "core", "guide_source.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+G = _load_guide_source()
 
 OLD = "docs/USER-GUIDE.md"
 
