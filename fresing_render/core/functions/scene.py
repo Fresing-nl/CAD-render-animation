@@ -43,7 +43,7 @@ fn(id="scene.screens_window", order=1496, title="Screens window: click through t
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
 fn(id="scene.screens_ready", order=1497, title="Ready-made screens: a monitor, HMI, wall TV, pendant or status display, a control desk or a video wall made by the app",
    family="scene", panel="FRESING_PT_screens", button="fresing.screen_ready_add", guide="screens-ready",
-   tour=("screen_ready",), pccheck=("scene.screens_ready",), since="0.2.518", short="Ready screens",
+   tour=("screen_ready",), pccheck=("scene.screens_ready",), since="0.2.520", short="Ready screens",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 1800, "model a monitor or a video wall to size, put it in the scene and map a video on it"))   # task 0579e
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",

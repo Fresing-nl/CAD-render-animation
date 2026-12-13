@@ -4484,7 +4484,7 @@
   {
    "id": "scene.screens_ready",
    "title": "Ready-made screens: an HMI and a 2 x 2 video wall play the test video",
-   "since": "0.2.517",
+   "since": "0.2.520",
    "modes": [
     "full"
    ],

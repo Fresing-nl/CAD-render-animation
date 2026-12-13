@@ -5,6 +5,19 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.520 – 13 Dec 2026 – Ready-made screens: monitors, a control desk and a video wall (task 0579e)
+
+- No display in your model? **5 Scene & Render > Screens > Add ready-made screen** makes one and you click where it
+  goes: a **monitor** in five styles – desktop monitor on its foot, HMI touch panel, wall TV, hand-held pendant / tablet
+  with its emergency stop, small status display –, a **control desk** (a sloped console with an HMI and 2 or 3
+  monitors) or a **video wall** (3 × 3 TVs with thin seams, one video over the whole wall or one per TV).
+- On a table or the floor it stands on its foot facing you; on a wall or the side of a part its back lies on the face.
+- Type its size – "24" (inches), "610 mm" or "2 ft" – or press one of the usual sizes: it is made again in place and
+  keeps its video. Lists name it with both sizes ("Desktop monitor 24″ · 610 mm"). Shape (16:9, 16:10, 4:3, 21:9),
+  Turn 90°, Put elsewhere and the bin are beside it.
+- Its screens are ordinary screens: video, glass, brightness and the Screens window work as before. It is kept
+  through Save / Open and a model update. Guide: 5 Scene & Render > Screens > Ready-made screens.
+
 ## 0.2.519 – 13 Dec 2026 – A "How do I …" chapter in the guide (task 0537d)
 
 - The user guide has a new chapter at the start, **How do I …?**: 32 short answers in three groups – **Sales** (a picture

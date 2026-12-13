@@ -529,7 +529,7 @@
    ],
    "build": "build_operator",
    "added": "0.2.132",
-   "changed": "0.2.518"
+   "changed": "0.2.520"
   },
   {
    "id": "people",
@@ -3214,7 +3214,7 @@
    "title": "Ready-made HMI and video wall",
    "see": "Behind the machine: a 15.6 inch HMI touch panel (dark grey frame, its back on an imagined wall) and a video wall of 2 x 2 wall TVs with thin black seams, one picture over the whole wall. Both play the made-up machine display from the animation's start; one second in (frame 26) the frame-number blocks read 25 or 26. Click the HMI: 5 Scene & Render > Screens shows it as \"HMI touch panel 15.6″ · 396 mm\" with its size, frame shape and Turn.",
    "where": "5 Scene & Render > Screens (Add ready-made screen ▸)",
-   "since": "0.2.518",
+   "since": "0.2.520",
    "changed": "",
    "shot": "Tour ready-made screens",
    "animation": "",
@@ -6557,7 +6557,7 @@
   "operator": {
    "fp": "2da164f7a9b4f99c",
    "added": "0.2.132",
-   "changed": "0.2.518",
+   "changed": "0.2.520",
    "models": [
     "test_mill_cabinet.step"
    ],
@@ -6581,7 +6581,7 @@
     },
     "screen_ready": {
      "fp": "d919edacb6f918bf",
-     "since": "0.2.518",
+     "since": "0.2.520",
      "changed": ""
     }
    }

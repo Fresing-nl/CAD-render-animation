@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.518",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.520",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -100,5 +100,5 @@ stop("screen_ready", MACH, "operator", "Ready-made HMI and video wall",
      "of 2 x 2 wall TVs with thin black seams, one picture over the whole wall. Both play the made-up machine display "
      "from the animation's start; one second in (frame 26) the frame-number blocks read 25 or 26. Click the HMI: "
      "5 Scene & Render > Screens shows it as \"HMI touch panel 15.6″ · 396 mm\" with its size, frame shape and Turn.",
-     where="5 Scene & Render > Screens (Add ready-made screen ▸)", since="0.2.518", shot="Tour ready-made screens",
+     where="5 Scene & Render > Screens (Add ready-made screen ▸)", since="0.2.520", shot="Tour ready-made screens",
      check=_check_screen_ready, order=1052)
