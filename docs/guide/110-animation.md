@@ -31,11 +31,11 @@ An animation is a list of **steps** on a timeline. Steps that overlap in time pl
       step's duration (see **Fade a housing away** below).
     - **Run motor**: a motor turns at a speed (**Speed (rpm)**; a slide joint: **Speed (mm/s)**) for
       the step's duration. Joints that follow it move along (see couplings in 4 Motion).
-    - **Move cylinder**: a cylinder's rod goes from where it is (or **From** a stroke) **To** a stroke
-      in mm; the arm moves with it. It takes the cylinder selected in 4 Motion > Cylinders. With
+    - **Move cylinder**: a cylinder's rod goes from where it is (or **From** a stroke) **To** a stroke;
+      the arm moves with it. It takes the cylinder selected in 4 Motion > Cylinders. With
       **Constant speed** the rod moves at an even pace, as a real cylinder does.
     - **Lift height**: a scissor lift's platform goes from where it is (or **From** a height) **To** a
-      height in mm (pin to pin); every arm follows. It takes the lift selected in 4 Motion > Mechanisms.
+      height (pin to pin); every arm follows. It takes the lift selected in 4 Motion > Mechanisms.
     - **Run G-code program**: the CNC machine runs a program (see **Run a CNC program** below). Its
       length follows from the program.
     - **Assembly sequence**: a subassembly comes apart part by part, fasteners first, or goes together (see

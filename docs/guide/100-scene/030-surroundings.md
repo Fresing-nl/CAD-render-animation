@@ -118,7 +118,7 @@ Under the type:
 **Crest length** (2 confused … 25+ long parallel crests), **Another sea** (other waves of the same kind), the swell's
 period, a **2nd swell** (height, from, period), **Swell crests** (how long the swells' crests are), **Sharp crests** (as sharp as the water can
 be without folding at 100 %), **Current** (speed and where it comes from: waves against it get shorter and steeper),
-**Water depth** (in metres; on the rows above too, where a grey line under it says which seabed a cable into the sea
+**Water depth** (in your unit of Distances, metres in Metric; on the rows above too, where a grey line under it says which seabed a cable into the sea
 lies on – this one, or the cable's own depth set in 4 Motion > Cables and paths), **Ripples**, **Foam amount**, **Foam fade (s)** (how long white water stays after a crest breaks:
 the fine sea's foam and the wake behind the ship fade over this time), **Height x** (the waves drawn higher or lower for
 the picture – a look only: the numbers shown stay the real ones) and **Quality** (below). **Big wave** is shown greyed:

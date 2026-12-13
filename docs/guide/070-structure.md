@@ -263,7 +263,7 @@ the deck machine, the hull – in projects of their own and put them together he
 
 Removes parts that are never seen (inside parts, tiny screws), so renders get faster.
 
-1. Select the parts, or set **Max size (mm)** and click **Select the small parts**.
+1. Select the parts, or set **Max size** and click **Select the small parts**.
 2. Click **Remove selected**. They disappear from the view and from every render, but stay in the
    project: **Restore all** brings them back.
 

@@ -156,8 +156,8 @@ into the group "Power cables", "Served cables" or "Wire ropes" for it.
 
 | Look | Settings |
 | --- | --- |
-| **Power cable** | Black with yellow stripes at an angle. **Stripe distance** (from one stripe to the next, in mm), **Stripe angle** (90° gives rings round the cable), **Stripe width** (how much of the cable is yellow). |
-| **Steel wire rope** | Twisted steel strands. **Lay length**: the length of one full twist of a strand, in mm – about 6 to 7 times the diameter. |
+| **Power cable** | Black with yellow stripes at an angle. **Stripe distance** (from one stripe to the next), **Stripe angle** (90° gives rings round the cable), **Stripe width** (how much of the cable is yellow). |
+| **Steel wire rope** | Twisted steel strands. **Lay length**: the length of one full twist of a strand – about 6 to 7 times the diameter. |
 | **Plain** | The look the part has in 3 Looks. Nothing shows that the cable moves. |
 
 <img class="wide" src="img/view_cables_looks.jpg" alt="The wire rope on a sheave: left as steel strands, right with the power cable look">
@@ -193,7 +193,7 @@ project's power cable has this look. The web 3D model draws it too.
 One line for each thing the cable touches, in order along the cable: a **sheave** (the cable bends round it and
 turns it), a **roller** (the cable runs over it and turns it, but does not bend round it), a **chute** (the cable
 bends round it and slides over it) or a **bend** (it bends here as it was drawn, no part carries it). Each line
-shows the diameter Ø in mm, how many degrees the cable goes round it (the wrap), and whether it runs over, under or
+shows the diameter Ø, how many degrees the cable goes round it (the wrap), and whether it runs over, under or
 beside it.
 
 - **Flip side** lays the cable round the other side of the chosen sheave or chute. Use it when the app chose the
@@ -271,7 +271,7 @@ direction is the horn's, without a kink. Under **4 Motion > Cables and paths**, 
    layback, the angle at which it leaves the horn, the tension at the seabed and at the top, how much hangs and how
    much lies on the seabed.
 4. **On the seabed**: how much cable already lies there behind the touch-down. **Water depth** 0 takes the sea's.
-   Water depth, layback and the cable on the seabed are typed and shown **in metres** (the label says "(m)").
+   Water depth, layback and the cable on the seabed are typed and shown **in your unit of Distances** (the label names it: "(m)" in Metric, "(ft)" in Imperial).
 5. **Vessel speed**: **With the lay** – the vessel moves as fast as the cable pays out, so the touch-down stays the
    same distance behind it; or **Vessel speed of Weather & time** – the vessel's own speed, the one the wake shows:
    5 Scene & Render > Vessel at work **Ahead** at the vessel speed of Weather & time (on or off), 0 when the vessel
