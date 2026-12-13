@@ -1131,6 +1131,7 @@
 "inventor-export",
 "layout",
 "learn-basics",
+"learn-lay",
 "learn-samples",
 "learn-workspaces",
 "lifting",
@@ -3840,11 +3841,14 @@
 "text": "",
 "prop": "",
 "guide": "lay-line",
-"tour": [],
-"pccheck": [
-"cables.lay_line"
+"tour": [
+"lay_line"
 ],
-"lesson": "",
+"pccheck": [
+"cables.lay_line",
+"app.lesson_lay"
+],
+"lesson": "lay:3",
 "since": "0.2.403",
 "changed": "",
 "workspaces": [],
@@ -3866,11 +3870,13 @@
 "text": "Grips the cable",
 "prop": "grips",
 "guide": "grip",
-"tour": [],
+"tour": [
+"lay_line"
+],
 "pccheck": [
 "cables.grip"
 ],
-"lesson": "",
+"lesson": "lay:5",
 "since": "0.2.477",
 "changed": "",
 "workspaces": [],
@@ -3941,7 +3947,8 @@
 "prop": "",
 "guide": "into-the-sea",
 "tour": [
-"sea_cable"
+"sea_cable",
+"lay_touchdown"
 ],
 "pccheck": [
 "motion.sea_cable"
@@ -7180,7 +7187,7 @@
 "pccheck": [
 "couplings.motor"
 ],
-"lesson": "",
+"lesson": "lay:6",
 "since": "0.2.18",
 "changed": "",
 "workspaces": [],

@@ -3772,6 +3772,22 @@
    "code": "505eed6909fa2bc0"
   },
   {
+   "id": "app.lesson_lay",
+   "title": "Lesson Lay vessel: a cable from the carousel into the sea, step by step by its own buttons",
+   "since": "0.2.517",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 9 steps not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at 12 m/min, Build & play (timed), the camera in the cut-away sees the touch-down, a Draft picture in the queue (task 0535)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "app_lesson_lay",
+   "code": "28caf09a2de2fd46"
+  },
+  {
    "id": "assets.small",
    "title": "Fresing assets pack: the small looks and the Fresing projects in the Learn window",
    "since": "0.2.293",
@@ -5674,6 +5690,7 @@
   "app_keys",
   "app_layout",
   "app_learning",
+  "app_lesson_lay",
   "app_lessons",
   "app_licences",
   "app_menus",
@@ -6170,6 +6187,7 @@
    "app.learning",
    "app.search",
    "app.lessons",
+   "app.lesson_lay",
    "assets.small",
    "assets.looks",
    "assets.use_new",
@@ -6609,6 +6627,7 @@
     "app.learning",
     "app.search",
     "app.lessons",
+    "app.lesson_lay",
     "assets.small",
     "assets.looks",
     "assets.use_new",
@@ -6759,6 +6778,8 @@
     "tour.tracks",
     "tour.track_drive",
     "tour.sea_cable",
+    "tour.lay_line",
+    "tour.lay_touchdown",
     "tour.vessel_work",
     "tour.moving_cable",
     "tour.sea_bends",
@@ -7118,6 +7139,7 @@
    "app.learning",
    "app.search",
    "app.lessons",
+   "app.lesson_lay",
    "assets.small",
    "assets.looks",
    "assets.use_new",
