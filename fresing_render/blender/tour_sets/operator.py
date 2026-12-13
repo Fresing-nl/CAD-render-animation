@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.515",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.518",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -74,3 +74,38 @@ stop("screen", MACH, "operator", "A screen plays a video",
      "its bottom edge are the frame number: one second into the animation (frame 26) they read 25 or 26.",
      where="5 Scene & Render > Screens (Add screen…); Fresing > Screens…", since="0.2.515", shot="Tour screen",
      check=_check_screen, order=1051)
+
+
+def _shape_screen(scene):
+    """Task 0579c: the panel's screen fitted again, then its top-right corner pulled in with a free shape (what a drag
+    with Shift held does) – the same every Go."""
+    from .. import screens
+    _p, it = screens.all_screens(scene)[0]
+    screens.refit(it)
+    x0, y0, x1, y1 = it.rect
+    import bpy
+    bpy.ops.fresing.screen_drag(key=it.key, handle=2, to=(x0 + (x1 - x0) * 0.7, y0 + (y1 - y0) * 0.95), free=True)
+
+
+def _check_screen_shape(scene):
+    from .. import ops_screen_shape as shape
+    from .. import screens
+    from ...core import screens as core
+    _p, it = screens.all_screens(scene)[0]
+    r = core.Rect(*it.rect)
+    outer, holes = shape.outline(it)
+    fit = screens.fit_rect(it)
+    if not core.rect_in(r, outer, holes):
+        raise RuntimeError("the shaped screen is not on its face")
+    if it.shape != "OWN" or fit is None or abs(r.w - fit.w) < 1e-4 or r.w > 0.25:
+        raise RuntimeError(f"the screen was not shaped ({core.shape_text(r)}, shape {it.shape})")
+    return f"the screen shaped to {core.shape_text(r)}, on its face"
+
+
+stop("screen_shape", MACH, "operator", "Shape a screen: drag its corners",
+     "The same screen, its top-right corner pulled in with a free shape: about 210 x 160 mm, still in the panel's "
+     "recess. Press 'Shape in the view' under its settings: handles show on its corners, edges and middle. Drag a "
+     "corner (the shape is kept; Shift: any shape), an edge or the middle; it snaps to the recess's edges and middle "
+     "lines (Ctrl: no snap) and stops at the recess's border. Ctrl+Z takes one drag back; F fits it again; Enter: done.",
+     where="5 Scene & Render > Screens > (the screen) > Shape in the view", since="0.2.518", shot="Tour screen",
+     setup=_shape_screen, check=_check_screen_shape, order=1052)

@@ -2040,3 +2040,59 @@ def screens_line(ctx):
     ctx.metric("screens.render", float(np.mean(cost)), "s")
     ctx.picture(last, "screens", "The control panel's screen at frame 91 (processor, 320 px)", model_check=False)
     return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
+
+
+@line("scene.screens_shape", "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z", "0.2.518",
+      what="Fresing > 5 Scene & Render > Screens > Shape in the view: the screen on the test mill's control panel has a "
+           "corner dragged by Shape's own call – inwards with its shape kept, then far out with a free shape (Shift). "
+           "It must keep its shape, stop at the face's border and never leave the face; one Ctrl+Z puts the drag back "
+           "and Ctrl+Shift+Z brings it again. The time of one step while the mouse moves is measured",
+      order=2595)
+def screens_shape_line(ctx):
+    import time as _time
+
+    import bpy
+
+    from ...blender import ops_screen_shape as shape
+    from ...blender import screens
+    from ...blender.ops_panels import undo_step
+    from ...core import screens as core
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    it = screens.set_up_test_model(scene)
+    key = it.key
+    outer, holes = shape.outline(it)
+    r0 = core.Rect(*it.rect)
+    _check(core.rect_in(r0, outer, holes), "the fitted screen is not on its face")
+    undo_step("PC check: a screen")
+    r = bpy.ops.fresing.screen_drag(key=key, handle=2, to=(r0.x0 + r0.w * 0.6, r0.y0 + r0.h * 0.9))
+    _check(r == {"FINISHED"}, f"Shape's drag did not run ({r})")
+    undo_step(shape.UNDO_TEXT)                            # as Shape does after every drag
+    it = screens.find(key)[1]
+    r1 = core.Rect(*it.rect)
+    _check(abs(r1.w / r1.h - r0.w / r0.h) < 1e-6 * (r0.w / r0.h) and r1.w < r0.w * 0.95,
+           f"a corner pulled in did not keep the shape ({r1.w * 1000:.0f} x {r1.h * 1000:.0f} mm)")
+    _check(abs(r1.x0 - r0.x0) < 1e-9 and abs(r1.y0 - r0.y0) < 1e-9, "the opposite corner moved")
+    _check(bpy.ops.ed.undo() == {"FINISHED"}, "Ctrl+Z did not run")
+    it = screens.find(key)[1]
+    _check(it is not None and abs(it.rect[2] - r0.x1) < 1e-6, "one Ctrl+Z did not put the drag back")
+    _check(bpy.ops.ed.redo() == {"FINISHED"}, "Ctrl+Shift+Z did not run")
+    it = screens.find(key)[1]
+    _check(abs(it.rect[2] - r1.x1) < 1e-6, "Ctrl+Shift+Z did not bring the drag again")
+    bpy.ops.fresing.screen_drag(key=key, handle=2, to=(r0.x1 + 5.0, r0.y1 + 5.0), free=True)
+    it = screens.find(key)[1]
+    r2 = core.Rect(*it.rect)
+    _check(core.rect_in(r2, outer, holes) and r2.w >= r1.w and r2.h >= r1.h,
+           f"a corner dragged far out left the face or shrank ({r2.w * 1000:.0f} x {r2.h * 1000:.0f} mm)")
+    names = [o.name for o in screens.objects_of(it)]
+    ts = []
+    for k in range(20):
+        t0 = _time.perf_counter()
+        to = (r1.x0 + r1.w * (0.5 + 0.02 * k), r1.y0 + r1.h * (0.5 + 0.02 * k))
+        shape.drag(it, 2, to, start=r2, now=core.Rect(*it.rect), shape=(outer, holes), names=names)
+        bpy.context.view_layer.update()
+        ts.append((_time.perf_counter() - t0) * 1000.0)
+    shape.finish(it, core.Rect(*it.rect), names)
+    ts.sort()
+    ctx.metric("screens.shape_step", ts[len(ts) // 2], "ms")
+    return (f"pulled in to {core.shape_text(r1)}, shape kept; one Ctrl+Z back, Ctrl+Shift+Z again; far out it stops "
+            f"at the face's border ({core.shape_text(r2)}); a step while dragging {ts[len(ts) // 2]:.1f} ms")

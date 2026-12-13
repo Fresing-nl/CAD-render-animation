@@ -120,6 +120,7 @@ def draw_row(layout, context, item, part) -> None:
     row = col.row(align=True)
     row.prop(item, "shape")
     row.operator("fresing.screen_turn", text="", icon="FILE_REFRESH").key = item.key
+    col.operator("fresing.screen_shape", text="Shape in the view", icon="FULLSCREEN_ENTER").key = item.key   # 0579c
     if item.shape == "OWN":
         col.prop(item, "own_w")
         col.prop(item, "own_h")

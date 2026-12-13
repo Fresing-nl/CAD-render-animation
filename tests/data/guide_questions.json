@@ -121,5 +121,6 @@
  ["tensioner squeeze the cable", ["grip"]],
  ["choke a sling round a pipe", ["lifting-wrap"]],
  ["dark mode", ["look"]],
- ["light theme", ["look"]]
+ ["light theme", ["look"]],
+ ["make the screen smaller drag its corners", ["screens-shape"]]
 ]

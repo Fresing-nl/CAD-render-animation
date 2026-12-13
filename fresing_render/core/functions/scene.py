@@ -41,6 +41,11 @@ fn(id="scene.screens_window", order=1496, title="Screens window: click through t
    pccheck=("scene.screens",), since="0.2.515", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
+fn(id="scene.screens_shape", order=1497, title="Shape a screen: drag its corners, edges or middle on its face",
+   family="scene", panel="FRESING_PT_screens", button="fresing.screen_shape", guide="screens-shape",
+   tour=("screen_shape",), pccheck=("scene.screens_shape",), since="0.2.518", short="Shape a screen",
+   workspaces=("cnc", "offshore", "product", "education", "lifting"),
+   manual_estimate=("use", 300, "resize and move a movie-texture plane by hand so it stays inside a display face"))   # task 0579c
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.maker", guide="surroundings-maker",
    tour=("maker_plan",), pccheck=("maker.plan",), since="0.2.458", short="Floor plan",
