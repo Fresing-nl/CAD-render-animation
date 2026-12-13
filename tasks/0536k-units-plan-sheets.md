@@ -74,12 +74,53 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 13 Dec 2026.
 
 **What changed:**
+- **Plan sheet (PDF), single crane:** every length, mass, force and ground pressure on every page (data, checks,
+  steps table, step pages, pads table, crane use, gear list, rigging words) in the project's **Units for outputs**,
+  with its decimal sign. Every page's title block carries one legend line ("Lengths in ft · masses in lb · forces in
+  kip · ground pressure in psi"). The scale bar is in round feet for feet outputs.
+- **Multi-crane sheets (0612):** per-crane and combined sheets the same way: their charts (load share, apart distance)
+  take the output unit and convert the series.
+- **DXF:** coordinates in the output **Sizes** unit (mm → `$INSUNITS` 4 / `$MEASUREMENT` 1; in → 1 / 0; ft → 2; cm → 5;
+  m → 6), the title line names it ("lengths in in"), dimension texts in Distances. `core/dxf.Writer(insunits=,
+  measurement=)`.
+- **HTML plan sheet (Clearance & zones):** rows, ring labels, axis titles and the scale bar in the output units, plus a
+  "Units:" line.
+- **How:** `core/units.using(choice)` writes every default `units.show` in one choice for a block of code; the sheet
+  writers run inside it. Stored path-check rows (written in the screen's units) are rewritten with the new
+  `units_text.retext(text, from, to)`, and since this task the stored result notes the units it was written in.
+- **Old projects:** a saved project without Units for outputs gets `fr_plan_length` once at load ("mm" / "m" from its
+  saved length unit) and keeps that plan unit until outputs are set. A new project stores "" at its first save, so it
+  follows its outputs. `fr_plan_length` is now read only by `units_choice.py` (fields.json file list re-recorded).
+- **Metric is unchanged:** on the Metric standard, PDF texts compared with `main` (m and mm plans) are identical apart
+  from the new legend line. DXF files of a metric project are identical byte for byte (plan and side views).
+- Guide: Lifting > Plan and drawings: the DXF's unit, and a "Units" bullet.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, AT-40 + pump skid test lift):
+- New `tests/test_lifting_units_0536k.py` (10 tests: lengths per choice, legend, metric sheet the same plus the legend,
+  Imperial and decimal-comma sheets, DXF units and header (inch coordinates = mm / 25.4, cm = 5), `retext`, `using`
+  after an exception, the HTML SVGs, 0612's multi-crane sheets in Imperial).
+- `tests/test_lifting_plan_app.py`: end to end in Imperial (PDF, DXF, HTML; no metric unit left in the PDF's
+  numbers; rigging words in lb). Afterwards "As my units": the metric PDF equals the one before, apart from the time.
+- `tests/test_units_choice.py`: an older project keeps mm / m until outputs are set; a new one follows its outputs.
+- Lifting, units, DXF, guide and compat tests: all green, apart from `test_lifting_ground_0660.py::test_thinning_is_quick`
+  (a timing assert), which fails on unchanged `main` on this machine too.
+- Picture: one Imperial step page at 2560 px, `tasks/img/0536k_imperial_page.png`; 100 % crop of the title block and
+  rigging, `tasks/img/0536k_imperial_crop.png`.
 
 **Open points / follow-up tasks:**
+- A SAMPLE chart's **name** keeps the words its crane file gives it ("… boom 10.8 m …"): it is a name, not a measured
+  number, so it is not converted.
+- `test_thinning_is_quick` (0660) is flaky on a busy 4-core machine (fails on `main` too).
 
 **Owner's check:**
+1. Open a lifting project (or **Help > Make test tour project** and the lifting set), then **Fresing > Units ▸** and set
+   **This project: Units for outputs** to **Imperial**.
+2. In **8 Lifting plan > Plan and drawings**, click **Plan sheet (PDF)…**. You should see feet, lb, kip and psi on
+   every page, and at the top of each title block "Lengths in ft · masses in lb · forces in kip · ground pressure in psi".
+3. Click **Drawings (DXF)…** and open a file in Inventor or DWG TrueView. The drawing should come in at the right size
+   (its unit is inches).
+4. Set Units for outputs back to **As my units** (Metric) and make the plan sheet again. It should look as before,
+   with the new legend line "Lengths in m · …".
