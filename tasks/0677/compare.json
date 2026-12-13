@@ -1,0 +1,116 @@
+{
+ "panel_1_import.png": {
+  "old": "399x866",
+  "new": "399x866",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_1_import_start.png": {
+  "old": "399x364",
+  "new": "399x364",
+  "differ": 0.0139,
+  "verdict": "small"
+ },
+ "panel_1_imported_models.png": {
+  "old": "399x445",
+  "new": "399x445",
+  "differ": 0.0023,
+  "verdict": "same"
+ },
+ "panel_2_structure.png": {
+  "old": "399x927",
+  "new": "399x920",
+  "differ": 0.2014,
+  "verdict": "changed"
+ },
+ "panel_3_looks.png": {
+  "old": "399x1738",
+  "new": "399x1738",
+  "differ": 0.0023,
+  "verdict": "same"
+ },
+ "panel_3_rule_sets.png": {
+  "old": "399x518",
+  "new": "399x518",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "panel_5_scene.png": {
+  "old": "399x940",
+  "new": "399x1047",
+  "differ": 0.3765,
+  "verdict": "changed"
+ },
+ "panel_5_surroundings.png": {
+  "old": "399x1262",
+  "new": "399x1369",
+  "differ": 0.3783,
+  "verdict": "changed"
+ },
+ "panel_6_animation.png": {
+  "old": "399x1756",
+  "new": "399x1756",
+  "differ": 0.0009,
+  "verdict": "same"
+ },
+ "panel_6_back_to_cad.png": {
+  "old": "399x2069",
+  "new": "399x2069",
+  "differ": 0.0013,
+  "verdict": "same"
+ },
+ "panel_6_camera_path.png": {
+  "old": "399x2370",
+  "new": "399x2370",
+  "differ": 0.0007,
+  "verdict": "same"
+ },
+ "panel_6_camera_ride.png": {
+  "old": "399x1991",
+  "new": "399x1991",
+  "differ": 0.0008,
+  "verdict": "same"
+ },
+ "panel_6_fade.png": {
+  "old": "399x1937",
+  "new": "399x1937",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_6_motor.png": {
+  "old": "399x1738",
+  "new": "399x1738",
+  "differ": 0.0011,
+  "verdict": "same"
+ },
+ "panel_6_product_video.png": {
+  "old": "399x2302",
+  "new": "399x2302",
+  "differ": 0.0011,
+  "verdict": "same"
+ },
+ "panel_6_sequence.png": {
+  "old": "399x2115",
+  "new": "399x2115",
+  "differ": 0.0012,
+  "verdict": "same"
+ },
+ "panel_7_queue.png": {
+  "old": "399x997",
+  "new": "399x827",
+  "differ": 0.2443,
+  "verdict": "changed"
+ },
+ "panel_top_tabs.png": {
+  "old": "399x158",
+  "new": "399x158",
+  "differ": 0.0,
+  "verdict": "same"
+ },
+ "sidebar_sections.png": {
+  "old": "399x800",
+  "new": "399x846",
+  "differ": 0.1931,
+  "verdict": "changed"
+ }
+}
