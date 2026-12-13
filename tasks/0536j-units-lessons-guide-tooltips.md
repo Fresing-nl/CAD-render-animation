@@ -90,10 +90,42 @@ that has merged frees its files; whoever merges second merges `main` first):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet), 13 Dec 2026 · 0.2.518
 
 **What changed:**
+- **Lessons (findings):** the five lessons (basics, crane, mill, weather, workspaces) start through `lesson.new_project`
+  = `tour._fresh`, a Learning hub project, so they draw Metric (pick 9). The one way out: a lesson project saved under
+  the owner's own name (`fr_tour_own`) draws his units while its card stays. Only `basics` (Place: "Type 1000 in X (mm)")
+  and `mill` (axes, the cut's mm) type a number with a unit, so ONE shared text `lesson.METRIC_NOTE` ("This lesson is in
+  metric, like every Learning hub project; your own units come back when you leave it.") is added to those steps' "More".
+  No lesson number converted (Place's X/Y/Z fields are fixed mm anyway).
+- **Tooltips:** 82 texts looked at. Group (a), Blender LENGTH fields shown directly (~40: joint limits, cylinder stroke,
+  mechanism height, trail thickness, lead rows, animation from/to, flex hose + chain, cable, drum, carousel, way cover,
+  slice, CNC zero shift, explode distance, section): "in mm" / "(mm)" taken out (props.py, section.py, ops_main.py's
+  Select-the-small docstring). Group (b), shown twins: cable speed's "about 10 m/min" and the outdoor pad "metres"
+  reworded (the twins' own cleaning handles the rest). Group (c) kept: glTF/STL file units, camera lens, type-plate
+  weight, kg/m, densities, rain drop size, machine MIN/MAX_LIMIT in machine coordinates (shown twins, already clean),
+  the plan scale clicker's examples. Allow-list (4 entries + bleed twin, each with its reason) in the test.
+- **Guard test** `tests/test_units_tooltips.py`: every shown twin and every Blender LENGTH field not drawn through a twin
+  has no fixed unit word in its description (allow-list with reasons; a stale entry fails).
+- **Guide:** Units section's last paragraph = "What follows your units, and what stays metric" with a gap list; "(mm)" /
+  "in mm" lines for LENGTH / twin fields fixed in the hoses, cables, drums, mechanisms, animation, structure, CNC and
+  surroundings sections. Search words for inch / imperial / feet / metric already led to `#units`.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (2-core-class web machine, no graphics card): `test_units_tooltips`, `test_user_guide`,
+`test_lessons`, `test_units_fields` 121 passed; `tooltip_report --strict` as on main; guide builds. GitHub: one
+`[full run]` green (9.5 min, 147 jobs), then the catch-up (version merge) green in 5.9 min. 2 runs, no red.
 
 **Open points / follow-up tasks:**
+- `ui_place.py` still labels Place's fields "Position (mm)" – they really are fixed mm (not a twin); a later task may
+  give them the units twin.
+- Twin tooltips that quote a maker's size ("76 mm for BT30", cable stripe spacing) stay in mm (allow-list).
+- The guide's "Not yet" list: lifting / terrain dialogs, workshop fields, angular CNC rates, unit-less factors, cable
+  speed in mph.
+
+**Owner's check:**
+1. **Fresing > Units ▸ Imperial.**
+2. Open a project with a slide joint and hover its **Min** field in 4 Motion > Joints: the tooltip says "Shortest
+   position this joint can slide to (CAD position = 0)" – no "mm". Hover a hose's **Length** and a cable's **Diameter** too.
+3. Open Help > user guide, **Units**: read "What follows your units, and what stays metric".
+4. Open the Learning hub's Basics lesson step "Move it 1 m", click More: the last line says the lesson is in metric.

@@ -59,6 +59,10 @@ _S: dict = {"lesson": None, "mode": "SHOW", "step": 0, "phase": "", "t_phase": 0
 # lessons and steps
 # ---------------------------------------------------------------------------
 
+METRIC_NOTE = ("This lesson is in metric, like every Learning hub project; your own units come back when you leave "
+               "it.")                                   # task 0536j: ONE text for every step that types a number with a unit
+
+
 @dataclass
 class Step:
     function: str                                  # core/functions.py id: what the step teaches, where it points

@@ -55,7 +55,7 @@ The line under the list says how much is on it now, on which layer the cable lea
 - **Grooves** (drum): **Spiral groove** – one groove that winds along the drum, each wrap a little further than the
   last – or **Lebus** – parallel grooves where each wrap steps half a groove sideways twice per turn (the
   crossovers; how much of a turn one crossover takes is **Crossover** in **More**, usually 30° to 40°).
-- **Groove pitch** (drum): from one wrap to the next along the drum, in mm. 0 = the cable's diameter × 1.06, a
+- **Groove pitch** (drum): from one wrap to the next along the drum. 0 = the cable's diameter × 1.06, a
   usual spiral groove. A pitch smaller than the cable, or wider than the drum between its flanges, is refused with a
   line that says why. On a **Lebus** drum a pitch under 1.01 × the diameter gets a warning line (nothing is
   refused): the wraps lean in the crossovers, so they come a little closer than the cable's diameter there.

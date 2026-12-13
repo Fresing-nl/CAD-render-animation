@@ -100,6 +100,9 @@ def draw_row(layout, context, item, part) -> None:
         row.operator("fresing.screen_add", text="Place again", icon="RESTRICT_SELECT_OFF").key = item.key
         return
 
+    from .ops_screen_models import draw_model   # task 0579e: a ready-made screen's size, shape and stand
+    draw_model(box, context, item)
+
     # what it plays
     name = _video_text(item)
     row = box.row(align=True)
@@ -183,6 +186,7 @@ class FRESING_PT_screens(_Panel, bpy.types.Panel):
         row.operator("fresing.screen_add", text="Add screen…", icon="WINDOW")
         if _has_op("FRESING_OT_screens_window"):
             row.operator("fresing.screens_window", text="Screens…", icon="WINDOW")
+        layout.menu("FRESING_MT_screen_ready", text="Add ready-made screen", icon="DESKTOP")      # task 0579e
         if not all_rows:
             return
 

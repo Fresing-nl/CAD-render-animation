@@ -5,6 +5,46 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.521 – 13 Dec 2026 – Shape a screen: drag its corners in the view (task 0579c)
+
+- **5 Scene & Render > Screens**: each screen has a button **Shape in the view**. Handles show on its four corners, its
+  four edges and its middle. Drag a corner to make it smaller or larger – it keeps its shape (hold **Shift** for any
+  shape) –, an edge to move only that edge, the middle to move the whole screen.
+- It snaps to the face's corners, edges and middle lines (hold **Ctrl** for no snap), never leaves its face, never
+  covers a hole and is never smaller than 20 mm. The bar at the bottom shows its size while you drag
+  ("485 × 303 mm · 22.5″").
+- **Ctrl+Z** takes one whole drag back, **Esc** or a right-click puts a drag back while you drag, **F** makes it as
+  large as fits again. A model update keeps the shape. New in the user guide, the PC check and the test tour.
+
+## 0.2.520 – 13 Dec 2026 – Ready-made screens: monitors, a control desk and a video wall (task 0579e)
+
+- No display in your model? **5 Scene & Render > Screens > Add ready-made screen** makes one and you click where it
+  goes: a **monitor** in five styles – desktop monitor on its foot, HMI touch panel, wall TV, hand-held pendant / tablet
+  with its emergency stop, small status display –, a **control desk** (a sloped console with an HMI and 2 or 3
+  monitors) or a **video wall** (3 × 3 TVs with thin seams, one video over the whole wall or one per TV).
+- On a table or the floor it stands on its foot facing you; on a wall or the side of a part its back lies on the face.
+- Type its size – "24" (inches), "610 mm" or "2 ft" – or press one of the usual sizes: it is made again in place and
+  keeps its video. Lists name it with both sizes ("Desktop monitor 24″ · 610 mm"). Shape (16:9, 16:10, 4:3, 21:9),
+  Turn 90°, Put elsewhere and the bin are beside it.
+- Its screens are ordinary screens: video, glass, brightness and the Screens window work as before. It is kept
+  through Save / Open and a model update. Guide: 5 Scene & Render > Screens > Ready-made screens.
+
+## 0.2.519 – 13 Dec 2026 – A "How do I …" chapter in the guide (task 0537d)
+
+- The user guide has a new chapter at the start, **How do I …?**: 32 short answers in three groups – **Sales** (a picture
+  for a quote, a customer's colour and logo, a turntable, a 3D page, an e-mail clip), **Engineers** (joints, cylinders,
+  exploded views, clash check, lifting plan, model update, slice, measure) and **Animators** (first animation, product
+  video, labels, camera flight, fading a cover, the render queue overnight). Each has 3–6 steps and links into the
+  full sections. The guide's search finds each question.
+
+## 0.2.518 – 13 Dec 2026 – Tooltips and guide follow your units (task 0536j)
+
+- The tooltips of the fields that show your units (joint limits, cylinder strokes, hoses, cables, drums, way covers,
+  slices, the cable speed …) no longer say "in mm" or "in metres": the label beside the field names your unit.
+- The guide's **Units** section now lists what follows your units, what stays metric on purpose (Learning hub, PC
+  check, camera lens, file formats) and what is not converted yet.
+- The lessons that type a length or a depth say that they are in metric, like every Learning hub project.
+
 ## 0.2.517 – 13 Dec 2026 – Lift plans, drawings and DXF in the project's units (task 0536k)
 
 - The **plan sheet** (PDF) of a lift, the multi-crane sheets, the **drawings (DXF)** and the HTML plan sheet of
