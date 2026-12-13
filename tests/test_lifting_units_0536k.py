@@ -163,3 +163,13 @@ def test_the_multi_crane_sheets_in_imperial():
     assert not re.search(r"\d\.\d\d t\b|\d\.\d\d m\b", text), re.findall(r".{15}\d\.\d\d [tm]\b", text)
     dr = LD.multi_plan_view(d.views[0], (180.0, 140.0), IMP)
     assert _header(LD.to_dxf(dr), "$INSUNITS") == "1"
+
+
+def test_the_rigging_words_follow_the_outputs():
+    """The gear's labels are written in t (Rigging panel); on an Imperial sheet they read in lb, on Metric as they were."""
+    from fresing_render.core import units as U
+    from fresing_render.core import units_text as UT
+    words = "Sling: Chain 4-leg, 5.3 t per leg; Shackle 4.75 t; 4 legs (4 taut)"
+    assert UT.retext(words, U.METRIC_CHOICE, U.METRIC_CHOICE) == words
+    got = UT.retext(words, U.METRIC_CHOICE, U.Choice(U.IMPERIAL, decimal="."))
+    assert got == f"Sling: Chain 4-leg, 11{U.NBSP}684 lb per leg; Shackle 10{U.NBSP}472 lb; 4 legs (4 taut)", got
