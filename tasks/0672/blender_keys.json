@@ -1,0 +1,1365 @@
+{
+ "blender": "5.2.3 LTS",
+ "rows": [
+  {
+   "keymap": "Object Mode",
+   "key": "NUMPAD_PLUS",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.select_more",
+   "props": {}
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "NUMPAD_MINUS",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.select_less",
+   "props": {}
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "LEFTMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "",
+   "op": "transform.translate",
+   "props": {}
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "ZERO",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.subdivision_set",
+   "props": {
+    "level": 0,
+    "relative": false,
+    "ensure_modifier": true
+   }
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "ONE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.subdivision_set",
+   "props": {
+    "level": 1,
+    "relative": false,
+    "ensure_modifier": true
+   }
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "TWO",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.subdivision_set",
+   "props": {
+    "level": 2,
+    "relative": false,
+    "ensure_modifier": true
+   }
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "THREE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.subdivision_set",
+   "props": {
+    "level": 3,
+    "relative": false,
+    "ensure_modifier": true
+   }
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "FOUR",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.subdivision_set",
+   "props": {
+    "level": 4,
+    "relative": false,
+    "ensure_modifier": true
+   }
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "FIVE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "object.subdivision_set",
+   "props": {
+    "level": 5,
+    "relative": false,
+    "ensure_modifier": true
+   }
+  },
+  {
+   "keymap": "Object Mode",
+   "key": "RIGHTMOUSE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.call_menu",
+   "props": {
+    "name": "VIEW3D_MT_object_context_menu"
+   }
+  },
+  {
+   "keymap": "Object Non-modal",
+   "key": "Q",
+   "value": "PRESS",
+   "mods": "alt",
+   "op": "object.transfer_mode",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "RIGHTMOUSE",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.cursor3d",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "RIGHTMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "shift",
+   "op": "transform.translate",
+   "props": {
+    "cursor_transform": true,
+    "release_confirm": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_SLASH",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.localview",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_SLASH",
+   "value": "PRESS",
+   "mods": "alt",
+   "op": "view3d.localview_remove_from",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.rotate",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.move",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "TRACKPADPAN",
+   "value": "ANY",
+   "mods": "",
+   "op": "view3d.rotate",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "TRACKPADPAN",
+   "value": "ANY",
+   "mods": "shift",
+   "op": "view3d.move",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.zoom",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "PRESS",
+   "mods": "ctrl+shift",
+   "op": "view3d.dolly",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_PERIOD",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_selected",
+   "props": {
+    "use_all_regions": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_PERIOD",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_selected",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "TRACKPADZOOM",
+   "value": "ANY",
+   "mods": "",
+   "op": "view3d.zoom",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "TRACKPADPAN",
+   "value": "ANY",
+   "mods": "ctrl",
+   "op": "view3d.zoom",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_PLUS",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.zoom",
+   "props": {
+    "delta": 1
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_MINUS",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.zoom",
+   "props": {
+    "delta": -1
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "WHEELINMOUSE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.zoom",
+   "props": {
+    "delta": 1
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "WHEELOUTMOUSE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.zoom",
+   "props": {
+    "delta": -1
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_PLUS",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.dolly",
+   "props": {
+    "delta": 1
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_MINUS",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.dolly",
+   "props": {
+    "delta": -1
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "HOME",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_center_camera",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "HOME",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_center_lock",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "HOME",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_all",
+   "props": {
+    "center": false
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "HOME",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_all",
+   "props": {
+    "use_all_regions": true,
+    "center": false
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "ACCENT_GRAVE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.call_menu_pie",
+   "props": {
+    "name": "VIEW3D_MT_view_pie"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "ACCENT_GRAVE",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.navigate",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_0",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_camera",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_1",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "FRONT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_3",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "RIGHT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_7",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "TOP"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_1",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "BACK"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_3",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "LEFT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_7",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "BOTTOM"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_2",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_orbit",
+   "props": {
+    "type": "ORBITDOWN"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_4",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_orbit",
+   "props": {
+    "type": "ORBITLEFT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_5",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_persportho",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_6",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_orbit",
+   "props": {
+    "type": "ORBITRIGHT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_8",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_orbit",
+   "props": {
+    "type": "ORBITUP"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_2",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_pan",
+   "props": {
+    "type": "PANDOWN"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_4",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_pan",
+   "props": {
+    "type": "PANLEFT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_6",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_pan",
+   "props": {
+    "type": "PANRIGHT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_8",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.view_pan",
+   "props": {
+    "type": "PANUP"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_4",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.view_roll",
+   "props": {
+    "type": "LEFT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_6",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.view_roll",
+   "props": {
+    "type": "RIGHT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_9",
+   "value": "PRESS",
+   "mods": "",
+   "op": "view3d.view_orbit",
+   "props": {
+    "angle": 3.1415927410125732,
+    "type": "ORBITRIGHT"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_1",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "FRONT",
+    "align_active": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_3",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "RIGHT",
+    "align_active": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_7",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "TOP",
+    "align_active": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_1",
+   "value": "PRESS",
+   "mods": "ctrl+shift",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "BACK",
+    "align_active": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_3",
+   "value": "PRESS",
+   "mods": "ctrl+shift",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "LEFT",
+    "align_active": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_7",
+   "value": "PRESS",
+   "mods": "ctrl+shift",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "BOTTOM",
+    "align_active": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "alt",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "TOP",
+    "relative": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "alt",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "BOTTOM",
+    "relative": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "alt",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "RIGHT",
+    "relative": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "alt",
+   "op": "view3d.view_axis",
+   "props": {
+    "type": "LEFT",
+    "relative": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "MIDDLEMOUSE",
+   "value": "CLICK",
+   "mods": "alt",
+   "op": "view3d.view_center_pick",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "",
+   "op": "view3d.select",
+   "props": {
+    "deselect_all": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "shift",
+   "op": "view3d.select",
+   "props": {
+    "toggle": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "ctrl",
+   "op": "view3d.select",
+   "props": {
+    "center": true,
+    "object": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "alt",
+   "op": "view3d.select",
+   "props": {
+    "enumerate": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "ctrl+shift",
+   "op": "view3d.select",
+   "props": {
+    "toggle": true,
+    "center": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "ctrl+alt",
+   "op": "view3d.select",
+   "props": {
+    "center": true,
+    "enumerate": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "shift+alt",
+   "op": "view3d.select",
+   "props": {
+    "toggle": true,
+    "enumerate": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "LEFTMOUSE",
+   "value": "CLICK",
+   "mods": "ctrl+shift+alt",
+   "op": "view3d.select",
+   "props": {
+    "toggle": true,
+    "center": true,
+    "enumerate": true
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "RIGHTMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "ctrl",
+   "op": "view3d.select_lasso",
+   "props": {
+    "mode": "ADD"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "RIGHTMOUSE",
+   "value": "CLICK_DRAG",
+   "mods": "ctrl+shift",
+   "op": "view3d.select_lasso",
+   "props": {
+    "mode": "SUB"
+   }
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_0",
+   "value": "PRESS",
+   "mods": "ctrl+alt",
+   "op": "view3d.camera_to_view",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "NUMPAD_0",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.object_as_camera",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "V",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "view3d.pastebuffer",
+   "props": {}
+  },
+  {
+   "keymap": "3D View",
+   "key": "ACCENT_GRAVE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "wm.context_toggle",
+   "props": {
+    "data_path": "space_data.show_gizmo"
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "PAGE_DOWN",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "screen.workspace_cycle",
+   "props": {
+    "direction": "NEXT"
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "PAGE_UP",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "screen.workspace_cycle",
+   "props": {
+    "direction": "PREV"
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "Q",
+   "value": "PRESS",
+   "mods": "ctrl+alt",
+   "op": "screen.region_quadview",
+   "props": {}
+  },
+  {
+   "keymap": "Screen",
+   "key": "F12",
+   "value": "PRESS",
+   "mods": "",
+   "op": "render.render",
+   "props": {
+    "use_viewport": true
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "F12",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "render.render",
+   "props": {
+    "animation": true,
+    "use_viewport": true
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "F12",
+   "value": "PRESS",
+   "mods": "alt",
+   "op": "render.render",
+   "props": {
+    "use_viewport": true,
+    "use_sequencer_scene": true
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "F12",
+   "value": "PRESS",
+   "mods": "ctrl+alt",
+   "op": "render.render",
+   "props": {
+    "animation": true,
+    "use_viewport": true,
+    "use_sequencer_scene": true
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "F11",
+   "value": "PRESS",
+   "mods": "",
+   "op": "render.view_show",
+   "props": {}
+  },
+  {
+   "keymap": "Screen",
+   "key": "F11",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "render.play_rendered_anim",
+   "props": {}
+  },
+  {
+   "keymap": "Screen",
+   "key": "SPACE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "screen.screen_full_area",
+   "props": {}
+  },
+  {
+   "keymap": "Screen",
+   "key": "SPACE",
+   "value": "PRESS",
+   "mods": "ctrl+alt",
+   "op": "screen.screen_full_area",
+   "props": {
+    "use_hide_panels": true
+   }
+  },
+  {
+   "keymap": "Screen",
+   "key": "F9",
+   "value": "PRESS",
+   "mods": "",
+   "op": "screen.redo_last",
+   "props": {}
+  },
+  {
+   "keymap": "Window",
+   "key": "Q",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "wm.quit_blender",
+   "props": {}
+  },
+  {
+   "keymap": "Window",
+   "key": "Q",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.call_menu",
+   "props": {
+    "name": "SCREEN_MT_user_menu"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F1",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "FILE_BROWSER"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F2",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "CLIP_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F3",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "NODE_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F4",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "CONSOLE"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F5",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "VIEW_3D"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F6",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "GRAPH_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F7",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "PROPERTIES"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F8",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "SEQUENCE_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F9",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "OUTLINER"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F10",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "IMAGE_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F11",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "TEXT_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F12",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.space_type_set_or_cycle",
+   "props": {
+    "space_type": "DOPESHEET_EDITOR"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F1",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.doc_view_manual_ui_context",
+   "props": {}
+  },
+  {
+   "keymap": "Window",
+   "key": "F2",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.call_panel",
+   "props": {
+    "name": "TOPBAR_PT_name",
+    "keep_open": false
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "F2",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "wm.batch_rename",
+   "props": {}
+  },
+  {
+   "keymap": "Window",
+   "key": "F3",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.search_menu",
+   "props": {}
+  },
+  {
+   "keymap": "Window",
+   "key": "F4",
+   "value": "PRESS",
+   "mods": "",
+   "op": "wm.call_menu",
+   "props": {
+    "name": "TOPBAR_MT_file_context_menu"
+   }
+  },
+  {
+   "keymap": "Window",
+   "key": "SPACE",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "wm.toolbar",
+   "props": {}
+  },
+  {
+   "keymap": "Frames",
+   "key": "LEFT_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "screen.frame_offset",
+   "props": {
+    "delta": -1
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "RIGHT_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "screen.frame_offset",
+   "props": {
+    "delta": 1
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "RIGHT_ARROW",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.frame_jump",
+   "props": {
+    "end": true
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "LEFT_ARROW",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "screen.frame_jump",
+   "props": {
+    "end": false
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "RIGHT_ARROW",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "screen.time_jump",
+   "props": {
+    "backward": false
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "LEFT_ARROW",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "screen.time_jump",
+   "props": {
+    "backward": true
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "UP_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "screen.keyframe_jump",
+   "props": {
+    "next": false
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "DOWN_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "screen.keyframe_jump",
+   "props": {
+    "next": true
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "WHEELDOWNMOUSE",
+   "value": "PRESS",
+   "mods": "alt",
+   "op": "screen.frame_offset",
+   "props": {
+    "delta": 1
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "WHEELUPMOUSE",
+   "value": "PRESS",
+   "mods": "alt",
+   "op": "screen.frame_offset",
+   "props": {
+    "delta": -1
+   }
+  },
+  {
+   "keymap": "Frames",
+   "key": "SPACE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "screen.animation_play",
+   "props": {}
+  },
+  {
+   "keymap": "Frames",
+   "key": "SPACE",
+   "value": "PRESS",
+   "mods": "ctrl+shift",
+   "op": "screen.animation_play",
+   "props": {
+    "reverse": true
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "F",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "ui.list_start_filter",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "F",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "ui.view_start_filter",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "WHEELUPMOUSE",
+   "value": "ANY",
+   "mods": "",
+   "op": "ui.view_scroll",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "WHEELDOWNMOUSE",
+   "value": "ANY",
+   "mods": "",
+   "op": "ui.view_scroll",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "TRACKPADPAN",
+   "value": "ANY",
+   "mods": "",
+   "op": "ui.view_scroll",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "LEFTMOUSE",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_select",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "LEFTMOUSE",
+   "value": "PRESS",
+   "mods": "ctrl",
+   "op": "ui.view_item_select",
+   "props": {
+    "extend": true
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "LEFTMOUSE",
+   "value": "PRESS",
+   "mods": "shift",
+   "op": "ui.view_item_select",
+   "props": {
+    "range_select": true
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "F2",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_rename",
+   "props": {}
+  },
+  {
+   "keymap": "User Interface",
+   "key": "UP_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_navigate",
+   "props": {
+    "direction": "UP"
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "DOWN_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_navigate",
+   "props": {
+    "direction": "DOWN"
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "LEFT_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_navigate",
+   "props": {
+    "direction": "LEFT"
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "RIGHT_ARROW",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_navigate",
+   "props": {
+    "direction": "RIGHT"
+   }
+  },
+  {
+   "keymap": "User Interface",
+   "key": "NUMPAD_PERIOD",
+   "value": "PRESS",
+   "mods": "",
+   "op": "ui.view_item_focus",
+   "props": {}
+  }
+ ],
+ "prefs": {
+  "view_rotate_method": "TURNTABLE",
+  "view_rotate_sensitivity_turntable": "0.006981316953897476",
+  "view_rotate_sensitivity_trackball": "1.0",
+  "use_rotate_around_active": "False",
+  "use_mouse_depth_navigate": "False",
+  "use_zoom_to_mouse": "False",
+  "invert_mouse_zoom": "False",
+  "invert_zoom_wheel": "False",
+  "view_zoom_method": "DOLLY",
+  "view_zoom_axis": "VERTICAL",
+  "use_auto_perspective": "True",
+  "use_emulate_numpad": "False",
+  "use_mouse_emulate_3_button": "False",
+  "mini_axis_type": "GIZMO",
+  "mini_axis_size": "25",
+  "mini_axis_brightness": "8",
+  "gizmo_size_navigate_v3d": "80",
+  "smooth_view": "200",
+  "rotation_angle": "15.0",
+  "show_navigate_ui": "True"
+ }
+}
