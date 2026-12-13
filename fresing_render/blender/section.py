@@ -733,7 +733,7 @@ def make_joint(scene, cut, frame_world: Matrix, root, value: float = 0.0, limits
     j.slide_min, j.slide_max = lo, hi
     joints.apply_limits(j, size)
     j.motion.id_properties_ui(joints.VALUE).update(
-        description="How far the cut has slid along its arrow, in mm (0 = where you put it). A Move joint step with "
+        description="How far the cut has slid along its arrow (0 = where you put it). A Move joint step with "
                     "this joint slides it in a video")
     cut.joint = j.name
     if cut.shape is not None:

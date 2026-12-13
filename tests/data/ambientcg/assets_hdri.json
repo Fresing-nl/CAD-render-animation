@@ -1,0 +1,54 @@
+{
+ "totalResults": 4,
+ "nextPageHttp": null,
+ "currentPageHttp": "https://ambientcg.com/api/v3/assets?sort=downloads",
+ "previousPageHttp": null,
+ "assets": [
+  {
+   "id": "TestSky001",
+   "type": "hdri",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "A sunny made-up sky",
+   "title": "Test Sky 001",
+   "tags": [
+    "001",
+    "sky",
+    "sunny",
+    "outdoor"
+   ]
+  },
+  {
+   "id": "TestHall002",
+   "type": "hdri",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "",
+   "title": "Test Hall 002",
+   "tags": [
+    "002",
+    "hall",
+    "industrial",
+    "indoor"
+   ]
+  },
+  {
+   "id": "../evil",
+   "type": "hdri",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "",
+   "title": "Evil",
+   "tags": [
+    "x"
+   ]
+  },
+  {
+   "id": "TestPlanks001",
+   "type": "material",
+   "releaseDate": "2026-11-01",
+   "shortDescription": "",
+   "title": "Not a sky",
+   "tags": [
+    "planks"
+   ]
+  }
+ ]
+}

@@ -14,7 +14,7 @@ LAY_ANIM = "Lay"                         # = lessons/lay.ANIM
 TOUCHDOWN_SHOT = "Lay vessel: touch-down"
 
 
-@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.517", changed="0.2.517", order=225)
+@tour_set("lay", "Lay vessel", "test_lay_lesson.step", added="0.2.523", changed="0.2.523", order=225)
 def build_lay(b: Build):
     """The lay lesson's 9 steps (import, the arm's joint, the cable drawn from the carousel, into the sea, the four
     tensioner tracks, the Run motor step, Build, the touch-down camera, a Draft picture in the queue), then the
@@ -119,10 +119,10 @@ stop("lay_line", MOTION, "lay", "Lay vessel: cable into the sea",
      "arm swings over the turn being paid out, the tensioners' tracks run with the cable and its stripes run down "
      "the curve.",
      where="4 Motion > Cables and paths (Draw cable route) · Tracks and belts", animation=LAY_ANIM, play=True,
-     since="0.2.517", check=_check_lay, auto="clip", order=682)
+     since="0.2.523", check=_check_lay, auto="clip", order=682)
 stop("lay_touchdown", MOTION, "lay", "Lay vessel: touch-down camera",
      "Seen from inside the cut-away behind the stern, just under the water: the stern at the top, the cable hanging "
      "down from the chute to the sandy seabed and the cable lying on the seabed coming towards you. The touch-down "
      "is near the middle of the picture.",
      where="5 Scene & Render > Background (Cut-away behind the stern) · Camera views", shot=TOUCHDOWN_SHOT,
-     since="0.2.517", check=_check_touchdown, order=684)
+     since="0.2.523", check=_check_touchdown, order=684)

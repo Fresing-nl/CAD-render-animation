@@ -127,8 +127,8 @@
    "fp": "e554256309ef09ca"
   },
   "lay": {
-   "added": "0.2.517",
-   "changed": "0.2.517",
+   "added": "0.2.523",
+   "changed": "0.2.523",
    "fp": "218945623ee62a03"
   },
   "leave_out": {
@@ -223,8 +223,8 @@
   },
   "operator": {
    "added": "0.2.132",
-   "changed": "0.2.515",
-   "fp": "1aae89b83be59e76"
+   "changed": "0.2.521",
+   "fp": "f8b8c495dee1e2fd"
   },
   "outdoor": {
    "added": "0.2.474",

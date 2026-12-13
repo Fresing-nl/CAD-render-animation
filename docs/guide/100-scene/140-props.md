@@ -51,6 +51,48 @@ video a screen shows a calm standby picture. A video up to 100 MB is kept inside
 
 <img class="shot" src="img/screens.jpg" alt="The test mill's control panel with a screen playing a machine display">
 
+<img class="panel" src="img/panel_5_screens.png" alt="5 Scene & Render > Screens with a screen picked">
+
+<a id="screens-shape"></a>
+**Shape.** A new screen fills the largest rectangle of its face. To make it smaller, move it or give it another shape,
+press **Shape in the view** under its settings: handles show on its four corners, its four edges and its middle.
+
+1. Drag a **corner**: the screen grows or shrinks and keeps its shape (16:9 stays 16:9); the opposite corner stays.
+   Hold **Shift** for any shape.
+2. Drag an **edge**: only that edge moves (the shape changes). Drag the **middle**: the whole screen moves.
+3. It **snaps** to the face's corners and edges and to the face's middle lines (a small ring shows it); hold **Ctrl**
+   for no snap. It never leaves its face and never covers a hole: the handle stops at the border. It is never
+   smaller than 20 mm a side.
+4. While you drag, the bar at the bottom shows its size, e.g. "485 × 303 mm · 22.5″". **Esc** or a right-click while
+   dragging puts that drag back.
+5. **Ctrl+Z** takes one whole drag back. **F** makes it as large as fits again. **Enter**, or a click beside the
+   screen: done.
+
+After a drag with Shift or of an edge, the screen's **Shape** reads **Own** with its width and height in mm, so a new
+video or **F** keeps that shape. A model update keeps the shape you gave it.
+
+<img class="shot" src="img/screens_shape.jpg" alt="A screen on a door panel with its nine handles, the top-right corner lit">
+
+<a id="screens-ready"></a>
+**Ready-made screens.** No display in your model? **Add ready-made screen** (next to **Add screen…**) makes one:
+- **Monitor ▸** – a *desktop monitor* on its foot, an *HMI touch panel* with a sturdy frame, a thin *wall TV*, a
+  hand-held *pendant / tablet* with its emergency stop and grip, or a small *status display*. Click where it goes: on
+  a table or the floor it stands on its foot facing you; on a wall or the side of a part its back lies on that face.
+- **Control desk…** – a sloped console with an HMI in its top and two or three monitors on a shelf behind.
+- **Video wall…** – 3 × 3 wall TVs with thin black seams, flat on a wall or on two feet on the floor.
+
+Each is one part of its own (in the collection "Ready-made screens"; the sorting and a model update leave it alone).
+Its screens are ordinary screens: pick its video, glass and brightness as above. Click it in the list to change it:
+type its **Size** – "24" (inches), "610 mm" or "2 ft" – or press one of the usual sizes; it is made again in place and
+keeps its videos. The list and the Screens window name it with both sizes ("Desktop monitor 24″ · 610 mm"). **Shape**
+(16:9, 16:10, 4:3, 21:9), **Turn 90°** (flat on a face: landscape ↔ portrait, the picture stays upright; on its
+foot: it faces the next way round), **Put elsewhere…** and the bin. A control desk has 2 or 3 monitors; a video wall
+1 – 6 columns and rows and **One video over the whole wall** – off, each TV plays its own video. A video on a wall of many
+TVs plays in EEVEE one frame per picture: several TVs with the same video all show the same frame, as they should.
+The frame keeps its millimetres when you change the size, so a 7″ HMI keeps its sturdy edge and a 55″ TV its thin one.
+
+<img class="shot" src="img/screens_ready.jpg" alt="Ready-made screens: the five monitor styles, a control desk and a video wall">
+
 <a id="screens-window"></a>
 **The Screens window.** **Fresing menu > Screens…** opens a window with every screen of the project, grouped by the
 part it sits on. Click a screen: its picture shows what the screen shows at the frame you are on – the video's frame,

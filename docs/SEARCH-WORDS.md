@@ -15,6 +15,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 
 | people type | it means |
 | --- | --- |
+| monitor, tv, television, hmi, touch panel, pendant, tablet, control desk, console, video wall, display | #screens-ready |
 | arrow, arrows, pointer, callout, callouts, leader line, annotation | #labels |
 | preset, presets, template film, quick film, one click film, ready made, readymade | #ready-made-steps |
 | colour, color, recolour, change colour, colour of a part, paint, repaint | #looks, #material-picker, #faces |
@@ -48,7 +49,7 @@ the title already needs no line. The app's own search (task 0537c) reads the sam
 | waves, swell, ocean, offshore | #ocean-types, #surroundings |
 | sun, sunny, daylight, night, rain, fog, snow, storm | #weather |
 | lamp, lights, studio, lighting, hdri | #light-look, #light |
-| polyhaven, free hdri, free sky, free textures, cc0 | #poly-haven |
+| polyhaven, ambientcg, ambient cg, free hdri, free sky, free textures, cc0, cc0 textures, credit line | #poly-haven, #ambientcg |
 | pbr, albedo, normal map, roughness map, texture set, diffuse map | #texture-folder |
 | transparent, see-through, see through, ghost, inside | #xray, #fade |
 | find a function, where is the button, look up, lookup, find a button | #app-search |

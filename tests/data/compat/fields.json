@@ -10167,6 +10167,112 @@
    "kind": "choice",
    "type": "STRING"
   },
+  "FRScreenModel.aspect": {
+   "default": "W16_9",
+   "file": "blender/screen_models.py",
+   "items": {
+    "W16_10": 1,
+    "W16_9": 0,
+    "W21_9": 3,
+    "W4_3": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreenModel.cols": {
+   "default": 3,
+   "file": "blender/screen_models.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRScreenModel.diagonal": {
+   "default": 24.0,
+   "file": "blender/screen_models.py",
+   "kind": "choice",
+   "type": "FLOAT"
+  },
+  "FRScreenModel.monitors": {
+   "default": 2,
+   "file": "blender/screen_models.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRScreenModel.mount": {
+   "default": "STAND",
+   "file": "blender/screen_models.py",
+   "items": {
+    "FLAT": 1,
+    "STAND": 0
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreenModel.name": {
+   "default": "",
+   "file": "blender/screen_models.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRScreenModel.one_picture": {
+   "default": true,
+   "file": "blender/screen_models.py",
+   "kind": "choice",
+   "type": "BOOLEAN"
+  },
+  "FRScreenModel.rows": {
+   "default": 3,
+   "file": "blender/screen_models.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRScreenModel.size": {
+   "default": "",
+   "file": "blender/screen_models.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
+  "FRScreenModel.style": {
+   "default": "DESKTOP",
+   "file": "blender/screen_models.py",
+   "items": {
+    "DESKTOP": 1,
+    "HMI": 0,
+    "PENDANT": 3,
+    "STATUS": 4,
+    "TV": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreenModel.turns": {
+   "default": 0,
+   "file": "blender/screen_models.py",
+   "kind": "choice",
+   "type": "INT"
+  },
+  "FRScreenModel.what": {
+   "default": "MONITOR",
+   "file": "blender/screen_models.py",
+   "items": {
+    "DESK": 1,
+    "MONITOR": 0,
+    "WALL": 2
+   },
+   "kind": "choice",
+   "type": "ENUM"
+  },
+  "FRScreenModelAdd.name": {
+   "default": "",
+   "file": "blender/screen_models.py",
+   "kind": "name",
+   "type": "STRING"
+  },
+  "FRScreenModelAdd.placing": {
+   "default": "",
+   "file": "blender/screen_models.py",
+   "kind": "derived",
+   "type": "STRING"
+  },
   "FRScreenSettings.count": {
    "default": 0,
    "file": "blender/screens.py",
@@ -12928,7 +13034,8 @@
     "blender/measure.py",
     "blender/own_gear.py",
     "blender/tools.py",
-    "blender/web3d.py"
+    "blender/web3d.py",
+    "core/axis_radii.py"
    ],
    "kind": "derived"
   },
@@ -13161,6 +13268,7 @@
   "fr_cables_sea": {
    "files": [
     "blender/ui_paths.py",
+    "core/find_in.py",
     "core/functions/offshore.py"
    ],
    "kind": "name"
@@ -14317,6 +14425,7 @@
     "blender/props.py",
     "blender/reimport.py",
     "blender/rule_sets.py",
+    "blender/screen_models.py",
     "blender/tour_sets/finishes.py",
     "blender/tour_sets/flex_drawn.py",
     "blender/ui.py",
@@ -15909,6 +16018,7 @@
   "fr_s0": {
    "files": [
     "blender/maker_doors.py",
+    "blender/maker_looks_openings.py",
     "core/workshop_doors.py"
    ],
    "kind": "derived"
@@ -15993,6 +16103,26 @@
     "blender/screens.py"
    ],
    "kind": "derived"
+  },
+  "fr_screen_model": {
+   "files": [
+    "blender/logic.py",
+    "blender/screen_models.py",
+    "blender/screens.py"
+   ],
+   "kind": "choice"
+  },
+  "fr_screen_model_key": {
+   "files": [
+    "blender/screen_models.py"
+   ],
+   "kind": "derived"
+  },
+  "fr_screen_model_name": {
+   "files": [
+    "blender/screen_models.py"
+   ],
+   "kind": "name"
   },
   "fr_screen_standby": {
    "files": [
@@ -16777,13 +16907,15 @@
   },
   "fr_vessel_still": {
    "files": [
-    "blender/ui_vessel_motion.py"
+    "blender/ui_vessel_motion.py",
+    "core/find_in.py"
    ],
    "kind": "name"
   },
   "fr_vessel_thrusters": {
    "files": [
     "blender/ui_vessel_motion.py",
+    "core/find_in.py",
     "core/functions/offshore.py"
    ],
    "kind": "name"
@@ -16899,12 +17031,14 @@
   },
   "fr_wcrane": {
    "files": [
+    "blender/maker_workshop.py",
     "blender/workshop_crane.py"
    ],
    "kind": "choice"
   },
   "fr_wcrane_part": {
    "files": [
+    "blender/logic.py",
     "blender/workshop_crane.py"
    ],
    "kind": "name"
@@ -17220,7 +17354,8 @@
   },
   "fr_wrap": {
    "files": [
-    "blender/lifting_wrap.py"
+    "blender/lifting_wrap.py",
+    "blender/props_scale.py"
    ],
    "kind": "derived"
   },

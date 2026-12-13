@@ -208,9 +208,16 @@ def register():
     bpy.types.Object.fresing_screens = CollectionProperty(type=FRScreen)
     bpy.types.Scene.fresing_screen = PointerProperty(type=FRScreenSettings)
     install()
+    from . import screen_models                 # task 0579e: the ready-made screens' choices
+    screen_models.register()
 
 
 def unregister():
+    from . import screen_models
+    try:
+        screen_models.unregister()
+    except (RuntimeError, AttributeError):
+        pass
     uninstall()
     for owner, attr in ((bpy.types.Scene, "fresing_screen"), (bpy.types.Object, "fresing_screens"),
                         (bpy.types.Mesh, "fresing_screens")):
@@ -784,8 +791,21 @@ def fit_rect(item, part=None) -> core.Rect | None:
     return r if r.w > 0 and r.h > 0 else None
 
 
+def _ready_made(item):
+    """The ready-made screen (task 0579e, ``screen_models.py``) this screen is a picture of, or None."""
+    owner = item.id_data
+    if isinstance(owner, bpy.types.Object) and owner.get("fr_screen_model"):
+        return owner
+    return None
+
+
 def refit(item) -> None:
-    """The screen as large as fits on its face in its (new) shape."""
+    """The screen as large as fits on its face in its (new) shape. A ready-made screen's picture follows its
+    model instead (a new shape or a turn makes the model again)."""
+    if _ready_made(item) is not None:
+        from . import screen_models
+        screen_models.item_changed(item)
+        return
     r = fit_rect(item)
     if r is not None:
         _set_quiet(item, "rect", (r.x0, r.y0, r.x1, r.y1))
@@ -942,8 +962,15 @@ def sync_item(item) -> None:
 
 
 def remove(item) -> None:
-    """The screen goes, with what shows it (mesh, material, movie, and the carrier when no other screen uses it)."""
+    """The screen goes, with what shows it (mesh, material, movie, and the carrier when no other screen uses it). A
+    ready-made screen's picture takes its whole ready-made screen with it."""
     owner = item.id_data
+    model = _ready_made(item)
+    if model is not None:
+        from . import screen_models
+        if model.name not in screen_models._BUSY:
+            screen_models.remove(model)
+            return
     coll = owner.fresing_screens
     for ob in objects_of(item):
         bpy.data.objects.remove(ob)
@@ -1277,9 +1304,9 @@ def check_test_model(scene) -> str:
     """Plain words for the tour / PC check: one screen on the panel, and 25 frames into the animation it shows the
     video frame one second in (25 or 26 – the scene's frame rate against the video's 25), which the frame code in the
     video's own picture confirms. Raises RuntimeError with the reason."""
-    hits = all_screens(scene)
+    hits = [h for h in all_screens(scene) if not _ready_made(h[1])]       # task 0579e: ready-made ones apart
     if len(hits) != 1:
-        raise RuntimeError(f"{len(hits)} screens in the project, expected 1")
+        raise RuntimeError(f"{len(hits)} screens on the model's faces, expected 1")
     _part, it = hits[0]
     path = video_path(it)
     if not path:
