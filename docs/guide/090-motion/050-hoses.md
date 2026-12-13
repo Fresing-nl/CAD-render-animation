@@ -28,9 +28,9 @@ this for every hose, cable and drag chain it finds in one go.
 | --- | --- |
 | **Stiffness** | 0 = a soft cable that hangs down, 1 = a stiff hydraulic hose that keeps wide bends. Move it until the hose looks like the real one. |
 | **Sag** | How much the hose hangs down under its own weight. 0 = it only bends, 1 = a heavy hose. A stiff hose sags less. |
-| **Smallest bend** | The tightest bend the hose may make, as a radius in mm (from the maker's data sheet). 0 = no limit. You get a warning when the motion forces a tighter bend. |
-| **Length** | How long the hose is along its middle, in mm. It stays this long. Read from the CAD part; make it longer when the machine needs more. |
-| **Diameter** (in the fold **More**) | The outside diameter in mm, read from the CAD part. Change it to draw a thicker or thinner hose. |
+| **Smallest bend** | The tightest bend the hose may make, as a radius (from the maker's data sheet). 0 = no limit. You get a warning when the motion forces a tighter bend. |
+| **Length** | How long the hose is along its middle. It stays this long. Read from the CAD part; make it longer when the machine needs more. |
+| **Diameter** (in the fold **More**) | The outside diameter, read from the CAD part. Change it to draw a thicker or thinner hose. |
 
 **End A** and **End B** say which part each end sits on. When the app picked the wrong part (or says "no part"):
 click the right fitting in the 3D view, then press the **pipette** button next to that end. The end stays where
@@ -53,9 +53,9 @@ draws links along it, and in the fold **More** you set the **Width** and **Heigh
 | Setting | What it does |
 | --- | --- |
 | **Upper run** | **Straight**: the run from the bend to the moving end goes straight (a chain that carries itself, hangs, stands or lies on its side). **Lies on the lower run**: a long chain whose upper run slides on the lower one. |
-| **Bend radius** | The radius of the bend in mm, to the links' pins. The bend keeps exactly this radius while it rolls. |
+| **Bend radius** | The radius of the bend, to the links' pins. The bend keeps exactly this radius while it rolls. |
 | **Links** | How many links there are (only for a chain the app draws). |
-| **Link length** (in **More**) | One link from pin to pin, in mm. Read from the CAD. |
+| **Link length** (in **More**) | One link from pin to pin. Read from the CAD. |
 | **Fixed end / Moving end** | The part each end sits on, with the pipette button as for a hose. **Swap ends** makes the other end the fixed one: use it when the chain rolls the wrong way. |
 
 **Warnings.** A problem shows in the list row, in the panel header ("1 of 4") and under the list, in red:
@@ -237,7 +237,7 @@ A drag chain the app draws (drawn with **Draw drag chain**, or a CAD chain that 
 - **Steel chain** – steel side plates with round crossbar tubes, for heavy duty.
 
 Plastic chains come in black, grey and orange; the steel chain in steel. A **Size** ("Chain 50 x 25": inside width
-x inside height, in mm, as everywhere else in the app) sets the link's width, height and length and the bend radius nearest the one it has; the
+x inside height, in your unit of Sizes) sets the link's width, height and length and the bend radius nearest the one it has; the
 number of links changes so the chain keeps its length. A drawn chain keeps a bend no bigger than half the gap
 between its brackets (a bigger one could not come back to the moving bracket). A drawn chain starts as an open chain
 of the nearest size.

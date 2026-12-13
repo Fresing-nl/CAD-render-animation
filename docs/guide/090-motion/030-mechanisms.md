@@ -28,7 +28,7 @@ not fit (for example: an arm that is pinned to the base twice cannot move).
 
 **Move it**
 
-- **Height** (scissor lift): the platform's pin above the base's fixed pin, in mm. Type it or drag it;
+- **Height** (scissor lift): the platform's pin above the base's fixed pin. Type it or drag it;
   **Lowest**, **CAD** and **Highest** jump there. The arms stop where they stand straight up, and at the
   bottom before they lie flat (2 % of the highest height: flat arms could fold either way).
 - **Drive angle**: the angle of the drive joint (0 = as in the CAD model). It is a normal joint in the

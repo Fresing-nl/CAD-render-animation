@@ -191,7 +191,7 @@ class FRESING_OT_restore_excluded(bpy.types.Operator):
 
 
 class FRESING_OT_select_small(bpy.types.Operator):
-    """Selects every part smaller than Max size (mm), so you can check them. Then press Remove selected"""
+    """Selects every part smaller than Max size, so you can check them. Then press Remove selected"""
 
     bl_idname = "fresing.select_small"
     bl_label = "Select small parts"
