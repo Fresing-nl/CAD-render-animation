@@ -4468,7 +4468,7 @@
   {
    "id": "scene.screens",
    "title": "Screens: a video plays on the control panel's screen face",
-   "since": "0.2.512",
+   "since": "0.2.515",
    "modes": [
     "full"
    ],
