@@ -82,3 +82,39 @@ draws, labels and saves exactly as before.**
 ---
 
 ## Report (filled in by the chat that did the task)
+
+## Design (worker, 13 Dec 2026 – written before the move)
+
+**The proof first:** `tools/steps_dump_0585g.py` (bpy module) builds 16 test-tour sets that hold steps, adds in each
+an animation "Steps 0585g" with one step of every kind (the + of 6 Animation), and writes per step its settings, label,
+`is_instant`, end, the list row and the whole 6 Animation panel as drawn into a recording layout (every call and every
+setting, in order), and per animation Build & play's warnings, frame range and every keyed curve (owner, path, index,
+key count, hash of the keys rounded to 5 decimals). Run on `main` before any change → `tests/data/steps_0585g/`
+(gzip); `tests/test_steps_dump_0585g.py` runs it per set on the moved code and compares.
+
+**`fresing_render/blender/steps/`** – a package:
+- `__init__.py` (no `bpy` at import): `Kind` (a frozen dataclass) – `id`, `number`, `label`, `description`, `icon`,
+  `add_label` (the + menu's words when other than `label`), flags `motion` (moves joints or parts: a Back to CAD step
+  looks past the others – was `animation.MOTION_KINDS`), `picks_joint` (JOINT, MOTOR), `target` (picks a subassembly
+  with "Use selected"), `length` (`"LASTS"` default, `"PROGRAM"` = G-code: from the program, `"PARTS"` = sequence:
+  from the parts), `new_duration` (2 s; Show / Hide 0, fades 1), `own_limits_line` (JOINT: the clamp line is said on
+  its Limits row); functions (all optional, plain module functions of the kind's file): `label(b)`, `instant(b)`,
+  `bake(k, b, f0, f1)`, `draw(context, box, col, scene, a, b)`, `draw_motion(col, b)` (the rows under "Lasts"; default
+  the easing), `add(context, a, b)` (the +), `duplicate(context, a, src, nb)`, `picked(context, b)` (Use selected).
+  `register(kind)` refuses a used id or number; `get(id)`, `all()` (by number), `enum_items()` = `BLOCK_KINDS`'s
+  tuples, `ids(**flags)`. Kind modules are found by name like `registry.py` (any `steps/*.py` not starting with `_`
+  whose text has a line `KINDS =`), imported in name order, each `KINDS` tuple registered.
+- one file per kind: `joint`, `pose`, `camera`, `show_hide` (SHOW, HIDE), `motor`, `cylinder`, `mechanism`, `gcode`,
+  `fade` (FADE_OUT, FADE_IN), `sequence`, `weather`, `cad`, `vessel`, `lead`, `xview`; `_common.py` = what several
+  kinds share (the subassembly row, "Use selected" on add).
+- **Import order:** `props.py` imports `steps` at its top to build `BLOCK_KINDS`; a kind file imports only `steps` at
+  its top (no `bpy`, no `props`), everything else inside its functions – so `props` → `steps` → kind files never comes
+  back to `props`.
+- **The bake:** `animation._bake` keeps every shared piece (the state, `joint_move`, `object_move`, `free_joint`,
+  `place_now`, `differs`, the lists of camera / weather / vessel steps keyed after the loop) and hands them to the kind
+  as one object `k` (`animation.Bake`); the loop is `steps.get(b.kind).bake(k, b, f0, f1)`. The order between kinds
+  does not change: the steps are still baked in start order, camera / weather / vessel after the loop as before.
+- `animation.is_instant`, `block_label`, `MOTION_KINDS`, the step's `own_length`; `ui_motion`'s icon, list row and step
+  box; `ops_motion`'s + (`block_add`), Duplicate and Use selected ask the registry.
+- Shared helpers stay where they are and are called from the kind files (`animation.motor_total`, `cad_targets`,
+  `apart_before`, `_Reversed`, `ui_motion._beyond_limits` …) – tests and other modules name them.
