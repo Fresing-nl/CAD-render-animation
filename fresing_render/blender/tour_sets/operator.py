@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.518",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.517",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -107,5 +107,5 @@ stop("screen_shape", MACH, "operator", "Shape a screen: drag its corners",
      "recess. Press 'Shape in the view' under its settings: handles show on its corners, edges and middle. Drag a "
      "corner (the shape is kept; Shift: any shape), an edge or the middle; it snaps to the recess's edges and middle "
      "lines (Ctrl: no snap) and stops at the recess's border. Ctrl+Z takes one drag back; F fits it again; Enter: done.",
-     where="5 Scene & Render > Screens > (the screen) > Shape in the view", since="0.2.518", shot="Tour screen",
+     where="5 Scene & Render > Screens > (the screen) > Shape in the view", since="0.2.517", shot="Tour screen",
      setup=_shape_screen, check=_check_screen_shape, order=1052)

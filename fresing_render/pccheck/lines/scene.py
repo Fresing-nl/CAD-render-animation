@@ -2042,7 +2042,7 @@ def screens_line(ctx):
     return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
 
 
-@line("scene.screens_shape", "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z", "0.2.518",
+@line("scene.screens_shape", "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z", "0.2.517",
       what="Fresing > 5 Scene & Render > Screens > Shape in the view: the screen on the test mill's control panel has a "
            "corner dragged by Shape's own call – inwards with its shape kept, then far out with a free shape (Shift). "
            "It must keep its shape, stop at the face's border and never leave the face; one Ctrl+Z puts the drag back "
