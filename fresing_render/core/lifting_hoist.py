@@ -29,7 +29,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import lifting
+from . import lifting, units_text as ut
 
 G = lifting.G
 SIDE_AMBER = 3.0          # degrees out of plumb: amber (owner's pick 10)
@@ -175,9 +175,9 @@ class Hoist:
                     notes += why
         if self.support_kind == "beam_clamp" and ang > SIDE_AMBER + 1e-9:
             floor = lifting.RED if ang > SIDE_RED + 1e-9 else lifting.AMBER
-            notes.append(f"A beam clamp is rated straight down only: the pull is {ang:.1f}° out of plumb.")
+            notes.append(f"A beam clamp is rated straight down only: the pull is {ut.deg(ang, 1)} out of plumb.")
         what = (f"Support ({self.support_kind.replace('_', ' ')}): {lifting._t(sup)} (hook load + hoist "
-                f"{self.own_mass():.0f} kg)")
+                f"{ut.kg(self.own_mass(), 0)})")
         inp2 = dict(support=self.support_kind, load=sup, wll=support_wll, angle=ang)
         if support_wll:
             out.append(lifting._result("H2", "Hoist support", "(hook load + hoist) / support WLL", inp2, value=sup,
@@ -190,17 +190,17 @@ class Hoist:
             "H3", "Side pull", "angle of the load chain from plumb", dict(angle=ang), value=ang, limit=SIDE_RED,
             use=ang / SIDE_RED, amber_at=SIDE_AMBER / SIDE_RED,
             notes=["The app's own limits (amber from 3°, red above 6°): makers say a hoist must not pull sideways."],
-            what=f"Load chain {ang:.1f}° out of plumb"))
+            what=f"Load chain {ut.deg(ang, 1)} out of plumb"))
         co = self.chain_out
         if co < -1e-9 or co > self.lift + 1e-9:
-            what = (f"The hook is asked {co - self.lift:.2f} m below its lowest place (lift {self.lift:g} m)"
-                    if co > self.lift else f"The hook is asked {-co:.2f} m above its highest place")
+            what = (f"The hook is asked {ut.dist(co - self.lift, 2)} below its lowest place (lift {ut.dist(self.lift)})"
+                    if co > self.lift else f"The hook is asked {ut.dist(-co, 2)} above its highest place")
             out.append(lifting._result("H4", "Lift range", "0 ≤ chain out ≤ lift", dict(chain_out=co, lift=self.lift),
                                        value=co, limit=self.lift, floor=lifting.RED, what=what))
         else:
             out.append(lifting._result("H4", "Lift range", "0 ≤ chain out ≤ lift", dict(chain_out=co, lift=self.lift),
                                        value=co, limit=self.lift, use=co / self.lift if self.lift else None,
-                                       amber_at=1.01, what=f"Chain out {co:.2f} m of {self.lift:g} m"))
+                                       amber_at=1.01, what=f"Chain out {ut.dist(co, 2)} of {ut.dist(self.lift)}"))
         return out
 
 
@@ -216,13 +216,22 @@ def clamp(cls: str) -> tuple:
     raise ValueError(f"Unknown beam clamp '{cls}': " + ", ".join(r[0] for r in LG.BEAM_CLAMPS) + ".")
 
 
+def _flange(mm: float) -> str:
+    return ut.size(mm / 1000.0, "g")
+
+
+def _flanges(f0: float, f1: float) -> str:
+    """A clamp's flange range "75–230 mm" in the Sizes unit."""
+    return f"{ut.number(f0 / 1000.0, 'size')}–{_flange(f1)}"
+
+
 def clamp_fits(cls: str, flange_mm: float) -> list[str]:
     """Why a beam clamp does not fit a flange (empty: it fits)."""
     _, _, f0, f1, _ = clamp(cls)
     if flange_mm < f0 - 1e-9:
-        return [f"The flange ({flange_mm:g} mm) is narrower than the {cls} takes ({f0}–{f1} mm): a smaller clamp."]
+        return [f"The flange ({_flange(flange_mm)}) is narrower than the {cls} takes ({_flanges(f0, f1)}): a smaller clamp."]
     if flange_mm > f1 + 1e-9:
-        return [f"The flange ({flange_mm:g} mm) is wider than the {cls} takes ({f0}–{f1} mm): a bigger clamp."]
+        return [f"The flange ({_flange(flange_mm)}) is wider than the {cls} takes ({_flanges(f0, f1)}): a bigger clamp."]
     return []
 
 
@@ -237,7 +246,7 @@ def clamp_for(load_kg: float, flange_mm: float) -> tuple[str | None, list]:
         if not w:
             return cls, []
         why += w
-    return None, why or [f"No built-in beam clamp carries {load_kg / 1000:.2f} t."]
+    return None, why or [f"No built-in beam clamp carries {ut.t(load_kg / 1000, 2)}."]
 
 
 def hoist_for(load_kg: float, kind: str = "chain_hoist") -> str | None:

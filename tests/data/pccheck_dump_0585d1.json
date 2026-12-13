@@ -391,6 +391,22 @@
    "code": "baae77d99c1fb558"
   },
   {
+   "id": "lifting.wrap",
+   "title": "Slings round a part: two chokes clicked on a pipe, Put on the load, hung on the hook",
+   "since": "0.2.500",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0604f: the invented pipe of test_wrap.step (Ø610 × 6 m, 1.15 t) as a load; the Lifting gear window's steps without the window – the card '2 slings round a part' with 5 m slings, each sling's spot clicked on the pipe from above (a ray, as the window's click), Put on the load – then hung on the AT-40's hook: two chokes of about 120°, each 2 t sling rated 1.60 t in its choke, the pipe level, the C4 row not red, Rigging's row per sling; a small picture of the pipe on its slings (processor, draft)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_wrap",
+   "code": "0f6c78fcbef19230"
+  },
+  {
    "id": "lifting.gear_fold",
    "title": "Lifting gear canvas: alike legs folded \"× 4\", an edit on all four, unfold",
    "since": "0.2.450",
@@ -420,7 +436,23 @@
    "not_shown": "",
    "limit": 0.0,
    "fn": "lifting_multi_slider",
-   "code": "92c5ab63b8a61170"
+   "code": "b45d436b078e01fd"
+  },
+  {
+   "id": "lifting.multi_sheet",
+   "title": "Multi-crane lift: one plan sheet per crane, the combined sheet, the drawings per event",
+   "since": "0.2.502",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "0610's lift (two AT-100s, a 12 t beam) proposed: Plan sheet (PDF) on its load writes one PDF per crane ('Crane k of n', the tandem limit 'entered by', the worst-moments table) and the combined PDF (every share on one chart, the events, 'Lift directed by', then one drawing page per event); Drawings (DXF) one plan and one side view per event that read back with both cranes and the load; nothing in the project changes",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "lifting_multi_sheet",
+   "code": "15e2f6a39ef037a8"
   },
   {
    "id": "lifting.reeve",
@@ -1105,13 +1137,13 @@
     "full"
    ],
    "requires": [],
-   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
+   "what": "The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the current at every frame – it keeps its length, leans downstream, the cable row says 'Current 1.2 kn …' (knots, task 0536f) – and with the current across the lay it leans further; Custom again hangs it in still water as before (task 0403)",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "motion_sea_cable_current",
-   "code": "90b0d8bb6983748e"
+   "code": "eb6cb30bbaa2ca04"
   },
   {
    "id": "motion.sea_bends",
@@ -2200,6 +2232,22 @@
    "limit": 0.0,
    "fn": "web3d_export",
    "code": "55041f8cb3d6f75d"
+  },
+  {
+   "id": "web3d.units",
+   "title": "Web 3D model: the page in the project's Units for outputs",
+   "since": "0.2.509",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Task 0536i: the test mill with a label holding live numbers ({load} t, {radius} m), its Units for outputs set to Imperial: the page carries the choice (feet, inches, pounds) for its measure tool and unit button, the label's card reads its numbers in pounds and feet, and the model in the page is the same as in Metric apart from that card – the page's data stays in metres",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "web3d_units",
+   "code": "aa2072f7916991e9"
   },
   {
    "id": "web3d.small",
@@ -3571,7 +3619,7 @@
     "full"
    ],
    "requires": [],
-   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own units file and screen are never touched",
+   "what": "The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as \"(kept)\" – your own units file, set-ups and screen are never touched",
    "expected": 0,
    "shows": "",
    "not_shown": "",
@@ -3715,13 +3763,13 @@
     "full"
    ],
    "requires": [],
-   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (12 steps: joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
+   "what": "Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs after Stop",
    "expected": 0,
    "shows": "",
    "not_shown": "",
    "limit": 0.0,
    "fn": "app_lessons",
-   "code": "0c760b16a2adb2b5"
+   "code": "505eed6909fa2bc0"
   },
   {
    "id": "assets.small",
@@ -4130,6 +4178,22 @@
    "code": "9c6828387ec4ac2f"
   },
   {
+   "id": "look.modes",
+   "title": "Look: Dark, Fresing Light and back",
+   "since": "0.2.513",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Settings > Look: the app switched from Dark to Fresing Light and back – the side panel's ground and text read back from Blender's theme (#C4C4C4 with black text in Fresing Light), the text's contrast at least 4.5 : 1 in both, the app colour still on its buttons, the switch's time; it always ends on the look you use (your choice is never changed)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "look_modes",
+   "code": "e598f4283a771639"
+  },
+  {
    "id": "libraries.start",
    "title": "Asset libraries: Blender's Online Essentials off at the start, a library by address added, read from Blender's cache and removed",
    "since": "0.2.377",
@@ -4338,6 +4402,22 @@
    "code": "fd9568adaea1f10e"
   },
   {
+   "id": "maker.doors",
+   "title": "Surroundings maker: doors that open – roller, sectional, double and personnel doors",
+   "since": "0.2.499",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > Surroundings maker…, Workshop, More, 4 Doors and windows: study 0571's two-room example workshop made round the test mill (two roller doors, a sectional door, a double door, three personnel doors – each an app-made model with one joint); every door opened by its joint to 60 % and every part read back – the roller curtains wound on their rolls, the sectional's panels on their tracks, the leaves turned on their hinges, each within 1 mm of where the joint puts it; Open the doors makes its lead motion; rendered small from outside the front wall (processor, draft): judge the roller curtain rolled up at the top, the personnel door open, the sectional's panels up under the roof",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "maker_doors",
+   "code": "b39318cccf98d92e"
+  },
+  {
    "id": "lifting.own_gear_use",
    "title": "Own lifting gear in a plan: the yoke kept with Use once, hung on the hook with its own model and checked with its own WLL",
    "since": "0.2.471",
@@ -4436,6 +4516,24 @@
    "limit": 0.0,
    "fn": "heavy_import",
    "code": "42c75d9d003cb37f"
+  },
+  {
+   "id": "heavy.import_into_project",
+   "title": "Big machine: imported into a crane project, then made the load",
+   "since": "0.2.507",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.scene"
+   ],
+   "what": "A new project with the AT-500 sample crane; the big STEP file imported into it (from the cache); the outlines the 3D view draws on the ground worked out once (every part of the machine an obstacle) and once more after a change; then every part of the machine made the load with Use selected parts and the outlines worked out with it",
+   "expected": 180,
+   "shows": "Whether the app stays quick after an import into a project with a crane (it froze for minutes in 0.2.506): the times in ms of the outlines and of Use selected parts on this PC",
+   "not_shown": "The 3D view's own drawing on your screen (the check runs without a window), the import of a STEP file that is not in the cache yet",
+   "limit": 0.0,
+   "fn": "heavy_import_into_project",
+   "code": "0143eb45eb28f909"
   },
   {
    "id": "heavy.work",
@@ -4897,13 +4995,31 @@
    "requires": [
     "heavy.import"
    ],
-   "what": "The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with lamps) built round the 3,000-part machine; then a corner of the hall moved and a room's eaves changed, each five times, every change rebuilding only the workshop's parts it touches",
+   "what": "The made-up hall of the Surroundings maker (walls from its DXF's layer, a roller door, Detail Full with lamps) built round the 3,000-part machine; a sectional door and a personnel door added (task 0622d: every door opens, each a small model with a joint); then a corner of the hall moved and a room's eaves changed, each five times, every change rebuilding only the workshop's parts and doors it touches, and the sectional door's Open dragged five steps",
    "expected": 60,
-   "shows": "How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the 4-core test machine): the aim is well under half a second, so dragging a corner feels live",
+   "shows": "How long a workshop change takes with a big model in the project (about 0.2 s with 25,000 objects on the 4-core test machine; with three doors that open about 0.4 s, a door added about 1.6 s, a step of a door's Open about 0.08 s): the aim is well under half a second, so dragging a corner or a door feels live",
    "not_shown": "The drag in the window itself (above 5,000 objects only outlines are drawn while the mouse moves and the walls are made once at the release), your own floor plans",
    "limit": 0.0,
    "fn": "heavy_maker_workshop",
-   "code": "242c5838d021d5f8"
+   "code": "e7717a1f0159c339"
+  },
+  {
+   "id": "heavy.crane_drag",
+   "title": "Big machine: a crane's slew dragged beside it, ground drawing on and off",
+   "since": "0.2.508",
+   "modes": [
+    "heavy"
+   ],
+   "requires": [
+    "heavy.import"
+   ],
+   "what": "An AT-500 from the library placed beside the 3,000-part machine; its slew turned 60 steps of 0.5° as a mouse drag does, with the lifting plan's drawing on the ground (exclusion zone, outlines, reach rings, footprint) off and then on; the crane taken away again",
+   "expected": 90,
+   "shows": "The time of one drag step with the drawing on the ground off and on (the aim: on costs a few ms more, task 0660 – before it a step took ~0.4–0.7 s), the slowest step, and that the rest of the project is not looked at while the crane moves",
+   "not_shown": "Drawing the lines on your screen (the check runs without a window); a drag with the mouse in the side panel (the panel's own redraws)",
+   "limit": 0.0,
+   "fn": "heavy_crane_drag",
+   "code": "66aa40ae8f2b76a3"
   },
   {
    "id": "stress.model",
@@ -4919,7 +5035,7 @@
    "not_shown": "Anything about your own models: it is made up and deleted afterwards",
    "limit": 120,
    "fn": "stress_model",
-   "code": "87806d60aaa12bfe"
+   "code": "13ed46b279b24d4d"
   },
   {
    "id": "stress.import_draft",
@@ -5063,7 +5179,7 @@
    "not_shown": "The fill's slide on your screen (the Full line app.switch counts its frames)",
    "limit": 10,
    "fn": "stress_switch",
-   "code": "3dc6ac30390e6244"
+   "code": "6a143393b7a0fe98"
   },
   {
    "id": "stress.solid",
@@ -5189,7 +5305,7 @@
    "not_shown": "Drawing the view and rendering (the sea's look is the same)",
    "limit": 45,
    "fn": "stress_sea",
-   "code": "fed23d4850421594"
+   "code": "27a6e295ef7b5c3e"
   },
   {
    "id": "stress.drag",
@@ -5279,7 +5395,7 @@
    "not_shown": "Blender's own drawing of the menu",
    "limit": 15,
    "fn": "stress_find_in",
-   "code": "5f8c1f460ff64372"
+   "code": "8a6ef08294dfedbe"
   },
   {
    "id": "stress.clash",
@@ -5423,7 +5539,7 @@
    "not_shown": "An update where most parts changed (about a fresh import)",
    "limit": 150,
    "fn": "stress_update",
-   "code": "2cca272db85d793e"
+   "code": "c2bad05e0e34b573"
   }
  ],
  "names": [
@@ -5510,6 +5626,7 @@
   "_rotary_why",
   "_short_animation",
   "_small_output",
+  "_tandem_beam",
   "_tip",
   "_top_of",
   "_tour_make",
@@ -5615,6 +5732,7 @@
   "lifting_hang",
   "lifting_hook",
   "lifting_make",
+  "lifting_multi_sheet",
   "lifting_multi_slider",
   "lifting_own_gear",
   "lifting_own_gear_use",
@@ -5624,8 +5742,10 @@
   "lifting_reeve",
   "lifting_setup",
   "lifting_user_tests",
+  "lifting_wrap",
   "lifting_zones",
   "line",
+  "look_modes",
   "looks_adjust",
   "looks_cutaway",
   "looks_finishes",
@@ -5644,6 +5764,7 @@
   "machining_waycover_two",
   "make_instructions",
   "make_parts_list",
+  "maker_doors",
   "maker_plan",
   "maker_terrain",
   "maker_workshop",
@@ -5792,6 +5913,7 @@
   "web3d_small",
   "web3d_surroundings",
   "web3d_under",
+  "web3d_units",
   "web3d_welds",
   "workspace_essentials",
   "workspace_round3"
@@ -5822,8 +5944,10 @@
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
+   "lifting.wrap",
    "lifting.gear_fold",
    "lifting.multi_slider",
+   "lifting.multi_sheet",
    "lifting.reeve",
    "lifting.path",
    "lifting.zones",
@@ -5935,6 +6059,7 @@
    "house.bake",
    "house.toolbox",
    "web3d.export",
+   "web3d.units",
    "web3d.small",
    "web3d.film",
    "outputs.customer",
@@ -6049,6 +6174,7 @@
    "online.allow",
    "updates.safe",
    "settings.colours",
+   "look.modes",
    "libraries.start",
    "libraries.keep",
    "libraries.travel_check",
@@ -6062,6 +6188,7 @@
    "scene.overhead_crane",
    "maker.plan",
    "maker.workshop",
+   "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch"
@@ -6070,6 +6197,7 @@
    "heavy.scene",
    "heavy.import_stages",
    "heavy.import",
+   "heavy.import_into_project",
    "heavy.work",
    "heavy.explode",
    "heavy.part_show",
@@ -6094,7 +6222,8 @@
    "heavy.spool",
    "heavy.terrain",
    "heavy.welds",
-   "heavy.maker_workshop"
+   "heavy.maker_workshop",
+   "heavy.crane_drag"
   ],
   "ci_layout.requires": {
    "import.mesh_fbx": [
@@ -6166,6 +6295,9 @@
    "heavy.import": [
     "heavy.scene"
    ],
+   "heavy.import_into_project": [
+    "heavy.scene"
+   ],
    "heavy.work": [
     "heavy.import"
    ],
@@ -6219,6 +6351,9 @@
    ],
    "heavy.maker_workshop": [
     "heavy.import"
+   ],
+   "heavy.crane_drag": [
+    "heavy.import"
    ]
   },
   "ci_pccheck_lines.declared": {
@@ -6247,8 +6382,10 @@
     "lifting.ground",
     "lifting.own_gear",
     "lifting.gear_window",
+    "lifting.wrap",
     "lifting.gear_fold",
     "lifting.multi_slider",
+    "lifting.multi_sheet",
     "lifting.reeve",
     "lifting.path",
     "lifting.zones",
@@ -6360,6 +6497,7 @@
     "house.bake",
     "house.toolbox",
     "web3d.export",
+    "web3d.units",
     "web3d.small",
     "web3d.film",
     "outputs.customer",
@@ -6474,6 +6612,7 @@
     "online.allow",
     "updates.safe",
     "settings.colours",
+    "look.modes",
     "libraries.start",
     "libraries.keep",
     "libraries.travel_check",
@@ -6487,6 +6626,7 @@
     "scene.overhead_crane",
     "maker.plan",
     "maker.workshop",
+    "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
     "app.switch"
@@ -6495,6 +6635,7 @@
     "heavy.scene",
     "heavy.import_stages",
     "heavy.import",
+    "heavy.import_into_project",
     "heavy.work",
     "heavy.explode",
     "heavy.part_show",
@@ -6519,7 +6660,8 @@
     "heavy.spool",
     "heavy.terrain",
     "heavy.welds",
-    "heavy.maker_workshop"
+    "heavy.maker_workshop",
+    "heavy.crane_drag"
    ],
    "tour": [
     "tour.build",
@@ -6611,6 +6753,7 @@
     "tour.lifting_rig",
     "tour.lifting_spreader",
     "tour.lifting_gear",
+    "tour.lifting_wrap",
     "tour.lifting_own_gear",
     "tour.lifting_path",
     "tour.lifting_zones",
@@ -6637,6 +6780,7 @@
     "tour.basics_place",
     "tour.basics_flight",
     "tour.overhead_crane",
+    "tour.maker_doors",
     "tour.operator",
     "tour.gcode",
     "tour.accel",
@@ -6703,6 +6847,7 @@
     "tour.units_tab",
     "tour.search",
     "tour.colours",
+    "tour.look",
     "tour.side_look",
     "tour.assets_update",
     "tour.update_window",
@@ -6744,8 +6889,10 @@
    "lifting.ground",
    "lifting.own_gear",
    "lifting.gear_window",
+   "lifting.wrap",
    "lifting.gear_fold",
    "lifting.multi_slider",
+   "lifting.multi_sheet",
    "lifting.reeve",
    "lifting.path",
    "lifting.zones",
@@ -6857,6 +7004,7 @@
    "house.bake",
    "house.toolbox",
    "web3d.export",
+   "web3d.units",
    "web3d.small",
    "web3d.film",
    "outputs.customer",
@@ -6971,6 +7119,7 @@
    "online.allow",
    "updates.safe",
    "settings.colours",
+   "look.modes",
    "libraries.start",
    "libraries.keep",
    "libraries.travel_check",
@@ -6984,6 +7133,7 @@
    "scene.overhead_crane",
    "maker.plan",
    "maker.workshop",
+   "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch"

@@ -36,6 +36,8 @@ from ..core import units
 LAST_KEEP = 20                       # how many "moved last" lead motions are remembered (for "moved by …")
 _QUIET = [0]                         # >0: rows are being made: a row change does not move the model
 TIMING = {"last_ms": 0.0, "count": 0}    # the last slider change's time (tests, the PC check, the report)
+NOTES: list = []                     # task 0622c: [fn(scene, lm) -> ""] – a line for ``status`` (a door's row past
+                                     # its limits); the first that says something is shown
 
 
 @contextmanager
@@ -207,12 +209,13 @@ def current(scene, names=None) -> dict:
     return out
 
 
-def unit_text(scene, joint: str, v: float) -> str:
-    import math
+def unit_text(scene, joint: str, v: float, choice=None) -> str:
+    """A joint value in its unit (``choice``: the project's Units for outputs on the 3D page, task 0536i; else the
+    user's)."""
     j = joints.find(scene, joint)
     if j is not None and j.kind == "SLIDE":
-        return units.show(v, "size", mdec=0)
-    return units.show(v, "angle", mdec=0)
+        return units.show(v, "size", mdec=0, choice=choice)
+    return units.show(v, "angle", mdec=0, choice=choice)
 
 
 # ---------------------------------------------------------------------------
@@ -406,7 +409,15 @@ def _span(lm) -> dict:
 
 
 def status(scene, lm) -> str:
-    """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand"."""
+    """'' when the model stands where the slider says; else "moved by <lead motion>" or "moved by hand". A line of
+    ``NOTES`` comes first (a row past its joint's limits would otherwise read "moved by hand")."""
+    for fn in NOTES:
+        try:
+            note = fn(scene, lm)
+        except Exception:  # noqa: BLE001 – a note's fault never stops the panel
+            note = ""
+        if note:
+            return note
     lib = lib_of(scene)
     js = usable(scene, lm, lib)
     if not js:
@@ -716,7 +727,8 @@ def show_every_function(scene, anim) -> int:
     from . import animation
     lms = [lm for lm in scene.fresing.lead_motions if usable(scene, lm)]
     start = max((animation.block_end(b) for b in anim.blocks), default=0.0)
-    plan = core.show_every_function([(lm.name, lm.seconds) for lm in lms], start)
+    plan = core.show_every_function([(lm.name, lm.seconds) for lm in lms], start,
+                                    leave_out=core.not_in_menu(lms))   # task 0572d: hidden ones are not played
     for name, a, b, t, sec in plan:
         lm = scene.fresing.lead_motions[name]
         label = (lm.description.strip() or lm.name) if (anim.fin_captions and a < b) else ""

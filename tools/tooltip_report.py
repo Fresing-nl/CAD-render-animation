@@ -254,6 +254,9 @@ class _Scan(ast.NodeVisitor):
                         _const(_kw(call, "op")), line)
         if name == "use_button" and len(a) >= 2:
             return Item(panel, "button", "Use", _const(a[1]) or "?", line)
+        if (name == "prop" and len(a) >= 3 and isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name)
+                and f.value.id == "UF"):
+            a = a[1:]          # units_fields.prop(layout, owner, "key"): owner.key's shown twin (task 0536d)
         if name in ("prop", "prop_search") and len(a) >= 2:
             owner = ast.unparse(a[0])
             pname = _const(a[1])

@@ -119,7 +119,7 @@ fn(id="help.blender_all", order=2830, common=True, task_ws=('essentials', 'sales
    since="0.2.184", changed="0.2.286", workspaces=("cnc", "offshore", "product", "education", "lifting"))
 # task 0647: the Blender switch (study 0297, owner's picks; only with Settings > Colours > Show the Blender switch on)
 fn(id="help.blender_switch", order=2835, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Blender switch", title="The Blender switch: a pill Fresing Render | Blender at the top "
-   "bar's right end – one click shows all of Blender, one click brings the Fresing window back (Settings > Colours > "
+   "bar's right end – one click shows all of Blender, one click brings the Fresing window back (Settings > Look > "
    "Show the Blender switch, or the first start's I already know Blender)", family="help",
    panel="TOPBAR_HT_upper_bar", button="fresing.blender_switch", guide="blender-switch", tour=("blender_switch",),
    pccheck=("app.switch",), since="0.2.472", workspaces=("cnc", "offshore", "product", "education", "lifting"))
@@ -155,6 +155,11 @@ fn(id="help.units", order=2875, common=True, task_ws=('essentials', 'sales', 'qu
    "a project's Units for outputs; Fresing > Units", family="help", panel="TOPBAR_MT_fresing", button="fresing.units_use",
    guide="units", tour=("units_tab",), pccheck=("app.units",), since="0.2.480")          # task 0536b
 
+fn(id="help.units_org", order=2877, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Company units", title="Company units: a company's or "
+   "department's unit presets from its set-up file, read-only with their badge, Copy to mine; its standard for whoever "
+   "has not chosen and for a new project's Units for outputs", family="help", panel="TOPBAR_MT_fresing",
+   button="fresing.units_copy", guide="units-organisation", since="0.2.506")          # task 0536c
+
 fn(id="usage.my_usage", order=2880, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), title="My usage: what you use, time per stage (only while you use the app), time saved (estimate)",
    family="help", panel="TOPBAR_MT_fresing", button="fresing.usage_window", guide="my-usage", tour=("usage",),
    pccheck=("app.usage",), since="0.2.158", changed="0.2.201")
@@ -167,6 +172,10 @@ fn(id="help.windows", order=2900, common=True, task_ws=('essentials', 'sales', '
    "onto another screen and opens again where it was", family="help", panel="TOPBAR_MT_fresing",
    button="fresing.learn_lessons", guide="function-windows", tour=("lessons",), pccheck=("app.windows",),
    since="0.2.217")
+fn(id="settings.look", order=2905, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Look", title="Look: Dark, Fresing Light (light grey panels, black "
+   "text) or Follow Windows (light or dark as Windows' own apps, looked at every 10 seconds); kept for you, never in a "
+   "project", family="help", panel="TOPBAR_MT_fresing", button="fresing.look_use", guide="look", tour=("look",),
+   pccheck=("look.modes",), since="0.2.513")                                     # task 0549b
 fn(id="settings.colours", order=2910, common=True, task_ws=('essentials', 'sales', 'quick', 'animator', 'reviewer', 'welding', 'builder', 'video', 'houses'), short="Colours", title="Colours: the app colour – Fresing Green, Blue, Violet, Blender blue "
    "or your own – for the picked rows, ticks, blue buttons and Make's icons, and the highlight colour of what the app "
    "points at in the model (a clicked joint's parts, the lessons); Back to Fresing Green or your company's colour",

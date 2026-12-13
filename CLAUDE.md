@@ -942,6 +942,10 @@ fresing_render/            the Blender extension (Python package)
                            heavy.py (task 0033: the Heavy lines, sizes, peak memory) + heavy_scene.py (writes the big
                            invented machine at run time with OpenCascade; nothing of it is in the repository);
                            tour.py (task 0059: mode Tour = the automatic test tour, a picture per stop)
+                           stress.py + stress_scene.py (task 0315: mode Stress on the invented ~11,000-part topside);
+                           stress_ship.py (task 0659c: study 0465's invented work vessel, sizes tiny / 25k / 100k;
+                           FRESING_PCCHECK_STRESS_MODEL=ship-25k | ship-100k, made once and kept in the import cache
+                           folder's pccheck_models/ by the makers' hash, run key stress+ship-…; neutral names only)
   data/                    test models that ship with the extension (copies of tests/data, checked by a test)
   blender_manifest.toml    extension manifest (version, bundled wheels)
 app_template/fresing_render/   app template: layout, units, switches the extension on
@@ -1799,8 +1803,9 @@ the release → Delete); the next run on `main` publishes it again.
   Three blades share one shape: name each occurrence (`stepout` sixth item) or the importer calls all three "BLADE 1".
 - A queued render in a test costs the app's work per frame (milling, chips, air: 12–17 s per frame for a 270 px draft
   whose picture alone takes 4 s), and the same test takes 290–630 s on different runs: a smaller picture saves little.
-- The importer gives faces on one axis line ONE axis with the largest radius: a lug's round top on its bore's axis made
-  the hover call the Ø40.4 bore "Hole Ø80" (task 0122). Test models give lugs and forks chamfered ends.
+- Faces on one axis line share ONE axis with the line's largest radius (`fr_axes`, what joints / paths / tracks read);
+  a face's OWN radius is `fr_axis_radii` (one per `fr_axis_faces` triple, `core/axis_radii.py`): read that for a size
+  shown to the user (a padeye's Ø76 bore on its R120 end's line read "Ø240" before task 0608).
 - The PC check had its own boom joint without the tour's axis flip: +30° turned the crane's boom DOWN (older than 0122;
   with the new luffing cylinder it pulled the rod out of its barrel – found by the independent tester). It now uses
   `tour._boom_joint`. Share such set-up helpers instead of copying them.

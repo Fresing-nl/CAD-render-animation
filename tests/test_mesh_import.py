@@ -136,7 +136,7 @@ def test_clicked_facetted_ring_gives_its_axis(tmp_path):
     pt = Vector((1.5 * math.cos(a) * math.cos(math.radians(3.75)), 1.5 * math.sin(a), 1.1875))
     h = hover.look(sc, bpy.context.evaluated_depsgraph_get(), *ray_at(pt, (-math.cos(a), -math.sin(a), 0)))
     assert h.kind == "hole" and angle(h.direction, (0, 0, 1)) < 0.5
-    assert abs(h.diameter - 4000) < 20           # walls on one line share one axis, its size the biggest (as STEP)
+    assert abs(h.diameter - 3000) < 20           # its own size (task 0608), though both walls share one axis line
     # the top: a flat face, its axis at right angles to it
     ob, index, o, d, desc = click(sc, *ray_at((1.75, 0.0, 1.375), (0, 0, 1)))
     assert desc.startswith("flat") and angle(d, (0, 0, 1)) < 1e-3

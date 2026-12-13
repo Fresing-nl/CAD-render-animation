@@ -31,6 +31,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from ..core import units_text as ut
 from . import build, flex, joints, logic
 
 MOD = "FR ride"                         # on a part riding on a cable
@@ -642,9 +643,9 @@ def matrix_now(scene, item, part) -> np.ndarray | None:
 def describe(scene, item, rider) -> str:
     """'6 parts, 4.05 m, front 5.00 m from the cable's end' …"""
     from ..core.words import plural
-    where = (f"front {rider.at:.2f} m from the cable's end" if rider.where == "END"
-             else f"passes the last contact at {rider.at:.2f} m paid out")
-    return f"{plural(len(rider.parts), 'part')}, {rider.length:.2f} m long, {where}"
+    where = (f"front {ut.m(rider.at, 2)} from the cable's end" if rider.where == "END"
+             else f"passes the last contact at {ut.m(rider.at, 2)} paid out")
+    return f"{plural(len(rider.parts), 'part')}, {ut.m(rider.length, 2)} long, {where}"
 
 
 del math, Matrix

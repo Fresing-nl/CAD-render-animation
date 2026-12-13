@@ -278,7 +278,7 @@ def _take_workpiece(scene, ob) -> None:
     cut = stock.copy()
     cut.name = f"{stock.name} (milled)"
     cut[CUT_TAG] = True
-    for key in ("fr_face_starts", "fr_axes", "fr_axis_faces"):     # they describe the CAD mesh only
+    for key in ("fr_face_starts", "fr_axes", "fr_axis_faces", "fr_axis_radii"):   # they describe the CAD mesh only
         if key in cut:
             del cut[key]
     cut.fresing_decals.clear()               # decals stay on the CAD mesh (task 0051, bug hunt row 3)

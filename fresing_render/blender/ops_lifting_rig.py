@@ -6,6 +6,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import EnumProperty, FloatVectorProperty, IntProperty, StringProperty
 
+from ..core import units_text as ut
 from . import build, hover, lifting, lifting_rig as RG, lifting_rope as RP
 from .ops_lifting import _ok, _redraw
 
@@ -230,8 +231,8 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
             return {"CANCELLED"}
         ld = _load(context)
         g = RG.ground_gap(scene, ld)
-        above = f", {g['gap']:.2f} m above {RG.where_words(g)}" if g is not None else ""
-        lifting.say(scene, f"{ld.name} hangs on the hook, tilted {h.tilts[0]:.1f}°{above}"
+        above = f", {ut.m(g['gap'], 2)} above {RG.where_words(g)}" if g is not None else ""
+        lifting.say(scene, f"{ld.name} hangs on the hook, tilted {ut.deg(h.tilts[0], 1)}{above}"
                     + (": " + h.notes[0] if h.notes else "."), "rig")
         _redraw()
         return {"FINISHED"}
@@ -302,8 +303,9 @@ class FRESING_OT_lifting_leg_go(bpy.types.Operator):
 
     def execute(self, context):
         ld = _load(context)
-        ob = next((r.obj for r in ld.rig_objects if r.obj is not None
-                   and r.obj.name == f"{RG.SLING}{ld.name} {self.leg}"), None)
+        from . import lifting_wrap as LW
+        names = (f"{RG.SLING}{ld.name} {self.leg}", f"{LW.WRAP}{ld.name} {self.leg}")   # (0604e: a sling round a part)
+        ob = next((r.obj for r in ld.rig_objects if r.obj is not None and r.obj.name in names), None)
         if ob is None:
             return {"CANCELLED"}
         for o in context.view_layer.objects.selected:

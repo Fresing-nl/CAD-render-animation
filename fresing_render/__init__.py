@@ -6,7 +6,7 @@ The package is split so the logic can be tested without Blender:
     blender/   everything that talks to Blender (bpy)
 """
 
-__version__ = "0.2.486"
+__version__ = "0.2.513"
 
 _modules = []
 
@@ -107,6 +107,8 @@ def register():
     locations.register()                     # task 0272: the folders per kind, set-ups, export places (after the settings)
     from .blender import side_look
     side_look.register()                     # task 0481a: the side panel's overlay (its theme field: app_colour below)
+    from .blender import modes as _look
+    _look.register()                         # task 0549b: the look (Dark / Fresing Light / Follow Windows) under the colour
     from .blender import app_colour
     app_colour.register()                    # task 0477a: the app colour into Blender's theme, Make's icons (after the set-ups)
     handlers.register()
@@ -237,6 +239,8 @@ def register():
     maker_workshop.register()                # task 0620a: the workshop's cache dropped on load
     from .blender import maker_doors
     maker_doors.register()                   # task 0622a: the doors that open (a leaf hook, AFTER, PROBLEMS)
+    from .blender import maker_doors_motion
+    maker_doors_motion.register()            # task 0622c: rows of a door made again follow it, past-limit notes
     from .blender import maker_terrain, maker_map
     maker_terrain.register()                 # task 0627b: the terrain's save / load / undo handlers
     maker_map.register()                     # task 0627b: the Map view's drawing and its hook on the terrain
@@ -321,6 +325,8 @@ def unregister():
     ops_from_project.unregister_previews()
     from .blender import side_look
     side_look.unregister()                   # task 0481a: the overlay off, the box outline put back
+    from .blender import modes as _look
+    _look.unregister()                       # task 0549b: its handlers and the Follow Windows timer
     from .blender import app_colour
     app_colour.unregister()                  # task 0477a: the Colours tab's swatches
     from .blender import settings_store
@@ -355,6 +361,8 @@ def unregister():
     maker_window.unregister()
     from .blender import own_gear_view
     own_gear_view.unregister()
+    from .blender import maker_doors_motion
+    maker_doors_motion.unregister()
     from .blender import maker_doors
     maker_doors.unregister()
     from .blender import maker_workshop
@@ -489,6 +497,8 @@ def unregister():
     welds.unregister()
     from .blender import measure
     measure.unregister()
+    from .blender import item_window
+    item_window.unregister()                 # task 0579b2: the item windows' picture timer and pictures
     from .blender import screens
     screens.unregister()                     # task 0579b0
     decals.unregister()

@@ -150,6 +150,8 @@ def test_remove_rules():
 def test_every_set_has_no_problems_but_tandem():
     for name, make in ALL.items():
         p = LS.problems(make())
+        if name in ("w", "r"):                             # task 0604b: their spots are picked in the window
+            p = [x for x in p if not x.endswith(": pick the spot on the part.")]
         assert p == [] or (name == "h" and "later version" in p[0]), (name, p)
 
 
@@ -303,7 +305,7 @@ def test_words():
 def test_the_strip_groups_and_my_items():
     groups = TD.strip_items()
     assert [t for t, _ in groups] == ["Hooks and fixed points", "Links and shackles", "Legs and slings",
-                                      "Hoists and swivels", "Spreaders", "Lift points"]
+                                      "Hoists and swivels", "Spreaders", "Ends"]
     kinds = {k for _t, its in groups for k, _l, _n in its}
     assert kinds == set(LS.KINDS) - {"group"}
 
@@ -460,3 +462,169 @@ def test_fold_speed_and_columns_of_the_190_node_set():
     ms = (time.perf_counter() - t0) * 1000
     assert TD.size(g) == (52, 9) and TD.size(g, f.hide) == (2, 9)
     assert ms < 200, ms
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0604b: "Round a part" and "Web sling" on the canvas – the refusals in the owner's words (answers of 11 Dec)
+
+def _ids(g, kind):
+    return [n["id"] for n in g.nodes if n.get("kind") == kind]
+
+
+def test_round_part_and_web_sling_are_in_the_strip_with_their_defaults():
+    groups = dict(TD.strip_items())
+    assert [k for k, _l, _n in groups["Ends"]] == ["lift_point", "round_part"]
+    assert ("web_sling", "Web sling") in [(k, lab) for k, lab, _n in groups["Legs and slings"]]
+    assert TD.DEFAULTS["round_part"] == {"hitch": "choke", "wraps": 1, "turn": 0.0, "pads": False}
+    assert TD.DEFAULTS["web_sling"] == {"wll": 2.0, "length": 3.0}
+    assert "goes round a part" in TD.tooltip("round_part", "Round a part", {})
+    assert TD.tooltip("web_sling", "Web sling", TD.DEFAULTS["web_sling"]) == "Web sling – WLL 2 t"
+
+
+def test_a_round_part_snaps_in_right_below_a_sling_and_takes_the_next_letter():
+    g = LS.round_part_set(2, "web_sling")
+    leg = _ids(g, "web_sling")
+    TD.remove(g, _ids(g, "round_part")[1])
+    d = TD.decide(g, leg[1], "round_part")
+    assert d.ok and d.how == "add"
+    nid = TD.apply(g, d, "round_part")
+    assert g.node(nid)["name"] == "B" and g.node(nid)["hitch"] == "choke"
+    assert LS.problems(g, solving=False) == []
+    assert TD.next_letter(g) == "C"
+    for k in ("round_sling", "chain"):                    # every sling that goes round a part
+        h = LS.Graph()
+        top = h.add("crane_hook")
+        s = h.add(k, **TD.DEFAULTS[k])
+        h.link(top, s)
+        assert TD.decide(h, s, "round_part").ok
+
+
+def test_nothing_hangs_below_a_round_part():
+    g = LS.round_part_set(1)
+    end = _ids(g, "round_part")[0]
+    for kind in ("shackle", "chain", "lift_point", "round_part"):
+        d = TD.decide(g, end, kind)
+        assert not d.ok and d.message == "Round a part is an end: nothing hangs below it."
+    assert LS.ROUND_PART_IS_END == "Round a part is an end: nothing hangs below it."
+
+
+def test_a_round_part_hangs_only_from_a_sling_never_a_shackle_or_a_ring():
+    g = LS.template("1 leg")
+    sh = _ids(g, "shackle")[0]
+    TD.remove(g, _ids(g, "lift_point")[0])
+    d = TD.decide(g, sh, "round_part")
+    assert not d.ok and d.message == "Put a sling above it: a sling goes round the part, a shackle does not."
+    d = TD.decide(g, _ids(g, "crane_hook")[0], "round_part")
+    assert not d.ok and "a crane hook does not" in d.message
+    h = LS.Graph()
+    top = h.add("crane_hook")
+    ml = h.add("master_link", ref="builtin:ML8-10")
+    h.link(top, ml)
+    d = TD.decide(h, ml, "round_part")
+    assert not d.ok and d.message == "Put a sling above it: a sling goes round the part, a master link does not."
+    w = h.add("wire", diameter=16, length=3.0)
+    h.link(ml, w, 0)
+    d = TD.decide(h, w, "round_part")
+    assert not d.ok and "wire rope sling round a part is not offered yet" in d.message
+
+
+def test_no_connector_goes_between_a_sling_and_its_round_part():
+    g = LS.round_part_set(1)
+    leg = _ids(g, "round_sling")[0]
+    for kind in ("shackle", "hook", "swivel", "master_link"):
+        d = TD.decide(g, leg, kind)
+        assert not d.ok and d.message == ("The round sling goes round the part itself: nothing goes between a sling "
+                                          "and its round part.")
+    d = TD.decide(g, leg, "round_part")                    # a second end on the same sling
+    assert not d.ok and "is full" in d.message
+
+
+def test_a_set_mixing_lift_points_and_round_parts_is_refused():
+    words = "Use lift points or slings round a part in one set, not both – for now."
+    assert LS.MIXED_ENDS == words
+    g = LS.round_part_set(2)                               # round parts: a lift point is refused
+    TD.remove(g, _ids(g, "round_part")[1])
+    leg = _ids(g, "round_sling")[1]
+    d = TD.decide(g, leg, "lift_point")
+    assert not d.ok and d.message == words
+    h = LS.template("2 legs")                              # lift points: a round part is refused
+    TD.remove(h, _ids(h, "lift_point")[1])
+    sh = _ids(h, "shackle")[1]
+    d = TD.decide(h, sh, "round_part")
+    assert not d.ok and "Put a sling above it" in d.message      # below a shackle – the plain rule first
+    TD.remove(h, sh)
+    d = TD.decide(h, _ids(h, "chain")[1], "round_part")
+    assert not d.ok and d.message == words
+    # a pasted branch that brings the other kind of end
+    data = TD.copy_branch(h, _ids(h, "chain")[0])
+    d, new = TD.paste_branch(g, data, _ids(g, "crane_hook")[0])
+    assert not d.ok and d.message == words and new is None
+    # the core says the same for a set made by hand
+    k = LS.round_part_set(1)
+    leg = _ids(k, "round_sling")[0]
+    p = k.add("lift_point", name="Z")
+    k.link(_ids(k, "crane_hook")[0], p)
+    assert words in LS.problems(k, solving=True)
+    assert words in LS.wrap_refusals(k)
+
+
+def test_round_parts_below_a_spreader_are_refused():
+    words = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
+    assert LS.WRAP_UNDER_SPREADER == words
+    g = LS.Graph()
+    top = g.add("crane_hook")
+    sp = g.add("spreader", **TD.SPREADER)
+    g.link(top, sp)
+    s = g.add("round_sling", wll=2.0, length=2.0)
+    g.link(sp, s, 0)
+    d = TD.decide(g, s, "round_part")
+    assert not d.ok and d.message == words
+    # a spreader put in between a fixed point (one place below) and its round sling
+    h = LS.Graph()
+    fp = h.add("fixed_point", wll=10.0)
+    sl = h.add("round_sling", wll=2.0, length=2.0)
+    h.link(fp, sl)
+    h.link(sl, h.add("round_part", name="A", hitch="choke"))
+    d = TD.decide(h, fp, "spreader")
+    assert not d.ok and d.message == words
+    assert TD.decide(h, fp, "shackle").ok                 # anything else may still go in between there
+    # moving a sling with its round part under a spreader
+    m = LS.round_part_set(1)
+    sp2 = m.add("spreader", **TD.SPREADER)
+    m.link(_ids(m, "crane_hook")[0], sp2)
+    d = TD.decide(m, sp2, moving=_ids(m, "round_sling")[0])
+    assert not d.ok and d.message == words
+    e = g.add("round_part", name="A", hitch="choke")
+    g.link(s, e)
+    assert words in LS.problems(g, solving=True) and words in LS.wrap_refusals(g)
+
+
+def test_a_set_with_web_slings_and_round_parts_reads_back_unchanged_from_its_text():
+    g = LS.round_part_set(2, "web_sling", wraps=2)
+    again = LS.Graph.from_json(g.to_json())
+    assert TD.same_shape(g, again)
+    assert LS.problems(again, solving=False) == []
+    assert [n["kind"] for n in again.nodes] == [n["kind"] for n in g.nodes]
+
+
+def test_the_round_part_templates():
+    for name, n in (("round part", 1), ("2 round part", 2)):
+        g = LS.template(name)
+        ends = [x for x in g.nodes if x["kind"] == "round_part"]
+        assert len(ends) == n and all(e["hitch"] == "choke" for e in ends)
+        assert [e["name"] for e in ends] == ["A", "B"][:n]
+        assert LS.problems(g, solving=False) == []
+    assert {x["kind"] for x in LS.template("2 round part", sling="web_sling").nodes} >= {"web_sling", "round_part"}
+    assert "round part" in LS.ROUND_TEMPLATES and "2 round part" in LS.ROUND_TEMPLATES
+    # solving, a fresh card only asks for its spots – never one of the 0604b refusals
+    assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(LS.template("2 round part")))
+
+
+def test_an_old_set_that_already_mixes_ends_can_still_be_edited():
+    g = LS.round_part_set(1)
+    p = g.add("lift_point", name="Z")
+    s = g.add("shackle", wll=4.75)
+    g.link(_ids(g, "crane_hook")[0], s)
+    g.link(s, p)
+    d = TD.decide(g, _ids(g, "crane_hook")[0], "chain")     # not made worse: the plain rules decide
+    assert d.ok

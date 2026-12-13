@@ -123,6 +123,7 @@ READING = {
     "cable-cad-rope",     # task 0376: a CAD rope's measured Ø and the bend warning (reading, part of paths.cable_kinds)
     "make-a-library",     # task 0506: how a company makes a library by address (reading, part of settings.libraries)
     "setup-assets",       # task 0507: the set-up file's "assets" block (reading, part of settings.locations)
+    "setup-units",        # task 0536c: the set-up file's "units" block (reading, part of settings.locations)
     "sea-horizon",        # task 0405: the sea follows the camera, the curved horizon (reading: nothing to set)
     "own-gear-use",       # task 0607: own gear used in a plan (reading, part of lifting.own_gear)
 }
@@ -374,6 +375,8 @@ def read_repo(root: str) -> dict:
                     folds.add(_strings(node.args[1]))
                 elif name in ("prop", "prop_search") and len(node.args) >= 2 and _strings(node.args[1]):
                     props.add(_strings(node.args[1]))
+                elif name == "prop" and len(node.args) >= 3 and _strings(node.args[2]):
+                    props.add(_strings(node.args[2]))       # units_fields.prop(layout, owner, "key"), task 0536d
     out.update(panels=panels, folds=folds, operators=operators, props=props, texts="\n".join(texts))
     out["lesson_steps"] = read_lessons(os.path.join(pkg, "blender", "lessons"))
     out["lessons"] = {k: len(v) for k, v in out["lesson_steps"].items()}

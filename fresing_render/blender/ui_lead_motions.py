@@ -27,6 +27,24 @@ def _end_labels(scene, lm) -> tuple[str, str]:
     return core.end_labels(rows, lambda j, v: lead_motions.unit_text(scene, j, v))   # a composite: 0 % / 100 %
 
 
+CHIP_CHARS = 14                       # a stop chip's name is cut here; its tooltip has the whole name
+CHIPS_PER_ROW = 3
+
+
+def _stop_chips(box, lm, i: int) -> None:
+    """Task 0572d (pick 6): the named stops as small buttons under the slider; a click plays there at the lead
+    motion's own pace. The chip of the stop the slider stands at is pressed. Reads only."""
+    n = len(lm.stops)
+    if not n:
+        return
+    flow = box.grid_flow(row_major=True, columns=min(n, CHIPS_PER_ROW), even_columns=False, even_rows=False, align=True)
+    for st in lm.stops:
+        text = st.name if len(st.name) <= CHIP_CHARS else st.name[:CHIP_CHARS - 1] + "\u2026"
+        op = flow.operator("fresing.lead_play_to_stop", text=text, depress=abs(lm.position - st.at) < 0.05)
+        op.index = i
+        op.stop = st.name
+
+
 def draw_menu(layout, context, in_window: bool = False) -> None:
     """The rows of the drop-down (and of the Keep open window)."""
     scene = context.scene
@@ -42,10 +60,14 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
             col.operator("fresing.lead_make_one", text="Make one…", icon="ADD")
         xview_client.draw(col, context)        # task 0480g: the exploded views, beside the lead motions
         return
+    hidden = 0
     for i, lm in enumerate(s.lead_motions):
+        if not lm.in_menu:                      # task 0572d (pick 9): only "Show in the menu" ones are listed
+            hidden += 1
+            continue
         box = col.box() if not in_window else col.column()
         head = box.row(align=True)
-        head.label(text=lm.name, icon="CON_ACTION")
+        head.label(text=("\u25c6 " if any(r.kind == "LEAD" for r in lm.rows) else "") + lm.name, icon="CON_ACTION")
         note = lead_motions.status(scene, lm)
         if not lead_motions.usable(scene, lm):
             note = "no joint it can move"
@@ -70,6 +92,12 @@ def draw_menu(layout, context, in_window: bool = False) -> None:
             op = row.operator("fresing.lead_add_step", text="", icon="ADD")
             op.index = i
         ui_lifting_multi.draw_shares(box, scene, lm)    # task 0610: a multi-crane lift's share bars (read-only)
+        _stop_chips(box, lm, i)
+    if hidden:
+        r = col.row(align=True)
+        r.label(text=f"{hidden} more not shown", icon="HIDE_ON")
+        if not locked:
+            r.operator("fresing.lead_edit", text="Edit lead motions…")
     if len(s.exploded_views):                  # task 0480g: the exploded views, beside the lead motions (not joints)
         col.separator()
         xview_client.draw(col, context)
@@ -192,6 +220,7 @@ def draw_editor(layout, context) -> None:
     r = box.row(align=True)
     r.prop(lm, "seconds", text="Seconds for ▶")
     r.prop(lm, "position", text="Now", slider=True)
+    box.prop(lm, "in_menu")                # task 0572d (pick 9): shown in the Lead motions menu
     _pace_row(box, scene, lm)
     r = box.row(align=True)                # its own row: the longer text when a Build stands fits
     # task 0460 (B4 row 24): Test moves the model, so a built animation comes off – the button says so first

@@ -286,6 +286,8 @@ def _hang_empty_of_load(load):
 def core_holds(scene, it, load) -> list:
     """One ``MM.Hold`` per hold row: the lift point at rest, its leg's length from Rigging's sling."""
     from . import lifting_rig as RG
+    if RG.has_wraps(load):                     # task 0604e: slings round a part are not held by lift-point rows
+        raise MM.LiftError(RG.WRAPS_MULTI)
     sling = RG.sling_of(load)
     L = RG.lengths(load, sling)
     emp = _hang_empty_of_load(load)

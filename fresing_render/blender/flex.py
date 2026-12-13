@@ -60,7 +60,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
 from ..core import flex_chain as CH
-from ..core import flex_fit, units
+from ..core import flex_fit, units_text as ut
 from ..core.words import plural
 from . import build, idprops
 
@@ -1895,9 +1895,9 @@ def _places_now(scene, its) -> dict:
     return out
 
 
-def _mm(metres: float) -> str:
-    return units.show(metres, "size", unit="mm", decimals=1 if abs(metres * 1000.0) < 10.0 else 0, word=False,
-                      choice=units.PLAIN)
+def _mmu(metres: float) -> str:
+    """A length in the user's Sizes unit; "12 mm" / "4.5 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(metres, 1 if abs(metres * 1000.0) < 10.0 else 0)
 
 
 def _solve(its, mats: dict, frames: int, scene=None):
@@ -2061,11 +2061,11 @@ def _problem_texts(item, problem, frame) -> tuple:
     when = "in this pose" if frame is None else f"at frame {frame}"
     name = label(item)
     if what == "short":
-        return (f"too short {when}: needs {_mm(number)} mm more",
-                f"Hose '{name}' is too short {when} (it needs {_mm(number)} mm more)")
+        return (f"too short {when}: needs {_mmu(number)} more",
+                f"Hose '{name}' is too short {when} (it needs {_mmu(number)} more)")
     if what == "tight":
-        return (f"bends tighter than {_mm(number)} mm {when}",
-                f"Hose '{name}' bends tighter than {_mm(number)} mm {when}")
+        return (f"bends tighter than {_mmu(number)} {when}",
+                f"Hose '{name}' bends tighter than {_mmu(number)} {when}")
     return f"cannot reach {when}", f"Drag chain '{name}' cannot reach {when}"
 
 

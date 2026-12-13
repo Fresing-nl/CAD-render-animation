@@ -559,6 +559,142 @@ def open_all(scene, name: str = "Open the doors", seconds: float = 8.0):
     return lead_motions.add(scene, name, rows, seconds=seconds, description="The workshop's doors open.")
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# the tour and the PC check (task 0622d)
+# ----------------------------------------------------------------------------------------------------------------------
+
+TEST_DOORS = {"o1": "roller", "o2": "door", "o3": "sectional", "o4": "door", "o10": "door", "o14": "roller",
+              "o15": "double"}           # the doors of study 0571's example workshop (``core.workshop.example``)
+
+
+def set_up_test(scene) -> dict:
+    """The tour stop's and the PC check's doors (task 0622d): study 0571's two-room example workshop (two roller
+    doors, a sectional, a double door, three personnel doors) round the model, the model placed in the hall's middle,
+    and the lead motion "Open the doors" (0622c). Returns the times in s and the lead motion."""
+    import time
+    from . import maker_doors_motion
+    t0 = time.perf_counter()
+    MW.new_from(scene, W.example())
+    made = time.perf_counter() - t0
+    x, y = MW.room_middle(scene)
+    MW.place_machine(scene, x, y)
+    bpy.context.view_layer.update()
+    lm, _ = maker_doors_motion.open_doors(scene)
+    return {"made": made, "lead_motion": lm}
+
+
+def _local(ob) -> np.ndarray:
+    """An object's points as drawn now (after its nodes), in its own coordinates."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    ev = ob.evaluated_get(dg)
+    me = ev.to_mesh()
+    v = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", v)
+    ev.to_mesh_clear()
+    return v.reshape(-1, 3).astype(float)
+
+
+def _rest(ob) -> np.ndarray:
+    v = np.empty(len(ob.data.vertices) * 3, np.float32)
+    ob.data.vertices.foreach_get("co", v)
+    return v.reshape(-1, 3).astype(float)
+
+
+def _turn(axis, angle: float) -> np.ndarray:
+    return np.array(Matrix.Rotation(angle, 3, Vector(axis)), float)
+
+
+def check_places(scene) -> dict:
+    """Every door's parts where the core model (``core.workshop_doors``) puts them at its joints' values NOW: a
+    hinged leaf turned about its hinge, a slide moved along its way, a roller curtain's rows in the guides or wound on
+    the roll (``curtain_point``), a sectional's panels on their track (``panel_place``). Returns {"worst": m,
+    "doors": n, "joints": n, "per": {opening id: worst m}, "top_panel": (lowest z, highest z) of the sectional's top
+    panel or None}. Raises with a plain reason when a door is missing its parts or joint."""
+    ws = MW.get(scene)
+    if ws is None:
+        raise RuntimeError("there is no workshop in the project")
+    bpy.context.view_layer.update()
+    per, top = {}, None
+    names = set()
+    for door in doors(scene):
+        oid = door[DOOR_TAG]
+        o = ws.opening(oid)
+        spec = W.opening_spec(ws, oid)
+        m = D.model(spec, D.door_of(o))
+        have = objects(scene, oid)
+        F = np.array(have["door"].matrix_world, float)
+        at = {e.key: e for e in m.empties}
+        worst = 0.0
+        lead = joint(scene, oid)
+        if lead is None:
+            raise RuntimeError(f"the door in opening {oid} has no joint")
+        for p in m.pieces:
+            ob = have.get(p.key)
+            if ob is None:
+                raise RuntimeError(f"the door in opening {oid} has no {p.key}")
+            if p.travel:
+                lift = joints.get_value(lead)
+                v, r = _local(ob), _rest(ob)
+                if len(v) != len(r):
+                    raise RuntimeError(f"the {p.key} of opening {oid} lost points")
+                if p.travel == "roll":
+                    c = D.coil(spec)
+                    want = np.array([D.curtain_point(float(r[i, 2]), float(r[i, 1]), lift, c) for i in range(len(r))])
+                else:
+                    s0 = np.empty(len(ob.data.vertices), np.float32)
+                    ob.data.attributes["fr_s0"].data.foreach_get("value", s0)
+                    nd = m.nodes
+                    want = []
+                    for i in range(len(r)):
+                        (yb, zb), (dy, dz) = D.panel_place(float(s0[i]), lift, nd["pitch"], nd["rise"], nd["radius"])
+                        u, w = r[i, 2] - s0[i], r[i, 1]
+                        want.append((yb + u * dy + w * dz, zb + u * dz - w * dy))
+                    want = np.array(want)
+                    hi = s0 >= s0.max() - 1e-6
+                    top = (float(v[hi, 2].min()), float(v[hi, 2].max()))
+                worst = max(worst, float(np.abs(v[:, 1:] - want).max()), float(np.abs(v[:, 0] - r[:, 0]).max()))
+                names.add(lead.name)
+                continue
+            chain, on = [], p.on
+            while on:
+                chain.append(at[on].at)
+                on = at[on].on
+            off = np.sum(np.array(chain, float), axis=0) if chain else np.zeros(3)
+            pts = _rest(ob) + off                                    # in the door's frame, closed
+            cj = next((j for j in m.joints if j.moves == p.key), None)
+            if cj is not None:
+                j = next((j for j in scene.fresing.joints if ob in joints.members(j)), None)
+                if j is None:
+                    raise RuntimeError(f"no joint moves the {p.key} of opening {oid}")
+                names.add(j.name)
+                val = joints.get_value(j)
+                o3 = np.array(cj.origin, float)
+                if cj.kind == "ROTATE":
+                    pts = (pts - o3) @ _turn(cj.direction, val).T + o3
+                else:
+                    pts = pts + np.array(cj.direction, float) * val
+            want = pts @ F[:3, :3].T + F[:3, 3]
+            W4 = np.array(ob.matrix_world, float)
+            got = _rest(ob) @ W4[:3, :3].T + W4[:3, 3]
+            worst = max(worst, float(np.abs(got - want).max()))
+        per[oid] = worst
+    return {"worst": max(per.values(), default=0.0), "doors": len(per), "joints": len(scene.fresing.joints),
+            "named": len(names), "per": per, "top_panel": top}
+
+
+def test_camera(scene, name: str = "Workshop doors"):
+    """A camera outside the example workshop's front wall at eye height: its roller door, personnel door and sectional
+    door in one picture (study 0571's example: the front wall from (0, 0) to (40, 0))."""
+    from . import cameras
+    cam = cameras.add_camera(scene, "ISO", 22.0, name)
+    eye, aim = Vector((20.0, -22.0, 3.0)), Vector((20.0, 1.0, 3.0))
+    mm = (aim - eye).to_track_quat("-Z", "Y").to_matrix().to_4x4()
+    mm.translation = eye
+    cam.rotation_mode = "XYZ"
+    cam.matrix_world = mm
+    return cam
+
+
 def register() -> None:
     if HOOK not in MW.LEAF_HOOKS:
         MW.LEAF_HOOKS.append(HOOK)

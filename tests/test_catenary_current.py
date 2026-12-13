@@ -401,7 +401,7 @@ def test_the_sea_cable_hangs_in_a_north_sea_current(bl, tmp_path):
     it, line, got = built()
     assert got["cur"].all() and it.problem == ""
     n = paths_sea.numbers(sc, it)
-    assert n["current"].startswith("Current 0.6 m/s")
+    assert n["current"].startswith("Current 1.2 kn")             # (task 0536f: a sea speed, in knots)
     length = lambda p: float(np.linalg.norm(np.diff(p, axis=0), axis=1).sum())     # noqa: E731
     assert length(line) == pytest.approx(length(line0), abs=0.01)                    # the cable keeps its length
     assert (got["lean"] > 0.05).all() and np.degrees(got["fleet"]).max() < 10.0
@@ -425,10 +425,10 @@ def test_the_words_of_the_cable_row(bl, monkeypatch):
 
     got = {"cur": np.array([True]), "lean": np.array([1.67]), "lean_side": np.array([[0.0, 1.0, 0.0]]),
            "td_moved": np.array([-1.18])}
-    for cur, want in (((0.0, 0.6), "Current 0.6 m/s across the lay: the span leans 1.7 m to port"),
-                      ((0.0, -0.6), "Current 0.6 m/s across the lay: the span leans 1.7 m to port"),
-                      ((0.6, 0.0), "Current 0.6 m/s with the lay: the touch-down lies 1.2 m further from the vessel"),
-                      ((-0.6, 0.0), "Current 0.6 m/s against the lay: the touch-down lies 1.2 m further from the "
+    for cur, want in (((0.0, 0.6), "Current 1.2 kn across the lay: the span leans 1.7 m to port"),
+                      ((0.0, -0.6), "Current 1.2 kn across the lay: the span leans 1.7 m to port"),
+                      ((0.6, 0.0), "Current 1.2 kn with the lay: the touch-down lies 1.2 m further from the vessel"),
+                      ((-0.6, 0.0), "Current 1.2 kn against the lay: the touch-down lies 1.2 m further from the "
                                     "vessel")):
         monkeypatch.setattr(paths_sea, "current", lambda scene, c=cur: c)
         assert paths_sea.current_words(None, Item(), got, 0) == want
@@ -436,8 +436,8 @@ def test_the_words_of_the_cable_row(bl, monkeypatch):
     right = dict(got, lean_side=np.array([[0.0, -1.0, 0.0]]))
     assert paths_sea.current_words(None, Item(), right, 0).endswith("to starboard")
     assert paths_sea.current_words(None, Item(), dict(got, lean=np.array([0.01])), 0).endswith("hardly leans")
-    assert paths_sea.current_words(None, Item()) == "Current 0.6 m/s across the lay"
+    assert paths_sea.current_words(None, Item()) == "Current 1.2 kn across the lay"
     assert paths_sea.current_words(None, Item(), dict(got, share=np.array([0.5])), 0) == (
-        "Current 0.6 m/s across the lay: too strong for this cable to touch down – drawn in 50 % of it")
+        "Current 1.2 kn across the lay: too strong for this cable to touch down – drawn in 50 % of it")
     monkeypatch.setattr(paths_sea, "current", lambda scene: None)
     assert paths_sea.current_words(None, Item(), got, 0) == ""

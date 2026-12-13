@@ -31,6 +31,12 @@ data and writes it back; G3 puts hoists into assemblies. Nothing here is stored 
   has top padeyes (``top``; 2 when it says none); each such link names the top padeye it hangs on with ``in`` (0 …).
   ``rate`` rates the legs above it as one sling of n legs (their angles), the frame carries everything below it. An
   older app reads such a file and says "Two ways meet again …" in plain words.
+* **Round a part** (task 0602; offered from task 0604b): an end node ``round_part`` below a round sling, web sling or
+  chain, with its own choices ``hitch`` (choke / basket), ``wraps`` (1 / 2), ``turn`` and ``choke_at`` (degrees),
+  ``pads`` (yes / no). Its keys ``part`` and ``spot`` (the part's uid and the spot, world m) live **only in a solving
+  copy** (``blender/lifting_wrap.filled``): the load's own set and a set saved to the library never carry them – the
+  spot is the project's (``FRLiftWrap``). A set with both lift points and ends round a part, and an end round a part
+  below a spreader, are refused for now (``wrap_refusals``).
 * Several start nodes are allowed in the format (two hoists or two cranes on one load); ``problems`` with
   ``solving=True`` says "two starts: solved in a later version" (tandem is its own task).
 
@@ -64,6 +70,8 @@ import json
 import math
 from dataclasses import dataclass, field
 
+from . import units_text as ut
+
 G = 9.80665
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -71,20 +79,24 @@ G = 9.80665
 
 STARTS = ("crane_hook", "hoist_hook", "fixed_point")
 CONNECTORS = ("master_link", "quad_set", "shackle", "hook", "swivel")
-LEGS = ("chain", "wire", "round_sling")
-OTHERS = ("spreader", "hoist", "lift_point", "group")
-KINDS = STARTS + CONNECTORS + LEGS + OTHERS
-# Task 0602 (slings round a part W1, study 0504): a flat web sling (EN 1492-1) and the end "Round a part" – known to the
-# format, checked and rated here, worked out by ``core/lifting_wrap.py``. The gear window offers them from task 0604 on
-# (its canvas, pictures and strip list ``KINDS``); until then they are kept out of ``KINDS`` and ``LEGS``.
+# Task 0602 (slings round a part W1, study 0504): a flat web sling (EN 1492-1) and the end "Round a part", worked out by
+# ``core/lifting_wrap.py``. Task 0604b: the gear window offers both (canvas, pictures, strip) – they are kinds like
+# every other one now.
 WEB_SLING = "web_sling"
 ROUND_PART = "round_part"
-LATER = (WEB_SLING, ROUND_PART)
+LEGS = ("chain", "wire", "round_sling", WEB_SLING)
+OTHERS = ("spreader", "hoist", "lift_point", ROUND_PART, "group")
+KINDS = STARTS + CONNECTORS + LEGS + OTHERS
+LATER: tuple = ()                   # kinds known to the format but not offered yet (none since task 0604b)
 KNOWN = KINDS + LATER               # every kind this version reads
-SLINGS = LEGS + (WEB_SLING,)        # every leg kind
+SLINGS = LEGS                       # every leg kind
 END_KINDS = ("lift_point", ROUND_PART)
 WRAP_SLINGS = ("round_sling", WEB_SLING, "chain")    # what goes round a part (no wire rope for now)
 HITCHES = ("choke", "basket")
+# Task 0604b (owner's answers of 11 Dec 1 and 2): what the canvas, the window and the solver refuse, in one wording.
+MIXED_ENDS = "Use lift points or slings round a part in one set, not both – for now."
+WRAP_UNDER_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
+ROUND_PART_IS_END = "Round a part is an end: nothing hangs below it."
 
 TITLES = {
     "crane_hook": "Crane hook", "hoist_hook": "Hoist hook", "fixed_point": "Fixed point",
@@ -386,6 +398,11 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
     if starts and lost:
         out.append("No way up to the start from " + ", ".join(f"the {g.title(x)}" for x in lost)
                    + ": link it to the gear above it, or take it out.")
+    if solving:
+        try:
+            out += wrap_refusals(g, groups)
+        except Exception:  # noqa: BLE001 – a group that cannot be opened is said above
+            pass
     if solving and not out:                  # each item's own numbers (a size not in the table, a leg shortened away)
         for n in flatten(g, groups).nodes:
             if n.get("kind") in STARTS + END_KINDS + ("group",):
@@ -401,6 +418,21 @@ def problems(graph, points: int | None = None, solving: bool = True, groups=None
                        "goes on." if e < points else
                        f"The set has {e} ends for {points} picked {'point' if points == 1 else 'points'}: pick "
                        f"{e} points, or take {e - points} {'leg' if e - points == 1 else 'legs'} off.")
+    return out
+
+
+def wrap_refusals(graph, groups=None) -> list[str]:
+    """Task 0604b (the owner's answers of 11 Dec 1 and 2): a set that mixes lift points and ends round a part, and an
+    end round a part below a spreader – refused for now, in the same words on the canvas (``gear_layout.decide``), in
+    the window and here (``problems`` with ``solving``)."""
+    g = flatten(graph, groups)
+    kinds = {n.get("kind") for n in g.nodes}
+    out = []
+    if "lift_point" in kinds and ROUND_PART in kinds:
+        out.append(MIXED_ENDS)
+    if any(n.get("kind") == ROUND_PART and any(g.kind(x) == "spreader" for x in path_up(g, n["id"]))
+           for n in g.nodes):
+        out.append(WRAP_UNDER_SPREADER)
     return out
 
 
@@ -771,7 +803,7 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
         if d.get("wll") is not None:
             w = float(d["wll"])
         elif row is None:
-            raise ValueError(f"no grade {grade} chain of {dia:g} mm in the table: give its WLL")
+            raise ValueError(f"no grade {grade} chain of {ut.size(dia / 1000.0, "g")} in the table: give its WLL")
         else:
             w = row[1]
         kgm = row[2] if row else 0.0
@@ -784,7 +816,7 @@ def _leg_numbers(k: str, d: dict, out: Numbers, LG) -> None:
         dia = float(d.get("diameter", 16))
         row = next((r for r in LG.WIRE if abs(r[0] - dia) < 1e-6), None)
         if d.get("wll") is None and row is None:
-            raise ValueError(f"no wire rope of {dia:g} mm in the table: give its WLL")
+            raise ValueError(f"no wire rope of {ut.size(dia / 1000.0, "g")} in the table: give its WLL")
         out.wll = float(d.get("wll", row[1] if row else 0.0)) * 1000.0
         out.diameter = dia / 1000.0
         out.mass_per_m = float(d.get("mass_per_m", row[2] if row else 1.0))
@@ -934,9 +966,9 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         f = factor(len(legs), b, method)
         wl = [nums[x].wll for x in legs]
         if f is None:
-            return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {b:.1f}° from the "
-                          f"vertical: above {MAX_BETA:g}° a sling is not rated.", problems=[
-                              f"A leg stands {b:.1f}° from the vertical: above {MAX_BETA:g}° it is not rated."])
+            return Rating(None, method, legs[0], f"A leg of the {g.title(parent)}'s sling stands {ut.deg(b, 1)} from the "
+                          f"vertical: above {ut.angle(MAX_BETA)} a sling is not rated.", problems=[
+                              f"A leg stands {ut.deg(b, 1)} from the vertical: above {ut.angle(MAX_BETA)} it is not rated."])
         if any(w is None for w in wl):
             return Rating(None, method, legs[0], "A leg has no WLL.", problems=["A leg has no WLL."])
         smallest = min(wl)
@@ -954,8 +986,8 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
             continue
         if len(set(round(w, 6) for w in wl)) > 1:
             notes.append(f"Legs of different WLL under the {g.title(parent)} ("
-                         + ", ".join(f"{w / 1000:g} t" for w in sorted(set(wl))) + "): the smallest counts.")
-        how = (f"{f:.3g} × {smallest / 1000:g} t ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {b:.0f}°")
+                         + ", ".join(ut.t(w / 1000) for w in sorted(set(wl))) + "): the smallest counts.")
+        how = (f"{f:.3g} × {ut.t(smallest / 1000)} ({len(legs)} {'leg' if len(legs) == 1 else 'legs'} up to {ut.deg(b, 0)}")
         how += ", uniform load method)" if method == "uniform" else ", trigonometric method)"
         words.append(how)
     if not lg:                                      # a set without legs (a hook straight in a padeye): items only
@@ -1004,8 +1036,8 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         words.append(f"no legs: the {g.title(weakest)} sets it")
     if worst > 1.0 + 1e-9:
         rating = rating / worst
-        words.append(f"limited by the {g.title(weakest)} ({nums[weakest].wll / 1000:g} t"
-                     + (f" × {derate[weakest]:.0%}" if weakest in derate else "") + f") to {rating / 1000:.2f} t")
+        words.append(f"limited by the {g.title(weakest)} ({ut.t(nums[weakest].wll / 1000)}"
+                     + (f" × {derate[weakest]:.0%}" if weakest in derate else "") + f") to {ut.t(rating / 1000, 2)}")
     elif weakest is None:
         weakest = lg[0][1][0] if lg else None
     for r in rows:
@@ -1013,7 +1045,7 @@ def rate(graph, angles=0.0, method: str | None = None, load: float | None = None
         if r.wll:
             r.use = (r.need if load is None else load * mult[r.node]) / r.wll
     w = "; ".join(words + (["round a part: " + ", ".join(hitch_words)] if hitch_words else []))
-    return Rating(rating, method, weakest, f"Rating {rating / 1000:.2f} t: {w}.", rows=rows, notes=notes,
+    return Rating(rating, method, weakest, f"Rating {ut.t(rating / 1000, 2)}: {w}.", rows=rows, notes=notes,
                   groups=grp)
 
 
@@ -1067,11 +1099,16 @@ def _chain_class(material: str, grade: int, diameter: float) -> str:
 
 def template(name: str, material: str = "chain", diameter: float = 10, length: float = 2.5, grade: int = 8,
              shackle: float | None = 4.75, wll: float | None = None, hoist: str = "CH-5",
-             spreader: str | None = None) -> Graph:
+             spreader: str | None = None, sling: str = "round_sling") -> Graph:
     """A template card as a starting graph: "1 leg", "2 legs", "4 legs" (+ master link: a quad set), "spreader" (+ 4)
     or "hoist" (+ 2 legs). ``shackle``: each end's shackle WLL (t; None = no shackles: the leg's hook goes in the
     padeye). ``spreader``: a library spreader with 4 bottom padeyes (default: an invented 2.0 x 1.2 m 10 t frame
-    inline)."""
+    inline). Task 0604b: "round part" / "2 round part" = 1 or 2 slings choked round a part (``round_part_set``;
+    ``sling``: round_sling, web_sling or chain; ``wll`` / ``length`` of a textile sling, ``diameter`` / ``grade`` of a
+    chain) – the spot is picked in the window."""
+    if name in ROUND_TEMPLATES:
+        return round_part_set(2 if name.startswith("2") else 1, sling, "choke",
+                              wll if wll is not None else 2.0, 3.0 if length == 2.5 else length, diameter, grade)
     g = Graph()
     if name == "hoist":
         top = g.add("fixed_point")
@@ -1127,7 +1164,8 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
         g.link(top, under)
         depth += 1
     else:
-        raise ValueError(f"Unknown template '{name}': 1 leg, 2 legs, 4 legs, spreader, hoist or frame on 2 legs.")
+        raise ValueError(f"Unknown template '{name}': 1 leg, 2 legs, 4 legs, spreader, hoist, frame on 2 legs, round "
+                         "part or 2 round part.")
     for i in range(legs):
         leg = g.add(**_leg(material, diameter, length, grade, wll))
         g.link(under, leg, i if legs > 1 else None)
@@ -1145,6 +1183,7 @@ def template(name: str, material: str = "chain", diameter: float = 10, length: f
 
 TEMPLATES = ("1 leg", "2 legs", "4 legs", "spreader", "hoist")
 MORE_TEMPLATES = ("frame on 2 legs",)              # task 0545: a frame hung by two legs (the mock-up's "Spreader + 4")
+ROUND_TEMPLATES = ("round part", "2 round part")   # task 0604b: slings choked round a part (the cards of 0604d)
 
 
 def round_part_set(slings: int = 1, kind: str = "round_sling", hitch: str = "choke", wll: float = 2.0,

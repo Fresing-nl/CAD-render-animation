@@ -147,7 +147,8 @@ def test_every_step_with_every_pick_draws():
         if kind == "wall":
             assert {"wall_thickness", "wall_height", "wall_plinth"} <= set(seen["props"])
         if kind == "opening":
-            assert {"opening_width", "opening_at", "opening_flip"} <= set(seen["props"])
+            assert {"opening_width", "opening_at", "opening_flip", "door_hand", "door_hood", "door_style",
+                    "door_swing"} <= set(seen["props"])          # task 0622b: always there, greyed when not used
         if kind == "corner":
             assert {"corner_x", "corner_y"} <= set(seen["props"])
     # the step states on the title rows
@@ -155,6 +156,15 @@ def test_every_step_with_every_pick_draws():
     assert _P().state_of(sc, ws, "rooms") == f"{len(ws.rooms)} rooms"
     assert _P().state_of(sc, ws, "building") == "Full"
 
+
+
+def test_open_the_doors_is_drawn_under_the_openings():
+    """Task 0622d: step 4 draws Open the doors under the list of openings, whatever is picked (greyed by its poll when
+    the workshop has no doors that open – the settings alone are stored here: nothing is built)."""
+    sc = _scene(W.example())
+    sc.fresing.maker.pick = "opening o1"                  # a pick opens its step
+    ops = [i for i, _t, _e in _draw()["ops"]]
+    assert "fresing.maker_open_doors" in ops, ops
 
 def test_one_step_open_and_a_pick_opens_its_step():
     from fresing_render.blender import ui

@@ -272,17 +272,55 @@ class FRESING_OT_view_whole(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# task 0660 (owner 12 Dec): the lifting plan's drawing on the ground – exclusion zone, outlines, reach rings, footprint
+# – on and off from the 3D view's header, off by default; shown only in a project with a crane.
+
+GROUND_ICON = "MESH_GRID"
+
+
+def has_crane(scene) -> bool:
+    try:
+        return bool(scene.fresing.lifting.cranes)
+    except AttributeError:
+        return False
+
+
+class FRESING_OT_lifting_ground(bpy.types.Operator):
+    """Shows the lifting plan's drawing on the ground: exclusion zone, outlines, reach rings, footprint. Off: nothing
+    of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & zones"""
+
+    bl_idname = "fresing.lifting_ground"
+    fr_client_view = "only what the 3D view draws on the ground – changes nothing in the project's model"
+    bl_label = "Lifting plan on the ground"
+    bl_options = {"UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and has_crane(context.scene)
+
+    def execute(self, context):
+        from . import lifting
+        L = lifting.plan(context.scene)
+        L.show_ground = not L.show_ground
+        for _w, area in _view_areas():
+            area.tag_redraw()
+        return {"FINISHED"}
+
+
 def _draw_header(self, context):
     area = context.area
     if area is None or area.type != "VIEW_3D":
         return
     self.layout.operator("fresing.view_whole", text="", icon="ZOOM_ALL")      # task 0519 (P11)
+    if has_crane(context.scene):                                             # task 0660
+        on = bool(context.scene.fresing.lifting.show_ground)
+        self.layout.operator("fresing.lifting_ground", text="", icon=GROUND_ICON, depress=on)
     if panel_visible(area) and area.spaces.active.show_region_toolbar:
         return
     self.layout.operator("fresing.show_panel", text="Fresing", icon="PREFERENCES")
 
 
-CLASSES = (FRESING_OT_show_panel, FRESING_OT_view_whole)
+CLASSES = (FRESING_OT_show_panel, FRESING_OT_view_whole, FRESING_OT_lifting_ground)
 
 
 def register_handlers():

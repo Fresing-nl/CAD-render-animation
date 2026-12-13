@@ -7,6 +7,8 @@ import math
 
 import bpy
 
+from ..core import units, units_text as ut
+from . import units_fields as UF
 from . import vessel_motion, vessel_work
 from .ui import (_has_model, _Panel, fold, gap, header_status, hint, list_rows, missing, split_props, steps, where,
                  wrap)
@@ -66,7 +68,7 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
             col.prop(s.sea, "type", text="Sea")
             heading, deg = vessel_motion.waves_from(scene)
             label = (vessel_motion.core.HEADINGS[heading][0] if heading is not None
-                     else f"Own angle {deg:.0f}°")
+                     else f"Own angle {ut.deg(deg, 0)}")
             sp = col.split(factor=0.4, align=True)           # (as a split property row: the label on the left)
             lab = sp.row()
             lab.alignment = "RIGHT"
@@ -100,10 +102,10 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
             col.prop(v, "auto_size", text="Size from the model")
             if v.auto_size:
                 length, beam = vessel_motion.size(scene)
-                body.label(text=f"Length {length:.0f} m, beam {beam:.0f} m", icon="BLANK1")
+                body.label(text=f"Length {ut.m(length, 0)}, beam {ut.m(beam, 0)}", icon="BLANK1")
             else:
-                col.prop(v, "length", text="Length")
-                col.prop(v, "beam", text="Beam")
+                UF.prop(col, v, "length", text="Length")
+                UF.prop(col, v, "beam", text="Beam")
             col = split_props(body)
             col.prop(v, "roll_period", text="Roll period (s)")
             row = body.row(align=True)
@@ -111,7 +113,7 @@ class FRESING_PT_vessel_motion(_Panel, bpy.types.Panel):
             row.operator("fresing.vessel_pivot_pick", text="", icon="EYEDROPPER")
             if v.pivot_mode == "PICK":
                 p = v.pivot
-                body.label(text=f"x {p[0]:.1f}  y {p[1]:.1f}  z {p[2]:.1f} m", icon="PIVOT_CURSOR")
+                body.label(text=f"x {ut.m(p[0], 1)}  y {ut.m(p[1], 1)}  z {ut.m(p[2], 1)}", icon="PIVOT_CURSOR")
 
         # -- parts that keep their place
         n = len(v.still)
@@ -174,7 +176,7 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
         layout.row(align=True).prop(vw, "mode", expand=True)
         col = split_props(layout)
         if vw.mode == "AHEAD":
-            col.prop(s.weather, "vessel_speed", text="Speed (kn)")
+            UF.prop(col, s.weather, "vessel_speed", text="Speed")
         elif vw.mode in ("DP", "TURN"):
             col.row(align=True).prop(vw, "side", text="Bow to" if vw.mode == "TURN" else "Push to", expand=True)
             col.prop(vw, "thrust", text="Thrust", slider=True)
@@ -216,7 +218,7 @@ class FRESING_PT_vessel_work(_Panel, bpy.types.Panel):
             split_props(body).prop(vw, "trail_from", text="Trail from")
             cu, cv = vessel_work.current_uv(scene)
             if cu or cv:
-                wrap(body, context, f"The sea's current here: {math.hypot(cu, cv):.2f} m/s.", icon="INFO")
+                wrap(body, context, f"The sea's current here: {units.show(math.hypot(cu, cv), 'sea_speed')}.", icon="INFO")
             else:
                 hint(body, context, "Only an ocean type with a current (Background & surroundings > Sea) has one.")
 

@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 
 import bpy
-from bpy.props import EnumProperty, IntProperty
+from bpy.props import EnumProperty, IntProperty, StringProperty
 
 from ..core import lead_motions as core
 from ..core.words import plural
@@ -125,6 +125,73 @@ class FRESING_OT_lead_play(bpy.types.Operator):
                 _redraw(context)
                 return {"FINISHED"}
         _redraw(context)
+        return {"RUNNING_MODAL"}
+
+
+class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
+    """Plays this lead motion from where its slider is to the named stop, at the lead motion's own pace (task 0572d,
+    pick 6). Click the stop's chip under the slider"""
+
+    bl_idname = "fresing.lead_play_to_stop"
+    fr_client_view = "a stop chip plays the lead motion's slider to a named place, like ▶ – the model is only moved (task 0572d)"
+    bl_label = "Go to stop"
+    bl_options = {"REGISTER", "UNDO"}
+
+    index: IntProperty(default=-1, options={"HIDDEN", "SKIP_SAVE"})
+    stop: StringProperty(default="", options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and len(context.scene.fresing.lead_motions) > 0
+
+    @classmethod
+    def description(cls, context, props):
+        try:
+            return f"Plays this lead motion to its stop \u201c{props.stop}\u201d, at its own pace"
+        except (AttributeError, ReferenceError):
+            return " ".join((cls.__doc__ or "").split())
+
+    def _target(self, lm):
+        st = lm.stops.get(self.stop)
+        return None if st is None else min(max(float(st.at), 0.0), 100.0)
+
+    def execute(self, context):
+        lm = _lm(context, self.index)
+        if lm is None or self._target(lm) is None:
+            return {"CANCELLED"}
+        lead_motions.set_position(lm, self._target(lm))
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        lm = _lm(context, self.index)
+        if lm is None or self._target(lm) is None:
+            return {"CANCELLED"}
+        if bpy.app.background or context.window is None:
+            return self.execute(context)
+        self._name = lm.name
+        self._a, self._b = float(lm.position), self._target(lm)
+        self._t0 = time.perf_counter()
+        self._token = object()
+        _PLAYING[lm.name] = self._token
+        self._timer = context.window_manager.event_timer_add(1.0 / 30.0, window=context.window)
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    _end = FRESING_OT_lead_play._end
+
+    def modal(self, context, event):
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        lm = context.scene.fresing.lead_motions.get(self._name)
+        if lm is None or _PLAYING.get(self._name) is not self._token:
+            self._end(context)
+            return {"FINISHED"}
+        p = core.play_position(self._a, self._b, lm.seconds, time.perf_counter() - self._t0, "LINEAR")
+        lead_motions.set_position(lm, p)
+        _redraw(context)
+        if abs(p - self._b) < 1e-6:
+            self._end(context)
+            return {"FINISHED"}
         return {"RUNNING_MODAL"}
 
 
@@ -560,7 +627,7 @@ class FRESING_OT_lead_stages(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_lead_play, FRESING_OT_lead_test, FRESING_OT_lead_back_to_start, FRESING_OT_lead_add_step,
-           FRESING_OT_lead_show_all, FRESING_OT_lead_keep_open, FRESING_OT_lead_edit, FRESING_OT_lead_make_one,
+           FRESING_OT_lead_play_to_stop, FRESING_OT_lead_show_all, FRESING_OT_lead_keep_open, FRESING_OT_lead_edit, FRESING_OT_lead_make_one,
            FRESING_OT_lead_new, FRESING_OT_lead_remove, FRESING_OT_lead_move, FRESING_OT_lead_from_poses,
            FRESING_OT_lead_record_start, FRESING_OT_lead_record_end, FRESING_OT_lead_row_add,
            FRESING_OT_lead_row_remove, FRESING_OT_lead_row_move, FRESING_OT_lead_row_here, FRESING_OT_lead_stages)

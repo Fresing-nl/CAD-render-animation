@@ -198,6 +198,21 @@
       lx.appendChild(bx);
       lx.appendChild(document.createTextNode('X / Y / Z parts as arrows'));
       panel.appendChild(lx);
+      if (page.unitsExported) {                        // task 0536i: the viewer's units for this visit
+        var us = el('div', { 'class': 'fr-seg', role: 'group', 'aria-label': 'Units', id: 'fr-units' });
+        var asIs = window.FRUnits.system(page.unitsExported);
+        [['exported', asIs === 'custom' ? page.unitsExported.name : 'As exported'], ['metric', 'Metric'],
+         ['imperial', 'Imperial']].forEach(function (m) {
+          if (m[0] !== 'exported' && m[0] === asIs) return;       // the export already is Metric / Imperial
+          var b = button('', m[0] === 'exported' && asIs !== 'custom' ? (asIs === 'metric' ? 'Metric' : 'Imperial') : m[1],
+                         '', function () { setUnits(m[0]); }, us);
+          b.dataset.units = m[0];
+          b.setAttribute('aria-pressed', page.unitMode === m[0] ? 'true' : 'false');
+          b.title = m[0] === 'exported' ? 'The units this page was made with (' + page.unitsExported.name + ')'
+            : 'Show the numbers in ' + m[1] + ' units on this page (for this visit)';
+        });
+        panel.appendChild(us);
+      }
     }
     if (st.tool) {
       resultEl = el('div', { 'class': 'fr-result', id: 'fr-result', 'aria-live': 'polite' });
@@ -680,17 +695,26 @@
     inp.addEventListener('change', function () {
       var v = parseFloat(String(inp.value).replace(',', '.'));
       if (!isFinite(v) || st.editing == null) return;
-      var patch = {}; patch[key] = key === 't' ? v / 1000 : v;
+      var patch = {}; patch[key] = key === 't' ? v / moveUnit().scale : v;
       change(st.editing, patch);
     });
     row.appendChild(sp); row.appendChild(inp); row.appendChild(el('span', { style: 'flex:none' }, unit));
     parent.appendChild(row);
     inputs[key] = inp;
   }
+  // task 0536i: the slice's Move field in the Sizes unit of the page's units (feet + inches: inches); mm without them
+  function moveUnit() {
+    var c = page.unitChoice && page.unitChoice();
+    if (!c) return { word: 'mm', scale: 1000, decimals: 1 };
+    var u = window.FRUnits.unitOf('size', c);
+    if (u.key === 'ft_in') u = window.FRUnits.KINDS.size['in'];
+    return { word: u.word, scale: u.scale, decimals: u.decimals };
+  }
   function syncInputs() {
     var s = sliceById(st.editing);
     if (!s) return;
-    var val = { t: (s.t * 1000).toFixed(1), a: s.a.toFixed(1), b: s.b.toFixed(1) };
+    var mu = moveUnit();
+    var val = { t: (s.t * mu.scale).toFixed(mu.decimals), a: s.a.toFixed(1), b: s.b.toFixed(1) };
     Object.keys(val).forEach(function (k) {
       if (inputs[k] && document.activeElement !== inputs[k]) inputs[k].value = val[k];
     });
@@ -748,7 +772,8 @@
       panel.appendChild(row);
       if (st.editing === s.id) {
         var box = el('div', { 'class': 'fr-edit', id: 'fr-slice-edit' });
-        numRow(box, 'Move', 't', 'mm', 1, 'How far the slice is moved along its arrow from where it was placed (mm)');
+        var mw = moveUnit().word;
+        numRow(box, 'Move', 't', mw, 1, 'How far the slice is moved along its arrow from where it was placed (' + mw + ')');
         numRow(box, 'Turn', 'a', '°', 1, 'Turn about the first axis in the slice (degrees; or drag a yellow knob)');
         numRow(box, 'Turn', 'b', '°', 1, 'Turn about the second axis in the slice (degrees; or drag the other knob)');
         var sz = el('input', { type: 'range', min: '0.05', max: '1.5', step: '0.01', id: 'fr-slice-size',
@@ -906,6 +931,7 @@
   }
   function setMode(m) { st.mode = m === 'points' ? 'points' : 'faces'; save(); fillPanel(); page.wake(); }
   function setXyz(v) { st.xyz = !!v; save(); refresh(); page.wake(); }
+  function setUnits(m) { page.setUnitMode(m); if (st.card && st.card.face) closeCard(); fillPanel(); page.wake(); }
   function save() { if (page.savePrefs) page.savePrefs(); }
   page.resetTools = function () { st.mode = 'faces'; st.xyz = false; fillPanel(); };
   function clearMeasure() { st.picks = []; showPicks(); refresh(); page.wake(); }
@@ -1302,6 +1328,7 @@
 
   // ---------------------------------------------------------------- tests and the PC check
   page.partTools = {
+    setUnits: function (m) { setUnits(m); return page.partTools.state(); },
     state: function () {
       var r = compute();
       return { tool: st.tool, mode: st.mode, xyz: st.xyz, picks: st.picks.length,
@@ -1312,6 +1339,7 @@
                                  html: card.textContent } : null,
                fade: st.fade ? String(st.fade.userData.fr_card || st.fade.name) : null, faded: faded.size,
                faces: !!faces, hover: st.hover || '',
+               units: page.unitsExported ? page.unitMode : null,      // task 0536i: the unit button
                result: r ? { type: r.type, dist: r.dist, angle: r.angle, lines: r.lines,
                              parts: (r.parts || []).map(function (q) { return [q.axis, q.value]; }),
                              picks: r.picks.map(function (p) { return { kind: p.kind, r: p.r || 0, p: p.p, len: p.len || 0,

@@ -133,6 +133,8 @@ class Setup:
     first_start: dict = field(default_factory=dict)  # choices for the first-start set-up (task 0276)
     assets: dict = field(default_factory=dict)       # task 0358: {"folder": shared pack, "update": bool} (no "use");
                                                      # task 0507: + "online": bool, "addresses": [{"name", "url"}]
+    units: dict = field(default_factory=dict)        # task 0536c: {"presets": [Preset dicts], "standard": name,
+                                                     # "decimal": "," | "."} – read by ``_units`` (keys only when set)
     content: dict = field(default_factory=dict)      # kind -> [relative file names] packed inside
     notes: list = field(default_factory=list)        # what was left out when reading (a newer app's parts)
 
@@ -149,11 +151,12 @@ class Setup:
                 "made_by": self.made_by, "app": self.app, "settings": dict(self.settings),
                 "locations": {k: list(v) for k, v in self.locations.items() if v},
                 "exports": [dict(e) for e in self.exports], "first_start": dict(self.first_start)} | (
-                    {"assets": dict(self.assets)} if self.assets else {})
+                    {"assets": dict(self.assets)} if self.assets else {}) | (
+                    {"units": _units_data(self.units)} if self.units else {})
 
 
 KNOWN_KEYS = {"format", "format_version", "id", "name", "level", "label", "version", "date", "made_by", "app",
-              "settings", "locations", "exports", "first_start", "first_setup", "assets"}
+              "settings", "locations", "exports", "first_start", "first_setup", "assets", "units"}
 
 
 def new_id() -> str:
@@ -295,7 +298,82 @@ def from_data(data: dict, base: str = "the set-up") -> Setup:
     return Setup(id=sid, name=str(data.get("name") or sid), level=level, label=str(data.get("label") or ""),
                  version=max(1, version), date=str(data.get("date") or ""), made_by=str(data.get("made_by") or ""),
                  app=str(data.get("app") or ""), settings=dict(settings), locations=locs, exports=exports,
-                 first_start=_first_start(data), notes=notes, assets=_assets(data, notes))
+                 first_start=_first_start(data), notes=notes, assets=_assets(data, notes),
+                 units=_units(data, level, notes))
+
+
+UNITS_KEYS = ("presets", "standard", "decimal")
+
+
+def _units_data(u: dict) -> dict:
+    """The ``units`` block as it is written: the presets' own data (``units.Preset.to_dict``), the standard, the sign."""
+    out = {}
+    if u.get("presets"):
+        out["presets"] = [p.to_dict() if hasattr(p, "to_dict") else dict(p) for p in u["presets"]]
+    if u.get("standard"):
+        out["standard"] = u["standard"]
+    if u.get("decimal") in (",", "."):
+        out["decimal"] = u["decimal"]
+    return out
+
+
+def _units(data: dict, level: str, notes: list) -> dict:
+    """Task 0536c: a company's / department's unit presets, its standard and its decimal sign –
+    ``"units": {"presets": [<units.Preset.to_dict()>, …], "standard": "<a preset's name, Metric or Imperial>",
+    "decimal": "," | "."}``. Returns ``{"presets": [units.Preset (level = the set-up's)], "standard": str,
+    "decimal": str}`` with only what is set. Never refuses the file: a preset with a kind or a unit this app does not
+    know is left out and named in the notes (so is a second preset of one name); a standard that names no preset is left
+    out; a newer block's own keys are named."""
+    from . import units as U
+    u = data.get("units")
+    if u is None:
+        return {}
+    if not isinstance(u, dict):
+        notes.append("Left out 'units' (not a list of names and values)")
+        return {}
+    out: dict = {}
+    presets, seen = [], set()
+    raw = u.get("presets", [])
+    if not isinstance(raw, list):
+        notes.append("Left out the unit presets (not a list)")
+        raw = []
+    for item in raw:
+        p, why = U.from_dict(item)
+        name = " ".join(p.name.split())[:40]
+        bad = [w for w in why if "is not a kind" in w or "is not a unit" in w or "not a unit preset" in w.lower()]
+        if bad:
+            notes.append(f"Left out the unit preset '{name}': " + "; ".join(b.split(": ", 1)[-1] for b in bad))
+            continue
+        if not isinstance(item.get("name"), str) or not name:
+            notes.append("Left out a unit preset without a name")
+            continue
+        if name.casefold() in seen or name.casefold() in ("metric", "imperial", "custom"):
+            notes.append(f"Left out a second unit preset called '{name}'")
+            continue
+        seen.add(name.casefold())
+        p.name, p.level = name, level
+        presets.append(p)
+    if presets:
+        out["presets"] = presets
+    std = u.get("standard")
+    if isinstance(std, str) and std.strip():
+        std = " ".join(std.split())
+        names = {"metric": "Metric", "imperial": "Imperial"} | {p.name.casefold(): p.name for p in presets}
+        if std.casefold() in names:
+            out["standard"] = names[std.casefold()]
+        else:
+            notes.append(f"Left out the standard units '{std}' (no preset of that name in the set-up)")
+    elif std not in (None, ""):
+        notes.append("Left out the standard units (not a name)")
+    dec = u.get("decimal")
+    if dec in (",", "."):
+        out["decimal"] = dec
+    elif dec not in (None, ""):
+        notes.append(f"Left out the decimal sign '{dec}' (a comma or a point)")
+    left = sorted(str(k) for k in u if k not in UNITS_KEYS)
+    if left:
+        notes.append("Left out of 'units': " + ", ".join(left))
+    return out
 
 
 def _assets(data: dict, notes: list) -> dict:
@@ -540,6 +618,7 @@ def changes(old: Setup | None, new: Setup) -> list:
     if a_on != b_on:                                  # task 0507: the company switch
         out.append("Online asset sources: " + ("allowed again" if b_on else "switched off (only Fresing and "
                                                                            "your organisation's own assets)"))
+    out += _units_changes(old.units, new.units)
     ua = {x["url"]: x["name"] for x in old.assets.get("addresses") or []}
     ub = {x["url"]: x["name"] for x in new.assets.get("addresses") or []}
     for u in ub:
@@ -548,6 +627,28 @@ def changes(old: Setup | None, new: Setup) -> list:
     for u in ua:
         if u not in ub:
             out.append(f"Asset library removed: {ua[u]}")
+    return out
+
+
+def _units_changes(a: dict, b: dict) -> list:
+    """Task 0536c: unit presets added / changed / removed, the standard and the decimal sign."""
+    out = []
+    pa = {p.name: p for p in a.get("presets") or []}
+    pb = {p.name: p for p in b.get("presets") or []}
+    for n in pb:
+        if n not in pa:
+            out.append(f"Unit preset added: {n}")
+        elif pa[n].to_dict() != pb[n].to_dict():
+            out.append(f"Unit preset changed: {n}")
+    for n in pa:
+        if n not in pb:
+            out.append(f"Unit preset removed: {n}")
+    if a.get("standard", "") != b.get("standard", ""):
+        out.append(f"Standard units: {a.get('standard') or 'not set'} → {b.get('standard') or 'not set'}")
+    signs = {",": "comma", ".": "point"}
+    if a.get("decimal", "") != b.get("decimal", ""):
+        out.append(f"Decimal sign: {signs.get(a.get('decimal'), 'not set')} → "
+                   f"{signs.get(b.get('decimal'), 'not set')}")
     return out
 
 

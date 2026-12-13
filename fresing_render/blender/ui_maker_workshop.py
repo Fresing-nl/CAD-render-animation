@@ -39,6 +39,7 @@ OPS = {
     "draw": ("fresing.ws_draw", "Draw walls", "GREASEPENCIL"),
     "from_layer": ("fresing.ws_from_layer", "Walls from layer…", "MESH_GRID"),
     "doors_from_layer": ("fresing.ws_doors_from_layer", "Doors from layer…", "MESH_GRID"),
+    "open_doors": ("fresing.maker_open_doors", "Open the doors", "PLAY"),                 # task 0622d
     "opening": ("fresing.ws_opening", "Add opening", "ADD"),
     "column": ("fresing.ws_column", "Add column", "ADD"),
     "machine": ("fresing.ws_machine", "Place the machine", "OBJECT_ORIGIN"),
@@ -421,6 +422,7 @@ def draw_openings(col, context, scene, ws) -> None:
         if len(ws.openings) > len(rows):
             ui.hint(col, context, f"and {len(ws.openings) - len(rows)} more – click one in the view to pick it")
     ui.gap(col)
+    button(col, "open_doors")                    # task 0622d: always drawn (greyed with no doors that open)
     if item is None:
         ui.hint(col, context, "Pick a door or window above, or click one in the view, to change it.")
         return
@@ -433,12 +435,32 @@ def draw_openings(col, context, scene, ws) -> None:
     s.prop(mk, "opening_sill")
     s.prop(mk, "opening_open", slider=True)
     s.prop(mk, "opening_flip")
+    _door_rows(s, mk, item)
     looks = _looks()
     if looks is not None and hasattr(looks, "draw_opening"):
         looks.draw_opening(col, ws, item)
     else:
         _choice(s, mk, "opening_material", "glass" if item.kind == "window" else "leaf")
     button(col, "remove_item", text="Remove the " + opening_words(item).lower())
+
+
+def door_rows(item) -> dict:
+    """Which of a door's own rows are in use for the picked opening (task 0622b). All four are always drawn – greyed
+    when not used – so the page stays still when the kind changes (CLAUDE.md 6)."""
+    from ..core import workshop_doors as D
+    k = item.kind if D.opens(item) else ""
+    d = D.door_of(item) if k else None
+    return {"door_hand": k == "door" or (k == "gate" and d.style == "sliding"),
+            "door_hood": k == "roller",
+            "door_style": k == "gate",
+            "door_swing": k in ("door", "double") or (k == "gate" and d.style == "swing")}
+
+
+def _door_rows(s, mk, item) -> None:
+    for name, used in door_rows(item).items():
+        row = s.row(align=True)
+        row.enabled = used
+        row.prop(mk, name, expand=name != "door_swing")
 
 
 def _wall_ends(ws, wid: str) -> str:

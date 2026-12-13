@@ -3553,23 +3553,6 @@ class FRCableRider(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
-def _shown_get(key: str, kind: str):
-    """A "shown" field (task 0531, study 0536 route B): the stored value ``key`` in the shown unit of ``kind``
-    (``core/offshore_units.py``). Stores nothing itself; setting it sets ``key`` (its update runs as before)."""
-    from ..core import offshore_units as U
-    return lambda self: U.shown(kind, getattr(self, key))
-
-
-def _shown_set(key: str, kind: str):
-    from ..core import offshore_units as U
-
-    def setter(self, value):
-        value = U.stored(kind, value)
-        if abs(float(getattr(self, key)) - value) > 1e-9:
-            setattr(self, key, value)
-    return setter
-
-
 class FRCable(bpy.types.PropertyGroup):
     """A cable or wire rope on its path (task 0078). See blender/paths.py."""
     name: StringProperty(name="Name", description="Name of this cable. Double-click to rename it",
@@ -3788,29 +3771,7 @@ class FRCable(bpy.types.PropertyGroup):
                                                               "steps in 6 Animation. The touch-down moves further "
                                                               "back or nearer when it differs from the lay speed")])
     sea_was: StringProperty(default="")                    # b_kind before the sea end (put back when it is removed)
-    # task 0531: the sea end's numbers in metres where the user reads and types them (stored values unchanged)
-    sea_layback_m: FloatProperty(
-        name="Layback (m)", min=0.5, soft_max=500.0, precision=1, step=10,
-        get=_shown_get("sea_layback", "layback"), set=_shown_set("sea_layback", "layback"),
-        description="How far behind the last contact the cable touches the seabed, measured flat, in metres. 26 to "
-                    "39 m is usual in 20 to 50 m of water")
-    sea_depth_m: FloatProperty(
-        name="Water depth (m)", min=0.0, soft_max=500.0, precision=1, step=10,
-        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
-        description="From the water's surface down to the seabed this cable lies on, in metres. 0 = the sea's own "
-                    "water depth (5 Scene & Render > Background & surroundings); any other number is this cable's own "
-                    "seabed, and the sea's rows say so")
-    sea_laid_m: FloatProperty(
-        name="On the seabed (m)", min=0.0, soft_max=2000.0, precision=1, step=10,
-        get=_shown_get("sea_laid", "length"), set=_shown_set("sea_laid", "length"),
-        description="How much cable already lies on the seabed behind the touch-down, in the pose where you set the "
-                    "touch-down, in metres. Its end lies still on the seabed while more is paid out")
-    mbr_m: FloatProperty(
-        name="Smallest bend (m)", min=0.0, soft_max=10.0, precision=2, step=1,
-        get=_shown_get("mbr", "bend"), set=_shown_set("mbr", "bend"),
-        description="The cable's minimum bend radius (MBR) from its data sheet, in the unit shown beside it, measured "
-                    "to the middle of the cable. The panel warns when the chute, a sheave or the touch-down bends it "
-                    "tighter. 0 = 10 times the cable's diameter (a usual figure; type the data sheet's)")
+    # task 0531 / 0536d: sea_layback_m, sea_depth_m, sea_laid_m, mbr_m – shown in the user's units (units_fields)
     sea_mark: FloatProperty(default=0.0)                   # metres along the cable (from its start, nothing paid out)
     #                                                        of the cable's end lying on the seabed
     sea_start: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))   # that end, in the seabed's coordinates (m)
@@ -5446,6 +5407,13 @@ class FRLifting(bpy.types.PropertyGroup):
         name="Ground footprint", default=True, update=_lift_zones_changed,
         description="Colours the outrigger mats or the crawler tracks by the ground pressure under them at the "
                     "frame shown: green, amber, red against the allowable pressure entered (grey: none entered)")
+    # task 0660: the header's button – the four drawings above are drawn (and worked out) only while it is on. No
+    # update=: the 3D view's draw reads it (a Scene property with update= makes Blender evaluate the whole scene)
+    show_ground: BoolProperty(
+        name="Lifting plan on the ground", default=False,
+        description="Shows the lifting plan's drawing on the ground: exclusion zone, outlines, reach rings, footprint. "
+                    "Off: nothing of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & "
+                    "zones")
     # ---- the printed plan and the 2D drawings (task 0412) ----
     show_outlines: BoolProperty(
         name="Outlines from above", default=True, update=_lift_zones_changed,
@@ -6058,6 +6026,132 @@ def _ws(name, *args, **kw):
     return _WS[name]
 
 
+# ---- task 0622b: a door that opens (blender/maker_doors.py, DESIGN tasks/0622_prep §6) ----
+# The picked door's hand / gate style / swing / roll are keys of its opening's ``more`` (one workshop change each, the
+# door follows). Its Open slider moves the door's joint only – no workshop rebuild (0.36 s a step at 25k objects): the
+# joint is the truth and is saved as joints are. ``Opening.open`` is written only when the page changes what the door
+# is (kind, hand, style – the door may be made again and then starts there: DESIGN Q2 ★).
+
+def _door(self):
+    """(opening id, opening, its joint or None) of the picked opening when it is a door that opens, else None."""
+    from ..core import workshop_doors as D
+    item, ident = _ws_item(self, "opening")
+    if item is None or not D.opens(item):
+        return None
+    from . import maker_doors
+    try:
+        j = maker_doors.joint(self.id_data, ident)
+    except Exception:  # noqa: BLE001 – a redraw never stops
+        j = None
+    return ident, item, j
+
+
+def _door_share(scene, j) -> float:
+    """How far the door's joint stands open: 0 closed … 1 as far as its limit goes."""
+    from . import joints
+    lo, hi = joints.limits(j)
+    if hi - lo <= 1e-9:
+        return 0.0
+    return min(max((joints.get_value(j) - lo) / (hi - lo), 0.0), 1.0)
+
+
+def _door_open_now(scene, j):
+    """The joint's value as the opening's ``open`` (a share of the model's travel, which ``maker_doors.make``
+    multiplies back: a hinged leaf's travel is 90°, a slide's its upper limit)."""
+    from . import joints
+    if j is None:
+        return None
+    lo, hi = joints.limits(j)
+    travel = math.radians(90.0) if j.kind == "ROTATE" else hi
+    if travel <= 1e-9:
+        return 0.0
+    return round(min(max(joints.get_value(j) / travel, 0.0), 1.0), 4)
+
+
+_ws("oo", _ws_num, "opening", "open")              # a still opening's drawn open (0620)
+
+
+def _op_open_get(self):
+    d = _door(self)
+    if d is not None and d[2] is not None:
+        return _door_share(self.id_data, d[2])
+    return _WS["oo"][0](self)
+
+
+def _op_open_set(self, value):
+    d = _door(self)
+    if d is not None and d[2] is not None:
+        from . import joints
+        j = d[2]
+        lo, hi = joints.limits(j)
+        joints.set_value(j, lo + min(max(float(value), 0.0), 1.0) * (hi - lo))
+        return
+    _WS["oo"][1](self, value)
+
+
+def _op_kind_set(self, value):
+    """A new kind: a door that opens and stays one starts where the old one stood."""
+    from . import maker_workshop as MW
+    item, _ident = _ws_item(self, "opening")
+    if item is None or not 0 <= value < len(_OPENING_KINDS) or item.kind == _OPENING_KINDS[value]:
+        return
+    change = {"kind": _OPENING_KINDS[value]}
+    d = _door(self)
+    if d is not None and _OPENING_KINDS[value] != "window":
+        now = _door_open_now(self.id_data, d[2])
+        if now is not None:
+            change["open"] = now
+    MW.set_picked(self.id_data, **change)
+
+
+def _door_choice(key, values, default):
+    """get / set of one door choice in the picked opening's ``more`` (``values`` in the enum's order; None for the
+    swing angle, kept in radians on the page and in degrees in the text)."""
+    def get(self):
+        from ..core import workshop_doors as D
+        d = _door(self)
+        if d is None:
+            return default
+        v = getattr(D.door_of(d[1]), key)
+        if values is None:
+            return math.radians(v)
+        return values.index(v) if v in values else 0
+
+    def put(self, value):
+        from . import maker_workshop as MW
+        from ..core import workshop as W
+        d = _door(self)
+        if d is None:
+            return
+        oid, item, j = d
+        v = round(math.degrees(value), 4) if values is None else values[value]
+        if values is None:
+            v = min(max(v, 30.0), 180.0)
+        if (item.more or {}).get(key) == v:
+            return
+        now = _door_open_now(self.id_data, j)
+
+        def edit(ws):
+            o = ws.opening(oid)
+            more = dict(o.more or {})
+            more[key] = v
+            o.more = more
+            if now is not None:
+                o.open = now
+        try:
+            MW._change(self.id_data, edit, opening=oid)
+        except W.WorkshopError as e:
+            from . import maker_plan
+            maker_plan.tell(str(e))
+    return get, put
+
+
+_DOOR = {"hand": _door_choice("hand", ("left", "right"), 0),
+         "style": _door_choice("style", ("swing", "sliding"), 0),
+         "swing": _door_choice("swing", None, math.radians(90.0)),
+         "hood": _door_choice("hood", ("open", "box"), 0)}
+
+
 class FRPlanLayer(bpy.types.PropertyGroup):
     name: StringProperty(name="Layer", description="A layer of the DXF plan")
     use: BoolProperty(
@@ -6401,8 +6495,9 @@ class FRMaker(bpy.types.PropertyGroup):
                ("PLINTH", "Plinth", "The plinth follows the size table", 2)])
     # the picked opening
     opening_type: EnumProperty(
-        name="Kind", get=_ws("ok", _ws_enum, "opening", "kind", _OPENING_KINDS)[0], set=_WS["ok"][1],
-        items=_OPENING_ITEMS, description="What the picked opening is")
+        name="Kind", get=_ws("ok", _ws_enum, "opening", "kind", _OPENING_KINDS)[0], set=_op_kind_set,
+        items=_OPENING_ITEMS, description="What the picked opening is. A door that opens is made again as the new "
+                                          "kind, standing open as far as the old one did")
     opening_at: FloatProperty(
         name="Place", subtype="DISTANCE", unit="LENGTH", min=0.0, max=1.0e5,
         get=_ws("oa", _ws_num, "opening", "at")[0], set=_WS["oa"][1],
@@ -6422,14 +6517,37 @@ class FRMaker(bpy.types.PropertyGroup):
         description="How high above the floor the picked opening starts (a window's sill; 0 for a door)")
     opening_open: FloatProperty(
         name="Open", subtype="FACTOR", min=0.0, max=1.0,
-        get=_ws("oo", _ws_num, "opening", "open")[0], set=_WS["oo"][1],
-        description="How far the door stands open in the picture (it does not move)")
+        get=_op_open_get, set=_op_open_set,
+        description="How far the picked door stands open. A door that opens moves at once (its joint, saved with "
+                    "the project); a window's frame is only drawn open")
     opening_flip: BoolProperty(
         name="Other side", get=_ws("of", _ws_bool, "opening", "flip")[0], set=_WS["of"][1],
         description="Puts the door's leaf and its gear on the other side of the wall")
     opening_material: StringProperty(
         name="Material", get=_ws("om", _ws_text, "opening", "material")[0], set=_WS["om"][1],
         description="The material choice of the door's leaf or the window's glass (empty: the usual one)")
+    # the picked door that opens (task 0622b: keys of the opening's "more"; get / set, nothing stored twice)
+    door_hand: EnumProperty(
+        name="Hinges", get=_DOOR["hand"][0], set=_DOOR["hand"][1],
+        description="Which side of the opening the door hangs on, seen from inside the room (a sliding gate: the "
+                    "side it runs to). The door is made again on the other side",
+        items=[("LEFT", "Left", "Hinges on the left, seen from inside the room", 0),
+               ("RIGHT", "Right", "Hinges on the right, seen from inside the room", 1)])
+    door_style: EnumProperty(
+        name="Gate", get=_DOOR["style"][0], set=_DOOR["style"][1],
+        description="How the gate opens: two leaves that swing, or one that slides along the wall. The gate is made "
+                    "again",
+        items=[("SWING", "Swing", "Two leaves on hinges that swing into the room", 0),
+               ("SLIDING", "Sliding", "One leaf that runs on a rail along the wall, beside the opening", 1)])
+    door_swing: FloatProperty(
+        name="Opens to", subtype="ANGLE", min=math.radians(30.0), max=math.radians(180.0),
+        get=_DOOR["swing"][0], set=_DOOR["swing"][1],
+        description="How far the door's leaves can swing open, from 30° to 180°. Open on this page goes up to it")
+    door_hood: EnumProperty(
+        name="Roll", get=_DOOR["hood"][0], set=_DOOR["hood"][1],
+        description="Whether the roller door's roll shows at the top on two end plates, or sits in a closed box",
+        items=[("OPEN", "Shows", "The curtain winds onto a roll you can see, on two end plates", 0),
+               ("BOX", "In a box", "The roll sits in a closed hood over the opening", 1)])
     # the picked single column
     column_x: FloatProperty(
         name="X", subtype="DISTANCE", unit="LENGTH", get=_ws("cx", _ws_num, "column", "x")[0], set=_WS["cx"][1],
@@ -6696,11 +6814,6 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
-    sea_depth_m: FloatProperty(                            # task 0531: shown in metres (stored: sea_depth)
-        name="Water depth (m)", min=1.0, soft_max=500.0, precision=1, step=10,
-        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
-        description="From the water's surface down to the seabed, in metres. The seabed shows through the cut-away; "
-                    "a cable into the sea (4 Motion > Cables and paths) lies on it")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water (m): 5 to 10 m is a usual North Sea, 30 to 40 m very "
@@ -7145,6 +7258,53 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
 
 REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
+# ---------------------------------------------------------------------------
+# task 0536d: settings shown in the user's units – a shown twin beside each stored setting (blender/units_fields.py;
+# nothing stored changes). Site-scale lengths (stored in metres) follow Distances; the rest their own kind.
+# ---------------------------------------------------------------------------
+from . import units_fields as _uf  # noqa: E402
+
+_uf.twin(FRCable, "sea_layback", "distance", as_="sea_layback_m", name="Layback")
+_uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
+_uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
+_uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
+_uf.twins(FRCable, "distance", None, "a_free", "b_free")
+_uf.twin(FRCable, "back_tension", "force", "kN")
+_uf.twin(FRCableRider, "at", "distance")
+_uf.twin(FRSpool, "wound", "distance", "m")
+_uf.twins(FRVessel, "distance", None, "length", "beam")
+_uf.twins(FRLiftPoint, "distance", None, "length")
+_uf.twins(FRLiftLoad, "distance", None, "clearance", "leg_length", "top_length")
+_uf.twin(FRLiftLoad, "mass_t", "mass", "t")
+_uf.twin(FRCraneGroup, "mass_t", "mass", "t")
+_uf.twin(FRCraneSetup, "hook_block_t", "mass", "t")
+_uf.twins(FRLifting, "distance", None, "path_clearance", "clearance_m", "clear_machine_m", "clear_structure_m",
+          "zone_margin")
+_uf.twin(FRSceneSettings, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
+_uf.twins(FRSceneSettings, "distance", None, "sea_clarity", "water_level", "props_far")
+_uf.twin(FRSceneSettings, "small_part_mm", "size", "mm")
+_uf.twin(FRSceneSettings, "out_bleed_mm", "size", "mm", description="Width of the bleed strip (usually 3 mm, 1/8 in)")
+_uf.twins(FRSceneSettings, "angle", "°", "light_rotation", "sun_elevation")
+_uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
+_uf.twin(FRSea, "from_deg", "angle", "°")
+_uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
+_uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
+_uf.twin(FRPlaceSettings, "by_distance", "distance")
+_uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
+_uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial
+_uf.twin(FRAnimBlock, "speed_mmin", "speed", "m/min")
+_uf.twin(FRAnimBlock, "wx_drop_size", "size", "mm")
+_uf.twin(FRAnimBlock, "vw_speed", "sea_speed", "knots")
+_uf.twin(FRWeather, "drop_size", "size", "mm")
+_uf.twin(FRWeather, "vessel_speed", "sea_speed", "knots")
+_uf.twins(FRCnc, "feed", "mm/min", "rapid_x", "rapid_y", "rapid_z")
+_uf.twins(FRCnc, "size", "mm", "x_travel_from", "x_travel_to", "y_travel_from", "y_travel_to", "z_travel_from",
+          "z_travel_to")
+_uf.twins(FRCnc, "acceleration", "mm/s²", "accel_x", "accel_y", "accel_z")
+_uf.twins(FRToolpath, "turning", "rpm", "rough_rpm", "finish_rpm")
+_uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
+
+
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,

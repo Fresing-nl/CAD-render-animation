@@ -190,13 +190,13 @@ class FRXVWindow(bpy.types.PropertyGroup):
     clicked: StringProperty(description="The part clicked last in the 3D view")
     current: StringProperty(description="The piece the window's row is about: the clicked part or one of its levels")
     x_mm: FloatProperty(name="X", get=_mm_get(0), set=_mm_set(0), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's X, in mm, as "
+                        description="This piece's distance from its CAD place along its sub-assembly's X, as "
                                     "Shown draws it now. Type a number to place it exactly")
     y_mm: FloatProperty(name="Y", get=_mm_get(1), set=_mm_set(1), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's Y, in mm, as "
+                        description="This piece's distance from its CAD place along its sub-assembly's Y, as "
                                     "Shown draws it now. Type a number to place it exactly")
     z_mm: FloatProperty(name="Z", get=_mm_get(2), set=_mm_set(2), precision=1, step=100,
-                        description="This piece's distance from its CAD place along its sub-assembly's Z, in mm, as "
+                        description="This piece's distance from its CAD place along its sub-assembly's Z, as "
                                     "Shown draws it now. Type a number to place it exactly")
     win_from: FloatProperty(name="From", get=_win_get(0), set=_win_set(0), min=0.0, max=100.0, precision=0,
                             subtype="PERCENTAGE",
@@ -215,6 +215,12 @@ def state():
 # ---------------------------------------------------------------------------
 # the model: one map per structure
 # ---------------------------------------------------------------------------
+
+# task 0536d: a piece's distance from its CAD place in the user's Sizes unit
+from . import units_fields as _uf  # noqa: E402
+
+_uf.twins(FRXVWindow, "size", "mm", "x_mm", "y_mm", "z_mm")
+
 
 class Model:
     """uid -> object of the model's parts and sub-assemblies, and their CAD children, for one structure (made again when

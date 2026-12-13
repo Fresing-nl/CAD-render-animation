@@ -15,6 +15,13 @@
   hidden. **Remove** takes the constraints off: the parts are back where they stood.
 * The result (each leg's angle and force, checks C2–C4) is kept as JSON on the load (``rig_result``); it is worked
   out when the load is hung and marked out of date when the mass, the gear or the legs change after that.
+* **Slings round a part** (task 0604e, Lifting W3 P4): a set whose ends go round a part (``round_part``, the Lifting gear
+  window) hangs by ``lifting_wrap``: 0602's wrap solved with the crane's hook as the top (``_solve_wraps``), each sling
+  drawn once with 0603's shapes as a child of its part (``lifting_wrap.draw``) – the hang's empty moves the part and
+  the sling with it, so a lift path or a lead motion moves the hook only and nothing is worked out per frame. The
+  result keeps a row per sling (``wraps``: hitch, choke angle, WLL in the hitch, what it carries) and a C4 row per
+  sling from its rating. Refused in words for now: lift points and slings round a part in one set, slings round a part
+  below a spreader (W4), and on two or more cranes (``WRAPS_MULTI``).
 """
 
 from __future__ import annotations
@@ -29,6 +36,7 @@ from mathutils import Matrix, Vector
 from ..core import lifting as core
 from ..core import lifting_gear as GR
 from ..core import lifting_hang as HG
+from ..core import units_text as ut
 from . import build, lifting, logic
 
 CON = "FR hang"
@@ -41,6 +49,11 @@ TAG = "fr_rigging"                     # on every object the rigging made: the l
 NAMED = ("PADEYE", "PAD EYE", "LIFTING LUG", "LIFT LUG", "LIFTING EYE", "LIFT POINT", "LIFTING POINT",
          "CORNER CASTING TOP", "TOP CORNER CASTING")
 MODES = {"RIGID": "rigid", "EQUALISED": "equalised", "DNV": "dnv"}
+# task 0604e: what Hang on the hook refuses for slings round a part (the words of the gear window's canvas, 0604b)
+WRAPS_AND_POINTS = "Use lift points or slings round a part in one set, not both – for now"
+WRAPS_SPREADER = "Slings round a part from a spreader's hooks come later – hang them from the hook for now"
+WRAPS_MULTI = ("Slings round a part on two or more cranes come later – hang the load on one crane's hook for now "
+               "(or use lift points)")
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -214,6 +227,35 @@ def spreader_of(load):
     return gear(load.spreader) if load.spreader else None
 
 
+def wrap_ends(load) -> list:
+    """Task 0604e: the set's "Round a part" ends (flattened, in the set's order) – [] when the load hangs on lift points
+    (or has no set)."""
+    g = set_of(load)
+    if g is None:
+        return []
+    from ..core import lifting_set as LS
+    return [n for n in LS.flatten(g).nodes if n.get("kind") == LS.ROUND_PART]
+
+
+def has_wraps(load) -> bool:
+    """True when the load's set has slings round a part (Hang on the hook then goes by ``lifting_wrap``)."""
+    return bool(wrap_ends(load))
+
+
+def wrap_refusal(load) -> str:
+    """What keeps a set with slings round a part from hanging on one crane's hook (words), or ''."""
+    g = set_of(load)
+    if g is None or not has_wraps(load):
+        return ""
+    from ..core import lifting_set as LS
+    flat = LS.flatten(g)
+    if any(n.get("kind") == "lift_point" for n in flat.nodes):
+        return WRAPS_AND_POINTS
+    if any(n.get("kind") == "spreader" for n in flat.nodes):
+        return WRAPS_SPREADER
+    return ""
+
+
 def gear_choices(kind: str, scene=None) -> list:
     """(path, name) of the gear of one kind ('sling', 'shackle', 'spreader': beams, frames and – task 0607 – own lifting
     tools), own first. Task 0607: a spreader's list starts with the own gear kept in the project ("project:<name>")."""
@@ -382,7 +424,7 @@ def own_rows(load, h, used, scene=None) -> tuple[list, list]:
     worst = max(angles) if angles else None
     said = [f"{LO.tonnes(mass_t)} hangs from it"]
     if worst is not None:
-        said.append(f"its top slings stand {worst:.0f}° from the plumb")
+        said.append(f"its top slings stand {ut.deg(worst, 0)} from the plumb")
     if shares:
         said.append("its bottom points carry " + ", ".join(f"{b.label} {LO.tonnes(x)}" for b, x in zip(pts, shares)))
     row = {"check": "Own gear", "title": title, "status": status, "use": use,
@@ -584,7 +626,10 @@ def _spreader_rest(load, sp, pts, cog):
 
 
 def solve(scene, crane, load):
-    """Work out the hang for the load as it stands (its parts at rest): (Hang, what was used)."""
+    """Work out the hang for the load as it stands (its parts at rest): (Hang, what was used). Task 0604e: a set with
+    slings round a part goes by ``_solve_wraps``."""
+    if has_wraps(load):
+        return _solve_wraps(scene, crane, load)
     if not load.points:
         raise ValueError("Pick the lift points first (Find lift points, or Add lift point and click on the load).")
     m, _src = lifting.load_mass(scene, load)
@@ -631,6 +676,52 @@ def solve(scene, crane, load):
     return h, used
 
 
+def _solve_wraps(scene, crane, load):
+    """Task 0604e: the hang of a set whose ends go round a part – 0602's wrap (``core/lifting_wrap.solve``) with the
+    crane's hook as the top, the load's mass with its contingency, worked out where the load stands at rest. Returns
+    (Hang, what was used) as ``solve``; ``used["wrap"]`` is the wrap's ``Result`` (its paths in the rest frame)."""
+    from ..core import lifting_wrap as LWC
+    from . import lifting_wrap as LW
+    no = wrap_refusal(load)
+    if no:
+        raise ValueError(no)
+    m, _src = lifting.load_mass(scene, load)
+    mass = m * float(load.contingency)
+    if mass <= 0:
+        raise ValueError("The load has no mass: enter it under Load first.")
+    hook = lifting._hook_block_world(scene, crane)
+    if hook is None:
+        raise ValueError(f"{crane.name} has no hook block.")
+    was = load.rig_state
+    if was != "NONE":
+        _detach(load)
+        lifting._update()
+    try:
+        es, _kg, cog = LW._setup(scene, load)
+        res = LWC.solve(es, mass, cog, np.asarray(hook, float))
+    finally:
+        if was != "NONE":
+            _attach(load)
+            lifting._update()
+    if res.problems or res.hang is None:
+        raise ValueError((res.problems or ["The slings round the part cannot be worked out."])[0])
+    res.hook = np.asarray(hook, float)
+    h = res.hang
+    pts = [np.asarray(lg.bottom, float) for lg in h.legs]
+    used = {"spreader": None, "wrap": res, "mass": mass, "sling": None, "lengths": [float(lg.length) for lg in h.legs],
+            "points": pts, "cog": np.asarray(cog, float),
+            "parts": {e.node: _wrap_part_name(load, e.node) for e in es}}
+    return h, used
+
+
+def _wrap_part_name(load, nid: str) -> str:
+    from . import lifting_wrap as LW
+    p = LW.point_of(load, nid)
+    if p is None or p.obj is None:
+        return ""
+    return str(p.obj.get(build.PROP_NAME) or p.obj.name)
+
+
 def _cog_rest(load) -> np.ndarray:
     c = lifting.cog_world(load)
     if c is None:
@@ -639,10 +730,11 @@ def _cog_rest(load) -> np.ndarray:
 
 
 def rigging_mass(load) -> float:
-    """kg: the slings (legs x mass per m + master link), a shackle per lift point, the spreader and its top legs."""
-    if not load.points:
-        return 0.0
+    """kg: the slings (legs x mass per m + master link), a shackle per lift point, the spreader and its top legs. Task
+    0604e: a set with slings round a part counts its slings (and whatever else hangs in it) without lift points."""
     g = set_of(load)
+    if not load.points and not (g is not None and has_wraps(load)):
+        return 0.0
     if g is not None:                                   # task 0546: every item of the set and its legs
         from ..core import lifting_set as LS
         try:
@@ -670,6 +762,9 @@ def _key(scene, load) -> list:
            load.get(SET_KEY, ""),
            round(float(load.leg_length), 4), round(float(load.top_length), 4), load.leg_mode,
            [(p.obj.name if p.obj else "", [round(x, 5) for x in p.co], round(p.length, 4)) for p in load.points]]
+    if len(load.wraps):                # task 0604e: the spots of the slings round a part
+        key.append([(w.node, w.obj.name if w.obj else "", [round(x, 5) for x in w.co], [round(x, 4) for x in w.axis])
+                    for w in load.wraps])
     stamp = project_stamp(scene)
     if stamp:                          # task 0607: a changed project copy (Use the new one) marks the hang out of date
         key.append([list(x) for x in stamp])
@@ -694,6 +789,8 @@ def _auto_gear(load, h, mass) -> None:
 
 
 def results(scene, h, used, load) -> dict:
+    if used.get("wrap") is not None:                    # task 0604e: slings round a part
+        return _wrap_results(scene, h, used, load)
     sling = sling_of(load)
     shackle = shackle_of(load)
     sp = used.get("spreader")
@@ -715,6 +812,101 @@ def results(scene, h, used, load) -> dict:
                     "parts": [{"title": p.title, "status": p.status, "use": p.use, "message": p.message}
                               for p in r.parts]} for r in rows] + own,
     }
+
+
+def _wrap_status(path, use) -> str:
+    """The worst of a sling's rating checks and its use of the WLL in its hitch (``core.Limits.rigging`` amber)."""
+    from ..core import lifting_wrap as LWC
+    st = [c[0] for c in (path.rating.checks if path.rating else [])]
+    if LWC.RED in st or (use is not None and use > 1.0 + 1e-9):
+        return core.RED
+    if LWC.AMBER in st or (use is not None and use >= core.DEFAULT_LIMITS.rigging):
+        return core.AMBER
+    return core.OK
+
+
+def wrap_words(w: dict) -> str:
+    """'Sling A round PIPE – choke 120°, 1.60 t' – one sling round a part in Rigging's list (``w``: a row of the
+    result's ``wraps``)."""
+    what = f"Sling {w['name']}" + (f" round {w['part']}" if w.get("part") else "")
+    hitch = w["hitch"] + (" twice" if int(w.get("wraps", 1)) >= 2 else "")
+    if w["hitch"] == "choke" and w.get("angle") is not None:
+        hitch += f" {ut.deg(w['angle'], 0)}"
+    return f"{what} – {hitch}, {ut.t(core.tonnes(w['wll']), 2)}" if w.get("wll") else f"{what} – {hitch}, not rated"
+
+
+def _wrap_results(scene, h, used, load) -> dict:
+    """``results`` for slings round a part: the legs as the hang gives them, a row per sling (``wraps``) and a C4 row
+    per sling from its rating (its WLL in the hitch against what it carries; amber / red checks as its parts)."""
+    res = used["wrap"]
+    mass = used["mass"]
+    legs, wraps, parts = [], [], []
+    owner = {}
+    for path in res.paths:
+        n = 2 if path.hitch == "basket" else 1
+        names = [f"{path.name}1", f"{path.name}2"] if n == 2 else [path.name]
+        for nm in names:
+            owner[nm] = path
+    Pi = np.linalg.inv(np.asarray(h.poses[0], float))      # the legs' bottoms as hung -> where the load rests
+    for lg in h.legs:
+        path = owner.get(lg.name)
+        legs.append({"name": lg.name, "force": lg.force, "angle": lg.angle, "taut": lg.taut, "at_hook": lg.at_hook,
+                     "length": lg.length, "planned": lg.force, "sling": path.name if path is not None else lg.name,
+                     "bottom_rest": [float(x) for x in (Pi @ np.r_[np.asarray(lg.bottom, float), 1.0])[:3]]})
+    for path in res.paths:
+        carried = sum(lg.force for lg in h.legs if owner.get(lg.name) is path) / core.G
+        r = path.rating
+        wll = float(r.wll) if r is not None else 0.0
+        use = carried / wll if wll > 0 else None
+        status = _wrap_status(path, use)
+        row = {"end": path.end, "name": path.name, "part": used.get("parts", {}).get(path.end, ""),
+               "kind": path.kind, "hitch": path.hitch, "wraps": int(path.wraps),
+               "angle": (path.choke or {}).get("angle"), "wll": wll, "factor": float(r.factor) if r else 0.0,
+               "straight": float(path.wll), "carried": carried, "use": use, "status": status,
+               "rating": r.words if r else "", "checks": [list(c) for c in (r.checks if r else [])]}
+        row["words"] = wrap_words(row)
+        wraps.append(row)
+        bad = [c for c in (r.checks if r else []) if c[0] != "ok"]
+        msg = bad[0][1] if bad else (r.words if r else "")
+        title = f"sling {path.name}" + (f" round {row['part']}" if row["part"] else "") + f" ({path.hitch})"
+        parts.append({"title": title, "status": status, "use": use, "message": msg})
+    worst = max((p["status"] for p in parts), key=lambda x: core._RANK.get(x, 1), default=core.NOT_CHECKED)
+    use = max((p["use"] for p in parts if p["use"] is not None), default=None)
+    checks = [{"check": "C4", "title": "Slings round a part", "status": worst, "use": use,
+               "message": "; ".join(w["words"] for w in wraps) + ".", "words": core.STATUS_WORDS[worst],
+               "parts": parts}] if parts else []
+    return {
+        "key": _key(scene, load),
+        "legs": legs,
+        "tilt": h.tilts[0], "problems": list(h.problems), "notes": list(res.notes), "mass": mass,
+        "rigging": rigging_mass(load),
+        "checks": checks,
+        "wraps": wraps,
+    }
+
+
+def wrap_rows(scene, load) -> list:
+    """Rigging's list (task 0604e): one line per sling round a part – from the hang when the load is on the hook and its
+    result is not out of date ('Sling A round PIPE – choke 120°, 1.60 t'), else what the set says so far ('Sling A
+    round PIPE – choke' / 'Sling A – pick the spot on the part in the Lifting gear window')."""
+    from . import lifting_wrap as LW
+    ends = wrap_ends(load)
+    if not ends:
+        return []
+    r = result(load)
+    if r is not None and r.get("wraps") and load.rig_state != "NONE" and not stale(scene, load):
+        return [w["words"] for w in r["wraps"]]
+    out = []
+    for n in ends:
+        name = str(n.get("name") or n.get("id", ""))
+        p = LW.point_of(load, n.get("id", ""))
+        if p is None or p.obj is None:
+            out.append(f"Sling {name} – pick the spot on the part in the Lifting gear window")
+            continue
+        part = str(p.obj.get(build.PROP_NAME) or p.obj.name)
+        hitch = n.get("hitch", "choke") + (" twice" if int(n.get("wraps", 1) or 1) >= 2 else "")
+        out.append(f"Sling {name} round {part} – {hitch}")
+    return out
 
 
 def result(load) -> dict | None:
@@ -793,17 +985,21 @@ def _lowest(P: np.ndarray) -> np.ndarray:
 
 def ignored(scene, load) -> set:
     """What a ray down from the load passes through: the load itself, every rigging, every crane, the CoG markers."""
-    names = {o.name for o in lifting.load_parts(load)}
+    tree = logic.cached_tree(scene)                   # task 0661: one part tree, not one per part of the load
+    names = {o.name for o in lifting.load_parts(load, tree)}
+    opened = set()
     for r in load.parts:
-        if r.obj is not None:
+        if r.obj is not None and r.obj.name not in opened:
             names.add(r.obj.name)
-            names.update(o.name for o in logic.descendants(r.obj))
+            below = tree.descendants(r.obj)
+            names.update(o.name for o in below)
+            opened.update(o.name for o in below if o.type != "MESH")
     if load.kind == "BOX" and load.box is not None:
         names.add(load.box.name)
     for c in lifting.plan(scene).cranes:
         if c.root is not None:
             names.add(c.root.name)
-            names.update(o.name for o in logic.descendants(c.root))
+            names.update(o.name for o in tree.descendants(c.root))
     names.update(o.name for o in scene.objects if o.get(TAG) or o.get("fr_cog") or o.name.startswith(HANG))
     return names
 
@@ -888,9 +1084,9 @@ def ground_problem(scene, load) -> str:
     if g is None:
         return ""
     if g["gap"] < -GROUND_TOL:
-        return f"{load.name} is {-g['gap']:.2f} m into {where_words(g)}: hoist the hook up."
+        return f"{load.name} is {ut.m(-g['gap'], 2)} into {where_words(g)}: hoist the hook up."
     if load.rig_state == "DOWN" and g["gap"] > GROUND_TOL:
-        return f"{load.name} is set down {g['gap']:.2f} m above {where_words(g)}: it stands on nothing."
+        return f"{load.name} is set down {ut.m(g['gap'], 2)} above {where_words(g)}: it stands on nothing."
     return ""
 
 
@@ -935,12 +1131,12 @@ def hang(scene, crane, load) -> object:
         spread = float(np.max(np.linalg.norm(pts[:, :2] - pts[:, :2].mean(axis=0), axis=1))) if len(pts) else 0.0
         off = float(np.linalg.norm(hook[:2] - np.asarray(used["cog"], float)[:2]))
         if off > max(OVER, spread):
-            raise ValueError(f"The hook is {off:.1f} m beside {load.name}: move the hook over the load first "
+            raise ValueError(f"The hook is {ut.m(off, 1)} beside {load.name}: move the hook over the load first "
                              "(Hook & capacity > Above the load).")
     g = ground_gap(scene, load, pose=h.poses[0])
     if g is not None and g["gap"] < -GROUND_TOL:
-        raise ValueError(f"{load.name} would hang {-g['gap']:.2f} m into {where_words(g)}: hoist the hook up at "
-                         f"least {-g['gap'] + 0.1:.1f} m first (Above the load leaves room for the slings).")
+        raise ValueError(f"{load.name} would hang {ut.m(-g['gap'], 2)} into {where_words(g)}: hoist the hook up at "
+                         f"least {ut.m(-g['gap'] + 0.1, 1)} first (Above the load leaves room for the slings).")
     _rows, reds = own_rows(load, h, used, scene)          # task 0607: the own item's WLL, points and sling angle
     if reds:
         raise ValueError(reds[0].words)
@@ -967,9 +1163,9 @@ def hang(scene, crane, load) -> object:
     emp.matrix_parent_inverse = hook_ob.matrix_world.inverted()
     emp.matrix_basis = Matrix(h.poses[0].tolist())
     _attach(load)
-    _draw(scene, crane, load, h, used, hook_ob, emp)
-    load.rig_state = "HUNG"
+    load.rig_state = "HUNG"            # (before the drawing: a sling round a part is drawn in its part's rest frame)
     load.hung_on = crane.name
+    _draw(scene, crane, load, h, used, hook_ob, emp)
     load.rig_result = json.dumps(results(scene, h, used, load), default=float)
     lifting._READ.clear()
     lifting._update()
@@ -993,7 +1189,7 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
         lifting.plan(scene).message = msg
         if not a.ok:
             raise ValueError(f"{load.name} cannot be set down on {where_words(g)} – the hook cannot go "
-                             f"{'down' if g['gap'] > 0 else 'up'} {abs(g['gap']):.2f} m: {a.reason}")
+                             f"{'down' if g['gap'] > 0 else 'up'} {ut.m(abs(g['gap']), 2)}: {a.reason}")
         lifting._update()
         g2 = ground_gap(scene, load)
         if g2 is not None and abs(g2["gap"]) > GROUND_TOL:          # a tilted load lands on another point: once more
@@ -1001,9 +1197,9 @@ def set_down(scene, load, crane=None, place: bool = True) -> str:
             a = lifting.hook_to(scene, crane, hook - np.array([0.0, 0.0, g2["gap"]]), load)
             lifting.plan(scene).message = msg
             lifting._update()
-        words = f" – the hook went {'down' if g['gap'] > 0 else 'up'} {abs(g['gap']):.2f} m"
+        words = f" – the hook went {'down' if g['gap'] > 0 else 'up'} {ut.m(abs(g['gap']), 2)}"
     elif g is not None and abs(g["gap"]) > GROUND_TOL:
-        raise ValueError(f"{load.name} is {abs(g['gap']):.2f} m {'above' if g['gap'] > 0 else 'into'} "
+        raise ValueError(f"{load.name} is {ut.m(abs(g['gap']), 2)} {'above' if g['gap'] > 0 else 'into'} "
                          f"{where_words(g)} and its crane is gone: it cannot be set down there.")
     emp = load.hang
     W = emp.matrix_world.copy()
@@ -1152,6 +1348,10 @@ def _new(name, vs, fs, coll, mat, parent, tag, load):
 
 def _draw(scene, crane, load, h, used, hook_ob, emp) -> None:
     lifting._update()
+    if used.get("wrap") is not None:            # task 0604e: each sling round its part, a child of the part
+        from . import lifting_wrap as LW
+        LW.draw(scene, load, used["wrap"])
+        return
     coll = crane.root.users_collection[0] if crane.root.users_collection else scene.collection
     sling = sling_of(load)
     shackle = shackle_of(load)
@@ -1436,12 +1636,16 @@ def check_hang(scene, crane=None, load=None, rel: float = 0.01) -> str:
     if np.linalg.norm((cog - hook)[:2]) > tol:
         raise ValueError(f"the CoG is {np.linalg.norm((cog - hook)[:2]) * 1000:.0f} mm beside the hook")
     r = result(load)
-    pts = [point_world(p) for p in load.points]
+    if r.get("wraps"):                  # task 0604e: the legs' bottoms are the slings' choke / tangent points
+        M = rest_matrix(load)
+        pts = [(M @ np.r_[np.asarray(lg["bottom_rest"], float), 1.0])[:3] for lg in r["legs"]]
+    else:
+        pts = [point_world(p) for p in load.points]
     m = r["mass"]
     hook_legs = [lg for lg in r["legs"] if lg["at_hook"]]
     if not has_sp and len(hook_legs) == 2:
         ref = core.two_leg(m, pts[0], pts[1], hook).details["force"]
-    elif not has_sp and len(hook_legs) in (3, 4):
+    elif not has_sp and len(hook_legs) in (3, 4) and not r.get("wraps"):
         ref = core.multi_leg(m, pts, hook, mode=MODES[load.leg_mode]).details["force"]
         got = [lg["planned"] for lg in hook_legs]
         ref = list(ref)

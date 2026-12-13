@@ -77,6 +77,8 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         _op(layout, "fresing.settings", text="Settings…", icon="PREFERENCES")     # task 0271: Fresing Settings
         from . import ui_units
         ui_units.draw_menu_line(layout)                                          # task 0536b: Units ▸
+        from . import modes as _look
+        _look.draw_menu_line(layout)                                             # task 0549b: Look ▸
         _op(layout, "fresing.keys", text="Keys…", icon="KEYINGSET")              # task 0295: Settings > Keys
         _op(layout, "fresing.first_setup", text="Set up again…", icon="TOOL_SETTINGS")  # task 0276
         _op(layout, "fresing.show_panel", text="Show the Fresing panel", icon="MENU_PANEL")
@@ -92,6 +94,7 @@ class TOPBAR_MT_fresing(bpy.types.Menu):
         _op(layout, "fresing.update_check", text="Check for updates", icon="FILE_REFRESH")
         _op(layout, "fresing.backups_window", text="Restore a backup…", icon="FILE_BACKUP")   # task 0246
         _op(layout, "fresing.xv_window", text="Exploded views…", icon="FULLSCREEN_EXIT")      # task 0480c
+        _op(layout, "fresing.screens_window", text="Screens…", icon="FILE_MOVIE")             # task 0579b2
         _op(layout, "fresing.maker", text="Surroundings maker…", icon="HOME")                 # task 0619
         _op(layout, "fresing.assets_use_new", text="Use the new Fresing looks…", icon="MATERIAL")   # task 0359
         _op(layout, "fresing.usage_window", text="My usage…", icon="TIME")

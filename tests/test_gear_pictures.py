@@ -19,7 +19,7 @@ from fresing_render.core import lifting_pictures as LP
 
 def test_every_built_in_picture_has_its_own_key():
     keys = [LP.key_of(k, n) for k, n in LP.all_nodes()]
-    assert len(keys) == len(set(keys)) == 38
+    assert len(keys) == len(set(keys)) == 48          # task 0604b: + 8 web sling colours + 2 "Round a part" hitches
     from fresing_render.core import lifting_set as LS
     assert {k for k, _ in LP.all_nodes()} == set(LS.KINDS)            # every kind has a picture
 
@@ -60,11 +60,37 @@ def test_round_sling_colours_en_1492_2():
     assert tuple(LP.SLING_NAMES) == tuple(LG.ROUND_COLOURS)              # one table in the app
 
 
-def test_only_the_round_sling_has_a_colour():
+def test_only_the_textile_slings_have_a_colour():
+    """Steel is grey; a round or web sling has its EN 1492 colour; "Round a part" is a green sling round a grey part
+    (task 0604b)."""
     for kind, node in LP.all_nodes():
-        for _, rgb in LP.parts_of(kind, node):
+        parts = LP.parts_of(kind, node)
+        for i, (_, rgb) in enumerate(parts):
             spread = max(rgb) - min(rgb)
-            assert (spread > 0.1) == (kind == "round_sling" and LP.look(kind, node)["colour"] != "grey"), kind
+            if kind == "round_part":
+                coloured = i == 1
+            else:
+                coloured = kind in ("round_sling", "web_sling") and LP.look(kind, node)["colour"] != "grey"
+            assert (spread > 0.1) == coloured, kind
+
+
+def test_web_sling_and_round_part_pictures_are_0603s_slings():
+    """Task 0604b: both pictures are drawn from the app's own sling round a part (0602's wrap, 0603's shapes)."""
+    from fresing_render.core import lifting_shapes as SH
+    assert LP.SHAPES_VERSION >= 3
+    web = LP.parts_of("web_sling", {"wll": 3.0})
+    assert len(web) == 1 and web[0][1] == LP.SLING_RGB["yellow"] and web[0][0].triangles > 200
+    assert "fr_sling" in web[0][0].attrs                  # 0603's textile mesh, with its look's data
+    for hitch in ("choke", "basket"):
+        (pipe, grey), (sling, green) = LP.parts_of("round_part", {"hitch": hitch})
+        assert grey == LP.PART_GREY and green == LP.SLING_RGB["green"]
+        r = np.hypot(sling.verts[:, 1], sling.verts[:, 2])
+        near = sling.verts[:, 0] ** 2 < 0.3 ** 2
+        assert r[near].min() > 0.15 - 0.002                # round the pipe, not through it
+        assert pipe.triangles > 0 and isinstance(sling, SH.Mesh)
+    assert LP.key_of("round_part", {"hitch": "basket", "pads": True}) == "round_part/hitch=basket"
+    assert LP.key_of("round_part", {}) == "round_part/hitch=choke"
+    assert LP.key_of("web_sling", {"wll": 2.0}) == "web_sling/colour=green"
 
 
 def test_inline_numbers_win_over_the_item():

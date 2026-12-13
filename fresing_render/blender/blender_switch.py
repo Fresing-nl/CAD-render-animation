@@ -53,7 +53,7 @@ TIP_BLENDER = ("All of Blender: its menus (Object, Add, Select), tools, workspac
                "Blender (Workspace Full access). Your model and settings are not changed")
 TIP_SETTING = ("Shows the switch Fresing Render | Blender at the right end of the top bar: one click shows all of "
                "Blender, one click brings the Fresing window back. For users who already know Blender. Fresing > Show "
-               "all of Blender always works; change it any time in Fresing Settings > Colours")
+               "all of Blender always works; change it any time in Fresing Settings > Look")
 
 
 # ---------------------------------------------------------------------------

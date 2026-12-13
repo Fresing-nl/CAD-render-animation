@@ -249,7 +249,7 @@ def traffic_nodes(b: _B, x, y, layout=None, pitch: float = W.PITCH) -> dict:
 
 
 def fields(t, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout=None, pitch: float = W.PITCH,
-           vec=None) -> dict:
+           vec=None, wear_map=None) -> dict:
     """The numbers every part of the look reads (sockets): the floor's coordinates, three sizes of noise, the traffic
     and ``wf`` – how worn the floor is at this point (``WORN``: the coating is gone above about 0.7)."""
     b = _B(t)
@@ -272,14 +272,18 @@ def fields(t, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout
     n_long = b.noise(b.vec("ADD", pn, (23.0, 61.0, 0.0)), 0.1, 0.0)    # 10 m: where a tyre track is there
     warp = b.combine(n_mid, n_side)
     warp_fine = b.combine(n_fine, b.sub(1.0, n_fine))
-    tr = traffic_nodes(b, x, y, layout, pitch)
+    if wear_map is None:
+        tr = traffic_nodes(b, x, y, layout, pitch)
+    else:                                                       # task 0621e: a workshop's own doors and rooms
+        tr = map_traffic(b, map_nodes(t, vec) if isinstance(wear_map, str) else wear_map, x, y)
     T = tr["T"]
     Tn = b.add(b.mul(T, b.m("MULTIPLY_ADD", n_big, 1.1, 0.45)), b.step(n_big, 0.62, 0.8, 0.0, 0.5))
     # wf: 0.26 on a floor nobody walks on, about 0.6 in a lane, 0.75 in the door; the noises move it +- 0.1
     wf = b.add(b.mul(Tn, 0.5 * wear), b.m("MULTIPLY_ADD", n_mid, 0.30, b.mul(n_fine, 0.22)))
     return {"b": b, "vec": vec, "pn": pn, "x": x, "y": y, "n_big": n_big, "n_mid": n_mid, "n_fine": n_fine,
             "n_fade": n_fade, "n_long": n_long, "n_side": n_side, "warp": warp, "warp_fine": warp_fine, "T": T, "Tn": Tn, "wf": wf,
-            "lanes": tr["lanes"], "D": tr["D"], "wall": tr["wall"], "across": tr["across"], "side": tr["side"]}
+            "lanes": tr["lanes"], "D": tr["D"], "wall": tr["wall"], "across": tr["across"], "side": tr["side"],
+            **{k: tr[k] for k in ("dust", "along") if k in tr}}
 
 
 # ---------------------------------------------------------------------------
@@ -385,13 +389,13 @@ def _patches(f) -> tuple:
     return inside, edge, bb
 
 
-def _joints(f, chipped: float = 1.0) -> tuple:
+def _joints(f, chipped: float = 1.0, width: float = 0.004) -> tuple:
     """(the slab's saw-cut joints every 6 m – ``chipped``: 1 = edges broken out, 0 = a clean filled joint –,
     hairline cracks) as 0 / 1, and the distance to the nearest joint in metres."""
     b = f["b"]
     half = W.JOINT / 2
     jd = b.m("MINIMUM", b.m("PINGPONG", b.add(f["x"], 1.7), half), b.m("PINGPONG", b.add(f["y"], 3.0), half))
-    joint = b.m("LESS_THAN", jd, b.step(f["n_fine"], 0.55, 0.8, 0.004, 0.004 + 0.013 * chipped))
+    joint = b.m("LESS_THAN", jd, b.step(f["n_fine"], 0.55, 0.8, width, width + 0.013 * chipped))
     # cracks: lines a few metres apart that run mostly straight (turned a little from the joints), change direction
     # by a few degrees every metre or so (two triangle waves of different lengths: four slopes), and send off a
     # branch at a shallow angle now and then; shown where n_fade lets them. Plain maths, no pattern node: a level line
@@ -412,7 +416,7 @@ def _joints(f, chipped: float = 1.0) -> tuple:
 
 
 def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0,
-               layout=None, pitch: float = W.PITCH, vec=None, fast: bool = True):
+               layout=None, pitch: float = W.PITCH, vec=None, fast: bool = True, wear_map=None, dirt: float = 1.0):
     """The nodes of a used workshop floor; returns its shader socket.
 
     ``base``: the coating's colour, or the concrete's (linear r, g, b). ``coating``: True = epoxy / floor paint over
@@ -421,19 +425,26 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
     x). ``seed``: another number = other stains, marks and patches. ``layout``: the hall – a ``core/floor_wear.Hall``
     or a dict of numbers / sockets (``hall_layout(t)`` reads them from the object, its seed too) – or None. ``pitch``: without a
     hall, a lane every so many metres. ``vec``: the floor's coordinates in metres (default: the object's own).
-    ``fast``: the whole look only for the rays that show the floor (see the top of this file)."""
-    f = fields(t, wear, traffic, seed, layout, pitch, vec)
+    ``fast``: the whole look only for the rays that show the floor (see the top of this file).
+    Task 0621e: ``wear_map`` = where a maker workshop's traffic, dust and stains are instead of ``layout`` – the name of
+    its picture (``map_nodes``) or a dict of sockets / numbers (``traffic dust spill across``, as ``map_nodes``);
+    ``dirt`` scales the tyre marks, stains and cracks (a new floor has few: 0.2 … 1). Without them: the halls' nodes."""
+    f = fields(t, wear, traffic, seed, layout, pitch, vec, wear_map)
     b = f["b"]
     n_mid, n_fine, Tn = f["n_mid"], f["n_fine"], f["Tn"]
     patch, patch_edge, patch_rnd = _patches(f)
-    joint, crack, _ = _joints(f, 0.25 if coating else 1.0)
-    marks = _marks(f)
+    joint, crack, _ = _joints(f, 0.25 if coating else 1.0, **({"width": MAP_JOINT} if "along" in f else {}))
+    marks = _marks(f) if "along" not in f else _map_marks(f)
     stain, wet = _stains(f)
+    if dirt != 1.0:                                             # task 0621e: a new floor
+        marks, stain, wet, crack = (b.mul(v, dirt) for v in (marks, stain, wet, crack))
     grit = b.noise(f["pn"], 240.0, 0.0)
     scratch = b.step(b.m("MULTIPLY_ADD", grit, 0.5, b.mul(n_fine, 0.5)), 0.6, 0.7)      # fine scuffing
     dust = 0.0
     if f["wall"] is not None:
         dust = b.mul(b.step(b.m("MULTIPLY_ADD", n_mid, 0.5, f["wall"]), 0.3, 1.2, 1.0, 0.0), b.sub(1.0, f["T"]))
+    elif f.get("dust") is not None:                              # task 0621e: the wear map's dust, broken up
+        dust = b.step(b.m("MULTIPLY_ADD", n_mid, 0.5, f["dust"]), 0.45, 1.0)
     if coating:
         wfp = b.m("MULTIPLY_ADD", patch, -0.4, f["wf"])             # a repainted patch is fresh
         gone = b.step(wfp, WORN, WORN + 0.04)                       # worn through to the concrete
@@ -478,6 +489,15 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
     col = b.mix(b.mul(crack, 0.75), col, (0.07, 0.07, 0.07))
     col = b.mix(b.mul(marks, mark_k), col, RUBBER)
     col = b.mix(stain, col, OIL)
+    if "along" in f:                                            # task 0621e: dirt walked in at a workshop's doors
+        # grime in the lanes and big cloudy patches: at eye height a used workshop floor is never one colour
+        cloud = b.step(b.m("MULTIPLY_ADD", f["n_big"], 0.7, b.mul(n_mid, 0.3)), 0.25, 0.75, 0.0, 0.6)
+        col = b.mix(b.mul(cloud, dirt), col, GRIME)
+        lanes = b.mul(b.step(b.m("MULTIPLY_ADD", n_mid, 0.4, b.mul(f["T"], 0.8)), 0.25, 0.75, 0.0, 0.65), dirt)
+        col = b.mix(lanes, col, GRIME)
+        door = b.mul(b.step(f["T"], 0.78, 1.0), b.step(b.m("MULTIPLY_ADD", n_mid, 0.6, b.mul(f["n_fine"], 0.4)),
+                                                       0.25, 0.7, 0.35, 0.85))
+        col = b.mix(b.mul(door, dirt), col, PATINA)
     rough = b.lerp(b.mul(marks, 0.6), rough, 0.6)
     rough = b.lerp(b.mul(wet, 0.9), rough, 0.05)
     if _is_sock(dust):
@@ -485,6 +505,9 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
         rough = b.lerp(b.mul(dust, 0.8), rough, 0.9)
         if coat is not None:
             coat = b.mul(coat, b.sub(1.0, dust))
+    if "along" in f:                                            # task 0621e: no clear-coat lobe on a workshop's
+        coat = None                                             # floor – 1.4–1.6 x plain with it, the epoxy's gloss
+                                                                # is its own low roughness
     # (a Bump node works its height out three times: it gets the grit only – never the whole look, and since the
     # straight cracks (11 Dec 2026) not the joints' groove either: that pays for the cracks; the joint stays drawn)
     bump = t.node("ShaderNodeBump", Strength=1.0, Distance=1.0, Height=height)
@@ -495,11 +518,11 @@ def used_floor(t, base, coating: bool = True, wear: float = 1.0, traffic: float 
 
 
 def worn_line(t, colour, wear: float = 1.0, traffic: float = 0.0, seed: float = 0.0, layout=None,
-              pitch: float = W.PITCH, vec=None, fast: bool = True):
+              pitch: float = W.PITCH, vec=None, fast: bool = True, wear_map=None):
     """A painted floor line on a used floor: scuffed and dirty where the traffic crosses it, worn away (the floor under
     it shows) where the floor's own coating is nearly gone, small chips everywhere. Same arguments as ``used_floor``
-    – give it the floor's, so both wear at the same spots."""
-    f = fields(t, wear, traffic, seed, layout, pitch, vec)
+    – give it the floor's, so both wear at the same spots (``wear_map`` too, task 0621e)."""
+    f = fields(t, wear, traffic, seed, layout, pitch, vec, wear_map)
     b = f["b"]
     gone = b.m("MAXIMUM", b.step(b.add(f["wf"], 0.06), WORN - 0.02, WORN + 0.04),
                b.step(f["n_fine"], 0.68, 0.76, 0.0, 0.8))
@@ -525,3 +548,88 @@ def make(t, key: str):
         return worn_line(t, colour, layout=layout)
     look = HALL_LOOKS[key]
     return used_floor(t, look["base"], coating=look["coating"], layout=layout)
+
+
+# ---------------------------------------------------------------------------
+# task 0621e: the wear map of a maker workshop (``core/floor_wear.wear_map``) as a picture the floor reads
+# ---------------------------------------------------------------------------
+
+WEAR_IMAGE = "FR_ws floor wear"
+MAP_JOINT = 0.0055                  # half a workshop floor's saw-cut joint (m): a little wider than the halls' 4 mm
+PATINA = (0.085, 0.078, 0.068)      # the dirt trucks and boots bring in at a door (linear)
+GRIME = (0.12, 0.112, 0.10)          # a workshop floor's grime in the lanes and in cloudy patches (linear)
+#: on a workshop floor object: (x0, y0, 0) of the map's corner and (its width, its height, 0) in metres
+ATTR_MAP_A, ATTR_MAP_B = "fr_wm_a", "fr_wm_b"
+
+
+def map_image(name: str = WEAR_IMAGE, size: tuple = (1, 1)):
+    """The wear map's picture, ``size`` pixels (made – empty – when it is not there yet or has another size; the
+    materials that read the old one read the new one): numbers, not colours."""
+    img = bpy.data.images.get(name)
+    if img is not None and img.library is None and (size == (1, 1) or tuple(img.size) == tuple(size)):
+        return img
+    new = bpy.data.images.new(name, size[0], size[1], alpha=True)
+    new.colorspace_settings.name = "Non-Color"
+    new.alpha_mode = "CHANNEL_PACKED"
+    if img is not None and img.library is None:
+        img.user_remap(new)
+        bpy.data.images.remove(img)
+        new.name = name
+    return new
+
+
+def set_map(wm, obs=(), name: str = WEAR_IMAGE):
+    """Write a wear map (``core/floor_wear.WearMap``) into its picture, packed into the project (it renders on any PC),
+    and give each floor object of ``obs`` where it lies (``map_nodes`` reads that). Returns the picture."""
+    import numpy as np
+    h, w = wm.px.shape[:2]
+    img = map_image(name, (w, h))
+    img.pixels.foreach_set(np.ascontiguousarray(wm.px, np.float32).ravel())
+    img.update()
+    img.pack()
+    a, b = (float(wm.x0), float(wm.y0), 0.0), (*map(float, wm.size), 0.0)
+    for ob in obs:
+        if tuple(ob.get(ATTR_MAP_A, ())) != a or tuple(ob.get(ATTR_MAP_B, ())) != b:
+            ob[ATTR_MAP_A], ob[ATTR_MAP_B] = a, b
+    return img
+
+
+def map_nodes(t, vec, name: str = WEAR_IMAGE) -> dict:
+    """The wear map at the floor's point ``vec`` (metres): {"traffic", "dust", "spill", "across"} as sockets (across:
+    0.5 = in the middle of a truck lane; ``core/floor_wear.ACROSS``)."""
+    b = _B(t)
+    a = t.node("ShaderNodeAttribute", _attribute_type="OBJECT", _attribute_name=ATTR_MAP_A).outputs["Vector"]
+    s = t.node("ShaderNodeAttribute", _attribute_type="OBJECT", _attribute_name=ATTR_MAP_B).outputs["Vector"]
+    x, y, _ = b.xyz(b.vec("DIVIDE", b.vec("SUBTRACT", vec, a), s))
+    tex = t.node("ShaderNodeTexImage", _interpolation="Linear", _extension="EXTEND")
+    tex.image = map_image(name)
+    t.link(b.combine(x, y, 0.0), tex.inputs["Vector"])
+    r, g, bl = b.xyz(tex.outputs["Color"])
+    return {"traffic": r, "dust": g, "spill": bl, "across": tex.outputs["Alpha"]}
+
+
+def map_traffic(b: _B, m: dict, x, y) -> dict:
+    """``traffic_nodes``' answer from a wear map (``map_nodes``): the lanes are the workshop's own."""
+    T = m["traffic"]
+    across = b.mul(b.sub(m["across"], 0.5), 2.0 * W.ACROSS)
+    along = b.add(x, y)                       # the lanes run along x or y: either way this grows along them
+    return {"T": T, "lanes": T, "D": b.mx(0.12, b.mul(m["spill"], 0.9)), "wall": None, "dust": m["dust"],
+            "across": across, "side": 0.0, "along": along}
+
+
+def _map_marks(f) -> object:
+    """Tyre marks along a workshop's truck lanes (the wear map's ``across``): the halls' track – two tyre lines a
+    track width apart, drifting a little, there for tens of metres and then not – without the turns."""
+    b = f["b"]
+    half = W.TRACK / 2
+
+    def tyre(d):
+        return b.step(b.m("ABSOLUTE", b.sub(d, half)), 0.06, 0.13, 1.0, 0.0)
+
+    drift = b.m("MULTIPLY_ADD", b.m("SINE", b.m("MULTIPLY_ADD", f["along"], 0.21, b.mul(f["side"], 1.7))), 0.22,
+                b.mul(b.m("SINE", b.m("MULTIPLY_ADD", f["along"], 0.53, 1.3)), 0.10))
+    u = b.m("ABSOLUTE", b.sub(f["across"], drift))
+    lines = b.mul(tyre(u), b.step(f["n_long"], 0.38, 0.52))
+    lines = b.mul(lines, b.step(f["T"], 0.25, 0.55))
+    dark = b.step(f["n_big"], 0.3, 0.7, 0.35, 0.95)
+    return b.mul(b.mul(lines, dark), b.m("MULTIPLY_ADD", f["n_fine"], 0.5, 0.5))
