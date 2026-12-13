@@ -40,7 +40,8 @@ A file with "Auto Run Python Scripts" off plays the doors as well.
 
 <img src="img/maker_workshop_looks.jpg" alt="A corner of the example hall close up: grey-white sandwich panels with a joint every metre, an L-shaped corner flashing, a concrete plinth with its drip, the anthracite roof's edge with its gutter">
 
-Every face of the workshop wears a look that is meant to pass for the real thing: steel sheet with its ribs and joints,
+Every face of the workshop – its cladding, roofing and floors – wears a look that is meant to pass for the real thing:
+metal sheet with its ribs and joints,
 brick in its bond, concrete with its joints and stains, a roof with its laps and gutters, a used floor with its lanes.
 A new hall starts with the usual one: **grey-white sandwich panels (RAL 9002) on a concrete plinth, an anthracite
 trapezoid roof (RAL 7016), a concrete floor and silver roller doors** – a flat roof gets bitumen, and a low shed (eaves
