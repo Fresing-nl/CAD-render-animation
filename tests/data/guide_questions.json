@@ -118,5 +118,7 @@
  ["blender button top right", ["blender-switch"]],
  ["dirty floor in the hall", ["hall-floor"]],
  ["tensioner squeeze the cable", ["grip"]],
- ["choke a sling round a pipe", ["lifting-wrap"]]
+ ["choke a sling round a pipe", ["lifting-wrap"]],
+ ["dark mode", ["look"]],
+ ["light theme", ["look"]]
 ]

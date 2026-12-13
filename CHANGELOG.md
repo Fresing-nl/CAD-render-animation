@@ -5,6 +5,14 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.513 – 13 Dec 2026 – Look: Dark, Fresing Light or Follow Windows (task 0549b)
+
+- **Fresing > Look** has three choices: **Dark** (as before, the standard), **Fresing Light** (light grey panels with
+  black text) and **Follow Windows** (light or dark as Windows' own apps; it looks again every 10 seconds while picked).
+- Your choice is kept for you over a restart and never saved in a project; Ctrl+Z does not change it.
+- Fresing Settings' tab **Colours** is now called **Look**, with the three choices on top and the app colour and
+  highlight colour under them as before.
+
 ## 0.2.512 – 13 Dec 2026 – Lead motions menu: shorter, with ◆ and stop chips (task 0572d)
 
 - The Lead motions menu on the top bar lists only the lead motions that have **Show in the menu** ticked (Edit lead

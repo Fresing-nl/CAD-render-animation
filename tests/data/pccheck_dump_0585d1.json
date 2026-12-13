@@ -4178,6 +4178,22 @@
    "code": "9c6828387ec4ac2f"
   },
   {
+   "id": "look.modes",
+   "title": "Look: Dark, Fresing Light and back",
+   "since": "0.2.513",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Settings > Look: the app switched from Dark to Fresing Light and back – the side panel's ground and text read back from Blender's theme (#C4C4C4 with black text in Fresing Light), the text's contrast at least 4.5 : 1 in both, the app colour still on its buttons, the switch's time; it always ends on the look you use (your choice is never changed)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "look_modes",
+   "code": "e598f4283a771639"
+  },
+  {
    "id": "libraries.start",
    "title": "Asset libraries: Blender's Online Essentials off at the start, a library by address added, read from Blender's cache and removed",
    "since": "0.2.377",
@@ -5729,6 +5745,7 @@
   "lifting_wrap",
   "lifting_zones",
   "line",
+  "look_modes",
   "looks_adjust",
   "looks_cutaway",
   "looks_finishes",
@@ -6157,6 +6174,7 @@
    "online.allow",
    "updates.safe",
    "settings.colours",
+   "look.modes",
    "libraries.start",
    "libraries.keep",
    "libraries.travel_check",
@@ -6594,6 +6612,7 @@
     "online.allow",
     "updates.safe",
     "settings.colours",
+    "look.modes",
     "libraries.start",
     "libraries.keep",
     "libraries.travel_check",
@@ -6828,6 +6847,7 @@
     "tour.units_tab",
     "tour.search",
     "tour.colours",
+    "tour.look",
     "tour.side_look",
     "tour.assets_update",
     "tour.update_window",
@@ -7099,6 +7119,7 @@
    "online.allow",
    "updates.safe",
    "settings.colours",
+   "look.modes",
    "libraries.start",
    "libraries.keep",
    "libraries.travel_check",

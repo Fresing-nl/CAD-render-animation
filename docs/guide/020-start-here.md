@@ -174,10 +174,33 @@ Not yet every number follows: more of the app's texts move to your units in the 
 projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
 compared; the PC check's report says "numbers in metric".
 
-<a id="colours"></a>
-### Colours: the app colour and the highlight colour
+<a id="look"></a>
+### Look: Dark, Fresing Light or Follow Windows; the app colour and the highlight colour
 
-**Fresing > Settings… > Colours.** Two colours, kept for you like every setting:
+**Fresing > Look** or the top of **Fresing > Settings… > Look.** How the whole app looks – kept for you like every
+setting, never in a project:
+
+- **Dark** – dark grey panels with light text, as Blender looks. Every new user starts here.
+- **Fresing Light** – light grey panels with black text: Blender's own light theme with a slightly lighter side panel
+  and blacker text, so the grey hints still read. Make's icons get dark ink and the Fr mark at the top left its
+  colours; the app colour and the highlight colour stay yours.
+- **Follow Windows** – Fresing Light while Windows' own apps are light, Dark while they are dark (Windows **Settings >
+  Personalisation > Colours > Choose your mode**). The app reads it at the start and looks again every 10 seconds
+  while Follow Windows is picked, so a change in Windows shows within about 10 seconds. The menu says what it shows
+  now ("Follow Windows (now: Light)").
+
+<img class="panel" src="img/look_fresing_light.png" alt="Fresing Settings > Look in Fresing Light: light grey panels with black text">
+
+Good to know:
+
+- Ctrl+Z never changes the look back, and opening a project never changes it: the look is yours, not the project's.
+  Renders, videos and web pages do not use it.
+- The guide's pictures are taken in Dark.
+- Like the app colour, the look is written into Blender's theme: the **plain Blender inside the Fresing Render install
+  folder** (not the Fresing Render shortcut) starts with the look you used last.
+
+<a id="colours"></a>
+**The colours: Fresing > Settings… > Look**, under the look – two colours, kept for you like every setting:
 
 - **App colour** – the colour of the picked rows in lists, ticked boxes, the blue buttons (**Import STEP…**, **Render
   image** …), the active tab, Make's icons and the "Continue" buttons on the model. Click one of the four –
@@ -207,7 +230,7 @@ Good to know:
 <a id="joint-arrows"></a>
 ### Joint arrows: how a clicked joint's arrow looks
 
-**Fresing > Settings… > Colours > Joint arrows.** How the arrow of a joint you click in 4 Motion > Joints is drawn
+**Fresing > Settings… > Look > Joint arrows.** How the arrow of a joint you click in 4 Motion > Joints is drawn
 in the view – six settings, kept for you like the colours (never in a project); a company's set-up file may bring
 them. The arrow stays yellow: yellow means "this moves".
 
@@ -264,7 +287,7 @@ the row that is already chosen does nothing (Blender ignores it) – so the chos
 right end: click it and the parts show again (after Esc, for instance) and the view **zooms to them**. A plain click
 never moves the view. The magnifier also works in the Client view.
 
-**Fresing > Settings… > Colours > Show a row's parts** sets the look for each kind of list – kept for you like the
+**Fresing > Settings… > Look > Show a row's parts** sets the look for each kind of list – kept for you like the
 colours (never in a project); a company's set-up file may bring them:
 
 | Look | What you see |
@@ -699,7 +722,7 @@ top of the Fresing tab does the same; leaving it hides everything again.
 
 <img class="wide" src="img/blender_switch.png" alt="The right end of the top bar: the pill Fresing Render | Blender, the Fresing Render half green; below it in all of Blender, the Blender half green after Scene and View Layer">
 
-If you know Blender and switch often, turn on **Fresing Settings > Colours > Show the Blender switch** (or tick **I
+If you know Blender and switch often, turn on **Fresing Settings > Look > Show the Blender switch** (or tick **I
 already know Blender** in the [first-start set-up](#first-start)). A pill **Fresing Render | Blender** then sits at the
 right end of the top bar, in every workspace and in all of Blender. The green half is where you are:
 
@@ -928,7 +951,7 @@ in **Fresing > Settings…**.
    chapter says which ones (Lifting plans: Motion, the Lifting stops). Your ticks stay on this PC. **Back** and **Next** stay at the same
    place on every step, also when you tick a box. Under the ticks, **I already know Blender** turns on the
    [Blender switch](#blender-switch) at the top right (off unless you tick it; Skip set-up leaves it off; change it any
-   time in Fresing Settings > Colours).
+   time in Fresing Settings > Look).
 
    <img class="panel" src="img/first_setup_work.png" alt="Step 2 Your work: nine ticks and the workspace new projects start in">
 
