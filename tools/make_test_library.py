@@ -5,7 +5,7 @@ Then:                  blender -c asset_listing generate <library folder>
 
 Each asset is one self-contained .blend (pictures packed) with a small picture, author, licence, tags, a catalog and
 Fresing's own custom properties (fr_kind, fr_size_m, fr_licence_url, fr_pass_on) that the listing carries along – what
-a company or a supplier puts into its own library (docs/USER-GUIDE.md, "Make a library for Fresing Render"). The
+a company or a supplier puts into its own library (the user guide, docs/guide/, "Make a library for Fresing Render"). The
 pictures are drawn with NumPy, not rendered, so the whole library takes a few seconds and ~0.5 MB.
 """
 import math

@@ -1,4 +1,4 @@
-"""Build the user guide: docs/USER-GUIDE.md -> one self-contained HTML page (pictures inside).
+"""Build the user guide: docs/guide/ (one file per chapter, task 0537b) -> one self-contained HTML page (pictures inside).
 
     ~/venv/bin/python tools/build_guide.py [--out dist/guide/user_guide.html]
 
@@ -31,8 +31,10 @@ import sys
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 from fresing_render.core import guide_search as GS  # noqa: E402
+from fresing_render.core import guide_source as GSRC  # noqa: E402
 
-SOURCE = os.path.join(ROOT, "docs", "USER-GUIDE.md")
+DOCS = os.path.join(ROOT, "docs")
+SOURCE = None                          # task 0537b: None = the files of docs/guide/ joined; a path = one .md file
 SEARCH_WORDS = os.path.join(ROOT, "docs", "SEARCH-WORDS.md")
 SEARCH_JS = os.path.join(ROOT, "tools", "guide_search.js")
 PAGE_JS = os.path.join(ROOT, "tools", "guide_page.js")
@@ -47,9 +49,17 @@ def version() -> str:
     return re.search(r'__version__\s*=\s*"([^"]+)"', init).group(1)
 
 
-def read_source(source: str = SOURCE) -> str:
-    """The guide's text (task 0537a: the one place that reads the source – 0537b splits it into files here)."""
+def read_source(source: str | None = SOURCE) -> str:
+    """The guide's text: the files of docs/guide/ joined in order (task 0537b; core/guide_source.py), or one .md file
+    (tests). The one place that reads the source."""
+    if source is None:
+        return GSRC.text(ROOT)
     return open(source, encoding="utf-8").read()
+
+
+def _base_dir(source: str | None) -> str:
+    """Where the pictures' ``img/…`` names are read from: docs/ for the guide's own files."""
+    return DOCS if source is None else os.path.dirname(source)
 
 
 def _embed_images(body: str, base_dir: str) -> tuple[str, list[str]]:
@@ -147,7 +157,7 @@ def render(md_text: str, base_dir: str, ver: str, date: str) -> tuple[str, list[
     return page, used
 
 
-def build(out_path: str = DEFAULT_OUT, source: str = SOURCE) -> str:
+def build(out_path: str = DEFAULT_OUT, source: str | None = SOURCE) -> str:
     try:
         import markdown  # noqa: F401
     except ImportError:
@@ -155,7 +165,7 @@ def build(out_path: str = DEFAULT_OUT, source: str = SOURCE) -> str:
     text = read_source(source)
     today = datetime.date.today()
     date = f"{today.day} {today:%B %Y}"
-    page, _used = render(text, os.path.dirname(source), version(), date)
+    page, _used = render(text, _base_dir(source), version(), date)
     os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(page)
@@ -321,18 +331,33 @@ def _changelog_dates() -> dict:
             for m in re.finditer(r"^## (\d+\.\d+\.\d+) – (\d+) (\w{3})\w* (\d{4})", text, re.M)}
 
 
-def _line_dates(source: str) -> list:
-    """The commit date of every line of the guide's source (git blame), [] without the git history."""
+def _blame(path: str) -> list:
     import subprocess
     try:
-        raw = subprocess.run(["git", "blame", "--line-porcelain", os.path.relpath(source, ROOT)], cwd=ROOT,
+        raw = subprocess.run(["git", "blame", "--line-porcelain", os.path.relpath(path, ROOT)], cwd=ROOT,
                              capture_output=True, text=True, check=True, timeout=120).stdout
     except (OSError, subprocess.SubprocessError):
         return []
     return [datetime.date.fromtimestamp(int(ln.split()[1])) for ln in raw.split("\n") if ln.startswith("committer-time ")]
 
 
-def report(source: str = SOURCE) -> str:
+def _line_dates(source: str | None) -> list:
+    """The commit date of every line of the guide's source (git blame), [] without the git history. Task 0537b: the
+    guide's files one by one, in the order of the joined text."""
+    if source is not None:
+        return _blame(source)
+    per_file, out = {}, []
+    for path, n in GSRC.line_map(ROOT):
+        if path not in per_file:
+            per_file[path] = _blame(path)
+        dates = per_file[path]
+        if len(dates) < n:
+            return []                       # a file not committed yet: no history to compare
+        out.append(dates[n - 1])
+    return out
+
+
+def report(source: str | None = SOURCE) -> str:
     """Task 0537a, ``--report`` (never fails): the sections older than the last change of a function they explain
     (its ``changed=``, else ``since=``, by the CHANGELOG's date; 2 days of slack – a task edits the guide before its
     merge), and the chapters and sections with no picture in them or their sub-sections."""

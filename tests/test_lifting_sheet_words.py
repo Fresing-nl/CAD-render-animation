@@ -52,7 +52,8 @@ def test_labels_do_not_overlap():
 
 def test_the_guide_says_the_new_sheet_words():
     import os
-    text = open(os.path.join(os.path.dirname(__file__), "..", "docs", "USER-GUIDE.md"), encoding="utf-8").read()
+    from fresing_render.core import guide_source
+    text = guide_source.text(os.path.join(os.path.dirname(__file__), ".."))     # task 0537b
     text = " ".join(text.split())
     assert "chart row the worst moment used" in text and "set for this plan" in text
     assert "counted from 1" in text and "how far the app looked" in text

@@ -5,7 +5,7 @@ Every function the owner can see is ONE entry here. The others read it instead o
 * the side panel sets of task 0062 (``family``, ``panel``, ``fold``: 0062 sorts the panels by them),
 * the lessons (``panel`` / ``fold`` / ``button`` / ``prop`` + ``text``: where a lesson points; ``lesson``: the step
   that teaches it – empty until the lessons task),
-* the user guide (``guide``: the anchor ``<a id="...">`` in docs/USER-GUIDE.md),
+* the user guide (``guide``: the anchor ``<a id="...">`` in the guide's files, docs/guide/),
 * the test tour (``tour``: the stop ids) and the PC check (``pccheck``: Full line ids),
 * the website (``site/media/media.json`` names function ids per picture: ``"functions": ["joints.rotate"]`` →
   "How it's done" links to the guide, written by ``tools/build_site.py``).
@@ -139,7 +139,7 @@ class Function:
     button: str = ""         # the operator a lesson points at ...
     text: str = ""           # ... and its button text when that operator is drawn more than once
     prop: str = ""           # or the setting (property name as the panel draws it)
-    guide: str = ""          # docs/USER-GUIDE.md anchor
+    guide: str = ""          # the guide's anchor (docs/guide/)
     tour: tuple = ()         # test-tour stop ids that show it
     pccheck: tuple = ()      # PC-check (Full) line ids that test it
     lesson: str = ""         # "crane:2" = lesson crane, its step 2 (the lessons task fills these in)
@@ -213,7 +213,7 @@ VERSION = re.compile(r"\d+\.\d+\.\d+\Z")
 
 
 def guide_anchors(text: str) -> list:
-    """The anchors of docs/USER-GUIDE.md (``<a id="..."></a>``), in order (a duplicate shows twice)."""
+    """The anchors of the guide (docs/guide/ joined; ``<a id="..."></a>``), in order (a duplicate shows twice)."""
     text = re.sub(r"<!--.*?-->", "", text, flags=re.S)        # the notes for the chats are not the guide
     return re.findall(r'<a id="([^"]+)"></a>', text)
 
@@ -284,10 +284,10 @@ def problems(functions=None, *, anchors=None, stops=None, lines=None, panels=Non
         if anchors is not None:
             if not f.guide:
                 out.append(f"{f.id}: no guide anchor (guide=; add <a id=\"…\"></a> above its section in "
-                           "docs/USER-GUIDE.md)")
+                           "its file in docs/guide/)")
             elif f.guide not in anchors:
                 out.append(f"{f.id}: the guide has no anchor '{f.guide}' (add <a id=\"{f.guide}\"></a> above its "
-                           "section in docs/USER-GUIDE.md)")
+                           "section in its file in docs/guide/)")
         if stops is not None:
             out += [f"{f.id}: no tour stop '{t}'" for t in f.tour if t not in stops]
         if lines is not None:
@@ -317,7 +317,7 @@ def problems(functions=None, *, anchors=None, stops=None, lines=None, panels=Non
     if anchors is not None:
         anchors = list(anchors)
         for a in sorted({a for a in anchors if anchors.count(a) > 1}):
-            out.append(f"the guide has the anchor '{a}' twice (docs/USER-GUIDE.md): give one another id")
+            out.append(f"the guide has the anchor '{a}' twice (docs/guide/): give one another id")
         named = {f.guide for f in items}
         out += [f"guide section '{a}' is named by no entry: add one in fresing_render/core/functions.py (or add it "
                 "to READING there if it is only reading)" for a in dict.fromkeys(anchors)
@@ -346,7 +346,8 @@ def _strings(node) -> str | None:
 def read_repo(root: str) -> dict:
     """Everything ``problems`` checks against, read from a checkout: the keyword arguments of ``problems``."""
     pkg = os.path.join(root, "fresing_render")
-    out = {"anchors": guide_anchors(_src(os.path.join(root, "docs", "USER-GUIDE.md")))}
+    from .. import guide_source                       # task 0537b: one file per chapter in docs/guide/
+    out = {"anchors": guide_anchors(guide_source.text(root))}
     from .. import tour_files                          # task 0585d3: tour.py + one file per set in tour_sets/
     out["stops"] = [i for i, _s in tour_files.stops(os.path.join(pkg, "blender"))]
     from .. import pccheck_files                      # task 0585d1: checks.py + one file per area in pccheck/lines/

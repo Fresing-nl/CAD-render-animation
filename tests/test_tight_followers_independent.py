@@ -111,7 +111,8 @@ def test_no_text_still_says_51_kg_or_500_N_per_m():
     what it *was* are fine.)"""
     desc = bpy.context.scene.fresing.bl_rna.properties["cables"].fixed_type.properties["sea_weight"].description
     assert "38 kg/m" in desc and "51" not in desc
-    guide = open(os.path.join(ROOT, "docs", "USER-GUIDE.md"), encoding="utf-8").read()
+    from fresing_render.core import guide_source
+    guide = guide_source.text(ROOT)                            # task 0537b: docs/guide/ joined
     assert "about 38 kg/m for a 200 mm power cable" in guide
     bad = []
     pat = re.compile(r"(\b51(\.0)?\s*kg)|(\b500\s*N\s*/\s*m)|(\b490\s*N\s*/\s*m)")
@@ -125,7 +126,7 @@ def test_no_text_still_says_51_kg_or_500_N_per_m():
                     bad.append(f"{os.path.relpath(p, ROOT)}:{k}: {line.strip()}")
     for line in guide.splitlines():
         if pat.search(line):
-            bad.append(f"docs/USER-GUIDE.md: {line.strip()}")
+            bad.append(f"docs/guide/: {line.strip()}")
     assert not bad, "still the old weight:\n" + "\n".join(bad)
 
 

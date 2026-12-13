@@ -1,0 +1,313 @@
+<a id="import"></a>
+## 1 Import – bring in the STEP model
+
+<img class="panel" src="img/panel_1_import.png" alt="1 Import after a model update">
+
+Reads a STEP assembly from Inventor, Fusion or any other CAD program, with its assembly tree, part
+names, colours and material names. Later it updates the model to a new revision without losing
+your work.
+
+**Import**
+
+1. **Detail**: **Draft** (fast, coarse curves), **Normal** (good for most renders) or **Fine** (smooth
+   curves for close-ups; slower, more memory). Round parts get their facets by size: a big carousel,
+   drum or slewing ring stays smooth on its outline (the flat spots are at most 2 mm deep at Draft, 0.5 mm at
+   Normal, 0.2 mm at Fine; a Ø10 m ring used to have 3.7 mm at Normal), while bolts, nuts and washers that
+   the app recognises by name get fewer segments (about 12 / 20 / 32 round), which you cannot see in a render
+   but which makes big models lighter. Other small parts (cutters, lamps, workpieces) stay as detailed as before.
+   **Long cables and hoses** (a round section swept along a curve, recognised by shape) get their segments round
+   by their diameter (a Ø20 mm cable: about 10 / 16 / 25 at Draft / Normal / Fine) and rings along only where they
+   bend: a 30 m cable comes in with about a tenth of the triangles it used to have and looks the same, so a model
+   with many cables imports, turns in the view, renders and exports faster.
+   A project imported earlier keeps its meshes until its next **Update to new revision…**: then the round parts
+   come in with the new facets, and painted faces, joints and looks stay.
+2. **Up axis**: **Z up** for most files. **Y up** when the model comes in lying on its back. You can still
+   change it after the import, per model (below).
+3. Click **Import STEP…** and pick the file, or drag a .step file onto the view.
+4. **Import settings** opens: the file's colours, each **Paint** or **Material**, the welds, Detail and Up axis
+   (the choices above are its starting values), and what to leave out of a big model (part size, bolts,
+   sub-assemblies). Check them and click **Continue** (see [Import settings](#import-settings) and
+   [Import options](#import-options) below).
+5. Wait for the progress bar. Big files are read on all processor cores but one, so the PC stays
+   usable. <kbd>Esc</kbd> with the mouse over the view cancels.
+
+<a id="model-name"></a>
+The box under the button then shows the model: its name, the file it came from and the date, its parts (placed, and
+how many different), its triangles and how long the import took. **A model is named after its file**: `crane_revB.step`
+comes in as **crane_revB** – the name in this box, at the top of **2 Structure** and the name the first save of a new
+project proposes; the name the CAD program gave the assembly stays on the parts below it. The line under the name says
+where it came from and when: "from crane_revB.step · imported 3 Dec", after a model update "from crane_revC.step ·
+updated 4 Dec". The same file imported twice is "crane_revB" and "crane_revB (2)", and the second **lands beside the first** (along X,
+a tenth of its width between) instead of inside it. **Rename…** beside the name gives
+the model a name of your own ("Crane rev B"); the file and the parts keep theirs. A project made before 0.2.373 keeps
+the names it had. An unchanged file imports again in seconds, from a stored
+copy (**More > Clear import cache** throws those copies away if disk space is short).
+
+<a id="import-settings"></a>
+### Import settings – painted, bare and partly painted parts
+
+<img class="panel" src="img/window_import_settings.png" alt="Import settings: the colours of a file, each Paint or Material">
+
+After you pick (or drop) a STEP file, a small window shows how it will come in, **before** the file is read. Nothing
+is imported until you click **Continue**; **Cancel** (or <kbd>Esc</kbd> with the mouse over the window) imports
+nothing. <kbd>Enter</kbd> over the window is **Continue**. **Update to new revision…** and **Import again** open it
+too, filled with that model's own choices.
+
+- **Finish**: **Keep CAD paint** (the default) brings parts and faces that are painted in the CAD file in painted in
+  their colour, and bare parts as their material. **CAD material only** brings every part in as its CAD material and
+  leaves the CAD paint out (parts without a material in the file keep their colour: they have nothing else).
+- **Paint look**: the look the painted colours get, in their CAD colour – **Paint, satin** unless you pick gloss,
+  matte, powder coat or painted cast iron.
+- **Colours in this file**: one row per colour, the most used first, with its colour in words (a close RAL colour by
+  its name; hold the mouse over it for the CAD file's colour code) and **Paint** or **Material**. Click a row to see how many parts
+  and faces have it and why it got its default; **Look of this colour** picks a look for every part and face of that
+  colour – one of the paints (it keeps the CAD colour) or any material of the library, your own materials included.
+  More than 8 colours: the list scrolls. While a big file is still being read the window says **Reading the file…**;
+  **Continue** works already – every colour then gets its default.
+- **Welds**: on, weld beads in the file become welds you can paint and list (3 Looks > Welds); off, they are left out
+  – as welds and as parts. The line under it says how many parts are named as welds; beads without such a name are
+  found by their shape while importing.
+- **Detail** and **Up axis**: as described above; they stay the starting values for the next import.
+
+**How the colours get their default.** Inventor writes no appearance names, only colours: a bare part carries the
+colour its material has in Inventor (S355J2: a light grey, #DFE0DB), a painted part its paint's colour, and a part
+with painted faces keeps its material's colour on the rest. So, for every colour:
+
+| The colour is on … | Default |
+|---|---|
+| single faces, different from the rest of the part | **Paint** – exactly those faces |
+| a whole part, and it is not its material's own colour | **Paint** (a part painted as a whole) |
+| a part in an assembly, set there (a component's appearance) | **Paint** |
+| a part, and it is its material's own colour (bare steel, stainless, aluminium, cast iron, brass, copper) | **Material** |
+| a part named with a paint appearance (Fusion: "Paint - Enamel Glossy …") | **Paint** |
+| a part named with a metal, plastic or rubber appearance (Fusion: "Steel - Satin") | **Material** – the name wins |
+| a plastic or rubber part | **Material** – its own look in its colour |
+| a part without a material in the file (most supplier files) | as before: its name decides first (a cylinder's rod stays chrome), else its colour |
+
+A light-grey paint (RAL 7035) and bare steel are told apart by the exact colour, never by "light grey". A face that is
+a material's own colour on a painted part – a machined bore – comes in bare. Each paint colour has **one group** in
+3 Looks (**Colour #…**), however its parts got it; switch it to another look there as usual. Fastener rules and your
+own rules still come first. For a part with a material the CAD paint goes before the part types – a painted tube of a
+weldment is paint like the rest, not a shaft; a part without a material is sorted by its name first, as before. A
+colour whose parts are all cast iron gets **Cast iron, painted** while the Paint look is left at **Paint, satin**.
+
+**A model imported before this version** keeps its looks: it has no import settings. To give it the CAD file's paint:
+**Update to new revision…** (the same file is fine), choose **Keep CAD paint** in the window (it says **As before**
+first) and click **Continue**. A new revision keeps the model's choices; a colour it did not have gets its default and
+is named in the update report.
+
+<a id="import-options"></a>
+### Import options – leave out small parts, bolts or sub-assemblies; very large models
+
+<img class="panel" src="img/window_import_options.png" alt="Import settings: part size, bolts, nuts and washers, More options with the sub-assemblies to include and the two switches for very large models">
+
+Under the colours, the same window has the options that make a big model lighter. Each starts at "everything as it
+is", so a file comes in as before unless you change one.
+
+- **Part size**: **All parts** (the default), or leave out parts smaller than **5**, **10** or **25 mm**, or **Own**: a
+  number you type. A part's size is its largest side. When the file is in the import cache already (1 Import >
+  Imported models), the line under it says at once how many parts that leaves out ("Leaves out about 1,240 parts of
+  11,228"); otherwise they are counted while the file is read.
+- **Bolts, nuts, washers** (found by their names, as the sorting finds them): **Include** (the default), **Simple** – each
+  becomes a plain light shape: a hex or round head and a shank, a hex nut, a flat washer, about half the triangles or
+  less – or **Leave out**. The line under it says how many the file has.
+- **More options** (click to open):
+  - **Sub-assemblies to include**: **Choose…** shows every sub-assembly of the file with a tick box, all ticked.
+    Untick one to leave it out with everything in it; the line above the list says how many parts that leaves out.
+    The arrows open and close a branch; type in the list's search field to find one by name. **Tick all** /
+    **Untick all** under the list.
+  - **For very large models** – two switches, both off unless you switch them on (or your saved settings have them):
+    - **One object per sub-assembly** and its **Level**: every sub-assembly at that level comes in as ONE object –
+      level 1 is the sub-assemblies right under the model, 2 the ones inside those, and so on; parts above that level
+      stay as they are. The line under it says how many objects that makes ("3 sub-assemblies with 8 parts become 3
+      objects: about 15 objects in all" for the test crane). Its parts keep their looks: every part is still sorted
+      into its group, counted there and shown in its look, and 3 Looks changes them as before. What you give up: **the parts inside
+      cannot move on their own** – no joint, pose, Take apart or move of one part inside it; the whole object can still
+      get a joint, be hidden, placed or copied. A model update matches it as one part; an update with the switch off
+      gives every part back as an object of its own (a joint on the object goes to its sub-assembly). The project file
+      gets bigger: the object holds every copy of every bolt in it.
+    - **Leave out parts hidden inside others**: after the file is read, parts that no view from outside the model
+      reaches are not imported – parts inside a closed housing, the rollers inside a bearing. It is careful: a part
+      counts as hidden only when it is closed in on every side, and a gap of about a centimetre that lets you look in
+      counts as a view (checked with rays from each part outwards in thousands of directions). A room behind a closed
+      door counts as closed, so its contents are left out too. It takes a few seconds more on a big model. The parts
+      are listed in the import report as **hidden inside other parts** and come back with a model update with the
+      switch off.
+  - **Put the model on the floor, centred**: its lowest point on the floor, its middle over the centre of the scene.
+    It is on for the first model of a project and off when the project already has a model – separate files of one
+    machine keep their places from the CAD file to each other. A model update never moves a model.
+- **Use these next time without asking** (bottom left): your choices become your defaults (not the colours – they
+  belong to each file) and the window is skipped from then on: a picked or dropped file comes in with them, and the
+  message says **Imported with your saved import settings – change them in Settings**. **Update to new revision…** and
+  **Import again** then use the model's own settings. To get the window back: **Fresing > Settings > General >
+  Ask for import settings at each import**, or **Forget them and ask again** under it.
+
+**What is left out is not imported at all**: it is not read past the file's structure and not meshed, which is what
+makes the import faster. The **import report** in 1 Import lists it by reason – sub-assemblies you unticked, bolts,
+nuts and washers, parts smaller than the size, parts hidden inside other parts, weld bodies (Welds off) – with the most
+common names. A sub-assembly
+that loses all its parts is not made. The choices are stored with the model: **Update to new revision…** or **Import
+again** open the window with them, and changing them there brings the parts back – they come in as **new** in the
+update report, not as missing (and parts the new choices leave out are listed as left out, not missing).
+
+<a id="drop-a-file"></a>
+**Drop a file on the view.** Dragging a .step / .stp file (or a glTF, OBJ or FBX mesh model) from Explorer onto the
+3D view or the Outliner does exactly what **Import STEP…** does: the side panel opens on **1 Import** (also when
+another section's tab was chosen or the side panel was hidden), a STEP file's **Import settings** come first
+(starting with the **Detail** and **Up axis** chosen there), then the progress bar with <kbd>Esc</kbd> to cancel,
+the model's box and the same message; one <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes the import back. Several files dropped at once: the **first** one is imported and
+the panel says so – drop the others one at a time once it is in.
+
+<a id="up-axis-after-import"></a>
+**Up axis after the import.** Each model's box has **Up axis: Z up / Y up**. Clicking the other one turns the whole
+model at its own origin, exactly as the import's Up axis would have. Everything you made on it keeps working: joints,
+cylinders, mechanisms, slices, poses, saved scenes, labels and cameras riding on its parts. When the project holds
+only this model, its other cameras turn with it, so saved views still look at it. A built animation is taken off
+(the message says **Build again**); built again it gives the same motion, turned. One <kbd>Ctrl</kbd>+<kbd>Z</kbd>
+undoes it. A model update to a new revision keeps the chosen axis. The **Up axis** above **Import STEP…** stays the
+choice for the next import.
+
+<a id="imported-models"></a>
+<img class="panel" src="img/panel_1_imported_models.png" alt="1 Import: the Imported models fold opened">
+
+**Imported models** (a fold under the model boxes; its title row says how many are stored) lists every model in
+the import cache, newest first: its name, parts, detail, size on disk, when it was stored and the file's name. A file
+that was moved or deleted since is greyed with **File moved**; a changed file says **File changed since**. More than
+10 stored: a search field narrows the list. Each row:
+
+- **Import again** adds that model to this project. An unchanged file comes from the stored copy in seconds (nothing
+  is read); a changed file is read again, and the message says so; a moved file comes from the stored copy.
+- The folder button (**Show in folder**) shows the file in Explorer (a moved file: the stored copy's folder).
+- The bin (**Remove from cache**) asks first, then deletes the stored copy and frees its space. Models already in a
+  project are not touched; the next import of that file reads it in full again.
+
+Where the cache lives: in the app's settings folder,
+`%LOCALAPPDATA%\FresingRender\…\portable\extensions\.user\user_default\fresing_render\cache` (one folder per
+stored model). How big it grows: about 40 bytes per triangle
+(measured on the test crane: 5,890 triangles, 244 KB) – a model of a million triangles takes about 40 MB. Nothing
+is thrown away by itself, except copies made by an older version of the app (at the next import) and the older copy
+of a file that was read again. The fold shows the total; remove what you no longer need, or **More > Clear import
+cache** for all.
+
+**The same file twice** (two cranes on one quay): import it again. Each copy is its own machine: hiding
+a part, visibility sets, poses, Show/Hide steps and model updates of one copy never touch the other.
+Sorting rules and materials treat both copies alike. Projects made before 0.2.44 with a file imported
+twice are sorted out when they are opened: the first copy keeps everything that was saved for it.
+
+**Placing a copy:** select the model's top row (its root) and move or turn it in the 3D view (<kbd>G</kbd>,
+<kbd>R</kbd>). The whole model stays where you put it: through Build & play, poses, saved scenes, the start
+scene, **Everything back to CAD position** and model updates. A part moved by hand *inside* a model is different:
+that goes back to its place at the next pose or Build, unless a pose or an animation step holds it.
+
+<a id="update-model"></a>
+**Update to a new revision**
+
+1. Click **Update to new revision…** under the model's name and pick the new STEP file. Only the parts that changed
+   are meshed again: a part whose shape, face colours and Detail are the same keeps its mesh from the last import, so
+   an update with a few changed parts is much quicker than reading the model fresh. (The first update of a project
+   imported with an older version reads every part once.) A part that did not change stays the very same part in the
+   project – only its place is set from the new file –, so an update of a big model with a few changed parts takes
+   seconds, not minutes, and the report says how many parts were kept. Only new and changed parts are made again, and
+   only missing ones are deleted.
+2. Your work stays: materials, painted faces, logos and stickers, hidden parts, joints, cylinders,
+   mechanisms, way covers, slices, poses, saved scenes, animations, labels and the camera's sharp spot. Joints,
+   cylinders and mechanisms that link this model to another one in the project (a crane on a ship's
+   deck) stay too, whichever of the two you update.
+3. A report lists the parts that are **New** (**Select new parts** selects them, so you can give them
+   a material) and **Missing**, the parts that **changed shape** (for example "14 parts changed shape: BOOM TIP
+   SHEAVE, …" – their work is kept; **Select changed parts** selects them so you can look at them), parts whose
+   faces changed so their painted faces are gone (paint them again) and labels whose part is gone (pick their point
+   again). × closes the report.
+4. The model, its parts and their meshes keep their names: a part is called the same after the update as before it,
+   never "….001". Copies of a standard part keep the CAD name in front ("ISO 4762 M24 x 60 - 12.9.001", not
+   "ISO 4762 M24 x 60 - 12.001"), also in a fresh import.
+5. If the update cannot finish (for example a damaged file, or the PC runs out of memory), the status
+   line says **Model update failed** and why, and the project stays exactly as it was: nothing is
+   half-updated.
+
+<a id="mesh-models"></a>
+### Mesh models (glTF, OBJ, FBX)
+
+A model you did not draw yourself – a vessel or a truck downloaded from Sketchfab, a model a client sends as glTF –
+comes in like a STEP model: an explorer tree, groups and looks, joints, poses, animation, clash check, renders
+and the web 3D model.
+
+1. **File > Import mesh model…** (in Full access: File > Import > Mesh model (glTF, OBJ, FBX)…), the button
+   **Import mesh model…** under
+   Import STEP, or drag a .glb, .gltf, .obj or .fbx file onto the view.
+2. In the file browser (the gear at the top right) three settings:
+   - **Units**: glTF is always in metres and FBX says its own units. An OBJ file does not: **Auto** guesses
+     millimetres when the model is 500 units or more across, else metres, and says what it guessed in the
+     status line and under the model's name. Wrong? Import again with the right units.
+   - **Up axis**: most OBJ files are **Y up** (the Auto choice); pick **Z up** when the model comes in lying on
+     its back. glTF and FBX say it themselves.
+   - **Split by loose parts**: a model that comes as one big mesh gets every separate piece as a part of its
+     own, so you can move it and give it a look. **Auto** does this when the file has fewer than 5 meshes. A
+     mesh of more than 999 pieces keeps its smallest pieces together as one part "… small pieces".
+3. The progress bar and <kbd>Esc</kbd> work as for STEP. An FBX file is read by Blender's own FBX importer in
+   the background first (a few seconds more).
+
+**What you get**
+
+- **Parts and names** from the file's node tree; a part the file uses several times (four wheels) is stored
+  once, like a repeated bolt. A mesh with several materials becomes one part per material.
+- **The look "From file"**: every part shows the colour, shine and pictures (textures) its file gave it.
+  The pictures are packed into the project, so it stays one file. The material groups are named after the
+  file's materials; pick another material for a group (More materials…) and it replaces the file's look as usual
+  (pick **From file (the model's own look)** under *Other* to have it back). A part that lands in a group an
+  earlier model already made (a pin among your own machine's pins) takes that group's look; pick **From file** for
+  that group if its parts should keep their file's looks (parts without one show the group's colour).
+- **Faces like a CAD model**: a mesh has no CAD faces, so the app finds them – flat faces, round faces (a
+  facetted shaft, hole or slewing ring of 16 sides or more) and the rest. Clicking a round face for a joint
+  gives its axis through its centre, as with a STEP part; hover, painting faces and stickers work the same.
+- **Credit**: many downloaded models are free only if you name their maker (CC BY). The app reads the credit
+  line the file carries (glTF) or the *license.txt* next to it (Sketchfab) and shows it under the model's name.
+  The text block **Model credits** in the project keeps the full text of every mesh model (Blender's Text
+  Editor shows it). Put that line under any picture or video you share. When the line says "No credit line in
+  the file", check the licence where you downloaded the model.
+
+**Update to new revision…** under a mesh model's name reads a new version of the same file. Parts are matched by
+their names; a part renamed in the new file is found by its shape and place, keeps its work and is named in the
+report ("BOOM is now called MAIN BOOM"). Names the app makes itself – the numbers of split pieces
+("WELDMENT 3") and "Node 7" for a node without a name – change when a piece is added or removed, so those parts are
+matched by their shape and place, never by that number. A group without a name ("Node 5") follows its parts: work
+on it – a Hide or Show step, the eye in 2 Structure, an Assembly sequence – stays on the same parts when another group
+is added or removed, when the new revision moves the group (its parts with names of their own are found by
+name wherever they went), and when only that group is left in the file. When the group moved and one of its parts
+also changed shape, or its parts have no names either, its parts are found by their shape and the move they share;
+a part that changed keeps its work too, and the report says what happened ("Node 4 moved 100 mm; 1 part changed –
+its work is kept"). Names with letters such as å or ö stay as they are, also when another line of an older OBJ file
+is in Windows' own code page. A change to the files next to the model – the OBJ's material
+file (.mtl), a picture or a glTF's .bin – is noticed too: the model is read again, also by a new import. The file's
+own looks stay in the project when no part shows them (a group with another look), so **From file** always brings
+them back.
+
+> **Projects on a shared drive:** when someone else has the project open, a red box "In use by
+> *name* on *computer*" appears here. Save your changes under another name (File > Save As) – the app never
+> saves over their project ([Never over a colleague's project](#save-in-use)).
+> The same happens when you open one project in two Fresing Render windows on your own PC: the second
+> window says "In use by you, in another Fresing Render window on this PC". Work on in the first
+> window, or save the second under another name. When the first window closes (or crashed), the
+> second one takes the project over within two minutes.
+
+<a id="export-mesh"></a>
+### Export mesh (STL, OBJ, glTF)
+
+**File > Export mesh…** saves the model – or what is selected – as a mesh file for another program. Pick the file; on
+the right of the file window choose:
+
+- **Format**: **STL** (triangles only, no colours: 3D printing, CAD and FEA programs), **OBJ** (with the looks'
+  colours as materials, a `.mtl` file beside it) or **glTF (.glb)** (one file with the looks' colours: web viewers,
+  game engines, 3D programs).
+- **What**: the **Selection** (a part, a subassembly, a model or several – everything under it) or the **Whole
+  model**. Below it you read how many shown parts go in. Nothing selected: the whole model is picked for you.
+- **Units**: mm or m. STL starts in mm, OBJ and glTF in m (glTF always counts in metres; other programs expect that).
+- **One file per part** (STL only): a folder named after the file, with one STL per part (`BASE.stl`, `BOLT.stl`,
+  `BOLT 2.stl` …).
+
+Only what the view shows goes in: hidden and left-out parts stay out, fasteners and welds go along as they show,
+hoses, cables and tracks as they are drawn, every part where it stands at the frame shown. Stickers stay out. The
+looks go as plain colours (with their metal and roughness) – never a picture of a look or of the Fresing assets pack.
+On a big model the status bar shows how far it is; **Esc** stops it. In the Client view Export mesh is off.
+
+
