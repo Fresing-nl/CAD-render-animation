@@ -171,6 +171,17 @@ the frames keep their millimetres. **What still looks fake:** the plastics are p
 the frames, no cables or plugs), the desk is a plain light grey block with sharp edges, the wall TVs' back box shows as
 a light strip under the wall from a low view, the stands are simple shapes – the dressed models of 0579h are for that.
 
+**Runs:** 3 GitHub runs. `[full run]` 1 red: the new PC-check line's `since=` was ahead of the branch's version, and
+the tour / PC-check split dumps needed `--write` (both mine), plus two timing pieces outside this change.
+`[full run]` 2: only those two timing pieces red (`test_lifting_path_app::test_drag_is_no_slower_with_the_plan`
+0.458 vs 0.449 s – passes on the web machine; real app `liftdrawing` "76 passes" – 13/13 on the web machine, its drag
+step there 390 ms, under the 0.3 s stand-still rule's limit only on a slow runner): re-run of the failed jobs green.
+Version claim 0.2.520 from the queue; the merge of `main` + version ran as a full run (green, 9.2 min); fast-forward →
+reuse run published 0.2.520 (release, Windows update check, offered to the apps: green).
+Release: https://github.com/Fresing-nl/CAD-render-animation/releases/tag/v0.2.520
+No subagents were used. `tests/test_guide_search.py`: the search-word list's sanity bound raised 80 → 100 (this task
+added the 81st row).
+
 **Open points / follow-up tasks:**
 - A ready-made screen stands still: it does not ride on a moving part or the vessel (an arm with a joint – later).
 - 0579h (pack): see its TASKS.md row – what a dressed model must bring.
