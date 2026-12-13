@@ -1,0 +1,4 @@
+{"parse s": 9.04, "transfer s": 17.33, "labels": 3641, "sequence": "FromSTEP", "peak MB": 1134, "step": "ship25k.step", "variant": "app", "cores": 1}
+{"parse s": 9.52, "transfer s": 17.87, "labels": 3641, "sequence": "FromSTEP", "peak MB": 1134, "step": "ship25k.step", "variant": "lean", "cores": 1}
+{"parse s": 9.38, "transfer s": 17.76, "labels": 3641, "sequence": "NoSuchSequence", "peak MB": 1134, "step": "ship25k.step", "variant": "nofix", "cores": 1}
+{"children": [{"k": 0, "parse s": 13.99, "transfer s": 16.13, "reps": 998, "reps all": 1995, "shapes": 998, "peak MB": 1622}, {"k": 1, "parse s": 14.07, "transfer s": 14.91, "reps": 997, "reps all": 1995, "shapes": 997, "peak MB": 1622}], "wall s": 32.66, "peak MB (sum of children)": 3244, "step": "stress.step", "variant": "split2", "cores": 2}
