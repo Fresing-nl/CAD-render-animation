@@ -4482,6 +4482,22 @@
    "code": "a6ca13b3dde52acf"
   },
   {
+   "id": "scene.screens_shape",
+   "title": "Screens: Shape – a corner of the screen dragged, it stays on its face, Ctrl+Z",
+   "since": "0.2.517",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > 5 Scene & Render > Screens > Shape in the view: the screen on the test mill's control panel has a corner dragged by Shape's own call – inwards with its shape kept, then far out with a free shape (Shift). It must keep its shape, stop at the face's border and never leave the face; one Ctrl+Z puts the drag back and Ctrl+Shift+Z brings it again. The time of one step while the mouse moves is measured",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screens_shape_line",
+   "code": "7588432e7fd075f4"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -5882,6 +5898,7 @@
   "scene_vessel_work",
   "scene_views",
   "screens_line",
+  "screens_shape_line",
   "settings_colours",
   "settings_kept",
   "settings_keys",
@@ -6209,7 +6226,8 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch",
-   "scene.screens"
+   "scene.screens",
+   "scene.screens_shape"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6648,7 +6666,8 @@
     "lifting.own_gear_use",
     "maker.terrain",
     "app.switch",
-    "scene.screens"
+    "scene.screens",
+    "scene.screens_shape"
    ],
    "heavy": [
     "heavy.scene",
@@ -6802,6 +6821,7 @@
     "tour.maker_doors",
     "tour.operator",
     "tour.screen",
+    "tour.screen_shape",
     "tour.gcode",
     "tour.accel",
     "tour.tools",
@@ -7157,7 +7177,8 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch",
-   "scene.screens"
+   "scene.screens",
+   "scene.screens_shape"
   ]
  }
 }

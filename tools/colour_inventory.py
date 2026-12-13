@@ -110,6 +110,9 @@ PLACES = {
         "on the 3D view", "partly", FINE,
         "Lines have a DARK under-line; the label boxes carry their own dark ground (_box bg/fg, l.743-759), so they read on a light view. "
         "Only the thin blue line without under-line on a very light view is weaker."),
+    B + "ops_screen_shape.py": row("Screen Shape handles: outline + squares in the app's highlight colour, the hot square and "
+        "the snap ring white (task 0579c)", "on the 3D view", "no", FINE,
+        "Every line and square is drawn on its own dark edge (black 50-70 %), so it reads on dark and light views."),
     B + "ops_route.py": row("Hose route: white line (1,1,1,0.55), grey dots (0.6), white via dots, orange hot dot (l.92-110)",
         "on the 3D view", "yes", ASKS,
         "Task 0549a P2: palette().under under its lines and texts (none in Dark / Blender Light). Was: White 55 % line and white via dots vanish on a light 3D background; grey 0.6 dots too. Needs a ground-aware pair "

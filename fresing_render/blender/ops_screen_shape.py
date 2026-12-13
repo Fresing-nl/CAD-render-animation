@@ -267,6 +267,9 @@ def _draw_pixel():
             r = 9.0
             ring = [(x + r * math.cos(t * math.pi / 8), y + r * math.sin(t * math.pi / 8)) for t in range(16)]
             b = batch_for_shader(sh, "LINE_LOOP", {"pos": ring})
+            gpu.state.line_width_set(4.0)
+            sh.uniform_float("color", (0.0, 0.0, 0.0, 0.5))
+            b.draw(sh)
             gpu.state.line_width_set(2.0)
             sh.uniform_float("color", (1.0, 1.0, 1.0, 0.9))
             b.draw(sh)

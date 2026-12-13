@@ -5018,6 +5018,40 @@
 "short": "Screens window"
 },
 {
+"id": "scene.screens_shape",
+"title": "Shape a screen: drag its corners, edges or middle on its face",
+"family": "scene",
+"panel": "FRESING_PT_screens",
+"fold": "",
+"button": "fresing.screen_shape",
+"text": "",
+"prop": "",
+"guide": "screens-shape",
+"tour": [
+"screen_shape"
+],
+"pccheck": [
+"scene.screens_shape"
+],
+"lesson": "",
+"since": "0.2.517",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+300,
+"resize and move a movie-texture plane by hand so it stays inside a display face"
+],
+"headline": false,
+"short": "Shape a screen"
+},
+{
 "id": "scene.maker_plan",
 "title": "Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
 "family": "scene",
