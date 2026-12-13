@@ -2881,7 +2881,7 @@ def assets_poly_haven(ctx):
     return f"Poly Haven: {online}; a texture folder became the material {name!r} ({TM.summary(TM.recognise(TM.folder_files(src)))}, 0.5 m)"
 
 
-@line("assets.ambientcg", "ambientCG: reachable or not checked; its zip's maps become a material", "0.2.518",
+@line("assets.ambientcg", "ambientCG: reachable or not checked; its zip's maps become a material", "0.2.517",
       what="Says whether ambientCG answers (\"reachable\", one small request), or why it was not asked: Blender's online "
            "access off, or a company set-up with the online sources off – never a failure for that, and a server that is "
            "down gives its one plain line, not a failure either; nothing is downloaded. Then a made-up zip in ambientCG's "
@@ -2894,10 +2894,10 @@ def assets_ambientcg(ctx):
 
     import bpy
 
-    from ..blender import lib_ambientcg, texture_material
-    from ..core import ambientcg as AC
-    from ..core import libraries as core
-    from ..core import texture_maps as TM
+    from ...blender import lib_ambientcg, texture_material
+    from ...core import ambientcg as AC
+    from ...core import libraries as core
+    from ...core import texture_maps as TM
     online = lib_ambientcg.reachable()
     _check(online == "reachable" or online.startswith(("not checked", "not reachable")), f"reachable() said {online!r}")
     _check(AC.OFFLINE.startswith("ambientCG cannot be reached right now"), "the one line for a down server changed")

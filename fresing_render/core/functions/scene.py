@@ -189,13 +189,13 @@ fn(id="scene.poly_haven", order=3040, task_ws=('sales',), short="Poly Haven", ti
    "off or a company set-up that switches online sources off", family="scene", panel="FRESING_PT_scene",
    button="fresing.polyhaven_resolution", guide="poly-haven", tour=("poly_haven",), pccheck=("assets.poly_haven",),
    since="0.2.433", workspaces=_WORK + ("lifting",))          # task 0509
-fn(id="scene.ambientcg", order=3050, task_ws=('sales',), short="ambientCG", title="ambientCG in the Assets window: its 360° photos (1k · 2k · 4k · 8k) and "
+fn(id="scene.ambientcg", order=3055, task_ws=('sales',), short="ambientCG", title="ambientCG in the Assets window: its 360° photos (1k · 2k · 4k · 8k) and "
    "textures as materials (box-mapped, 1 m per picture) – labelled \"from ambientCG\", CC0, their credit line one click away; "
    "gentle on their one-person server: the list read at most once a day and searched on this PC, one request at a time, "
    "a pause that grows after a failure, a file downloaded only on Use or Keep…; a server that is down is one grey line; "
    "nothing asked with online access off or a company set-up that switches online sources off", family="scene",
    panel="FRESING_PT_scene", button="fresing.ambientcg_resolution", guide="ambientcg", pccheck=("assets.ambientcg",),
-   since="0.2.518", workspaces=_WORK + ("lifting",))          # task 0510
+   since="0.2.517", workspaces=_WORK + ("lifting",))          # task 0510
 fn(id="scene.blendkit", order=3060, short="Blendkit", title="Blendkit in the Assets window: a line under the Source list – Get… "
    "opens Blendkit's own page where you install their add-on and sign in with your own account, Open shows their "
    "panel (search, drag and drop) – and what you download from them shows up in the window as \"Blendkit (on this "
