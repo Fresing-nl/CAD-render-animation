@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import time
 
+from ..core import units_text as ut
 from . import lifting_multi as ML
 from . import lifting_multi_table as T
 
@@ -143,13 +144,13 @@ def draw_shares(layout, scene, lm) -> bool:
         name = r.row()
         name.ui_units_x = 4
         name.label(text=k, icon=ICON.get(st, "BLANK1"))
-        r.progress(factor=min(max(share, 0.0), 1.0), type="BAR", text=f"{t:.1f} t · {share * 100:.0f} %")
+        r.progress(factor=min(max(share, 0.0), 1.0), type="BAR", text=f"{ut.t(t, 1)} · {share * 100:.0f} %")
         u = r.row()
         u.ui_units_x = 4
         u.label(text="use –" if math.isnan(use) else f"use {use * 100:.0f} %")
         g = r.row()
         g.ui_units_x = 3
-        g.label(text=f"{deg:.1f}°")
+        g.label(text=ut.deg(deg, 1))
     if probs:
         col.label(text=probs[0], icon="INFO")
     _done(t0)

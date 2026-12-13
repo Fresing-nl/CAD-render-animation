@@ -686,7 +686,7 @@ def motion_sea_cable(ctx):
 
 @line("motion.sea_cable_current", "A sea cable leans in the ocean type's current", "0.2.479",
       what="The sea cable test model on the ocean type North Sea (current 0.6 m/s): Build hangs the cable in the "
-           "current at every frame – it keeps its length, leans downstream, the cable row says 'Current 0.6 m/s …' – "
+           "current at every frame – it keeps its length, leans downstream, the cable row says 'Current 1.2 kn …' (knots, task 0536f) – "
            "and with the current across the lay it leans further; Custom again hangs it in still water as before "
            "(task 0403)", order=665)
 def motion_sea_cable_current(ctx):
@@ -721,7 +721,7 @@ def motion_sea_cable_current(ctx):
     item, line, got, took = built()
     ctx.metric("build in the North Sea's current", took, "s")
     words = paths_sea.numbers(scene, item).get("current", "")
-    _check(got["cur"].all() and words.startswith("Current 0.6 m/s"), f"the cable row says '{words}'")
+    _check(got["cur"].all() and words.startswith("Current 1.2 kn"), f"the cable row says '{words}'")
     _check(abs(length(line) - length(line0)) < 0.01, f"the cable is {length(line):.3f} m, {length(line0):.3f} m still")
     lean = float(got["lean"].max())
     _check(lean > 0.05, f"the cable leans {lean:.2f} m in the current")

@@ -56,6 +56,14 @@ class Door:
     style: str = "swing"
     swing: float = SWING
     hood: str = "open"
+    material: str = ""          # the opening's leaf choice (task 0621d: the leaves wear it; "" = the kind's standard)
+
+
+def leaf_choice(d: Door) -> str:
+    """The choice a leaf of door ``d`` wears: the opening's own, else the standard of its kind – a roller door's slats,
+    a sectional door's panels, a steel leaf (task 0621d: 0620's look hook knows no opening, so the leaf says it)."""
+    from . import workshop_looks as WL
+    return d.material or WL.default_choice("leaf", opening=d.kind)
 
 
 def door_of(o: W.Opening) -> Door:
@@ -70,7 +78,8 @@ def door_of(o: W.Opening) -> Door:
                 hand if hand in HANDS else "left",
                 style if style in STYLES else "swing",
                 float(swing) if isinstance(swing, (int, float)) and math.isfinite(swing) else SWING,
-                hood if hood in HOODS else "open")
+                hood if hood in HOODS else "open",
+                o.material if isinstance(o.material, str) else "")
 
 
 def opens(o: W.Opening) -> bool:
@@ -277,7 +286,7 @@ def _hinged(spec: dict, d: Door) -> Model:
         empties.append(Empty(f"hinge {k}", (hx, off, 0.0)))
         p = W.Part(key, "openings")
         ex = -sx                                                  # along the leaf, from its hinge to its free edge
-        p.box((ex * lw / 2, 0.0), (1.0, 0.0), lw, lt, 0.01, ht - FRAME - 0.005, "leaf", "")
+        p.box((ex * lw / 2, 0.0), (1.0, 0.0), lw, lt, 0.01, ht - FRAME - 0.005, "leaf", leaf_choice(d))
         hxp = ex * (lw - 0.09)                                    # the handle, near the free edge, both faces
         for sd in (-1.0, 1.0):
             q = sd * (lt / 2 + 0.03)
@@ -295,7 +304,7 @@ def _sliding_gate(spec: dict, d: Door) -> Model:
     lw = wd + 0.30
     y = t / 2 + 0.10
     p = W.Part("gate", "openings")
-    p.box((0.0, 0.0), (1.0, 0.0), lw, 0.07, 0.05, ht - 0.02, "leaf", "")
+    p.box((0.0, 0.0), (1.0, 0.0), lw, 0.07, 0.05, ht - 0.02, "leaf", leaf_choice(d))
     p.beam((-lw / 2, 0.0, 0.02), (lw / 2, 0.0, 0.02), 0.08, 0.06, "hardware")    # the bottom rail on its wheels
     rail = W.Part("rail", "openings")
     rail.beam((-wd / 2 - 0.2 if sx > 0 else -wd * 1.5 - 0.3, y, 0.005),
@@ -325,9 +334,9 @@ def _roller(spec: dict, d: Door) -> Model:
             yy = side * 0.01
             p0, p1 = (-wd / 2, yy), (wd / 2, yy)
             if side < 0:
-                cur.wallrect(p0, p1, a, b, -wd / 2, wd / 2, "leaf", "")
+                cur.wallrect(p0, p1, a, b, -wd / 2, wd / 2, "leaf", leaf_choice(d))
             else:
-                cur.wallrect(p1, p0, a, b, wd / 2, -wd / 2, "leaf", "")
+                cur.wallrect(p1, p0, a, b, wd / 2, -wd / 2, "leaf", leaf_choice(d))
     empties = [Empty("carrier", (0.0, y, 0.0))]
     return Model(empties,
                  [Piece("bar", "Bottom bar", bar, on="carrier"),
@@ -348,7 +357,7 @@ def _sectional(spec: dict, d: Door) -> Model:
     for k in range(n):
         lo = k * ph
         before = len(p.V)
-        p.box((0.0, 0.0), (1.0, 0.0), wd, 0.045, lo + 0.004, lo + ph - 0.004, "leaf", "")
+        p.box((0.0, 0.0), (1.0, 0.0), wd, 0.045, lo + 0.004, lo + ph - 0.004, "leaf", leaf_choice(d))
         s0 += [lo] * (len(p.V) - before)
     return Model([Empty("track", (0.0, y, 0.0))],
                  [Piece("panels", "Panels", p, on="track", travel="panels", attrs={"fr_s0": s0})],

@@ -67,6 +67,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import units_text as ut
+
 TOUCH = 1e-4                    # m: circles that overlap by less than this touch (a straight of length 0)
 PARALLEL = 1e-6                 # rad: axes this close to parallel are parallel (one group)
 SETTLED = 1e-12                 # m: the rounds stop when no touching point moves more than this …
@@ -161,7 +163,7 @@ def _sentence(code: int, i: int, j: int, name=_number) -> str:
         return (f"{name(j)[0].upper()}{name(j)[1:]} and {name(i)} overlap: no straight run fits between them on "
                 f"these sides.")
     if code == _WRAP:
-        return (f"The cable would go more than 350° round {name(i)}: it passes it on the other side "
+        return (f"The cable would go more than {ut.deg(350, 0)} round {name(i)}: it passes it on the other side "
                 f"(flip its side, or take it out).")
     if code == _UNSETTLED:
         return f"The straight run to {name(i)} could not be worked out: the contacts there lie too close together."
@@ -2406,8 +2408,8 @@ def _read_cable(points, radius: float, rounds: list[Round], touch_tol: float | N
     off = np.linalg.norm(vec, axis=1)
     worst = int(np.argmax(off))
     if off[worst] > limit + _drawn_off(wheels):
-        problem = (f"The path that can be read lies {off[worst] * 1000.0:.1f} mm beside the cable as it is drawn, "
-                   f"{along[worst]:.2f} m from its start: a bend there has too few points on it to be read, or it "
+        problem = (f"The path that can be read lies {ut.mm(off[worst], 1)} beside the cable as it is drawn, "
+                   f"{ut.m(along[worst], 2)} from its start: a bend there has too few points on it to be read, or it "
                    f"is no round bend.")
         return Reading(False, problem, contacts, ends[0], ends[1], on0, on1, path, float(off[worst]))
     return Reading(True, "", contacts, ends[0], ends[1], on0, on1, path, float(off[worst]))

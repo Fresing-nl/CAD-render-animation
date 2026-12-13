@@ -39,9 +39,10 @@ TUBES_FILE = "fr_tubes.js"           # task 0142: moving cables, ropes, hoses an
 STOCK_FILE = "fr_stock.js"           # task 0575: the milled block
 PAGE_FILE = "fr_page.js"
 PLAYER_FILE = "fr_player.js"         # task 0134: the player's controls (menu, playback, views, view tools)
+UNITS_FILE = "fr_units.js"           # task 0536i: numbers in the project's "Units for outputs" (twin of units.show)
 MEASURE_FILE = "fr_measure.js"       # task 0135: the measuring maths of the part tools
 TOOLS_FILE = "fr_tools.js"           # task 0135: the part tools (part info, measure, slice – 0218, fade the rest)
-SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, MEASURE_FILE, PAGE_FILE, PLAYER_FILE, TOOLS_FILE)   # in the page's order
+SCRIPTS = (THREE_FILE, MATH_FILE, TUBES_FILE, STOCK_FILE, UNITS_FILE, MEASURE_FILE, PAGE_FILE, PLAYER_FILE, TOOLS_FILE)   # in the page's order
 G = 9.81
 SEA_RADIUS = 20000.0                 # m: the app's sea reaches this far (core/surroundings.SEA_RADIUS)
 SEA_RIM = 400.0                      # m: ... and its edge rises this much (no gap under the horizon)
@@ -817,6 +818,7 @@ _PAGE = """<!doctype html>
 {math}
 {tubes}
 {stock}
+{units}
 {measure}
 {page}
 {player}
@@ -824,6 +826,13 @@ _PAGE = """<!doctype html>
 </body>
 </html>
 """
+
+
+def units_block(choice) -> dict:
+    """Task 0536i: what the page's settings carry of the project's "Units for outputs" (a ``units.Choice``): its stored
+    form (``Choice.as_units`` – every kind's unit and decimals, the decimal sign as it came out, the knot symbol, the
+    fraction). Only the words the viewer reads follow it (fr_units.js); the page's numeric data stays SI."""
+    return choice.as_units()
 
 
 def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, note: str = "",
@@ -847,7 +856,8 @@ def page_html(title: str, glb: bytes, st: dict, pictures: dict | None = None, no
     return _PAGE.format(hold=_HOLD, title=title_h, note=note, settings=text, data="\n".join(data),
                         three=_inline(_read(THREE_FILE)), math=_inline(_read(MATH_FILE)),
                         tubes=_inline(_read(TUBES_FILE)), stock=_inline(_read(STOCK_FILE)), page=_inline(_read(PAGE_FILE)),
-                        player=_inline(_read(PLAYER_FILE)), measure=_inline(_read(MEASURE_FILE)),
+                        player=_inline(_read(PLAYER_FILE)), units=_inline(_read(UNITS_FILE)),
+                        measure=_inline(_read(MEASURE_FILE)),
                         tools=_inline(_read(TOOLS_FILE)))
 
 

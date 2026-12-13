@@ -63,7 +63,7 @@ def _music(path: str) -> str:
 CRANE_CAMERAS = {"view": "Three-quarter view", "explode": "Exploded", "blur": "Soft background", "upright": "Upright"}
 
 
-@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.492", order=10)
+@tour_set(HUB_SET, "Crane", "test_crane_a.step", added="0.2.47", changed="0.2.513", order=10)
 def build_crane(b: Build):
     """The crane lesson's steps first (``lessons/crane.py``: View, Show me and Build it yourself make the same
     project, task 0230), then the tour's own extra shots."""
@@ -1182,7 +1182,7 @@ stop("lead_motions", MOTION, HUB_SET, "Lead motions: a slider each",
      "'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the "
      "Fresing menu): one slider per function. Drag 'Boom up and out' – the boom goes up first, the trolley follows; "
      "▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.", where="Top bar > Lead motions; 6 Animation "
-     "(Lead motion step)", since="0.2.236", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
+     "(Lead motion step)", since="0.2.236", changed="0.2.512", animation=LEAD_ANIM, play=True, check=_check_lead, auto="clip", order=460)
 
 stop("lead_bars", MOTION, HUB_SET, "Lead motions: bars on the slider",
      "'Set up' is a lead motion made of lead motions: it runs 'Boom up', then 'Trolley out', one after another at each "
@@ -2128,7 +2128,7 @@ stop("look", OUT, HUB_SET, "Look: Dark and Fresing Light",
      "with black text, Make's icons get dark ink and the Fr mark its colours. Click Dark: everything is as before. "
      "Follow Windows takes Windows' own light / dark setting and looks again every 10 seconds. The same three are on "
      "top of Fresing Settings > Look.",
-     where="Fresing menu > Look; Fresing menu > Settings… > Look", since="0.2.492",
+     where="Fresing menu > Look; Fresing menu > Settings… > Look", since="0.2.513",
      shot="Tour view", check=_check_look, auto=lambda ctx, scene, st: "", order=1665)
 
 

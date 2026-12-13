@@ -40,6 +40,7 @@ from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
 from ..core import surroundings as S
+from ..core import units_text as ut
 from ..core import vessel_motion as core
 
 COLLECTION = "FR Vessel motion"
@@ -778,8 +779,8 @@ def words(scene) -> str:
     pk = peaks(scene)
     if not pk:
         return ""
-    return (f"Over 2 minutes: roll ±{pk['roll']:.1f}° (every {pk['roll_s']:.0f} s), pitch ±{pk['pitch']:.1f}° "
-            f"(every {pk['pitch_s']:.0f} s), heave ±{pk['heave']:.2f} m (every {pk['heave_s']:.0f} s)")
+    return (f"Over 2 minutes: roll ±{ut.deg(pk['roll'], 1)} (every {pk['roll_s']:.0f} s), pitch ±{ut.deg(pk['pitch'], 1)} "
+            f"(every {pk['pitch_s']:.0f} s), heave ±{ut.m(pk['heave'], 2)} (every {pk['heave_s']:.0f} s)")
 
 
 def to_rest(scene, world_point: Vector) -> Vector:

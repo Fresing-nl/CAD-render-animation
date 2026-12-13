@@ -1,6 +1,6 @@
 # 0572d – Lead motions L4: the drop-down – ◆ composites, stop chips, Show in the menu
 
-**Who:** worker · **Status:** open – can start (0572c merged 0.2.478; 0610 merged 0.2.467) · **Branch:** `task/0572d-lead-dropdown`
+**Who:** worker · **Status:** done 0.2.512 – (0572c merged 0.2.478; 0610 merged 0.2.467) · **Branch:** `task/0572d-lead-dropdown`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0572, picked 7 Dec 21:46, all ★) · **Model:** Sonnet · effort Medium
 **Area:** `blender/ui_lead_motions.py` (`draw_menu` and its helpers only – not `draw_editor` / `draw_bars`),
 `blender/ops_lead_motions.py` (one new operator + `fresing.lead_show_all`), the Client view's allow list (its
@@ -102,12 +102,35 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (Sonnet · Medium), 12 Dec 2026.
 
-**What changed:**
+**What changed:** The Lead motions drop-down (and the Keep open window) now lists only lead motions with **Show in the
+menu** on, and says "N more not shown" (+ Edit lead motions… outside the Client view). **◆** marks a lead motion with
+child rows. Each lead motion's **named stops are chips** under its slider (3 a row, names cut at 14 characters, full
+name as tooltip, the chip of the stop the slider stands at is pressed); a click runs the new operator
+`fresing.lead_play_to_stop` (index + name; plays from where the slider is at the lead motion's own pace; allowed in the
+Client view, with its "why" line; frozen list 114 → 115). **Show every function** skips hidden ones
+(`core.not_in_menu`). The editor got the tick (`box.prop(lm, "in_menu")` under the Description, above the pace row).
+"moved by …" is unchanged. Crane lesson: step 13 "Click the stop chip "Out"" (stop at 60 % on the lesson's own lead
+motion; its recipe puts only the slider on the stop – the chip's real click moves the model, which takes a built
+animation off and would make step 8 "not done" in the lesson's tests). Guide: three bullets + new picture with the
+chips; search words. No saved field added (`in_menu` and `stops` were 0572b's).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (4-core web machine, test crane): `tests/test_lead_dropdown.py` 7 tests (filter + "N more",
+◆, chips + pressed + the operator moves the model, Client view allows it, Show every function skips hidden, a 0610 lift
+master keeps its share bars and lists its event stops as chips with its crane phases hidden, draw reads only);
+`tools/ui_test_lead_dropdown.py` 12/12 (real app: menu with a hidden one, chip click plays under the window timer,
+Client view click, Ctrl+Z); `ui_test_lead_motions.py` 28/28; lessons, frozen lists, guide, functions tests green. Draw
+time with 50 lead motions, 10 shown, 5 with 6 stops: 0.76 ms per draw (the layout is recorded, not Blender's drawing).
 
-**Open points / follow-up tasks:**
+**Runs:** 4 full runs: 0.2.x branch run red (search-words table over its 80 rows, a PC-check line and the lesson's real-app test counting 12 steps, a frozen-list count), 2nd red (dumps of the PC check / tour / functions), then the merge + 0.2.512 run: green after re-running one known flaky timing piece (`test_drag_is_no_slower_with_the_plan`, failed twice at 0.455 s vs 0.448 s, green the third time).
+
+**Open points / follow-up tasks:** `test_drag_is_no_slower_with_the_plan` is borderline on GitHub (see flaky-pieces note); a real-app lessons test shows `built ''` after step 12 on the web machine only. In the lesson, a real click on the chip takes a built animation off, so the lesson
+then points back at step 8 (Build and play) – the lesson cannot tell a click on a chip from any other move. A 1 %
+bar on an empty lead motion and the layout time (0572c's open points) not touched.
 
 **Owner's check:**
+1. Open the project with the crane, Lead motions > Edit lead motions…, pick a lead motion and tick or untick **Show in the menu** under its Description.
+2. Open **Lead motions** on the top bar: unticked ones are gone and a line "N more not shown" appears; a lead motion made of other lead motions has a **◆** before its name.
+3. Add two stops (Stops on its slider > Add stop at Now) and open the menu: a small button per stop under the slider. Click one: the slider plays there and the button stays pressed.
+4. Switch to the Client view and click a chip: it plays there too.

@@ -1193,8 +1193,10 @@ def settings_keys(ctx):
       "0.2.480",
       what="The Fresing menu has Units ▸, the tab Units draws; Imperial written to a units file of its own reads back, "
            "writes 13.5 mm as 0.531 in, a changed kind reads \"(changed)\", Save as… / rename / delete work, a scene of "
-           "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept – your own "
-           "units file and screen are never touched", order=2125)
+           "its own gets inches and the plan sheet keeps millimetres, a project's Units for outputs are kept; a made-up "
+           "company set-up file in a temporary folder (task 0536c): its preset is the standard of a new user (0,531 in "
+           "with its comma), read-only, Copy to mine works, a user's own choice wins, and removed it stays as "
+           "\"(kept)\" – your own units file, set-ups and screen are never touched", order=2125)
 def app_units(ctx):
     from ...blender import units_choice
     return units_choice.check()
@@ -1713,7 +1715,7 @@ def app_search(ctx):
 
 @line("app.lessons", "Lessons: the crane in Build it yourself to the end, Show me's first three steps", "0.2.189",
       what="Fresing > Learn… is there; the crane lesson in Build it yourself does every step with Do it for me and goes "
-           "on by itself once the project shows each done (12 steps: joints, camera, scene, animation, Build, exploded "
+           "on by itself once the project shows each done (13 steps: joints, camera, scene, animation, Build, exploded "
            "view, the queue, a lead motion); Show me points, does steps 2 to 4 itself and waits for Next; a boom joint "
            "that turns the boom down is not accepted and Do it for me flips it (task 0446); nothing of the lesson runs "
            "after Stop", order=2210)
@@ -1725,7 +1727,7 @@ def app_lessons(ctx):
     from ...blender import highlight, lesson, ui_topbar
     _check("fresing.learn_lessons" in ui_topbar.entries(), "Learn… is not in the Fresing menu")
     les = lesson.LESSONS.get("crane")
-    _check(les is not None and len(les.steps) == 12, "the crane lesson is missing or not 12 steps")
+    _check(les is not None and len(les.steps) == 13, "the crane lesson is missing or not 13 steps")
     t0 = time.time()
     scene = ctx.fresh(CRANE_A)
     lesson.start(scene, "crane", "BUILD")
@@ -2401,7 +2403,7 @@ def settings_colours(ctx):
     return f"{len(C.PRESETS)} colours read back{' in the theme' if themed else ''}, a highlight colour of its own, Back"
 
 
-@line("look.modes", "Look: Dark, Fresing Light and back", "0.2.492",
+@line("look.modes", "Look: Dark, Fresing Light and back", "0.2.513",
       what="Settings > Look: the app switched from Dark to Fresing Light and back – the side panel's ground and text "
            "read back from Blender's theme (#C4C4C4 with black text in Fresing Light), the text's contrast at least "
            "4.5 : 1 in both, the app colour still on its buttons, the switch's time; it always ends on the look you "

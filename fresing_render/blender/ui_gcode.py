@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import bpy
 
+from . import units_fields as UF
 from ..core import units
 from ..core.words import plural
 from . import gcode
@@ -151,17 +152,17 @@ class FRESING_PT_cnc(_Panel, bpy.types.Panel):
         if body:
             wrap(body, context, "Rapid speeds (G0), mm per minute:", icon="FF", inset=12)
             col = split_props(body)
-            col.prop(cnc, "rapid_x", text="X rapid")
-            col.prop(cnc, "rapid_y", text="Y rapid")
-            col.prop(cnc, "rapid_z", text="Z rapid")
+            UF.prop(col, cnc, "rapid_x", text="X rapid")
+            UF.prop(col, cnc, "rapid_y", text="Y rapid")
+            UF.prop(col, cnc, "rapid_z", text="Z rapid")
             body.prop(cnc, "use_accel")
             body.prop(cnc, "spindle_runup")
             if cnc.use_accel:
                 wrap(body, context, "Maximum acceleration, mm per second²:", icon="DRIVER_DISTANCE", inset=12)
                 col = split_props(body)
-                col.prop(cnc, "accel_x", text="X accel.")
-                col.prop(cnc, "accel_y", text="Y accel.")
-                col.prop(cnc, "accel_z", text="Z accel.")
+                UF.prop(col, cnc, "accel_x", text="X accel.")
+                UF.prop(col, cnc, "accel_y", text="Y accel.")
+                UF.prop(col, cnc, "accel_z", text="Z accel.")
             draw_travel_fields(body, context, cnc)
             body.operator("fresing.cnc_read_ini", text="Read from LinuxCNC INI…", icon="FILEBROWSER")
             gap(body, size=0.5)
@@ -800,20 +801,20 @@ def draw_travel_fields(layout, context, cnc) -> None:
     row.prop(cnc, "x_travel", text="X")
     sub = row.row(align=True)
     sub.active = cnc.x_travel
-    sub.prop(cnc, "x_travel_from", text="From")
-    sub.prop(cnc, "x_travel_to", text="To")
+    UF.prop(sub, cnc, "x_travel_from", text="From")
+    UF.prop(sub, cnc, "x_travel_to", text="To")
     row = col.row(align=True)
     row.prop(cnc, "y_travel", text="Y")
     sub = row.row(align=True)
     sub.active = cnc.y_travel
-    sub.prop(cnc, "y_travel_from", text="From")
-    sub.prop(cnc, "y_travel_to", text="To")
+    UF.prop(sub, cnc, "y_travel_from", text="From")
+    UF.prop(sub, cnc, "y_travel_to", text="To")
     row = col.row(align=True)
     row.prop(cnc, "z_travel", text="Z")
     sub = row.row(align=True)
     sub.active = cnc.z_travel
-    sub.prop(cnc, "z_travel_from", text="From")
-    sub.prop(cnc, "z_travel_to", text="To")
+    UF.prop(sub, cnc, "z_travel_from", text="From")
+    UF.prop(sub, cnc, "z_travel_to", text="To")
 
 
 def draw_running(context, box, scene) -> None:

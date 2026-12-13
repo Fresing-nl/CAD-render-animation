@@ -45,7 +45,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix
 
-from ..core import spool as S, units
+from ..core import spool as S, units_text as ut
 from ..core.words import plural
 from . import build, cable_looks, flex, idprops, joints
 
@@ -200,13 +200,14 @@ def _unique(scene, base: str) -> str:
     return name
 
 
-def _mm(metres: float) -> str:
-    return units.show(metres, "size", unit="mm", decimals=1 if abs(metres * 1000.0) < 10.0 else 0, word=False,
-                      choice=units.PLAIN)
+def _mmu(metres: float) -> str:
+    """A length in the user's Sizes unit; "12 mm" / "4.5 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(metres, 1 if abs(metres * 1000.0) < 10.0 else 0)
 
 
-def _metres(metres: float) -> str:
-    return f"{metres:.2f}" if abs(metres) < 10.0 else f"{metres:.1f}" if abs(metres) < 1000.0 else f"{metres:.0f}"
+def _mu(metres: float) -> str:
+    """A cable length in the user's Distances unit; "4.25 m" / "125.5 m" / "2880 m" on the Metric standard (task 0536f)."""
+    return ut.m(metres, 2 if abs(metres) < 10.0 else 1 if abs(metres) < 1000.0 else 0)
 
 
 # ---------------------------------------------------------------------------
@@ -235,9 +236,9 @@ def pitch_warning(scene, sp) -> str:
     d = diameter(scene, sp)
     if d <= 0.0 or float(sp.pitch) >= TIGHT_PITCH * d - 1e-6:   # (stored in 32 bits)
         return ""
-    return (f"A groove pitch of {float(sp.pitch) * 1000:.1f} mm is nearly as narrow as the cable ({d * 1000:.1f} mm): "
+    return (f"A groove pitch of {ut.mm(float(sp.pitch), 1)} is nearly as narrow as the cable ({ut.mm(d, 1)}): "
             f"the wraps lean in the crossovers and come a little closer than the cable's diameter. "
-            f"Use at least {TIGHT_PITCH * d * 1000:.1f} mm")
+            f"Use at least {ut.mm(TIGHT_PITCH * d, 1)}")
 
 
 RIDE = "fr_spool_ride"  # on a spool item: 1 = its drum is wound with layers riding over each other (task 0409)
@@ -689,7 +690,7 @@ def _read(scene, sp, item, j, memo: dict, hit=None) -> dict:
             flange = min(flange, float(rho[big][a > a_L].max()))
     if not (np.isfinite(lo) and np.isfinite(hi)):
         if float(sp.barrel) > 0.0 and _flanges_over(scene, turning, coil, inv, memo, float(sp.barrel) + 0.005, a_L):
-            raise SpoolError(f"The cable is too thick for this drum: its diameter ({d * 1000:.0f} mm) leaves no room "
+            raise SpoolError(f"The cable is too thick for this drum: its diameter ({ut.mm(d, 0)}) leaves no room "
                              "between the barrel and the flanges' edge – set a smaller Diameter in 4 Motion > Cables "
                              "and paths")
         raise SpoolError(f"No flanges found on both sides of where the cable leaves '{sp.part.name}': is it the "
@@ -2115,7 +2116,7 @@ def _fleet_over(sp, lo: float, hi: float) -> bool:
 
 
 def fleet_text(sp, lo: float, hi: float) -> str:
-    return f"fleet angle {math.degrees(max(lo, hi)):.1f}° {flange_name(sp, lo >= hi)}"
+    return f"fleet angle {ut.deg(math.degrees(max(lo, hi)), 1)} {flange_name(sp, lo >= hi)}"
 
 
 def status(scene, sp, write: bool = True) -> tuple[str, str]:
@@ -2139,12 +2140,12 @@ def status(scene, sp, write: bool = True) -> tuple[str, str]:
     if too_thick(sp, diameter(scene, sp)):
         problem = "the cable is too thick for this drum: its first layer would lie past the flanges – set a smaller Diameter"
     elif st == "empty":
-        problem = f"runs empty: {_metres(-on)} m more is paid out than it held"
+        problem = f"runs empty: {_mu(-on)} more is paid out than it held"
     elif st == "full":
-        problem = f"overfills: {_metres(on - float(path.total))} m more than it holds ({_metres(path.total)} m)"
+        problem = f"overfills: {_mu(on - float(path.total))} more than it holds ({_mu(path.total)})"
     elif sp.kind == "DRUM" and _fleet_over(sp, lo, hi):
         problem = (f"{fleet_text(sp, lo, hi)} (more than "
-                   f"{math.degrees(sp.fleet_limit):.1f}°): the cable may not spool well – add a level wind, or move "
+                   f"{ut.deg(math.degrees(sp.fleet_limit), 1)}): the cable may not spool well – add a level wind, or move "
                    "the sheave further away")
     k, n = int(np.asarray(layer).reshape(-1)[0]) + 1, int(path.layer_count)
     if write:
@@ -2162,7 +2163,7 @@ def status(scene, sp, write: bool = True) -> tuple[str, str]:
             pass
     if problem:
         return problem[0].upper() + problem[1:], "ERROR"
-    return (f"{_metres(on)} m on it, layer {k} of {n}; holds {_metres(path.total)} m", "CHECKMARK")
+    return (f"{_mu(on)} on it, layer {k} of {n}; holds {_mu(path.total)}", "CHECKMARK")
 
 
 def after_draw(scene, item) -> None:
@@ -2216,14 +2217,14 @@ def bake(scene, anim) -> list[str]:
             _write_window(scene, sp, float(p.min()), float(p.max()))     # what the animation shows (no Python later)
             on = float(sp.wound) - p
             if (on < -1e-6).any():
-                out.append(f"Drum or carousel '{label(sp)}' runs empty in this animation: {_metres(-on.min())} m "
+                out.append(f"Drum or carousel '{label(sp)}' runs empty in this animation: {_mu(-on.min())} "
                            "more is paid out than it holds")
             elif (on > float(path.total) + 1e-6).any():
                 out.append(f"Drum or carousel '{label(sp)}' overfills in this animation")
             lo, hi = fleet(scene, sp)
             if sp.kind == "DRUM" and _fleet_over(sp, lo, hi):
                 out.append(f"Drum '{label(sp)}': {fleet_text(sp, lo, hi)} (more than "
-                           f"{math.degrees(sp.fleet_limit):.1f}°)")
+                           f"{ut.deg(math.degrees(sp.fleet_limit), 1)})")
         except Exception as exc:                    # a Build never fails over a spool
             out.append(f"Drum or carousel '{label(sp)}' could not be checked ({exc or type(exc).__name__})")
     return out
@@ -2368,8 +2369,8 @@ def unregister() -> None:
 
 def summary(scene, sp) -> str:
     """One line for a report: kind, layers, length."""
-    return (f"{label(sp)}: {sp.kind.lower()}, {plural(int(sp.layers), 'layer')}, {_metres(sp.on_spool)} m on it, "
-            f"holds {_metres(sp.capacity)} m")
+    return (f"{label(sp)}: {sp.kind.lower()}, {plural(int(sp.layers), 'layer')}, {_mu(sp.on_spool)} on it, "
+            f"holds {_mu(sp.capacity)}")
 
 
 # ---------------------------------------------------------------------------

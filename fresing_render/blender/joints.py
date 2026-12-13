@@ -1981,6 +1981,8 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
     if me is not None and "fr_axes" in me and "fr_axis_faces" in me:
         faces = me["fr_axis_faces"]
         axes = me["fr_axes"]
+        from ..core import axis_radii
+        own = axis_radii.of_mesh(me)                   # task 0608: the face's own radius, not the line's largest
         for k in range(0, len(faces), 3):
             start, count, idx = faces[k], faces[k + 1], faces[k + 2]
             if start <= polygon_index < start + count:
@@ -1993,7 +1995,8 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
                 # its axis: 0131 row 16b; a mirrored part has a negative scale: task 0117)
                 u = Vector(a[3:6]).orthogonal().normalized()
                 w = Vector(a[3:6]).cross(u).normalized()
-                r = abs(a[6]) * 0.5 * ((mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
+                r = abs(axis_radii.radius_of(axes, own, k // 3, idx)) * 0.5 * (
+                    (mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
                 desc = f"round face Ø{r * 2000:.1f} mm" if r > 0 else "round face"
                 return o, d, desc
     return Vector(hit), Vector(normal).normalized(), "flat face (axis at right angles to it)"

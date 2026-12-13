@@ -53,4 +53,4 @@ fn(id="web.exploded_views", order=2120, short="Web 3D views", title="Web 3D page
    pccheck=("web3d.explode",), since="0.2.420")      # task 0480g (P3)
 fn(id="web.tools", order=2130, task_ws=('houses',), title="Web 3D page: part info, measure, slice (several, by a face or X/Y/Z), fade the rest",
    family="web", panel="FRESING_PT_web3d", prop="measure_faces", guide="web3d-tools", tour=("web3d",),
-   pccheck=("web3d.export",), since="0.2.131", changed="0.2.296")
+   pccheck=("web3d.export", "web3d.units"), since="0.2.131", changed="0.2.296")

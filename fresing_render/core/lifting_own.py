@@ -53,6 +53,7 @@ from typing import NamedTuple
 import numpy as np
 
 from . import lifting_load as LD
+from . import units_text as ut
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Words and limits
@@ -146,11 +147,11 @@ def from_level(alpha: float) -> float:
 
 
 def angle_words(beta: float) -> str:
-    return f"{beta:g}° from the plumb ({from_level(beta):g}° from the level)"
+    return f"{ut.angle(beta)} from the plumb ({ut.angle(from_level(beta))} from the level)"
 
 
 def tonnes(t: float) -> str:
-    return f"{t:.3g} t" if t < 100 else f"{t:.0f} t"
+    return ut.t(t, sig=3) if t < 100 else ut.t(t, 0)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -601,7 +602,8 @@ def _closed(parts: list, h: dict, kept: dict, boxes: tuple):
 
 
 def _mm(x: float) -> str:
-    return f"{1000.0 * x:.0f}"
+    """A size (m) in the user's Sizes unit, with its word ("Ø{_mm(d)}": "Ø25 mm" in Metric)."""
+    return ut.mm(x, 0)
 
 
 def _rows(holes: list) -> None:
@@ -674,7 +676,7 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
     for h in holes:
         pt = parts[h["part"]]
         eye = named(pt.name, EYE_WORDS)
-        size = f"Ø{_mm(2 * h['r'])} mm"
+        size = f"Ø{_mm(2 * h['r'])}"
         if h["pattern"]:
             patterns.setdefault(h["group"], []).append(h)
             found_in.add(h["part"])
@@ -692,10 +694,10 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
             elif shut is not None:
                 doubt = f"'{parts[shut].name}' closes it"
             elif h.get("sleeve"):
-                doubt = f"the bore of a sleeve or bush (Ø{_mm(2 * h['sleeve'])} mm outside)"
+                doubt = f"the bore of a sleeve or bush (Ø{_mm(2 * h['sleeve'])} outside)"
             elif h["plate"] > LONG * 2 * h["r"]:
-                doubt = f"{_mm(h['plate'])} mm long: a bush or a tube's bore rather than a plate's hole"
-        why = (f"a round hole {size} with a level axis in a {_mm(h['plate'])} mm plate"
+                doubt = f"{_mm(h['plate'])} long: a bush or a tube's bore rather than a plate's hole"
+        why = (f"a round hole {size} with a level axis in a {_mm(h['plate'])} plate"
                + (" (a fork: two cheeks)" if h["fork"] else "") + (" and its name" if eye else ""))
         P = Point(tuple(float(x) for x in h["p"]), where, pt.name, why, sure=bool(where), kind="hole",
                   bore=2 * h["r"], plate=h["plate"], axis=tuple(float(x) for x in h["d"]),
@@ -715,7 +717,7 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
         pt = parts[hs[0]["part"]]
         c = np.mean([h["p"] for h in hs], axis=0)
         out.left_out.append(Point(tuple(float(x) for x in c), "", pt.name,
-                                  f"{len(hs)} equal holes Ø{_mm(2 * hs[0]['r'])} mm in a pattern – a bolted joint, "
+                                  f"{len(hs)} equal holes Ø{_mm(2 * hs[0]['r'])} in a pattern – a bolted joint, "
                                   f"not lift points", sure=False, kind="pattern", count=len(hs),
                                   bore=2 * hs[0]["r"], plate=hs[0]["plate"]))
     bows = []
@@ -732,7 +734,7 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
         zp = z - b["d"] * float(z @ b["d"])
         zp /= max(float(np.linalg.norm(zp)), 1e-12)
         low, high = b["o"] - zp * b["inner"], b["o"] + zp * b["inner"]
-        bar = f"Ø{_mm(2 * b['bar'])} mm bar"
+        bar = f"Ø{_mm(2 * b['bar'])} bar"
         if down and band(float(low[2])) == "bottom":
             why = (("a ring" if ring else "a hook: a bowl") + f" of {bar}, open at the top"
                    * (not ring) + (" and its name" if hookname or eye else ""))
@@ -756,7 +758,7 @@ def propose(parts: list, cog=None, up=None) -> Proposal:
         hookname = named(pt.name, HOOK_WORDS)
         out_list = out.bottom if hookname else out.left_out
         out_list.append(Point(tuple(float(x) for x in low), "bottom", pt.name,
-                              f"an open round seat Ø{_mm(2 * s['r'])} mm (a plate hook's bowl)"
+                              f"an open round seat Ø{_mm(2 * s['r'])} (a plate hook's bowl)"
                               + (" and its name" if hookname else " – tick it if loads hang in it"),
                               sure=hookname, kind="hook", plate=s["plate"], axis=tuple(float(x) for x in s["d"])))
         found_in.add(s["part"])
@@ -1226,11 +1228,11 @@ def checks(item: OwnItem) -> list:
     if tt:
         tilt, off = hang(tt, item.cog, item.up)
         if len(tt) == 1 and tilt > TILT_SAYS:
-            out.append(Check(AMBER, f"Empty, it hangs {tilt:.1f}° tilted: its centre of gravity is "
-                                    f"{off * 1000:.0f} mm beside the top point. With the load it may hang level – "
+            out.append(Check(AMBER, f"Empty, it hangs {ut.deg(tilt, 1)} tilted: its centre of gravity is "
+                                    f"{ut.mm(off, 0)} beside the top point. With the load it may hang level – "
                                     f"the plan checks that.", "tilt"))
         if len(tt) > 1 and off > OFF_SAYS:
-            out.append(Check(AMBER, f"Its centre of gravity is {off * 1000:.0f} mm off the middle of its top "
+            out.append(Check(AMBER, f"Its centre of gravity is {ut.mm(off, 0)} off the middle of its top "
                                     f"points: the legs to them will not share equally.", "cog_off"))
     for i in (range(len(pos)) if pos else [None]):
         w, bb = item.position_wll(i), item.position_points(i)
@@ -1248,7 +1250,7 @@ def checks(item: OwnItem) -> list:
             out.append(Check(RED, f"'{q.label}': its own WLL must be above 0.", "bad_wll"))
     low = item.lowest_wll()
     if _positive(item.mass) and _positive(low) and item.mass > 0.5 * low:
-        out.append(Check(AMBER, f"Its own mass {item.mass:.2f} t is more than half its WLL – check the WLL "
+        out.append(Check(AMBER, f"Its own mass {ut.t(item.mass, 2)} is more than half its WLL – check the WLL "
                                 f"includes it or not (the plate says).", "mass_half"))
     if item.mass_plate is not None and not _positive(item.mass_plate):
         out.append(Check(RED, "The plate's mass must be above 0 (leave it empty to use the model's).",
@@ -1262,11 +1264,11 @@ def checks(item: OwnItem) -> list:
                              "bad_mass"))
     elif item.mass_plate:
         if not _positive(item.mass_model):
-            out.append(Check(NOTE, f"Own mass {item.mass_plate:.3g} t as typed from the plate.", "mass_plate"))
+            out.append(Check(NOTE, f"Own mass {tonnes(item.mass_plate)} as typed from the plate.", "mass_plate"))
         else:
             far = abs(item.mass_model - item.mass_plate) > 0.25 * item.mass_plate
-            out.append(Check(NOTE, f"The plate's {item.mass_plate:.3g} t is used; the model gives "
-                                   f"{item.mass_model:.3g} t"
+            out.append(Check(NOTE, f"The plate's {tonnes(item.mass_plate)} is used; the model gives "
+                                   f"{tonnes(item.mass_model)}"
                                    + (" (a hollow section drawn solid counts too heavy)." if far else "."),
                              "mass_plate"))
     else:
@@ -1274,7 +1276,7 @@ def checks(item: OwnItem) -> list:
             out.append(Check(AMBER, f"{len(item.open_parts)} part{'s are' if len(item.open_parts) != 1 else ' is'} "
                                     f"not a closed solid ('{item.open_parts[0]}'): the mass from the model is not "
                                     f"sure – type the mass from the plate.", "open_parts"))
-        out.append(Check(NOTE, f"Own mass {item.mass:.3g} t from the model (steel 7,850 kg/m³ where a part names "
+        out.append(Check(NOTE, f"Own mass {tonnes(item.mass)} from the model (steel 7,850 kg/m³ where a part names "
                                f"no material). A hollow section drawn solid counts too heavy: type the plate's "
                                f"mass when it gives one.", "mass_model"))
     if len(tt) > 1 and item.top_sling_angle_max is None and not any(p.top_sling_angle_max for p in pos):
@@ -1319,10 +1321,10 @@ def use_checks(item: OwnItem, position: int | None = None, top_angles=None, load
         angles = []
     angles = [a for a in angles if math.isfinite(a)]
     if _number(lim) and angles and max(angles) > lim + 0.05:
-        worst = f"{max(angles):.0f}"
-        if worst == f"{lim:g}":                             # 45.4° against 45°: say what tells them apart
-            worst = f"{max(angles):.1f}"
-        out.append(Check(RED, f"The top slings stand {worst}° from the plumb: '{item.name}' allows at "
+        worst = ut.deg(max(angles), 0)
+        if worst == ut.angle(lim):                          # 45.4° against 45°: say what tells them apart
+            worst = ut.deg(max(angles), 1)
+        out.append(Check(RED, f"The top slings stand {worst} from the plumb: '{item.name}' allows at "
                               f"most {angle_words(lim)}{at}. Use longer top slings.", "sling_angle"))
     return out
 
@@ -1335,18 +1337,19 @@ def shackle_fit(bore: float | None, plate: float | None, pin: float, jaw: float 
     at = f" of '{where}'" if where else ""
     if bore and pin >= bore - 1e-9:
         a, b = _mm_apart(pin, bore)
-        out.append(Check(RED, f"The Ø{a} mm shackle pin does not fit the Ø{b} mm hole{at}.", "pin_fit"))
+        out.append(Check(RED, f"The Ø{a} shackle pin does not fit the Ø{b} hole{at}.", "pin_fit"))
     if plate and jaw and jaw <= plate + 1e-9:
         a, b = _mm_apart(jaw, plate)
-        out.append(Check(RED, f"The shackle's {a} mm opening does not go over the {b} mm plate{at}.", "jaw_fit"))
+        out.append(Check(RED, f"The shackle's {a} opening does not go over the {b} plate{at}.", "jaw_fit"))
     return out
 
 
 def _mm_apart(a: float, b: float) -> tuple:
-    """Two lengths (m) as mm texts with as many decimals as tell them apart (64.4 against 64: "64.4", "64.0")."""
+    """Two lengths (m) as size texts with as many decimals as tell them apart (64.4 against 64: "64.4 mm",
+    "64.0 mm"; in the user's Sizes unit)."""
     ta = tb = ""
     for n in (0, 1, 2):
-        ta, tb = f"{1000.0 * a:.{n}f}", f"{1000.0 * b:.{n}f}"
+        ta, tb = ut.mm(a, n), ut.mm(b, n)
         if ta != tb or a == b:
             break
     return ta, tb

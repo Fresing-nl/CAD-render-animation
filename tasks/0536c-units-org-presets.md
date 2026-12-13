@@ -1,6 +1,6 @@
 # 0536c – Units 2b (U2b): company / department unit presets + the organisation's standard
 
-**Who:** worker · **Status:** open – can start (0536b 0.2.480, 0507 merged) · **Branch:** `task/0536c-units-org`
+**Who:** worker · **Status:** done – 0.2.506 (12 Dec 2026) · **Branch:** `task/0536c-units-org`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0536, picked 5 Dec 23:03) · **Model:** Opus · effort Medium
 **Area:** `core/locations.py` (the set-up file's new `units` block: read, write, `compare` / `changes`),
 `core/units_store.py` (presets from a set-up file beside the user's own), `blender/units_choice.py`
@@ -65,13 +65,13 @@ standard is also the default "Units for outputs" of a new project. A user may st
 
 ## Done when
 
-- [ ] set-up files carry unit presets, a standard and a decimal sign; the order of the choice as in step 2
-- [ ] organisation presets listed with a badge, read-only, Copy to mine; a removed set-up keeps the user's units
-- [ ] a new project's output units start on the organisation's standard
-- [ ] Save as / Edit a set-up file take the Units row; round trip tested
-- [ ] tests + real-app test; PC-check line, guide
-- [ ] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"**
-- [ ] TASKS.md: this row done
+- [x] set-up files carry unit presets, a standard and a decimal sign; the order of the choice as in step 2
+- [x] organisation presets listed with a badge, read-only, Copy to mine; a removed set-up keeps the user's units
+- [x] a new project's output units start on the organisation's standard
+- [x] Save as / Edit a set-up file take the Units row; round trip tested
+- [x] tests + real-app test; PC-check line, guide
+- [x] lane runs; one `[full run]` green; version claim; merged; released; report with an **"Owner's check"**
+- [x] TASKS.md: this row done
 
 ## Not in this task
 
@@ -104,12 +104,60 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web (branch `claude/nifty-goodall-sznqny`), 12 Dec 2026.
 
-**What changed:**
+**What changed** (0.2.506; no lane runs – the change touched shared files, so straight to one full run):
+- `core/locations.py`: the set-up file's `units` block (`Setup.units`, `_units`, `_units_data`): presets as
+  `units.Preset` dicts, `standard`, `decimal`. Never refuses the file: a preset with a kind or unit this version does not
+  know, a second preset of one name, a standard that names no preset, a wrong sign and a newer block's own keys are left
+  out and named in `Setup.notes`. `changes` lists presets added / changed / removed, the standard and the sign.
+- `core/units_store.py`: `OrgPreset` / `OrgBlock`, keys `org:<set-up id>:<name>` (the same name in two set-ups shows
+  twice), `standard_of` / `decimal_of` / `starting_key` (**the order: the user's own → department → company → Metric**;
+  sign: user → department → company → PC → point), `set_org` (follow the standard while not chosen; a removed set-up – or
+  a newer one without the preset in use – keeps the units as "<name> (kept)", one line), `copy_to_mine` ("<name> (copy)"),
+  Save on an organisation preset refused ("Copy to mine first"). New `Store.chosen`: a user who chose keeps his choice in
+  the file once a standard exists (also Metric); with no standard, plain Metric still writes no file (as in 0536b).
+  `output_label` keeps a stored preset's own name ("US site" stays "US site" even when it equals Imperial).
+- `blender/units_choice.py`: `organisation()` = the set-ups' sign; `org_sync` / `org_changed` (called from
+  `locations._changed`, one added line in `blender/locations.py`), `org_choice`, `start_outputs` (a new, never-saved
+  project's Units for outputs start on the standard; none = As my units), operator `fresing.units_copy` (Client view:
+  allowed, own file only – added to the frozen list), `org_check` for the PC check. `ui_units.py`: the organisation's
+  presets under "Company (read-only)" with a lock in the menu; on the page with a lock and a copy button, "In use: … ·
+  Company" and Copy to mine in place of Save. `ops_locations.py`: the Units row of Save as / Edit a set-up file
+  (`unit_pick`, `unit_standard`, `unit_decimal`; the set-up's own presets ticked when editing, the standard goes in by
+  itself); Remove says the "(kept)" line.
+- Function list: `help.units_org` (dump rewritten: `tests/test_functions_split.py --write`, one entry added);
+  `setup-units` in READING. Guide: Units (`#units-organisation`) and Set-up files (`#setup-units`); search words merged
+  into the units row (the list is at its 80-row cap); a guide question.
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card):
+- `tests/test_units_org.py` (27, no Blender: order tables for units and sign, refusals, `changes`, round trip, copy,
+  kept, unreadable set-up changes nothing), `tests/test_units_org_blender.py` (8, bpy: install → listed + standard
+  on screen "0,531 in" + inches; own choice wins over a restart; Copy to mine; Remove keeps; new project's outputs;
+  Save-as round trip + Edit defaults; the PC check's case). 334 tests of units / locations / first set-up / Client view
+  pass locally.
+- Real app `ui_test_units.py` 31/31 locally (35 s): + a company set-up file in a temp folder, its preset listed with the
+  badge, picked, Save refused, kept over a restart with the app template, removed → "US site (kept)", cleaned up.
+- GitHub: 3 runs. Full run 1 (b350ecc) red: two frozen lists – the Client view allow-list count
+  (`test_workspaces_independent`) and the PC-check dump (`test_pccheck_split`, app.units' new text); both fixed, full
+  run 2 (3c59ee0) green (83 min, GitHub short of runners). After the claim: merge of `main` (conflicts only in the two
+  frozen counts – 0579b2's three Screens operators + my one: 118 / < 185) and the version: a full run (main brought core
+  files), green in 11.2 min. `main` fast-forwarded after one more merge of queue-only commits.
 
 **Open points / follow-up tasks:**
+- Changing one kind while on an organisation preset is allowed on the user's own screen ("US site (changed)", like
+  "Metric (changed)"); only Save is refused. The lead's order (department before company) kept – no reason found for
+  another.
+- A user who chose before 0536c and went back to plain Metric has no file, so he counts as "not chosen" and gets a new
+  standard. Unavoidable without a file; no real users yet.
+- Not done: the first-start choices of a set-up (0276) do not pick units; modes in set-up files are 0549c.
 
 **Owner's check:**
+1. Fresing > Settings… > Locations > **Save as a set-up file…**: under **Units**, tick one of your own presets (make one
+   first with Fresing > Units > Save as…), set **Standard units** to it and **Decimal sign** to Comma; save.
+2. Fresing > Units > Metric, then **Add a set-up file…** with that file (or a colleague's). Fresing > Units ▸ shows
+   "Company (read-only)" with your preset under a lock.
+3. Pick it: numbers use its units with a comma. Settings > Units shows "In use: <name> · Company" and **Copy to mine**;
+   press it – your own "<name> (copy)" appears and can be saved.
+4. New project (File > New): Settings > Units, "Units for outputs" shows the standard.
+5. Remove the set-up while its preset is in use: your units stay, as "<name> (kept)", and the status line says so.

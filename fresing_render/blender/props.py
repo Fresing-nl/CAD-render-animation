@@ -3553,23 +3553,6 @@ class FRCableRider(bpy.types.PropertyGroup):
     note: StringProperty(default="")
 
 
-def _shown_get(key: str, kind: str):
-    """A "shown" field (task 0531, study 0536 route B): the stored value ``key`` in the shown unit of ``kind``
-    (``core/offshore_units.py``). Stores nothing itself; setting it sets ``key`` (its update runs as before)."""
-    from ..core import offshore_units as U
-    return lambda self: U.shown(kind, getattr(self, key))
-
-
-def _shown_set(key: str, kind: str):
-    from ..core import offshore_units as U
-
-    def setter(self, value):
-        value = U.stored(kind, value)
-        if abs(float(getattr(self, key)) - value) > 1e-9:
-            setattr(self, key, value)
-    return setter
-
-
 class FRCable(bpy.types.PropertyGroup):
     """A cable or wire rope on its path (task 0078). See blender/paths.py."""
     name: StringProperty(name="Name", description="Name of this cable. Double-click to rename it",
@@ -3788,29 +3771,7 @@ class FRCable(bpy.types.PropertyGroup):
                                                               "steps in 6 Animation. The touch-down moves further "
                                                               "back or nearer when it differs from the lay speed")])
     sea_was: StringProperty(default="")                    # b_kind before the sea end (put back when it is removed)
-    # task 0531: the sea end's numbers in metres where the user reads and types them (stored values unchanged)
-    sea_layback_m: FloatProperty(
-        name="Layback (m)", min=0.5, soft_max=500.0, precision=1, step=10,
-        get=_shown_get("sea_layback", "layback"), set=_shown_set("sea_layback", "layback"),
-        description="How far behind the last contact the cable touches the seabed, measured flat, in metres. 26 to "
-                    "39 m is usual in 20 to 50 m of water")
-    sea_depth_m: FloatProperty(
-        name="Water depth (m)", min=0.0, soft_max=500.0, precision=1, step=10,
-        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
-        description="From the water's surface down to the seabed this cable lies on, in metres. 0 = the sea's own "
-                    "water depth (5 Scene & Render > Background & surroundings); any other number is this cable's own "
-                    "seabed, and the sea's rows say so")
-    sea_laid_m: FloatProperty(
-        name="On the seabed (m)", min=0.0, soft_max=2000.0, precision=1, step=10,
-        get=_shown_get("sea_laid", "length"), set=_shown_set("sea_laid", "length"),
-        description="How much cable already lies on the seabed behind the touch-down, in the pose where you set the "
-                    "touch-down, in metres. Its end lies still on the seabed while more is paid out")
-    mbr_m: FloatProperty(
-        name="Smallest bend (m)", min=0.0, soft_max=10.0, precision=2, step=1,
-        get=_shown_get("mbr", "bend"), set=_shown_set("mbr", "bend"),
-        description="The cable's minimum bend radius (MBR) from its data sheet, in the unit shown beside it, measured "
-                    "to the middle of the cable. The panel warns when the chute, a sheave or the touch-down bends it "
-                    "tighter. 0 = 10 times the cable's diameter (a usual figure; type the data sheet's)")
+    # task 0531 / 0536d: sea_layback_m, sea_depth_m, sea_laid_m, mbr_m – shown in the user's units (units_fields)
     sea_mark: FloatProperty(default=0.0)                   # metres along the cable (from its start, nothing paid out)
     #                                                        of the cable's end lying on the seabed
     sea_start: FloatVectorProperty(size=3, default=(0.0, 0.0, 0.0))   # that end, in the seabed's coordinates (m)
@@ -5446,6 +5407,13 @@ class FRLifting(bpy.types.PropertyGroup):
         name="Ground footprint", default=True, update=_lift_zones_changed,
         description="Colours the outrigger mats or the crawler tracks by the ground pressure under them at the "
                     "frame shown: green, amber, red against the allowable pressure entered (grey: none entered)")
+    # task 0660: the header's button – the four drawings above are drawn (and worked out) only while it is on. No
+    # update=: the 3D view's draw reads it (a Scene property with update= makes Blender evaluate the whole scene)
+    show_ground: BoolProperty(
+        name="Lifting plan on the ground", default=False,
+        description="Shows the lifting plan's drawing on the ground: exclusion zone, outlines, reach rings, footprint. "
+                    "Off: nothing of it is worked out. What it shows: the four ticks in 8 Lifting plan > Clearance & "
+                    "zones")
     # ---- the printed plan and the 2D drawings (task 0412) ----
     show_outlines: BoolProperty(
         name="Outlines from above", default=True, update=_lift_zones_changed,
@@ -6846,11 +6814,6 @@ class FRSceneSettings(bpy.types.PropertyGroup):
         update=_sea_water_changed,
         description="From the water's surface down to the seabed. The seabed shows through the cut-away; a cable "
                     "into the sea (4 Motion > Cables and paths) lies on it")
-    sea_depth_m: FloatProperty(                            # task 0531: shown in metres (stored: sea_depth)
-        name="Water depth (m)", min=1.0, soft_max=500.0, precision=1, step=10,
-        get=_shown_get("sea_depth", "depth"), set=_shown_set("sea_depth", "depth"),
-        description="From the water's surface down to the seabed, in metres. The seabed shows through the cut-away; "
-                    "a cable into the sea (4 Motion > Cables and paths) lies on it")
     sea_clarity: FloatProperty(
         name="Water clarity", default=10.0, min=2.0, max=40.0, unit="LENGTH", precision=1, update=_world_changed,
         description="How far you can see through the water (m): 5 to 10 m is a usual North Sea, 30 to 40 m very "
@@ -7295,6 +7258,53 @@ class FRSceneSettings(bpy.types.PropertyGroup):
 
 
 REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
+# ---------------------------------------------------------------------------
+# task 0536d: settings shown in the user's units – a shown twin beside each stored setting (blender/units_fields.py;
+# nothing stored changes). Site-scale lengths (stored in metres) follow Distances; the rest their own kind.
+# ---------------------------------------------------------------------------
+from . import units_fields as _uf  # noqa: E402
+
+_uf.twin(FRCable, "sea_layback", "distance", as_="sea_layback_m", name="Layback")
+_uf.twin(FRCable, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
+_uf.twin(FRCable, "sea_laid", "distance", as_="sea_laid_m", name="On the seabed")
+_uf.twin(FRCable, "mbr", "distance", as_="mbr_m", name="Smallest bend", precision=2)
+_uf.twins(FRCable, "distance", None, "a_free", "b_free")
+_uf.twin(FRCable, "back_tension", "force", "kN")
+_uf.twin(FRCableRider, "at", "distance")
+_uf.twin(FRSpool, "wound", "distance", "m")
+_uf.twins(FRVessel, "distance", None, "length", "beam")
+_uf.twins(FRLiftPoint, "distance", None, "length")
+_uf.twins(FRLiftLoad, "distance", None, "clearance", "leg_length", "top_length")
+_uf.twin(FRLiftLoad, "mass_t", "mass", "t")
+_uf.twin(FRCraneGroup, "mass_t", "mass", "t")
+_uf.twin(FRCraneSetup, "hook_block_t", "mass", "t")
+_uf.twins(FRLifting, "distance", None, "path_clearance", "clearance_m", "clear_machine_m", "clear_structure_m",
+          "zone_margin")
+_uf.twin(FRSceneSettings, "sea_depth", "distance", as_="sea_depth_m", name="Water depth")
+_uf.twins(FRSceneSettings, "distance", None, "sea_clarity", "water_level", "props_far")
+_uf.twin(FRSceneSettings, "small_part_mm", "size", "mm")
+_uf.twin(FRSceneSettings, "out_bleed_mm", "size", "mm", description="Width of the bleed strip (usually 3 mm, 1/8 in)")
+_uf.twins(FRSceneSettings, "angle", "°", "light_rotation", "sun_elevation")
+_uf.twins(FRSea, "distance", "m", "hs", "swell_hs", "swell2_hs")
+_uf.twin(FRSea, "from_deg", "angle", "°")
+_uf.twin(FRWeb3D, "env_sun_height", "angle", "°")
+_uf.twins(FRMakerOutdoor, "distance", None, "width", "depth", "radius", "flatten_height")
+_uf.twin(FRPlaceSettings, "by_distance", "distance")
+_uf.twin(FRAnimBlock, "speed_rpm", "turning", "rpm")
+_uf.twin(FRAnimBlock, "speed_mms", "feed", "mm/s")        # a slide: mm/s in Metric, in/min in Imperial
+_uf.twin(FRAnimBlock, "speed_mmin", "speed", "m/min")
+_uf.twin(FRAnimBlock, "wx_drop_size", "size", "mm")
+_uf.twin(FRAnimBlock, "vw_speed", "sea_speed", "knots")
+_uf.twin(FRWeather, "drop_size", "size", "mm")
+_uf.twin(FRWeather, "vessel_speed", "sea_speed", "knots")
+_uf.twins(FRCnc, "feed", "mm/min", "rapid_x", "rapid_y", "rapid_z")
+_uf.twins(FRCnc, "size", "mm", "x_travel_from", "x_travel_to", "y_travel_from", "y_travel_to", "z_travel_from",
+          "z_travel_to")
+_uf.twins(FRCnc, "acceleration", "mm/s²", "accel_x", "accel_y", "accel_z")
+_uf.twins(FRToolpath, "turning", "rpm", "rough_rpm", "finish_rpm")
+_uf.twins(FRToolpath, "feed", "mm/min", "rough_feed", "finish_feed")
+
+
 CLASSES = (FRMaterialGroup, FRProjectMaterial, FRSchemeLook, FRScheme, FRRule, FRGroupAlias, FRTreeItem, FRFoundPart,
            FRObjectRef, FRJoint, FRPoseJoint, FRPlace, FRPose, FRLeadRow, FRLeadStop, FRLeadMotion, FRCylinder, FRMechLink, FRMechanism, FRUid, FRVisSet,
            FRShot, FRPictureCard, FRCallout, FRTrail, FRCamPathPoint, FRAnimBlock,

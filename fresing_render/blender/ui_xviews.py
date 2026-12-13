@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import bpy
 
+from . import units_fields as UF
 from ..core import xviews as X
 from ..core.words import plural
 from . import build, ui, xviews
@@ -142,9 +143,9 @@ def draw_page(layout, context) -> None:
         else:
             ui.big(box, "fresing.xv_drag", "Drag in the view", "VIEW_PAN")
         row = box.row(align=True)
-        row.prop(st, "x_mm", text="X mm")
-        row.prop(st, "y_mm", text="Y mm")
-        row.prop(st, "z_mm", text="Z mm")
+        UF.prop(row, st, "x_mm", text="X")
+        UF.prop(row, st, "y_mm", text="Y")
+        UF.prop(row, st, "z_mm", text="Z")
         row = box.row(align=True)
         row.operator("fresing.xv_reset_part", text="Reset this part", icon="LOOP_BACK")
         r = xviews.row_of(v, st.current)

@@ -1,45 +1,53 @@
-"""Offshore numbers in offshore units (task 0531). No Blender.
+"""Offshore numbers in the user's units (task 0531; task 0536d: a thin caller of ``core/units.py``). No Blender.
 
-The ONE place the sea cable's box (4 Motion > Cables and paths > Into the sea) and the sea's rows (5 Scene & Render >
-Background & surroundings) take the unit of an offshore number from: water depth, layback and lengths on the seabed in
-metres, bend radii in metres, wave height (Hs) in metres, wave period (Tp) in seconds. Stored values stay SI (m, s, kN,
-kg/m) – only what is shown and typed goes through here.
+The sea cable's box (4 Motion > Cables and paths > Into the sea) and the sea's rows (5 Scene & Render > Background &
+surroundings) ask here how an offshore number is written: water depth, layback, lengths on the seabed, bend radii and
+wave heights are **Distances** (stored in metres), tensions **Force** (stored in kN); a wave period stays in seconds
+and a weight in water in kg/m (no kind of their own yet). Stored values stay as they are – only what is shown and
+typed follows the user's units (``units.current()``). In Metric the texts keep the decimals they had (0531's table,
+``units_text.like``); in Imperial the unit's own.
 
-The units study 0536 (route B) plans one helper ``core/units.py`` for the whole app; its build U3 swaps this table for
-``units.show`` / the user's Distances unit. Nothing else needs to change: the "shown" fields (``props.FRCable``'s
-``*_m`` fields, ``FRSettings.sea_depth_m``) read and write through :func:`shown` / :func:`stored`, labels through
-:func:`label`, texts through :func:`show`.
+The settings themselves (water depth, layback …) are shown fields of ``blender/units_fields.py``.
 """
 
 from __future__ import annotations
 
 import math
 
-# kind: (unit word, shown value per stored value, decimals shown)
+from . import units
+
+# kind: (units kind or None, stored unit, decimals in Metric, fixed word when no kind)
 KINDS = {
-    "depth": ("m", 1.0, 1),          # water depth (stored in m)
-    "layback": ("m", 1.0, 1),        # flat distance hang-off -> touch-down (m)
-    "length": ("m", 1.0, 1),         # cable hanging / lying on the seabed (m)
-    "bend": ("m", 1.0, 2),           # bend radius, MBR (m)
-    "hs": ("m", 1.0, 1),             # significant wave height (m)
-    "tp": ("s", 1.0, 0),             # peak wave period (s)
-    "tension": ("kN", 1.0, 1),       # (kN)
-    "weight": ("kg/m", 1.0, 1),      # weight in water (kg/m)
+    "depth": ("distance", "m", 1, None),         # water depth
+    "layback": ("distance", "m", 1, None),       # flat distance hang-off -> touch-down
+    "length": ("distance", "m", 1, None),        # cable hanging / lying on the seabed
+    "bend": ("distance", "m", 2, None),          # bend radius, MBR
+    "hs": ("distance", "m", 1, None),            # significant wave height
+    "tp": (None, "s", 0, "s"),                   # peak wave period
+    "tension": ("force", "kN", 1, None),
+    "weight": (None, "kg/m", 1, "kg/m"),         # weight in water
 }
 
 
+def _field(kind: str):
+    k, stored, _dec, word = KINDS[kind]
+    if k is None:
+        return 1.0, word, False
+    return units.field_unit(k, stored)
+
+
 def unit(kind: str) -> str:
-    return KINDS[kind][0]
+    return _field(kind)[1]
 
 
 def shown(kind: str, value: float) -> float:
     """The number shown / typed for a stored value."""
-    return float(value) * KINDS[kind][1]
+    return float(value) * _field(kind)[0]
 
 
 def stored(kind: str, value: float) -> float:
     """The stored value of a number typed in the shown unit."""
-    return float(value) / KINDS[kind][1]
+    return float(value) / _field(kind)[0]
 
 
 def number(value: float, decimals: int) -> str:
@@ -50,13 +58,24 @@ def number(value: float, decimals: int) -> str:
     return "0" if text in ("-0", "") else text
 
 
+def _decimals(kind: str) -> int:
+    k, _stored, dec, _word = KINDS[kind]
+    if k is None:
+        return dec
+    ch = units.current()
+    if ch.unit(k).key == units.METRIC_UNITS[k] and k not in ch.preset.decimals:
+        return dec
+    u = ch.unit(k)
+    return ch.preset.decimals.get(k, u.decimals if u.key != "ft_in" else units.KINDS[k]["ft"].decimals)
+
+
 def show(kind: str, value: float, decimals: int | None = None) -> str:
-    """'12.5 m', '8 s': a stored value in its shown unit."""
-    word, _f, dec = KINDS[kind]
-    v = shown(kind, value)
+    """'12.5 m', '41 ft', '8 s': a stored value in its shown unit, trailing zeros dropped."""
+    f, word, _imp = _field(kind)
+    v = float(value) * f
     if not math.isfinite(v):
         return f"– {word}"
-    return f"{number(v, dec if decimals is None else decimals)} {word}"
+    return f"{number(v, _decimals(kind) if decimals is None else decimals)} {word}"
 
 
 def span(kind: str, lo: float, hi: float, decimals: int = 2) -> str:
@@ -67,3 +86,6 @@ def span(kind: str, lo: float, hi: float, decimals: int = 2) -> str:
 def label(words: str, kind: str) -> str:
     """'Water depth (m)': a field's label with its unit."""
     return f"{words} ({unit(kind)})"
+
+
+__all__ = ["KINDS", "unit", "shown", "stored", "number", "show", "span", "label"]

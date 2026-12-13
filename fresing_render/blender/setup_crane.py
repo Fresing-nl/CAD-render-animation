@@ -26,6 +26,8 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
+from ..core import units_text as ut
+from . import units_fields as UF
 from ..core.words import plural
 from . import build, joints, logic, own_chain, ui
 
@@ -367,7 +369,16 @@ def _orientation_ok(role: str, d: Vector) -> bool:
 
 def _where(p: Vector, scene) -> str:
     m = middle(scene)
-    return f"at {p.x - m.x:+.2f}, {p.y - m.y:+.2f}, {p.z:.2f} m"
+    return where_words(p.x - m.x, p.y - m.y, p.z)
+
+
+def _signed(v: float) -> str:
+    return ("+" if v >= 0 else "") + ut.number(v, "distance", 2)
+
+
+def where_words(x: float, y: float, z: float) -> str:
+    """'at +1.20, -0.50, 3.00 m' – a place beside the crane's middle (Distances, 2 decimals on the Metric standard)."""
+    return f"at {_signed(x)}, {_signed(y)}, {ut.m(z, 2)}"
 
 
 def axis_candidates(scene, role: str, objs) -> list:
@@ -417,7 +428,7 @@ def axis_candidates(scene, role: str, objs) -> list:
         shared = any(_same_line((o, d), b, 0.002) for b in base_axes)
         word = "pin" if shared else "round face"
         across = "upright" if abs(d.dot(UP)) > 0.999 else ("level" if abs(d.dot(UP)) < 0.02 else "slanted")
-        label = f"{word} Ø{r * 2000:.0f} mm on {name_of(part)}, {across}"
+        label = f"{word} Ø{ut.mm(r * 2, 0)} on {name_of(part)}, {across}"
         out.append((label, o, d, r, shared))
         if len(out) >= 24:
             break
@@ -965,7 +976,7 @@ def _hook(layout, context):
         _joint_rows(layout, context, with_role(scene, "hoist"), "hoist")
         col = ui.split_props(layout)
         col.prop(cs, "hook_point", text="Hook point")
-        col.prop(cs, "hook_block_t", text="Hook block, t")
+        UF.prop(col, cs, "hook_block_t", text="Hook block")
         ui.hint(layout, context, "The hook point is in the model's frame with the rope up; change it when the "
                                  "saddle was missed.")
         return
@@ -1024,7 +1035,7 @@ def _counterweight(layout, context):
         ui.big(layout, "fresing.crane_group_parts", "Use as counterweight", "CHECKMARK").key = "counterweight"
     ui.split_props(layout).prop(cs, "counterweight_steps", text="Steps, t")
     if g is not None:
-        ui.split_props(layout).prop(g, "mass_t", text="In the model, t")
+        UF.prop(ui.split_props(layout), g, "mass_t", text="In the model")
 
 
 def _tracks_done(context) -> str:
@@ -1058,7 +1069,7 @@ def _groups_done(context) -> str:
     gs = [g for g in cs.groups if g.parts]
     if not gs or any(group_mass_t(g) <= 0 for g in gs):
         return ""
-    return f"{plural(len(gs), 'group')}, {sum(group_mass_t(g) for g in gs):.1f} t"
+    return f"{plural(len(gs), 'group')}, {ut.t(sum(group_mass_t(g) for g in gs), 1)}"
 
 
 def _groups(layout, context):
@@ -1081,10 +1092,10 @@ def _groups(layout, context):
         row.prop(g, "mass_mode", expand=True)
         col = ui.split_props(box)
         if g.mass_mode == "ENTERED":
-            col.prop(g, "mass_t", text="Mass, t")
+            UF.prop(col, g, "mass_t", text="Mass")
         else:
             col.prop(g, "density", text="Density")
-            box.label(text=f"= {g.volume_mass / 1000.0:.3f} t (estimate)")
+            box.label(text=f"= {ut.t(g.volume_mass / 1000.0, 3)} (estimate)")
         col.prop(g, "cog_by_hand", text="CoG by hand")
         sub = box.column(align=True)
         sub.active = g.cog_by_hand
@@ -1640,7 +1651,7 @@ def clash_problems(scene, data) -> list:
                 key = (r.a, r.b, "poses")
                 if key not in seen:
                     seen.add(key)
-                    out.append(LS.Problem("poses", f"{r.a} × {r.b} clash by {r.depth * 1000:.1f} mm in the pose "
+                    out.append(LS.Problem("poses", f"{r.a} × {r.b} clash by {ut.mm(r.depth, 1)} in the pose "
                                                    + ", ".join(f"'{h}'" for h in held), "red"))
                 continue
             role = next((rl for t0, t1, rl, _p in steps if t0 <= s0 <= t1), "")
@@ -1650,7 +1661,7 @@ def clash_problems(scene, data) -> list:
             if key in seen:
                 continue
             seen.add(key)
-            out.append(LS.Problem(role or "check", f"{r.a} × {r.b} meet by {r.depth * 1000:.1f} mm somewhere "
+            out.append(LS.Problem(role or "check", f"{r.a} × {r.b} meet by {ut.mm(r.depth, 1)} somewhere "
                                                    f"between the Min and the Max of the "
                                                    f"{ROLE_WORDS.get(role, 'joint').lower()}: narrow its limits, or "
                                                    "go on when the crane's controls stop it there", "amber"))

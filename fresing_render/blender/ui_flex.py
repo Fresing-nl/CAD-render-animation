@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import bpy
 
-from ..core import units
+from ..core import units_text as ut
 from ..core.flex_chain import FILL_TYPES as CH_FILL
 from ..core.words import plural
 from . import flex, ops_flex
@@ -16,7 +16,8 @@ DIFFERS = 0.002               # a length this share off the CAD one was set by h
 
 
 def _mm(metres: float) -> str:
-    return units.show(metres, "size", unit="mm", decimals=0, choice=units.PLAIN)
+    """A length in the user's Sizes unit; "12 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(metres, 0)
 
 
 def short_status(scene, item) -> tuple[str, bool]:
@@ -109,8 +110,8 @@ def cad_links_text(item) -> list[str]:
     got = flex.cad_link_size(item)
     if got is None:
         return ["Its CAD links keep their own shape and size"]
-    lines = [f"Read from its links: link {_mm(got['pitch'])}, {got['width'] * 1000.0:.0f} x "
-             f"{got['height'] * 1000.0:.0f} mm (width x height), bend {_mm(got['radius'])}"]
+    lines = [f"Read from its links: link {_mm(got['pitch'])}, {ut.mm(got['width'], 0, word=False)} x "
+             f"{_mm(got['height'])} (width x height), bend {_mm(got['radius'])}"]
     if got["nearest"]:
         lines.append(f"Nearest standard size: {got['nearest']} (inside width x height) – its links keep their own shape")
     return lines
@@ -123,8 +124,8 @@ def size_text(item) -> str:
         return (f"Width {_mm(item.width)}, height {_mm(item.height)}, link {_mm(item.pitch)}, "
                 f"bend {_mm(item.radius)}")
     bend = item.mbr if kinds.is_cable(item) else item.min_radius
-    d = item.diameter * 1000.0
-    return f"Ø {d:.1f} mm, smallest bend {_mm(bend)}" if d < 100 else f"Ø {d:.0f} mm, smallest bend {_mm(bend)}"
+    d = item.diameter
+    return f"Ø {ut.mm(d, 1 if d < 0.1 else 0)}, smallest bend {_mm(bend)}"
 
 
 def _end_row(layout, context, item, end: str) -> None:
@@ -299,7 +300,7 @@ class FRESING_PT_flex(_Panel, bpy.types.Panel):
             col.prop(fx, "length", text="Length")
             cad = fx.cad_length
             if cad > 0.0 and abs(fx.length - cad) > DIFFERS * cad:
-                layout.label(text=f"{'As drawn' if fx.drawn else 'In the CAD file'}: {cad * 1000.0:.1f} mm",
+                layout.label(text=f"{'As drawn' if fx.drawn else 'In the CAD file'}: {ut.mm(cad, 1)}",
                              icon="BLANK1")
             col.prop(fx, "length_auto", text="Automatic length")
             col.prop(fx, "avoid", text="Avoid other parts")

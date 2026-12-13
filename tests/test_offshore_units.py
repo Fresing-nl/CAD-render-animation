@@ -12,23 +12,33 @@ def test_every_offshore_kind_has_its_unit():
         "depth": "m", "layback": "m", "length": "m", "bend": "m", "hs": "m", "tp": "s"}
 
 
-# Task 0551h (review 0551, 0531 #2): every factor of today's table is 1.0, so a round trip passed with any (or no)
-# factor. These are real ones – the tables the units study 0536's helper will bring (metres -> feet, kN -> kip-force,
-# kg/m -> lb/ft, a stored mm -> inches).
-REAL = {"depth": ("ft", 3.280839895, 0), "layback": ("ft", 3.280839895, 0), "length": ("ft", 3.280839895, 0),
-        "bend": ("ft", 3.280839895, 1), "hs": ("ft", 3.280839895, 1), "tp": ("s", 1.0, 0),
-        "tension": ("kip", 0.2248089431, 2), "weight": ("lb/ft", 0.6719689751, 1)}
-
-
+# Task 0551h (review 0551, 0531 #2): a round trip must fail without a real factor. Task 0536d: the table is a thin
+# caller of core/units.py now – in Imperial the factors are real ones (metres -> feet, kN -> kips).
 @pytest.fixture()
-def real_factors(monkeypatch):
-    monkeypatch.setattr(U, "KINDS", dict(REAL))
-    return REAL
+def imperial():
+    from fresing_render.core import units
+    was = list(units._CURRENT)
+    units.set_current(units.IMPERIAL_CHOICE)
+    yield units
+    units._CURRENT[:] = was
+
+
+@pytest.fixture(autouse=True)
+def metric_by_default():
+    from fresing_render.core import units
+    was = list(units._CURRENT)
+    units.set_current(units.METRIC_CHOICE)
+    yield
+    units._CURRENT[:] = was
+
+
+REAL = {"depth": 1 / 0.3048, "layback": 1 / 0.3048, "length": 1 / 0.3048, "bend": 1 / 0.3048, "hs": 1 / 0.3048,
+        "tp": 1.0, "tension": 1000.0 / 4448.2216152605, "weight": 1.0}
 
 
 @pytest.mark.parametrize("kind", sorted(REAL))
-def test_shown_and_stored_round_trip(kind, real_factors):
-    f = real_factors[kind][1]
+def test_shown_and_stored_round_trip(kind, imperial):
+    f = REAL[kind]
     for v in (0.0, 0.5, 15.0, 123.456):
         assert U.shown(kind, v) == pytest.approx(v * f)           # the factor is really applied
         assert U.stored(kind, U.shown(kind, v)) == pytest.approx(v)
@@ -37,11 +47,12 @@ def test_shown_and_stored_round_trip(kind, real_factors):
         assert U.shown(kind, 1.0) != 1.0
 
 
-def test_texts_and_labels_follow_the_unit(real_factors):
-    assert U.show("depth", 15.0) == "49 ft"                       # 49.2 ft at 0 decimals
+def test_texts_and_labels_follow_the_unit(imperial):
+    assert U.show("depth", 15.0) == "49.2 ft"                     # feet's own decimals (1) in Imperial
     assert U.show("tension", 100.0) == "22.48 kip"
     assert U.label("Min. bend", "bend") == "Min. bend (ft)"
     assert U.span("hs", 2.5, 4.0) == "8.2–13.12 ft"
+    assert U.show("tp", 8.1) == "8 s" and U.unit("weight") == "kg/m"   # no kind of their own: as they were
 
 
 def test_texts():

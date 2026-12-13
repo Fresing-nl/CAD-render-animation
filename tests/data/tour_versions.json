@@ -48,7 +48,7 @@
   },
   "crane": {
    "added": "0.2.47",
-   "changed": "0.2.492",
+   "changed": "0.2.513",
    "fp": "6f6081a4f2642001"
   },
   "crane_setup": {
@@ -133,13 +133,18 @@
   },
   "lifting": {
    "added": "0.2.156",
-   "changed": "0.2.466",
-   "fp": "be7f7821b32b8761"
+   "changed": "0.2.508",
+   "fp": "d0a40907cc89e601"
   },
   "lifting_make": {
    "added": "0.2.159",
    "changed": "0.2.369",
    "fp": "8b96a21876dd7837"
+  },
+  "lifting_wrap": {
+   "added": "0.2.500",
+   "changed": "0.2.500",
+   "fp": "47f9835a73abd2aa"
   },
   "linkage": {
    "added": "0.2.47",
@@ -175,6 +180,11 @@
    "added": "0.2.458",
    "changed": "0.2.486",
    "fp": "c17e6f9268040469"
+  },
+  "maker_doors": {
+   "added": "0.2.499",
+   "changed": "0.2.499",
+   "fp": "e0151d75168cac02"
   },
   "marine": {
    "added": "0.2.94",

@@ -43,7 +43,7 @@ parallel): they come out as "other" or flat faces, and no face has kind 3 so far
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
@@ -74,6 +74,7 @@ class Faces:
     kinds: np.ndarray       # (F,) uint8: 0 other, 1 flat, 2 cylinder, 3 cone
     axes: list              # [ox, oy, oz, dx, dy, dz, r] per unique axis (units of the positions)
     axis_faces: list        # flat [tri_start, tri_count, axis index, ...] in the new order, one triple per round face
+    axis_radii: list = field(default_factory=list)   # each round face's own radius (task 0608), one per triple
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -977,6 +978,7 @@ def split(pos, tri, normals=None) -> Faces:
     # origin of a part hundreds of metres out would carry that error times the distance (5 % of a 1 cm pin at 100 m)
     axes: list = []
     axis_faces: list = []
+    axis_radii: list = []
     adir = np.zeros((MAX_AXES, 3))                     # direction and point of every stored axis
     apt = np.zeros((MAX_AXES, 3))
     q = max(1e-4 * diag, 1e-12)
@@ -1006,4 +1008,5 @@ def split(pos, tri, normals=None) -> Faces:
         else:
             continue
         axis_faces.extend((int(starts[f]), int(counts[f]), idx))
-    return Faces(order, starts, kinds, axes, axis_faces)
+        axis_radii.append(float(R))
+    return Faces(order, starts, kinds, axes, axis_faces, axis_radii)
