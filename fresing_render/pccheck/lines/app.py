@@ -1795,7 +1795,7 @@ def app_lessons(ctx):
 
 
 @line("app.lesson_lay", "Lesson Lay vessel: a cable from the carousel into the sea, step by step by its own buttons",
-      "0.2.536",
+      "0.2.517",
       what="The lay lesson in Build it yourself on the lay line (test_lay_lesson.step, no quadrant): each of its 9 steps "
            "not done before Do it for me and done after it – the arm's joint, ONE cable drawn from the carousel over "
            "the tensioners and the chute, into the sea (20 m, layback 30 m), both tensioners grip, the 10 s lay at "
