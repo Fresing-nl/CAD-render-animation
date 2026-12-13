@@ -38,7 +38,7 @@ fn(id="scene.screens", order=1495, title="Screens: a video playing on a flat fac
    manual_estimate=("use", 900, "put a video on a display face as a movie texture, fitted and keyed to the animation"))   # task 0579b1
 fn(id="scene.screens_window", order=1496, title="Screens window: click through the screens, what each plays, glass, brightness, View",
    family="scene", panel="TOPBAR_MT_fresing", button="fresing.screens_window", guide="screens-window", tour=("screen",),
-   pccheck=("scene.screens",), since="0.2.514", short="Screens window",
+   pccheck=("scene.screens",), since="0.2.512", short="Screens window",
    workspaces=("cnc", "offshore", "product", "education", "lifting"),
    manual_estimate=("use", 300, "step through the screens of a model and set each one's glass, brightness and start"))   # task 0579b4
 fn(id="scene.maker_plan", order=1500, title="Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",

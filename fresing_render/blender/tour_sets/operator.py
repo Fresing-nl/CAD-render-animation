@@ -72,5 +72,5 @@ stop("screen", MACH, "operator", "A screen plays a video",
      "The operator's control panel carries a screen in its recess, playing a made-up machine display (two round "
      "gauges, a trend line, four buttons) from the animation's start. The 12 small black and white blocks along "
      "its bottom edge are the frame number: one second into the animation (frame 26) they read 25 or 26.",
-     where="5 Scene & Render > Screens (Add screen…); Fresing > Screens…", since="0.2.514", shot="Tour screen",
+     where="5 Scene & Render > Screens (Add screen…); Fresing > Screens…", since="0.2.512", shot="Tour screen",
      check=_check_screen, order=1051)

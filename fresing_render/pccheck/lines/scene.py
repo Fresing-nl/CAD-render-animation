@@ -1979,7 +1979,7 @@ def maker_terrain(ctx):
             f"render {info['seconds']} s")
 
 
-@line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.514",
+@line("scene.screens", "Screens: a video plays on the control panel's screen face", "0.2.512",
       what="Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm "
            "face) playing the shipped test video, a made-up machine display with its frame number as 12 black and "
            "white blocks along the bottom edge. Ten frames of the animation are rendered small (processor) and the "
