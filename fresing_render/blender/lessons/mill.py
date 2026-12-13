@@ -11,7 +11,7 @@ from __future__ import annotations
 import bpy
 
 from ...core import cnc_run
-from ..lesson import Lesson, Step, import_model, lesson
+from ..lesson import METRIC_NOTE, Lesson, Step, import_model, lesson
 
 STOCK = "STOCK 200x200x40"
 BIT = "END MILL D10"
@@ -389,7 +389,8 @@ MILL = lesson(Lesson(
              more="A flat face gives the direction straight out of it: click a face square to the way the part moves "
                   "(Flip turns an arrow round). Y points to the back, X to the left, Z up – on this machine the table "
                   "carries the block, so a positive X moves the tool to the right on the block, as on the machine. "
-                  "Name them Y, X and Z: the steps of the cut move them. The way covers then follow Y by themselves.",
+                  "Name them Y, X and Z: the steps of the cut move them. The way covers then follow Y by themselves. "
+                  + METRIC_NOTE,
              parts=("Y.ASM", "X.ASM", "Z.ASM"), select=("Y.ASM",), do=_axes, done=_axes_done, why=_axes_why,
              nudge=_set_up_covers),
         Step("milling.cut", "The bit",
@@ -432,7 +433,7 @@ MILL = lesson(Lesson(
              more=f"On a real machine a Ø10 four-flute carbide end mill in steel turns at {REAL['rpm']:,.0f} rpm "
                   f"({REAL['vc']:g} m/min) and moves {REAL['fz']:g} mm per tooth: {REAL_FEED:,.0f} mm/min. It cuts "
                   f"the 25 mm deep slot in {REAL['passes']} passes of {REAL_PASS_MM:g} mm: about {REAL_SECONDS} s. "
-                  "Linear: the bit moves at one speed, as a machine does when it cuts.",
+                  "Linear: the bit moves at one speed, as a machine does when it cuts. " + METRIC_NOTE,
              parts=(BIT,), do=_steps, done=_cut_done, why=_cut_why),
         Step("animation.build", "Build and play",
              "Build & play (top left): the bit plunges, cuts the slot, the chips fly and the block shows its cut.",

@@ -5,6 +5,22 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.519 – 13 Dec 2026 – A "How do I …" chapter in the guide (task 0537d)
+
+- The user guide has a new chapter at the start, **How do I …?**: 32 short answers in three groups – **Sales** (a picture
+  for a quote, a customer's colour and logo, a turntable, a 3D page, an e-mail clip), **Engineers** (joints, cylinders,
+  exploded views, clash check, lifting plan, model update, slice, measure) and **Animators** (first animation, product
+  video, labels, camera flight, fading a cover, the render queue overnight). Each has 3–6 steps and links into the
+  full sections. The guide's search finds each question.
+
+## 0.2.518 – 13 Dec 2026 – Tooltips and guide follow your units (task 0536j)
+
+- The tooltips of the fields that show your units (joint limits, cylinder strokes, hoses, cables, drums, way covers,
+  slices, the cable speed …) no longer say "in mm" or "in metres": the label beside the field names your unit.
+- The guide's **Units** section now lists what follows your units, what stays metric on purpose (Learning hub, PC
+  check, camera lens, file formats) and what is not converted yet.
+- The lessons that type a length or a depth say that they are in metric, like every Learning hub project.
+
 ## 0.2.517 – 13 Dec 2026 – Lift plans, drawings and DXF in the project's units (task 0536k)
 
 - The **plan sheet** (PDF) of a lift, the multi-crane sheets, the **drawings (DXF)** and the HTML plan sheet of

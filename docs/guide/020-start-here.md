@@ -170,9 +170,21 @@ own choice always wins on your screen. The decimal sign goes the same way: yours
 company's, else your PC's Windows setting. When the set-up file is removed while you use one of its presets, your
 units stay as they were – kept as your own preset "<name> (kept)", and the app says so once.
 
-Not yet every number follows: more of the app's texts move to your units in the next updates. The Learning hub's
-projects and the PC check always stay **metric** (the menu says "Units: Metric (Learning hub)"), so their numbers can be
-compared; the PC check's report says "numbers in metric".
+**What follows your units, and what stays metric** (with this update):
+
+- **Follows your units:** part sizes and places (Blender's own fields), the fields with the unit in brackets, the
+  texts that name a measured number (warnings, rows, lists, the Lifting plan's words, cable, sea and milling texts),
+  and – in the project's **Units for outputs** – the plan sheet (PDF), the drawings (DXF: in inches for Imperial),
+  the 3D page's measure tool and the video's labels. Tooltips of those fields name no unit: the label beside the field
+  does.
+- **Stays metric on purpose:** the **Learning hub** (lessons, test tour, "Show me", "Build it yourself" – their numbers
+  are the same on every PC; the lesson cards say so), the **PC check** and the guide's pictures; a camera's **lens**
+  (always mm); what a file format fixes (glTF is in metres, STL in mm by default); a model's own names (a chart's
+  "boom 10.8 m", a part called "M12").
+- **Not yet:** the dialogs of the lifting and terrain operators and the workshop maker's fields (they type in
+  their old units), rates of turning in degrees per second, unit-less factors and percentages (a comma user still types
+  a point there), and a cable's speed in Imperial shows in mph – a ft/min preset per kind can be chosen in **Per
+  kind…**.
 
 <a id="look"></a>
 ### Look: Dark, Fresing Light or Follow Windows; the app colour and the highlight colour

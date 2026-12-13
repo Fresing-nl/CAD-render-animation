@@ -1,6 +1,6 @@
 # 0535 – Lesson "Lay vessel": a cable from a small carousel over the stern into the sea (the lay only)
 
-**Who:** worker · **Status:** open – can start (0532b 0.2.403, 0532c 0.2.477 merged) · **Branch:** `task/0535-lesson-lay`
+**Who:** worker · **Status:** running (13 Dec) · **Branch:** `ccr-29720fd3-al3cuh`
 **Started by:** lead, 13 Dec 2026 (user tests C7; study 0532 pick 7 "workboat" + notes n6, n8) · **Model:** Opus · effort
 Medium
 **Area:** new `blender/lessons/lay.py` (the lesson), new `blender/tour_sets/lay.py` (its learning set, `order=` a free
