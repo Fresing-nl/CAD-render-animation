@@ -1,0 +1,90 @@
+Fresing Render – report (version 1) – made 13 Dec 2026 23:05
+This is everything this report holds. Nothing has been sent: you decide what to do with it.
+
+== What happened (your words)
+After Sort parts the <name> part turned pink and Undo did nothing
+
+== The app and the PC
+Fresing Render 0.2.523, Blender 5.2.3 LTS
+Linux; processor Intel Xeon, 1–4 cores; memory 16 GB
+Graphics: other
+
+== The last errors of the app (3)
+-- at 23:04:35
+Traceback (most recent call last):
+  File "<other file>", line 223, in driver
+  File "<other file>", line 130, in s_customer
+StopIteration
+-- at 23:05:03
+Traceback (most recent call last):
+  File "<other file>", line 108, in execute
+KeyError: "<text>"
+-- at 23:05:03
+Traceback (most recent call last):
+  File "<other file>", line 152, in timer_fault
+ValueError: timer could not read <path>
+
+== The last crash
+(no crash since the app last started)
+
+== The end of the app's log (48 lines)
+23:02:59 ==== Fresing Render 0.2.523 started 2026-12-13 ====
+23:02:59 O Info: Preferences saved
+23:03:03 O Fresing Render (graphics): the window is drawn by llvmpipe (software)
+23:03:03 O [UITEST] PASS the extension is on
+23:03:03 O [UITEST] PASS the app's log is on (stderr goes through it) (Log)
+23:04:35 O [UITEST] FAIL the crane is imported (90.1 s)
+23:04:35 O [UITEST] ERROR in s_customer Traceback (most recent call last):
+23:04:35 O   File "<path>", line 223, in driver
+23:04:35 O     r = fn()
+23:04:35 O   File "<path>", line 130, in s_customer
+23:04:35 O     ob = next(o for o in bpy.data.objects if o.type == "<text>")
+23:04:35 O StopIteration
+23:04:35 O 
+23:04:35 O [UITEST] FAIL s_customer (exception)
+23:04:36 O [UITEST] log errors: 1 ['<text>']
+23:04:36 O [UITEST] FAIL the timer'<text>'s log
+23:04:36 O [UITEST] PASS Help > Send a report… opens its window ({'<text>'})
+23:04:38 O [UITEST] PASS the report window is open (1.3 s)
+23:04:40 O [UITEST] zip <path> 1717 ['<text>', '<text>']
+23:04:40 O [UITEST] PASS the zip holds report.txt and the picture (['<text>', '<text>'])
+23:04:40 O [UITEST] FAIL no made-up name, folder or path in the report (['<text>'])
+23:04:40 O [UITEST] FAIL the button'<text>'s errors are in the report
+23:04:40 O [UITEST] FAIL the tester's note is in it, the part name taken out
+23:04:41 O [UITEST] RESULT 5/11 passed
+23:04:55 ==== Fresing Render 0.2.523 started 2026-12-13 ====
+23:04:58 O Fresing Render (graphics): the window is drawn by llvmpipe (software)
+23:04:58 O [UITEST] PASS the extension is on
+23:04:58 O [UITEST] PASS the app's log is on (stderr goes through it) (Log)
+23:04:59 O [UITEST] import {'<text>'}
+23:05:02 O [UITEST] PASS the crane is imported (1.3 s)
+23:05:03 O Info: Saved as "<name>"
+23:05:03 E Traceback (most recent call last):
+23:05:03 E   File "<path>", line 108, in execute
+23:05:03 E     raise KeyError(f"<text>")
+23:05:03 E KeyError: "<text>"
+23:05:03 O Error: Python: Traceback (most recent call last):
+23:05:03 O   File "<path>", line 108, in execute
+23:05:03 O     raise KeyError(f"<text>")
+23:05:03 O KeyError: "<text>"
+23:05:03 O Location: <path>:147
+23:05:03 E Traceback (most recent call last):
+23:05:03 E   File "<path>", line 152, in timer_fault
+23:05:03 E     raise ValueError(f"<text>")
+23:05:03 E ValueError: timer could not read <path>
+23:05:04 O [UITEST] log errors: 3 ['<text>', '<text>'<name>\'<text>', '<text>']
+23:05:04 O [UITEST] PASS the timer'<text>'s log
+23:05:04 O [UITEST] PASS Help > Send a report… opens its window ({'<text>'})
+23:05:06 O [UITEST] PASS the report window is open (1.2 s)
+
+== Backups
+On, every 5 min, keep 5 + one a day for 7 days; last backup of this project: none yet for this project
+
+== The last PC check
+(never run)
+
+== Also in the zip
+Picture of the window: window.png
+
+== Never in this report
+Never in a report unless you tick it: your project, a picture of your screen. Never at all: your name, your company's name, your computer's name, folders, file and part names (they are replaced by <path> and <name>).
