@@ -5018,6 +5018,40 @@
 "short": "Screens window"
 },
 {
+"id": "scene.screens_ready",
+"title": "Ready-made screens: a monitor, HMI, wall TV, pendant or status display, a control desk or a video wall made by the app",
+"family": "scene",
+"panel": "FRESING_PT_screens",
+"fold": "",
+"button": "fresing.screen_ready_add",
+"text": "",
+"prop": "",
+"guide": "screens-ready",
+"tour": [
+"screen_ready"
+],
+"pccheck": [
+"scene.screens_ready"
+],
+"lesson": "",
+"since": "0.2.518",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+1800,
+"model a monitor or a video wall to size, put it in the scene and map a video on it"
+],
+"headline": false,
+"short": "Ready screens"
+},
+{
 "id": "scene.maker_plan",
 "title": "Surroundings maker: your floor plan under the floor (picture, PDF or DXF, to scale)",
 "family": "scene",

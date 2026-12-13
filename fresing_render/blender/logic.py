@@ -106,7 +106,7 @@ def ensure_group(s, name: str):
 
 # task 0622a: the objects of the workshop's own app-made models carry one of these – the doors that open
 # (``maker_doors.KEY_TAG``) and the cranes on a runway (``workshop_crane.PART``); their looks are the workshop's
-APP_MADE_TAGS = ("fr_ws_door_key", "fr_wcrane_part")
+APP_MADE_TAGS = ("fr_ws_door_key", "fr_wcrane_part", "fr_screen_model")     # task 0579e: ready-made screens
 
 
 def sortable_parts(scene):

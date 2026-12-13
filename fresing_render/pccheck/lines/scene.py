@@ -2040,3 +2040,60 @@ def screens_line(ctx):
     ctx.metric("screens.render", float(np.mean(cost)), "s")
     ctx.picture(last, "screens", "The control panel's screen at frame 91 (processor, 320 px)", model_check=False)
     return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
+
+
+@line("scene.screens_ready", "Ready-made screens: an HMI and a 2 x 2 video wall play the test video", "0.2.518",
+      what="Fresing > 5 Scene & Render > Screens > Add ready-made screen: behind the test mill a 15.6 inch HMI touch "
+           "panel (its back on an imagined wall) and a video wall of 2 x 2 32 inch wall TVs, one picture over the "
+           "whole wall, both made by the app and playing the shipped test video. One second into the animation each "
+           "must show the video frame its own keys give (the frame number in the video's own picture is read back). "
+           "The HMI is made 21 inch and back: its screen and video stay. The time to add and to resize is measured. "
+           "Judge the picture: a dark grey panel and a wall of four TVs with thin black seams, each showing the "
+           "machine display – not black, not pink",
+      order=2595)
+def screens_ready_line(ctx):
+    import time as _time
+
+    import bpy
+    import numpy as np
+
+    from ...blender import cameras, screen_models, screens
+    scene = ctx.fresh(os.path.join(DATA, "test_mill_cabinet.step"))
+    scene.frame_start, scene.frame_end = 1, 100
+    t0 = _time.perf_counter()
+    hmi, wall = screen_models.set_up_test(scene)
+    ctx.metric("screens_ready.add_two", (_time.perf_counter() - t0) * 1000.0, "ms")
+    key = hmi.fresing_screens[0].key
+    t0 = _time.perf_counter()
+    hmi.fresing_screen_model.size = "21"
+    ctx.metric("screens_ready.resize", (_time.perf_counter() - t0) * 1000.0, "ms")
+    _check(hmi.fresing_screens[0].key == key and screens.video_path(hmi.fresing_screens[0]),
+           "the HMI lost its screen or its video when it was made 21 inch")
+    _check("21″" in hmi[screen_models.build.PROP_NAME], f"the HMI is called {hmi[screen_models.build.PROP_NAME]!r}")
+    hmi.fresing_screen_model.size = "15.6"
+    said = screen_models.check_test(scene)
+    r = scene.render
+    r.engine = "CYCLES"
+    scene.cycles.samples, scene.cycles.use_denoising, scene.cycles.device = 4, False, "CPU"
+    r.resolution_x, r.resolution_y, r.resolution_percentage = 480, 270, 100
+    cam = cameras.add_camera(scene, "BACK", 50.0, "PC check ready-made", points=screen_models.test_camera_points(scene),
+                             margin=1.15)
+    scene.camera = cam
+    scene.frame_set(scene.frame_start + 25)
+    out = os.path.join(ctx.work, "screens_ready.png")
+    r.filepath = out
+    t0 = _time.perf_counter()
+    bpy.ops.render.render(write_still=True)
+    ctx.metric("screens_ready.render", _time.perf_counter() - t0, "s")
+    img = bpy.data.images.load(out, check_existing=False)
+    w, h = img.size
+    a = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(a)
+    bpy.data.images.remove(img)
+    rgb = a.reshape(h, w, 4)[:, :, :3]
+    pink = float(((rgb[:, :, 0] > 0.8) & (rgb[:, :, 1] < 0.2) & (rgb[:, :, 2] > 0.8)).mean())
+    _check(pink < 0.01, f"{pink:.0%} of the picture is pink (a missing texture)")
+    _check(float(rgb.max()) > 0.3, "the picture is black")
+    ctx.picture(out, "screens_ready", "The ready-made HMI and 2 x 2 video wall at frame 26 (processor, 480 px)",
+                model_check=False)
+    return said
