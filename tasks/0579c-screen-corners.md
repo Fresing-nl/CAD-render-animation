@@ -99,7 +99,7 @@ that has merged frees its files; whoever merges second merges `main` first):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:** Claude Code on the web, 13 Dec 2026.
+**Chat / date:** Claude Code on the web, 13 Dec 2026 – released as **0.2.521**.
 
 **What changed:**
 - **Shape in the view** (`fresing.screen_shape`, new `blender/ops_screen_shape.py`), one line in `ui_screens.draw_row`
@@ -140,7 +140,17 @@ that has merged frees its files; whoever merges second merges `main` first):**
 - Real app: new `tools/ui_test_screen_shape.py` (13 checks, ~30 s): started from the side panel, a corner dragged with
   real mouse events (shape kept), Ctrl+Z / Ctrl+Shift+Z inside Shape, Shift = Own, Esc puts a drag back, a corner far
   out stops at the border clear of every hole and never smaller, the middle moves, F, Enter.
-- PC-check line and tour stops `screen` + `screen_shape`: see the runs below.
+- PC-check line `scene.screens_shape` (real app, 2.7 s: pulled in to 271 × 153 mm, far out 321 × 202 mm, a preview
+  step 0.27 ms) and the tour stops `screen`, `screen_shape`, `screen_ready` (after the merge with 0579e) all OK.
+- **Runs:** 4 full / catch-up runs. 1st `[full run]` red: the new stamps named 0.2.518 > the branch's 0.2.517
+  (`test_pccheck`) – stopped by the fix push. 2nd red: the three "dump" tests (functions / tour / PC check; a task that
+  adds an entry writes them again) and `test_colour_inventory` (the Shape handles' file needed its row). 3rd green
+  (49125791951). Catch-up after the claim (0.2.521, merged with 0579e; ran full since the merge settled code
+  conflicts – both tour stops / PC-check lines / guide paragraphs kept, `screens_ready`'s function order 1497 → 1498,
+  the shape stop picks the panel's screen, not a ready-made one): red only in pieces outside this task –
+  `liftdrawing` (6, then 76 passes over 4 allowed; 13/13 here on the branch and on `main`, also with its piece's three
+  other tests), `test_drag_is_no_slower_with_the_plan` (twice) and `test_lead_bars` (once); two "re-run failed jobs"
+  turned it green (49136813737).
 - **A drag step** (bpy module; drag + one scene update): test mill cabinet (tour model, 59 objects) 0.4 ms (0.8 ms when
   the quad is written every step). With **20,000 objects** added: 60–77 ms a step (objects moved) against 140–166 ms when
   the quad is written every step – that is Blender's floor there: ANY mesh change (even an unrelated 3-vertex mesh) cost
