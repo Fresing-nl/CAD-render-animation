@@ -4950,8 +4950,12 @@
 "text": "",
 "prop": "",
 "guide": "screens",
-"tour": [],
-"pccheck": [],
+"tour": [
+"screen"
+],
+"pccheck": [
+"scene.screens"
+],
 "lesson": "",
 "since": "0.2.498",
 "changed": "",
@@ -4969,6 +4973,40 @@
 ],
 "headline": false,
 "short": "Screens"
+},
+{
+"id": "scene.screens_window",
+"title": "Screens window: click through the screens, what each plays, glass, brightness, View",
+"family": "scene",
+"panel": "TOPBAR_MT_fresing",
+"fold": "",
+"button": "fresing.screens_window",
+"text": "",
+"prop": "",
+"guide": "screens-window",
+"tour": [
+"screen"
+],
+"pccheck": [
+"scene.screens"
+],
+"lesson": "",
+"since": "0.2.514",
+"changed": "",
+"workspaces": [
+"cnc",
+"offshore",
+"product",
+"education",
+"lifting"
+],
+"manual_estimate": [
+"use",
+300,
+"step through the screens of a model and set each one's glass, brightness and start"
+],
+"headline": false,
+"short": "Screens window"
 },
 {
 "id": "scene.maker_plan",
