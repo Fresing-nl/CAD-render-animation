@@ -4306,6 +4306,22 @@
    "code": "2f3a544ea6ca67be"
   },
   {
+   "id": "assets.ambientcg",
+   "title": "ambientCG: reachable or not checked; its zip's maps become a material",
+   "since": "0.2.517",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Says whether ambientCG answers (\"reachable\", one small request), or why it was not asked: Blender's online access off, or a company set-up with the online sources off – never a failure for that, and a server that is down gives its one plain line, not a failure either; nothing is downloaded. Then a made-up zip in ambientCG's file names (colour, roughness, height, ambient occlusion, a normal map, a preview) is unpacked the way a download is – only the used maps come out – and made into a material with box mapping, the pictures packed inside and ambientCG, CC0 and its short link on it. All in a test folder",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "assets_ambientcg",
+   "code": "86f6ec49da55466b"
+  },
+  {
    "id": "app.view_nav",
    "title": "Moving the view: zoom into the part under the mouse, turn about it, a way home",
    "since": "0.2.424",
@@ -5690,6 +5706,7 @@
   "app_view_nav",
   "app_window_place",
   "app_windows",
+  "assets_ambientcg",
   "assets_looks_line",
   "assets_pack",
   "assets_picker",
@@ -6199,6 +6216,7 @@
    "anim.bars",
    "assets.picker",
    "assets.poly_haven",
+   "assets.ambientcg",
    "app.view_nav",
    "make.parts_list",
    "make.instructions",
@@ -6638,6 +6656,7 @@
     "anim.bars",
     "assets.picker",
     "assets.poly_haven",
+    "assets.ambientcg",
     "app.view_nav",
     "make.parts_list",
     "make.instructions",
@@ -7147,6 +7166,7 @@
    "anim.bars",
    "assets.picker",
    "assets.poly_haven",
+   "assets.ambientcg",
    "app.view_nav",
    "make.parts_list",
    "make.instructions",
