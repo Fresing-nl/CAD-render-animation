@@ -2042,7 +2042,7 @@ def screens_line(ctx):
     return f"ten frames read back right ({seen[0][1]} … {seen[-1][1]}); a render {np.mean(cost):.2f} s each"
 
 
-@line("scene.screens_ready", "Ready-made screens: an HMI and a 2 x 2 video wall play the test video", "0.2.518",
+@line("scene.screens_ready", "Ready-made screens: an HMI and a 2 x 2 video wall play the test video", "0.2.517",
       what="Fresing > 5 Scene & Render > Screens > Add ready-made screen: behind the test mill a 15.6 inch HMI touch "
            "panel (its back on an imagined wall) and a video wall of 2 x 2 32 inch wall TVs, one picture over the "
            "whole wall, both made by the app and playing the shipped test video. One second into the animation each "

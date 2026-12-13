@@ -4482,6 +4482,22 @@
    "code": "a6ca13b3dde52acf"
   },
   {
+   "id": "scene.screens_ready",
+   "title": "Ready-made screens: an HMI and a 2 x 2 video wall play the test video",
+   "since": "0.2.517",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > 5 Scene & Render > Screens > Add ready-made screen: behind the test mill a 15.6 inch HMI touch panel (its back on an imagined wall) and a video wall of 2 x 2 32 inch wall TVs, one picture over the whole wall, both made by the app and playing the shipped test video. One second into the animation each must show the video frame its own keys give (the frame number in the video's own picture is read back). The HMI is made 21 inch and back: its screen and video stay. The time to add and to resize is measured. Judge the picture: a dark grey panel and a wall of four TVs with thin black seams, each showing the machine display – not black, not pink",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screens_ready_line",
+   "code": "96031c53221a2505"
+  },
+  {
    "id": "heavy.scene",
    "title": "Big test machine is made",
    "since": "0.2.29",
@@ -5882,6 +5898,7 @@
   "scene_vessel_work",
   "scene_views",
   "screens_line",
+  "screens_ready_line",
   "settings_colours",
   "settings_kept",
   "settings_keys",
@@ -6209,7 +6226,8 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch",
-   "scene.screens"
+   "scene.screens",
+   "scene.screens_ready"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6648,7 +6666,8 @@
     "lifting.own_gear_use",
     "maker.terrain",
     "app.switch",
-    "scene.screens"
+    "scene.screens",
+    "scene.screens_ready"
    ],
    "heavy": [
     "heavy.scene",
@@ -6802,6 +6821,7 @@
     "tour.maker_doors",
     "tour.operator",
     "tour.screen",
+    "tour.screen_ready",
     "tour.gcode",
     "tour.accel",
     "tour.tools",
@@ -7157,7 +7177,8 @@
    "lifting.own_gear_use",
    "maker.terrain",
    "app.switch",
-   "scene.screens"
+   "scene.screens",
+   "scene.screens_ready"
   ]
  }
 }
