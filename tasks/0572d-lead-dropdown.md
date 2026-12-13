@@ -1,6 +1,6 @@
 # 0572d – Lead motions L4: the drop-down – ◆ composites, stop chips, Show in the menu
 
-**Who:** worker · **Status:** open – can start (0572c merged 0.2.478; 0610 merged 0.2.467) · **Branch:** `task/0572d-lead-dropdown`
+**Who:** worker · **Status:** done 0.2.512 – (0572c merged 0.2.478; 0610 merged 0.2.467) · **Branch:** `task/0572d-lead-dropdown`
 **Started by:** lead, 12 Dec 2026 17:2x (study 0572, picked 7 Dec 21:46, all ★) · **Model:** Sonnet · effort Medium
 **Area:** `blender/ui_lead_motions.py` (`draw_menu` and its helpers only – not `draw_editor` / `draw_bars`),
 `blender/ops_lead_motions.py` (one new operator + `fresing.lead_show_all`), the Client view's allow list (its
@@ -123,7 +123,9 @@ master keeps its share bars and lists its event stops as chips with its crane ph
 Client view click, Ctrl+Z); `ui_test_lead_motions.py` 28/28; lessons, frozen lists, guide, functions tests green. Draw
 time with 50 lead motions, 10 shown, 5 with 6 stops: 0.76 ms per draw (the layout is recorded, not Blender's drawing).
 
-**Open points / follow-up tasks:** In the lesson, a real click on the chip takes a built animation off, so the lesson
+**Runs:** 4 full runs: 0.2.x branch run red (search-words table over its 80 rows, a PC-check line and the lesson's real-app test counting 12 steps, a frozen-list count), 2nd red (dumps of the PC check / tour / functions), then the merge + 0.2.512 run: green after re-running one known flaky timing piece (`test_drag_is_no_slower_with_the_plan`, failed twice at 0.455 s vs 0.448 s, green the third time).
+
+**Open points / follow-up tasks:** `test_drag_is_no_slower_with_the_plan` is borderline on GitHub (see flaky-pieces note); a real-app lessons test shows `built ''` after step 12 on the web machine only. In the lesson, a real click on the chip takes a built animation off, so the lesson
 then points back at step 8 (Build and play) – the lesson cannot tell a click on a chip from any other move. A 1 %
 bar on an empty lead motion and the layout time (0572c's open points) not touched.
 
