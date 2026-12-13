@@ -1,0 +1,63 @@
+<a id="props"></a>
+### Props for scale
+
+<img class="panel" src="img/panel_5_props.png" alt="Props for scale">
+
+Things everyone knows the size of, made in detail so they hold up in a close shot: **Person**, **20 ft
+container** (ribbed walls, door bars), **Euro pallet** (two layers of taped boxes), **Safety barrier**, **IBC tank**
+(1,000 litres in its cage), **Gas bottle rack** (four bottles, shoulders coloured by gas) and **Tool trolley**. No
+brand names or logos anywhere.
+
+1. Click one: it stands next to the machine **on the camera's side**, on the floor, facing the camera, and is selected.
+   When it would be cut off – or, next to a small product, fill the picture – the camera moves back until both fit (the
+   person keeps its real size). Without a camera it stands in a row along the machine's right-hand side.
+2. Move it with the arrows in the view (or press G); R turns it, X deletes it. **Fit model in frame** (5 Scene &
+   Render > Camera) counts the props that are shown.
+3. **Show props** hides or shows them all (a saved scene remembers it); **Remove all** takes them out of the project.
+
+<img class="shot" src="img/props_lineup.jpg" alt="Every prop and three people">
+
+**A person** is a figure in work clothes, safety shoes and (if you like) a helmet and gloves – a face without
+anybody's likeness. Click the person in the view and choose under **Selected person**:
+
+- **Pose**: Standing, Walking, Pointing, Hands on a panel, Kneeling, Operator at a machine. The feet stay on the
+  floor (kneeling: the knee), and the person keeps its place and turn.
+- **Height**: 1.65, 1.75 or 1.85 m (top of the head, without a helmet).
+- **Clothes**: Workshop (navy overalls), Offshore (orange coverall with reflective bands), Office / visitor (shirt,
+  trousers and a yellow high-visibility vest).
+- **Helmet**, **Gloves**, and **Look** (0–3: another skin tone and hair, so two people side by side differ).
+
+<img class="shot" src="img/props_people.jpg" alt="The people's poses and clothes">
+
+<a id="props-detail"></a>
+**Detail** (fold): each prop has a detailed and a light version in one object. **Auto (by distance)** shows the
+light one for props further than **Light beyond** (30 m) from the camera, so a quay full of props stays quick, and
+the detailed one close up. **Always detailed** or **Always light** overrides it for every prop.
+
+<a id="screens"></a>
+#### Screens
+
+A video playing on a display of your machine – an HMI panel, a control desk, a monitor – in the view and in renders.
+In **5 Scene & Render > Screens** press **Add screen…** and click a flat face of a part: the screen is made as large as
+fits on that face (16:9, upright, clear of holes) and plays its video from the start of the animation. A round face is
+refused ("Screens go on flat faces"). On a part used several times the screen goes on every copy; tick **Only this
+copy** first for one copy only.
+
+The list shows every screen of the project; click one to open its settings below it: its video, **Shape** (16:9,
+16:10, 4:3, 21:9 or your own) with the turn button for a portrait screen, **Fit** (black bars, fill or stretch),
+**Glass** (matt, glossy, film, rugged cover glass, dark tint or bare), **Brightness**, what it shows **At the start**
+(the video from **Start at**, at a **Speed**, looped or not; a standby picture; a still; off) and **Off**. Without a
+video a screen shows a calm standby picture. A video up to 100 MB is kept inside the project, so it travels with it.
+
+<img class="shot" src="img/screens.jpg" alt="The test mill's control panel with a screen playing a machine display">
+
+<a id="screens-window"></a>
+**The Screens window.** **Fresing menu > Screens…** opens a window with every screen of the project, grouped by the
+part it sits on. Click a screen: its picture shows what the screen shows at the frame you are on – the video's frame,
+the standby picture, your still or dark glass – and its settings (video, glass, brightness, what it plays at the start)
+are beside it. **View** puts the 3D view straight in front of that screen, so you can judge it where it sits. Nothing
+you click in the window selects a part or moves the camera, except View.
+
+After a model update a screen moves with its part. When its face changed it stays in the list, off, with a line in the
+update's report: press **Place again** and click a flat face of its part.
+

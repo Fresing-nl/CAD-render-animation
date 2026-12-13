@@ -473,7 +473,7 @@ def test_docs_only_changes():
                 '+__version__ = "0.2.29"\n')
     diff_code = diff_ver + '@@ -20 +20 @@\n-x = 1\n+x = 2\n'
     assert P.only_version_line(diff_ver) and not P.only_version_line(diff_code)
-    docs = ["docs/USER-GUIDE.md", "CHANGELOG.md", "TASKS.md", "tasks/0036-ci-speed.md", "CLAUDE.md"]
+    docs = ["docs/guide/090-motion/010-couplings.md", "CHANGELOG.md", "TASKS.md", "tasks/0036-ci-speed.md", "CLAUDE.md"]
     assert P.docs_only(docs, lambda f: "")
     assert P.docs_only(docs + [P.INIT, P.MANIFEST], lambda f: diff_ver)
     assert not P.docs_only(docs + [P.INIT], lambda f: diff_code)
@@ -910,7 +910,7 @@ def test_lane_plan_windows_code_builds_and_runs_parts_u_i_p():
 
 def test_lane_plan_documents_and_test_files():
     G = _groups()
-    plan = G.lane_plan(["docs/USER-GUIDE.md", "TASKS.md", "tasks/0171-ci-shorter-runs.md"])
+    plan = G.lane_plan(["docs/guide/010-layout.md", "TASKS.md", "tasks/0171-ci-shorter-runs.md"])
     assert not plan["full"] and "tests/test_user_guide.py" in _plan_files(plan)
     plan = G.lane_plan(["tests/test_web3d.py"])
     assert _plan_files(plan) == {"tests/test_web3d.py"}

@@ -78,7 +78,7 @@ compatible with GPL-3.0. Never **PyMuPDF** (AGPL-3.0; owner's pick pdf=yes, stud
 All other code, the test models in `fresing_render/data/` (made by the makers in `tools/`: invented machines, written by
 Fresing Render's own test-model makers; the glTF and OBJ test files say "Fresing test models (invented), CC BY 4.0"),
 the built-in crane classes (`data/lifting/`, invented classes), `data/sample-house.hpscene` (a made-up house from
-`Fresing-nl/house-scene-format`), the user guide (built from `docs/USER-GUIDE.md` with the Python package `markdown`,
+`Fresing-nl/house-scene-format`), the user guide (built from `docs/guide/` with the Python package `markdown`,
 BSD-3-Clause – only its output is shipped) and the brand files (see the brand note above).
 
 **The Toolbox format's reference code** (task 0217, tag `v0.2` since task 0437): `fresing_render/core/tbf/` holds `names.py`, `detect.py` and

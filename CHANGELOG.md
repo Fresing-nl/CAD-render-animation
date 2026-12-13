@@ -5,6 +5,50 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.517 – 13 Dec 2026 – Lift plans, drawings and DXF in the project's units (task 0536k)
+
+- The **plan sheet** (PDF) of a lift, the multi-crane sheets, the **drawings (DXF)** and the HTML plan sheet of
+  Clearance & zones are now written in the project's **Units for outputs**: with Imperial in feet, lb, kip and psi,
+  with your decimal sign. Every page's title block says which units it uses, in one line.
+- A DXF's coordinates follow the output unit of Sizes (mm with Metric, inches with Imperial), and the file says so, so
+  Inventor or AutoCAD opens it at the right size.
+- With Metric, the sheets and drawings read as before (only the new units line is added). A project saved before this
+  version keeps the unit its plan had (mm or m) until you pick Units for outputs.
+
+## 0.2.516 – 13 Dec 2026 – The user guide's source in one file per chapter (task 0537b)
+
+- Nothing changes in the app or the guide you open from **Help > Fresing Render user guide** – it is the same page.
+  Behind it, the guide is now written in one file per chapter (4 Motion and 5 Scene & Render one per section), so work
+  on different chapters no longer collides.
+
+## 0.2.515 – 13 Dec 2026 – Screens: a video playing on your machine's display (task 0579b)
+
+- **Screens.** In 5 Scene & Render > Screens press **Add screen…**, click a flat face of a part (an HMI panel, a
+  control desk, a monitor) and a screen plays your video there – in the view and in renders. The screen is as large as
+  fits the face, clear of holes. A video up to 100 MB is kept inside the project; a bigger one stays in a folder beside
+  it, and **Make a lighter copy** makes a smaller one.
+- **Screens window.** Fresing menu > **Screens…** lists every screen: click one to see what it shows at the frame you
+  are on, set its glass, brightness and what it plays at the start, and press **View** to look straight at it.
+- A screen follows its part in a model update, and the 3D web model shows a still of what it plays.
+
+## 0.2.514 – 13 Dec 2026 – Workshop walls that look real (task 0621b)
+
+- The workshop maker's walls have their real looks: **sandwich panels, trapezoid and corrugated sheet, brick,
+  painted blocks, precast concrete panels, timber boards**, the white panel liner inside and the concrete plinth.
+- Not one even tone any more: each panel or sheet a shade of its own and now and then one from another batch; rows of
+  screw heads, a dent or two, rain streaks under the panel joints and a dirty band at the foot.
+- **New · Used · Old** each look different; brick keeps its courses from 30 m away, galvanised sheet its fine spangle
+  only up close; inside, the liner is a little darker and the wall's foot has a dark kerb.
+- The looks render at most 1.3 x the time of plain colours (measured on the web machine, processor only).
+
+## 0.2.513 – 13 Dec 2026 – Look: Dark, Fresing Light or Follow Windows (task 0549b)
+
+- **Fresing > Look** has three choices: **Dark** (as before, the standard), **Fresing Light** (light grey panels with
+  black text) and **Follow Windows** (light or dark as Windows' own apps; it looks again every 10 seconds while picked).
+- Your choice is kept for you over a restart and never saved in a project; Ctrl+Z does not change it.
+- Fresing Settings' tab **Colours** is now called **Look**, with the three choices on top and the app colour and
+  highlight colour under them as before.
+
 ## 0.2.512 – 13 Dec 2026 – Lead motions menu: shorter, with ◆ and stop chips (task 0572d)
 
 - The Lead motions menu on the top bar lists only the lead motions that have **Show in the menu** ticked (Edit lead

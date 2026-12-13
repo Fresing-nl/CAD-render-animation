@@ -36,7 +36,7 @@ import form_shots  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 MODEL = os.path.join(ROOT, "tests", "data", "test_decals_a.step")
-VIDEO = os.path.join(ROOT, "tasks", "0579", "hmi_720p25.mp4")      # 300 frames, 25 fps, a frame code
+VIDEO = os.path.join(ROOT, "tests", "data", "hmi_720p25.mp4")      # 300 frames, 25 fps, a frame code
 WIN = "fresing.screens_window"
 OUT = os.environ.get("UITEST_OUT", os.path.join(os.path.expanduser("~"), "fresing_ui_test_screens_window"))
 os.makedirs(OUT, exist_ok=True)
@@ -272,7 +272,7 @@ wait_until("… once it stood still the picture shows that frame", _frame_40, 5)
 
 @step
 def s_frame_code():
-    sys.path.insert(0, os.path.join(ROOT, "tasks", "0579"))
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
     from make_test_video import read_code
     W = mod("blender.ui_screens_window")
     screens = mod("blender.screens")

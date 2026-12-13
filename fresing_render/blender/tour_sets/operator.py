@@ -10,7 +10,7 @@ from ..tour import Build, MACH, _look, _mill_with_cnc, _shot, stop, tour_set
 OPERATOR_ANIM = "A person changes the tool"
 
 
-@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.303",
+@tour_set("operator", "A person changes the tool", "test_mill_cabinet.step", added="0.2.132", changed="0.2.515",
           order=500)
 def build_operator(b: Build):
     """The test mill in its enclosure (tools/make_test_mill_cabinet.py; task 0249: the larger VMC): one manual change
@@ -25,6 +25,24 @@ def build_operator(b: Build):
     cam = cameras.add_camera(sc, "ISO", 40.0, "Tour operator", points=tc_person.test_camera_points())
     sc.camera = cam
     a.start_shot = _shot(b, "@operator").name
+    _build_screen(b)
+
+
+def _build_screen(b: Build):
+    """Task 0579b4: a screen on the control panel's recessed face, playing the test video; its own camera + saved scene
+    (the operator's camera and start scene were saved before, so that stop shows the same as ever)."""
+    import numpy as np
+    from .. import cameras, screens
+    sc = b.scene
+    before = sc.camera
+    screens.set_up_test_model(sc)
+    sc.frame_set(sc.frame_start)
+    mid = np.array((1.52, -0.598, 1.565))
+    pts = np.array([mid + (dx, dy, dz) for dx in (-0.2, 0.2) for dy in (-0.05, 0.4) for dz in (-0.17, 0.17)])
+    cam = cameras.add_camera(sc, "FRONT", 50.0, "Tour screen", points=pts)
+    sc.camera = cam
+    _shot(b, "@screen")
+    sc.camera = before
 
 
 def _check_operator(scene):
@@ -43,3 +61,16 @@ stop("operator", MACH, "operator", "A person changes the tool",
            "Tool changes > Person at the machine", since="0.2.132", changed="0.2.205", animation=OPERATOR_ANIM,
      at=0.45, play=True,
      check=_check_operator, auto="clip", order=1050)
+
+
+def _check_screen(scene):
+    from .. import screens
+    return screens.check_test_model(scene)
+
+
+stop("screen", MACH, "operator", "A screen plays a video",
+     "The operator's control panel carries a screen in its recess, playing a made-up machine display (two round "
+     "gauges, a trend line, four buttons) from the animation's start. The 12 small black and white blocks along "
+     "its bottom edge are the frame number: one second into the animation (frame 26) they read 25 or 26.",
+     where="5 Scene & Render > Screens (Add screen…); Fresing > Screens…", since="0.2.515", shot="Tour screen",
+     check=_check_screen, order=1051)

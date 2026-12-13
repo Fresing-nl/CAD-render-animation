@@ -18,7 +18,7 @@ from fresing_render.blender import build, decals, logic, ops_import, ops_screens
 
 DECALS_A = os.path.join(HERE, "data", "test_decals_a.step")
 DECALS_B = os.path.join(HERE, "data", "test_decals_b.step")
-VIDEO = os.path.join(ROOT, "tasks", "0579", "hmi_720p25.mp4")
+VIDEO = os.path.join(ROOT, "tests", "data", "hmi_720p25.mp4")
 TOP, PLUS_X, ROUND = 5, 1, 0          # a box: 0 -X, 1 +X … 5 +Z; a cylinder: 0 the round face
 
 

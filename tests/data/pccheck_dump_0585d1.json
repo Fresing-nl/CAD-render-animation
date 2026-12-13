@@ -4178,6 +4178,22 @@
    "code": "9c6828387ec4ac2f"
   },
   {
+   "id": "look.modes",
+   "title": "Look: Dark, Fresing Light and back",
+   "since": "0.2.513",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Settings > Look: the app switched from Dark to Fresing Light and back – the side panel's ground and text read back from Blender's theme (#C4C4C4 with black text in Fresing Light), the text's contrast at least 4.5 : 1 in both, the app colour still on its buttons, the switch's time; it always ends on the look you use (your choice is never changed)",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "look_modes",
+   "code": "e598f4283a771639"
+  },
+  {
    "id": "libraries.start",
    "title": "Asset libraries: Blender's Online Essentials off at the start, a library by address added, read from Blender's cache and removed",
    "since": "0.2.377",
@@ -4448,6 +4464,22 @@
    "limit": 0.0,
    "fn": "app_switch",
    "code": "ec0dd39103501b35"
+  },
+  {
+   "id": "scene.screens",
+   "title": "Screens: a video plays on the control panel's screen face",
+   "since": "0.2.515",
+   "modes": [
+    "full"
+   ],
+   "requires": [],
+   "what": "Fresing > 5 Scene & Render > Screens: a screen on the test mill's control panel (the recessed 340 x 270 mm face) playing the shipped test video, a made-up machine display with its frame number as 12 black and white blocks along the bottom edge. Ten frames of the animation are rendered small (processor) and the frame number read back from each picture must be the video frame the screen's own keys give (on Windows this proves the shipped H.264 video decodes); the cost of reading one video frame is measured. Judge the last picture: a bright display with two round gauges and a trend line, not black or pink",
+   "expected": 0,
+   "shows": "",
+   "not_shown": "",
+   "limit": 0.0,
+   "fn": "screens_line",
+   "code": "a6ca13b3dde52acf"
   },
   {
    "id": "heavy.scene",
@@ -5729,6 +5761,7 @@
   "lifting_wrap",
   "lifting_zones",
   "line",
+  "look_modes",
   "looks_adjust",
   "looks_cutaway",
   "looks_finishes",
@@ -5848,6 +5881,7 @@
   "scene_vessel_on_type",
   "scene_vessel_work",
   "scene_views",
+  "screens_line",
   "settings_colours",
   "settings_kept",
   "settings_keys",
@@ -6157,6 +6191,7 @@
    "online.allow",
    "updates.safe",
    "settings.colours",
+   "look.modes",
    "libraries.start",
    "libraries.keep",
    "libraries.travel_check",
@@ -6173,7 +6208,8 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
-   "app.switch"
+   "app.switch",
+   "scene.screens"
   ],
   "ci_layout.lines.H": [
    "heavy.scene",
@@ -6594,6 +6630,7 @@
     "online.allow",
     "updates.safe",
     "settings.colours",
+    "look.modes",
     "libraries.start",
     "libraries.keep",
     "libraries.travel_check",
@@ -6610,7 +6647,8 @@
     "maker.doors",
     "lifting.own_gear_use",
     "maker.terrain",
-    "app.switch"
+    "app.switch",
+    "scene.screens"
    ],
    "heavy": [
     "heavy.scene",
@@ -6763,6 +6801,7 @@
     "tour.overhead_crane",
     "tour.maker_doors",
     "tour.operator",
+    "tour.screen",
     "tour.gcode",
     "tour.accel",
     "tour.tools",
@@ -6828,6 +6867,7 @@
     "tour.units_tab",
     "tour.search",
     "tour.colours",
+    "tour.look",
     "tour.side_look",
     "tour.assets_update",
     "tour.update_window",
@@ -7099,6 +7139,7 @@
    "online.allow",
    "updates.safe",
    "settings.colours",
+   "look.modes",
    "libraries.start",
    "libraries.keep",
    "libraries.travel_check",
@@ -7115,7 +7156,8 @@
    "maker.doors",
    "lifting.own_gear_use",
    "maker.terrain",
-   "app.switch"
+   "app.switch",
+   "scene.screens"
   ]
  }
 }

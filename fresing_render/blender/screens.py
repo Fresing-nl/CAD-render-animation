@@ -1229,3 +1229,67 @@ def uninstall():
     while on_depsgraph in bpy.app.handlers.depsgraph_update_post:
         bpy.app.handlers.depsgraph_update_post.remove(on_depsgraph)
     _ACTIVE[0] = False
+
+
+# =============================================================================
+# the test model's screen (task 0579b4: tour stop "screen", PC-check line scene.screens)
+# =============================================================================
+
+
+def test_video() -> str:
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", core.TEST_VIDEO)
+
+
+def set_up_test_model(scene):
+    """The test mill in its enclosure (test_mill_cabinet.step): a screen on its CONTROL PANEL's recessed screen face
+    (340 x 270 mm), playing the test video from the animation's start. Returns the screen."""
+    import numpy as np
+    from . import faces, welds
+    part = welds.part_named(scene, "CONTROL PANEL")
+    if part is None:
+        raise RuntimeError("the test model has no CONTROL PANEL")
+    w = np.array(part.matrix_world)
+    world = np.array((1.52, -0.598, 1.565))              # the recess's floor, facing the operator (-y)
+    me = decals.cad_mesh(part)                            # the recess floor: the face facing -y whose middle is nearest
+    face, best = -1, 1e9                                  # the point (the key field's recess lies in the same plane)
+    for f in range(len(faces.face_starts(me)) - 1):
+        pos, _nrm = decals.face_triangles(me, f)
+        if not len(pos):
+            continue
+        v = pos @ w[:3, :3].T + w[:3, 3]
+        n = np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0])
+        area = np.linalg.norm(n, axis=1)
+        if area.sum() <= 0 or (n.sum(axis=0) / area.sum())[1] > -0.999:
+            continue
+        d = float(np.linalg.norm((v.mean(axis=1) * area[:, None]).sum(axis=0) / area.sum() - world))
+        if d < best:
+            face, best = f, d
+    if face < 0 or best > 0.02:
+        raise RuntimeError("the control panel's screen face was not found")
+    inv = np.linalg.inv(w)
+    point = tuple(inv[:3, :3] @ world + inv[:3, 3])
+    normal = tuple(inv[:3, :3] @ np.array((0.0, -1.0, 0.0)))
+    nrm = np.linalg.norm(normal)
+    return add(part, face, point, tuple(v / nrm for v in normal), video=test_video())
+
+
+def check_test_model(scene) -> str:
+    """Plain words for the tour / PC check: one screen on the panel, and 25 frames into the animation it shows the
+    video frame one second in (25 or 26 – the scene's frame rate against the video's 25), which the frame code in the
+    video's own picture confirms. Raises RuntimeError with the reason."""
+    hits = all_screens(scene)
+    if len(hits) != 1:
+        raise RuntimeError(f"{len(hits)} screens in the project, expected 1")
+    _part, it = hits[0]
+    path = video_path(it)
+    if not path:
+        raise RuntimeError("the screen's video is missing")
+    frame = scene.frame_start + 25
+    want = shows(scene, it, frame).video_frame
+    code = core.frame_code(frame_pixels(path, want)[:, :, :3])
+    vfps = video_info(path)[0]
+    real = 25.0 / (scene.render.fps / scene.render.fps_base) * vfps
+    if code != want or abs(want - real) > 1.01:
+        raise RuntimeError(f"frame {frame} shows video frame {want} (the video's own code reads {code}); "
+                           f"expected {real:.0f}")
+    return f"a screen on the control panel; frame {frame} shows video frame {code}"

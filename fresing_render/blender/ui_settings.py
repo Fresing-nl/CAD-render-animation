@@ -200,7 +200,7 @@ def draw_about(layout, context) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Colours (task 0477a): the app colour and the highlight colour
+# Look (task 0477a: Colours; task 0549b: the look + the app colour and the highlight colour)
 # ---------------------------------------------------------------------------
 
 _SWATCH: dict = {"pcoll": None, "ids": {}}
@@ -260,9 +260,11 @@ def _presets(layout, which: str, now_hex: str, active: bool = True) -> None:
 
 def _lines(layout, context, hex_: str) -> None:
     from ..core import colours as C
+    from ..core import modes as M
+    from . import ui_colours
     for w in C.warnings(hex_):
         ui.wrap(layout, context, w, icon="ERROR", alert=True)
-    for n in C.notes(hex_):
+    for n in M.notes(hex_, ui_colours.ground()):            # task 0549b: true on the look in use
         ui.hint(layout, context, n)
 
 
@@ -320,7 +322,15 @@ def draw_colours(layout, context) -> None:
     if p is None:
         return _no_prefs(layout)
     a = app_colour.app(p)
-    s = C.shades(a)
+    from . import modes, ui_colours
+    s = ui_colours.palette().app                               # task 0549b: the shades on the look in use
+    col = layout.column()
+    col.label(text="Look", icon="SHADING_SOLID")               # task 0549b: Dark · Fresing Light · Follow Windows
+    modes.draw_row(col, context)
+    ui.hint(col, context, "Kept for you, never in a project. The plain Blender of this install keeps the look you "
+                          "had last when it starts next")
+    ui.gap(layout, line=True)
+
     col = layout.column()
     col.label(text="App colour", icon="COLOR")
     ui.hint(col, context, "Menus, the main button of each section, ticked boxes, the picked list row, the section tabs "
@@ -378,7 +388,7 @@ TABS = (
     ("materials", "Materials", "MATERIAL", draw_materials),          # task 0273
     ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
     ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
-    ("colours", "Colours", "COLOR", draw_colours),                    # task 0477a
+    ("colours", "Look", "COLOR", draw_colours),          # task 0477a; 0549b: titled "Look", the key stays "colours"
     ("units", "Units", "DRIVER_DISTANCE", draw_units),                  # task 0536b
     ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
     ("lessons", "Lessons", "LIGHT", draw_lessons),

@@ -6,5 +6,5 @@ Render lane before that). Check the live state with `~/venv/bin/python tools/too
 (`--all` lists the good ones too).
 
 A task that adds a button or setting writes its tooltip in the same change, by the style guide at
-the top of `docs/USER-GUIDE.md`, and runs the check before merging. If the check finds something
+the end of `docs/guide/README.md`, and runs the check before merging. If the check finds something
 it cannot fix in its own panels, it lists the row here, under its lane.

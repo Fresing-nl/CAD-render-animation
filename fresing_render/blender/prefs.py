@@ -17,6 +17,11 @@ def _colour_changed(self, context):
     app_colour.on_change(self, context)
 
 
+def _look_changed(self, context):
+    from . import modes
+    modes.on_change(self, context)
+
+
 def _side_lines_changed(self, context):
     from . import side_look
     side_look.reset()
@@ -135,9 +140,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="Highlight colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
         update=_colour_changed,
         description="The highlight colour when it is not the app colour: a joint's parts in the view and the lesson "
-                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Colours; it keeps its old "
+                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Look; it keeps its old "
                     "name, so an older settings file keeps your lesson colour)")
 
+    # ---- the look (task 0549b): Dark · Fresing Light · Follow Windows; per user, never in a project ----
+    look_mode: EnumProperty(
+        name="Look", default="DARK", update=_look_changed,
+        items=[("DARK", "Dark", "Dark panels with light text – the standard, as Blender looks"),
+               ("FRESING_LIGHT", "Fresing Light", "Light panels with black text – Blender Light with a lighter side "
+                                                  "panel"),
+               ("FOLLOW", "Follow Windows", "Light while Windows' apps are light, dark while they are dark; the app "
+                                            "looks again every 10 seconds")],
+        description="How the app looks: Dark, Fresing Light, or Follow Windows' own light / dark setting. Fresing "
+                    "Settings > Look or Fresing > Look. Kept for you, never in a project")
     # ---- colours (task 0477a): kept per user in the settings file, never in a project ----
     app_colour: FloatVectorProperty(
         name="App colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
@@ -380,7 +395,7 @@ def draw_lessons(layout, p) -> None:
     col.prop(p, "lesson_part")
     row = col.row(align=True)                   # task 0477a: the colour is the highlight colour of the Colours tab
     row.label(text="Colour: the highlight colour", icon="COLOR")
-    row.operator("fresing.settings_tab", text="Colours", icon="RIGHTARROW").tab = "colours"
+    row.operator("fresing.settings_tab", text="Look", icon="RIGHTARROW").tab = "colours"
     col.separator()
     col.prop(p, "lesson_play_on")
 

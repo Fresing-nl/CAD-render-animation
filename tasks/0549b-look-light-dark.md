@@ -124,12 +124,68 @@ that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 12 Dec 2026. Branch `claude/amazing-galileo-l4o92k` (the session's branch
+name; the task's own `task/0549b-…` was not used).
 
 **What changed:**
+- `core/modes.py` + `core/modes_themes.py` (made by `tools/make_modes_table.py` from Blender 5.2.3's own Dark and
+  Light presets: 342 theme fields): tables `DARK`, `BLENDER_LIGHT`, `FRESING_LIGHT` (Blender Light, dark texts moved to
+  #000000, side panel / tabs / panel back and header #C4C4C4), `ground(mode)` for 0549a's palette, `windows_light(read)`,
+  `resolved`, `changes`, ground-aware notes. The app colour's fields (`app_colour.FIELDS` + `EXTRA_FIELDS`) are left out
+  of the tables (`ACCENT`): 0477a paints them on top of every mode.
+- `blender/modes.py`: `apply` (table → app colour → `ui_colours.changed`, one redraw), at every start through a timer
+  after `load_post` / the template's factory-startup handlers (as `units_choice._after_load`); Follow Windows reads
+  `HKCU\…\Personalize\AppsUseLightTheme` with `winreg`, at the start and every 10 s **only while it is picked**
+  (`persistent=True` timer, removed when another look is picked; a read error keeps the look; not Windows = Dark).
+  `fresing.look_use`, Fresing > Look ▸ (radio items + "Settings > Look…").
+- Settings: the tab "Colours" is titled **Look** (key `colours` unchanged), the three choices on top with "now: Light /
+  Dark" beside Follow Windows; the colour notes speak for the ground in use. `prefs.look_mode` (Dark default) in the
+  user's settings file, never in a project. Texts "Settings > Colours" in prefs / settings_store / blender_switch /
+  the guide now say "Look".
+- Client view: `fresing.look_use` allowed (`fr_client_view`: the user's own look only) – Settings is allowed there by
+  prefix, and the Client view shows the Fresing menu's functions; frozen list + the allow-list count raised by one.
+- Visible pieces: PC-check line `look.modes`, tour stop `look` (crane set), function `settings.look`, guide section
+  "Look" (+ anchor `look`; the old Colours section folded under it, anchor `colours` kept) with one Fresing Light
+  picture `docs/img/look_fresing_light.png`, guide questions "dark mode", "light theme". **No row in
+  `docs/SEARCH-WORDS.md`:** the list is capped at 80 rows (`test_guide_search`) and "dark" / "light" stand in the
+  section's title, so both questions find it without one.
+- Tests: `tests/test_modes.py` (28: tables, grounds, contrast, registry values incl. missing / wrong type, timer only
+  while picked, start order, tab key, restart keeps the choice, a project never holds the look); real-app test
+  `tools/ui_test_look.py` (22 checks: menu and tab both ways, Ctrl+Z does not undo the look, Follow, a restart keeps
+  Fresing Light).
 
-**Tested and measured** (name the machine and the model):
+**Tested and measured** (web machine, 4 cores, no graphics card; test crane):
+- Switch Dark → Fresing Light: 5.9 ms (bpy module, PC check), 9.0 ms in the real app under xvfb (322 fields set), plus
+  one redraw. The Follow timer's read: skipped on Linux (not Windows = Dark), so not measured here.
+- Contrast of the side panel's text on its ground: Dark #E6E6E6 on #303030 10.6 : 1, Fresing Light #000000 on #C4C4C4
+  12.0 : 1.
+- Looked at in Fresing Light (real app, 1800 px wide screen – `ci_real_app`'s screen, not 2560): the whole window,
+  the side panel at 100 % (step titles, grey hints, What's next, Make's icons with dark ink), the top bar (Fr mark,
+  Lead motions / Measure buttons), the Fresing > Look menu – all readable, no fix needed beyond 0549a's palette
+  (`tasks/0549b/`). **Not looked at with pictures:** the lead-motion strip (its ink follows the ground in code,
+  `lead_strip.ink()`) and the gear canvas.
+- Independent review of the Windows lines (a subagent that did not write them): found 3 faults, all fixed – a registry
+  value of the wrong type flipped the look (now: keep it), the timer ended itself while the add-on's preferences were
+  briefly missing (now: keeps running), `unregister` used `bpy.app.timers` past the test seam. Confirmed: the `winreg`
+  calls, the `win32` guard, no second timer, no exception escapes.
+- GitHub: 4 full runs. Run 1 red: the tour / PC-check split dumps and the search-word list's cap (81 > 80). Run 2 red:
+  `since=` newer than the branch's version (stamps set at the claim now) and the Client view showing Look without its
+  button allowed. Run 3 red: the Client view allow-list count. Run 4 green after re-running one job (the known flaky
+  `test_lifting_path_app` timing).
 
 **Open points / follow-up tasks:**
+- Windows itself treats a **missing** `AppsUseLightTheme` as light (old Windows 10 builds); the brief and the owner's
+  pick say missing → Dark, so the app takes Dark. Windows 11 always has the value.
+- The lead-motion strip and the gear canvas in Fresing Light: not pictured (see above).
+- Older "Settings > Colours" texts outside this task's files still name the old tab in places (PC-check scene / motion
+  lines, `tour_sets/crane.py` near line 1694, `looks.py`, some docstrings): the tab key is the same, so they still
+  open the right tab; a texts task can rename them.
 
 **Owner's check:**
+1. Start Fresing Render. Click **Fresing** (top bar) → **Look ▸** → **Fresing Light**. The panels turn light grey
+   with black text; the green app colour stays.
+2. Click **Fresing → Look ▸ → Dark**: everything is as before.
+3. Click **Fresing → Look ▸ → Follow Windows**. Open Windows **Settings → Personalisation → Colours → "Choose your
+   mode"** and pick **Light**: within about 10 seconds the app turns light. Pick **Dark**: it turns dark again.
+4. Close the app and start it again: it comes up in the look you picked last.
+5. **Fresing → Settings…** → the tab **Look** shows the same three choices on top.

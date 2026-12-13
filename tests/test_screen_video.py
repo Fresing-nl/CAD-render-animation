@@ -16,7 +16,7 @@ import addon_utils  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "tasks", "0579"))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
 from make_test_video import read_code  # noqa: E402
 
 import fresing_render  # noqa: E402
@@ -26,8 +26,8 @@ from fresing_render.core import travel_check as travel_core  # noqa: E402
 from fresing_render.core import web3d as web_core  # noqa: E402
 
 DECALS_A = os.path.join(HERE, "data", "test_decals_a.step")
-VIDEO = os.path.join(ROOT, "tasks", "0579", "hmi_720p25.mp4")     # 300 frames, 25 fps, 1280 x 720, a frame code
-STANDBY = os.path.join(ROOT, "tasks", "0579", "standby.png")
+VIDEO = os.path.join(ROOT, "tests", "data", "hmi_720p25.mp4")     # 300 frames, 25 fps, 1280 x 720, a frame code
+STANDBY = os.path.join(ROOT, "tests", "data", "screen_standby.png")
 BLENDER = os.path.expanduser("~/blender-5.2.3/blender-5.2.3-linux-x64/blender")
 TOP = 5
 TIMES: dict = {}

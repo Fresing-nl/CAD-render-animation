@@ -221,7 +221,7 @@ def test_the_top_bar_area_is_kept_and_tagged(monkeypatch):
 def test_the_tooltips():
     for text in (B.TIP_FRESING, B.TIP_BLENDER):
         assert "not changed" in text
-    assert "Show all of Blender" in B.TIP_SETTING and "Colours" in B.TIP_SETTING
+    assert "Show all of Blender" in B.TIP_SETTING and "Look" in B.TIP_SETTING
     assert "\n" not in B.TIP_SETTING
 
 

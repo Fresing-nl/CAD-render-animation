@@ -16,7 +16,7 @@ Verdicts (a heuristic that finds the clear cases; a person still reads the "ok" 
     weak     the text repeats the label, or is too short to say what happens and how to use it
     ok       says what it does (and, in most cases, how to use it or what happens next)
 
-The style guide for good tooltips is at the top of docs/USER-GUIDE.md.
+The style guide for good tooltips is in docs/guide/README.md (the notes for the chats).
 """
 
 from __future__ import annotations
