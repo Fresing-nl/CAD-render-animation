@@ -11,7 +11,7 @@ from mathutils import Vector
 
 from ..core import queue_words
 from ..core.words import plural
-from . import animation, build, files, hover, joints, logic, props, queue, states
+from . import animation, build, files, hover, joints, logic, props, queue, states, steps
 
 # =============================================================================
 # helpers
@@ -969,7 +969,7 @@ def first_free_joint(scene, anim):
     """Task 0480b (0305 point 4): the first joint in 4 Motion's order that no step of ``anim`` moves yet (a joint that
     follows another is left out: a step on it moves nothing), or None when every joint has a step."""
     from . import paths
-    used = {b.joint for b in anim.blocks if b.kind in ("JOINT", "MOTOR") and b.joint}
+    used = {b.joint for b in anim.blocks if b.joint and getattr(steps.get(b.kind), "picks_joint", False)}
     return next((j for j in scene.fresing.joints if not j.follows and j.name not in used
                  and not paths.is_cable_joint(scene, j)), None)        # (a cable's speed is a Run motor step)
 
@@ -982,13 +982,11 @@ class FRESING_OT_block_add(bpy.types.Operator):
     bl_label = "Add step"
     bl_options = {"REGISTER", "UNDO"}
 
-    kind: EnumProperty(items=[(k, {"SHOW": "Show subassembly", "HIDE": "Hide subassembly", "FADE_OUT": "Fade out subassembly",
-                                      "FADE_IN": "Fade in subassembly", "SEQUENCE": "Assembly sequence"}.get(k, label), desc,
-                               icon, n) for k, label, desc, icon, n in props.BLOCK_KINDS])
+    # task 0585g: every kind of blender/steps/, by number, with the + menu's words
+    kind: EnumProperty(items=[(k.id, k.menu_label(), k.description, k.icon, k.number) for k in steps.all()])
 
     def execute(self, context):
         a = _active_anim(context)
-        s = context.scene.fresing
         if a is None:
             bpy.ops.fresing.anim_add()
             a = _active_anim(context)
@@ -997,97 +995,10 @@ class FRESING_OT_block_add(bpy.types.Operator):
         b.kind = self.kind
         b.start = round(prev_end, 2)
         b.start_rule = "AFTER"                       # task 0480b: a new step follows the one above it
-        b.duration = {"SHOW": 0.0, "HIDE": 0.0, "FADE_OUT": 1.0, "FADE_IN": 1.0}.get(self.kind, 2.0)
-        if self.kind == "MOTOR":
-            # the selected joint when it is a motor, else the first motor, else the selected joint
-            j = _active_joint(context)
-            if j is None or not joints.is_motor(j) or j.follows:
-                motor = next((x for x in s.joints if joints.is_motor(x) and not x.follows), None)
-                j = motor or (j if j is not None and not j.follows else None)
-            if j is not None:
-                b.joint = j.name
-            b.duration = 5.0
-            b.easing = "SMOOTH"
-        elif self.kind == "GCODE":
-            b.duration = 0.0                         # follows from the program once a file is picked
-            b.easing = "LINEAR"
-        elif self.kind == "JOINT":
-            j = first_free_joint(context.scene, a) or _active_joint(context)     # task 0480b
-            if j is not None:
-                b.joint = j.name
-                if j.kind == "ROTATE":
-                    b.to_angle = joints.limits(j)[1] if j.use_limits else 0.785398
-                else:
-                    b.to_dist = joints.limits(j)[1] if j.use_limits else 0.5
-        elif self.kind == "CYLINDER":
-            from . import cylinders
-            if 0 <= s.cylinders_index < len(s.cylinders):
-                c = s.cylinders[s.cylinders_index]
-                b.cylinder = c.name
-                try:
-                    now = cylinders.stroke_now(context.scene, c)
-                except Exception:
-                    now = 0.0
-                b.from_stroke = min(max(now, 0.0), c.full_stroke)
-                b.to_stroke = c.full_stroke if now < c.full_stroke / 2 else 0.0
-        elif self.kind == "MECHANISM":
-            from . import linkages
-            lifts = [m for m in s.mechanisms if linkages.is_valid(m) and linkages.has_height(m)]
-            if 0 <= s.mechanisms_index < len(s.mechanisms) and s.mechanisms[s.mechanisms_index] in lifts:
-                lifts.insert(0, s.mechanisms[s.mechanisms_index])
-            if lifts:
-                m = lifts[0]
-                b.mechanism = m.name
-                lo, hi = linkages.height_range(context.scene, m)
-                now = linkages.height_now(context.scene, m)
-                b.from_height = now
-                b.to_height = hi if now < (lo + hi) / 2 else lo
-        elif self.kind == "POSE" and len(s.poses):
-            b.pose = s.poses[min(s.poses_index, len(s.poses) - 1)].name
-        elif self.kind == "WEATHER":
-            from . import weather
-            b.duration = 5.0
-            b.easing = "SMOOTH"                       # task 0299: no kink where the change starts and ends
-            weather.step_init(context.scene, a, b)
-        elif self.kind == "XVIEW":                       # task 0480f: the view picked in its window, 0 -> 100 %
-            from . import xviews
-            v = xviews.active_view(context.scene)
-            if v is not None:
-                b.xview = v.name
-        elif self.kind == "LEAD":                        # task 0309: the active lead motion, 0 -> 100 %
-            from . import lead_motions
-            lm = lead_motions.active(context.scene) or (s.lead_motions[0] if len(s.lead_motions) else None)
-            if lm is not None:
-                b.lead = lm.name
-                b.duration = float(lm.seconds)
-            b.lead_use_from, b.lead_from, b.lead_to = True, 0.0, 100.0
-            b.easing = "SMOOTH"
-        elif self.kind == "VESSEL":                      # task 0154: what the vessel does
-            from . import vessel_work
-            b.duration = 6.0
-            b.easing = "SMOOTH"
-            vessel_work.step_init(context.scene, a, b)
-        elif self.kind == "CAMERA":
-            b.camera = context.scene.camera if context.scene.camera and not context.scene.camera.get(
-                "fr_anim_camera") else None
-        elif self.kind == "CAD":                         # Back to CAD (task 0129): the whole model unless unticked
-            b.cad_whole = True
-            b.easing = "SMOOTH"
-            ob = _target_subassembly(context)
-            if ob is not None:
-                b.target_uid = ob.get(build.PROP_UID, ob.name)
-                b.target_name = ob.get(build.PROP_NAME, ob.name)
-        elif self.kind in ("SHOW", "HIDE", "FADE_OUT", "FADE_IN", "SEQUENCE"):
-            ob = _target_subassembly(context)
-            if ob is not None:
-                b.target_uid = ob.get(build.PROP_UID, ob.name)
-                b.target_name = ob.get(build.PROP_NAME, ob.name)
-            if self.kind == "SEQUENCE":
-                import uuid
-                from . import sequence
-                b.seq_id = uuid.uuid4().hex[:12]
-                b.easing = "SMOOTH"
-                sequence.count(context.scene, b)       # its length follows from the parts
+        kind = steps.get(self.kind)
+        b.duration = kind.new_duration
+        if kind.add is not None:                     # task 0585g: what the kind sets on a new step
+            kind.add(context, a, b)
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
         return {"FINISHED"}
@@ -1162,13 +1073,9 @@ class FRESING_OT_block_duplicate(bpy.types.Operator):
             except (AttributeError, TypeError):
                 pass
         nb.start = animation.block_end(b)
-        if nb.kind == "SEQUENCE":
-            import uuid
-            nb.seq_id = uuid.uuid4().hex[:12]       # its own trail lines (task 0100)
-            nb.seq_preview = 0.0
-        if nb.kind == "CAMERA" and nb.camera_mode == "PATH":
-            from . import camera_path               # its own points and its own line (task 0087)
-            camera_path.copy_path(context.scene, a.blocks[src], nb)
+        kind = steps.get(nb.kind)
+        if kind is not None and kind.duplicate is not None:     # task 0585g: what the copy must not share
+            kind.duplicate(context, a, a.blocks[src], nb)
         a.blocks_index = len(a.blocks) - 1
         animation.resolve_times(a)
         return {"FINISHED"}
@@ -1188,12 +1095,9 @@ class FRESING_OT_block_target(bpy.types.Operator):
             return {"CANCELLED"}
         b.target_uid = ob.get(build.PROP_UID, ob.name)
         b.target_name = ob.get(build.PROP_NAME, ob.name)
-        if b.kind == "CAD":
-            b.cad_whole = False                         # picked a subassembly: only its joints go back
-        if b.kind == "SEQUENCE":
-            from . import sequence
-            sequence.end_preview(context.scene)
-            sequence.count(context.scene, b)
+        kind = steps.get(b.kind)
+        if kind is not None and kind.picked is not None:        # task 0585g: Back to CAD, Assembly sequence
+            kind.picked(context, b)
         return {"FINISHED"}
 
 

@@ -533,7 +533,15 @@ fresing_render/            the Blender extension (Python package)
     linkages.py            mechanisms (task 0014): a frame on the base, one empty per link it moves (keys when
                            built, a depsgraph handler while posing), the input is a normal joint; ops_linkages.py;
                            panel 4 Motion > Mechanisms in ui_motion.py
-    animation.py           animation steps baked to keyframes
+    animation.py           animation steps baked to keyframes (the bake's frame; each kind's own keys in steps/)
+    steps/                 task 0585g: the 17 animation step kinds, one file each (`joint.py` … `xview.py`): a `Kind`
+                           (id, saved number, label, icon, flags – motion, picks a joint, a target, how its length is
+                           set) and its hooks – `label_of`, `bake(k, b, f0, f1)` (k = `animation.Bake`: the keys, states
+                           and shared moves of one bake), `draw` / `draw_motion` (its box in 6 Animation), `add`,
+                           `duplicate`, `picked`; `__init__.py` = the registry (found by a line `KINDS =`, like
+                           registry.py), `props.BLOCK_KINDS` and the Add step menu are built from it; `_common.py` = the
+                           target row and easing row several kinds draw. A kind file imports only the registry,
+                           `_common` and the standard library at its top (props.py imports the registry)
     reimport.py            model update to a new STEP revision, keeping all work
     render.py world.py cameras.py materials.py   (cameras.py: views, blur, sharp spot, turntable camera)
     surroundings.py        surroundings and props: meshes, procedural materials (hall cut-away), sea waves, photo ground
@@ -1376,6 +1384,10 @@ small render of every item shows no pink and no black. OK / one line per problem
   is none). Where a panel shows is `core/places.py`'s (Fresing tab) or the left panel's order, not the module's. A module
   whose own `register()` registers its classes says `REGISTERS_ITSELF = True`. Its `register()` hooks (handlers, keys)
   are still called from `__init__.register()` by hand.
+- **A new step kind** (task 0585g) = one file in `fresing_render/blender/steps/` with `KINDS = (Kind(...),)` and its
+  hooks, the next free number – never a renumber (Blender stores the number; `tests/data/compat/fields.json` holds them).
+  Its fields still go at the end of `FRAnimBlock` in `props.py`. No `kind ==` branch in `animation.py`, `ui_motion.py`
+  or `ops_motion.py`; ask the kind (`steps.get(b.kind)`) or a flag (`steps.ids(motion=True)`).
 - **Declared on the operator's class** (task 0585c; never a list in `lock.py` or `form_window.py`): an operator that
   must still work in the Client view says why in its own class body, `fr_client_view = "<why it is safe>"` (no line =
   refused there, as before; `lock.ALLOWED` is built from them at register, `ALLOWED_PREFIXES` stays); a dialog says

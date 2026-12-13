@@ -1,0 +1,146 @@
+"""The step kinds of 6 Animation, one file each (task 0585g, study 0585 row J).
+
+A step kind is a ``Kind``: its id and number (the saved enum value of ``FRAnimBlock.kind``), the words and icon of the
++ menu, a few flags, and the functions that make it what it is – its label, its keys at Build & play, its box in the
+side panel, what the + sets on a new step. ``animation.py``, ``ui_motion.py``, ``ops_motion.py`` and ``props.py`` ask
+this registry instead of a chain of ``kind ==`` lines.
+
+**A new step kind is one new file** ``steps/<kind>.py`` with a line ``KINDS = (Kind(...),)`` and the next free number
+(the last is ``XVIEW`` = 16; never a renumber or an insert: Blender stores the number, ``tests/data/compat/fields.json``
+freezes them). Its settings still go at the end of ``FRAnimBlock`` in ``props.py``.
+
+- Found by name, like ``blender/registry.py``: every ``steps/*.py`` not starting with ``_`` whose text has a line
+  ``KINDS =``, imported in name order; ``all()`` is by number.
+- **No ``bpy`` and no ``props`` at import:** ``props.py`` imports this package at its top to build ``BLOCK_KINDS``, so a
+  kind file imports only this package at its top and everything else inside its functions.
+- The hooks (all optional, plain functions of the kind's file):
+
+  ``label(b) -> str``                    the step's name in the list when it has no Label of its own
+  ``instant(b) -> bool``                 no length (Show, Hide, a camera cut); default ``Kind.instant_always``
+  ``bake(k, b, f0, f1)``                 its keys; ``k`` = ``animation.Bake`` (the Build's state and shared moves)
+  ``draw(context, box, col, scene, a, b)``  its rows in the step box (``col`` = the first split column)
+  ``draw_motion(col, b)``                the rows under "Lasts" (default: Motion = the easing)
+  ``add(context, a, b)``                 what the + sets on a new step (after ``new_duration``)
+  ``duplicate(context, a, src, nb)``     Duplicate: what the copy must not share with ``src``
+  ``picked(context, b)``                 Use selected took a subassembly for it
+"""
+
+from __future__ import annotations
+
+import importlib
+import os
+import re
+from dataclasses import dataclass
+from typing import Callable, Optional
+
+LASTS, PROGRAM, PARTS = "LASTS", "PROGRAM", "PARTS"     # ``Kind.length``: where its length comes from
+
+
+@dataclass(frozen=True)
+class Kind:
+    id: str
+    number: int
+    label: str
+    description: str
+    icon: str
+    add_label: str = ""                 # the + menu's words, when other than ``label``
+    motion: bool = False                # moves joints or parts (a Back to CAD step looks past the steps that do not)
+    picks_joint: bool = False           # works on one picked joint (Move joint, Run motor)
+    target: bool = False                # works on a subassembly picked with Use selected
+    length: str = LASTS                 # LASTS: its own Lasts row; PROGRAM: from the program; PARTS: from the parts
+    new_duration: float = 2.0           # the + gives a new step this length (s)
+    instant_always: bool = False        # no length at all (Show, Hide)
+    own_limits_line: bool = False       # says a joint stopped at its limit on its own row (Move joint)
+    label_of: Optional[Callable] = None
+    instant: Optional[Callable] = None
+    bake: Optional[Callable] = None
+    draw: Optional[Callable] = None
+    draw_motion: Optional[Callable] = None
+    add: Optional[Callable] = None
+    duplicate: Optional[Callable] = None
+    picked: Optional[Callable] = None
+
+    def is_instant(self, b) -> bool:
+        return self.instant_always or bool(self.instant is not None and self.instant(b))
+
+    def menu_label(self) -> str:
+        return self.add_label or self.label
+
+
+_BY_ID: dict = {}
+_BY_NUMBER: dict = {}
+_KIND_LINE = re.compile(r"^KINDS\s*[:=]", re.M)
+
+
+def register(kind: Kind) -> Kind:
+    """Add a kind; a used id or number is refused (``ValueError``)."""
+    if kind.id in _BY_ID:
+        raise ValueError(f"step kind '{kind.id}' is there already")
+    if kind.number in _BY_NUMBER:
+        raise ValueError(f"step kind number {kind.number} is taken by '{_BY_NUMBER[kind.number].id}'")
+    if not kind.id or kind.number < 0:
+        raise ValueError("a step kind needs an id and a number of 0 or more")
+    _BY_ID[kind.id] = kind
+    _BY_NUMBER[kind.number] = kind
+    return kind
+
+
+def unregister(kind_id: str) -> None:
+    """Take a kind out again (tests)."""
+    k = _BY_ID.pop(kind_id, None)
+    if k is not None:
+        _BY_NUMBER.pop(k.number, None)
+
+
+def get(kind_id: str) -> Optional[Kind]:
+    return _BY_ID.get(kind_id)
+
+
+def all() -> list:  # noqa: A001 – the registry's own word
+    return [_BY_NUMBER[n] for n in sorted(_BY_NUMBER)]
+
+
+def ids(**flags) -> tuple:
+    """The ids of the kinds whose flags have these values, by number (``ids(motion=True)``)."""
+    return tuple(k.id for k in all() if all_true(k, flags))
+
+
+def all_true(k: Kind, flags: dict) -> bool:
+    return not any(getattr(k, f) != v for f, v in flags.items())
+
+
+def enum_items() -> list:
+    """``props.BLOCK_KINDS``: (id, label, description, icon, number) per kind, by number."""
+    return [(k.id, k.label, k.description, k.icon, k.number) for k in all()]
+
+
+def icon(kind_id: str) -> str:
+    k = get(kind_id)
+    return k.icon if k is not None else "DOT"
+
+
+def found(folder: str | None = None) -> list:
+    """The kind files' module names in ``folder`` (this package's), in name order."""
+    folder = folder or os.path.dirname(os.path.abspath(__file__))
+    out = []
+    for entry in sorted(os.listdir(folder)):
+        if not entry.endswith(".py") or entry.startswith("_"):
+            continue
+        try:
+            with open(os.path.join(folder, entry), encoding="utf-8") as f:
+                text = f.read()
+        except OSError:
+            continue
+        if _KIND_LINE.search(text):
+            out.append(entry[:-3])
+    return out
+
+
+def _load() -> None:
+    for name in found():
+        mod = importlib.import_module(f"{__name__}.{name}")
+        for k in getattr(mod, "KINDS", ()) or ():
+            register(k)
+
+
+_load()

@@ -369,7 +369,8 @@ def read_repo(root: str) -> dict:
         src = _src(path)
         texts.append(src)
         tree = ast.parse(src)
-        ui = os.path.basename(path).startswith("ui")
+        ui = (os.path.basename(path).startswith("ui")
+              or os.path.basename(os.path.dirname(path)) == "steps")   # task 0585g: a step kind draws its own box
         for node in ast.walk(tree):
             if isinstance(node, ast.ClassDef):
                 if ui and node.name.startswith("FRESING_PT_"):

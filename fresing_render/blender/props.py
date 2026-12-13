@@ -17,6 +17,7 @@ from ..core import vessel_motion as vessel_core
 from ..core import weather as weather_core
 from ..core import place as _place_core
 from ..core import view_render as _vr  # task 0467
+from . import steps  # task 0585g: the step kinds (no bpy, no props at their import)
 
 # Blender keeps only references to enum item strings: the list lives in a module global
 BACKGROUND_ITEMS = env.enum_items()
@@ -1213,40 +1214,11 @@ def _wx_step_preset(self, context):
     weather.step_from_preset(context.scene, self, self.wx_preset)
 
 
-BLOCK_KINDS = [
-    ("JOINT", "Move joint", "Moves one joint from where it is (or a set value) to a value", "CON_PIVOT", 0),
-    ("POSE", "Go to pose", "Moves every joint and moved subassembly to a saved pose (e.g. an exploded view)",
-     "ARMATURE_DATA", 1),
-    ("CAMERA", "Camera", "Cuts to a camera, flies to it, or turns around the model", "VIEW_CAMERA", 2),
-    ("SHOW", "Show", "A subassembly appears", "HIDE_OFF", 3),
-    ("HIDE", "Hide", "A subassembly disappears", "HIDE_ON", 4),
-    ("MOTOR", "Run motor", "Turns a motor (or slides a joint) at a set speed for a while; joints that follow it "
-     "move along", "FORCE_VORTEX", 5),
-    ("CYLINDER", "Move cylinder", "Moves a cylinder's rod in or out (stroke from - to); the arm moves with it",
-     "CON_STRETCHTO", 6),
-    ("MECHANISM", "Lift height", "Raises or lowers a scissor lift's platform (height from - to); every arm "
-     "follows", "SORT_DESC", 7),
-    ("GCODE", "Run G-code program", "Moves the CNC machine's X, Y and Z joints (and its spindle) exactly as a "
-     "CNC program would (set the machine up in 4 Motion > CNC machine)", "FILE_SCRIPT", 8),
-    ("FADE_OUT", "Fade out", "A subassembly fades away (or turns X-ray) over the step's duration, e.g. a housing that "
-     "shows the mechanism inside", "MOD_OPACITY", 9),
-    ("FADE_IN", "Fade in", "A subassembly fades back in over the step's duration", "MATSHADERBALL", 10),
-    ("SEQUENCE", "Assembly sequence", "Takes a subassembly apart part by part (or puts it together): the parts fly "
-     "out one after another, fasteners first", "MOD_EXPLODE", 11),
-    ("WEATHER", "Weather & time", "Changes the weather and the time of day over the step: day to dusk, the rain "
-     "starting, the fog lifting (5 Scene & Render > Weather & time)", "OUTLINER_DATA_LIGHTPROBE", 12),
-    ("CAD", "Back to CAD", "Brings every joint (of the whole model or of one subassembly) back to where the CAD file "
-     "has it, and moved parts back to their places, over the step's duration: undoes a pose", "LOOP_BACK", 13),    ("VESSEL", "Vessel at work", "Changes what the vessel does over the step: sail ahead, push sideways on its "
-     "thrusters, turn, or lie still. The propellers, the wake and the thrusters' jets follow (5 Scene & Render > "
-     "Vessel at work)", "MOD_OCEAN", 14),
-    ("LEAD", "Lead motion", "Moves a whole function of the machine – one of its lead motions (Boom up, Outriggers) – "
-     "from one slider position to another: every joint in it moves, each in its own part of the slider",
-     "CON_ACTION", 15),
-    # task 0480f: an exploded view (Exploded views window) played from % to % – appended, never inserted (0416)
-    ("XVIEW", "Explode to view", "Plays an exploded view: its pieces move from their places at From % to their places "
-     "at To % (0 % = where the CAD file has them, 100 % = the exploded view). Back to CAD brings them back",
-     "FULLSCREEN_ENTER", 16),
-]
+# Task 0585g: the step kinds live one file each in blender/steps/ (id, explicit number, words, icon and what they do);
+# this list is built from them in number order – the same tuples as before. A new kind = a new file with the next free
+# number (never a renumber or an insert: tests/data/compat/fields.json freezes them); its settings go at the end of
+# FRAnimBlock below.
+BLOCK_KINDS = steps.enum_items()
 
 
 def _seq_timing_changed(self, context):
