@@ -1,0 +1,12 @@
+action                                           0 extra: wall / CPU s    25000 extra: wall / CPU s  wall x
+make the example workshop (7 doors)                1.030 /   1.058           6.117 /   6.428       5.9
+Open the doors (lead motion)                       0.002 /   0.002           0.182 /   0.232     113.1
+Weather Used -> Old (looks restyle)                0.757 /   0.853           3.126 /   3.501       4.1
+a door's swing 90 -> 120 (set_choices)             0.101 /   0.106           2.116 /   1.980      20.9
+a door's leaf look (opening material)              0.068 /   0.069           1.825 /   1.861      27.0
+roller o14 -> sectional (door made again)          0.113 /   0.096           6.097 /   5.478      54.1
+a door's Open slider step (joint only)             0.001 /   0.001           0.088 /   0.069      96.3
+
+real	0m28.065s
+user	0m26.654s
+sys	0m1.107s
