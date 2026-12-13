@@ -1,0 +1,84 @@
+# 0585g – Wave 1: step kinds registry – one file per step kind in `blender/steps/`
+
+**Who:** worker · **Status:** open – can start (brief on `main` 13 Dec 2026) ·
+**Branch:** `task/0585g-step-kinds`
+**Started by:** lead, 13 Dec 2026 (owner's 0585 picks 10 Dec 17:57, all ★ – pick 4: "step kinds before the Screen step";
+owner 13 Dec 13:1x: "brief 0585g") · **Model:** Opus · effort High
+**Area:** new `fresing_render/blender/steps/` (a package: the registry + one module per kind),
+`blender/props.py` (only `BLOCK_KINDS` – built from the registry), `blender/animation.py`, `blender/ui_motion.py`,
+`blender/ops_motion.py` (their per-kind branches become calls into the registry), new tests, CLAUDE.md sections 3 / 6.
+**Not:** any change in what a step does, shows or saves; the ~30 `kind ==` lines in other files (`web3d_film.py`,
+`rebake.py`, `video.py`, `lead_motions.py`, the tour sets, lessons, PC check … – they keep working on the ids, which do
+not change; list them in the report); new step kinds (the Screen step is **0579d**, after this task); the panel slots
+of 2 Structure / What's next (**0585h**).
+**Running beside it (13 Dec 23:4x):** **0621f** (`task/0621f-looks-tab` – `ui_maker_looks.py`, `tour_sets/maker.py`,
+`core/functions/scene.py`, `pccheck/lines/scene.py`, `docs/guide/100-scene/…`; waits for the owner's OK on pictures) –
+no shared files. Nothing else is running. Whoever merges second merges `main` first.
+
+## Goal
+
+Study 0585 section 2 row J (`tasks/0585-study-many-small-tasks.md`): every new step kind today edits the same lines in
+four big files – `props.BLOCK_KINDS`, the `kind ==` chains in `animation.py` (`_bake` 20, `block_label` 16, …),
+`ui_motion.py` (`FRESING_PT_animation.draw` 22, `_KIND_ICON`, …) and `ops_motion.py` (`FRESING_OT_block_add` 15,
+`FRESING_OT_queue_add` 9, …) – about 130 branches. After this task **a new step kind is one new file**
+`blender/steps/<kind>.py` with the next free number; the four files ask the registry. **A pure move: every step bakes,
+draws, labels and saves exactly as before.**
+
+## Facts on `main` (lead, 13 Dec 23:4x – check, don't trust)
+
+- `props.BLOCK_KINDS` (`props.py` ~line 1216): 17 kinds, **explicit numbers 0 – 16** (JOINT 0, POSE 1, CAMERA 2, SHOW 3,
+  HIDE 4, MOTOR 5, CYLINDER 6, MECHANISM 7, GCODE 8, FADE_OUT 9, FADE_IN 10, SEQUENCE 11, WEATHER 12, CAD 13, VESSEL 14,
+  LEAD 15, XVIEW 16). `FRAnimBlock.kind` (`props.py` ~1622) uses it; `ops_motion.py` ~987 builds a menu from it;
+  `core/anim_presets.py` names kinds by id. `tests/data/compat/fields.json` freezes `FRAnimBlock` fields; check whether it
+  holds `kind`'s enum numbers – if not, record them (`tools/compat_fields.py --record`).
+- `animation.MOTION_KINDS` (~193), `is_instant` (~85), `block_label` (~103), `apart_before` (~196), `_bake` (~2220, the
+  per-kind dispatch near ~2600 – 2665), `_id_of`, `ease`, `fade_ends`, `motor_speed` branch on the kind.
+- `ui_motion._KIND_ICON` (~950) repeats the icons of `BLOCK_KINDS`; `FRESING_PT_animation.draw` holds the step box per
+  kind; `_draw_joints`, `_draw_fade`, `_ratio_hint` … branch too.
+- The baseline is not set (`core/compat.BASELINE_FORMAT = None`), but the enum ids and numbers must stay as they are
+  (CLAUDE.md section 6: enum items keep explicit numbers, new ones at the end – 0480f's XVIEW = 16).
+- `blender/registry.py` (0585e) already finds modules by file name – reuse its way (text scan, sorted, deterministic)
+  for `blender/steps/` if it fits.
+
+## Do
+
+1. Read study 0585 section 2 row J and section 3 (cutting rules), CLAUDE.md section 6 (enums, saved data) and section 8's
+   lessons on registration order and `EnumProperty` items.
+2. **First, from `main`, before any change – the dump that proves the move:** a script that bakes every test-tour set /
+   PC-check case that has steps (at least one step of each of the 17 kinds; add a small invented project if a kind has
+   none) and writes, per step, its label, icon, `is_instant`, its keys (object / data path / frames / values, rounded)
+   and the step box's drawn rows (labels / props in order, from a fake layout). Commit the dump from `main`
+   (`tests/data/steps_0585g/`); the moved code must give the same dump.
+3. **The registry:** `blender/steps/__init__.py` with a `StepKind` (id, number, label, description, icon, and the
+   per-kind functions the four files need – e.g. `label(b, scene)`, `bake(…)`, `draw(box, context, b)`, `add(op, context,
+   b)`, flags such as `instant`, `motion`) and `register(kind)` / `get(id)` / `all()` (by number). Modules found by file
+   name. **`BLOCK_KINDS` is built from `all()`** in number order, same tuples as today. Decide the names from what the
+   four files really need – fewer, plain functions are better than a big class; write the interface in the task file
+   ("Design") before moving code.
+4. **Move kind by kind:** each kind's branches into `blender/steps/<kind>.py` (SHOW / HIDE and FADE_OUT / FADE_IN may share
+   a module, two registrations); the four files keep what is common to all kinds and dispatch. Cross-kind rules
+   (`MOTION_KINDS`, `apart_before`, bake order) become flags / one place – the bake order must not change.
+5. **Circular imports:** `props.py` needs the table at import time, before the step modules may import `props` – keep
+   the table part importable without `bpy` types (or load the bake / draw functions lazily). Say in the report how.
+6. **Tests:** (a) the dump equals the one from `main`; (b) the enum ids and numbers equal `fields.json` (a guard: a
+   renumber or an insert fails); (c) **a new kind needs one file only** – a test registers a dummy kind (number 99, test
+   only) and shows it in the Add menu, bakes it and draws its box without touching the four files; (d) a duplicate
+   number or id is refused at register.
+7. **An independent agent** (did not write the code) tries to break it: every kind added, edited, duplicated, baked,
+   Stopped, undone; old projects from the test tour opened and Built again (CLAUDE.md section 2, "Subagents").
+8. CLAUDE.md section 3 (`blender/steps/`) and section 6 ("A new step kind = one file in `blender/steps/`, the next free
+   number, never a renumber; its fields still go at the end of `FRAnimBlock` in `props.py`"). Version per CLAUDE.md
+   (inner change – no guide, tour or function-list change; the PC check and tour must stay green).
+9. **Report "For the lead":** the paste line for **0579d** (the Screen step = `blender/steps/screen.py`, number 17,
+   fields appended to `FRAnimBlock`), the list of `kind ==` lines left in other files and whether any should move later.
+
+## Done when
+
+- [ ] `blender/steps/` holds all 17 kinds; `BLOCK_KINDS` built from it; ids and numbers unchanged (test vs `fields.json`)
+- [ ] the dump from `main` and from the branch are equal; the dummy-kind test proves "one new file"
+- [ ] the independent agent's findings fixed or listed; PC check Quick + the tour green in the real app
+- [ ] lane runs, one `[full run]` green; claim, merge, release; report with the 0579d paste line
+
+---
+
+## Report (filled in by the chat that did the task)
