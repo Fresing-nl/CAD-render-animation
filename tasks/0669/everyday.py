@@ -888,9 +888,6 @@ def start():
     bpy.ops.wm.quit_blender()
 
 
-GEN = start()
-
-
 def runner():
     try:
         return next(GEN)
@@ -903,4 +900,6 @@ def runner():
         return None
 
 
-bpy.app.timers.register(runner, first_interval=4.0)
+if __name__ == "__main__":           # 0669: newfeatures.py loads this file as a library
+    GEN = start()
+    bpy.app.timers.register(runner, first_interval=4.0)
