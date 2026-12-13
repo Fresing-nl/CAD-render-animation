@@ -11,7 +11,7 @@ import os
 from ..tour import Build, LOOK, _shot, stop, tour_set
 
 
-@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.518",
+@tour_set("maker", "Your floor plan and workshop round the mill", "test_mill.step", added="0.2.458", changed="0.2.517",
           order=495)
 def build_maker(b: Build):
     """Task 0619: the Surroundings maker's Plan step – a made-up hall of 40.3 x 22.3 m (a DXF) loaded under the test
@@ -104,5 +104,5 @@ stop("maker_workshop_looks", LOOK, "maker", "The workshop's looks close up",
      "Fresing > Surroundings maker…, Workshop, More, 2 Walls: Outside and Inside choose the look and its RAL colour, "
      "Same for every wall copies them; 3 Rooms has Roof and Floor, 4 Doors and windows the door's or glass's look, "
      "7 Building the Weather New · Used · Old. A look change rebuilds nothing: only the faces change.",
-     where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.518", check=_check_ws_looks,
+     where="Fresing > Surroundings maker… (Workshop, More, 2 Walls)", since="0.2.517", check=_check_ws_looks,
      setup=_with_workshop, order=298)
