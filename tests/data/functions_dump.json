@@ -7417,7 +7417,7 @@
 ],
 "lesson": "crane:12",
 "since": "0.2.236",
-"changed": "0.2.328",
+"changed": "0.2.512",
 "workspaces": [
 "cnc",
 "offshore",

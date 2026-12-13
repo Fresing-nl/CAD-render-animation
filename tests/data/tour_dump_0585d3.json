@@ -1791,7 +1791,7 @@
    "see": "The crane shows every function: 'Boom up and out' (the boom goes up, then the trolley runs out), 'Boom up' and 'Trolley out', each out and back, its name as a caption. Then click Lead motions on the top bar (right of the Fresing menu): one slider per function. Drag 'Boom up and out' – the boom goes up first, the trolley follows; ▶ plays it, ▶ again plays it back; Back to start puts all at 0 %.",
    "where": "Top bar > Lead motions; 6 Animation (Lead motion step)",
    "since": "0.2.236",
-   "changed": "",
+   "changed": "0.2.512",
    "shot": "",
    "animation": "Every function",
    "at": 0.0,
@@ -5010,7 +5010,7 @@
     "lead_motions": {
      "fp": "d87b24d7d88128f4",
      "since": "0.2.236",
-     "changed": ""
+     "changed": "0.2.512"
     },
     "lead_bars": {
      "fp": "016148a3a31efcd8",
