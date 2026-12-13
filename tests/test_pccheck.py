@@ -396,8 +396,9 @@ def test_github_verdict_reads_the_text_block():
     rows, problems = chk.judge(core.text_block(bad), min_lines=5)
     assert any("did not finish" in p for p in problems) and any(p.startswith("a: it broke") for p in problems)
     assert any("b skipped" in p for p in problems) and any("at least 5" in p for p in problems)
-    assert chk.judge("")[1] and chk.MIN_LINES_FULL <= len(core.lines_for(__import__(
-        "fresing_render.pccheck.checks", fromlist=["LINES"]).LINES, "full", False))
+    full = [ln.id for ln in core.lines_for(__import__("fresing_render.pccheck.checks", fromlist=["LINES"]).LINES,
+                                           "full", False)]
+    assert chk.judge("")[1] and sorted(chk.declared("full")) == sorted(full)      # task 0585a: the ids, not a count
 
 
 # ---------------------------------------------------------------------------
@@ -424,7 +425,7 @@ def test_heavy_lines_are_registered_and_explained():
     import sys
     sys.path.insert(0, os.path.join(ROOT, "tools"))
     import ci_check_pccheck as chk
-    assert chk.MIN_LINES_HEAVY <= len(lines)
+    assert sorted(chk.declared("heavy")) == sorted(ln.id for ln in lines)
 
 
 def test_heavy_has_a_weld_speed_line_with_its_own_maker(tmp_path, monkeypatch):

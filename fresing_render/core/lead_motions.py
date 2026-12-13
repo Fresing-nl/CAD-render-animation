@@ -361,7 +361,9 @@ def _key_read(k):
 def to_data(lm) -> dict:
     """A lead motion as plain data (saved next to a web export, task 0310). Task 0572a: a child row as {"kind": "LEAD",
     "child", "from", "to", "start", "end", "easing", "stage"}; "stops" and "in_menu" only when they say something (a
-    lead motion of joint rows without them gives exactly today's data)."""
+    lead motion of joint rows without them gives exactly today's data). Task 0609: a ``Sequence``'s **events** as
+    "events": [{"at", "name", "data"}] ("data" only when it holds something) – written only when there are any, so
+    data without events is exactly what it was."""
     rows = []
     for r in _rows(lm):
         if is_child(r):
@@ -378,10 +380,16 @@ def to_data(lm) -> dict:
         d["stops"] = [{"name": st.name, "at": float(st.at)} for st in stops]
     if not getattr(lm, "in_menu", True):
         d["in_menu"] = False
+    events = getattr(lm, "events", None) or []
+    if events:
+        d["events"] = [dict({"at": float(e.at), "name": str(e.name)}, **({"data": dict(e.data)} if e.data else {}))
+                       for e in events]
     return d
 
 
-def from_data(d: dict) -> LeadMotion:
+def from_data(d: dict):
+    """The lead motion ``to_data`` wrote. Data that holds "events" (task 0609) reads back as a ``Sequence`` with them;
+    data without reads as before, a ``LeadMotion``."""
     rows = []
     for r in d.get("rows", ()):
         if r.get("kind") == "LEAD":
@@ -392,6 +400,11 @@ def from_data(d: dict) -> LeadMotion:
             rows.append(Row(_key_read(r["joint"]), float(r["v0"]), float(r["v1"]), float(r.get("start", 0.0)),
                             float(r.get("end", 100.0)), str(r.get("easing", "SMOOTH")), int(r.get("stage", 1))))
     stops = [Stop(str(x.get("name", "")), float(x.get("at", 0.0))) for x in d.get("stops", ())]
+    if d.get("events"):
+        events = [Event(float(e.get("at", 0.0)), str(e.get("name", "")), dict(e.get("data") or {}))
+                  for e in d["events"]]
+        return Sequence(_key_read(d.get("name", "")), rows, events, float(d.get("seconds", 10.0)),
+                        str(d.get("description", "")), stops, bool(d.get("in_menu", True)))
     return LeadMotion(_key_read(d.get("name", "")), rows, float(d.get("seconds", SECONDS)),
                       str(d.get("description", "")), stops, bool(d.get("in_menu", True)))
 
@@ -900,6 +913,27 @@ def stops_at_bar_ends(lm) -> list:
     return out
 
 
+def stops_at_events(seq, ends: bool = True) -> list:
+    """A lift's stops (task 0609, study 0573 pick 6): one ``Stop`` per event of a ``Sequence``, in slider order, under
+    the event's own name ("Off the saddles", "Handed over to Crane 1") – not "After Crane 1 › Lift off" as
+    ``stops_at_bar_ends`` would name them. ``ends``: also "Start" at 0 % and "End" at 100 % where no event sits (within
+    0.5 %). Two events of one name: the second is "… (2)". A lead motion without events gives only the ends."""
+    events = sorted(getattr(seq, "events", None) or (), key=lambda e: float(e.at))
+    out, names = [], {}
+    if ends and not any(abs(float(e.at)) <= 0.5 for e in events):
+        out.append(Stop("Start", 0.0))
+        names["Start"] = 1
+    for e in events:
+        n = str(e.name)
+        names[n] = names.get(n, 0) + 1
+        out.append(Stop(n if names[n] == 1 else f"{n} ({names[n]})", round(min(max(float(e.at), 0.0), 100.0), 3)))
+    if ends and not any(abs(float(e.at) - 100.0) <= 0.5 for e in events):
+        n = "End"
+        names[n] = names.get(n, 0) + 1
+        out.append(Stop(n if names[n] == 1 else f"{n} ({names[n]})", 100.0))
+    return out
+
+
 def stop_named(lm, name: str):
     """The lead motion's ``Stop`` of that name, or None."""
     for s in getattr(lm, "stops", None) or ():
@@ -940,12 +974,13 @@ def not_in_menu(lms) -> list:
     return [_name(m) for m in lms if not getattr(m, "in_menu", True)]
 
 
-def from_recording(events, seconds: float | None = None, gap: float = 0.25) -> list:
+def from_recording(events, seconds: float | None = None, gap: float = 0.25, min_width: float = 1.0) -> list:
     """Record (pick 10): a composite's bars from the order the user dragged the children's sliders. ``events`` = [(s,
     child name, its %)], as the edit window notes them while Record runs; ``seconds`` = how long Record ran (the events'
     times count from its start), else the first to the last event. Each stroke of a slider (until it turns round)
     becomes one bar, its own range from its first to its last %, in the order and at the times they were dragged; time
-    where nothing moved becomes a pause, unless shorter than ``gap`` seconds (then the next bar starts at once)."""
+    where nothing moved becomes a pause, unless shorter than ``gap`` seconds (then the next bar starts at once). A stroke
+    that took no time (a click on a slider: it jumps) still gets a bar ``min_width`` % wide (task 0572c)."""
     if not events:
         return []
     ev = sorted(events, key=lambda e: e[0])
@@ -985,7 +1020,11 @@ def from_recording(events, seconds: float | None = None, gap: float = 0.25) -> l
         if ends is not None and ta > ends and ta - ends < gap:
             ta = ends                         # a short wait is no pause
         ends = tb if ends is None else max(ends, tb)
-        rows.append(ChildRow(name, round(100.0 * (ta - t0) / span, 3), round(100.0 * (tb - t0) / span, 3), pa, pb))
+        a, b = round(100.0 * (ta - t0) / span, 3), round(100.0 * (tb - t0) / span, 3)
+        if b - a < min_width:                 # a jump: a bar of its own, at least min_width wide (task 0572c)
+            b = min(100.0, a + min_width)
+            a = max(0.0, min(a, b - min_width))
+        rows.append(ChildRow(name, a, b, pa, pb))
     return rows
 
 

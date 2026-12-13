@@ -69,6 +69,15 @@ def hot(mouse, dots: np.ndarray, line: np.ndarray, pick: float = PICK) -> tuple:
     return (None,)
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_view():
     """The route: the middle line, the ends, clips and via points (the hot one orange)."""
     import gpu
@@ -86,9 +95,14 @@ def _draw_view():
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.depth_test_set("NONE")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     if len(line) >= 2:
-        gpu.state.line_width_set(2.0)
         b = batch_for_shader(sh, "LINE_STRIP", {"pos": [tuple(p) for p in line]})
+        if under is not None:
+            gpu.state.line_width_set(6.0)
+            sh.uniform_float("color", under)
+            b.draw(sh)
+        gpu.state.line_width_set(2.0)
         sh.uniform_float("color", (1.0, 1.0, 1.0, 0.55))
         b.draw(sh)
     vias = flex_route.via_indices(item)

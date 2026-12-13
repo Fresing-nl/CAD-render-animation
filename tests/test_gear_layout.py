@@ -150,6 +150,8 @@ def test_remove_rules():
 def test_every_set_has_no_problems_but_tandem():
     for name, make in ALL.items():
         p = LS.problems(make())
+        if name in ("w", "r"):                             # task 0604b: their spots are picked in the window
+            p = [x for x in p if not x.endswith(": pick the spot on the part.")]
         assert p == [] or (name == "h" and "later version" in p[0]), (name, p)
 
 
@@ -303,7 +305,7 @@ def test_words():
 def test_the_strip_groups_and_my_items():
     groups = TD.strip_items()
     assert [t for t, _ in groups] == ["Hooks and fixed points", "Links and shackles", "Legs and slings",
-                                      "Hoists and swivels", "Spreaders", "Lift points"]
+                                      "Hoists and swivels", "Spreaders", "Ends"]
     kinds = {k for _t, its in groups for k, _l, _n in its}
     assert kinds == set(LS.KINDS) - {"group"}
 
@@ -331,3 +333,298 @@ def test_gear_layout_needs_no_blender():
     mods = {a.name for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Import) for a in n.names}
     mods |= {n.module or "" for n in ast.walk(ast.parse(src)) if isinstance(n, ast.ImportFrom)}
     assert not {m for m in mods if m.split(".")[0] in ("bpy", "gpu", "blf", "mathutils")}
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# task 0548: the fold "× n" – alike branches drawn once
+
+def _spreaders(n: int, legs: int = 4):
+    """hook → quad set → n × (chain leg → spreader → ``legs`` round slings → lift points): legs under spreaders."""
+    G = LS.Graph()
+    h = G.add("crane_hook", wll=20.0)
+    q = G.add("quad_set", ref="builtin:QS8-10")
+    G.link(h, q)
+    for o in range(n):
+        leg = G.add("chain", grade=8, diameter=10, length=1.5, shorten_links=0)
+        G.link(q, leg, o)
+        sp = G.add("spreader", **TD.SPREADER)
+        G.link(leg, sp)
+        for k in range(legs):
+            sl = G.add("round_sling", wll=2.0, length=1.2)
+            G.link(sp, sl, k)
+            G.link(sl, G.add("lift_point", name=TD.next_letter(G)))
+    return G
+
+
+def test_four_alike_legs_fold_into_one_with_x4():
+    g = LS.template("4 legs")
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = TD.kids(g, qs)
+    assert TD.alike(g) == [(qs, legs)]                   # the lift points' own names (A … D) are no difference
+    f = TD.fold(g)
+    assert f.badge == {legs[0]: 4} and f.hide == legs[1:]
+    shown, _d = TD.slots(g, f.hide)
+    assert set(shown) == {n["id"] for n in g.nodes} - f.hidden and len(shown) == 14 - 9
+    assert TD.size(g, f.hide) == (1, 5) and TD.size(g) == (4, 5)
+
+
+def test_two_alike_legs_stay_open():
+    g = LS.template("2 legs")
+    assert len(TD.alike(g)) == 1 and len(TD.alike(g)[0][1]) == 2
+    f = TD.fold(g)
+    assert f.groups == [] and f.hide == [] and f.badge == {}
+
+
+def test_a_leg_that_differs_in_one_number_is_left_out():
+    g = LS.template("4 legs")
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    legs = TD.kids(g, qs)
+    g.node(legs[2])["length"] = g.node(legs[2]).get("length", 2.0) + 0.5      # a longer leg stays its own
+    f = TD.fold(g)
+    assert f.badge == {legs[0]: 3} and f.hide == [legs[1], legs[3]]
+    assert legs[2] not in f.hidden
+    # a different shackle below one leg: also not alike
+    g2 = LS.template("4 legs")
+    sh = TD.kids(g2, legs[1])[0]
+    g2.node(sh)["wll"] = 8.5
+    assert TD.fold(g2).badge == {legs[0]: 3}
+
+
+def test_nested_repeats_legs_under_spreaders():
+    g = _spreaders(2)                                   # 2 spreaders stay open, each folds its 4 legs
+    f = TD.fold(g)
+    assert len(f.groups) == 2 and sorted(f.badge.values()) == [4, 4]
+    g3 = _spreaders(3)                                  # 3 spreaders fold too: one drawn, its legs folded inside
+    f3 = TD.fold(g3)
+    qs = next(n["id"] for n in g3.nodes if n["kind"] == "quad_set")
+    top = TD.kids(g3, qs)[0]
+    sp = TD.kids(g3, top)[0]
+    leg = TD.kids(g3, sp)[0]
+    assert f3.badge == {top: 3, leg: 4}                 # the inner groups of the hidden spreaders have no badge
+    assert TD.size(g3, f3.hide) == (1, 6) and TD.size(g3) == (12, 6)
+    assert len(TD.mirrors(g3, leg, f3)) == 12           # a drawn sling stands for 4 × 3
+    assert len(TD.mirrors(g3, sp, f3)) == 3
+    assert TD.mirrors(g3, qs, f3) == [qs]               # the quad set itself stands for nothing else
+    assert TD.repeats_words(g3, leg, f3) == "Changes go to all 12 round slings – unfold to change one."
+    assert TD.repeats_words(g3, qs, f3) == ""
+
+
+def test_unfold_and_fold_again():
+    g = LS.template("4 legs")
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    folded = TD.fold(g)
+    opened = TD.fold(g, opened={qs})
+    assert opened.hide == [] and opened.badge == {} and TD.size(g, opened.hide) == (4, 5)
+    assert TD.fold(g, opened=set()).hide == folded.hide           # fold again: the same as before
+    assert TD.fold(g, on=False).hide == []
+    g3 = _spreaders(3)
+    q3 = next(n["id"] for n in g3.nodes if n["kind"] == "quad_set")
+    inner = TD.fold(g3, opened={q3})                    # the spreaders open: each still folds its own legs
+    assert sorted(inner.badge.values()) == [4, 4, 4]
+
+
+def test_an_edit_goes_to_every_repeat_and_they_stay_alike():
+    g = _spreaders(3)
+    f = TD.fold(g)
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    sling = TD.kids(g, TD.kids(g, TD.kids(g, qs)[0])[0])[0]
+    n_before = len(g.nodes)
+    for x in TD.mirrors(g, sling, f):                   # a shackle in between below every sling (12)
+        d = TD.decide(g, x, "shackle")
+        assert d.ok and d.how == "between", d
+        TD.apply(g, d, "shackle")
+    assert len(g.nodes) == n_before + 12
+    f2 = TD.fold(g)
+    assert sorted(f2.badge.values()) == [3, 4] and len(f2.hide) == len(f.hide)
+    # remove: a drawn sling's places go with it
+    for x in TD.mirrors(g, sling, f2):
+        assert TD.remove(g, x)[0]
+    assert sum(1 for n in g.nodes if n["kind"] == "round_sling") == 0
+    assert sorted(TD.fold(g).badge.values()) == [3, 4]  # the shackles now hang from the spreaders: still alike
+
+
+def test_a_frame_hung_by_two_is_no_branch():
+    g = S.s_spreader_two_legs()
+    for n in g.nodes:
+        if n["kind"] == "spreader":
+            assert TD.branch(g, n["id"]) is None
+    legs = [n["id"] for n in g.nodes if n["kind"] in LS.LEGS and TD.kids(g, n["id"])
+            and g.kind(TD.kids(g, n["id"])[0]) == "spreader"]
+    assert all(TD.branch(g, x) is None for x in legs)
+
+
+def test_fold_speed_and_columns_of_the_190_node_set():
+    import time
+    g = S.big(200)
+    t0 = time.perf_counter()
+    f = TD.fold(g)
+    TD.slots(g, f.hide)
+    ms = (time.perf_counter() - t0) * 1000
+    assert TD.size(g) == (52, 9) and TD.size(g, f.hide) == (2, 9)
+    assert ms < 200, ms
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# task 0604b: "Round a part" and "Web sling" on the canvas – the refusals in the owner's words (answers of 11 Dec)
+
+def _ids(g, kind):
+    return [n["id"] for n in g.nodes if n.get("kind") == kind]
+
+
+def test_round_part_and_web_sling_are_in_the_strip_with_their_defaults():
+    groups = dict(TD.strip_items())
+    assert [k for k, _l, _n in groups["Ends"]] == ["lift_point", "round_part"]
+    assert ("web_sling", "Web sling") in [(k, lab) for k, lab, _n in groups["Legs and slings"]]
+    assert TD.DEFAULTS["round_part"] == {"hitch": "choke", "wraps": 1, "turn": 0.0, "pads": False}
+    assert TD.DEFAULTS["web_sling"] == {"wll": 2.0, "length": 3.0}
+    assert "goes round a part" in TD.tooltip("round_part", "Round a part", {})
+    assert TD.tooltip("web_sling", "Web sling", TD.DEFAULTS["web_sling"]) == "Web sling – WLL 2 t"
+
+
+def test_a_round_part_snaps_in_right_below_a_sling_and_takes_the_next_letter():
+    g = LS.round_part_set(2, "web_sling")
+    leg = _ids(g, "web_sling")
+    TD.remove(g, _ids(g, "round_part")[1])
+    d = TD.decide(g, leg[1], "round_part")
+    assert d.ok and d.how == "add"
+    nid = TD.apply(g, d, "round_part")
+    assert g.node(nid)["name"] == "B" and g.node(nid)["hitch"] == "choke"
+    assert LS.problems(g, solving=False) == []
+    assert TD.next_letter(g) == "C"
+    for k in ("round_sling", "chain"):                    # every sling that goes round a part
+        h = LS.Graph()
+        top = h.add("crane_hook")
+        s = h.add(k, **TD.DEFAULTS[k])
+        h.link(top, s)
+        assert TD.decide(h, s, "round_part").ok
+
+
+def test_nothing_hangs_below_a_round_part():
+    g = LS.round_part_set(1)
+    end = _ids(g, "round_part")[0]
+    for kind in ("shackle", "chain", "lift_point", "round_part"):
+        d = TD.decide(g, end, kind)
+        assert not d.ok and d.message == "Round a part is an end: nothing hangs below it."
+    assert LS.ROUND_PART_IS_END == "Round a part is an end: nothing hangs below it."
+
+
+def test_a_round_part_hangs_only_from_a_sling_never_a_shackle_or_a_ring():
+    g = LS.template("1 leg")
+    sh = _ids(g, "shackle")[0]
+    TD.remove(g, _ids(g, "lift_point")[0])
+    d = TD.decide(g, sh, "round_part")
+    assert not d.ok and d.message == "Put a sling above it: a sling goes round the part, a shackle does not."
+    d = TD.decide(g, _ids(g, "crane_hook")[0], "round_part")
+    assert not d.ok and "a crane hook does not" in d.message
+    h = LS.Graph()
+    top = h.add("crane_hook")
+    ml = h.add("master_link", ref="builtin:ML8-10")
+    h.link(top, ml)
+    d = TD.decide(h, ml, "round_part")
+    assert not d.ok and d.message == "Put a sling above it: a sling goes round the part, a master link does not."
+    w = h.add("wire", diameter=16, length=3.0)
+    h.link(ml, w, 0)
+    d = TD.decide(h, w, "round_part")
+    assert not d.ok and "wire rope sling round a part is not offered yet" in d.message
+
+
+def test_no_connector_goes_between_a_sling_and_its_round_part():
+    g = LS.round_part_set(1)
+    leg = _ids(g, "round_sling")[0]
+    for kind in ("shackle", "hook", "swivel", "master_link"):
+        d = TD.decide(g, leg, kind)
+        assert not d.ok and d.message == ("The round sling goes round the part itself: nothing goes between a sling "
+                                          "and its round part.")
+    d = TD.decide(g, leg, "round_part")                    # a second end on the same sling
+    assert not d.ok and "is full" in d.message
+
+
+def test_a_set_mixing_lift_points_and_round_parts_is_refused():
+    words = "Use lift points or slings round a part in one set, not both – for now."
+    assert LS.MIXED_ENDS == words
+    g = LS.round_part_set(2)                               # round parts: a lift point is refused
+    TD.remove(g, _ids(g, "round_part")[1])
+    leg = _ids(g, "round_sling")[1]
+    d = TD.decide(g, leg, "lift_point")
+    assert not d.ok and d.message == words
+    h = LS.template("2 legs")                              # lift points: a round part is refused
+    TD.remove(h, _ids(h, "lift_point")[1])
+    sh = _ids(h, "shackle")[1]
+    d = TD.decide(h, sh, "round_part")
+    assert not d.ok and "Put a sling above it" in d.message      # below a shackle – the plain rule first
+    TD.remove(h, sh)
+    d = TD.decide(h, _ids(h, "chain")[1], "round_part")
+    assert not d.ok and d.message == words
+    # a pasted branch that brings the other kind of end
+    data = TD.copy_branch(h, _ids(h, "chain")[0])
+    d, new = TD.paste_branch(g, data, _ids(g, "crane_hook")[0])
+    assert not d.ok and d.message == words and new is None
+    # the core says the same for a set made by hand
+    k = LS.round_part_set(1)
+    leg = _ids(k, "round_sling")[0]
+    p = k.add("lift_point", name="Z")
+    k.link(_ids(k, "crane_hook")[0], p)
+    assert words in LS.problems(k, solving=True)
+    assert words in LS.wrap_refusals(k)
+
+
+def test_round_parts_below_a_spreader_are_refused():
+    words = "Slings round a part from a spreader's hooks come later – hang them from the hook for now."
+    assert LS.WRAP_UNDER_SPREADER == words
+    g = LS.Graph()
+    top = g.add("crane_hook")
+    sp = g.add("spreader", **TD.SPREADER)
+    g.link(top, sp)
+    s = g.add("round_sling", wll=2.0, length=2.0)
+    g.link(sp, s, 0)
+    d = TD.decide(g, s, "round_part")
+    assert not d.ok and d.message == words
+    # a spreader put in between a fixed point (one place below) and its round sling
+    h = LS.Graph()
+    fp = h.add("fixed_point", wll=10.0)
+    sl = h.add("round_sling", wll=2.0, length=2.0)
+    h.link(fp, sl)
+    h.link(sl, h.add("round_part", name="A", hitch="choke"))
+    d = TD.decide(h, fp, "spreader")
+    assert not d.ok and d.message == words
+    assert TD.decide(h, fp, "shackle").ok                 # anything else may still go in between there
+    # moving a sling with its round part under a spreader
+    m = LS.round_part_set(1)
+    sp2 = m.add("spreader", **TD.SPREADER)
+    m.link(_ids(m, "crane_hook")[0], sp2)
+    d = TD.decide(m, sp2, moving=_ids(m, "round_sling")[0])
+    assert not d.ok and d.message == words
+    e = g.add("round_part", name="A", hitch="choke")
+    g.link(s, e)
+    assert words in LS.problems(g, solving=True) and words in LS.wrap_refusals(g)
+
+
+def test_a_set_with_web_slings_and_round_parts_reads_back_unchanged_from_its_text():
+    g = LS.round_part_set(2, "web_sling", wraps=2)
+    again = LS.Graph.from_json(g.to_json())
+    assert TD.same_shape(g, again)
+    assert LS.problems(again, solving=False) == []
+    assert [n["kind"] for n in again.nodes] == [n["kind"] for n in g.nodes]
+
+
+def test_the_round_part_templates():
+    for name, n in (("round part", 1), ("2 round part", 2)):
+        g = LS.template(name)
+        ends = [x for x in g.nodes if x["kind"] == "round_part"]
+        assert len(ends) == n and all(e["hitch"] == "choke" for e in ends)
+        assert [e["name"] for e in ends] == ["A", "B"][:n]
+        assert LS.problems(g, solving=False) == []
+    assert {x["kind"] for x in LS.template("2 round part", sling="web_sling").nodes} >= {"web_sling", "round_part"}
+    assert "round part" in LS.ROUND_TEMPLATES and "2 round part" in LS.ROUND_TEMPLATES
+    # solving, a fresh card only asks for its spots – never one of the 0604b refusals
+    assert all(p.endswith(": pick the spot on the part.") for p in LS.problems(LS.template("2 round part")))
+
+
+def test_an_old_set_that_already_mixes_ends_can_still_be_edited():
+    g = LS.round_part_set(1)
+    p = g.add("lift_point", name="Z")
+    s = g.add("shackle", wll=4.75)
+    g.link(_ids(g, "crane_hook")[0], s)
+    g.link(s, p)
+    d = TD.decide(g, _ids(g, "crane_hook")[0], "chain")     # not made worse: the plain rules decide
+    assert d.ok

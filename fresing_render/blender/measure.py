@@ -109,6 +109,7 @@ class FRMeasureSettings(PropertyGroup):
                               description="How big the labels are drawn in the 3D view")
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRMeasurePick, FRMeasureItem, FRMeasureSettings)
 
 

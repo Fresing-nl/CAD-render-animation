@@ -1086,6 +1086,14 @@ def menu_text(scene=None) -> str:
     return BACK_TEXT if all_shown(scene) else SHOW_TEXT
 
 
+def _remember(scene) -> None:
+    try:
+        from . import blender_switch
+        blender_switch.remember(scene)
+    except Exception as exc:  # noqa: BLE001 - never stop the switch over undo's bookkeeping
+        print("Fresing Render: the switch not kept for Undo:", exc)
+
+
 class FRESING_OT_blender_all(bpy.types.Operator):
     """Shows all of Blender: its menus (Object, Add, Select), tools, workspace tabs, keys and the full splash – for
     users who know Blender. It switches the project to Workspace Full access; your model and settings are not
@@ -1093,7 +1101,8 @@ class FRESING_OT_blender_all(bpy.types.Operator):
 
     bl_idname = "fresing.blender_all"
     bl_label = "Show all of Blender"
-    bl_options = {"REGISTER", "UNDO"}
+    bl_options = {"REGISTER"}     # task 0647: no undo step – a view switch (46 ms of undo on the 11,228-part Stress
+    #                               model, the switch itself ~2 ms); blender_switch keeps it through a later Ctrl+Z
 
     @classmethod
     def poll(cls, context):
@@ -1146,6 +1155,7 @@ class FRESING_OT_blender_all(bpy.types.Operator):
             if workspaces.blender_ui(scene):          # the remembered one was Full access itself
                 workspaces.switch(scene, W.DEFAULT)
                 name = W.DEFAULT
+            _remember(scene)
             self.report({"INFO"}, f"Back to the Fresing window (workspace {workspaces.name_of(scene)}). "
                                   "Fresing > Show all of Blender brings Blender's menus back")
             return {"FINISHED"}
@@ -1158,6 +1168,7 @@ class FRESING_OT_blender_all(bpy.types.Operator):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         lock.blender_ui(True, toolbar=True)
+        _remember(scene)
         self.report({"INFO"}, "All of Blender shown (Workspace Full access). Fresing > Back to the Fresing window "
                               "hides it again")
         return {"FINISHED"}

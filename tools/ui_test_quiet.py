@@ -15,6 +15,17 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_quiet.log go to $UITEST_OUT (default ~/fresing_ui_test_quiet).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "quiet",
+    "checks": 140,
+    "run": "app",
+    "about": ('Real app: a quiet window – the 3D view header, tool header, top bar, splash and File > New / Ctrl+N '
+              "without Blender's editing parts; Fresing > Show all of Blender / Back, Full access, the Client view, "
+              "Edit Mode, a dummy add-on's items kept, projects open quiet, header width measured (ui_test_quiet.py)"),
+}
+
 import os
 import subprocess
 import tempfile

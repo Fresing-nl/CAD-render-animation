@@ -146,3 +146,5 @@ Order: **0553b ∥ 0553d** now (0553a is merged, 0476a and 0561 are done); 0553c
   no upgrade needed; a project that had Part opens with the user's level).
 - **Q4 – Page Up with a sub-assembly picked from the list (no part):** ★ go up / down from that sub-assembly (down =
   its first child on the way to … nothing: down does nothing), so the keys also work after a list click.
+
+**Owner's answers (10 Dec 2026 23:4x, lead chat box): all ★** – Q1 not now (decide after 0553d's numbers and his Heavy line) · Q2 keep the row, the breadcrumb for any depth · Q3 remove `pick_mode` · Q4 Page Up / Down work from a sub-assembly picked in the list (down does nothing).

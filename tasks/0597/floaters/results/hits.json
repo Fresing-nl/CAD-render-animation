@@ -1,0 +1,41 @@
+{
+ "tug_glance": {
+  "first_hit_s": 7.25,
+  "first_hit_speed_m_s": 1.6722001330439102,
+  "container_hits": 47,
+  "all_vessel_hits": 277,
+  "container_speed_before_hit_m_s": 0.770439798619196,
+  "container_top_speed_after_hit_m_s": 2.5030859153913867,
+  "container_moved_m": 34.34614145058299,
+  "container_turned_deg": 85.26810670154771,
+  "container_roll_max_deg": 16.680054640462455,
+  "0312": {
+   "first_hit_speed_m_s": 0.63,
+   "container_moved_m_60s": 23.8,
+   "container_roll_max_deg": 28.9
+  }
+ },
+ "floater_floater": {
+  "floaters": 60,
+  "pair_hits": 36,
+  "momentum_before_kg_m_s": [
+   219919.98085717537,
+   -64430.13653976998
+  ],
+  "momentum_after_kg_m_s": [
+   219919.9808571754,
+   -64430.13653976998
+  ],
+  "relative_change": 4.710835774828167e-17
+ },
+ "kelvin_rocking": {
+  "with_kelvin": {
+   "heave_range_m": 0.16470718123814437,
+   "roll_max_deg": 7.516342828522408
+  },
+  "without": {
+   "heave_range_m": 1.1102230246251565e-16,
+   "roll_max_deg": 0.0
+  }
+ }
+}

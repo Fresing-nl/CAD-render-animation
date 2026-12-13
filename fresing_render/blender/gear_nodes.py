@@ -24,6 +24,11 @@ load object, G1's JSON, ``core/lifting_set``); the canvas tree is DERIVED: made 
   pictures (``gear_pictures.texture(…, 256)``) in 2 columns with the name under each, grouped, the user's own items
   under "My items"; a click with a node selected = the piece snaps in below it (``ops_gear_nodes``); its width kept in
   ``<config>/fresing_gear_strip.json``.
+* **The fold "× n"** (task 0548, 0503 pick 4): 3 or more alike branches under one node are drawn once, with a badge
+  "× n" on the drawn branch's top node (``gear_layout.fold``); a click on the badge unfolds them, "Fold alike" in the
+  header folds again. An edit of a folded branch – a piece added, pasted or removed – goes to every repeat at once (one
+  write, one undo step) and the words say so. Which parents are unfolded lives in ``STATE["open"]`` while the window
+  is open: a view only, **nothing of it is saved in the project**.
 * **For 0546 (the window):** ``canvas(area, load)``, ``select_node(id)``, ``selected()``, ``add(kind, under=id)``,
   ``graph(load)`` / ``set_graph(load, g)``, ``home(area)``, ``ON_CLICK`` (a clicked node's id), ``ON_CHANGE`` (the load,
   the set, what happened), ``LOAD_INPUT`` (the load's mass and leg angles for the dots).
@@ -65,12 +70,14 @@ ON_CHANGE: list = []             # f(load, graph, what): the set's text changed 
 # f(load) -> (load mass kg or None, leg angles: one number or {leg id: degrees}) – the window gives the real ones
 LOAD_INPUT: list = []
 POINT_LABEL: list = []           # task 0546: f(node dict) -> a lift point's line ("Point 2 · picked") or None
+WRAP_PICKED = "pick the spot"    # task 0604b: a round-part end whose spot is not picked yet ("A · pick the spot")
 
 STATE = {"building": 0, "res": {}, "msg": "", "msg_bad": False, "hot": None, "hot_msg": "", "hot_ok": True,
          "hot_pt": (0.0, 0.0), "active": None, "dirty": False, "pending": False, "last": None, "undos": 0,
          "pushes": 0, "skipped": 0, "auto": 0, "text_wins": False, "nodes": {}, "summary": "", "summary_state": "", "problems": [],
          "times": [], "g_text": None, "g": None, "was_moving": False, "selection": (), "draw_ms": 0.0,
-         "pixel_ms": 0.0, "last_sel": None, "blender_step": False, "taking_back": 0, "took_back": 0, "strip": {}, "hover": None, "strip_set": None}
+         "pixel_ms": 0.0, "last_sel": None, "blender_step": False, "taking_back": 0, "took_back": 0, "strip": {}, "hover": None, "strip_set": None,
+         "open": {}, "fold_on": True, "fold": (None, None), "badges": {}, "over": None}
 
 
 def fac() -> float:
@@ -236,9 +243,82 @@ def _make_classes():
         KIND_OF[c.bl_idname] = k
 
 
+def _load_ref() -> str:
+    t = canvas_tree(make=False)
+    return t.get(LOAD_KEY, "") if t is not None else ""
+
+
+def opened() -> set:
+    """The parents whose alike branches the user unfolded on the set shown (task 0548; in memory only)."""
+    return STATE["open"].setdefault(_load_ref(), set())
+
+
+def folding(g) -> GL.Fold:
+    """The fold of a set as the canvas shows it now (kept per text and unfolded parents)."""
+    if not STATE["fold_on"]:
+        return GL.fold(g, on=False)
+    text = STATE["g_text"] if g is STATE["g"] and STATE["g_text"] is not None else g.to_json()
+    key = (text, frozenset(opened()), STATE["fold_on"])
+    if STATE["fold"][0] != key:
+        STATE["fold"] = (key, GL.fold(g, opened(), STATE["fold_on"]))
+    return STATE["fold"][1]
+
+
+def unfold(gid: str) -> bool:
+    """Open the folded group whose drawn top is ``gid``: its repeats are drawn again (a view: no undo step)."""
+    t = canvas_tree(make=False)
+    if t is None:
+        return False
+    g = graph(load_of(t))
+    grp = folding(g).group_of(gid)
+    if grp is None:
+        return False
+    opened().add(grp[0])
+    build(g, t, select=gid)
+    say(f"Unfolded: {plural_word(len(grp[1]), g.kind(gid))} – each one is changed on its own now.")
+    return True
+
+
+def fold_all() -> bool:
+    """Fold every group of alike branches again (Fold alike)."""
+    t = canvas_tree(make=False)
+    if t is None or not opened():
+        return False
+    opened().clear()
+    g = graph(load_of(t))
+    build(g, t)
+    n = len(folding(g).badge)
+    say(f"Folded: alike branches drawn once ({plural_word(n, 'group')})." if n else "Nothing alike to fold.")
+    return True
+
+
+def can_fold() -> bool:
+    """True when something is unfolded that would fold (the header's Fold alike)."""
+    t = canvas_tree(make=False)
+    if t is None or not opened():
+        return False
+    g = _graph_ro(load_of(t))
+    return STATE["fold_on"] and any(p in opened() and len(tops) >= GL.FOLD_FROM for p, tops in GL.alike(g))
+
+
+def plural_word(n: int, kind_or_word: str) -> str:
+    from ..core.words import plural
+    w = GL.word(kind_or_word) if kind_or_word in LS.TITLES else kind_or_word
+    return plural(n, w)
+
+
+def mirrors(gid: str, g=None) -> list:
+    """The piece and its places in every folded repeat (the piece first): what an edit of it changes."""
+    g = g if g is not None else _graph_ro(load_of())
+    if not gid or g.node(gid) is None:
+        return [gid] if gid else []
+    return GL.mirrors(g, gid, folding(g))
+
+
 def expected(g) -> dict:
-    """{id: node location} as the layout puts it: the set centred on x = 0, y up (Blender's node units)."""
-    P = GL.layout(g, COL, ROW)
+    """{id: node location} as the layout puts it: the set centred on x = 0, y up (Blender's node units). Folded
+    repeats are left out (task 0548)."""
+    P = GL.layout(g, COL, ROW, hide=folding(g).hide)
     if not P:
         return {}
     xs = [p[0] for p in P.values()]
@@ -264,6 +344,8 @@ def build(g, t=None, select=None, load=None):
                 t.nodes.remove(n)
         for nd in g.nodes:
             gid = nd["id"]
+            if gid not in want:
+                continue                                # a folded repeat (task 0548): drawn once with "× n"
             n = have.get(gid)
             if n is None:
                 idn = IDNAME.get(nd.get("kind"))
@@ -280,6 +362,7 @@ def build(g, t=None, select=None, load=None):
             if n.hide:
                 n.hide = False
         if select is not None:
+            STATE["quiet_sel"] = select                 # the app selected it after a change: its words stay (0548)
             for n in t.nodes:
                 n.select = n.get(GID) == select
                 if n.select:
@@ -308,13 +391,16 @@ def solve(g, load=None) -> None:
     """Every node's dot and use % from G1's ``rate`` at the load's mass (amber from 80 %, red from 100 %)."""
     t0 = time.perf_counter()
     res = {}
-    probs = LS.problems(g, solving=True) if g.nodes else []
+    from . import lifting_rig as RG
+    look = RG.lookup()                                  # task 0607: project copies → library → built-ins
+    probs = LS.problems(g, solving=True, lookup=look) if g.nodes else []
+    probs = [p for p in probs if not p.endswith(LS_PICK_SPOT)]   # task 0604b: an unpicked spot is its end's own dot
     STATE["problems"] = probs
     STATE["summary_state"] = ""
     kg, angles = _load_input(load)
     if g.nodes and not probs:
         try:
-            r = LS.rate(g, angles=angles, load=kg)
+            r = LS.rate(g, angles=angles, load=kg, lookup=look)
         except Exception as exc:  # noqa: BLE001 – a set G1 cannot rate: said, never a crash
             r = None
             STATE["summary"] = f"Not rated: {exc}"
@@ -343,6 +429,7 @@ def solve(g, load=None) -> None:
                 STATE["summary_state"] = "warn"
             for e in g.ends():
                 res[e["id"]] = ("ok", None)
+            res.update({nid: (st, None) for nid, (st, _w) in wrap_states(load, g).items()})
     else:
         STATE["summary"] = probs[0] if probs else "Start from a card, or add a crane hook."
         STATE["summary_state"] = "bad" if probs else ""
@@ -353,6 +440,96 @@ def solve(g, load=None) -> None:
 
 def _state(u):
     return "bad" if u >= 1.0 - 1e-9 else "warn" if u >= 0.8 - 1e-9 else "ok"
+
+
+# task 0604b: the dot of a "Round a part" end – its spot (``FRLiftWrap``) and the last Put on the load of its sling
+
+LS_PICK_SPOT = ": pick the spot on the part."      # ``lifting_set._round_part_problems``' words for an unpicked end
+_RANK = {"ok": 0, "warn": 1, "bad": 2}
+RATED: dict = {}                 # {(load ref, end id): (state, words, set text, spot)} – the last Put on the load
+
+
+def _ld_of(load):
+    return load if type(load).__name__ == "FRLiftLoad" else None
+
+
+def _wrap_of(load, nid: str):
+    ld = _ld_of(load if load is not None else load_of())
+    if ld is None or not hasattr(ld, "wraps"):
+        return None
+    return next((w for w in ld.wraps if w.node == nid), None)
+
+
+def wrap_picked(load, nid: str) -> bool:
+    """Has the end ``nid`` a spot (the window's click, task 0604c)? Its part may since have left the model – the dot
+    says so."""
+    return _wrap_of(load, nid) is not None
+
+
+def rated(load, result) -> None:
+    """The window calls this after ``lifting_wrap.put_on`` (task 0604c): each end's sling's checks become its node's
+    dot until the set or the spot changes. ``result``: ``core/lifting_wrap.Result``."""
+    from ..core import lifting_wrap as LW
+    ref = _ref(load)
+    text = load.get(KEY, "") if load is not None else ""
+    for key in [k for k in RATED if k[0] == ref]:
+        del RATED[key]
+    probs = list(getattr(result, "problems", []) or [])
+    for path in getattr(result, "paths", []) or []:
+        st, words = "ok", ""
+        for c, w in (path.rating.checks if path.rating else []):
+            s = "bad" if c == LW.RED else "warn" if c == LW.AMBER else "ok"
+            if _RANK[s] > _RANK[st]:
+                st, words = s, w
+        w = _wrap_of(load, path.end)
+        RATED[(ref, path.end)] = (st, words, text, tuple(w.co) if w is not None else None)
+    if probs:                                        # nothing worked out: every end says the first problem
+        g = graph(load) if load is not None else LS.Graph()
+        for n in g.nodes:
+            if n.get("kind") == LS.ROUND_PART:
+                w = _wrap_of(load, n["id"])
+                RATED[(ref, n["id"])] = ("bad", probs[0], text, tuple(w.co) if w is not None else None)
+    solve(graph(load), load)
+
+
+def wrap_states(load, g) -> dict:
+    """{end id: (state, words)} of the set's round-part ends: "warn" + "pick the spot" while it has none; the part
+    gone (red) or changed under the spot (amber, ``core/lifting_wrap.spot_words``); else the last Put on the load's
+    worst check of its sling (``rated``) while the set and the spot are as they were then; else green."""
+    out = {}
+    ends = [n for n in g.nodes if n.get("kind") == LS.ROUND_PART]
+    if not ends:
+        return out
+    from ..core import lifting_wrap as LW
+    ref = _ref(load)
+    text = load.get(KEY, "") if load is not None else ""
+    for n in ends:
+        nid = n["id"]
+        w = _wrap_of(load, nid)
+        if w is None:
+            out[nid] = ("warn", f"Round a part {n.get('name', '')}{LS_PICK_SPOT}")
+            continue
+        ob = w.obj                                   # None: its part left the model (``lifting_wrap.after_model_update``)
+        if ob is None or ob.name not in bpy.data.objects or ob.type != "MESH":
+            out[nid] = ("bad", LW.spot_words(n.get("name", ""), gone=True)[1])
+            continue
+        try:
+            import numpy as np
+
+            from . import lifting_wrap as BW
+            V, T = BW.mesh_local(ob)
+            moved = LW.spot_distance(V, T, np.asarray(w.co, float)) > LW.CHANGED
+        except Exception:  # noqa: BLE001 – a mesh that cannot be read: the dot stays as rated
+            moved = False
+        if moved:
+            out[nid] = ("warn", LW.spot_words(n.get("name", ""))[1])
+            continue
+        r = RATED.get((ref, nid))
+        if r is not None and r[2] == text and r[3] == tuple(w.co):
+            out[nid] = (r[0], r[1])
+        else:
+            out[nid] = ("ok", "")
+    return out
 
 
 def summary_look() -> tuple:
@@ -386,6 +563,16 @@ def short_name(kind: str, d: dict) -> str:
         return f"Wire {d.get('diameter', '')} mm" if d.get("diameter") else "Wire rope"
     if kind == "round_sling":
         return ("Sling " + t(d.get("wll"))).strip()
+    if kind == "web_sling":
+        return ("Web " + t(d.get("wll"))).strip()
+    if kind == LS.ROUND_PART:                          # task 0604b: "A · choke · picked" / "A · pick the spot"
+        name = str(d.get("name", "")).strip()
+        if not wrap_picked(None, d.get("id", "")):
+            return f"{name} · {WRAP_PICKED}" if name else WRAP_PICKED.capitalize()
+        hitch = "basket" if d.get("hitch") == "basket" else "choke"
+        if d.get("wraps") == 2:
+            hitch += " twice"
+        return f"{name} · {hitch} · picked" if name else f"{hitch.capitalize()} · picked"
     if kind == "hoist":
         return "Lever hoist" if cls.startswith("LH") else "Chain hoist"
     if kind == "spreader":
@@ -545,10 +732,18 @@ def reconcile(t=None) -> tuple | None:
     if gone:
         order = sorted(gone, key=lambda i: GL.depths(g).get(i, 0))
         msgs, refused = [], False
+        fo = folding(g)
+        every = {i: GL.mirrors(g, i, fo) for i in order}      # a folded piece stands for all its repeats (0548)
         for i in order:
             if g.node(i) is None:
                 continue
+            ki = g.kind(i)
             ok, m = GL.remove(g, i)
+            for x in every[i][1:]:
+                if ok and g.node(x) is not None:
+                    GL.remove(g, x)
+            if ok and len(every[i]) > 1:
+                m = m.rstrip(".") + f" – on all {plural_word(len(every[i]), ki)}."
             msgs.append(m)
             refused |= not ok
         for x in new:
@@ -610,6 +805,7 @@ def _reconcile_new(t, g, load, new, ids):
         build(g, t)
         say("Drop it on a node: it snaps in below that node.", True)
         return ("new", kind, None, False)
+    targets = GL.mirrors(g, tgt, folding(g))           # a folded node: the piece goes under every repeat (0548)
     if sources:
         dmin = GL.depths(g)
         top = min(sources, key=lambda s: dmin.get(s, 0))
@@ -622,9 +818,11 @@ def _reconcile_new(t, g, load, new, ids):
             build(g, t)
             say(d.message, True)
             return ("paste", kind, tgt, False)
+        for x in targets[1:]:
+            GL.paste_branch(g, data, x)
         write(g, load, "paste")
         build(g, t, select=nid)
-        say(GL.snap_words(g, d, g.kind(nid)))
+        say(GL.snap_words(g, d, g.kind(nid)) + _on_all(g, targets))
         return ("paste", kind, tgt, True)
     d = GL.decide(g, tgt, kind)
     if not d.ok:
@@ -632,10 +830,26 @@ def _reconcile_new(t, g, load, new, ids):
         say(d.message, True)
         return ("new", kind, tgt, False)
     nid = GL.apply(g, d, kind)
+    _same_on(g, targets, kind)
     write(g, load, "snap")
     build(g, t, select=nid)
-    say(GL.snap_words(g, d, kind))
+    say(GL.snap_words(g, d, kind) + _on_all(g, targets))
     return ("new", kind, tgt, True)
+
+
+def _same_on(g, targets, kind, numbers=None) -> None:
+    """The drop done on the first target done again on every repeat (task 0548: alike, so the same rule holds)."""
+    for x in targets[1:]:
+        if g.node(x) is None:
+            continue
+        d = GL.decide(g, x, kind)
+        if d.ok:
+            GL.apply(g, d, kind, numbers=numbers)
+
+
+def _on_all(g, targets) -> str:
+    """' On all 4 chain legs.' when a drop went under every repeat of a folded node."""
+    return f" On all {plural_word(len(targets), g.kind(targets[0]))}." if len(targets) > 1 else ""
 
 
 def _reconcile_move(t, g, load, moved, ids):
@@ -781,6 +995,7 @@ def _on_load(_d=None):
     """A project opened: the canvas (derived) is made again from its load's text, or taken away without one."""
     STATE.update({"blender_step": False, "taking_back": 0, "auto": 0, "skipping": False, "g_text": None, "g": None, "msg": "", "msg_bad": False, "hot": None, "active": None})
     _NTEX.clear()
+    RATED.clear()                                    # task 0604b: the last Put on the load was another project's
     t = canvas_tree(make=False)
     if t is None:
         return
@@ -816,6 +1031,45 @@ def _theme():
 DOT = {"ok": (0.30, 0.72, 0.35, 1.0), "warn": (0.96, 0.66, 0.15, 1.0), "bad": (0.92, 0.25, 0.22, 1.0),
        "idle": (0.55, 0.55, 0.55, 1.0)}
 AMBER, RED = (0.98, 0.70, 0.20, 1.0), (1.0, 0.38, 0.33, 1.0)
+
+
+def warn_inks(body) -> tuple:
+    """(AMBER, RED) as TEXT on the node body ``body`` (RGB 0 … 1, as ``_theme`` reads it): today's on a dark body,
+    darkened (same hue) until 3 : 1 on a light one. Asked once per draw call."""
+    from ..core import colours as C
+    from ..core import ui_colours as U
+    lum = 0.2126 * body[0] + 0.7152 * body[1] + 0.0722 * body[2]
+    if lum < 0.45:                                           # the same rule as ``_theme``: a dark body
+        return AMBER, RED
+    out = []
+    for c in (AMBER, RED):
+        h = U.darker_until(C.hexc(C.rgb(c[:3])), C.hexc(C.rgb(tuple(body)[:3])), 3.0)
+        out.append((*C.floats(h), c[3]))
+    return tuple(out)
+
+
+TIP_BG, MSG_BG = (0.08, 0.08, 0.09, 0.95), (0.10, 0.10, 0.11, 0.94)
+TIP_TEXT = (0.95, 0.95, 0.95, 1.0)
+MSG_OK = (0.55, 0.80, 1.0, 1.0)
+
+
+def dark_box(bg: tuple, text: tuple):
+    from ..core import ui_colours as U
+    return U.Box(bg=bg, edge=bg, text=text, grey=text, btn=bg, btn_hover=bg)
+
+
+def tip_box(bg: tuple, text: tuple, g=None, alpha: float = 0.95):
+    """The dark boxes (tooltip, outcome message) through the palette: itself on Dark, the theme's menu look on a light
+    ground. Asked once per draw call; no theme -> today's."""
+    box = dark_box(bg, text)
+    try:
+        if g is None:
+            from . import ui_colours
+            return ui_colours.palette().box(box, alpha)
+        from ..core import ui_colours as U
+        return U.box(g, box, alpha)
+    except Exception:  # noqa: BLE001 - no theme
+        return box
 
 
 def pictures():
@@ -1063,6 +1317,7 @@ def draw_view():
         b.draw(sh)
     for st, pts in dots.items():
         _tris(pts, DOT[st])
+    _draw_badges(by, f)
     # while a piece is dragged: the node it would land on, outlined, and an arrow down where it snaps
     _hot_during_move(t)
     hot = by.get(STATE["hot"]) if STATE["hot"] else None
@@ -1084,6 +1339,87 @@ def draw_view():
         _lines(dash, col, 2.5)
     gpu.state.blend_set("NONE")
     STATE["draw_ms"] = (time.perf_counter() - t0) * 1000
+
+
+BADGE_W, BADGE_H = 48, 22          # the "× n" badge (px at 100 %), on the drawn top node's top right (task 0548)
+BADGE_FILL = (0.20, 0.50, 0.95, 1.0)
+
+
+def badge_box(n, f) -> tuple:
+    """(x0, y0, x1, y1) of a node's "× n" badge in view units (y up): over the right end of its title strip."""
+    x0, y1, x1, _y0 = node_box(n, f)
+    return (x1 - (BADGE_W + 6) * f, y1 - (BADGE_H - 3) * f, x1 - 6 * f, y1 + 3 * f)
+
+
+def _draw_badges(by: dict, f: float) -> None:
+    """The blue "× n" badges (their text: ``draw_pixel``); kept in ``STATE["badges"]`` for a click."""
+    g = _graph_ro(load_of())
+    fo = folding(g)
+    boxes = {}
+    tris = []
+    for gid, k in fo.badge.items():
+        n = by.get(gid)
+        if n is None:
+            continue
+        b = badge_box(n, f)
+        boxes[gid] = (b, k)
+        tris += _round_rect(*b, BADGE_H * 0.5 * f)
+    STATE["badges"] = boxes
+    if tris:
+        _tris(tris, BADGE_FILL)
+
+
+def badge_at(area, mx: int, my: int) -> str | None:
+    """The drawn top whose "× n" badge is under the mouse (window px), or None."""
+    reg = next((r for r in area.regions if r.type == "WINDOW"), None) if area is not None else None
+    if reg is None or not STATE["badges"]:
+        return None
+    x, y = mx - reg.x, my - reg.y
+    if not (0 <= x < reg.width and 0 <= y < reg.height):
+        return None
+    vx, vy = reg.view2d.region_to_view(x, y)
+    for gid, ((x0, y0, x1, y1), _k) in STATE["badges"].items():
+        pad = 3 * fac()
+        if x0 - pad <= vx <= x1 + pad and y0 - pad <= vy <= y1 + pad:
+            return gid
+    return None
+
+
+def node_at(area, mx: int, my: int) -> str | None:
+    """The piece under the mouse on the canvas (window px), or None – a hovered node lights its legs' points (0548)."""
+    t = canvas_tree(make=False)
+    reg = next((r for r in area.regions if r.type == "WINDOW"), None) if area is not None else None
+    if t is None or reg is None:
+        return None
+    x, y = mx - reg.x, my - reg.y
+    if not (0 <= x < reg.width and 0 <= y < reg.height):
+        return None
+    vx, vy = reg.view2d.region_to_view(x, y)
+    f = fac()
+    for n in t.nodes:
+        x0, y1, x1, y0 = node_box(n, f)
+        if x0 <= vx <= x1 and y0 <= vy <= y1 and n.get(GID):
+            return n.get(GID)
+    return None
+
+
+def lit_points(gid: str | None) -> set:
+    """The lift points a node of a folded group stands for: the points at or below the node and all its repeats
+    (the load's view lights all of them – task 0548). Empty for a node that is not folded."""
+    if not gid:
+        return set()
+    g = _graph_ro(load_of())
+    if g.node(gid) is None:
+        return set()
+    m = GL.mirrors(g, gid, folding(g))
+    if len(m) < 2:
+        return set()
+    out = set()
+    for x in m:
+        for y in GL.below(g, x) | {x}:
+            if g.kind(y) == "lift_point":
+                out.add(y)
+    return out
 
 
 def _hot_during_move(t) -> None:
@@ -1197,6 +1533,7 @@ def draw_pixel():
     v2d = reg.view2d
     f = fac()
     _body, text_col, _line = _theme()
+    amber, red = warn_inks(_body)
     ox, oy = v2d.view_to_region(0.0, 0.0, clip=False)
     zx, _zy = v2d.view_to_region(100.0, 0.0, clip=False)
     zoom = (zx - ox) / 100.0
@@ -1228,9 +1565,20 @@ def draw_pixel():
             ty = ry + (len(lines) - 1) * line / 2 - size * 0.35
             for k, (text, colour) in enumerate(lines):
                 blf.position(font, rx, ty - k * line, 0)
-                blf.color(font, *(AMBER if colour == "warn" else RED if colour == "bad" else text_col))
+                blf.color(font, *(amber if colour == "warn" else red if colour == "bad" else text_col))
                 blf.draw(font, text)
     STATE["names_cut"] = cut
+    if STATE["badges"]:
+        bs = max(10.0, 13.0 * f * min(1.6, max(0.6, zoom)))
+        blf.size(font, bs)
+        blf.color(font, 1.0, 1.0, 1.0, 1.0)
+        for (x0, y0, x1, y1), k in STATE["badges"].values():
+            rx0, ry0 = v2d.view_to_region(x0, y0, clip=False)
+            rx1, ry1 = v2d.view_to_region(x1, y1, clip=False)
+            text = f"× {k}"
+            w, h = blf.dimensions(font, text)
+            blf.position(font, (rx0 + rx1) / 2 - w / 2, (ry0 + ry1) / 2 - bs * 0.35, 0)
+            blf.draw(font, text)
     if moving and STATE.get("hot_msg"):
         _draw_message(reg, v2d, f)
     STATE["pixel_ms"] = (time.perf_counter() - t0) * 1000
@@ -1262,9 +1610,17 @@ def _draw_message(reg, v2d, f):
     by = max(pad, min(by, reg.height - h - 2 * pad))
     import gpu
     gpu.state.blend_set("ALPHA")
-    _tris(_rect(bx - pad, by - pad, bx + w + pad, by + h + pad), (0.10, 0.10, 0.11, 0.94))
+    mb = tip_box(MSG_BG, MSG_OK, alpha=0.94)
+    _tris(_rect(bx - pad, by - pad, bx + w + pad, by + h + pad), mb.bg)
     gpu.state.blend_set("NONE")
-    blf.color(font, *((0.55, 0.80, 1.0, 1.0) if STATE["hot_ok"] else RED))
+    if mb is not None and mb.bg == MSG_BG:                       # Dark: today's colours
+        blf.color(font, *(MSG_OK if STATE["hot_ok"] else RED))
+    elif STATE["hot_ok"]:
+        blf.color(font, *mb.text)
+    else:
+        from ..core import colours as C
+        from ..core import ui_colours as U
+        blf.color(font, *C.floats(U.darker_until(C.hexc(C.rgb(RED[:3])), C.hexc(C.rgb(mb.bg[:3])), 4.5)), 1.0)
     for i, ln in enumerate(lines):
         blf.position(font, bx, by + h - lh * (i + 1) + 4 * f, 0)
         blf.draw(font, ln)
@@ -1286,6 +1642,12 @@ def _clicks(t, moving: bool) -> None:
         STATE["active"] = gid
         if STATE["msg"] == NOTHING_SELECTED:         # done what it asked: the next click on a piece hangs it here
             say(f"Now click a piece of gear: it hangs under the {short_name(*_kind_and(gid)).lower()}.")
+        elif STATE.get("quiet_sel") != gid:
+            g = _graph_ro(load_of(t))
+            if g.node(gid) is not None:
+                w = GL.repeats_words(g, gid, folding(g))   # a folded node: say that a change goes to all (0548)
+                if w:
+                    say(w)
         for fn in list(ON_CLICK):
             try:
                 fn(gid)
@@ -1293,6 +1655,8 @@ def _clicks(t, moving: bool) -> None:
                 print("Fresing Render: a gear click hook failed:", exc)
     elif not gid:
         STATE["active"] = None
+    if gid != STATE.get("quiet_sel"):
+        STATE["quiet_sel"] = None
 
 
 # --------------------------------------------------------------------------------------------------------------------
@@ -1338,9 +1702,20 @@ def user_items() -> list:
 _ITEMS: dict = {}
 
 
+def project_items() -> list:
+    """Task 0607: (name, "project:<name>") of the own lifting gear kept in the project – first in the strip."""
+    from ..core import lifting_own as LO
+    from . import lifting_rig as RG
+    return [(n, r) for r, n in RG.gear_choices("spreader") if LO.is_project_ref(r)]
+
+
 def strip_items() -> list:
+    mine = project_items()
+    if _ITEMS.get("project") != mine:
+        _ITEMS.clear()
     if "items" not in _ITEMS:
-        _ITEMS["items"] = GL.strip_items(user_items())
+        _ITEMS["items"] = GL.strip_items(user_items(), mine)
+        _ITEMS["project"] = mine
     return _ITEMS["items"]
 
 
@@ -1420,7 +1795,8 @@ def draw_strip():
         blf.draw(font, name)
     if hov is not None and hov[0] == reg.as_pointer() and hov[1] < len(cells) and cells[hov[1]][0] == "cell":
         k, x0, y0, x1, y1, p = cells[hov[1]]
-        tip = GL.tooltip(*p)
+        from . import lifting_rig as RG
+        tip = GL.tooltip(*p, lookup=RG.lookup())
         blf.size(font, 11 * f)
         lines = wrap(tip, reg.width - 16 * f, font)
         lh = 15 * f
@@ -1430,8 +1806,9 @@ def draw_strip():
             ty = oy - y0 + h + 6 * f
         tw = max(blf.dimensions(font, ln)[0] for ln in lines)
         tx = max(4 * f, min((x0 + x1) / 2 - tw / 2, reg.width - tw - 4 * f))
-        _tris(_rect(tx - 5 * f, ty - h - 3 * f, tx + tw + 5 * f, ty + 3 * f), (0.08, 0.08, 0.09, 0.95))
-        blf.color(font, 0.95, 0.95, 0.95, 1.0)
+        tb = tip_box(TIP_BG, TIP_TEXT)
+        _tris(_rect(tx - 5 * f, ty - h - 3 * f, tx + tw + 5 * f, ty + 3 * f), tb.bg)
+        blf.color(font, *tb.text)
         for j, ln in enumerate(lines):
             blf.position(font, tx, ty - lh * (j + 1) + 4 * f, 0)
             blf.draw(font, ln)
@@ -1548,6 +1925,8 @@ def _header(self, context):
         sub.alert = alert
         sub.label(text=STATE.get("summary", ""), icon=icon)
     layout.separator_spacer()
+    if can_fold():
+        layout.operator("frgear.fold", text="Fold alike", icon="TRIA_UP")
     if STATE["msg"]:
         right = layout.row()
         right.alert = alert
@@ -1591,7 +1970,7 @@ def _categories():
     fams = (("FRGEAR_START", "Hooks and fixed points", LS.STARTS),
             ("FRGEAR_CONN", "Links and shackles", ("master_link", "quad_set", "shackle", "hook")),
             ("FRGEAR_LEGS", "Legs and slings", LS.LEGS), ("FRGEAR_HOIST", "Hoists and swivels", ("hoist", "swivel")),
-            ("FRGEAR_OTHER", "Spreaders and lift points", ("spreader", "lift_point")))
+            ("FRGEAR_OTHER", "Spreaders and ends", ("spreader", "lift_point", LS.ROUND_PART)))
     return nodeitems_utils, [Cat(i, lab, items=[NodeItem(IDNAME[k]) for k in ks]) for i, lab, ks in fams]
 
 
@@ -1656,6 +2035,8 @@ def select_node(nid: str | None) -> bool:
     t = canvas_tree(make=False)
     if t is None:
         return False
+    if nid is not None:
+        _show(t, nid)
     hit = False
     STATE["building"] += 1
     try:
@@ -1670,6 +2051,27 @@ def select_node(nid: str | None) -> bool:
     STATE["active"] = nid if hit else None
     tag_redraw()
     return hit
+
+
+def _show(t, nid: str) -> bool:
+    """A piece folded away (task 0548: a marker on the load clicked, a point chosen by number): its groups are
+    unfolded so it is drawn. True when something was unfolded."""
+    g = graph(load_of(t))
+    did = False
+    for _ in range(8):                               # nested folds: the outer group first, then the one inside
+        fo = folding(g)
+        if nid not in fo.hidden:
+            break
+        for p, tops in fo.groups:
+            if any(nid in (GL.branch(g, x) or {x}) for x in tops[1:]):
+                opened().add(p)
+                did = True
+                break
+        else:
+            break
+    if did:
+        build(g, t)
+    return did
 
 
 def selected() -> str | None:
@@ -1731,10 +2133,12 @@ def add(kind: str, under: str | None = None, numbers: dict | None = None, push: 
     if not d.ok:
         say(d.message, True)
         return Added(False, None, d.message)
+    targets = GL.mirrors(g, under, folding(g))          # a folded node: under every repeat (task 0548)
     nid = GL.apply(g, d, kind, numbers=numbers)
+    _same_on(g, targets, kind, numbers)
     write(g, load, "snap")
     build(g, t, select=nid)
-    say(GL.snap_words(g, d, kind))
+    say(GL.snap_words(g, d, kind) + _on_all(g, targets))
     if push:
         _push("Gear: snap")
     return Added(True, nid, STATE["msg"])

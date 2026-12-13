@@ -15,6 +15,7 @@ class FRESING_OT_queue_schemes(bpy.types.Operator):
     later for overnight"""
 
     bl_idname = "fresing.queue_schemes"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Queue in every paint scheme"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -69,6 +70,7 @@ class FRESING_OT_queue_schemes_tick(bpy.types.Operator):
     """Ticks every paint scheme in the list, or none"""
 
     bl_idname = "fresing.queue_schemes_tick"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Tick all or none"
     bl_options = {"REGISTER", "UNDO"}
 

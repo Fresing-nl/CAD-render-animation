@@ -27,6 +27,7 @@ from mathutils import Vector
 
 from ..core import lifting as core
 from ..core import lifting_path as P
+from ..core import units_text as ut
 from . import joints, lifting, logic
 
 PREFIX = "Lift · "                   # the steps Propose writes (their names)
@@ -168,14 +169,14 @@ def ground_row(scene, load, force: bool = False):
     if g is not None:
         where = RG.where_words(g)
         if g["gap"] < -RG.GROUND_TOL:
-            row = P.Row(GROUND, "Load above the ground", core.RED, value=f"{-g['gap']:.2f} m in {where}",
+            row = P.Row(GROUND, "Load above the ground", core.RED, value=f"{ut.m(-g['gap'], 2)} in {where}",
                         limit="on or above it",
-                        words=f"{load.name} hangs {-g['gap']:.2f} m into {where}: hoist the hook up (the plan is not "
+                        words=f"{load.name} hangs {ut.m(-g['gap'], 2)} into {where}: hoist the hook up (the plan is not "
                               "right while it does).")
         elif load.rig_state == "DOWN" and g["gap"] > RG.GROUND_TOL:
-            row = P.Row(GROUND, "Load set down", core.RED, value=f"{g['gap']:.2f} m above {where}",
+            row = P.Row(GROUND, "Load set down", core.RED, value=f"{ut.m(g['gap'], 2)} above {where}",
                         limit="on it",
-                        words=f"{load.name} is set down {g['gap']:.2f} m above {where}: it stands on nothing – hang it "
+                        words=f"{load.name} is set down {ut.m(g['gap'], 2)} above {where}: it stands on nothing – hang it "
                               "and Set down again.")
     _GROUND.update(key=key, row=row)
     return row
@@ -195,6 +196,12 @@ def live_rows(scene, crane=None, load=None, force: bool = False):
         return _LIVE["rows"]
     if load is not None and load.kind == "PARTS" and not any(r.obj is not None for r in load.parts):
         return lifting.NO_PARTS.format(name=load.name)
+    from . import lifting_zones
+    with lifting_zones.live_look():               # task 0660: one pass over the scene a look, none while dragging
+        return _live_rows(scene, crane, load, force, now)
+
+
+def _live_rows(scene, crane, load, force, now):
     try:
         key = _live_key(scene, crane, load)
     except Exception as exc:  # noqa: BLE001
@@ -483,6 +490,8 @@ def check(scene, crane=None, load=None, build: bool = True, reference: bool = Fa
         ref = P.every(lambda t: ck.at(at_vals(t)), np.arange(f0, f1 + 0.5))
         out["every"] = {"evaluations": ref.evaluations, "seconds": round(time.perf_counter() - t0, 4),
                         "rows": [r.to_dict() for r in P.ordered(ref.worst)]}
+    from ..core import units as U
+    out["units"] = U.current().as_units()         # task 0536k: the rows' words are in these (the plan sheet rewrites them)
     L.path_result = json.dumps(out, default=float)
     worst = core.worst_status(r["status"] for r in out["rows"]) if out["rows"] else core.NOT_CHECKED
     L.message = (f"Checked along '{a.name}': worst {P.COLOUR[worst]} ({core.STATUS_WORDS[worst].lower()}), "
@@ -684,6 +693,15 @@ def set_down_marker(scene) -> dict | None:
     return {"point": tuple(c), "ring": ring, "cross": cross, "post": post}
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_marker(scene, region, rv3d) -> None:
     m = set_down_marker(scene)
     if m is None:
@@ -698,17 +716,27 @@ def _draw_marker(scene, region, rv3d) -> None:
         return [(q.x, q.y) for q in out if q is not None]
     sh = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
-    gpu.state.line_width_set(2.5)
-    for pts in [m["ring"], m["post"]] + m["cross"]:
-        xy = flat(pts)
-        if len(xy) >= 2:
+    under = _under()
+    lines = [xy for xy in (flat(pts) for pts in [m["ring"], m["post"]] + m["cross"]) if len(xy) >= 2]
+    if under is not None:
+        gpu.state.line_width_set(6.5)
+        for xy in lines:
             b = batch_for_shader(sh, "LINE_STRIP", {"pos": xy})
-            sh.uniform_float("color", MARK_RGB)
+            sh.uniform_float("color", under)
             b.draw(sh)
+    gpu.state.line_width_set(2.5)
+    for xy in lines:
+        b = batch_for_shader(sh, "LINE_STRIP", {"pos": xy})
+        sh.uniform_float("color", MARK_RGB)
+        b.draw(sh)
     gpu.state.line_width_set(1.0)
     top = location_3d_to_region_2d(region, rv3d, Vector(m["post"][1]))
     if top is not None:
         blf.size(0, 12)
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, top.x + 7, top.y - 1, 0)
+            blf.draw(0, "Set-down point")
         blf.color(0, *MARK_RGB)
         blf.position(0, top.x + 6, top.y, 0)
         blf.draw(0, "Set-down point")
@@ -760,9 +788,15 @@ def _draw_bar():
     lim = core.DEFAULT_LIMITS.crane
     rect(x + w * lim - 1, y - 2, x + w * lim + 1, y + h + 2, (1.0, 1.0, 1.0, 0.9))
     blf.size(0, 12)
+    text = (f"{use * 100:.0f} %" if use is not None else "no chart") + (f" · {words}" if words else "")
+    under = _under()
+    if under is not None:
+        blf.color(0, *under)
+        blf.position(0, x + w + 7, y - 1, 0)
+        blf.draw(0, text)
     blf.color(0, 1.0, 1.0, 1.0, 1.0)
     blf.position(0, x + w + 6, y, 0)
-    blf.draw(0, (f"{use * 100:.0f} %" if use is not None else "no chart") + (f" · {words}" if words else ""))
+    blf.draw(0, text)
     gpu.state.blend_set("NONE")
 
 

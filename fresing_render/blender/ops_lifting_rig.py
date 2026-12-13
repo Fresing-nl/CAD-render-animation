@@ -6,6 +6,7 @@ from __future__ import annotations
 import bpy
 from bpy.props import EnumProperty, FloatVectorProperty, IntProperty, StringProperty
 
+from ..core import units_text as ut
 from . import build, hover, lifting, lifting_rig as RG, lifting_rope as RP
 from .ops_lifting import _ok, _redraw
 
@@ -16,9 +17,15 @@ def _load(context):
     return lifting.active_load(context.scene)
 
 
-def _items(kind: str) -> list:
-    got = [(p, n, n) for p, n in RG.gear_choices(kind)]
+def _items(kind: str, context=None) -> list:
+    from ..core import lifting_own as LO
+    scene = getattr(context, "scene", None)
+    got = [(p, n, n) for p, n in RG.gear_choices(kind, scene)]
     if kind == "spreader":
+        mine = [x for x in got if LO.is_project_ref(x[0])]           # task 0607: the project's own gear first
+        if mine:
+            mine = [("", "In this project", "")] + [(p, n, f"{n} – kept in this project (Use once)") for p, n, _d in mine]
+            got = mine + [("", "Library and built-ins", "")] + [x for x in got if not LO.is_project_ref(x[0])]
         got = [("NONE", "No spreader", "The legs run from the hook to the lift points")] + got
     if not got:
         got = [("NONE", "(none)", "")]
@@ -144,7 +151,7 @@ def _shackle_items(self, context):
 
 
 def _spreader_items(self, context):
-    return _items("spreader")
+    return _items("spreader", context)
 
 
 class _GearPick:
@@ -183,8 +190,9 @@ class FRESING_OT_lifting_shackle(_GearPick, bpy.types.Operator):
 
 
 class FRESING_OT_lifting_spreader(_GearPick, bpy.types.Operator):
-    """Picks a spreader beam or lifting frame between the hook and the load (or none): top legs from the hook to it,
-    a leg from each of its bottom padeyes straight down to a lift point"""
+    """Picks a spreader beam, lifting frame or your own lifting gear between the hook and the load (or none): top legs
+    from the hook to it, a leg from each of its bottom padeyes straight down to a lift point. Gear kept in this project
+    comes first"""
     bl_idname = "fresing.lifting_spreader"
     bl_label = "Spreader"
     bl_property = "item"
@@ -203,6 +211,12 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
     @classmethod
     def poll(cls, context):
         ld = _load(context)
+        if ld is not None:                       # task 0610: a load in a multi-crane lift is lifted there
+            from . import lifting_multi
+            no = lifting_multi.refusal(context.scene, ld)
+            if no:
+                cls.poll_message_set(no)
+                return False
         return _ok(context) and ld is not None and len(ld.points) > 0 and \
             lifting.active_crane(context.scene) is not None
 
@@ -217,8 +231,8 @@ class FRESING_OT_lifting_hang(bpy.types.Operator):
             return {"CANCELLED"}
         ld = _load(context)
         g = RG.ground_gap(scene, ld)
-        above = f", {g['gap']:.2f} m above {RG.where_words(g)}" if g is not None else ""
-        lifting.say(scene, f"{ld.name} hangs on the hook, tilted {h.tilts[0]:.1f}°{above}"
+        above = f", {ut.m(g['gap'], 2)} above {RG.where_words(g)}" if g is not None else ""
+        lifting.say(scene, f"{ld.name} hangs on the hook, tilted {ut.deg(h.tilts[0], 1)}{above}"
                     + (": " + h.notes[0] if h.notes else "."), "rig")
         _redraw()
         return {"FINISHED"}
@@ -289,8 +303,9 @@ class FRESING_OT_lifting_leg_go(bpy.types.Operator):
 
     def execute(self, context):
         ld = _load(context)
-        ob = next((r.obj for r in ld.rig_objects if r.obj is not None
-                   and r.obj.name == f"{RG.SLING}{ld.name} {self.leg}"), None)
+        from . import lifting_wrap as LW
+        names = (f"{RG.SLING}{ld.name} {self.leg}", f"{LW.WRAP}{ld.name} {self.leg}")   # (0604e: a sling round a part)
+        ob = next((r.obj for r in ld.rig_objects if r.obj is not None and r.obj.name in names), None)
         if ob is None:
             return {"CANCELLED"}
         for o in context.view_layer.objects.selected:

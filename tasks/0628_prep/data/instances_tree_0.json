@@ -1,0 +1,9 @@
+{
+ "kind": "tree",
+ "asked": 0,
+ "cell_m": 320.0,
+ "machine": "web machine, 4 cores, no graphics card",
+ "render_s": 3.0,
+ "render_cycles_mem_mb": 103.0,
+ "blender_peak_rss_mb": 571
+}

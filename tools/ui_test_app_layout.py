@@ -11,6 +11,17 @@ New) takes the app template, opens the Fresing start (no cube, millimetres, Cycl
         --enable-event-simulate --python tools/ui_test_app_layout.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "applayout",
+    "checks": 19,
+    "run": "app",
+    "about": ("Real app: started without the app's layout (as Blender's crash box's Restart does) from a made-up "
+              "install folder – the left panel's line, Open Fresing Render's command with --app-template, New project "
+              'opens the Fresing start (ui_test_app_layout.py)'),
+}
+
 import os
 import tempfile
 import traceback

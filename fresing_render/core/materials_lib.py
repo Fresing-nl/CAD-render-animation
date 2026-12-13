@@ -304,6 +304,11 @@ MATERIALS: dict[str, dict] = {
                          finish="carbon_fibre"),
     "perlage": dict(label="Perlage (engine-turned spots)", category="Metal", base_color=(0.72, 0.72, 0.73),
                     metallic=1.0, roughness=0.2, finish="perlage"),
+    # ---- task 0603: textile lifting slings (EN 1492-1 / -2): the colour is the sling's WLL colour ------------------
+    "sling_round": dict(label="Round sling cover (woven polyester)", category="Plastic & rubber", needs_color=True,
+                        roughness=0.82, specular=0.3, sheen=0.25, sheen_roughness=0.5, finish="sling_round"),
+    "sling_web": dict(label="Web sling webbing (woven polyester)", category="Plastic & rubber", needs_color=True,
+                      roughness=0.8, specular=0.3, sheen=0.2, sheen_roughness=0.5, finish="sling_web"),
     # ---- task 0273: a group whose look is a material made in Blender's own shader editor (an own material's
     # material.blend, appended into the project): blender/materials.own_blend_material copies it; this entry is only
     # its name in the Material drop-down and a plain grey stand-in when the appended material is missing
@@ -402,6 +407,8 @@ UIDS: dict[str, int] = {
     "perlage": 86,
     "blender_material": 87,
     "steel_plate": 88,
+    "sling_round": 89,
+    "sling_web": 90,
 }
 
 DEFAULT_COLOR = "RAL 7035"
@@ -637,6 +644,8 @@ TAGS: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "honed": ("Steel", "metal", ("gloss", "machined", "patterned")),
     "crosshatch": ("Plastic", "any", ("satin", "patterned")),
     "fabric": ("Fabric", "any", ("matte", "patterned")),
+    "sling_round": ("Fabric", "any", ("matte", "patterned")),
+    "sling_web": ("Fabric", "any", ("matte", "patterned")),
     "grille": ("Plastic", "any", ("satin", "patterned", "see-through")),
     "tread": ("Aluminium", "metal", ("satin", "patterned")),
     "perforated": ("Steel", "metal", ("satin", "patterned", "see-through")),
@@ -729,6 +738,8 @@ DESCRIPTIONS: dict[str, str] = {
     "honed": "Shiny bore with a fine cross-hatch: cylinder barrels, hydraulic tubes",
     "crosshatch": "Moulded plastic with a crossed-line pattern in the group's colour: housings, panels",
     "fabric": "Woven cloth in the group's colour: speaker covers, seats, curtains, filter cloth",
+    "sling_round": "The woven polyester cover of a round sling in the group's colour: round slings, soft lashings",
+    "sling_web": "The flat woven polyester webbing of a web sling in the group's colour: web slings, lashing straps",
     "grille": "Plastic grille with fine holes in the group's colour: fan guards, speaker and vent grilles",
     "tread": "Aluminium tread plate with a raised lens pattern: floors, steps, walkways, truck beds",
     "perforated": "Metal sheet with round holes: guards, ventilation covers, filters, screens",

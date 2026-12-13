@@ -67,6 +67,8 @@ class FRESING_OT_pc_check(bpy.types.Operator):
     with pictures and times opens in your web browser when it is done"""
 
     bl_idname = "fresing.pc_check"
+    fr_client_view = "the PC check runs in its own projects"
+    fr_form = "window"
     bl_label = "Fresing Render PC check…"
 
     mode: EnumProperty(name="Check", default="quick",
@@ -197,6 +199,7 @@ class FRESING_OT_pc_check_cancel(bpy.types.Operator):
     has stopped (this can take a moment: a picture that is being rendered is finished first)"""
 
     bl_idname = "fresing.pc_check_cancel"
+    fr_client_view = "the PC check runs in its own projects"
     bl_label = "Cancel Fresing Render PC check"
 
     @classmethod
@@ -231,6 +234,9 @@ def register():
             cls.__doc__ = " ".join(cls.__doc__.split())
         usage.wrap(cls)                      # task 0181: its clicks count like every Fresing button's
         bpy.utils.register_class(cls)
+    from ..blender import form_window, lock
+    lock.collect()                           # task 0585c: these two say fr_client_view / fr_form on their classes and
+    form_window.collect()                    # are registered after the add-on's own (lock / form_window built theirs)
     _add_help_entry()
 
 

@@ -41,7 +41,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from mathutils import Matrix, Vector
 
-from ..core import tracks as T, units
+from ..core import tracks as T, units_text as ut
 from ..core.words import plural
 from . import build, flex, joints
 
@@ -162,8 +162,9 @@ def loop_object(scene, item):
     return ob if _alive(scene, ob) else None
 
 
-def _mm(m: float) -> str:
-    return units.show(m, "size", unit="mm", decimals=0 if abs(m) >= 0.01 else 1, word=False, choice=units.PLAIN)
+def _mmu(m: float) -> str:
+    """A length in the user's Sizes unit; "12 mm" / "4.5 mm" on the Metric standard (task 0536f)."""
+    return ut.mm(m, 0 if abs(m) >= 0.01 else 1)
 
 
 # ---------------------------------------------------------------------------
@@ -667,10 +668,11 @@ def _check_carrier(scene, item) -> None:
                              "whose wheels move against each other (a tension idler on a joint) is not done yet.")
 
 
-def add(scene, wheels, chain, riders=(), joint: str = "", name: str = "", key: str = ""):
+def add(scene, wheels, chain, riders=(), joint: str = "", name: str = "", key: str = "", grip: bool = True):
     """A new track. ``wheels``: the wheel parts round the loop (or (part, hit point) pairs), at least 2; ``chain``:
     one link; ``riders``: one pad, one plate … (their copies ride along). ``joint``: its speed ('' = the nearest
-    cable's, else a new slide joint). Raises TrackError in plain words and leaves nothing behind then."""
+    cable's, else a new slide joint). ``grip``: when its pads face another track's across a cable, the cable gets a
+    grip (task 0532c, ``grips.track_added``). Raises TrackError in plain words and leaves nothing behind then."""
     s = scene.fresing
     pairs = [(w if isinstance(w, tuple) else (w, None)) for w in wheels]
     if joint:
@@ -701,6 +703,11 @@ def add(scene, wheels, chain, riders=(), joint: str = "", name: str = "", key: s
         remove(scene, len(s.tracks) - 1)
         raise
     item = s.tracks[len(s.tracks) - 1]
+    if grip and len(s.tracks) >= 2:                 # (task 0532c: a tensioner's second track grips the cable)
+        from . import grips
+        key = key_of(item)
+        notes += grips.track_added(scene, item)
+        item = next(t for t in s.tracks if key_of(t) == key)
     with flex._quiet(item):
         item.notes = "\n".join(notes)
     return item
@@ -1121,6 +1128,7 @@ def remove(scene, index: int) -> None:
     if not 0 <= index < len(s.tracks):
         return
     item = s.tracks[index]
+    gone_key = key_of(item)
     for ob in parts_of(scene, item):
         _strip(ob)
     _remove_loop(scene, item)
@@ -1142,6 +1150,8 @@ def remove(scene, index: int) -> None:
     s.tracks_index = max(0, min(s.tracks_index, len(s.tracks) - 1))
     if not len(s.tracks):
         _drop_unused_tree()
+    from . import grips                             # its grips go with it (task 0532c)
+    grips.track_removed(scene, gone_key)
 
 
 # ---------------------------------------------------------------------------
@@ -1184,6 +1194,64 @@ def table_of(scene, item):
         me.attributes[attr].data.foreach_get("vector", v)
         out.append(v.reshape(-1, 3).astype(float))
     return tuple(out)
+
+
+def pad_height(scene, item) -> float:
+    """Task 0532c: how far the pads' faces stand out from the chain's pin line (m, along the loop's outward normal):
+    the furthest a pad (else a link) reaches out of its own link frame – read from the first one's mesh."""
+    rows = _rows_of_data(item)
+    for kind in ("rider", "link"):
+        best = None
+        for r in rows:
+            if r.get("kind") != kind:
+                continue
+            ob = bpy.data.objects.get(r["name"])
+            if ob is None or ob.type != "MESH":
+                continue
+            verts, _tris = flex._mesh_arrays(ob.data)
+            if not len(verts):
+                continue
+            L = np.array(r["local"], dtype=float).reshape(4, 4)
+            best = float((verts @ L[:3, :3].T + L[:3, 3])[:, 2].max())
+            break
+        if best is not None:
+            return best
+    return 0.0
+
+
+def pad_reach(scene, item):
+    """Task 0532c: (from, to) – how far along its link (m, from the link's first hinge, along the travel) the face of
+    a pad (else a link) reaches, read from the first one's mesh as ``pad_height``; None when there is none."""
+    rows = _rows_of_data(item)
+    for kind in ("rider", "link"):
+        for r in rows:
+            if r.get("kind") != kind:
+                continue
+            ob = bpy.data.objects.get(r["name"])
+            if ob is None or ob.type != "MESH":
+                continue
+            verts, _tris = flex._mesh_arrays(ob.data)
+            if not len(verts):
+                continue
+            L = np.array(r["local"], dtype=float).reshape(4, 4)
+            v = verts @ L[:3, :3].T + L[:3, 3]
+            face = v[v[:, 2] > v[:, 2].max() - 1e-4]          # (the face that touches the cable)
+            return float(face[:, 0].min()), float(face[:, 0].max())
+    return None
+
+
+def gripping_runs(scene, item, carrier=None) -> list:
+    """Task 0532c: the track's straight runs as its pads face out (``core.grip.Run``: the pad faces' points, the
+    outward normal, the way the chain runs as its travel grows), in world coordinates with the carrier where it is
+    now, or with ``carrier`` (4 x 4) as its place (the CAD pose). [] when the track has no loop yet."""
+    from ..core import grip as G
+    if loop_object(scene, item) is None or not _alive(scene, item.carrier):
+        return []
+    A, X, Z = table_of(scene, item)
+    C = _np(flex._world(item.carrier)) if carrier is None else np.asarray(carrier, dtype=float)
+    R = C[:3, :3] / np.linalg.norm(C[:3, :3], axis=0, keepdims=True)
+    return G.runs_of(key_of(item), A @ C[:3, :3].T + C[:3, 3], X @ R.T, Z @ R.T, pad_height(scene, item),
+                     reach=pad_reach(scene, item))
 
 
 def frame_at(scene, item, c: float) -> np.ndarray:
@@ -1261,8 +1329,8 @@ def status(scene, item) -> tuple[str, str]:
 
 
 def summary(scene, item) -> str:
-    return (f"{label(item)}: {plural(item.links, 'link')} of {_mm(item.pitch)} mm, {plural(item.parts, 'part')} "
-            f"moving, {plural(len(item.wheels), 'wheel')}, loop {item.length:.3f} m, speed '{lead_name(item)}'")
+    return (f"{label(item)}: {plural(item.links, 'link')} of {_mmu(item.pitch)}, {plural(item.parts, 'part')} "
+            f"moving, {plural(len(item.wheels), 'wheel')}, loop {ut.m(item.length, 3)}, speed '{lead_name(item)}'")
 
 
 # ---------------------------------------------------------------------------
@@ -1306,7 +1374,7 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
         joint = k["joint"] if joints.find(scene, k["joint"]) is not None else ""
         try:
             it = add(scene, wheels, chain, [r for r in riders if r is not None], joint=joint, name=k["name"],
-                     key=k["key"])
+                     key=k["key"], grip=False)
         except TrackError as exc:
             notes.append(f"Track '{k['name']}': {exc}")
             continue
@@ -1323,6 +1391,8 @@ def after_model_update(scene, by_uid: dict, mapping: dict) -> list[str]:
                 with flex._quiet(w):
                     w.coupled = True
         changed(scene, it)
+    from . import grips                             # the cables' grips found again on the new tracks (task 0532c)
+    notes += grips.after_model_update(scene)
     return notes
 
 

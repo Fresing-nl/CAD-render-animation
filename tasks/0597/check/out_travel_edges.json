@@ -1,0 +1,72 @@
+{
+ "no rows (a flat sea), zeta sea": "ERROR IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed",
+ "no rows (a flat sea), zeta sliding": "ERROR IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed",
+ "no rows (a flat sea), zeta run": "ERROR IndexError: too many indices for array: array is 1-dimensional, but 2 were indexed",
+ "one frame only": "ERROR IndexError: index 1 is out of bounds for axis 0 with size 1",
+ "two frames": {
+  "finite": true,
+  "peaks": [
+   0.0022154481125766837,
+   0.29338055336321506,
+   0.33216037114189206
+  ]
+ },
+ "1 s clip, sea zeta": {
+  "finite": true,
+  "peaks": [
+   0.06936367453614369,
+   0.6209353497486655,
+   0.33216037114189206
+  ]
+ },
+ "tiny hull 1 x 0.3 m": {
+  "finite": true,
+  "peaks": [
+   1.0111826930473309,
+   6.053548889202489,
+   3.727958086049413
+  ]
+ },
+ "60 kn": {
+  "finite": true,
+  "peaks": [
+   0.2824929894104771,
+   1.0853084412841671,
+   0.25566041095010206
+  ]
+ },
+ "uneven frame times": {
+  "note": "motion() takes the step from the first two frames only",
+  "roll_diff_deg_first_half": 0.0,
+  "roll_diff_deg_second_half(uneven)": 0.3353507557003543,
+  "pitch_diff_deg_second_half(uneven)": 0.505394854725651,
+  "roll_peak_deg": 0.4054551229265289,
+  "pitch_peak_deg": 0.524133840053734
+ },
+ "straight clip starting 40 s later (same moments)": {
+  "heave_mm": 0.0,
+  "roll_deg": 0.00012566483863134156,
+  "pitch_deg": 3.831675368507616e-05,
+  "roll_peak_deg": 0.40930318008727506
+ },
+ "clip starting in the middle of a turn (same moments)": {
+  "zeta sea": {
+   "roll_diff_deg_at_start": 0.33533657098643965,
+   "roll_diff_deg_max": 2.0723671257445826,
+   "roll_diff_deg_after_60s": 0.35934562706179085,
+   "pitch_diff_deg_max": 0.05826391802951014,
+   "roll_peak_deg": 2.1918439810750234
+  },
+  "zeta 0.06": {
+   "roll_diff_deg_at_start": 0.3898352758422655,
+   "roll_diff_deg_max": 1.9404228431501167,
+   "roll_diff_deg_after_60s": 0.24308873696363228,
+   "pitch_diff_deg_max": 0.05826391802951014,
+   "roll_peak_deg": 2.1395246104005716
+  }
+ },
+ "same inputs twice": {
+  "sea_bit_identical": true,
+  "sliding_bit_identical": true
+ }
+}

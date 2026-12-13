@@ -15,6 +15,16 @@ Install the extension and the app template first (see tools/ci_real_app.py). Run
 UITEST_QUICK=1 skips the queue. Log and pictures go to $UITEST_OUT (default ~/fresing_ui_studio).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "studio",
+    "checks": 21,
+    "checks_quick": 20,       # UITEST_QUICK=1 skips renders and the queue
+    "run": "app",
+    "about": ('Real app: light looks, views, blur, turntable (ui_test_studio.py)'),
+}
+
 import os
 import subprocess
 import time

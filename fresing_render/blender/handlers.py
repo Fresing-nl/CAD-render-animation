@@ -1,6 +1,6 @@
 """Click-to-select-subassembly behaviour (Inventor-like) via Blender's message bus.
 
-When "Click selects: Subassembly" is on, clicking a part also selects the rest of
+When the header row (Pick) is on a sub-assembly level, clicking a part also selects the rest of
 its subassembly. The clicked part stays the active object, so the part info in the
 Looks panel and "Rule from active part" keep working.
 

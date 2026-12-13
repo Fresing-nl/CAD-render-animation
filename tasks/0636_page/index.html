@@ -1,0 +1,229 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0636 – a real place from map data</title><style>
+:root{color-scheme:light}html,body{background:#fff}
+:root{--fg:#1c2330;--mut:#5b6573;--line:#d5dae1;--card:#f5f7fa;--acc:#479B29;--warn:#b25a00}
+body{margin:0;color:var(--fg);font:16px/1.5 system-ui,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 110px}h1{font-size:1.5rem;line-height:1.25}
+h2{margin-top:2.2rem;border-bottom:2px solid var(--acc);font-size:1.2rem}
+.card{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:12px 0}
+.card.warn{border-color:var(--warn);background:#fff7ec}
+.q{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:12px;margin:14px 0}
+.q h3{margin:0 0 4px;font-size:1rem}.q .why{color:var(--mut);font-size:.92rem;margin:4px 0 8px}
+.q label{display:block;margin:4px 0;padding:4px 6px;border-radius:5px;cursor:pointer}
+.q label:hover{background:#eaf3e6}.q input{margin-right:8px;transform:scale(1.2)}
+.star{color:var(--acc);font-weight:700}
+.pics{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start;margin-top:8px}
+figure{margin:0;max-width:100%}figure img{max-width:100%;height:auto;border:1px solid var(--line);display:block}
+figure.w{flex:1 1 100%}figure.h{flex:1 1 calc(50% - 10px);min-width:260px}
+figcaption,.d{font-size:.85rem;color:var(--mut)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;font-size:.9rem;min-width:560px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--card)}
+td.y{background:#e9f5e3}td.o{background:#fff3d6}td.n{background:#fbe3e0}
+td.r{text-align:right;white-space:nowrap}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--acc);padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:5}
+#bar code{flex:1;min-width:0;font-size:.8rem;word-break:break-word;max-height:3.2em;overflow:auto}
+#bar button{font:inherit;padding:6px 16px;cursor:pointer;background:var(--acc);color:#fff;border:0;border-radius:5px}
+</style></head><body><main>
+<h1>A real place from map data: pick a square on the map, get its ground, roads, water, trees and buildings as ordinary Outdoor pieces (study 0636)</h1>
+
+<div class="card"><b>In short.</b>
+<ul>
+<li><b>It works, from free data.</b> Three real, well-known places – a port quay, an industrial estate, a lake with a country road – each 1 km × 1 km, were turned into a scene in <b>3–6 s of converting and 6 s of building</b> (web machine, 4 cores). The shapes match the satellite photo: quay edge, roads, building outlines, shore.</li>
+<li><b>Everything ends as the Outdoor tab's own pieces</b> (terrain, paint, plants, roads, water, buildings) – so you edit it afterwards exactly like an invented site, and any map building can become a full workshop.</li>
+<li><b>How real it looks, honestly:</b> countryside is good (the lake). A built-up site comes out as a <b>clean site model</b> – right shapes, guessed fronts and roofs. A container terminal comes out <b>empty</b>: no map has containers, cranes, ships or cars. Those come from your own models and from the generator of study 0635.</li>
+<li><b>Free and allowed in a sold render:</b> OpenStreetMap (roads, water, buildings), worldwide heights, land cover, and the EU's satellite photo (10 m per pixel – good for the far land, mush near the camera). <b>The Netherlands is the best case anywhere:</b> heights every 0.5 m, every building's roof shape and a 25 cm photo from above, all free. <b>Google, Bing and Esri pictures: not allowed.</b></li>
+<li><b>Nothing leaves the PC until you press "Get this place".</b> Then the corners of the square go to the map servers – nothing of the project or the model. A company can switch it off. What was fetched is kept beside the project, so it works offline afterwards.</li>
+<li><b>Size:</b> the ground is always about a million points, so a larger square is coarser, not heavier: 1 km² has a point every metre, 100 km² every 10 m. A <b>warning from 4 km², never a block</b>.</li>
+<li><b>The real sun</b> for a place, date and time is worked out on the PC, no network (within 0.002° of the reference method). Real weather is possible but needs a service; I recommend it later, as its own tick.</li>
+<li><b>11 build tasks</b>; the first (the maths) can start now, the rest wait for the Outdoor tab's own tasks.</li>
+</ul>
+Pick at each question below; <span class="star">★</span> = recommended. The bar at the bottom collects your picks – press <b>Copy</b> and paste it in the lead chat.</div>
+
+<div class="card warn"><b>Read this first – what could not be checked.</b> This session's network refused nearly every publisher's own website (OpenStreetMap, the Dutch PDOK / AHN / 3DBAG, the weather services, the almanac sites). So: the map data was read from <b>Overture Maps</b>' copy of OpenStreetMap instead of OpenStreetMap's own server (same content, another file form – the app's real way is untested); several licence lines are from <b>search results, not the source</b> (marked in the table); <b>no weather was fetched</b>; nothing Dutch was fetched. The build tasks must read those at the source first. Hosts to allow for a second pass are listed in the report.</div>
+
+<p class="d">Measured on the web machine: 4 cores, no graphics card, Blender 5.2.3, Cycles on the processor. Anything about your RTX 3090 is an expectation. The three places are public and well known; none has anything to do with you, your employer or a client. The scenes use the Outdoor prototype of study 0571 as it is (its grounds, trees and water) – the real Outdoor tab (0627–0634) will look better than these pictures.</p>
+
+<h2>1 · Three real places, 1 km × 1 km each</h2>
+<p>Left: the map, drawn from the fetched data. Middle: what the prototype made, seen from above. Right: the free satellite photo of the same square.</p>
+<div class="pics">
+<figure class="w"><img src="img/lake_above.jpg" alt=""><figcaption><b>Country road with water</b> – the Borrowdale road at Derwentwater (England). 22 buildings, 37 road pieces, 13 streams, one lake found at 75 m above the sea. Converted in 3.1 s.</figcaption></figure>
+<figure class="w"><img src="img/lake_cam.jpg" alt=""><figcaption>The same place from the scene camera at the water (1280 × 720, 64 samples, 139 s; the sun where it really stood on 21 June at 15:30). The crags come from a rule "steeper than 38° = rock", the wood from the land-cover data, the far fell from coarse heights out to 30 km.</figcaption></figure>
+<figure class="w"><img src="img/estate_above.jpg" alt=""><figcaption><b>Industrial estate</b> – Trafford Park, Manchester (England). 178 buildings (height known from the map for 122, from the floor count for 4, guessed for 52; roof shape known for 7), 328 road pieces. Converted in 4.0 s.</figcaption></figure>
+<figure class="w"><img src="img/estate_cam.jpg" alt=""><figcaption>From the scene camera (64 samples, 143 s). Right shapes in the right places – but it reads as a <b>site model</b>, not a photo: plain yards, guessed windows, no cars, fences or signs.</figcaption></figure>
+<figure class="w"><img src="img/quay_above.jpg" alt=""><figcaption><b>Port quay</b> – Burchardkai container terminal, Hamburg (Germany). The quay edge and the yard's lanes are right (converted in 6.3 s). The photo shows what is missing: <b>every container, crane and ship</b>.</figcaption></figure>
+<figure class="w"><img src="img/quay_cam.jpg" alt=""><figcaption>From the scene camera (64 samples, 182 s): an empty paved plain with lanes and the river. Honest result – this is all the map knows. The quay wall is made of 1 m grid steps and looks rough from near: a real quay-edge piece is needed (study 0635 found the same).</figcaption></figure>
+</div>
+
+<h2>2 · The ground near the camera and the far land</h2>
+<div class="pics">
+<figure class="h"><img src="img/lake_cam.jpg" alt=""><figcaption><b>A</b> · App-made grounds everywhere; the far land coloured by land-cover class.</figcaption></figure>
+<figure class="h"><img src="img/lake_photoring_cam.jpg" alt=""><figcaption><b>B ★</b> · App-made grounds near, the <b>free satellite photo on the far land</b>: the far fell gets its real colours.</figcaption></figure>
+<figure class="h"><img src="img/lake_photoall_cam.jpg" alt=""><figcaption><b>C</b> · The satellite photo draped over everything: at 10 m per pixel the near ground is <b>green smears</b> – crags and grass are gone.</figcaption></figure>
+<figure class="h"><img src="img/lake_photoall_top.jpg" alt=""><figcaption>C from above looks fine – a draped photo only works from far or from high up.</figcaption></figure>
+</div>
+<p class="d">Scanned photo grounds (study 0632) were not rendered here – no texture files in this session. They replace the app-made grass, gravel and rock near the camera; the map only decides <i>where</i> each ground lies. A sharp photo from above (25 cm, free in the Netherlands, France, Switzerland) would make C usable near the camera too.</p>
+
+<div class="q" data-k="photo"><h3>Q1 · Photos from above</h3>
+<p class="why">Only pictures that may be in a sold render. Google, Bing and Esri forbid it or want a paid licence.</p>
+<label><input type="radio" name="photo" value="far" checked><span class="star">★</span> App-made grounds near, the free satellite photo on the far land (B); plus "use my own picture file" for anyone who has a licensed photo</label>
+<label><input type="radio" name="photo" value="none">No photos at all: far land coloured by class (A) – nothing extra to fetch</label>
+<label><input type="radio" name="photo" value="drape">Also offer the satellite photo draped over the whole ground (C), for views from high up</label></div>
+
+<h2>3 · The data and its licences, in plain words</h2>
+<div class="tbl"><table>
+<tr><th>What</th><th>Source</th><th>Verdict</th><th>Credit to show</th><th>Detail</th><th>How I read it</th></tr>
+<tr><td>Roads, water, land use, buildings, piers, tanks, trees</td><td><b>OpenStreetMap</b></td><td class="y">may ship · sold render: yes</td><td>© OpenStreetMap contributors</td><td>metres, as mapped</td><td>read (a copy); guidance: search result</td></tr>
+<tr><td>Heights, whole world</td><td><b>Terrain tiles</b> (on Amazon)</td><td class="y">may ship</td><td>one line per country's source</td><td>England 2 m, Norway 10 m, USA 3–10 m, <b>NL and Germany 30 m</b></td><td>read</td></tr>
+<tr><td>Heights, whole world</td><td><b>Copernicus</b> (EU)</td><td class="y">may ship</td><td>© DLR / Airbus, provided under COPERNICUS by the EU and ESA</td><td>30 m; roofs and tree tops are in it (+9 m in the woods at the lake)</td><td>read</td></tr>
+<tr><td>Heights, the Netherlands</td><td><b>AHN</b></td><td class="y">may ship – no conditions</td><td>none needed</td><td><b>0.5 m</b></td><td>search result</td></tr>
+<tr><td>Building heights and roofs, the Netherlands</td><td><b>3DBAG</b> (TU Delft)</td><td class="y">may ship</td><td>© 3DBAG by tudelft3d and 3DGI</td><td>every building</td><td>read</td></tr>
+<tr><td>Heights, other countries</td><td>England, German states, Norway, France, Switzerland, Denmark, USA</td><td class="y">may ship – one reader per country, built when needed</td><td>per country</td><td>0.4–1 m</td><td>search results</td></tr>
+<tr><td>What grows where</td><td><b>ESA WorldCover</b></td><td class="y">may ship</td><td>© ESA WorldCover project 2021</td><td>10 m</td><td>read</td></tr>
+<tr><td>Photo from above, whole world</td><td><b>Sentinel-2</b> (EU satellites)</td><td class="y">may ship · sold render: yes</td><td>Contains modified Copernicus Sentinel data [year]</td><td>10 m per pixel</td><td>search result; three pictures fetched</td></tr>
+<tr><td>Photo from above, the Netherlands</td><td><b>PDOK Luchtfoto</b></td><td class="y">may ship (check each year's record)</td><td>per record</td><td><b>25 cm</b></td><td>search result</td></tr>
+<tr><td>Photo from above, France, Switzerland, USA, Hamburg …</td><td>national aerial photos</td><td class="o">user's own download first</td><td>per country</td><td>10 cm–1 m</td><td>search results</td></tr>
+<tr><td>Photo from above</td><td><b>Google, Bing</b></td><td class="n">no</td><td colspan="2">their terms forbid a product or promotion video made from the pictures</td><td>search result</td></tr>
+<tr><td>Photo from above</td><td><b>Esri, Mapbox</b></td><td class="n">no, unless paid / written permission</td><td colspan="2">–</td><td>search result</td></tr>
+<tr><td>Weather and waves</td><td><b>Open-Meteo</b></td><td class="o">free server is for non-commercial use only – a company pays</td><td>CC BY 4.0</td><td>past since 1940, forecast, waves</td><td>read</td></tr>
+<tr><td>Weather and waves</td><td><b>MET Norway</b></td><td class="y">may ship</td><td>Data from MET Norway</td><td>forecast only, no past days</td><td>read</td></tr>
+<tr><td>Finding a place by name</td><td>OpenStreetMap's search</td><td class="y">may ship, gently (1 search a second, only on your click)</td><td>© OpenStreetMap contributors</td><td>–</td><td>search result</td></tr>
+</table></div>
+<p class="d">Full table with every address and mark: <code>tasks/0636/LICENCES.md</code>. "Search result" = a pointer, not proof: the build task reads that line at its source before anything ships.</p>
+<p><b>Where the credits show:</b> a Credits line in the Real place step; a <code>CREDITS.txt</code> in the place's folder beside the project; and as text to copy into a video's description or end card. The pictures on this page carry theirs.</p>
+
+<div class="q" data-k="map"><h3>Q2 · Where the map comes from</h3>
+<p class="why">OpenStreetMap's own server answers one small question per place (the square's corners), needs no key and no extra library. Overture's files hold the same content but need a 40 MB library to read.</p>
+<label><input type="radio" name="map" value="osm" checked><span class="star">★</span> OpenStreetMap's server, plus "From files…" for PCs without internet</label>
+<label><input type="radio" name="map" value="files">Only "From files…" – you download the map file in your browser; the app has no map fetching at all</label></div>
+
+<div class="q" data-k="heights"><h3>Q3 · Heights</h3>
+<p class="why">The worldwide tiles are fine in England, Norway or the USA but only 30 m in the Netherlands and Germany – too coarse for a quay or a dike. The Dutch data is the best there is and free.</p>
+<label><input type="radio" name="heights" value="world+nl" checked><span class="star">★</span> Worldwide tiles first, then the Netherlands in detail (0.5 m heights, real roofs, 25 cm photo) as its own task</label>
+<label><input type="radio" name="heights" value="nl-first">The Netherlands in detail first, the world after</label>
+<label><input type="radio" name="heights" value="world">Worldwide tiles only</label></div>
+
+<div class="q" data-k="travel"><h3>Q4 · A project that goes to a client</h3>
+<p class="why">A render or video made from OpenStreetMap is yours to sell. But the <i>project file</i> holds its roads and outlines in another form, and OpenStreetMap's licence asks that such a copy, when given to others, stays under the same open licence with its credit. It costs nothing and covers only the map-made ground – not your machine, looks or animation. No official ruling exists for 3D scenes; this is the cautious reading.</p>
+<label><input type="radio" name="travel" value="credits" checked><span class="star">★</span> The travel check adds the credits file and one line saying the map-made ground is © OpenStreetMap contributors (open licence)</label>
+<label><input type="radio" name="travel" value="ask">Have this question checked by someone who knows licences before the feature ships</label></div>
+
+<h2>4 · What leaves the PC</h2>
+<div class="tbl"><table>
+<tr><th>When</th><th>What is sent</th><th>To whom</th></tr>
+<tr><td>You press <b>Get this place</b></td><td>the corners of the square, the app's name and version</td><td>OpenStreetMap's map server (Germany) – or your company's own</td></tr>
+<tr><td>same</td><td>which height tiles, which window of the land-cover file</td><td>Amazon's public file stores</td></tr>
+<tr><td>only with "photo for the far land"</td><td>which window of the satellite picture</td><td>Amazon's public file store</td></tr>
+<tr><td>only when you search by name</td><td>the typed name</td><td>OpenStreetMap's search</td></tr>
+<tr><td>only with "real weather"</td><td>the place (rounded) and the date</td><td>a weather service</td></tr>
+</table></div>
+<p>Never sent: the project, the model, file names, your name, an account. <b>But the square itself tells where you are working</b> – for a client's secret site: ask for a much larger square (the app cuts it down on the PC), or use "From files…". The sun is worked out on the PC: no request at all. What was fetched is kept in a folder beside the project (about 0.5 MB for 1 km²), so the project works offline from then on, and the travel check lists that folder.</p>
+
+<div class="q" data-k="online"><h3>Q5 · Asking before going online</h3>
+<p class="why">No start-up traffic and no background refresh in any case. A company can set this in its set-up file.</p>
+<label><input type="radio" name="online" value="ask" checked><span class="star">★</span> Off until you press Get this place; the first time it shows what is sent and asks; company switch off / ask / on</label>
+<label><input type="radio" name="online" value="always-ask">Ask every time</label>
+<label><input type="radio" name="online" value="files">No network code at all – only "From files…"</label></div>
+
+<div class="q" data-k="keep"><h3>Q6 · Where the fetched data is kept</h3>
+<p class="why">Kept as it came, so "make it again" needs no network; a shared library folder lets a whole company use one fetched place.</p>
+<label><input type="radio" name="keep" value="beside+library" checked><span class="star">★</span> A folder beside the project, plus a library kind "Places" for sharing</label>
+<label><input type="radio" name="keep" value="beside">Only beside the project</label>
+<label><input type="radio" name="keep" value="none">Not kept – only the made pieces stay (smaller, but no credits file and no second try offline)</label></div>
+
+<h2>5 · Size, and the warning</h2>
+<p>The ground is always about <b>a million points</b>, so a larger square is coarser, not heavier. Two of the places at five sizes each – all measured on the web machine (4 cores, 16 GB), except the one cell that says otherwise.</p>
+<div class="tbl"><table>
+<tr><th>Area</th><th>A ground point every</th><th>To fetch (town / country)</th><th>Converting</th><th>Building the scene</th><th>Buildings (town)</th><th>Single trees (country)</th><th>Memory at most (town / country)</th><th>Saved project</th></tr>
+<tr><td>0.25 km²</td><td class="y">0.5 m</td><td class="r">0.2 / 0.3 MB</td><td class="r">4 s / 3 s</td><td class="r">5 s</td><td class="r">38</td><td class="r">12,056</td><td class="r">1.6 / 1.7 GB</td><td class="r">49 / 61 MB</td></tr>
+<tr><td><b>1 km²</b></td><td class="y"><b>1 m</b></td><td class="r">0.3 / 0.3 MB</td><td class="r">4 s / 3 s</td><td class="r">5 s</td><td class="r">178</td><td class="r">57,784</td><td class="r">1.6 / 1.8 GB</td><td class="r">50 / 59 MB</td></tr>
+<tr><td>4 km²</td><td class="o">2 m</td><td class="r">0.8 / 0.8 MB</td><td class="r">7 s / 6 s</td><td class="r">6 s</td><td class="r">784</td><td class="r">300,815</td><td class="r">1.7 / 2.2 GB</td><td class="r">58 / 59 MB</td></tr>
+<tr><td>25 km²</td><td class="o">5 m</td><td class="r">3.9 / 1.3 MB</td><td class="r">17–22 s / 5 s</td><td class="r">10 s / 6 s</td><td class="r">17,190</td><td class="r">2,201,523</td><td class="r">2.3 / <b>5.4 GB</b></td><td class="r">81 / 56 MB</td></tr>
+<tr><td>100 km²</td><td class="n">10 m</td><td class="r">13 / 3.9 MB</td><td class="r">57–60 s / 23 s</td><td class="r">18 s / –</td><td class="r">75,871</td><td class="r">8–9 million (worked out)</td><td class="r">4.6 GB / <b>did not fit in 16 GB</b></td><td class="r">128 MB / –</td></tr>
+</table></div>
+<ul>
+<li><b>Fetching is small and converting is quick at every size.</b> Build time and project size hardly move up to 4 km².</li>
+<li><b>The limit is single trees:</b> each million costs about 1.7 GB. 100 km² of wooded hills stopped the machine at 14 GB. The cure (task R6): far woods become one canopy surface instead of trees.</li>
+<li><b>The real price of a large square is detail:</b> at 5 m a road is one point wide, at 10 m a quay edge is a ramp. For a machine on a site, <b>0.25–1 km² is the right size</b> – the land beyond is drawn to the horizon anyway (a ring to 30 km from coarse heights, fading into haze).</li>
+<li>The scene's centre is the square's centre, so numbers stay exact: steps of 0.03 mm inside 1 km, 0.5 mm at 5 km.</li>
+</ul>
+<div class="tbl"><table>
+<tr><th>Square</th><th>What the app says before Get – always with the button "Make it anyway"</th></tr>
+<tr><td>up to 1 km²</td><td>nothing – only the size line: "1.0 km × 1.0 km · a ground point every 1 m · about 10 s"</td></tr>
+<tr><td>1–4 km²</td><td>a grey note: "a ground point every 1.5 m – roads and edges a little softer"</td></tr>
+<tr><td><b>from 4 km²</b></td><td><b>Warning:</b> "the ground gets a point every 2 m; roads and quay edges look soft from near. A smaller square is sharper, and the far land is drawn to the horizon anyway."</td></tr>
+<tr><td>from 25 km²</td><td>plus the square's own counts: "about 17,000 buildings / about 2.2 million trees – expect about 5 GB of memory and long renders"</td></tr>
+<tr><td>more trees than the PC's free memory holds</td><td>plus: "this will probably not fit in this PC's memory"</td></tr>
+</table></div>
+
+<div class="q" data-k="warn"><h3>Q7 · From which size the warning shows</h3>
+<p class="why">Wording: "4.0 km² – the ground gets a point every 2 m; roads and quay edges look soft from near. Smaller squares are sharper. Make it anyway?" It never blocks.</p>
+<label><input type="radio" name="warn" value="4" checked><span class="star">★</span> From 4 km² (a point every 2 m or coarser)</label>
+<label><input type="radio" name="warn" value="1">From 1 km² already</label>
+<label><input type="radio" name="warn" value="25">Only from 25 km²</label></div>
+
+<h2>6 · Real sun, date and weather</h2>
+<p><b>Sun:</b> tick "Real sun for this place", type date, time and time zone – direction and height are worked out on the PC (2,000 random moments from 1950 to 2100 compared with the reference method: never more than 0.002° apart). North in the scene is true north.<br>
+<b>Weather:</b> possible – cloud, wind, rain, snow and sight go to the app's weather, wave height and direction to the sea. But the free service with past days is for non-commercial use only; the one that allows company use has only forecasts. Not tried live here (hosts refused).</p>
+<div class="q" data-k="sun"><h3>Q8 · Sun and weather</h3>
+<label><input type="radio" name="sun" value="sun" checked><span class="star">★</span> The real sun now; weather later as its own tick (forecast service + typed values for a past day)</label>
+<label><input type="radio" name="sun" value="sun+weather">Sun and weather together in the first build</label>
+<label><input type="radio" name="sun" value="none">Neither for now</label></div>
+
+<h2>7 · Picking the square, editing, updating</h2>
+<p><b>Picking:</b> paste a link from any map site (OpenStreetMap, Google Maps, Bing) or type coordinates, give a size; after Get the app draws the fetched map as a check picture (like the left pictures above – drawn from the data, no map service) where you nudge the square before pressing Make. A real map inside the app's window is not possible without a paid or forbidden tile service.</p>
+<div class="q" data-k="pick"><h3>Q9 · How to pick the square</h3>
+<label><input type="radio" name="pick" value="paste" checked><span class="star">★</span> Paste a link or coordinates + the app's own check picture; a map page in the browser later</label>
+<label><input type="radio" name="pick" value="paste+page">Also build the browser map page now (pan, zoom, drag a rectangle, Copy bar)</label></div>
+
+<p><b>Editing afterwards:</b> nothing of the map is left but Outdoor pieces – sculpt the ground, repaint, erase or add trees, move a road's points, change a water level, change a building or make it a workshop, add your own halls and docks. Each piece remembers "came from the map" and "changed by you".</p>
+<div class="q" data-k="update"><h3>Q10 · "Update from the map"</h3>
+<p class="why">For buildings, roads and water it can be done (untouched things follow the map, yours stay, a list first). For the ground it depends on how the terrain task stores your brush strokes. Maps of built-up places change slowly.</p>
+<label><input type="radio" name="update" value="later" checked><span class="star">★</span> Not in the first build: fetch once, edit for ever ("Get it again" makes a second place). Update of things as a later task</label>
+<label><input type="radio" name="update" value="things">Update of buildings, roads and water in the first build</label>
+<label><input type="radio" name="update" value="never">Never</label></div>
+
+<h2>8 · What the map cannot give – and where study 0635 comes in</h2>
+<ul>
+<li><b>Containers, cranes, ships, cars, stock, people</b> – your own models, props, and 0635's generator ("Fill this yard").</li>
+<li><b>Building fronts</b> – windows and doors are a guessed pattern; "Make it a workshop" replaces one building by a real one from the Workshop tab.</li>
+<li><b>Quay walls, fenders, bollards</b> – need a quay-edge piece. Both studies found the same three missing pieces in the terrain prototype: a filled outline (a yard), a flat pad per building at its own height, a quay edge.</li>
+<li><b>Bridges</b> are drawn as the road between their ends (no piers); <b>tunnels are left out</b>; road <b>junctions</b> simply overlap; streams are thin strips; fences, lamps, signs and rails are not made.</li>
+<li>The Outdoor prototype has <b>one water level per scene</b>; real places need one per lake or dock (done in this prototype), and a river that runs downhill needs its own kind.</li>
+</ul>
+
+<h2>9 · Build tasks</h2>
+<div class="tbl"><table>
+<tr><th>Task</th><th>What</th><th>Model · effort</th><th>Waits for</th></tr>
+<tr><td><b>R1 ★</b></td><td>The maths: map projection, link / coordinate reader, the sun, true north (from this prototype, with its tests)</td><td>Opus · Medium</td><td>– can start now</td></tr>
+<tr><td><b>R2</b></td><td>Map → pieces: reads the map answer and a map file; road widths, water, paint, building height and roof rules</td><td>Opus · High</td><td>0627, 0629–0631 (its reader half can start now)</td></tr>
+<tr><td><b>R3</b></td><td>A small reader for height and land-cover files – no new library</td><td>Opus · High</td><td>–</td></tr>
+<tr><td><b>R4</b></td><td>Fetching – the only network code: the question before going online, company switch, proxy, Cancel, the place folder with credits, "From files…"; independent review</td><td>Opus · High</td><td>R1–R3</td></tr>
+<tr><td><b>R5</b></td><td>"Real place" in the Outdoor tab: pick, size line and warning, Get, check picture, Make; guide, tour stop, PC-check line</td><td>Opus · High</td><td>R2, R4, 0619, 0627–0631</td></tr>
+<tr><td>R6</td><td>The far land to the horizon (coarse heights, class colours or the satellite photo, haze)</td><td>Opus · High</td><td>R5, 0633</td></tr>
+<tr><td>R7</td><td>Real sun for a place and date in Scene &amp; Render</td><td>Opus · Medium</td><td>R1</td></tr>
+<tr><td>R8</td><td>The Netherlands in detail: 0.5 m heights, real roofs, 25 cm photo</td><td>Opus · High</td><td>R3–R5</td></tr>
+<tr><td>R9</td><td>The map page in the browser</td><td>Sonnet · Medium</td><td>R1</td></tr>
+<tr><td>R10</td><td>Real weather for a day</td><td>Opus · Medium</td><td>R4</td></tr>
+<tr><td>R11</td><td>"Update from the map" for buildings, roads, water</td><td>Opus · High</td><td>R5 in use</td></tr>
+</table></div>
+
+<div class="q" data-k="start"><h3>Q11 · When to start</h3>
+<p class="why">R1 and R3 touch nothing else and are needed whatever you pick. R2 and R5 write into the Outdoor tab's saved form, so they wait for its tasks.</p>
+<label><input type="radio" name="start" value="R1-R3" checked><span class="star">★</span> R1 and R3 now; the rest as the Outdoor tasks (0627–0634) land</label>
+<label><input type="radio" name="start" value="wait">Everything after the Outdoor tab is built</label>
+<label><input type="radio" name="start" value="not-now">Not now – keep the study for later</label></div>
+
+<div class="q" data-k="second"><h3>Q12 · A second pass with the refused websites allowed?</h3>
+<p class="why">It would read the licence lines at their source, try OpenStreetMap's own server, the Dutch data and the weather services for real. It needs you to allow about ten web addresses in the environment's network settings (listed in the report) – or R4 and R8 do that reading as their first step.</p>
+<label><input type="radio" name="second" value="in-tasks" checked><span class="star">★</span> No extra pass: R4 and R8 read and try them first (their briefs say so; the hosts get allowed then)</label>
+<label><input type="radio" name="second" value="pass">Yes, a short second pass before any build task</label></div>
+
+</main>
+<div id="bar"><code id="line"></code><button id="copy" type="button">Copy</button></div>
+<script>
+const qs=[...document.querySelectorAll('.q')];
+function line(){return '0636 pick: '+qs.map(q=>{const k=q.dataset.k;const c=q.querySelector('input:checked');return k+'='+(c?c.value:'-')}).join(', ')}
+function upd(){document.getElementById('line').textContent=line()}
+document.addEventListener('change',upd);upd();
+document.getElementById('copy').onclick=()=>{const t=line();(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{document.getElementById('copy').textContent='Copied'},()=>{const r=document.createRange();r.selectNodeContents(document.getElementById('line'));const s=getSelection();s.removeAllRanges();s.addRange(r);document.execCommand('copy');document.getElementById('copy').textContent='Copied'});setTimeout(()=>document.getElementById('copy').textContent='Copy',1500)};
+</script></body></html>

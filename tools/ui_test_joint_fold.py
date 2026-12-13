@@ -12,6 +12,16 @@ clicked in the list: its parts light up (``joint_show``). The arm is moved past 
 Pictures (cropped) and the log go to $UITEST_OUT (default ~/fresing_ui_test_joint_fold).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "jointfold",
+    "checks": 11,
+    "run": "app",
+    "about": ("Real app: 4 Motion's Joints fold opens with a click on its title, a clicked joint shows what it moves, "
+              "'Beyond limits' on the value row and the rows under it stay put (ui_test_joint_fold.py)"),
+}
+
 import importlib
 import math
 import os

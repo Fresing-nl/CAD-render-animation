@@ -37,7 +37,9 @@ TEST.LAY                                                                        
   TENSIONER.ASM     (2 x) tools/make_test_tracks.py's tensioner x 2 (two caterpillar tracks of 22 links + pads, a
                     lift carriage, two cable rollers at x ±1400 of its middle; the belt drive, the CAD cable and the tilt
                     parts left out), its base on the deck: tensioner 1 at x 12800 (cable rollers x 14200, 11400),
-                    tensioner 2 at x 9000 (rollers x 10400, 7600); the cable's middle through both at z 4500
+                    tensioner 2 at x 9000 (rollers x 10400, 7600); the cable's middle through both at z 4500. The
+                    TOP CARRIAGE.ASM is drawn 100 mm up (task 0532c, ``NUMBERS["tensioner_open"]``): the pads stand
+                    open, and a grip closes them on the cable's diameter
   DECK ROLLER       (2 x) r 150, 600 long along Y, at x 6000 and 4300, their tops at the cable's underside (z 4440,
                     0.2 below it), each on a DECK ROLLER STAND
   STERN CHUTE       a flat-bottomed trough bent round the axis (2000, *, 1500) along Y: the cable's middle on radius
@@ -94,6 +96,7 @@ GUIDE_C = np.array([18200.0, 0.0, LEAVE_Z + 800.0])         # (18200, 0, 3860)
 GUIDE_R, GUIDE_GROOVE = 800.0, 62.0
 # the tensioners
 TENS_X, TENS_K = (12800.0, 9000.0), 2.0
+TENS_OPEN = 50.0                        # task 0532c: the top carriage drawn this much up (before the x 2): pads 100 mm open
 # rollers, chute, quadrant
 ROLLER_X, ROLLER_R, ROLLER_HALF = (6000.0, 4300.0), 150.0, 300.0
 CHUTE_C, CHUTE_R = np.array([2000.0, 0.0, 1500.0]), 3000.0
@@ -107,7 +110,7 @@ NUMBERS = {
     "leave_point": [float(CAR_C[0]), 0.0, LEAVE_Z],
     "arm_pivot": PIVOT.tolist(), "guide_centre": GUIDE_C.tolist(), "guide_r": GUIDE_R, "guide_axis": [0.0, 1.0, 0.0],
     "tensioners_x": list(TENS_X), "tensioner_rollers_x": [x + d for x in TENS_X for d in (1400.0, -1400.0)],
-    "tensioner_roller_r": 100.0, "deck_rollers_x": list(ROLLER_X), "roller_r": ROLLER_R,
+    "tensioner_roller_r": 100.0, "tensioner_open": TENS_OPEN * TENS_K, "deck_rollers_x": list(ROLLER_X), "roller_r": ROLLER_R,
     "chute_centre": CHUTE_C.tolist(), "chute_r": CHUTE_R, "chute_sector_deg": [CHUTE_FROM, CHUTE_TO],
     "quadrant_pivot": QUAD_C.tolist(), "quadrant_gutter_r": QUAD_GUTTER,
 }
@@ -243,7 +246,10 @@ def tensioner():
     drop = {"CABLE", "BELT DRIVE.ASM", "TILT FOUNDATION", "TILT PIN", "TILT CYLINDER BARREL", "TILT CYLINDER ROD"}
     for c in src.children:
         if c.node.name not in drop:
-            keep.add(c.node, c.M, c.instance)
+            M = np.array(c.M, float)
+            if c.node.name == "TOP CARRIAGE.ASM":       # (task 0532c: drawn open – the app closes the pads on the cable)
+                M[2, 3] += TENS_OPEN
+            keep.add(c.node, M, c.instance)
     return _scale_asm(keep, TENS_K, {})
 
 

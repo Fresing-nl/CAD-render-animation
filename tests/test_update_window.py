@@ -215,3 +215,144 @@ def test_review_points_unknown_size_lost_install_and_a_refused_read(tmp_path):
     assert not follow.tick()["close"]                              # a bad number: the plain text, no error out
     follow.shown_at -= W.MAX_SECONDS + 1
     assert follow.tick()["close"]
+
+
+# ---------------------------------------------------------------------------------------------- task 0662
+
+def test_0662_panel_and_window_say_the_same_number_and_sentence():
+    """The side panel's "Downloading… 79 of 83 MB" and the window's line read the same numbers with the same words;
+    the sentence about what happens next is one text in both."""
+    v = _v({"stage": "download", "to": "0.2.492", "done": 79.4e6, "total": 83.2e6, "t": T0, "save": "SAVE"})
+    assert v["line"] == "Downloading Fresing Render 0.2.492 … " + W.download_amount(79.4e6, 83.2e6)
+    assert W.download_amount(79.4e6, 83.2e6) == "79 of 83 MB"
+    assert v["sub"] == W.after_download("SAVE") + " " + W.CLOSE_NOTE
+    assert "saves your project, closes and opens again with the new version" in v["sub"]
+    v = _v({"stage": "download", "to": "1", "done": 1, "total": 2, "t": T0, "save": "DONT_SAVE"})
+    assert v["sub"].startswith("Then Fresing Render closes without saving and opens again")
+    src = (pathlib.Path(W.__file__).parent / "blender" / "updates.py").read_text(encoding="utf-8")
+    assert "update_window.download_amount(done, total)" in src and "update_window.after_download(" in src
+    assert "saves your project, closes and opens" not in src          # one wording, in update_window.py only
+
+
+def test_0662_the_fresing_look_colours_mark_and_layout():
+    css = (pathlib.Path(W.__file__).parent.parent / "site" / "style.css").read_text(encoding="utf-8")
+    for name, var in (("green", "--green:"), ("ground", "--deep:"), ("band", "--charcoal:"), ("text", "--mist:")):
+        assert f"{var} {W.COLOURS[name]};" in css, name                # the brand's own values
+    shapes = W.mark_shapes(20, 15, 28)
+    assert [c for c, _ in shapes] == ["green", "white", "white"]
+    xs = [x for _, pts in shapes for x, _ in pts]
+    ys = [y for _, pts in shapes for _, y in pts]
+    assert min(ys) == 15 and max(ys) == 15 + 28 and min(xs) == 20
+    assert abs(max(xs) - (20 + 28 * 316.5 / 242)) <= 1
+    arc = W._arc_points(0.087, 49, 52, 1, 52, 0)                       # the swoosh's round corner: on its circle
+    assert all(abs(((x - 52) ** 2 + (y - 52) ** 2) ** 0.5 - 52) < 0.5 for x, y in arc)
+    for scale in (1.0, 1.25, 1.5, 2.0):
+        lay = W.layout(scale)
+        w, h = lay["size"]
+        for name, box in lay.items():
+            if name != "size":
+                l, t, r, b = box
+                assert 0 <= l < r <= w and 0 <= t < b <= h, (scale, name)
+        l, t, r, b = lay["close"]
+        assert W.hit_close((l + r) // 2, (t + b) // 2, scale) and not W.hit_close(l - 1, t, scale)
+        assert lay["line"][3] <= lay["bar"][1] < lay["bar"][3] <= lay["sub"][1] and lay["sub"][3] <= t
+
+
+def _dead_pid():
+    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p.wait()
+    return p.pid
+
+
+def test_0662_an_app_started_by_hand_ends_a_download_whose_app_is_gone(tmp_path):
+    path = str(tmp_path / W.PROGRESS_FILE)
+    W.write(path, stage="download", to="1", done=1, total=2, app_pid=os.getpid())
+    assert W.mark_up(path, "0", pid=os.getpid()) == ""                 # the app that downloads: not its end
+    assert W.mark_up(path, "0", pid=1) == ""                           # another app while it still downloads
+    W.write(path, stage="saving", to="1", app_pid=_dead_pid())
+    assert W.mark_up(path, "0", pid=os.getpid()) == "cancelled"        # the downloading app is gone
+    assert _v(W.read(path))["close_in"] == 0.0
+    W.write(path, stage="failed", message="m")
+    assert W.mark_up(path, "0") == "open_again" and W.mark_up(path, "0") == ""   # once
+    for stage in W.UP_STAGES:
+        W.write(path, stage=stage, to="1")
+        assert W.mark_up(path, "1") == "up", stage
+
+
+def test_0662_the_window_closes_once_the_restarted_app_runs_even_without_its_up(tmp_path):
+    """The app's own "up" is the quick way (≤ 3 s); when it never comes, the app the helper started (``app_pid``)
+    running APP_UP_SECONDS closes the window too – it never waits for "did not open again"."""
+    path = str(tmp_path / W.PROGRESS_FILE)
+    now = time.time()
+    clock = [now]
+    W.write(path, stage="starting", to="1", app_pid=os.getpid(), restarted=now)
+    f = W.Follow(path, W.Log(""), clock=lambda: clock[0])
+    assert not f.tick()["close"]
+    clock[0] = now + W.APP_UP_SECONDS + 0.5
+    v = f.tick()
+    assert "is open again" in v["line"] and not v["close"]
+    clock[0] = now + W.APP_UP_SECONDS + W.UP_CLOSE_SECONDS + 0.1
+    assert f.tick()["close"]
+    W.write(path, stage="starting", to="1", app_pid=_dead_pid(), restarted=now)   # the app is not there
+    f = W.Follow(path, W.Log(""), clock=lambda: clock[0])
+    clock[0] = now + W.APP_UP_SECONDS + 5
+    v = f.tick()
+    assert "Starting" in v["line"] and not v["close"]
+
+
+def test_0662_a_failure_stays_past_the_time_limit_other_stages_do_not(tmp_path):
+    assert _v({"stage": "failed", "message": "m", "t": T0}, now=T0 + W.MAX_SECONDS + 5)["close_in"] is None
+    assert _v({"stage": "installing", "t": T0 + W.MAX_SECONDS}, now=T0 + W.MAX_SECONDS + 5)["close_in"] == 0.0
+
+
+def test_0662_the_heartbeat_never_writes_over_starting(tmp_path):
+    path = str(tmp_path / W.PROGRESS_FILE)
+    plan = {"progress_file": path, "_beat": True}                       # no beat thread in this test
+    update_helper.progress(plan, "installing")
+    update_helper.progress(plan, "starting", installed="1")
+    update_helper._beat_once(plan)                                      # a beat that woke too late
+    assert W.read(path)["stage"] == "starting"
+    W.set_stage(path, "up", running="1")                               # the app said it is up …
+    plan.update(_restart_pid=os.getpid(), restart=[sys.executable])
+    update_helper.note_restart(plan)                                    # … the helper's late note keeps it
+    assert W.read(path)["stage"] == "up" and "app_pid" not in W.read(path)
+    assert not [n for n in os.listdir(tmp_path) if n.endswith(".new")]
+
+
+def test_0662_a_whole_update_with_its_window_file_end_to_end(helper_env, tmp_path):  # noqa: F811
+    """A made-up update through the real helper (fake Blender, an app started again that runs 3 s): the file goes
+    download → … → starting with the app's process; the window (no screen here: its rules) closes ≤ 3 s after
+    the app says "up", and by the app's process alone when "up" never comes."""
+    plan, marker = helper_env
+    path = str(tmp_path / "cfg" / W.PROGRESS_FILE)
+    plan["progress_file"] = path
+    plan["restart"] = [sys.executable, "-c", "import time; time.sleep(3)"]
+    W.write(path, stage="download", to="0.2.15", **{"from": "0.2.14"}, done=83e6, total=83e6, app_pid=os.getpid())
+    W.set_stage(path, "closing")
+    assert update_helper.run(plan)
+    p = W.read(path)
+    assert p["stage"] == "starting" and p["app_pid"] > 0 and p["restarted"] <= time.time()
+    clock = [time.time()]
+    f = W.Follow(path, W.Log(""), clock=lambda: clock[0])
+    assert not f.tick()["close"]
+    clock[0] = p["restarted"] + W.APP_UP_SECONDS + W.UP_CLOSE_SECONDS + 1      # no "up": the app's process
+    assert f.tick()["close"]
+    W.set_stage(path, "starting")
+    assert W.mark_up(path, "0.2.15") == "up"                           # the quick way
+    clock[0] = time.time()
+    f = W.Follow(path, W.Log(""), clock=lambda: clock[0])
+    assert not f.tick()["close"]
+    clock[0] += W.UP_CLOSE_SECONDS + 0.1
+    assert f.tick()["close"]
+
+
+def test_0662_review_a_second_app_while_the_old_one_closes_is_not_up_and_long_messages_are_cut(tmp_path):
+    """The independent review: an app started from the Desktop while the old one still saves and closes must not
+    close the window; a failure's long message fits three lines."""
+    path = str(tmp_path / W.PROGRESS_FILE)
+    W.write(path, stage="closing", to="1", app_pid=os.getpid())
+    assert W.mark_up(path, "0", pid=1) == "" and W.read(path)["stage"] == "closing"
+    W.write(path, stage="waiting", to="1", app_pid=_dead_pid())
+    assert W.mark_up(path, "1", pid=os.getpid()) == "up"
+    v = _v({"stage": "failed", "message": "x" * 400, "t": T0})
+    assert len(v["line"]) <= len("The update did not work: ") + W.MESSAGE_MAX and v["line"].endswith("…")

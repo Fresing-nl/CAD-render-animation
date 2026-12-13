@@ -170,6 +170,7 @@ class FRESING_OT_lesson_more(bpy.types.Operator):
     """Shows more about this step, or less"""
 
     bl_idname = "fresing.lesson_more"
+    fr_client_view = "a lesson can always be stopped (task 0230)"
     bl_label = "More"
     bl_options = {"INTERNAL"}
 
@@ -184,6 +185,7 @@ class FRESING_OT_lesson_mode(bpy.types.Operator):
     lesson goes on when the project shows it done"""
 
     bl_idname = "fresing.lesson_mode"
+    fr_client_view = "a lesson can always be stopped (task 0230)"
     bl_label = "Lesson mode"
     bl_options = {"INTERNAL"}
 
@@ -242,6 +244,7 @@ class FRESING_OT_lesson_stop(bpy.types.Operator):
     """Ends the lesson. Everything you made stays in the project"""
 
     bl_idname = "fresing.lesson_stop"
+    fr_client_view = "a lesson can always be stopped (task 0230)"
     bl_label = "Stop the lesson"
     bl_options = {"INTERNAL"}
 

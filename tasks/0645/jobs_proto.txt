@@ -1,0 +1,43 @@
+# F1 the photo's point over the machine's floor (before = the base renders)
+--model mill --photo docklands_02 --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_mill_docklands_02.png
+--model crane --photo factory_yard --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_crane_factory_yard.png
+--model at100 --photo abandoned_parking --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_at100_abandoned_parking.png
+# relief and gloss
+--model crane --photo docklands_02 --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_crane_docklands_02.png
+--model crane --photo docklands_02 --size 1280x720 --samples 64 --proto fix_origin --proto relief --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/relief_crane_docklands_02.png
+--model mill --photo docklands_02 --size 1280x720 --samples 64 --proto fix_origin --proto relief --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/relief_mill_docklands_02.png
+# wet
+--model crane --photo mall_parking_lot --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --size 1280x720 --samples 64 --proto fix_origin --proto wet:cover=0.35 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/wet_crane_mall_parking_lot.png
+--model crane --photo learner_park --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_crane_learner_park.png
+--model crane --photo learner_park --size 1280x720 --samples 64 --proto fix_origin --proto wet:all=1 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/wetall_crane_learner_park.png
+# shape
+--model crane --photo factory_yard --size 1280x720 --samples 64 --proto shape:flat=10,soft=3 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/shape_crane_factory_yard.png
+--model at100 --photo abandoned_parking --size 1280x720 --samples 64 --proto shape:flat=30,soft=10 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/shape_at100_abandoned_parking.png
+--model crane --photo factory_yard --size 1280x720 --samples 64 --cam 30,10 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_crane_factory_yard_30_10.png
+--model crane --photo factory_yard --size 1280x720 --samples 64 --cam 30,10 --proto shape:flat=10,soft=3 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/shape_crane_factory_yard_30_10.png
+# shadow
+--model crane --photo abandoned_parking --size 1280x720 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/fix_crane_abandoned_parking.png
+--model crane --photo abandoned_parking --size 1280x720 --samples 64 --proto fix_origin --proto catcher --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/catcher_crane_abandoned_parking.png
+--model crane --photo abandoned_parking --size 1280x720 --samples 64 --proto fix_origin --proto shadow_tint:k=0.35 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/tint_crane_abandoned_parking.png
+# sharpness: the ground from a bigger photo (the light stays 2k); last line: everything from the 16k photo
+--model crane --photo mall_parking_lot --size 1920x1080 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/big2k_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --size 1920x1080 --samples 64 --proto fix_origin --proto bigphoto:4k --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/big4k_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --size 1920x1080 --samples 64 --proto fix_origin --proto bigphoto:8k --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/big8k_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --size 1920x1080 --samples 64 --proto fix_origin --proto bigphoto:16k --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/big16k_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --res 16k --photo-file /tmp/claude-0/s/716724851852/scratchpad/photos/big/mall_parking_lot_16k.exr --size 1920x1080 --samples 64 --proto fix_origin --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/all16k_crane_mall_parking_lot.png
+# Photo taken at, by eye: a 1.75 m person beside the crane
+--model crane --photo mall_parking_lot --size 960x540 --samples 64 --height 1.2 --proto fix_origin --proto person:x=7.5,y=-2.5 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/h12_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --size 960x540 --samples 64 --height 1.7 --proto fix_origin --proto person:x=7.5,y=-2.5 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/h17_crane_mall_parking_lot.png
+--model crane --photo mall_parking_lot --size 960x540 --samples 64 --height 2.4 --proto fix_origin --proto person:x=7.5,y=-2.5 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/h24_crane_mall_parking_lot.png
+# the world-shader way and the plain photo + shadow catcher, camera moved up (30 m, 10 m)
+--model crane --photo factory_yard --size 1280x720 --samples 64 --cam 30,10 --proto worldproj:catcher=1 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/world_crane_factory_yard_30_10.png
+--model crane --photo factory_yard --size 1280x720 --samples 64 --cam 30,10 --proto fix_origin --proto catcher --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/inf_crane_factory_yard_30_10.png
+--model crane --photo factory_yard --size 1280x720 --samples 64 --proto worldproj:catcher=1 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/world_crane_factory_yard.png
+# a camera-matched backplate (composited afterwards)
+--model crane --photo factory_yard --size 1280x853 --samples 64 --cam 10,1.5,-90 --level --lens 24 --shift-y 0.06 --proto backplate --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/backplate_crane_factory_yard.png
+# level: the photo 2 degrees off
+--model crane --photo docklands_02 --size 1280x720 --samples 64 --proto fix_origin --proto tilt:x=2 --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/tilt_crane_docklands_02.png
+# the tripod patch of an own photo (made up on a copy): the ground with nothing standing on it, then filled
+--model mill --photo patched --size 960x540 --samples 64 --proto fix_origin --proto hide_model --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/patch_ground.png
+--model mill --photo patched --size 960x540 --samples 64 --proto tripod:r=0.7 --proto hide_model --out /tmp/claude-0/s/716724851852/scratchpad/out/proto/patch_filled.png

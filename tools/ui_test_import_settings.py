@@ -12,6 +12,17 @@ the report names the new colour. A picture of the window (the guide's).
         --python tools/ui_test_import_settings.py
 Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_import_settings)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "importsettings",
+    "checks": 24,
+    "run": "app",
+    "about": ('Real app: the import settings window (task 0340) – a picked STEP file shows its colours with their '
+              'defaults, Esc imports nothing, Return imports with a switched row and a picked look, Update to new '
+              'revision… keeps the choices and names the new colour (ui_test_import_settings.py)'),
+}
+
 import importlib
 import os
 import shutil

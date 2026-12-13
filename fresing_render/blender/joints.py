@@ -1295,6 +1295,18 @@ def in_batch(scene) -> bool:
     return scene.name in _BATCH
 
 
+def batch_made(scene, objs) -> None:
+    """Tell the running batch that ``objs`` were made in it (task 0622a: the workshop's doors – their empties and parts
+    are made, parented and placed in Python before their joints, and no scene update has run since). ``world_of``
+    then works their places out from their parents' (``matrix_parent_inverse @ matrix_basis``) instead of reading a
+    ``matrix_world`` that is still the identity. Only objects made since the batch began and whose parents are set
+    (and themselves made in it, or evaluated before): anything else would be read from its basis, not from Blender."""
+    new = _BATCH.get(scene.name)
+    if new is None:
+        raise RuntimeError("joints.batch_made: no joint batch is running for this scene")
+    new.update(ob.name for ob in objs if ob is not None)
+
+
 def world_of(scene, ob) -> Matrix:
     """``ob``'s world matrix, also for a joint empty made a moment ago in the same batch (Blender fills its
     ``matrix_world`` only at the next update). Everything else in a batch is in the CAD pose, evaluated on entry,
@@ -1588,8 +1600,10 @@ def create(scene, kind: str, objs, origin, direction, name: str = "", base=None,
         motion["fr_joint"] = name
         _settle(frame, world)
         _settle(motion, world)
-        for ob in objs:
-            _attach(ob, motion, world)
+        made = _BATCH.get(scene.name, ()) if batch else ()
+        for ob in objs:                         # (task 0622a: a member made in this batch – ``batch_made`` – has no
+            _attach(ob, motion, world,          # place in Blender yet: it is worked out from its parents)
+                    world_of(scene, ob) if ob.name in made else None)
             m = j.members.add()
             m.obj = ob
     sync_base(j)
@@ -1967,6 +1981,8 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
     if me is not None and "fr_axes" in me and "fr_axis_faces" in me:
         faces = me["fr_axis_faces"]
         axes = me["fr_axes"]
+        from ..core import axis_radii
+        own = axis_radii.of_mesh(me)                   # task 0608: the face's own radius, not the line's largest
         for k in range(0, len(faces), 3):
             start, count, idx = faces[k], faces[k + 1], faces[k + 2]
             if start <= polygon_index < start + count:
@@ -1979,7 +1995,8 @@ def axis_from_hit(ob, polygon_index: int, hit: Vector, normal: Vector):
                 # its axis: 0131 row 16b; a mirrored part has a negative scale: task 0117)
                 u = Vector(a[3:6]).orthogonal().normalized()
                 w = Vector(a[3:6]).cross(u).normalized()
-                r = abs(a[6]) * 0.5 * ((mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
+                r = abs(axis_radii.radius_of(axes, own, k // 3, idx)) * 0.5 * (
+                    (mw.to_3x3() @ u).length + (mw.to_3x3() @ w).length)
                 desc = f"round face Ø{r * 2000:.1f} mm" if r > 0 else "round face"
                 return o, d, desc
     return Vector(hit), Vector(normal).normalized(), "flat face (axis at right angles to it)"

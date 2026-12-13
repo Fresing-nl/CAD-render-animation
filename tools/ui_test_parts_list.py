@@ -12,6 +12,17 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 ui_test_parts_list.log goes to $UITEST_OUT (default ~/fresing_ui_test_parts_list).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "partslist",
+    "checks": 18,
+    "run": "app",
+    "about": ("Real app: Make draws Parts list (CSV)…; a click opens the save browser in the project's folder as "
+              "'<project> parts list.csv', Whole model; Return saves it – read back with the PC's separator, every part"
+              ' counted, the totals; Selected sub-assembly lists only its parts (ui_test_parts_list.py)'),
+}
+
 import csv
 import os
 import shutil

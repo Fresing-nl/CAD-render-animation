@@ -1,0 +1,32 @@
+{
+ "model": "Stress topside, Draft import",
+ "objects": 11542,
+ "frames": 48,
+ "parts": 11228,
+ "find_by_name_s": 0.54,
+ "found_by_name": {},
+ "near_index_s": 0.24,
+ "touching_per_end_ms": 0.9,
+ "read_one_spring_s": 0.61,
+ "spring_points": 7698,
+ "frame_ms": {
+  "0 (no keys: nothing to do)": 0.01,
+  "50": 36.11,
+  "50_modifier_off": 13.23,
+  "200": 80.04,
+  "200_modifier_off": 15.38
+ },
+ "add_s": {
+  "50": 1.03,
+  "200": 1.03
+ },
+ "drag_one_seat_ms": {
+  "50": 20.6,
+  "200": 23.0
+ },
+ "per_spring_ms": {
+  "50": 0.458,
+  "200": 0.323
+ },
+ "cpu": 4
+}

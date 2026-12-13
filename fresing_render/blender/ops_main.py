@@ -268,6 +268,7 @@ class FRESING_OT_group_add(bpy.types.Operator):
     (Put selected in, or Find & sort parts)"""
 
     bl_idname = "fresing.group_add"
+    fr_form = "window"
     bl_label = "New group"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -489,6 +490,7 @@ class FRESING_OT_scheme_save(bpy.types.Operator):
     """Save the current materials of all groups as a paint scheme"""
 
     bl_idname = "fresing.scheme_save"
+    fr_form = "window"
     bl_label = "Save paint scheme"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -825,6 +827,7 @@ class FRESING_OT_pick_hdri(bpy.types.Operator):
     "Fresing"): type to search, click one to use it. The folders are set in Fresing Settings > Locations"""
 
     bl_idname = "fresing.pick_hdri"
+    fr_client_view = "the light and background are the Client view's own looks"
     bl_label = "360° photo from library"
     bl_options = {"REGISTER", "UNDO"}
     bl_property = "path"
@@ -886,6 +889,7 @@ class FRESING_OT_camera_add(bpy.types.Operator):
     It becomes the active camera: Render image uses it"""
 
     bl_idname = "fresing.camera_add"
+    fr_client_view = "camera views and saved scenes are the Client view's own (the new camera is locked like the rest, task 0213)"
     bl_label = "Add camera"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -936,6 +940,7 @@ class FRESING_OT_camera_activate(bpy.types.Operator):
     """Makes this the active camera and looks through it in the view. Render image uses it"""
 
     bl_idname = "fresing.camera_activate"
+    fr_client_view = "looks through a camera view / a saved scene"
     bl_label = "Use camera"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -1012,6 +1017,7 @@ class FRESING_OT_preview(bpy.types.Operator):
     Use it to judge light and materials; it is slower to work in"""
 
     bl_idname = "fresing.preview"
+    fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Live preview"
 
     def execute(self, context):
@@ -1305,6 +1311,7 @@ class FRESING_OT_render(RenderStill, bpy.types.Operator):
     box that appears below"""
 
     bl_idname = "fresing.render"
+    fr_client_view = "renders a picture or a video – changes nothing in the model"
     bl_label = "Render image"
 
     def invoke(self, context, event):
@@ -1339,6 +1346,7 @@ class FRESING_OT_open_folder(bpy.types.Operator):
     """Opens the folder where renders are saved, in Explorer"""
 
     bl_idname = "fresing.open_folder"
+    fr_client_view = "opens a file or a folder – changes nothing"
     bl_label = "Open render folder"
 
     def execute(self, context):

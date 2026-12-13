@@ -1,0 +1,34 @@
+{
+ "hat+chinstrap": {
+  "hat": 1504,
+  "chinstrap": 164
+ },
+ "glasses": {
+  "glasses": 320
+ },
+ "ears": {
+  "ears": 644
+ },
+ "vest": {
+  "vest": 2012
+ },
+ "coverall": {
+  "coverall": 11896
+ },
+ "suit": {
+  "suit": 12712
+ },
+ "lifejacket": {
+  "lifejacket": 1180
+ },
+ "boots": {
+  "boots": 1696
+ },
+ "gloves": {
+  "gloves": 168
+ },
+ "harness+lanyard": {
+  "harness": 1664,
+  "lanyard": 772
+ }
+}

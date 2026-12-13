@@ -227,6 +227,7 @@ class FRWeldSettings(PropertyGroup):
     count: IntProperty(default=0)
 
 
+REGISTERS_ITSELF = True                     # task 0585e: its register() registers CLASSES (blender/registry.py)
 CLASSES = (FRWeldSeam, FRWeld, FRWeldSettings)
 
 

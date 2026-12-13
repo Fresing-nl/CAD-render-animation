@@ -2,7 +2,7 @@
 
 The work is in flex.py; here is what a button does with the selection. Three things the buttons know:
 
-* **What was clicked.** With "Click selects: Subassembly" a click on a hose selects its whole subassembly; the
+* **What was clicked.** With the header row on Sub / 1 a click on a hose selects its whole subassembly; the
   hose itself stays the active object. ``clicked`` gives that one part, so "Add hose" takes the hose and not the
   forty parts round it. Without it (parts picked one by one, a row selected in 2 Structure, the result of "Find
   hoses and chains") every selected part counts.

@@ -534,6 +534,8 @@ class FRESING_OT_weld_list(bpy.types.Operator):
     and finish. Export CSV… there writes it as a file for a spreadsheet"""
 
     bl_idname = "fresing.weld_list"
+    fr_client_view = "reading the weld list changes nothing (task 0320)"
+    fr_form = "window"
     bl_label = "Weld list"
     bl_options = {"REGISTER"}
 
@@ -580,6 +582,7 @@ class FRESING_OT_weld_list_csv(bpy.types.Operator):
     process, finish, metal and the symbol. Pick where it goes"""
 
     bl_idname = "fresing.weld_list_csv"
+    fr_client_view = "reading the weld list changes nothing (task 0320)"
     bl_label = "Export the weld list"
     bl_options = {"REGISTER"}
 

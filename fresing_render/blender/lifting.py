@@ -31,6 +31,7 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from ..core import lifting, lifting_library as LL, lifting_load as LD, lifting_reach as LR, units
+from ..core import units_text as ut
 from . import build, joints, logic
 
 SEP = " · "                    # crane name + SEP + the sheet's joint name
@@ -558,6 +559,8 @@ def remove(scene, crane) -> dict:
     gone["animations"] = _remove_lift_paths(scene, crane)        # 0380 row 25: the proposed lift goes with its crane
     from . import lifting_rig, lifting_rope           # task 0232: a load on its hook is set down, its rope goes
     lifting_rig.on_crane_removed(scene, crane)
+    from . import lifting_multi                       # task 0610: a lift on it stays, says so and plays nothing
+    lifting_multi.crane_removed(scene, crane)
     gone["objects"] += lifting_rope.unreeve(scene, crane, keep_cad=True)
     for i in reversed(range(len(s.cables))):
         if s.cables[i].name.startswith(p):
@@ -799,7 +802,7 @@ def boom_kept(crane) -> float | None:
 
 def boom_words(crane) -> str:
     b = boom_kept(crane)
-    return f"boom kept at {b:g} m (your choice)" if b else "the shortest boom that reaches"
+    return f"boom kept at {ut.dist(b)} (your choice)" if b else "the shortest boom that reaches"
 
 
 def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
@@ -815,8 +818,8 @@ def hook_to(scene, crane, world_point, load=None) -> LR.Answer:
         set_values(scene, crane, a.values)
         crane.pose = ""                            # no longer one of the file's poses
         where = "above" if a.height >= 0 else "below"
-        msg = (f"Hook to here: radius {a.radius:.2f} m, hook {abs(a.height):.2f} m {where} the crane's base, boom "
-               f"{a.boom:.2f} m" + (" (kept)" if boom_kept(crane) else ""))
+        msg = (f"Hook to here: radius {ut.m(a.radius, 2)}, hook {ut.m(abs(a.height), 2)} {where} the crane's base, boom "
+               f"{ut.m(a.boom, 2)}" + (" (kept)" if boom_kept(crane) else ""))
         if a.use is not None:              # task 0490 (0483 row 11): the panel's number (with the rigging), one rounding
             ro = readout(scene, crane, load)
             use = ro.use if not isinstance(ro, str) and ro.use is not None else a.use
@@ -885,6 +888,10 @@ def forget() -> None:
         lifting_path.forget()
         from . import lifting_zones             # task 0349: the clearance and the drawing with them
         lifting_zones.forget()
+        from . import lifting_wrap              # task 0604a: the part meshes read for slings round a part
+        lifting_wrap.forget()
+        from . import lifting_plan              # task 0661: the support points kept per mesh and per obstacle
+        lifting_plan.forget_meshes()
     except ImportError:
         pass
     _READ.clear()
@@ -900,33 +907,46 @@ def forget() -> None:
 _SOLID: dict = {}       # mesh session uid -> (polygon count, Solid in the mesh's coordinates)
 
 
-def load_parts(load) -> list:
+def _tree(tree=None):
+    """Task 0661: ONE part tree for a whole question about a load – ``logic.descendants`` without a tree walks the
+    whole scene each time (a load of an engine's 1,752 parts and sub-assemblies built it 21,000 times: 167 s)."""
+    return tree if tree is not None else logic.cached_tree()
+
+
+def load_parts(load, tree=None) -> list:
     """The mesh parts of a load (sub-assemblies opened up), each once."""
     if load.kind == "BOX":
         return [load.box] if load.box is not None else []
-    out, seen = [], set()
+    tree = _tree(tree)
+    out, seen, opened = [], set(), set()
     for r in load.parts:
         ob = r.obj
-        if ob is None:
-            continue
-        for o in [ob] + list(logic.descendants(ob)):
+        if ob is None or ob.name in opened:
+            continue                                   # a sub-assembly opened up already (its parts are in the load too)
+        opened.add(ob.name)
+        for o in [ob] + list(tree.descendants(ob)):
             if o.type == "MESH" and o.name not in seen and o.get(build.PROP_KIND) in ("part", None):
                 seen.add(o.name)
                 out.append(o)
+            elif o.type != "MESH":
+                opened.add(o.name)
     return out
 
 
-def load_of_object(scene, ob):
+def load_of_object(scene, ob, tree=None):
     """The load a part (or sub-assembly) is in, or None."""
-    names = {o.name for o in [ob] + list(logic.descendants(ob))}
+    tree = _tree(tree)
+    names = {o.name for o in [ob] + list(tree.descendants(ob))}
     up = ob
     while up is not None:
         names.add(up.name)
         up = build.logical_parent(up)
     for ld in plan(scene).loads:
-        for r in ld.parts:
-            if r.obj is not None and (r.obj.name in names or any(o.name in names for o in logic.descendants(r.obj))):
-                return ld
+        if not ld.parts:
+            continue
+        held = {o.name for o in load_parts(ld, tree)} | {r.obj.name for r in ld.parts if r.obj is not None}
+        if names & held:
+            return ld
     return None
 
 
@@ -1083,12 +1103,35 @@ def new_load(scene, objs, name: str = ""):
     if not objs:
         raise ValueError("Select parts or sub-assemblies of the model first (click them in the 3D view or the "
                          "Structure list).")
-    for o in objs:
-        other = load_of_object(scene, o)
+    tree = _tree()
+    names = {o.name for o in objs}
+
+    def inside(o) -> bool:                          # under another object of the selection: asked with that one
+        up = build.logical_parent(o)
+        while up is not None:
+            if up.name in names:
+                return True
+            up = build.logical_parent(up)
+        return False
+    tops = [o for o in objs if not inside(o)]
+    held: dict = {}                                 # task 0661: each load's objects once, not once per part asked
+    for other in plan(scene).loads:
+        for o in load_parts(other, tree):
+            held.setdefault(o.name, other)
+        for r in other.parts:
+            if r.obj is not None:
+                held.setdefault(r.obj.name, other)
+    for o in tops:
+        mine = [o] + list(tree.descendants(o))
+        up = build.logical_parent(o)
+        while up is not None:
+            mine.append(up)
+            up = build.logical_parent(up)
+        other = next((held[x.name] for x in mine if x.name in held), None)
         if other is not None:
             raise ValueError(f"{o.get(build.PROP_NAME, o.name)} is in the load '{other.name}' already: a part can be "
                              "in one load only.")
-    if any(crane_of_root(scene, build.model_root_of(o)) is not None for o in objs):
+    if any(crane_of_root(scene, root) is not None for root in {build.model_root_of(o) for o in tops} - {None}):
         raise ValueError("A placed crane cannot be a load.")
     L = plan(scene)
     ld = L.loads.add()
@@ -1176,6 +1219,8 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
     way), the CoG marker rides on the new first part, a CoG set by hand stays at its place. Parts that are gone in the
     new revision are named in the update's report."""
     notes = []
+    from . import lifting_multi                  # task 0610: a multi-crane lift's load is measured at rest too
+    lifting_multi.before_model_update(scene)
     kept = {o.as_pointer() for o in by_uid.values() if o is not None}   # task 0345: objects the update kept (their
     for ld in plan(scene).loads:                                       # ID may be the new one already)
         if ld.kind != "PARTS":
@@ -1215,8 +1260,10 @@ def after_model_update(scene, by_uid, mapping) -> list[str]:
             notes.append(f"Lifting load '{ld.name}': {len(gone)} of its parts are gone in the new revision ("
                          + ", ".join(gone[:5]) + (" …" if len(gone) > 5 else "") + ")"
                          + ("; it has no parts left" if not ld.parts else ""))
-    from . import lifting_rig
+    from . import lifting_rig, lifting_wrap
+    notes += lifting_wrap.after_model_update(scene, by_uid)   # task 0604a: slings round a part (at rest, re-drawn)
     lifting_rig.after_model_update(scene, by_uid)    # task 0232: lift points and the hang on the new parts
+    lifting_multi.after_model_update(scene)          # task 0610: the multi-crane lift's hang on the new parts
     _update()
     _READ.clear()
     return notes
@@ -1431,6 +1478,15 @@ def cog_shown(scene) -> bool:
         return True
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_cog():
     ctx = bpy.context
     scene = getattr(ctx, "scene", None)
@@ -1447,6 +1503,7 @@ def _draw_cog():
     from gpu_extras.batch import batch_for_shader
     shader = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
+    under = _under()
     for ld in scene.fresing.lifting.loads:
         w = cog_world(ld) if load_parts(ld) else None          # a load whose parts are gone has no CoG to show
         if w is None:
@@ -1468,10 +1525,15 @@ def _draw_cog():
         batch = batch_for_shader(shader, "LINE_STRIP", {"pos": ring})
         shader.uniform_float("color", (0.05, 0.05, 0.05, 1.0))
         batch.draw(shader)
-        blf.position(0, p.x + r + 5, p.y - 4, 0)
         blf.size(0, 12)
+        words = "CoG" + (" (by hand)" if cog_by_hand(ld) else "")
+        if under is not None:
+            blf.color(0, *under)
+            blf.position(0, p.x + r + 6, p.y - 5, 0)
+            blf.draw(0, words)
+        blf.position(0, p.x + r + 5, p.y - 4, 0)
         blf.color(0, 1.0, 1.0, 1.0, 1.0)
-        blf.draw(0, "CoG" + (" (by hand)" if cog_by_hand(ld) else ""))
+        blf.draw(0, words)
     gpu.state.blend_set("NONE")
 
 
@@ -1507,6 +1569,14 @@ def _load_post(_dummy=None):
                 upgrade(sc)
             except Exception:  # noqa: BLE001
                 pass
+    from . import lifting_multi                  # task 0610: the multi-crane lifts' share bars are made again
+    lifting_multi.T.forget()
+    for sc in bpy.data.scenes:
+        if hasattr(sc, "fresing"):
+            try:
+                lifting_multi.after_load(sc)
+            except Exception as exc:  # noqa: BLE001
+                print("Fresing Render: a multi-crane lift could not be worked out again:", exc)
 
 
 def _update():

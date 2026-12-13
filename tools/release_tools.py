@@ -111,7 +111,7 @@ def verify_run(run_id: str, tree: str, api=None) -> tuple[bool, str]:
     got = (run.get("head_commit") or {}).get("tree_id", "")
     if got != tree:
         return False, f"run {run_id} tested tree {got[:7] or '?'}, this commit has tree {tree[:7]}"
-    jobs = api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")["jobs"]
+    jobs = ci_precheck.run_jobs(api, run_id, repo=repo)
     return ci_precheck.run_is_proven(run, jobs)
 
 

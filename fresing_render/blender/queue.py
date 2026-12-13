@@ -61,6 +61,7 @@ _IDENT = {"last": "", "uid": ""}           # the open project's key at its load 
 _REMOVED_HERE: set = set()                 # task 0551a: job ids this app took out (an undo of that may bring one back)
 _RUN = {"last": None}                      # the store's run as last read (kept while the file is busy)
 _EXE = {"path": ""}                        # Blender's program, kept for when the app closes (no bpy then)
+_EXTRA: dict = {}                          # task 0534: job id -> an INSTRUCTIONS job's plain data (view, steps, form)
 _PACES: dict = {}                          # task 0567: job id -> the graphics-card limits it was given (this app)
 
 
@@ -207,7 +208,8 @@ def _job_dict(scene, job) -> dict:
             "finished_dir": render.finished_dir(scene), "also_dir": locations.also_dir(scene),
             "status": job.status, "progress": float(job.progress),
             "message": job.message, "output": job.output,
-            **({"pace": _PACES[job.job_id]} if job.job_id in _PACES else {})}
+            **({"pace": _PACES[job.job_id]} if job.job_id in _PACES else {}),
+            **({"instructions": _EXTRA[job.job_id]} if job.job_id in _EXTRA else {})}
 
 
 def _row_dict(job) -> dict:
@@ -642,8 +644,9 @@ def waiting_count() -> int:
 
 
 def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str = "", camera: str = "",
-            scheme: str = ""):
-    """``scheme``: a paint scheme the job renders in (task 0074); the open project keeps its colours."""
+            scheme: str = "", extra: dict | None = None):
+    """``scheme``: a paint scheme the job renders in (task 0074); the open project keeps its colours. ``extra``: an
+    INSTRUCTIONS job's plain data (task 0534: the view, the form's choices and the steps)."""
     s = scene.fresing
     job = s.queue.add()
     job.job_id = uuid.uuid4().hex[:8]
@@ -657,7 +660,9 @@ def add_job(scene, kind: str, shot: str = "", animation: str = "", quality: str 
         job.quality = quality or (anim.quality if anim else "preview")
     else:
         job.quality = quality or s.quality
-    job.watermark = bool(s.wm_on) and kind != "TEST"
+    job.watermark = bool(s.wm_on) and kind not in ("TEST", "INSTRUCTIONS")
+    if extra is not None:
+        _EXTRA[job.job_id] = dict(extra)
     if kind in ("ANIMATION", "TEST"):
         job.piece_first, job.piece_last = piece_of(s.animations.get(animation))
     relabel(job)
@@ -789,6 +794,9 @@ def relabel(job) -> None:
     """The job's name in the list, from what it renders (also after a rename: bug hunt row 17c)."""
     if job.kind in ("ANIMATION", "TEST"):
         label = f"{'Time test' if job.kind == 'TEST' else 'Animation'}: {job.animation}{piece_label(job)}"
+    elif job.kind == "INSTRUCTIONS":                # task 0534
+        data = _EXTRA.get(job.job_id) or (store_job(job.job_id) or {}).get("instructions") or {}
+        label = f"Assembly instructions: {data.get('view') or job.label.split(': ', 1)[-1] or 'exploded view'}"
     else:
         label = f"Image: {job.shot or job.camera or 'current view'}"
     if job.scheme:
@@ -884,6 +892,10 @@ def job_size(scene, job) -> tuple[int, int] | None:
         return (int(size[0]), int(size[1])) if size and len(size) == 2 else None
     pct = render.QUALITY.get(job.quality, render.QUALITY["final"])[1]
     try:
+        if job.kind == "INSTRUCTIONS":                # task 0534: the steps' pictures
+            from . import instructions
+            data = _EXTRA.get(job.job_id) or {}
+            return instructions.picture_size(int(data.get("per_page", 1) or 1), job.quality or "draft")
         if job.kind in ("ANIMATION", "TEST"):
             anim = s.animations.get(job.animation)
             if anim is None:
@@ -1197,7 +1209,7 @@ def start(context, only=None) -> str:
                      "watermark": bool(j.watermark), "scheme": j.scheme, "also_dir": also,
                      "piece": [j.piece_first, j.piece_last] if j.piece_first else [],
                      "blend": blend, "project": j.project, "name": qs.project_name(j.project),
-                     "pace": _PACES.get(j.job_id)})
+                     "pace": _PACES.get(j.job_id), "instructions": _EXTRA.get(j.job_id)})
     s.queue_dir = qdir
     save_copy(scene, blend)
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
@@ -1255,7 +1267,7 @@ def _spawn(qdir: str, exe: str | None = None) -> subprocess.Popen:
 
 _RUN_KEYS = ("id", "kind", "shot", "animation", "camera", "quality", "out_dir", "finished_dir", "label", "watermark",
              "scheme",
-             "also_dir", "piece", "blend", "project", "name", "pace")
+             "also_dir", "piece", "blend", "project", "name", "pace", "instructions")
 
 
 def _alive_any(pid: int, qdir: str = "") -> bool:
@@ -1338,7 +1350,7 @@ def _launch(qdir: str, jobs: list[dict], blend: str, start_at: float = 0.0, scen
     """Write the run's queue.json, mark its jobs waiting in the PC queue and start the renderer (no bpy needed: the
     app may be closing). ``after``: the renderer still running ({"dir", "pid"}) – this one waits for it to end."""
     path = store_path()
-    run_jobs = [{k: j.get(k, "") if k != "pace" else j.get("pace") for k in _RUN_KEYS} for j in jobs]
+    run_jobs = [{k: j.get(k, "") if k not in ("pace", "instructions") else j.get(k) for k in _RUN_KEYS} for j in jobs]
     with open(os.path.join(qdir, "queue.json"), "w", encoding="utf-8") as fh:
         json.dump({"blend": blend, "project": "", "host": _host(), "started": time.time(), "jobs": run_jobs,
                    "store": path, "start_at": float(start_at or 0.0), "after": after or {},
@@ -2308,6 +2320,17 @@ def run_job(scene, job: dict, progress, should_stop):
         progress(5, "Rendering image")
         info = render.render_still(scene, s, job.get("quality") or s.quality, watermark=bool(job.get("watermark")))
         return _with_scheme(info["path"], job.get("scheme", ""))
+    if job["kind"] == "INSTRUCTIONS":                # task 0534: a picture per step + the PDF
+        from ..core import customer as outputs
+        from . import instructions
+        data = job.get("instructions") or {}
+        out = outputs.folder_for("INSTRUCTIONS", job.get("quality") or "draft", job["out_dir"],
+                                 job.get("finished_dir", ""))
+        opts = dict(data, quality=job.get("quality") or data.get("quality") or "draft")
+        if job.get("scale"):                          # the test tour's / tests' small pictures
+            opts["scale"] = float(job["scale"])
+        path = instructions.make(scene, opts, out, progress, should_stop)
+        return path, instructions.done_words(path, instructions.LAST.get("steps", 0))
     _apply_job_scheme(scene, job, progress)
     if job["kind"] == "TEST":
         return time_test(scene, job, progress, should_stop)

@@ -209,6 +209,8 @@ class FRESING_OT_render_view(ops_main.RenderStill, bpy.types.Operator):
     choice. In camera view it renders that camera"""
 
     bl_idname = "fresing.render_view"
+    fr_client_view = "renders a picture or a video – changes nothing in the model"
+    fr_form = "window"
     bl_label = "Render this view"
 
     # task 0467: this picture's own settings (the window's values; ``render_view_settings``)

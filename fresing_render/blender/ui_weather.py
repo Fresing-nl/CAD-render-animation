@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import bpy
 
+from ..core import units_text as ut
+from . import units_fields as UF
 from ..core import weather as core
 from . import build, weather
 from .ui import _has_model, _Panel, fold, gap, header_status, hint, plural, split_props, steps, wrap
@@ -236,7 +238,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         if where == "sky":
             gap(layout)
             el, _az = core.sun_of(st)
-            wrap(layout, context, f"Time  {core.clock(w.hour)}  ({core.part_of_day(el, w.hour)}, sun {el:.0f}°)",
+            wrap(layout, context, f"Time  {core.clock(w.hour)}  ({core.part_of_day(el, w.hour)}, sun {ut.deg(el, 0)})",
                  icon="TIME")
             col = split_props(layout)
             col.prop(w, "hour", text="Time")
@@ -282,7 +284,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         col.prop(w, "rain", text="Rain")
         sub = col.column(align=True)
         sub.active = w.rain > 0.0
-        sub.prop(w, "drop_size", text="Drop size (mm)")
+        UF.prop(sub, w, "drop_size", text="Drop size")
         col.prop(w, "wet", text="Wet")
         col.prop(w, "snow", text="Snow")
         col.prop(w, "snow_cover", text="Snow layer")
@@ -296,7 +298,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
         # -- wind
         gap(layout)
         wrap(layout, context, f"Wind  Bft {w.wind:.0f} {core.bft_name(w.wind).lower()}, "
-                              f"{core.bft_to_ms(w.wind):.0f} m/s", icon="FORCE_WIND")
+                              f"{ut.like(core.bft_to_ms(w.wind), 'speed', 0)}", icon="FORCE_WIND")
         col = split_props(layout)
         col.prop(w, "wind", text="Beaufort")
         col.prop(w, "wind_from", text="From")
@@ -309,7 +311,7 @@ class FRESING_PT_weather(_Panel, bpy.types.Panel):
                  "surroundings so the waves and white caps follow this wind.", icon="INFO")
         if s.background in ("SEA", "DECK"):
             col = split_props(layout)
-            col.prop(w, "vessel_speed", text="Vessel (kn)")         # "Vessel speed (kn)" was cut off
+            UF.prop(col, w, "vessel_speed", text="Vessel")         # "Vessel speed (kn)" was cut off
             col.prop(w, "bow", text="Bow")
 
         # -- night

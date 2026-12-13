@@ -7,6 +7,15 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_faces.log go to $UITEST_OUT (default ~/fresing_ui_test_faces).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "faces",
+    "checks": 10,
+    "run": "app",
+    "about": ('Real app: painted faces (ui_test_faces.py)'),
+}
+
 import os
 import subprocess
 import time
@@ -158,6 +167,11 @@ def s_wait():
     s.groups_index = next(i for i, x in enumerate(s.groups) if x.name == "Red paint")
     bpy.context.view_layer.objects.active = housing
     open_panel()
+    # the project as the user has it before painting (as ui_test_paint_undo.py): an import served from the cache
+    # (a test before this one imported the same model) left no undo step of its own, and the third Ctrl+Z below
+    # went back to before the import (task 0403's catch-up run, piece paintundo + faces)
+    with override():
+        bpy.ops.ed.undo_push(message="Ready")
     return 1.0
 
 

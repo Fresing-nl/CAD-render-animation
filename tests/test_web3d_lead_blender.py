@@ -204,3 +204,62 @@ def test_the_page_plays_the_sliders(made):
     assert o[6]["on"] is False                                    # the time line too
     end = o[9]
     assert end["playing"] == -1 and end["motions"][names.index("Boom up")]["pos"] == 100.0       # ▶ ran to 100 %
+
+
+# ---------------------------------------------------------------------------
+# task 0572e: a lead motion made of lead motions
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def composite(tmp_path_factory):
+    """The crane with "Boom up" (not in the menu), "Trolley out" and "Set up" = Boom up over 0–50 %, Trolley out over
+    50–100 %, with the stops "Raised" 50 % and "Out" 100 %, exported with its animation."""
+    tmp = tmp_path_factory.mktemp("leadc")
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    addon_utils.enable("cycles", default_set=True)
+    sc = bpy.context.scene
+    sc.fresing.out_folder = str(tmp)
+    assert bpy.ops.fresing.import_step(filepath=CRANE_A, quality="draft") == {"FINISHED"}
+    web3d_film.set_up_test(sc, extras=False)
+    lead_motions.add(sc, "Boom up", [lm.Row("Boom", 0.0, DEG(35))], seconds=3.0)
+    lead_motions.add(sc, "Trolley out", [lm.Row("Trolley", 0.0, tour.TROLLEY_RUN, easing="LINEAR")], seconds=3.0)
+    both = lead_motions.add(sc, "Set up", [], seconds=6.0)
+    lead_motions.add_child_row(sc, both, "Boom up", 0.0, 50.0)
+    lead_motions.add_child_row(sc, both, "Trolley out", 50.0, 100.0)
+    lead_motions.set_stops(both, [lm.Stop("Raised", 50.0), lm.Stop("Out", 100.0)])
+    sc.fresing.lead_motions["Boom up"].in_menu = False
+    for x in sc.fresing.lead_motions:
+        x["position"] = 0.0
+    job = web3d.Job(sc, str(tmp / "composite.glb"), size=256, animation=True)
+    out = job.run()
+    data = open(out["path"], "rb").read()
+    doc, binary = core.read_glb(data)
+    st = env.page_settings(open(out["html"], encoding="utf-8").read())
+    return {"sc": sc, "job": job, "out": out, "doc": doc, "binary": binary, "st": st}
+
+
+def test_a_composite_reaches_the_page_with_its_children_and_stops(composite):
+    L = composite["st"]["lead"]
+    ms = L["motions"]
+    assert [m["name"] for m in ms] == ["Boom up", "Trolley out", "Set up"]
+    assert ms[0].get("menu") is False and "menu" not in ms[1] and "menu" not in ms[2]    # hidden: in the data, no row
+    up_out = ms[2]
+    assert [("m" in r, r.get("m")) for r in up_out["rows"]] == [(True, 0), (True, 1)]
+    assert up_out["rows"][0]["from"] == 0.0 and up_out["rows"][0]["to"] == 100.0 and up_out["rows"][1]["start"] == 50.0
+    assert up_out["stops"] == [{"name": "Raised", "at": 50.0}, {"name": "Out", "at": 100.0}] and up_out["ends"] == ["0 %", "100 %"]
+    assert up_out["at"] == 0.0 and "stops" not in ms[1]
+    assert len(L["joints"]) == 2 and composite["out"]["lead_motions"] == 3
+
+
+def test_the_page_at_a_stop_gives_the_apps_places(composite):
+    m = composite
+    for moves in ([("Set up", 25.0)], [("Set up", 50.0)], [("Set up", 75.0)], [("Set up", 100.0)],
+                  [("Set up", 100.0), ("Boom up", 40.0)]):            # a child moved by hand afterwards wins its joint
+        want = blender_places(m, moves)
+        dt, dr = close(page_places(m, moves), want)
+        assert dt <= POS_TOL and dr <= ROT_TOL, (moves, dt, dr)
+    L = m["st"]["lead"]
+    v = lead.joint_values(L["motions"], [0.0, 0.0, 50.0], [0, 0, 1])           # at "Raised": boom up, trolley not yet
+    assert sorted(v.values()) == pytest.approx(sorted([DEG(35), 0.0]))
+    v = lead.joint_values(L["motions"], [0.0, 0.0, 100.0], [0, 0, 1])
+    assert sorted(v.values()) == pytest.approx(sorted([DEG(35), tour.TROLLEY_RUN]))

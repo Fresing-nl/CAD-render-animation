@@ -40,6 +40,8 @@ def draw_general(layout, context) -> None:
     layout.separator()
     draw_text_size(layout, context)                 # task 0557: the text size, also for a user who skipped the set-up
     layout.separator()
+    draw_view(layout, context, p)                   # task 0525: zoom where the mouse points, turn about the pointer
+    layout.separator()
     draw_import(layout, context, p)                 # task 0342: ask for import settings, the saved ones
     layout.separator()
     from . import gpu_choice
@@ -47,6 +49,15 @@ def draw_general(layout, context) -> None:
     layout.separator()
     from . import render_pace
     render_pace.draw_settings(layout, context)      # task 0567: load, max °C, quiet hours, when the queue is done
+    layout.separator()
+    draw_own_gear(layout, context, p)               # task 0606: Make lifting gear's first button
+
+
+def draw_own_gear(layout, context, p) -> None:
+    """Task 0606: Settings > General > Own lifting gear – which Keep button of Make lifting gear is first and blue."""
+    col = layout.column()
+    col.label(text="Own lifting gear", icon="OUTLINER_OB_ARMATURE")
+    col.row().prop(p, "own_gear_keep", expand=True)
 
 
 def draw_text_size(layout, context) -> None:
@@ -55,6 +66,19 @@ def draw_text_size(layout, context) -> None:
     col = layout.column()
     col.label(text="Text size", icon="FONT_DATA")
     view_start.draw_choice(col, context, later=False)
+
+
+def draw_view(layout, context, p) -> None:
+    """Task 0525: Settings > General > View – the two switches of moving the 3D view (0519's zoom, 0564's turn)."""
+    from . import ui
+    col = layout.column()
+    col.label(text="View", icon="VIEW3D")
+    try:
+        col.prop(context.preferences.inputs, "use_zoom_to_mouse", text="Zoom where the mouse points")
+    except AttributeError:
+        pass
+    col.prop(p, "view_pointer")
+    ui.hint(col, context, "Home and a double-click with the middle mouse button always show the whole model")
 
 
 def draw_import(layout, context, p) -> None:
@@ -111,6 +135,12 @@ def draw_assets(layout, context) -> None:
     """Task 0357: the Fresing assets pack – found or not, its facts, Check the pack, the switch for new projects."""
     from . import ui_assets
     ui_assets.draw_assets(layout, context)
+
+
+def draw_units(layout, context) -> None:
+    """Task 0536b: Settings > Units (``ui_units.draw_page``)."""
+    from . import ui_units
+    ui_units.draw_page(layout, context)
 
 
 def draw_side_panel(layout, context) -> None:
@@ -170,7 +200,7 @@ def draw_about(layout, context) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Colours (task 0477a): the app colour and the highlight colour
+# Look (task 0477a: Colours; task 0549b: the look + the app colour and the highlight colour)
 # ---------------------------------------------------------------------------
 
 _SWATCH: dict = {"pcoll": None, "ids": {}}
@@ -230,9 +260,11 @@ def _presets(layout, which: str, now_hex: str, active: bool = True) -> None:
 
 def _lines(layout, context, hex_: str) -> None:
     from ..core import colours as C
+    from ..core import modes as M
+    from . import ui_colours
     for w in C.warnings(hex_):
         ui.wrap(layout, context, w, icon="ERROR", alert=True)
-    for n in C.notes(hex_):
+    for n in M.notes(hex_, ui_colours.ground()):            # task 0549b: true on the look in use
         ui.hint(layout, context, n)
 
 
@@ -271,6 +303,16 @@ def draw_part_show(layout, context, p) -> None:
     row.operator("fresing.settings_part_show_reset", text="Reset to standard", icon="LOOP_BACK")
 
 
+def draw_blender_switch(layout, context) -> None:
+    """Task 0647 (owner 11 Dec 2026): the Fresing Render | Blender switch at the top bar's right end, off by default.
+    The value is the user's own file (``blender_switch``), never a preference."""
+    from . import blender_switch
+    col = layout.column()
+    col.label(text="Top bar", icon="TOPBAR")
+    col.prop(context.window_manager, blender_switch.SETTING)
+    ui.hint(col, context, "For users who know Blender. Fresing > Show all of Blender always works")
+
+
 def draw_colours(layout, context) -> None:
     """Task 0477a (owner's picks 4 Dec 2026): the app colour – four presets + an own colour, the shades in use – the
     highlight colour (the app colour, or one of its own), Back to Fresing Green / the company's colour."""
@@ -280,7 +322,15 @@ def draw_colours(layout, context) -> None:
     if p is None:
         return _no_prefs(layout)
     a = app_colour.app(p)
-    s = C.shades(a)
+    from . import modes, ui_colours
+    s = ui_colours.palette().app                               # task 0549b: the shades on the look in use
+    col = layout.column()
+    col.label(text="Look", icon="SHADING_SOLID")               # task 0549b: Dark · Fresing Light · Follow Windows
+    modes.draw_row(col, context)
+    ui.hint(col, context, "Kept for you, never in a project. The plain Blender of this install keeps the look you "
+                          "had last when it starts next")
+    ui.gap(layout, line=True)
+
     col = layout.column()
     col.label(text="App colour", icon="COLOR")
     ui.hint(col, context, "Menus, the main button of each section, ticked boxes, the picked list row, the section tabs "
@@ -319,6 +369,9 @@ def draw_colours(layout, context) -> None:
     draw_part_show(layout, context, p)                         # task 0476a
     ui.gap(layout, line=True)
 
+    draw_blender_switch(layout, context)                       # task 0647
+    ui.gap(layout, line=True)
+
     col = layout.column()
     row = col.row()
     row.enabled = not app_colour.is_back(p)
@@ -335,7 +388,8 @@ TABS = (
     ("materials", "Materials", "MATERIAL", draw_materials),          # task 0273
     ("assets", "Assets", "ASSET_MANAGER", draw_assets),              # task 0357
     ("panel", "Side panel", "MENU_PANEL", draw_side_panel),
-    ("colours", "Colours", "COLOR", draw_colours),                    # task 0477a
+    ("colours", "Look", "COLOR", draw_colours),          # task 0477a; 0549b: titled "Look", the key stays "colours"
+    ("units", "Units", "DRIVER_DISTANCE", draw_units),                  # task 0536b
     ("keys", "Keys", "KEYINGSET", draw_keys),                         # task 0295
     ("lessons", "Lessons", "LIGHT", draw_lessons),
     ("backups", "Backups", "FILE_BACKUP", draw_backups),

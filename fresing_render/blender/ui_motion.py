@@ -10,6 +10,7 @@ import math
 
 import bpy
 
+from . import units_fields as UF
 from . import animation, build, cylinders, joint_show, joints, linkages, paths, queue, workspaces
 from . import render_pace  # task 0567
 from ..core import units
@@ -1014,7 +1015,7 @@ def _draw_weather(context, box, scene, a, b) -> None:
     col.prop(b, "wx_snow_cover", text="Snow layer")
     col.prop(b, "wx_wind", text="Wind (Bft)")
     col.prop(b, "wx_wind_from", text="Wind from")
-    col.prop(b, "wx_drop_size", text="Drop size (mm)")       # task 0299
+    UF.prop(col, b, "wx_drop_size", text="Drop size")       # task 0299
     col.prop(b, "wx_hail", text="Hail")
     col.prop(b, "wx_mist", text="Sea mist")
     col.prop(b, "wx_heat", text="Heat")
@@ -1031,7 +1032,7 @@ def _draw_vessel(context, box, scene, a, b) -> None:
     box.row(align=True).prop(b, "vw_mode", expand=True)
     col = split_props(box)
     if b.vw_mode == "AHEAD":
-        col.prop(b, "vw_speed", text="Speed (kn)")
+        UF.prop(col, b, "vw_speed", text="Speed")
     elif b.vw_mode in ("DP", "TURN"):
         col.row(align=True).prop(b, "vw_side", text="Bow to" if b.vw_mode == "TURN" else "Push to", expand=True)
         col.prop(b, "vw_thrust", text="Thrust", slider=True)
@@ -1273,16 +1274,16 @@ class FRESING_PT_animation(_Panel, bpy.types.Panel):
                     sub = col.row(align=True)
                     sub.scale_y = MEDIUM
                     if j.kind == "ROTATE":
-                        sub.prop(b, "speed_rpm", text="Speed (rpm)")
+                        UF.prop(sub, b, "speed_rpm", text="Speed")
                         turns = animation.motor_total(j, b) / joints.TURN
                         text = f"{turns:.2f} turns in this step"
                         if not joints.is_motor(j) and abs(turns) > 0.5:
                             text += f". Tick 'Motor' on the joint in {where('joints')} so it can turn without end"
                     elif paths.is_cable_joint(scene, j):       # a cable's speed is given in m/min (task 0078)
-                        sub.prop(b, "speed_mmin", text="Speed (m/min)")
+                        UF.prop(sub, b, "speed_mmin", text="Speed")
                         text = f"{animation.motor_total(j, b):.2f} m of cable in this step"
                     else:
-                        sub.prop(b, "speed_mms", text="Speed (mm/s)")
+                        UF.prop(sub, b, "speed_mms", text="Speed")
                         text = f"{units.show(animation.motor_total(j, b), 'size', mdec=0)} in this step"
                     wrap(box, context, text, icon="INFO", inset=12)
                     n = len(joints.all_followers(scene, j))

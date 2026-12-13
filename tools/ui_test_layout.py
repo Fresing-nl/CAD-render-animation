@@ -11,6 +11,15 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_layout.log go to $UITEST_OUT (default ~/fresing_ui_test_layout).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "layout",
+    "checks": 66,
+    "run": "app",
+    "about": ('Real app: the layout kept on open, Live preview kept, the header button (ui_test_layout.py)'),
+}
+
 import os
 import subprocess
 import tempfile

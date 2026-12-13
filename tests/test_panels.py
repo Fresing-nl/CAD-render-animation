@@ -1,6 +1,7 @@
 """2 Structure (tree) and 3 Looks (find, group, rules, suggestions, show only) – task 0009."""
 
 import os
+import pickrow  # noqa: E402
 import re
 
 import pytest
@@ -90,7 +91,7 @@ def test_row_click_highlights_and_view_click_opens_the_tree(scene):
     assert sum(1 for o in bpy.context.selected_objects if o.get(build.PROP_NAME, "").startswith("ISO 4017")) == 4
     # a click in the view on a part inside the closed cover opens the tree down to it
     tree_mod.open_all(s, False)
-    s.pick_mode = "PART"
+    pickrow.set_level("PART")
     plate = _part(scene, "COVER.PLATE")
     for o in bpy.context.selected_objects:
         o.select_set(False)

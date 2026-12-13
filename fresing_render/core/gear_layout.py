@@ -8,7 +8,11 @@ change from the set's links alone (their port order, ``core/lifting_set``); noth
 
 * ``slots(g)`` / ``layout(g)`` – rows by depth (the longest way down from a start), leaves left to right in port order,
   each parent centred over its children, a node hung by several centred under them, branches packed side by side;
-  starts side by side (tandem). ``hide`` leaves branches out (room for the fold "× 4" of task 0548).
+  starts side by side (tandem). ``hide`` leaves branches out (the fold "× 4" of task 0548).
+* **The fold** (task 0548, 0503 pick 4): ``alike(g)`` = under one node, child branches of the same shape and numbers;
+  ``fold(g, opened=…)`` = which of them the canvas leaves out (3 or more alike: the first is drawn with "× n");
+  ``mirrors(g, nid, f)`` = the node and its places in every folded repeat (an edit goes to all of them). A view only:
+  nothing of it is stored in the set.
 * ``decide(g, target, kind=… | moving=…)`` – what a drop on ``target`` does: ``add`` (a free place below), ``between``
   (the target takes one piece below and it is taken: the new piece goes in between), ``same`` (a move back onto its
   own parent) or a refusal in plain words (0478's messages).
@@ -16,6 +20,11 @@ change from the set's links alone (their port order, ``core/lifting_set``); noth
   and everything only below it go; the last start stays.
 * ``nearest(boxes, point, reach)`` – the node a drop at a canvas point lands on.
 * ``STRIP`` / ``strip_items`` – the gear strip's groups and pieces (pick 2 + note a), the user's own items as nodes.
+* **Slings round a part** (task 0604b, study 0504 pick 1): "Round a part" is an end like a lift point – nothing hangs
+  below it, it hangs only right below a sling that goes round a part (round, web, chain), nothing is put in between
+  them; a set never mixes lift points and round parts, and no round part hangs below a spreader – for now (the owner's
+  answers of 11 Dec, ``lifting_set.wrap_refusals``). ``decide`` tries the drop on a copy of the set and refuses one that
+  would make such a set (a set that already was one is not made worse – any other change of it is left as it is).
 """
 from __future__ import annotations
 
@@ -107,11 +116,12 @@ def slots(g, hide=()) -> tuple[dict, dict]:
     """({id: column}, {id: row}) in units of one node's width + gap and one row. ``hide``: ids whose branch (the node and
     everything only below it) is left out – the fold "× n" of task 0548 shows one branch and hides its repeats."""
     if hide:
-        g = LS.Graph(g.data())
+        gone = set()
         for h in hide:
-            if g.node(h) is not None:
-                for x in only_below(g, h):
-                    g.remove(x)
+            if g.node(h) is not None and h not in gone:
+                gone |= only_below(g, h) if branch(g, h) is None else branch(g, h)
+        g = LS.Graph({"nodes": [n for n in g.nodes if n["id"] not in gone],
+                      "links": [k for k in g.links if k.get("from") not in gone and k.get("to") not in gone]})
     d = depths(g)
     seen, order, slot = set(), [], {}
     leaf = [0]
@@ -203,9 +213,37 @@ def is_leg(kind: str) -> bool:
     return kind in LS.LEGS
 
 
-def decide(g, target: str, kind: str | None = None, moving: str | None = None) -> Decision:
+def decide(g, target: str, kind: str | None = None, moving: str | None = None, extra=()) -> Decision:
     """What a drop of a NEW piece of ``kind`` – or of the node ``moving`` with everything below it – on ``target`` does.
-    The rules of the lead's mock-up (owner's pick 4 Dec) and 0478's refusals, in G1's terms."""
+    The rules of the lead's mock-up (owner's pick 4 Dec) and 0478's refusals, in G1's terms. ``extra``: the kinds of
+    everything below a pasted piece (task 0604b: a pasted branch with round parts or lift points in it)."""
+    d = _decide(g, target, kind, moving)
+    if not d.ok or d.how == "same":
+        return d
+    why = _wraps_refused(g, d, kind if moving is None else g.kind(moving), moving, extra)
+    return Decision(False, target=target, message=why) if why else d
+
+
+def _wraps_refused(g, d: Decision, kind: str, moving: str | None, extra=()) -> str:
+    """Task 0604b: the set after the drop, tried on a copy – a new mix of lift points and round parts, or a round part
+    newly below a spreader, is refused in ``lifting_set``'s words."""
+    kinds = {n.get("kind") for n in g.nodes} | {kind} | set(extra)
+    if LS.ROUND_PART not in kinds:
+        return ""
+    before = set(LS.wrap_refusals(g))
+    t = LS.Graph({"nodes": copy.deepcopy(g.nodes), "links": copy.deepcopy(g.links), "next": g.next})
+    try:
+        nid = apply(t, d, kind=None if moving is not None else kind, moving=moving)
+    except Exception:  # noqa: BLE001 – a drop the copy cannot take: the plain rules have said what they say
+        return ""
+    for k in extra:                                    # a pasted branch: its own pieces below the new top
+        if k in LS.END_KINDS:
+            t.link(nid, t.add(k))
+    after = LS.wrap_refusals(t)
+    return next((w for w in after if w not in before), "")
+
+
+def _decide(g, target: str, kind: str | None = None, moving: str | None = None) -> Decision:
     if moving is not None:
         kind = g.kind(moving)
         if target == moving or target in below(g, moving):
@@ -219,6 +257,12 @@ def decide(g, target: str, kind: str | None = None, moving: str | None = None) -
                         "set for a second hook (a tandem lift).")
     if pk == "lift_point":
         return Decision(False, target=target, message="A lift point is an end: nothing hangs below it.")
+    if pk == LS.ROUND_PART:
+        return Decision(False, target=target, message=LS.ROUND_PART_IS_END)
+    if kind == LS.ROUND_PART and pk not in LS.WRAP_SLINGS:
+        return Decision(False, target=target, message=(
+            "A wire rope sling round a part is not offered yet – drop it under a round sling, a web sling or a chain."
+            if pk == "wire" else f"Put a sling above it: a sling goes round the part, {_a(P)} does not."))
     if is_leg(kind) and is_leg(pk):
         return Decision(False, target=target, message=f"{_a(T).capitalize()} cannot hang straight from {_a(P)}: put "
                         "a shackle or a master link between them.")
@@ -231,6 +275,9 @@ def decide(g, target: str, kind: str | None = None, moving: str | None = None) -
     mine_free = moving is None or not kids(g, moving)
     if room == 1 and len(have) == 1 and cap_of_kind(kind) >= 1 and mine_free:
         ck = g.kind(have[0])
+        if ck == LS.ROUND_PART:
+            return Decision(False, target=target, message=f"The {P} goes round the part itself: nothing goes between "
+                            "a sling and its round part.")
         if len(g.ins(have[0])) > 1:
             return Decision(False, target=target, message=f"The {P} holds a {word(ck)} that hangs from more than one "
                             "leg: put the new piece above the leg instead.")
@@ -239,7 +286,7 @@ def decide(g, target: str, kind: str | None = None, moving: str | None = None) -
                             f"{T}: put a shackle or a master link between them.")
         return Decision(True, "between", target, have[0])
     if cap_of_kind(kind) == 0:
-        return Decision(False, target=target, message=f"The {P} is full: drop the lift point on a node with a free "
+        return Decision(False, target=target, message=f"The {P} is full: drop the {T} on a node with a free "
                         "place below.")
     extra = " A set with 3 or 4 legs needs a quad set." if pk == "master_link" else ""
     return Decision(False, target=target, message=f"The {P} is full: it takes {room} below it. Put a master link or "
@@ -258,8 +305,8 @@ def free_port(g, nid: str):
 
 
 def next_letter(g) -> str:
-    """The next free lift-point name: A … Z, A1 …"""
-    used = {n.get("name") for n in g.nodes if n.get("kind") == "lift_point"}
+    """The next free end name (lift points and round parts share them): A … Z, A1 …"""
+    used = {n.get("name") for n in g.nodes if n.get("kind") in LS.END_KINDS}
     for i in range(26 * 3):
         s = chr(ord("A") + i % 26) + ("" if i < 26 else str(i // 26))
         if s not in used:
@@ -276,6 +323,8 @@ DEFAULTS = {                        # a new piece's numbers (the window's Gear s
     "hook": {"wll": 3.15, "style": "clevis_self_locking", "mass": 1.5}, "swivel": {"wll": 3.15, "mass": 1.2},
     "chain": {"grade": 8, "diameter": 10, "length": 2.5, "shorten_links": 0},
     "wire": {"diameter": 16, "length": 3.0}, "round_sling": {"wll": 2.0, "length": 2.0},
+    "web_sling": {"wll": 2.0, "length": 3.0},
+    "round_part": {"hitch": "choke", "wraps": 1, "turn": 0.0, "pads": False},
     "hoist": {"ref": "builtin:CH-5", "chain_out": 1.0},
     "spreader": SPREADER,
     "crane_hook": {"wll": 10.0}, "hoist_hook": {"wll": 5.0}, "fixed_point": {"wll": 10.0}, "lift_point": {},
@@ -295,7 +344,7 @@ def apply(g, d: Decision, kind: str | None = None, moving: str | None = None, nu
         nid = moving
     else:
         extra = copy.deepcopy(DEFAULTS.get(kind, {})) if numbers is None else copy.deepcopy(numbers)
-        if kind == "lift_point" and "name" not in extra:
+        if kind in LS.END_KINDS and "name" not in extra:
             extra["name"] = next_letter(g)
         nid = g.add(kind, **extra)
     if d.how == "between":
@@ -358,7 +407,7 @@ def paste_branch(g, data: dict, target: str) -> tuple[Decision, str | None]:
     if top not in nodes:
         return Decision(False, target=target, message="Nothing to paste."), None
     kind = nodes[top].get("kind")
-    d = decide(g, target, kind)
+    d = decide(g, target, kind, extra=tuple(n.get("kind") for i, n in nodes.items() if i != top))
     if d.ok and d.how == "between" and len(nodes) > 1:
         d = Decision(False, target=target, message=f"The {word(g.kind(target))} is full: a copied piece with gear "
                      "below it does not go in between. Paste it on a node with a free place below.")
@@ -367,7 +416,7 @@ def paste_branch(g, data: dict, target: str) -> tuple[Decision, str | None]:
     new = {}
     for old, n in nodes.items():
         m = {x: copy.deepcopy(v) for x, v in n.items() if x != "id"}
-        if m.get("kind") == "lift_point":
+        if m.get("kind") in LS.END_KINDS:
             m["name"] = next_letter(g)
         new[old] = g.add(m.pop("kind"), **m)
     for k in data.get("links", []):
@@ -416,6 +465,129 @@ def same_shape(a, b) -> bool:
     return norm(LS.as_graph(a)) == norm(LS.as_graph(b))
 
 
+# --------------------------------------------------------------------------------------------------------------------
+# the fold "× n" (task 0548): alike branches drawn once
+
+FOLD_FROM = 3                       # 3 or more alike branches under one node fold; 2 stay open (the brief)
+PER_POINT = ("name",)               # a lift point's own name (A, B …) is not a difference: every leg has its own
+
+
+def branch(g, top: str) -> set | None:
+    """The node and everything only below it, when that is a branch of its own: it hangs by one link and nothing in
+    it hangs from or holds a node outside it (a frame hung by two legs is no branch of either leg). Else None."""
+    if len(g.ins(top)) != 1:
+        return None
+    b = below(g, top) | {top}
+    for x in b:
+        if any(k["to"] not in b for k in g.outs(x)):
+            return None
+        if x != top and any(k["from"] not in b for k in g.ins(x)):
+            return None
+    return b
+
+
+def _node_sig(n: dict) -> str:
+    skip = ("id", "pos") + (PER_POINT if n.get("kind") == "lift_point" else ())
+    return repr(sorted((k, repr(v)) for k, v in n.items() if k not in skip))
+
+
+def signature(g, top: str, memo: dict | None = None) -> str:
+    """A branch's shape and numbers as one text: kinds, numbers and links in port order (ids, places and a lift
+    point's name left out) – two branches with the same signature are alike."""
+    memo = {} if memo is None else memo
+    if top in memo:
+        return memo[top]
+    parts = []
+    for k in g.outs(top):
+        link = repr(sorted((a, repr(v)) for a, v in k.items() if a not in ("from", "to")))
+        parts.append(link + ">" + signature(g, k["to"], memo))
+    memo[top] = out = "(" + _node_sig(g.node(top) or {}) + "[" + ",".join(parts) + "])"
+    return out
+
+
+def alike(g) -> list:
+    """[(parent, [top, …]), …]: under one node, the child branches that are alike (2 or more), in port order; the
+    first top is the one the canvas draws. Branches that differ in one number are not alike."""
+    memo, out = {}, []
+    for n in g.nodes:
+        p = n["id"]
+        groups = {}
+        for c in kids(g, p):
+            if branch(g, c) is None:
+                continue
+            groups.setdefault(signature(g, c, memo), []).append(c)
+        for tops in groups.values():
+            if len(tops) >= 2:
+                out.append((p, tops))
+    return out
+
+
+class Fold:
+    """The fold of a set: ``groups`` = [(parent, tops)] folded (3 or more alike, the parent not opened), ``hide`` = the
+    tops left out, ``badge`` = {drawn top: n}, ``maps`` = [(drawn top's branch, [{its node: the repeat's node}])]."""
+
+    def __init__(self, groups, g):
+        self.groups = groups
+        self.hide = [t for _p, tops in groups for t in tops[1:]]
+        self.maps = [(set(branch(g, tops[0]) or ()), [pair(g, tops[0], t) for t in tops[1:]]) for _p, tops in groups]
+        hidden = set()
+        for t in self.hide:
+            hidden |= branch(g, t) or {t}
+        self.hidden = hidden
+        self.badge = {tops[0]: len(tops) for _p, tops in groups if tops[0] not in hidden}
+
+    def group_of(self, top: str):
+        return next(((p, tops) for p, tops in self.groups if tops[0] == top), None)
+
+
+def pair(g, a: str, b: str) -> dict:
+    """{node of branch a: the node in the same place of the alike branch b} (both walked in port order)."""
+    out, todo = {}, [(a, b)]
+    while todo:
+        x, y = todo.pop()
+        if x in out:
+            continue
+        out[x] = y
+        todo += list(zip(kids(g, x), kids(g, y)))
+    return out
+
+
+def fold(g, opened=(), on: bool = True) -> Fold:
+    """What the canvas folds: every group of ``FOLD_FROM`` or more alike branches under a node that is not in
+    ``opened`` (the parents the user unfolded). ``on`` False: nothing folds."""
+    if not on:
+        return Fold([], g)
+    return Fold([(p, tops) for p, tops in alike(g) if len(tops) >= FOLD_FROM and p not in set(opened)], g)
+
+
+def mirrors(g, nid: str, f: Fold) -> list:
+    """The node and its places in every folded repeat (nested folds too: a leg under a spreader that is itself
+    folded with 2 more), the node first. An edit of a drawn node goes to all of them."""
+    out, seen = [nid], {nid}
+    i = 0
+    while i < len(out):
+        x = out[i]
+        i += 1
+        for b, maps in f.maps:
+            if x not in b:
+                continue
+            for m in maps:
+                y = m.get(x)
+                if y is not None and y not in seen:
+                    seen.add(y)
+                    out.append(y)
+    return out
+
+
+def repeats_words(g, nid: str, f: Fold) -> str:
+    """'Changes go to all 4 chain legs – unfold to change one.' for a node that stands for more than itself, else ''."""
+    from .words import plural
+    m = mirrors(g, nid, f)
+    if len(m) < 2:
+        return ""
+    return f"Changes go to all {plural(len(m), word(g.kind(nid)))} – unfold to change one."
+
+
 def snap_words(g, d: Decision, kind: str) -> str:
     """'Shackle snapped in under the hoist (put in between).'"""
     return (f"{LS.TITLES.get(kind, kind)} snapped in under the {word(g.kind(d.target))}"
@@ -441,13 +613,14 @@ STRIP = (
                             ("shackle", "Bow shackle", {}), ("shackle", "D shackle", {"style": "d"}),
                             ("hook", "Hook", {}))),
     ("Legs and slings", (("chain", "Chain leg", {}), ("wire", "Wire rope leg", {}),
-                         ("round_sling", "Round sling", {}))),
+                         ("round_sling", "Round sling", {}), ("web_sling", "Web sling", {}))),
     ("Hoists and swivels", (("hoist", "Chain hoist", {}), ("hoist", "Lever hoist", {"ref": "builtin:LH-3"}),
                             ("swivel", "Swivel", {}))),
     ("Spreaders", (("spreader", "Spreader", {}),)),
-    ("Lift points", (("lift_point", "Lift point", {}),)),
+    ("Ends", (("lift_point", "Lift point", {}), ("round_part", "Round a part", {}))),
 )
 MY_ITEMS = "My items"
+IN_PROJECT = "In this project"         # task 0607: own lifting gear kept in the project (Use once), first in the strip
 # a library item's kind -> the node kind it becomes
 ITEM_KIND = {"shackle": "shackle", "hook": "hook", "master_link": "master_link", "quad_set": "quad_set",
              "chain_hoist": "hoist", "lever_hoist": "hoist", "beam_clamp": "fixed_point", "eye_bolt": "lift_point",
@@ -462,7 +635,10 @@ def item_node(item) -> tuple[str, dict] | None:
     k = data.get("kind")
     if k == "sling":
         mat = (data.get("rigging") or {}).get("material", "chain")
-        kind = {"chain": "chain", "wire": "wire", "round": "round_sling"}.get(mat, "chain")
+        kind = {"chain": "chain", "wire": "wire", "round": "round_sling", "web": "web_sling"}.get(mat, "chain")
+    elif k == "lifting_tool":                          # task 0607: a yoke / special tool made with Make lifting gear
+        from . import lifting_gear as LG
+        kind = "spreader" if LG.is_own_tool(data) else None
     else:
         kind = ITEM_KIND.get(k)
     if kind is None:
@@ -474,9 +650,11 @@ def item_node(item) -> tuple[str, dict] | None:
     return kind, numbers
 
 
-def strip_items(user_items=()) -> list[tuple[str, list]]:
-    """[(group title, [(kind, label, numbers), …]), …]: the strip's groups, the user's own items under "My items"."""
-    out = [(title, [(k, lab, {**copy.deepcopy(DEFAULTS.get(k, {})), **nums}) for k, lab, nums in its])
+def strip_items(user_items=(), project=()) -> list[tuple[str, list]]:
+    """[(group title, [(kind, label, numbers), …]), …]: the strip's groups, the user's own items under "My items";
+    task 0607: ``project`` = (name, ref) of the own gear kept in the project, first under "In this project"."""
+    first = [(IN_PROJECT, [("spreader", name, {"ref": ref}) for name, ref in project])] if project else []
+    out = first + [(title, [(k, lab, {**copy.deepcopy(DEFAULTS.get(k, {})), **nums}) for k, lab, nums in its])
            for title, its in STRIP]
     mine = []
     for it in user_items:
@@ -495,6 +673,8 @@ def tooltip(kind: str, label: str, numbers: dict, lookup=None) -> str:
     """'Bow shackle – WLL 4.75 t' (the strip's hover)."""
     if kind in ("lift_point",):
         return f"{label} – an end of the set, on the load"
+    if kind == LS.ROUND_PART:
+        return f"{label} – an end of the set: the sling above it goes round a part of the load"
     try:
         w = LS.numbers({"kind": kind, **numbers}, lookup).wll
     except Exception:  # noqa: BLE001 – an item that cannot be read: its name alone

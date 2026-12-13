@@ -1,0 +1,4 @@
+# PC-check lines (Full, Heavy) and test-tour stops taken out on purpose (task 0585a).
+# The precheck refuses a line id that the code declared where a branch left main and that is gone now, unless it is
+# named here. One id per line ("render.gpu", "heavy.welds", "tour.<stop id>"); append only, with the task in a comment:
+#     some.line            # task NNNN: why it went

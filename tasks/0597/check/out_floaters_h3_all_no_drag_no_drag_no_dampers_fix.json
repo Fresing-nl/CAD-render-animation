@@ -1,0 +1,86 @@
+{
+ "stokes_surface_m_s": [
+  0.06864509548691931,
+  0.020056502344859874
+ ],
+ "all": {
+  "mean_offset_m": [
+   3.675473415282878,
+   2.4997767582868446
+  ],
+  "mean_push_N": [
+   743.6471062090379,
+   505.7720577542389
+  ],
+  "push_N": 899.3422001541089,
+  "push_direction_deg": 34.22055024738741,
+  "offset_range_m": [
+   -1.9424723541189923,
+   10.298004534791826
+  ],
+  "free_drift_that_push_gives_m_s (beam on / end on)": [
+   0.5973375846034147,
+   0.9413719216048458
+  ]
+ },
+ "no_drag": {
+  "mean_offset_m": [
+   3.639541234265616,
+   2.671849277841178
+  ],
+  "mean_push_N": [
+   736.3770597649094,
+   540.5869555283886
+  ],
+  "push_N": 913.5017409044522,
+  "push_direction_deg": 36.28302721763673,
+  "offset_range_m": [
+   -6.4805016431129525,
+   15.919922203333028
+  ],
+  "free_drift_that_push_gives_m_s (beam on / end on)": [
+   0.6020215602393206,
+   0.9487536154054301
+  ]
+ },
+ "no_drag_no_dampers": {
+  "mean_offset_m": [
+   NaN,
+   NaN
+  ],
+  "mean_push_N": [
+   NaN,
+   NaN
+  ],
+  "push_N": NaN,
+  "push_direction_deg": NaN,
+  "offset_range_m": [
+   NaN,
+   NaN
+  ],
+  "free_drift_that_push_gives_m_s (beam on / end on)": [
+   NaN,
+   NaN
+  ]
+ },
+ "fix": {
+  "mean_offset_m": [
+   2.788268073130748,
+   1.5732604188613926
+  ],
+  "mean_push_N": [
+   564.1416083427575,
+   318.31288805810874
+  ],
+  "push_N": 647.7490632702198,
+  "push_direction_deg": 29.433555008850007,
+  "offset_range_m": [
+   -2.056174515137714,
+   6.953559966551975
+  ],
+  "free_drift_that_push_gives_m_s (beam on / end on)": [
+   0.5069448927539589,
+   0.7989178985889461
+  ]
+ }
+}

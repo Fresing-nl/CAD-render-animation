@@ -1,6 +1,6 @@
 # 0505 – Study: your own lifting gear in a few clicks – spreader beams, frames and special tools from your STEP, used once or saved for reuse
 
-**Who:** worker · **Status:** done – findings · **Branch:** claude/hopeful-curie-4lx5sa
+**Who:** worker · **Status:** done – findings · **picked 10 Dec 21:46 → 0605–0608** · **Branch:** claude/hopeful-curie-4lx5sa
 **Started by:** lead, 4 Dec 2026 (owner 17:50: "load in custom lifting gear, with very easy setup, also allowed for the
 current project or save lifting equipment to the Fresing Render lifting equipment folder for reuse"; 18:0x: "two studies
 now") · **Model:** Opus · effort Medium
@@ -10,6 +10,16 @@ raw numbers, invented test models) and `tasks/0505_page/` (pictures + pick page)
 **Not:** the owner's photos (makers' product photos of spreader frames – never copy, trace or model them; make your
 own invented gear); the owner's STEP files; any employer's or client's work; the Fresing 400; the private vessel's
 equipment.
+
+## The owner's picks (10 Dec 2026 21:46)
+
+`0505 pick: 1 both · 2 proposed · 3 use-once · 4 four · 5 model-or-plate`
+
+**Note:** "the default of pick 3 can be changed in Settings; window must fit a 1080p screen (steps fold); WLL per hole position and a top sling angle limit for adjustable spreaders; read the real hole size so the shackle fit is checked, soon after; my check = one of my own gear models on my PC"
+
+→ **0605** O1 core (positions + sling-angle limit, awkward test models) · **0606** O2 window (fits 1080p, steps fold;
+Settings: which Keep button is the default; Owner's check on one of his own gear models, on his PC) · **0607** O3 use
+it · **0608** the importer keeps each hole's real size (shackle fit).
 
 ## Why
 

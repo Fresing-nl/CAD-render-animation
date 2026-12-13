@@ -152,6 +152,8 @@ class FRESING_OT_open_app_layout(bpy.types.Operator):
     open opens again). With unsaved changes it asks first: save them or not"""
 
     bl_idname = "fresing.open_app_layout"
+    fr_client_view = "back to the app's layout – asks to save first (task 0563)"
+    fr_form = "popup"                 # a question before the app closes to start again with its layout: save or not (task 0563)
     bl_label = BUTTON
 
     save: bpy.props.EnumProperty(

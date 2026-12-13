@@ -1,0 +1,34 @@
+<a id="image-size"></a>
+### Image size & render
+
+<img class="panel" src="img/panel_5_output.png" alt="Image size & render">
+
+1. **Format**: for screens (Presentation 16:9, Widescreen 21:9, Classic 4:3, Photo 3:2, Website square
+   1:1, Social story 9:16, Upright 4:5 (LinkedIn, Instagram) – 1080 × 1350 –, Web banner 3:1), for print (Brochure A4, Flyer A5, Poster A3 and A2, US
+   Letter) or **Custom size**. When a new format or orientation makes the picture narrower and the whole model was in
+   the camera's picture, the camera moves back along its view until the whole model fits again (the line at the
+   bottom says "Camera '…' moved back …"). A camera that showed only part of the model on purpose stays where it is.
+2. **Size** for screen formats; **Resolution** (150 or 300 dpi) and **Bleed** for print; and
+   **Orientation**. The line under it shows the size in pixels – the size that is saved: at **Draft** it says
+   "1920 × 1080 px – Draft saves half: 960 × 540".
+3. **Quality**: **Draft** (quick check, half size), **Preview**, **Final** (clean) or **Best** (very
+   clean, slow).
+4. **Live preview** (top left, on the [left panel](#left-panel)) shows real materials and light in the view; click
+   again to switch it off. Use it to judge light and colours before you render.
+5. **Render image**. A render window shows the picture building up; it is saved by itself. The line under the button
+   – and the right end of the bar at the bottom of the window – says how long it still takes ("about 6 min left")
+   once the first samples are done. **Open** and **Show in folder** appear under the button. When a project is not
+   saved yet the line says "Saved to Pictures\Fresing Render (the project is not saved yet)".
+
+**Stop a picture:** press **Esc** with the mouse over the picture, or click the **✕** beside
+"Rendering… n %" at the bottom of the window. The line then says "Stopped – nothing saved": a stopped picture is never
+saved as if it were done. The app takes clicks again at once. **Make > Picture** says before you start what you get
+and how long it should take ("Final, 1920 × 1080 – about 6 min (from your last picture)"; the time shows once this PC
+has rendered a picture), with **Draft first look** for a quick half-size picture first.
+
+**Files & graphics card** (the fold): **File** PNG (sharp; transparency possible) or JPEG (small
+files); **Folder** (empty: "Renders" next to the saved project, or Pictures\Fresing Render while the
+project is not saved yet); **Graphics card** (on: render on the graphics card; off: on the processor);
+**Show in folder**. A file is named after the project, the camera and the size, for example
+`crane_Low_hero_1920x1080.png`; an earlier render is never overwritten (a number is added).
+

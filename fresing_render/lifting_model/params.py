@@ -23,7 +23,22 @@ import dataclasses
 import math
 from dataclasses import dataclass
 
+from ..core import units_text as ut
 from . import classes as C
+
+# a field's shown unit -> how a text writes it in the user's units (task 0536e): kind, and the value in SI from the
+# number in that unit. "m" is a Distance, "mm" a Size (the rule of 0536e: written in mm = Size, in m = Distance).
+UNIT_KINDS = {"m": ("distance", 1.0), "mm": ("size", 0.001), "t": ("mass", 1000.0), "deg": ("angle", math.pi / 180),
+              "m/s": ("speed", 1.0), "t·m": ("moment", 1000.0 * 9.80665)}
+
+
+def unit_text(unit: str, x: float, decimals="g", word: bool = True, choice=None) -> str:
+    """A number of a field (in its shown ``unit``) in the user's units: "34 m" on Metric, "111.5 ft" in Imperial.
+    A count (no unit) stays the number."""
+    if unit not in UNIT_KINDS:
+        return (f"{x:g}" if decimals == "g" else f"{x:.{decimals}f}") + (f" {unit}" if unit and word else "")
+    kind, si = UNIT_KINDS[unit]
+    return ut._like(x * si, kind, decimals, word=word, choice=choice)
 
 KINDS = ("AT", "CC", "KB")
 KIND_LABELS = {"AT": "Mobile telescopic crane", "CC": "Crawler crane", "KB": "Knuckle-boom crane"}
@@ -65,11 +80,19 @@ class Field:
             return int(round(float(v)))
         return round(float(v) * self.scale, self.digits)
 
+    def text(self, x_ui, decimals="g", word=True, choice=None) -> str:
+        """A number in this field's shown unit as text in the user's units (task 0536e)."""
+        return unit_text(self.unit, x_ui, decimals, word, choice)
+
+    def range_text(self, choice=None) -> str:
+        """"10 … 1200 t" in the user's units."""
+        return f"{self.text(self.lo, word=False, choice=choice)} … {self.text(self.hi, choice=choice)}".strip()
+
     def shown(self, v) -> str:
         if self.is_list:
-            return self.to_ui(v) + (f" {self.unit}" if self.unit else "")
-        x = self.to_ui(v)
-        return f"{x:g}" + (f" {self.unit}" if self.unit else "")
+            return ", ".join(unit_text(self.unit, x / self.scale, word=False) for x in v) + (
+                " " + unit_text(self.unit, 1.0).split(" ", 1)[-1] if self.unit else "")
+        return unit_text(self.unit, self.to_ui(v))
 
 
 def parse_list(text, scale: float = 1.0, digits: int = 3) -> tuple:
@@ -342,10 +365,10 @@ def mass_words(kind: str, values: dict) -> str:
     except (KeyError, TypeError, ValueError):
         return "These masses are without the counterweight."
     if not cws:
-        return f"No counterweight: the crane is {own:g} t without its hook block."
+        return f"No counterweight: the crane is {ut.t(own)} without its hook block."
     top = max(cws)
-    return (f"These masses are without the counterweight: the crane is {own:.1f} t without it, {own + top:.1f} t "
-            f"with its largest counterweight ({top:g} t, the Counterweight fold); the hook block comes on top.")
+    return (f"These masses are without the counterweight: the crane is {ut.t(own, 1)} without it, {ut.t(own + top, 1)} "
+            f"with its largest counterweight ({ut.t(top)}, the Counterweight fold); the hook block comes on top.")
 
 
 def class_word(kind: str, values: dict) -> str:
@@ -370,7 +393,7 @@ class Problem:
 
 
 def _m(mm: float) -> str:
-    return f"{mm / 1000.0:.2f} m"
+    return ut.m(mm / 1000.0, 2)
 
 
 def _ranges(kind: str, values: dict, out: list) -> bool:
@@ -390,8 +413,8 @@ def _ranges(kind: str, values: dict, out: list) -> bool:
                 continue
             bad = [x for x in xs if not (f.lo <= x / f.scale <= f.hi)]
             if bad:
-                out.append(Problem(f"range:{f.key}", f"{f.label}: {bad[0]:g} {f.unit} is outside {f.lo:g} … "
-                                                     f"{f.hi:g} {f.unit}."))
+                out.append(Problem(f"range:{f.key}", f"{f.label}: {f.text(bad[0] / f.scale)} is outside "
+                                                     f"{f.range_text()}."))
                 ok = False
             continue
         try:
@@ -409,8 +432,7 @@ def _ranges(kind: str, values: dict, out: list) -> bool:
             ok = False
         shown = x / f.scale
         if not (f.lo - 1e-9 <= shown <= f.hi + 1e-9):
-            out.append(Problem(f"range:{f.key}", f"{f.label}: {shown:g} {f.unit} is outside {f.lo:g} … {f.hi:g} "
-                                                 f"{f.unit}.".replace("  ", " ")))
+            out.append(Problem(f"range:{f.key}", f"{f.label}: {f.text(shown)} is outside {f.range_text()}."))
             ok = False
     return ok
 
@@ -428,11 +450,11 @@ def _rules_at(v: dict, out: list) -> None:
     tip_w, tip_h = v["boom_w"] - shrink, v["boom_h"] - shrink
     if min(tip_w, tip_h) < max(150.0, 0.3 * min(v["boom_w"], v["boom_h"])):
         out.append(Problem("sections_nest", f"{n} sections do not fit inside each other: the tip section would be "
-                                            f"{max(0.0, tip_w):.0f} x {max(0.0, tip_h):.0f} mm. Fewer sections, thinner "
+                                            f"{ut.number(max(0.0, tip_w) / 1000, 'size', 0)} x {ut.mm(max(0.0, tip_h) / 1000)}. Fewer sections, thinner "
                                             "walls or a bigger base section."))
     if v["boom_w"] > v["width"] - 300.0:
         out.append(Problem("boom_fits", f"The boom ({_m(v['boom_w'])} wide) does not fit on the carrier "
-                                        f"({_m(v['width'])} wide): at most the width less 0.3 m."))
+                                        f"({_m(v['width'])} wide): at most the width less {ut.dist(0.3)}."))
     if not v["spread_full"] > v["spread_middle"] > v["spread_narrow"]:
         out.append(Problem("spreads", "Outrigger spreads: full must be wider than middle, middle wider than narrow."))
     if v["spread_narrow"] <= v["width"]:
@@ -459,7 +481,7 @@ def _rules_cc(v: dict, out: list) -> None:
     jl = tuple(float(x) for x in v["jib_lengths"])
     if v["jib_cad"] > 0:
         if v["jib_cad"] < 6000.0:
-            out.append(Problem("jib", "A luffing jib is at least 6 m long (or 0 for none)."))
+            out.append(Problem("jib", f"A luffing jib is at least {ut.dist(6.0)} long (or 0 for none)."))
         if not jl:
             out.append(Problem("jib", "With a luffing jib, give its chart lengths."))
         elif not _rising(jl):
@@ -501,11 +523,11 @@ def _rules_kb(v: dict, out: list) -> None:
         w, h = w - d, h - d
     if min(w, h) < max(60.0, 0.25 * min(v["boom_w"], v["boom_h"])):
         out.append(Problem("ext_nest", f"{v['extensions']} extensions do not fit inside the outer boom: the last would "
-                                       f"be {max(0.0, w):.0f} x {max(0.0, h):.0f} mm. Fewer extensions or a bigger "
+                                       f"be {ut.number(max(0.0, w) / 1000, 'size', 0)} x {ut.mm(max(0.0, h) / 1000)}. Fewer extensions or a bigger "
                                        "boom."))
     rs = 0.30 * (v["boom_h"] - 2 * (v["extensions"] + 1) * 22.0)       # the tip sheave (classes.knuckle_layout)
     if rs < 45.0:
-        out.append(Problem("tip_sheave", f"The boom ({v['boom_h']:.0f} mm high) is too low for a tip sheave with "
+        out.append(Problem("tip_sheave", f"The boom ({ut.mm(v['boom_h'] / 1000)} high) is too low for a tip sheave with "
                                          f"{v['extensions']} extensions: a higher boom or fewer extensions."))
     if v["boom_w"] > v["width"] - 600.0:
         out.append(Problem("boom_fits", f"The boom ({_m(v['boom_w'])} wide) does not fit on the truck "
@@ -516,8 +538,8 @@ def _rules_kb(v: dict, out: list) -> None:
         out.append(Problem("spreads_out", f"The narrow spread ({_m(v['spread_narrow'])}) must be wider than the "
                                           f"truck ({_m(v['width'])})."))
     if v["max_cap"] > v["moment"] / 2.0:
-        out.append(Problem("max_cap", f"Capacity at the shortest outreach ({v['max_cap']:g} t) is at most the lifting "
-                                      f"moment / 2 m ({v['moment'] / 2.0:g} t)."))
+        out.append(Problem("max_cap", f"Capacity at the shortest outreach ({ut.t(v['max_cap'])}) is at most the lifting "
+                                      f"moment / {ut.dist(2.0)} ({ut.t(v['moment'] / 2.0)})."))
 
 
 _GEOMETRY = (

@@ -38,10 +38,12 @@ def GN():
     return gear_nodes
 
 
-def _fresh(set_name="c"):
+def _fresh(set_name="c", fold=False):
+    """A new file with the set on the scene. ``fold``: alike branches fold "× n" (task 0548) – off for the checks of
+    0545, which reach every node of a 4-leg set."""
     bpy.ops.wm.read_homefile(use_empty=True)
     gn = GN()
-    gn.STATE.update({"g_text": None, "g": None, "last_sel": None, "msg": ""})
+    gn.STATE.update({"g_text": None, "g": None, "last_sel": None, "msg": "", "fold_on": fold, "open": {}})
     sc = bpy.context.scene
     g = gear_sets.SETS[set_name]() if set_name else LS.Graph()
     t = gn.canvas(None, sc)
@@ -543,7 +545,7 @@ def test_the_strip(tmp_path, monkeypatch):
     groups = GL.strip_items()
     titles = [t for t, _ in groups]
     assert titles[:6] == ["Hooks and fixed points", "Links and shackles", "Legs and slings", "Hoists and swivels",
-                          "Spreaders", "Lift points"]
+                          "Spreaders", "Ends"]
     cells, h = gn.strip_cells(216, 1.0)
     pics = [c for c in cells if c[0] == "cell"]
     assert len(pics) == sum(len(i) for _t, i in groups) and h > 0
@@ -586,3 +588,200 @@ def test_a_drop_is_quick(n, limit):
     ms = _time_drop(n)
     print(f"drop at {n} nodes: {ms:.1f} ms")
     assert ms <= limit
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# task 0548: the fold "× n"
+
+def _four(gn=None):
+    sc, t, gn = _fresh("a", fold=True)
+    g = gn.graph(sc)
+    qs = next(n["id"] for n in g.nodes if n["kind"] == "quad_set")
+    return sc, t, gn, g, qs, GL.kids(g, qs)
+
+
+def test_a_four_leg_set_shows_one_leg_with_x4_and_nothing_is_saved():
+    sc, t, gn, g, qs, legs = _four()
+    text = sc[gn.KEY]
+    assert len(t.nodes) == 5                                  # hook, quad set, one leg, its shackle, its point
+    _canvas_matches(t, g)
+    assert gn.folding(g).badge == {legs[0]: 4}
+    assert gn.reconcile() is None                             # the folded canvas is no change of the set
+    # unfold: four legs; fold again: one. The set's text never changes, nothing of the fold is in the file
+    assert gn.unfold(legs[0]) and len(t.nodes) == 14
+    _canvas_matches(t, gn.graph(sc))
+    assert gn.can_fold() and gn.reconcile() is None
+    assert gn.fold_all() and len(t.nodes) == 5 and not gn.can_fold()
+    assert sc[gn.KEY] == text
+    for idb in (sc, t, bpy.context.scene.world) + tuple(t.nodes):
+        if idb is not None:
+            assert not any("fold" in k or "open" in k for k in idb.keys()), idb
+
+
+def test_an_edit_of_a_folded_leg_goes_to_all_four_in_one_write():
+    sc, t, gn, g, qs, legs = _four()
+    writes = []
+    gn.ON_CHANGE.append(lambda load, g, what: writes.append(what))
+    try:
+        gn.select_node(legs[0])
+        assert GL.repeats_words(g, legs[0], gn.folding(g)) == "Changes go to all 4 chain legs – unfold to change one."
+        sh = GL.kids(g, legs[0])[0]
+        r = gn.add("swivel", under=sh)                        # in between shackle and lift point, on all 4 legs
+        assert r.ok and "On all 4 shackles." in r.message, r
+        g2 = gn.graph(sc)
+        assert sum(1 for n in g2.nodes if n["kind"] == "swivel") == 4
+        assert writes == ["snap"]                             # one write: one undo step in the app
+        assert len(t.nodes) == 6 and gn.folding(g2).badge == {legs[0]: 4}
+        _canvas_matches(t, g2)
+        # X on the drawn swivel: the four go (the rest moves up on each leg)
+        sw = GL.kids(g2, sh)[0]
+        t.nodes.remove(_node(t, sw))
+        gn.reconcile()
+        g3 = gn.graph(sc)
+        assert sum(1 for n in g3.nodes if n["kind"] == "swivel") == 0 and "on all 4 swivels" in gn.STATE["msg"]
+        assert len(g3.nodes) == 14 and LS.problems(g3) == []
+        # Shift+A dropped on the drawn leg's shackle: a hook between it and the point, on all four
+        n = t.nodes.new(gn.IDNAME["hook"])
+        sb = _node(t, sh)
+        n.location = (sb.location.x, sb.location.y - 40)
+        gn.reconcile()
+        g4 = gn.graph(sc)
+        assert sum(1 for x in g4.nodes if x["kind"] == "hook") == 4, gn.STATE["msg"]
+        _canvas_matches(t, g4)
+    finally:
+        gn.ON_CHANGE.pop()
+
+
+def test_after_unfold_an_edit_changes_one_leg_and_breaks_it_from_the_group():
+    sc, t, gn, g, qs, legs = _four()
+    gn.unfold(legs[0])
+    sh = GL.kids(g, legs[1])[0]
+    r = gn.add("swivel", under=sh)
+    assert r.ok and "On all" not in r.message
+    g2 = gn.graph(sc)
+    assert sum(1 for n in g2.nodes if n["kind"] == "swivel") == 1
+    gn.fold_all()                                          # fold again: the other three fold, the changed leg is alone
+    fo = gn.folding(g2)
+    assert fo.badge == {legs[0]: 3} and legs[1] not in fo.hidden
+    assert len(t.nodes) == 5 + 4
+
+
+def test_selecting_a_folded_away_point_unfolds_its_group():
+    sc, t, gn, g, qs, legs = _four()
+    pt = GL.kids(g, GL.kids(g, legs[3])[0])[0]
+    assert g.kind(pt) == "lift_point" and pt in gn.folding(g).hidden
+    assert gn.select_node(pt) and gn.selected() == pt and len(t.nodes) == 14
+    # a hovered / selected folded node lights all four legs' points
+    gn.fold_all()
+    pts = {x["id"] for x in g.nodes if x["kind"] == "lift_point"}
+    assert gn.lit_points(legs[0]) == pts and gn.lit_points(qs) == set()
+    assert gn.mirrors(legs[0]) == legs
+
+
+def test_undo_after_a_folded_edit_brings_all_four_back():
+    sc, t, gn, g, qs, legs = _four()
+    before = sc[gn.KEY]
+    sh = GL.kids(g, legs[0])[0]
+    assert gn.add("swivel", under=sh).ok
+    # what Ctrl+Z does in the app: the text of the step before comes back, the text wins on the canvas
+    sc[gn.KEY] = before
+    gn.STATE["g_text"] = None
+    gn.STATE["text_wins"] = True
+    assert gn.reconcile() == ("text",)
+    g2 = gn.graph(sc)
+    assert sum(1 for n in g2.nodes if n["kind"] == "swivel") == 0 and len(t.nodes) == 5
+    _canvas_matches(t, g2)
+
+
+# --------------------------------------------------------------------------------------------------------------------
+# task 0604b: "Round a part" and "Web sling" are nodes like every other piece
+
+def test_web_slings_and_round_parts_are_nodes_and_survive_the_canvas():
+    """Before 0604b the canvas had no node class for them and dropped both kinds silently (``GN.build`` →
+    ``GN.graph`` lost the slings and their ends)."""
+    for name in ("w", "r"):
+        sc, t, gn = _fresh(name)
+        g0 = gear_sets.SETS[name]()
+        kinds = {gn.KIND_OF[n.bl_idname] for n in t.nodes}
+        assert {"round_part"} <= kinds and ({"web_sling"} <= kinds or name == "r")
+        bpy.data.node_groups.remove(t)
+        t2 = gn.canvas(None, sc)                       # made again from the text
+        _canvas_matches(t2, gn.graph(sc))
+        assert gn.reconcile() is None
+        assert _shape(gn.graph(sc)) == _shape(g0)
+    assert "FRGear_round_part" in gn.IDNAME.values() and "FRGear_web_sling" in gn.IDNAME.values()
+    _nu, cats = gn._categories()
+    items = {c.name: [i.nodetype for i in c.items(None)] for c in cats}
+    assert "FRGear_web_sling" in items["Legs and slings"]
+    assert items["Spreaders and ends"] == ["FRGear_spreader", "FRGear_lift_point", "FRGear_round_part"]
+
+
+def test_a_round_part_snaps_under_a_web_sling_and_refusals_are_said():
+    sc, t, gn = _fresh("w")
+    g = gn.graph(sc)
+    ends = [n["id"] for n in g.nodes if n["kind"] == "round_part"]
+    legs = [n["id"] for n in g.nodes if n["kind"] == "web_sling"]
+    got = gn.add("shackle", under=legs[0])             # nothing goes between a sling and its round part
+    assert not got.ok and "nothing goes between a sling and its round part" in got.message
+    got = gn.add("chain", under=ends[0])               # nothing below a round part
+    assert not got.ok and got.message == LS.ROUND_PART_IS_END
+    hook = gn.graph(sc).starts()[0]["id"]
+    got = gn.add("lift_point", under=hook)             # no lift points beside round parts
+    assert not got.ok and got.message == LS.MIXED_ENDS
+    assert _shape(gn.graph(sc)) == _shape(gear_sets.SETS["w"]())
+    # a new web sling and its round part from the strip: the next letter
+    got = gn.add("web_sling", under=hook)
+    assert got.ok
+    got2 = gn.add("round_part", under=got.id)
+    assert got2.ok
+    n = gn.graph(sc).node(got2.id)
+    assert n["name"] == "C" and n["hitch"] == "choke" and n["wraps"] == 1
+
+
+def test_round_part_node_line_and_dot_follow_its_spot():
+    sc, t, gn = _fresh(None)
+    ld = sc.fresing.lifting.loads.add()
+    ld.name = "Pipe"
+    gn.canvas(None, ld)
+    gn.set_graph(ld, LS.round_part_set(2, "round_sling"))
+    g = gn.graph(ld)
+    a, b = [n for n in g.nodes if n["kind"] == "round_part"]
+    assert gn.short_name("round_part", a) == "A · pick the spot"
+    assert gn.short_name("web_sling", {"wll": 2.0}) == "Web 2 t"
+    gn.solve(g, ld)
+    assert not gn.STATE["problems"]                    # an unpicked spot is its end's own dot, not the set's problem
+    assert gn.STATE["res"][a["id"]][0] == "warn" and gn.STATE["summary"].startswith("Rating")
+    # a spot on a part
+    me = bpy.data.meshes.new("pipe")
+    me.from_pydata([(0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)], [], [(0, 1, 2), (0, 1, 3), (0, 2, 3), (1, 2, 3)])
+    ob = bpy.data.objects.new("PIPE", me)
+    sc.collection.objects.link(ob)
+    w = ld.wraps.add()
+    w.node, w.obj, w.co, w.name = a["id"], ob, (0.2, 0.2, 0.0), "A"
+    assert gn.short_name("round_part", a) == "A · choke · picked"
+    assert gn.short_name("round_part", {**a, "hitch": "basket", "wraps": 2}) == "A · basket twice · picked"
+    gn.solve(gn.graph(ld), ld)
+    assert gn.STATE["res"][a["id"]][0] == "ok" and gn.STATE["res"][b["id"]][0] == "warn"
+    # the last Put on the load says amber for its sling until the set changes
+
+    class Rating:
+        checks = [("amber", "Edge protection needed")]
+
+    class Path:
+        end, rating = a["id"], Rating()
+
+    class Result:
+        paths, problems = [Path()], []
+    from fresing_render.core import lifting_wrap as LW
+    Rating.checks = [(LW.AMBER, "Edge protection needed")]
+    gn.rated(ld, Result())
+    assert gn.wrap_states(ld, gn.graph(ld))[a["id"]] == ("warn", "Edge protection needed")
+    assert gn.STATE["res"][a["id"]][0] == "warn"
+    g2 = gn.graph(ld)
+    g2.node(a["id"])["pads"] = True
+    gn.set_graph(ld, g2)                               # the set changed: the old rating no longer counts
+    assert gn.wrap_states(ld, gn.graph(ld))[a["id"]][0] == "ok"
+    # the part left the model (``lifting_wrap.after_model_update`` sets obj None): red
+    w.obj = None
+    st, words = gn.wrap_states(ld, gn.graph(ld))[a["id"]]
+    assert st == "bad" and "no longer in the model" in words

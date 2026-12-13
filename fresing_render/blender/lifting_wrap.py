@@ -1,0 +1,538 @@
+"""Slings round a part in the app (task 0604a, Lifting W3 P0; study 0504, the owner's picks 10 Dec 2026).
+
+The calls every other W3 piece uses (0604b canvas, 0604c the window's click, 0604d the end's settings, 0604e Rigging)
+– no buttons here. Design: ``tasks/0604_prep/DESIGN.md`` "Interfaces"; the core is 0602's ``core/lifting_wrap.py``,
+the shapes 0603's ``core/lifting_shapes.sling_round_part``.
+
+* **The stored end** – a "Round a part" end keeps its place on the load in a collection of its own,
+  ``FRLiftLoad.wraps`` (``FRLiftWrap``: ``node`` = the end node's id, ``obj`` = the part, ``co`` = the clicked spot in
+  the part's own coordinates, ``axis`` = the part's direction there in its own coordinates when a CAD round face gave
+  one, else 0) – so nothing that reads ``ld.points`` (Rigging's legs, lengths, masses, the plan) takes a wrap for a
+  padeye. The end's choices (hitch, wraps, turn, choke place, pads) stay in the set's text (0602's node keys); the part
+  and the spot are filled into a COPY of the set when it is solved (``filled``) – the load's own set never carries
+  them, so a set saved to the library never holds one project's part.
+* **The click** – any face of a part of the load (not only a hole): ``pick`` / ``pick_ray``. The caller pushes the
+  undo step.
+* **The plane preview** – ``preview``: the slice round the hovered spot as a closed line in the world (the part's mesh
+  read once, ``mesh_local``; the cache is dropped at every load, ``forget``).
+* **The wrap** – ``solve``: the ends as ``core/lifting_wrap.End`` from the parts' meshes **at rest** (a load on the
+  hook is worked out where it stood), the load's mass and CoG, a hook straight over the CoG unless one is given.
+* **Drawn** – ``draw``: one object per sling, 0603's meshes (both detail levels in one mesh, face attribute
+  ``fr_lod``, switched by the props-for-scale modifier "FR prop detail" – task 0155), the part's section handed in as
+  ``outline=`` so nothing of the sling lies inside the part; the mesh in the part's own coordinates, parented to the
+  part: it rides with the load (the hang's Child Of moves the part) – nothing is worked out per frame.
+* **After a model update** – ``after_model_update``: each wrap to its part's new object by uid (task 0345); a spot the
+  part changed under (amber) or a part that is gone (red) said in words; a set that was put on is put on again.
+* **Over the balance point** – ``balance``: the end moved along its part (``core/lifting_wrap.balance``).
+"""
+
+from __future__ import annotations
+
+import json
+import time
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+from ..core import lifting_set as LS
+from ..core import lifting_shapes as SH
+from ..core import lifting_wrap as LW
+from . import build, lifting
+
+WRAP = "FR wrap "                       # the drawn sling round a part: "FR wrap <load> <end>"
+KEY = "fr_wrap"                         # on a drawn wrap: its end, hitch, angle and the hook it hung from (derived)
+NOT_LOAD = "Not the load – click a part of the load (the parts of 8 Lifting plan > Load)"
+NOTHING = "Nothing under the mouse – click a part of the load"
+_MESH: dict = {}                        # {(mesh name, verts, polys): (V local, T)} – the part meshes read
+
+
+def forget() -> None:
+    """Drop the meshes read (``lifting.forget`` at every load: a new file's mesh may have an old one's name)."""
+    _MESH.clear()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the stored end (FRLiftLoad.wraps)
+
+def _graph(ld) -> LS.Graph:
+    from . import gear_nodes as GN
+    return GN.graph(ld)
+
+
+def end_ids(g) -> list:
+    """The set's "Round a part" ends, in the set's order: [node id, …]."""
+    return [n["id"] for n in LS.as_graph(g).nodes if n.get("kind") == LS.ROUND_PART]
+
+
+def point_of(ld, nid: str):
+    """The end ``nid``'s stored spot (``FRLiftWrap``) or None."""
+    return next((p for p in ld.wraps if p.node == nid), None)
+
+
+def mesh_local(ob):
+    """(V, T) of a part's mesh in its own coordinates (m), read once per mesh (``foreach_get``)."""
+    me = ob.data
+    key = (me.name, len(me.vertices), len(me.polygons))
+    hit = _MESH.get(key)
+    if hit is not None:
+        return hit
+    me.calc_loop_triangles()
+    V = np.empty(len(me.vertices) * 3, np.float32)
+    me.vertices.foreach_get("co", V)
+    T = np.empty(len(me.loop_triangles) * 3, np.int32)
+    me.loop_triangles.foreach_get("vertices", T)
+    _MESH[key] = (V.reshape(-1, 3).astype(np.float64), T.reshape(-1, 3).astype(np.int64))
+    return _MESH[key]
+
+
+def _rest_matrix(ld) -> np.ndarray:
+    """rest -> now (4 x 4): the hang's empty while the load's parts hang from it (its Child Of on them), else the
+    identity – also during a model update, when the constraints are off for a moment."""
+    from . import lifting_rig as RG
+    if ld.rig_state == "NONE" or ld.hang is None or ld.hang.name not in bpy.data.objects:
+        return np.eye(4)
+    if not any(ob.constraints.get(RG.CON) is not None for ob in RG.top_objects(ld)):
+        return np.eye(4)
+    return np.array(ld.hang.matrix_world)
+
+
+def rest_world(ld, ob) -> np.ndarray:
+    """The part's world matrix with the load at rest (4 x 4)."""
+    from . import logic
+    return np.linalg.inv(_rest_matrix(ld)) @ np.array(logic.world(ob))
+
+
+def mesh_world(ob, M=None):
+    """(V, T) of a part's mesh in the world (or by the matrix ``M``)."""
+    from . import logic
+    V, T = mesh_local(ob)
+    M = np.array(logic.world(ob)) if M is None else np.asarray(M, float)
+    return V @ M[:3, :3].T + M[:3, 3], T
+
+
+def spot_of_hit(ob, polygon: int, loc, normal):
+    """(spot, axis) in the part's own coordinates for a click on its face: the axis of the CAD round face clicked (a
+    pipe's outside), else (0, 0, 0) – the core then reads the direction from the mesh (``axis_at``)."""
+    from . import joints, logic
+    Mi = logic.world(ob).inverted()
+    co = Mi @ Vector(loc)
+    _o, d, desc = joints.axis_from_hit(ob, polygon, Vector(loc), Vector(normal))
+    axis = (Mi.to_3x3() @ d).normalized() if desc.startswith("round face") else Vector((0.0, 0.0, 0.0))
+    return tuple(co), tuple(axis)
+
+
+def pick(ld, nid: str, ob, polygon: int, loc, normal):
+    """The end ``nid``'s spot on the load: a click (world ``loc``, face ``polygon``) on any face of one of its parts.
+    Returns the ``FRLiftWrap``; raises ValueError in words. The caller pushes the undo step."""
+    if ob is None or ob not in lifting.load_parts(ld):
+        raise ValueError(NOT_LOAD)
+    co, axis = spot_of_hit(ob, polygon, loc, normal)
+    p = point_of(ld, nid)
+    if p is None:
+        p = ld.wraps.add()
+    p.obj, p.co, p.axis, p.node = ob, co, axis, nid
+    node = LS.as_graph(_graph(ld)).node(nid) or {}
+    p.name = str(node.get("name") or nid)
+    lifting._READ.clear()
+    return p
+
+
+def pick_ray(scene, ld, nid: str, origin, direction):
+    """A click along a ray (tests, the tour, the PC check): ``scene.ray_cast`` → ``pick``."""
+    dg = bpy.context.evaluated_depsgraph_get()
+    hit, loc, normal, poly, ob, _M = scene.ray_cast(dg, Vector(origin), Vector(direction).normalized())
+    if not hit:
+        raise ValueError(NOTHING)
+    return pick(ld, nid, getattr(ob, "original", ob), poly, loc, normal)
+
+
+def forget_end(ld, nid: str) -> None:
+    """Take the stored spot of the end ``nid`` away (its node was removed from the set)."""
+    for i in reversed(range(len(ld.wraps))):
+        if ld.wraps[i].node == nid:
+            ld.wraps.remove(i)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the plane preview (hover)
+
+def preview(ob, loc, turn: float = 0.0, axis=None):
+    """The slice round ``loc`` (world) of the part ``ob``: (closed outline as world points, the plane's normal) – what
+    the window draws while the mouse moves over the part with a "Round a part" end selected. ``axis`` (world): the
+    part's direction when known. Raises ``core/lifting_wrap.WrapError`` in words when the cut is not closed."""
+    V, T = mesh_world(ob)
+    sec = LW.section(V, T, np.asarray(loc, float), None if axis is None else np.asarray(axis, float), turn)
+    hull3 = sec.to3(sec.hull)
+    return np.vstack([hull3, hull3[:1]]), sec.n
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# the wrap
+
+def filled(g, ld) -> LS.Graph:
+    """A copy of the set whose round-part ends carry their part (its uid, else name) and spot (world at rest, m) – what
+    ``lifting_set.problems(solving=True)`` asks for. Never written back to the load."""
+    g = LS.Graph.from_json(LS.as_graph(g).to_json())
+    for n in g.nodes:
+        if n.get("kind") != LS.ROUND_PART:
+            continue
+        p = point_of(ld, n["id"])
+        if p is None or p.obj is None:
+            continue
+        M = rest_world(ld, p.obj)
+        n["part"] = str(p.obj.get(build.PROP_UID) or p.obj.name)
+        n["spot"] = [float(x) for x in (M @ np.r_[np.asarray(p.co, float), 1.0])[:3]]
+    return g
+
+
+def ends(ld, g=None) -> tuple[list, list]:
+    """(core ``End``s, problems in words) of the set's round-part ends, from the parts' meshes at rest."""
+    g = _graph(ld) if g is None else LS.as_graph(g)
+    out, probs = [], []
+    for n, leg, top in LW.wrap_ends(g):
+        name = n.get("name", "")
+        p = point_of(ld, n["id"])
+        if p is None or p.obj is None:
+            probs.append(f"Round a part {name}: pick the spot on the part.")
+            continue
+        if leg is None:
+            probs.append(f"Round a part {name}: put a sling above it.")
+            continue
+        try:
+            sling = LW.sling_of(leg)
+        except LW.WrapError as exc:
+            probs.append(str(exc))
+            continue
+        M = rest_world(ld, p.obj)
+        V, T = mesh_world(p.obj, M)
+        spot = (M @ np.r_[np.asarray(p.co, float), 1.0])[:3]
+        a = np.asarray(p.axis, float)
+        axis = M[:3, :3] @ a if np.linalg.norm(a) > 1e-9 else None
+        try:
+            out.append(LW.end_of(n, sling, V, T, spot, axis, top_target=(top or {}).get("kind", "crane_hook"),
+                                 top_node=(top or {}).get("id", "")))
+        except LW.WrapError as exc:
+            probs.append(str(exc))
+    return out, probs
+
+
+def rest_cog(ld) -> np.ndarray:
+    """The load's CoG with the load at rest (world, m)."""
+    Mi = np.linalg.inv(_rest_matrix(ld))
+    c = np.asarray(lifting.cog_world(ld), float)
+    return Mi[:3, :3] @ c + Mi[:3, 3]
+
+
+def hook_over(ends_, cog) -> np.ndarray:
+    """A hook straight over the CoG, high enough for the longest sling (the rest hang of the gear window; Hang on the
+    hook uses the crane's own hook instead – 0604e)."""
+    top = max(float(np.max(e.V[:, 2])) for e in ends_)
+    reach = max(e.sling.length for e in ends_)
+    return np.array([float(cog[0]), float(cog[1]), top + reach])
+
+
+def _setup(scene, ld):
+    """(ends, mass kg, CoG at rest) or ValueError in words."""
+    g = _graph(ld)
+    probs = LS.problems(filled(g, ld), solving=True)
+    if probs:
+        raise ValueError(probs[0])
+    es, probs = ends(ld, g)
+    if probs:
+        raise ValueError(probs[0])
+    if not es:
+        raise ValueError("The set has no end round a part.")
+    kg, _src = lifting.load_mass(scene, ld)
+    if kg <= 0:
+        raise ValueError("The load has no mass yet: enter it in 8 Lifting plan > Load.")
+    return es, float(kg), rest_cog(ld)
+
+
+def solve(scene, ld, hook=None) -> LW.Result:
+    """The set's wraps on the load at rest: ``core/lifting_wrap.solve``. ``hook`` (world at rest, m): None = straight
+    over the CoG (``hook_over``). Raises ValueError in words. The result's paths are in the load's rest frame."""
+    es, kg, cog = _setup(scene, ld)
+    hook = hook_over(es, cog) if hook is None else np.asarray(hook, float)
+    res = LW.solve(es, kg, cog, hook)
+    if res.problems:
+        raise ValueError(res.problems[0])
+    res.hook = hook
+    return res
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# drawn (0603's shapes)
+
+def outline_of(ld, path) -> np.ndarray | None:
+    """The part's convex section where the sling goes round it (rest frame, 3D points) – the ``outline=`` of 0603's
+    ``sling_round_part``: the section in the path's own plane, worked out again from the part's mesh."""
+    p = point_of(ld, path.end)
+    if p is None or p.obj is None:
+        return None
+    V, T = mesh_world(p.obj, rest_world(ld, p.obj))
+    pl = path.plane
+    try:
+        sec = LW.section(V, T, np.asarray(pl["origin"], float), np.asarray(pl["axis"], float), 0.0)
+    except LW.WrapError:
+        return None
+    return sec.to3(sec.hull)
+
+
+def _srgb_hex(rgb) -> str:
+    """Linear RGB 0 … 1 → "#RRGGBB" (screen values, as a colour text of the material library)."""
+    def one(c):
+        c = min(1.0, max(0.0, float(c)))
+        s = 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+        return int(round(s * 255))
+    return "#" + "".join(f"{one(c):02X}" for c in rgb)
+
+
+#: the pieces of ``sling_round_part``, in the order of the drawn mesh's material slots
+PIECES = ("textile", "steel", "fittings", "pads")
+
+
+def _materials(path: dict) -> list:
+    """A material per piece (0603's looks): the textile in its WLL colour (``sling_round`` / ``sling_web``), the chain's
+    steel, a chain choke's hook painted red, the edge pads as black webbing."""
+    from . import lifting_rig as RG
+    from . import materials
+    out = []
+    for piece in PIECES:
+        try:
+            if piece == "textile":
+                look = "sling_web" if path["kind"] == "web_sling" else "sling_round"
+                col = _srgb_hex(SH.sling_colour(path))
+                mat = materials.ensure_material(f"Sling {path['kind'].replace('_', ' ')} {col}", look, col)
+            elif piece == "steel":
+                mat = RG._mat("chain")
+            elif piece == "fittings":
+                mat = materials.ensure_material("Sling hook", "paint_satin", "RAL 3020")
+            else:
+                mat = materials.ensure_material("Edge pads", "sling_web", "#1C1C1E")
+        except Exception:  # noqa: BLE001 – a look that cannot be made leaves the slot empty, never the drawing
+            mat = None
+        out.append(mat)
+    return out
+
+
+def pieces(path, outline=None) -> list:
+    """[(level 1 near / 2 far, slot, Mesh)] – 0603's meshes of one sling at both detail levels (rest frame)."""
+    d = path.data() if hasattr(path, "data") else dict(path)
+    out = []
+    for lv, detail in ((1, "near"), (2, "far")):
+        got = SH.sling_round_part(d, None, detail, outline=outline)
+        for slot, piece in enumerate(PIECES):
+            m = got.get(piece)
+            if m is not None and len(m.tris):
+                out.append((lv, slot, m))
+    return out
+
+
+def mesh_of(name: str, parts, M=None) -> bpy.types.Mesh:
+    """One Blender mesh of the pieces (``pieces``), moved by ``M`` (rest → the part's own coordinates): face
+    attribute ``fr_lod`` (task 0155's levels), the slots as material indices, ``custom_normal`` and 0603's look
+    attributes ``fr_sling`` / ``fr_sling_w`` per point."""
+    M = np.eye(4) if M is None else np.asarray(M, float)
+    Vs, Ts, lods, slots, nrm, att, attw = [], [], [], [], [], [], []
+    off = 0
+    for lv, slot, m in parts:
+        v = np.asarray(m.verts, float)
+        Vs.append(v @ M[:3, :3].T + M[:3, 3])
+        Ts.append(np.asarray(m.tris, np.int64) + off)
+        off += len(v)
+        lods.append(np.full(len(m.tris), lv, np.int32))
+        slots.append(np.full(len(m.tris), slot, np.int32))
+        n = m.attrs.get("normal")
+        n = SH.vertex_normals(m) if n is None else np.asarray(n, float)
+        nrm.append(n @ M[:3, :3].T)
+        z = np.zeros((len(v), 3))
+        att.append(np.asarray(m.attrs.get(SH.SLING_ATTR, z), float))
+        attw.append(np.asarray(m.attrs.get(SH.SLING_WIDTH, z), float))
+    V, T = np.vstack(Vs), np.vstack(Ts)
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(V))
+    me.attributes["position"].data.foreach_set("vector", np.ascontiguousarray(V, np.float32).reshape(-1))
+    me.loops.add(len(T) * 3)
+    me.attributes[".corner_vert"].data.foreach_set("value", np.ascontiguousarray(T, np.int32).reshape(-1))
+    me.polygons.add(len(T))
+    me.polygons.foreach_set("loop_start", np.arange(0, len(T) * 3, 3, dtype=np.int32))
+    me.polygons.foreach_set("material_index", np.concatenate(slots))
+    me.update(calc_edges=True)
+    from . import props_scale
+    lod = me.attributes.new(props_scale.LOD_ATTR, "INT", "FACE")
+    lod.data.foreach_set("value", np.concatenate(lods))
+    nv = np.vstack(nrm)
+    nv /= np.maximum(np.linalg.norm(nv, axis=1), 1e-12)[:, None]
+    for key, arr in (("custom_normal", nv), (SH.SLING_ATTR, np.vstack(att)), (SH.SLING_WIDTH, np.vstack(attw))):
+        a = me.attributes.new(key, "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", np.ascontiguousarray(arr, np.float32).reshape(-1))
+    return me
+
+
+def draw(scene, ld, res, parent=None) -> list:
+    """Each path as one object parented to its part (``parent``: another object to carry it), in the part's own
+    coordinates – it rides with the load (the hang's Child Of moves the part, the wrap goes with it). 0603's meshes
+    with the part's section as ``outline=``; both detail levels with the props-for-scale switch. The objects are the
+    rigging's (``lifting_rig.TAG``, ``ld.rig_objects``)."""
+    from . import lifting_rig as RG
+    from . import props_scale
+    out = []
+    hook = getattr(res, "hook", None)
+    for path in res.paths:
+        p = point_of(ld, path.end)
+        part = parent or (p.obj if p is not None else None)
+        if part is None:
+            continue
+        Mi = np.linalg.inv(rest_world(ld, part))
+        d = path.data()
+        me = mesh_of(f"{WRAP}{ld.name} {path.name}", pieces(d, outline_of(ld, path)), Mi)
+        for mat in _materials(d):
+            me.materials.append(mat)
+        ob = bpy.data.objects.new(me.name, me)
+        (part.users_collection[0] if part.users_collection else scene.collection).objects.link(ob)
+        ob.parent = part
+        ob.matrix_parent_inverse = Matrix.Identity(4)
+        ob.matrix_basis = Matrix.Identity(4)
+        ob[RG.TAG] = ld.name
+        ob[KEY] = json.dumps({"end": path.end, "hitch": path.hitch,
+                              "angle": (path.choke or {}).get("angle"),
+                              "hook": None if hook is None else [float(x) for x in hook]})
+        ob.hide_select = True
+        props_scale.ensure_modifier(ob, scene)
+        r = ld.rig_objects.add()
+        r.obj = ob
+        out.append(ob)
+    return out
+
+
+def drawn(ld) -> list:
+    """The load's drawn wraps."""
+    return [r.obj for r in ld.rig_objects if r.obj is not None and KEY in r.obj]
+
+
+def take_off(ld) -> None:
+    """Remove the load's drawn wraps (only those: the lift points' rigging stays)."""
+    for i in reversed(range(len(ld.rig_objects))):
+        ob = ld.rig_objects[i].obj
+        if ob is not None and KEY not in ob:
+            continue
+        if ob is not None:
+            me = ob.data
+            bpy.data.objects.remove(ob, do_unlink=True)
+            if me is not None and me.users == 0:
+                bpy.data.meshes.remove(me)
+        ld.rig_objects.remove(i)
+
+
+def words(res) -> list:
+    """[(text, "bad" / "warn" / "ok")] – the rating's checks of every sling (red = "bad": only those stop Put on the
+    load, ``core/lifting_wrap.blocks`` – the owner's pick 4) and the hang's notes."""
+    out = []
+    for path in res.paths:
+        for st, text in (path.rating.checks if path.rating else []):
+            out.append((text, {LW.RED: "bad", LW.AMBER: "warn"}.get(st, "ok")))
+    out += [(n, "ok") for n in res.notes]
+    return out
+
+
+def put_on(scene, ld, hook=None) -> dict:
+    """Put on the load for a set with round-part ends: solve, draw (the old wraps taken off first), the words.
+    {"result", "objects", "words", "blocked", "ms"}. Red checks (``blocked``) draw nothing. Raises ValueError."""
+    t0 = time.perf_counter()
+    res = solve(scene, ld, hook)
+    take_off(ld)
+    blocked = res.blocked
+    obs = [] if blocked else draw(scene, ld, res)
+    return {"result": res, "objects": obs, "words": words(res), "blocked": blocked,
+            "ms": (time.perf_counter() - t0) * 1000.0}
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# after a model update, the spots' checks, over the balance point
+
+def check_spots(ld) -> list:
+    """[(state, words)] for the ends whose part changed under the spot (amber) or is gone (red)
+    (``core/lifting_wrap.spot_words``)."""
+    out = []
+    g = _graph(ld)
+    for nid in end_ids(g):
+        p = point_of(ld, nid)
+        if p is None:
+            continue
+        name = (g.node(nid) or {}).get("name", "")
+        if p.obj is None or p.obj.name not in bpy.data.objects or p.obj.type != "MESH":
+            out.append(LW.spot_words(name, gone=True))
+            continue
+        V, T = mesh_local(p.obj)
+        if LW.spot_distance(V, T, np.asarray(p.co, float)) > LW.CHANGED:
+            out.append(LW.spot_words(name))
+    return out
+
+
+def after_model_update(scene, by_uid) -> list:
+    """The load's parts are new objects (``lifting.after_model_update`` – the hang's constraints are off for this):
+    each wrap goes to its part's new object (the part's uid, task 0345); a changed or lost spot is said; a set that was
+    put on is put on again (the owner's answer of 11 Dec: the spot is kept, the wrap is derived). Returns notes."""
+    forget()
+    notes = []
+    kept = {o.as_pointer() for o in by_uid.values() if o is not None}
+    for ld in lifting.plan(scene).loads:
+        if not len(ld.wraps):
+            continue
+        for w in ld.wraps:
+            ob = w.obj
+            if ob is None or ob.as_pointer() in kept:
+                continue
+            uid = ob.get(build.PROP_UID)
+            new = by_uid.get(uid) if uid is not None else None
+            if new is not None and new != ob:
+                w.obj = new
+            elif new is None:
+                w.obj = None                     # the part is gone in the new revision
+        was = drawn(ld)
+        hooks = [json.loads(o[KEY]).get("hook") for o in was]
+        probs = check_spots(ld)
+        for _st, text in probs:
+            notes.append(f"Lifting load '{ld.name}': {text}")
+        if not was:
+            continue
+        take_off(ld)
+        if probs:
+            notes.append(f"Lifting load '{ld.name}': its slings round a part were taken off – put them on again once "
+                         "the spots are picked.")
+            continue
+        try:
+            put = put_on(scene, ld, hook=hooks[0] if hooks and hooks[0] is not None else None)
+        except ValueError as exc:
+            notes.append(f"Lifting load '{ld.name}': its slings round a part could not be put on again: {exc}")
+            continue
+        if put["blocked"]:
+            bad = next((t for t, s in put["words"] if s == "bad"), "")
+            notes.append(f"Lifting load '{ld.name}': its slings round a part were not put on again: {bad}")
+    return notes
+
+
+def balance(scene, ld, nid: str | None = None) -> float:
+    """Over the balance point: the end ``nid`` (default: the last) moved along its part so the load hangs level
+    (``core/lifting_wrap.balance``), its spot stored; returns the pitch left (degrees). The caller pushes the undo
+    step. Raises ValueError in words."""
+    es, kg, cog = _setup(scene, ld)
+    ids = [e.node for e in es]
+    nid = nid or ids[-1]
+    if nid not in ids:
+        raise ValueError("Pick the sling round a part to move first.")
+    i = ids.index(nid)
+    hook = hook_over(es, cog)
+    try:
+        s, left = LW.balance(es, kg, cog, hook, index=i)
+    except LW.WrapError as exc:
+        raise ValueError(str(exc)) from exc
+    LW.prepare(es[i])
+    a = np.asarray(es[i].sec.n, float)
+    p = point_of(ld, nid)
+    M = rest_world(ld, p.obj)
+    world = (M @ np.r_[np.asarray(p.co, float), 1.0])[:3] + a * s
+    p.co = tuple((np.linalg.inv(M) @ np.r_[world, 1.0])[:3])
+    lifting._READ.clear()
+    return float(left)

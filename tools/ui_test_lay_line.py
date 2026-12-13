@@ -16,6 +16,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 Screenshots and ui_test_lay_line.log go to $UITEST_OUT (default ~/fresing_ui_test_lay_line).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "layline",
+    "checks": 23,
+    "run": "app",
+    "about": ("Real app: a lay line drawn with plain clicks – the carousel's coil, the loading arm's guide, the "
+              "tensioners' rollers, the deck rollers and the chute clicked, Enter; the carousel winds, the arm follows;"
+              ' Into the sea, a 10 s lay built and played: the cable passes every station and leaves the carousel where'
+              ' its rope ends (ui_test_lay_line.py)'),
+}
+
 import math
 import os
 import subprocess

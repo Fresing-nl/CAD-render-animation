@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bpy
 
+from . import units_fields as UF
 from ..core import chips as chips_core
 from ..core import machining as core
 from ..core.words import plural
@@ -317,11 +318,11 @@ class FRESING_PT_milling_toolpath(_Panel, bpy.types.Panel):
                  icon="INFO", inset=0)
             c = split_props(body)
             if r_row is not None:
-                c.prop(tp, "rough_rpm", text="Roughing rpm")
-                c.prop(tp, "rough_feed", text="Roughing feed")
+                UF.prop(c, tp, "rough_rpm", text="Roughing")
+                UF.prop(c, tp, "rough_feed", text="Roughing feed")
             if f_row is not None:
-                c.prop(tp, "finish_rpm", text="Finishing rpm")
-                c.prop(tp, "finish_feed", text="Finishing feed")
+                UF.prop(c, tp, "finish_rpm", text="Finishing")
+                UF.prop(c, tp, "finish_feed", text="Finishing feed")
 
         gap(layout)
         if rt.get("running"):

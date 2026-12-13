@@ -355,7 +355,7 @@ def test_the_tour_set_reopened_passes_its_check_and_needs_no_rebuild(board):
     sc = bpy.context.scene
     st = tour.find("finishes")
     assert tour.apply(st, sc) == []
-    assert f"{len(fc.FINISHES)} finishes" in st.check(sc)          # 23 + carbon, perlage (task 0318)
+    assert f"{len(fc.on_board())} finishes" in st.check(sc)        # 23 + carbon, perlage (task 0318); not the slings
     assert _stale_looks(sc) == []                             # every material still current after the reopen
     assert sc[fc.PIXEL_PROP] == pytest.approx(cameras.pixel_angle(sc), rel=0.011)
 
@@ -428,7 +428,7 @@ def test_web_model_numbers_for_every_board_material(board):
         if fc.FINISHES[fid].get("see_through"):
             assert "alpha" in lk.src, fid
         assert web3d.Look(mat, decal=True).finish == "", fid        # a decal is never read as a finish
-    assert seen == set(fc.FINISHES)
+    assert seen == set(fc.on_board())                             # (the sling looks have no sample on the board)
 
 
 # ---- small renders of see-through sheets ------------------------------------------------------------------------

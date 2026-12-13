@@ -62,10 +62,39 @@ task that has merged frees its files):**
 
 ## Report (filled in by the chat that did the task)
 
-**Chat / date:**
+**Chat / date:** Claude Code on the web, 9–10 Dec 2026, branch `claude/dazzling-rubin-ts78c4`.
 
 **What changed:**
+- Settings > General > **View** (new section, `ui_settings.draw_view`): "Zoom where the mouse points" (Blender's own
+  `use_zoom_to_mouse`, 0519's default) and **"Turn and zoom around the point under the pointer"** (new preference
+  `view_pointer`, default on, kept by `settings_store` in `fresing_settings.json`; `view_nav.free()` hands the view to
+  Blender when it is off). Home / double-click are no switches.
+- Settings > Backups: interval **1–30 min** (was 1–60; default 5), new **Backup folder** (`backup_folder`, a share:
+  one folder per project place inside it, `core.custom_folder`; a folder that cannot be written falls back to the usual
+  place with one line, and is tried again at every backup), new **Back up now** (`fresing.backup_now`).
+- **Labels** in the file name (`name backup DATE TIME [label].blend`): saved, before Restore, before model update,
+  before new looks, before app update; none = automatic. Shown in Restore a backup…. Old files read as automatic.
+  A model update (`ops_import`, two places) makes a "before model update" backup first (never fails the update).
+- The start question says how old the newest backup is ("(3 min old)").
+- Function list (`help.backups`, `help.view_pointer` changed), guide (`#backups`, `#view-pointer`), tour stop
+  `backups`, PC-check line `backups.makes_one` extended (labels, picked folder, fallback). No new line / stop.
 
-**Tested and measured** (name the machine and the model):
+**Names that did not match the brief:** there is no "Settings > View" tab – the View section sits in General.
+0564's switch had no stored name; it is the new `view_pointer` preference.
 
-**Open points / follow-up tasks:**
+**Tested and measured** (4-core web machine, no graphics card): `tests/test_backups_core.py` (3 new), `test_backups_blender.py`
+(3 new: labels + picked folder + fallback, 1–30 range, view switch), real app `backups` 33/33 (4 new checks) and
+`settings` 75/75, PC-check line passes, functions / tour versions / compat fields / settings store / view_nav tests
+green (134). `[full run]` 48642456932 green (100 min wall, queue-bound).
+
+**Open points / follow-up:** the picture `backups_window.png` still shows the old list without the label column
+(`guide_screens.py` has no mode for it). A real network share was not tried (only an unwritable folder); the owner's check does.
+Runs: 3 – the `[full run]` (green, run 48642456932); the catch-up on 0.2.463 (red: `test_tour_split` needed its dump written again after my tour stop moved to `tour_sets/faces.py`, and `test_lifting_path_app` drag timing, a known flaky limit also seen on 0578); the second catch-up green (run 48728028657). Released as 0.2.463.
+
+### Owner's check (on your PC, after the update)
+
+1. Fresing > Settings… > General: the **View** section has the two switches.
+2. Settings > Backups: set **Backup folder** to a folder on your share, click **Back up now**.
+3. In that folder a subfolder with the project's name appears, holding a file ending `[saved].blend`.
+4. Fresing > Restore a backup…: each row says why it was made (automatic, saved …).
+5. Disconnect the share, click Back up now again: the backup goes next to the project, with one line saying so.

@@ -49,7 +49,7 @@ KEEP_RUNS_PER_KEY = 5
 KEEP_RUNS = 40
 PICTURE_DIFF = 0.06      # mean difference (0..1) above which a picture is flagged "look at this"
 THUMB_WIDTH = 240
-HISTORY_FORMAT = 1
+HISTORY_FORMAT = 2     # 2 (task 0659b): each line also keeps ``units`` {metric name: unit}; format 1 files still load
 
 
 class Skipped(Exception):
@@ -80,6 +80,7 @@ class Line:
     shows: str = ""         # Heavy: one sentence "what this shows"
     not_shown: str = ""     # Heavy: one sentence "what this does not show"
     limit: float = 0.0      # Stress: seconds above which the line is marked "slow" (0: no limit)
+    order: int = 0          # task 0585d1: its place in the run (checks.LINES is sorted by it; 0 = last)
 
 
 @dataclass
@@ -136,11 +137,14 @@ class Run:
     model_tag: str = ""                              # a short code of the own model's file (never its name)
     cancelled: bool = False                          # the owner stopped the check
     scaled: bool = False                             # Heavy in its scaled-down form (GitHub, small machines)
+    screen_units: str = "Metric"                     # task 0536b: the user's own screen units (the check is metric)
 
     @property
     def key(self) -> str:
-        """Runs of the same key are compared: same mode, and with an own model the same file."""
-        return self.mode + (f"+own-{self.model_tag}" if self.own_model else "")
+        """Runs of the same key are compared: same mode, and with an own model the same file; a Stress run on another
+        model than the stress model (task 0659c: ``stress_model`` = "ship-100k", set by ``stress.py``) its own key."""
+        return (self.mode + (f"+{self.stress_model}" if getattr(self, "stress_model", "") else "")
+                + (f"+own-{self.model_tag}" if self.own_model else ""))
 
     def counts(self) -> dict:
         c = {OK: 0, FAILED: 0, SKIPPED: 0}
@@ -189,9 +193,11 @@ def run_record(run: Run) -> dict:
     for r in run.results:
         if r.status == RUNNING:
             continue
+        kept = {k: v for k, v in r.metrics.items() if isinstance(v[0], (int, float))}
         lines[r.id] = {"status": r.status, "seconds": round(r.seconds, 2),
-                       "metrics": {k: round(float(v[0]), 4) for k, v in r.metrics.items()
-                                   if isinstance(v[0], (int, float))}}
+                       "metrics": {k: round(float(v[0]), 4) for k, v in kept.items()},
+                       # task 0659b: the unit beside the value (readers of format 1 ignore the key)
+                       "units": {k: str(v[1]).strip() for k, v in kept.items()}}
     return {"app": run.app_version, "mode": run.mode, "key": run.key, "date": run.date,
             "finished": run.finished, "lines": lines}
 
@@ -440,7 +446,8 @@ def text_block(run: Run, secrets=()) -> str:
     out = [f"Fresing Render PC check {run.app_version} - {MODE_TITLES.get(run.mode, run.mode)}"
            f"{' + own model' if run.own_model else ''} - {run.date}"
            f"{'' if run.finished else ' - DID NOT FINISH'}{' - CANCELLED' if run.cancelled else ''}"
-           f"{' - SCALED DOWN' if run.scaled else ''}",
+           f"{' - SCALED DOWN' if run.scaled else ''} - numbers in metric"
+           f"{'' if run.screen_units in ('', 'Metric') else f' (your screen: {run.screen_units})'}",
            f"PC: {pc.get('cpu', '?')}, {pc.get('cores', '?')} cores, {pc.get('ram_gb', '?')} GB; "
            f"renders on {pc.get('gpu', '?')}; driver {pc.get('driver', '?')}"
            + (f"; window drawn by {pc['draws']}" if pc.get("draws") else "")

@@ -25,6 +25,20 @@ Blender local library; start 3 (after Remove) the kept copy is still there.
 
 from __future__ import annotations
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "libraries",
+    "checks": 48,
+    "run": "driver",
+    "about": ("Real app: libraries by address (task 0506) – a new user through the installer's preference step, every "
+              "request through a proxy that answers nothing: no request for Blender's Online Essentials (no red line), "
+              '+ Add a library… refuses a wrong address and adds a local test library, Blender fetches its listing, the'
+              " app's reader lists it with licence and size, one asset downloaded; Blender's preference file deleted, "
+              'an offline start: the library is back, "offline – N on this PC", no request at all; Remove; it stays '
+              'removed (ui_test_libraries.py)'),
+}
+
 import argparse
 import http.server
 import json

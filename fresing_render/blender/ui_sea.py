@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import bpy
 
+from . import units_fields as UF
 from ..core import offshore_units as U
 from ..core import sea_types as T
 from ..core import weather as weather_core
@@ -31,20 +32,20 @@ def draw(layout, col, context, s, bg: str) -> None:
         _state_line(col, context)
         draw_start_scene(col, context, ["sea_state", "water_level"])   # Build puts the start scene's sea back (0160)
     else:
-        col.prop(sea, "hs", text="Height Hs (m)")          # task 0554 (0550 row 11): what an offshore engineer types
+        UF.prop(col, sea, "hs", text="Height Hs")          # task 0554 (0550 row 11): what an offshore engineer types
         col.prop(sea, "tp", text="Period Tp (s)")
         col.prop(sea, "beaufort", text="How rough (Bft)")
         col.prop(sea, "state_code", text="Sea state")
         _state_line(col, context)
-        col.prop(sea, "from_deg", text="Waves from (°)")
-        col.prop(sea, "swell_hs", text="Swell (m)")
+        UF.prop(col, sea, "from_deg", text="Waves from")
+        UF.prop(col, sea, "swell_hs", text="Swell")
         col.prop(sea, "swell_from", text="Swell from (°)")
         draw_start_scene(col, context, ["water_level"])
     if bg == "SEA":
-        col.prop(s, "water_level", text="Water level")
-        col.prop(s, "sea_depth_m", text=U.label("Water depth", "depth"))
+        UF.prop(col, s, "water_level", text="Water level")
+        UF.prop(col, s, "sea_depth", text="Water depth")
         _cable_depths(col, context)
-    col.prop(s, "sea_clarity", text="Water clarity")
+    UF.prop(col, s, "sea_clarity", text="Water clarity")
     if bg == "SEA":
         col.prop(s, "sea_cutaway", text="Cut-away behind the stern")
         from .ui import _shows
@@ -120,7 +121,7 @@ def _draw_more(layout, context, s) -> None:
     _later(col, sea, "bigger_wave", "Big wave")
     col.separator()
     col.prop(sea, "swell_tp", text="Swell period (s)")
-    col.prop(sea, "swell2_hs", text="2nd swell (m)")
+    UF.prop(col, sea, "swell2_hs", text="2nd swell")
     col.prop(sea, "swell2_from", text="2nd swell from (°)")
     col.prop(sea, "swell2_tp", text="2nd swell period")
     col.prop(sea, "swell_spread", text="Swell crests")
@@ -128,7 +129,7 @@ def _draw_more(layout, context, s) -> None:
     col.prop(sea, "chop", text="Sharp crests")
     col.prop(sea, "current", text="Current")
     col.prop(sea, "current_from", text="Current from (°)")
-    col.prop(s, "sea_depth_m", text=U.label("Water depth", "depth"))
+    UF.prop(col, s, "sea_depth", text="Water depth")
     col.separator()
     col.prop(sea, "ripples", text="Ripples")
     col.prop(sea, "foam_amount", text="Foam amount")

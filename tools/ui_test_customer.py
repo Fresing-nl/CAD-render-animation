@@ -13,6 +13,18 @@ Install the extension and the app template first (see ui_test_app.py), then run:
 ui_test_customer.log goes to $UITEST_OUT (default ~/fresing_ui_test_customer).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "customer",
+    "checks": 18,
+    "run": "app",
+    "about": ('Real app: for the customer – the crane saved as a project, its camera animation built: Animation in Web '
+              '3D model ticks itself; Export (the modal path) leaves ONE file in "<project> – for the customer" – the '
+              'page with the model inside, the .glb in Renders –, says "Saved to … – for the customer"; Render image '
+              'saves there too and says so; an untick stays after another Build (ui_test_customer.py)'),
+}
+
 import os
 import sys
 import tempfile

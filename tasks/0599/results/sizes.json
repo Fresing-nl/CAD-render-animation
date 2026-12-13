@@ -1,0 +1,241 @@
+{
+ "today:no PPE": {
+  "triangles": 6216,
+  "kit_triangles": 0,
+  "per_item": {},
+  "saved_mb": 0.194,
+  "make_s": 0.307
+ },
+ "today:WORKSHOP": {
+  "triangles": 8368,
+  "kit_triangles": 3048,
+  "per_item": {
+   "coverall": 220,
+   "boots": 1696,
+   "gloves": 168,
+   "glasses": 320,
+   "ears": 644
+  },
+  "saved_mb": 0.222,
+  "make_s": 0.112
+ },
+ "today:SITE": {
+  "triangles": 11292,
+  "kit_triangles": 5972,
+  "per_item": {
+   "coverall": 108,
+   "vest": 2012,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1504,
+   "chinstrap": 164,
+   "glasses": 320
+  },
+  "saved_mb": 0.264,
+  "make_s": 0.142
+ },
+ "today:OFFSHORE": {
+  "triangles": 11908,
+  "kit_triangles": 6588,
+  "per_item": {
+   "coverall": 2076,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "ears": 608
+  },
+  "saved_mb": 0.273,
+  "make_s": 0.135
+ },
+ "today:HEIGHT": {
+  "triangles": 13160,
+  "kit_triangles": 7840,
+  "per_item": {
+   "coverall": 1500,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lanyard": 772
+  },
+  "saved_mb": 0.298,
+  "make_s": 0.152
+ },
+ "today:TRANSFER": {
+  "triangles": 23676,
+  "kit_triangles": 20740,
+  "per_item": {
+   "suit": 13992,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lifejacket": 1180
+  },
+  "saved_mb": 0.482,
+  "make_s": 0.235
+ },
+ "lowpoly:no PPE": {
+  "triangles": 908,
+  "kit_triangles": 0,
+  "per_item": {},
+  "saved_mb": 0.084,
+  "make_s": 0.011
+ },
+ "lowpoly:WORKSHOP": {
+  "triangles": 1484,
+  "kit_triangles": 720,
+  "per_item": {
+   "coverall": 28,
+   "boots": 328,
+   "gloves": 72,
+   "glasses": 128,
+   "ears": 164
+  },
+  "saved_mb": 0.101,
+  "make_s": 0.03
+ },
+ "lowpoly:SITE": {
+  "triangles": 1816,
+  "kit_triangles": 1052,
+  "per_item": {
+   "coverall": 28,
+   "vest": 288,
+   "boots": 328,
+   "gloves": 72,
+   "hat": 156,
+   "chinstrap": 52,
+   "glasses": 128
+  },
+  "saved_mb": 0.109,
+  "make_s": 0.038
+ },
+ "lowpoly:OFFSHORE": {
+  "triangles": 2200,
+  "kit_triangles": 1436,
+  "per_item": {
+   "coverall": 540,
+   "boots": 328,
+   "gloves": 72,
+   "hat": 124,
+   "chinstrap": 52,
+   "glasses": 128,
+   "ears": 192
+  },
+  "saved_mb": 0.115,
+  "make_s": 0.043
+ },
+ "lowpoly:HEIGHT": {
+  "triangles": 2636,
+  "kit_triangles": 1872,
+  "per_item": {
+   "coverall": 412,
+   "boots": 328,
+   "gloves": 72,
+   "hat": 124,
+   "chinstrap": 52,
+   "glasses": 128,
+   "harness": 464,
+   "lanyard": 292
+  },
+  "saved_mb": 0.125,
+  "make_s": 0.051
+ },
+ "lowpoly:TRANSFER": {
+  "triangles": 2616,
+  "kit_triangles": 2388,
+  "per_item": {
+   "suit": 1008,
+   "boots": 328,
+   "gloves": 72,
+   "hat": 124,
+   "chinstrap": 52,
+   "glasses": 128,
+   "harness": 464,
+   "lifejacket": 212
+  },
+  "saved_mb": 0.134,
+  "make_s": 0.054
+ },
+ "realistic:WORKSHOP": {
+  "triangles": 26688,
+  "kit_triangles": 14724,
+  "per_item": {
+   "coverall": 11896,
+   "boots": 1696,
+   "gloves": 168,
+   "glasses": 320,
+   "ears": 644
+  },
+  "saved_mb": 0.582,
+  "make_s": 0.57
+ },
+ "realistic:SITE": {
+  "triangles": 29612,
+  "kit_triangles": 17648,
+  "per_item": {
+   "coverall": 11784,
+   "vest": 2012,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1504,
+   "chinstrap": 164,
+   "glasses": 320
+  },
+  "saved_mb": 0.631,
+  "make_s": 0.502
+ },
+ "realistic:OFFSHORE": {
+  "triangles": 30228,
+  "kit_triangles": 18264,
+  "per_item": {
+   "coverall": 13752,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "ears": 608
+  },
+  "saved_mb": 0.637,
+  "make_s": 0.507
+ },
+ "realistic:HEIGHT": {
+  "triangles": 31480,
+  "kit_triangles": 19516,
+  "per_item": {
+   "coverall": 13176,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lanyard": 772
+  },
+  "saved_mb": 0.67,
+  "make_s": 0.513
+ },
+ "realistic:TRANSFER": {
+  "triangles": 32704,
+  "kit_triangles": 20740,
+  "per_item": {
+   "suit": 13992,
+   "boots": 1696,
+   "gloves": 168,
+   "hat": 1556,
+   "chinstrap": 164,
+   "glasses": 320,
+   "harness": 1664,
+   "lifejacket": 1180
+  },
+  "saved_mb": 0.676,
+  "make_s": 0.496
+ }
+}

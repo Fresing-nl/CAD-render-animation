@@ -29,6 +29,7 @@ import textwrap
 
 import bpy
 
+from . import units_fields as UF
 from ..core import fasteners, materials_lib, presets, studio
 from ..core.words import plural, triangles as triangles_text, verb
 from ..core import surroundings as env
@@ -559,10 +560,7 @@ class FRESING_PT_structure(_Panel, bpy.types.Panel):
         from . import tree as tree_mod
         layout = self.layout
         s = context.scene.fresing
-        layout.label(text="A click selects (again = deeper):", icon="RESTRICT_SELECT_OFF")
-        row = layout.row(align=True)
-        row.prop(s, "pick_mode", expand=True)
-
+        hint(layout, context, "What a click picks: the row in the 3D view's header (Page Up / Page Down).")
         gap(layout)
         row = layout.row(align=True)
         row.prop(s, "tree_search", text="", icon="VIEWZOOM", placeholder="Find in the tree")
@@ -635,7 +633,7 @@ class FRESING_PT_cleanup(_Panel, bpy.types.Panel):
               key="fr_how_cleanup", used=_removed_count(context.scene) > 0)
         gap(layout)
         col = split_props(layout)
-        col.prop(s, "small_part_mm", text="Max size (mm)")
+        UF.prop(col, s, "small_part_mm", text="Max size")
         layout.operator("fresing.select_small", text="Select the small parts", icon="RESTRICT_SELECT_OFF")
         gap(layout)
         row = layout.row(align=True)
@@ -1231,6 +1229,9 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
         if bg in env.BUILT:
             row = col.row(align=True)
             row.prop(s, "env_detail", text="Detail", expand=True)
+        if hall:                                          # task 0637: a floor that is worked on, or as new
+            row = col.row(align=True)
+            row.prop(s, "env_floor", text="Floor", expand=True)
 
         # -- light
         gap(layout)
@@ -1251,12 +1252,12 @@ class FRESING_PT_scene(_Panel, bpy.types.Panel):
             row = col.row(align=True)
             row.prop(s, "sky_weather", text="Weather", expand=True)
             if not overcast:
-                col.prop(s, "sun_elevation", text="Sun height")
+                UF.prop(col, s, "sun_elevation", text="Sun height")
         if timed:
             pass
         elif not overcast:                     # an overcast sky looks the same from every side
-            col.prop(s, "light_rotation",
-                     text="Turn sun" if sky else ("Turn photo" if bg == "HDRI" else "Turn light"))
+            UF.prop(col, s, "light_rotation",
+                    text="Turn sun" if sky else ("Turn photo" if bg == "HDRI" else "Turn light"))
         col.prop(s, "light_strength", text="Brightness")
         col.prop(s, "exposure", text="Exposure")
         if timed:
@@ -1450,7 +1451,7 @@ class FRESING_PT_props(_Panel, bpy.types.Panel):
             if body is not None:
                 body.prop(s, "props_detail", text="")
                 if s.props_detail == "AUTO":
-                    body.prop(s, "props_far")
+                    UF.prop(body, s, "props_far")
 
 
 class FRESING_PT_output(_Panel, bpy.types.Panel):
@@ -1480,7 +1481,7 @@ class FRESING_PT_output(_Panel, bpy.types.Panel):
             col.prop(s, "out_orientation", text="Orientation")
             col.prop(s, "out_use_bleed", text="Bleed")
             if s.out_use_bleed:
-                col.prop(s, "out_bleed_mm", text="Bleed (mm)")
+                UF.prop(col, s, "out_bleed_mm", text="Bleed")
         else:
             col.prop(s, "out_custom_w", text="Width")
             col.prop(s, "out_custom_h", text="Height")

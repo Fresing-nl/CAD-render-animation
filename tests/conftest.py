@@ -15,3 +15,17 @@ import pytest  # noqa: E402
 def _own_clipboard_folder(tmp_path_factory, monkeypatch):
     monkeypatch.setenv("FRESING_CLIPBOARD_DIR", str(tmp_path_factory.mktemp("clipboard")))
     yield
+
+
+@pytest.fixture(autouse=True)
+def _pick_row_back_to_one():
+    """Task 0553b: the level row is a preference, not a scene field: a test that moved it does not leave it moved."""
+    yield
+    mod = sys.modules.get("fresing_render.blender.prefs")
+    if mod is not None:
+        try:
+            p = mod.get()
+            if p is not None and p.pick_level != "L1":
+                p.pick_level = "L1"
+        except Exception:  # noqa: BLE001 – no bpy context left
+            pass

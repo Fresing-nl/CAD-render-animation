@@ -11,6 +11,16 @@ opens the Graph Editor over the window on the boom's curve; Esc there goes back 
 Pictures (cropped) and the log go to $UITEST_OUT (default ~/fresing_ui_test_hand_keys).
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "handkeys",
+    "checks": 14,
+    "run": "app",
+    "about": ("Real app: your own key with I over the boom's value field, the Key button, Show its keys opens the Graph"
+              ' Editor and Esc goes back (ui_test_hand_keys.py, task 0527)'),
+}
+
 import importlib
 import math
 import os

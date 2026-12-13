@@ -660,7 +660,9 @@ def _field(prop) -> dict:
 def saved_fields() -> dict:
     """Every setting of every property group the app puts on a datablock type that is saved (Scene.fresing,
     Object.fresing_person, Mesh.fresing_decals …, and the groups under them): "<Group>.<setting>" -> its type,
-    default, enum items (name -> stored number) and file. Read-only settings (worked out by a getter) are left out."""
+    default, enum items (name -> stored number) and file. Read-only settings (worked out by a getter) are left out, and
+    so are the shown twins of task 0536d (``units_fields.TWINS``: a getter over a stored setting, nothing saved)."""
+    from .units_fields import TWINS
     classes = _group_classes()
     seen, out = set(), {}
     todo = []
@@ -680,6 +682,8 @@ def saved_fields() -> dict:
         file = mod.split(".", 1)[1].replace(".", "/") + ".py" if "." in mod else mod
         for p in rna.properties:
             if p.identifier == "rna_type" or (p.is_readonly and p.type not in ("POINTER", "COLLECTION")):
+                continue
+            if f"{gid}.{p.identifier}" in TWINS:
                 continue
             row = _field(p)
             row["file"] = file

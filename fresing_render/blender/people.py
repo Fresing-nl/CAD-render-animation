@@ -880,6 +880,15 @@ def _clash_hook(scene):
     return [ob for ob in acting(scene) if ob.type == "MESH"], items(scene)
 
 
+def _under():
+    """The dark under-line colour for texts and lines with no backing (task 0549a3); None = nothing to add."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().under
+    except Exception:  # noqa: BLE001 - no theme / no Blender: draw as before
+        return None
+
+
 def _draw_paths():
     """The selected person's path in the view: a line from the person to point 1, numbers at the points."""
     ctx = bpy.context
@@ -900,8 +909,13 @@ def _draw_paths():
     screen = [location_3d_to_region_2d(region, rv3d, Vector(p)) for p in pts]
     shader = gpu.shader.from_builtin("UNIFORM_COLOR")
     line = [tuple(s) for s in screen[:2] if s is not None]
+    under = _under()
     if len(line) == 2:
         batch = batch_for_shader(shader, "LINES", {"pos": line})
+        if under is not None:
+            shader.uniform_float("color", under)
+            gpu.state.line_width_set(6.0)
+            batch.draw(shader)
         shader.uniform_float("color", (1.0, 0.75, 0.1, 0.9))
         gpu.state.line_width_set(2.0)
         batch.draw(shader)
@@ -911,9 +925,14 @@ def _draw_paths():
     for i, s in enumerate(screen):
         if s is None:
             continue
+        text = str(i) if i else f"0 {ob.name}"
+        if under is not None:
+            blf.color(font, *under)
+            blf.position(font, s.x + 7, s.y + 5, 0)
+            blf.draw(font, text)
         blf.color(font, 1.0, 0.85, 0.2, 1.0)
         blf.position(font, s.x + 6, s.y + 6, 0)
-        blf.draw(font, str(i) if i else f"0 {ob.name}")
+        blf.draw(font, text)
 
 
 @persistent

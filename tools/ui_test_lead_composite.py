@@ -11,6 +11,18 @@ menu / the step's stop.
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_lead_composite.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "leadcomposite",
+    "checks": 17,
+    "run": "app",
+    "about": ('Real app: a lead motion whose rows run other lead motions – its slider dragged 0 → 100 % moves the '
+              "children's joints as the core says and sets their sliders, Delete of a child takes its bar and one Undo "
+              "brings both back, a step to a named stop builds the stop's values, save + reopen keeps it all "
+              '(ui_test_lead_composite.py)'),
+}
+
 import importlib
 import math
 import os

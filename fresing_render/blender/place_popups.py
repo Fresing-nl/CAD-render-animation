@@ -34,6 +34,8 @@ import time
 import bpy
 from bpy.props import EnumProperty, IntProperty, StringProperty
 
+from ..core import ui_colours as U
+
 STAY = 5.0                                     # seconds the Lock it again popup stays before a click closes it
 
 UNLOCK_TIP = "Unlock it so it can move. You can lock it again afterwards"
@@ -45,6 +47,16 @@ TEXT = (0.93, 0.93, 0.93, 1.0)
 GREY = (0.66, 0.66, 0.68, 1.0)
 BTN = (0.30, 0.30, 0.33, 1.0)
 BTN_HOVER = (0.40, 0.40, 0.45, 1.0)
+ALPHA = BG[3]
+
+
+def _box():
+    """The card's colours on the theme in use, asked once per draw (task 0549a2): today's constants in Dark."""
+    try:
+        from . import ui_colours
+        return ui_colours.palette().box(U.Box(BG, EDGE, TEXT, GREY, BTN, BTN_HOVER), ALPHA)
+    except Exception:  # noqa: BLE001 - a background run without a theme
+        return U.Box(BG, EDGE, TEXT, GREY, BTN, BTN_HOVER)
 BTN_MAIN = (0.18, 0.46, 0.84, 1.0)            # task 0477a: only without settings – ``main_colours`` reads the app colour
 BTN_MAIN_HOVER = (0.26, 0.55, 0.95, 1.0)
 
@@ -369,17 +381,18 @@ def _draw_card(c: dict, text: str, button: str, hover: str, note: str = "") -> N
     import gpu
     from gpu_extras.batch import batch_for_shader
     s = c["scale"]
+    b = _box()                                        # once per draw
     flat = gpu.shader.from_builtin("UNIFORM_COLOR")
     gpu.state.blend_set("ALPHA")
-    _rect(flat, batch_for_shader, c["box"], EDGE, grow=1.0)
-    _rect(flat, batch_for_shader, c["box"], BG)
+    _rect(flat, batch_for_shader, c["box"], b.edge, grow=1.0)
+    _rect(flat, batch_for_shader, c["box"], b.bg)
     main, main_hover = main_colours()
     _rect(flat, batch_for_shader, c["button"], main_hover if hover == "button" else main)
     if hover == "x":
-        _rect(flat, batch_for_shader, c["x"], BTN_HOVER)
+        _rect(flat, batch_for_shader, c["x"], b.btn_hover)
     tx, ty, size = c["text"]
     blf.size(0, size)
-    blf.color(0, *TEXT)
+    blf.color(0, *b.text)
     blf.position(0, tx, ty, 0)
     blf.draw(0, text)
     bx, by, bw, bh = c["button"]
@@ -389,12 +402,12 @@ def _draw_card(c: dict, text: str, button: str, hover: str, note: str = "") -> N
     blf.draw(0, button)
     if note:
         blf.size(0, size * 0.85)
-        blf.color(0, *GREY)
+        blf.color(0, *b.grey)
         blf.position(0, bx + bw + 10 * s, by + (bh - size * 0.62) / 2, 0)
         blf.draw(0, note)
     xx, xy, xw, xh = c["x"]
     blf.size(0, size * 1.1)
-    blf.color(0, *(TEXT if hover == "x" else GREY))
+    blf.color(0, *(b.text if hover == "x" else b.grey))
     w = _text_w("×", size * 1.1)
     blf.position(0, xx + (xw - w) / 2, xy + xh * 0.28, 0)
     blf.draw(0, "×")

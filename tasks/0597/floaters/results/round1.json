@@ -1,0 +1,150 @@
+{
+ "sea": {
+  "old": {
+   "rows": 28,
+   "hs_m": 0.997870758494032,
+   "peak_wavelength_m": 44.546920878890155
+  },
+  "today": {
+   "rows": 64,
+   "hs_m": 1.0083087305192096,
+   "tp_s": 5.020343474547056,
+   "gamma": 1.0,
+   "crest_push_lam": 0.9887644794646142,
+   "peak_wavelength_m": 39.35102065305744
+  }
+ },
+ "still_today": [
+  {
+   "what": "container 20 ft empty",
+   "formula_draught": 0.15175447972626133,
+   "solved_draught": 0.1535763678303601
+  },
+  {
+   "what": "container 20 ft, 10 t inside",
+   "formula_draught": 0.8115565654926149,
+   "solved_draught": 0.7991438221669243
+  },
+  {
+   "what": "container 20 ft, 30 t inside",
+   "formula_draught": 2.131160737025322,
+   "solved_draught": 2.2138916540866322
+  },
+  {
+   "what": "container 20 ft, 40 t (sinks)",
+   "formula_draught": null,
+   "solved_draught": null
+  },
+  {
+   "what": "pallet 1.2 x 0.8 (wood, 25 kg)",
+   "formula_draught": 0.02540650406504065,
+   "solved_draught": 0.025416893364845677
+  },
+  {
+   "what": "person in a life jacket (lying, as a box)",
+   "formula_draught": 0.10530391018195896,
+   "solved_draught": 0.10622181274190617
+  }
+ ],
+ "scene_old_sea_today_code": {
+  "ms_per_floater_step": 0.7031660541666599,
+  "ms_per_floater_frame_30fps": 1.4063321083333198,
+  "container_first_hit": [
+   45.68,
+   "container",
+   0.63
+  ],
+  "container_moved_m": 23.79584750280072,
+  "container_heave_m": 1.3496230384166767,
+  "container_roll_deg_max": 28.87889369707069,
+  "pallet_drift_m": 52.45609943443326,
+  "n_hits": 431,
+  "timing": "median of 5 runs of the 60 s scene, 1 core (taskset -c 0) of the shared 4-core web machine"
+ },
+ "scene_today_sea": {
+  "ms_per_floater_step": 0.7019272802777878,
+  "ms_per_floater_frame_30fps": 1.4038545605555757,
+  "container_first_hit": [
+   44.78,
+   "container",
+   1.27
+  ],
+  "container_moved_m": 25.78891977613305,
+  "container_heave_m": 1.4403868147280083,
+  "container_roll_deg_max": 32.53214399634892,
+  "pallet_drift_m": 52.14344209549718,
+  "n_hits": 478,
+  "timing": "median of 5 runs of the 60 s scene, 1 core (taskset -c 0) of the shared 4-core web machine"
+ },
+ "table": [
+  {
+   "what": "Bft 4 sea",
+   "0312": "28 rows, Hs 1.00 m (deep water, no crest push)",
+   "today": "64 rows, Hs 1.01 m, Tp 5.0 s, crest push 0.989 (chop 0.5)",
+   "why": "0401: a Spec's sea (JONSWAP, 64 rows, own omega per row); 0404: the crest push"
+  },
+  {
+   "what": "draught: container 20 ft empty",
+   "0312": 0.1535763678303601,
+   "today": 0.1535763678303601,
+   "formula": 0.15175447972626133,
+   "why": "same solver, still water: the sea does not enter"
+  },
+  {
+   "what": "draught: container 20 ft, 10 t inside",
+   "0312": 0.7991438221669243,
+   "today": 0.7991438221669243,
+   "formula": 0.8115565654926149,
+   "why": "same solver, still water: the sea does not enter"
+  },
+  {
+   "what": "draught: container 20 ft, 30 t inside",
+   "0312": 2.2138916540866322,
+   "today": 2.2138916540866322,
+   "formula": 2.131160737025322,
+   "why": "same solver, still water: the sea does not enter"
+  },
+  {
+   "what": "draught: pallet 1.2 x 0.8 (wood, 25 kg)",
+   "0312": 0.025416893364845677,
+   "today": 0.025416893364845677,
+   "formula": 0.02540650406504065,
+   "why": "same solver, still water: the sea does not enter"
+  },
+  {
+   "what": "draught: person in a life jacket (lying, as a box)",
+   "0312": 0.10622181274190617,
+   "today": 0.10622181274190617,
+   "formula": 0.10530391018195896,
+   "why": "same solver, still water: the sea does not enter"
+  },
+  {
+   "what": "tug 7 kn glances the 10 t container: first hit speed (m/s)",
+   "0312": 0.63,
+   "today_old_sea": 0.63,
+   "today": 1.27,
+   "why": "0312 drove the tug with its drive model; here a straight constant 7 kn track (same line)"
+  },
+  {
+   "what": "container moved in 60 s (m)",
+   "0312": 23.79584750280082,
+   "today_old_sea": 23.79584750280072,
+   "today": 25.78891977613305
+  },
+  {
+   "what": "container roll max in the 60 s scene (deg)",
+   "0312": 28.87889369707069,
+   "today_old_sea": 28.87889369707069,
+   "today": 32.53214399634892,
+   "why": "0312's damping; see roll.py for 10 minutes and the calibrated damping"
+  },
+  {
+   "what": "ms per floater per 1/60 s step (one at a time)",
+   "0312": 0.5819073967592518,
+   "today_old_sea": 0.7031660541666599,
+   "today": 0.7019272802777878,
+   "why": "today: 64 rows instead of 28 and the Newton steps of the drawn height"
+  }
+ ],
+ "note": "0312's numbers from its out/floaters.json (copied to proto0312/floaters_0312.json). 0312's timing was on a 2-core chat machine (its report), today's on 1 core of the 4-core web machine."
+}

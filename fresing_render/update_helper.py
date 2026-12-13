@@ -31,6 +31,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 
 TEMPLATE_FILES_DIR = "app_template_files"     # inside the extension: the app template of that version
@@ -380,12 +381,54 @@ def restart(plan: dict) -> str:
     if sys.platform == "win32":
         base = CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
         try:
-            subprocess.Popen(cmd, creationflags=base | CREATE_BREAKAWAY_FROM_JOB, **kwargs)
+            proc = subprocess.Popen(cmd, creationflags=base | CREATE_BREAKAWAY_FROM_JOB, **kwargs)
         except OSError:              # a job that does not allow breaking away
-            subprocess.Popen(cmd, creationflags=base, **kwargs)
+            proc = subprocess.Popen(cmd, creationflags=base, **kwargs)
     else:
-        subprocess.Popen(cmd, start_new_session=True, **kwargs)
+        proc = subprocess.Popen(cmd, start_new_session=True, **kwargs)
+    plan["_restart_pid"] = proc.pid
     return " ".join(cmd)
+
+
+APP_FIND_SECONDS = 20.0
+
+
+def app_started(plan: dict) -> int:
+    """Task 0662: the process of the app started again – the program the helper started (Blender, "Fresing
+    Render.exe"), or, after ``blender-launcher.exe`` (it starts Blender and ends), the first new Blender of the
+    install that shows up within ``APP_FIND_SECONDS``. 0 when none is found."""
+    pid = int(plan.get("_restart_pid") or 0)
+    program = os.path.basename((plan.get("restart") or [""])[0]).lower()
+    if "launcher" not in program:                  # the app itself (or a test's stand-in)
+        return pid if pid and pid_alive(pid) else 0
+    install_dir = os.path.dirname(os.path.abspath(plan.get("blender") or ""))
+    if not plan.get("blender"):
+        return 0
+    old = {int(plan.get("wait_pid") or 0)}
+    end = time.time() + float(plan.get("app_find_seconds", APP_FIND_SECONDS))
+    while True:
+        found = [p for p in other_blenders(install_dir) if p not in old]
+        if found:
+            return min(found)
+        if time.time() >= end:
+            return 0
+        time.sleep(0.5)
+
+
+def note_restart(plan: dict) -> None:
+    """Task 0662: tell the update's window which process is the app started again (``app_pid``) and since when
+    (``restarted``): the window closes once that app runs, even when the app's own "up" never reaches it. Written
+    only while the stage is still the helper's last one – never over the app's "up"."""
+    path = plan.get("progress_file") or ""
+    if not path or plan.get("_stage") != "starting":
+        return
+    pid = app_started(plan)
+    if not pid:
+        _log(plan, "the app started again was not found among the running programs")
+        return
+    with _PROGRESS_LOCK:
+        _progress(plan, path, "starting", {"app_pid": pid, "restarted": float(plan.get("_restart_t") or time.time())},
+                  only_if="starting")
 
 
 def _busy_path(plan: dict) -> str:
@@ -459,12 +502,19 @@ def progress(plan: dict, stage: str, **fields) -> None:
     path = plan.get("progress_file") or ""
     if not path:
         return
+    with _PROGRESS_LOCK:                 # task 0662: one writer at a time (the heartbeat thread and the main one)
+        _progress(plan, path, stage, fields)
+
+
+def _progress(plan: dict, path: str, stage: str, fields: dict, only_if: str = "") -> None:
     try:
         with open(path, encoding="utf-8") as fh:
             data = json.load(fh)
         data = data if isinstance(data, dict) else {}
     except (OSError, ValueError):
         data = {}
+    if only_if and data.get("stage") != only_if:
+        return                           # the app wrote its own stage meanwhile ("up"): keep it
     now = time.time()
     if data.get("stage") != stage:
         data["since"] = now
@@ -472,7 +522,7 @@ def progress(plan: dict, stage: str, **fields) -> None:
     data.setdefault("to", plan.get("expected_version", ""))
     data.setdefault("from", plan.get("old_version", ""))
     plan["_stage"] = stage
-    tmp = f"{path}.{os.getpid()}.new"
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.new"
     try:
         with open(tmp, "w", encoding="utf-8") as fh:
             json.dump(data, fh)
@@ -501,20 +551,33 @@ def progress(plan: dict, stage: str, **fields) -> None:
 
 
 BEAT_SECONDS = 15.0
+BEAT_STAGES = ("waiting", "others", "installing")
+_PROGRESS_LOCK = threading.Lock()
 
 
 def _start_beat(plan: dict) -> None:
     """While the helper waits or installs, ``t`` is written again every 15 s: the window takes a file that has not
     moved for minutes as a helper that died – never a slow close or a slow install (independent review of 0520)."""
-    import threading
     plan["_beat"] = True
 
     def beat():
-        while plan.get("_stage") in ("waiting", "others", "installing"):
+        while plan.get("_stage") in BEAT_STAGES:
             time.sleep(BEAT_SECONDS)
-            if plan.get("_stage") in ("waiting", "others", "installing"):
-                progress(plan, plan["_stage"])
+            _beat_once(plan)
     threading.Thread(target=beat, name="fresing-update-beat", daemon=True).start()
+
+
+def _beat_once(plan: dict) -> None:
+    """One heartbeat: the stage written again, checked under the writers' lock – a beat that wakes while the main
+    thread writes "starting" never puts "installing" back over it (task 0662: the window then waited for an app that
+    had already said it was up, and later called the installer silent)."""
+    path = plan.get("progress_file") or ""
+    if not path:
+        return
+    with _PROGRESS_LOCK:
+        stage = plan.get("_stage")
+        if stage in BEAT_STAGES:
+            _progress(plan, path, stage, {})
 
 
 def write_status(plan: dict, ok: bool, message: str, version: str) -> None:
@@ -732,11 +795,18 @@ def set_gpu_preference(plan: dict, read=None, write=None) -> str:
 
 def _start_again(plan: dict) -> None:
     try:
+        plan["_restart_t"] = time.time()
         started = restart(plan)
         if started:
             _log(plan, "started again: " + started)
     except OSError as exc:
         _log(plan, f"could not start Fresing Render again ({exc}): start it from the Desktop")
+        return
+    if started:
+        try:
+            note_restart(plan)
+        except Exception as exc:  # noqa: BLE001 - the window's note never stops the helper
+            _log(plan, f"could not tell the update window which app started ({exc})")
 
 
 def _put_back(plan: dict, message: str) -> tuple[bool, str, str]:

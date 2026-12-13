@@ -1,0 +1,13 @@
+{
+ "points": {
+  "broadleaf": 1265,
+  "conifer": 1024,
+  "bush": 12152,
+  "boulder": 5103,
+  "stones": 37718
+ },
+ "project_with_points_mb": 12.52,
+ "project_points_emptied_mb": 10.4,
+ "remake_points_after_open_s": 0.339,
+ "write_point_meshes_s": 0.005
+}

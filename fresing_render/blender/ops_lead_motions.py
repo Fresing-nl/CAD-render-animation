@@ -12,7 +12,7 @@ from __future__ import annotations
 import time
 
 import bpy
-from bpy.props import EnumProperty, IntProperty
+from bpy.props import EnumProperty, IntProperty, StringProperty
 
 from ..core import lead_motions as core
 from ..core.words import plural
@@ -44,6 +44,7 @@ class FRESING_OT_lead_play(bpy.types.Operator):
     back to 0 %"""
 
     bl_idname = "fresing.lead_play"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Play"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -127,11 +128,79 @@ class FRESING_OT_lead_play(bpy.types.Operator):
         return {"RUNNING_MODAL"}
 
 
+class FRESING_OT_lead_play_to_stop(bpy.types.Operator):
+    """Plays this lead motion from where its slider is to the named stop, at the lead motion's own pace (task 0572d,
+    pick 6). Click the stop's chip under the slider"""
+
+    bl_idname = "fresing.lead_play_to_stop"
+    fr_client_view = "a stop chip plays the lead motion's slider to a named place, like ▶ – the model is only moved (task 0572d)"
+    bl_label = "Go to stop"
+    bl_options = {"REGISTER", "UNDO"}
+
+    index: IntProperty(default=-1, options={"HIDDEN", "SKIP_SAVE"})
+    stop: StringProperty(default="", options={"HIDDEN", "SKIP_SAVE"})
+
+    @classmethod
+    def poll(cls, context):
+        return context.scene is not None and len(context.scene.fresing.lead_motions) > 0
+
+    @classmethod
+    def description(cls, context, props):
+        try:
+            return f"Plays this lead motion to its stop \u201c{props.stop}\u201d, at its own pace"
+        except (AttributeError, ReferenceError):
+            return " ".join((cls.__doc__ or "").split())
+
+    def _target(self, lm):
+        st = lm.stops.get(self.stop)
+        return None if st is None else min(max(float(st.at), 0.0), 100.0)
+
+    def execute(self, context):
+        lm = _lm(context, self.index)
+        if lm is None or self._target(lm) is None:
+            return {"CANCELLED"}
+        lead_motions.set_position(lm, self._target(lm))
+        return {"FINISHED"}
+
+    def invoke(self, context, event):
+        lm = _lm(context, self.index)
+        if lm is None or self._target(lm) is None:
+            return {"CANCELLED"}
+        if bpy.app.background or context.window is None:
+            return self.execute(context)
+        self._name = lm.name
+        self._a, self._b = float(lm.position), self._target(lm)
+        self._t0 = time.perf_counter()
+        self._token = object()
+        _PLAYING[lm.name] = self._token
+        self._timer = context.window_manager.event_timer_add(1.0 / 30.0, window=context.window)
+        context.window_manager.modal_handler_add(self)
+        return {"RUNNING_MODAL"}
+
+    _end = FRESING_OT_lead_play._end
+
+    def modal(self, context, event):
+        if event.type != "TIMER":
+            return {"PASS_THROUGH"}
+        lm = context.scene.fresing.lead_motions.get(self._name)
+        if lm is None or _PLAYING.get(self._name) is not self._token:
+            self._end(context)
+            return {"FINISHED"}
+        p = core.play_position(self._a, self._b, lm.seconds, time.perf_counter() - self._t0, "LINEAR")
+        lead_motions.set_position(lm, p)
+        _redraw(context)
+        if abs(p - self._b) < 1e-6:
+            self._end(context)
+            return {"FINISHED"}
+        return {"RUNNING_MODAL"}
+
+
 class FRESING_OT_lead_test(bpy.types.Operator):
     """Plays this lead motion from 0 to 100 % and back to 0 %, so you see the whole function once. It moves the model,
     so a built animation comes off first (Build & play brings it back)"""
 
     bl_idname = "fresing.lead_test"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Test"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -150,6 +219,7 @@ class FRESING_OT_lead_back_to_start(bpy.types.Operator):
     """Puts every lead motion back to 0 %: the machine stands where all its functions start"""
 
     bl_idname = "fresing.lead_back_to_start"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
     bl_label = "Back to start"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -223,6 +293,8 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
     screen"""
 
     bl_idname = "fresing.lead_keep_open"
+    fr_client_view = "the lead motions' sliders move the model in the Client view, nothing else is changed (task 0309)"
+    fr_form = "window"
     bl_label = "Keep open"
 
     def invoke(self, context, event):
@@ -244,15 +316,29 @@ class FRESING_OT_lead_keep_open(bpy.types.Operator):
 
 class FRESING_OT_lead_edit(bpy.types.Operator):
     """Opens the lead motions' editor in a window of its own: make a lead motion from two poses, by recording, or by
-    picking joints; set each joint's part of the slider; order, rename and test them"""
+    picking joints; set each joint's part of the slider; order, rename and test them; lay other lead motions out as
+    bars on its slider (the strip at the bottom of the window)"""
 
     bl_idname = "fresing.lead_edit"
+    fr_form = "window"
     bl_label = "Edit lead motions…"
 
+    # task 0572c: the window's own choices – kept on the window manager while it is open, never in the project
+    pace: bpy.props.BoolProperty(name="Each at its own pace", default=True,
+                                 description="One after another: each bar as long as its lead motion takes at its own "
+                                             "Seconds for ▶ (off: equal bars)")
+    pause: bpy.props.FloatProperty(name="Pause", default=10.0, min=1.0, max=50.0, precision=0, subtype="PERCENTAGE",
+                                   description="How long Add pause after makes the pause, in % of the slider")
+    child: bpy.props.StringProperty(name="Lead motion to add",
+                                    description="The lead motion Add puts on the slider as a bar (all of it, 0–100 %); "
+                                                "drag the bar in the strip below afterwards")
+
     def invoke(self, context, event):
-        from . import form_window
-        return form_window.open(self, context, width=560, height=900, title="Lead motions", confirm=None,
-                                icon="CON_ACTION")
+        from . import form_window, lead_strip
+        r = form_window.open(self, context, width=720, height=960, title="Lead motions", confirm=None,
+                             icon="CON_ACTION")
+        lead_strip.watch()                       # task 0572c: the strip of bars at the window's bottom
+        return r
 
     def execute(self, context):
         return {"FINISHED"}
@@ -294,7 +380,7 @@ class FRESING_OT_lead_new(bpy.types.Operator):
 class FRESING_OT_lead_remove(bpy.types.Operator):
     """Deletes the lead motion picked in the list. The joints stay where they are; animation steps that use it say
     so when you Build. When other lead motions run it, it asks first: their bars of it go too, and their places stay
-    as pauses"""
+    as pauses. A multi-crane lift's slider: it asks first, then deletes the lift with its cranes' lead motions"""
 
     bl_idname = "fresing.lead_remove"
     bl_label = "Delete lead motion"
@@ -306,6 +392,11 @@ class FRESING_OT_lead_remove(bpy.types.Operator):
 
     def invoke(self, context, event):
         lm = lead_motions.active(context.scene)
+        from . import lifting_multi                 # task 0610: a multi-crane lift's slider = the lift
+        ask = lifting_multi.master_question(context.scene, lm) if lm is not None else ""
+        if ask and not bpy.app.background:
+            return context.window_manager.invoke_confirm(self, event, title=f"Delete “{lm.name}”?", message=ask,
+                                                         confirm_text="Delete the lift", icon="WARNING")
         ask = lead_motions.delete_question(context.scene, lm.name) if lm is not None else ""
         if ask and not bpy.app.background:      # task 0572b: other lead motions run it – ask first
             return context.window_manager.invoke_confirm(self, event, title=f"Delete “{lm.name}”?", message=ask,
@@ -315,6 +406,10 @@ class FRESING_OT_lead_remove(bpy.types.Operator):
     def execute(self, context):
         s = context.scene.fresing
         name = s.lead_motions[s.lead_index].name
+        from . import lifting_multi                 # task 0610: the lift's slider takes the lift with it
+        if lifting_multi.remove_master(context.scene, s.lead_motions[s.lead_index]):
+            self.report({"INFO"}, f"Deleted the multi-crane lift '{name}'")
+            return {"FINISHED"}
         changed = lead_motions.remove(context.scene, s.lead_index)
         if changed:
             self.report({"INFO"}, f"Deleted '{name}' and its bars in {', '.join(changed)}")
@@ -532,7 +627,7 @@ class FRESING_OT_lead_stages(bpy.types.Operator):
 
 
 CLASSES = (FRESING_OT_lead_play, FRESING_OT_lead_test, FRESING_OT_lead_back_to_start, FRESING_OT_lead_add_step,
-           FRESING_OT_lead_show_all, FRESING_OT_lead_keep_open, FRESING_OT_lead_edit, FRESING_OT_lead_make_one,
+           FRESING_OT_lead_play_to_stop, FRESING_OT_lead_show_all, FRESING_OT_lead_keep_open, FRESING_OT_lead_edit, FRESING_OT_lead_make_one,
            FRESING_OT_lead_new, FRESING_OT_lead_remove, FRESING_OT_lead_move, FRESING_OT_lead_from_poses,
            FRESING_OT_lead_record_start, FRESING_OT_lead_record_end, FRESING_OT_lead_row_add,
            FRESING_OT_lead_row_remove, FRESING_OT_lead_row_move, FRESING_OT_lead_row_here, FRESING_OT_lead_stages)

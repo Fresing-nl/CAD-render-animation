@@ -358,7 +358,8 @@ def mbr_checked(item, wheels) -> list:
 
 
 def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = None) -> str:
-    """The warning of a bend tighter than the smallest bend, saying which Ø and which sheave it checked. ``limit``
+    """The warning of a bend tighter than the smallest bend, saying which Ø and which sheave it checked; ``mm`` = a
+    length with its unit (task 0536f: the user's Sizes unit). ``limit``
     (task 0531): a cable into the sea without a typed MBR is checked against 10 x Ø – in metres, said as such."""
     if limit is not None and not float(item.mbr) > 0.0:
         from ..core import offshore_units as U
@@ -366,7 +367,7 @@ def mbr_words(item, wheel_name: str, radius: float, mm, limit: float | None = No
         return (f"bends tighter than its smallest bend at '{wheel_name}': {U.show('bend', radius)} – MBR "
                 f"{U.show('bend', limit)} ({MBR_DIAMETERS:.0f} × Ø, from the diameter: type the data sheet's in "
                 "Into the sea)")
-    text = (f"bends tighter than its smallest bend (MBR {mm(item.mbr)} mm) at '{wheel_name}': {mm(radius)} mm")
+    text = f"bends tighter than its smallest bend (MBR {mm(item.mbr)}) at '{wheel_name}': {mm(radius)}"
     if kind_id(item) == "ROPE":
         text += f" ({K.sheave_words(float(item.diameter), radius)}; the rule asks at least {K.ROPE_SHEAVE_RATIO:.0f})"
     return text

@@ -12,6 +12,18 @@ $UITEST_OUT.
         -p 0 0 1800 1200 --app-template fresing_render --enable-event-simulate --python tools/ui_test_measure.py
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "measure",
+    "checks": 17,
+    "run": "app",
+    "about": ("Real app: Measure in the 3D view – the top bar's button opens its drop-down, M over the view starts it, "
+              'two clicks measure (top face to front face 90°), a click on a label copies it, Edge length from the '
+              "drop-down, the Client view measures, in Full access M is Blender's and Alt+M measures "
+              '(ui_test_measure.py)'),
+}
+
 import importlib
 import math
 import os

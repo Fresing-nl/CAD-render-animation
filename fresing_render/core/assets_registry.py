@@ -20,7 +20,6 @@ update is put in place, and in tests). Nothing a hot path calls touches the disk
 
 from __future__ import annotations
 
-import ast
 import os
 import pkgutil
 import threading
@@ -94,24 +93,21 @@ def _weather():
     return weather.PRESETS
 
 
+def _ground():
+    from . import ground_looks                  # task 0627b: the Outdoor tab's 8 ground looks, ids ``ground:<kind>``
+    return [i.split(":", 1)[1] for i in ground_looks.IDS]
+
+
 def tour_sets(path: str = "") -> list[str]:
-    """The test tour's set ids, read from ``blender/tour.py`` without running it (it needs Blender): every
-    ``@tour_set(<id>, …)`` whose id is a text or a module-level name holding one."""
+    """The test tour's set ids, read from ``blender/tour.py`` and its set files (``blender/tour_sets/``, task 0585d3)
+    without running them (they need Blender): every ``@tour_set(<id>, …)`` whose id is a text or a module-level name
+    holding one, in tour order. ``path``: ``tour.py`` (or a single file holding sets) – '' for this package's."""
+    from . import tour_files
     path = path or os.path.join(_PKG, "blender", "tour.py")
-    with open(path, encoding="utf-8") as f:
-        tree = ast.parse(f.read(), path)
-    names = {t.id: n.value.value for n in tree.body if isinstance(n, ast.Assign)
-             and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
-             for t in n.targets if isinstance(t, ast.Name)}
-    out = []
-    for node in ast.walk(tree):
-        for d in getattr(node, "decorator_list", ()):
-            if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "tour_set" and d.args:
-                a = d.args[0]
-                v = a.value if isinstance(a, ast.Constant) else names.get(getattr(a, "id", ""))
-                if isinstance(v, str):
-                    out.append(v)
-    return out
+    if os.path.basename(path) != tour_files.TOUR:                 # one file of sets on its own (tests)
+        with open(path, encoding="utf-8") as f:
+            return [s["id"] for s in tour_files.read([(tour_files.TOUR, f.read())])["sets"]]
+    return tour_files.sets(path)
 
 
 def _projects():
@@ -122,7 +118,8 @@ def _projects():
 READERS = {"material": _materials, "finish": _finishes, "light": _lights, "hdri": lambda: (),
            "environment": _environments, "prop": _props, "person": _people, "decal": _decals,
            "cable_look": _cable_looks, "crane": _cranes, "project": _projects, "effect": _effects,
-           "weather": _weather}
+           "weather": _weather,
+           "ground": _ground}       # task 0627b; the kind joins assets_pack.CONTRACTS with the pack's ground looks (0632 / 0633)
 
 _CODE: dict = {}
 _LOCK = threading.Lock()

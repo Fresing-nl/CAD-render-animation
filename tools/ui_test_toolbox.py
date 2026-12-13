@@ -8,6 +8,17 @@ gone, the project unchanged. Then a second job is cancelled with cancel.json whi
         --enable-event-simulate --python tools/ui_test_toolbox.py
 Screenshots and the log go to $UITEST_OUT (default ~/fresing_ui_test_toolbox)."""
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "toolbox",
+    "checks": 21,
+    "run": "app",
+    "about": ("Real app: a house from House Planner by itself – the app's Toolbox watcher, Bake now switches to the "
+              "house's own scene and bakes, the package goes back, the owner's scene again; cancel.json stops a bake "
+              '(ui_test_toolbox.py)'),
+}
+
 import importlib
 import json
 import os

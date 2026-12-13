@@ -18,6 +18,7 @@ class FRESING_OT_queue_move(bpy.types.Operator):
     can be moved too"""
 
     bl_idname = "fresing.queue_move"
+    fr_client_view = "the render queue acts on the Client view's own project only (queue.may_change, own_only)"
     bl_label = "Move in the queue"
 
     step: IntProperty(default=-1, min=-1, max=1, options={"SKIP_SAVE"})
@@ -128,6 +129,7 @@ class FRESING_OT_queue_later(bpy.types.Operator):
     close the app – the renderer then has the PC's memory to itself"""
 
     bl_idname = "fresing.queue_later"
+    fr_client_view = "the memory question's Later (task 0551a) – the queue acts on the Client view's own project only"
     bl_label = "Later"
 
     def execute(self, context):

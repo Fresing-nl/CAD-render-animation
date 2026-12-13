@@ -14,7 +14,7 @@ from .render_time import duration_words, left_words
 from .words import plural
 
 PENDING = ("WAITING", "RUNNING", "STOPPED", "FAILED")      # a job Start queue still renders
-KIND_WORD = {"STILL": "picture", "ANIMATION": "video", "TEST": "time test"}
+KIND_WORD = {"STILL": "picture", "ANIMATION": "video", "TEST": "time test", "INSTRUCTIONS": "instructions PDF"}
 
 # the runner's frame line: "Frame 12 of 240 on GPU (4.1 s per frame, about 16 min left)" (queue.render_animation)
 _LEFT = re.compile(r"about\s+(\d+(?:\.\d+)?)\s*(s|min|h)\s+left")

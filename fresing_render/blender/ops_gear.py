@@ -17,7 +17,18 @@ KIND = "lifting"                   # the Locations kind the sets are saved in (t
 # the cards: (template, title, picture kind, picture node)
 CARDS = (("1 leg", "1 leg", "group", {"legs": 1}), ("2 legs", "2 legs", "group", {"legs": 2}),
          ("4 legs", "4 legs", "group", {"legs": 4}), ("spreader", "Spreader + 4", "spreader", None),
-         ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None))
+         ("hoist", "Hoist + 2 legs", "hoist", None), ("frame on 2 legs", "Frame on 2 legs", "spreader", None),
+         ("round part", "Sling round a part", LS.ROUND_PART, None),            # task 0604d: slings round a part
+         ("2 round part", "2 slings round a part", LS.ROUND_PART, None))
+ROUND_CARDS = {"round part": 1, "2 round part": 2}       # card -> how many slings (``LS.round_part_set``)
+
+
+def card_graph(card: str):
+    """The set a card starts from: a template of ``lifting_set`` – the round-part cards are ``round_part_set`` (1 or 2
+    round slings choked round the part; the part and spot are clicked on the load)."""
+    if card in ROUND_CARDS:
+        return LS.round_part_set(ROUND_CARDS[card])
+    return LS.template(card)
 
 
 def card_picture(card: str) -> tuple:
@@ -26,7 +37,9 @@ def card_picture(card: str) -> tuple:
         if name == card:
             if node is not None:
                 return kind, node
-            g = LS.template(name)
+            g = card_graph(name)
+            if kind == LS.ROUND_PART and kind not in LS.KINDS:       # the canvas has no picture of it yet (0604b)
+                return "group", {"legs": ROUND_CARDS[name]}
             n = next((x for x in g.nodes if x.get("kind") == kind), None)
             return kind, dict(n) if n is not None else {}
     return "group", {"legs": 4}
@@ -118,6 +131,7 @@ class FRESING_OT_gear_window(bpy.types.Operator):
     from the strip onto a node), the load on the right – hover a hole or a padeye's eye and click it to make it a
     lifting point. Put on the load draws the gear and checks it; Hang on the hook then hangs the load on this set"""
     bl_idname = "fresing.gear_window"
+    fr_client_view = "the Lifting gear window opens look-only (task 0546)"
     bl_label = "Lifting gear…"
     bl_options = set()
 
@@ -137,6 +151,7 @@ class FRESING_OT_gear_window(bpy.types.Operator):
 class FRESING_OT_gear_window_close(bpy.types.Operator):
     """Closes the Lifting gear window. The set stays on the load; the window opens again where it was"""
     bl_idname = "fresing.gear_window_close"
+    fr_client_view = "the Lifting gear window opens look-only (task 0546)"
     bl_label = "Close"
     bl_options = set()
 
@@ -169,13 +184,18 @@ class FRESING_OT_gear_card(bpy.types.Operator):
 
     def execute(self, context):
         try:
-            g = LS.template(self.card)
+            g = card_graph(self.card)
         except (KeyError, ValueError) as exc:
             self.report({"WARNING"}, str(exc))
             return {"CANCELLED"}
         title = next((t for n, t, _k, _p in CARDS if n == self.card), self.card)
         n = len(GP.numbered(g))
-        _start(context, g, name=title, words=f"'{title}': now click the {n} hole{'s' if n != 1 else ''} on the load, on the right")
+        if self.card in ROUND_CARDS:
+            words = (f"'{title}': now click the part on the load, on the right – one click for each sling "
+                     "(select the sling's end first)")
+        else:
+            words = f"'{title}': now click the {n} hole{'s' if n != 1 else ''} on the load, on the right"
+        _start(context, g, name=title, words=words)
         return {"FINISHED"}
 
 
@@ -211,6 +231,7 @@ class FRESING_OT_gear_save(bpy.types.Operator):
     """Saves this set in your library (Mine, Department or Company – your Lifting equipment folders in Fresing
     Settings > Locations), so every project can start from it with Load a saved set"""
     bl_idname = "fresing.gear_save"
+    fr_form = "window"
     bl_label = "Save to my library…"
     bl_options = {"REGISTER"}
 
@@ -373,6 +394,185 @@ class FRESING_OT_gear_point_remove(bpy.types.Operator):
         return {"FINISHED"}
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# the settings of a "Round a part" end (task 0604d): the choices are keys of the end's node in the set's text (the truth),
+# written through ONE function, one undo step per button; the spot itself is ``lifting_wrap``'s stored end
+
+END_CHOICES = {"hitch": ("choke", "basket"), "wraps": ("1", "2")}
+TURN_STEP = 15.0                                     # the ‹ 15° › buttons
+END_WORDS = {"hitch": "hitch", "wraps": "wraps", "turn": "turn of the plane", "choke_at": "choke point",
+             "pads": "pads on the edges"}
+
+
+def _norm_turn(v: float) -> float:
+    """A turn in degrees in (-180, 180], to a tenth (a typed 375 is 15)."""
+    v = (float(v) + 180.0) % 360.0 - 180.0
+    return 180.0 if v == -180.0 else round(v, 1)
+
+
+def end_value(key: str, value):
+    """What a button's text ``value`` means for the end's ``key`` (a number of degrees, a choice, yes / no); a
+    ``choke_at`` of '' is "towards the hook" (the key goes: ``None``). Raises ValueError in words."""
+    if key not in END_WORDS:
+        raise ValueError(f"A round-part end has no setting '{key}'.")
+    v = str(value).strip()
+    if key in END_CHOICES:
+        if v not in END_CHOICES[key]:
+            raise ValueError(f"The {END_WORDS[key]} is {' or '.join(END_CHOICES[key])}, not '{v}'.")
+        return int(v) if key == "wraps" else v
+    if key == "pads":
+        if v.lower() not in ("1", "0", "true", "false", "yes", "no"):
+            raise ValueError("Pads on the edges is yes or no.")
+        return v.lower() in ("1", "true", "yes")
+    if key == "choke_at" and v == "":
+        return None
+    try:
+        num = float(v.replace(",", "."))
+    except ValueError:
+        raise ValueError(f"The {END_WORDS[key]} is a number of degrees, not '{v}'.") from None
+    if num != num or abs(num) == float("inf"):
+        raise ValueError(f"The {END_WORDS[key]} is a number of degrees.")
+    return _norm_turn(num)
+
+
+def set_end(ld, nid: str, key: str, value) -> str:
+    """Write one choice of the "Round a part" end ``nid`` into the load's set (``value`` as a button's text); a Put on
+    that was made is dropped by the set's change (Put on the load draws the wraps again). Returns the words for the
+    window ('' when nothing changed). Raises ValueError in words. The caller's undo step is the operator's own."""
+    g = GN.graph(ld)
+    n = g.node(nid)
+    if n is None or n.get("kind") != LS.ROUND_PART:
+        raise ValueError("That is not a sling round a part: select its end on the canvas first.")
+    new = end_value(key, value)
+    if new is None:
+        if key not in n:
+            return ""
+        del n[key]
+    elif key in n and n[key] == new and type(n[key]) is type(new):
+        return ""
+    else:
+        n[key] = new
+    g.touch()
+    GN.set_graph(ld, g, "end")
+    shown = {"hitch": new, "wraps": {1: "once", 2: "twice"}.get(new), "turn": f"{new}°",
+             "choke_at": "towards the hook" if new is None else f"{new}°", "pads": "on" if new else "off"}[key]
+    who = g.title(nid)
+    return f"{who[:1].upper() + who[1:]}: {END_WORDS[key]} {shown} – Put on the load to see it"
+
+
+class FRESING_OT_gear_end_set(bpy.types.Operator):
+    """Changes one setting of this sling round a part – how it goes round (choke or basket), once or twice, the turn of
+    its plane, where the choke is put, the pads on the edges. Put on the load again to see it (Ctrl+Z takes the change
+    back)"""
+    bl_idname = "fresing.gear_end_set"
+    bl_label = "Sling settings"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    key: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+    value: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def description(cls, context, properties):
+        k, v = properties.key, properties.value
+        if k == "hitch":
+            return ("The sling goes round the part and through its own loop and pulls tight (a choke, the natural way)"
+                    if v == "choke" else
+                    "The sling hangs under the part like a cradle, both ends up on the hook (a basket)")
+        if k == "wraps":
+            return ("The sling goes once round the part" if v == "1" else
+                    "The sling goes twice round the part (a double wrap)")
+        if k == "turn":
+            return ("Turns the sling's plane back to square to the part" if v in ("0", "0.0")
+                    else f"Turns the sling's plane to {v}° from square to the part")
+        if k == "choke_at":
+            return ("The choke lies where the sling's weight pulls it – towards the hook" if v == ""
+                    else f"Puts the choke {v}° round the part from its first side, where you want it")
+        if k == "pads":
+            return ("Puts a pad on every sharp edge the sling goes over, so it is not cut" if v in ("1", "true")
+                    else "Takes the pads off the sling's edges")
+        return "Changes one setting of this sling round a part"
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        try:
+            words = set_end(_ld(context), self.node, self.key, self.value)
+        except ValueError as exc:
+            self.report({"WARNING"}, str(exc))
+            GW.say(str(exc), bad=True)
+            return {"CANCELLED"}
+        if words:
+            GW.say(words)
+        GW.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_end_balance(bpy.types.Operator):
+    """Moves this sling along its part so the load hangs level: the sling's spot goes to where the part balances under
+    the hook (the other slings stay). Put on the load again to see it (Ctrl+Z takes it back)"""
+    bl_idname = "fresing.gear_end_balance"
+    bl_label = "Over the balance point"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        from . import lifting_wrap as LW
+        ld = _ld(context)
+        if LW.point_of(ld, self.node) is None:
+            GW.say("Pick the spot of this sling on the part first (click the part on the right).", bad=True)
+            self.report({"WARNING"}, GW.W["msg"])
+            return {"CANCELLED"}
+        try:
+            left = LW.balance(context.scene, ld, self.node)
+        except ValueError as exc:
+            GW.say(str(exc), bad=True)
+            self.report({"WARNING"}, str(exc))
+            return {"CANCELLED"}
+        GW._drop_put(ld)                                  # the drawn wraps are the old spot's
+        GW.say(f"The sling moved over the balance point: the load hangs {left:.2f}° off level – "
+               "Put on the load to see it")
+        GW.redraw()
+        return {"FINISHED"}
+
+
+class FRESING_OT_gear_end_repick(bpy.types.Operator):
+    """Forgets where this sling goes round the part, so you can click the part again (the other settings stay).
+    Ctrl+Z brings the old spot back"""
+    bl_idname = "fresing.gear_end_repick"
+    bl_label = "Pick the spot again"
+    bl_options = {"REGISTER", "UNDO"}
+
+    node: StringProperty(options={"SKIP_SAVE", "HIDDEN"})
+
+    @classmethod
+    def poll(cls, context):
+        return _poll_edit(cls, context)
+
+    def execute(self, context):
+        from . import lifting_wrap as LW
+        ld = _ld(context)
+        g = GN.graph(ld)
+        n = g.node(self.node)
+        if n is None or n.get("kind") != LS.ROUND_PART:
+            self.report({"WARNING"}, "That is not a sling round a part")
+            return {"CANCELLED"}
+        LW.forget_end(ld, self.node)
+        GW._drop_put(ld)
+        GW.W["lit"] = self.node
+        who = g.title(self.node)
+        GW.say(f"{who[:1].upper() + who[1:]}: now click the part on the load, on the right")
+        GW.redraw()
+        return {"FINISHED"}
+
+
 class FRESING_OT_gear_stop(bpy.types.Operator):
     """Stops using the Lifting gear set on this load: Rigging goes back to the sling set, shackles and spreader picked
     in the panel. The points picked in the window stay as plain lift points"""
@@ -405,4 +605,5 @@ class FRESING_OT_gear_stop(bpy.types.Operator):
 
 CLASSES = (FRESING_OT_gear_window, FRESING_OT_gear_window_close, FRESING_OT_gear_card, FRESING_OT_gear_load_set,
            FRESING_OT_gear_save, FRESING_OT_gear_use_once, FRESING_OT_gear_put_on, FRESING_OT_gear_take_off,
-           FRESING_OT_gear_point_remove, FRESING_OT_gear_stop)
+           FRESING_OT_gear_point_remove, FRESING_OT_gear_stop, FRESING_OT_gear_end_set,
+           FRESING_OT_gear_end_balance, FRESING_OT_gear_end_repick)

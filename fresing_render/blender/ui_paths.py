@@ -8,7 +8,9 @@ import time
 import bpy
 import numpy as np
 
+from . import units_fields as UF
 from ..core import offshore_units as U
+from ..core import units_text as ut
 from ..core.words import plural
 from . import joints, ops_paths, paths
 from .ops_flex import _name
@@ -16,11 +18,13 @@ from .ui import (BIG, MEDIUM, _has_model, _Panel, big, fold, gap, header_status,
                  steps, where, wrap)
 
 ICON = "CURVE_PATH"
-KIND_ICONS = {"SHEAVE": "MESH_TORUS", "ROLLER": "MESH_CYLINDER", "CHUTE": "SPHERECURVE", "BEND": "MOD_CURVE"}
+KIND_ICONS = {"SHEAVE": "MESH_TORUS", "ROLLER": "MESH_CYLINDER", "CHUTE": "SPHERECURVE", "BEND": "MOD_CURVE",
+              "GRIP": "AUTOMERGE_ON"}
 KIND_SAYS = {"SHEAVE": "Sheave: the cable bends round it and turns it",
              "ROLLER": "Roller: the cable turns it, but does not bend round it",
              "CHUTE": "Chute: the cable bends round it and slides over it",
-             "BEND": "Bend: the cable bends here as it was drawn, no part carries it"}
+             "BEND": "Bend: the cable bends here as it was drawn, no part carries it",
+             "GRIP": "Grip: a tensioner whose pads hold the cable straight between its two tracks"}
 PASS_ICONS = {"over": "TRIA_UP", "under": "TRIA_DOWN", "beside": "TRIA_RIGHT", "round": "FILE_REFRESH", "": "BLANK1"}
 PASS_SAYS = {"over": "the cable runs over it", "under": "the cable runs under it",
              "beside": "the cable runs past its side", "round": "the cable goes more than half round it"}
@@ -84,14 +88,15 @@ def found_count(scene) -> int:
     return _FOUND["n"]
 
 
-def diameter_text(item, c) -> str:
-    """'Ø 500': twice the distance from the contact's axis to the cable's middle, mm."""
-    return f"Ø {2000.0 * paths.radius_of(item, c):.0f}"
+def diameter_text(item, c, word: bool = False) -> str:
+    """'Ø 500': twice the distance from the contact's axis to the cable's middle, in the user's Sizes unit (task
+    0536f: the number only – the list's column is narrow; ``word`` adds the unit)."""
+    return f"Ø {ut.mm(2.0 * paths.radius_of(item, c), 0, word=word)}"
 
 
 def wrap_text(c) -> str:
     """'192°' for something the cable bends round, '–' for a roller it only runs over."""
-    return f"{math.degrees(c.wrap):.0f}°" if c.kind in paths.SHAPING else "–"
+    return ut.deg(math.degrees(c.wrap), 0) if c.kind in paths.SHAPING else "–"
 
 
 def ratio_text(scene, item, c) -> str:
@@ -185,7 +190,7 @@ class FRESING_UL_cable_riders(bpy.types.UIList):
         row = layout.row(align=True)
         row.prop(item, "enabled", text="")
         row.prop(item, "name", text="", emboss=False)
-        row.label(text=f"{item.length:.1f} m")
+        row.label(text=ut.m(item.length, 1))
 
 
 class FRESING_UL_cables(bpy.types.UIList):
@@ -282,6 +287,49 @@ def _end_row(layout, context, cb, end: str) -> None:
     _let_go_row(layout, context, cb, key, "The start" if end == "A" else "The end")
 
 
+def grip_lines(scene, cb, ct) -> dict:
+    """The words of a GRIP row (plain data, tested): its tracks, which one closes, the pads' gap now, the tension."""
+    from . import grips
+    keys = grips.track_keys(ct)
+    names = []
+    for k in keys:
+        tr = grips._track(scene, k)
+        names.append(tr.name if tr is not None else "(gone)")
+    if len(keys) == 2 and ct.closes in keys:
+        closes = names[keys.index(ct.closes)]
+    else:
+        closes = "both"
+    gap = float(ct.gap_cad) - float(cb.diameter)
+    pads = (f"Pads closed {ut.mm(gap, 0)} on the Ø {ut.mm(float(cb.diameter), 0)} cable"
+            if ct.gap_cad > 0.0 else "Pads: gap not read from the CAD")
+    held = ""
+    why = "Tension: only for a cable into the sea"
+    for name, a, b, h in grips.tensions(scene, cb):
+        if name == ct.name:
+            held = (f"Holds {ut.like(h * 1000.0, 'force', 1)}: {ut.like(a * 1000.0, 'force', 1)} on the sea side, "
+                    f"{ut.like(b * 1000.0, 'force', 1)} after it")
+    if not ct.grips and cb.b_kind == "SEA":
+        why = "Tension: this grip does not grip the cable"
+    return {"tracks": " and ".join(names) if names else "no tracks", "closes": closes, "pads": pads,
+            "tension": held or why, "has_tension": bool(held), "both": closes == "both"}
+
+
+def _grip_details(box, context, cb, ct) -> None:
+    """A GRIP's lines: always the same rows (the panel stays still)."""
+    d = grip_lines(context.scene, cb, ct)
+    col = box.column(align=True)
+    col.label(text=f"Tracks: {d['tracks']}")
+    col.label(text=d["pads"])
+    row = box.row(align=True)
+    row.label(text=f"Closes: {d['closes']}")
+    row.operator("fresing.cable_grip_closes", text="Switch side", icon="ARROW_LEFTRIGHT")
+    box.prop(ct, "grips", text="Grips the cable")
+    sub = box.row()
+    sub.enabled = d["has_tension"]
+    sub.label(text=d["tension"], icon="BLANK1")
+    UF.prop(box, cb, "back_tension", text="Back tension")
+
+
 def _contact_details(layout, context, cb, index: int) -> None:
     """The chosen contact, under the list: what it is, its numbers, its note."""
     scene = context.scene
@@ -290,8 +338,13 @@ def _contact_details(layout, context, cb, index: int) -> None:
     box.label(text=ct.name, icon=KIND_ICONS.get(ct.kind, "DOT"))
     where = PASS_SAYS.get(pass_word(scene, cb, index), "")
     wrap(box, context, KIND_SAYS.get(ct.kind, ct.kind) + (f"; {where}" if where else ""), inset=12)
+    if ct.kind == "GRIP":
+        _grip_details(box, context, cb, ct)
+        if ct.note:
+            wrap(box, context, ct.note[:1].upper() + ct.note[1:], icon="INFO", inset=12)
+        return
     col = box.column(align=True)
-    col.label(text=f"{diameter_text(cb, ct)} mm at the cable's middle")
+    col.label(text=f"{diameter_text(cb, ct, word=True)} at the cable's middle")
     if ct.kind in paths.SHAPING:
         col.label(text=f"Wrap {wrap_text(ct)}")
     ratio = ratio_text(scene, cb, ct)
@@ -362,19 +415,19 @@ def _sea_fold(layout, context, cb) -> None:
             col.prop(cb, "sea_tension", text="Tension (kN)")
             col.prop(cb, "sea_weight", text="Weight (kg/m)")
         else:
-            col.prop(cb, "sea_layback_m", text=U.label("Layback", "layback"))
-        col.prop(cb, "sea_depth_m", text=U.label("Water depth", "depth"))
-        col.prop(cb, "sea_laid_m", text=U.label("On seabed", "length"))
+            UF.prop(col, cb, "sea_layback", text="Layback")
+        UF.prop(col, cb, "sea_depth", text="Water depth")
+        UF.prop(col, cb, "sea_laid", text="On seabed")
         col.prop(cb, "sea_speed", text="Vessel speed")
         col.prop(cb, "sea_settle", text="Settles in")       # (task 0125: what is let go sinks onto the seabed)
-        col.prop(cb, "mbr_m", text=U.label("Min. bend", "bend"))
+        UF.prop(col, cb, "mbr", text="Min. bend")
         n = paths_sea.numbers(scene, cb)
         if n:
             if n.get("left"):                   # (task 0082: information, not a problem)
                 when = f" at frame {n['left_frame']}" if n.get("left_frame") is not None else ""
                 wrap(body, context, f"Hangs from '{n['hang_off']}': it left '{n['left']}'{when}", icon="INFO")
             box = body.box().column(align=True)
-            lines = [f"Layback {U.show('layback', n['layback'])}, leaves at {n['angle']:.0f}° down",
+            lines = [f"Layback {U.show('layback', n['layback'])}, leaves at {ut.deg(n['angle'], 0)} down",
                      ("Tension at the seabed – kN, at the top – kN" if n["top"] is None or n["bottom"] is None else
                       f"Tension at the seabed {U.show('tension', n['bottom'])}, at the top {U.show('tension', n['top'])}"),
                      f"Hanging {U.show('length', n['hanging'])}, on the seabed {U.show('length', n['laid'])}"]
@@ -382,6 +435,8 @@ def _sea_fold(layout, context, cb) -> None:
                 lines.append(f"Weight in water {U.show('weight', n['weight'], 0)} (from the Ø)")
             if cb.sea_depth <= 0.0:
                 lines.append(f"Water depth {U.show('depth', n['depth'])} (from the sea)")
+            if n.get("current"):                # task 0403: the ocean type's current (Custom has none)
+                lines.append(n["current"])
             for k, line in enumerate(lines):
                 wrap(box, context, line, icon="MOD_OCEAN" if k == 0 else "BLANK1", inset=24)
             _bend_box(body, context, cb, paths_sea.bends(scene, cb, n))
@@ -404,7 +459,7 @@ def _sea_fold(layout, context, cb) -> None:
         rd = cb.riders[cb.riders_index]
         col = split_props(body)
         col.prop(rd, "where", text="Place")
-        col.prop(rd, "at", text="Metres")
+        UF.prop(col, rd, "at", text="Place on it")
         body.prop(rd, "flip", text="Turned round")
         wrap(body, context, paths_riders.describe(scene, cb, rd), icon="INFO")
 
@@ -488,7 +543,7 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
             if skipped:                         # (task 0082)
                 wrap(layout, context, f"Not kept tight: {skipped}", icon="ERROR", alert=True)
             if cb.keep_tight and not skipped:
-                wrap(layout, context, f"The winch pays out {paths.tight_payout(scene, cb):.2f} m now: as much as the "
+                wrap(layout, context, f"The winch pays out {ut.m(paths.tight_payout(scene, cb), 2)} now: as much as the "
                      "moving sheaves need", icon="BLANK1")
             else:
                 wrap(layout, context, f"Animate it in {where('animation')} with the step Run motor: speed in m/min",
@@ -559,11 +614,11 @@ class FRESING_PT_cables(_Panel, bpy.types.Panel):
         if body:
             col = split_props(body)                 # (labels of up to 15 letters fit beside their field)
             col.prop(cb, "diameter", text="Diameter")
-            col.prop(cb, "mbr_m", text=U.label("Min. bend (MBR)", "bend"))      # task 0551h: the one field
+            UF.prop(col, cb, "mbr", text="Min. bend (MBR)")      # task 0551h: the one field
             if cb.a_free_end:
-                col.prop(cb, "a_free", text="Free at start")
+                UF.prop(col, cb, "a_free", text="Free at start")
             if cb.b_free_end and cb.b_kind != "SEA":
-                col.prop(cb, "b_free", text="Free at end")
+                UF.prop(col, cb, "b_free", text="Free at end")
             col = body.column(align=True)
             col.prop(cb, "reverse", text="Runs the other way")
             col.prop(cb, "still", text="Stays as drawn")

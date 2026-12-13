@@ -38,6 +38,21 @@ from . import clash
 from . import lifting
 from . import lifting_path as P
 from . import lifting_reach as LR
+from . import units as U
+from . import units_text as ut
+
+
+def _metric(units) -> bool:
+    """No units given, or the old "m" / "mm" (task 0536k): the SVGs' labels as they always were (metres, tonnes)."""
+    return units is None or isinstance(units, str)
+
+
+def _scale_word(units, kind: str) -> tuple:
+    """(SI -> the unit's number, its word) of ``kind`` in ``units`` (a Choice); feet + inches as feet."""
+    u = units.unit(kind)
+    if u.key == "ft_in":
+        u = U.KINDS[kind]["ft"]
+    return u.scale, u.word
 
 REQUIRED_DEFAULT = 3.05            # m – OSHA 29 CFR 1926.1408 Table A: 10 ft to power lines up to 50 kV
 REQUIRED_SOURCE = "OSHA 29 CFR 1926.1408, Table A: 10 ft (3.05 m) from power lines up to 50 kV"
@@ -60,9 +75,9 @@ def required_words_kinds(required: dict, counts: dict) -> str:
             src = REQUIRED_SOURCE if abs(m - REQUIRED_DEFAULT) < 1e-6 else "set for this plan (a higher voltage needs more)"
             if not counts.get(k):
                 continue
-            out.append(f"power lines {m:.2f} m – {src}")
+            out.append(f"power lines {ut.dist(m, 2)} – {src}")
         else:
-            out.append(f"{KIND_PLURAL[k]} {m:.2f} m – set for this plan (no standard gives one number)")
+            out.append(f"{KIND_PLURAL[k]} {ut.dist(m, 2)} – set for this plan (no standard gives one number)")
     return "; ".join(out) if out else "no obstacle near the lift"
 
 
@@ -75,11 +90,11 @@ def required_words(required: float, names=()) -> str:
     other = (not names) or any(not is_power_line(n) for n in names)
     oshas = REQUIRED_SOURCE
     if abs(float(required) - REQUIRED_DEFAULT) > 1e-6:
-        mine = f"{float(required):.2f} m, set for this plan"
+        mine = f"{ut.dist(float(required), 2)}, set for this plan"
         return mine + ("; for power lines the default is " + oshas if power else "")
     parts = []
     if other:
-        parts.append(f"{REQUIRED_DEFAULT:.2f} m, set for this plan: for a machine, a crane or a structure no standard "
+        parts.append(f"{ut.dist(REQUIRED_DEFAULT, 2)}, set for this plan: for a machine, a crane or a structure no standard "
                      "distance is built in, so the default stays until you set another")
     if power:
         parts.append(("for power lines: " if other else "") + oshas)
@@ -96,7 +111,7 @@ def voltage_line() -> str:
     """The voltage table in one line (the Clearance panel and the plan's notes)."""
     parts, lo = [], 0
     for kv, m in VOLTAGE_TABLE:
-        parts.append((f"up to {kv} kV" if not lo else f"{lo}–{kv} kV") + f" {m:.2f} m")
+        parts.append((f"up to {kv} kV" if not lo else f"{lo}–{kv} kV") + f" {ut.dist(m, 2)}")
         lo = kv
     return "OSHA Table A: " + " · ".join(parts) + " (over 1000 kV: the line's owner says)."
 
@@ -539,31 +554,31 @@ class Clearance:
         c = P.COLOUR[status]
         to = f" from a {KIND_WORDS[self.kind]}" if self.kind in KIND_WORDS else ""
         if status == lifting.RED:
-            return f"{c}: {req:.2f} m needed{to}"
+            return f"{c}: {ut.dist(req, 2)} needed{to}"
         if amber > req + 1e-6:
-            return f"{c}: {req:.2f} m needed{to}, amber below {amber:.2f} m"
-        return f"{c}: {req:.2f} m needed{to}"
+            return f"{c}: {ut.dist(req, 2)} needed{to}, amber below {ut.dist(amber, 2)}"
+        return f"{c}: {ut.dist(req, 2)} needed{to}"
 
     def row(self, values) -> P.Row:
         n = self.nearest(values)
         req = self.required
         row = P.Row("CLR", P.TITLES["CLR"], amber_at=self.limits.crane)
-        row.limit = f"{req:.2f} m needed" + (f" ({KIND_PLURAL[self.kind]})" if self.kind in KIND_PLURAL else "")
+        row.limit = f"{ut.dist(req, 2)} needed" + (f" ({KIND_PLURAL[self.kind]})" if self.kind in KIND_PLURAL else "")
         if n.distance >= FAR / 2:
             row.status, row.use, row.measure = lifting.OK, req / self.need, -self.need
-            row.value = f"more than {self.need:.2f} m"
-            row.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({req:.2f} m "
+            row.value = f"more than {ut.dist(self.need, 2)}"
+            row.words = (f"Nothing comes within {ut.dist(self.need, 2)} of the boom, the load or the rigging ({ut.dist(req, 2)} "
                          f"needed) – {P.COLOUR[lifting.OK]}.")
             return row
         d = n.distance
         row.use = req / max(d, 1e-6)
         row.measure = -d
         row.status = lifting.status_of(row.use, self.limits.crane)
-        row.value = f"{d:.2f} m"
+        row.value = ut.dist(d, 2)
         kind = f" ({KIND_WORDS[self.kind]})" if self.kind in KIND_WORDS else ""
-        row.words = f"Clearance {d:.2f} m: {self.who(n)} to {n.obstacle}{kind} – {self.verdict(row.status)}."
+        row.words = f"Clearance {ut.dist(d, 2)}: {self.who(n)} to {n.obstacle}{kind} – {self.verdict(row.status)}."
         if n.spacing > SPACING * 1.01:
-            row.words += f" (A large part: measured to about {0.6 * n.spacing * 100:.0f} cm.)"
+            row.words += f" (A large part: measured to about {ut.cm(0.6 * n.spacing, 0)}.)"
         return row
 
 
@@ -639,12 +654,12 @@ class Clearances:
         if not near:
             r = max((r for _k, r in rows), key=lambda r: r.use or 0.0)
             reqs = {round(self.required_of[k], 6) for k, _c, _b in self.subs}
-            what = (f"{self.required:.2f} m needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
+            what = (f"{ut.dist(self.required, 2)} needed: " + ", ".join(KIND_PLURAL[k] for k, _c, _b in self.subs)
                     if len(reqs) == 1 else "needed: " + ", ".join(
-                f"{KIND_PLURAL[k]} {self.required_of[k]:.2f} m" for k, _c, _b in self.subs))
-            r.words = (f"Nothing comes within {self.need:.2f} m of the boom, the load or the rigging ({what}) – "
+                f"{KIND_PLURAL[k]} {ut.dist(self.required_of[k], 2)}" for k, _c, _b in self.subs))
+            r.words = (f"Nothing comes within {ut.dist(self.need, 2)} of the boom, the load or the rigging ({what}) – "
                        f"{P.COLOUR[lifting.OK]}.")
-            r.limit = "; ".join(f"{self.required_of[k]:.2f} m ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
+            r.limit = "; ".join(f"{ut.dist(self.required_of[k], 2)} ({KIND_PLURAL[k]})" for k, _c, _b in self.subs)
             return r
         rank = {lifting.OK: 0, lifting.AMBER: 1, lifting.RED: 2}
         _k, r = max(near, key=lambda kr: (rank.get(kr[1].status, -1), kr[1].use or 0.0))
@@ -685,10 +700,10 @@ def reach(chart, gross_kg: float, limits: lifting.Limits = lifting.DEFAULT_LIMIT
     t = lifting.tonnes(gross_kg)
     lim = f"{limits.crane * 100:.0f} %"
     if out.full is None:
-        out.words = f"The chart does not carry {t:.2f} t even at its shortest radius."
+        out.words = f"The chart does not carry {ut.t(t, 2)} even at its shortest radius."
     else:
-        out.words = (f"The chart carries {t:.2f} t out to {out.full:g} m; within your {lim} limit "
-                     + (f"out to {out.amber:g} m." if out.amber is not None else "nowhere."))
+        out.words = (f"The chart carries {ut.t(t, 2)} out to {ut.dist(out.full)}; within your {lim} limit "
+                     + (f"out to {ut.dist(out.amber)}." if out.amber is not None else "nowhere."))
     return out
 
 
@@ -936,7 +951,7 @@ def nice(x: float) -> float:
     return max(m * k for m in (1, 2, 5) if m * k <= x * (1 + 1e-9))
 
 
-def plan_svg(view: dict, w: float = 720.0, h: float = 520.0) -> str:
+def plan_svg(view: dict, w: float = 720.0, h: float = 520.0, units=None) -> str:
     """The plan view (top, to scale): the exclusion zone, the reach rings, the crane's footprint coloured by the
     ground check, the hook's path, the pick and the set-down, a scale bar and north-up axes. ``view``: world x-y (m)
     of ``zone``, ``slew``, ``rings`` [(radius, status)], ``patches`` [Patch dicts], ``path``, ``obstacles`` [(name,
@@ -963,7 +978,8 @@ def plan_svg(view: dict, w: float = 720.0, h: float = 520.0) -> str:
         out.append(_line(to, circle(view["slew"], r, 96) + [circle(view["slew"], r, 96)[0]], fill="none",
                          stroke=RGB.get(st, "#555"), stroke_width="1.6"))
         x, y = to((view["slew"][0] + r, view["slew"][1]))
-        out.append(f'<text x="{x + 3:.1f}" y="{y - 3:.1f}" fill="{RGB.get(st, "#555")}">{r:g} m</text>')
+        words = f"{r:g} m" if _metric(units) else U.show(r, "distance", choice=units, trim=True)
+        out.append(f'<text x="{x + 3:.1f}" y="{y - 3:.1f}" fill="{RGB.get(st, "#555")}">{html.escape(words)}</text>')
     for pt in view.get("patches") or []:
         out.append(_poly(to, pt["corners"], fill=RGB.get(pt["status"], "#999"), stroke="#333", stroke_width="0.6"))
     path = [tuple(p) for p in view.get("path") or []]
@@ -978,9 +994,15 @@ def plan_svg(view: dict, w: float = 720.0, h: float = 520.0) -> str:
     near = view.get("nearest")
     if near:
         out.append(_line(to, near, fill="none", stroke="#6a1b9a", stroke_width="1.5", stroke_dasharray="3 2"))
-    bar = nice(100.0 / s)
+    if _metric(units):
+        bar = nice(100.0 / s)
+        words = f"{bar:g} m"
+    else:                                   # task 0536k: a round number in the output unit
+        k, word = _scale_word(units, "distance")
+        bar = nice(100.0 / s * k) / k
+        words = f"{bar * k:g} {word}"
     out.append(f'<line x1="20" y1="{h - 14:.0f}" x2="{20 + bar * s:.1f}" y2="{h - 14:.0f}" stroke="#000" '
-               f'stroke-width="2"/><text x="20" y="{h - 20:.0f}">{bar:g} m</text>')
+               f'stroke-width="2"/><text x="20" y="{h - 20:.0f}">{html.escape(words)}</text>')
     out.append(f'<text x="{w - 20:.0f}" y="30" text-anchor="middle">N</text><line x1="{w - 20:.0f}" y1="36" '
                f'x2="{w - 20:.0f}" y2="60" stroke="#000"/>')
     out.append("</svg>")
@@ -988,7 +1010,7 @@ def plan_svg(view: dict, w: float = 720.0, h: float = 520.0) -> str:
 
 
 def range_svg(curve, chart_rows, full: float | None, amber: float | None, hook=None, path=(), w: float = 520.0,
-              h: float = 360.0) -> str:
+              h: float = 360.0, units=None) -> str:
     """The range diagram: the hook's highest point over the radius as the boom luffs (``curve`` [(r, z)]), the chart's
     rows (radius, capacity t) as ticks, the reach of the gross load (100 % red line, amber limit), the hook now and
     along the path [(r, z)]."""
@@ -1002,10 +1024,12 @@ def range_svg(curve, chart_rows, full: float | None, amber: float | None, hook=N
     zm = max([p[1] for p in pts] + [1.0])
     x1, _ = to((xm, 0.0))
     _, y1 = to((0.0, zm))
+    lk, lw = (1.0, "m") if _metric(units) else _scale_word(units, "distance")    # task 0536k: the axes' unit
+    mk, mw = (None, "t") if _metric(units) else _scale_word(units, "mass")
     out.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y0:.1f}" stroke="#000"/>'
                f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x0:.1f}" y2="{y1:.1f}" stroke="#000"/>'
-               f'<text x="{x1:.1f}" y="{y0 + 24:.1f}" text-anchor="end">radius (m)</text>'
-               f'<text x="{x0 + 4:.1f}" y="{y1 + 4:.1f}">hook height (m)</text>')
+               f'<text x="{x1:.1f}" y="{y0 + 24:.1f}" text-anchor="end">radius ({lw})</text>'
+               f'<text x="{x0 + 4:.1f}" y="{y1 + 4:.1f}">hook height ({lw})</text>')
     for lim, col in ((amber, RGB[lifting.AMBER]), (full, RGB[lifting.RED])):
         if lim is not None:
             xa, _ = to((lim, 0.0))
@@ -1020,22 +1044,25 @@ def range_svg(curve, chart_rows, full: float | None, amber: float | None, hook=N
         if xr - last < 24.0:                    # rows close together: a tick only, their numbers would overlap
             continue
         last = xr
-        out.append(f'<text x="{xr:.1f}" y="{y0 + 14:.1f}" text-anchor="middle" font-size="8">{float(r):g}</text>'
+        rt = f"{float(r):g}" if lk == 1.0 else f"{float(r) * lk:.3g}"
+        ct = "" if c is None else (f"{lifting.tonnes(c):.3g}" if mk is None
+                                   else U.show(float(c), "mass", choice=units, word=False, sig=3))
+        out.append(f'<text x="{xr:.1f}" y="{y0 + 14:.1f}" text-anchor="middle" font-size="8">{rt}</text>'
                    + (f'<text x="{xr:.1f}" y="{y0 - 4:.1f}" text-anchor="middle" font-size="8" fill="#555">'
-                      f'{lifting.tonnes(c):.3g}</text>' if c is not None else ""))
-    step = nice(zm / 5.0)
+                      f'{ct}</text>' if c is not None else ""))
+    step = nice(zm * lk / 5.0) / lk
     z = step
     while z <= zm + 1e-9:
         _, yz = to((0.0, z))
         out.append(f'<line x1="{x0 - 4:.1f}" y1="{yz:.1f}" x2="{x0:.1f}" y2="{yz:.1f}" stroke="#000"/>'
-                   f'<text x="{x0 - 6:.1f}" y="{yz + 3:.1f}" text-anchor="end" font-size="8">{z:g}</text>')
+                   f'<text x="{x0 - 6:.1f}" y="{yz + 3:.1f}" text-anchor="end" font-size="8">{round(z * lk, 6):g}</text>')
         z += step
     if path:
         out.append(_line(to, path, fill="none", stroke="#1565c0", stroke_width="1.5"))
     if hook:
         xh, yh = to(hook)
         out.append(f'<circle cx="{xh:.1f}" cy="{yh:.1f}" r="4" fill="#1565c0"/>')
-    out.append(f'<text x="{w - 8:.0f}" y="14" text-anchor="end" fill="#555">chart capacity (t) over each row</text>')
+    out.append(f'<text x="{w - 8:.0f}" y="14" text-anchor="end" fill="#555">chart capacity ({mw}) over each row</text>')
     out.append("</svg>")
     return "\n".join(out)
 

@@ -37,6 +37,7 @@ class FRESING_OT_self_test(bpy.types.Operator):
     Desktop"""
 
     bl_idname = "fresing.self_test"
+    fr_client_view = "a check in its own window (task 0212)"
     bl_label = "Run the self-test"
 
     def execute(self, context):
@@ -65,6 +66,7 @@ class FRESING_OT_open_app_folder(bpy.types.Operator):
     the user guide as shortcuts. Drop a STEP file on a PC check shortcut to test your own model too"""
 
     bl_idname = "fresing.open_app_folder"
+    fr_client_view = "opens a file or a folder – changes nothing"
     bl_label = "Open the app folder"
 
     @classmethod

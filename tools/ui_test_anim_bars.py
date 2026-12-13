@@ -16,6 +16,19 @@ Screenshots and ui_test_anim_bars.log go to $UITEST_OUT (default ~/fresing_ui_te
 also the 2560 px pictures (run on a 2560 x 1440 screen); ANIM_BARS_BIG=1: the redraw time beside 100,000 objects.
 """
 
+# Task 0585a: what ci_real_app.py runs and judges – read with ast (no Blender); keep "checks" at the number
+# of checks this script reports (never lower it without saying why in the commit).
+META = {
+    "key": "anim_bars",
+    "checks": 24,
+    "run": "app",
+    "about": ("Real app: the animation's steps as bars on the time line (task 0480d) – the crane lesson's animation + "
+              'the trolley after the lift + a camera riding beside it: three bars in two rows, the hover line, a bar '
+              "dragged 12 frames later (starts at a time, built again at once) and one Ctrl+Z, the lift's end stretched"
+              " and Esc, the scrub handle moves only the lift, Blender's clicks still work, the setting off draws "
+              'nothing; the redraw time with 30 steps (ui_test_anim_bars.py)'),
+}
+
 import math
 import os
 import subprocess

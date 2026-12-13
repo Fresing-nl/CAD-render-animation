@@ -168,6 +168,10 @@
     '#fr-mpanel .fr-mline .fr-btn { width: 40px; min-height: 40px; padding: 0; flex: none; background: transparent; border: 0; }',
     '#fr-mpanel .fr-mline .fr-btn[aria-pressed="true"] { background: rgba(255,255,255,.18); }',
     '#fr-mpanel input[type=range] { flex: 1 1 auto; min-width: 60px; accent-color: #F2A900; height: 32px; margin: 0; }',
+    '#fr-mpanel .fr-mstops { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 0 4px 46px; }',
+    '#fr-mpanel .fr-mchip { min-height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid rgba(255,255,255,.28);' +
+      ' background: transparent; color: inherit; font: inherit; font-size: 12px; cursor: pointer; }',
+    '#fr-mpanel .fr-mchip[aria-pressed="true"] { background: rgba(242,169,0,.28); border-color: #F2A900; }',
     '#fr-mpanel .fr-mend { flex: none; font-size: 12px; color: #D5DBE0; font-variant-numeric: tabular-nums; white-space: nowrap; }',
     '#fr-mpanel .fr-mfoot { display: flex; justify-content: flex-end; padding: 4px 8px 8px; border-top: 1px solid rgba(255,255,255,.12); }',
     '#fr-mpanel .fr-mfoot .fr-btn { min-height: 40px; }',
@@ -1000,10 +1004,13 @@
   // joint's own values for a lead motion of one joint, else 0 % / 100 %), ▶ (plays it over its seconds; at 100 % back
   // to 0 %; pressed while playing: stops). Back to start puts every slider at 0 %. Moving one pauses the animation.
   // Task 0480g: an exploded view is a row like the others (class fr-mxview; its ends Together / Apart).
+  // Task 0572e: a lead motion made of lead motions is a row like the others (its children's sliders follow it); one
+  // whose "Show in the menu" is off (``menu`` false) has no row; its named stops are chips under the slider – a click
+  // plays there over the motion's own pace and stays.
   var mBtn = null, mpanel = el('div', { id: 'fr-mpanel', role: 'dialog', 'aria-label': 'Motions' }), mRows = [];
   document.body.appendChild(mpanel);
   function buildMotions() {
-    var ms = page.motions || [];
+    var all = page.motions || [], ms = all.filter(function (m) { return m.menu; });   // task 0572e: "Show in the menu"
     if (!ms.length) return;
     motionsBox.style.display = 'flex';
     mBtn = button('sliders', 'Motions: one slider per function', '', function () { openMotions(!page.motionsOpen); }, motionsBox);
@@ -1017,7 +1024,8 @@
     x.classList.add('fr-x');
     mpanel.appendChild(head);
     var list = el('div', { 'class': 'fr-mlist' });
-    ms.forEach(function (m, k) {
+    all.forEach(function (m, k) {
+      if (!m.menu) return;                      // moves inside a composite only: no row
       var row = el('div', { 'class': 'fr-mrow' + (m.xview ? ' fr-mxview' : '') }), top = el('div', { 'class': 'fr-mtop' });
       top.appendChild(el('span', { 'class': 'fr-mname', text: m.name, title: m.about || m.name }));
       var by = el('span', { 'class': 'fr-mby' });
@@ -1036,8 +1044,21 @@
       line.appendChild(sl);
       line.appendChild(el('span', { 'class': 'fr-mend', text: m.ends[1] }));
       row.appendChild(line);
+      var chips = [];
+      if (m.stops && m.stops.length) {          // task 0572e: the named stops – a click plays there and stays
+        var box = el('div', { 'class': 'fr-mstops', role: 'group', 'aria-label': m.name + ': stops' });
+        m.stops.forEach(function (st) {
+          var c = el('button', { type: 'button', 'class': 'fr-mchip', text: st.name,
+                                 title: st.name + ' (' + (Math.round(st.at * 10) / 10) + ' %)',
+                                 'aria-label': m.name + ': go to ' + st.name });
+          c.addEventListener('click', function () { page.playToStop(k, st.name); });
+          box.appendChild(c);
+          chips.push({ at: st.at, el: c });
+        });
+        row.appendChild(box);
+      }
       list.appendChild(row);
-      mRows.push({ play: pb, slider: sl, by: by, dragging: function () { return drag; } });
+      mRows[k] = { play: pb, slider: sl, by: by, chips: chips, dragging: function () { return drag; } };
     });
     mpanel.appendChild(list);
     var foot = el('div', { 'class': 'fr-mfoot' });
@@ -1057,6 +1078,7 @@
       r.play.setAttribute('aria-pressed', on ? 'true' : 'false');
       r.play.setAttribute('aria-label', (on ? 'Stop ' : m.pos >= 99.95 ? 'Play back ' : 'Play ') + m.name);
       r.by.textContent = m.movedBy ? 'moved by ' + m.movedBy : '';
+      r.chips.forEach(function (c) { c.el.setAttribute('aria-pressed', Math.abs(m.pos - c.at) < 0.05 ? 'true' : 'false'); });
     });
   }
   function openMotions(on) {

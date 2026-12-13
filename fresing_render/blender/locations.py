@@ -112,6 +112,11 @@ def _changed() -> None:
         ops_main._LIBRARY_SCAN.clear()
     except Exception:  # noqa: BLE001
         pass
+    try:
+        from . import units_choice              # task 0536c: the set-ups' unit presets and standard
+        units_choice.org_changed()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def generation() -> int:

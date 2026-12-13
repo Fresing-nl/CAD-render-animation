@@ -17,6 +17,11 @@ def _colour_changed(self, context):
     app_colour.on_change(self, context)
 
 
+def _look_changed(self, context):
+    from . import modes
+    modes.on_change(self, context)
+
+
 def _side_lines_changed(self, context):
     from . import side_look
     side_look.reset()
@@ -62,6 +67,14 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         description="The rule set every new project starts with (3 Looks). A default template that names "
                     "a rule set wins over this")
 
+    own_gear_keep: EnumProperty(
+        name="Own lifting gear: keep it with", default="ONCE",
+        items=[("ONCE", "Use once", "Make lifting gear's first, blue button is Use once: a new item is kept in the "
+                                    "project you work on"),
+               ("SAVE", "Save to my library", "Make lifting gear's first, blue button is Save to my library: a new "
+                                              "item is saved in your Lifting equipment folder")],
+        description="Which of Make lifting gear's two Keep buttons comes first and blue (task 0606: Use once unless "
+                    "you change it here)")
     check_updates: BoolProperty(
         name="Check for updates at start-up", default=True,
         description="Look on GitHub for a newer Fresing Render a few seconds after the app starts. When there "
@@ -127,9 +140,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="Highlight colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
         update=_colour_changed,
         description="The highlight colour when it is not the app colour: a joint's parts in the view and the lesson "
-                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Colours; it keeps its old "
+                    "highlight. Click to pick any colour (task 0477a: Fresing Settings > Look; it keeps its old "
                     "name, so an older settings file keeps your lesson colour)")
 
+    # ---- the look (task 0549b): Dark · Fresing Light · Follow Windows; per user, never in a project ----
+    look_mode: EnumProperty(
+        name="Look", default="DARK", update=_look_changed,
+        items=[("DARK", "Dark", "Dark panels with light text – the standard, as Blender looks"),
+               ("FRESING_LIGHT", "Fresing Light", "Light panels with black text – Blender Light with a lighter side "
+                                                  "panel"),
+               ("FOLLOW", "Follow Windows", "Light while Windows' apps are light, dark while they are dark; the app "
+                                            "looks again every 10 seconds")],
+        description="How the app looks: Dark, Fresing Light, or Follow Windows' own light / dark setting. Fresing "
+                    "Settings > Look or Fresing > Look. Kept for you, never in a project")
     # ---- colours (task 0477a): kept per user in the settings file, never in a project ----
     app_colour: FloatVectorProperty(
         name="App colour", subtype="COLOR_GAMMA", size=3, min=0.0, max=1.0, default=(0.278, 0.608, 0.161),
@@ -223,7 +246,7 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
                     "the project (a project never saved: Documents\\Fresing Render\\Backups\\Unsaved projects). "
                     "Fresing > Restore a backup… puts one back. Untick it for none, e.g. on a very big project")
     backup_minutes: IntProperty(
-        name="Every (minutes)", default=5, min=1, max=60,
+        name="Every (minutes)", default=5, min=1, max=30,
         description="How often a backup is made while something changes. Nothing changed: no new file. Saving the "
                     "project yourself starts the time again")
     backup_keep: IntProperty(
@@ -233,6 +256,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="One a day for (days)", default=7, min=0, max=60,
         description="Also keeps the newest backup of each of these last days (today counts as one). 0: only the "
                     "last backups above")
+
+    backup_folder: StringProperty(
+        name="Backup folder", default="", subtype="DIR_PATH",
+        description="Task 0525: where the backups go instead of the Backups folder next to the project, for example a "
+                    "folder on a company share. Each project gets a folder of its own inside it. Empty: the usual "
+                    "place. A folder that cannot be reached: the backups go to the usual place, with one line saying so")
+
+    # ---- moving the 3D view (task 0525, 0564) ----
+    view_pointer: BoolProperty(
+        name="Turn and zoom around the point under the pointer", default=True,
+        description="The wheel and the middle-mouse drag zoom and turn around the point under the mouse pointer, and "
+                    "the view keeps going into a part instead of stopping in front of it (the app's own way). Off: "
+                    "Blender's own way, around the middle of the view")
 
     # ---- the Fresing assets pack (task 0357) ----
     assets_use: BoolProperty(
@@ -283,6 +319,19 @@ class FRESING_AP_prefs(bpy.types.AddonPreferences):
         name="Window places", default="", options={"HIDDEN"},
         description="Where the app's own windows were and how big (Make, Fresing Settings, the function windows), "
                     "so each opens there again (task 0282: kept in the settings file)")
+
+    # task 0553b: the level a click picks – with the user, every project, after a restart (settings_store keeps it)
+    pick_level: EnumProperty(
+        name="Pick", default="L1",
+        description="What a click on the model selects: the part, its sub-assembly, level 1 / 2 / 3 under the model's "
+                    "top, or the whole model. Click the same part again to go one level deeper. Page Up / Page Down "
+                    "go one level up / down (Fn + Up / Down on many compact and laptop keyboards)",
+        items=[("PART", "Part", "A click selects the one part under the pointer", 0),
+               ("SUB", "Sub", "A click selects the sub-assembly the part is in", 1),
+               ("L1", "1", "A click selects the first level under the model's top", 2),
+               ("L2", "2", "A click selects the second level under the model's top", 3),
+               ("L3", "3", "A click selects the third level under the model's top", 4),
+               ("TOP", "Top", "A click selects the whole model", 5)])
 
     def draw(self, context):
         """Task 0271: the settings live in the Fresing Settings window; this page only points there (the
@@ -346,7 +395,7 @@ def draw_lessons(layout, p) -> None:
     col.prop(p, "lesson_part")
     row = col.row(align=True)                   # task 0477a: the colour is the highlight colour of the Colours tab
     row.label(text="Colour: the highlight colour", icon="COLOR")
-    row.operator("fresing.settings_tab", text="Colours", icon="RIGHTARROW").tab = "colours"
+    row.operator("fresing.settings_tab", text="Look", icon="RIGHTARROW").tab = "colours"
     col.separator()
     col.prop(p, "lesson_play_on")
 
@@ -361,6 +410,8 @@ def draw_backups(layout, p) -> None:
     row.prop(p, "backup_minutes")
     row.prop(p, "backup_keep")
     row.prop(p, "backup_days")
+    box.prop(p, "backup_folder")
+    box.operator("fresing.backup_now", text="Back up now", icon="FILE_BACKUP")
     try:
         from ..core import backups as core
         from . import backups, ui

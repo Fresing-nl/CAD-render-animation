@@ -36,7 +36,7 @@ def test_the_newer_project_note_says_the_copy_is_look_only_too():
 
 def test_the_tour_and_the_update_check_name_where_things_are_now():
     here = os.path.join(os.path.dirname(__file__), "..", "fresing_render", "blender")
-    tour = open(os.path.join(here, "tour.py"), encoding="utf-8").read()
+    tour = open(os.path.join(here, "tour_sets", "faces.py"), encoding="utf-8").read()   # task 0585d3: its set's file
     i = tour.index('stop("backups"')
     stop = tour[i:tour.index("since=", i)]
     assert "Preferences" not in stop and "Fresing Settings > Backups" in stop

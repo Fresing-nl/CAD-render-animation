@@ -1,0 +1,173 @@
+{
+ "sea": {
+  "type": "North Sea",
+  "hs_m": 2.0363978000380967,
+  "current_m_s": [
+   0.5196152422706632,
+   0.29999999999999993
+  ],
+  "wind_m_s": [
+   9.3,
+   0.0
+  ],
+  "wind_bft": 5.0,
+  "waves_toward_deg": 0.0
+ },
+ "measured_minutes_2_to_10": {
+  "waves only": {
+   "container (10 t inside)": {
+    "drift_m_s": [
+     0.24820870711912799,
+     0.12292904689660694
+    ],
+    "speed_m_s": 0.27698215260311854
+   },
+   "pallet (wood, 25 kg)": {
+    "drift_m_s": [
+     0.007872261657140691,
+     0.013841095798415607
+    ],
+    "speed_m_s": 0.015923204341444775
+   },
+   "buoy (900 kg, ballast low)": {
+    "drift_m_s": [
+     0.11879741339333778,
+     -0.08333813633323787
+    ],
+    "speed_m_s": 0.14511399104305875
+   }
+  },
+  "waves + the dropped Stokes term (for comparison)": {
+   "container (10 t inside)": {
+    "drift_m_s": [
+     0.29173874342181033,
+     0.10705876684090175
+    ],
+    "speed_m_s": 0.3107620858001044
+   },
+   "pallet (wood, 25 kg)": {
+    "drift_m_s": [
+     0.08025483922012315,
+     0.024974004576451863
+    ],
+    "speed_m_s": 0.0840508186922201
+   },
+   "buoy (900 kg, ballast low)": {
+    "drift_m_s": [
+     0.16547651646660402,
+     0.00023369020617905651
+    ],
+    "speed_m_s": 0.16547668147819117
+   }
+  },
+  "waves + current": {
+   "container (10 t inside)": {
+    "drift_m_s": [
+     0.8045041675232213,
+     0.4134971213771412
+    ],
+    "speed_m_s": 0.9045478566385603
+   },
+   "pallet (wood, 25 kg)": {
+    "drift_m_s": [
+     0.5205931720394147,
+     0.30233988182239796
+    ],
+    "speed_m_s": 0.6020188160800634
+   },
+   "buoy (900 kg, ballast low)": {
+    "drift_m_s": [
+     0.6089920544261713,
+     0.2611447480475576
+    ],
+    "speed_m_s": 0.662621990117315
+   }
+  },
+  "all: waves + current + wind": {
+   "container (10 t inside)": {
+    "drift_m_s": [
+     0.9380575381023866,
+     0.46773136817562694
+    ],
+    "speed_m_s": 1.0482006380298354
+   },
+   "pallet (wood, 25 kg)": {
+    "drift_m_s": [
+     1.0674050582615162,
+     0.31821447365440425
+    ],
+    "speed_m_s": 1.1138285369146457
+   },
+   "buoy (900 kg, ballast low)": {
+    "drift_m_s": [
+     1.1420444960349465,
+     0.2949643322678633
+    ],
+    "speed_m_s": 1.179520914708146
+   }
+  }
+ },
+ "simple_sum": {
+  "container (10 t inside)": {
+   "current_m_s": [
+    0.5196152422706632,
+    0.29999999999999993
+   ],
+   "stokes_m_s": [
+    0.055789748681659077,
+    0.014490983775092083
+   ],
+   "wind_share": 0.05117604765570057,
+   "wind_part_m_s": [
+    0.47593724319801534,
+    0.0
+   ],
+   "sum_m_s": [
+    1.0513422341503378,
+    0.314490983775092
+   ],
+   "sum_speed_m_s": 1.097371893290533
+  },
+  "pallet (wood, 25 kg)": {
+   "current_m_s": [
+    0.5196152422706632,
+    0.29999999999999993
+   ],
+   "stokes_m_s": [
+    0.06830689804176357,
+    0.019785458704479487
+   ],
+   "wind_share": 0.07469028081872826,
+   "wind_part_m_s": [
+    0.6946196116141728,
+    0.0
+   ],
+   "sum_m_s": [
+    1.2825417519265998,
+    0.31978545870447944
+   ],
+   "sum_speed_m_s": 1.3218078850702117
+  },
+  "buoy (900 kg, ballast low)": {
+   "current_m_s": [
+    0.5196152422706632,
+    0.29999999999999993
+   ],
+   "stokes_m_s": [
+    0.06278345568327216,
+    0.017367277095215884
+   ],
+   "wind_share": 0.0899350864968608,
+   "wind_part_m_s": [
+    0.8363963044208055,
+    0.0
+   ],
+   "sum_m_s": [
+    1.4187950023747409,
+    0.31736727709521584
+   ],
+   "sum_speed_m_s": 1.453857368291117
+  }
+ },
+ "note": "round 2: measured = floaters2 (pressure with each row falling off with depth, drag, damping, added mass in momentum form; no Stokes term); the simple sum is what a drift table would say (current + Stokes drift at half the draught + the wind's share)."
+}

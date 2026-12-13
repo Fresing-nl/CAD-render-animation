@@ -1488,6 +1488,8 @@ class FRESING_OT_import_settings(bpy.types.Operator):
     welds, the detail and the up axis. Continue imports it, Cancel imports nothing"""
 
     bl_idname = "fresing.import_settings"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
+    fr_form = "window"
     bl_label = "Import settings"
     bl_options = {"INTERNAL"}              # Continue starts Import STEP, which makes its own undo step; not in F3
 
@@ -1631,6 +1633,7 @@ class FRESING_OT_import_row_look(bpy.types.Operator):
     material of the library, your own included. Type to search"""
 
     bl_idname = "fresing.import_row_look"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
     bl_label = "Look of this colour"
     bl_property = "look"
     bl_options = {"INTERNAL"}
@@ -1664,6 +1667,7 @@ class FRESING_OT_import_row_pick(bpy.types.Operator):
     """Selects this colour: its look and why it has its default show under the list"""
 
     bl_idname = "fresing.import_row_pick"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
     bl_label = "Colour"
     bl_options = {"INTERNAL"}
 
@@ -1690,6 +1694,7 @@ class FRESING_OT_import_row_look_clear(bpy.types.Operator):
     """Back to the default look for the selected colour: Paint in the Paint look, or each part's own material"""
 
     bl_idname = "fresing.import_row_look_clear"
+    fr_client_view = "the import settings of a file before it is read (task 0340)"
     bl_label = "Default look"
     bl_options = {"INTERNAL"}
 

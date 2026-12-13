@@ -12,6 +12,7 @@ from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, IntPrope
 from mathutils import Vector
 
 from ..core import lifting as core
+from ..core import units_text as ut
 from . import build, lifting, logic
 
 
@@ -81,6 +82,7 @@ def surface_hit(context, origin, direction, ignore=frozenset(), ground_z: float 
 class FRESING_OT_lifting_understand(bpy.types.Operator):
     """Shows the planning-aid line once: tick I understand to use the Lifting plan (asked once per user)"""
     bl_idname = "fresing.lifting_understand"
+    fr_form = "popup"                 # one click: I understand
     bl_label = "Lifting plans – planning aid"
     bl_options = {"INTERNAL"}
 
@@ -513,6 +515,7 @@ class FRESING_OT_lifting_load_selected(bpy.types.Operator):
 class FRESING_OT_lifting_box(bpy.types.Operator):
     """Adds a box load at the 3D cursor: type its length, width, height and mass"""
     bl_idname = "fresing.lifting_box"
+    fr_form = "window"
     bl_label = "Box…"
     bl_options = {"REGISTER", "UNDO"}
 
@@ -727,8 +730,8 @@ class FRESING_OT_lifting_hook_above(bpy.types.Operator):
             self.report({"WARNING"}, "The load has no parts")
             return {"CANCELLED"}
         h, how = lifting_rig.rigging_height(scene, lifting.active_crane(scene), ld)
-        extra = (f"Rigging {h:.2f} m + clearance {ld.clearance:.2f} m over the load's top ({how})." if ld.points
-                 else f"Clearance {ld.clearance:.2f} m over the load's top – {how}.")
+        extra = (f"Rigging {ut.m(h, 2)} + clearance {ut.m(ld.clearance, 2)} over the load's top ({how})." if ld.points
+                 else f"Clearance {ut.m(ld.clearance, 2)} over the load's top – {how}.")
         return _hook(self, context, tuple(p), "hook", extra)
 
 
@@ -921,7 +924,8 @@ class FRESING_OT_lifting_plan_sheet(bpy.types.Operator):
     """Writes the printed lift plan as a PDF and opens it: page 1 with the lift's data, every check with its worst
     moment and the steps in a table; then one page per step with the plan view and the side view to scale, measured
     (radius, hook and tip height, tail swing, outrigger pads, clearance), and a title block to sign. It goes to the
-    project's outputs folder"""
+    project's outputs folder. For a load in a multi-crane lift: one sheet per crane and the combined sheet, with the
+    drawings at each event"""
     bl_idname = "fresing.lifting_plan_sheet"
     bl_label = "Plan sheet (PDF)…"
     bl_options = {"REGISTER"}

@@ -118,7 +118,8 @@ def test_guide_link():
 
 
 def test_every_guide_heading_has_an_anchor():
-    text = open(os.path.join(ROOT, "docs", "USER-GUIDE.md"), encoding="utf-8").read()
+    from fresing_render.core import guide_source
+    text = guide_source.text(ROOT)                             # task 0537b: docs/guide/ joined
     lines = text.split("\n")
     for i, line in enumerate(lines):
         if re.match(r"#{2,4} ", line):

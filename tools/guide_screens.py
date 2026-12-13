@@ -24,6 +24,9 @@ Three runs; each writes its pictures to $GUIDE_OUT (default docs/img):
       BLENDER_USER_RESOURCES=<user> GUIDE_SHOTS=decals blender -b --app-template fresing_render \\
           --python tools/guide_screens.py
 
+  screens  the test mill's control panel with a screen playing the test video (screens.jpg, task 0579b4; as "decals");
+      the panel is "panel_5_screens" in the "panels" run.
+
   cutaway  the crane with a hatched cut through its pedestal and boom (cutaway.jpg, task 0086; as "decals").
 
   tour   the Test tour panel (task 0059): the tour made and opened, a few stops marked (as "panels").
@@ -668,7 +671,7 @@ if MODE == "panels":
 
     @step
     def p_motion_start():
-        bpy.context.scene.fresing.pick_mode = "SUBASSEMBLY"
+        mod("blender.pick").set_row("L1", create=True)
         select_only(ob("BOOM.ASM"))
         show_only([("FRESING_PT_joints", False, True)])
         wiggle()
@@ -728,6 +731,7 @@ if MODE == "panels":
         ("panel_5_surroundings", [("FRESING_PT_scene", False, True)]),
         ("panel_5_camera", [("FRESING_PT_camera", False, True)]),
         ("panel_5_props", [("FRESING_PT_props", False, True)]),
+        ("panel_5_screens", [("FRESING_PT_screens", False, True)]),         # task 0579b4
         ("panel_5_vessel_motion", [("FRESING_PT_vessel_motion", False, True)]),   # task 0085, on the vessel deck
         ("panel_5_weather", [("FRESING_PT_weather", False, True)]),       # task 0109, Grey North Sea on the quay
         ("panel_5_output", [("FRESING_PT_output", False, True)]),
@@ -765,7 +769,7 @@ if MODE == "panels":
                 mod("blender.ops_place").set_lock(ob("BOOM.ASM"), False)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_3_looks":                 # a part clicked: its box under the groups
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
                 grp = ob("BOOM").get("fr_group", "")
                 idx = next((i for i, g in enumerate(sc.fresing.groups) if g.name == grp), 0)
@@ -784,18 +788,18 @@ if MODE == "panels":
                 s.face_group = "Warning red"
                 faces.paint(ob("BOOM"), [0], "Warning red")
                 logic.apply_rules(sc)
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BOOM"))
             elif name == "panel_3_decals":              # decals on the crane, the base (type plate) clicked
                 plate = add_decals()
                 sc.fresing_decal.active = plate.key
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("BASE"))
             elif name == "panel_2_structure":
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name in ("panel_4_motion", "panel_4_poses"):
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_5_scene":               # a light look picked: its button pressed
                 with override():
@@ -807,7 +811,7 @@ if MODE == "panels":
                 joints.set_follows(sc, jw, "Trolley", ratio=360.0 / (math.pi * 50))
                 joints.set_value(joints.find(sc, "Trolley"), 0.25)
                 sc.fresing.joints_index = len(sc.fresing.joints) - 1
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("BOOM.ASM"))
             elif name == "panel_6_motor":               # the cover as a winch drum: a motor, run at 12 rpm
                 joints = mod("blender.joints")
@@ -824,11 +828,11 @@ if MODE == "panels":
                 fade = mod("blender.fade")
                 fade.remove_look(sc, fade.xray_parts(sc))
                 mod("blender.tour").cutaway(sc)
-                sc.fresing.pick_mode = "SUBASSEMBLY"
+                mod("blender.pick").set_row("L1", create=True)
                 select_only(ob("PEDESTAL"))
             elif name == "panel_3_xray":                # the cover in X-ray, the cover clicked
                 mod("blender.fade").apply_look(sc, [ob("COVER")])
-                sc.fresing.pick_mode = "PART"
+                mod("blender.pick").set_row("PART", create=True)
                 select_only(ob("COVER"))
             elif name in ("panel_6_camera_ride", "panel_6_camera_path"):     # task 0087
                 a = sc.fresing.animations[0]
@@ -902,6 +906,20 @@ if MODE == "panels":
                 sc.fresing.camera_blur = "STRONG"
                 trolley = ob("TROLLEY")
                 cams.set_focus(cam, sc, trolley, trolley.matrix_world.translation)
+            elif name == "panel_5_screens":             # a screen on the crane's base top, playing the test video
+                S = mod("blender.screens")
+                base = ob("BASE")
+                sc.frame_start, sc.frame_end = 1, 100
+                body = mod("blender.welds")
+                bb = [base.matrix_world @ Vector(v) for v in base.bound_box]
+                zt = max(v.z for v in bb)
+                cx = sum(v.x for v in bb) / 8.0
+                cy = sum(v.y for v in bb) / 8.0
+                face = body.face_at(base, (cx, cy, zt), (0, 0, 1))
+                inv = base.matrix_world.inverted()
+                it = S.add(base, face, tuple(inv @ Vector((cx, cy, zt))), (0, 0, 1), video=S.test_video())
+                it.name = "Control panel"
+                mod("blender.ops_screens").set_picked(it.key)
             elif name == "panel_5_props":               # two props; the person selected: its settings (task 0155)
                 sur = mod("blender.surroundings")
                 if not sur.props(sc):
@@ -1059,6 +1077,55 @@ elif MODE == "window":
                      "view_right_click")
         else:
             log("no right-click menu found on the screen")
+        win.event_simulate(type="ESC", value="PRESS", x=area.x + 30, y=area.y + 30)
+        win.event_simulate(type="ESC", value="RELEASE", x=area.x + 30, y=area.y + 30)
+        return 1.0
+
+    @step
+    def w_find_in():
+        """Task 0658: right-click on the boom, then its Find in sub-menu on its own (view_find_in.png)."""
+        from bpy_extras import view3d_utils
+        from mathutils import Vector
+        win, area, region, sb = areas()
+        _QUIET["before_fi"] = grab_screen()
+        b = ob("BOOM")
+        box = [b.matrix_world @ Vector(c) for c in b.bound_box]
+        co = view3d_utils.location_3d_to_region_2d(region, region.data, sum(box, Vector()) / 8)
+        x, y = int(region.x + co.x), int(region.y + co.y)
+        _QUIET["fi_xy"] = (x, y)
+        cm = mod("blender.context_menu")
+        cm.OPENED[0] += 1
+        with override():
+            cm.pick(bpy.context, (b, None, b.matrix_world.translation, None))   # as a right-click on the boom
+        return 0.3
+
+    @step
+    def w_find_in_menu():
+        win, area, region, sb = areas()
+        x, y = _QUIET["fi_xy"]
+        win.event_simulate(type="MOUSEMOVE", value="NOTHING", x=x, y=y)
+        with override():
+            bpy.ops.wm.call_menu(name="FRESING_MT_find_in")
+        return 0.3                                    # before a tooltip shows
+
+    @step
+    def w_shot_find_in():
+        import numpy as np
+        im = grab_screen()
+        diff = np.abs(im.astype(int) - _QUIET["before_fi"].astype(int)).max(axis=2) > 40
+        h, w = im.shape[:2]
+        win, area, region, sb = areas()
+        keep = np.zeros_like(diff)
+        top = win.height - (region.y + region.height)
+        keep[top + 90:top + region.height - 20, region.x + 20:region.x + region.width - 20] = True
+        diff &= keep
+        rows, cols = np.nonzero(diff.any(axis=1))[0], np.nonzero(diff.any(axis=0))[0]
+        if len(rows) and len(cols):
+            pad = 30
+            save_png(im[max(0, rows[0] - pad):min(h, rows[-1] + pad), max(0, cols[0] - pad):min(w, cols[-1] + pad)],
+                     "view_find_in")
+        else:
+            log("no Find in menu found on the screen")
         win.event_simulate(type="ESC", value="PRESS", x=area.x + 30, y=area.y + 30)
         win.event_simulate(type="ESC", value="RELEASE", x=area.x + 30, y=area.y + 30)
         return 1.0
@@ -2055,6 +2122,7 @@ elif MODE in ("lifting_panel", "lifting_camera"):
         LP = mod("blender.lifting_path")
         LZ = mod("blender.lifting_zones")
         sc = bpy.context.scene
+        mod("blender.lifting").plan(sc).show_ground = True     # task 0660: the header button on, the ticks active
         LP.live_rows(sc, force=True)
         LZ.live_view(sc)
         show_only([("FRESING_PT_lifting_zones", False, True)])
@@ -2399,6 +2467,36 @@ def render_operator():
         path = os.path.join(OUT, name + ".jpg")
         subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", path], check=True)
         log("saved", name, f"{os.path.getsize(path) // 1024} KB")
+
+
+def render_screen():
+    """Task 0579b4: the test mill's control panel with a screen playing the test video, at frame 40 (processor)."""
+    import addon_utils
+    addon_utils.enable(pkg(), default_set=True)
+    assert bpy.ops.fresing.import_step(filepath=os.path.join(DATA, "test_mill_cabinet.step"),
+                                       quality="normal") == {"FINISHED"}
+    sc = bpy.context.scene
+    s = sc.fresing
+    mod("blender.screens").set_up_test_model(sc)
+    sc.frame_start, sc.frame_end = 1, 100
+    cams = mod("blender.cameras")
+    pts = [(1.52 + dx, -0.598 + dy, 1.565 + dz) for dx in (-0.3, 0.3) for dy in (-0.05, 0.3) for dz in (-0.3, 0.2)]
+    import numpy as np
+    sc.camera = cams.add_camera(sc, "FRONT", 50.0, name="Screen", points=np.array(pts))
+    s.background = "SKY"
+    s.floor = "VISIBLE"
+    s.floor_use_own_color = True
+    s.floor_color = (0.42, 0.42, 0.4)
+    sc.frame_set(40)
+    s.out_format, s.out_resolution, s.use_gpu, s.out_folder = "presentation", "preview", False, SCRATCH
+    mod("blender.render").apply_output(sc, s)
+    sc.render.resolution_percentage = 100
+    t0 = time.time()
+    assert bpy.ops.fresing.render(quality="preview") == {"FINISHED"}
+    log("render", s.last_render, f"{time.time() - t0:.0f} s")
+    path = os.path.join(OUT, "screens.jpg")
+    subprocess.run(["convert", s.last_render, "-strip", "-quality", "86", path], check=True)
+    log("saved", "screens", f"{os.path.getsize(path) // 1024} KB")
 
 
 def render_people():
@@ -2825,6 +2923,12 @@ elif MODE == "tracks":
 elif MODE in ("spools", "spools_full"):
     try:
         render_spools(full=MODE == "spools_full")
+    except Exception:
+        log("ERROR", traceback.format_exc())
+        sys.exit(1)
+elif MODE == "screens":
+    try:
+        render_screen()
     except Exception:
         log("ERROR", traceback.format_exc())
         sys.exit(1)
