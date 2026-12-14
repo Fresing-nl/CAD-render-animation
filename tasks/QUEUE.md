@@ -7,6 +7,7 @@ Format: `task NNNN · <branch> · queued <dd Mon HH:MM> · seen <dd Mon HH:MM>` 
 
 task 0685 · claude/loving-hawking-8az8li · queued 14 Dec 17:49 · seen 14 Dec 17:49
 task 0623a · claude/amazing-meitner-pcmz3h · queued 14 Dec 17:53 · seen 14 Dec 17:53
+task 0697 · task/0697-update-floor-props · queued 14 Dec 17:55 · seen 14 Dec 17:55
 
 ## Left the queue
 
