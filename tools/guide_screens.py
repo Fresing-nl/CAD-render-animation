@@ -269,15 +269,28 @@ def crop_region(im, region, win_h):
     return im[top:top + region.height, region.x:region.x + region.width]
 
 
-def trim_sidebar(im, margin=6):
-    """Cut the side panel down to the drawn panels: no tab strip, no empty space below."""
+def side_background(im):
+    """Task 0720: the panel's background = the commonest colour of the picture (sampled every 3rd pixel). Since task
+    0481a the green left bar stands where the old sample (bottom row, x = 2) was taken, and the panels sit in a box
+    lighter than the region round it: 28 of 47 pictures were refused as "nearly empty (92 % drawn, 1 band)"."""
+    import numpy as np
+    pix = im[::3, ::3].reshape(-1, 3)
+    vals, counts = np.unique(pix, axis=0, return_counts=True)
+    return vals[counts.argmax()].astype(int)
+
+
+def trim_sidebar(im, margin=6, strip_tabs=True):
+    """Cut the side panel down to the drawn panels: no tab strip, no empty space below. The left panel (the 3D
+    view's toolbar region, task 0720: the Workspace row) has no tab strip: ``strip_tabs=False``."""
     import numpy as np
     h, w = im.shape[:2]
-    bg = im[h - 3, 2].astype(int)                      # empty side-panel background, bottom left
+    bg = side_background(im)                           # empty side-panel background
     diff = np.abs(im.astype(int) - bg).max(axis=2) > 6
+    diff[:, :4] = False                                # the region's own edge line (rounded corner) runs the whole
+    diff[:, max(0, w - 4):] = False                    # height of the left panel: task 0720, it made 435 x 6369
     # the tab strip ("Item", "Tool", ..., "Fresing") on the right: a column that differs all the way down
     strip = w
-    for x in range(w // 2, w):
+    for x in range(w // 2, w if strip_tabs else w // 2):
         if diff[h // 2:h - 4, x].mean() > 0.9:
             strip = x
             break
@@ -395,8 +408,11 @@ def picture_problem(im, drawn=1):
     h, w = im.shape[:2]
     if h < 40 or w < 120:
         return f"picture only {w} x {h} px"
-    bg = im[h - 3, 2].astype(int)
+    bg = side_background(im)
     diff = np.abs(im.astype(int) - bg).max(axis=2) > 6
+    diff[:, :20] = False                  # the green left bar runs down every row: it is no label or button
+    diff[:, max(0, w - 12):] = False      # … and so does the box's right edge; the box's top / bottom lines are no band
+    diff[:6], diff[max(0, h - 6):] = False, False
     rows = diff.any(axis=1)
     bands = int(((rows[1:] & ~rows[:-1]).sum()) + rows[0])    # runs of drawn rows: title row, labels, buttons
     if diff.mean() < 0.02 or bands < 2:
@@ -404,9 +420,39 @@ def picture_problem(im, drawn=1):
     return ""
 
 
+_STABLE: dict = {}
+
+
+def stable(key, tries=8):
+    """Task 0720: True when the screen looks the same as at the previous call for ``key`` (thumbnails, an animating
+    panel and the import's "from cache" notice are done), or after ``tries`` calls. The first call clears the
+    message the import left in the left panel (a picture is of the panel, not of that notice)."""
+    import numpy as np
+    last, n = _STABLE.get(key, (None, 0))
+    if n == 0:
+        try:
+            bpy.context.scene.fresing.last_message = ""
+        except Exception:  # noqa: BLE001
+            pass
+    wiggle(3)
+    im = grab_screen()
+    same = last is not None and last.shape == im.shape and np.array_equal(last, im)
+    if same or n + 1 >= tries:
+        _STABLE.pop(key, None)
+        return True
+    _STABLE[key] = (im, n + 1)
+    return False
+
+
+# the pictures of the left panel (the 3D view's toolbar region, task 0260): their panel classes
+LEFT_SHOTS = {"panel_top_workspace"}
+
+
 def shoot_sidebar(name):
     win, area, region, sb = areas()
-    im = trim_sidebar(crop_region(grab_screen(), sb, win.height))
+    if name in LEFT_SHOTS:                             # task 0720: the Workspace row is in the left panel
+        sb = next((r for r in area.regions if r.type == "TOOLS"), sb)
+    im = trim_sidebar(crop_region(grab_screen(), sb, win.height), strip_tabs=name not in LEFT_SHOTS)
     bad = picture_problem(im, DRAWN[0])
     DRAWN[0] = 0
     if bad:
@@ -973,6 +1019,8 @@ if MODE == "panels":
             return 2.5
 
         def shoot():
+            if not stable(name):
+                return "wait"                           # task 0720: thumbnails / notices still changing
             shoot_sidebar(name)
             return 0.5
         show.__name__, shoot.__name__ = f"show_{name}", f"shoot_{name}"
@@ -1007,6 +1055,8 @@ elif MODE == "window":
 
     @step
     def w_shot_overview():
+        if not stable("w_overview"):                   # task 0720: the import's notice and thumbnails are gone
+            return "wait"
         im = grab_screen()
         save_png(im, "app_after_import")
         # task 0241: the quiet window's top – the top bar and the 3D view's header, the side panel's tab strip cut off
@@ -1335,6 +1385,8 @@ elif MODE in ("waycover", "air", "labels", "coolant", "flex_panels", "flex_chain
             return 2.5
 
         def shoot():
+            if not stable(name):
+                return "wait"                           # task 0720: thumbnails / notices still changing
             shoot_sidebar(name)
             return 0.5
         show.__name__, shoot.__name__ = f"show_{name}", f"shoot_{name}"
@@ -1682,6 +1734,8 @@ elif MODE in ("toolchange", "toolchange_view"):
             return 2.5
 
         def shoot():
+            if not stable(name):
+                return "wait"                           # task 0720: thumbnails / notices still changing
             shoot_sidebar(name)
             return 0.5
         show.__name__, shoot.__name__ = f"show_{name}", f"shoot_{name}"
