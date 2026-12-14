@@ -56,14 +56,27 @@ def _project(region, rv3d):
     return f
 
 
+def _say(context, text: str) -> None:
+    """One line to the user (the status bar / the console in a background run)."""
+    if bpy.app.background:
+        print("Fresing Render:", text)
+        return
+    try:
+        bpy.context.window_manager.popup_menu(lambda self, _c: self.layout.label(text=text), title="Measure")
+    except Exception:  # noqa: BLE001 - no window (a background run): the line is not needed
+        print("Fresing Render:", text)
+
+
 def start(context, kind: str = "") -> set:
     """Start the tool in the main 3D view (from the top bar, a menu or a key)."""
     from .ops_setup import main_view
     win, area, region = main_view(context)
     if area is None:
+        _say(context, "Measure needs a 3D view: open one and try again")
         return {"CANCELLED"}
+    args = {"kind": kind} if kind else {}          # "" is no kind to Blender: the tool takes the last one itself
     with context.temp_override(window=win, area=area, region=region):
-        return bpy.ops.fresing.measure("INVOKE_DEFAULT", kind=kind)
+        return bpy.ops.fresing.measure("INVOKE_DEFAULT", **args)
 
 
 class FRESING_OT_measure(bpy.types.Operator):
