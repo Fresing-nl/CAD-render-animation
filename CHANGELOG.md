@@ -5,6 +5,12 @@ What changed in each version, in plain words. Newest first. The app shows these 
 the release page (tag `v<version>`) shows the commit; before that, "Commit" is the Git commit the
 installer of that version was built from.
 
+## 0.2.525 – 14 Dec 2026 – Fresing Settings tidied behind the scenes (task 0585f)
+
+Nothing you see changes: every tab of Fresing Settings shows the same rows, and your kept settings keep every name.
+Behind the scenes the General, Look and Lessons pages are now drawn by the parts of the app they belong to, so later
+updates can add a setting without waiting for each other.
+
 ## 0.2.524 – 14 Dec 2026 – Animation steps tidied behind the scenes (task 0585g)
 
 - Nothing changes in what you see or get: every animation step (Move joint, Go to pose, Camera move, Show / Hide,
