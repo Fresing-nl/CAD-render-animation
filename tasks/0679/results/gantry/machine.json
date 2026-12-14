@@ -1,0 +1,488 @@
+{
+ "format": "fresing-machine",
+ "version": "0.1",
+ "made_by": {
+  "app": "Fresing Render",
+  "version": "0.2.524"
+ },
+ "units": {
+  "length": "m",
+  "angle": "rad",
+  "time": "s"
+ },
+ "frame": {
+  "up": "+Z",
+  "handedness": "right",
+  "note": "Every point and direction in this file is in Fresing's world: Z up, metres. A glTF file is +Y up: glTF (x, y, z) = Fresing (x, z, -y). A USD file from Blender is Z up, metresPerUnit 1."
+ },
+ "model": [
+  {
+   "file": "model.glb",
+   "kind": "gltf",
+   "from_fresing": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ],
+    [
+     0,
+     -1,
+     0
+    ]
+   ]
+  },
+  {
+   "file": "model.usdc",
+   "kind": "usd",
+   "from_fresing": [
+    [
+     1,
+     0,
+     0
+    ],
+    [
+     0,
+     1,
+     0
+    ],
+    [
+     0,
+     0,
+     1
+    ]
+   ],
+   "names": "USD prim names are Blender's with every character outside A-Z a-z 0-9 _ made '_' ('Joint X (motion)' -> 'Joint_X__motion_'): find a node by its fr_uid / path"
+  }
+ ],
+ "nodes": "Joints and parts name their node in the model file by its name; a part's node also carries its id as extras.fr_uid (glTF) or userProperties:fr_uid (USD).",
+ "joints": [
+  {
+   "id": "Y",
+   "kind": "slide",
+   "frame_node": "Joint Y",
+   "motion_node": "Joint Y (motion)",
+   "axis_local": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "rides_on": null,
+   "moves": [
+    "TEST.GANTRY#1/Y.ASM#1"
+   ],
+   "home": 0.0,
+   "limits": [
+    -1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "X",
+   "kind": "slide",
+   "frame_node": "Joint X",
+   "motion_node": "Joint X (motion)",
+   "axis_local": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    1.0,
+    -0.0,
+    0.0
+   ],
+   "rides_on": "Y",
+   "moves": [
+    "TEST.GANTRY#1/Y.ASM#1/X.ASM#1"
+   ],
+   "home": 0.0,
+   "limits": [
+    -1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "Z",
+   "kind": "slide",
+   "frame_node": "Joint Z",
+   "motion_node": "Joint Z (motion)",
+   "axis_local": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    -0.0,
+    0.0,
+    1.0
+   ],
+   "rides_on": "Y",
+   "moves": [
+    "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/Z.ASM#1"
+   ],
+   "home": 0.0,
+   "limits": [
+    -1.0,
+    1.0
+   ]
+  },
+  {
+   "id": "Carousel",
+   "kind": "turn",
+   "frame_node": "Joint Carousel",
+   "motion_node": "Joint Carousel (motion)",
+   "axis_local": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "origin": [
+    1.25,
+    0.0,
+    0.0
+   ],
+   "axis": [
+    0.0,
+    0.0,
+    1.0
+   ],
+   "rides_on": null,
+   "moves": [
+    "TEST.GANTRY#1/CAROUSEL.ASM#1"
+   ],
+   "home": 0.0,
+   "limits": [
+    -12.566370964050293,
+    12.566370964050293
+   ]
+  }
+ ],
+ "joint_rule": "A joint's motion node sits in its frame node. The axis is axis_local in the frame node's own coordinates, given in Fresing's frame: in a model file multiply it by the file's from_fresing (glTF: local +Z becomes local +Y). Slide: the motion node moves v along the axis; turn: it turns v rad about it (right hand). origin / axis are the world values at home, as a check.",
+ "functions": [
+  {
+   "seconds": 3.0,
+   "description": "Over the pick place, then down",
+   "rows": [
+    {
+     "joint": "X",
+     "v0": 0.0,
+     "v1": -0.5,
+     "start": 0.0,
+     "end": 50.0,
+     "easing": "SMOOTH",
+     "stage": 1
+    },
+    {
+     "joint": "Y",
+     "v0": 0.0,
+     "v1": -0.30000001192092896,
+     "start": 0.0,
+     "end": 50.0,
+     "easing": "SMOOTH",
+     "stage": 1
+    },
+    {
+     "joint": "Z",
+     "v0": 0.0,
+     "v1": -0.15000000596046448,
+     "start": 50.0,
+     "end": 100.0,
+     "easing": "SMOOTH",
+     "stage": 1
+    }
+   ],
+   "id": "Pick"
+  },
+  {
+   "seconds": 1.0,
+   "description": "One pocket on",
+   "rows": [
+    {
+     "joint": "Carousel",
+     "v0": 0.0,
+     "v1": 2.094395160675049,
+     "start": 0.0,
+     "end": 100.0,
+     "easing": "LINEAR",
+     "stage": 1
+    }
+   ],
+   "id": "Index carousel"
+  },
+  {
+   "seconds": 4.0,
+   "description": "A composite: Pick, the carousel indexes meanwhile",
+   "rows": [
+    {
+     "kind": "LEAD",
+     "child": "Pick",
+     "from": 0.0,
+     "to": 100.0,
+     "start": 0.0,
+     "end": 60.0,
+     "easing": "LINEAR",
+     "stage": 1
+    },
+    {
+     "kind": "LEAD",
+     "child": "Index carousel",
+     "from": 0.0,
+     "to": 100.0,
+     "start": 40.0,
+     "end": 100.0,
+     "easing": "LINEAR",
+     "stage": 1
+    }
+   ],
+   "id": "Pick and index"
+  }
+ ],
+ "function_rule": "As Fresing Render's lead motions: a row moves its joint from v0 to v1 while the function's position runs from start % to end %, eased (SMOOTH = 0.5 - 0.5 cos(pi p), LINEAR, EASE_IN = 1 - cos(p pi/2), EASE_OUT = sin(p pi/2)); a LEAD row runs another function from 'from' % to 'to' % in its window. A joint on two rows takes the later row's value once it has started.",
+ "parts": [
+  {
+   "id": "TEST.GANTRY#1/BED#1",
+   "node": "BED",
+   "name": "BED"
+  },
+  {
+   "id": "TEST.GANTRY#1/MACHINE STAND#1",
+   "node": "MACHINE STAND",
+   "name": "MACHINE STAND"
+  },
+  {
+   "id": "TEST.GANTRY#1/LINEAR RAIL Y#1",
+   "node": "LINEAR RAIL Y",
+   "name": "LINEAR RAIL Y"
+  },
+  {
+   "id": "TEST.GANTRY#1/LINEAR RAIL Y#2",
+   "node": "LINEAR RAIL Y.001",
+   "name": "LINEAR RAIL Y"
+  },
+  {
+   "id": "TEST.GANTRY#1/STOCK 300x200x30#1",
+   "node": "STOCK 300x200x30",
+   "name": "STOCK 300x200x30"
+  },
+  {
+   "id": "TEST.GANTRY#1/EDGE CLAMP#1",
+   "node": "EDGE CLAMP",
+   "name": "EDGE CLAMP"
+  },
+  {
+   "id": "TEST.GANTRY#1/EDGE CLAMP#2",
+   "node": "EDGE CLAMP.001",
+   "name": "EDGE CLAMP"
+  },
+  {
+   "id": "TEST.GANTRY#1/EDGE CLAMP#3",
+   "node": "EDGE CLAMP.002",
+   "name": "EDGE CLAMP"
+  },
+  {
+   "id": "TEST.GANTRY#1/EDGE CLAMP#4",
+   "node": "EDGE CLAMP.003",
+   "name": "EDGE CLAMP"
+  },
+  {
+   "id": "TEST.GANTRY#1/ISO 4762 M12 x 30 - 12.9#1",
+   "node": "ISO 4762 M12 x 30 - 12.9",
+   "name": "ISO 4762 M12 x 30 - 12.9"
+  },
+  {
+   "id": "TEST.GANTRY#1/ISO 4762 M12 x 30 - 12.9#2",
+   "node": "ISO 4762 M12 x 30 - 12.9.001",
+   "name": "ISO 4762 M12 x 30 - 12.9"
+  },
+  {
+   "id": "TEST.GANTRY#1/ISO 4762 M12 x 30 - 12.9#3",
+   "node": "ISO 4762 M12 x 30 - 12.9.002",
+   "name": "ISO 4762 M12 x 30 - 12.9"
+  },
+  {
+   "id": "TEST.GANTRY#1/ISO 4762 M12 x 30 - 12.9#4",
+   "node": "ISO 4762 M12 x 30 - 12.9.003",
+   "name": "ISO 4762 M12 x 30 - 12.9"
+  },
+  {
+   "id": "TEST.GANTRY#1/CAROUSEL STAND#1",
+   "node": "CAROUSEL STAND",
+   "name": "CAROUSEL STAND"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/GANTRY SIDE L#1",
+   "node": "GANTRY SIDE L",
+   "name": "GANTRY SIDE L"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/GANTRY SIDE R#1",
+   "node": "GANTRY SIDE R",
+   "name": "GANTRY SIDE R"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/BEAM#1",
+   "node": "BEAM",
+   "name": "BEAM"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/LINEAR RAIL X#1",
+   "node": "LINEAR RAIL X",
+   "name": "LINEAR RAIL X"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/LINEAR RAIL X#2",
+   "node": "LINEAR RAIL X.001",
+   "name": "LINEAR RAIL X"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/SERVO MOTOR Y#1",
+   "node": "SERVO MOTOR Y",
+   "name": "SERVO MOTOR Y"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/SERVO MOTOR Y#2",
+   "node": "SERVO MOTOR Y.001",
+   "name": "SERVO MOTOR Y"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/SERVO MOTOR X#1",
+   "node": "SERVO MOTOR X",
+   "name": "SERVO MOTOR X"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/CARRIAGE#1",
+   "node": "CARRIAGE",
+   "name": "CARRIAGE"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/LINEAR RAIL Z#1",
+   "node": "LINEAR RAIL Z",
+   "name": "LINEAR RAIL Z"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/LINEAR RAIL Z#2",
+   "node": "LINEAR RAIL Z.001",
+   "name": "LINEAR RAIL Z"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/SERVO MOTOR Z#1",
+   "node": "SERVO MOTOR Z",
+   "name": "SERVO MOTOR Z"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/Z.ASM#1/SPINDLE#1",
+   "node": "SPINDLE",
+   "name": "SPINDLE"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/Z.ASM#1/Z SLIDE#1",
+   "node": "Z SLIDE",
+   "name": "Z SLIDE"
+  },
+  {
+   "id": "TEST.GANTRY#1/Y.ASM#1/X.ASM#1/Z.ASM#1/TOOL T1 FLAT D6#1",
+   "node": "TOOL T1 FLAT D6",
+   "name": "TOOL T1 FLAT D6"
+  },
+  {
+   "id": "TEST.GANTRY#1/CAROUSEL.ASM#1/CAROUSEL DISC#1",
+   "node": "CAROUSEL DISC",
+   "name": "CAROUSEL DISC"
+  },
+  {
+   "id": "TEST.GANTRY#1/CAROUSEL.ASM#1/TOOL T2 BALL D4#1",
+   "node": "TOOL T2 BALL D4",
+   "name": "TOOL T2 BALL D4"
+  },
+  {
+   "id": "TEST.GANTRY#1/CAROUSEL.ASM#1/TOOL T3 DRILL D5#1",
+   "node": "TOOL T3 DRILL D5",
+   "name": "TOOL T3 DRILL D5"
+  }
+ ],
+ "signals": {
+  "source": {
+   "kind": "opcua",
+   "endpoint": "opc.tcp://127.0.0.1:4840",
+   "namespace": "http://www.siemens.com/simatic-s7-opcua",
+   "access": "read"
+  },
+  "map": [
+   {
+    "tag": "\"DB_Axes\".\"X_Act\"",
+    "type": "REAL",
+    "unit": "mm",
+    "joint": "X",
+    "scale": 0.001,
+    "offset": 0.0,
+    "sign": 1
+   },
+   {
+    "tag": "\"DB_Axes\".\"Y_Act\"",
+    "type": "REAL",
+    "unit": "mm",
+    "joint": "Y",
+    "scale": 0.001,
+    "offset": 0.0,
+    "sign": 1
+   },
+   {
+    "tag": "\"DB_Axes\".\"Z_Act\"",
+    "type": "REAL",
+    "unit": "mm",
+    "joint": "Z",
+    "scale": 0.001,
+    "offset": 0.0,
+    "sign": 1
+   },
+   {
+    "tag": "\"DB_Axes\".\"Carousel_Act\"",
+    "type": "REAL",
+    "unit": "deg",
+    "joint": "Carousel",
+    "scale": 0.017453292519943295,
+    "offset": 0.0,
+    "sign": 1
+   },
+   {
+    "tag": "\"DB_Axes\".\"Step\"",
+    "type": "INT",
+    "unit": "",
+    "show": "Step"
+   },
+   {
+    "tag": "\"DB_Axes\".\"Clock_ms\"",
+    "type": "DINT",
+    "unit": "ms",
+    "heartbeat": true
+   }
+  ],
+  "map_rule": "joint value = (tag value - offset) * scale * sign, in the joint's unit (m / rad)"
+ }
+}

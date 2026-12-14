@@ -1,0 +1,472 @@
+{
+ "prepare s": 2.2,
+ "objects": 47,
+ "meshes": 23,
+ "mesh objects": 33,
+ "triangles": 5343,
+ "hidden empties shown for the export": 4,
+ "glTF export s": 0.07,
+ "glTF MB": 0.23,
+ "USD export s": 0.05,
+ "USD MB": 0.28,
+ "machine file s": 0.002,
+ "machine file kB": 9.8,
+ "check": [
+  {
+   "function": "Pick",
+   "position": 0.0,
+   "joints": {
+    "Y": 0.0,
+    "X": 0.0,
+    "Z": 0.0,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "X": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Z": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick",
+   "position": 30.0,
+   "joints": {
+    "Y": -0.196353,
+    "X": -0.327254,
+    "Z": 0.0,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     -0.196353,
+     -0.0
+    ],
+    "X": [
+     -0.327254,
+     -0.196352,
+     -0.0
+    ],
+    "Z": [
+     -0.327254,
+     -0.196352,
+     -0.0
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick",
+   "position": 70.0,
+   "joints": {
+    "Y": -0.3,
+    "X": -0.5,
+    "Z": -0.051824,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     -0.3,
+     -0.0
+    ],
+    "X": [
+     -0.5,
+     -0.3,
+     -0.0
+    ],
+    "Z": [
+     -0.5,
+     -0.3,
+     -0.051824
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick",
+   "position": 100.0,
+   "joints": {
+    "Y": -0.3,
+    "X": -0.5,
+    "Z": -0.15,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     -0.3,
+     -0.0
+    ],
+    "X": [
+     -0.5,
+     -0.3,
+     -0.0
+    ],
+    "Z": [
+     -0.5,
+     -0.3,
+     -0.15
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Index carousel",
+   "position": 0.0,
+   "joints": {
+    "Y": 0.0,
+    "X": 0.0,
+    "Z": 0.0,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "X": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Z": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Index carousel",
+   "position": 30.0,
+   "joints": {
+    "Y": 0.0,
+    "X": 0.0,
+    "Z": 0.0,
+    "Carousel": 0.628319
+   },
+   "places": {
+    "Y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "X": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Z": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Carousel": [
+     0.238729,
+     -0.734732,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Index carousel",
+   "position": 70.0,
+   "joints": {
+    "Y": 0.0,
+    "X": 0.0,
+    "Z": 0.0,
+    "Carousel": 1.466077
+   },
+   "places": {
+    "Y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "X": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Z": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Carousel": [
+     1.11934,
+     -1.243152,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Index carousel",
+   "position": 100.0,
+   "joints": {
+    "Y": 0.0,
+    "X": 0.0,
+    "Z": 0.0,
+    "Carousel": 2.094395
+   },
+   "places": {
+    "Y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "X": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Z": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Carousel": [
+     1.875,
+     -1.082532,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick and index",
+   "position": 0.0,
+   "joints": {
+    "Y": 0.0,
+    "X": 0.0,
+    "Z": 0.0,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "X": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Z": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick and index",
+   "position": 30.0,
+   "joints": {
+    "Y": -0.3,
+    "X": -0.5,
+    "Z": 0.0,
+    "Carousel": 0.0
+   },
+   "places": {
+    "Y": [
+     0.0,
+     -0.3,
+     -0.0
+    ],
+    "X": [
+     -0.5,
+     -0.3,
+     -0.0
+    ],
+    "Z": [
+     -0.5,
+     -0.3,
+     -0.0
+    ],
+    "Carousel": [
+     0.0,
+     -0.0,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick and index",
+   "position": 70.0,
+   "joints": {
+    "Y": -0.3,
+    "X": -0.5,
+    "Z": -0.15,
+    "Carousel": 1.047198
+   },
+   "places": {
+    "Y": [
+     0.0,
+     -0.3,
+     -0.0
+    ],
+    "X": [
+     -0.5,
+     -0.3,
+     -0.0
+    ],
+    "Z": [
+     -0.5,
+     -0.3,
+     -0.15
+    ],
+    "Carousel": [
+     0.625,
+     -1.082532,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  },
+  {
+   "function": "Pick and index",
+   "position": 100.0,
+   "joints": {
+    "Y": -0.3,
+    "X": -0.5,
+    "Z": -0.15,
+    "Carousel": 2.094395
+   },
+   "places": {
+    "Y": [
+     0.0,
+     -0.3,
+     -0.0
+    ],
+    "X": [
+     -0.5,
+     -0.3,
+     -0.0
+    ],
+    "Z": [
+     -0.5,
+     -0.3,
+     -0.15
+    ],
+    "Carousel": [
+     1.875,
+     -1.082532,
+     0.0
+    ]
+   },
+   "nodes": {
+    "Y": "BEAM",
+    "X": "CARRIAGE",
+    "Z": "SPINDLE",
+    "Carousel": "CAROUSEL DISC"
+   }
+  }
+ ]
+}
