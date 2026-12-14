@@ -1,6 +1,6 @@
 # 0696 – Exploded views × the Client view and unscrew; Build skips an untouched reset
 
-**Who:** worker · **Status:** running · **Branch:** `claude/cad-render-animation-0696-rz4n9v`
+**Who:** worker · **Status:** done (0.2.540) · **Branch:** `claude/cad-render-animation-0696-rz4n9v`
 **Started by:** lead, 14 Dec 2026 – the fix wave from reports 0663 – 0678 (owner 14 Dec 13:4x "yes, push"; all ★ picks taken, 14 Dec 14:0x) · **Model:** Opus · effort Medium
 **Area (files you own):** `blender/xviews.py` (incl. G3: `reset` returns at once when no piece moved), `blender/xview_client.py`, `blender/ops_xviews.py`, `core/unscrew.py`, tests
 **Not:** `animation.py` (0694 / 0697 – the call in `animation._bake` stays)
@@ -71,7 +71,10 @@ all 6 (with the changed `test_unscrew_blender` line) fail on `main`'s code (stas
 `poses.exploded_views`, `poses.unscrew`, `motion.xview_sliders` `changed="next"`; `changes/0696.md`. No new PC-check
 line or tour stop (no new function; the existing `motion.realistic` / `bolts_unscrew` cover unscrewing).
 
-**Runs:** RUNS_TODO
+**Runs:** 2 – the `[full run]` 49322931971 green at once (152 jobs, waited ~1.5 h for runners); the land run
+49389115339 (it ran full, 153 jobs) red in two real-app pieces outside this change – `liftdrawing` (6 passes vs 4, the
+known runner-speed flake) and `ui_test_move.py` ("Lock it again in the top left", 26/27) – "Re-run failed jobs" green.
+Version 0.2.540; no lane run (the whole change was tested locally first, then pushed once with `[full run]`).
 
 **Open:** the review's proofs in `tasks/0667/anim/proofs/` that assert the fault (`test_client_use_scene_view.py`,
 `test_xv_duplicate.py`) now fail – as their README says a fix makes them. Not mine: anim #2, #3, #13 (rows F / props),
