@@ -11,10 +11,10 @@
  },
  {
   "name": "app_after_import.png",
-  "kind": "window",
+  "kind": "side panel",
   "version": "0.2.200",
   "verdict": "retake",
-  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "why": "retaken now: 5% of pixels differ (1920x1200 -> 1920x1200)",
   "where": [
    "010-layout.md"
   ]
@@ -221,10 +221,10 @@
  },
  {
   "name": "help_menu.png",
-  "kind": "window",
+  "kind": "side panel",
   "version": "0.2.150",
   "verdict": "retake",
-  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "why": "retaken now: 18% of pixels differ (560x350 -> 560x350)",
   "where": [
    "010-layout.md"
   ]
@@ -614,7 +614,7 @@
   "kind": "side panel",
   "version": "0.2.440",
   "verdict": "keep",
-  "why": "retaken now: 1% of pixels differ (399x364 -> 399x364)",
+  "why": "retaken now: 0% of pixels differ (399x364 -> 399x364)",
   "where": [
    "050-start.md"
   ]
@@ -633,8 +633,8 @@
   "name": "panel_2_cleanup.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x480 -> 399x480)",
   "where": [
    "070-structure.md"
   ]
@@ -643,8 +643,8 @@
   "name": "panel_2_place.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1361 -> 399x1361)",
   "where": [
    "070-structure.md"
   ]
@@ -663,8 +663,8 @@
   "name": "panel_2_visibility.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 2% of pixels differ (399x278 -> 399x278)",
   "where": [
    "070-structure.md"
   ]
@@ -673,8 +673,8 @@
   "name": "panel_3_cutaway.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1135 -> 399x1135)",
   "where": [
    "080-looks.md"
   ]
@@ -683,8 +683,8 @@
   "name": "panel_3_decals.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1593 -> 399x1593)",
   "where": [
    "080-looks.md"
   ]
@@ -693,8 +693,8 @@
   "name": "panel_3_faces.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x482 -> 399x482)",
   "where": [
    "080-looks.md"
   ]
@@ -703,8 +703,8 @@
   "name": "panel_3_find.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 1% of pixels differ (399x587 -> 399x587)",
   "where": [
    "080-looks.md"
   ]
@@ -733,8 +733,8 @@
   "name": "panel_3_rules.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x780 -> 399x780)",
   "where": [
    "080-looks.md"
   ]
@@ -743,8 +743,8 @@
   "name": "panel_3_schemes.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "retake",
+  "why": "retaken now: 15% of pixels differ (399x474 -> 399x516)",
   "where": [
    "080-looks.md"
   ]
@@ -773,8 +773,8 @@
   "name": "panel_3_xray.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x525 -> 399x525)",
   "where": [
    "080-looks.md"
   ]
@@ -823,8 +823,8 @@
   "name": "panel_4_coupling.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1074 -> 399x1074)",
   "where": [
    "090-motion/010-couplings.md"
   ]
@@ -833,8 +833,8 @@
   "name": "panel_4_cylinders.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x1032 -> 399x1032)",
   "where": [
    "090-motion/020-cylinders.md"
   ]
@@ -883,8 +883,8 @@
   "name": "panel_4_motion.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x912 -> 399x912)",
   "where": [
    "090-motion/000-motion.md"
   ]
@@ -893,8 +893,8 @@
   "name": "panel_4_motion_start.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x435 -> 399x435)",
   "where": [
    "090-motion/000-motion.md"
   ]
@@ -903,8 +903,8 @@
   "name": "panel_4_poses.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x575 -> 399x575)",
   "where": [
    "090-motion/090-poses.md"
   ]
@@ -983,8 +983,8 @@
   "name": "panel_5_camera.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x757 -> 399x757)",
   "where": [
    "100-scene/170-camera.md"
   ]
@@ -1003,8 +1003,8 @@
   "name": "panel_5_output.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x475 -> 399x475)",
   "where": [
    "100-scene/190-image-size.md"
   ]
@@ -1013,8 +1013,8 @@
   "name": "panel_5_props.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x823 -> 399x823)",
   "where": [
    "100-scene/140-props.md"
   ]
@@ -1033,8 +1033,8 @@
   "name": "panel_5_screens.png",
   "kind": "side panel",
   "version": "0.2.517",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "retake",
+  "why": "retaken now: 25% of pixels differ (399x827 -> 399x869)",
   "where": [
    "100-scene/140-props.md"
   ]
@@ -1043,8 +1043,8 @@
   "name": "panel_5_shots.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 3% of pixels differ (399x746 -> 399x746)",
   "where": [
    "100-scene/180-saved-scenes.md"
   ]
@@ -1063,8 +1063,8 @@
   "name": "panel_5_turntable.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x488 -> 399x488)",
   "where": [
    "100-scene/200-turntable.md"
   ]
@@ -1073,8 +1073,8 @@
   "name": "panel_5_vessel_motion.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x650 -> 399x650)",
   "where": [
    "100-scene/120-vessel-motion.md"
   ]
@@ -1093,8 +1093,8 @@
   "name": "panel_5_weather.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "retake",
+  "why": "retaken now: 19% of pixels differ (399x2207 -> 399x2249)",
   "where": [
    "100-scene/110-weather.md"
   ]
@@ -1103,8 +1103,8 @@
   "name": "panel_5_web3d.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "retake",
+  "why": "retaken now: 21% of pixels differ (399x2009 -> 399x2039)",
   "where": [
    "100-scene/210-web3d.md"
   ]
@@ -1193,8 +1193,8 @@
   "name": "panel_6_finishing.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x590 -> 399x590)",
   "where": [
    "110-animation.md"
   ]
@@ -1313,8 +1313,8 @@
   "name": "panel_6_trails.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (399x756 -> 399x756)",
   "where": [
    "110-animation.md"
   ]
@@ -1334,7 +1334,7 @@
   "kind": "side panel",
   "version": "0.2.440",
   "verdict": "retake",
-  "why": "retaken now: 24% of pixels differ (399x997 -> 399x827)",
+  "why": "retaken now: 23% of pixels differ (399x997 -> 399x1057)",
   "where": [
    "120-queue.md"
   ]
@@ -1453,8 +1453,8 @@
   "name": "panel_top_make.png",
   "kind": "side panel",
   "version": "0.2.440",
-  "verdict": "check",
-  "why": "taken at 0.2.440 or later in another mode \u2013 not retaken here",
+  "verdict": "retake",
+  "why": "retaken now: 1% of pixels differ (399x172 -> 399x218)",
   "where": [
    "010-layout.md"
   ]
@@ -1474,7 +1474,7 @@
   "kind": "side panel",
   "version": "0.2.150",
   "verdict": "retake",
-  "why": "taken before 0.2.440: the side panel's look (0481a: bars, shaded rows, green line)",
+  "why": "retaken now: 21% of pixels differ (399x855 -> 435x6369)",
   "where": [
    "010-layout.md"
   ]
@@ -1561,10 +1561,10 @@
  },
  {
   "name": "quiet_header.png",
-  "kind": "window",
+  "kind": "side panel",
   "version": "0.2.181",
   "verdict": "retake",
-  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "why": "retaken now: 12% of pixels differ (1918x54 -> 1918x54)",
   "where": [
    "020-start-here.md"
   ]
@@ -1581,10 +1581,10 @@
  },
  {
   "name": "quiet_splash.png",
-  "kind": "window",
+  "kind": "side panel",
   "version": "0.2.181",
-  "verdict": "retake",
-  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "verdict": "keep",
+  "why": "retaken now: 1% of pixels differ (518x447 -> 518x447)",
   "where": [
    "020-start-here.md"
   ]
@@ -2041,10 +2041,10 @@
  },
  {
   "name": "view_find_in.png",
-  "kind": "3D view",
+  "kind": "side panel",
   "version": "0.2.470",
-  "verdict": "check",
-  "why": "before the header's level row (0.2.481, 0553b) \u2013 retake if the header shows",
+  "verdict": "retake",
+  "why": "retaken now: 6% of pixels differ (571x328 -> 800x377)",
   "where": [
    "020-start-here.md"
   ]
@@ -2111,10 +2111,10 @@
  },
  {
   "name": "view_joints.png",
-  "kind": "3D view",
+  "kind": "side panel",
   "version": "0.2.200",
-  "verdict": "retake",
-  "why": "taken before 0.2.440 \u2013 side / left panel and header look of that time (0481a, 0519, 0553b, 0564 later)",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (660x590 -> 660x590)",
   "where": [
    "090-motion/000-motion.md"
   ]
@@ -2131,10 +2131,10 @@
  },
  {
   "name": "view_right_click.png",
-  "kind": "3D view",
+  "kind": "side panel",
   "version": "0.2.470",
-  "verdict": "check",
-  "why": "before the header's level row (0.2.481, 0553b) \u2013 retake if the header shows",
+  "verdict": "keep",
+  "why": "retaken now: 0% of pixels differ (554x473 -> 554x473)",
   "where": [
    "020-start-here.md"
   ]
