@@ -366,10 +366,7 @@ def unique_name(scene, base: str) -> str:
 def own_objects(root) -> list:
     """Task 0687: a crane model's own objects – its root and everything below it in Blender's parent tree (parts,
     sub-assemblies, joint and cylinder empties, its rope) – from one walk of the file."""
-    if hasattr(logic, "subtree"):
-        return logic.subtree(root)
-    from . import tree_maps
-    return [root] + tree_maps.Maps().children_recursive(root)
+    return logic.subtree(root)
 
 
 def import_model(context, step: str, quality: str = "normal", up: str = "Z", bounds: bool = True):
@@ -404,11 +401,11 @@ def finish_cache(context, cache_dir: str, first: bool, up: str = "Z", bounds: bo
         root = build.build(cache_dir)
         logic.set_up_axis(root, up)
         own = own_objects(root)
-        sheet.scoped(logic.lock_all, scene, objs=own)
-        sheet.scoped(logic.apply_rules, scene, objs=own)
+        logic.lock_all(scene, objs=own)
+        logic.apply_rules(scene, objs=own)
         logic.rebuild_tree(scene)
         if bounds:
-            sheet.scoped(logic.update_bounds, scene, roots=[root])
+            logic.update_bounds(scene, roots=[root])
     root["fr_quality"] = "normal"
     root["fr_lift_groups"] = sorted({g.name for g in scene.fresing.groups} - before)   # Remove takes them again
     return root
@@ -627,17 +624,19 @@ def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, na
         LR.Rig(item.data)
     except LR.ReachError as exc:
         raise RuntimeError(f"{item.name}: {exc}") from exc
-    # Task 0687: the crane is made where it goes and touches only itself – its objects are sorted, locked, rigged,
-    # posed and measured, nothing else of the project is read; its hoist rope is reeved at once (made a one-piece
-    # cable first only when the reeving cannot be done).
+    # Task 0687: the crane touches only itself – its objects are sorted, locked, rigged, posed, moved and measured in
+    # a scene that holds only the crane (``aside``), nothing else of the project is read; its hoist rope is reeved at
+    # once (made a one-piece cable first only when the reeving cannot be done). The steps are the old ones – rigged
+    # at the origin, then put where it goes – so its joint arrows turn with it as before.
     from . import sheet
     scene = context.scene
     root = import_model(context, item.model, up=str((item.data.get("rig") or {}).get("up_axis", "Z")), bounds=False)
-    _put_root(root, location, heading)
     name_ = unique_name(scene, name or item.name)
     with aside(scene, root):
-        _update()                              # the crane's new objects where they go: their places for the rig
+        _update()                              # the crane's new objects' places for the rig (only the crane's)
         c = rig_model(context, root, item, name_, rope=False, scene=scene)
+        _put_root(c.root, location, heading)
+        _update()
         try:                                   # task 0232: a new crane's rope runs in its falls
             from . import lifting_rope
             lifting_rope.reeve(scene, c)
@@ -646,7 +645,7 @@ def place(context, path: str, location=(0.0, 0.0, 0.0), heading: float = 0.0, na
             c = crane_named(scene, name_)
             _rope_or_note(scene, sheet.Model(scene, sheet_of(item.data), root=c.root, prefix=prefix(c)), item.data)
     c = crane_named(scene, name_)
-    sheet.scoped(logic.update_bounds, scene, roots=[c.root])     # the project's one update of this action
+    logic.update_bounds(scene, roots=[c.root])     # the project's one update of this action
     return c
 
 
@@ -735,7 +734,7 @@ def remove(scene, crane) -> dict:
     if doomed:
         bpy.data.batch_remove(list(doomed.values()))
     gone["objects"] += n_models
-    sheet.scoped(joints.refresh_couplings, scene, names=followers, update=False)
+    joints.refresh_couplings(scene, names=followers, update=False)
     if root is not None:
         dead = []
         for me in meshes:
@@ -779,7 +778,7 @@ def remove(scene, crane) -> dict:
     L.cranes.remove(idx)
     L.crane_index = max(0, min(L.crane_index, len(L.cranes) - 1))
     logic.rebuild_tree(scene)
-    sheet.scoped(logic.update_bounds, scene, roots=[])     # task 0687: the others' kept boxes; the crane's is gone
+    logic.update_bounds(scene, roots=[])     # task 0687: the others' kept boxes; the crane's is gone
     forget()
     _update()
     return gone

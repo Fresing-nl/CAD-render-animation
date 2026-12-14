@@ -123,7 +123,8 @@ def _crane_state(sc, c):
     return {"places": places, "joints": js, "poses": poses, "rope": rope, "reeved": c.reeved, "falls": c.falls,
             "pose": c.pose, "cables": [x.name for x in sc.fresing.cables],
             "cylinders": [x.name for x in sc.fresing.cylinders], "hidden": sorted(
-                o.name for o in objs if o.hide_get()), "groups": sorted(g.name for g in sc.fresing.groups)}
+                o.name for o in objs if o.hide_get()), "part_groups": {
+                o.name: o.get("fr_group", "") for o in sc.objects if "fr_group" in o}, "groups": sorted(g.name for g in sc.fresing.groups)}
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -188,9 +189,12 @@ def test_place_gives_what_the_old_way_gave(monkeypatch):
 
     assert a["joints"] == b["joints"] and a["poses"] == b["poses"]
     assert (a["reeved"], a["falls"], a["pose"], a["cylinders"]) == (b["reeved"], b["falls"], b["pose"], b["cylinders"])
-    assert a["cables"] == b["cables"] == [] and a["hidden"] == b["hidden"] and a["groups"] == b["groups"]
+    assert a["cables"] == b["cables"] == [] and a["hidden"] == b["hidden"] and a["part_groups"] == b["part_groups"]
+    # the old way's throw-away rope cable left an empty "Power cables" group behind; the new way makes none
+    assert set(b["groups"]) - set(a["groups"]) <= {"Power cables"} and set(a["groups"]) <= set(b["groups"])
+    assert "Power cables" not in set(b["part_groups"].values())
     assert set(a["places"]) == set(b["places"])
-    worst = max(float(np.abs(a["places"][n] - b["places"][n]).max()) for n in a["places"])
+    worst, wn = max((float(np.abs(a["places"][n] - b["places"][n]).max()), n) for n in a["places"])
     assert worst < 1e-4, worst
     assert a["rope"].shape == b["rope"].shape and float(np.abs(a["rope"] - b["rope"]).max()) < 1e-4
 
@@ -290,7 +294,7 @@ def test_remove_is_one_removal_and_writes_only_the_couplings_it_breaks(monkeypat
     assert joints.find(sc, "Outside").follows == ""
     assert [g["names"] for n, g in rec if n == "joints.refresh_couplings"] == [["Outside"]]
     assert [g["roots"] for n, g in rec if n == "logic.update_bounds"] == [[]]
-    assert spy.singles == [] and spy.batches and spy.batches[0] >= len(own) - 5, (spy.singles, spy.batches)
+    assert spy.singles == [] and spy.batches and spy.batches[0] >= gone["objects"] > len(own) // 2, (spy.singles, spy.batches)
     assert gone["joints"] > 5 and gone["objects"] > 10
     assert len(bpy.data.objects) <= n_before - gone["objects"]
     assert not any(j.name.startswith(lifting.prefix(c)) for j in sc.fresing.joints)

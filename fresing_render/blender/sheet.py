@@ -126,10 +126,7 @@ def own_objects(m: Model):
     calls then go the old way."""
     if not m.prefix:
         return None
-    logic = _mod("blender.logic")
-    if hasattr(logic, "subtree"):
-        return logic.subtree(m.root)
-    return [m.root] + list(logic.descendants(m.root))
+    return _mod("blender.logic").subtree(m.root)
 
 
 def make_joints(scene, m: Model) -> int:
@@ -170,20 +167,8 @@ def make_joints(scene, m: Model) -> int:
     if own is None:
         joints.refresh_couplings(scene)
     else:                                    # task 0687: only the crane's own couplings; the batch updated already
-        scoped(joints.refresh_couplings, scene, names=[m.jn(j["name"]) for j in order], update=False)
+        joints.refresh_couplings(scene, names=[m.jn(j["name"]) for j in order], update=False)
     return len(order)
-
-
-def scoped(fn, *args, **scope):
-    """Task 0687: call ``fn`` with those of the scoped arguments of task 0686 (``objs``, ``roots``, ``names``,
-    ``update``, ``joints``, ``places``) that it takes; a form that does not take one yet is called without it (the old
-    way). Shim until 0686 is on ``main``."""
-    import inspect
-    try:
-        have = inspect.signature(fn).parameters
-    except (TypeError, ValueError):
-        have = {}
-    return fn(*args, **{k: v for k, v in scope.items() if k in have})
 
 
 def make_cylinders(scene, m: Model) -> int:
@@ -233,7 +218,7 @@ def make_poses(scene, m: Model) -> int:
         if own is None:
             pose = states.save_pose(scene, m.jn(p["name"]))
         else:
-            pose = scoped(states.save_pose, scene, m.jn(p["name"]), joints=sorted(own), places=False)
+            pose = states.save_pose(scene, m.jn(p["name"]), joints=sorted(own), places=False)
             for i in reversed(range(len(pose.joints))):
                 if pose.joints[i].joint not in own:
                     pose.joints.remove(i)

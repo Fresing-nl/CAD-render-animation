@@ -3517,9 +3517,8 @@ def _group(scene, item) -> None:
         else:
             del part["fr_group_manual"]
     # task 0687: only the cable's own part changed group – sort and paint only it (the whole project: 13 s at 100k)
-    from . import sheet
-    sheet.scoped(logic.apply_rules, scene, objs=[part])
-    sheet.scoped(logic.refresh_group_materials, scene, objs=[part])
+    logic.apply_rules(scene, objs=[part])
+    logic.refresh_group_materials(scene, objs=[part])
 
 
 def _pay_driver(scene, item) -> None:
